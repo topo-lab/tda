@@ -17,9 +17,7 @@
     "test": "node --test test/*.test.js",
     "test:types": "node --test test/types.test.js",
     "test:wrapper": "node --test test/index.test.js",
-    "typecheck": "tsc --noEmit",
-    "lint": "echo 'Linting not configured yet - add ESLint in future'",
-    "format": "echo 'Formatting not configured yet - add Prettier in future'"
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "gudhi",
