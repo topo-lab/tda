@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+yarn.lock
+
+# Build outputs - only ignore in dist/
+dist/
+
+# TypeScript
+*.tsbuildinfo
+
+# Emscripten SDK checkout (if placed inside repo)
+emsdk/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Testing
+coverage/
+.nyc_output/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+

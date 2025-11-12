@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build WebAssembly module from src/alpha_wasm.cpp into dist/
+# Requires Emscripten environment activated (source emsdk_env.sh)
+
+readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+readonly DIST_DIR="$ROOT_DIR/dist"
+readonly SRC_DIR="$ROOT_DIR/src"
+readonly SRC_FILE="$SRC_DIR/alpha_wasm.cpp"
+
+# Build configuration
+readonly BUILD_MODE="${BUILD_MODE:-release}"
+readonly CXX_STANDARD="${CXX_STANDARD:-c++20}"
+
+# Color output
+readonly RED='\033[0;31m'
+readonly GREEN='\033[0;32m'
+readonly YELLOW='\033[1;33m'
+readonly NC='\033[0m' # No Color
+
+log_info() {
+    echo -e "${GREEN}[INFO]${NC} $*"
+}
+
+log_warn() {
+    echo -e "${YELLOW}[WARN]${NC} $*"
+}
+
+log_error() {
+    echo -e "${RED}[ERROR]${NC} $*" >&2
+}
+
+# Validate Emscripten environment
+if ! command -v em++ &> /dev/null; then
+    log_error "Emscripten (em++) not found in PATH"
+    log_error "Please activate Emscripten SDK: source /path/to/emsdk_env.sh"
+    exit 1
+fi
+
+log_info "Using Emscripten: $(em++ --version | head -n1)"
+
+# Validate source file
+if [ ! -f "$SRC_FILE" ]; then
+    log_error "Source file not found: $SRC_FILE"
+    exit 1
+fi
+
+mkdir -p "$DIST_DIR"
+
+# Provide include paths for GUDHI and CGAL via env vars if not in default locations
+GUDHI_INCLUDE_DIR=${GUDHI_INCLUDE_DIR:-/usr/local/include}
+CGAL_INCLUDE_DIR=${CGAL_INCLUDE_DIR:-/usr/local/include}
+EIGEN_INCLUDE_DIR=${EIGEN_INCLUDE_DIR:-""}
+
+# Auto-detect Homebrew include prefix for CGAL on Apple Silicon if needed
+if [ ! -d "$CGAL_INCLUDE_DIR/CGAL" ] && [ -d "/opt/homebrew/include/CGAL" ]; then
+  CGAL_INCLUDE_DIR="/opt/homebrew/include"
+  log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR"
+fi
+
+# Auto-detect Eigen3 include paths
+if [ -z "$EIGEN_INCLUDE_DIR" ]; then
+  if [ -d "/opt/homebrew/include/eigen3" ]; then
+    EIGEN_INCLUDE_DIR="/opt/homebrew/include/eigen3"
+  elif [ -d "/usr/local/include/eigen3" ]; then
+    EIGEN_INCLUDE_DIR="/usr/local/include/eigen3"
+  elif [ -d "/usr/include/eigen3" ]; then
+    EIGEN_INCLUDE_DIR="/usr/include/eigen3"
+  fi
+fi
+
+# Validate CGAL headers
+if [ ! -d "$CGAL_INCLUDE_DIR/CGAL" ]; then
+    log_error "CGAL headers not found at: $CGAL_INCLUDE_DIR/CGAL"
+    log_error "Set CGAL_INCLUDE_DIR environment variable or install CGAL"
+    exit 1
+fi
+
+# Validate GUDHI headers
+if [ ! -d "$GUDHI_INCLUDE_DIR/gudhi" ]; then
+    log_error "GUDHI headers not found at: $GUDHI_INCLUDE_DIR/gudhi"
+    log_error "Set GUDHI_INCLUDE_DIR environment variable or install GUDHI"
+    exit 1
+fi
+
+log_info "Using CGAL headers: $CGAL_INCLUDE_DIR"
+log_info "Using GUDHI headers: $GUDHI_INCLUDE_DIR"
+
+if [ -n "$EIGEN_INCLUDE_DIR" ]; then
+  log_info "Using Eigen3 headers: $EIGEN_INCLUDE_DIR"
+fi
+
+# Set optimization level based on build mode
+case "$BUILD_MODE" in
+    debug)
+        OPT_LEVEL="-O0 -g"
+        log_info "Building in DEBUG mode"
+        ;;
+    release)
+        OPT_LEVEL="-O3"
+        log_info "Building in RELEASE mode"
+        ;;
+    size)
+        OPT_LEVEL="-Oz"
+        log_info "Building in SIZE-OPTIMIZED mode"
+        ;;
+    *)
+        log_error "Invalid BUILD_MODE: $BUILD_MODE (use debug, release, or size)"
+        exit 1
+        ;;
+esac
+
+# Compiler flags
+COMPILE_FLAGS=(
+    "$SRC_FILE"
+    -I"$GUDHI_INCLUDE_DIR"
+    -I"$CGAL_INCLUDE_DIR"
+    -std="$CXX_STANDARD"
+    $OPT_LEVEL
+    -frounding-math
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+# Add Eigen3 include path if detected
+if [ -n "$EIGEN_INCLUDE_DIR" ]; then
+  COMPILE_FLAGS+=(-I"$EIGEN_INCLUDE_DIR")
+fi
+
+# Emscripten linker flags
+LINK_FLAGS=(
+    -s WASM=1
+    -s MODULARIZE=1
+    -s EXPORT_ES6=1
+    -s EXPORT_NAME=createGudhiAlphaModule
+    -s ENVIRONMENT=web,worker,node
+    -s ALLOW_MEMORY_GROWTH=1
+    -s ASSERTIONS=1
+    -s STACK_OVERFLOW_CHECK=2
+    -s DISABLE_EXCEPTION_CATCHING=0
+    --no-entry
+    --bind
+    -o "$DIST_DIR/alpha_wasm.mjs"
+)
+
+log_info "Compiling with $CXX_STANDARD standard..."
+
+# Build with error handling
+if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
+    log_info "✓ Build successful!"
+    log_info "Output files:"
+    log_info "  - $DIST_DIR/alpha_wasm.mjs"
+    log_info "  - $DIST_DIR/alpha_wasm.wasm"
+
+    # Show file sizes
+    if command -v ls &> /dev/null; then
+        wasm_size=$(ls -lh "$DIST_DIR/alpha_wasm.wasm" | awk '{print $5}')
+        log_info "WASM size: $wasm_size"
+    fi
+else
+    log_error "Build failed!"
+    exit 1
+fi
