@@ -99,25 +99,25 @@ python3 demos/python_alpha_demo.py
 - Generates 3D visualization of input points
 - Shows filtration value analysis
 
-### 2. WebAssembly Comparison Demo
+### 2. WebAssembly Demo
 
-**File:** `demos/wasm_comparison_demo.html`
+**File:** `demos/wasm_demo.html`
 
-Interactive web demo that compares Python and WebAssembly implementations side-by-side with real-time performance metrics and visualizations.
+Interactive web demo that showcases real-time weighted alpha complex computation using WebAssembly in the browser.
 
 **Run:**
 ```bash
 # Start local server
 python3 -m http.server 8000
-# Open: http://localhost:8000/demos/wasm_comparison_demo.html
+# Open: http://localhost:8000/demos/wasm_demo.html
 ```
 
 **Features:**
-- Side-by-side comparison of Python vs WebAssembly
-- Real-time performance metrics
-- Interactive charts showing dimension breakdowns
-- Visual comparison of execution times
-- Comprehensive result analysis
+- Real-time WebAssembly computation in browser
+- Performance metrics showing execution time
+- Interactive chart showing simplex distribution by dimension
+- Comprehensive result analysis with detailed simplex information
+- No server round-trip required - all computation happens client-side
 
 ### 3. TypeScript Wrapper Demo
 

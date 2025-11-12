@@ -2,6 +2,36 @@
 
 All notable changes and fixes to this project are documented in this file.
 
+## [Unreleased] - 2025-11-12
+
+### Removed (Breaking Changes)
+- **[demos/wasm_comparison_demo.html → demos/wasm_demo.html]** Removed mock Python comparison
+  - Eliminated fake Python results that were simulating computation with hardcoded data
+  - Removed misleading "Python vs WebAssembly" comparison UI
+  - Converted to pure WebAssembly demo showcasing real computation
+  - The demo now only shows actual WASM results, not fake comparisons
+  - This was misleading users into thinking they were seeing real performance comparisons
+
+- **[package.json]** Removed placeholder lint and format scripts
+  - Removed `"lint": "echo 'Linting not configured yet...'"` placeholder
+  - Removed `"format": "echo 'Formatting not configured yet...'"` placeholder
+  - These scripts provided no value and cluttered the scripts section
+  - If linting/formatting is needed in the future, proper tools should be configured
+
+### Changed
+- **[demos/wasm_demo.html]** Completely redesigned demo to focus on WebAssembly capabilities
+  - Updated title from "Python vs WebAssembly" to "WebAssembly Demo"
+  - Simplified layout to single-column design
+  - Updated chart to show simplex distribution instead of fake comparison
+  - Improved styling for better chart readability with dark theme
+  - Updated "About" section to accurately describe what the demo does
+
+### Rationale
+The mock Python comparison was fundamentally dishonest - it pretended to show performance
+comparisons between Python and WebAssembly, but the "Python" side was just hardcoded fake
+data with a setTimeout delay. This could mislead users about actual performance characteristics.
+The demo now honestly showcases WebAssembly computation without false comparisons.
+
 ## [Unreleased] - 2025-10-12
 
 ### Added
