@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Interactive demo of GUDHI weighted alpha complex computation in WebAssembly" />
+    <title>GUDHI WASM Alpha Complex Demo</title>
+    <style>
+      :root {
+        --bg-primary: #0f172a;
+        --bg-secondary: #1e293b;
+        --bg-tertiary: #334155;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+        --success: #059669;
+        --error: #dc2626;
+        --border: #475569;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+        color: var(--text-primary);
+        min-height: 100vh;
+        padding: 2rem;
+        line-height: 1.6;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 3rem;
+        padding-bottom: 2rem;
+        border-bottom: 2px solid var(--border);
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .subtitle {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+      }
+
+      .card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+      }
+
+      .card h2 {
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        color: var(--accent);
+      }
+
+      .output-container {
+        background: var(--bg-primary);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1.5rem;
+        min-height: 300px;
+      }
+
+      #out {
+        font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+        font-size: 0.9rem;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        color: var(--text-secondary);
+        line-height: 1.5;
+      }
+
+      .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+      }
+
+      .info-item {
+        background: var(--bg-tertiary);
+        padding: 1rem;
+        border-radius: 8px;
+        border-left: 3px solid var(--accent);
+      }
+
+      .info-item h3 {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.25rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .info-item p {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .loading {
+        display: inline-block;
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+
+      footer {
+        text-align: center;
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--border);
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+      }
+
+      footer a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        color: var(--accent-hover);
+        text-decoration: underline;
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 1rem;
+        }
+
+        h1 {
+          font-size: 2rem;
+        }
+
+        .card {
+          padding: 1.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>GUDHI WASM Alpha Complex</h1>
+        <p class="subtitle">Topological Data Analysis in Your Browser</p>
+      </header>
+
+      <div class="card">
+        <h2>Computation Results</h2>
+        <div class="output-container">
+          <pre id="out" class="loading">Initializing WebAssembly module...</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>About This Demo</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+          This demo computes a weighted alpha complex from 3D points using GUDHI (Geometry Understanding in Higher Dimensions)
+          compiled to WebAssembly. The alpha complex is a fundamental structure in topological data analysis.
+        </p>
+        <div class="info-grid">
+          <div class="info-item">
+            <h3>Technology</h3>
+            <p>GUDHI + Emscripten</p>
+          </div>
+          <div class="info-item">
+            <h3>Algorithm</h3>
+            <p>Weighted Alpha Complex</p>
+          </div>
+          <div class="info-item">
+            <h3>Dimension</h3>
+            <p>3D (x, y, z + weight)</p>
+          </div>
+          <div class="info-item">
+            <h3>Kernel</h3>
+            <p>CGAL Epick_d (inexact)</p>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <p>
+          Built with <a href="https://gudhi.inria.fr/" target="_blank" rel="noopener">GUDHI</a> and
+          <a href="https://emscripten.org/" target="_blank" rel="noopener">Emscripten</a>
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="./index.js"></script>
+  </body>
+</html>
+
+
