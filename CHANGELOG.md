@@ -1,0 +1,111 @@
+# Changelog
+
+All notable changes and fixes to this project are documented in this file.
+
+## [Unreleased] - 2025-10-12
+
+### Added
+- Created LICENSE file (MIT License)
+- Added comprehensive .gitignore with proper patterns for:
+  - Node.js dependencies
+  - Build artifacts
+  - TypeScript outputs
+  - Editor configurations
+  - OS-specific files
+  - Environment variables
+  - Testing and temporary files
+- Added new npm scripts:
+  - `build:ts` - Build TypeScript only
+  - `clean` - Clean build artifacts and dependencies
+  - `lint` - Placeholder for future ESLint integration
+  - `format` - Placeholder for future Prettier integration
+
+### Fixed
+- **[src/index.ts:8]** Corrected import path from `../../dist/alpha_wasm.mjs` to `../dist/alpha_wasm.mjs`
+  - The previous path was incorrect and would fail module resolution
+  - The correct relative path from src/ to dist/ is one level up, not two
+
+- **[src/types.ts:37-39]** Added type declarations for WebAssembly module export
+  - Added `createModule` function declaration
+  - Added default export for better type inference
+  - This provides proper TypeScript typing for the generated WASM module
+
+- **[demos/python_alpha_demo.py:74]** Fixed Python f-string formatting errors:
+  - Line 74: `{filtration".4f"}` → `{filtration:.4f}`
+  - Line 129: `{point[0]".1f"}` → `{point[0]:.1f}` (and similar for other coordinates)
+  - Line 148: `{i+1"2d"}. {dim"1d"}` → `{i+1:2d}. {dim:1d}`
+  - These syntax errors would have caused runtime failures
+
+- **[demos/ts_wrapper_demo.ts:1]** Removed invalid shebang `#!/usr/bin/env ts-node`
+  - ts-node is not a standard shell interpreter
+  - The script should be run via `npm run demo:ts` instead
+  - Added clarifying comment about proper usage
+
+- **[package.json:10-20]** Improved npm scripts:
+  - Fixed `build:wasm` to include `chmod +x` for build.sh
+  - Simplified `demo:wasm` command (removed echo that would never execute)
+  - Added missing convenience scripts for development workflow
+
+- **[.gitignore]** Completely rewrote .gitignore for comprehensive coverage:
+  - Was missing many important patterns
+  - Now properly ignores TypeScript build outputs
+  - Includes editor and OS-specific files
+  - Follows modern Node.js project best practices
+
+### Repository Structure Issues Identified
+
+The following issues were identified but not automatically fixed:
+
+1. **Not a Git Repository**: The directory is not initialized as a git repository despite having a .gitignore file
+   - Fix: Run `git init` to initialize the repository
+
+2. **Missing node_modules**: Dependencies are not installed in the root project
+   - Fix: Run `npm install` to install TypeScript and related dependencies
+
+3. **TypeScript Compiler Not Available**: Cannot run type checking without dependencies
+   - Fix: Run `npm install` first, then `npm run typecheck`
+
+4. **Multiple Sub-projects**: The repository contains multiple independent projects:
+   - Root project (TypeScript wrapper for WASM)
+   - `alpha-complex-demo/` (React/Vite demo with its own package.json)
+   - May benefit from monorepo structure or clearer separation
+
+5. **Missing Build Verification**: Unable to verify if WASM build works without Emscripten SDK
+   - Requires: Emscripten SDK, GUDHI headers, CGAL headers
+   - Fix: Follow build instructions in README.md
+
+### Recommendations for Future Improvements
+
+1. **Add ESLint Configuration**: For consistent TypeScript/JavaScript code style
+2. **Add Prettier Configuration**: For automatic code formatting
+3. **Add Testing Framework**: Jest or Vitest for unit tests
+4. **Add CI/CD Pipeline**: GitHub Actions for automated testing and building
+5. **Consider Monorepo Structure**: Use tools like pnpm workspaces or Turborepo
+6. **Add Contributing Guidelines**: CONTRIBUTING.md with development workflow
+7. **Add Issue Templates**: For bug reports and feature requests
+8. **Improve Documentation**: Add API documentation with TypeDoc
+9. **Add Example Projects**: More comprehensive usage examples
+10. **Version Management**: Consider semantic-release for automated versioning
+
+### Summary of Changes
+
+**Total Files Modified**: 6
+- src/index.ts
+- src/types.ts
+- demos/python_alpha_demo.py
+- demos/ts_wrapper_demo.ts
+- package.json
+- .gitignore
+
+**Total Files Created**: 2
+- LICENSE
+- CHANGELOG.md
+
+**Critical Issues Fixed**: 7
+- Import path error (would break TypeScript compilation)
+- Python syntax errors (would cause runtime crashes)
+- Missing LICENSE file (required for open source)
+- Incomplete .gitignore (would commit unnecessary files)
+- Invalid shebang (would confuse users)
+- Missing type declarations (would cause type errors)
+- Incomplete package.json scripts (reduced developer efficiency)
