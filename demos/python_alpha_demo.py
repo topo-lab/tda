@@ -16,15 +16,24 @@ from mpl_toolkits.mplot3d import Axes3D
 
 def create_sample_points():
     """Create sample 3D points with weights for demonstration."""
-    # Create a cube with some additional points
-    points = [
-        [1, -1, -1, 4.0],   # Point 0
-        [-1, 1, -1, 4.0],   # Point 1
-        [-1, -1, 1, 4.0],   # Point 2
-        [1, 1, 1, 4.0],     # Point 3
-        [2, 2, 2, 1.0],     # Point 4 (different weight)
-        [0, 0, 0, 2.0],     # Point 5 (center point)
-    ]
+    # Sample points uniformly on a circle in the xy-plane
+    num_points = 20
+    radius = 5.0
+
+    points = []
+    for i in range(num_points):
+        angle = 2 * np.pi * i / num_points
+        x = radius * np.cos(angle)
+        y = radius * np.sin(angle)
+        z = 0.0  # Points lie in the xy-plane
+
+        # Uniform weights for simplicity
+        weight = 1.0
+
+        points.append([x, y, z, weight])
+
+    # Add a center point with different weight for interesting topology
+    points.append([0.0, 0.0, 0.0, 0.5])
 
     # Convert to numpy array for easier manipulation
     points_array = np.array(points)
@@ -77,7 +86,7 @@ def analyze_simplices(simplex_tree):
 
 def visualize_points(points):
     """Create a 3D visualization of the input points."""
-    fig = plt.figure(figsize=(12, 5))
+    fig = plt.figure(figsize=(14, 6))
 
     # 3D scatter plot of points
     ax1 = fig.add_subplot(121, projection='3d')
@@ -93,19 +102,27 @@ def visualize_points(points):
     ax1.set_xlabel('X')
     ax1.set_ylabel('Y')
     ax1.set_zlabel('Z')
-    ax1.set_title('Input Points (colored by weight)')
+    ax1.set_title('Circle Sample Points in 3D (colored by weight)')
 
     # Add colorbar
     cbar = plt.colorbar(scatter, ax=ax1, shrink=0.8)
     cbar.set_label('Weight')
 
-    # 2D projection showing weights
+    # 2D projection showing circle structure
     ax2 = fig.add_subplot(122)
     scatter2d = ax2.scatter(coords[:, 0], coords[:, 1], c=weights,
                            cmap='viridis', s=100, alpha=0.8)
+
+    # Draw circle outline for reference
+    circle = plt.Circle((0, 0), 5.0, color='gray', fill=False,
+                       linestyle='--', linewidth=1, alpha=0.3)
+    ax2.add_patch(circle)
+
     ax2.set_xlabel('X')
     ax2.set_ylabel('Y')
-    ax2.set_title('Top view (X-Y plane)')
+    ax2.set_title('Circle in X-Y plane (z=0)')
+    ax2.set_aspect('equal')
+    ax2.grid(True, alpha=0.3)
 
     # Add colorbar for 2D plot too
     cbar2 = plt.colorbar(scatter2d, ax=ax2, shrink=0.8)
@@ -119,12 +136,19 @@ def visualize_points(points):
 def main():
     """Main demonstration function."""
     print("=== GUDHI Weighted Alpha Complex Demo ===\n")
+    print("Computing alpha complex on points sampled from a circle")
+    print("This demonstrates how alpha complexes capture topological features\n")
 
     # Create sample points
     points = create_sample_points()
-    print(f"Created {len(points)} points with weights:")
-    for i, point in enumerate(points):
-        print(f"  Point {i}: ({point[0]:.1f}, {point[1]:.1f}, {point[2]:.1f}) weight: {point[3]:.1f}")
+    print(f"Created {len(points)} points:")
+    print(f"  - {len(points)-1} points sampled uniformly on a circle (radius=5.0)")
+    print(f"  - 1 center point at origin")
+    print(f"\nPoint details:")
+    for i, point in enumerate(points[:5]):
+        print(f"  Point {i}: ({point[0]:6.2f}, {point[1]:6.2f}, {point[2]:6.2f}) weight: {point[3]:.1f}")
+    print(f"  ...")
+    print(f"  Point {len(points)-1}: ({points[-1][0]:6.2f}, {points[-1][1]:6.2f}, {points[-1][2]:6.2f}) weight: {points[-1][3]:.1f} (center)")
 
     # Compute alpha complex
     simplex_tree = compute_weighted_alpha_complex(points)
