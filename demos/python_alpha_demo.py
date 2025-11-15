@@ -45,8 +45,7 @@ def compute_weighted_alpha_complex(points):
 
 def analyze_simplices(simplex_tree):
     """Analyze and display information about the simplices."""
-    print("
-Analyzing simplices...")
+    print("\nAnalyzing simplices...")
     print(f"Total number of simplices: {simplex_tree.num_simplices()}")
     print(f"Total number of vertices: {simplex_tree.num_vertices()}")
     print(f"Dimension: {simplex_tree.dimension()}")
