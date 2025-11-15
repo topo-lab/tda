@@ -10,13 +10,16 @@
 #define CGAL_DONT_USE_LAZY_KERNEL 1
 #define CGAL_NO_MPFR 1
 #define CGAL_NO_GMP 1
+// Disable CGAL CORE library (which requires GMP)
+#define CGAL_HEADER_ONLY 1
+#define CGAL_NO_CORE 1
 // Disable CGAL assertions that check FPU rounding (not supported in WASM)
 #define CGAL_NDEBUG 1
 #define CGAL_DISABLE_ROUNDING_MATH_CHECK 1
 
+#include <CGAL/Epick_d.h>
 #include <gudhi/Alpha_complex.h>
 #include <gudhi/Simplex_tree.h>
-#include <CGAL/Epick_d.h>
 
 #include <emscripten/bind.h>
 
