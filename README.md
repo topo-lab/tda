@@ -74,7 +74,7 @@ Outputs: `dist/alpha_wasm.mjs` and `dist/alpha_wasm.wasm`.
 
 ## Demos
 
-This repository includes three comprehensive demos showing different ways to use GUDHI's alpha complex functionality:
+This repository includes four comprehensive demos showing different ways to use GUDHI's alpha complex functionality:
 
 ### 1. Python Demo (Native GUDHI)
 
@@ -93,13 +93,34 @@ python3 demos/python_alpha_demo.py
 ```
 
 **Features:**
-- Creates sample 3D points with weights
+- Creates sample 3D points with weights (circle topology)
 - Computes weighted alpha complex using native GUDHI
 - Analyzes simplices by dimension
 - Generates 3D visualization of input points
 - Shows filtration value analysis
 
-### 2. WebAssembly Demo
+### 2. Alpha Complex Visualization (Interactive Plotly Demo)
+
+**File:** `demos/alpha_complex_visualization.html`
+
+Interactive 3D visualization demo using Plotly to display alpha complex computation on circle and sphere samples.
+
+**Run:**
+```bash
+# Start local server
+python3 -m http.server 8000
+# Open: http://localhost:8000/demos/alpha_complex_visualization.html
+```
+
+**Features:**
+- Real-time WebAssembly computation with Plotly 3D visualization
+- Choose between circle, sphere, or both geometries
+- Adjustable parameters: number of points, radius, weights
+- Interactive 3D plots showing points and edges
+- Detailed statistics: simplex counts by dimension
+- Beautiful gradient UI with responsive design
+
+### 3. WebAssembly Demo
 
 **File:** `demos/wasm_demo.html`
 
@@ -119,7 +140,7 @@ python3 -m http.server 8000
 - Comprehensive result analysis with detailed simplex information
 - No server round-trip required - all computation happens client-side
 
-### 3. TypeScript Wrapper Demo
+### 4. TypeScript Wrapper Demo
 
 **File:** `demos/ts_wrapper_demo.ts`
 
