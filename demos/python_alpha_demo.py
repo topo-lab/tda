@@ -38,9 +38,8 @@ def compute_weighted_alpha_complex(points):
     # Format: each point is [x, y, z, weight]
     alpha_complex = gudhi.AlphaComplex(points.tolist())
 
-    # Create simplex tree
-    simplex_tree = gudhi.SimplexTree()
-    alpha_complex.create_complex(simplex_tree)
+    # Create simplex tree from alpha complex
+    simplex_tree = alpha_complex.create_simplex_tree()
 
     return simplex_tree
 
