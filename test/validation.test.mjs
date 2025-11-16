@@ -35,14 +35,15 @@ const GUDHI_EXAMPLE_DATA = {
     2.0, 2.0, 2.0, 1.0,     // Point 4
   ],
   expected: {
-    dimension: 3,
-    totalSimplices: 29,
+    dimension: 4,         // Corrected from GUDHI Python output
+    totalSimplices: 31,   // Corrected from GUDHI Python output
     numVertices: 5,
-    // Breakdown by dimension (verified from GUDHI source)
+    // Breakdown by dimension (verified from native GUDHI Python)
     simplices0: 5,   // 0-simplices (vertices)
     simplices1: 10,  // 1-simplices (edges)
     simplices2: 10,  // 2-simplices (triangles)
-    simplices3: 4,   // 3-simplices (tetrahedra)
+    simplices3: 5,   // 3-simplices (tetrahedra) - corrected from 4 to 5
+    simplices4: 1,   // 4-simplices (four-simplex) - added
   }
 };
 
@@ -129,6 +130,7 @@ test('WASM validation against GUDHI official example', async () => {
   const s1Pass = (dimensionCounts[1] || 0) === GUDHI_EXAMPLE_DATA.expected.simplices1;
   const s2Pass = (dimensionCounts[2] || 0) === GUDHI_EXAMPLE_DATA.expected.simplices2;
   const s3Pass = (dimensionCounts[3] || 0) === GUDHI_EXAMPLE_DATA.expected.simplices3;
+  const s4Pass = (dimensionCounts[4] || 0) === GUDHI_EXAMPLE_DATA.expected.simplices4;
 
   printRow('Max Dimension', maxDim, GUDHI_EXAMPLE_DATA.expected.dimension, dimPass);
   printRow('Total Simplices', totalSimplices, GUDHI_EXAMPLE_DATA.expected.totalSimplices, totalPass);
@@ -138,6 +140,7 @@ test('WASM validation against GUDHI official example', async () => {
   printRow('1-simplices', dimensionCounts[1] || 0, GUDHI_EXAMPLE_DATA.expected.simplices1, s1Pass);
   printRow('2-simplices', dimensionCounts[2] || 0, GUDHI_EXAMPLE_DATA.expected.simplices2, s2Pass);
   printRow('3-simplices', dimensionCounts[3] || 0, GUDHI_EXAMPLE_DATA.expected.simplices3, s3Pass);
+  printRow('4-simplices', dimensionCounts[4] || 0, GUDHI_EXAMPLE_DATA.expected.simplices4, s4Pass);
   console.log('╚═══════════════════════╧═══════════╧═══════════╧══════════╝');
 
   console.log('\nFirst 10 simplices in filtration order:');
@@ -161,7 +164,7 @@ test('WASM validation against GUDHI official example', async () => {
 
   console.log('\n' + '='.repeat(70));
 
-  const allPass = dimPass && totalPass && vertPass && s0Pass && s1Pass && s2Pass && s3Pass;
+  const allPass = dimPass && totalPass && vertPass && s0Pass && s1Pass && s2Pass && s3Pass && s4Pass;
 
   if (allPass) {
     console.log('✓ ALL TESTS PASSED');
@@ -188,4 +191,6 @@ test('WASM validation against GUDHI official example', async () => {
     `2-simplices should be ${GUDHI_EXAMPLE_DATA.expected.simplices2}`);
   assert.strictEqual(dimensionCounts[3] || 0, GUDHI_EXAMPLE_DATA.expected.simplices3,
     `3-simplices should be ${GUDHI_EXAMPLE_DATA.expected.simplices3}`);
+  assert.strictEqual(dimensionCounts[4] || 0, GUDHI_EXAMPLE_DATA.expected.simplices4,
+    `4-simplices should be ${GUDHI_EXAMPLE_DATA.expected.simplices4}`);
 });

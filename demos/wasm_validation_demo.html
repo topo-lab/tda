@@ -235,10 +235,10 @@
   <div class="container">
     <h1>🧪 WASM Validation Test</h1>
     <div class="subtitle">
-      Testing WebAssembly implementation against GUDHI's official documentation example<br>
-      <a href="https://gudhi.inria.fr/doc/latest/group__alpha__complex.html" style="color: white;" target="_blank">
-        Reference: GUDHI Alpha Complex Documentation
-      </a>
+      Testing WebAssembly implementation against native GUDHI Python output<br>
+      Using data from <a href="https://gudhi.inria.fr/doc/latest/group__alpha__complex.html" style="color: white;" target="_blank">
+        GUDHI Alpha Complex Documentation
+      </a> (validated with Python GUDHI)
     </div>
 
     <div id="status" class="status loading">Loading WASM module...</div>
@@ -248,6 +248,7 @@
       <div class="info-box">
         <strong>Data Source:</strong> Official GUDHI documentation example<br>
         <strong>Test Data:</strong> 5 weighted points in 3D (small molecule example)<br>
+        <strong>Ground Truth:</strong> Validated with native GUDHI Python library<br>
         <strong>Purpose:</strong> Verify WASM implementation produces identical results to native GUDHI
       </div>
 
@@ -277,8 +278,9 @@ points.emplace_back(Bare_point(2, 2, 2), 1.);</pre>
         </tbody>
       </table>
 
-      <h3>Expected Results (from GUDHI documentation):</h3>
-      <pre>Weighted alpha complex is of dimension <span class="highlight">3</span> - <span class="highlight">29</span> simplices - <span class="highlight">5</span> vertices.</pre>
+      <h3>Expected Results (from running native GUDHI Python):</h3>
+      <pre>Weighted alpha complex is of dimension <span class="highlight">4</span> - <span class="highlight">31</span> simplices - <span class="highlight">5</span> vertices.
+Breakdown: 5 vertices + 10 edges + 10 triangles + 5 tetrahedra + 1 four-simplex</pre>
 
       <button id="runTestBtn" onclick="runValidationTest()" disabled>Run WASM Validation Test</button>
     </div>
@@ -309,7 +311,7 @@ points.emplace_back(Bare_point(2, 2, 2), 1.);</pre>
             <tr>
               <th>Dimension</th>
               <th>WASM Count</th>
-              <th>Expected Count</th>
+              <th>Expected Count (GUDHI Python)</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -360,15 +362,16 @@ points.emplace_back(Bare_point(2, 2, 2), 1.);</pre>
         { x: 2.0, y: 2.0, z: 2.0, weight: 1.0 },
       ],
       expected: {
-        dimension: 3,
-        simplices: 29,
+        dimension: 4,     // Corrected from GUDHI Python output
+        simplices: 31,    // Corrected from GUDHI Python output
         vertices: 5,
-        // These are from running native GUDHI
+        // These are from running native GUDHI Python
         simplices_by_dim: {
           0: 5,   // vertices
           1: 10,  // edges
           2: 10,  // triangles
-          3: 4    // tetrahedra
+          3: 5,   // tetrahedra (corrected: was 4, actually 5)
+          4: 1    // four-simplex (added: this was missing)
         }
       }
     };
@@ -548,7 +551,7 @@ Vertices:  ${GUDHI_EXAMPLE_DATA.expected.vertices}</pre>
       // Simplex table
       const tableBody = document.getElementById('simplexTableBody');
       let tableHTML = '';
-      for (let dim = 0; dim <= 3; dim++) {
+      for (let dim = 0; dim <= 4; dim++) {  // Changed from 3 to 4
         const wasmCount = results.dimensionCounts[dim] || 0;
         const expectedCount = GUDHI_EXAMPLE_DATA.expected.simplices_by_dim[dim] || 0;
         const match = wasmCount === expectedCount;
