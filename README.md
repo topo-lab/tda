@@ -74,7 +74,7 @@ Outputs: `dist/alpha_wasm.mjs` and `dist/alpha_wasm.wasm`.
 
 ## Demos
 
-This repository includes four comprehensive demos showing different ways to use GUDHI's alpha complex functionality:
+This repository includes five comprehensive demos showing different ways to use GUDHI's alpha complex functionality:
 
 ### 1. Python Demo (Native GUDHI)
 
@@ -99,7 +99,30 @@ python3 demos/python_alpha_demo.py
 - Generates 3D visualization of input points
 - Shows filtration value analysis
 
-### 2. Alpha Complex Visualization (Interactive Plotly Demo)
+### 2. Filtration Animation (Educational Demo) ⭐ NEW!
+
+**File:** `demos/filtration_animation_demo.html`
+
+Interactive animation showing how the alpha complex is built progressively as you increase the filtration radius. Perfect for understanding how simplices "appear" at critical radii!
+
+**Run:**
+```bash
+# Start local server from repository root
+python3 -m http.server 8000
+# Open: http://localhost:8000/demos/filtration_animation_demo.html
+```
+
+**Features:**
+- 🎬 **Animated filtration**: Watch simplices appear as radius increases
+- 🎚️ **Interactive slider**: Control the filtration value manually
+- ▶️ **Auto-play mode**: Automatic animation through the entire filtration
+- ⏭️ **Step-through**: Jump to the next critical radius
+- 📊 **Live statistics**: Real-time counts of active simplices by dimension
+- 🕐 **Timeline**: See all critical radii where simplices are born
+- 🎨 **3D visualization**: Points, edges, and triangles rendered in real-time
+- 🎓 **Educational**: Perfect for learning how alpha complexes work!
+
+### 3. Alpha Complex Visualization (Interactive Plotly Demo)
 
 **File:** `demos/alpha_complex_visualization.html`
 
@@ -120,7 +143,7 @@ python3 -m http.server 8000
 - Detailed statistics: simplex counts by dimension
 - Beautiful gradient UI with responsive design
 
-### 3. WebAssembly Demo
+### 4. WebAssembly Demo
 
 **File:** `demos/wasm_demo.html`
 
@@ -140,7 +163,7 @@ python3 -m http.server 8000
 - Comprehensive result analysis with detailed simplex information
 - No server round-trip required - all computation happens client-side
 
-### 4. TypeScript Wrapper Demo
+### 5. TypeScript Wrapper Demo
 
 **File:** `demos/ts_wrapper_demo.ts`
 
