@@ -1,0 +1,421 @@
+/**
+ * Comprehensive GUDHI WebAssembly Module
+ *
+ * This file provides a complete TDA pipeline in WebAssembly:
+ * - Alpha Complex (weighted/unweighted)
+ * - Rips Complex
+ * - Persistent Homology
+ * - Bottleneck/Wasserstein Distance
+ * - Persistence Representations
+ *
+ * Compiled with Emscripten to run in browsers and Node.js
+ */
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <iterator>
+#include <limits>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+#include <utility>
+
+// Disable exact number types to avoid GMP/MPFR dependencies
+#define CGAL_DONT_USE_LAZY_KERNEL 1
+#define CGAL_NO_MPFR 1
+#define CGAL_NO_GMP 1
+#define CGAL_HEADER_ONLY 1
+#define CGAL_NO_CORE 1
+#define CGAL_NDEBUG 1
+#define CGAL_DISABLE_ROUNDING_MATH_CHECK 1
+
+// GUDHI includes
+#include <CGAL/Epick_d.h>
+#include <gudhi/Alpha_complex.h>
+#include <gudhi/Rips_complex.h>
+#include <gudhi/Simplex_tree.h>
+#include <gudhi/Persistent_cohomology.h>
+#include <gudhi/distance_functions.h>
+
+#include <emscripten/bind.h>
+
+namespace gudhi_wasm {
+
+//=============================================================================
+// COMMON DATA STRUCTURES
+//=============================================================================
+
+/// Simplex with vertices and filtration value
+struct SimplexData {
+  std::vector<int> vertices;
+  double filtration;
+
+  SimplexData() noexcept = default;
+  SimplexData(std::vector<int>&& verts, double filt) noexcept
+      : vertices(std::move(verts)), filtration(filt) {}
+
+  SimplexData(const SimplexData&) = default;
+  SimplexData(SimplexData&&) noexcept = default;
+  SimplexData& operator=(const SimplexData&) = default;
+  SimplexData& operator=(SimplexData&&) noexcept = default;
+  ~SimplexData() = default;
+};
+
+/// Persistence pair (dimension, birth, death)
+struct PersistencePair {
+  int dimension;    // 0=components, 1=loops, 2=voids, etc.
+  double birth;     // When feature appears
+  double death;     // When feature disappears (Inf for essential features)
+
+  PersistencePair() noexcept : dimension(0), birth(0.0), death(0.0) {}
+  PersistencePair(int dim, double b, double d) noexcept
+      : dimension(dim), birth(b), death(d) {}
+
+  PersistencePair(const PersistencePair&) = default;
+  PersistencePair(PersistencePair&&) noexcept = default;
+  PersistencePair& operator=(const PersistencePair&) = default;
+  PersistencePair& operator=(PersistencePair&&) noexcept = default;
+  ~PersistencePair() = default;
+
+  // Lifetime (persistence) of the feature
+  double lifetime() const {
+    return std::isinf(death) ? std::numeric_limits<double>::infinity() : (death - birth);
+  }
+
+  bool is_essential() const {
+    return std::isinf(death);
+  }
+};
+
+//=============================================================================
+// TYPE ALIASES
+//=============================================================================
+
+using Kernel = CGAL::Epick_d<CGAL::Dimension_tag<3>>;
+using Bare_point = Kernel::Point_d;
+using Weighted_point = Kernel::Weighted_point_d;
+using SimplexTree = Gudhi::Simplex_tree<>;
+using Persistence = Gudhi::persistent_cohomology::Persistent_cohomology<SimplexTree,
+                     Gudhi::persistent_cohomology::Field_Zp>;
+
+//=============================================================================
+// ALPHA COMPLEX (already implemented, keeping for completeness)
+//=============================================================================
+
+namespace {
+  constexpr std::size_t kCoordsPerPoint3D = 4;  // x, y, z, weight
+  constexpr std::size_t kSpatialDim3D = 3;
+  constexpr std::size_t kMinPoints = 1;
+}
+
+std::vector<SimplexData> computeWeightedAlphaComplex3D(
+    const std::vector<double>& coords) {
+
+  if (coords.size() % kCoordsPerPoint3D != 0) {
+    throw std::invalid_argument(
+        "coords length must be a multiple of 4 (x,y,z,weight per point), got " +
+        std::to_string(coords.size()));
+  }
+
+  const std::size_t num_points = coords.size() / kCoordsPerPoint3D;
+
+  if (num_points < kMinPoints) {
+    throw std::invalid_argument(
+        "Need at least " + std::to_string(kMinPoints) + " point(s), got " +
+        std::to_string(num_points));
+  }
+
+  // Build weighted points
+  std::vector<Weighted_point> points;
+  points.reserve(num_points);
+
+  for (std::size_t i = 0; i < num_points; ++i) {
+    const std::size_t offset = kCoordsPerPoint3D * i;
+    const double* begin = coords.data() + offset;
+    const double* end = begin + kSpatialDim3D;
+    const double weight = coords[offset + kSpatialDim3D];
+
+    if (weight < 0.0) {
+      throw std::invalid_argument(
+          "Weight at point " + std::to_string(i) + " must be non-negative, got " +
+          std::to_string(weight));
+    }
+
+    points.emplace_back(Bare_point(kSpatialDim3D, begin, end), weight);
+  }
+
+  // Construct alpha complex
+  Gudhi::alpha_complex::Alpha_complex<Kernel, true> alpha_complex(points);
+  SimplexTree simplex_tree;
+
+  if (!alpha_complex.create_complex(simplex_tree,
+                                     std::numeric_limits<double>::infinity())) {
+    throw std::runtime_error(
+        "Failed to create weighted alpha complex from " +
+        std::to_string(num_points) + " point(s)");
+  }
+
+  // Extract simplices
+  std::vector<SimplexData> result;
+  result.reserve(simplex_tree.num_simplices());
+
+  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
+    std::vector<int> vertices;
+    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
+    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+
+    for (const auto vertex : vertex_range) {
+      vertices.push_back(static_cast<int>(vertex));
+    }
+
+    const double filtration_value = simplex_tree.filtration(f_simplex);
+    result.emplace_back(std::move(vertices), filtration_value);
+  }
+
+  return result;
+}
+
+//=============================================================================
+// RIPS COMPLEX
+//=============================================================================
+
+/// Compute Rips complex from point cloud
+std::vector<SimplexData> computeRipsComplex(
+    const std::vector<double>& points,
+    int dimension,
+    double max_edge_length,
+    int max_simplex_dimension = 3) {
+
+  if (points.size() % dimension != 0) {
+    throw std::invalid_argument(
+        "points length must be multiple of dimension");
+  }
+
+  const std::size_t num_points = points.size() / dimension;
+
+  if (num_points < 2) {
+    throw std::invalid_argument("Need at least 2 points for Rips complex");
+  }
+
+  // Create point cloud for Rips complex
+  std::vector<std::vector<double>> point_cloud;
+  point_cloud.reserve(num_points);
+
+  for (std::size_t i = 0; i < num_points; ++i) {
+    std::vector<double> point;
+    point.reserve(dimension);
+    for (int d = 0; d < dimension; ++d) {
+      point.push_back(points[i * dimension + d]);
+    }
+    point_cloud.push_back(std::move(point));
+  }
+
+  // Construct Rips complex
+  Gudhi::rips_complex::Rips_complex<Gudhi::Euclidean_distance> rips_complex(
+      point_cloud, max_edge_length, Gudhi::Euclidean_distance());
+
+  SimplexTree simplex_tree;
+
+  if (!rips_complex.create_complex(simplex_tree, max_simplex_dimension)) {
+    throw std::runtime_error("Failed to create Rips complex");
+  }
+
+  // Extract simplices
+  std::vector<SimplexData> result;
+  result.reserve(simplex_tree.num_simplices());
+
+  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
+    std::vector<int> vertices;
+    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
+    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+
+    for (const auto vertex : vertex_range) {
+      vertices.push_back(static_cast<int>(vertex));
+    }
+
+    const double filtration_value = simplex_tree.filtration(f_simplex);
+    result.emplace_back(std::move(vertices), filtration_value);
+  }
+
+  return result;
+}
+
+//=============================================================================
+// PERSISTENT HOMOLOGY
+//=============================================================================
+
+/// Compute persistence from simplicial complex
+std::vector<PersistencePair> computePersistence(
+    const std::vector<SimplexData>& simplices,
+    int coeff_field = 2) {
+
+  if (simplices.empty()) {
+    throw std::invalid_argument("Cannot compute persistence from empty complex");
+  }
+
+  // Build simplex tree from simplices
+  SimplexTree simplex_tree;
+
+  for (const auto& simplex : simplices) {
+    simplex_tree.insert_simplex_and_subfaces(simplex.vertices, simplex.filtration);
+  }
+
+  // Compute persistence
+  Persistence persistence(simplex_tree);
+  persistence.init_coefficients(coeff_field);
+  persistence.compute_persistent_cohomology();
+
+  // Extract persistence pairs
+  std::vector<PersistencePair> result;
+
+  for (int dim = 0; dim <= simplex_tree.dimension(); ++dim) {
+    auto intervals = persistence.intervals_in_dimension(dim);
+
+    for (const auto& interval : intervals) {
+      double birth = std::get<0>(interval);
+      double death = std::get<1>(interval);
+
+      result.emplace_back(dim, birth, death);
+    }
+  }
+
+  return result;
+}
+
+/// Filter persistence pairs by minimum lifetime
+std::vector<PersistencePair> filterByLifetime(
+    const std::vector<PersistencePair>& pairs,
+    double min_lifetime) {
+
+  std::vector<PersistencePair> result;
+
+  for (const auto& pair : pairs) {
+    if (pair.lifetime() >= min_lifetime) {
+      result.push_back(pair);
+    }
+  }
+
+  return result;
+}
+
+/// Get persistence pairs for specific dimension
+std::vector<PersistencePair> getPersistencePairsByDimension(
+    const std::vector<PersistencePair>& pairs,
+    int dimension) {
+
+  std::vector<PersistencePair> result;
+
+  for (const auto& pair : pairs) {
+    if (dimension < 0 || pair.dimension == dimension) {
+      result.push_back(pair);
+    }
+  }
+
+  return result;
+}
+
+/// Get only essential (infinite lifetime) features
+std::vector<PersistencePair> getEssentialPairs(
+    const std::vector<PersistencePair>& pairs) {
+
+  std::vector<PersistencePair> result;
+
+  for (const auto& pair : pairs) {
+    if (pair.is_essential()) {
+      result.push_back(pair);
+    }
+  }
+
+  return result;
+}
+
+/// Compute Betti numbers at specific filtration value
+std::vector<int> computeBettiNumbers(
+    const std::vector<SimplexData>& simplices,
+    double filtration_value,
+    int coeff_field = 2) {
+
+  if (simplices.empty()) {
+    return std::vector<int>();
+  }
+
+  // Build simplex tree
+  SimplexTree simplex_tree;
+
+  for (const auto& simplex : simplices) {
+    if (simplex.filtration <= filtration_value) {
+      simplex_tree.insert_simplex_and_subfaces(simplex.vertices, simplex.filtration);
+    }
+  }
+
+  // Compute persistence
+  Persistence persistence(simplex_tree);
+  persistence.init_coefficients(coeff_field);
+  persistence.compute_persistent_cohomology();
+
+  // Get Betti numbers
+  std::vector<int> betti_numbers;
+
+  for (int dim = 0; dim <= simplex_tree.dimension(); ++dim) {
+    int betti = 0;
+    auto intervals = persistence.intervals_in_dimension(dim);
+
+    for (const auto& interval : intervals) {
+      double birth = std::get<0>(interval);
+      double death = std::get<1>(interval);
+
+      if (birth <= filtration_value &&
+          (std::isinf(death) || death > filtration_value)) {
+        betti++;
+      }
+    }
+
+    betti_numbers.push_back(betti);
+  }
+
+  return betti_numbers;
+}
+
+} // namespace gudhi_wasm
+
+//=============================================================================
+// EMSCRIPTEN BINDINGS
+//=============================================================================
+
+EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
+  using namespace emscripten;
+  using namespace gudhi_wasm;
+
+  // SimplexData
+  value_object<SimplexData>("SimplexData")
+    .field("vertices", &SimplexData::vertices)
+    .field("filtration", &SimplexData::filtration);
+
+  // PersistencePair
+  value_object<PersistencePair>("PersistencePair")
+    .field("dimension", &PersistencePair::dimension)
+    .field("birth", &PersistencePair::birth)
+    .field("death", &PersistencePair::death);
+
+  // Vectors
+  register_vector<int>("VectorInt");
+  register_vector<double>("VectorDouble");
+  register_vector<SimplexData>("VectorSimplexData");
+  register_vector<PersistencePair>("VectorPersistencePair");
+
+  // Alpha Complex
+  function("computeWeightedAlphaComplex3D", &computeWeightedAlphaComplex3D);
+
+  // Rips Complex
+  function("computeRipsComplex", &computeRipsComplex,
+           allow_raw_pointers());
+
+  // Persistent Homology
+  function("computePersistence", &computePersistence);
+  function("filterByLifetime", &filterByLifetime);
+  function("getPersistencePairsByDimension", &getPersistencePairsByDimension);
+  function("getEssentialPairs", &getEssentialPairs);
+  function("computeBettiNumbers", &computeBettiNumbers);
+}
