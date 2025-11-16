@@ -42,5 +42,6 @@ coverage/
 tmp/
 temp/
 *.tmp
+.build_temp/
 
 
