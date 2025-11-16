@@ -2,30 +2,33 @@
 
 ## ✅ Completed
 
-### 1. Comprehensive WASM Module (609KB)
-**File**: `src/gudhi_comprehensive.cpp` → `dist/gudhi_comprehensive.wasm`
+### 1. Persistent Cohomology WASM Module (609KB)
+**File**: `src/persistent_cohomology.cpp` → `dist/persistent_cohomology.wasm`
+
+**Based on GUDHI Modules**:
+- ✅ **Alpha_complex**: Weighted 3D alpha complex computation
+- ✅ **Persistent_cohomology**: Full cohomology computation with filtration support
+- ✅ **Simplex_tree**: Simplex tree data structure and operations
 
 **Implemented Features**:
-- ✅ **Alpha Complex**: Weighted 3D alpha complex computation
-- ✅ **Persistent Homology**: Full cohomology computation with filtration support
-  - `computePersistence()`: Extract persistence pairs from simplicial complex
-  - `filterByLifetime()`: Filter features by minimum lifetime
-  - `getPersistencePairsByDimension()`: Get features by homology dimension
-  - `getEssentialPairs()`: Extract infinite-lifetime features
-  - `computeBettiNumbers()`: Calculate Betti numbers at specific filtration values
+- `computePersistence()`: Extract persistence pairs from simplicial complex
+- `filterByLifetime()`: Filter features by minimum lifetime
+- `getPersistencePairsByDimension()`: Get features by homology dimension
+- `getEssentialPairs()`: Extract infinite-lifetime features
+- `computeBettiNumbers()`: Calculate Betti numbers at specific filtration values
 
 **Known Issue**:
-- ❌ **Rips Complex**: Temporarily disabled due to Boost range adaptor incompatibility with Emscripten's libc++
+- ❌ **Rips_complex**: Temporarily disabled due to Boost range adaptor incompatibility with Emscripten's libc++
   - Template/type mismatch errors in `Simplex_tree::insert_graph()`
   - Will require alternative implementation or GUDHI version update
 
 ### 2. TypeScript Wrapper & Types
 **Files**:
-- `src/comprehensive.ts`: Main wrapper class
-- `src/comprehensive_types.ts`: Type definitions
+- `src/persistent_cohomology.ts`: Main wrapper class
+- `src/persistent_cohomology_types.ts`: Type definitions
 
 **Features**:
-- `GudhiComprehensive` class with full type safety
+- `GudhiPersistentCohomology` class with full type safety
 - Utility functions for persistence analysis
 - Memory management for Emscripten vectors
 - Complete pipeline: `computeAlphaComplexPersistence()` combines alpha complex + persistence in one call
@@ -39,7 +42,7 @@ PersistenceDiagram { pairs, byDimension, essential }
 ```
 
 ### 3. Build System
-**File**: `scripts/build_comprehensive.sh`
+**File**: `scripts/build_ph.sh`
 
 **Key Feature**: Automatic `/usr/include` workaround
 - Detects headers in `/usr/include` (incompatible with Emscripten)
@@ -49,7 +52,7 @@ PersistenceDiagram { pairs, byDimension, essential }
 
 **Build Command**:
 ```bash
-npm run build:wasm:comprehensive
+npm run build:wasm:ph
 ```
 
 ### 4. Ground Truth Data
@@ -117,8 +120,8 @@ Tests are written but marked as `t.todo()` - ready for implementation once WASM 
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Alpha Complex | ✅ Working | Fully functional |
-| Persistent Homology | ✅ Working | Complete implementation |
+| Alpha Complex | ✅ Working | From GUDHI Alpha_complex |
+| Persistent Cohomology | ✅ Working | From GUDHI Persistent_cohomology |
 | Rips Complex | ❌ Blocked | Boost/Emscripten issue |
 | Distance Metrics | ⏳ Planned | Phase 2 |
 | Persistence Representations | ⏳ Planned | Phase 3 |
@@ -130,8 +133,11 @@ Tests are written but marked as `t.todo()` - ready for implementation once WASM 
 # Build everything
 npm run build
 
-# Build WASM only
-npm run build:wasm:comprehensive
+# Build WASM only (alpha complex)
+npm run build:wasm
+
+# Build WASM persistent cohomology module
+npm run build:wasm:ph
 
 # Build TypeScript only
 npm run build:ts
@@ -160,42 +166,42 @@ npm run demo:wasm  # Starts server on :8000
 
 ```
 src/
-├── gudhi_comprehensive.cpp   # C++ WASM implementation
-├── comprehensive.ts           # TypeScript wrapper
-├── comprehensive_types.ts     # Type definitions
-├── alpha_wasm.cpp            # Original alpha complex (still used)
-├── index.ts                  # Alpha complex wrapper
-└── types.ts                  # Shared types
+├── persistent_cohomology.cpp      # Persistent cohomology WASM module
+├── persistent_cohomology.ts       # TypeScript wrapper
+├── persistent_cohomology_types.ts # Type definitions
+├── alpha_wasm.cpp                # Original alpha complex (still used)
+├── index.ts                      # Alpha complex wrapper
+└── types.ts                      # Shared types
 
 dist/
-├── gudhi_comprehensive.wasm  # Comprehensive module (609KB)
-├── gudhi_comprehensive.mjs   # ES6 loader
-├── comprehensive.js          # Compiled wrapper
-├── alpha_wasm.wasm          # Original alpha (571KB)
-└── *.d.ts                   # TypeScript declarations
+├── persistent_cohomology.wasm    # Persistent cohomology module (609KB)
+├── persistent_cohomology.mjs     # ES6 loader
+├── persistent_cohomology.js      # Compiled wrapper
+├── alpha_wasm.wasm              # Original alpha (571KB)
+└── *.d.ts                       # TypeScript declarations
 
 test/
-├── ground_truth.json         # Python GUDHI reference data
-├── generate_ground_truth.py  # Ground truth generator
-├── persistence.test.mjs      # Persistence tests (TODO)
-└── rips.test.mjs            # Rips tests (TODO)
+├── ground_truth.json            # Python GUDHI reference data
+├── generate_ground_truth.py     # Ground truth generator
+├── persistence.test.mjs         # Persistence tests (TODO)
+└── rips.test.mjs               # Rips tests (TODO)
 
 scripts/
-├── build_comprehensive.sh    # Comprehensive module build
-└── build.sh                 # Original alpha build
+├── build_ph.sh                  # Persistent cohomology build
+└── build.sh                     # Original alpha build
 
 .build_temp/
-└── include/                 # Temp copy of system headers (gitignored)
+└── include/                     # Temp copy of system headers (gitignored)
 ```
 
 ## 🐛 Known Issues
 
 1. **Rips Complex Disabled**: Boost range adaptor template errors with Emscripten
-2. **Large .build_temp in Git**: Should add to .gitignore (19K+ files committed)
-3. **Tests Not Implemented**: Test structure exists but assertions are TODO
+2. **Tests Not Implemented**: Test structure exists but assertions are TODO
 
 ## 📝 Notes
 
+- Module naming follows GUDHI conventions (Alpha_complex, Persistent_cohomology, Rips_complex)
 - Using CGAL Epick_d (inexact) kernel to avoid GMP/MPFR dependencies
 - Ground truth from Python GUDHI v3.11.0 with numpy 2.3.4
 - Build system uses temp directory workaround for /usr/include conflicts

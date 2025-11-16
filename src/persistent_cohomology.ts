@@ -1,19 +1,19 @@
 /**
- * TypeScript wrapper for GUDHI Comprehensive WASM Module
+ * TypeScript wrapper for GUDHI Persistent Cohomology WASM Module
  *
  * Provides persistent homology computation on simplicial complexes
  */
 
 // @ts-ignore - WASM module generated at build time
-import createModule from '../dist/gudhi_comprehensive.mjs';
+import createModule from '../dist/persistent_cohomology.mjs';
 import {
-  GudhiComprehensiveModule,
+  GudhiPersistentCohomologyModule,
   PersistencePair,
   PersistenceResult,
   BettiNumbers,
   createPersistenceDiagram,
   PersistenceDiagram
-} from './comprehensive_types.js';
+} from './persistent_cohomology_types.js';
 import {
   Point3D,
   Simplex,
@@ -24,22 +24,22 @@ import {
 } from './types.js';
 
 /**
- * Main class for comprehensive TDA operations using GUDHI WebAssembly
+ * Main class for GUDHI Persistent Cohomology operations using WebAssembly
  */
-export class GudhiComprehensive {
-  private module: GudhiComprehensiveModule | null = null;
+export class GudhiPersistentCohomology {
+  private module: GudhiPersistentCohomologyModule | null = null;
   private initialized = false;
 
   /**
-   * Initialize the GUDHI Comprehensive WebAssembly module
+   * Initialize the GUDHI Persistent Cohomology WebAssembly module
    */
   async initialize(options: ModuleOptions = {}): Promise<void> {
     if (this.initialized) {
-      throw new Error('GudhiComprehensive is already initialized');
+      throw new Error('GudhiPersistentCohomology is already initialized');
     }
 
     try {
-      this.module = await createModule(options) as GudhiComprehensiveModule;
+      this.module = await createModule(options) as GudhiPersistentCohomologyModule;
       this.initialized = true;
 
       if (options.onRuntimeInitialized) {
@@ -261,19 +261,19 @@ export class GudhiComprehensive {
 }
 
 // Default instance
-let defaultInstance: GudhiComprehensive | null = null;
+let defaultInstance: GudhiPersistentCohomology | null = null;
 
 /**
  * Get or create the default instance
  */
-export async function getDefaultInstance(options: ModuleOptions = {}): Promise<GudhiComprehensive> {
+export async function getDefaultInstance(options: ModuleOptions = {}): Promise<GudhiPersistentCohomology> {
   if (!defaultInstance) {
-    defaultInstance = new GudhiComprehensive();
+    defaultInstance = new GudhiPersistentCohomology();
     await defaultInstance.initialize(options);
   }
   return defaultInstance;
 }
 
 // Export types
-export * from './comprehensive_types.js';
+export * from './persistent_cohomology_types.js';
 export * from './types.js';

@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build Comprehensive GUDHI WebAssembly Module
-# This builds the full TDA pipeline including:
-# - Alpha Complex
-# - Rips Complex
-# - Persistent Homology
-# - Distance Metrics (future)
-# - Persistence Representations (future)
+# Build GUDHI Persistent Cohomology WebAssembly Module
+# This builds persistent homology computation features:
+# - Alpha Complex (from GUDHI Alpha_complex)
+# - Persistent Cohomology (from GUDHI Persistent_cohomology)
+# - Simplex Tree operations
+# - Rips Complex (temporarily disabled)
 
 readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly DIST_DIR="$ROOT_DIR/dist"
 readonly SRC_DIR="$ROOT_DIR/src"
-readonly SRC_FILE="$SRC_DIR/gudhi_comprehensive.cpp"
+readonly SRC_FILE="$SRC_DIR/persistent_cohomology.cpp"
 
 # Build configuration
 readonly BUILD_MODE="${BUILD_MODE:-release}"
@@ -173,7 +172,7 @@ LINK_FLAGS=(
     -s WASM=1
     -s MODULARIZE=1
     -s EXPORT_ES6=1
-    -s EXPORT_NAME=createGudhiComprehensiveModule
+    -s EXPORT_NAME=createGudhiPersistentCohomologyModule
     -s ENVIRONMENT=web,worker,node
     -s ALLOW_MEMORY_GROWTH=1
     -s ASSERTIONS=1
@@ -181,22 +180,22 @@ LINK_FLAGS=(
     -s DISABLE_EXCEPTION_CATCHING=0
     --no-entry
     --bind
-    -o "$DIST_DIR/gudhi_comprehensive.mjs"
+    -o "$DIST_DIR/persistent_cohomology.mjs"
 )
 
-log_info "Compiling comprehensive GUDHI module with $CXX_STANDARD standard..."
-log_info "Features: Alpha Complex, Rips Complex, Persistent Homology"
+log_info "Compiling GUDHI Persistent Cohomology module with $CXX_STANDARD standard..."
+log_info "Features: Alpha Complex, Persistent Homology"
 
 # Build with error handling
 if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
     log_info "✓ Build successful!"
     log_info "Output files:"
-    log_info "  - $DIST_DIR/gudhi_comprehensive.mjs"
-    log_info "  - $DIST_DIR/gudhi_comprehensive.wasm"
+    log_info "  - $DIST_DIR/persistent_cohomology.mjs"
+    log_info "  - $DIST_DIR/persistent_cohomology.wasm"
 
     # Show file sizes
     if command -v ls &> /dev/null; then
-        wasm_size=$(ls -lh "$DIST_DIR/gudhi_comprehensive.wasm" | awk '{print $5}')
+        wasm_size=$(ls -lh "$DIST_DIR/persistent_cohomology.wasm" | awk '{print $5}')
         log_info "WASM size: $wasm_size"
     fi
 else

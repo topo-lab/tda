@@ -1,10 +1,10 @@
 /**
- * TypeScript type definitions for GUDHI Comprehensive WASM Module
+ * TypeScript type definitions for GUDHI Persistent Cohomology WASM Module
  *
- * Includes:
- * - Alpha Complex
- * - Persistent Homology
- * - Future: Rips Complex, Distance Metrics, Persistence Representations
+ * Based on GUDHI modules:
+ * - Alpha_complex (GUDHI Alpha Complex)
+ * - Persistent_cohomology (GUDHI Persistent Cohomology)
+ * - Simplex_tree (GUDHI Simplex Tree)
  */
 
 import { Simplex, Point3D } from './types.js';
@@ -45,21 +45,21 @@ export interface BettiNumbers {
 // MODULE INTERFACE
 //=============================================================================
 
-export interface GudhiComprehensiveModule {
-  // Alpha Complex
+export interface GudhiPersistentCohomologyModule {
+  // Alpha Complex (from GUDHI Alpha_complex)
   computeWeightedAlphaComplex3D(coords: any): any;
 
-  // Persistent Homology
+  // Persistent Cohomology (from GUDHI Persistent_cohomology)
   computePersistence(simplices: any, coeffField?: number): any;
   filterByLifetime(pairs: any, minLifetime: number): any;
   getPersistencePairsByDimension(pairs: any, dimension: number): any;
   getEssentialPairs(pairs: any): any;
   computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
 
-  // Rips Complex (temporarily disabled)
+  // Rips Complex (from GUDHI Rips_complex - temporarily disabled)
   // computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
 
-  // Vector types
+  // Vector types (Emscripten bindings)
   VectorDouble: any;
   VectorInt: any;
   VectorSimplexData: any;
