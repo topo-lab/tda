@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -102,7 +103,11 @@ namespace {
   Gudhi::alpha_complex::Alpha_complex<Kernel, true> alpha_complex(points);
   SimplexTree simplex_tree;
 
-  if (!alpha_complex.create_complex(simplex_tree)) {
+  // Create the full complex with no dimension limit
+  // This matches Python GUDHI's create_simplex_tree() behavior
+  // Without max_alpha_square parameter, it creates the full complex
+  if (!alpha_complex.create_complex(simplex_tree,
+                                     std::numeric_limits<double>::infinity())) {
     throw std::runtime_error(
         "Failed to create weighted alpha complex from " +
         std::to_string(num_points) + " point(s)");
