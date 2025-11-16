@@ -34,7 +34,8 @@
 // GUDHI includes
 #include <CGAL/Epick_d.h>
 #include <gudhi/Alpha_complex.h>
-#include <gudhi/Rips_complex.h>
+// Temporarily disabled due to Emscripten compatibility issues with Boost adaptors
+// #include <gudhi/Rips_complex.h>
 #include <gudhi/Simplex_tree.h>
 #include <gudhi/Persistent_cohomology.h>
 #include <gudhi/distance_functions.h>
@@ -180,7 +181,10 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
 //=============================================================================
 // RIPS COMPLEX
 //=============================================================================
+// TEMPORARILY DISABLED due to Emscripten compatibility issues with Boost range adaptors
+// Will be re-enabled once compatibility issues are resolved
 
+/*
 /// Compute Rips complex from point cloud
 std::vector<SimplexData> computeRipsComplex(
     const std::vector<double>& points,
@@ -241,6 +245,7 @@ std::vector<SimplexData> computeRipsComplex(
 
   return result;
 }
+*/
 
 //=============================================================================
 // PERSISTENT HOMOLOGY
@@ -408,9 +413,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Alpha Complex
   function("computeWeightedAlphaComplex3D", &computeWeightedAlphaComplex3D);
 
-  // Rips Complex
-  function("computeRipsComplex", &computeRipsComplex,
-           allow_raw_pointers());
+  // Rips Complex - TEMPORARILY DISABLED
+  // function("computeRipsComplex", &computeRipsComplex,
+  //          allow_raw_pointers());
 
   // Persistent Homology
   function("computePersistence", &computePersistence);

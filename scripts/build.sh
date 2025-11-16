@@ -53,10 +53,23 @@ GUDHI_INCLUDE_DIR=${GUDHI_INCLUDE_DIR:-/usr/local/include}
 CGAL_INCLUDE_DIR=${CGAL_INCLUDE_DIR:-/usr/local/include}
 EIGEN_INCLUDE_DIR=${EIGEN_INCLUDE_DIR:-""}
 
-# Auto-detect Homebrew include prefix for CGAL on Apple Silicon if needed
-if [ ! -d "$CGAL_INCLUDE_DIR/CGAL" ] && [ -d "/opt/homebrew/include/CGAL" ]; then
-  CGAL_INCLUDE_DIR="/opt/homebrew/include"
-  log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR"
+# Auto-detect CGAL include paths
+if [ ! -d "$CGAL_INCLUDE_DIR/CGAL" ]; then
+  if [ -d "/opt/homebrew/include/CGAL" ]; then
+    CGAL_INCLUDE_DIR="/opt/homebrew/include"
+    log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR (Homebrew)"
+  elif [ -d "/usr/local/include/CGAL" ]; then
+    CGAL_INCLUDE_DIR="/usr/local/include"
+    log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR"
+  fi
+fi
+
+# Auto-detect GUDHI include paths
+if [ ! -d "$GUDHI_INCLUDE_DIR/gudhi" ]; then
+  if [ -d "/usr/local/include/gudhi" ]; then
+    GUDHI_INCLUDE_DIR="/usr/local/include"
+    log_info "Auto-detected GUDHI at: $GUDHI_INCLUDE_DIR"
+  fi
 fi
 
 # Auto-detect Eigen3 include paths
