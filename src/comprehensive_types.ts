@@ -1,0 +1,133 @@
+/**
+ * TypeScript type definitions for GUDHI Comprehensive WASM Module
+ *
+ * Includes:
+ * - Alpha Complex
+ * - Persistent Homology
+ * - Future: Rips Complex, Distance Metrics, Persistence Representations
+ */
+
+import { Simplex, Point3D } from './types.js';
+
+//=============================================================================
+// PERSISTENCE PAIR TYPES
+//=============================================================================
+
+export interface PersistencePair {
+  dimension: number;  // 0=components, 1=loops, 2=voids, etc.
+  birth: number;      // When feature appears
+  death: number;      // When feature disappears (Infinity for essential features)
+}
+
+export interface PersistenceDiagram {
+  pairs: PersistencePair[];
+  byDimension: Map<number, PersistencePair[]>;
+  essential: PersistencePair[];
+}
+
+//=============================================================================
+// ANALYSIS RESULTS
+//=============================================================================
+
+export interface PersistenceResult {
+  pairs: PersistencePair[];
+  dimension: number;  // Maximum homology dimension
+  pairsByDimension: Record<number, number>;  // Count of pairs per dimension
+  essentialCount: number;  // Number of infinite-lifetime features
+}
+
+export interface BettiNumbers {
+  filtration: number;
+  betti: number[];  // [β₀, β₁, β₂, ...]
+}
+
+//=============================================================================
+// MODULE INTERFACE
+//=============================================================================
+
+export interface GudhiComprehensiveModule {
+  // Alpha Complex
+  computeWeightedAlphaComplex3D(coords: any): any;
+
+  // Persistent Homology
+  computePersistence(simplices: any, coeffField?: number): any;
+  filterByLifetime(pairs: any, minLifetime: number): any;
+  getPersistencePairsByDimension(pairs: any, dimension: number): any;
+  getEssentialPairs(pairs: any): any;
+  computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
+
+  // Rips Complex (temporarily disabled)
+  // computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+
+  // Vector types
+  VectorDouble: any;
+  VectorInt: any;
+  VectorSimplexData: any;
+  VectorPersistencePair: any;
+}
+
+// Note: ModuleOptions is imported from types.js to avoid duplication
+
+//=============================================================================
+// UTILITY FUNCTIONS
+//=============================================================================
+
+/**
+ * Calculate lifetime (persistence) of a feature
+ */
+export function lifetime(pair: PersistencePair): number {
+  return pair.death === Infinity ? Infinity : (pair.death - pair.birth);
+}
+
+/**
+ * Check if a persistence pair represents an essential (infinite) feature
+ */
+export function isEssential(pair: PersistencePair): boolean {
+  return pair.death === Infinity;
+}
+
+/**
+ * Filter persistence pairs by minimum lifetime
+ */
+export function filterPairsByLifetime(
+  pairs: PersistencePair[],
+  minLifetime: number
+): PersistencePair[] {
+  return pairs.filter(p => lifetime(p) >= minLifetime);
+}
+
+/**
+ * Group persistence pairs by dimension
+ */
+export function groupPairsByDimension(
+  pairs: PersistencePair[]
+): Map<number, PersistencePair[]> {
+  const grouped = new Map<number, PersistencePair[]>();
+
+  for (const pair of pairs) {
+    if (!grouped.has(pair.dimension)) {
+      grouped.set(pair.dimension, []);
+    }
+    grouped.get(pair.dimension)!.push(pair);
+  }
+
+  return grouped;
+}
+
+/**
+ * Extract essential (infinite-lifetime) features
+ */
+export function getEssentialFeatures(pairs: PersistencePair[]): PersistencePair[] {
+  return pairs.filter(isEssential);
+}
+
+/**
+ * Create a persistence diagram from pairs
+ */
+export function createPersistenceDiagram(pairs: PersistencePair[]): PersistenceDiagram {
+  return {
+    pairs,
+    byDimension: groupPairsByDimension(pairs),
+    essential: getEssentialFeatures(pairs)
+  };
+}

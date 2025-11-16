@@ -8,15 +8,18 @@
   "scripts": {
     "build": "tsc && chmod +x scripts/build.sh && scripts/build.sh",
     "build:wasm": "chmod +x scripts/build.sh && scripts/build.sh",
+    "build:wasm:comprehensive": "chmod +x scripts/build_comprehensive.sh && scripts/build_comprehensive.sh",
     "build:ts": "tsc",
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/*.test.mjs",
     "test:types": "node --test test/types.test.js",
     "test:wrapper": "node --test test/index.test.js",
+    "test:persistence": "node --test test/persistence.test.mjs",
+    "test:rips": "node --test test/rips.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [

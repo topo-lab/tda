@@ -1,0 +1,279 @@
+/**
+ * TypeScript wrapper for GUDHI Comprehensive WASM Module
+ *
+ * Provides persistent homology computation on simplicial complexes
+ */
+
+// @ts-ignore - WASM module generated at build time
+import createModule from '../dist/gudhi_comprehensive.mjs';
+import {
+  GudhiComprehensiveModule,
+  PersistencePair,
+  PersistenceResult,
+  BettiNumbers,
+  createPersistenceDiagram,
+  PersistenceDiagram
+} from './comprehensive_types.js';
+import {
+  Point3D,
+  Simplex,
+  AlphaComplexResult,
+  ValidationError,
+  ModuleOptions,
+  pointsToCoordinates
+} from './types.js';
+
+/**
+ * Main class for comprehensive TDA operations using GUDHI WebAssembly
+ */
+export class GudhiComprehensive {
+  private module: GudhiComprehensiveModule | null = null;
+  private initialized = false;
+
+  /**
+   * Initialize the GUDHI Comprehensive WebAssembly module
+   */
+  async initialize(options: ModuleOptions = {}): Promise<void> {
+    if (this.initialized) {
+      throw new Error('GudhiComprehensive is already initialized');
+    }
+
+    try {
+      this.module = await createModule(options) as GudhiComprehensiveModule;
+      this.initialized = true;
+
+      if (options.onRuntimeInitialized) {
+        options.onRuntimeInitialized();
+      }
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Failed to initialize GUDHI Comprehensive module: ${err.message}`);
+    }
+  }
+
+  /**
+   * Check if the module is initialized
+   */
+  isInitialized(): boolean {
+    return this.initialized && this.module !== null;
+  }
+
+  /**
+   * Compute weighted alpha complex from 3D points with weights
+   */
+  computeWeightedAlphaComplex(points: Point3D[]): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    const coords = pointsToCoordinates(points);
+
+    try {
+      const vectorCoords = new (this.module as any).VectorDouble();
+      for (const coord of coords) {
+        vectorCoords.push_back(coord);
+      }
+
+      const simplicesVector = this.module.computeWeightedAlphaComplex3D(vectorCoords) as any;
+      vectorCoords.delete();
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < simplicesVector.size(); i++) {
+        const simplex = simplicesVector.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < simplex.vertices.size(); j++) {
+          vertices.push(simplex.vertices.get(j));
+        }
+        simplices.push({
+          vertices,
+          filtration: simplex.filtration
+        });
+      }
+
+      simplicesVector.delete();
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Alpha complex computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute persistent homology from simplicial complex
+   */
+  computePersistence(simplices: Simplex[], coeffField: number = 2): PersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (simplices.length === 0) {
+      throw new Error('Cannot compute persistence from empty complex');
+    }
+
+    try {
+      // Convert simplices to WASM format
+      const vectorSimplices = new (this.module as any).VectorSimplexData();
+
+      for (const simplex of simplices) {
+        const simplexData = new (this.module as any).SimplexData();
+        const vertices = new (this.module as any).VectorInt();
+
+        for (const v of simplex.vertices) {
+          vertices.push_back(v);
+        }
+
+        simplexData.vertices = vertices;
+        simplexData.filtration = simplex.filtration;
+        vectorSimplices.push_back(simplexData);
+      }
+
+      // Compute persistence
+      const pairsVector = this.module.computePersistence(vectorSimplices, coeffField);
+      vectorSimplices.delete();
+
+      // Convert to JavaScript array
+      const pairs: PersistencePair[] = [];
+      for (let i = 0; i < pairsVector.size(); i++) {
+        const pair = pairsVector.get(i);
+        pairs.push({
+          dimension: pair.dimension,
+          birth: pair.birth,
+          death: pair.death
+        });
+      }
+
+      pairsVector.delete();
+
+      // Analyze results
+      const pairsByDimension: Record<number, number> = {};
+      let essentialCount = 0;
+
+      pairs.forEach(pair => {
+        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
+        if (pair.death === Infinity) {
+          essentialCount++;
+        }
+      });
+
+      const dimension = Math.max(...pairs.map(p => p.dimension), 0);
+
+      return {
+        pairs,
+        dimension,
+        pairsByDimension,
+        essentialCount
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Persistence computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute Betti numbers at a specific filtration value
+   */
+  computeBettiNumbers(simplices: Simplex[], filtrationValue: number, coeffField: number = 2): BettiNumbers {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      const vectorSimplices = new (this.module as any).VectorSimplexData();
+
+      for (const simplex of simplices) {
+        const simplexData = new (this.module as any).SimplexData();
+        const vertices = new (this.module as any).VectorInt();
+
+        for (const v of simplex.vertices) {
+          vertices.push_back(v);
+        }
+
+        simplexData.vertices = vertices;
+        simplexData.filtration = simplex.filtration;
+        vectorSimplices.push_back(simplexData);
+      }
+
+      const bettiVector = this.module.computeBettiNumbers(vectorSimplices, filtrationValue, coeffField);
+      vectorSimplices.delete();
+
+      const betti: number[] = [];
+      for (let i = 0; i < bettiVector.size(); i++) {
+        betti.push(bettiVector.get(i));
+      }
+
+      bettiVector.delete();
+
+      return {
+        filtration: filtrationValue,
+        betti
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Betti numbers computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Complete TDA pipeline: compute alpha complex + persistent homology
+   */
+  computeAlphaComplexPersistence(points: Point3D[], coeffField: number = 2): {
+    complex: AlphaComplexResult;
+    persistence: PersistenceResult;
+    diagram: PersistenceDiagram;
+  } {
+    const complex = this.computeWeightedAlphaComplex(points);
+    const persistence = this.computePersistence(complex.simplices, coeffField);
+    const diagram = createPersistenceDiagram(persistence.pairs);
+
+    return {
+      complex,
+      persistence,
+      diagram
+    };
+  }
+
+  /**
+   * Clean up resources
+   */
+  dispose(): void {
+    this.module = null;
+    this.initialized = false;
+  }
+}
+
+// Default instance
+let defaultInstance: GudhiComprehensive | null = null;
+
+/**
+ * Get or create the default instance
+ */
+export async function getDefaultInstance(options: ModuleOptions = {}): Promise<GudhiComprehensive> {
+  if (!defaultInstance) {
+    defaultInstance = new GudhiComprehensive();
+    await defaultInstance.initialize(options);
+  }
+  return defaultInstance;
+}
+
+// Export types
+export * from './comprehensive_types.js';
+export * from './types.js';
