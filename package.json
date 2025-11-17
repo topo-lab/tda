@@ -6,9 +6,10 @@
   "types": "dist/index.d.ts",
   "type": "module",
   "scripts": {
-    "build": "tsc && chmod +x scripts/build.sh && scripts/build.sh",
+    "build": "npm run build:ts && npm run build:wasm && npm run build:wasm:ph",
     "build:wasm": "chmod +x scripts/build.sh && scripts/build.sh",
     "build:wasm:ph": "chmod +x scripts/build_ph.sh && scripts/build_ph.sh",
+    "build:wasm:all": "npm run build:wasm && npm run build:wasm:ph",
     "build:ts": "tsc",
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
