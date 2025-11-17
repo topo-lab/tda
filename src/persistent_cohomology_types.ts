@@ -49,15 +49,16 @@ export interface GudhiPersistentCohomologyModule {
   // Alpha Complex (from GUDHI Alpha_complex)
   computeWeightedAlphaComplex3D(coords: any): any;
 
+  // Rips Complex (from GUDHI Rips_complex)
+  computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+  computeRipsComplexFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+
   // Persistent Cohomology (from GUDHI Persistent_cohomology)
   computePersistence(simplices: any, coeffField?: number): any;
   filterByLifetime(pairs: any, minLifetime: number): any;
   getPersistencePairsByDimension(pairs: any, dimension: number): any;
   getEssentialPairs(pairs: any): any;
   computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
-
-  // Rips Complex (from GUDHI Rips_complex - temporarily disabled)
-  // computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
 
   // Vector types (Emscripten bindings)
   VectorDouble: any;

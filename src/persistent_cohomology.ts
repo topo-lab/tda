@@ -116,6 +116,170 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Compute Rips complex from point cloud
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
+   * @param maxEdgeLength Maximum distance for edges
+   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   */
+  computeRipsComplex(
+    points: number[],
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (maxEdgeLength <= 0) {
+      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    try {
+      const vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      const simplicesVector = this.module.computeRipsComplex(
+        vectorPoints,
+        dimension,
+        maxEdgeLength,
+        maxSimplexDimension
+      );
+      vectorPoints.delete();
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < simplicesVector.size(); i++) {
+        const simplex = simplicesVector.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < simplex.vertices.size(); j++) {
+          vertices.push(simplex.vertices.get(j));
+        }
+        simplices.push({
+          vertices,
+          filtration: simplex.filtration
+        });
+      }
+
+      simplicesVector.delete();
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Rips complex computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute Rips complex from pre-computed distance matrix
+   * @param distanceMatrix Flattened distance matrix [d(0,0), d(0,1), ..., d(n-1,n-1)]
+   * @param numPoints Number of points
+   * @param maxEdgeLength Maximum distance for edges
+   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   */
+  computeRipsComplexFromDistanceMatrix(
+    distanceMatrix: number[],
+    numPoints: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (distanceMatrix.length !== numPoints * numPoints) {
+      throw new Error(
+        `Distance matrix size (${distanceMatrix.length}) must equal numPoints^2 (${numPoints * numPoints})`
+      );
+    }
+
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points, got ${numPoints}`);
+    }
+
+    if (maxEdgeLength <= 0) {
+      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    try {
+      const vectorDistances = new (this.module as any).VectorDouble();
+      for (const dist of distanceMatrix) {
+        vectorDistances.push_back(dist);
+      }
+
+      const simplicesVector = this.module.computeRipsComplexFromDistanceMatrix(
+        vectorDistances,
+        numPoints,
+        maxEdgeLength,
+        maxSimplexDimension
+      );
+      vectorDistances.delete();
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < simplicesVector.size(); i++) {
+        const simplex = simplicesVector.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < simplex.vertices.size(); j++) {
+          vertices.push(simplex.vertices.get(j));
+        }
+        simplices.push({
+          vertices,
+          filtration: simplex.filtration
+        });
+      }
+
+      simplicesVector.delete();
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Rips complex from distance matrix computation failed: ${err.message}`);
+    }
+  }
+
+  /**
    * Compute persistent homology from simplicial complex
    */
   computePersistence(simplices: Simplex[], coeffField: number = 2): PersistenceResult {
@@ -241,6 +405,31 @@ export class GudhiPersistentCohomology {
     diagram: PersistenceDiagram;
   } {
     const complex = this.computeWeightedAlphaComplex(points);
+    const persistence = this.computePersistence(complex.simplices, coeffField);
+    const diagram = createPersistenceDiagram(persistence.pairs);
+
+    return {
+      complex,
+      persistence,
+      diagram
+    };
+  }
+
+  /**
+   * Complete TDA pipeline: compute Rips complex + persistent homology
+   */
+  computeRipsComplexPersistence(
+    points: number[],
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2
+  ): {
+    complex: AlphaComplexResult;
+    persistence: PersistenceResult;
+    diagram: PersistenceDiagram;
+  } {
+    const complex = this.computeRipsComplex(points, dimension, maxEdgeLength, maxSimplexDimension);
     const persistence = this.computePersistence(complex.simplices, coeffField);
     const diagram = createPersistenceDiagram(persistence.pairs);
 
