@@ -178,6 +178,9 @@ LINK_FLAGS=(
     -s ASSERTIONS=1
     -s STACK_OVERFLOW_CHECK=2
     -s DISABLE_EXCEPTION_CATCHING=0
+    -s USE_ES6_IMPORT_META=1
+    -s NODEJS_CATCH_EXIT=0
+    -s NODEJS_CATCH_REJECTION=0
     --no-entry
     --bind
     -o "$DIST_DIR/persistent_cohomology.mjs"

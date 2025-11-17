@@ -181,50 +181,52 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
 //=============================================================================
 // RIPS COMPLEX
 //=============================================================================
-// TEMPORARILY DISABLED due to Emscripten compatibility issues with Boost range adaptors
-// Will be re-enabled once compatibility issues are resolved
+// Manual implementation avoiding Boost range adaptors for Emscripten compatibility
 
-/*
-/// Compute Rips complex from point cloud
-std::vector<SimplexData> computeRipsComplex(
-    const std::vector<double>& points,
-    int dimension,
+/// Compute Rips complex from distance matrix
+/// Distance matrix should be flattened row-major: [d(0,0), d(0,1), ..., d(n-1,n-1)]
+std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
+    const std::vector<double>& distance_matrix,
+    int num_points,
     double max_edge_length,
     int max_simplex_dimension = 3) {
-
-  if (points.size() % dimension != 0) {
-    throw std::invalid_argument(
-        "points length must be multiple of dimension");
-  }
-
-  const std::size_t num_points = points.size() / dimension;
 
   if (num_points < 2) {
     throw std::invalid_argument("Need at least 2 points for Rips complex");
   }
 
-  // Create point cloud for Rips complex
-  std::vector<std::vector<double>> point_cloud;
-  point_cloud.reserve(num_points);
-
-  for (std::size_t i = 0; i < num_points; ++i) {
-    std::vector<double> point;
-    point.reserve(dimension);
-    for (int d = 0; d < dimension; ++d) {
-      point.push_back(points[i * dimension + d]);
-    }
-    point_cloud.push_back(std::move(point));
+  if (distance_matrix.size() != static_cast<std::size_t>(num_points * num_points)) {
+    throw std::invalid_argument(
+        "Distance matrix size must be num_points^2, got " +
+        std::to_string(distance_matrix.size()) + " but expected " +
+        std::to_string(num_points * num_points));
   }
-
-  // Construct Rips complex
-  Gudhi::rips_complex::Rips_complex<Gudhi::Euclidean_distance> rips_complex(
-      point_cloud, max_edge_length, Gudhi::Euclidean_distance());
 
   SimplexTree simplex_tree;
 
-  if (!rips_complex.create_complex(simplex_tree, max_simplex_dimension)) {
-    throw std::runtime_error("Failed to create Rips complex");
+  // Step 1: Insert all vertices (0-simplices) with filtration 0
+  for (int i = 0; i < num_points; ++i) {
+    simplex_tree.insert_simplex({static_cast<SimplexTree::Vertex_handle>(i)}, 0.0);
   }
+
+  // Step 2: Insert edges (1-simplices) with filtration = distance
+  // Only insert edges with distance <= max_edge_length
+  for (int i = 0; i < num_points; ++i) {
+    for (int j = i + 1; j < num_points; ++j) {
+      const double dist = distance_matrix[i * num_points + j];
+
+      if (dist <= max_edge_length) {
+        simplex_tree.insert_simplex(
+            {static_cast<SimplexTree::Vertex_handle>(i),
+             static_cast<SimplexTree::Vertex_handle>(j)},
+            dist);
+      }
+    }
+  }
+
+  // Step 3: Expand to higher-dimensional simplices
+  // This creates all k-simplices from (k-1)-cliques
+  simplex_tree.expansion(max_simplex_dimension);
 
   // Extract simplices
   std::vector<SimplexData> result;
@@ -245,7 +247,72 @@ std::vector<SimplexData> computeRipsComplex(
 
   return result;
 }
-*/
+
+/// Compute Euclidean distance between two points
+inline double euclidean_distance(
+    const double* p1,
+    const double* p2,
+    int dimension) {
+  double sum = 0.0;
+  for (int d = 0; d < dimension; ++d) {
+    const double diff = p1[d] - p2[d];
+    sum += diff * diff;
+  }
+  return std::sqrt(sum);
+}
+
+/// Compute Rips complex from point cloud
+/// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
+std::vector<SimplexData> computeRipsComplex(
+    const std::vector<double>& points,
+    int dimension,
+    double max_edge_length,
+    int max_simplex_dimension = 3) {
+
+  if (dimension <= 0) {
+    throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
+  }
+
+  if (points.size() % dimension != 0) {
+    throw std::invalid_argument(
+        "Points length must be multiple of dimension, got " +
+        std::to_string(points.size()) + " points with dimension " +
+        std::to_string(dimension));
+  }
+
+  const std::size_t num_points = points.size() / dimension;
+
+  if (num_points < 2) {
+    throw std::invalid_argument("Need at least 2 points for Rips complex, got " +
+                                std::to_string(num_points));
+  }
+
+  // Compute distance matrix
+  std::vector<double> distance_matrix(num_points * num_points);
+
+  for (std::size_t i = 0; i < num_points; ++i) {
+    const double* p1 = points.data() + i * dimension;
+
+    // Diagonal is 0
+    distance_matrix[i * num_points + i] = 0.0;
+
+    for (std::size_t j = i + 1; j < num_points; ++j) {
+      const double* p2 = points.data() + j * dimension;
+      const double dist = euclidean_distance(p1, p2, dimension);
+
+      // Matrix is symmetric
+      distance_matrix[i * num_points + j] = dist;
+      distance_matrix[j * num_points + i] = dist;
+    }
+  }
+
+  // Use distance matrix version
+  return computeRipsComplexFromDistanceMatrix(
+      distance_matrix,
+      static_cast<int>(num_points),
+      max_edge_length,
+      max_simplex_dimension);
+}
 
 //=============================================================================
 // PERSISTENT HOMOLOGY
@@ -413,9 +480,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Alpha Complex
   function("computeWeightedAlphaComplex3D", &computeWeightedAlphaComplex3D);
 
-  // Rips Complex - TEMPORARILY DISABLED
-  // function("computeRipsComplex", &computeRipsComplex,
-  //          allow_raw_pointers());
+  // Rips Complex
+  function("computeRipsComplex", &computeRipsComplex);
+  function("computeRipsComplexFromDistanceMatrix", &computeRipsComplexFromDistanceMatrix);
 
   // Persistent Homology
   function("computePersistence", &computePersistence);
