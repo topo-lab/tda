@@ -68,11 +68,12 @@ test('computeRipsComplex - threshold 1.0 (vertices + edges)', async (t) => {
   gudhi.dispose();
 });
 
-test('computeRipsComplex - threshold 1.5 (with triangles)', async (t) => {
+test('computeRipsComplex - threshold 1.5 (with tetrahedron)', async (t) => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
-  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 1.5, 2);
+  // Use max_simplex_dimension=3 to match Python GUDHI ground truth
+  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 1.5, 3);
   const expected = RIPS_DATA.thresholds['1.5'];
 
   assert.strictEqual(result.simplices.length, expected.num_simplices,
@@ -89,7 +90,8 @@ test('computeRipsComplex - threshold 1.5 (with triangles)', async (t) => {
 
   assert.strictEqual(byDim[0], 4, 'Should have 4 vertices');
   assert.strictEqual(byDim[1], 6, 'Should have 6 edges (4 square + 2 diagonals)');
-  assert.strictEqual(byDim[2], 8, 'Should have 8 triangles');
+  assert.strictEqual(byDim[2], 4, 'Should have 4 triangles');
+  assert.strictEqual(byDim[3], 1, 'Should have 1 tetrahedron');
 
   gudhi.dispose();
 });

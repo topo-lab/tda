@@ -39,6 +39,30 @@ export class GudhiPersistentCohomology {
     }
 
     try {
+      // Node.js ES6 module polyfill for Emscripten
+      if (typeof process !== 'undefined' && process.versions && process.versions.node) {
+        // Running in Node.js - provide require polyfill and load WASM binary
+        const { createRequire } = await import('node:module');
+        const { fileURLToPath } = await import('node:url');
+        const { dirname, join } = await import('node:path');
+        const { readFile } = await import('node:fs/promises');
+
+        if (typeof (globalThis as any).require === 'undefined') {
+          const __filename = fileURLToPath(import.meta.url);
+          const __dirname = dirname(__filename);
+          (globalThis as any).require = createRequire(import.meta.url);
+          (globalThis as any).__filename = __filename;
+          (globalThis as any).__dirname = __dirname;
+        }
+
+        // Load WASM binary directly for Node.js ES6 modules
+        if (!options.wasmBinary) {
+          const __dirname = dirname(fileURLToPath(import.meta.url));
+          const wasmPath = join(__dirname, 'persistent_cohomology.wasm');
+          options.wasmBinary = await readFile(wasmPath);
+        }
+      }
+
       this.module = await createModule(options) as GudhiPersistentCohomologyModule;
       this.initialized = true;
 

@@ -460,10 +460,11 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   using namespace emscripten;
   using namespace gudhi_wasm;
 
-  // SimplexData
-  value_object<SimplexData>("SimplexData")
-    .field("vertices", &SimplexData::vertices)
-    .field("filtration", &SimplexData::filtration);
+  // SimplexData - use class_ to expose constructor
+  class_<SimplexData>("SimplexData")
+    .constructor<>()
+    .property("vertices", &SimplexData::vertices)
+    .property("filtration", &SimplexData::filtration);
 
   // PersistencePair
   value_object<PersistencePair>("PersistencePair")
