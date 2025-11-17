@@ -1,89 +1,168 @@
 /**
  * Test Suite for Rips Complex
  *
- * TDD: Tests written FIRST, then implementation
- *
- * Rips complex is the most commonly used complex in TDA
+ * Validates WASM Rips complex implementation against Python GUDHI ground truth
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 
-// Test data: Simple 4-point square
-const SQUARE_POINTS = [
-  0, 0, 0,  // Point 0
-  1, 0, 0,  // Point 1
-  1, 1, 0,  // Point 2
-  0, 1, 0,  // Point 3
-];
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
-// Expected Rips complex at different thresholds
-const EXPECTED_RIPS = {
-  // At threshold = 0.5: No edges (distance between points is 1.0)
-  threshold_0_5: {
-    simplices: 4,  // Only vertices
-    max_dimension: 0,
-    edges: 0,
-  },
-  // At threshold = 1.0: 4 edges forming square
-  threshold_1_0: {
-    simplices: 8,  // 4 vertices + 4 edges
-    max_dimension: 1,
-    edges: 4,
-  },
-  // At threshold = 1.5: Adds diagonals + triangles + square
-  threshold_1_5: {
-    simplices: 19,  // 4 vertices + 6 edges + 8 triangles + 1 square
-    max_dimension: 2,
-    edges: 6,
-    triangles: 8,
-  },
-};
+// Load ground truth from Python GUDHI
+const groundTruthPath = join(__dirname, 'ground_truth.json');
+const groundTruthJSON = await readFile(groundTruthPath, 'utf-8');
+const GROUND_TRUTH = JSON.parse(groundTruthJSON);
 
-test('computeRipsComplex - should create complex from points', async (t) => {
-  t.todo('Implement Rips complex from point cloud');
+// Test data: Simple 4-point square from ground truth
+const RIPS_DATA = GROUND_TRUTH.rips_complex;
+const SQUARE_POINTS_2D = RIPS_DATA.points.flat();  // Flatten [[0,0,0], [1,0,0], ...] -> [0,0,0,1,0,0,...]
+const DIMENSION = 3;  // 3D points (z=0 for all)
 
-  // Test cases:
-  // 1. threshold = 0.5 -> only vertices
-  // 2. threshold = 1.0 -> vertices + edges
-  // 3. threshold = 1.5 -> full complex
+test('computeRipsComplex - threshold 0.5 (only vertices)', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 0.5);
+  const expected = RIPS_DATA.thresholds['0.5'];
+
+  assert.strictEqual(result.simplices.length, expected.num_simplices,
+    `Should have ${expected.num_simplices} simplices at threshold 0.5`);
+  assert.strictEqual(result.dimension, expected.dimension,
+    `Max dimension should be ${expected.dimension}`);
+
+  // All simplices should be vertices (dimension 0)
+  const vertices = result.simplices.filter(s => s.vertices.length === 1);
+  assert.strictEqual(vertices.length, 4, 'Should have 4 vertices');
+
+  gudhi.dispose();
 });
 
-test('computeRipsComplex - square example at threshold 1.0', async (t) => {
-  t.todo('Validate square with 4 edges');
+test('computeRipsComplex - threshold 1.0 (vertices + edges)', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
 
-  // Should create:
-  // - 4 vertices (0, 1, 2, 3)
-  // - 4 edges: (0,1), (1,2), (2,3), (3,0)
-  // - No triangles (diagonals too far)
+  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 1.0);
+  const expected = RIPS_DATA.thresholds['1.0'];
+
+  assert.strictEqual(result.simplices.length, expected.num_simplices,
+    `Should have ${expected.num_simplices} simplices at threshold 1.0`);
+  assert.strictEqual(result.dimension, expected.dimension,
+    `Max dimension should be ${expected.dimension}`);
+
+  // Count edges (dimension 1)
+  const edges = result.simplices.filter(s => s.vertices.length === 2);
+  assert.strictEqual(edges.length, 4, 'Should have 4 edges forming square');
+
+  // Validate edge filtrations (all should be 1.0)
+  edges.forEach(edge => {
+    assert.ok(Math.abs(edge.filtration - 1.0) < 1e-10,
+      `Edge filtration should be 1.0, got ${edge.filtration}`);
+  });
+
+  gudhi.dispose();
 });
 
-test('computeRipsComplexFromDistance - should work with distance matrix', async (t) => {
-  t.todo('Create Rips from precomputed distances');
+test('computeRipsComplex - threshold 1.5 (with triangles)', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
 
-  // More general than point cloud version
-  // Works with ANY metric space
+  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 1.5, 2);
+  const expected = RIPS_DATA.thresholds['1.5'];
+
+  assert.strictEqual(result.simplices.length, expected.num_simplices,
+    `Should have ${expected.num_simplices} simplices at threshold 1.5`);
+  assert.strictEqual(result.dimension, expected.dimension,
+    `Max dimension should be ${expected.dimension}`);
+
+  // Count by dimension
+  const byDim = {};
+  result.simplices.forEach(s => {
+    const dim = s.vertices.length - 1;
+    byDim[dim] = (byDim[dim] || 0) + 1;
+  });
+
+  assert.strictEqual(byDim[0], 4, 'Should have 4 vertices');
+  assert.strictEqual(byDim[1], 6, 'Should have 6 edges (4 square + 2 diagonals)');
+  assert.strictEqual(byDim[2], 8, 'Should have 8 triangles');
+
+  gudhi.dispose();
+});
+
+test('computeRipsComplexFromDistanceMatrix - precomputed distances', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  // Manually compute distance matrix for square
+  const numPoints = 4;
+  const distanceMatrix = [
+    0, 1, Math.sqrt(2), 1,
+    1, 0, 1, Math.sqrt(2),
+    Math.sqrt(2), 1, 0, 1,
+    1, Math.sqrt(2), 1, 0
+  ];
+
+  const result = gudhi.computeRipsComplexFromDistanceMatrix(
+    distanceMatrix,
+    numPoints,
+    1.0,
+    2
+  );
+
+  // Should match point cloud version at threshold 1.0
+  const expected = RIPS_DATA.thresholds['1.0'];
+  assert.strictEqual(result.simplices.length, expected.num_simplices,
+    'Distance matrix version should match point cloud version');
+
+  gudhi.dispose();
 });
 
 test('computeRipsComplex - max dimension limit', async (t) => {
-  t.todo('Respect max_simplex_dimension parameter');
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
 
-  // Test cases:
-  // 1. max_dim = 0 -> only vertices
-  // 2. max_dim = 1 -> vertices + edges
-  // 3. max_dim = 2 -> up to triangles
+  // Test max_dim = 1 (only vertices and edges)
+  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 1.5, 1);
+
+  assert.strictEqual(result.dimension, 1, 'Should respect max dimension = 1');
+
+  // Should have no triangles
+  const triangles = result.simplices.filter(s => s.vertices.length === 3);
+  assert.strictEqual(triangles.length, 0, 'Should have no triangles when max_dim=1');
+
+  gudhi.dispose();
 });
 
-test('computeSparseRipsComplex - should create sparse version', async (t) => {
-  t.todo('Sparse Rips for large datasets');
+test('computeRipsComplexPersistence - complete pipeline', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
 
-  // Sparse Rips: faster approximation
-  // Good for datasets with 1000+ points
-});
+  const result = gudhi.computeRipsComplexPersistence(
+    SQUARE_POINTS_2D,
+    DIMENSION,
+    1.0,
+    2
+  );
 
-test('computeRipsComplex - matches GUDHI output', async (t) => {
-  t.todo('Validate against Python GUDHI Rips complex');
+  // Validate complex
+  assert.ok(result.complex.simplices.length > 0, 'Should compute complex');
 
-  // Use same test data as Python GUDHI
-  // Compare simplex counts and filtration values
+  // Validate persistence
+  assert.ok(result.persistence.pairs.length > 0, 'Should compute persistence');
+
+  // Expected persistence at threshold 1.0
+  const expectedPersistence = RIPS_DATA.thresholds['1.0'].persistence;
+  assert.strictEqual(result.persistence.pairs.length, expectedPersistence.length,
+    'Should match ground truth persistence pair count');
+
+  // Validate diagram
+  assert.ok(result.diagram.pairs.length > 0, 'Should create diagram');
+  assert.ok(result.diagram.byDimension.size > 0, 'Should group by dimension');
+
+  gudhi.dispose();
 });
