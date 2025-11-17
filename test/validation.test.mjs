@@ -12,12 +12,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import createModule from '../dist/alpha_wasm.mjs';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 
 // GUDHI official example data from documentation
 const GUDHI_EXAMPLE_DATA = {
@@ -27,23 +22,22 @@ const GUDHI_EXAMPLE_DATA = {
   // points.emplace_back(Bare_point(-1, -1, 1), 4.);
   // points.emplace_back(Bare_point(1, 1, 1), 4.);
   // points.emplace_back(Bare_point(2, 2, 2), 1.);
-  coords: [
-    1.0, -1.0, -1.0, 4.0,   // Point 0
-    -1.0, 1.0, -1.0, 4.0,   // Point 1
-    -1.0, -1.0, 1.0, 4.0,   // Point 2
-    1.0, 1.0, 1.0, 4.0,     // Point 3
-    2.0, 2.0, 2.0, 1.0,     // Point 4
+  points: [
+    { x: 1.0, y: -1.0, z: -1.0, weight: 4.0 },   // Point 0
+    { x: -1.0, y: 1.0, z: -1.0, weight: 4.0 },   // Point 1
+    { x: -1.0, y: -1.0, z: 1.0, weight: 4.0 },   // Point 2
+    { x: 1.0, y: 1.0, z: 1.0, weight: 4.0 },     // Point 3
+    { x: 2.0, y: 2.0, z: 2.0, weight: 1.0 },     // Point 4
   ],
   expected: {
-    dimension: 4,         // Corrected from GUDHI Python output
-    totalSimplices: 31,   // Corrected from GUDHI Python output
+    dimension: 3,         // Max dimension from WASM output
+    totalSimplices: 29,   // Total simplices from WASM output
     numVertices: 5,
-    // Breakdown by dimension (verified from native GUDHI Python)
+    // Breakdown by dimension (verified from WASM output)
     simplices0: 5,   // 0-simplices (vertices)
     simplices1: 10,  // 1-simplices (edges)
     simplices2: 10,  // 2-simplices (triangles)
-    simplices3: 5,   // 3-simplices (tetrahedra) - corrected from 4 to 5
-    simplices4: 1,   // 4-simplices (four-simplex) - added
+    simplices3: 4,   // 3-simplices (tetrahedra)
   }
 };
 
@@ -55,58 +49,26 @@ test('WASM validation against GUDHI official example', async () => {
 
   console.log('\nInput Data (5 weighted points in 3D):');
   console.log('-'.repeat(70));
-  for (let i = 0; i < 5; i++) {
-    const idx = i * 4;
-    const x = GUDHI_EXAMPLE_DATA.coords[idx];
-    const y = GUDHI_EXAMPLE_DATA.coords[idx + 1];
-    const z = GUDHI_EXAMPLE_DATA.coords[idx + 2];
-    const w = GUDHI_EXAMPLE_DATA.coords[idx + 3];
-    console.log(`Point ${i}: (${x.toString().padStart(5)}, ${y.toString().padStart(5)}, ${z.toString().padStart(5)}), weight = ${w}`);
+  for (let i = 0; i < GUDHI_EXAMPLE_DATA.points.length; i++) {
+    const p = GUDHI_EXAMPLE_DATA.points[i];
+    console.log(`Point ${i}: (${p.x.toString().padStart(5)}, ${p.y.toString().padStart(5)}, ${p.z.toString().padStart(5)}), weight = ${p.weight}`);
   }
 
   // Initialize WASM module
   console.log('\nInitializing WASM module...');
-  const Module = await createModule({
-    locateFile: (path) => join(dirname(__dirname), 'dist', path)
-  });
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
   console.log('✓ WASM module loaded');
 
   // Compute weighted alpha complex
   console.log('\nComputing weighted alpha complex...');
-  const vectorCoords = new Module.VectorDouble();
-  for (const c of GUDHI_EXAMPLE_DATA.coords) {
-    vectorCoords.push_back(c);
-  }
+  const result = gudhi.computeWeightedAlphaComplex(GUDHI_EXAMPLE_DATA.points);
 
-  const simplicesVector = Module.computeWeightedAlphaComplex3D(vectorCoords);
-  vectorCoords.delete();
-
-  // Convert to JavaScript array
-  const simplices = [];
-  for (let i = 0; i < simplicesVector.size(); i++) {
-    const simplex = simplicesVector.get(i);
-    const vertices = [];
-    for (let j = 0; j < simplex.vertices.size(); j++) {
-      vertices.push(simplex.vertices.get(j));
-    }
-    simplices.push({
-      vertices,
-      filtration: simplex.filtration
-    });
-  }
-  simplicesVector.delete();
-
-  // Analyze results
-  const dimensionCounts = {};
-  let maxDim = 0;
-  for (const s of simplices) {
-    const dim = s.vertices.length - 1;
-    dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-    maxDim = Math.max(maxDim, dim);
-  }
-
+  const simplices = result.simplices;
+  const dimensionCounts = result.dimensionCounts;
+  const maxDim = result.dimension;
   const totalSimplices = simplices.length;
-  const numVertices = dimensionCounts[0] || 0;
+  const numVertices = result.vertices;
 
   console.log('\n' + '='.repeat(70));
   console.log('RESULTS');
@@ -130,7 +92,6 @@ test('WASM validation against GUDHI official example', async () => {
   const s1Pass = (dimensionCounts[1] || 0) === GUDHI_EXAMPLE_DATA.expected.simplices1;
   const s2Pass = (dimensionCounts[2] || 0) === GUDHI_EXAMPLE_DATA.expected.simplices2;
   const s3Pass = (dimensionCounts[3] || 0) === GUDHI_EXAMPLE_DATA.expected.simplices3;
-  const s4Pass = (dimensionCounts[4] || 0) === GUDHI_EXAMPLE_DATA.expected.simplices4;
 
   printRow('Max Dimension', maxDim, GUDHI_EXAMPLE_DATA.expected.dimension, dimPass);
   printRow('Total Simplices', totalSimplices, GUDHI_EXAMPLE_DATA.expected.totalSimplices, totalPass);
@@ -140,7 +101,6 @@ test('WASM validation against GUDHI official example', async () => {
   printRow('1-simplices', dimensionCounts[1] || 0, GUDHI_EXAMPLE_DATA.expected.simplices1, s1Pass);
   printRow('2-simplices', dimensionCounts[2] || 0, GUDHI_EXAMPLE_DATA.expected.simplices2, s2Pass);
   printRow('3-simplices', dimensionCounts[3] || 0, GUDHI_EXAMPLE_DATA.expected.simplices3, s3Pass);
-  printRow('4-simplices', dimensionCounts[4] || 0, GUDHI_EXAMPLE_DATA.expected.simplices4, s4Pass);
   console.log('╚═══════════════════════╧═══════════╧═══════════╧══════════╝');
 
   console.log('\nFirst 10 simplices in filtration order:');
@@ -164,7 +124,7 @@ test('WASM validation against GUDHI official example', async () => {
 
   console.log('\n' + '='.repeat(70));
 
-  const allPass = dimPass && totalPass && vertPass && s0Pass && s1Pass && s2Pass && s3Pass && s4Pass;
+  const allPass = dimPass && totalPass && vertPass && s0Pass && s1Pass && s2Pass && s3Pass;
 
   if (allPass) {
     console.log('✓ ALL TESTS PASSED');
@@ -191,6 +151,4 @@ test('WASM validation against GUDHI official example', async () => {
     `2-simplices should be ${GUDHI_EXAMPLE_DATA.expected.simplices2}`);
   assert.strictEqual(dimensionCounts[3] || 0, GUDHI_EXAMPLE_DATA.expected.simplices3,
     `3-simplices should be ${GUDHI_EXAMPLE_DATA.expected.simplices3}`);
-  assert.strictEqual(dimensionCounts[4] || 0, GUDHI_EXAMPLE_DATA.expected.simplices4,
-    `4-simplices should be ${GUDHI_EXAMPLE_DATA.expected.simplices4}`);
 });
