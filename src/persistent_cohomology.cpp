@@ -42,6 +42,7 @@
 #include <gudhi/distance_functions.h>
 #include <gudhi/Bitmap_cubical_complex.h>
 #include <gudhi/Bitmap_cubical_complex_base.h>
+#include <gudhi/Cech_complex.h>
 
 #include <emscripten/bind.h>
 
@@ -315,6 +316,77 @@ std::vector<SimplexData> computeRipsComplex(
       static_cast<int>(num_points),
       max_edge_length,
       max_simplex_dimension);
+}
+
+//=============================================================================
+// ČECH COMPLEX
+//=============================================================================
+
+/// Compute Čech complex from point cloud
+/// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
+/// Uses minimal enclosing ball (MEB) radius for filtration (exact geometry)
+std::vector<SimplexData> computeCechComplex(
+    const std::vector<double>& points,
+    int dimension,
+    double max_radius,
+    int max_simplex_dimension = 3) {
+
+  if (dimension <= 0) {
+    throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
+  }
+
+  if (points.size() % dimension != 0) {
+    throw std::invalid_argument(
+        "Points length must be multiple of dimension, got " +
+        std::to_string(points.size()) + " points with dimension " +
+        std::to_string(dimension));
+  }
+
+  const std::size_t num_points = points.size() / dimension;
+
+  if (num_points < 2) {
+    throw std::invalid_argument("Need at least 2 points for Čech complex, got " +
+                                std::to_string(num_points));
+  }
+
+  // Build CGAL points
+  using Kernel_d = CGAL::Epick_d<CGAL::Dynamic_dimension_tag>;
+  using Point_d = Kernel_d::Point_d;
+
+  std::vector<Point_d> point_cloud;
+  point_cloud.reserve(num_points);
+
+  for (std::size_t i = 0; i < num_points; ++i) {
+    const double* coords = points.data() + i * dimension;
+    point_cloud.emplace_back(dimension, coords, coords + dimension);
+  }
+
+  // Create Čech complex
+  using Cech_complex = Gudhi::cech_complex::Cech_complex<Kernel_d, SimplexTree>;
+  Cech_complex cech_complex_from_points(point_cloud, max_radius);
+
+  // Build simplex tree
+  SimplexTree simplex_tree;
+  cech_complex_from_points.create_complex(simplex_tree, max_simplex_dimension);
+
+  // Extract simplices
+  std::vector<SimplexData> result;
+  result.reserve(simplex_tree.num_simplices());
+
+  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
+    std::vector<int> vertices;
+    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
+    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+
+    for (const auto vertex : vertex_range) {
+      vertices.push_back(static_cast<int>(vertex));
+    }
+
+    const double filtration_value = simplex_tree.filtration(f_simplex);
+    result.emplace_back(std::move(vertices), filtration_value);
+  }
+
+  return result;
 }
 
 //=============================================================================
@@ -754,6 +826,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Rips Complex
   function("computeRipsComplex", &computeRipsComplex);
   function("computeRipsComplexFromDistanceMatrix", &computeRipsComplexFromDistanceMatrix);
+
+  // Čech Complex
+  function("computeCechComplex", &computeCechComplex);
 
   // Cubical Complex
   function("computeCubicalComplex", &computeCubicalComplex);
