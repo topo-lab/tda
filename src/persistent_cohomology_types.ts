@@ -67,6 +67,10 @@ export interface GudhiPersistentCohomologyModule {
   computeBottleneckDistance(pairs1: any, pairs2: any, epsilon?: number): number;
   computeBottleneckDistanceForDimension(pairs1: any, pairs2: any, dimension: number, epsilon?: number): number;
 
+  // Wasserstein Distance
+  computeWassersteinDistance(pairs1: any, pairs2: any, q?: number): number;
+  computeWassersteinDistanceForDimension(pairs1: any, pairs2: any, dimension: number, q?: number): number;
+
   // Vector types (Emscripten bindings)
   VectorDouble: any;
   VectorInt: any;

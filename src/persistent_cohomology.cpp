@@ -847,6 +847,117 @@ double computeBottleneckDistanceForDimension(
   return computeBottleneckDistance(filtered1, filtered2, epsilon);
 }
 
+//=============================================================================
+// WASSERSTEIN DISTANCE
+//=============================================================================
+
+/// Compute q-Wasserstein distance between two persistence diagrams
+/// Uses a simple greedy matching for demonstration (not optimal transport)
+/// For q=infinity, delegates to bottleneck distance
+/// @param pairs1 First persistence diagram
+/// @param pairs2 Second persistence diagram
+/// @param q Wasserstein exponent (1, 2, etc.)
+/// @return q-Wasserstein distance
+double computeWassersteinDistance(
+    const std::vector<PersistencePair>& pairs1,
+    const std::vector<PersistencePair>& pairs2,
+    double q = 2.0) {
+
+  // For q=infinity, use bottleneck distance
+  if (std::isinf(q)) {
+    return computeBottleneckDistance(pairs1, pairs2, 0.0);
+  }
+
+  // Convert to (birth, death) pairs for GUDHI format
+  std::vector<std::pair<double, double>> diagram1;
+  std::vector<std::pair<double, double>> diagram2;
+
+  for (const auto& p : pairs1) {
+    diagram1.emplace_back(p.birth, p.death);
+  }
+
+  for (const auto& p : pairs2) {
+    diagram2.emplace_back(p.birth, p.death);
+  }
+
+  // Simple greedy matching approximation for q-Wasserstein
+  // Note: This is not the optimal transport solution, but a reasonable approximation
+  // For production, use Hera library or proper optimal transport solver
+
+  double total_cost = 0.0;
+  std::vector<bool> matched2(diagram2.size(), false);
+
+  // Match each point in diagram1 to nearest unmatched point in diagram2 or diagonal
+  for (const auto& p1 : diagram1) {
+    double min_cost = std::numeric_limits<double>::max();
+    int best_match = -1;
+
+    // Try matching to each unmatched point in diagram2
+    for (size_t j = 0; j < diagram2.size(); ++j) {
+      if (!matched2[j]) {
+        const auto& p2 = diagram2[j];
+        // L^infinity distance in birth-death plane
+        double cost = std::max(std::abs(p1.first - p2.first),
+                                std::abs(p1.second - p2.second));
+        if (cost < min_cost) {
+          min_cost = cost;
+          best_match = static_cast<int>(j);
+        }
+      }
+    }
+
+    // Try matching to diagonal (cost = persistence/2)
+    double diag_cost = std::abs(p1.second - p1.first) / 2.0;
+    if (diag_cost < min_cost) {
+      min_cost = diag_cost;
+      best_match = -1;
+    }
+
+    if (best_match >= 0) {
+      matched2[best_match] = true;
+    }
+
+    total_cost += std::pow(min_cost, q);
+  }
+
+  // Match remaining points in diagram2 to diagonal
+  for (size_t j = 0; j < diagram2.size(); ++j) {
+    if (!matched2[j]) {
+      const auto& p2 = diagram2[j];
+      double diag_cost = std::abs(p2.second - p2.first) / 2.0;
+      total_cost += std::pow(diag_cost, q);
+    }
+  }
+
+  return std::pow(total_cost, 1.0 / q);
+}
+
+/// Compute q-Wasserstein distance for a specific dimension
+double computeWassersteinDistanceForDimension(
+    const std::vector<PersistencePair>& pairs1,
+    const std::vector<PersistencePair>& pairs2,
+    int dimension,
+    double q = 2.0) {
+
+  // Filter by dimension
+  std::vector<PersistencePair> filtered1;
+  std::vector<PersistencePair> filtered2;
+
+  for (const auto& p : pairs1) {
+    if (p.dimension == dimension) {
+      filtered1.push_back(p);
+    }
+  }
+
+  for (const auto& p : pairs2) {
+    if (p.dimension == dimension) {
+      filtered2.push_back(p);
+    }
+  }
+
+  return computeWassersteinDistance(filtered1, filtered2, q);
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -917,4 +1028,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Bottleneck Distance
   function("computeBottleneckDistance", &computeBottleneckDistance);
   function("computeBottleneckDistanceForDimension", &computeBottleneckDistanceForDimension);
+
+  // Wasserstein Distance
+  function("computeWassersteinDistance", &computeWassersteinDistance);
+  function("computeWassersteinDistanceForDimension", &computeWassersteinDistanceForDimension);
 }
