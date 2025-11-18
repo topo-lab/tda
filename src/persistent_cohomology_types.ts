@@ -74,6 +74,17 @@ export interface GudhiPersistentCohomologyModule {
   // Persistence Representations
   computeBettiCurve(simplices: any, filtrationValues: any, coeffField?: number): any;
   computePersistenceLandscape(pairs: any, level: number, evaluationPoints: any): any;
+  computePersistenceImage(
+    pairs: any,
+    resolutionX: number,
+    resolutionY: number,
+    birthMin: number,
+    birthMax: number,
+    persMin: number,
+    persMax: number,
+    sigma?: number,
+    weightPower?: number
+  ): any;
 
   // Vector types (Emscripten bindings)
   VectorDouble: any;
