@@ -46,6 +46,7 @@
 #include <gudhi/Bottleneck.h>
 
 #include <emscripten/bind.h>
+#include <emscripten/val.h>
 
 namespace gudhi_wasm {
 
@@ -958,6 +959,137 @@ double computeWassersteinDistanceForDimension(
   return computeWassersteinDistance(filtered1, filtered2, q);
 }
 
+//=============================================================================
+// PERSISTENCE REPRESENTATIONS
+//=============================================================================
+
+/// Compute Betti curve: Betti numbers as a function of filtration value
+/// Returns a vector of Betti numbers at specified filtration values
+/// @param simplices Simplicial complex with filtration
+/// @param filtration_values Points at which to evaluate Betti numbers
+/// @param coeff_field Coefficient field for homology computation
+/// @return JavaScript array of Betti number arrays (one per filtration value)
+emscripten::val computeBettiCurve(
+    const std::vector<SimplexData>& simplices,
+    const std::vector<double>& filtration_values,
+    int coeff_field = 2) {
+
+  using emscripten::val;
+
+  if (simplices.empty() || filtration_values.empty()) {
+    return val::array();
+  }
+
+  // Build simplex tree
+  // Note: We need to manually copy vertices because Emscripten bindings
+  // don't automatically convert vector<int> inside SimplexData
+  SimplexTree simplex_tree;
+  for (const auto& simplex : simplices) {
+    // Copy vertices to a proper std::vector<int>
+    std::vector<int> verts;
+    verts.reserve(simplex.vertices.size());
+    for (const auto& v : simplex.vertices) {
+      verts.push_back(v);
+    }
+    simplex_tree.insert_simplex_and_subfaces(verts, simplex.filtration);
+  }
+
+  // Compute persistence
+  Persistence persistence(simplex_tree);
+  persistence.init_coefficients(coeff_field);
+  persistence.compute_persistent_cohomology();
+
+  int max_dim = simplex_tree.dimension();
+  val result = val::array();
+
+  // For each filtration value, compute Betti numbers
+  for (double filt_val : filtration_values) {
+    val betti_array = val::array();
+
+    // Count features alive at this filtration value
+    for (int dim = 0; dim <= max_dim; ++dim) {
+      int betti_count = 0;
+      auto intervals = persistence.intervals_in_dimension(dim);
+
+      for (const auto& interval : intervals) {
+        double birth = std::get<0>(interval);
+        double death = std::get<1>(interval);
+
+        // Feature is alive if birth <= filt_val < death
+        if (birth <= filt_val && (std::isinf(death) || death > filt_val)) {
+          betti_count++;
+        }
+      }
+
+      betti_array.call<void>("push", betti_count);
+    }
+
+    result.call<void>("push", betti_array);
+  }
+
+  return result;
+}
+
+/// Compute persistence landscape values at specified points
+/// Returns landscape function values for a given level
+/// @param pairs Persistence pairs
+/// @param level Landscape level (1 = first landscape, 2 = second, etc.)
+/// @param evaluation_points Points at which to evaluate the landscape
+/// @return Vector of landscape values at evaluation points
+std::vector<double> computePersistenceLandscape(
+    const std::vector<PersistencePair>& pairs,
+    int level,
+    const std::vector<double>& evaluation_points) {
+
+  if (pairs.empty() || evaluation_points.empty() || level < 1) {
+    return std::vector<double>(evaluation_points.size(), 0.0);
+  }
+
+  std::vector<double> result;
+  result.reserve(evaluation_points.size());
+
+  // For each evaluation point, compute the landscape value
+  for (double x : evaluation_points) {
+    std::vector<double> lambda_values;
+    lambda_values.reserve(pairs.size());
+
+    // Compute landscape value for each persistence pair
+    for (const auto& p : pairs) {
+      double birth = p.birth;
+      double death = p.death;
+
+      // Skip infinite death (essential features)
+      if (std::isinf(death)) {
+        continue;
+      }
+
+      // Landscape function for interval [birth, death] is:
+      // λ(x) = min(x - birth, death - x, (death - birth)/2)
+      // which is non-zero only for birth < x < death
+
+      if (x > birth && x < death) {
+        double val = std::min({x - birth, death - x, (death - birth) / 2.0});
+        lambda_values.push_back(val);
+      }
+    }
+
+    // Sort in descending order and take the k-th value
+    if (lambda_values.empty()) {
+      result.push_back(0.0);
+    } else {
+      std::sort(lambda_values.begin(), lambda_values.end(), std::greater<double>());
+
+      if (static_cast<size_t>(level) <= lambda_values.size()) {
+        result.push_back(lambda_values[level - 1]);
+      } else {
+        result.push_back(0.0);
+      }
+    }
+  }
+
+  return result;
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -1032,4 +1164,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Wasserstein Distance
   function("computeWassersteinDistance", &computeWassersteinDistance);
   function("computeWassersteinDistanceForDimension", &computeWassersteinDistanceForDimension);
+
+  // Persistence Representations
+  function("computeBettiCurve", &computeBettiCurve);
+  function("computePersistenceLandscape", &computePersistenceLandscape);
 }
