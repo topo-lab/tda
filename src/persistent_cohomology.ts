@@ -304,6 +304,94 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Compute Čech complex from point cloud
+   * Uses minimal enclosing ball (MEB) radius for filtration (exact geometry)
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
+   * @param maxRadius Maximum MEB radius threshold
+   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   */
+  computeCechComplex(
+    points: number[],
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    // Check dimension first (matches C++ validation order)
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    const numPoints = points.length / dimension;
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points for Čech complex, got ${numPoints}`);
+    }
+
+    if (maxRadius <= 0) {
+      throw new Error(`Max radius must be positive, got ${maxRadius}`);
+    }
+
+    try {
+      const vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      const simplicesVector = this.module.computeCechComplex(
+        vectorPoints,
+        dimension,
+        maxRadius,
+        maxSimplexDimension
+      );
+      vectorPoints.delete();
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < simplicesVector.size(); i++) {
+        const simplex = simplicesVector.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < simplex.vertices.size(); j++) {
+          vertices.push(simplex.vertices.get(j));
+        }
+        simplices.push({
+          vertices,
+          filtration: simplex.filtration
+        });
+      }
+
+      simplicesVector.delete();
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Čech complex computation failed: ${err.message}`);
+    }
+  }
+
+  /**
    * Compute persistent homology from simplicial complex
    */
   computePersistence(simplices: Simplex[], coeffField: number = 2): PersistenceResult {

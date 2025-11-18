@@ -53,6 +53,9 @@ export interface GudhiPersistentCohomologyModule {
   computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
   computeRipsComplexFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
 
+  // Čech Complex (from GUDHI Cech_complex)
+  computeCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
+
   // Persistent Cohomology (from GUDHI Persistent_cohomology)
   computePersistence(simplices: any, coeffField?: number): any;
   filterByLifetime(pairs: any, minLifetime: number): any;
