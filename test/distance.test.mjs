@@ -8,6 +8,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
+import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 
 // Test persistence diagrams
 const DIAGRAM_A = [
@@ -25,25 +26,52 @@ const DIAGRAM_B = [
 const DIAGRAM_IDENTICAL = [...DIAGRAM_A];
 
 test('computeBottleneckDistance - identical diagrams should be 0', async (t) => {
-  t.todo('Bottleneck distance of identical diagrams = 0');
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
 
-  // bottleneck(DIAGRAM_A, DIAGRAM_IDENTICAL) should equal 0.0
+  const distance = gudhi.computeBottleneckDistance(DIAGRAM_A, DIAGRAM_IDENTICAL);
+
+  assert.strictEqual(distance, 0.0, 'Bottleneck distance of identical diagrams should be 0');
+
+  gudhi.dispose();
 });
 
 test('computeBottleneckDistance - should compute correct distance', async (t) => {
-  t.todo('Validate bottleneck distance computation');
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
 
-  // Bottleneck = max over all matched pairs of |death_a - death_b|
-  // For DIAGRAM_A vs DIAGRAM_B, should be ~0.1
+  const distance = gudhi.computeBottleneckDistance(DIAGRAM_A, DIAGRAM_B);
+
+  // Bottleneck distance is the maximum distance over all matched pairs
+  // DIAGRAM_A vs DIAGRAM_B differences:
+  // - (0, 1.0) vs (0, 1.1): diff = 0.1
+  // - (1, 2.0) vs (1, 2.1): diff = 0.1
+  // - (1, 1.5) vs (1, 1.4): diff = 0.1
+  // Maximum difference is 0.1 (approx, may vary slightly due to matching)
+
+  assert.ok(distance >= 0.1, `Distance should be >= 0.1, got ${distance}`);
+  assert.ok(distance <= 0.2, `Distance should be <= 0.2, got ${distance}`);
+
+  gudhi.dispose();
 });
 
 test('computeBottleneckDistance - filter by dimension', async (t) => {
-  t.todo('Compute bottleneck for specific dimension only');
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
 
-  // Test cases:
-  // 1. dimension = 0 -> only H0 features
-  // 2. dimension = 1 -> only H1 features
-  // 3. dimension = -1 -> all dimensions
+  // Test dimension 0 (H0 features only)
+  const distance0 = gudhi.computeBottleneckDistanceForDimension(DIAGRAM_A, DIAGRAM_B, 0);
+  assert.ok(distance0 >= 0, 'Distance for dimension 0 should be non-negative');
+
+  // Test dimension 1 (H1 features only)
+  const distance1 = gudhi.computeBottleneckDistanceForDimension(DIAGRAM_A, DIAGRAM_B, 1);
+  assert.ok(distance1 >= 0, 'Distance for dimension 1 should be non-negative');
+
+  // Both diagrams have features in both dimensions, so both distances should be positive
+  assert.ok(distance0 > 0, 'Should have non-zero distance for dimension 0');
+  assert.ok(distance1 > 0, 'Should have non-zero distance for dimension 1');
+
+  gudhi.dispose();
 });
 
 test('computeWassersteinDistance - identical diagrams should be 0', async (t) => {

@@ -63,6 +63,10 @@ export interface GudhiPersistentCohomologyModule {
   getEssentialPairs(pairs: any): any;
   computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
 
+  // Bottleneck Distance (from GUDHI Bottleneck.h)
+  computeBottleneckDistance(pairs1: any, pairs2: any, epsilon?: number): number;
+  computeBottleneckDistanceForDimension(pairs1: any, pairs2: any, dimension: number, epsilon?: number): number;
+
   // Vector types (Emscripten bindings)
   VectorDouble: any;
   VectorInt: any;

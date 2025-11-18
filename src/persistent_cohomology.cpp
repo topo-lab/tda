@@ -43,6 +43,7 @@
 #include <gudhi/Bitmap_cubical_complex.h>
 #include <gudhi/Bitmap_cubical_complex_base.h>
 #include <gudhi/Cech_complex.h>
+#include <gudhi/Bottleneck.h>
 
 #include <emscripten/bind.h>
 
@@ -781,6 +782,71 @@ std::vector<SimplexPair> getPersistentPairs(
   return result;
 }
 
+//=============================================================================
+// BOTTLENECK DISTANCE
+//=============================================================================
+
+/// Compute bottleneck distance between two persistence diagrams
+/// Uses GUDHI's bottleneck_distance algorithm
+/// @param pairs1 First persistence diagram (vector of persistence pairs)
+/// @param pairs2 Second persistence diagram (vector of persistence pairs)
+/// @param epsilon Approximation parameter (0 for exact, >0 for approximation)
+/// @return Bottleneck distance between the two diagrams
+double computeBottleneckDistance(
+    const std::vector<PersistencePair>& pairs1,
+    const std::vector<PersistencePair>& pairs2,
+    double epsilon = 0.0) {
+
+  // Convert PersistencePair vectors to format expected by GUDHI
+  // GUDHI expects a container of pairs/tuples with (birth, death)
+  std::vector<std::pair<double, double>> diagram1;
+  std::vector<std::pair<double, double>> diagram2;
+
+  diagram1.reserve(pairs1.size());
+  for (const auto& p : pairs1) {
+    diagram1.emplace_back(p.birth, p.death);
+  }
+
+  diagram2.reserve(pairs2.size());
+  for (const auto& p : pairs2) {
+    diagram2.emplace_back(p.birth, p.death);
+  }
+
+  // Call GUDHI bottleneck_distance
+  return Gudhi::persistence_diagram::bottleneck_distance(diagram1, diagram2, epsilon);
+}
+
+/// Compute bottleneck distance for a specific dimension only
+/// @param pairs1 First persistence diagram
+/// @param pairs2 Second persistence diagram
+/// @param dimension Only compare features in this dimension
+/// @param epsilon Approximation parameter
+/// @return Bottleneck distance for the specified dimension
+double computeBottleneckDistanceForDimension(
+    const std::vector<PersistencePair>& pairs1,
+    const std::vector<PersistencePair>& pairs2,
+    int dimension,
+    double epsilon = 0.0) {
+
+  // Filter pairs by dimension
+  std::vector<PersistencePair> filtered1;
+  std::vector<PersistencePair> filtered2;
+
+  for (const auto& p : pairs1) {
+    if (p.dimension == dimension) {
+      filtered1.push_back(p);
+    }
+  }
+
+  for (const auto& p : pairs2) {
+    if (p.dimension == dimension) {
+      filtered2.push_back(p);
+    }
+  }
+
+  return computeBottleneckDistance(filtered1, filtered2, epsilon);
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -847,4 +913,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computePersistentBettiNumber", &computePersistentBettiNumber);
   function("outputDiagram", &outputDiagram);
   function("getPersistentPairs", &getPersistentPairs);
+
+  // Bottleneck Distance
+  function("computeBottleneckDistance", &computeBottleneckDistance);
+  function("computeBottleneckDistanceForDimension", &computeBottleneckDistanceForDimension);
 }

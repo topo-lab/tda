@@ -509,6 +509,95 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Compute bottleneck distance between two persistence diagrams
+   * @param pairs1 First persistence diagram (array of persistence pairs)
+   * @param pairs2 Second persistence diagram (array of persistence pairs)
+   * @param epsilon Approximation parameter (0 for exact, >0 for approximation)
+   * @returns Bottleneck distance between the two diagrams
+   */
+  computeBottleneckDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], epsilon: number = 0): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      // Convert to Emscripten vectors
+      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      // PersistencePair is a value_object, push plain objects
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      const distance = this.module.computeBottleneckDistance(vectorPairs1, vectorPairs2, epsilon);
+
+      vectorPairs1.delete();
+      vectorPairs2.delete();
+
+      return distance;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Bottleneck distance computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute bottleneck distance for a specific dimension only
+   * @param pairs1 First persistence diagram
+   * @param pairs2 Second persistence diagram
+   * @param dimension Only compare features in this dimension
+   * @param epsilon Approximation parameter (0 for exact, >0 for approximation)
+   * @returns Bottleneck distance for the specified dimension
+   */
+  computeBottleneckDistanceForDimension(
+    pairs1: PersistencePair[],
+    pairs2: PersistencePair[],
+    dimension: number,
+    epsilon: number = 0
+  ): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      // Convert to Emscripten vectors
+      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      // PersistencePair is a value_object, push plain objects
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      const distance = this.module.computeBottleneckDistanceForDimension(
+        vectorPairs1,
+        vectorPairs2,
+        dimension,
+        epsilon
+      );
+
+      vectorPairs1.delete();
+      vectorPairs2.delete();
+
+      return distance;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Bottleneck distance computation failed: ${err.message}`);
+    }
+  }
+
+  /**
    * Complete TDA pipeline: compute alpha complex + persistent homology
    */
   computeAlphaComplexPersistence(points: Point3D[], coeffField: number = 2): {
