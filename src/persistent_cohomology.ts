@@ -731,6 +731,146 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Compute Betti curve - Betti numbers as a function of filtration value
+   *
+   * @param simplices - Simplicial complex simplices
+   * @param filtrationValues - Array of filtration values at which to compute Betti numbers
+   * @param coeffField - Coefficient field (default: 2)
+   * @returns Array of Betti number vectors, one per filtration value
+   */
+  computeBettiCurve(
+    simplices: Simplex[],
+    filtrationValues: number[],
+    coeffField: number = 2
+  ): number[][] {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (simplices.length === 0) {
+      throw new Error('Cannot compute Betti curve from empty simplicial complex');
+    }
+
+    if (filtrationValues.length === 0) {
+      throw new Error('Must provide at least one filtration value');
+    }
+
+    try {
+      // Convert simplices to WASM vector
+      const vectorSimplices = new (this.module as any).VectorSimplexData();
+      for (const simplex of simplices) {
+        const simplexData = new (this.module as any).SimplexData();
+
+        // Create a new VectorInt for the vertices
+        const verticesVector = new (this.module as any).VectorInt();
+        for (const v of simplex.vertices) {
+          verticesVector.push_back(v);
+        }
+
+        // Assign the vector to the simplexData
+        simplexData.vertices = verticesVector;
+        simplexData.filtration = simplex.filtration;
+        vectorSimplices.push_back(simplexData);
+      }
+
+      // Convert filtration values to WASM vector
+      const vectorFiltrationValues = new (this.module as any).VectorDouble();
+      for (const fv of filtrationValues) {
+        vectorFiltrationValues.push_back(fv);
+      }
+
+      // Compute Betti curve (now returns JavaScript array directly)
+      const result: number[][] = this.module.computeBettiCurve(
+        vectorSimplices,
+        vectorFiltrationValues,
+        coeffField
+      );
+
+      // Clean up
+      vectorSimplices.delete();
+      vectorFiltrationValues.delete();
+
+      return result;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Betti curve computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute persistence landscape function values
+   *
+   * Persistence landscapes are functional representations of persistence diagrams.
+   * The k-th landscape function is formed by taking the k-th largest value among
+   * all "tent functions" at each point.
+   *
+   * @param pairs - Persistence pairs
+   * @param level - Landscape level (1 = first/largest landscape, 2 = second, etc.)
+   * @param evaluationPoints - Points at which to evaluate the landscape function
+   * @returns Array of landscape function values at evaluation points
+   */
+  computePersistenceLandscape(
+    pairs: PersistencePair[],
+    level: number,
+    evaluationPoints: number[]
+  ): number[] {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (level < 1) {
+      throw new Error('Landscape level must be at least 1');
+    }
+
+    if (evaluationPoints.length === 0) {
+      throw new Error('Must provide at least one evaluation point');
+    }
+
+    try {
+      // Convert pairs to WASM vector
+      const vectorPairs = new (this.module as any).VectorPersistencePair();
+      for (const pair of pairs) {
+        vectorPairs.push_back({
+          dimension: pair.dimension,
+          birth: pair.birth,
+          death: pair.death
+        });
+      }
+
+      // Convert evaluation points to WASM vector
+      const vectorEvalPoints = new (this.module as any).VectorDouble();
+      for (const x of evaluationPoints) {
+        vectorEvalPoints.push_back(x);
+      }
+
+      // Compute landscape
+      const resultVector = this.module.computePersistenceLandscape(
+        vectorPairs,
+        level,
+        vectorEvalPoints
+      );
+
+      // Convert result back to JavaScript
+      const result: number[] = [];
+      for (let i = 0; i < resultVector.size(); i++) {
+        result.push(resultVector.get(i));
+      }
+
+      // Clean up
+      vectorPairs.delete();
+      vectorEvalPoints.delete();
+      resultVector.delete();
+
+      return result;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Persistence landscape computation failed: ${err.message}`);
+    }
+  }
+
+  /**
    * Clean up resources
    */
   dispose(): void {

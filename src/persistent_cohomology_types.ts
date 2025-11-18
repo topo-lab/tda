@@ -71,6 +71,10 @@ export interface GudhiPersistentCohomologyModule {
   computeWassersteinDistance(pairs1: any, pairs2: any, q?: number): number;
   computeWassersteinDistanceForDimension(pairs1: any, pairs2: any, dimension: number, q?: number): number;
 
+  // Persistence Representations
+  computeBettiCurve(simplices: any, filtrationValues: any, coeffField?: number): any;
+  computePersistenceLandscape(pairs: any, level: number, evaluationPoints: any): any;
+
   // Vector types (Emscripten bindings)
   VectorDouble: any;
   VectorInt: any;
