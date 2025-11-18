@@ -598,6 +598,95 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Compute q-Wasserstein distance between two persistence diagrams
+   * @param pairs1 First persistence diagram
+   * @param pairs2 Second persistence diagram
+   * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
+   * @returns q-Wasserstein distance
+   */
+  computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      // Convert to Emscripten vectors
+      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      // PersistencePair is a value_object, push plain objects
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      const distance = this.module.computeWassersteinDistance(vectorPairs1, vectorPairs2, q);
+
+      vectorPairs1.delete();
+      vectorPairs2.delete();
+
+      return distance;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Wasserstein distance computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute q-Wasserstein distance for a specific dimension only
+   * @param pairs1 First persistence diagram
+   * @param pairs2 Second persistence diagram
+   * @param dimension Only compare features in this dimension
+   * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
+   * @returns q-Wasserstein distance for the specified dimension
+   */
+  computeWassersteinDistanceForDimension(
+    pairs1: PersistencePair[],
+    pairs2: PersistencePair[],
+    dimension: number,
+    q: number = 2
+  ): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      // Convert to Emscripten vectors
+      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      // PersistencePair is a value_object, push plain objects
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      const distance = this.module.computeWassersteinDistanceForDimension(
+        vectorPairs1,
+        vectorPairs2,
+        dimension,
+        q
+      );
+
+      vectorPairs1.delete();
+      vectorPairs2.delete();
+
+      return distance;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Wasserstein distance computation failed: ${err.message}`);
+    }
+  }
+
+  /**
    * Complete TDA pipeline: compute alpha complex + persistent homology
    */
   computeAlphaComplexPersistence(points: Point3D[], coeffField: number = 2): {
