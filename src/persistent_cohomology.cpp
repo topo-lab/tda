@@ -40,6 +40,8 @@
 #include <gudhi/Simplex_tree.h>
 #include <gudhi/Persistent_cohomology.h>
 #include <gudhi/distance_functions.h>
+#include <gudhi/Bitmap_cubical_complex.h>
+#include <gudhi/Bitmap_cubical_complex_base.h>
 
 #include <emscripten/bind.h>
 
@@ -313,6 +315,86 @@ std::vector<SimplexData> computeRipsComplex(
       static_cast<int>(num_points),
       max_edge_length,
       max_simplex_dimension);
+}
+
+//=============================================================================
+// CUBICAL COMPLEX
+//=============================================================================
+
+using Cubical_complex = Gudhi::cubical_complex::Bitmap_cubical_complex<Gudhi::cubical_complex::Bitmap_cubical_complex_base<double>>;
+
+/// Compute cubical complex from multi-dimensional grid
+/// The grid is provided as a flat array with dimensions specified separately
+/// For 2D: [d0, d1] with data [row0_col0, row0_col1, ..., rowN_colM]
+/// For 3D: [d0, d1, d2] with data in row-major order
+std::vector<SimplexData> computeCubicalComplex(
+    const std::vector<unsigned>& dimensions,
+    const std::vector<double>& filtration_values) {
+
+  if (dimensions.empty()) {
+    throw std::invalid_argument("Dimensions vector cannot be empty");
+  }
+
+  if (filtration_values.empty()) {
+    throw std::invalid_argument("Filtration values cannot be empty");
+  }
+
+  // Verify data size matches dimensions
+  std::size_t expected_size = 1;
+  for (auto dim : dimensions) {
+    if (dim == 0) {
+      throw std::invalid_argument("Each dimension must be positive");
+    }
+    expected_size *= dim;
+  }
+
+  if (filtration_values.size() != expected_size) {
+    throw std::invalid_argument(
+        "Filtration values size (" + std::to_string(filtration_values.size()) +
+        ") does not match dimensions (expected " + std::to_string(expected_size) + ")");
+  }
+
+  // Create cubical complex
+  Cubical_complex cubical_complex(dimensions, filtration_values);
+
+  // Extract cubes with their filtration values
+  std::vector<SimplexData> result;
+  result.reserve(cubical_complex.num_simplices());
+
+  // Iterate over all cells (cubes) in filtration order
+  for (const auto& cell : cubical_complex.filtration_simplex_range()) {
+    // For cubical complexes, we use cell index as the "vertex"
+    // Since cubes are grid cells, not vertex-based simplices
+    std::vector<int> cell_id = {static_cast<int>(cell)};
+
+    const double filtration_value = cubical_complex.filtration(cell);
+    result.emplace_back(std::move(cell_id), filtration_value);
+  }
+
+  return result;
+}
+
+/// Compute cubical complex from 2D image/grid
+/// Convenience wrapper for 2D data (images, heatmaps, etc.)
+std::vector<SimplexData> computeCubicalComplex2D(
+    const std::vector<double>& image_data,
+    unsigned width,
+    unsigned height) {
+
+  std::vector<unsigned> dimensions = {height, width};
+  return computeCubicalComplex(dimensions, image_data);
+}
+
+/// Compute cubical complex from 3D volume
+/// Convenience wrapper for 3D data (medical imaging, voxel grids, etc.)
+std::vector<SimplexData> computeCubicalComplex3D(
+    const std::vector<double>& volume_data,
+    unsigned width,
+    unsigned height,
+    unsigned depth) {
+
+  std::vector<unsigned> dimensions = {depth, height, width};
+  return computeCubicalComplex(dimensions, volume_data);
 }
 
 //=============================================================================
@@ -660,6 +742,7 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
 
   // Vectors
   register_vector<int>("VectorInt");
+  register_vector<unsigned>("VectorUnsigned");
   register_vector<double>("VectorDouble");
   register_vector<SimplexData>("VectorSimplexData");
   register_vector<PersistencePair>("VectorPersistencePair");
@@ -671,6 +754,11 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Rips Complex
   function("computeRipsComplex", &computeRipsComplex);
   function("computeRipsComplexFromDistanceMatrix", &computeRipsComplexFromDistanceMatrix);
+
+  // Cubical Complex
+  function("computeCubicalComplex", &computeCubicalComplex);
+  function("computeCubicalComplex2D", &computeCubicalComplex2D);
+  function("computeCubicalComplex3D", &computeCubicalComplex3D);
 
   // Persistent Homology
   function("computePersistence", &computePersistence);
