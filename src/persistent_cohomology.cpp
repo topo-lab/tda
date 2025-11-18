@@ -1090,6 +1090,107 @@ std::vector<double> computePersistenceLandscape(
   return result;
 }
 
+/// Compute persistence image representation
+/// Converts persistence diagram to a 2D image using Gaussian kernels
+/// @param pairs Persistence pairs
+/// @param resolution_x Number of pixels in birth (x) direction
+/// @param resolution_y Number of pixels in persistence (y) direction
+/// @param birth_min Minimum birth value for grid
+/// @param birth_max Maximum birth value for grid
+/// @param pers_min Minimum persistence value for grid (usually 0)
+/// @param pers_max Maximum persistence value for grid
+/// @param sigma Gaussian kernel bandwidth (standard deviation)
+/// @param weight_power Weighting function exponent: w(persistence) = persistence^weight_power
+/// @return Flattened 2D image as JavaScript array (row-major order)
+emscripten::val computePersistenceImage(
+    const std::vector<PersistencePair>& pairs,
+    int resolution_x,
+    int resolution_y,
+    double birth_min,
+    double birth_max,
+    double pers_min,
+    double pers_max,
+    double sigma = 1.0,
+    double weight_power = 1.0) {
+
+  using emscripten::val;
+
+  if (pairs.empty() || resolution_x <= 0 || resolution_y <= 0) {
+    return val::array();
+  }
+
+  if (birth_max <= birth_min || pers_max <= pers_min) {
+    return val::array();
+  }
+
+  // Calculate pixel sizes
+  double dx = (birth_max - birth_min) / resolution_x;
+  double dy = (pers_max - pers_min) / resolution_y;
+
+  // Initialize image (flattened 2D array)
+  std::vector<double> image(resolution_x * resolution_y, 0.0);
+
+  // Precompute constant factor for Gaussian kernel
+  const double gaussian_factor = 1.0 / (2.0 * sigma * sigma);
+
+  // For each persistence pair, add its contribution to the image
+  for (const auto& pair : pairs) {
+    double birth = pair.birth;
+    double death = pair.death;
+
+    // Skip infinite death (essential features)
+    if (std::isinf(death)) {
+      continue;
+    }
+
+    // Calculate persistence
+    double persistence = death - birth;
+
+    // Skip very small persistence (noise)
+    if (persistence <= 0.0) {
+      continue;
+    }
+
+    // Apply weighting function
+    double weight = std::pow(persistence, weight_power);
+
+    // Transform to (birth, persistence) coordinates
+    double point_x = birth;
+    double point_y = persistence;
+
+    // For each pixel in the grid
+    for (int iy = 0; iy < resolution_y; ++iy) {
+      // Calculate y coordinate of pixel center
+      double pixel_y = pers_min + (iy + 0.5) * dy;
+
+      for (int ix = 0; ix < resolution_x; ++ix) {
+        // Calculate x coordinate of pixel center
+        double pixel_x = birth_min + (ix + 0.5) * dx;
+
+        // Compute squared distance
+        double dist_x = pixel_x - point_x;
+        double dist_y = pixel_y - point_y;
+        double dist_sq = dist_x * dist_x + dist_y * dist_y;
+
+        // Compute Gaussian kernel value
+        double gaussian_value = std::exp(-dist_sq * gaussian_factor);
+
+        // Add weighted contribution to this pixel
+        int pixel_idx = iy * resolution_x + ix;
+        image[pixel_idx] += weight * gaussian_value;
+      }
+    }
+  }
+
+  // Convert to JavaScript array
+  val result = val::array();
+  for (double value : image) {
+    result.call<void>("push", value);
+  }
+
+  return result;
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -1168,4 +1269,5 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Persistence Representations
   function("computeBettiCurve", &computeBettiCurve);
   function("computePersistenceLandscape", &computePersistenceLandscape);
+  function("computePersistenceImage", &computePersistenceImage);
 }

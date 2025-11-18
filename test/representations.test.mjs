@@ -320,3 +320,250 @@ test('Betti curve + Persistence landscape - integrated workflow', async (t) => {
 
   gudhi.dispose();
 });
+
+test('computePersistenceImage - basic functionality', async (t) => {
+  console.log('\n' + '='.repeat(70));
+  console.log('Persistence Image Test - Basic Functionality');
+  console.log('='.repeat(70));
+
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  // Compute Rips complex and persistence
+  const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
+  const persistence = gudhi.computePersistence(complex.simplices, 2);
+
+  console.log('\nPersistence pairs:', persistence.pairs.length);
+
+  // Compute persistence image with auto bounds
+  const result = gudhi.computePersistenceImage(
+    persistence.pairs,
+    20, // 20x20 resolution
+    'auto', // automatic bounds
+    0.1 // sigma
+  );
+
+  console.log('\n' + '-'.repeat(70));
+  console.log('Persistence Image Results:');
+  console.log('-'.repeat(70));
+  console.log('Image dimensions:', result.width, 'x', result.height);
+  console.log('Total pixels:', result.image.length);
+  console.log('Bounds:');
+  console.log('  Birth:  [' + result.bounds.birthMin.toFixed(4) + ', ' + result.bounds.birthMax.toFixed(4) + ']');
+  console.log('  Pers:   [' + result.bounds.persMin.toFixed(4) + ', ' + result.bounds.persMax.toFixed(4) + ']');
+  console.log('Image statistics:');
+  console.log('  Min value:', Math.min(...result.image).toFixed(6));
+  console.log('  Max value:', Math.max(...result.image).toFixed(6));
+  console.log('  Mean value:', (result.image.reduce((a, b) => a + b, 0) / result.image.length).toFixed(6));
+  console.log('='.repeat(70) + '\n');
+
+  // Assertions
+  assert.strictEqual(result.width, 20, 'Width should be 20');
+  assert.strictEqual(result.height, 20, 'Height should be 20');
+  assert.strictEqual(result.image.length, 400, 'Should have 400 pixels (20x20)');
+
+  // All values should be non-negative
+  for (const val of result.image) {
+    assert.ok(val >= 0, 'All pixel values should be non-negative');
+  }
+
+  // Max value should be > 0 (at least some signal)
+  assert.ok(Math.max(...result.image) > 0, 'Image should have some non-zero values');
+
+  gudhi.dispose();
+});
+
+test('computePersistenceImage - custom bounds and resolution', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
+  const persistence = gudhi.computePersistence(complex.simplices, 2);
+
+  // Compute with custom bounds and non-square resolution
+  const result = gudhi.computePersistenceImage(
+    persistence.pairs,
+    [15, 25], // 15x25 resolution
+    { birthMin: -1.0, birthMax: 3.0, persMin: 0.0, persMax: 3.0 },
+    0.2, // larger sigma
+    1.5  // higher weight power
+  );
+
+  assert.strictEqual(result.width, 15, 'Width should be 15');
+  assert.strictEqual(result.height, 25, 'Height should be 25');
+  assert.strictEqual(result.image.length, 375, 'Should have 375 pixels (15x25)');
+  assert.strictEqual(result.bounds.birthMin, -1.0, 'Birth min should be -1.0');
+  assert.strictEqual(result.bounds.birthMax, 3.0, 'Birth max should be 3.0');
+  assert.strictEqual(result.bounds.persMin, 0.0, 'Pers min should be 0.0');
+  assert.strictEqual(result.bounds.persMax, 3.0, 'Pers max should be 3.0');
+
+  gudhi.dispose();
+});
+
+test('computePersistenceImage - empty pairs validation', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  assert.throws(
+    () => gudhi.computePersistenceImage([], 20, 'auto'),
+    /empty persistence pairs/,
+    'Should reject empty pairs'
+  );
+
+  gudhi.dispose();
+});
+
+test('computePersistenceImage - resolution validation', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const pairs = [
+    { dimension: 0, birth: 0.0, death: 1.0 }
+  ];
+
+  assert.throws(
+    () => gudhi.computePersistenceImage(pairs, 0, 'auto'),
+    /Resolution must be positive/,
+    'Should reject zero resolution'
+  );
+
+  assert.throws(
+    () => gudhi.computePersistenceImage(pairs, -10, 'auto'),
+    /Resolution must be positive/,
+    'Should reject negative resolution'
+  );
+
+  assert.throws(
+    () => gudhi.computePersistenceImage(pairs, [20, 0], 'auto'),
+    /Resolution must be positive/,
+    'Should reject zero height'
+  );
+
+  gudhi.dispose();
+});
+
+test('computePersistenceImage - sigma validation', async (t) => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const pairs = [
+    { dimension: 0, birth: 0.0, death: 1.0 }
+  ];
+
+  assert.throws(
+    () => gudhi.computePersistenceImage(pairs, 20, 'auto', 0),
+    /Sigma must be positive/,
+    'Should reject zero sigma'
+  );
+
+  assert.throws(
+    () => gudhi.computePersistenceImage(pairs, 20, 'auto', -0.1),
+    /Sigma must be positive/,
+    'Should reject negative sigma'
+  );
+
+  gudhi.dispose();
+});
+
+test('computePersistenceImage - known single interval', async (t) => {
+  console.log('\n' + '='.repeat(70));
+  console.log('Persistence Image - Known Single Interval');
+  console.log('='.repeat(70));
+
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  // Single interval [birth=1.0, death=3.0] → persistence=2.0
+  const pairs = [
+    { dimension: 1, birth: 1.0, death: 3.0 }
+  ];
+
+  // Small resolution for easy inspection
+  const result = gudhi.computePersistenceImage(
+    pairs,
+    10, // 10x10
+    { birthMin: 0.0, birthMax: 4.0, persMin: 0.0, persMax: 3.0 },
+    0.5, // sigma
+    1.0  // linear weighting
+  );
+
+  console.log('\n' + '-'.repeat(70));
+  console.log('Single Interval [1.0, 3.0] (persistence = 2.0):');
+  console.log('-'.repeat(70));
+  console.log('Image (10x10):');
+
+  // Display image as ASCII art
+  const maxVal = Math.max(...result.image);
+  for (let iy = result.height - 1; iy >= 0; iy--) {
+    let row = '';
+    for (let ix = 0; ix < result.width; ix++) {
+      const val = result.image[iy * result.width + ix];
+      const normalized = val / maxVal;
+      if (normalized > 0.8) row += '█';
+      else if (normalized > 0.6) row += '▓';
+      else if (normalized > 0.4) row += '▒';
+      else if (normalized > 0.2) row += '░';
+      else row += ' ';
+    }
+    console.log('  ' + row);
+  }
+
+  console.log('\nMax value:', maxVal.toFixed(6));
+  console.log('='.repeat(70) + '\n');
+
+  // The peak should be around (birth=1.0, persistence=2.0)
+  // With our bounds, that's at pixel position approximately (2.5, 6.67)
+  // Let's just verify the image has a clear peak
+  assert.ok(maxVal > 0, 'Image should have non-zero maximum');
+  assert.strictEqual(result.image.length, 100, 'Should have 100 pixels');
+
+  gudhi.dispose();
+});
+
+test('Persistence representations - complete workflow', async (t) => {
+  console.log('\n' + '='.repeat(70));
+  console.log('Complete Persistence Representations Workflow');
+  console.log('='.repeat(70));
+
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  // 1. Build complex
+  const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
+  console.log('\nStep 1: Built complex with', complex.simplices.length, 'simplices');
+
+  // 2. Compute persistence
+  const persistence = gudhi.computePersistence(complex.simplices, 2);
+  console.log('Step 2: Computed', persistence.pairs.length, 'persistence pairs');
+
+  // 3. Compute Betti curve
+  const bettiCurve = gudhi.computeBettiCurve(complex.simplices, [0.0, 1.0, 2.0, 3.0]);
+  console.log('Step 3: Computed Betti curve at 4 filtration values');
+
+  // 4. Compute persistence landscapes
+  const evalPoints = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
+  const landscape1 = gudhi.computePersistenceLandscape(persistence.pairs, 1, evalPoints);
+  const landscape2 = gudhi.computePersistenceLandscape(persistence.pairs, 2, evalPoints);
+  console.log('Step 4: Computed landscapes at', evalPoints.length, 'evaluation points');
+
+  // 5. Compute persistence image
+  const image = gudhi.computePersistenceImage(persistence.pairs, 20, 'auto', 0.1);
+  console.log('Step 5: Computed persistence image (20x20)');
+
+  console.log('\n' + '-'.repeat(70));
+  console.log('Summary:');
+  console.log('-'.repeat(70));
+  console.log('Betti curve: ' + bettiCurve.length + ' time points');
+  console.log('Landscapes: ' + landscape1.length + ' evaluation points');
+  console.log('Image: ' + image.width + 'x' + image.height + ' = ' + image.image.length + ' pixels');
+  console.log('  Max intensity: ' + Math.max(...image.image).toFixed(4));
+  console.log('='.repeat(70) + '\n');
+
+  // Verify all representations are valid
+  assert.ok(bettiCurve.length > 0, 'Betti curve should be non-empty');
+  assert.ok(landscape1.length > 0, 'Landscape 1 should be non-empty');
+  assert.ok(landscape2.length > 0, 'Landscape 2 should be non-empty');
+  assert.ok(image.image.length > 0, 'Image should be non-empty');
+
+  gudhi.dispose();
+});

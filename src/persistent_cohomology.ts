@@ -871,6 +871,151 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Compute persistence image representation
+   *
+   * Converts a persistence diagram into a 2D image using Gaussian kernels.
+   * This is useful for machine learning pipelines and visualization.
+   *
+   * The algorithm:
+   * 1. Transforms (birth, death) → (birth, persistence) coordinates
+   * 2. Creates a grid in (birth, persistence) space
+   * 3. For each persistence pair, computes its weighted Gaussian contribution to each pixel
+   * 4. Returns flattened image array (can be reshaped to 2D)
+   *
+   * @param pairs - Persistence pairs
+   * @param resolution - Image resolution as [width, height] or single number for square
+   * @param bounds - Grid bounds as {birthMin, birthMax, persMin, persMax} or 'auto'
+   * @param sigma - Gaussian kernel bandwidth (default: 0.1)
+   * @param weightPower - Weighting function exponent: w(p) = p^weightPower (default: 1.0)
+   * @returns Object with {image: number[], width: number, height: number, bounds}
+   */
+  computePersistenceImage(
+    pairs: PersistencePair[],
+    resolution: number | [number, number],
+    bounds: 'auto' | { birthMin: number; birthMax: number; persMin: number; persMax: number },
+    sigma: number = 0.1,
+    weightPower: number = 1.0
+  ): { image: number[]; width: number; height: number; bounds: { birthMin: number; birthMax: number; persMin: number; persMax: number } } {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (pairs.length === 0) {
+      throw new Error('Cannot compute persistence image from empty persistence pairs');
+    }
+
+    // Parse resolution
+    let resolutionX: number;
+    let resolutionY: number;
+    if (typeof resolution === 'number') {
+      resolutionX = resolution;
+      resolutionY = resolution;
+    } else {
+      [resolutionX, resolutionY] = resolution;
+    }
+
+    if (resolutionX <= 0 || resolutionY <= 0) {
+      throw new Error('Resolution must be positive');
+    }
+
+    // Calculate bounds if 'auto'
+    let birthMin: number;
+    let birthMax: number;
+    let persMin: number;
+    let persMax: number;
+
+    if (bounds === 'auto') {
+      // Calculate bounds from data
+      birthMin = Infinity;
+      birthMax = -Infinity;
+      persMin = 0; // Persistence is always non-negative
+      persMax = -Infinity;
+
+      for (const pair of pairs) {
+        if (!isFinite(pair.death)) continue;
+
+        const birth = pair.birth;
+        const pers = pair.death - pair.birth;
+
+        if (birth < birthMin) birthMin = birth;
+        if (birth > birthMax) birthMax = birth;
+        if (pers > persMax) persMax = pers;
+      }
+
+      // Add padding (10%)
+      let birthRange = birthMax - birthMin;
+      let persRange = persMax - persMin;
+
+      // If range is too small, use a minimum range
+      if (birthRange < 1e-10) {
+        birthRange = 1.0; // minimum range
+        const center = (birthMin + birthMax) / 2;
+        birthMin = center - birthRange / 2;
+        birthMax = center + birthRange / 2;
+      } else {
+        const birthPadding = birthRange * 0.1;
+        birthMin -= birthPadding;
+        birthMax += birthPadding;
+      }
+
+      if (persRange < 1e-10) {
+        persMax = 1.0; // minimum max persistence
+      } else {
+        const persPadding = persRange * 0.1;
+        persMax += persPadding;
+      }
+    } else {
+      birthMin = bounds.birthMin;
+      birthMax = bounds.birthMax;
+      persMin = bounds.persMin;
+      persMax = bounds.persMax;
+    }
+
+    if (sigma <= 0) {
+      throw new Error('Sigma must be positive');
+    }
+
+    try {
+      // Convert pairs to WASM vector
+      const vectorPairs = new (this.module as any).VectorPersistencePair();
+      for (const pair of pairs) {
+        vectorPairs.push_back({
+          dimension: pair.dimension,
+          birth: pair.birth,
+          death: pair.death
+        });
+      }
+
+      // Compute persistence image
+      const imageFlat: number[] = this.module.computePersistenceImage(
+        vectorPairs,
+        resolutionX,
+        resolutionY,
+        birthMin,
+        birthMax,
+        persMin,
+        persMax,
+        sigma,
+        weightPower
+      );
+
+      // Clean up
+      vectorPairs.delete();
+
+      return {
+        image: imageFlat,
+        width: resolutionX,
+        height: resolutionY,
+        bounds: { birthMin, birthMax, persMin, persMax }
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Persistence image computation failed: ${err.message}`);
+    }
+  }
+
+  /**
    * Clean up resources
    */
   dispose(): void {
