@@ -36,14 +36,61 @@ A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in t
 - **Zero Server Dependencies** - All computation happens client-side
 - **Reusable Foundation** - Build interactive TDA applications, visualizations, and tools
 
-## Quick Start
+## Installation
 
-### Installation
+### Option 1: NPM Package (Recommended for Users)
+
+Install the pre-built package with WASM binaries included:
 
 ```bash
+npm install gudhi-wasm-alpha
+```
+
+Then import and use:
+
+```typescript
+import { GudhiPersistentCohomology } from 'gudhi-wasm-alpha';
+
+const gudhi = new GudhiPersistentCohomology();
+await gudhi.initialize();
+```
+
+### Option 2: GitHub Releases (Direct Download)
+
+Download pre-built releases from [GitHub Releases](https://github.com/Topology-Intelligence/gudhi-wasm-alpha/releases):
+
+```bash
+# Download and extract the latest release
+wget https://github.com/Topology-Intelligence/gudhi-wasm-alpha/releases/download/v0.1.0/gudhi-wasm-release.tar.gz
+tar -xzf gudhi-wasm-release.tar.gz
+```
+
+Then use directly in your project:
+
+```typescript
+import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
+```
+
+### Option 3: Build from Source (For Development)
+
+**Prerequisites:**
+- Emscripten SDK 3.1.6+ (`source emsdk_env.sh`)
+- GUDHI headers (set `GUDHI_INCLUDE_DIR` if not in default paths)
+- CGAL headers (set `CGAL_INCLUDE_DIR` if not in default paths)
+- Node.js 18+
+
+**Build:**
+
+```bash
+git clone https://github.com/Topology-Intelligence/gudhi-wasm-alpha.git
+cd gudhi-wasm-alpha
 npm install
 npm run build
 ```
+
+This compiles the C++ code to WebAssembly (820KB) and builds TypeScript bindings.
+
+## Quick Start
 
 ### Basic Example
 
@@ -67,16 +114,9 @@ console.log('Betti numbers:', gudhi.computeBettiNumbers(complex.simplices, 1.0))
 gudhi.dispose();
 ```
 
-## Build
+## Development
 
-### Prerequisites
-
-- **Emscripten SDK** - Install and activate (`source emsdk_env.sh`)
-- **GUDHI Headers** - Set `GUDHI_INCLUDE_DIR` if not in default paths
-- **CGAL Headers** - Set `CGAL_INCLUDE_DIR` if not in default paths
-- **Node.js 18+** - For TypeScript compilation and testing
-
-### Build Commands
+### Available Scripts
 
 ```bash
 # Build everything (TypeScript + WebAssembly)
@@ -94,8 +134,11 @@ npm run dev
 # Type checking without emitting files
 npm run typecheck
 
-# Run tests
+# Run all tests
 npm test
+
+# Prepare release tarball (for GitHub Releases)
+npm run prepare:release
 ```
 
 ### Build Configuration
