@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -450,6 +451,182 @@ std::vector<int> computeBettiNumbers(
   return betti_numbers;
 }
 
+/// Compute persistent Betti numbers within filtration bounds
+/// Returns Betti numbers for features alive in [birth_filtration, death_filtration]
+std::vector<int> computePersistentBettiNumbers(
+    const std::vector<SimplexData>& simplices,
+    double birth_filtration,
+    double death_filtration,
+    int coeff_field = 2) {
+
+  if (simplices.empty()) {
+    return std::vector<int>();
+  }
+
+  // Build simplex tree
+  SimplexTree simplex_tree;
+
+  for (const auto& simplex : simplices) {
+    simplex_tree.insert_simplex_and_subfaces(simplex.vertices, simplex.filtration);
+  }
+
+  // Compute persistence
+  Persistence persistence(simplex_tree);
+  persistence.init_coefficients(coeff_field);
+  persistence.compute_persistent_cohomology();
+
+  // Get persistent Betti numbers
+  std::vector<int> persistent_betti;
+
+  for (int dim = 0; dim <= simplex_tree.dimension(); ++dim) {
+    int betti = 0;
+    auto intervals = persistence.intervals_in_dimension(dim);
+
+    for (const auto& interval : intervals) {
+      double birth = std::get<0>(interval);
+      double death = std::get<1>(interval);
+
+      // Feature is alive in [birth_filtration, death_filtration] if:
+      // birth <= birth_filtration AND (death > death_filtration OR death is infinite)
+      if (birth <= birth_filtration &&
+          (std::isinf(death) || death > death_filtration)) {
+        betti++;
+      }
+    }
+
+    persistent_betti.push_back(betti);
+  }
+
+  return persistent_betti;
+}
+
+/// Compute persistent Betti number for specific dimension within filtration bounds
+int computePersistentBettiNumber(
+    const std::vector<SimplexData>& simplices,
+    int dimension,
+    double birth_filtration,
+    double death_filtration,
+    int coeff_field = 2) {
+
+  auto betti_numbers = computePersistentBettiNumbers(
+      simplices, birth_filtration, death_filtration, coeff_field);
+
+  if (dimension < 0 || dimension >= static_cast<int>(betti_numbers.size())) {
+    return 0;
+  }
+
+  return betti_numbers[dimension];
+}
+
+/// Output persistence diagram in GUDHI format
+/// Format: "dimension birth death" per line
+std::string outputDiagram(const std::vector<PersistencePair>& pairs) {
+  std::string result;
+
+  for (const auto& pair : pairs) {
+    result += std::to_string(pair.dimension) + " ";
+    result += std::to_string(pair.birth) + " ";
+
+    if (std::isinf(pair.death)) {
+      result += "inf";
+    } else {
+      result += std::to_string(pair.death);
+    }
+
+    result += "\n";
+  }
+
+  return result;
+}
+
+/// Structure to hold simplex pair information (birth and death simplices)
+struct SimplexPair {
+  int dimension;
+  std::vector<int> birth_simplex;  // Simplex that creates the feature
+  std::vector<int> death_simplex;  // Simplex that destroys the feature (empty if essential)
+  double birth_time;
+  double death_time;
+
+  SimplexPair() noexcept : dimension(0), birth_time(0.0), death_time(0.0) {}
+  SimplexPair(int dim, std::vector<int>&& birth, std::vector<int>&& death, double b, double d) noexcept
+      : dimension(dim), birth_simplex(std::move(birth)), death_simplex(std::move(death)),
+        birth_time(b), death_time(d) {}
+
+  SimplexPair(const SimplexPair&) = default;
+  SimplexPair(SimplexPair&&) noexcept = default;
+  SimplexPair& operator=(const SimplexPair&) = default;
+  SimplexPair& operator=(SimplexPair&&) noexcept = default;
+  ~SimplexPair() = default;
+};
+
+/// Get persistence pairs with simplex information
+/// Returns birth/death simplices for each persistent feature
+std::vector<SimplexPair> getPersistentPairs(
+    const std::vector<SimplexData>& simplices,
+    int coeff_field = 2) {
+
+  if (simplices.empty()) {
+    return std::vector<SimplexPair>();
+  }
+
+  // Build simplex tree with simplex tracking
+  SimplexTree simplex_tree;
+
+  // Map to track simplex vertices -> filtration value
+  std::map<std::vector<int>, double> simplex_map;
+
+  for (const auto& simplex : simplices) {
+    std::vector<int> verts = simplex.vertices;
+    std::sort(verts.begin(), verts.end());
+    simplex_map[verts] = simplex.filtration;
+    simplex_tree.insert_simplex_and_subfaces(verts, simplex.filtration);
+  }
+
+  // Compute persistence
+  Persistence persistence(simplex_tree);
+  persistence.init_coefficients(coeff_field);
+  persistence.compute_persistent_cohomology();
+
+  // Extract pairs with simplex information
+  std::vector<SimplexPair> result;
+
+  for (int dim = 0; dim <= simplex_tree.dimension(); ++dim) {
+    auto intervals = persistence.intervals_in_dimension(dim);
+
+    for (const auto& interval : intervals) {
+      double birth = std::get<0>(interval);
+      double death = std::get<1>(interval);
+
+      // Find birth simplex (simplex with filtration = birth in dimension dim)
+      std::vector<int> birth_simplex;
+      std::vector<int> death_simplex;
+
+      // Search for simplices at birth/death times
+      // Note: This is approximate - GUDHI returns simplex handles, we return vertices
+      for (const auto& s : simplices) {
+        if (static_cast<int>(s.vertices.size()) - 1 == dim) {
+          if (std::abs(s.filtration - birth) < 1e-10) {
+            if (birth_simplex.empty()) {
+              birth_simplex = s.vertices;
+            }
+          }
+        }
+        if (!std::isinf(death) && static_cast<int>(s.vertices.size()) - 1 == dim + 1) {
+          if (std::abs(s.filtration - death) < 1e-10) {
+            if (death_simplex.empty()) {
+              death_simplex = s.vertices;
+            }
+          }
+        }
+      }
+
+      result.emplace_back(dim, std::move(birth_simplex), std::move(death_simplex), birth, death);
+    }
+  }
+
+  return result;
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -472,11 +649,21 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
     .field("birth", &PersistencePair::birth)
     .field("death", &PersistencePair::death);
 
+  // SimplexPair - use class_ to expose constructor
+  class_<SimplexPair>("SimplexPair")
+    .constructor<>()
+    .property("dimension", &SimplexPair::dimension)
+    .property("birth_simplex", &SimplexPair::birth_simplex)
+    .property("death_simplex", &SimplexPair::death_simplex)
+    .property("birth_time", &SimplexPair::birth_time)
+    .property("death_time", &SimplexPair::death_time);
+
   // Vectors
   register_vector<int>("VectorInt");
   register_vector<double>("VectorDouble");
   register_vector<SimplexData>("VectorSimplexData");
   register_vector<PersistencePair>("VectorPersistencePair");
+  register_vector<SimplexPair>("VectorSimplexPair");
 
   // Alpha Complex
   function("computeWeightedAlphaComplex3D", &computeWeightedAlphaComplex3D);
@@ -491,4 +678,10 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("getPersistencePairsByDimension", &getPersistencePairsByDimension);
   function("getEssentialPairs", &getEssentialPairs);
   function("computeBettiNumbers", &computeBettiNumbers);
+
+  // New Persistent Cohomology Methods
+  function("computePersistentBettiNumbers", &computePersistentBettiNumbers);
+  function("computePersistentBettiNumber", &computePersistentBettiNumber);
+  function("outputDiagram", &outputDiagram);
+  function("getPersistentPairs", &getPersistentPairs);
 }
