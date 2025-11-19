@@ -1,231 +1,123 @@
-# GUDHI‑WASM‑Alpha
+# GUDHI-WASM-Alpha
 
-This project compiles GUDHI’s C++ weighted alpha complex module into WebAssembly using Emscripten.
-It enables topological computations (alpha complex construction, simplex tree generation, filtration extraction)
-in the browser. The output integrates with JavaScript frameworks like React and Three.js for 3D visualization.
+A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in the browser and Node.js. This project compiles GUDHI's C++ library into WebAssembly using Emscripten, enabling high-performance topological computations directly in JavaScript/TypeScript.
 
-## Project Overview
+## Features
 
-This repository is dedicated to compiling GUDHI’s C++ **weighted alpha complex** functionality into **WebAssembly** using **Emscripten**, making powerful topological data analysis (TDA) tools accessible via the web.
+### Simplicial Complexes
 
-### What You’ll Find Here
+- **Alpha Complex** - Weighted and unweighted alpha complexes using CGAL regular triangulations
+- **Rips Complex** - Vietoris-Rips complexes from point clouds or distance matrices
+- **Čech Complex** - Čech complexes using minimal enclosing ball computations
+- **Cubical Complex** - Cubical complexes for 1D, 2D, and 3D image data
 
-- **GUDHI Computation in the Browser**
-  We extract the core logic of GUDHI’s `Alpha_complex` (including its weighted variant) and compile it into a WebAssembly module, enabling calculations to run efficiently in a web environment. GUDHI constructs simplicial complexes (e.g., alpha complexes) using CGAL regular triangulations, providing filtration values and simplex data structures like `Simplex_tree` ([gudhi.inria.fr][1]).
+### Persistent Homology
 
-- **Emscripten Toolchain Integration**
-  We leverage Emscripten — a robust LLVM-to-WebAssembly compiler — to cross-compile the C++ code into `.wasm` modules, ready for web and Node.js usage ([emscripten.org][2], [GitHub][3]).
+- **Persistence Computation** - Compute persistent cohomology with configurable coefficient fields
+- **Filtration Analysis** - Extract persistence pairs, Betti numbers, and essential features
+- **Simplex Tracking** - Track birth/death simplices for each topological feature
 
-- **JavaScript Bindings & Demo Integration**
-  The repository includes wrapper code (via Embind or `extern "C"` APIs) to expose GUDHI computations to JavaScript, suitable for use in frameworks like React or Three.js. This enables interactive 3D visualizations of alpha complexes directly in the browser.
+### Persistence Diagram Metrics
 
-### Why This Repo Matters
+- **Bottleneck Distance** - Exact bottleneck distance between persistence diagrams
+- **Wasserstein Distance** - q-Wasserstein distance with configurable exponent
 
-- **Bridging High-Performance TDA to Web**
-  Makes advanced topology algorithms—typically available only in native C++ tools—usable in accessible web apps.
+### Persistence Representations
 
-- **Reusable Foundation**
-  Provides boilerplate for binding C++ libraries (especially CGAL/GUDHI) via WebAssembly, easing future TDA or geometry tool integrations.
+- **Betti Curves** - Track Betti numbers as functions of filtration value
+- **Persistence Landscapes** - Functional representations with multiple landscape levels
+- **Persistence Images** - 2D image representations using Gaussian kernels for machine learning
 
-- **Open Source Value**
-  Serves the community by lowering the barrier to browser-based computational geometry and TDA. Future expansions (e.g., Rips complexes, persistent homology, WebGPU visualization) can build on this foundation.
+## Why This Project Matters
 
----
+- **High-Performance TDA in the Browser** - Near-native C++ performance through WebAssembly
+- **Complete TDA Pipeline** - From complex construction to persistence representations
+- **Type-Safe TypeScript API** - Full type safety with comprehensive error handling
+- **Zero Server Dependencies** - All computation happens client-side
+- **Reusable Foundation** - Build interactive TDA applications, visualizations, and tools
 
-### Suggested Repository Title Options
+## Installation
 
-- `gudhi-wasm-alpha`
-- `gudhi-emscripten-wasm`
-- `gudhi-wasm-visualizer`
+### Option 1: NPM Package (Recommended for Users)
 
-Each name clearly signals the inclusion of GUDHI, WebAssembly, and alpha complex support.
+Install the pre-built package with WASM binaries included:
 
----
-
-### Example README Intro
-
-```
-# GUDHI‑WASM‑Alpha
-
-This project compiles GUDHI’s C++ weighted alpha complex module into WebAssembly using Emscripten.
-It enables topological computations (alpha complex construction, simplex tree generation, filtration extraction)
-in the browser. The output integrates with JavaScript frameworks like React and Three.js for 3D visualization.
-```
-
----
-
-[1]: https://gudhi.inria.fr/doc/3.5.0/group__alpha__complex.html?utm_source=chatgpt.com "Alpha complex"
-[2]: https://emscripten.org/docs/compiling/WebAssembly.html?utm_source=chatgpt.com "Building to WebAssembly"
-[3]: https://github.com/emscripten-core/emscripten?utm_source=chatgpt.com "Emscripten: An LLVM-to-WebAssembly Compiler"
-
-
-## Build
-
-Prereqs:
-- Emscripten SDK installed and activated (source emsdk_env.sh)
-- GUDHI and CGAL headers available (set GUDHI_INCLUDE_DIR and CGAL_INCLUDE_DIR if not in default paths)
-
-Build:
 ```bash
-chmod +x scripts/build.sh
-scripts/build.sh
+npm install gudhi-wasm-alpha
 ```
-Outputs: `dist/alpha_wasm.mjs` and `dist/alpha_wasm.wasm`.
 
-## Demos
+Then import and use:
 
-This repository includes three comprehensive demos showing different ways to use GUDHI's alpha complex functionality:
+```typescript
+import { GudhiPersistentCohomology } from 'gudhi-wasm-alpha';
 
-### 1. Python Demo (Native GUDHI)
+const gudhi = new GudhiPersistentCohomology();
+await gudhi.initialize();
+```
 
-**File:** `demos/python_alpha_demo.py`
+### Option 2: GitHub Releases (Direct Download)
 
-The Python demo uses the native GUDHI library to compute weighted alpha complexes and provides detailed analysis and visualization.
+Download pre-built releases from [GitHub Releases](https://github.com/Topology-Intelligence/gudhi-wasm-alpha/releases):
+
+```bash
+# Download and extract the latest release
+wget https://github.com/Topology-Intelligence/gudhi-wasm-alpha/releases/download/v0.1.0/gudhi-wasm-release.tar.gz
+tar -xzf gudhi-wasm-release.tar.gz
+```
+
+Then use directly in your project:
+
+```typescript
+import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
+```
+
+### Option 3: Build from Source (For Development)
 
 **Prerequisites:**
+- Emscripten SDK 3.1.6+ (`source emsdk_env.sh`)
+- GUDHI headers (set `GUDHI_INCLUDE_DIR` if not in default paths)
+- CGAL headers (set `CGAL_INCLUDE_DIR` if not in default paths)
+- Node.js 18+
+
+**Build:**
+
 ```bash
-pip install -r demos/requirements.txt
-```
-
-**Run:**
-```bash
-python3 demos/python_alpha_demo.py
-```
-
-**Features:**
-- Creates sample 3D points with weights
-- Computes weighted alpha complex using native GUDHI
-- Analyzes simplices by dimension
-- Generates 3D visualization of input points
-- Shows filtration value analysis
-
-### 2. WebAssembly Comparison Demo
-
-**File:** `demos/wasm_comparison_demo.html`
-
-Interactive web demo that compares Python and WebAssembly implementations side-by-side with real-time performance metrics and visualizations.
-
-**Run:**
-```bash
-# Start local server
-python3 -m http.server 8000
-# Open: http://localhost:8000/demos/wasm_comparison_demo.html
-```
-
-**Features:**
-- Side-by-side comparison of Python vs WebAssembly
-- Real-time performance metrics
-- Interactive charts showing dimension breakdowns
-- Visual comparison of execution times
-- Comprehensive result analysis
-
-### 3. TypeScript Wrapper Demo
-
-**File:** `demos/ts_wrapper_demo.ts`
-
-Demonstrates the TypeScript wrapper interface for the WebAssembly module with proper type safety and error handling.
-
-**Prerequisites:**
-```bash
+git clone https://github.com/Topology-Intelligence/gudhi-wasm-alpha.git
+cd gudhi-wasm-alpha
 npm install
+npm run build
 ```
 
-**Run:**
-```bash
-npm run demo:ts
-```
+This compiles the C++ code to WebAssembly (820KB) and builds TypeScript bindings.
 
-**Features:**
-- TypeScript class-based interface
-- Comprehensive input validation
-- Multiple usage patterns (class, convenience functions)
-- Error handling with detailed error codes
-- Performance timing and result analysis
+## Quick Start
 
-## Usage Examples
+### Basic Example
 
-### Node.js (ESM)
-```bash
-node examples/node/example.mjs
-```
-
-### Browser (Web)
-```bash
-# Serve the repository
-python3 -m http.server 8000
-# Open: http://localhost:8000/examples/web/index.html
-```
-
-### TypeScript/JavaScript API
-
-#### Basic Usage (Raw WASM)
-```javascript
-import createModule from './dist/alpha_wasm.mjs';
-
-// Initialize module
-const Module = await createModule();
-
-// Prepare coordinates [x, y, z, weight, ...]
-const coords = [1, -1, -1, 4.0, -1, 1, -1, 4.0];
-
-// Compute alpha complex
-const simplices = Module.computeWeightedAlphaComplex3D(coords);
-console.log(`Found ${simplices.length} simplices`);
-```
-
-#### TypeScript Wrapper (Recommended)
 ```typescript
-import { GudhiAlphaComplex, Point3D } from './src/index.js';
+import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
 
-// Initialize wrapper
-const alphaComplex = new GudhiAlphaComplex();
-await alphaComplex.initialize();
+// Initialize
+const gudhi = new GudhiPersistentCohomology();
+await gudhi.initialize();
 
-// Define points with type safety
-const points: Point3D[] = [
-  { x: 1, y: -1, z: -1, weight: 4.0 },
-  { x: -1, y: 1, z: -1, weight: 4.0 },
-];
+// Compute Rips complex from 2D points
+const points = [0, 0, 1, 0, 0.5, Math.sqrt(3)/2]; // Triangle
+const complex = gudhi.computeRipsComplex(points, 2, 2.0);
 
-// Compute with full type safety
-const result = alphaComplex.computeWeightedAlphaComplex(points);
-console.log(`Vertices: ${result.vertices}, Simplices: ${result.simplices.length}`);
-```
+// Compute persistent homology
+const persistence = gudhi.computePersistence(complex.simplices);
 
-#### Convenience Functions
-```typescript
-import { computeAlphaComplex, computeAlphaComplexFromCoords } from './src/index.js';
+console.log('Persistence pairs:', persistence.pairs);
+console.log('Betti numbers:', gudhi.computeBettiNumbers(complex.simplices, 1.0));
 
-// From Point3D array
-const result1 = await computeAlphaComplex(points);
-
-// From flat coordinates
-const coords = [1, -1, -1, 4.0, -1, 1, -1, 4.0];
-const result2 = await computeAlphaComplexFromCoords(coords);
-```
-
-## API Reference
-
-### Core Types
-- `Point3D`: `{ x: number, y: number, z: number, weight: number }`
-- `Simplex`: `{ vertices: number[], filtration: number }`
-- `AlphaComplexResult`: `{ simplices: Simplex[], vertices: number, dimension: number, dimensionCounts: Record<number, number> }`
-
-### Validation
-```typescript
-import { validateCoordinates } from './src/types.js';
-
-try {
-  validateCoordinates([1, 2, 3, 4]); // ✓ Valid
-  validateCoordinates([1, 2, 3]);    // ✗ Throws ValidationError
-} catch (error) {
-  console.log(`Error code: ${error.code}`); // 'INVALID_DIMENSIONS'
-}
+gudhi.dispose();
 ```
 
 ## Development
 
-### Building
+### Available Scripts
+
 ```bash
 # Build everything (TypeScript + WebAssembly)
 npm run build
@@ -233,32 +125,466 @@ npm run build
 # Build only WebAssembly module
 npm run build:wasm
 
-# Watch TypeScript changes
+# Build only TypeScript
+npm run build:ts
+
+# Watch TypeScript changes during development
 npm run dev
+
+# Type checking without emitting files
+npm run typecheck
+
+# Run all tests
+npm test
+
+# Prepare release tarball (for GitHub Releases)
+npm run prepare:release
 ```
 
-### Project Structure
+### Build Configuration
+
+The build script supports environment variables:
+
+```bash
+# Debug build with symbols
+BUILD_MODE=debug npm run build:wasm
+
+# Size-optimized build
+BUILD_MODE=size npm run build:wasm
+
+# Custom include directories
+GUDHI_INCLUDE_DIR=/path/to/gudhi \
+CGAL_INCLUDE_DIR=/path/to/cgal \
+npm run build:wasm
+```
+
+## Usage Examples
+
+### Rips Complex and Persistence
+
+```typescript
+import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
+
+const gudhi = new GudhiPersistentCohomology();
+await gudhi.initialize();
+
+// 2D point cloud
+const points = [
+  0, 0,
+  1, 0,
+  0, 1,
+  1, 1
+];
+
+// Compute Rips complex
+const complex = gudhi.computeRipsComplex(
+  points,
+  2,          // dimension
+  1.5,        // max edge length
+  2           // max simplex dimension
+);
+
+// Compute persistent homology
+const persistence = gudhi.computePersistence(complex.simplices, 2);
+
+console.log('Found', persistence.pairs.length, 'persistence pairs');
+console.log('H0 pairs:', persistence.pairsByDimension[0] || 0);
+console.log('H1 pairs:', persistence.pairsByDimension[1] || 0);
+
+gudhi.dispose();
+```
+
+### Čech Complex
+
+```typescript
+// Čech complex uses minimal enclosing ball radius
+const cechComplex = gudhi.computeCechComplex(
+  points,
+  2,          // dimension
+  1.0,        // max radius
+  2           // max simplex dimension
+);
+
+console.log('Čech complex has', cechComplex.simplices.length, 'simplices');
+```
+
+### Bottleneck and Wasserstein Distance
+
+```typescript
+// Compute two persistence diagrams
+const diagram1 = gudhi.computePersistence(complex1.simplices);
+const diagram2 = gudhi.computePersistence(complex2.simplices);
+
+// Bottleneck distance (L∞ metric)
+const bottleneck = gudhi.computeBottleneckDistance(
+  diagram1.pairs,
+  diagram2.pairs
+);
+
+// 2-Wasserstein distance (L² metric)
+const wasserstein = gudhi.computeWassersteinDistance(
+  diagram1.pairs,
+  diagram2.pairs,
+  2  // q parameter
+);
+
+console.log('Bottleneck distance:', bottleneck);
+console.log('2-Wasserstein distance:', wasserstein);
+```
+
+### Betti Curves
+
+```typescript
+// Compute Betti numbers at specific filtration values
+const filtrationValues = [0, 0.5, 1.0, 1.5, 2.0];
+const bettiCurve = gudhi.computeBettiCurve(
+  complex.simplices,
+  filtrationValues
+);
+
+// bettiCurve[i] = [β₀, β₁, β₂, ...] at filtration value i
+console.log('Betti numbers at t=1.0:', bettiCurve[2]);
+```
+
+### Persistence Landscapes
+
+```typescript
+// Compute 1st and 2nd landscape functions
+const evaluationPoints = Array.from({length: 100}, (_, i) => i * 0.1);
+
+const landscape1 = gudhi.computePersistenceLandscape(
+  persistence.pairs,
+  1,  // first landscape
+  evaluationPoints
+);
+
+const landscape2 = gudhi.computePersistenceLandscape(
+  persistence.pairs,
+  2,  // second landscape
+  evaluationPoints
+);
+
+console.log('Max λ₁(x):', Math.max(...landscape1));
+console.log('Max λ₂(x):', Math.max(...landscape2));
+```
+
+### Persistence Images
+
+```typescript
+// Convert persistence diagram to 2D image for ML
+const image = gudhi.computePersistenceImage(
+  persistence.pairs,
+  [20, 20],   // 20x20 resolution
+  'auto',     // automatic bounds from data
+  0.1,        // Gaussian sigma
+  1.0         // linear weighting
+);
+
+// Access flattened image array
+console.log('Image size:', image.width, 'x', image.height);
+console.log('Pixels:', image.image.length);
+console.log('Bounds:', image.bounds);
+
+// Reshape to 2D for visualization
+const image2D = [];
+for (let y = 0; y < image.height; y++) {
+  const row = image.image.slice(
+    y * image.width,
+    (y + 1) * image.width
+  );
+  image2D.push(row);
+}
+```
+
+### Cubical Complex (for Images)
+
+```typescript
+// 1D example (time series)
+const timeSeries = [1.0, 2.5, 1.5, 3.0, 0.5];
+const cubical1D = gudhi.computeCubicalComplex(timeSeries, [5]);
+
+// 2D example (grayscale image)
+const imageData = [
+  1.0, 2.0, 1.0,
+  2.0, 3.0, 2.0,
+  1.0, 2.0, 1.0
+];
+const cubical2D = gudhi.computeCubicalComplex2D(imageData, 3, 3);
+
+// 3D example (volumetric data)
+const volumeData = new Array(2 * 2 * 2).fill(0).map((_, i) => i);
+const cubical3D = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
+```
+
+## API Reference
+
+### Core Types
+
+```typescript
+// Persistence pair
+interface PersistencePair {
+  dimension: number;    // 0=components, 1=loops, 2=voids
+  birth: number;        // When feature appears
+  death: number;        // When feature disappears (Infinity for essential)
+}
+
+// Simplex
+interface Simplex {
+  vertices: number[];   // Vertex indices
+  filtration: number;   // Filtration value
+}
+
+// Alpha complex result
+interface AlphaComplexResult {
+  simplices: Simplex[];
+  vertices: number;
+  dimension: number;
+  dimensionCounts: Record<number, number>;
+}
+
+// Persistence result
+interface PersistenceResult {
+  pairs: PersistencePair[];
+  dimension: number;
+  pairsByDimension: Record<number, number>;
+  essentialCount: number;
+}
+```
+
+### Main Class: GudhiPersistentCohomology
+
+```typescript
+class GudhiPersistentCohomology {
+  // Initialization
+  async initialize(options?: ModuleOptions): Promise<void>
+  isInitialized(): boolean
+  dispose(): void
+
+  // Simplicial Complexes
+  computeRipsComplex(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
+  computeRipsComplexFromDistanceMatrix(distanceMatrix: number[], numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
+  computeCechComplex(points: number[], dimension: number, maxRadius: number, maxSimplexDimension?: number): AlphaComplexResult
+  computeCubicalComplex(data: number[], dimensions: number[]): AlphaComplexResult
+  computeCubicalComplex2D(data: number[], width: number, height: number): AlphaComplexResult
+  computeCubicalComplex3D(data: number[], width: number, height: number, depth: number): AlphaComplexResult
+
+  // Persistent Homology
+  computePersistence(simplices: Simplex[], coeffField?: number): PersistenceResult
+  computeBettiNumbers(simplices: Simplex[], filtrationValue: number, coeffField?: number): number[]
+  filterByLifetime(pairs: PersistencePair[], minLifetime: number): PersistencePair[]
+  getPersistencePairsByDimension(pairs: PersistencePair[], dimension: number): PersistencePair[]
+  getEssentialPairs(pairs: PersistencePair[]): PersistencePair[]
+
+  // Distance Metrics
+  computeBottleneckDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], epsilon?: number): number
+  computeBottleneckDistanceForDimension(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, epsilon?: number): number
+  computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q?: number): number
+  computeWassersteinDistanceForDimension(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, q?: number): number
+
+  // Persistence Representations
+  computeBettiCurve(simplices: Simplex[], filtrationValues: number[], coeffField?: number): number[][]
+  computePersistenceLandscape(pairs: PersistencePair[], level: number, evaluationPoints: number[]): number[]
+  computePersistenceImage(pairs: PersistencePair[], resolution: number | [number, number], bounds: 'auto' | BoundsObject, sigma?: number, weightPower?: number): PersistenceImageResult
+}
+```
+
+## Demos
+
+### 1. Python Demo (Native GUDHI)
+
+**File:** `demos/python_alpha_demo.py`
+
+```bash
+pip install -r demos/requirements.txt
+python3 demos/python_alpha_demo.py
+```
+
+### 2. Filtration Animation ⭐
+
+**File:** `demos/filtration_animation_demo.html`
+
+Interactive animation showing how alpha complexes are built progressively.
+
+```bash
+python3 -m http.server 8000
+# Open: http://localhost:8000/demos/filtration_animation_demo.html
+```
+
+### 3. WebAssembly Demo
+
+**File:** `demos/wasm_demo.html`
+
+Real-time weighted alpha complex computation in the browser.
+
+```bash
+python3 -m http.server 8000
+# Open: http://localhost:8000/demos/wasm_demo.html
+```
+
+## Testing
+
+```bash
+# Run all tests
+npm test
+
+# Run specific test suites
+npm run test:types        # Type validation tests
+npm run test:wrapper      # TypeScript wrapper tests
+node --test test/cech.test.mjs           # Čech complex tests
+node --test test/distance.test.mjs       # Distance metric tests
+node --test test/representations.test.mjs # Persistence representations tests
+```
+
+## Technical Details
+
+### WASM Module Size
+
+- **Final size:** 820KB (gzipped: ~280KB)
+- Includes all GUDHI TDA algorithms
+- Optimized with `-O3` and size optimization flags
+- Memory growth enabled for large datasets
+
+### Performance
+
+- **WebAssembly:** Near-native C++ performance (typically 1.5-2x slower than native)
+- **Computation:** All processing happens client-side, no server required
+- **Memory:** Efficient memory management with automatic cleanup
+- **Browser Support:** Chrome 57+, Firefox 52+, Safari 11+, Edge 16+
+
+### Architecture
+
+```
+┌─────────────────────────────────────┐
+│   JavaScript/TypeScript Application │
+├─────────────────────────────────────┤
+│   TypeScript Wrapper (Type-Safe)    │
+├─────────────────────────────────────┤
+│   Emscripten Bindings (embind)      │
+├─────────────────────────────────────┤
+│   C++ GUDHI Library                 │
+│   ├── Alpha Complex                 │
+│   ├── Rips Complex                  │
+│   ├── Čech Complex                  │
+│   ├── Cubical Complex               │
+│   ├── Persistent Cohomology         │
+│   ├── Bottleneck Distance           │
+│   └── Persistence Representations   │
+├─────────────────────────────────────┤
+│   CGAL (Computational Geometry)     │
+│   Using Epick_d kernel (inexact)    │
+└─────────────────────────────────────┘
+```
+
+### CGAL Kernel
+
+- **Current:** `CGAL::Epick_d` (inexact predicates) - no MPFR/GMP dependencies
+- **For Production:** Consider `CGAL::Epeck_d` (exact predicates) with MPFR/GMP compiled for WASM
+
+### Memory Management
+
+- Automatic cleanup via RAII in C++
+- Manual `.delete()` calls for Emscripten vectors in TypeScript
+- Smart bounds checking and validation
+- See `src/persistent_cohomology.ts` for memory management patterns
+
+## Project Structure
+
 ```
 gudhi-wasm-alpha/
 ├── src/
-│   ├── alpha_wasm.cpp      # C++ WebAssembly wrapper
-│   ├── types.ts           # TypeScript type definitions
-│   └── index.ts           # Main TypeScript wrapper
-├── dist/                  # Built outputs
-├── examples/              # Basic usage examples
-├── demos/                 # Comprehensive demos
-└── scripts/               # Build scripts
+│   ├── persistent_cohomology.cpp       # Main C++ WASM implementation
+│   ├── persistent_cohomology.ts        # TypeScript wrapper
+│   ├── persistent_cohomology_types.ts  # Type definitions
+│   ├── types.ts                        # Core types (legacy)
+│   └── index.ts                        # Legacy alpha complex wrapper
+├── dist/                               # Build outputs (gitignored)
+│   ├── persistent_cohomology.mjs       # ES6 module
+│   ├── persistent_cohomology.wasm      # WebAssembly binary
+│   └── *.js                            # TypeScript compiled output
+├── test/                               # Test suites
+│   ├── cech.test.mjs                   # Čech complex tests
+│   ├── distance.test.mjs               # Distance metric tests
+│   ├── representations.test.mjs        # Persistence representations tests
+│   └── *.test.mjs                      # Other test suites
+├── demos/                              # Comprehensive demos
+├── examples/                           # Basic usage examples
+├── scripts/                            # Build scripts
+│   ├── build.sh                        # Legacy alpha complex build
+│   └── build_ph.sh                     # Main persistent cohomology build
+└── alpha-complex-demo/                 # React demo app
 ```
 
-## Technical Notes
+## Common Use Cases
 
-- **Kernel:** Uses CGAL `Epick_d` (inexact) to avoid MPFR/GMP dependencies in WebAssembly
-- **Performance:** WebAssembly provides near-native performance for computational geometry
-- **Browser Support:** Modern browsers with WebAssembly support (Chrome 57+, Firefox 52+, Safari 11+)
-- **Memory:** Uses `ALLOW_MEMORY_GROWTH` for handling large datasets
-- **Error Handling:** Comprehensive validation and error reporting
+### 1. Shape Analysis
 
-For production use with exact predicates, consider switching to `Epeck_d` kernel and linking MPFR/GMP built with Emscripten.
+```typescript
+// Detect topological features in point clouds
+const complex = gudhi.computeRipsComplex(pointCloud, 3, 1.0);
+const persistence = gudhi.computePersistence(complex.simplices);
+
+// Count loops and voids
+const loops = persistence.pairsByDimension[1] || 0;
+const voids = persistence.pairsByDimension[2] || 0;
+```
+
+### 2. Image Processing
+
+```typescript
+// Analyze grayscale image topology
+const cubical = gudhi.computeCubicalComplex2D(imageData, width, height);
+const persistence = gudhi.computePersistence(cubical.simplices);
+
+// Compute Betti curve
+const filtration = Array.from({length: 256}, (_, i) => i);
+const betti = gudhi.computeBettiCurve(cubical.simplices, filtration);
+```
+
+### 3. Machine Learning Feature Extraction
+
+```typescript
+// Convert persistence diagram to fixed-size vector
+const image = gudhi.computePersistenceImage(
+  persistence.pairs,
+  [50, 50],  // 50x50 = 2500 features
+  'auto',
+  0.05
+);
+
+// Use image.image as ML features
+const features = image.image;  // length: 2500
+```
+
+### 4. Comparing Point Clouds
+
+```typescript
+// Compare two shapes via persistence diagrams
+const diagram1 = gudhi.computePersistence(complex1.simplices);
+const diagram2 = gudhi.computePersistence(complex2.simplices);
+
+// Bottleneck distance (stable metric)
+const similarity = gudhi.computeBottleneckDistance(
+  diagram1.pairs,
+  diagram2.pairs
+);
+```
+
+## Contributing
+
+Contributions welcome! Areas of interest:
+
+- Additional GUDHI algorithms
+- Performance optimizations
+- Visualization tools
+- Documentation improvements
+- Example applications
+
+## References
+
+- [GUDHI Library](https://gudhi.inria.fr/) - Original C++ library
+- [Emscripten](https://emscripten.org/) - C++ to WebAssembly compiler
+- [CGAL](https://www.cgal.org/) - Computational Geometry Algorithms Library
+- [Persistent Homology](https://en.wikipedia.org/wiki/Persistent_homology) - Theory background
 
 ## License
 
@@ -266,6 +592,4 @@ MIT License - see LICENSE file for details.
 
 ---
 
-*This project demonstrates the power of WebAssembly for bringing high-performance computational geometry algorithms to the web platform.*
-
-
+*Bringing high-performance Topological Data Analysis to the web platform through WebAssembly.*

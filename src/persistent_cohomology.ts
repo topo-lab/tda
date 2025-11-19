@@ -1,0 +1,1043 @@
+/**
+ * TypeScript wrapper for GUDHI Persistent Cohomology WASM Module
+ *
+ * Provides persistent homology computation on simplicial complexes
+ */
+
+// @ts-ignore - WASM module generated at build time
+import createModule from '../dist/persistent_cohomology.mjs';
+import {
+  GudhiPersistentCohomologyModule,
+  PersistencePair,
+  PersistenceResult,
+  BettiNumbers,
+  createPersistenceDiagram,
+  PersistenceDiagram
+} from './persistent_cohomology_types.js';
+import {
+  Point3D,
+  Simplex,
+  AlphaComplexResult,
+  ValidationError,
+  ModuleOptions,
+  pointsToCoordinates
+} from './types.js';
+
+/**
+ * Main class for GUDHI Persistent Cohomology operations using WebAssembly
+ */
+export class GudhiPersistentCohomology {
+  private module: GudhiPersistentCohomologyModule | null = null;
+  private initialized = false;
+
+  /**
+   * Initialize the GUDHI Persistent Cohomology WebAssembly module
+   */
+  async initialize(options: ModuleOptions = {}): Promise<void> {
+    if (this.initialized) {
+      throw new Error('GudhiPersistentCohomology is already initialized');
+    }
+
+    try {
+      // Node.js ES6 module polyfill for Emscripten
+      if (typeof process !== 'undefined' && process.versions && process.versions.node) {
+        // Running in Node.js - provide require polyfill and load WASM binary
+        const { createRequire } = await import('node:module');
+        const { fileURLToPath } = await import('node:url');
+        const { dirname, join } = await import('node:path');
+        const { readFile } = await import('node:fs/promises');
+
+        if (typeof (globalThis as any).require === 'undefined') {
+          const __filename = fileURLToPath(import.meta.url);
+          const __dirname = dirname(__filename);
+          (globalThis as any).require = createRequire(import.meta.url);
+          (globalThis as any).__filename = __filename;
+          (globalThis as any).__dirname = __dirname;
+        }
+
+        // Load WASM binary directly for Node.js ES6 modules
+        if (!options.wasmBinary) {
+          const __dirname = dirname(fileURLToPath(import.meta.url));
+          const wasmPath = join(__dirname, 'persistent_cohomology.wasm');
+          options.wasmBinary = await readFile(wasmPath);
+        }
+      }
+
+      this.module = await createModule(options) as GudhiPersistentCohomologyModule;
+      this.initialized = true;
+
+      if (options.onRuntimeInitialized) {
+        options.onRuntimeInitialized();
+      }
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Failed to initialize GUDHI Comprehensive module: ${err.message}`);
+    }
+  }
+
+  /**
+   * Check if the module is initialized
+   */
+  isInitialized(): boolean {
+    return this.initialized && this.module !== null;
+  }
+
+  /**
+   * Compute weighted alpha complex from 3D points with weights
+   */
+  computeWeightedAlphaComplex(points: Point3D[]): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    const coords = pointsToCoordinates(points);
+
+    try {
+      const vectorCoords = new (this.module as any).VectorDouble();
+      for (const coord of coords) {
+        vectorCoords.push_back(coord);
+      }
+
+      const simplicesVector = this.module.computeWeightedAlphaComplex3D(vectorCoords) as any;
+      vectorCoords.delete();
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < simplicesVector.size(); i++) {
+        const simplex = simplicesVector.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < simplex.vertices.size(); j++) {
+          vertices.push(simplex.vertices.get(j));
+        }
+        simplices.push({
+          vertices,
+          filtration: simplex.filtration
+        });
+      }
+
+      simplicesVector.delete();
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Alpha complex computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute Rips complex from point cloud
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
+   * @param maxEdgeLength Maximum distance for edges
+   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   */
+  computeRipsComplex(
+    points: number[],
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (maxEdgeLength <= 0) {
+      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    try {
+      const vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      const simplicesVector = this.module.computeRipsComplex(
+        vectorPoints,
+        dimension,
+        maxEdgeLength,
+        maxSimplexDimension
+      );
+      vectorPoints.delete();
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < simplicesVector.size(); i++) {
+        const simplex = simplicesVector.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < simplex.vertices.size(); j++) {
+          vertices.push(simplex.vertices.get(j));
+        }
+        simplices.push({
+          vertices,
+          filtration: simplex.filtration
+        });
+      }
+
+      simplicesVector.delete();
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Rips complex computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute Rips complex from pre-computed distance matrix
+   * @param distanceMatrix Flattened distance matrix [d(0,0), d(0,1), ..., d(n-1,n-1)]
+   * @param numPoints Number of points
+   * @param maxEdgeLength Maximum distance for edges
+   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   */
+  computeRipsComplexFromDistanceMatrix(
+    distanceMatrix: number[],
+    numPoints: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (distanceMatrix.length !== numPoints * numPoints) {
+      throw new Error(
+        `Distance matrix size (${distanceMatrix.length}) must equal numPoints^2 (${numPoints * numPoints})`
+      );
+    }
+
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points, got ${numPoints}`);
+    }
+
+    if (maxEdgeLength <= 0) {
+      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    try {
+      const vectorDistances = new (this.module as any).VectorDouble();
+      for (const dist of distanceMatrix) {
+        vectorDistances.push_back(dist);
+      }
+
+      const simplicesVector = this.module.computeRipsComplexFromDistanceMatrix(
+        vectorDistances,
+        numPoints,
+        maxEdgeLength,
+        maxSimplexDimension
+      );
+      vectorDistances.delete();
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < simplicesVector.size(); i++) {
+        const simplex = simplicesVector.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < simplex.vertices.size(); j++) {
+          vertices.push(simplex.vertices.get(j));
+        }
+        simplices.push({
+          vertices,
+          filtration: simplex.filtration
+        });
+      }
+
+      simplicesVector.delete();
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Rips complex from distance matrix computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute Čech complex from point cloud
+   * Uses minimal enclosing ball (MEB) radius for filtration (exact geometry)
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
+   * @param maxRadius Maximum MEB radius threshold
+   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   */
+  computeCechComplex(
+    points: number[],
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    // Check dimension first (matches C++ validation order)
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    const numPoints = points.length / dimension;
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points for Čech complex, got ${numPoints}`);
+    }
+
+    if (maxRadius <= 0) {
+      throw new Error(`Max radius must be positive, got ${maxRadius}`);
+    }
+
+    try {
+      const vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      const simplicesVector = this.module.computeCechComplex(
+        vectorPoints,
+        dimension,
+        maxRadius,
+        maxSimplexDimension
+      );
+      vectorPoints.delete();
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < simplicesVector.size(); i++) {
+        const simplex = simplicesVector.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < simplex.vertices.size(); j++) {
+          vertices.push(simplex.vertices.get(j));
+        }
+        simplices.push({
+          vertices,
+          filtration: simplex.filtration
+        });
+      }
+
+      simplicesVector.delete();
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Čech complex computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute persistent homology from simplicial complex
+   */
+  computePersistence(simplices: Simplex[], coeffField: number = 2): PersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (simplices.length === 0) {
+      throw new Error('Cannot compute persistence from empty complex');
+    }
+
+    try {
+      // Convert simplices to WASM format
+      const vectorSimplices = new (this.module as any).VectorSimplexData();
+
+      for (const simplex of simplices) {
+        const simplexData = new (this.module as any).SimplexData();
+        const vertices = new (this.module as any).VectorInt();
+
+        for (const v of simplex.vertices) {
+          vertices.push_back(v);
+        }
+
+        simplexData.vertices = vertices;
+        simplexData.filtration = simplex.filtration;
+        vectorSimplices.push_back(simplexData);
+      }
+
+      // Compute persistence
+      const pairsVector = this.module.computePersistence(vectorSimplices, coeffField);
+      vectorSimplices.delete();
+
+      // Convert to JavaScript array
+      const pairs: PersistencePair[] = [];
+      for (let i = 0; i < pairsVector.size(); i++) {
+        const pair = pairsVector.get(i);
+        pairs.push({
+          dimension: pair.dimension,
+          birth: pair.birth,
+          death: pair.death
+        });
+      }
+
+      pairsVector.delete();
+
+      // Analyze results
+      const pairsByDimension: Record<number, number> = {};
+      let essentialCount = 0;
+
+      pairs.forEach(pair => {
+        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
+        if (pair.death === Infinity) {
+          essentialCount++;
+        }
+      });
+
+      const dimension = Math.max(...pairs.map(p => p.dimension), 0);
+
+      return {
+        pairs,
+        dimension,
+        pairsByDimension,
+        essentialCount
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Persistence computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute Betti numbers at a specific filtration value
+   */
+  computeBettiNumbers(simplices: Simplex[], filtrationValue: number, coeffField: number = 2): BettiNumbers {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      const vectorSimplices = new (this.module as any).VectorSimplexData();
+
+      for (const simplex of simplices) {
+        const simplexData = new (this.module as any).SimplexData();
+        const vertices = new (this.module as any).VectorInt();
+
+        for (const v of simplex.vertices) {
+          vertices.push_back(v);
+        }
+
+        simplexData.vertices = vertices;
+        simplexData.filtration = simplex.filtration;
+        vectorSimplices.push_back(simplexData);
+      }
+
+      const bettiVector = this.module.computeBettiNumbers(vectorSimplices, filtrationValue, coeffField);
+      vectorSimplices.delete();
+
+      const betti: number[] = [];
+      for (let i = 0; i < bettiVector.size(); i++) {
+        betti.push(bettiVector.get(i));
+      }
+
+      bettiVector.delete();
+
+      return {
+        filtration: filtrationValue,
+        betti
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Betti numbers computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute bottleneck distance between two persistence diagrams
+   * @param pairs1 First persistence diagram (array of persistence pairs)
+   * @param pairs2 Second persistence diagram (array of persistence pairs)
+   * @param epsilon Approximation parameter (0 for exact, >0 for approximation)
+   * @returns Bottleneck distance between the two diagrams
+   */
+  computeBottleneckDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], epsilon: number = 0): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      // Convert to Emscripten vectors
+      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      // PersistencePair is a value_object, push plain objects
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      const distance = this.module.computeBottleneckDistance(vectorPairs1, vectorPairs2, epsilon);
+
+      vectorPairs1.delete();
+      vectorPairs2.delete();
+
+      return distance;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Bottleneck distance computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute bottleneck distance for a specific dimension only
+   * @param pairs1 First persistence diagram
+   * @param pairs2 Second persistence diagram
+   * @param dimension Only compare features in this dimension
+   * @param epsilon Approximation parameter (0 for exact, >0 for approximation)
+   * @returns Bottleneck distance for the specified dimension
+   */
+  computeBottleneckDistanceForDimension(
+    pairs1: PersistencePair[],
+    pairs2: PersistencePair[],
+    dimension: number,
+    epsilon: number = 0
+  ): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      // Convert to Emscripten vectors
+      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      // PersistencePair is a value_object, push plain objects
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      const distance = this.module.computeBottleneckDistanceForDimension(
+        vectorPairs1,
+        vectorPairs2,
+        dimension,
+        epsilon
+      );
+
+      vectorPairs1.delete();
+      vectorPairs2.delete();
+
+      return distance;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Bottleneck distance computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute q-Wasserstein distance between two persistence diagrams
+   * @param pairs1 First persistence diagram
+   * @param pairs2 Second persistence diagram
+   * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
+   * @returns q-Wasserstein distance
+   */
+  computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      // Convert to Emscripten vectors
+      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      // PersistencePair is a value_object, push plain objects
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      const distance = this.module.computeWassersteinDistance(vectorPairs1, vectorPairs2, q);
+
+      vectorPairs1.delete();
+      vectorPairs2.delete();
+
+      return distance;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Wasserstein distance computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute q-Wasserstein distance for a specific dimension only
+   * @param pairs1 First persistence diagram
+   * @param pairs2 Second persistence diagram
+   * @param dimension Only compare features in this dimension
+   * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
+   * @returns q-Wasserstein distance for the specified dimension
+   */
+  computeWassersteinDistanceForDimension(
+    pairs1: PersistencePair[],
+    pairs2: PersistencePair[],
+    dimension: number,
+    q: number = 2
+  ): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    try {
+      // Convert to Emscripten vectors
+      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      // PersistencePair is a value_object, push plain objects
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      const distance = this.module.computeWassersteinDistanceForDimension(
+        vectorPairs1,
+        vectorPairs2,
+        dimension,
+        q
+      );
+
+      vectorPairs1.delete();
+      vectorPairs2.delete();
+
+      return distance;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Wasserstein distance computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Complete TDA pipeline: compute alpha complex + persistent homology
+   */
+  computeAlphaComplexPersistence(points: Point3D[], coeffField: number = 2): {
+    complex: AlphaComplexResult;
+    persistence: PersistenceResult;
+    diagram: PersistenceDiagram;
+  } {
+    const complex = this.computeWeightedAlphaComplex(points);
+    const persistence = this.computePersistence(complex.simplices, coeffField);
+    const diagram = createPersistenceDiagram(persistence.pairs);
+
+    return {
+      complex,
+      persistence,
+      diagram
+    };
+  }
+
+  /**
+   * Complete TDA pipeline: compute Rips complex + persistent homology
+   */
+  computeRipsComplexPersistence(
+    points: number[],
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2
+  ): {
+    complex: AlphaComplexResult;
+    persistence: PersistenceResult;
+    diagram: PersistenceDiagram;
+  } {
+    const complex = this.computeRipsComplex(points, dimension, maxEdgeLength, maxSimplexDimension);
+    const persistence = this.computePersistence(complex.simplices, coeffField);
+    const diagram = createPersistenceDiagram(persistence.pairs);
+
+    return {
+      complex,
+      persistence,
+      diagram
+    };
+  }
+
+  /**
+   * Compute Betti curve - Betti numbers as a function of filtration value
+   *
+   * @param simplices - Simplicial complex simplices
+   * @param filtrationValues - Array of filtration values at which to compute Betti numbers
+   * @param coeffField - Coefficient field (default: 2)
+   * @returns Array of Betti number vectors, one per filtration value
+   */
+  computeBettiCurve(
+    simplices: Simplex[],
+    filtrationValues: number[],
+    coeffField: number = 2
+  ): number[][] {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (simplices.length === 0) {
+      throw new Error('Cannot compute Betti curve from empty simplicial complex');
+    }
+
+    if (filtrationValues.length === 0) {
+      throw new Error('Must provide at least one filtration value');
+    }
+
+    try {
+      // Convert simplices to WASM vector
+      const vectorSimplices = new (this.module as any).VectorSimplexData();
+      for (const simplex of simplices) {
+        const simplexData = new (this.module as any).SimplexData();
+
+        // Create a new VectorInt for the vertices
+        const verticesVector = new (this.module as any).VectorInt();
+        for (const v of simplex.vertices) {
+          verticesVector.push_back(v);
+        }
+
+        // Assign the vector to the simplexData
+        simplexData.vertices = verticesVector;
+        simplexData.filtration = simplex.filtration;
+        vectorSimplices.push_back(simplexData);
+      }
+
+      // Convert filtration values to WASM vector
+      const vectorFiltrationValues = new (this.module as any).VectorDouble();
+      for (const fv of filtrationValues) {
+        vectorFiltrationValues.push_back(fv);
+      }
+
+      // Compute Betti curve (now returns JavaScript array directly)
+      const result: number[][] = this.module.computeBettiCurve(
+        vectorSimplices,
+        vectorFiltrationValues,
+        coeffField
+      );
+
+      // Clean up
+      vectorSimplices.delete();
+      vectorFiltrationValues.delete();
+
+      return result;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Betti curve computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute persistence landscape function values
+   *
+   * Persistence landscapes are functional representations of persistence diagrams.
+   * The k-th landscape function is formed by taking the k-th largest value among
+   * all "tent functions" at each point.
+   *
+   * @param pairs - Persistence pairs
+   * @param level - Landscape level (1 = first/largest landscape, 2 = second, etc.)
+   * @param evaluationPoints - Points at which to evaluate the landscape function
+   * @returns Array of landscape function values at evaluation points
+   */
+  computePersistenceLandscape(
+    pairs: PersistencePair[],
+    level: number,
+    evaluationPoints: number[]
+  ): number[] {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (level < 1) {
+      throw new Error('Landscape level must be at least 1');
+    }
+
+    if (evaluationPoints.length === 0) {
+      throw new Error('Must provide at least one evaluation point');
+    }
+
+    try {
+      // Convert pairs to WASM vector
+      const vectorPairs = new (this.module as any).VectorPersistencePair();
+      for (const pair of pairs) {
+        vectorPairs.push_back({
+          dimension: pair.dimension,
+          birth: pair.birth,
+          death: pair.death
+        });
+      }
+
+      // Convert evaluation points to WASM vector
+      const vectorEvalPoints = new (this.module as any).VectorDouble();
+      for (const x of evaluationPoints) {
+        vectorEvalPoints.push_back(x);
+      }
+
+      // Compute landscape
+      const resultVector = this.module.computePersistenceLandscape(
+        vectorPairs,
+        level,
+        vectorEvalPoints
+      );
+
+      // Convert result back to JavaScript
+      const result: number[] = [];
+      for (let i = 0; i < resultVector.size(); i++) {
+        result.push(resultVector.get(i));
+      }
+
+      // Clean up
+      vectorPairs.delete();
+      vectorEvalPoints.delete();
+      resultVector.delete();
+
+      return result;
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Persistence landscape computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute persistence image representation
+   *
+   * Converts a persistence diagram into a 2D image using Gaussian kernels.
+   * This is useful for machine learning pipelines and visualization.
+   *
+   * The algorithm:
+   * 1. Transforms (birth, death) → (birth, persistence) coordinates
+   * 2. Creates a grid in (birth, persistence) space
+   * 3. For each persistence pair, computes its weighted Gaussian contribution to each pixel
+   * 4. Returns flattened image array (can be reshaped to 2D)
+   *
+   * @param pairs - Persistence pairs
+   * @param resolution - Image resolution as [width, height] or single number for square
+   * @param bounds - Grid bounds as {birthMin, birthMax, persMin, persMax} or 'auto'
+   * @param sigma - Gaussian kernel bandwidth (default: 0.1)
+   * @param weightPower - Weighting function exponent: w(p) = p^weightPower (default: 1.0)
+   * @returns Object with {image: number[], width: number, height: number, bounds}
+   */
+  computePersistenceImage(
+    pairs: PersistencePair[],
+    resolution: number | [number, number],
+    bounds: 'auto' | { birthMin: number; birthMax: number; persMin: number; persMax: number },
+    sigma: number = 0.1,
+    weightPower: number = 1.0
+  ): { image: number[]; width: number; height: number; bounds: { birthMin: number; birthMax: number; persMin: number; persMax: number } } {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (pairs.length === 0) {
+      throw new Error('Cannot compute persistence image from empty persistence pairs');
+    }
+
+    // Parse resolution
+    let resolutionX: number;
+    let resolutionY: number;
+    if (typeof resolution === 'number') {
+      resolutionX = resolution;
+      resolutionY = resolution;
+    } else {
+      [resolutionX, resolutionY] = resolution;
+    }
+
+    if (resolutionX <= 0 || resolutionY <= 0) {
+      throw new Error('Resolution must be positive');
+    }
+
+    // Calculate bounds if 'auto'
+    let birthMin: number;
+    let birthMax: number;
+    let persMin: number;
+    let persMax: number;
+
+    if (bounds === 'auto') {
+      // Calculate bounds from data
+      birthMin = Infinity;
+      birthMax = -Infinity;
+      persMin = 0; // Persistence is always non-negative
+      persMax = -Infinity;
+
+      for (const pair of pairs) {
+        if (!isFinite(pair.death)) continue;
+
+        const birth = pair.birth;
+        const pers = pair.death - pair.birth;
+
+        if (birth < birthMin) birthMin = birth;
+        if (birth > birthMax) birthMax = birth;
+        if (pers > persMax) persMax = pers;
+      }
+
+      // Add padding (10%)
+      let birthRange = birthMax - birthMin;
+      let persRange = persMax - persMin;
+
+      // If range is too small, use a minimum range
+      if (birthRange < 1e-10) {
+        birthRange = 1.0; // minimum range
+        const center = (birthMin + birthMax) / 2;
+        birthMin = center - birthRange / 2;
+        birthMax = center + birthRange / 2;
+      } else {
+        const birthPadding = birthRange * 0.1;
+        birthMin -= birthPadding;
+        birthMax += birthPadding;
+      }
+
+      if (persRange < 1e-10) {
+        persMax = 1.0; // minimum max persistence
+      } else {
+        const persPadding = persRange * 0.1;
+        persMax += persPadding;
+      }
+    } else {
+      birthMin = bounds.birthMin;
+      birthMax = bounds.birthMax;
+      persMin = bounds.persMin;
+      persMax = bounds.persMax;
+    }
+
+    if (sigma <= 0) {
+      throw new Error('Sigma must be positive');
+    }
+
+    try {
+      // Convert pairs to WASM vector
+      const vectorPairs = new (this.module as any).VectorPersistencePair();
+      for (const pair of pairs) {
+        vectorPairs.push_back({
+          dimension: pair.dimension,
+          birth: pair.birth,
+          death: pair.death
+        });
+      }
+
+      // Compute persistence image
+      const imageFlat: number[] = this.module.computePersistenceImage(
+        vectorPairs,
+        resolutionX,
+        resolutionY,
+        birthMin,
+        birthMax,
+        persMin,
+        persMax,
+        sigma,
+        weightPower
+      );
+
+      // Clean up
+      vectorPairs.delete();
+
+      return {
+        image: imageFlat,
+        width: resolutionX,
+        height: resolutionY,
+        bounds: { birthMin, birthMax, persMin, persMax }
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Persistence image computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Clean up resources
+   */
+  dispose(): void {
+    this.module = null;
+    this.initialized = false;
+  }
+}
+
+// Default instance
+let defaultInstance: GudhiPersistentCohomology | null = null;
+
+/**
+ * Get or create the default instance
+ */
+export async function getDefaultInstance(options: ModuleOptions = {}): Promise<GudhiPersistentCohomology> {
+  if (!defaultInstance) {
+    defaultInstance = new GudhiPersistentCohomology();
+    await defaultInstance.initialize(options);
+  }
+  return defaultInstance;
+}
+
+// Export types
+export * from './persistent_cohomology_types.js';
+export * from './types.js';
