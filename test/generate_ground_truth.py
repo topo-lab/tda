@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""
+Generate Ground Truth Test Data using Python GUDHI
+
+This script generates expected outputs for all GUDHI-WASM tests.
+Run this to create reference data for TDD validation.
+
+Usage:
+    python3 test/generate_ground_truth.py > test/ground_truth.json
+"""
+
+import json
+import gudhi
+import numpy as np
+
+def generate_alpha_complex_truth():
+    """Generate ground truth for weighted alpha complex"""
+    print("Generating alpha complex ground truth...", file=__import__('sys').stderr)
+
+    # Standard 5-point example
+    points = [
+        [1.0, -1.0, -1.0, 4.0],
+        [-1.0, 1.0, -1.0, 4.0],
+        [-1.0, -1.0, 1.0, 4.0],
+        [1.0, 1.0, 1.0, 4.0],
+        [2.0, 2.0, 2.0, 1.0],
+    ]
+
+    alpha_complex = gudhi.AlphaComplex(points=points)
+    simplex_tree = alpha_complex.create_simplex_tree()
+
+    # Extract simplices
+    simplices = []
+    for simplex, filtration in simplex_tree.get_filtration():
+        simplices.append({
+            'vertices': list(simplex),
+            'filtration': filtration
+        })
+
+    # Compute persistence
+    simplex_tree.compute_persistence()
+    persistence_pairs = []
+
+    for dim in range(simplex_tree.dimension() + 1):
+        pairs = simplex_tree.persistence_intervals_in_dimension(dim)
+        for birth, death in pairs:
+            persistence_pairs.append({
+                'dimension': dim,
+                'birth': birth if birth != float('inf') else None,
+                'death': death if death != float('inf') else None
+            })
+
+    # Betti numbers at different filtrations
+    betti_numbers = {}
+    for filt in [-4.0, -2.0, -1.0, 0.0, 1.0, 12.0]:
+        betti = simplex_tree.persistent_betti_numbers(filt, filt)
+        betti_numbers[str(filt)] = betti
+
+    return {
+        'points': points,
+        'simplices': simplices,
+        'persistence': persistence_pairs,
+        'betti_numbers': betti_numbers,
+        'dimension': simplex_tree.dimension(),
+        'num_simplices': simplex_tree.num_simplices(),
+        'num_vertices': simplex_tree.num_vertices()
+    }
+
+def generate_rips_complex_truth():
+    """Generate ground truth for Rips complex"""
+    print("Generating Rips complex ground truth...", file=__import__('sys').stderr)
+
+    # Simple square
+    points = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]
+
+    results = {}
+
+    for threshold in [0.5, 1.0, 1.5, 2.0]:
+        rips = gudhi.RipsComplex(points=points, max_edge_length=threshold)
+        simplex_tree = rips.create_simplex_tree(max_dimension=3)
+
+        simplices = []
+        for simplex, filtration in simplex_tree.get_filtration():
+            simplices.append({
+                'vertices': list(simplex),
+                'filtration': filtration
+            })
+
+        # Compute persistence
+        simplex_tree.compute_persistence()
+        persistence_pairs = []
+
+        for dim in range(simplex_tree.dimension() + 1):
+            pairs = simplex_tree.persistence_intervals_in_dimension(dim)
+            for birth, death in pairs:
+                persistence_pairs.append({
+                    'dimension': dim,
+                    'birth': birth if birth != float('inf') else None,
+                    'death': death if death != float('inf') else None
+                })
+
+        results[str(threshold)] = {
+            'simplices': simplices,
+            'persistence': persistence_pairs,
+            'dimension': simplex_tree.dimension(),
+            'num_simplices': simplex_tree.num_simplices()
+        }
+
+    return {
+        'points': points,
+        'thresholds': results
+    }
+
+def generate_bottleneck_distance_truth():
+    """Generate ground truth for bottleneck distance"""
+    print("Generating bottleneck distance ground truth...", file=__import__('sys').stderr)
+
+    # Two simple diagrams
+    diagram_a = [(0, 1.0), (0.5, 2.0), (1.0, 1.5)]
+    diagram_b = [(0, 1.1), (0.6, 2.1), (0.9, 1.4)]
+
+    # Compute bottleneck distance using GUDHI
+    distance = gudhi.bottleneck_distance(diagram_a, diagram_b)
+
+    return {
+        'diagram_a': [{'birth': b, 'death': d} for b, d in diagram_a],
+        'diagram_b': [{'birth': b, 'death': d} for b, d in diagram_b],
+        'bottleneck_distance': distance
+    }
+
+def generate_all_ground_truth():
+    """Generate all ground truth data"""
+    print("=" * 70, file=__import__('sys').stderr)
+    print("Generating Ground Truth Test Data", file=__import__('sys').stderr)
+    print("=" * 70, file=__import__('sys').stderr)
+
+    data = {
+        'alpha_complex': generate_alpha_complex_truth(),
+        'rips_complex': generate_rips_complex_truth(),
+        'bottleneck': generate_bottleneck_distance_truth(),
+        'metadata': {
+            'gudhi_version': gudhi.__version__,
+            'generated_by': 'generate_ground_truth.py'
+        }
+    }
+
+    print("\n✓ Ground truth generation complete!", file=__import__('sys').stderr)
+    print("=" * 70, file=__import__('sys').stderr)
+
+    return data
+
+if __name__ == '__main__':
+    try:
+        truth = generate_all_ground_truth()
+        print(json.dumps(truth, indent=2))
+    except Exception as e:
+        print(f"\n✗ Error generating ground truth: {e}", file=__import__('sys').stderr)
+        import traceback
+        traceback.print_exc()
+        exit(1)

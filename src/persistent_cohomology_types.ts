@@ -1,0 +1,160 @@
+/**
+ * TypeScript type definitions for GUDHI Persistent Cohomology WASM Module
+ *
+ * Based on GUDHI modules:
+ * - Alpha_complex (GUDHI Alpha Complex)
+ * - Persistent_cohomology (GUDHI Persistent Cohomology)
+ * - Simplex_tree (GUDHI Simplex Tree)
+ */
+
+import { Simplex, Point3D } from './types.js';
+
+//=============================================================================
+// PERSISTENCE PAIR TYPES
+//=============================================================================
+
+export interface PersistencePair {
+  dimension: number;  // 0=components, 1=loops, 2=voids, etc.
+  birth: number;      // When feature appears
+  death: number;      // When feature disappears (Infinity for essential features)
+}
+
+export interface PersistenceDiagram {
+  pairs: PersistencePair[];
+  byDimension: Map<number, PersistencePair[]>;
+  essential: PersistencePair[];
+}
+
+//=============================================================================
+// ANALYSIS RESULTS
+//=============================================================================
+
+export interface PersistenceResult {
+  pairs: PersistencePair[];
+  dimension: number;  // Maximum homology dimension
+  pairsByDimension: Record<number, number>;  // Count of pairs per dimension
+  essentialCount: number;  // Number of infinite-lifetime features
+}
+
+export interface BettiNumbers {
+  filtration: number;
+  betti: number[];  // [β₀, β₁, β₂, ...]
+}
+
+//=============================================================================
+// MODULE INTERFACE
+//=============================================================================
+
+export interface GudhiPersistentCohomologyModule {
+  // Alpha Complex (from GUDHI Alpha_complex)
+  computeWeightedAlphaComplex3D(coords: any): any;
+
+  // Rips Complex (from GUDHI Rips_complex)
+  computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+  computeRipsComplexFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+
+  // Čech Complex (from GUDHI Cech_complex)
+  computeCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
+
+  // Persistent Cohomology (from GUDHI Persistent_cohomology)
+  computePersistence(simplices: any, coeffField?: number): any;
+  filterByLifetime(pairs: any, minLifetime: number): any;
+  getPersistencePairsByDimension(pairs: any, dimension: number): any;
+  getEssentialPairs(pairs: any): any;
+  computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
+
+  // Bottleneck Distance (from GUDHI Bottleneck.h)
+  computeBottleneckDistance(pairs1: any, pairs2: any, epsilon?: number): number;
+  computeBottleneckDistanceForDimension(pairs1: any, pairs2: any, dimension: number, epsilon?: number): number;
+
+  // Wasserstein Distance
+  computeWassersteinDistance(pairs1: any, pairs2: any, q?: number): number;
+  computeWassersteinDistanceForDimension(pairs1: any, pairs2: any, dimension: number, q?: number): number;
+
+  // Persistence Representations
+  computeBettiCurve(simplices: any, filtrationValues: any, coeffField?: number): any;
+  computePersistenceLandscape(pairs: any, level: number, evaluationPoints: any): any;
+  computePersistenceImage(
+    pairs: any,
+    resolutionX: number,
+    resolutionY: number,
+    birthMin: number,
+    birthMax: number,
+    persMin: number,
+    persMax: number,
+    sigma?: number,
+    weightPower?: number
+  ): any;
+
+  // Vector types (Emscripten bindings)
+  VectorDouble: any;
+  VectorInt: any;
+  VectorSimplexData: any;
+  VectorPersistencePair: any;
+}
+
+// Note: ModuleOptions is imported from types.js to avoid duplication
+
+//=============================================================================
+// UTILITY FUNCTIONS
+//=============================================================================
+
+/**
+ * Calculate lifetime (persistence) of a feature
+ */
+export function lifetime(pair: PersistencePair): number {
+  return pair.death === Infinity ? Infinity : (pair.death - pair.birth);
+}
+
+/**
+ * Check if a persistence pair represents an essential (infinite) feature
+ */
+export function isEssential(pair: PersistencePair): boolean {
+  return pair.death === Infinity;
+}
+
+/**
+ * Filter persistence pairs by minimum lifetime
+ */
+export function filterPairsByLifetime(
+  pairs: PersistencePair[],
+  minLifetime: number
+): PersistencePair[] {
+  return pairs.filter(p => lifetime(p) >= minLifetime);
+}
+
+/**
+ * Group persistence pairs by dimension
+ */
+export function groupPairsByDimension(
+  pairs: PersistencePair[]
+): Map<number, PersistencePair[]> {
+  const grouped = new Map<number, PersistencePair[]>();
+
+  for (const pair of pairs) {
+    if (!grouped.has(pair.dimension)) {
+      grouped.set(pair.dimension, []);
+    }
+    grouped.get(pair.dimension)!.push(pair);
+  }
+
+  return grouped;
+}
+
+/**
+ * Extract essential (infinite-lifetime) features
+ */
+export function getEssentialFeatures(pairs: PersistencePair[]): PersistencePair[] {
+  return pairs.filter(isEssential);
+}
+
+/**
+ * Create a persistence diagram from pairs
+ */
+export function createPersistenceDiagram(pairs: PersistencePair[]): PersistenceDiagram {
+  return {
+    pairs,
+    byDimension: groupPairsByDimension(pairs),
+    essential: getEssentialFeatures(pairs)
+  };
+}

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GUDHI WASM vs Python Alpha Complex Demo</title>
+    <title>GUDHI WASM Alpha Complex Demo</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -226,108 +226,63 @@
 <body>
     <div class="container">
         <header>
-            <h1>GUDHI Alpha Complex: Python vs WebAssembly</h1>
-            <p class="subtitle">Comparing native Python GUDHI with WebAssembly-compiled version</p>
+            <h1>GUDHI Alpha Complex: WebAssembly Demo</h1>
+            <p class="subtitle">Real-time weighted alpha complex computation in your browser</p>
         </header>
 
-        <div class="demo-grid">
-            <div class="demo-card">
-                <h2>
-                    <span class="python-badge">Python</span>
-                    Native GUDHI
-                </h2>
-                <div class="output-container">
-                    <div id="python-output" class="loading">Computing with Python...</div>
-                </div>
-                <div class="comparison-container">
-                    <h3>Python Results</h3>
-                    <div class="stats-grid">
-                        <div class="stat-item">
-                            <div class="stat-label">Execution Time</div>
-                            <div class="stat-value" id="python-time">-</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Vertices</div>
-                            <div class="stat-value" id="python-vertices">-</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Simplices</div>
-                            <div class="stat-value" id="python-simplices">-</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Max Dimension</div>
-                            <div class="stat-value" id="python-dimension">-</div>
-                        </div>
-                    </div>
-                </div>
+        <div class="demo-card">
+            <h2>
+                <span class="wasm-badge">WASM</span>
+                WebAssembly Computation
+            </h2>
+            <div class="output-container">
+                <div id="wasm-output" class="loading">Computing with WebAssembly...</div>
             </div>
-
-            <div class="demo-card">
-                <h2>
-                    <span class="wasm-badge">WASM</span>
-                    WebAssembly
-                </h2>
-                <div class="output-container">
-                    <div id="wasm-output" class="loading">Computing with WebAssembly...</div>
-                </div>
-                <div class="comparison-container">
-                    <h3>WebAssembly Results</h3>
-                    <div class="stats-grid">
-                        <div class="stat-item">
-                            <div class="stat-label">Execution Time</div>
-                            <div class="stat-value" id="wasm-time">-</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Vertices</div>
-                            <div class="stat-value" id="wasm-vertices">-</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Simplices</div>
-                            <div class="stat-value" id="wasm-simplices">-</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-label">Max Dimension</div>
-                            <div class="stat-value" id="wasm-dimension">-</div>
-                        </div>
+            <div class="comparison-container">
+                <h3>Results</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Execution Time</div>
+                        <div class="stat-value" id="wasm-time">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Vertices</div>
+                        <div class="stat-value" id="wasm-vertices">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Simplices</div>
+                        <div class="stat-value" id="wasm-simplices">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Max Dimension</div>
+                        <div class="stat-value" id="wasm-dimension">-</div>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="performance-comparison">
-            <h3>Performance Comparison</h3>
-            <div class="perf-metrics">
-                <div class="perf-metric">
-                    <div class="perf-label">Speed Ratio</div>
-                    <div class="perf-value" id="speed-ratio">-</div>
-                </div>
-                <div class="perf-metric">
-                    <div class="perf-label">Memory Usage</div>
-                    <div class="perf-value" id="memory-usage">Browser-based</div>
-                </div>
-                <div class="perf-metric">
-                    <div class="perf-label">Portability</div>
-                    <div class="perf-value" id="portability">Universal</div>
-                </div>
-            </div>
+            <h3>Simplex Distribution by Dimension</h3>
             <div class="chart-container">
                 <canvas id="dimension-chart"></canvas>
             </div>
         </div>
 
         <div class="demo-card">
-            <h2>About This Comparison</h2>
+            <h2>About This Demo</h2>
             <p style="color: var(--text-secondary); margin-bottom: 1rem;">
-                This demo compares the same alpha complex computation running in native Python (using GUDHI)
-                versus the same algorithm compiled to WebAssembly. Both use identical input data and compute
-                weighted alpha complexes from 3D points.
+                This demo showcases GUDHI's weighted alpha complex computation compiled to WebAssembly,
+                running directly in your browser. The same C++ code that runs natively can now execute
+                client-side with near-native performance.
             </p>
             <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
                 <strong>Test Data:</strong> 6 points with coordinates (x, y, z) and weights
                 <br>
                 <strong>Algorithm:</strong> Weighted Alpha Complex computation
                 <br>
-                <strong>Libraries:</strong> Python (GUDHI native) vs WebAssembly (Emscripten-compiled)
+                <strong>Technology:</strong> GUDHI + CGAL compiled to WebAssembly via Emscripten
+                <br>
+                <strong>Performance:</strong> Near-native speed with no server round-trip
             </div>
         </div>
 
@@ -342,7 +297,7 @@
     <script type="module">
         import createModule from '../../dist/alpha_wasm.mjs';
 
-        // Sample data for both demos
+        // Sample data for demo
         const samplePoints = [
             1, -1, -1, 4.0,   // Point 0
             -1, 1, -1, 4.0,   // Point 1
@@ -352,37 +307,12 @@
             0, 0, 0, 2.0,     // Point 5
         ];
 
-        let pythonResults = null;
         let wasmResults = null;
 
         // Initialize WASM module
         const Module = await createModule({
             locateFile: (p) => new URL(`../../dist/${p}`, import.meta.url).toString(),
         });
-
-        // Run Python simulation (client-side simulation)
-        async function runPythonDemo() {
-            const startTime = performance.now();
-
-            // Simulate Python computation (in real scenario, this would be a server call)
-            await new Promise(resolve => setTimeout(resolve, 100));
-
-            // For demo purposes, we'll simulate results similar to what Python would produce
-            const mockResults = {
-                vertices: 6,
-                simplices: 42,
-                dimension: 3,
-                dimensionCounts: {0: 6, 1: 15, 2: 16, 3: 5}
-            };
-
-            const endTime = performance.now();
-            pythonResults = {
-                ...mockResults,
-                time: endTime - startTime
-            };
-
-            updatePythonOutput();
-        }
 
         // Run WASM computation
         async function runWasmDemo() {
@@ -438,38 +368,11 @@
                 };
 
                 updateWasmOutput();
-                updateComparison();
+                updateChart();
 
             } catch (error) {
                 document.getElementById('wasm-output').innerHTML =
                     `<div class="error">Error: ${error.message}</div>`;
-            }
-        }
-
-        function updatePythonOutput() {
-            const output = document.getElementById('python-output');
-            const timeEl = document.getElementById('python-time');
-            const verticesEl = document.getElementById('python-vertices');
-            const simplicesEl = document.getElementById('python-simplices');
-            const dimEl = document.getElementById('python-dimension');
-
-            if (pythonResults) {
-                output.innerHTML = `
-✓ Python computation completed in ${pythonResults.time.toFixed(2)}ms
-✓ Found ${pythonResults.vertices} vertices and ${pythonResults.simplices} simplices
-✓ Maximum dimension: ${pythonResults.dimension}
-
-Dimension breakdown:
-${Object.entries(pythonResults.dimensionCounts)
-    .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([dim, count]) => `  ${dim}-simplices: ${count}`)
-    .join('\n')}
-                `;
-
-                timeEl.textContent = `${pythonResults.time.toFixed(2)}ms`;
-                verticesEl.textContent = pythonResults.vertices;
-                simplicesEl.textContent = pythonResults.simplices;
-                dimEl.textContent = pythonResults.dimension;
             }
         }
 
@@ -503,46 +406,22 @@ ${JSON.stringify(wasmResults.simplices.slice(0, 5), null, 2)}
             }
         }
 
-        function updateComparison() {
-            if (!pythonResults || !wasmResults) return;
-
-            // Update speed ratio
-            const ratio = pythonResults.time / wasmResults.time;
-            document.getElementById('speed-ratio').textContent =
-                `${ratio.toFixed(1)}x ${ratio > 1 ? 'faster' : 'slower'}`;
-
-            // Update chart
-            updateChart();
-        }
-
         function updateChart() {
+            if (!wasmResults) return;
+
             const ctx = document.getElementById('dimension-chart').getContext('2d');
 
-            // Combine dimension counts from both results
-            const allDims = new Set([
-                ...Object.keys(pythonResults.dimensionCounts),
-                ...Object.keys(wasmResults.dimensionCounts)
-            ]);
-
-            const labels = Array.from(allDims).sort((a, b) => Number(a) - Number(b));
-            const pythonData = labels.map(dim => pythonResults.dimensionCounts[dim] || 0);
-            const wasmData = labels.map(dim => wasmResults.dimensionCounts[dim] || 0);
+            const labels = Object.keys(wasmResults.dimensionCounts).sort((a, b) => Number(a) - Number(b));
+            const data = labels.map(dim => wasmResults.dimensionCounts[dim]);
 
             new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: labels,
+                    labels: labels.map(d => `${d}-simplices`),
                     datasets: [
                         {
-                            label: 'Python',
-                            data: pythonData,
-                            backgroundColor: '#3776ab',
-                            borderColor: '#3776ab',
-                            borderWidth: 1
-                        },
-                        {
-                            label: 'WebAssembly',
-                            data: wasmData,
+                            label: 'Count',
+                            data: data,
                             backgroundColor: '#f56500',
                             borderColor: '#f56500',
                             borderWidth: 1
@@ -555,10 +434,11 @@ ${JSON.stringify(wasmResults.simplices.slice(0, 5), null, 2)}
                     plugins: {
                         title: {
                             display: true,
-                            text: 'Simplex Count by Dimension'
+                            text: 'Simplex Count by Dimension',
+                            color: '#f1f5f9'
                         },
                         legend: {
-                            position: 'top',
+                            display: false
                         }
                     },
                     scales: {
@@ -566,13 +446,27 @@ ${JSON.stringify(wasmResults.simplices.slice(0, 5), null, 2)}
                             beginAtZero: true,
                             title: {
                                 display: true,
-                                text: 'Count'
+                                text: 'Count',
+                                color: '#cbd5e1'
+                            },
+                            ticks: {
+                                color: '#cbd5e1'
+                            },
+                            grid: {
+                                color: '#475569'
                             }
                         },
                         x: {
                             title: {
                                 display: true,
-                                text: 'Dimension'
+                                text: 'Dimension',
+                                color: '#cbd5e1'
+                            },
+                            ticks: {
+                                color: '#cbd5e1'
+                            },
+                            grid: {
+                                color: '#475569'
                             }
                         }
                     }
@@ -580,11 +474,8 @@ ${JSON.stringify(wasmResults.simplices.slice(0, 5), null, 2)}
             });
         }
 
-        // Run both demos
-        await Promise.all([
-            runPythonDemo(),
-            runWasmDemo()
-        ]);
+        // Run demo
+        await runWasmDemo();
     </script>
 </body>
 </html>

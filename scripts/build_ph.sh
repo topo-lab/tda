@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build WebAssembly module from src/alpha_wasm.cpp into dist/
-# Requires Emscripten environment activated (source emsdk_env.sh)
+# Build GUDHI Persistent Cohomology WebAssembly Module
+# This builds persistent homology computation features:
+# - Alpha Complex (from GUDHI Alpha_complex)
+# - Persistent Cohomology (from GUDHI Persistent_cohomology)
+# - Simplex Tree operations
+# - Rips Complex (temporarily disabled)
 
 readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly DIST_DIR="$ROOT_DIR/dist"
 readonly SRC_DIR="$ROOT_DIR/src"
-readonly SRC_FILE="$SRC_DIR/alpha_wasm.cpp"
+readonly SRC_FILE="$SRC_DIR/persistent_cohomology.cpp"
 
 # Build configuration
 readonly BUILD_MODE="${BUILD_MODE:-release}"
@@ -48,15 +52,47 @@ fi
 
 mkdir -p "$DIST_DIR"
 
+# Create temporary include directory for build if headers are in /usr/include
+TEMP_INCLUDE_DIR="$ROOT_DIR/.build_temp/include"
+USE_TEMP_INCLUDE=false
+
 # Provide include paths for GUDHI and CGAL via env vars if not in default locations
-GUDHI_INCLUDE_DIR=${GUDHI_INCLUDE_DIR:-/usr/local/include}
-CGAL_INCLUDE_DIR=${CGAL_INCLUDE_DIR:-/usr/local/include}
+GUDHI_INCLUDE_DIR_ORIG=${GUDHI_INCLUDE_DIR:-/usr/local/include}
+CGAL_INCLUDE_DIR_ORIG=${CGAL_INCLUDE_DIR:-/usr/local/include}
 EIGEN_INCLUDE_DIR=${EIGEN_INCLUDE_DIR:-""}
 
-# Auto-detect Homebrew include prefix for CGAL on Apple Silicon if needed
-if [ ! -d "$CGAL_INCLUDE_DIR/CGAL" ] && [ -d "/opt/homebrew/include/CGAL" ]; then
-  CGAL_INCLUDE_DIR="/opt/homebrew/include"
-  log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR"
+# Check if we need to use temp directory (headers in /usr/include cause conflicts with Emscripten)
+if [ -d "/usr/include/gudhi" ] && [ ! -d "/usr/local/include/gudhi" ]; then
+  log_warn "GUDHI headers found in /usr/include - will copy to temp directory to avoid Emscripten conflicts"
+  USE_TEMP_INCLUDE=true
+  mkdir -p "$TEMP_INCLUDE_DIR"
+  cp -r /usr/include/gudhi "$TEMP_INCLUDE_DIR/"
+  cp -r /usr/include/CGAL "$TEMP_INCLUDE_DIR/" 2>/dev/null || true
+  cp -r /usr/include/boost "$TEMP_INCLUDE_DIR/" 2>/dev/null || true
+  GUDHI_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
+  CGAL_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
+else
+  GUDHI_INCLUDE_DIR="$GUDHI_INCLUDE_DIR_ORIG"
+  CGAL_INCLUDE_DIR="$CGAL_INCLUDE_DIR_ORIG"
+fi
+
+# Auto-detect CGAL include paths
+if [ ! -d "$CGAL_INCLUDE_DIR/CGAL" ]; then
+  if [ -d "/opt/homebrew/include/CGAL" ]; then
+    CGAL_INCLUDE_DIR="/opt/homebrew/include"
+    log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR (Homebrew)"
+  elif [ -d "/usr/local/include/CGAL" ]; then
+    CGAL_INCLUDE_DIR="/usr/local/include"
+    log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR"
+  fi
+fi
+
+# Auto-detect GUDHI include paths
+if [ ! -d "$GUDHI_INCLUDE_DIR/gudhi" ]; then
+  if [ -d "/usr/local/include/gudhi" ]; then
+    GUDHI_INCLUDE_DIR="/usr/local/include"
+    log_info "Auto-detected GUDHI at: $GUDHI_INCLUDE_DIR"
+  fi
 fi
 
 # Auto-detect Eigen3 include paths
@@ -114,8 +150,6 @@ esac
 # Compiler flags
 COMPILE_FLAGS=(
     "$SRC_FILE"
-    -I"$GUDHI_INCLUDE_DIR"
-    -I"$CGAL_INCLUDE_DIR"
     -std="$CXX_STANDARD"
     $OPT_LEVEL
     -frounding-math
@@ -123,6 +157,10 @@ COMPILE_FLAGS=(
     -Wextra
     -Wpedantic
 )
+
+# Add include paths (same as original build.sh)
+COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
+COMPILE_FLAGS+=(-I"$CGAL_INCLUDE_DIR")
 
 # Add Eigen3 include path if detected
 if [ -n "$EIGEN_INCLUDE_DIR" ]; then
@@ -134,29 +172,33 @@ LINK_FLAGS=(
     -s WASM=1
     -s MODULARIZE=1
     -s EXPORT_ES6=1
-    -s EXPORT_NAME=createGudhiAlphaModule
+    -s EXPORT_NAME=createGudhiPersistentCohomologyModule
     -s ENVIRONMENT=web,worker,node
     -s ALLOW_MEMORY_GROWTH=1
     -s ASSERTIONS=1
     -s STACK_OVERFLOW_CHECK=2
     -s DISABLE_EXCEPTION_CATCHING=0
+    -s USE_ES6_IMPORT_META=1
+    -s NODEJS_CATCH_EXIT=0
+    -s NODEJS_CATCH_REJECTION=0
     --no-entry
     --bind
-    -o "$DIST_DIR/alpha_wasm.mjs"
+    -o "$DIST_DIR/persistent_cohomology.mjs"
 )
 
-log_info "Compiling with $CXX_STANDARD standard..."
+log_info "Compiling GUDHI Persistent Cohomology module with $CXX_STANDARD standard..."
+log_info "Features: Alpha Complex, Persistent Homology"
 
 # Build with error handling
 if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
     log_info "✓ Build successful!"
     log_info "Output files:"
-    log_info "  - $DIST_DIR/alpha_wasm.mjs"
-    log_info "  - $DIST_DIR/alpha_wasm.wasm"
+    log_info "  - $DIST_DIR/persistent_cohomology.mjs"
+    log_info "  - $DIST_DIR/persistent_cohomology.wasm"
 
     # Show file sizes
     if command -v ls &> /dev/null; then
-        wasm_size=$(ls -lh "$DIST_DIR/alpha_wasm.wasm" | awk '{print $5}')
+        wasm_size=$(ls -lh "$DIST_DIR/persistent_cohomology.wasm" | awk '{print $5}')
         log_info "WASM size: $wasm_size"
     fi
 else

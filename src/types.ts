@@ -29,6 +29,7 @@ export interface GudhiAlphaModule {
 
 export interface ModuleOptions {
   locateFile?: (path: string) => string;
+  wasmBinary?: ArrayBuffer | Uint8Array;
   onRuntimeInitialized?: () => void;
   print?: (text: string) => void;
   printErr?: (text: string) => void;
