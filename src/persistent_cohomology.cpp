@@ -7,6 +7,7 @@
  * - Persistent Homology
  * - Bottleneck/Wasserstein Distance
  * - Persistence Representations
+ * - Zigzag Persistence
  *
  * Compiled with Emscripten to run in browsers and Node.js
  */
@@ -44,6 +45,14 @@
 #include <gudhi/Bitmap_cubical_complex_base.h>
 #include <gudhi/Cech_complex.h>
 #include <gudhi/Bottleneck.h>
+
+// Force std::unordered_map instead of boost::unordered_flat_map for Emscripten compatibility
+// boost::unordered_flat_map has memory issues with Emscripten's memmove implementation
+#ifdef BOOST_VERSION
+#undef BOOST_VERSION
+#endif
+#define BOOST_VERSION 108000  // Pretend we have Boost < 1.81 to use std::unordered_map
+#include <gudhi/filtered_zigzag_persistence.h>
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -1191,6 +1200,300 @@ emscripten::val computePersistenceImage(
   return result;
 }
 
+//=============================================================================
+// ZIGZAG PERSISTENCE
+//=============================================================================
+
+/// Zigzag persistence bar (birth index, death index, dimension)
+struct ZigzagBar {
+  int dimension;
+  int birth_index;    // Operation index when feature was born
+  int death_index;    // Operation index when feature died (-1 for infinite)
+
+  ZigzagBar() noexcept : dimension(0), birth_index(0), death_index(-1) {}
+  ZigzagBar(int dim, int birth, int death) noexcept
+      : dimension(dim), birth_index(birth), death_index(death) {}
+
+  ZigzagBar(const ZigzagBar&) = default;
+  ZigzagBar(ZigzagBar&&) noexcept = default;
+  ZigzagBar& operator=(const ZigzagBar&) = default;
+  ZigzagBar& operator=(ZigzagBar&&) noexcept = default;
+  ~ZigzagBar() = default;
+
+  bool is_infinite() const { return death_index < 0; }
+};
+
+/// Filtered zigzag persistence bar (birth filtration, death filtration, dimension)
+struct FilteredZigzagBar {
+  int dimension;
+  double birth_value;   // Filtration value when feature was born
+  double death_value;   // Filtration value when feature died (Inf for infinite)
+
+  FilteredZigzagBar() noexcept : dimension(0), birth_value(0.0), death_value(0.0) {}
+  FilteredZigzagBar(int dim, double birth, double death) noexcept
+      : dimension(dim), birth_value(birth), death_value(death) {}
+
+  FilteredZigzagBar(const FilteredZigzagBar&) = default;
+  FilteredZigzagBar(FilteredZigzagBar&&) noexcept = default;
+  FilteredZigzagBar& operator=(const FilteredZigzagBar&) = default;
+  FilteredZigzagBar& operator=(FilteredZigzagBar&&) noexcept = default;
+  ~FilteredZigzagBar() = default;
+
+  bool is_infinite() const { return std::isinf(death_value); }
+  double lifetime() const {
+    return is_infinite() ? std::numeric_limits<double>::infinity() : (death_value - birth_value);
+  }
+};
+
+/// Zigzag operation types
+enum class ZigzagOpType {
+  INSERT = 0,
+  REMOVE = 1
+};
+
+/// Zigzag operation descriptor
+struct ZigzagOperation {
+  int op_type;           // 0 = insert, 1 = remove
+  int cell_id;           // Unique cell identifier
+  std::vector<int> boundary;  // Boundary cell IDs (empty for vertices)
+  int dimension;         // Cell dimension
+  double filtration;     // Filtration value (for filtered zigzag)
+
+  ZigzagOperation() noexcept : op_type(0), cell_id(0), dimension(0), filtration(0.0) {}
+  ZigzagOperation(int type, int id, std::vector<int>&& bnd, int dim, double filt) noexcept
+      : op_type(type), cell_id(id), boundary(std::move(bnd)), dimension(dim), filtration(filt) {}
+
+  ZigzagOperation(const ZigzagOperation&) = default;
+  ZigzagOperation(ZigzagOperation&&) noexcept = default;
+  ZigzagOperation& operator=(const ZigzagOperation&) = default;
+  ZigzagOperation& operator=(ZigzagOperation&&) noexcept = default;
+  ~ZigzagOperation() = default;
+};
+
+// Type aliases for zigzag persistence
+using ZigzagPersistence = Gudhi::zigzag_persistence::Zigzag_persistence<>;
+using FilteredZigzagPersistence = Gudhi::zigzag_persistence::Filtered_zigzag_persistence_with_storage<>;
+
+/// Compute zigzag persistence from a sequence of operations
+/// Operations are given as a flat array: [op_type, cell_id, dimension, boundary_size, boundary..., ...]
+/// op_type: 0 = insert, 1 = remove
+/// For insertions: boundary contains cell_ids of boundary cells
+/// For removals: boundary is empty (cell_id identifies the cell to remove)
+/// Returns vector of ZigzagBar (dimension, birth_index, death_index)
+std::vector<ZigzagBar> computeZigzagPersistence(
+    const std::vector<ZigzagOperation>& operations) {
+
+  if (operations.empty()) {
+    return std::vector<ZigzagBar>();
+  }
+
+  std::vector<ZigzagBar> result;
+
+  // Callback for closed bars
+  auto bar_callback = [&result](int dim, int birth, int death) {
+    result.emplace_back(dim, birth, death);
+  };
+
+  ZigzagPersistence zp(bar_callback);
+
+  // Map from cell_id to operation index (for removals)
+  std::unordered_map<int, int> cell_to_op_index;
+
+  for (size_t i = 0; i < operations.size(); ++i) {
+    const auto& op = operations[i];
+
+    if (op.op_type == 0) {
+      // Insert operation
+      std::vector<int> boundary_indices;
+      boundary_indices.reserve(op.boundary.size());
+
+      // Convert cell_ids to operation indices
+      for (int cell_id : op.boundary) {
+        auto it = cell_to_op_index.find(cell_id);
+        if (it != cell_to_op_index.end()) {
+          boundary_indices.push_back(it->second);
+        }
+      }
+
+      int op_index = zp.insert_cell(boundary_indices, op.dimension);
+      cell_to_op_index[op.cell_id] = op_index;
+    } else {
+      // Remove operation
+      auto it = cell_to_op_index.find(op.cell_id);
+      if (it != cell_to_op_index.end()) {
+        zp.remove_cell(it->second);
+        // Keep the mapping for potential future references
+      }
+    }
+  }
+
+  // Get infinite bars
+  zp.get_current_infinite_intervals([&result](int dim, int birth) {
+    result.emplace_back(dim, birth, -1);
+  });
+
+  return result;
+}
+
+/// Compute filtered zigzag persistence from a sequence of operations
+/// Similar to computeZigzagPersistence but uses filtration values instead of indices
+/// Returns vector of FilteredZigzagBar (dimension, birth_value, death_value)
+std::vector<FilteredZigzagBar> computeFilteredZigzagPersistence(
+    const std::vector<ZigzagOperation>& operations) {
+
+  if (operations.empty()) {
+    return std::vector<FilteredZigzagBar>();
+  }
+
+  FilteredZigzagPersistence zp;
+
+  for (const auto& op : operations) {
+    if (op.op_type == 0) {
+      // Insert operation
+      zp.insert_cell(op.cell_id, op.boundary, op.dimension, op.filtration);
+    } else {
+      // Remove operation
+      zp.remove_cell(op.cell_id, op.filtration);
+    }
+  }
+
+  // Get the persistence diagram (includeInfiniteBars = true by default)
+  std::vector<FilteredZigzagBar> result;
+  auto diagram = zp.get_persistence_diagram(0., true);
+
+  for (const auto& bar : diagram) {
+    result.emplace_back(bar.dim, bar.birth, bar.death);
+  }
+
+  return result;
+}
+
+/// Helper function to create a zigzag insert operation
+ZigzagOperation createInsertOperation(
+    int cell_id,
+    const std::vector<int>& boundary,
+    int dimension,
+    double filtration = 0.0) {
+  return ZigzagOperation(0, cell_id, std::vector<int>(boundary), dimension, filtration);
+}
+
+/// Helper function to create a zigzag remove operation
+ZigzagOperation createRemoveOperation(
+    int cell_id,
+    double filtration = 0.0) {
+  return ZigzagOperation(1, cell_id, std::vector<int>(), 0, filtration);
+}
+
+/// Compute zigzag persistence from simplicial operations given as flat arrays
+/// This is a convenience wrapper that accepts JavaScript-friendly flat arrays
+/// Format: operations_data = [op_type, cell_id, dimension, filtration, boundary_size, boundary...]
+/// Returns persistence bars
+emscripten::val computeZigzagPersistenceFromFlat(
+    const std::vector<double>& operations_data) {
+
+  using emscripten::val;
+
+  if (operations_data.empty()) {
+    return val::array();
+  }
+
+  std::vector<ZigzagOperation> operations;
+  size_t i = 0;
+
+  while (i < operations_data.size()) {
+    if (i + 4 > operations_data.size()) break;
+
+    int op_type = static_cast<int>(operations_data[i++]);
+    int cell_id = static_cast<int>(operations_data[i++]);
+    int dimension = static_cast<int>(operations_data[i++]);
+    double filtration = operations_data[i++];
+
+    if (i >= operations_data.size()) break;
+    int boundary_size = static_cast<int>(operations_data[i++]);
+
+    std::vector<int> boundary;
+    boundary.reserve(boundary_size);
+
+    for (int j = 0; j < boundary_size && i < operations_data.size(); ++j) {
+      boundary.push_back(static_cast<int>(operations_data[i++]));
+    }
+
+    operations.emplace_back(op_type, cell_id, std::move(boundary), dimension, filtration);
+  }
+
+  // Compute persistence
+  auto bars = computeZigzagPersistence(operations);
+
+  // Convert to JavaScript array
+  val result = val::array();
+  for (const auto& bar : bars) {
+    val bar_obj = val::object();
+    bar_obj.set("dimension", bar.dimension);
+    bar_obj.set("birth", bar.birth_index);
+    bar_obj.set("death", bar.death_index);
+    result.call<void>("push", bar_obj);
+  }
+
+  return result;
+}
+
+/// Compute filtered zigzag persistence from flat array
+/// Format: operations_data = [op_type, cell_id, dimension, filtration, boundary_size, boundary...]
+/// Returns filtered persistence bars with filtration values
+emscripten::val computeFilteredZigzagPersistenceFromFlat(
+    const std::vector<double>& operations_data) {
+
+  using emscripten::val;
+
+  if (operations_data.empty()) {
+    return val::array();
+  }
+
+  std::vector<ZigzagOperation> operations;
+  size_t i = 0;
+
+  while (i < operations_data.size()) {
+    if (i + 4 > operations_data.size()) break;
+
+    int op_type = static_cast<int>(operations_data[i++]);
+    int cell_id = static_cast<int>(operations_data[i++]);
+    int dimension = static_cast<int>(operations_data[i++]);
+    double filtration = operations_data[i++];
+
+    if (i >= operations_data.size()) break;
+    int boundary_size = static_cast<int>(operations_data[i++]);
+
+    std::vector<int> boundary;
+    boundary.reserve(boundary_size);
+
+    for (int j = 0; j < boundary_size && i < operations_data.size(); ++j) {
+      boundary.push_back(static_cast<int>(operations_data[i++]));
+    }
+
+    operations.emplace_back(op_type, cell_id, std::move(boundary), dimension, filtration);
+  }
+
+  // Compute filtered persistence
+  auto bars = computeFilteredZigzagPersistence(operations);
+
+  // Convert to JavaScript array
+  val result = val::array();
+  for (const auto& bar : bars) {
+    val bar_obj = val::object();
+    bar_obj.set("dimension", bar.dimension);
+    bar_obj.set("birth", bar.birth_value);
+    // Handle infinity properly for JavaScript
+    if (std::isinf(bar.death_value)) {
+      bar_obj.set("death", val::global("Infinity"));
+    } else {
+      bar_obj.set("death", bar.death_value);
+    }
+    result.call<void>("push", bar_obj);
+  }
+
+  return result;
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -1270,4 +1573,34 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeBettiCurve", &computeBettiCurve);
   function("computePersistenceLandscape", &computePersistenceLandscape);
   function("computePersistenceImage", &computePersistenceImage);
+
+  // Zigzag Persistence Data Structures
+  value_object<ZigzagBar>("ZigzagBar")
+    .field("dimension", &ZigzagBar::dimension)
+    .field("birth_index", &ZigzagBar::birth_index)
+    .field("death_index", &ZigzagBar::death_index);
+
+  value_object<FilteredZigzagBar>("FilteredZigzagBar")
+    .field("dimension", &FilteredZigzagBar::dimension)
+    .field("birth_value", &FilteredZigzagBar::birth_value)
+    .field("death_value", &FilteredZigzagBar::death_value);
+
+  value_object<ZigzagOperation>("ZigzagOperation")
+    .field("op_type", &ZigzagOperation::op_type)
+    .field("cell_id", &ZigzagOperation::cell_id)
+    .field("boundary", &ZigzagOperation::boundary)
+    .field("dimension", &ZigzagOperation::dimension)
+    .field("filtration", &ZigzagOperation::filtration);
+
+  register_vector<ZigzagBar>("VectorZigzagBar");
+  register_vector<FilteredZigzagBar>("VectorFilteredZigzagBar");
+  register_vector<ZigzagOperation>("VectorZigzagOperation");
+
+  // Zigzag Persistence Functions
+  function("computeZigzagPersistence", &computeZigzagPersistence);
+  function("computeFilteredZigzagPersistence", &computeFilteredZigzagPersistence);
+  function("computeZigzagPersistenceFromFlat", &computeZigzagPersistenceFromFlat);
+  function("computeFilteredZigzagPersistenceFromFlat", &computeFilteredZigzagPersistenceFromFlat);
+  function("createInsertOperation", &createInsertOperation);
+  function("createRemoveOperation", &createRemoveOperation);
 }

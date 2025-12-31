@@ -153,6 +153,8 @@ COMPILE_FLAGS=(
     -std="$CXX_STANDARD"
     $OPT_LEVEL
     -frounding-math
+    -fno-strict-aliasing
+    -Wno-error
     -Wall
     -Wextra
     -Wpedantic

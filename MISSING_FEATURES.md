@@ -25,6 +25,9 @@ This document lists GUDHI features not yet implemented in the WebAssembly module
 - ✅ Persistence landscapes
 - ✅ Persistence images
 
+### Advanced Persistence
+- ✅ Zigzag Persistence (standard and filtered)
+
 ## ❌ Not Yet Implemented
 
 ### Simplicial Complexes
@@ -118,12 +121,7 @@ This document lists GUDHI features not yet implemented in the WebAssembly module
 
 ### Advanced Persistent Homology
 
-#### 15. **Zigzag Persistence** (Very Low Priority - Research Level)
-- **Use Case**: Time-varying topology
-- **Difficulty**: Very High
-- **Dependencies**: Advanced persistence algorithms
-
-#### 16. **Multi-field Persistence** (Low Priority)
+#### 15. **Multi-field Persistence** (Low Priority)
 - **Use Case**: Persistence over multiple coefficient fields simultaneously
 - **Difficulty**: High
 - **Dependencies**: Modified persistence algorithm
@@ -172,9 +170,8 @@ This document lists GUDHI features not yet implemented in the WebAssembly module
 
 ### Tier 4 (Research/Advanced)
 12. **Tangential Complex** - Very complex, limited use
-13. **Zigzag Persistence** - Research-level
-14. **Multi-field Persistence** - Advanced algebra
-15. **Coxeter Triangulation** - Highly specialized
+13. **Multi-field Persistence** - Advanced algebra
+14. **Coxeter Triangulation** - Highly specialized
 
 ## Technical Challenges
 
@@ -204,7 +201,6 @@ Consider **Tier 4** features only if specific research needs require them.
 
 ### Avoid (For Now)
 - Tangential complex (too complex for WebAssembly)
-- Zigzag persistence (research-level, limited demand)
 - Exact arithmetic variants (requires GMP/MPFR compilation)
 
 ## Contributing
