@@ -43,7 +43,7 @@ function App() {
   const [showTriangles, setShowTriangles] = useState(true);
   const [filtrationThreshold, setFiltrationThreshold] = useState(Infinity);
 
-  const { simplices, isLoading, error, computeComplex, stats } = useAlphaComplex();
+  const { simplices, persistence, isLoading, error, computeComplex, stats, persistenceStats } = useAlphaComplex();
 
   // Compute on points change
   useEffect(() => {
@@ -92,7 +92,7 @@ function App() {
     <div className="app">
       <header className="header">
         <h1>GUDHI Alpha Complex Visualizer</h1>
-        <p className="subtitle">Interactive 3D Topological Data Analysis</p>
+        <p className="subtitle">Interactive 3D Topological Data Analysis with Persistent Homology</p>
       </header>
 
       <div className="container">
@@ -127,23 +127,61 @@ function App() {
             </div>
           </div>
 
-          <div className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-value">{stats.vertices}</div>
-              <div className="stat-label">Vertices</div>
+          <div className="stats-section">
+            <h3>Simplicial Complex</h3>
+            <div className="stats-grid">
+              <div className="stat-card">
+                <div className="stat-value">{stats.vertices}</div>
+                <div className="stat-label">Vertices</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-value">{stats.edges}</div>
+                <div className="stat-label">Edges</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-value">{stats.triangles}</div>
+                <div className="stat-label">Triangles</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-value">{stats.tetrahedra}</div>
+                <div className="stat-label">Tetrahedra</div>
+              </div>
             </div>
-            <div className="stat-card">
-              <div className="stat-value">{stats.edges}</div>
-              <div className="stat-label">Edges</div>
+
+            <h3>Persistent Homology</h3>
+            <div className="stats-grid">
+              <div className="stat-card persistence">
+                <div className="stat-value">{persistenceStats.h0}</div>
+                <div className="stat-label">H₀ (Components)</div>
+              </div>
+              <div className="stat-card persistence">
+                <div className="stat-value">{persistenceStats.h1}</div>
+                <div className="stat-label">H₁ (Loops)</div>
+              </div>
+              <div className="stat-card persistence">
+                <div className="stat-value">{persistenceStats.h2}</div>
+                <div className="stat-label">H₂ (Voids)</div>
+              </div>
             </div>
-            <div className="stat-card">
-              <div className="stat-value">{stats.triangles}</div>
-              <div className="stat-label">Triangles</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value">{stats.tetrahedra}</div>
-              <div className="stat-label">Tetrahedra</div>
-            </div>
+
+            {persistence.length > 0 && (
+              <div className="persistence-details">
+                <h4>Persistence Pairs ({persistence.length} total)</h4>
+                <div className="persistence-list">
+                  {persistence.slice(0, 10).map((pair, i) => (
+                    <div key={i} className="persistence-pair">
+                      <span className={`dim dim-${pair.dimension}`}>H{pair.dimension}</span>
+                      <span className="birth">{pair.birth.toFixed(3)}</span>
+                      <span className="arrow">→</span>
+                      <span className="death">{pair.death === Infinity ? '∞' : pair.death.toFixed(3)}</span>
+                    </div>
+                  ))}
+                  {persistence.length > 10 && (
+                    <div className="persistence-more">... and {persistence.length - 10} more</div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -232,11 +270,12 @@ function App() {
             <h3>About</h3>
             <p className="info-text">
               This demo uses GUDHI (Geometry Understanding in Higher Dimensions) compiled to
-              WebAssembly to compute weighted alpha complexes from 3D point clouds.
+              WebAssembly for computing weighted alpha complexes and persistent homology
+              from 3D point clouds.
             </p>
             <p className="info-text">
-              The alpha complex is a subcomplex of the Delaunay triangulation that captures
-              the shape of a point cloud at different scales.
+              <strong>H₀</strong> counts connected components, <strong>H₁</strong> counts loops,
+              and <strong>H₂</strong> counts voids.
             </p>
           </section>
         </aside>

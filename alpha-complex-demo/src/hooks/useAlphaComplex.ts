@@ -8,8 +8,15 @@ interface Point3D {
   weight: number;
 }
 
+interface PersistencePair {
+  dimension: number;
+  birth: number;
+  death: number;
+}
+
 interface UseAlphaComplexResult {
   simplices: SimplexData[];
+  persistence: PersistencePair[];
   isLoading: boolean;
   error: string | null;
   computeComplex: (points: Point3D[]) => void;
@@ -19,11 +26,17 @@ interface UseAlphaComplexResult {
     triangles: number;
     tetrahedra: number;
   };
+  persistenceStats: {
+    h0: number;  // Connected components
+    h1: number;  // Loops
+    h2: number;  // Voids
+  };
 }
 
 export function useAlphaComplex(): UseAlphaComplexResult {
   const [module, setModule] = useState<GudhiAlphaModule | null>(null);
   const [simplices, setSimplices] = useState<SimplexData[]>([]);
+  const [persistence, setPersistence] = useState<PersistencePair[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,13 +46,18 @@ export function useAlphaComplex(): UseAlphaComplexResult {
 
     async function loadModule() {
       try {
-        // Dynamic import of the WASM module
-        const createModule = (await import('../wasm/alpha_wasm.mjs')).default;
+        // Load the persistent_cohomology WASM module from the main dist folder
+        // In production, this should be copied to the public folder or served from a CDN
+        // @ts-ignore - WASM module generated at build time
+        const createModule = (await import('../../../dist/persistent_cohomology.mjs')).default;
 
         const wasmModule = await createModule({
-          locateFile: (path: string) => new URL(`../wasm/${path}`, import.meta.url).href,
+          locateFile: (path: string) => {
+            // Point to the WASM file in the dist folder
+            return new URL(`../../../dist/${path}`, import.meta.url).href;
+          },
           onRuntimeInitialized: () => {
-            console.log('✓ WASM module initialized');
+            console.log('✓ GUDHI WASM module initialized');
           }
         });
 
@@ -71,6 +89,7 @@ export function useAlphaComplex(): UseAlphaComplexResult {
 
     if (points.length === 0) {
       setSimplices([]);
+      setPersistence([]);
       setError(null);
       return;
     }
@@ -109,13 +128,55 @@ export function useAlphaComplex(): UseAlphaComplexResult {
       resultVector.delete();
 
       setSimplices(result);
-      setError(null);
-
       console.log(`✓ Computed ${result.length} simplices`);
+
+      // Now compute persistence
+      if (result.length > 0) {
+        try {
+          // Convert simplices to WASM format for persistence computation
+          const vectorSimplices = new (module as any).VectorSimplexData();
+          
+          for (const simplex of result) {
+            const simplexData = new (module as any).SimplexData();
+            const vertices = new (module as any).VectorInt();
+            
+            for (const v of simplex.vertices) {
+              vertices.push_back(v);
+            }
+            
+            simplexData.vertices = vertices;
+            simplexData.filtration = simplex.filtration;
+            vectorSimplices.push_back(simplexData);
+          }
+
+          const pairsVector = module.computePersistence(vectorSimplices, 2);
+          vectorSimplices.delete();
+
+          const pairs: PersistencePair[] = [];
+          for (let i = 0; i < pairsVector.size(); i++) {
+            const pair = pairsVector.get(i);
+            pairs.push({
+              dimension: pair.dimension,
+              birth: pair.birth,
+              death: pair.death
+            });
+          }
+          pairsVector.delete();
+
+          setPersistence(pairs);
+          console.log(`✓ Computed ${pairs.length} persistence pairs`);
+        } catch (persErr) {
+          console.warn('Could not compute persistence:', persErr);
+          setPersistence([]);
+        }
+      }
+
+      setError(null);
     } catch (err) {
       console.error('Error computing alpha complex:', err);
       setError(err instanceof Error ? err.message : 'Computation failed');
       setSimplices([]);
+      setPersistence([]);
     }
   }, [module]);
 
@@ -127,11 +188,20 @@ export function useAlphaComplex(): UseAlphaComplexResult {
     tetrahedra: simplices.filter(s => s.vertices.length === 4).length
   };
 
+  // Persistence statistics
+  const persistenceStats = {
+    h0: persistence.filter(p => p.dimension === 0).length,
+    h1: persistence.filter(p => p.dimension === 1).length,
+    h2: persistence.filter(p => p.dimension === 2).length
+  };
+
   return {
     simplices,
+    persistence,
     isLoading,
     error,
     computeComplex,
-    stats
+    stats,
+    persistenceStats
   };
 }
