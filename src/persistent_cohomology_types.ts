@@ -86,11 +86,22 @@ export interface GudhiPersistentCohomologyModule {
     weightPower?: number
   ): any;
 
+  // Zigzag Persistence (from GUDHI zigzag_persistence)
+  computeZigzagPersistence(operations: any): any;
+  computeFilteredZigzagPersistence(operations: any): any;
+  computeZigzagPersistenceFromFlat(operationsData: any): any;
+  computeFilteredZigzagPersistenceFromFlat(operationsData: any): any;
+  createInsertOperation(cellId: number, boundary: any, dimension: number, filtration?: number): any;
+  createRemoveOperation(cellId: number, filtration?: number): any;
+
   // Vector types (Emscripten bindings)
   VectorDouble: any;
   VectorInt: any;
   VectorSimplexData: any;
   VectorPersistencePair: any;
+  VectorZigzagOperation: any;
+  VectorZigzagBar: any;
+  VectorFilteredZigzagBar: any;
 }
 
 // Note: ModuleOptions is imported from types.js to avoid duplication

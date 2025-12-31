@@ -1,7 +1,12 @@
 /**
- * TypeScript type definitions for GUDHI WASM Alpha Complex
+ * Core type definitions for GUDHI-WASM-Alpha
+ *
+ * These types are used across all modules for consistency.
  */
 
+/**
+ * 3D point with weight for weighted alpha complexes
+ */
 export interface Point3D {
   x: number;
   y: number;
@@ -9,13 +14,22 @@ export interface Point3D {
   weight: number;
 }
 
+/**
+ * Alias for Point3D (backwards compatibility)
+ */
 export interface WeightedPoint3D extends Point3D {}
 
+/**
+ * Simplex representation with vertices and filtration value
+ */
 export interface Simplex {
   vertices: number[];
   filtration: number;
 }
 
+/**
+ * Result from simplicial complex computation
+ */
 export interface AlphaComplexResult {
   simplices: Simplex[];
   vertices: number;
@@ -23,21 +37,35 @@ export interface AlphaComplexResult {
   dimensionCounts: Record<number, number>;
 }
 
-export interface GudhiAlphaModule {
-  computeWeightedAlphaComplex3D(coords: number[]): Simplex[];
-}
-
+/**
+ * Emscripten module options for initialization
+ */
 export interface ModuleOptions {
+  /** Custom locateFile function for WASM file loading */
   locateFile?: (path: string) => string;
+  /** Pre-loaded WASM binary */
   wasmBinary?: ArrayBuffer | Uint8Array;
+  /** Callback when runtime is initialized */
   onRuntimeInitialized?: () => void;
+  /** Custom print function */
   print?: (text: string) => void;
+  /** Custom error print function */
   printErr?: (text: string) => void;
 }
 
+/**
+ * Validation error with error code and details
+ */
 export interface ValidationError extends Error {
   code: 'INVALID_INPUT' | 'INVALID_DIMENSIONS' | 'INVALID_WEIGHTS' | 'COMPUTATION_FAILED';
   details?: string;
+}
+
+/**
+ * Legacy module interface (for backwards compatibility)
+ */
+export interface GudhiAlphaModule {
+  computeWeightedAlphaComplex3D(coords: any): any;
 }
 
 /**
@@ -47,11 +75,15 @@ export interface ValidationError extends Error {
  */
 export function validateCoordinates(coords: number[]): void {
   if (!Array.isArray(coords)) {
-    throw new Error('coords must be an array') as ValidationError & { code: 'INVALID_INPUT' };
+    const error = new Error('coords must be an array') as ValidationError;
+    error.code = 'INVALID_INPUT';
+    throw error;
   }
 
   if (coords.length === 0) {
-    throw new Error('coords array cannot be empty') as ValidationError & { code: 'INVALID_INPUT' };
+    const error = new Error('coords array cannot be empty') as ValidationError;
+    error.code = 'INVALID_INPUT';
+    throw error;
   }
 
   if (coords.length % 4 !== 0) {
@@ -117,3 +149,207 @@ export function coordinatesToPoints(coords: number[]): Point3D[] {
   return points;
 }
 
+// =============================================================================
+// ZIGZAG PERSISTENCE TYPES
+// =============================================================================
+
+/**
+ * Zigzag persistence bar indexed by operation number
+ */
+export interface ZigzagBar {
+  /** Homological dimension (0=components, 1=loops, 2=voids, etc.) */
+  dimension: number;
+  /** Operation index when the feature was born */
+  birth_index: number;
+  /** Operation index when the feature died (-1 for infinite/essential features) */
+  death_index: number;
+}
+
+/**
+ * Filtered zigzag persistence bar indexed by filtration value
+ */
+export interface FilteredZigzagBar {
+  /** Homological dimension (0=components, 1=loops, 2=voids, etc.) */
+  dimension: number;
+  /** Filtration value when the feature was born */
+  birth_value: number;
+  /** Filtration value when the feature died (Infinity for essential features) */
+  death_value: number;
+}
+
+/**
+ * Operation type for zigzag persistence
+ */
+export enum ZigzagOpType {
+  INSERT = 0,
+  REMOVE = 1
+}
+
+/**
+ * Zigzag operation descriptor
+ */
+export interface ZigzagOperation {
+  /** Operation type: 0 = insert, 1 = remove */
+  op_type: ZigzagOpType;
+  /** Unique cell identifier */
+  cell_id: number;
+  /** Boundary cell IDs (empty for vertices, empty for remove operations) */
+  boundary: number[];
+  /** Cell dimension */
+  dimension: number;
+  /** Filtration value (for filtered zigzag) */
+  filtration: number;
+}
+
+/**
+ * Result from zigzag persistence computation
+ */
+export interface ZigzagPersistenceResult {
+  /** Persistence bars */
+  bars: ZigzagBar[];
+  /** Number of operations processed */
+  numOperations: number;
+}
+
+/**
+ * Result from filtered zigzag persistence computation
+ */
+export interface FilteredZigzagPersistenceResult {
+  /** Persistence bars with filtration values */
+  bars: FilteredZigzagBar[];
+  /** Number of operations processed */
+  numOperations: number;
+}
+
+/**
+ * Creates an insert operation for zigzag persistence
+ * @param cellId - Unique identifier for the cell
+ * @param boundary - Array of cell IDs forming the boundary (empty for vertices)
+ * @param dimension - Dimension of the cell (0 for vertices, 1 for edges, etc.)
+ * @param filtration - Filtration value (optional, for filtered zigzag)
+ */
+export function createInsertOp(
+  cellId: number,
+  boundary: number[],
+  dimension: number,
+  filtration: number = 0
+): ZigzagOperation {
+  return {
+    op_type: ZigzagOpType.INSERT,
+    cell_id: cellId,
+    boundary,
+    dimension,
+    filtration
+  };
+}
+
+/**
+ * Creates a remove operation for zigzag persistence
+ * @param cellId - Identifier of the cell to remove
+ * @param filtration - Filtration value (optional, for filtered zigzag)
+ */
+export function createRemoveOp(
+  cellId: number,
+  filtration: number = 0
+): ZigzagOperation {
+  return {
+    op_type: ZigzagOpType.REMOVE,
+    cell_id: cellId,
+    boundary: [],
+    dimension: 0,
+    filtration
+  };
+}
+
+/**
+ * Converts zigzag operations to flat array format for WASM
+ * Format: [op_type, cell_id, dimension, filtration, boundary_size, boundary...]
+ */
+export function operationsToFlat(operations: ZigzagOperation[]): number[] {
+  const flat: number[] = [];
+  for (const op of operations) {
+    flat.push(
+      op.op_type,
+      op.cell_id,
+      op.dimension,
+      op.filtration,
+      op.boundary.length,
+      ...op.boundary
+    );
+  }
+  return flat;
+}
+
+/**
+ * Validates zigzag operations
+ * @throws {ValidationError} If validation fails
+ */
+export function validateZigzagOperations(operations: ZigzagOperation[]): void {
+  if (!Array.isArray(operations)) {
+    const error = new Error('operations must be an array') as ValidationError;
+    error.code = 'INVALID_INPUT';
+    throw error;
+  }
+
+  if (operations.length === 0) {
+    const error = new Error('operations array cannot be empty') as ValidationError;
+    error.code = 'INVALID_INPUT';
+    throw error;
+  }
+
+  const insertedCells = new Set<number>();
+
+  for (let i = 0; i < operations.length; i++) {
+    const op = operations[i]!;
+
+    if (op.op_type !== ZigzagOpType.INSERT && op.op_type !== ZigzagOpType.REMOVE) {
+      const error = new Error(
+        `Invalid operation type at index ${i}: ${op.op_type}`
+      ) as ValidationError;
+      error.code = 'INVALID_INPUT';
+      throw error;
+    }
+
+    if (typeof op.cell_id !== 'number' || !Number.isInteger(op.cell_id)) {
+      const error = new Error(
+        `Invalid cell_id at index ${i}: must be an integer`
+      ) as ValidationError;
+      error.code = 'INVALID_INPUT';
+      throw error;
+    }
+
+    if (op.op_type === ZigzagOpType.INSERT) {
+      // Check dimension
+      if (typeof op.dimension !== 'number' || op.dimension < 0) {
+        const error = new Error(
+          `Invalid dimension at index ${i}: must be non-negative`
+        ) as ValidationError;
+        error.code = 'INVALID_INPUT';
+        throw error;
+      }
+
+      // Check boundary references existing cells
+      for (const boundaryId of op.boundary) {
+        if (!insertedCells.has(boundaryId)) {
+          const error = new Error(
+            `Boundary cell ${boundaryId} at index ${i} references non-existent cell`
+          ) as ValidationError;
+          error.code = 'INVALID_INPUT';
+          throw error;
+        }
+      }
+
+      insertedCells.add(op.cell_id);
+    } else {
+      // Remove operation - check cell exists
+      if (!insertedCells.has(op.cell_id)) {
+        const error = new Error(
+          `Cannot remove cell ${op.cell_id} at index ${i}: cell does not exist`
+        ) as ValidationError;
+        error.code = 'INVALID_INPUT';
+        throw error;
+      }
+      // Note: We don't remove from insertedCells because zigzag allows re-insertion
+    }
+  }
+}

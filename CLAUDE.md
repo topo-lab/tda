@@ -118,7 +118,42 @@ Tests use Node.js built-in test runner (Node 18+). Test files are in `test/` dir
 Point3D: { x: number, y: number, z: number, weight: number }
 Simplex: { vertices: number[], filtration: number }
 AlphaComplexResult: { simplices: Simplex[], vertices: number, dimension: number, dimensionCounts: Record<number, number> }
+
+// Zigzag Persistence Types
+ZigzagOperation: { op_type: 0|1, cell_id: number, boundary: number[], dimension: number, filtration: number }
+ZigzagBar: { dimension: number, birth_index: number, death_index: number }
+FilteredZigzagBar: { dimension: number, birth_value: number, death_value: number }
 ```
+
+### Zigzag Persistence
+
+Zigzag persistence extends standard persistent homology by allowing both insertions AND removals of simplices. This enables tracking topological features in time-varying data.
+
+**Usage:**
+```typescript
+import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from 'gudhi-wasm';
+
+const gudhi = new GudhiPersistentCohomology();
+await gudhi.initialize();
+
+// Build operations sequence
+const ops = [
+  createInsertOp(0, [], 0, 0.0),       // Insert vertex 0
+  createInsertOp(1, [], 0, 0.1),       // Insert vertex 1
+  createInsertOp(2, [0, 1], 1, 0.2),   // Insert edge {0,1}
+  createRemoveOp(2, 0.3),              // Remove edge
+];
+
+// Index-based result
+const result = gudhi.computeZigzagPersistence(ops);
+// result.bars: [{ dimension: 0, birth_index: 1, death_index: 2 }, ...]
+
+// Filtration-based result
+const filtered = gudhi.computeFilteredZigzagPersistence(ops);
+// filtered.bars: [{ dimension: 0, birth_value: 0.1, death_value: 0.2 }, ...]
+```
+
+**Validation:** Tests compare against GUDHI C++ documentation examples (see `test/zigzag_ground_truth.test.mjs`).
 
 ## Important Implementation Details
 

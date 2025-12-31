@@ -20,7 +20,14 @@ import {
   AlphaComplexResult,
   ValidationError,
   ModuleOptions,
-  pointsToCoordinates
+  pointsToCoordinates,
+  ZigzagOperation,
+  ZigzagBar,
+  FilteredZigzagBar,
+  ZigzagPersistenceResult,
+  FilteredZigzagPersistenceResult,
+  operationsToFlat,
+  validateZigzagOperations
 } from './types.js';
 
 /**
@@ -1012,6 +1019,146 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Persistence image computation failed: ${err.message}`);
+    }
+  }
+
+  // ===========================================================================
+  // ZIGZAG PERSISTENCE
+  // ===========================================================================
+
+  /**
+   * Compute zigzag persistence from a sequence of insert/remove operations
+   *
+   * Zigzag persistence extends standard persistent homology by allowing both
+   * insertions AND removals of simplices. This enables tracking topological
+   * features in time-varying data where the complex can both grow and shrink.
+   *
+   * @param operations - Array of ZigzagOperation objects describing the sequence
+   * @returns ZigzagPersistenceResult with bars indexed by operation number
+   *
+   * @example
+   * ```typescript
+   * import { createInsertOp, createRemoveOp } from 'gudhi-wasm';
+   *
+   * const ops = [
+   *   createInsertOp(0, [], 0),           // Insert vertex 0
+   *   createInsertOp(1, [], 0),           // Insert vertex 1
+   *   createInsertOp(2, [0, 1], 1),       // Insert edge (0,1)
+   *   createRemoveOp(2),                  // Remove edge
+   * ];
+   *
+   * const result = gudhi.computeZigzagPersistence(ops);
+   * console.log(result.bars);  // [{dimension: 0, birth_index: 0, death_index: 2}, ...]
+   * ```
+   */
+  computeZigzagPersistence(operations: ZigzagOperation[]): ZigzagPersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateZigzagOperations(operations);
+
+    try {
+      // Convert operations to flat array format
+      const flatOps = operationsToFlat(operations);
+
+      // Create WASM vector
+      const vectorOps = new (this.module as any).VectorDouble();
+      for (const val of flatOps) {
+        vectorOps.push_back(val);
+      }
+
+      // Call WASM function
+      const barsArray = this.module.computeZigzagPersistenceFromFlat(vectorOps);
+      vectorOps.delete();
+
+      // Convert result to typed array
+      const bars: ZigzagBar[] = [];
+      for (let i = 0; i < barsArray.length; i++) {
+        const bar = barsArray[i];
+        bars.push({
+          dimension: bar.dimension,
+          birth_index: bar.birth,
+          death_index: bar.death
+        });
+      }
+
+      return {
+        bars,
+        numOperations: operations.length
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Zigzag persistence computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Compute filtered zigzag persistence from a sequence of operations
+   *
+   * Similar to computeZigzagPersistence but uses filtration values instead of
+   * operation indices. Filtration values must be monotonous (always increasing
+   * or always decreasing).
+   *
+   * @param operations - Array of ZigzagOperation objects with filtration values
+   * @returns FilteredZigzagPersistenceResult with bars indexed by filtration value
+   *
+   * @example
+   * ```typescript
+   * import { createInsertOp, createRemoveOp } from 'gudhi-wasm';
+   *
+   * const ops = [
+   *   createInsertOp(0, [], 0, 0.1),       // Insert vertex at t=0.1
+   *   createInsertOp(1, [], 0, 0.2),       // Insert vertex at t=0.2
+   *   createInsertOp(2, [0, 1], 1, 0.5),   // Insert edge at t=0.5
+   *   createRemoveOp(2, 1.0),              // Remove edge at t=1.0
+   * ];
+   *
+   * const result = gudhi.computeFilteredZigzagPersistence(ops);
+   * console.log(result.bars);  // [{dimension: 0, birth_value: 0.1, death_value: 0.5}, ...]
+   * ```
+   */
+  computeFilteredZigzagPersistence(operations: ZigzagOperation[]): FilteredZigzagPersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateZigzagOperations(operations);
+
+    try {
+      // Convert operations to flat array format
+      const flatOps = operationsToFlat(operations);
+
+      // Create WASM vector
+      const vectorOps = new (this.module as any).VectorDouble();
+      for (const val of flatOps) {
+        vectorOps.push_back(val);
+      }
+
+      // Call WASM function
+      const barsArray = this.module.computeFilteredZigzagPersistenceFromFlat(vectorOps);
+      vectorOps.delete();
+
+      // Convert result to typed array
+      const bars: FilteredZigzagBar[] = [];
+      for (let i = 0; i < barsArray.length; i++) {
+        const bar = barsArray[i];
+        bars.push({
+          dimension: bar.dimension,
+          birth_value: bar.birth,
+          death_value: bar.death
+        });
+      }
+
+      return {
+        bars,
+        numOperations: operations.length
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
     }
   }
 
