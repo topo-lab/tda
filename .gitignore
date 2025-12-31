@@ -44,4 +44,7 @@ temp/
 *.tmp
 .build_temp/
 
+# Generated test images
+*.png
+
 
