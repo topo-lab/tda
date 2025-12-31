@@ -16,6 +16,7 @@ A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in t
 - **Persistence Computation** - Compute persistent cohomology with configurable coefficient fields
 - **Filtration Analysis** - Extract persistence pairs, Betti numbers, and essential features
 - **Simplex Tracking** - Track birth/death simplices for each topological feature
+- **Zigzag Persistence** - Track topology in time-varying data with insertions AND removals
 
 ### Persistence Diagram Metrics
 
@@ -316,6 +317,35 @@ const volumeData = new Array(2 * 2 * 2).fill(0).map((_, i) => i);
 const cubical3D = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
 ```
 
+### Zigzag Persistence
+
+Zigzag persistence extends standard persistent homology by allowing both insertions AND removals of simplices. This enables tracking topological features in time-varying data.
+
+```typescript
+import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from 'gudhi-wasm-alpha';
+
+const gudhi = new GudhiPersistentCohomology();
+await gudhi.initialize();
+
+// Build a sequence of operations
+const operations = [
+  createInsertOp(0, [], 0, 0.0),       // Insert vertex 0 at t=0.0
+  createInsertOp(1, [], 0, 0.1),       // Insert vertex 1 at t=0.1
+  createInsertOp(2, [0, 1], 1, 0.2),   // Insert edge {0,1} at t=0.2
+  createRemoveOp(2, 0.5),              // Remove edge at t=0.5
+];
+
+// Index-based zigzag (birth/death by operation index)
+const result = gudhi.computeZigzagPersistence(operations);
+console.log(result.bars);
+// [{ dimension: 0, birth_index: 1, death_index: 2 }, ...]
+
+// Filtered zigzag (birth/death by filtration value)
+const filtered = gudhi.computeFilteredZigzagPersistence(operations);
+console.log(filtered.bars);
+// [{ dimension: 0, birth_value: 0.1, death_value: 0.2 }, ...]
+```
+
 ## API Reference
 
 ### Core Types
@@ -348,6 +378,27 @@ interface PersistenceResult {
   dimension: number;
   pairsByDimension: Record<number, number>;
   essentialCount: number;
+}
+
+// Zigzag persistence types
+interface ZigzagOperation {
+  op_type: 0 | 1;       // 0=insert, 1=remove
+  cell_id: number;      // Unique cell identifier
+  boundary: number[];   // Boundary cell IDs (empty for vertices)
+  dimension: number;    // Cell dimension
+  filtration: number;   // Filtration value
+}
+
+interface ZigzagBar {
+  dimension: number;
+  birth_index: number;  // Operation index when born
+  death_index: number;  // Operation index when died (-1 for infinite)
+}
+
+interface FilteredZigzagBar {
+  dimension: number;
+  birth_value: number;  // Filtration value when born
+  death_value: number;  // Filtration value when died (Infinity for essential)
 }
 ```
 
@@ -385,6 +436,10 @@ class GudhiPersistentCohomology {
   computeBettiCurve(simplices: Simplex[], filtrationValues: number[], coeffField?: number): number[][]
   computePersistenceLandscape(pairs: PersistencePair[], level: number, evaluationPoints: number[]): number[]
   computePersistenceImage(pairs: PersistencePair[], resolution: number | [number, number], bounds: 'auto' | BoundsObject, sigma?: number, weightPower?: number): PersistenceImageResult
+
+  // Zigzag Persistence
+  computeZigzagPersistence(operations: ZigzagOperation[]): ZigzagPersistenceResult
+  computeFilteredZigzagPersistence(operations: ZigzagOperation[]): FilteredZigzagPersistenceResult
 }
 ```
 
