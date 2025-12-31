@@ -90,8 +90,9 @@ export function AlphaComplexCanvas({
           const p2 = projectedPoints[j];
           const p3 = projectedPoints[k];
 
-          // Calculate average depth for sorting
-          const avgZ = (p1.z + p2.z + p3.z) / 3;
+          // Calculate average depth (could be used for sorting in future)
+          const _avgZ = (p1.z + p2.z + p3.z) / 3;
+          void _avgZ; // Suppress unused variable warning
 
           // Opacity based on filtration value (normalized)
           const maxFilt = Math.max(...simplices.map(s => s.filtration));
