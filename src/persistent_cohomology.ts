@@ -18,9 +18,11 @@ import {
   Point3D,
   Simplex,
   AlphaComplexResult,
+  CubicalComplexResult,
   ValidationError,
   ModuleOptions,
   pointsToCoordinates,
+  validateCubicalInput,
   ZigzagOperation,
   ZigzagBar,
   FilteredZigzagBar,
@@ -1159,6 +1161,311 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
+    }
+  }
+
+  // ===========================================================================
+  // CUBICAL COMPLEX
+  // ===========================================================================
+
+  /**
+   * Compute cubical complex from a multi-dimensional grid.
+   *
+   * @param dimensions - Array of grid dimensions (e.g. [height, width] for 2D)
+   * @param data - Flat array of filtration values in row-major order
+   * @returns CubicalComplexResult with cells and filtration values
+   *
+   * @example
+   * ```typescript
+   * // 3x3 grid
+   * const result = gudhi.computeCubicalComplex([3, 3], [
+   *   0, 1, 2,
+   *   3, 4, 5,
+   *   6, 7, 8
+   * ]);
+   * ```
+   */
+  computeCubicalComplex(dimensions: number[], data: number[]): CubicalComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateCubicalInput(dimensions, data);
+
+    const vectorDims = new (this.module as any).VectorUnsigned();
+    const vectorData = new (this.module as any).VectorDouble();
+
+    try {
+      for (const d of dimensions) {
+        vectorDims.push_back(d);
+      }
+      for (const v of data) {
+        vectorData.push_back(v);
+      }
+
+      const result = this.module.computeCubicalComplex(vectorDims, vectorData);
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < result.size(); i++) {
+        const cell = result.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < cell.vertices.size(); j++) {
+          vertices.push(cell.vertices.get(j));
+        }
+        simplices.push({ vertices, filtration: cell.filtration });
+      }
+
+      result.delete();
+
+      return {
+        simplices,
+        dimensions: [...dimensions],
+        totalCells: simplices.length
+      };
+    } finally {
+      vectorDims.delete();
+      vectorData.delete();
+    }
+  }
+
+  /**
+   * Compute cubical complex from 2D image/grid data.
+   * Convenience method for images, heatmaps, etc.
+   *
+   * @param imageData - Flat array of pixel/filtration values (row-major)
+   * @param width - Image width (columns)
+   * @param height - Image height (rows)
+   * @returns CubicalComplexResult
+   *
+   * @example
+   * ```typescript
+   * // 4x4 grayscale image
+   * const pixels = [0, 50, 100, 150, ...]; // 16 values
+   * const result = gudhi.computeCubicalComplex2D(pixels, 4, 4);
+   * ```
+   */
+  computeCubicalComplex2D(imageData: number[], width: number, height: number): CubicalComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateCubicalInput([height, width], imageData);
+
+    const vectorData = new (this.module as any).VectorDouble();
+
+    try {
+      for (const v of imageData) {
+        vectorData.push_back(v);
+      }
+
+      const result = this.module.computeCubicalComplex2D(vectorData, width, height);
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < result.size(); i++) {
+        const cell = result.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < cell.vertices.size(); j++) {
+          vertices.push(cell.vertices.get(j));
+        }
+        simplices.push({ vertices, filtration: cell.filtration });
+      }
+
+      result.delete();
+
+      return {
+        simplices,
+        dimensions: [height, width],
+        totalCells: simplices.length
+      };
+    } finally {
+      vectorData.delete();
+    }
+  }
+
+  /**
+   * Compute cubical complex from 3D volume data.
+   * Convenience method for medical imaging, voxel grids, etc.
+   *
+   * @param volumeData - Flat array of voxel values (row-major)
+   * @param width - Volume width
+   * @param height - Volume height
+   * @param depth - Volume depth
+   * @returns CubicalComplexResult
+   */
+  computeCubicalComplex3D(
+    volumeData: number[],
+    width: number,
+    height: number,
+    depth: number
+  ): CubicalComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateCubicalInput([depth, height, width], volumeData);
+
+    const vectorData = new (this.module as any).VectorDouble();
+
+    try {
+      for (const v of volumeData) {
+        vectorData.push_back(v);
+      }
+
+      const result = this.module.computeCubicalComplex3D(vectorData, width, height, depth);
+
+      const simplices: Simplex[] = [];
+      for (let i = 0; i < result.size(); i++) {
+        const cell = result.get(i);
+        const vertices: number[] = [];
+        for (let j = 0; j < cell.vertices.size(); j++) {
+          vertices.push(cell.vertices.get(j));
+        }
+        simplices.push({ vertices, filtration: cell.filtration });
+      }
+
+      result.delete();
+
+      return {
+        simplices,
+        dimensions: [depth, height, width],
+        totalCells: simplices.length
+      };
+    } finally {
+      vectorData.delete();
+    }
+  }
+
+  /**
+   * Compute persistent homology directly on a cubical complex.
+   * Unlike computePersistence (which requires simplicial input), this works
+   * natively on grid/image data.
+   *
+   * @param dimensions - Grid dimensions [height, width] or [depth, height, width]
+   * @param data - Flat array of filtration values (row-major)
+   * @param coeffField - Coefficient field (default: 2 for Z/2Z)
+   * @returns PersistenceResult
+   *
+   * @example
+   * ```typescript
+   * const result = gudhi.computeCubicalPersistence([5, 5], imagePixels);
+   * console.log(result.pairs); // [{dimension: 0, birth: 0, death: 100}, ...]
+   * ```
+   */
+  computeCubicalPersistence(dimensions: number[], data: number[], coeffField: number = 2): PersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateCubicalInput(dimensions, data);
+
+    const vectorDims = new (this.module as any).VectorUnsigned();
+    const vectorData = new (this.module as any).VectorDouble();
+
+    try {
+      for (const d of dimensions) {
+        vectorDims.push_back(d);
+      }
+      for (const v of data) {
+        vectorData.push_back(v);
+      }
+
+      const pairsVector = this.module.computeCubicalPersistence(vectorDims, vectorData, coeffField);
+
+      const pairs: PersistencePair[] = [];
+      for (let i = 0; i < pairsVector.size(); i++) {
+        const pair = pairsVector.get(i);
+        pairs.push({
+          dimension: pair.dimension,
+          birth: pair.birth,
+          death: pair.death
+        });
+      }
+
+      pairsVector.delete();
+
+      // Analyze results
+      const pairsByDimension: Record<number, number> = {};
+      let essentialCount = 0;
+
+      pairs.forEach(pair => {
+        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
+        if (pair.death === Infinity) {
+          essentialCount++;
+        }
+      });
+
+      const dimension = Math.max(...pairs.map(p => p.dimension), 0);
+
+      return {
+        pairs,
+        dimension,
+        pairsByDimension,
+        essentialCount
+      };
+    } finally {
+      vectorDims.delete();
+      vectorData.delete();
+    }
+  }
+
+  /**
+   * Compute persistent homology on a 2D image/grid.
+   * Convenience method that combines cubical complex construction with persistence.
+   *
+   * @param imageData - Flat array of pixel/filtration values (row-major)
+   * @param width - Image width
+   * @param height - Image height
+   * @param coeffField - Coefficient field (default: 2)
+   * @returns PersistenceResult
+   */
+  computeCubicalPersistence2D(imageData: number[], width: number, height: number, coeffField: number = 2): PersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateCubicalInput([height, width], imageData);
+
+    const vectorData = new (this.module as any).VectorDouble();
+
+    try {
+      for (const v of imageData) {
+        vectorData.push_back(v);
+      }
+
+      const pairsVector = this.module.computeCubicalPersistence2D(vectorData, width, height, coeffField);
+
+      const pairs: PersistencePair[] = [];
+      for (let i = 0; i < pairsVector.size(); i++) {
+        const pair = pairsVector.get(i);
+        pairs.push({
+          dimension: pair.dimension,
+          birth: pair.birth,
+          death: pair.death
+        });
+      }
+
+      pairsVector.delete();
+
+      const pairsByDimension: Record<number, number> = {};
+      let essentialCount = 0;
+
+      pairs.forEach(pair => {
+        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
+        if (pair.death === Infinity) {
+          essentialCount++;
+        }
+      });
+
+      const dimension = Math.max(...pairs.map(p => p.dimension), 0);
+
+      return {
+        pairs,
+        dimension,
+        pairsByDimension,
+        essentialCount
+      };
+    } finally {
+      vectorData.delete();
     }
   }
 

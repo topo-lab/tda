@@ -94,9 +94,17 @@ export interface GudhiPersistentCohomologyModule {
   createInsertOperation(cellId: number, boundary: any, dimension: number, filtration?: number): any;
   createRemoveOperation(cellId: number, filtration?: number): any;
 
+  // Cubical Complex (from GUDHI Bitmap_cubical_complex)
+  computeCubicalComplex(dimensions: any, filtrationValues: any): any;
+  computeCubicalComplex2D(imageData: any, width: number, height: number): any;
+  computeCubicalComplex3D(volumeData: any, width: number, height: number, depth: number): any;
+  computeCubicalPersistence(dimensions: any, filtrationValues: any, coeffField?: number): any;
+  computeCubicalPersistence2D(imageData: any, width: number, height: number, coeffField?: number): any;
+
   // Vector types (Emscripten bindings)
   VectorDouble: any;
   VectorInt: any;
+  VectorUnsigned: any;
   VectorSimplexData: any;
   VectorPersistencePair: any;
   VectorZigzagOperation: any;

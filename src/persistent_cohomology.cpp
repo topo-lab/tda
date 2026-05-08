@@ -480,6 +480,73 @@ std::vector<SimplexData> computeCubicalComplex3D(
   return computeCubicalComplex(dimensions, volume_data);
 }
 
+/// Compute persistent homology directly on a cubical complex
+/// This avoids the simplex tree conversion which doesn't work for cubical cells
+std::vector<PersistencePair> computeCubicalPersistence(
+    const std::vector<unsigned>& dimensions,
+    const std::vector<double>& filtration_values,
+    int coeff_field = 2) {
+
+  if (dimensions.empty()) {
+    throw std::invalid_argument("Dimensions vector cannot be empty");
+  }
+  if (filtration_values.empty()) {
+    throw std::invalid_argument("Filtration values cannot be empty");
+  }
+
+  std::size_t expected_size = 1;
+  for (auto dim : dimensions) {
+    if (dim == 0) {
+      throw std::invalid_argument("Each dimension must be positive");
+    }
+    expected_size *= dim;
+  }
+
+  if (filtration_values.size() != expected_size) {
+    throw std::invalid_argument(
+        "Filtration values size (" + std::to_string(filtration_values.size()) +
+        ") does not match dimensions (expected " + std::to_string(expected_size) + ")");
+  }
+
+  // Create cubical complex
+  Cubical_complex cubical_complex(dimensions, filtration_values);
+
+  // Compute persistence directly on cubical complex
+  using Cubical_persistence = Gudhi::persistent_cohomology::Persistent_cohomology<
+      Cubical_complex, Gudhi::persistent_cohomology::Field_Zp>;
+
+  Cubical_persistence persistence(cubical_complex);
+  persistence.init_coefficients(coeff_field);
+  persistence.compute_persistent_cohomology();
+
+  // Extract persistence pairs
+  std::vector<PersistencePair> result;
+
+  for (int dim = 0; dim <= static_cast<int>(dimensions.size()); ++dim) {
+    auto intervals = persistence.intervals_in_dimension(dim);
+
+    for (const auto& interval : intervals) {
+      double birth = std::get<0>(interval);
+      double death = std::get<1>(interval);
+
+      result.emplace_back(dim, birth, death);
+    }
+  }
+
+  return result;
+}
+
+/// Compute persistent homology on a 2D cubical complex (image)
+std::vector<PersistencePair> computeCubicalPersistence2D(
+    const std::vector<double>& image_data,
+    unsigned width,
+    unsigned height,
+    int coeff_field = 2) {
+
+  std::vector<unsigned> dimensions = {height, width};
+  return computeCubicalPersistence(dimensions, image_data, coeff_field);
+}
+
 //=============================================================================
 // PERSISTENT HOMOLOGY
 //=============================================================================
@@ -1547,6 +1614,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeCubicalComplex", &computeCubicalComplex);
   function("computeCubicalComplex2D", &computeCubicalComplex2D);
   function("computeCubicalComplex3D", &computeCubicalComplex3D);
+  function("computeCubicalPersistence", &computeCubicalPersistence);
+  function("computeCubicalPersistence2D", &computeCubicalPersistence2D);
 
   // Persistent Homology
   function("computePersistence", &computePersistence);

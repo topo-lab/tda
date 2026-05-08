@@ -150,6 +150,60 @@ export function coordinatesToPoints(coords: number[]): Point3D[] {
 }
 
 // =============================================================================
+// CUBICAL COMPLEX TYPES
+// =============================================================================
+
+/**
+ * Result from cubical complex computation
+ */
+export interface CubicalComplexResult {
+  /** Cells with filtration values (cell_id as single-element vertex array) */
+  simplices: Simplex[];
+  /** Grid dimensions used */
+  dimensions: number[];
+  /** Total number of cells */
+  totalCells: number;
+}
+
+/**
+ * Validates cubical complex input dimensions and data
+ * @throws {ValidationError} If validation fails
+ */
+export function validateCubicalInput(dimensions: number[], data: number[]): void {
+  if (!Array.isArray(dimensions) || dimensions.length === 0) {
+    const error = new Error('dimensions must be a non-empty array') as ValidationError;
+    error.code = 'INVALID_DIMENSIONS';
+    throw error;
+  }
+
+  for (let i = 0; i < dimensions.length; i++) {
+    const d = dimensions[i]!;
+    if (!Number.isInteger(d) || d <= 0) {
+      const error = new Error(
+        `Dimension ${i} must be a positive integer, got ${d}`
+      ) as ValidationError;
+      error.code = 'INVALID_DIMENSIONS';
+      throw error;
+    }
+  }
+
+  const expectedSize = dimensions.reduce((a, b) => a * b, 1);
+  if (data.length !== expectedSize) {
+    const error = new Error(
+      `Data length (${data.length}) does not match dimensions (expected ${expectedSize})`
+    ) as ValidationError;
+    error.code = 'INVALID_INPUT';
+    throw error;
+  }
+
+  if (!data.every(v => typeof v === 'number' && isFinite(v))) {
+    const error = new Error('All data values must be finite numbers') as ValidationError;
+    error.code = 'INVALID_INPUT';
+    throw error;
+  }
+}
+
+// =============================================================================
 // ZIGZAG PERSISTENCE TYPES
 // =============================================================================
 
