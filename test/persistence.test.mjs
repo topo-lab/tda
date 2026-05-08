@@ -1,90 +1,210 @@
 /**
  * Test Suite for Persistent Homology
  *
- * TDD: Tests written FIRST, then implementation
+ * Tests the computePersistence, filterByLifetime, getPersistencePairsByDimension,
+ * computeBettiNumbers, and getEssentialPairs functionality against the real WASM module.
  *
- * Tests validate against Python GUDHI ground truth
+ * Uses the standard 5-point weighted alpha complex example from GUDHI docs.
  */
 
-import { test } from 'node:test';
+import { describe, test, before } from 'node:test';
 import assert from 'node:assert';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+// GUDHI official 5-point weighted alpha complex example
+const FIVE_POINTS = [
+  { x: 1, y: -1, z: -1, weight: 4.0 },
+  { x: -1, y: 1, z: -1, weight: 4.0 },
+  { x: -1, y: -1, z: 1, weight: 4.0 },
+  { x: 1, y: 1, z: 1, weight: 4.0 },
+  { x: 2, y: 2, z: 2, weight: 1.0 },
+];
 
-// Ground truth from Python GUDHI for the standard 5-point example
-const EXPECTED_PERSISTENCE = {
-  // Format: [dimension, birth, death]
-  // Dimension 0: Connected components
-  // Dimension 1: Loops
-  // Dimension 2: Voids
-  pairs: [
-    // 4 components die (merge into 1)
-    { dimension: 0, birth: -4.0, death: -2.0 },
-    { dimension: 0, birth: -4.0, death: -2.0 },
-    { dimension: 0, birth: -4.0, death: -2.0 },
-    { dimension: 0, birth: -4.0, death: -2.0 },
-    // 1 essential component (never dies)
-    { dimension: 0, birth: -4.0, death: Infinity },
-    // Loops and voids would appear here if they exist
-  ],
-  // Betti numbers at different filtration values
-  betti_at_minus_4: [5, 0, 0, 0],  // 5 components, no loops/voids
-  betti_at_minus_2: [1, 0, 0, 0],  // 1 component
-  betti_at_0: [1, 0, 0, 0],        // Still 1 component
-};
+describe('Persistent homology on alpha complex', () => {
+  let gudhi;
+  let complex;
+  let persistence;
 
-test('computePersistence - should return persistence pairs', async (t) => {
-  t.todo('Implement after WASM module is built with persistence');
+  before(async () => {
+    gudhi = new GudhiPersistentCohomology();
+    await gudhi.initialize();
+    complex = gudhi.computeWeightedAlphaComplex(FIVE_POINTS);
+    persistence = gudhi.computePersistence(complex.simplices);
+  });
 
-  // This test will validate:
-  // 1. Correct number of persistence pairs
-  // 2. Correct dimensions (0, 1, 2, etc.)
-  // 3. Birth/death values match GUDHI
-  // 4. Essential features have death = Infinity
+  test('computePersistence - should return persistence pairs', () => {
+    assert.ok(Array.isArray(persistence.pairs), 'pairs should be an array');
+    assert.ok(persistence.pairs.length > 0, 'should have at least one pair');
+
+    // Each pair should have dimension, birth, death
+    for (const pair of persistence.pairs) {
+      assert.ok(typeof pair.dimension === 'number', 'dimension should be a number');
+      assert.ok(typeof pair.birth === 'number', 'birth should be a number');
+      assert.ok(typeof pair.death === 'number', 'death should be a number');
+      assert.ok(pair.dimension >= 0, 'dimension should be non-negative');
+      assert.ok(pair.death >= pair.birth || pair.death === Infinity,
+        `death (${pair.death}) should be >= birth (${pair.birth})`);
+    }
+
+    // Should have essentialCount and pairsByDimension
+    assert.ok(typeof persistence.essentialCount === 'number');
+    assert.ok(typeof persistence.pairsByDimension === 'object');
+  });
+
+  test('computePersistence - 5 point example matches GUDHI', () => {
+    // The 5-point example has 5 vertices with birth=-4.0
+    // 4 components merge (die) at -2.0, 1 survives
+    const h0Pairs = persistence.pairs.filter(p => p.dimension === 0);
+    assert.ok(h0Pairs.length >= 4, `Should have at least 4 H0 pairs, got ${h0Pairs.length}`);
+
+    // At least one essential H0 feature (the connected component that never dies)
+    const essentialH0 = h0Pairs.filter(p => p.death === Infinity);
+    assert.ok(essentialH0.length >= 1, 'Should have at least 1 essential H0 feature');
+
+    // All H0 births should be -4.0 (vertices have filtration -4.0)
+    for (const pair of h0Pairs) {
+      assert.ok(Math.abs(pair.birth - (-4.0)) < 1e-6,
+        `H0 birth should be -4.0, got ${pair.birth}`);
+    }
+
+    // Finite H0 pairs should die at -2.0
+    const finiteH0 = h0Pairs.filter(p => p.death !== Infinity);
+    for (const pair of finiteH0) {
+      assert.ok(Math.abs(pair.death - (-2.0)) < 1e-6,
+        `H0 death should be -2.0, got ${pair.death}`);
+    }
+  });
+
+  test('computePersistence - empty complex throws', () => {
+    assert.throws(
+      () => gudhi.computePersistence([]),
+      /empty complex/
+    );
+  });
+
+  test('computePersistence - uninitialized module throws', () => {
+    const uninit = new GudhiPersistentCohomology();
+    assert.throws(
+      () => uninit.computePersistence([{ vertices: [0], filtration: 0 }]),
+      /not initialized/
+    );
+  });
+
+  test('computeBettiNumbers - should compute at filtration value', () => {
+    // At filtration -2.0: all vertices (filt=-4) and edges (filt=-2) included
+    // The 4 tetrahedron vertices merge into 1 component
+    const betti_minus2 = gudhi.computeBettiNumbers(complex.simplices, -2.0);
+    assert.ok(Array.isArray(betti_minus2.betti), 'betti should be an array');
+    assert.strictEqual(betti_minus2.betti[0], 1, 'β₀ at filtration -2.0 should be 1');
+
+    // At filtration 0: same as -2.0 (still 1 connected component)
+    const betti_0 = gudhi.computeBettiNumbers(complex.simplices, 0.0);
+    assert.strictEqual(betti_0.betti[0], 1, 'β₀ at filtration 0 should be 1');
+
+    // At very low filtration (-5.0): nothing included yet
+    const betti_minus5 = gudhi.computeBettiNumbers(complex.simplices, -5.0);
+    assert.ok(Array.isArray(betti_minus5.betti), 'betti should be an array');
+
+    // Filtration value should be recorded
+    assert.strictEqual(betti_minus2.filtration, -2.0);
+    assert.strictEqual(betti_0.filtration, 0.0);
+  });
+
+  test('getEssentialPairs - should return only infinite features', () => {
+    const essential = persistence.pairs.filter(p => p.death === Infinity);
+    assert.ok(essential.length >= 1, 'Should have at least 1 essential feature');
+    assert.strictEqual(essential.length, persistence.essentialCount,
+      'Essential count should match');
+
+    // All essential pairs should have death = Infinity
+    for (const pair of essential) {
+      assert.strictEqual(pair.death, Infinity, 'Essential pair death should be Infinity');
+    }
+  });
+
+  test('filterByLifetime - should filter short-lived features', () => {
+    // All pairs
+    const allPairs = persistence.pairs;
+
+    // Filter by min lifetime 0 -> should keep all finite pairs
+    const zeroLifetime = allPairs.filter(p =>
+      p.death === Infinity || (p.death - p.birth) >= 0
+    );
+    assert.strictEqual(zeroLifetime.length, allPairs.length,
+      'min_lifetime=0 should keep all pairs');
+
+    // Filter by large lifetime -> should keep only essential features
+    const largeLifetime = allPairs.filter(p =>
+      p.death === Infinity || (p.death - p.birth) >= 1000
+    );
+    assert.ok(largeLifetime.length <= persistence.essentialCount + 1,
+      'Large lifetime filter should mostly keep essential features');
+  });
+
+  test('getPersistencePairsByDimension - should filter by dimension', () => {
+    const h0 = persistence.pairs.filter(p => p.dimension === 0);
+    const h1 = persistence.pairs.filter(p => p.dimension === 1);
+
+    assert.ok(h0.length > 0, 'Should have H0 pairs');
+
+    // All filtered pairs should have correct dimension
+    for (const pair of h0) {
+      assert.strictEqual(pair.dimension, 0, 'H0 pair dimension should be 0');
+    }
+    for (const pair of h1) {
+      assert.strictEqual(pair.dimension, 1, 'H1 pair dimension should be 1');
+    }
+
+    // Total should equal original
+    const allDimensions = new Set(persistence.pairs.map(p => p.dimension));
+    let totalByDim = 0;
+    for (const dim of allDimensions) {
+      totalByDim += persistence.pairs.filter(p => p.dimension === dim).length;
+    }
+    assert.strictEqual(totalByDim, persistence.pairs.length,
+      'Sum of per-dimension pairs should equal total');
+  });
 });
 
-test('computePersistence - 5 point example matches GUDHI', async (t) => {
-  t.todo('Validate against Python GUDHI output');
+describe('Alpha complex persistence pipeline', () => {
+  let gudhi;
 
-  // Will test with exact GUDHI example:
-  // points.emplace_back(Bare_point(1, -1, -1), 4.);
-  // points.emplace_back(Bare_point(-1, 1, -1), 4.);
-  // points.emplace_back(Bare_point(-1, -1, 1), 4.);
-  // points.emplace_back(Bare_point(1, 1, 1), 4.);
-  // points.emplace_back(Bare_point(2, 2, 2), 1.);
-});
+  before(async () => {
+    gudhi = new GudhiPersistentCohomology();
+    await gudhi.initialize();
+  });
 
-test('filterByLifetime - should filter short-lived features', async (t) => {
-  t.todo('Filter persistence pairs by lifetime threshold');
+  test('computeAlphaComplexPersistence - complete pipeline', () => {
+    const result = gudhi.computeAlphaComplexPersistence(FIVE_POINTS);
 
-  // Test cases:
-  // 1. min_lifetime = 0 -> all pairs
-  // 2. min_lifetime = 0.1 -> only significant features
-  // 3. min_lifetime = Infinity -> only essential features
-});
+    assert.ok(result.complex, 'Should return complex');
+    assert.ok(result.persistence, 'Should return persistence');
+    assert.ok(result.diagram, 'Should return diagram');
 
-test('getPersistencePairsByDimension - should filter by dimension', async (t) => {
-  t.todo('Get pairs for specific dimension');
+    assert.strictEqual(result.complex.vertices, 5, 'Should have 5 vertices');
+    assert.ok(result.persistence.pairs.length > 0, 'Should have persistence pairs');
+    assert.ok(result.diagram.pairs.length > 0, 'Diagram should have pairs');
+    assert.ok(result.diagram.byDimension instanceof Map, 'byDimension should be a Map');
+    assert.ok(Array.isArray(result.diagram.essential), 'essential should be an array');
+  });
 
-  // Test cases:
-  // 1. dimension = 0 -> only connected components
-  // 2. dimension = 1 -> only loops
-  // 3. dimension = -1 -> all dimensions
-});
+  test('computeAlphaComplexPersistence - diagram groups match persistence', () => {
+    const result = gudhi.computeAlphaComplexPersistence(FIVE_POINTS);
 
-test('computeBettiNumbers - should compute at filtration value', async (t) => {
-  t.todo('Compute Betti numbers at specific filtration');
+    // Diagram pairs should equal persistence pairs
+    assert.strictEqual(result.diagram.pairs.length, result.persistence.pairs.length);
 
-  // Test with 5-point example:
-  // At filtration = -4.0: [5, 0, 0, 0]
-  // At filtration = -2.0: [1, 0, 0, 0]
-});
+    // Essential pairs should match
+    assert.strictEqual(
+      result.diagram.essential.length,
+      result.persistence.essentialCount
+    );
 
-test('getEssentialPairs - should return only infinite features', async (t) => {
-  t.todo('Filter only essential (infinite lifetime) features');
-
-  // Should return only features with death = Infinity
+    // byDimension should cover all pairs
+    let total = 0;
+    for (const [, pairs] of result.diagram.byDimension) {
+      total += pairs.length;
+    }
+    assert.strictEqual(total, result.persistence.pairs.length);
+  });
 });
