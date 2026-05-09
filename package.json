@@ -48,7 +48,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-username/gudhi-wasm-alpha"
+    "url": "https://github.com/topo-lab/gudhi-wasm-alpha"
   },
   "dependencies": {
     "typescript": "^5.0.0"

@@ -64,7 +64,7 @@ gh release create v0.1.0 \
   --notes-file RELEASE_NOTES.md
 
 # Or manually:
-# 1. Go to https://github.com/Topology-Intelligence/gudhi-wasm-alpha/releases/new
+# 1. Go to https://github.com/topo-lab/gudhi-wasm-alpha/releases/new
 # 2. Choose tag: v0.1.0
 # 3. Upload: gudhi-wasm-release.tar.gz
 # 4. Add release notes
@@ -81,7 +81,7 @@ gh release create v0.1.0 \
 No action needed! Users can clone and build:
 
 ```bash
-git clone https://github.com/Topology-Intelligence/gudhi-wasm-alpha.git
+git clone https://github.com/topo-lab/gudhi-wasm-alpha.git
 cd gudhi-wasm-alpha
 npm install
 npm run build
@@ -211,7 +211,7 @@ For production release (1.0.0), consider:
 npm install gudhi-wasm-alpha
 ```
 
-Or download from [GitHub Releases](https://github.com/Topology-Intelligence/gudhi-wasm-alpha/releases/tag/v0.1.0).
+Or download from [GitHub Releases](https://github.com/topo-lab/gudhi-wasm-alpha/releases/tag/v0.1.0).
 
 ## Known Limitations
 

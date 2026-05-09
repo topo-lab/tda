@@ -4,30 +4,19 @@ A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in t
 
 ## Features
 
-### Simplicial Complexes
-
-- **Alpha Complex** - Weighted and unweighted alpha complexes using CGAL regular triangulations
-- **Rips Complex** - Vietoris-Rips complexes from point clouds or distance matrices
-- **Čech Complex** - Čech complexes using minimal enclosing ball computations
-- **Cubical Complex** - Cubical complexes for 1D, 2D, and 3D image data
-
-### Persistent Homology
-
-- **Persistence Computation** - Compute persistent cohomology with configurable coefficient fields
-- **Filtration Analysis** - Extract persistence pairs, Betti numbers, and essential features
-- **Simplex Tracking** - Track birth/death simplices for each topological feature
-- **Zigzag Persistence** - Track topology in time-varying data with insertions AND removals
-
-### Persistence Diagram Metrics
-
-- **Bottleneck Distance** - Exact bottleneck distance between persistence diagrams
-- **Wasserstein Distance** - q-Wasserstein distance with configurable exponent
-
-### Persistence Representations
-
-- **Betti Curves** - Track Betti numbers as functions of filtration value
-- **Persistence Landscapes** - Functional representations with multiple landscape levels
-- **Persistence Images** - 2D image representations using Gaussian kernels for machine learning
+| Feature | Status | Backend | Notes |
+|---------|--------|---------|-------|
+| **Alpha Complex** | Stable | GUDHI native | Weighted/unweighted via CGAL regular triangulations |
+| **Persistent Cohomology** | Stable | GUDHI native | Configurable coefficient fields, persistence pairs |
+| **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
+| **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals, validated against GUDHI ground truth |
+| **Čech Complex** | Stable | GUDHI native | Minimal enclosing ball computations |
+| **Bottleneck Distance** | Stable | GUDHI native | Exact bottleneck distance between persistence diagrams |
+| **Rips Complex** | Experimental | Manual C++ | GUDHI's `Rips_complex` is disabled due to Boost/Emscripten incompatibility; uses manual simplex-tree expansion instead |
+| **Wasserstein Distance** | Experimental | Manual C++ | Greedy matching approximation, not GUDHI's optimal transport |
+| **Betti Curves** | Experimental | Manual C++ | Counts features alive at each filtration value |
+| **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
+| **Persistence Images** | Experimental | Manual C++ | Gaussian kernel rendering onto 2D grid |
 
 ## Why This Project Matters
 
@@ -58,11 +47,11 @@ await gudhi.initialize();
 
 ### Option 2: GitHub Releases (Direct Download)
 
-Download pre-built releases from [GitHub Releases](https://github.com/Topology-Intelligence/gudhi-wasm-alpha/releases):
+Download pre-built releases from [GitHub Releases](https://github.com/topo-lab/gudhi-wasm-alpha/releases):
 
 ```bash
 # Download and extract the latest release
-wget https://github.com/Topology-Intelligence/gudhi-wasm-alpha/releases/download/v0.1.0/gudhi-wasm-release.tar.gz
+wget https://github.com/topo-lab/gudhi-wasm-alpha/releases/download/v0.1.0/gudhi-wasm-release.tar.gz
 tar -xzf gudhi-wasm-release.tar.gz
 ```
 
@@ -83,7 +72,7 @@ import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
 **Build:**
 
 ```bash
-git clone https://github.com/Topology-Intelligence/gudhi-wasm-alpha.git
+git clone https://github.com/topo-lab/gudhi-wasm-alpha.git
 cd gudhi-wasm-alpha
 npm install
 npm run build
@@ -162,6 +151,8 @@ npm run build:wasm
 ## Usage Examples
 
 ### Rips Complex and Persistence
+
+> **Note:** Rips complex uses a manual simplex-tree expansion rather than GUDHI's `Rips_complex`, which is disabled due to Boost/Emscripten incompatibility.
 
 ```typescript
 import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
@@ -517,13 +508,15 @@ node --test test/representations.test.mjs # Persistence representations tests
 │   Emscripten Bindings (embind)      │
 ├─────────────────────────────────────┤
 │   C++ GUDHI Library                 │
-│   ├── Alpha Complex                 │
-│   ├── Rips Complex                  │
-│   ├── Čech Complex                  │
-│   ├── Cubical Complex               │
-│   ├── Persistent Cohomology         │
-│   ├── Bottleneck Distance           │
-│   └── Persistence Representations   │
+│   ├── Alpha Complex (GUDHI)         │
+│   ├── Čech Complex (GUDHI)          │
+│   ├── Cubical Complex (GUDHI)       │
+│   ├── Persistent Cohomology (GUDHI) │
+│   ├── Zigzag Persistence (GUDHI)    │
+│   ├── Bottleneck Distance (GUDHI)   │
+│   ├── Rips Complex (manual)         │
+│   ├── Wasserstein Distance (manual) │
+│   └── Representations (manual)      │
 ├─────────────────────────────────────┤
 │   CGAL (Computational Geometry)     │
 │   Using Epick_d kernel (inexact)    │
