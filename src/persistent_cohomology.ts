@@ -33,6 +33,45 @@ import {
 } from './types.js';
 
 /**
+ * Module exports (functions and embind constructors) required by this wrapper.
+ * Validated after the WASM module loads in initialize().
+ */
+const REQUIRED_MODULE_EXPORTS = [
+  // Complex construction
+  'computeWeightedAlphaComplex3D',
+  'computeRipsComplex',
+  'computeRipsComplexFromDistanceMatrix',
+  'computeCechComplex',
+  'computeCubicalComplex',
+  'computeCubicalComplex2D',
+  'computeCubicalComplex3D',
+  // Persistence
+  'computePersistence',
+  'computeBettiNumbers',
+  'computeCubicalPersistence',
+  'computeCubicalPersistence2D',
+  // Distances
+  'computeBottleneckDistance',
+  'computeBottleneckDistanceForDimension',
+  'computeWassersteinDistance',
+  'computeWassersteinDistanceForDimension',
+  // Representations
+  'computeBettiCurve',
+  'computePersistenceLandscape',
+  'computePersistenceImage',
+  // Zigzag persistence
+  'computeZigzagPersistenceFromFlat',
+  'computeFilteredZigzagPersistenceFromFlat',
+  // Embind constructors
+  'VectorDouble',
+  'VectorInt',
+  'VectorUnsigned',
+  'VectorSimplexData',
+  'VectorPersistencePair',
+  'SimplexData'
+];
+
+/**
  * Main class for GUDHI Persistent Cohomology operations using WebAssembly
  */
 export class GudhiPersistentCohomology {
@@ -72,7 +111,17 @@ export class GudhiPersistentCohomology {
         }
       }
 
-      this.module = await createModule(options) as GudhiPersistentCohomologyModule;
+      const module = await createModule(options) as GudhiPersistentCohomologyModule;
+
+      // Validate that the loaded module exposes everything this wrapper calls
+      const missing = REQUIRED_MODULE_EXPORTS.filter(
+        name => typeof (module as any)[name] !== 'function'
+      );
+      if (missing.length > 0) {
+        throw new Error(`Loaded WASM module is missing expected exports: ${missing.join(', ')}`);
+      }
+
+      this.module = module;
       this.initialized = true;
 
       if (options.onRuntimeInitialized) {
@@ -92,6 +141,47 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Build an Emscripten VectorSimplexData from simplices.
+   *
+   * SimplexData and VectorInt are embind class bindings, so the JS-side
+   * temporaries own WASM heap memory. push_back/property assignment copy the
+   * underlying C++ values, so each temporary must be deleted after use.
+   * The caller is responsible for deleting the returned vector.
+   */
+  private buildVectorSimplexData(simplices: Simplex[]): any {
+    const vectorSimplices = new (this.module as any).VectorSimplexData();
+
+    try {
+      for (const simplex of simplices) {
+        const simplexData = new (this.module as any).SimplexData();
+
+        try {
+          const vertices = new (this.module as any).VectorInt();
+
+          try {
+            for (const v of simplex.vertices) {
+              vertices.push_back(v);
+            }
+            simplexData.vertices = vertices;
+          } finally {
+            vertices.delete();
+          }
+
+          simplexData.filtration = simplex.filtration;
+          vectorSimplices.push_back(simplexData);
+        } finally {
+          simplexData.delete();
+        }
+      }
+
+      return vectorSimplices;
+    } catch (error) {
+      vectorSimplices.delete();
+      throw error;
+    }
+  }
+
+  /**
    * Compute weighted alpha complex from 3D points with weights
    */
   computeWeightedAlphaComplex(points: Point3D[]): AlphaComplexResult {
@@ -101,14 +191,16 @@ export class GudhiPersistentCohomology {
 
     const coords = pointsToCoordinates(points);
 
+    let vectorCoords: any = null;
+    let simplicesVector: any = null;
+
     try {
-      const vectorCoords = new (this.module as any).VectorDouble();
+      vectorCoords = new (this.module as any).VectorDouble();
       for (const coord of coords) {
         vectorCoords.push_back(coord);
       }
 
-      const simplicesVector = this.module.computeWeightedAlphaComplex3D(vectorCoords) as any;
-      vectorCoords.delete();
+      simplicesVector = this.module.computeWeightedAlphaComplex3D(vectorCoords) as any;
 
       const simplices: Simplex[] = [];
       for (let i = 0; i < simplicesVector.size(); i++) {
@@ -122,8 +214,6 @@ export class GudhiPersistentCohomology {
           filtration: simplex.filtration
         });
       }
-
-      simplicesVector.delete();
 
       // Analyze results
       const vertexSet = new Set<number>();
@@ -145,6 +235,9 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Alpha complex computation failed: ${err.message}`);
+    } finally {
+      if (vectorCoords) vectorCoords.delete();
+      if (simplicesVector) simplicesVector.delete();
     }
   }
 
@@ -177,19 +270,21 @@ export class GudhiPersistentCohomology {
       throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
     }
 
+    let vectorPoints: any = null;
+    let simplicesVector: any = null;
+
     try {
-      const vectorPoints = new (this.module as any).VectorDouble();
+      vectorPoints = new (this.module as any).VectorDouble();
       for (const coord of points) {
         vectorPoints.push_back(coord);
       }
 
-      const simplicesVector = this.module.computeRipsComplex(
+      simplicesVector = this.module.computeRipsComplex(
         vectorPoints,
         dimension,
         maxEdgeLength,
         maxSimplexDimension
       );
-      vectorPoints.delete();
 
       const simplices: Simplex[] = [];
       for (let i = 0; i < simplicesVector.size(); i++) {
@@ -203,8 +298,6 @@ export class GudhiPersistentCohomology {
           filtration: simplex.filtration
         });
       }
-
-      simplicesVector.delete();
 
       // Analyze results
       const vertexSet = new Set<number>();
@@ -226,6 +319,9 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Rips complex computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (simplicesVector) simplicesVector.delete();
     }
   }
 
@@ -260,19 +356,21 @@ export class GudhiPersistentCohomology {
       throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
     }
 
+    let vectorDistances: any = null;
+    let simplicesVector: any = null;
+
     try {
-      const vectorDistances = new (this.module as any).VectorDouble();
+      vectorDistances = new (this.module as any).VectorDouble();
       for (const dist of distanceMatrix) {
         vectorDistances.push_back(dist);
       }
 
-      const simplicesVector = this.module.computeRipsComplexFromDistanceMatrix(
+      simplicesVector = this.module.computeRipsComplexFromDistanceMatrix(
         vectorDistances,
         numPoints,
         maxEdgeLength,
         maxSimplexDimension
       );
-      vectorDistances.delete();
 
       const simplices: Simplex[] = [];
       for (let i = 0; i < simplicesVector.size(); i++) {
@@ -286,8 +384,6 @@ export class GudhiPersistentCohomology {
           filtration: simplex.filtration
         });
       }
-
-      simplicesVector.delete();
 
       // Analyze results
       const vertexSet = new Set<number>();
@@ -309,6 +405,9 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Rips complex from distance matrix computation failed: ${err.message}`);
+    } finally {
+      if (vectorDistances) vectorDistances.delete();
+      if (simplicesVector) simplicesVector.delete();
     }
   }
 
@@ -348,19 +447,21 @@ export class GudhiPersistentCohomology {
       throw new Error(`Max radius must be positive, got ${maxRadius}`);
     }
 
+    let vectorPoints: any = null;
+    let simplicesVector: any = null;
+
     try {
-      const vectorPoints = new (this.module as any).VectorDouble();
+      vectorPoints = new (this.module as any).VectorDouble();
       for (const coord of points) {
         vectorPoints.push_back(coord);
       }
 
-      const simplicesVector = this.module.computeCechComplex(
+      simplicesVector = this.module.computeCechComplex(
         vectorPoints,
         dimension,
         maxRadius,
         maxSimplexDimension
       );
-      vectorPoints.delete();
 
       const simplices: Simplex[] = [];
       for (let i = 0; i < simplicesVector.size(); i++) {
@@ -374,8 +475,6 @@ export class GudhiPersistentCohomology {
           filtration: simplex.filtration
         });
       }
-
-      simplicesVector.delete();
 
       // Analyze results
       const vertexSet = new Set<number>();
@@ -397,6 +496,9 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Čech complex computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (simplicesVector) simplicesVector.delete();
     }
   }
 
@@ -412,26 +514,15 @@ export class GudhiPersistentCohomology {
       throw new Error('Cannot compute persistence from empty complex');
     }
 
+    let vectorSimplices: any = null;
+    let pairsVector: any = null;
+
     try {
       // Convert simplices to WASM format
-      const vectorSimplices = new (this.module as any).VectorSimplexData();
-
-      for (const simplex of simplices) {
-        const simplexData = new (this.module as any).SimplexData();
-        const vertices = new (this.module as any).VectorInt();
-
-        for (const v of simplex.vertices) {
-          vertices.push_back(v);
-        }
-
-        simplexData.vertices = vertices;
-        simplexData.filtration = simplex.filtration;
-        vectorSimplices.push_back(simplexData);
-      }
+      vectorSimplices = this.buildVectorSimplexData(simplices);
 
       // Compute persistence
-      const pairsVector = this.module.computePersistence(vectorSimplices, coeffField);
-      vectorSimplices.delete();
+      pairsVector = this.module.computePersistence(vectorSimplices, coeffField);
 
       // Convert to JavaScript array
       const pairs: PersistencePair[] = [];
@@ -443,8 +534,6 @@ export class GudhiPersistentCohomology {
           death: pair.death
         });
       }
-
-      pairsVector.delete();
 
       // Analyze results
       const pairsByDimension: Record<number, number> = {};
@@ -469,6 +558,9 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Persistence computation failed: ${err.message}`);
+    } finally {
+      if (vectorSimplices) vectorSimplices.delete();
+      if (pairsVector) pairsVector.delete();
     }
   }
 
@@ -480,31 +572,18 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
+    let vectorSimplices: any = null;
+    let bettiVector: any = null;
+
     try {
-      const vectorSimplices = new (this.module as any).VectorSimplexData();
+      vectorSimplices = this.buildVectorSimplexData(simplices);
 
-      for (const simplex of simplices) {
-        const simplexData = new (this.module as any).SimplexData();
-        const vertices = new (this.module as any).VectorInt();
-
-        for (const v of simplex.vertices) {
-          vertices.push_back(v);
-        }
-
-        simplexData.vertices = vertices;
-        simplexData.filtration = simplex.filtration;
-        vectorSimplices.push_back(simplexData);
-      }
-
-      const bettiVector = this.module.computeBettiNumbers(vectorSimplices, filtrationValue, coeffField);
-      vectorSimplices.delete();
+      bettiVector = this.module.computeBettiNumbers(vectorSimplices, filtrationValue, coeffField);
 
       const betti: number[] = [];
       for (let i = 0; i < bettiVector.size(); i++) {
         betti.push(bettiVector.get(i));
       }
-
-      bettiVector.delete();
 
       return {
         filtration: filtrationValue,
@@ -514,6 +593,9 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Betti numbers computation failed: ${err.message}`);
+    } finally {
+      if (vectorSimplices) vectorSimplices.delete();
+      if (bettiVector) bettiVector.delete();
     }
   }
 
@@ -529,10 +611,13 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
+    let vectorPairs1: any = null;
+    let vectorPairs2: any = null;
+
     try {
       // Convert to Emscripten vectors
-      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+      vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      vectorPairs2 = new (this.module as any).VectorPersistencePair();
 
       // PersistencePair is a value_object, push plain objects
       for (const pair of pairs1) {
@@ -543,16 +628,14 @@ export class GudhiPersistentCohomology {
         vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
       }
 
-      const distance = this.module.computeBottleneckDistance(vectorPairs1, vectorPairs2, epsilon);
-
-      vectorPairs1.delete();
-      vectorPairs2.delete();
-
-      return distance;
+      return this.module.computeBottleneckDistance(vectorPairs1, vectorPairs2, epsilon);
 
     } catch (error) {
       const err = error as Error;
       throw new Error(`Bottleneck distance computation failed: ${err.message}`);
+    } finally {
+      if (vectorPairs1) vectorPairs1.delete();
+      if (vectorPairs2) vectorPairs2.delete();
     }
   }
 
@@ -574,10 +657,13 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
+    let vectorPairs1: any = null;
+    let vectorPairs2: any = null;
+
     try {
       // Convert to Emscripten vectors
-      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+      vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      vectorPairs2 = new (this.module as any).VectorPersistencePair();
 
       // PersistencePair is a value_object, push plain objects
       for (const pair of pairs1) {
@@ -588,21 +674,19 @@ export class GudhiPersistentCohomology {
         vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
       }
 
-      const distance = this.module.computeBottleneckDistanceForDimension(
+      return this.module.computeBottleneckDistanceForDimension(
         vectorPairs1,
         vectorPairs2,
         dimension,
         epsilon
       );
 
-      vectorPairs1.delete();
-      vectorPairs2.delete();
-
-      return distance;
-
     } catch (error) {
       const err = error as Error;
       throw new Error(`Bottleneck distance computation failed: ${err.message}`);
+    } finally {
+      if (vectorPairs1) vectorPairs1.delete();
+      if (vectorPairs2) vectorPairs2.delete();
     }
   }
 
@@ -618,10 +702,13 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
+    let vectorPairs1: any = null;
+    let vectorPairs2: any = null;
+
     try {
       // Convert to Emscripten vectors
-      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+      vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      vectorPairs2 = new (this.module as any).VectorPersistencePair();
 
       // PersistencePair is a value_object, push plain objects
       for (const pair of pairs1) {
@@ -632,16 +719,14 @@ export class GudhiPersistentCohomology {
         vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
       }
 
-      const distance = this.module.computeWassersteinDistance(vectorPairs1, vectorPairs2, q);
-
-      vectorPairs1.delete();
-      vectorPairs2.delete();
-
-      return distance;
+      return this.module.computeWassersteinDistance(vectorPairs1, vectorPairs2, q);
 
     } catch (error) {
       const err = error as Error;
       throw new Error(`Wasserstein distance computation failed: ${err.message}`);
+    } finally {
+      if (vectorPairs1) vectorPairs1.delete();
+      if (vectorPairs2) vectorPairs2.delete();
     }
   }
 
@@ -663,10 +748,13 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
+    let vectorPairs1: any = null;
+    let vectorPairs2: any = null;
+
     try {
       // Convert to Emscripten vectors
-      const vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      const vectorPairs2 = new (this.module as any).VectorPersistencePair();
+      vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      vectorPairs2 = new (this.module as any).VectorPersistencePair();
 
       // PersistencePair is a value_object, push plain objects
       for (const pair of pairs1) {
@@ -677,21 +765,19 @@ export class GudhiPersistentCohomology {
         vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
       }
 
-      const distance = this.module.computeWassersteinDistanceForDimension(
+      return this.module.computeWassersteinDistanceForDimension(
         vectorPairs1,
         vectorPairs2,
         dimension,
         q
       );
 
-      vectorPairs1.delete();
-      vectorPairs2.delete();
-
-      return distance;
-
     } catch (error) {
       const err = error as Error;
       throw new Error(`Wasserstein distance computation failed: ${err.message}`);
+    } finally {
+      if (vectorPairs1) vectorPairs1.delete();
+      if (vectorPairs2) vectorPairs2.delete();
     }
   }
 
@@ -764,26 +850,15 @@ export class GudhiPersistentCohomology {
       throw new Error('Must provide at least one filtration value');
     }
 
+    let vectorSimplices: any = null;
+    let vectorFiltrationValues: any = null;
+
     try {
       // Convert simplices to WASM vector
-      const vectorSimplices = new (this.module as any).VectorSimplexData();
-      for (const simplex of simplices) {
-        const simplexData = new (this.module as any).SimplexData();
-
-        // Create a new VectorInt for the vertices
-        const verticesVector = new (this.module as any).VectorInt();
-        for (const v of simplex.vertices) {
-          verticesVector.push_back(v);
-        }
-
-        // Assign the vector to the simplexData
-        simplexData.vertices = verticesVector;
-        simplexData.filtration = simplex.filtration;
-        vectorSimplices.push_back(simplexData);
-      }
+      vectorSimplices = this.buildVectorSimplexData(simplices);
 
       // Convert filtration values to WASM vector
-      const vectorFiltrationValues = new (this.module as any).VectorDouble();
+      vectorFiltrationValues = new (this.module as any).VectorDouble();
       for (const fv of filtrationValues) {
         vectorFiltrationValues.push_back(fv);
       }
@@ -795,15 +870,14 @@ export class GudhiPersistentCohomology {
         coeffField
       );
 
-      // Clean up
-      vectorSimplices.delete();
-      vectorFiltrationValues.delete();
-
       return result;
 
     } catch (error) {
       const err = error as Error;
       throw new Error(`Betti curve computation failed: ${err.message}`);
+    } finally {
+      if (vectorSimplices) vectorSimplices.delete();
+      if (vectorFiltrationValues) vectorFiltrationValues.delete();
     }
   }
 
@@ -836,9 +910,13 @@ export class GudhiPersistentCohomology {
       throw new Error('Must provide at least one evaluation point');
     }
 
+    let vectorPairs: any = null;
+    let vectorEvalPoints: any = null;
+    let resultVector: any = null;
+
     try {
       // Convert pairs to WASM vector
-      const vectorPairs = new (this.module as any).VectorPersistencePair();
+      vectorPairs = new (this.module as any).VectorPersistencePair();
       for (const pair of pairs) {
         vectorPairs.push_back({
           dimension: pair.dimension,
@@ -848,13 +926,13 @@ export class GudhiPersistentCohomology {
       }
 
       // Convert evaluation points to WASM vector
-      const vectorEvalPoints = new (this.module as any).VectorDouble();
+      vectorEvalPoints = new (this.module as any).VectorDouble();
       for (const x of evaluationPoints) {
         vectorEvalPoints.push_back(x);
       }
 
       // Compute landscape
-      const resultVector = this.module.computePersistenceLandscape(
+      resultVector = this.module.computePersistenceLandscape(
         vectorPairs,
         level,
         vectorEvalPoints
@@ -866,16 +944,15 @@ export class GudhiPersistentCohomology {
         result.push(resultVector.get(i));
       }
 
-      // Clean up
-      vectorPairs.delete();
-      vectorEvalPoints.delete();
-      resultVector.delete();
-
       return result;
 
     } catch (error) {
       const err = error as Error;
       throw new Error(`Persistence landscape computation failed: ${err.message}`);
+    } finally {
+      if (vectorPairs) vectorPairs.delete();
+      if (vectorEvalPoints) vectorEvalPoints.delete();
+      if (resultVector) resultVector.delete();
     }
   }
 
@@ -984,9 +1061,11 @@ export class GudhiPersistentCohomology {
       throw new Error('Sigma must be positive');
     }
 
+    let vectorPairs: any = null;
+
     try {
       // Convert pairs to WASM vector
-      const vectorPairs = new (this.module as any).VectorPersistencePair();
+      vectorPairs = new (this.module as any).VectorPersistencePair();
       for (const pair of pairs) {
         vectorPairs.push_back({
           dimension: pair.dimension,
@@ -1008,9 +1087,6 @@ export class GudhiPersistentCohomology {
         weightPower
       );
 
-      // Clean up
-      vectorPairs.delete();
-
       return {
         image: imageFlat,
         width: resolutionX,
@@ -1021,6 +1097,8 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Persistence image computation failed: ${err.message}`);
+    } finally {
+      if (vectorPairs) vectorPairs.delete();
     }
   }
 
@@ -1060,19 +1138,20 @@ export class GudhiPersistentCohomology {
 
     validateZigzagOperations(operations);
 
+    let vectorOps: any = null;
+
     try {
       // Convert operations to flat array format
       const flatOps = operationsToFlat(operations);
 
       // Create WASM vector
-      const vectorOps = new (this.module as any).VectorDouble();
+      vectorOps = new (this.module as any).VectorDouble();
       for (const val of flatOps) {
         vectorOps.push_back(val);
       }
 
       // Call WASM function
       const barsArray = this.module.computeZigzagPersistenceFromFlat(vectorOps);
-      vectorOps.delete();
 
       // Convert result to typed array
       const bars: ZigzagBar[] = [];
@@ -1093,6 +1172,8 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Zigzag persistence computation failed: ${err.message}`);
+    } finally {
+      if (vectorOps) vectorOps.delete();
     }
   }
 
@@ -1128,19 +1209,20 @@ export class GudhiPersistentCohomology {
 
     validateZigzagOperations(operations);
 
+    let vectorOps: any = null;
+
     try {
       // Convert operations to flat array format
       const flatOps = operationsToFlat(operations);
 
       // Create WASM vector
-      const vectorOps = new (this.module as any).VectorDouble();
+      vectorOps = new (this.module as any).VectorDouble();
       for (const val of flatOps) {
         vectorOps.push_back(val);
       }
 
       // Call WASM function
       const barsArray = this.module.computeFilteredZigzagPersistenceFromFlat(vectorOps);
-      vectorOps.delete();
 
       // Convert result to typed array
       const bars: FilteredZigzagBar[] = [];
@@ -1161,6 +1243,8 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
+    } finally {
+      if (vectorOps) vectorOps.delete();
     }
   }
 
