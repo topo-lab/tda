@@ -182,6 +182,42 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Convert an Emscripten VectorSimplexData into plain JS Simplex objects.
+   *
+   * SimplexData is an embind class binding, so vector.get(i) returns an owned
+   * handle to a C++ copy, and reading its `vertices` property copies the
+   * underlying std::vector<int> into another owned handle. Both must be
+   * deleted after use or the WASM heap leaks (two C++ objects per simplex
+   * per call). Does NOT delete the vector itself; the caller owns it.
+   */
+  private convertVectorSimplexData(simplicesVector: any): Simplex[] {
+    const simplices: Simplex[] = [];
+    const size = simplicesVector.size();
+    for (let i = 0; i < size; i++) {
+      const simplexData = simplicesVector.get(i);
+      try {
+        const verticesVector = simplexData.vertices;
+        try {
+          const vertices: number[] = [];
+          const numVertices = verticesVector.size();
+          for (let j = 0; j < numVertices; j++) {
+            vertices.push(verticesVector.get(j));
+          }
+          simplices.push({
+            vertices,
+            filtration: simplexData.filtration
+          });
+        } finally {
+          verticesVector.delete();
+        }
+      } finally {
+        simplexData.delete();
+      }
+    }
+    return simplices;
+  }
+
+  /**
    * Compute weighted alpha complex from 3D points with weights
    */
   computeWeightedAlphaComplex(points: Point3D[]): AlphaComplexResult {
@@ -202,18 +238,7 @@ export class GudhiPersistentCohomology {
 
       simplicesVector = this.module.computeWeightedAlphaComplex3D(vectorCoords) as any;
 
-      const simplices: Simplex[] = [];
-      for (let i = 0; i < simplicesVector.size(); i++) {
-        const simplex = simplicesVector.get(i);
-        const vertices: number[] = [];
-        for (let j = 0; j < simplex.vertices.size(); j++) {
-          vertices.push(simplex.vertices.get(j));
-        }
-        simplices.push({
-          vertices,
-          filtration: simplex.filtration
-        });
-      }
+      const simplices = this.convertVectorSimplexData(simplicesVector);
 
       // Analyze results
       const vertexSet = new Set<number>();
@@ -286,18 +311,7 @@ export class GudhiPersistentCohomology {
         maxSimplexDimension
       );
 
-      const simplices: Simplex[] = [];
-      for (let i = 0; i < simplicesVector.size(); i++) {
-        const simplex = simplicesVector.get(i);
-        const vertices: number[] = [];
-        for (let j = 0; j < simplex.vertices.size(); j++) {
-          vertices.push(simplex.vertices.get(j));
-        }
-        simplices.push({
-          vertices,
-          filtration: simplex.filtration
-        });
-      }
+      const simplices = this.convertVectorSimplexData(simplicesVector);
 
       // Analyze results
       const vertexSet = new Set<number>();
@@ -372,18 +386,7 @@ export class GudhiPersistentCohomology {
         maxSimplexDimension
       );
 
-      const simplices: Simplex[] = [];
-      for (let i = 0; i < simplicesVector.size(); i++) {
-        const simplex = simplicesVector.get(i);
-        const vertices: number[] = [];
-        for (let j = 0; j < simplex.vertices.size(); j++) {
-          vertices.push(simplex.vertices.get(j));
-        }
-        simplices.push({
-          vertices,
-          filtration: simplex.filtration
-        });
-      }
+      const simplices = this.convertVectorSimplexData(simplicesVector);
 
       // Analyze results
       const vertexSet = new Set<number>();
@@ -463,18 +466,7 @@ export class GudhiPersistentCohomology {
         maxSimplexDimension
       );
 
-      const simplices: Simplex[] = [];
-      for (let i = 0; i < simplicesVector.size(); i++) {
-        const simplex = simplicesVector.get(i);
-        const vertices: number[] = [];
-        for (let j = 0; j < simplex.vertices.size(); j++) {
-          vertices.push(simplex.vertices.get(j));
-        }
-        simplices.push({
-          vertices,
-          filtration: simplex.filtration
-        });
-      }
+      const simplices = this.convertVectorSimplexData(simplicesVector);
 
       // Analyze results
       const vertexSet = new Set<number>();
@@ -1289,15 +1281,7 @@ export class GudhiPersistentCohomology {
 
       const result = this.module.computeCubicalComplex(vectorDims, vectorData);
 
-      const simplices: Simplex[] = [];
-      for (let i = 0; i < result.size(); i++) {
-        const cell = result.get(i);
-        const vertices: number[] = [];
-        for (let j = 0; j < cell.vertices.size(); j++) {
-          vertices.push(cell.vertices.get(j));
-        }
-        simplices.push({ vertices, filtration: cell.filtration });
-      }
+      const simplices = this.convertVectorSimplexData(result);
 
       result.delete();
 
@@ -1344,15 +1328,7 @@ export class GudhiPersistentCohomology {
 
       const result = this.module.computeCubicalComplex2D(vectorData, width, height);
 
-      const simplices: Simplex[] = [];
-      for (let i = 0; i < result.size(); i++) {
-        const cell = result.get(i);
-        const vertices: number[] = [];
-        for (let j = 0; j < cell.vertices.size(); j++) {
-          vertices.push(cell.vertices.get(j));
-        }
-        simplices.push({ vertices, filtration: cell.filtration });
-      }
+      const simplices = this.convertVectorSimplexData(result);
 
       result.delete();
 
@@ -1397,15 +1373,7 @@ export class GudhiPersistentCohomology {
 
       const result = this.module.computeCubicalComplex3D(vectorData, width, height, depth);
 
-      const simplices: Simplex[] = [];
-      for (let i = 0; i < result.size(); i++) {
-        const cell = result.get(i);
-        const vertices: number[] = [];
-        for (let j = 0; j < cell.vertices.size(); j++) {
-          vertices.push(cell.vertices.get(j));
-        }
-        simplices.push({ vertices, filtration: cell.filtration });
-      }
+      const simplices = this.convertVectorSimplexData(result);
 
       result.delete();
 
