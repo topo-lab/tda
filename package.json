@@ -44,18 +44,21 @@
     "computational-geometry",
     "typescript"
   ],
-  "author": "GUDHI WASM Alpha Project",
-  "license": "MIT",
+  "author": "TopoLab",
+  "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
     "url": "https://github.com/topo-lab/gudhi-wasm-alpha"
   },
-  "dependencies": {
-    "typescript": "^5.0.0"
+  "bugs": {
+    "url": "https://github.com/topo-lab/gudhi-wasm-alpha/issues"
   },
+  "homepage": "https://github.com/topo-lab/gudhi-wasm-alpha#readme",
+  "sideEffects": false,
   "devDependencies": {
     "@types/node": "^20.0.0",
-    "ts-node": "^10.9.0"
+    "ts-node": "^10.9.0",
+    "typescript": "^5.0.0"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -63,7 +66,8 @@
   "files": [
     "dist/",
     "src/",
-    "README.md"
+    "README.md",
+    "THIRD_PARTY_LICENSES.md"
   ]
 }
 
