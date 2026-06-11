@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-GUDHI-WASM-Alpha compiles GUDHI's C++ weighted alpha complex functionality into WebAssembly using Emscripten. This enables topological data analysis (TDA) in the browser with performance approaching native C++. The project provides a TypeScript wrapper for type-safe usage.
+tda-wasm compiles GUDHI's C++ weighted alpha complex functionality into WebAssembly using Emscripten. This enables topological data analysis (TDA) in the browser with performance approaching native C++. The project provides a TypeScript wrapper for type-safe usage.
 
 **Key Technologies:**
 - C++ (GUDHI library with CGAL dependencies)

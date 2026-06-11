@@ -15,6 +15,6 @@ What you expected — if reporting incorrect topology, please include the
 expected result from Python GUDHI or another reference implementation.
 
 **Environment**
-- gudhi-wasm-alpha version:
+- tda-wasm version:
 - Runtime: (browser + version / Node version)
 - OS:

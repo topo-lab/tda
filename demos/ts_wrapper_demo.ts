@@ -1,5 +1,5 @@
 /**
- * TypeScript Demo: GUDHI WASM Alpha Complex Wrapper
+ * TypeScript Demo: tda-wasm Complex Wrapper
  *
  * This script demonstrates how to use the TypeScript wrapper
  * for the GUDHI WebAssembly alpha complex module.
@@ -16,7 +16,7 @@ import {
 } from '../src/index.js';
 
 async function main() {
-  console.log('=== TypeScript GUDHI WASM Alpha Complex Demo ===\n');
+  console.log('=== TypeScript tda-wasm Complex Demo ===\n');
 
   try {
     // Method 1: Using the class directly
