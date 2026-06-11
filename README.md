@@ -486,9 +486,29 @@ node --test test/representations.test.mjs # Persistence representations tests
 
 ### Performance
 
-- **WebAssembly:** Near-native C++ performance (typically 1.5-2x slower than native)
+Measured on an Apple M2 Ultra (128 GB RAM), Node v24.4.0, built with emsdk
+4.0.15 against GUDHI 3.11 / CGAL 6.1. Median of 5 runs after 2 warmups,
+single process, wall clock. Full tables and caveats:
+[`benchmarks/RESULTS.md`](benchmarks/RESULTS.md).
+
+| Computation | Input size | Median |
+|---|---|---:|
+| Weighted alpha complex (3D) | 500 points → 13,407 simplices | 39 ms |
+| Rips complex (2D, complete 2-skeleton) | 100 points → 166,750 simplices | 228 ms |
+| Persistent homology (Z/2Z) | 1.33 M simplices | 2.5 s |
+| Cubical complex persistence | 100×100 image | 62 ms |
+| Bottleneck distance (exact) | 500 pairs | 66 ms |
+| Persistence landscape / image | 500 pairs | < 1 ms |
+
+Rough throughput: ~0.7 M simplices/s for Rips construction, ~535 k
+simplices/s for persistence, ~160 k cells/s for cubical complexes.
+
+Caveats: single-threaded; inexact `Epick_d` CGAL kernel; persistence
+timings include JS→WASM conversion of the input complex; Wasserstein
+distance is a greedy approximation, not exact optimal transport. No
+native-GUDHI comparison has been run on the same machine.
+
 - **Computation:** All processing happens client-side, no server required
-- **Memory:** Efficient memory management with automatic cleanup
 - **Browser Support:** Chrome 57+, Firefox 52+, Safari 11+, Edge 16+
 
 ### Architecture
