@@ -167,7 +167,7 @@ def main():
     native_results, wasm_results = load_results(native_file, wasm_file)
 
     print("=" * 80)
-    print("GUDHI-WASM vs Native Python Performance Comparison")
+    print("tda-wasm vs Native Python GUDHI Performance Comparison")
     print("=" * 80)
 
     # Compare each operation

@@ -1,5 +1,5 @@
 """
-Performance Benchmark Suite for GUDHI-WASM
+Performance Benchmark Suite for tda-wasm (native Python GUDHI side)
 Compares WebAssembly performance against native Python GUDHI
 """
 
