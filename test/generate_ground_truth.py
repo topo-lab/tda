@@ -37,8 +37,9 @@ def generate_alpha_complex_truth():
             'filtration': filtration
         })
 
-    # Compute persistence
-    simplex_tree.compute_persistence()
+    # Compute persistence (persistence_dim_max=True to match the wasm
+    # library, which includes the complex's top dimension — issues #2/#3)
+    simplex_tree.compute_persistence(persistence_dim_max=True)
     persistence_pairs = []
 
     for dim in range(simplex_tree.dimension() + 1):
@@ -86,8 +87,8 @@ def generate_rips_complex_truth():
                 'filtration': filtration
             })
 
-        # Compute persistence
-        simplex_tree.compute_persistence()
+        # Compute persistence (persistence_dim_max=True, see above)
+        simplex_tree.compute_persistence(persistence_dim_max=True)
         persistence_pairs = []
 
         for dim in range(simplex_tree.dimension() + 1):

@@ -2,6 +2,26 @@
 
 All notable changes and fixes to this project are documented in this file.
 
+## [Unreleased] - 2026-06-12
+
+### Fixed
+- **Essential classes in the complex's top dimension were dropped** (#2).
+  All simplex-tree persistence computations (`computePersistence`,
+  `computeBettiNumbers`, `computePersistentBettiNumbers`,
+  `getPersistentPairs`, `computeBettiCurve`) now construct GUDHI's
+  `Persistent_cohomology` with `persistence_dim_max=true`. Previously a
+  3-cycle reported no H1 and an octahedron Rips complex no H2.
+- **`computeBettiNumbers` returned wrong values below max filtration** (#3).
+  Same root cause: the truncated simplex tree's top dimension was skipped
+  entirely (a vertices-only tree reported `[0]` instead of `[3]`).
+- Regenerated `test/ground_truth.json` with `persistence_dim_max=True`
+  (GUDHI Python 3.12.0) — the old reference data had the same bug baked in
+  (e.g. the unit square at threshold 1.0 was missing its essential H1 pair,
+  and threshold 0.5 had no H0 pairs at all).
+
+### Added
+- Regression tests for #2/#3 (`test/dim_max_regression.test.mjs`).
+
 ## [Unreleased] - 2026-06-11
 
 ### Changed (Important)

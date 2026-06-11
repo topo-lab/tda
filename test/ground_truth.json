@@ -139,19 +139,19 @@
       },
       {
         "vertices": [
-          3,
-          4
-        ],
-        "filtration": 3.0
-      },
-      {
-        "vertices": [
           0,
           1,
           2,
           3
         ],
-        "filtration": 3.000000000000001
+        "filtration": 3.0
+      },
+      {
+        "vertices": [
+          3,
+          4
+        ],
+        "filtration": 3.0
       },
       {
         "vertices": [
@@ -313,11 +313,12 @@
       {
         "dimension": 2,
         "birth": 2.666666666666667,
-        "death": 3.000000000000001
+        "death": 3.0
       }
     ],
     "betti_numbers": {
       "-4.0": [
+        0,
         0,
         0,
         0,
@@ -327,9 +328,11 @@
         0,
         0,
         0,
+        0,
         0
       ],
       "-1.0": [
+        0,
         0,
         0,
         0,
@@ -339,16 +342,19 @@
         5,
         0,
         0,
+        0,
         0
       ],
       "1.0": [
         5,
         0,
         0,
+        0,
         0
       ],
       "12.0": [
         1,
+        0,
         0,
         0,
         0
@@ -409,7 +415,28 @@
             "filtration": 0.0
           }
         ],
-        "persistence": [],
+        "persistence": [
+          {
+            "dimension": 0,
+            "birth": 0.0,
+            "death": null
+          },
+          {
+            "dimension": 0,
+            "birth": 0.0,
+            "death": null
+          },
+          {
+            "dimension": 0,
+            "birth": 0.0,
+            "death": null
+          },
+          {
+            "dimension": 0,
+            "birth": 0.0,
+            "death": null
+          }
+        ],
         "dimension": 0,
         "num_simplices": 4
       },
@@ -487,6 +514,11 @@
           {
             "dimension": 0,
             "birth": 0.0,
+            "death": null
+          },
+          {
+            "dimension": 1,
+            "birth": 1.0,
             "death": null
           }
         ],
@@ -806,8 +838,100 @@
     ],
     "bottleneck_distance": 0.10000000000000009
   },
+  "zigzag_persistence": {
+    "simplex_tree_persistence": [
+      {
+        "dimension": 0,
+        "birth": 0.1,
+        "death": 0.3
+      },
+      {
+        "dimension": 0,
+        "birth": 0.2,
+        "death": 0.4
+      },
+      {
+        "dimension": 0,
+        "birth": 0.0,
+        "death": null
+      },
+      {
+        "dimension": 1,
+        "birth": 0.5,
+        "death": 0.6
+      }
+    ],
+    "operations": [
+      {
+        "op_type": 0,
+        "cell_id": 0,
+        "boundary": [],
+        "dimension": 0,
+        "filtration": 0.0
+      },
+      {
+        "op_type": 0,
+        "cell_id": 1,
+        "boundary": [],
+        "dimension": 0,
+        "filtration": 0.1
+      },
+      {
+        "op_type": 0,
+        "cell_id": 2,
+        "boundary": [],
+        "dimension": 0,
+        "filtration": 0.2
+      },
+      {
+        "op_type": 0,
+        "cell_id": 3,
+        "boundary": [
+          0,
+          1
+        ],
+        "dimension": 1,
+        "filtration": 0.3
+      },
+      {
+        "op_type": 0,
+        "cell_id": 4,
+        "boundary": [
+          1,
+          2
+        ],
+        "dimension": 1,
+        "filtration": 0.4
+      },
+      {
+        "op_type": 0,
+        "cell_id": 5,
+        "boundary": [
+          0,
+          2
+        ],
+        "dimension": 1,
+        "filtration": 0.5
+      },
+      {
+        "op_type": 0,
+        "cell_id": 6,
+        "boundary": [
+          3,
+          4,
+          5
+        ],
+        "dimension": 2,
+        "filtration": 0.6
+      }
+    ],
+    "expected_h0_count": 1,
+    "expected_h1_born": 0.5,
+    "expected_h1_death": 0.6,
+    "description": "Triangle construction with expected persistence"
+  },
   "metadata": {
-    "gudhi_version": "3.11.0",
+    "gudhi_version": "3.12.0",
     "generated_by": "generate_ground_truth.py"
   }
 }

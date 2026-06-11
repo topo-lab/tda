@@ -568,7 +568,9 @@ std::vector<PersistencePair> computePersistence(
   }
 
   // Compute persistence
-  Persistence persistence(simplex_tree);
+  // persistence_dim_max=true: without it GUDHI skips homology in the
+  // complex's top dimension (issues #2, #3)
+  Persistence persistence(simplex_tree, true);
   persistence.init_coefficients(coeff_field);
   persistence.compute_persistent_cohomology();
 
@@ -656,7 +658,9 @@ std::vector<int> computeBettiNumbers(
   }
 
   // Compute persistence
-  Persistence persistence(simplex_tree);
+  // persistence_dim_max=true: without it GUDHI skips homology in the
+  // complex's top dimension (issues #2, #3)
+  Persistence persistence(simplex_tree, true);
   persistence.init_coefficients(coeff_field);
   persistence.compute_persistent_cohomology();
 
@@ -703,7 +707,9 @@ std::vector<int> computePersistentBettiNumbers(
   }
 
   // Compute persistence
-  Persistence persistence(simplex_tree);
+  // persistence_dim_max=true: without it GUDHI skips homology in the
+  // complex's top dimension (issues #2, #3)
+  Persistence persistence(simplex_tree, true);
   persistence.init_coefficients(coeff_field);
   persistence.compute_persistent_cohomology();
 
@@ -815,7 +821,9 @@ std::vector<SimplexPair> getPersistentPairs(
   }
 
   // Compute persistence
-  Persistence persistence(simplex_tree);
+  // persistence_dim_max=true: without it GUDHI skips homology in the
+  // complex's top dimension (issues #2, #3)
+  Persistence persistence(simplex_tree, true);
   persistence.init_coefficients(coeff_field);
   persistence.compute_persistent_cohomology();
 
@@ -1071,7 +1079,9 @@ emscripten::val computeBettiCurve(
   }
 
   // Compute persistence
-  Persistence persistence(simplex_tree);
+  // persistence_dim_max=true: without it GUDHI skips homology in the
+  // complex's top dimension (issues #2, #3)
+  Persistence persistence(simplex_tree, true);
   persistence.init_coefficients(coeff_field);
   persistence.compute_persistent_cohomology();
 
