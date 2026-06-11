@@ -3,23 +3,65 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 jobs:
-  test:
+  build-test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [18, 20]
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 20
           cache: npm
+
+      - name: Install Eigen and Boost headers
+        run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libboost-dev
+
+      # GUDHI 3.11.0 matches the Python GUDHI version used to generate the
+      # test ground truth; CGAL 6.1 and emsdk 4.0.15 match the maintainer
+      # toolchain. Headers are staged outside /usr/include because passing
+      # the system include dir to em++ conflicts with the Emscripten sysroot.
+      - name: Stage GUDHI and CGAL headers
+        run: |
+          mkdir -p headers
+          curl -sL -o gudhi.tar.gz "https://github.com/GUDHI/gudhi-devel/releases/download/tags%2Fgudhi-release-3.11.0/gudhi.3.11.0.tar.gz"
+          tar xzf gudhi.tar.gz
+          cp -r gudhi.3.11.0/include/gudhi headers/
+          curl -sL -o cgal.tar.xz "https://github.com/CGAL/cgal/releases/download/v6.1/CGAL-6.1-library.tar.xz"
+          tar xJf cgal.tar.xz
+          cp -r CGAL-6.1/include/CGAL headers/
+          cp -r /usr/include/boost headers/
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.15
+
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build:ts
-      # The committed dist/ must match the source — fail if build:ts changed it.
-      - run: git diff --exit-code dist/
+
+      - name: Build WASM from source
+        run: npm run build:wasm
+        env:
+          GUDHI_INCLUDE_DIR: ${{ github.workspace }}/headers
+          CGAL_INCLUDE_DIR: ${{ github.workspace }}/headers
+          EIGEN_INCLUDE_DIR: /usr/include/eigen3
+
+      - name: Build TypeScript wrapper
+        run: npm run build:ts
+
       - run: npm test
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Attach dist bundle to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tar czf tda-wasm-dist.tar.gz dist
+          gh release upload "$GITHUB_REF_NAME" tda-wasm-dist.tar.gz --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -2,8 +2,8 @@
 node_modules/
 yarn.lock
 
-# dist/ is committed: consumers and CI need the prebuilt WASM binary
-# (rebuilding requires Emscripten + GUDHI/CGAL headers)
+# Build outputs (WASM built in CI; bundles attached to GitHub Releases)
+dist/
 
 # TypeScript
 *.tsbuildinfo
