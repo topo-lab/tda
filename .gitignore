@@ -47,4 +47,6 @@ temp/
 # Generated test images
 *.png
 
-
+# AI assistant files (local only)
+CLAUDE.md
+.claude/
