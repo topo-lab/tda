@@ -22,9 +22,9 @@ information without explicit permission.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the maintainers at **contact@topo-lab.dev**. All complaints will be reviewed
-and investigated promptly and fairly. Maintainers are obligated to respect the
-privacy and security of the reporter of any incident.
+reported to the maintainers at **contact@topolab.app**. We are a small team,
+so there is no dedicated committee — reports go directly to the project
+maintainers, who will review them promptly, fairly, and confidentially.
 
 For the full text, including enforcement guidelines, see the
 [Contributor Covenant v2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
