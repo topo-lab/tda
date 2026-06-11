@@ -2,6 +2,8 @@
 
 A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in the browser and Node.js. This project compiles GUDHI's C++ library into WebAssembly using Emscripten, enabling high-performance topological computations directly in JavaScript/TypeScript.
 
+> **Note:** This is an independent, unofficial WebAssembly build. GUDHI is a project of [Inria](https://gudhi.inria.fr/); this package is not affiliated with or endorsed by the GUDHI team. Licensed **GPL-3.0-or-later** (see [License](#license)).
+
 ## Features
 
 | Feature | Status | Backend | Notes |
@@ -636,7 +638,19 @@ Contributions welcome! Areas of interest:
 
 ## License
 
-MIT License - see LICENSE file for details.
+**GPL-3.0-or-later** — see the LICENSE file.
+
+Why GPL: the distributed WebAssembly binary statically links CGAL's dD
+Triangulations package (used by the alpha complex), which is licensed under
+GPL-3.0-or-later. A statically linked binary is a derivative work of that code,
+so the binary — and therefore this package — must be distributed under
+GPL-3.0-or-later. GUDHI itself is MIT-licensed; full attribution for all bundled
+libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+**Commercial / proprietary use:** if the GPL is incompatible with your use case,
+CGAL commercial licenses are available from
+[GeometryFactory](https://geometryfactory.com/); with one, you can rebuild the
+WASM from source under different terms.
 
 ---
 

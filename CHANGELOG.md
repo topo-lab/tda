@@ -2,6 +2,28 @@
 
 All notable changes and fixes to this project are documented in this file.
 
+## [Unreleased] - 2026-06-11
+
+### Changed (Important)
+- **License corrected from MIT to GPL-3.0-or-later.** The distributed WASM
+  binary statically links CGAL's dD Triangulations package (GPL-3.0-or-later),
+  used by the alpha complex, so the binary is a GPL derivative work and cannot
+  be released under MIT. Added THIRD_PARTY_LICENSES.md with full attribution
+  (GUDHI MIT, CGAL GPL/LGPL, Boost BSL-1.0, Eigen MPL-2.0, Emscripten MIT).
+- Moved `typescript` from runtime dependencies to devDependencies.
+
+### Fixed
+- **Memory leaks in the TypeScript wrapper.** All compute functions now release
+  Emscripten vectors via try/finally on both success and error paths; loop
+  temporaries (`SimplexData`, `VectorInt` handles) are explicitly deleted.
+- `initialize()` now validates that all required WASM exports are present and
+  throws a clear error listing missing exports instead of failing on first call.
+
+### Added
+- Heap-growth regression test (`test/memory.test.mjs`).
+- CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, GitHub issue templates,
+  and a CI workflow (typecheck, build, dist-sync check, tests on Node 18/20).
+
 ## [Unreleased] - 2025-11-15
 
 ### Added
