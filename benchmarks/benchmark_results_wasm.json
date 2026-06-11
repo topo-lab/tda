@@ -1,0 +1,344 @@
+{
+  "metadata": {
+    "package": "tda-wasm",
+    "date": "2026-06-11T11:59:12.244Z",
+    "node": "v24.4.0",
+    "cpu": "Apple M2 Ultra",
+    "platform": "darwin 25.3.0",
+    "warmup": 2,
+    "runs": 5,
+    "note": "duration_ms is the median of measured runs"
+  },
+  "rips_complex": [
+    {
+      "n_points": 10,
+      "n_simplices": 175,
+      "duration_ms": 0.6920420000000007,
+      "min_ms": 0.4118749999999949,
+      "runs": 5,
+      "throughput_points_per_sec": 14449.990029506864
+    },
+    {
+      "n_points": 50,
+      "n_simplices": 20875,
+      "duration_ms": 30.228124999999977,
+      "min_ms": 29.188417,
+      "runs": 5,
+      "throughput_points_per_sec": 1654.0887005065658
+    },
+    {
+      "n_points": 100,
+      "n_simplices": 166750,
+      "duration_ms": 228.13879199999997,
+      "min_ms": 220.58391600000004,
+      "runs": 5,
+      "throughput_points_per_sec": 438.32966381271984
+    },
+    {
+      "n_points": 200,
+      "n_simplices": 1333500,
+      "duration_ms": 1877.4058340000001,
+      "min_ms": 1848.5884579999984,
+      "runs": 5,
+      "throughput_points_per_sec": 106.52997683184998
+    }
+  ],
+  "alpha_complex": [
+    {
+      "n_points": 10,
+      "n_simplices": 107,
+      "duration_ms": 0.2955000000001746,
+      "min_ms": 0.2727080000004207,
+      "runs": 5,
+      "throughput_points_per_sec": 33840.9475465113
+    },
+    {
+      "n_points": 50,
+      "n_simplices": 1015,
+      "duration_ms": 2.7420419999998558,
+      "min_ms": 2.6228339999997843,
+      "runs": 5,
+      "throughput_points_per_sec": 18234.58575762247
+    },
+    {
+      "n_points": 100,
+      "n_simplices": 2323,
+      "duration_ms": 6.040291999999681,
+      "min_ms": 5.9097079999992275,
+      "runs": 5,
+      "throughput_points_per_sec": 16555.49102593141
+    },
+    {
+      "n_points": 200,
+      "n_simplices": 5061,
+      "duration_ms": 13.737750000000233,
+      "min_ms": 13.56170899999961,
+      "runs": 5,
+      "throughput_points_per_sec": 14558.424778438726
+    },
+    {
+      "n_points": 500,
+      "n_simplices": 13407,
+      "duration_ms": 39.42412500000137,
+      "min_ms": 37.51979200000096,
+      "runs": 5,
+      "throughput_points_per_sec": 12682.589657981824
+    }
+  ],
+  "cubical_complex": [
+    {
+      "image_size": "10x10",
+      "n_cells": 100,
+      "duration_ms": 0.6613749999996799,
+      "min_ms": 0.6428750000013679,
+      "runs": 5,
+      "throughput_cells_per_sec": 151200.15120022438
+    },
+    {
+      "image_size": "20x20",
+      "n_cells": 400,
+      "duration_ms": 2.5128750000003492,
+      "min_ms": 2.3734589999985474,
+      "runs": 5,
+      "throughput_cells_per_sec": 159180.22185741208
+    },
+    {
+      "image_size": "50x50",
+      "n_cells": 2500,
+      "duration_ms": 14.659708999999566,
+      "min_ms": 14.168040999998993,
+      "runs": 5,
+      "throughput_cells_per_sec": 170535.4451442436
+    },
+    {
+      "image_size": "100x100",
+      "n_cells": 10000,
+      "duration_ms": 62.41041699999914,
+      "min_ms": 59.306792000001224,
+      "runs": 5,
+      "throughput_cells_per_sec": 160229.6616604907
+    }
+  ],
+  "persistence": [
+    {
+      "n_points": 10,
+      "n_simplices": 175,
+      "n_pairs": 10,
+      "duration_ms": 0.3985000000011496,
+      "min_ms": 0.34770900000148686,
+      "runs": 5
+    },
+    {
+      "n_points": 50,
+      "n_simplices": 20875,
+      "n_pairs": 55,
+      "duration_ms": 36.27158299999974,
+      "min_ms": 36.16474999999991,
+      "runs": 5
+    },
+    {
+      "n_points": 100,
+      "n_simplices": 166750,
+      "n_pairs": 118,
+      "duration_ms": 300.49224999999933,
+      "min_ms": 293.15208300000086,
+      "runs": 5
+    },
+    {
+      "n_points": 200,
+      "n_simplices": 1333500,
+      "n_pairs": 242,
+      "duration_ms": 2492.4203750000015,
+      "min_ms": 2474.0691249999945,
+      "runs": 5
+    }
+  ],
+  "bottleneck": [
+    {
+      "n_pairs": 10,
+      "distance": 0.0447616598079561,
+      "duration_ms": 0.14037500000267755,
+      "min_ms": 0.13708300000143936,
+      "runs": 5
+    },
+    {
+      "n_pairs": 50,
+      "distance": 0.04606224279835386,
+      "duration_ms": 1.4683749999967404,
+      "min_ms": 1.285582999997132,
+      "runs": 5
+    },
+    {
+      "n_pairs": 100,
+      "distance": 0.04606224279835386,
+      "duration_ms": 3.5649579999953858,
+      "min_ms": 3.434499999995751,
+      "runs": 5
+    },
+    {
+      "n_pairs": 200,
+      "distance": 0.04606224279835386,
+      "duration_ms": 12.458417000001646,
+      "min_ms": 12.215499999998428,
+      "runs": 5
+    },
+    {
+      "n_pairs": 500,
+      "distance": 0.04818072702331955,
+      "duration_ms": 65.61562499999854,
+      "min_ms": 65.10129099999904,
+      "runs": 5
+    }
+  ],
+  "wasserstein": [
+    {
+      "n_pairs": 10,
+      "q": 2,
+      "distance": 0.24932503808360518,
+      "duration_ms": 0.008624999994935934,
+      "min_ms": 0.008042000001296401,
+      "runs": 5
+    },
+    {
+      "n_pairs": 50,
+      "q": 2,
+      "distance": 0.2346596828717793,
+      "duration_ms": 0.03620799999771407,
+      "min_ms": 0.03583299999445444,
+      "runs": 5
+    },
+    {
+      "n_pairs": 100,
+      "q": 2,
+      "distance": 0.26090305212340775,
+      "duration_ms": 0.0962500000023283,
+      "min_ms": 0.09516599999915343,
+      "runs": 5
+    },
+    {
+      "n_pairs": 200,
+      "q": 2,
+      "distance": 0.44787328121917425,
+      "duration_ms": 0.15158299999893643,
+      "min_ms": 0.13191699999879347,
+      "runs": 5
+    },
+    {
+      "n_pairs": 500,
+      "q": 2,
+      "distance": 1.0564484777489442,
+      "duration_ms": 0.3910420000029262,
+      "min_ms": 0.3852499999993597,
+      "runs": 5
+    }
+  ],
+  "betti_curve": [
+    {
+      "n_points": 10,
+      "n_filtration_values": 5,
+      "duration_ms": 0.29370799999742303,
+      "min_ms": 0.28545799999847077,
+      "runs": 5
+    },
+    {
+      "n_points": 50,
+      "n_filtration_values": 5,
+      "duration_ms": 35.7355830000015,
+      "min_ms": 35.28545799999847,
+      "runs": 5
+    },
+    {
+      "n_points": 100,
+      "n_filtration_values": 5,
+      "duration_ms": 297.27570900000137,
+      "min_ms": 295.1158330000035,
+      "runs": 5
+    },
+    {
+      "n_points": 200,
+      "n_filtration_values": 5,
+      "duration_ms": 2588.5501670000012,
+      "min_ms": 2530.767667,
+      "runs": 5
+    }
+  ],
+  "persistence_landscape": [
+    {
+      "n_pairs": 10,
+      "n_eval_points": 100,
+      "duration_ms": 0.06616700000449782,
+      "min_ms": 0.05475000000296859,
+      "runs": 5
+    },
+    {
+      "n_pairs": 50,
+      "n_eval_points": 100,
+      "duration_ms": 0.08170899999822723,
+      "min_ms": 0.08145800000056624,
+      "runs": 5
+    },
+    {
+      "n_pairs": 100,
+      "n_eval_points": 100,
+      "duration_ms": 0.12000000000261934,
+      "min_ms": 0.11358299999847077,
+      "runs": 5
+    },
+    {
+      "n_pairs": 200,
+      "n_eval_points": 100,
+      "duration_ms": 0.21450000000186265,
+      "min_ms": 0.17899999999644933,
+      "runs": 5
+    },
+    {
+      "n_pairs": 500,
+      "n_eval_points": 100,
+      "duration_ms": 0.3937500000029104,
+      "min_ms": 0.38137499999720603,
+      "runs": 5
+    }
+  ],
+  "persistence_image": [
+    {
+      "n_pairs": 10,
+      "resolution": "20x20",
+      "duration_ms": 0.08254200000374112,
+      "min_ms": 0.0776659999974072,
+      "runs": 5,
+      "image_pixels": 400
+    },
+    {
+      "n_pairs": 50,
+      "resolution": "20x20",
+      "duration_ms": 0.14758399999846006,
+      "min_ms": 0.14079200000560377,
+      "runs": 5,
+      "image_pixels": 400
+    },
+    {
+      "n_pairs": 100,
+      "resolution": "20x20",
+      "duration_ms": 0.21329200000036508,
+      "min_ms": 0.21258300000044983,
+      "runs": 5,
+      "image_pixels": 400
+    },
+    {
+      "n_pairs": 200,
+      "resolution": "20x20",
+      "duration_ms": 0.4101250000021537,
+      "min_ms": 0.3763749999998254,
+      "runs": 5,
+      "image_pixels": 400
+    },
+    {
+      "n_pairs": 500,
+      "resolution": "20x20",
+      "duration_ms": 0.810457999999926,
+      "min_ms": 0.8102080000026035,
+      "runs": 5,
+      "image_pixels": 400
+    }
+  ]
+}
