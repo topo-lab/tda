@@ -1,5 +1,5 @@
 /**
- * GUDHI-WASM-Alpha: WebAssembly Topological Data Analysis Toolkit
+ * tda-wasm: WebAssembly Topological Data Analysis Toolkit
  *
  * Main entry point - re-exports from persistent_cohomology module
  * for backwards compatibility and convenience.

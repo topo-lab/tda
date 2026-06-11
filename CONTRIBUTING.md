@@ -1,4 +1,4 @@
-# Contributing to gudhi-wasm-alpha
+# Contributing to tda-wasm
 
 Thanks for your interest in contributing!
 

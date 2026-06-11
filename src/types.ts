@@ -1,5 +1,5 @@
 /**
- * Core type definitions for GUDHI-WASM-Alpha
+ * Core type definitions for tda-wasm
  *
  * These types are used across all modules for consistency.
  */

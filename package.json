@@ -1,5 +1,5 @@
 {
-  "name": "gudhi-wasm-alpha",
+  "name": "tda-wasm",
   "version": "0.1.0",
   "description": "Comprehensive topological data analysis (TDA) toolkit powered by GUDHI and WebAssembly - compute persistence diagrams, bottleneck/Wasserstein distances, and persistence representations",
   "main": "dist/index.js",
@@ -48,12 +48,12 @@
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
-    "url": "https://github.com/topo-lab/gudhi-wasm-alpha"
+    "url": "https://github.com/topo-lab/tda-wasm"
   },
   "bugs": {
-    "url": "https://github.com/topo-lab/gudhi-wasm-alpha/issues"
+    "url": "https://github.com/topo-lab/tda-wasm/issues"
   },
-  "homepage": "https://github.com/topo-lab/gudhi-wasm-alpha#readme",
+  "homepage": "https://github.com/topo-lab/tda-wasm#readme",
   "sideEffects": false,
   "devDependencies": {
     "@types/node": "^20.0.0",

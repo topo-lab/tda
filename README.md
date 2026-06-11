@@ -1,4 +1,4 @@
-# GUDHI-WASM-Alpha
+# tda-wasm
 
 A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in the browser and Node.js. This project compiles GUDHI's C++ library into WebAssembly using Emscripten, enabling high-performance topological computations directly in JavaScript/TypeScript.
 
@@ -35,13 +35,13 @@ A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in t
 Install the pre-built package with WASM binaries included:
 
 ```bash
-npm install gudhi-wasm-alpha
+npm install tda-wasm
 ```
 
 Then import and use:
 
 ```typescript
-import { GudhiPersistentCohomology } from 'gudhi-wasm-alpha';
+import { GudhiPersistentCohomology } from 'tda-wasm';
 
 const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
@@ -49,11 +49,11 @@ await gudhi.initialize();
 
 ### Option 2: GitHub Releases (Direct Download)
 
-Download pre-built releases from [GitHub Releases](https://github.com/topo-lab/gudhi-wasm-alpha/releases):
+Download pre-built releases from [GitHub Releases](https://github.com/topo-lab/tda-wasm/releases):
 
 ```bash
 # Download and extract the latest release
-wget https://github.com/topo-lab/gudhi-wasm-alpha/releases/download/v0.1.0/gudhi-wasm-release.tar.gz
+wget https://github.com/topo-lab/tda-wasm/releases/download/v0.1.0/gudhi-wasm-release.tar.gz
 tar -xzf gudhi-wasm-release.tar.gz
 ```
 
@@ -74,8 +74,8 @@ import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
 **Build:**
 
 ```bash
-git clone https://github.com/topo-lab/gudhi-wasm-alpha.git
-cd gudhi-wasm-alpha
+git clone https://github.com/topo-lab/tda-wasm.git
+cd tda-wasm
 npm install
 npm run build
 ```
@@ -315,7 +315,7 @@ const cubical3D = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
 Zigzag persistence extends standard persistent homology by allowing both insertions AND removals of simplices. This enables tracking topological features in time-varying data.
 
 ```typescript
-import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from 'gudhi-wasm-alpha';
+import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from 'tda-wasm';
 
 const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
@@ -540,7 +540,7 @@ node --test test/representations.test.mjs # Persistence representations tests
 ## Project Structure
 
 ```
-gudhi-wasm-alpha/
+tda-wasm/
 ├── src/
 │   ├── persistent_cohomology.cpp       # Main C++ WASM implementation
 │   ├── persistent_cohomology.ts        # TypeScript wrapper
