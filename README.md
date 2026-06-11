@@ -20,14 +20,6 @@ A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in t
 | **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
 | **Persistence Images** | Experimental | Manual C++ | Gaussian kernel rendering onto 2D grid |
 
-## Why This Project Matters
-
-- **High-Performance TDA in the Browser** - Near-native C++ performance through WebAssembly
-- **Complete TDA Pipeline** - From complex construction to persistence representations
-- **Type-Safe TypeScript API** - Full type safety with comprehensive error handling
-- **Zero Server Dependencies** - All computation happens client-side
-- **Reusable Foundation** - Build interactive TDA applications, visualizations, and tools
-
 ## Installation
 
 ### Option 1: NPM Package (Recommended for Users)
@@ -651,7 +643,3 @@ libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 CGAL commercial licenses are available from
 [GeometryFactory](https://geometryfactory.com/); with one, you can rebuild the
 WASM from source under different terms.
-
----
-
-*Bringing high-performance Topological Data Analysis to the web platform through WebAssembly.*
