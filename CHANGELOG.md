@@ -21,7 +21,7 @@ All notable changes and fixes to this project are documented in this file.
 
 ### Added
 - Heap-growth regression test (`test/memory.test.mjs`).
-- CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, GitHub issue templates,
+- CONTRIBUTING.md, SECURITY.md, GitHub issue templates,
   and a CI workflow (typecheck, build, dist-sync check, tests on Node 18/20).
 
 ## [Unreleased] - 2025-11-15
