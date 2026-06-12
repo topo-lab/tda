@@ -1,0 +1,156 @@
+"""
+Generate RESULTS_COMPARISON.md from the three benchmark result JSONs.
+Run inside the container after the three benchmark scripts (see
+run_in_container.sh).
+"""
+
+import json
+import multiprocessing
+import platform
+
+
+def load(name):
+    with open(name) as f:
+        return json.load(f)
+
+
+def ratio(wasm_ms, other_ms):
+    """tda-wasm time as a multiple of the other package's time."""
+    if other_ms <= 0:
+        return 'n/a'
+    return f'{wasm_ms / other_ms:.2f}x'
+
+
+def fmt(ms):
+    return f'{ms:,.2f}'
+
+
+def main():
+    wasm = load('benchmark_results_wasm.json')
+    native = load('benchmark_results_native.json')
+    ripser = load('benchmark_results_ripser.json')
+
+    lines = []
+    add = lines.append
+
+    add('# tda-wasm vs native packages — comparative benchmark')
+    add('')
+    add(f'- Container: {platform.platform()}, {multiprocessing.cpu_count()} CPUs '
+        '(all packages ran in this same container — identical hardware, '
+        'kernel, and libc)')
+    add(f'- tda-wasm: Node {wasm["metadata"].get("node", "?")}')
+    add(f'- Native: {native["metadata"]["package"]}, '
+        f'Python {native["metadata"]["python"]}, '
+        f'numpy {native["metadata"]["numpy"]}')
+    add(f'- {ripser["metadata"]["package"]}')
+    add(f'- Methodology: {wasm["metadata"]["warmup"]} warmup iterations, '
+        f'median of {wasm["metadata"]["runs"]} measured runs, wall clock, '
+        'single process. Datasets are bit-identical across packages '
+        '(shared LCG, seed 42).')
+    add('- Ratio column: tda-wasm time / other time '
+        '(< 1.00x means tda-wasm is faster).')
+    add('')
+
+    # --- headline: cross-package end-to-end task ---
+    add('## Rips persistence end-to-end (point cloud -> diagram)')
+    add('')
+    add('Threshold 2.0 over unit-square 2D points (complete graph; '
+        'worst-case simplex growth). tda-wasm and GUDHI build the full '
+        '2-skeleton simplex tree; ripser (maxdim=1, same H0/H1 output) works '
+        'from implicit cofacets and never materializes the complex.')
+    add('')
+    add('| Points | tda-wasm (ms) | GUDHI native (ms) | vs GUDHI | '
+        'ripser.py (ms) | vs ripser |')
+    add('|---:|---:|---:|---:|---:|---:|')
+    ripser_md1 = {r['n_points']: r for r in ripser['rips_end_to_end']
+                  if r['maxdim'] == 1}
+    native_e2e = {r['n_points']: r for r in native['rips_end_to_end']}
+    for w in wasm['rips_end_to_end']:
+        n = w['n_points']
+        g = native_e2e[n]
+        rp = ripser_md1[n]
+        add(f'| {n} | {fmt(w["duration_ms"])} | {fmt(g["duration_ms"])} | '
+            f'{ratio(w["duration_ms"], g["duration_ms"])} | '
+            f'{fmt(rp["duration_ms"])} | '
+            f'{ratio(w["duration_ms"], rp["duration_ms"])} |')
+    add('')
+    md2 = [r for r in ripser['rips_end_to_end'] if r['maxdim'] == 2]
+    if md2:
+        row = ', '.join(f'{r["n_points"]} pts: {fmt(r["duration_ms"])} ms'
+                        for r in md2)
+        add(f'ripser.py at maxdim=2 (computes H2 from tetrahedra — more work '
+            f'than the 2-skeleton runs above): {row}.')
+        add('')
+
+    # --- per-operation wasm vs native GUDHI ---
+    sections = [
+        ('rips_complex', 'Rips complex construction', 'n_points', 'points'),
+        ('alpha_complex', 'Alpha complex construction (3D)', 'n_points', 'points'),
+        ('cubical_complex', 'Cubical complex + persistence (2D image)',
+         'image_size', ''),
+        ('persistence', 'Persistence on pre-built complex', 'n_points', 'points'),
+        ('bottleneck', 'Bottleneck distance (exact)', 'n_pairs', 'pairs'),
+        ('betti_curve', 'Betti curve (5 filtration values)', 'n_points', 'points'),
+        ('persistence_landscape', 'Persistence landscape (level 1, 100 pts)',
+         'n_pairs', 'pairs'),
+        ('persistence_image', 'Persistence image (20x20)', 'n_pairs', 'pairs'),
+    ]
+    add('## tda-wasm vs native GUDHI, per operation')
+    add('')
+    for key, title, size_key, unit in sections:
+        wasm_rows = wasm.get(key, [])
+        native_rows = {r[size_key]: r for r in native.get(key, [])}
+        if not wasm_rows or not native_rows:
+            continue
+        add(f'### {title}')
+        add('')
+        add('| Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |')
+        add('|---:|---:|---:|---:|')
+        for w in wasm_rows:
+            size = w[size_key]
+            g = native_rows.get(size)
+            if g is None:
+                continue
+            label = f'{size} {unit}'.strip()
+            add(f'| {label} | {fmt(w["duration_ms"])} | '
+                f'{fmt(g["duration_ms"])} | '
+                f'{ratio(w["duration_ms"], g["duration_ms"])} |')
+        add('')
+
+    # --- explicitly non-comparable ---
+    add('## Recorded but NOT comparable')
+    add('')
+    add('- **Wasserstein distance**: tda-wasm implements a greedy '
+        'approximation; GUDHI uses exact optimal transport (POT). Different '
+        'algorithms, different answers — timing comparison is meaningless.')
+    if native.get('wasserstein'):
+        w_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
+                          for r in native['wasserstein'])
+        v_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
+                          for r in wasm.get('wasserstein', []))
+        add(f'  - GUDHI exact (pairs: ms) — {w_row}')
+        add(f'  - tda-wasm greedy (pairs: ms) — {v_row}')
+    add('')
+
+    add('## Caveats')
+    add('')
+    add('- tda-wasm timings include JS<->WASM input/output conversion on '
+        'every call; native timings operate on pre-built numpy arrays. The '
+        '"persistence" and "betti curve" sections additionally rebuild the '
+        'simplex tree inside the timer on the wasm side only. Both '
+        'asymmetries favor native GUDHI.')
+    add('- Landscape/image implementations differ in grid/weighting details '
+        '(GUDHI representations vs tda-wasm); same parameters, but treat '
+        'these rows as order-of-magnitude comparisons.')
+    add('- Single-threaded throughout. tda-wasm uses the inexact Epick_d '
+        'CGAL kernel; GUDHI Python alpha complexes default to exact '
+        'predicates.')
+    add('')
+
+    with open('RESULTS_COMPARISON.md', 'w') as f:
+        f.write('\n'.join(lines))
+    print('Wrote RESULTS_COMPARISON.md')
+
+
+if __name__ == '__main__':
+    main()

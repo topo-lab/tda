@@ -486,27 +486,40 @@ node --test test/representations.test.mjs # Persistence representations tests
 
 ### Performance
 
-Measured on an Apple M2 Ultra (128 GB RAM), Node v24.4.0, built with emsdk
-4.0.15 against GUDHI 3.11 / CGAL 6.1. Median of 5 runs after 2 warmups,
-single process, wall clock. Full tables and caveats:
-[`benchmarks/RESULTS.md`](benchmarks/RESULTS.md).
+Measured against native packages — GUDHI 3.12 (Python/C++) and ripser.py
+0.6.15 — with all three running in the same Docker container (identical
+hardware, kernel, libc) on bit-identical datasets, 2 warmups + median of
+5 runs. Full tables, methodology, and caveats:
+[`benchmarks/RESULTS_COMPARISON.md`](benchmarks/RESULTS_COMPARISON.md).
 
-| Computation | Input size | Median |
-|---|---|---:|
-| Weighted alpha complex (3D) | 500 points → 13,407 simplices | 39 ms |
-| Rips complex (2D, complete 2-skeleton) | 100 points → 166,750 simplices | 228 ms |
-| Persistent homology (Z/2Z) | 1.33 M simplices | 2.5 s |
-| Cubical complex persistence | 100×100 image | 62 ms |
-| Bottleneck distance (exact) | 500 pairs | 66 ms |
-| Persistence landscape / image | 500 pairs | < 1 ms |
+Where tda-wasm stands (ratio = tda-wasm time / native time):
 
-Rough throughput: ~0.7 M simplices/s for Rips construction, ~535 k
-simplices/s for persistence, ~160 k cells/s for cubical complexes.
+| Operation | vs native GUDHI |
+|---|---:|
+| Persistence image (20×20, 500 pairs) | **0.76x (faster)** |
+| Alpha complex construction (3D) | ~2.8x |
+| Persistence landscape | ~3.4x |
+| Persistence computation (Rips 2-skeleton) | 4–7x |
+| Cubical complex + persistence | ~11x |
+| Bottleneck distance (500 pairs) | ~10x |
+| Rips complex construction | 150–200x* |
 
-Caveats: single-threaded; inexact `Epick_d` CGAL kernel; persistence
-timings include JS→WASM conversion of the input complex; Wasserstein
-distance is a greedy approximation, not exact optimal transport. No
-native-GUDHI comparison has been run on the same machine.
+\* The Rips gap is dominated by result marshalling, not the algorithm:
+the current API converts every simplex (1.3 M at n=200) from WASM into
+JS objects, while native GUDHI keeps the complex as an opaque C++ handle.
+Keeping the complex WASM-side between calls is the planned fix. For Rips
+persistence specifically, ripser.py is in a different league anyway
+(implicit cofacets, no materialized complex — up to ~560x faster than
+tda-wasm end-to-end on the worst-case complete-graph dataset).
+
+The honest summary: tda-wasm is the only way to run this toolkit
+client-side in a browser; for batch computation on a machine you control,
+native GUDHI or ripser is faster. Wasserstein timings are excluded from
+comparison (tda-wasm: greedy approximation; GUDHI: exact optimal
+transport — different algorithms).
+
+- **Computation:** All processing happens client-side, no server required
+- **Browser Support:** Chrome 57+, Firefox 52+, Safari 11+, Edge 16+
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 57+, Firefox 52+, Safari 11+, Edge 16+

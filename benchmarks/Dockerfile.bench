@@ -1,0 +1,41 @@
+# Comparative TDA benchmark container.
+# All packages (tda-wasm under Node, GUDHI + ripser.py under CPython) run in
+# THIS container so hardware, kernel, and toolchain are identical.
+#
+# Build (from repo root):
+#   docker build -f benchmarks/Dockerfile.bench -t tda-bench .
+# Run:
+#   docker run --rm -v "$PWD/benchmarks/container_results:/out" tda-bench
+
+FROM node:24-bookworm
+
+# GUDHI ships no linux/aarch64 wheels on PyPI, so the Python stack comes
+# from conda-forge (which builds both linux-64 and linux-aarch64).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl ca-certificates bzip2 build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN case "$(uname -m)" in \
+        aarch64) MAMBA_ARCH=linux-aarch64 ;; \
+        x86_64)  MAMBA_ARCH=linux-64 ;; \
+        *) echo "unsupported arch" && exit 1 ;; \
+    esac \
+    && curl -Ls "https://micro.mamba.pm/api/micromamba/${MAMBA_ARCH}/latest" \
+       | tar -xj -C /usr/local/bin --strip-components=1 bin/micromamba
+
+# ripser is PyPI-only; build it into the conda env with pip
+RUN micromamba create -y -p /venv -c conda-forge \
+        python=3.12 numpy scipy scikit-learn gudhi pot cython \
+    && micromamba clean -ay \
+    && /venv/bin/pip install --no-cache-dir ripser
+
+WORKDIR /app
+
+# dist/ must be pre-built on the host (wasm output is platform-independent)
+COPY package.json ./
+COPY dist ./dist
+COPY benchmarks ./benchmarks
+
+ENV PATH="/venv/bin:$PATH"
+
+CMD ["bash", "benchmarks/run_in_container.sh"]
