@@ -897,7 +897,7 @@ export class GudhiPersistentCohomology {
     }
 
     if (level < 1) {
-      throw new Error('Landscape level must be at least 1');
+      throw new Error(`Landscape level must be at least 1 (levels are 1-indexed; 1 is the first/largest landscape), got ${level}`);
     }
 
     if (evaluationPoints.length === 0) {
