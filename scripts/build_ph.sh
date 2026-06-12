@@ -127,18 +127,28 @@ if [ -n "$EIGEN_INCLUDE_DIR" ]; then
   log_info "Using Eigen3 headers: $EIGEN_INCLUDE_DIR"
 fi
 
-# Set optimization level based on build mode
+# Set optimization level and diagnostics based on build mode.
+# Release/size builds: no assertions or stack instrumentation (they sit in
+# every hot loop; benchmarked overhead), and SIMD enabled. Raises the
+# browser floor to WASM-SIMD support (Chrome 91+, Firefox 89+,
+# Safari 16.4+, Node 16.4+).
 case "$BUILD_MODE" in
     debug)
         OPT_LEVEL="-O0 -g"
+        SIMD_FLAGS=""
+        DIAG_LINK_FLAGS="-s ASSERTIONS=1 -s STACK_OVERFLOW_CHECK=2"
         log_info "Building in DEBUG mode"
         ;;
     release)
         OPT_LEVEL="-O3"
+        SIMD_FLAGS="-msimd128"
+        DIAG_LINK_FLAGS="-s ASSERTIONS=0"
         log_info "Building in RELEASE mode"
         ;;
     size)
         OPT_LEVEL="-Oz"
+        SIMD_FLAGS="-msimd128"
+        DIAG_LINK_FLAGS="-s ASSERTIONS=0"
         log_info "Building in SIZE-OPTIMIZED mode"
         ;;
     *)
@@ -147,11 +157,15 @@ case "$BUILD_MODE" in
         ;;
 esac
 
-# Compiler flags
+# Compiler flags. -fwasm-exceptions = native WASM exception handling:
+# keeps C++ throw -> JS error semantics (the wrapper depends on them) at a
+# fraction of the cost of the JS-emulated DISABLE_EXCEPTION_CATCHING=0 path.
 COMPILE_FLAGS=(
     "$SRC_FILE"
     -std="$CXX_STANDARD"
     $OPT_LEVEL
+    $SIMD_FLAGS
+    -fwasm-exceptions
     -frounding-math
     -fno-strict-aliasing
     -Wno-error
@@ -177,9 +191,8 @@ LINK_FLAGS=(
     -s EXPORT_NAME=createGudhiPersistentCohomologyModule
     -s ENVIRONMENT=web,worker,node
     -s ALLOW_MEMORY_GROWTH=1
-    -s ASSERTIONS=1
-    -s STACK_OVERFLOW_CHECK=2
-    -s DISABLE_EXCEPTION_CATCHING=0
+    $DIAG_LINK_FLAGS
+    -fwasm-exceptions
     -s USE_ES6_IMPORT_META=1
     -s NODEJS_CATCH_EXIT=0
     -s NODEJS_CATCH_REJECTION=0

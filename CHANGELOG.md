@@ -27,6 +27,14 @@ All notable changes and fixes to this project are documented in this file.
   `benchmarks/RESULTS_COMPARISON.md`; README Performance section now states
   honest cross-package ratios instead of wasm-only numbers.
 
+### Changed (build)
+- **Release builds are now properly optimized**: `ASSERTIONS=0`, no
+  `STACK_OVERFLOW_CHECK`, native WASM exceptions (`-fwasm-exceptions`
+  replacing the JS-emulated catching path), and WASM SIMD (`-msimd128`).
+  1.25–1.8x faster across all benchmarked operations; binary 1.0 MB → 788 KB.
+  Debug builds keep assertions and stack checks. Browser floor rises to
+  WASM-SIMD support: Chrome 91+, Firefox 89+, Safari 16.4+, Node 16.4+.
+
 ### Fixed (wrapper)
 - Stack overflow in `computePersistence` result assembly on diagrams with
   ~100k+ pairs (`Math.max(...spread)` replaced with a linear reduce). Hit in
