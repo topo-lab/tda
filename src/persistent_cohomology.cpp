@@ -210,6 +210,12 @@ std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
     throw std::invalid_argument("Need at least 2 points for Rips complex");
   }
 
+  if (max_simplex_dimension < 0) {
+    throw std::invalid_argument(
+        "max_simplex_dimension must be non-negative, got " +
+        std::to_string(max_simplex_dimension));
+  }
+
   if (distance_matrix.size() != static_cast<std::size_t>(num_points * num_points)) {
     throw std::invalid_argument(
         "Distance matrix size must be num_points^2, got " +
@@ -224,24 +230,29 @@ std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
     simplex_tree.insert_simplex({static_cast<SimplexTree::Vertex_handle>(i)}, 0.0);
   }
 
-  // Step 2: Insert edges (1-simplices) with filtration = distance
-  // Only insert edges with distance <= max_edge_length
-  for (int i = 0; i < num_points; ++i) {
-    for (int j = i + 1; j < num_points; ++j) {
-      const double dist = distance_matrix[i * num_points + j];
+  // Steps 2 and 3 only apply when simplices above dimension 0 are requested.
+  // Issue #4 regression: max_simplex_dimension == 0 means vertices only —
+  // edges used to be inserted unconditionally, so 0 behaved like 1.
+  if (max_simplex_dimension >= 1) {
+    // Step 2: Insert edges (1-simplices) with filtration = distance
+    // Only insert edges with distance <= max_edge_length
+    for (int i = 0; i < num_points; ++i) {
+      for (int j = i + 1; j < num_points; ++j) {
+        const double dist = distance_matrix[i * num_points + j];
 
-      if (dist <= max_edge_length) {
-        simplex_tree.insert_simplex(
-            {static_cast<SimplexTree::Vertex_handle>(i),
-             static_cast<SimplexTree::Vertex_handle>(j)},
-            dist);
+        if (dist <= max_edge_length) {
+          simplex_tree.insert_simplex(
+              {static_cast<SimplexTree::Vertex_handle>(i),
+               static_cast<SimplexTree::Vertex_handle>(j)},
+              dist);
+        }
       }
     }
-  }
 
-  // Step 3: Expand to higher-dimensional simplices
-  // This creates all k-simplices from (k-1)-cliques
-  simplex_tree.expansion(max_simplex_dimension);
+    // Step 3: Expand to higher-dimensional simplices
+    // This creates all k-simplices from (k-1)-cliques
+    simplex_tree.expansion(max_simplex_dimension);
+  }
 
   // Extract simplices
   std::vector<SimplexData> result;
