@@ -13,12 +13,12 @@ Threshold 2.0 over unit-square 2D points (complete graph; worst-case simplex gro
 
 | Points | tda-wasm (ms) | GUDHI native (ms) | vs GUDHI | ripser.py (ms) | vs ripser |
 |---:|---:|---:|---:|---:|---:|
-| 10 | 0.83 | 0.03 | 25.68x | 0.16 | 5.27x |
-| 50 | 92.76 | 5.06 | 18.32x | 0.61 | 153.15x |
-| 100 | 741.04 | 49.27 | 15.04x | 2.41 | 307.07x |
-| 200 | 6,647.28 | 551.90 | 12.04x | 11.78 | 564.46x |
+| 10 | 0.54 | 0.04 | 14.04x | 0.14 | 3.71x |
+| 50 | 65.90 | 5.30 | 12.44x | 0.60 | 110.66x |
+| 100 | 531.11 | 50.50 | 10.52x | 2.29 | 232.36x |
+| 200 | 4,875.50 | 535.64 | 9.10x | 11.87 | 410.68x |
 
-ripser.py at maxdim=2 (computes H2 from tetrahedra — more work than the 2-skeleton runs above): 10 pts: 0.16 ms, 50 pts: 6.52 ms, 100 pts: 62.34 ms, 200 pts: 584.37 ms.
+ripser.py at maxdim=2 (computes H2 from tetrahedra — more work than the 2-skeleton runs above): 10 pts: 0.15 ms, 50 pts: 7.06 ms, 100 pts: 62.40 ms, 200 pts: 575.91 ms.
 
 ## tda-wasm vs native GUDHI, per operation
 
@@ -26,83 +26,83 @@ ripser.py at maxdim=2 (computes H2 from tetrahedra — more work than the 2-skel
 
 | Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |
 |---:|---:|---:|---:|
-| 10 points | 0.65 | 0.01 | 69.42x |
-| 50 points | 37.31 | 0.26 | 146.14x |
-| 100 points | 277.17 | 1.37 | 201.89x |
-| 200 points | 2,353.56 | 13.22 | 178.03x |
+| 10 points | 0.48 | 0.01 | 48.13x |
+| 50 points | 29.81 | 0.33 | 90.07x |
+| 100 points | 202.06 | 1.38 | 146.59x |
+| 200 points | 1,666.57 | 11.06 | 150.68x |
 
 ### Alpha complex construction (3D)
 
 | Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |
 |---:|---:|---:|---:|
-| 10 points | 0.37 | 0.07 | 5.52x |
-| 50 points | 3.40 | 1.03 | 3.30x |
-| 100 points | 7.19 | 2.57 | 2.80x |
-| 200 points | 16.56 | 5.91 | 2.80x |
-| 500 points | 45.92 | 15.87 | 2.89x |
+| 10 points | 0.28 | 0.07 | 3.86x |
+| 50 points | 2.53 | 1.00 | 2.52x |
+| 100 points | 5.62 | 2.74 | 2.06x |
+| 200 points | 12.43 | 5.96 | 2.09x |
+| 500 points | 34.51 | 16.50 | 2.09x |
 
 ### Cubical complex + persistence (2D image)
 
 | Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |
 |---:|---:|---:|---:|
-| 10x10 | 0.89 | 0.06 | 15.06x |
-| 20x20 | 2.93 | 0.28 | 10.36x |
-| 50x50 | 17.99 | 1.70 | 10.61x |
-| 100x100 | 74.30 | 6.75 | 11.00x |
+| 10x10 | 0.49 | 0.05 | 9.13x |
+| 20x20 | 1.76 | 0.38 | 4.65x |
+| 50x50 | 10.63 | 1.82 | 5.85x |
+| 100x100 | 46.31 | 6.76 | 6.85x |
 
 ### Persistence on pre-built complex
 
 | Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |
 |---:|---:|---:|---:|
-| 10 points | 0.57 | 0.03 | 22.13x |
-| 50 points | 51.38 | 7.56 | 6.79x |
-| 100 points | 450.82 | 79.28 | 5.69x |
-| 200 points | 3,992.94 | 907.80 | 4.40x |
+| 10 points | 0.52 | 0.03 | 20.57x |
+| 50 points | 36.90 | 7.58 | 4.87x |
+| 100 points | 320.41 | 81.32 | 3.94x |
+| 200 points | 2,962.08 | 914.40 | 3.24x |
 
 ### Bottleneck distance (exact)
 
 | Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |
 |---:|---:|---:|---:|
-| 10 pairs | 0.18 | 0.11 | 1.68x |
-| 50 pairs | 1.73 | 0.64 | 2.69x |
-| 100 pairs | 4.47 | 1.02 | 4.37x |
-| 200 pairs | 15.83 | 3.00 | 5.27x |
-| 500 pairs | 88.12 | 8.48 | 10.39x |
+| 10 pairs | 0.09 | 0.12 | 0.79x |
+| 50 pairs | 0.93 | 0.62 | 1.50x |
+| 100 pairs | 3.12 | 1.09 | 2.87x |
+| 200 pairs | 12.21 | 3.07 | 3.98x |
+| 500 pairs | 74.78 | 8.84 | 8.46x |
 
 ### Betti curve (5 filtration values)
 
 | Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |
 |---:|---:|---:|---:|
-| 10 points | 0.36 | 0.02 | 17.76x |
-| 50 points | 48.16 | 4.46 | 10.80x |
-| 100 points | 405.16 | 45.03 | 9.00x |
-| 200 points | 3,859.33 | 623.38 | 6.19x |
+| 10 points | 0.28 | 0.02 | 15.94x |
+| 50 points | 33.38 | 4.42 | 7.55x |
+| 100 points | 294.21 | 43.95 | 6.69x |
+| 200 points | 2,887.23 | 568.67 | 5.08x |
 
 ### Persistence landscape (level 1, 100 pts)
 
 | Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |
 |---:|---:|---:|---:|
-| 10 pairs | 0.07 | 0.03 | 2.93x |
-| 50 pairs | 0.09 | 0.03 | 3.12x |
-| 100 pairs | 0.14 | 0.04 | 3.36x |
-| 200 pairs | 0.24 | 0.06 | 3.75x |
-| 500 pairs | 0.42 | 0.12 | 3.37x |
+| 10 pairs | 0.06 | 0.03 | 2.23x |
+| 50 pairs | 0.08 | 0.03 | 2.63x |
+| 100 pairs | 0.13 | 0.04 | 3.01x |
+| 200 pairs | 0.23 | 0.07 | 3.56x |
+| 500 pairs | 0.43 | 0.13 | 3.34x |
 
 ### Persistence image (20x20)
 
 | Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |
 |---:|---:|---:|---:|
-| 10 pairs | 0.09 | 0.26 | 0.36x |
-| 50 pairs | 0.15 | 0.35 | 0.43x |
-| 100 pairs | 0.25 | 0.43 | 0.57x |
-| 200 pairs | 0.39 | 0.58 | 0.67x |
-| 500 pairs | 0.85 | 1.12 | 0.76x |
+| 10 pairs | 0.07 | 0.32 | 0.21x |
+| 50 pairs | 0.13 | 0.34 | 0.38x |
+| 100 pairs | 0.24 | 0.45 | 0.53x |
+| 200 pairs | 0.40 | 0.64 | 0.63x |
+| 500 pairs | 0.93 | 1.34 | 0.69x |
 
 ## Recorded but NOT comparable
 
 - **Wasserstein distance**: tda-wasm implements a greedy approximation; GUDHI uses exact optimal transport (POT). Different algorithms, different answers — timing comparison is meaningless.
-  - GUDHI exact (pairs: ms) — 10: 0.12 ms, 50: 0.17 ms, 100: 0.39 ms, 200: 1.31 ms, 500: 8.28 ms
-  - tda-wasm greedy (pairs: ms) — 10: 0.01 ms, 50: 0.05 ms, 100: 0.11 ms, 200: 0.18 ms, 500: 0.42 ms
+  - GUDHI exact (pairs: ms) — 10: 0.13 ms, 50: 0.21 ms, 100: 0.40 ms, 200: 1.20 ms, 500: 8.38 ms
+  - tda-wasm greedy (pairs: ms) — 10: 0.01 ms, 50: 0.04 ms, 100: 0.11 ms, 200: 0.32 ms, 500: 0.45 ms
 
 ## Caveats
 

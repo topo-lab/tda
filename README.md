@@ -479,7 +479,7 @@ node --test test/representations.test.mjs # Persistence representations tests
 
 ### WASM Module Size
 
-- **Final size:** 820KB (gzipped: ~280KB)
+- **Final size:** 788KB (assertions and stack instrumentation are debug-only since the SIMD release build)
 - Includes all GUDHI TDA algorithms
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets
@@ -496,13 +496,18 @@ Where tda-wasm stands (ratio = tda-wasm time / native time):
 
 | Operation | vs native GUDHI |
 |---|---:|
-| Persistence image (20×20, 500 pairs) | **0.76x (faster)** |
-| Alpha complex construction (3D) | ~2.8x |
-| Persistence landscape | ~3.4x |
-| Persistence computation (Rips 2-skeleton) | 4–7x |
-| Cubical complex + persistence | ~11x |
-| Bottleneck distance (500 pairs) | ~10x |
-| Rips complex construction | 150–200x* |
+| Persistence image (20×20, 500 pairs) | **0.69x (faster)** |
+| Alpha complex construction (3D) | ~2.1x |
+| Persistence computation (Rips 2-skeleton) | ~3.2x |
+| Persistence landscape | ~3.3x |
+| Betti curve | ~5x |
+| Cubical complex + persistence | ~7x |
+| Bottleneck distance (500 pairs) | ~8.5x |
+| Rips complex construction | ~150x* |
+
+(Ratios at the largest benchmarked size; release build with SIMD, no
+assertions, native WASM exceptions — this flag change alone bought
+1.25–1.8x across operations and cut the binary from 1.0 MB to 788 KB.)
 
 \* The Rips gap is dominated by result marshalling, not the algorithm:
 the current API converts every simplex (1.3 M at n=200) from WASM into
@@ -519,10 +524,12 @@ comparison (tda-wasm: greedy approximation; GUDHI: exact optimal
 transport — different algorithms).
 
 - **Computation:** All processing happens client-side, no server required
-- **Browser Support:** Chrome 57+, Firefox 52+, Safari 11+, Edge 16+
+- **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
+  Node 16.4+ (the release build uses WASM SIMD and native WASM exceptions)
 
 - **Computation:** All processing happens client-side, no server required
-- **Browser Support:** Chrome 57+, Firefox 52+, Safari 11+, Edge 16+
+- **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
+  Node 16.4+ (the release build uses WASM SIMD and native WASM exceptions)
 
 ### Architecture
 
