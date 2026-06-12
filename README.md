@@ -45,8 +45,8 @@ Download pre-built releases from [GitHub Releases](https://github.com/topo-lab/t
 
 ```bash
 # Download and extract the latest release
-wget https://github.com/topo-lab/tda-wasm/releases/download/v0.1.0/gudhi-wasm-release.tar.gz
-tar -xzf gudhi-wasm-release.tar.gz
+wget https://github.com/topo-lab/tda-wasm/releases/download/v0.1.1/tda-wasm-release.tar.gz
+tar -xzf tda-wasm-release.tar.gz
 ```
 
 Then use directly in your project:
@@ -72,14 +72,14 @@ npm install
 npm run build
 ```
 
-This compiles the C++ code to WebAssembly (820KB) and builds TypeScript bindings.
+This compiles the C++ code to WebAssembly (788KB) and builds TypeScript bindings.
 
 ## Quick Start
 
 ### Basic Example
 
 ```typescript
-import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology } from 'tda-wasm';
 
 // Initialize
 const gudhi = new GudhiPersistentCohomology();
@@ -522,10 +522,6 @@ client-side in a browser; for batch computation on a machine you control,
 native GUDHI or ripser is faster. Wasserstein timings are excluded from
 comparison (tda-wasm: greedy approximation; GUDHI: exact optimal
 transport — different algorithms).
-
-- **Computation:** All processing happens client-side, no server required
-- **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
-  Node 16.4+ (the release build uses WASM SIMD and native WASM exceptions)
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
