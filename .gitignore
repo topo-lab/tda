@@ -50,3 +50,5 @@ temp/
 # AI assistant files (local only)
 CLAUDE.md
 .claude/
+__pycache__/
+benchmarks/container_results/
