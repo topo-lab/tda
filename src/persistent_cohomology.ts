@@ -538,7 +538,9 @@ export class GudhiPersistentCohomology {
         }
       });
 
-      const dimension = Math.max(...pairs.map(p => p.dimension), 0);
+      // reduce, not Math.max(...spread): spreading overflows the call stack
+      // once diagrams reach ~100k+ pairs
+      const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
 
       return {
         pairs,
@@ -1446,7 +1448,9 @@ export class GudhiPersistentCohomology {
         }
       });
 
-      const dimension = Math.max(...pairs.map(p => p.dimension), 0);
+      // reduce, not Math.max(...spread): spreading overflows the call stack
+      // once diagrams reach ~100k+ pairs
+      const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
 
       return {
         pairs,
@@ -1508,7 +1512,9 @@ export class GudhiPersistentCohomology {
         }
       });
 
-      const dimension = Math.max(...pairs.map(p => p.dimension), 0);
+      // reduce, not Math.max(...spread): spreading overflows the call stack
+      // once diagrams reach ~100k+ pairs
+      const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
 
       return {
         pairs,

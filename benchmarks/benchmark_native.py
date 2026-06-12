@@ -1,256 +1,348 @@
 """
-Performance Benchmark Suite for tda-wasm (native Python GUDHI side)
-Compares WebAssembly performance against native Python GUDHI
+Native Python GUDHI benchmark — comparison counterpart to benchmark_wasm.mjs.
+
+Datasets are IDENTICAL to the wasm benchmark: the same LCG (seed 42,
+x -> (9301x + 49297) mod 233280, fresh generator per dataset) so both
+sides operate on bit-identical inputs. Methodology matches too: WARMUP
+unmeasured iterations, then RUNS measured, reporting the median.
+
+Timing-semantics asymmetries (documented, all favoring native GUDHI):
+- wasm timings include JS<->WASM input/output conversion on every call;
+  native timings call the C++ bindings on pre-built numpy arrays.
+- 'persistence' and 'betti_curve' time computation on a pre-built
+  simplex tree natively, while wasm rebuilds the tree from the simplex
+  list inside the timed call.
+Where wasm wins despite this, the result is conservative.
+
+Run: python3 benchmark_native.py  (writes benchmark_results_native.json)
 """
 
-import numpy as np
-import time
 import json
-from gudhi import RipsComplex, AlphaComplex, CubicalComplex
-from gudhi.representations import PersistenceImage, Landscape, BettiCurve
-import gudhi.bottleneck as bottleneck
-import gudhi.wasserstein as wasserstein
+import multiprocessing
+import platform
+import statistics
+import sys
+import time
+from datetime import datetime, timezone
 
-class PerformanceBenchmark:
-    """Benchmark GUDHI operations with different dataset sizes"""
+import numpy as np
+import gudhi
+from gudhi import AlphaComplex, CubicalComplex, RipsComplex, SimplexTree
+from gudhi import bottleneck_distance
+from gudhi.representations import Landscape, PersistenceImage
 
-    def __init__(self):
-        self.results = {
-            'rips_complex': [],
-            'alpha_complex': [],
-            'cubical_complex': [],
-            'persistence': [],
-            'bottleneck': [],
-            'wasserstein': [],
-            'betti_curve': [],
-            'persistence_landscape': [],
-            'persistence_image': []
-        }
+WARMUP = 2
+RUNS = 5
 
-    def generate_points_2d(self, n):
-        """Generate n random 2D points"""
-        np.random.seed(42)
-        return np.random.rand(n, 2)
 
-    def generate_points_3d(self, n):
-        """Generate n random 3D points"""
-        np.random.seed(42)
-        return np.random.rand(n, 3)
+def make_random():
+    """Deterministic LCG, seed 42 — exact mirror of benchmark_wasm.mjs."""
+    state = {'seed': 42}
 
-    def generate_image_2d(self, size):
-        """Generate size x size random grayscale image"""
-        np.random.seed(42)
-        return np.random.rand(size, size)
+    def rnd():
+        state['seed'] = (state['seed'] * 9301 + 49297) % 233280
+        return state['seed'] / 233280
 
-    def benchmark_rips_complex(self, n_points, max_edge_length=2.0):
-        """Benchmark Rips complex construction"""
-        points = self.generate_points_2d(n_points)
+    return rnd
 
-        start = time.perf_counter()
-        rips = RipsComplex(points=points, max_edge_length=max_edge_length)
-        simplex_tree = rips.create_simplex_tree(max_dimension=2)
-        duration = time.perf_counter() - start
 
-        n_simplices = simplex_tree.num_simplices()
+def time_median(fn, warmup=WARMUP, runs=RUNS):
+    for _ in range(warmup):
+        fn()
+    times = []
+    result = None
+    for _ in range(runs):
+        t0 = time.perf_counter()
+        result = fn()
+        times.append((time.perf_counter() - t0) * 1000)
+    return {
+        'duration_ms': statistics.median(times),
+        'min_ms': min(times),
+        'runs': runs,
+        'result': result,
+    }
 
-        return {
-            'n_points': n_points,
-            'n_simplices': n_simplices,
-            'duration_ms': duration * 1000,
-            'throughput_points_per_sec': n_points / duration
-        }
 
-    def benchmark_alpha_complex(self, n_points):
-        """Benchmark Alpha complex construction"""
-        points = self.generate_points_3d(n_points)
+def generate_points_2d(n):
+    rnd = make_random()
+    return np.array([[rnd(), rnd()] for _ in range(n)])
 
-        start = time.perf_counter()
-        alpha = AlphaComplex(points=points)
-        simplex_tree = alpha.create_simplex_tree()
-        duration = time.perf_counter() - start
 
-        n_simplices = simplex_tree.num_simplices()
+def generate_points_3d(n):
+    rnd = make_random()
+    return np.array([[rnd(), rnd(), rnd()] for _ in range(n)])
 
-        return {
-            'n_points': n_points,
-            'n_simplices': n_simplices,
-            'duration_ms': duration * 1000,
-            'throughput_points_per_sec': n_points / duration
-        }
 
-    def benchmark_cubical_complex(self, image_size):
-        """Benchmark Cubical complex construction"""
-        image = self.generate_image_2d(image_size)
+def generate_image_2d(size):
+    rnd = make_random()
+    return np.array([rnd() for _ in range(size * size)])
 
-        start = time.perf_counter()
-        cubical = CubicalComplex(dimensions=image.shape, top_dimensional_cells=image.flatten())
+
+def generate_diagram_pair(n_pairs):
+    rnd = make_random()
+    diag1, diag2 = [], []
+    for _ in range(n_pairs):
+        death1 = rnd() * 0.5 + 0.5
+        diag1.append([0.0, death1])
+        diag2.append([0.0, death1 + rnd() * 0.1 - 0.05])
+    return np.array(diag1), np.array(diag2)
+
+
+def generate_diagram(n_pairs):
+    rnd = make_random()
+    diagram = []
+    for _ in range(n_pairs):
+        birth = rnd()
+        diagram.append([birth, birth + rnd() * 0.5])
+    return np.array(diagram)
+
+
+def build_rips_tree(points, max_edge_length=2.0, max_dimension=2):
+    rips = RipsComplex(points=points, max_edge_length=max_edge_length)
+    return rips.create_simplex_tree(max_dimension=max_dimension)
+
+
+def bench_rips_complex(n_points, max_edge_length=2.0):
+    points = generate_points_2d(n_points)
+    t = time_median(lambda: build_rips_tree(points, max_edge_length))
+    return {
+        'n_points': n_points,
+        'n_simplices': t['result'].num_simplices(),
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+        'throughput_points_per_sec': n_points / t['duration_ms'] * 1000,
+    }
+
+
+def bench_alpha_complex(n_points):
+    points = generate_points_3d(n_points)
+
+    def run():
+        return AlphaComplex(points=points).create_simplex_tree()
+
+    t = time_median(run)
+    return {
+        'n_points': n_points,
+        'n_simplices': t['result'].num_simplices(),
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+        'throughput_points_per_sec': n_points / t['duration_ms'] * 1000,
+    }
+
+
+def bench_cubical_complex(image_size):
+    # Construction + persistence, matching wasm computeCubicalComplex2D
+    image = generate_image_2d(image_size)
+    n_cells = image_size * image_size
+
+    def run():
+        cubical = CubicalComplex(dimensions=[image_size, image_size],
+                                 top_dimensional_cells=image)
         cubical.compute_persistence()
-        duration = time.perf_counter() - start
+        return cubical
 
-        n_cells = image_size * image_size
+    t = time_median(run)
+    return {
+        'image_size': f'{image_size}x{image_size}',
+        'n_cells': n_cells,
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+        'throughput_cells_per_sec': n_cells / t['duration_ms'] * 1000,
+    }
 
-        return {
-            'image_size': f'{image_size}x{image_size}',
-            'n_cells': n_cells,
-            'duration_ms': duration * 1000,
-            'throughput_cells_per_sec': n_cells / duration
-        }
 
-    def benchmark_persistence(self, n_points):
-        """Benchmark persistence computation"""
-        points = self.generate_points_2d(n_points)
-        rips = RipsComplex(points=points, max_edge_length=2.0)
-        simplex_tree = rips.create_simplex_tree(max_dimension=2)
+def bench_persistence(n_points):
+    # Tree pre-built outside the timer (favors native; wasm rebuilds inside)
+    points = generate_points_2d(n_points)
+    tree = build_rips_tree(points)
 
-        start = time.perf_counter()
-        simplex_tree.compute_persistence()
-        duration = time.perf_counter() - start
+    def run():
+        tree.compute_persistence(persistence_dim_max=True)
+        return tree.persistence_pairs()
 
-        persistence_pairs = simplex_tree.persistence()
+    t = time_median(run)
+    return {
+        'n_points': n_points,
+        'n_simplices': tree.num_simplices(),
+        'n_pairs': len(t['result']),
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+    }
 
-        return {
-            'n_points': n_points,
-            'n_simplices': simplex_tree.num_simplices(),
-            'n_pairs': len(persistence_pairs),
-            'duration_ms': duration * 1000
-        }
 
-    def benchmark_bottleneck(self, n_pairs):
-        """Benchmark bottleneck distance computation"""
-        # Generate two similar diagrams
-        np.random.seed(42)
-        diag1 = [(0, np.random.rand() * 0.5 + 0.5) for _ in range(n_pairs)]
-        diag2 = [(0, b + np.random.rand() * 0.1 - 0.05) for _, b in diag1]
+def bench_rips_end_to_end(n_points, max_edge_length=2.0):
+    # Point cloud -> persistence diagram, everything inside the timer.
+    # This is the cross-package task (also run by ripser.py).
+    points = generate_points_2d(n_points)
 
-        start = time.perf_counter()
-        distance = bottleneck.bottleneck_distance(diag1, diag2)
-        duration = time.perf_counter() - start
+    def run():
+        tree = build_rips_tree(points, max_edge_length)
+        tree.compute_persistence(persistence_dim_max=True)
+        return tree
 
-        return {
-            'n_pairs': n_pairs,
-            'distance': distance,
-            'duration_ms': duration * 1000
-        }
+    t = time_median(run)
+    tree = t['result']
+    return {
+        'n_points': n_points,
+        'n_simplices': tree.num_simplices(),
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+    }
 
-    def benchmark_wasserstein(self, n_pairs, q=2):
-        """Benchmark Wasserstein distance computation"""
-        # Generate two similar diagrams
-        np.random.seed(42)
-        diag1 = [(0, np.random.rand() * 0.5 + 0.5) for _ in range(n_pairs)]
-        diag2 = [(0, b + np.random.rand() * 0.1 - 0.05) for _, b in diag1]
 
-        start = time.perf_counter()
-        distance = wasserstein.wasserstein_distance(diag1, diag2, order=q)
-        duration = time.perf_counter() - start
+def bench_bottleneck(n_pairs):
+    diag1, diag2 = generate_diagram_pair(n_pairs)
+    t = time_median(lambda: bottleneck_distance(diag1, diag2))
+    return {
+        'n_pairs': n_pairs,
+        'distance': t['result'],
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+    }
 
-        return {
-            'n_pairs': n_pairs,
-            'q': q,
-            'distance': distance,
-            'duration_ms': duration * 1000
-        }
 
-    def benchmark_persistence_image(self, n_pairs):
-        """Benchmark persistence image computation"""
-        # Generate diagram
-        np.random.seed(42)
-        diagram = [(np.random.rand(), np.random.rand() * 0.5 + 0.5) for _ in range(n_pairs)]
+def bench_wasserstein(n_pairs, q=2):
+    # Exact optimal transport (POT) — wasm uses a greedy approximation,
+    # so this section is recorded but NOT comparable.
+    try:
+        from gudhi.wasserstein import wasserstein_distance
+    except ImportError:
+        return None
+    diag1, diag2 = generate_diagram_pair(n_pairs)
+    t = time_median(lambda: wasserstein_distance(diag1, diag2, order=q))
+    return {
+        'n_pairs': n_pairs,
+        'q': q,
+        'distance': t['result'],
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+    }
 
-        pi = PersistenceImage(resolution=[20, 20], bandwidth=0.1)
 
-        start = time.perf_counter()
-        image = pi.fit_transform([diagram])
-        duration = time.perf_counter() - start
+def bench_betti_curve(n_points):
+    # Tree pre-built outside the timer (favors native; wasm rebuilds inside)
+    points = generate_points_2d(n_points)
+    tree = build_rips_tree(points)
+    filtration_values = [0, 0.5, 1.0, 1.5, 2.0]
 
-        return {
-            'n_pairs': n_pairs,
-            'resolution': '20x20',
-            'duration_ms': duration * 1000,
-            'image_shape': image.shape
-        }
+    def run():
+        tree.compute_persistence(persistence_dim_max=True)
+        return [tree.persistent_betti_numbers(f, f) for f in filtration_values]
 
-    def run_all_benchmarks(self):
-        """Run complete benchmark suite"""
-        print("=" * 70)
-        print("GUDHI Native Python Performance Benchmark")
-        print("=" * 70)
+    t = time_median(run)
+    return {
+        'n_points': n_points,
+        'n_filtration_values': len(filtration_values),
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+    }
 
-        # Rips Complex - various sizes
-        print("\n1. Rips Complex Construction")
-        print("-" * 70)
-        for n in [10, 50, 100, 200, 500]:
-            result = self.benchmark_rips_complex(n)
-            self.results['rips_complex'].append(result)
-            print(f"  {n:4d} points: {result['duration_ms']:8.2f} ms | "
-                  f"{result['n_simplices']:6d} simplices | "
-                  f"{result['throughput_points_per_sec']:8.0f} pts/sec")
 
-        # Alpha Complex
-        print("\n2. Alpha Complex Construction")
-        print("-" * 70)
-        for n in [10, 50, 100, 200, 500]:
-            result = self.benchmark_alpha_complex(n)
-            self.results['alpha_complex'].append(result)
-            print(f"  {n:4d} points: {result['duration_ms']:8.2f} ms | "
-                  f"{result['n_simplices']:6d} simplices | "
-                  f"{result['throughput_points_per_sec']:8.0f} pts/sec")
+def bench_persistence_landscape(n_pairs):
+    diagram = generate_diagram(n_pairs)
+    landscape = Landscape(num_landscapes=1, resolution=100, sample_range=[0.0, 0.99])
+    t = time_median(lambda: landscape.fit_transform([diagram]))
+    return {
+        'n_pairs': n_pairs,
+        'n_eval_points': 100,
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+    }
 
-        # Cubical Complex
-        print("\n3. Cubical Complex (2D Images)")
-        print("-" * 70)
-        for size in [10, 20, 50, 100]:
-            result = self.benchmark_cubical_complex(size)
-            self.results['cubical_complex'].append(result)
-            print(f"  {result['image_size']:8s}: {result['duration_ms']:8.2f} ms | "
-                  f"{result['n_cells']:6d} cells | "
-                  f"{result['throughput_cells_per_sec']:10.0f} cells/sec")
 
-        # Persistence Computation
-        print("\n4. Persistent Homology Computation")
-        print("-" * 70)
-        for n in [10, 50, 100, 200]:
-            result = self.benchmark_persistence(n)
-            self.results['persistence'].append(result)
-            print(f"  {n:4d} points: {result['duration_ms']:8.2f} ms | "
-                  f"{result['n_simplices']:6d} simplices | "
-                  f"{result['n_pairs']:4d} pairs")
+def bench_persistence_image(n_pairs):
+    diagram = generate_diagram(n_pairs)
+    pi = PersistenceImage(bandwidth=0.1, resolution=[20, 20])
+    t = time_median(lambda: pi.fit_transform([diagram]))
+    return {
+        'n_pairs': n_pairs,
+        'resolution': '20x20',
+        'duration_ms': t['duration_ms'],
+        'min_ms': t['min_ms'],
+        'runs': t['runs'],
+    }
 
-        # Bottleneck Distance
-        print("\n5. Bottleneck Distance")
-        print("-" * 70)
-        for n in [10, 50, 100, 200, 500]:
-            result = self.benchmark_bottleneck(n)
-            self.results['bottleneck'].append(result)
-            print(f"  {n:4d} pairs: {result['duration_ms']:8.2f} ms | "
-                  f"distance = {result['distance']:.6f}")
 
-        # Wasserstein Distance
-        print("\n6. Wasserstein Distance (q=2)")
-        print("-" * 70)
-        for n in [10, 50, 100, 200, 500]:
-            result = self.benchmark_wasserstein(n, q=2)
-            self.results['wasserstein'].append(result)
-            print(f"  {n:4d} pairs: {result['duration_ms']:8.2f} ms | "
-                  f"distance = {result['distance']:.6f}")
+def main():
+    results = {
+        'metadata': {
+            'package': f'gudhi {gudhi.__version__} (native Python)',
+            'date': datetime.now(timezone.utc).isoformat(),
+            'python': sys.version.split()[0],
+            'numpy': np.__version__,
+            'platform': platform.platform(),
+            'cpus': multiprocessing.cpu_count(),
+            'warmup': WARMUP,
+            'runs': RUNS,
+            'note': 'duration_ms is the median of measured runs; '
+                    'datasets identical to benchmark_wasm.mjs (same LCG)',
+        },
+        'rips_complex': [],
+        'alpha_complex': [],
+        'cubical_complex': [],
+        'persistence': [],
+        'rips_end_to_end': [],
+        'bottleneck': [],
+        'wasserstein': [],
+        'betti_curve': [],
+        'persistence_landscape': [],
+        'persistence_image': [],
+    }
 
-        # Persistence Image
-        print("\n7. Persistence Image (20x20)")
-        print("-" * 70)
-        for n in [10, 50, 100, 200, 500]:
-            result = self.benchmark_persistence_image(n)
-            self.results['persistence_image'].append(result)
-            print(f"  {n:4d} pairs: {result['duration_ms']:8.2f} ms")
+    print('=' * 70)
+    print(f'Native GUDHI {gudhi.__version__} benchmark | '
+          f'warmup={WARMUP}, runs={RUNS}, reporting median')
+    print('=' * 70)
 
-        print("\n" + "=" * 70)
+    sections = [
+        ('rips_complex', '1. Rips Complex Construction', bench_rips_complex,
+         [10, 50, 100, 200]),
+        ('alpha_complex', '2. Alpha Complex (3D)', bench_alpha_complex,
+         [10, 50, 100, 200, 500]),
+        ('cubical_complex', '3. Cubical Complex + persistence', bench_cubical_complex,
+         [10, 20, 50, 100]),
+        ('persistence', '4. Persistence (pre-built complex)', bench_persistence,
+         [10, 50, 100, 200]),
+        ('rips_end_to_end', '5. Rips end-to-end (points -> diagram)', bench_rips_end_to_end,
+         [10, 50, 100, 200]),
+        ('bottleneck', '6. Bottleneck Distance', bench_bottleneck,
+         [10, 50, 100, 200, 500]),
+        ('wasserstein', '7. Wasserstein (exact OT; NOT comparable to wasm greedy)',
+         bench_wasserstein, [10, 50, 100, 200, 500]),
+        ('betti_curve', '8. Betti curve (5 filtration values)', bench_betti_curve,
+         [10, 50, 100, 200]),
+        ('persistence_landscape', '9. Persistence Landscape', bench_persistence_landscape,
+         [10, 50, 100, 200, 500]),
+        ('persistence_image', '10. Persistence Image (20x20)', bench_persistence_image,
+         [10, 50, 100, 200, 500]),
+    ]
 
-        # Save results to JSON
-        with open('benchmark_results_native.json', 'w') as f:
-            json.dump(self.results, f, indent=2)
+    for key, title, fn, sizes in sections:
+        print(f'\n{title}')
+        print('-' * 70)
+        for n in sizes:
+            r = fn(n)
+            if r is None:
+                print('  skipped (dependency missing)')
+                break
+            results[key].append(r)
+            size_label = r.get('image_size') or r.get('n_points') or r.get('n_pairs')
+            print(f'  {str(size_label):>8}: {r["duration_ms"]:9.2f} ms')
 
-        print("\nResults saved to: benchmark_results_native.json")
+    out = 'benchmark_results_native.json'
+    with open(out, 'w') as f:
+        json.dump(results, f, indent=2)
+    print(f'\nResults saved to: {out}')
 
-        return self.results
 
 if __name__ == '__main__':
-    benchmark = PerformanceBenchmark()
-    results = benchmark.run_all_benchmarks()
+    main()

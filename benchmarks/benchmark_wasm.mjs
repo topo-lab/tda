@@ -73,6 +73,7 @@ class WasmBenchmark {
       alpha_complex: [],
       cubical_complex: [],
       persistence: [],
+      rips_end_to_end: [],
       bottleneck: [],
       wasserstein: [],
       betti_curve: [],
@@ -184,6 +185,23 @@ class WasmBenchmark {
     return {
       n_points: nPoints,
       n_simplices: complex.simplices.length,
+      n_pairs: t.result.pairs.length,
+      duration_ms: t.duration_ms,
+      min_ms: t.min_ms,
+      runs: t.runs
+    };
+  }
+
+  benchmarkRipsEndToEnd(nPoints, maxEdgeLength = 2.0) {
+    // Point cloud -> persistence diagram, everything inside the timer.
+    // Cross-package task shared with benchmark_native.py / benchmark_ripser.py.
+    const points = this.generatePoints2D(nPoints);
+    const t = timeMedian(() => {
+      const complex = this.gudhi.computeRipsComplex(points, 2, maxEdgeLength, 2);
+      return this.gudhi.computePersistence(complex.simplices);
+    });
+    return {
+      n_points: nPoints,
       n_pairs: t.result.pairs.length,
       duration_ms: t.duration_ms,
       min_ms: t.min_ms,
@@ -305,6 +323,17 @@ class WasmBenchmark {
       this.results.persistence.push(result);
       console.log(`  ${String(n).padStart(4)} points: ${result.duration_ms.toFixed(2).padStart(8)} ms | ` +
                   `${String(result.n_simplices).padStart(7)} simplices | ` +
+                  `${String(result.n_pairs).padStart(4)} pairs`);
+    }
+
+    // Rips end-to-end (cross-package task: also run by benchmark_native.py
+    // and benchmark_ripser.py on identical datasets)
+    console.log('\n4b. Rips End-to-End (points -> diagram)');
+    console.log('-'.repeat(70));
+    for (const n of [10, 50, 100, 200]) {
+      const result = this.benchmarkRipsEndToEnd(n);
+      this.results.rips_end_to_end.push(result);
+      console.log(`  ${String(n).padStart(4)} points: ${result.duration_ms.toFixed(2).padStart(8)} ms | ` +
                   `${String(result.n_pairs).padStart(4)} pairs`);
     }
 

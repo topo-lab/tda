@@ -1,4 +1,11 @@
-# Benchmark Results
+# Benchmark Results (wasm-only, host hardware)
+
+> **Superseded for comparisons:** see [`RESULTS_COMPARISON.md`](RESULTS_COMPARISON.md)
+> for tda-wasm vs native GUDHI vs ripser.py, all run in one container on
+> identical hardware with bit-identical datasets. Also note the persistence,
+> Betti-curve, and end-to-end rows below predate the `persistence_dim_max`
+> fix (issues #2/#3) and undercount pairs on these complete-skeleton
+> datasets; the comparison report reflects the fixed library.
 
 - Date: 2026-06-11
 - Machine: Apple M2 Ultra, 128 GB RAM (macOS, Darwin 25.3.0)

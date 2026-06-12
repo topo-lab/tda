@@ -21,6 +21,17 @@ All notable changes and fixes to this project are documented in this file.
 
 ### Added
 - Regression tests for #2/#3 (`test/dim_max_regression.test.mjs`).
+- **Containerized comparative benchmark suite** (`benchmarks/Dockerfile.bench`):
+  tda-wasm vs native Python GUDHI vs ripser.py, all in one container on
+  bit-identical datasets (shared LCG) with identical methodology. Report in
+  `benchmarks/RESULTS_COMPARISON.md`; README Performance section now states
+  honest cross-package ratios instead of wasm-only numbers.
+
+### Fixed (wrapper)
+- Stack overflow in `computePersistence` result assembly on diagrams with
+  ~100k+ pairs (`Math.max(...spread)` replaced with a linear reduce). Hit in
+  practice now that the #2 fix surfaces large essential-H2 families on
+  complete 2-skeletons.
 
 ## [Unreleased] - 2026-06-11
 
