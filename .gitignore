@@ -5,6 +5,10 @@ yarn.lock
 # Build outputs (WASM built in CI; bundles attached to GitHub Releases)
 dist/
 
+# Packaging artifacts (npm pack / prepare:release output)
+*.tgz
+*.tar.gz
+
 # TypeScript
 *.tsbuildinfo
 
