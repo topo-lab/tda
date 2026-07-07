@@ -2,9 +2,13 @@
 
 All notable changes and fixes to this project are documented in this file.
 
-## [Unreleased] - 2026-06-12
+## [Unreleased]
 
-### Fixed
+## [0.1.0] - 2026-07-07
+
+### 2026-06-12
+
+#### Fixed
 - **Essential classes in the complex's top dimension were dropped** (#2).
   All simplex-tree persistence computations (`computePersistence`,
   `computeBettiNumbers`, `computePersistentBettiNumbers`,
@@ -19,7 +23,7 @@ All notable changes and fixes to this project are documented in this file.
   (e.g. the unit square at threshold 1.0 was missing its essential H1 pair,
   and threshold 0.5 had no H0 pairs at all).
 
-### Added
+#### Added
 - Regression tests for #2/#3 (`test/dim_max_regression.test.mjs`).
 - **Containerized comparative benchmark suite** (`benchmarks/Dockerfile.bench`):
   tda-wasm vs native Python GUDHI vs ripser.py, all in one container on
@@ -27,7 +31,7 @@ All notable changes and fixes to this project are documented in this file.
   `benchmarks/RESULTS_COMPARISON.md`; README Performance section now states
   honest cross-package ratios instead of wasm-only numbers.
 
-### Changed (build)
+#### Changed (build)
 - **Release builds are now properly optimized**: `ASSERTIONS=0`, no
   `STACK_OVERFLOW_CHECK`, native WASM exceptions (`-fwasm-exceptions`
   replacing the JS-emulated catching path), and WASM SIMD (`-msimd128`).
@@ -35,15 +39,15 @@ All notable changes and fixes to this project are documented in this file.
   Debug builds keep assertions and stack checks. Browser floor rises to
   WASM-SIMD support: Chrome 91+, Firefox 89+, Safari 16.4+, Node 16.4+.
 
-### Fixed (wrapper)
+#### Fixed (wrapper)
 - Stack overflow in `computePersistence` result assembly on diagrams with
   ~100k+ pairs (`Math.max(...spread)` replaced with a linear reduce). Hit in
   practice now that the #2 fix surfaces large essential-H2 families on
   complete 2-skeletons.
 
-## [Unreleased] - 2026-06-11
+### 2026-06-11
 
-### Changed (Important)
+#### Changed (Important)
 - **License corrected from MIT to GPL-3.0-or-later.** The distributed WASM
   binary statically links CGAL's dD Triangulations package (GPL-3.0-or-later),
   used by the alpha complex, so the binary is a GPL derivative work and cannot
@@ -51,20 +55,20 @@ All notable changes and fixes to this project are documented in this file.
   (GUDHI MIT, CGAL GPL/LGPL, Boost BSL-1.0, Eigen MPL-2.0, Emscripten MIT).
 - Moved `typescript` from runtime dependencies to devDependencies.
 
-### Fixed
+#### Fixed
 - **Memory leaks in the TypeScript wrapper.** All compute functions now release
   Emscripten vectors via try/finally on both success and error paths; loop
   temporaries (`SimplexData`, `VectorInt` handles) are explicitly deleted.
 - `initialize()` now validates that all required WASM exports are present and
   throws a clear error listing missing exports instead of failing on first call.
 
-### Added
+#### Added
 - Heap-growth regression test (`test/memory.test.mjs`).
 - CI workflow (typecheck, build, dist-sync check, tests on Node 18/20).
 
-## [Unreleased] - 2025-11-15
+### 2025-11-15
 
-### Added
+#### Added
 - **[demos/alpha_complex_visualization.html]** New interactive Plotly visualization demo
   - Computes alpha complex for circle and sphere samples using WebAssembly
   - Interactive 3D visualization with Plotly showing points and edges
@@ -74,9 +78,9 @@ All notable changes and fixes to this project are documented in this file.
   - Demonstrates WASM computation on meaningful geometric samples
   - Note in demo clarifies that persistent homology is NOT included in WASM module
 
-## [Unreleased] - 2025-11-12
+### 2025-11-12
 
-### Removed (Breaking Changes)
+#### Removed (Breaking Changes)
 - **[demos/wasm_comparison_demo.html → demos/wasm_demo.html]** Removed mock Python comparison
   - Eliminated fake Python results that were simulating computation with hardcoded data
   - Removed misleading "Python vs WebAssembly" comparison UI
@@ -90,7 +94,7 @@ All notable changes and fixes to this project are documented in this file.
   - These scripts provided no value and cluttered the scripts section
   - If linting/formatting is needed in the future, proper tools should be configured
 
-### Changed
+#### Changed
 - **[demos/wasm_demo.html]** Completely redesigned demo to focus on WebAssembly capabilities
   - Updated title from "Python vs WebAssembly" to "WebAssembly Demo"
   - Simplified layout to single-column design
@@ -98,15 +102,15 @@ All notable changes and fixes to this project are documented in this file.
   - Improved styling for better chart readability with dark theme
   - Updated "About" section to accurately describe what the demo does
 
-### Rationale
+#### Rationale
 The mock Python comparison was fundamentally dishonest - it pretended to show performance
 comparisons between Python and WebAssembly, but the "Python" side was just hardcoded fake
 data with a setTimeout delay. This could mislead users about actual performance characteristics.
 The demo now honestly showcases WebAssembly computation without false comparisons.
 
-## [Unreleased] - 2025-10-12
+### 2025-10-12
 
-### Added
+#### Added
 - Created LICENSE file (MIT License)
 - Added comprehensive .gitignore with proper patterns for:
   - Node.js dependencies
@@ -122,7 +126,7 @@ The demo now honestly showcases WebAssembly computation without false comparison
   - `lint` - Placeholder for future ESLint integration
   - `format` - Placeholder for future Prettier integration
 
-### Fixed
+#### Fixed
 - **[src/index.ts:8]** Corrected import path from `../../dist/alpha_wasm.mjs` to `../dist/alpha_wasm.mjs`
   - The previous path was incorrect and would fail module resolution
   - The correct relative path from src/ to dist/ is one level up, not two
@@ -154,7 +158,7 @@ The demo now honestly showcases WebAssembly computation without false comparison
   - Includes editor and OS-specific files
   - Follows modern Node.js project best practices
 
-### Repository Structure Issues Identified
+#### Repository Structure Issues Identified
 
 The following issues were identified but not automatically fixed:
 
@@ -176,7 +180,7 @@ The following issues were identified but not automatically fixed:
    - Requires: Emscripten SDK, GUDHI headers, CGAL headers
    - Fix: Follow build instructions in README.md
 
-### Recommendations for Future Improvements
+#### Recommendations for Future Improvements
 
 1. **Add ESLint Configuration**: For consistent TypeScript/JavaScript code style
 2. **Add Prettier Configuration**: For automatic code formatting
@@ -189,7 +193,7 @@ The following issues were identified but not automatically fixed:
 9. **Add Example Projects**: More comprehensive usage examples
 10. **Version Management**: Consider semantic-release for automated versioning
 
-### Summary of Changes
+#### Summary of Changes
 
 **Total Files Modified**: 6
 - src/index.ts

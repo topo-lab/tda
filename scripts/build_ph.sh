@@ -6,7 +6,7 @@ set -euo pipefail
 # - Alpha Complex (from GUDHI Alpha_complex)
 # - Persistent Cohomology (from GUDHI Persistent_cohomology)
 # - Simplex Tree operations
-# - Rips Complex (temporarily disabled)
+# - Rips Complex
 
 readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly DIST_DIR="$ROOT_DIR/dist"
@@ -174,7 +174,7 @@ COMPILE_FLAGS=(
     -Wpedantic
 )
 
-# Add include paths (same as original build.sh)
+# Add include paths
 COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
 COMPILE_FLAGS+=(-I"$CGAL_INCLUDE_DIR")
 

@@ -4,6 +4,30 @@
   "description": "Comprehensive topological data analysis (TDA) toolkit powered by GUDHI and WebAssembly - compute persistence diagrams, bottleneck/Wasserstein distances, and persistence representations",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./persistent_cohomology": {
+      "types": "./dist/persistent_cohomology.d.ts",
+      "import": "./dist/persistent_cohomology.js",
+      "default": "./dist/persistent_cohomology.js"
+    },
+    "./persistent_cohomology_types": {
+      "types": "./dist/persistent_cohomology_types.d.ts",
+      "import": "./dist/persistent_cohomology_types.js",
+      "default": "./dist/persistent_cohomology_types.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "import": "./dist/types.js",
+      "default": "./dist/types.js"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
   "type": "module",
   "scripts": {
     "build": "npm run build:ts && npm run build:wasm",
@@ -11,12 +35,12 @@
     "build:ts": "tsc",
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
-    "prepublishOnly": "npm run build && npm test",
-    "prepare:release": "npm run build && tar -czf tda-wasm-release.tar.gz dist/ package.json README.md LICENSE THIRD_PARTY_LICENSES.md",
+    "prepublishOnly": "npm run build && npm run typecheck && npm test",
+    "prepare:release": "npm run build && tar -czf tda-wasm-release.tar.gz dist/ package.json README.md CHANGELOG.md LICENSE THIRD_PARTY_LICENSES.md",
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs test/*.test.js",
     "test:types": "node --test test/types.test.js",
     "test:wrapper": "node --test test/index.test.js",
     "test:persistence": "node --test test/persistence.test.mjs",
@@ -67,7 +91,8 @@
     "dist/",
     "src/",
     "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
     "THIRD_PARTY_LICENSES.md"
   ]
 }
-

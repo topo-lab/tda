@@ -1112,7 +1112,7 @@ export class GudhiPersistentCohomology {
    *
    * @example
    * ```typescript
-   * import { createInsertOp, createRemoveOp } from 'gudhi-wasm';
+   * import { createInsertOp, createRemoveOp } from 'tda-wasm';
    *
    * const ops = [
    *   createInsertOp(0, [], 0),           // Insert vertex 0
@@ -1183,7 +1183,7 @@ export class GudhiPersistentCohomology {
    *
    * @example
    * ```typescript
-   * import { createInsertOp, createRemoveOp } from 'gudhi-wasm';
+   * import { createInsertOp, createRemoveOp } from 'tda-wasm';
    *
    * const ops = [
    *   createInsertOp(0, [], 0, 0.1),       // Insert vertex at t=0.1

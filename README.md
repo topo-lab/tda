@@ -14,7 +14,7 @@ A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in t
 | **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals, validated against GUDHI ground truth |
 | **Čech Complex** | Stable | GUDHI native | Minimal enclosing ball computations |
 | **Bottleneck Distance** | Stable | GUDHI native | Exact bottleneck distance between persistence diagrams |
-| **Rips Complex** | Experimental | Manual C++ | GUDHI's `Rips_complex` is disabled due to Boost/Emscripten incompatibility; uses manual simplex-tree expansion instead |
+| **Rips Complex** | Stable | Manual C++ | Manual simplex-tree expansion, validated against GUDHI ground truth |
 | **Wasserstein Distance** | Experimental | Manual C++ | Greedy matching approximation, not GUDHI's optimal transport |
 | **Betti Curves** | Experimental | Manual C++ | Counts features alive at each filtration value |
 | **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
@@ -146,7 +146,7 @@ npm run build:wasm
 
 ### Rips Complex and Persistence
 
-> **Note:** Rips complex uses a manual simplex-tree expansion rather than GUDHI's `Rips_complex`, which is disabled due to Boost/Emscripten incompatibility.
+> **Note:** Rips complex uses a manual simplex-tree expansion in the WASM module and is validated against GUDHI ground truth.
 
 ```typescript
 import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
@@ -574,7 +574,7 @@ tda-wasm/
 │   ├── persistent_cohomology.ts        # TypeScript wrapper
 │   ├── persistent_cohomology_types.ts  # Type definitions
 │   ├── types.ts                        # Core types (legacy)
-│   └── index.ts                        # Legacy alpha complex wrapper
+│   └── index.ts                        # Public package entry point
 ├── dist/                               # Build outputs (gitignored)
 │   ├── persistent_cohomology.mjs       # ES6 module
 │   ├── persistent_cohomology.wasm      # WebAssembly binary
@@ -587,7 +587,6 @@ tda-wasm/
 ├── demos/                              # Comprehensive demos
 ├── examples/                           # Basic usage examples
 ├── scripts/                            # Build scripts
-│   ├── build.sh                        # Legacy alpha complex build
 │   └── build_ph.sh                     # Main persistent cohomology build
 └── alpha-complex-demo/                 # React demo app
 ```
