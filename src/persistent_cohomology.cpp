@@ -36,8 +36,6 @@
 // GUDHI includes
 #include <CGAL/Epick_d.h>
 #include <gudhi/Alpha_complex.h>
-// Temporarily disabled due to Emscripten compatibility issues with Boost adaptors
-// #include <gudhi/Rips_complex.h>
 #include <gudhi/Simplex_tree.h>
 #include <gudhi/Persistent_cohomology.h>
 #include <gudhi/distance_functions.h>

@@ -9,8 +9,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   GudhiAlphaComplex,
-  computeAlphaComplex,
-  computeAlphaComplexFromCoords
+  GudhiPersistentCohomology,
+  coordinatesToPoints,
+  getDefaultInstance,
+  validateCoordinates
 } from '../dist/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -42,14 +44,13 @@ describe('GudhiAlphaComplex', () => {
       });
       await assert.rejects(
         instance.initialize(),
-        /GudhiAlphaComplex is already initialized/
+        /GudhiPersistentCohomology is already initialized/
       );
     });
 
-    it('should return correct info', () => {
-      const info = alphaComplex.getInfo();
-      assert.equal(info.initialized, true);
-      assert.equal(info.module, 'GUDHI WebAssembly Alpha Complex');
+    it('should expose GudhiAlphaComplex as compatibility alias', () => {
+      assert.equal(GudhiAlphaComplex, GudhiPersistentCohomology);
+      assert.equal(alphaComplex.isInitialized(), true);
     });
   });
 
@@ -121,12 +122,12 @@ describe('GudhiAlphaComplex', () => {
 
       assert.throws(
         () => uninitializedInstance.computeWeightedAlphaComplex(points),
-        /GUDHI WebAssembly module is not initialized/
+        /Module not initialized/
       );
     });
   });
 
-  describe('computeWeightedAlphaComplexFromCoords', () => {
+  describe('coordinate helper re-exports', () => {
     it('should compute alpha complex from flat coordinates', () => {
       const coords = [
         1, -1, -1, 4.0,
@@ -135,7 +136,7 @@ describe('GudhiAlphaComplex', () => {
         1, 1, 1, 4.0
       ];
 
-      const result = alphaComplex.computeWeightedAlphaComplexFromCoords(coords);
+      const result = alphaComplex.computeWeightedAlphaComplex(coordinatesToPoints(coords));
 
       assert.ok(result.simplices);
       assert.ok(result.simplices.length > 0);
@@ -146,7 +147,7 @@ describe('GudhiAlphaComplex', () => {
       const coords = [1, 2, 3]; // Not divisible by 4
 
       assert.throws(
-        () => alphaComplex.computeWeightedAlphaComplexFromCoords(coords),
+        () => validateCoordinates(coords),
         /coords length must be multiple of 4/
       );
     });
@@ -159,7 +160,7 @@ describe('GudhiAlphaComplex', () => {
       const coords = [1, 0, 0, 1.0, 0, 1, 0, 1.0];
 
       const result1 = alphaComplex.computeWeightedAlphaComplex(points);
-      const result2 = alphaComplex.computeWeightedAlphaComplexFromCoords(coords);
+      const result2 = alphaComplex.computeWeightedAlphaComplex(coordinatesToPoints(coords));
 
       assert.equal(result1.vertices, result2.vertices);
       assert.equal(result1.simplices.length, result2.simplices.length);
@@ -217,39 +218,34 @@ describe('GudhiAlphaComplex', () => {
 });
 
 describe('convenience functions', () => {
-  describe('computeAlphaComplex', () => {
-    it('should compute alpha complex using default instance', async () => {
+  describe('getDefaultInstance', () => {
+    it('should return an initialized default instance', async () => {
       const points = [
         { x: 1, y: 0, z: 0, weight: 1.0 },
         { x: 0, y: 1, z: 0, weight: 1.0 },
         { x: 0, y: 0, z: 1, weight: 1.0 }
       ];
 
-      const result = await computeAlphaComplex(points, {
+      const instance = await getDefaultInstance({
         locateFile: (p) => path.resolve(__dirname, '../dist', p)
       });
+      const result = instance.computeWeightedAlphaComplex(points);
 
+      assert.equal(instance.isInitialized(), true);
       assert.ok(result.simplices);
       assert.ok(result.simplices.length > 0);
       assert.equal(result.vertices, 3);
     });
-  });
 
-  describe('computeAlphaComplexFromCoords', () => {
-    it('should compute alpha complex from coordinates using default instance', async () => {
-      const coords = [
-        1, 0, 0, 1.0,
-        0, 1, 0, 1.0,
-        0, 0, 1, 1.0
-      ];
-
-      const result = await computeAlphaComplexFromCoords(coords, {
+    it('should reuse the same default instance', async () => {
+      const first = await getDefaultInstance({
+        locateFile: (p) => path.resolve(__dirname, '../dist', p)
+      });
+      const second = await getDefaultInstance({
         locateFile: (p) => path.resolve(__dirname, '../dist', p)
       });
 
-      assert.ok(result.simplices);
-      assert.ok(result.simplices.length > 0);
-      assert.equal(result.vertices, 3);
+      assert.equal(first, second);
     });
   });
 });
