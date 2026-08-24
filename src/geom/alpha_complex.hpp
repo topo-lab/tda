@@ -78,11 +78,18 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
     if (!rt.is_hidden[v]) filt.emplace(std::vector<int>{int(v)}, kUnassigned);
   }
 
-  const auto sphere_of = [&](const std::vector<int>& vs) {
-    std::vector<WeightedPoint> wps;
-    wps.reserve(vs.size());
-    for (int v : vs) wps.push_back(wpoint(v));
-    return power_sphere(std::move(wps));
+  // Memoized: each facet's sphere is queried once per coface during the
+  // Gabriel sweep (GUDHI caches likewise).
+  std::map<std::vector<int>, Ball> sphere_cache;
+  const auto sphere_of = [&](const std::vector<int>& vs) -> const Ball& {
+    auto it = sphere_cache.find(vs);
+    if (it == sphere_cache.end()) {
+      std::vector<WeightedPoint> wps;
+      wps.reserve(vs.size());
+      for (int v : vs) wps.push_back(wpoint(v));
+      it = sphere_cache.emplace(vs, power_sphere(wps)).first;
+    }
+    return it->second;
   };
 
   const auto power_distance = [&](const Ball& s, int v) {

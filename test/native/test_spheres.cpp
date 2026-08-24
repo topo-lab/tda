@@ -216,3 +216,31 @@ TEST(meb_small_scale_cluster) {
   CHECK(b.r2 > 0.1 * s * s);
   CHECK(b.r2 < s * s);
 }
+
+TEST(power_sphere_sliver_tet_not_collapsed) {
+  // Sliver tetrahedron (droid finding): ill-conditioned but full-rank.
+  // Must NOT be misclassified as rank-deficient and collapsed to a facet
+  // sphere (0.5); CGAL gives r2 ≈ 2.56e12 for h = 1e-7.
+  const double h = 1e-7;
+  const std::vector<WeightedPoint> wps = {
+      {{0, 0, 0}, 0}, {{1, 0, 0}, 0}, {{0, 1, 0}, 0}, {{0.2, 0.2, h}, 0}};
+  const Ball s = power_sphere(wps);
+  CHECK(s.r2 > 1e11);
+  CHECK(std::fabs(s.r2 - 2.56e12) / 2.56e12 < 1e-2);
+}
+
+TEST(meb_far_from_origin_cluster) {
+  // Cluster of extent 1e-3 offset by 1e8: differences must be computed
+  // relative to the cloud, not in absolute coordinates.
+  Rng rng;
+  std::vector<std::array<double, 3>> pts;
+  for (int i = 0; i < 20; ++i) {
+    pts.push_back({1e8 + rng.next() * 1e-3, 1e8 + rng.next() * 1e-3,
+                   1e8 + rng.next() * 1e-3});
+  }
+  const Ball b = min_enclosing_ball(pts);
+  CHECK(b.r2 < 4e-6);  // sane radius for the cluster extent
+  for (const auto& p : pts) {
+    CHECK(dist2(p, b.center) <= b.r2 * (1.0 + 1e-3));
+  }
+}

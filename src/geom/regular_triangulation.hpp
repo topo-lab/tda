@@ -31,11 +31,14 @@ inline RegularTriangulation3D regular_triangulation_3d(
   }
   const std::size_t n = coords.size() / 4;
 
-  static bool geo_initialized = false;
-  if (!geo_initialized) {
+  // Function-local static: guaranteed thread-safe one-time init. Quiet the
+  // logger — a library must not write warnings to the host console.
+  static const bool geo_initialized = [] {
     GEO::initialize();
-    geo_initialized = true;
-  }
+    GEO::Logger::instance()->set_quiet(true);
+    return true;
+  }();
+  (void)geo_initialized;
 
   RegularTriangulation3D result;
   result.is_hidden.assign(n, 0);
@@ -80,6 +83,10 @@ inline RegularTriangulation3D regular_triangulation_3d(
     std::array<int, 4> tet;
     for (GEO::index_t lv = 0; lv < 4; ++lv) {
       const int v = int(delaunay->cell_vertex(c, lv));
+      if (v < 0 || std::size_t(v) >= n) {
+        throw std::runtime_error(
+            "regular_triangulation_3d: unexpected vertex index from Geogram");
+      }
       tet[lv] = v;
       in_a_cell[std::size_t(v)] = 1;
     }
