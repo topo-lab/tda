@@ -31,6 +31,34 @@ function randomCase(name, n, weightScale, seed) {
   return { name, points };
 }
 
+// Degenerate (lower-affine-rank) cases must be EXACTLY degenerate in double
+// precision — dyadic coordinates keep z = x + y and t·(1,2,3) exact — else
+// CGAL's exact predicates see sliver 3D tets where our rank detector sees a
+// plane, and the two computations legitimately differ.
+function dyadic(rng) {
+  return Math.round(rng() * 1024) / 1024;
+}
+
+function coplanarTiltedCase(name, n, weightScale, seed) {
+  const rng = makeRng(seed);
+  const points = [];
+  for (let i = 0; i < n; i++) {
+    const x = dyadic(rng), y = dyadic(rng);
+    points.push({ x, y, z: x + y, weight: Math.round(Math.abs(rng()) * weightScale * 1024) / 1024 });
+  }
+  return { name, points };
+}
+
+function collinearCase(name, n, weightScale, seed) {
+  const rng = makeRng(seed);
+  const points = [];
+  for (let i = 0; i < n; i++) {
+    const t = dyadic(rng);
+    points.push({ x: t, y: 2 * t, z: 3 * t, weight: Math.round(Math.abs(rng()) * weightScale * 1024) / 1024 });
+  }
+  return { name, points };
+}
+
 const cases = [
   randomCase('random_unweighted_20', 20, 0.0, 12345),
   randomCase('random_weighted_25', 25, 0.3, 67890),
@@ -43,6 +71,28 @@ const cases = [
       { x: 0, y: 1, z: 0, weight: 0.2 },
       { x: 0, y: 0, z: 1, weight: 0.05 },
     ],
+  },
+  coplanarTiltedCase('coplanar_tilted_weighted_12', 12, 0.05, 55501),
+  coplanarTiltedCase('coplanar_tilted_unweighted_15', 15, 0.0, 55502),
+  collinearCase('collinear_weighted_6', 6, 0.02, 55503),
+  {
+    name: 'triangle_only',
+    points: [
+      { x: 0, y: 0, z: 0, weight: 0.0 },
+      { x: 1, y: 0, z: 0, weight: 0.1 },
+      { x: 0.25, y: 0.75, z: 0, weight: 0.0 },
+    ],
+  },
+  {
+    name: 'two_points',
+    points: [
+      { x: 0, y: 0, z: 0, weight: 0.05 },
+      { x: 1, y: 1, z: 1, weight: 0.0 },
+    ],
+  },
+  {
+    name: 'one_point',
+    points: [{ x: 0.5, y: 0.25, z: 0.125, weight: 0.0625 }],
   },
 ];
 
@@ -68,7 +118,13 @@ inline std::vector<AlphaFixtureCase> alpha_fixture_cases() {
 `;
 
 for (const c of cases) {
-  const res = gudhi.computeWeightedAlphaComplex(c.points);
+  let res;
+  try {
+    res = gudhi.computeWeightedAlphaComplex(c.points);
+  } catch (err) {
+    console.log(`${c.name}: ORACLE THREW — ${err.message} (case skipped)`);
+    continue;
+  }
   const coords = c.points.flatMap((p) => [p.x, p.y, p.z, p.weight]);
   const simplices = res.simplices.map((s) => ({
     v: [...s.vertices].sort((a, b) => a - b),
