@@ -1,0 +1,155 @@
+// Permissive (MIT) geometric primitives replacing CGAL kernel calls.
+//
+//   min_enclosing_ball — smallest enclosing ball of 3D points (Welzl).
+//   power_sphere       — sphere orthogonal to 1..4 weighted points
+//                        (|c - p|^2 = r2 + w for each defining point).
+//
+// Weight convention matches GUDHI/CGAL weighted alpha complexes: a point's
+// weight acts as its squared radius; r2 of a power sphere may be negative.
+#pragma once
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <stdexcept>
+#include <vector>
+
+namespace tdageom {
+
+struct Ball {
+  std::array<double, 3> center{0, 0, 0};
+  double r2 = 0;
+};
+
+struct WeightedPoint {
+  std::array<double, 3> p{0, 0, 0};
+  double w = 0;
+};
+
+namespace detail {
+
+inline double dot(const std::array<double, 3>& a, const std::array<double, 3>& b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+inline std::array<double, 3> sub(const std::array<double, 3>& a,
+                                 const std::array<double, 3>& b) {
+  return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+}
+
+inline double dist2(const std::array<double, 3>& a,
+                    const std::array<double, 3>& b) {
+  const auto d = sub(a, b);
+  return dot(d, d);
+}
+
+// Solve the k x k system A x = b (k <= 3) by Gaussian elimination with
+// partial pivoting. Returns false if the matrix is numerically singular
+// relative to `scale`.
+inline bool solve(double A[3][3], double b[3], int k, double scale, double x[3]) {
+  int perm[3] = {0, 1, 2};
+  const double eps = 1e-12 * (scale > 0 ? scale : 1.0);
+  for (int col = 0; col < k; ++col) {
+    int piv = col;
+    for (int r = col + 1; r < k; ++r) {
+      if (std::fabs(A[perm[r]][col]) > std::fabs(A[perm[piv]][col])) piv = r;
+    }
+    std::swap(perm[col], perm[piv]);
+    const double p = A[perm[col]][col];
+    if (std::fabs(p) <= eps) return false;
+    for (int r = col + 1; r < k; ++r) {
+      const double f = A[perm[r]][col] / p;
+      for (int c = col; c < k; ++c) A[perm[r]][c] -= f * A[perm[col]][c];
+      b[perm[r]] -= f * b[perm[col]];
+    }
+  }
+  for (int col = k - 1; col >= 0; --col) {
+    double s = b[perm[col]];
+    for (int c = col + 1; c < k; ++c) s -= A[perm[col]][c] * x[c];
+    x[col] = s / A[perm[col]][col];
+  }
+  return true;
+}
+
+}  // namespace detail
+
+// Sphere orthogonal to the given weighted points, with center in their
+// affine hull. For unweighted points this is the circumsphere (or the
+// diametral ball of an edge, or the point itself for a single point).
+// If the points are affinely dependent, the numerically dependent point is
+// dropped and the sphere of the remaining points is returned.
+inline Ball power_sphere(std::vector<WeightedPoint> wps) {
+  if (wps.empty()) {
+    throw std::invalid_argument("power_sphere: need at least one point");
+  }
+  while (true) {
+    const std::size_t k = wps.size() - 1;
+    const auto& p0 = wps[0].p;
+    if (k == 0) return {p0, -wps[0].w};
+
+    // Basis v_i = p_i - p0; solve 2 (v_i . v_j) lambda_j = |v_i|^2 - w_i + w0.
+    std::array<double, 3> v[3];
+    double A[3][3] = {}, b[3] = {}, lambda[3] = {};
+    double scale = 0;
+    for (std::size_t i = 0; i < k; ++i) {
+      v[i] = detail::sub(wps[i + 1].p, p0);
+      scale = std::max(scale, detail::dot(v[i], v[i]));
+    }
+    for (std::size_t i = 0; i < k; ++i) {
+      for (std::size_t j = 0; j < k; ++j) A[i][j] = 2.0 * detail::dot(v[i], v[j]);
+      b[i] = detail::dot(v[i], v[i]) - wps[i + 1].w + wps[0].w;
+    }
+    if (!detail::solve(A, b, static_cast<int>(k), 2.0 * scale, lambda)) {
+      // Affinely dependent: drop the last point and retry with fewer points.
+      wps.pop_back();
+      continue;
+    }
+    Ball ball;
+    ball.center = p0;
+    for (std::size_t i = 0; i < k; ++i) {
+      for (int c = 0; c < 3; ++c) ball.center[c] += lambda[i] * v[i][c];
+    }
+    ball.r2 = detail::dist2(ball.center, p0) - wps[0].w;
+    return ball;
+  }
+}
+
+namespace detail {
+
+inline bool contains(const Ball& b, const std::array<double, 3>& p) {
+  return dist2(p, b.center) <= b.r2 + 1e-10 * (1.0 + std::fabs(b.r2));
+}
+
+inline Ball ball_of_support(const std::vector<std::array<double, 3>>& support) {
+  if (support.empty()) return {{0, 0, 0}, -1.0};  // contains nothing
+  std::vector<WeightedPoint> wps;
+  wps.reserve(support.size());
+  for (const auto& p : support) wps.push_back({p, 0.0});
+  return power_sphere(std::move(wps));
+}
+
+inline Ball welzl(const std::vector<std::array<double, 3>>& pts, std::size_t n,
+                  std::vector<std::array<double, 3>>& support) {
+  if (n == 0 || support.size() == 4) return ball_of_support(support);
+  const Ball ball = welzl(pts, n - 1, support);
+  if (contains(ball, pts[n - 1])) return ball;
+  support.push_back(pts[n - 1]);
+  const Ball with_pt = welzl(pts, n - 1, support);
+  support.pop_back();
+  return with_pt;
+}
+
+}  // namespace detail
+
+// Smallest enclosing ball of 3D points (Welzl's algorithm). Intended for the
+// small point sets arising per simplex (Čech/alpha filtrations); recursion
+// depth equals the number of points.
+inline Ball min_enclosing_ball(const std::vector<std::array<double, 3>>& pts) {
+  if (pts.empty()) {
+    throw std::invalid_argument("min_enclosing_ball: need at least one point");
+  }
+  std::vector<std::array<double, 3>> support;
+  return detail::welzl(pts, pts.size(), support);
+}
+
+}  // namespace tdageom
