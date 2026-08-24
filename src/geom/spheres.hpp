@@ -44,11 +44,12 @@ inline double dist2(const std::array<double, 3>& a,
 }
 
 // Solve the k x k system A x = b (k <= 3) by Gaussian elimination with
-// partial pivoting. Returns false if the matrix is numerically singular
-// relative to `scale`.
-inline bool solve(double A[3][3], double b[3], int k, double scale, double x[3]) {
+// partial pivoting. Returns -1 on success; otherwise the index of the column
+// whose pivot vanished (i.e. the basis vector that is numerically dependent
+// on the previous ones), judged against that column's own scale.
+inline int solve(double A[3][3], double b[3], int k, const double col_scale[3],
+                 double x[3]) {
   int perm[3] = {0, 1, 2};
-  const double eps = 1e-12 * (scale > 0 ? scale : 1.0);
   for (int col = 0; col < k; ++col) {
     int piv = col;
     for (int r = col + 1; r < k; ++r) {
@@ -56,7 +57,9 @@ inline bool solve(double A[3][3], double b[3], int k, double scale, double x[3])
     }
     std::swap(perm[col], perm[piv]);
     const double p = A[perm[col]][col];
-    if (std::fabs(p) <= eps) return false;
+    if (std::fabs(p) <= 1e-12 * (col_scale[col] > 0 ? col_scale[col] : 1.0)) {
+      return col;
+    }
     for (int r = col + 1; r < k; ++r) {
       const double f = A[perm[r]][col] / p;
       for (int c = col; c < k; ++c) A[perm[r]][c] -= f * A[perm[col]][c];
@@ -68,7 +71,7 @@ inline bool solve(double A[3][3], double b[3], int k, double scale, double x[3])
     for (int c = col + 1; c < k; ++c) s -= A[perm[col]][c] * x[c];
     x[col] = s / A[perm[col]][col];
   }
-  return true;
+  return -1;
 }
 
 }  // namespace detail
@@ -76,8 +79,9 @@ inline bool solve(double A[3][3], double b[3], int k, double scale, double x[3])
 // Sphere orthogonal to the given weighted points, with center in their
 // affine hull. For unweighted points this is the circumsphere (or the
 // diametral ball of an edge, or the point itself for a single point).
-// If the points are affinely dependent, the numerically dependent point is
-// dropped and the sphere of the remaining points is returned.
+// If the points are affinely dependent, the numerically DEPENDENT point
+// (identified by the vanishing pivot column) is dropped and the sphere of
+// the remaining points is returned.
 inline Ball power_sphere(std::vector<WeightedPoint> wps) {
   if (wps.empty()) {
     throw std::invalid_argument("power_sphere: need at least one point");
@@ -89,19 +93,18 @@ inline Ball power_sphere(std::vector<WeightedPoint> wps) {
 
     // Basis v_i = p_i - p0; solve 2 (v_i . v_j) lambda_j = |v_i|^2 - w_i + w0.
     std::array<double, 3> v[3];
-    double A[3][3] = {}, b[3] = {}, lambda[3] = {};
-    double scale = 0;
+    double A[3][3] = {}, b[3] = {}, lambda[3] = {}, col_scale[3] = {};
     for (std::size_t i = 0; i < k; ++i) {
       v[i] = detail::sub(wps[i + 1].p, p0);
-      scale = std::max(scale, detail::dot(v[i], v[i]));
     }
     for (std::size_t i = 0; i < k; ++i) {
       for (std::size_t j = 0; j < k; ++j) A[i][j] = 2.0 * detail::dot(v[i], v[j]);
       b[i] = detail::dot(v[i], v[i]) - wps[i + 1].w + wps[0].w;
+      col_scale[i] = A[i][i];
     }
-    if (!detail::solve(A, b, static_cast<int>(k), 2.0 * scale, lambda)) {
-      // Affinely dependent: drop the last point and retry with fewer points.
-      wps.pop_back();
+    const int bad_col = detail::solve(A, b, static_cast<int>(k), col_scale, lambda);
+    if (bad_col >= 0) {
+      wps.erase(wps.begin() + (bad_col + 1));
       continue;
     }
     Ball ball;
@@ -116,8 +119,11 @@ inline Ball power_sphere(std::vector<WeightedPoint> wps) {
 
 namespace detail {
 
+// Relative containment slack: scale-free so tiny configurations (r2 ~ 1e-13)
+// are not swallowed by an absolute epsilon.
 inline bool contains(const Ball& b, const std::array<double, 3>& p) {
-  return dist2(p, b.center) <= b.r2 + 1e-10 * (1.0 + std::fabs(b.r2));
+  const double d2 = dist2(p, b.center);
+  return d2 <= b.r2 + 1e-10 * (d2 + std::fabs(b.r2));
 }
 
 inline Ball ball_of_support(const std::vector<std::array<double, 3>>& support) {
@@ -125,7 +131,29 @@ inline Ball ball_of_support(const std::vector<std::array<double, 3>>& support) {
   std::vector<WeightedPoint> wps;
   wps.reserve(support.size());
   for (const auto& p : support) wps.push_back({p, 0.0});
-  return power_sphere(std::move(wps));
+  Ball ball = power_sphere(std::move(wps));
+  // A degenerate support may have had a point dropped whose constraint the
+  // remaining sphere does not satisfy. Validate, and if violated take the
+  // smallest drop-one candidate that still contains the whole support.
+  bool ok = true;
+  for (const auto& p : support) ok = ok && contains(ball, p);
+  if (!ok && support.size() > 1) {
+    bool found = false;
+    for (std::size_t skip = 0; skip < support.size(); ++skip) {
+      std::vector<std::array<double, 3>> sub;
+      for (std::size_t i = 0; i < support.size(); ++i) {
+        if (i != skip) sub.push_back(support[i]);
+      }
+      const Ball cand = ball_of_support(sub);
+      bool cand_ok = true;
+      for (const auto& p : support) cand_ok = cand_ok && contains(cand, p);
+      if (cand_ok && (!found || cand.r2 < ball.r2)) {
+        ball = cand;
+        found = true;
+      }
+    }
+  }
+  return ball;
 }
 
 inline Ball welzl(const std::vector<std::array<double, 3>>& pts, std::size_t n,

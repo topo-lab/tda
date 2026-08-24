@@ -178,3 +178,41 @@ TEST(power_sphere_random_orthogonality_all_dims) {
     check_orthogonal(s, wps, 1e-7);
   }
 }
+
+TEST(power_sphere_dependent_first_points) {
+  // The DUPLICATE point is not last: the fallback must drop the dependent
+  // point, not blindly the last one (regression: returned r2 = 0 at p0).
+  const std::vector<WeightedPoint> wps = {
+      {{0, 0, 0}, 0.0}, {{0, 0, 0}, 0.0}, {{2, 0, 0}, 0.0}};
+  const Ball s = power_sphere(wps);
+  CHECK_CLOSE(s.center[0], 1.0, 1e-12);
+  CHECK_CLOSE(s.r2, 1.0, 1e-12);
+}
+
+TEST(power_sphere_duplicate_at_ends) {
+  // Duplicate point NOT adjacent: [A, B, A]. The trailing duplicate is the
+  // dependent one; exact solution is the diametral sphere of {A, B}.
+  const std::vector<WeightedPoint> wps = {
+      {{0, 0, 0}, 0.0}, {{2, 0, 0}, 0.0}, {{0, 0, 0}, 0.0}};
+  const Ball s = power_sphere(wps);
+  CHECK_CLOSE(s.center[0], 1.0, 1e-12);
+  CHECK_CLOSE(s.r2, 1.0, 1e-12);
+}
+
+TEST(meb_two_close_points_not_swallowed) {
+  // Distinct points 1e-6 apart: the ball must have r2 = (d/2)^2, not 0
+  // (regression: absolute containment slack swallowed the second point).
+  const double d = 1e-6;
+  const Ball b = min_enclosing_ball({{0, 0, 0}, {d, 0, 0}});
+  CHECK_CLOSE(b.center[0], d / 2, 1e-13);
+  CHECK_CLOSE(b.r2, d * d / 4, d * d / 4 * 1e-6);
+}
+
+TEST(meb_small_scale_cluster) {
+  // A whole configuration at 1e-6 scale must not collapse.
+  const double s = 1e-6;
+  const Ball b = min_enclosing_ball(
+      {{0, 0, 0}, {s, 0, 0}, {0, s, 0}, {0, 0, s}});
+  CHECK(b.r2 > 0.1 * s * s);
+  CHECK(b.r2 < s * s);
+}

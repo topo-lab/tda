@@ -155,3 +155,10 @@ TEST(cech_matches_cgal_oracle) {
     CHECK(bad == 0);
   }
 }
+
+TEST(mebnd_two_close_points_not_swallowed) {
+  const double d = 1e-6;
+  const BallNd b = min_enclosing_ball_nd({0, 0, d, 0}, 2);
+  CHECK_CLOSE(b.center[0], d / 2, 1e-13);
+  CHECK_CLOSE(b.r2, d * d / 4, d * d / 4 * 1e-6);
+}

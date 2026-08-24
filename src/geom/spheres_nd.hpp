@@ -26,11 +26,11 @@ inline double dist2(const double* a, const double* b, int dim) {
   return s;
 }
 
-// Solve A x = b (k x k) with partial pivoting; false if singular.
-inline bool solve(std::vector<std::vector<double>>& A, std::vector<double>& b,
-                  double scale, std::vector<double>& x) {
+// Solve A x = b (k x k) with partial pivoting. Returns -1 on success, or the
+// index of the column whose pivot vanished relative to that column's scale.
+inline int solve(std::vector<std::vector<double>>& A, std::vector<double>& b,
+                 const std::vector<double>& col_scale, std::vector<double>& x) {
   const int k = static_cast<int>(b.size());
-  const double eps = 1e-12 * (scale > 0 ? scale : 1.0);
   std::vector<int> perm(k);
   for (int i = 0; i < k; ++i) perm[i] = i;
   for (int col = 0; col < k; ++col) {
@@ -40,7 +40,9 @@ inline bool solve(std::vector<std::vector<double>>& A, std::vector<double>& b,
     }
     std::swap(perm[col], perm[piv]);
     const double p = A[perm[col]][col];
-    if (std::fabs(p) <= eps) return false;
+    if (std::fabs(p) <= 1e-12 * (col_scale[col] > 0 ? col_scale[col] : 1.0)) {
+      return col;
+    }
     for (int r = col + 1; r < k; ++r) {
       const double f = A[perm[r]][col] / p;
       for (int c = col; c < k; ++c) A[perm[r]][c] -= f * A[perm[col]][c];
@@ -53,7 +55,7 @@ inline bool solve(std::vector<std::vector<double>>& A, std::vector<double>& b,
     for (int c = col + 1; c < k; ++c) s -= A[perm[col]][c] * x[c];
     x[col] = s / A[perm[col]][col];
   }
-  return true;
+  return -1;
 }
 
 // Circumsphere of the support points (centers in their affine hull);
@@ -66,29 +68,23 @@ inline BallNd circumsphere(std::vector<const double*> support, int dim) {
       return {std::vector<double>(p0, p0 + dim), 0.0};
     }
     std::vector<std::vector<double>> v(k, std::vector<double>(dim));
-    double scale = 0;
     for (std::size_t i = 0; i < k; ++i) {
-      double norm2 = 0;
-      for (int d = 0; d < dim; ++d) {
-        v[i][d] = support[i + 1][d] - p0[d];
-        norm2 += v[i][d] * v[i][d];
-      }
-      scale = std::max(scale, norm2);
+      for (int d = 0; d < dim; ++d) v[i][d] = support[i + 1][d] - p0[d];
     }
     std::vector<std::vector<double>> A(k, std::vector<double>(k));
-    std::vector<double> b(k), lambda;
+    std::vector<double> b(k), lambda, col_scale(k);
     for (std::size_t i = 0; i < k; ++i) {
       for (std::size_t j = 0; j < k; ++j) {
         double dot = 0;
         for (int d = 0; d < dim; ++d) dot += v[i][d] * v[j][d];
         A[i][j] = 2.0 * dot;
       }
-      double norm2 = 0;
-      for (int d = 0; d < dim; ++d) norm2 += v[i][d] * v[i][d];
-      b[i] = norm2;
+      b[i] = A[i][i] / 2.0;
+      col_scale[i] = A[i][i];
     }
-    if (!solve(A, b, 2.0 * scale, lambda)) {
-      support.pop_back();
+    const int bad_col = solve(A, b, col_scale, lambda);
+    if (bad_col >= 0) {
+      support.erase(support.begin() + (bad_col + 1));
       continue;
     }
     BallNd ball;
@@ -101,14 +97,38 @@ inline BallNd circumsphere(std::vector<const double*> support, int dim) {
   }
 }
 
-inline BallNd ball_of_support(const std::vector<const double*>& support, int dim) {
-  if (support.empty()) return {std::vector<double>(std::size_t(dim), 0.0), -1.0};
-  return circumsphere(support, dim);
+// Relative containment slack: scale-free so tiny configurations are not
+// swallowed by an absolute epsilon.
+inline bool contains(const BallNd& b, const double* p, int dim) {
+  const double d2 = dist2(p, b.center.data(), dim);
+  return d2 <= b.r2 + 1e-10 * (d2 + std::fabs(b.r2));
 }
 
-inline bool contains(const BallNd& b, const double* p, int dim) {
-  return dist2(p, b.center.data(), dim) <=
-         b.r2 + 1e-10 * (1.0 + std::fabs(b.r2));
+inline BallNd ball_of_support(const std::vector<const double*>& support, int dim) {
+  if (support.empty()) return {std::vector<double>(std::size_t(dim), 0.0), -1.0};
+  BallNd ball = circumsphere(support, dim);
+  // Validate against the full support; on violation (a dependent point whose
+  // constraint the reduced sphere misses) take the smallest drop-one
+  // candidate containing everything.
+  bool ok = true;
+  for (const double* p : support) ok = ok && contains(ball, p, dim);
+  if (!ok && support.size() > 1) {
+    bool found = false;
+    for (std::size_t skip = 0; skip < support.size(); ++skip) {
+      std::vector<const double*> sub;
+      for (std::size_t i = 0; i < support.size(); ++i) {
+        if (i != skip) sub.push_back(support[i]);
+      }
+      const BallNd cand = ball_of_support(sub, dim);
+      bool cand_ok = true;
+      for (const double* p : support) cand_ok = cand_ok && contains(cand, p, dim);
+      if (cand_ok && (!found || cand.r2 < ball.r2)) {
+        ball = cand;
+        found = true;
+      }
+    }
+  }
+  return ball;
 }
 
 inline BallNd welzl(const std::vector<const double*>& pts, std::size_t n,

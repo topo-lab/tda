@@ -53,11 +53,20 @@ inline RegularTriangulation3D regular_triangulation_3d(
     }
     max_w = std::max(max_w, w);
   }
+  // Center the coordinates first: Geogram's lifting adds x^2+y^2+z^2 to the
+  // height, so a large uniform offset would swallow small weight differences
+  // in double precision. The triangulation is translation-invariant.
+  double centroid[3] = {0, 0, 0};
+  for (std::size_t i = 0; i < n; ++i) {
+    for (int d = 0; d < 3; ++d) centroid[d] += coords[4 * i + d];
+  }
+  for (int d = 0; d < 3; ++d) centroid[d] /= double(n);
+
   std::vector<double> lifted(4 * n);
   for (std::size_t i = 0; i < n; ++i) {
-    lifted[4 * i] = coords[4 * i];
-    lifted[4 * i + 1] = coords[4 * i + 1];
-    lifted[4 * i + 2] = coords[4 * i + 2];
+    lifted[4 * i] = coords[4 * i] - centroid[0];
+    lifted[4 * i + 1] = coords[4 * i + 1] - centroid[1];
+    lifted[4 * i + 2] = coords[4 * i + 2] - centroid[2];
     lifted[4 * i + 3] = std::sqrt(max_w - coords[4 * i + 3]);
   }
 

@@ -35,6 +35,22 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
   const RegularTriangulation3D rt = regular_triangulation_3d(coords);
   const std::size_t n = coords.size() / 4;
 
+  // Geogram's regular triangulation requires full-dimensional input. Fail
+  // loudly rather than return a silently empty/vertex-only complex:
+  // degenerate (coplanar/collinear) clouds need a dedicated lower-dimensional
+  // code path, and silent jitter would fabricate topology.
+  if (n < 4) {
+    throw std::invalid_argument(
+        "weighted_alpha_complex_3d: need at least 4 points; got " +
+        std::to_string(n));
+  }
+  if (rt.tets.empty()) {
+    throw std::invalid_argument(
+        "weighted_alpha_complex_3d: degenerate input — points are affinely "
+        "dependent (coplanar/collinear) or all hidden by weights; a "
+        "full-dimensional 3D point set is required");
+  }
+
   const auto wpoint = [&coords](int v) {
     return WeightedPoint{{coords[4 * v], coords[4 * v + 1], coords[4 * v + 2]},
                          coords[4 * v + 3]};
@@ -103,6 +119,26 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
         } else {
           const bool gabriel = power_distance(sphere_of(facet), vs[skip]) >= 0;
           if (!gabriel) facet_it->second = it->second;
+        }
+      }
+    }
+  }
+
+  // Repair sweep (GUDHI runs make_filtration_non_decreasing likewise): the
+  // sphere computations are inexact, so raise every coface to at least the
+  // filtration of its facets, ascending by dimension.
+  for (int dim = 1; dim <= 3; ++dim) {
+    for (auto& it : by_dim[dim]) {
+      const std::vector<int>& vs = it->first;
+      for (std::size_t skip = 0; skip < vs.size(); ++skip) {
+        std::vector<int> facet;
+        facet.reserve(vs.size() - 1);
+        for (std::size_t i = 0; i < vs.size(); ++i) {
+          if (i != skip) facet.push_back(vs[i]);
+        }
+        const auto facet_it = filt.find(facet);
+        if (facet_it != filt.end()) {
+          it->second = std::max(it->second, facet_it->second);
         }
       }
     }
