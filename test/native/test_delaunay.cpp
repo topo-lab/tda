@@ -183,3 +183,27 @@ TEST(rt_interior_faces_shared_by_two_tets) {
     }
   }
 }
+
+TEST(rt_translation_invariance) {
+  // Same combinatorics after a large uniform offset (coordinates should be
+  // centered internally before Geogram's paraboloid lifting).
+  Rng rng;
+  std::vector<double> coords, shifted;
+  for (int i = 0; i < 15; ++i) {
+    const double x = rng.next(), y = rng.next(), z = rng.next(),
+                 w = std::fabs(rng.next()) * 0.1;
+    coords.insert(coords.end(), {x, y, z, w});
+    shifted.insert(shifted.end(), {x + 1e6, y + 1e6, z + 1e6, w});
+  }
+  const auto a = regular_triangulation_3d(coords);
+  const auto b = regular_triangulation_3d(shifted);
+  auto key = [](const std::vector<std::array<int, 4>>& tets) {
+    std::set<std::array<int, 4>> k;
+    for (auto t : tets) {
+      std::sort(t.begin(), t.end());
+      k.insert(t);
+    }
+    return k;
+  };
+  CHECK(key(a.tets) == key(b.tets));
+}

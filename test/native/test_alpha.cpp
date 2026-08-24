@@ -109,3 +109,50 @@ TEST(alpha_matches_cgal_oracle) {
     CHECK(mismatched_values == 0);
   }
 }
+
+TEST(alpha_degenerate_inputs_throw) {
+  // Coplanar / collinear / too-few points: documented error, never a silent
+  // empty complex (Geogram needs full-dimensional input).
+  std::vector<double> coplanar;
+  for (int x = 0; x < 3; ++x)
+    for (int y = 0; y < 3; ++y)
+      coplanar.insert(coplanar.end(), {double(x), double(y), 0.0, 0.0});
+  CHECK_THROWS(weighted_alpha_complex_3d(coplanar));
+
+  std::vector<double> collinear;
+  for (int i = 0; i < 6; ++i) collinear.insert(collinear.end(), {double(i), 0, 0, 0});
+  CHECK_THROWS(weighted_alpha_complex_3d(collinear));
+
+  CHECK_THROWS(weighted_alpha_complex_3d({0, 0, 0, 0, 1, 0, 0, 0}));  // n = 2
+}
+
+TEST(alpha_filtration_exactly_non_decreasing) {
+  // After the repair sweep, monotonicity must hold with NO tolerance.
+  std::vector<double> coords;
+  std::uint64_t st = 5550123;
+  auto rnd = [&st]() {
+    st ^= st << 13; st ^= st >> 7; st ^= st << 17;
+    return static_cast<double>(static_cast<std::int64_t>(st)) /
+           static_cast<double>(INT64_MAX);
+  };
+  for (int i = 0; i < 35; ++i) {
+    coords.insert(coords.end(),
+                  {rnd() * 2, rnd() * 2, rnd() * 2, std::fabs(rnd()) * 0.25});
+  }
+  auto simplices = weighted_alpha_complex_3d(coords);
+  std::map<std::vector<int>, double> filt;
+  for (auto& s : simplices) {
+    auto v = s.vertices;
+    std::sort(v.begin(), v.end());
+    filt[v] = s.filtration;
+  }
+  for (const auto& [v, f] : filt) {
+    if (v.size() < 2) continue;
+    for (std::size_t skip = 0; skip < v.size(); ++skip) {
+      std::vector<int> facet;
+      for (std::size_t i = 0; i < v.size(); ++i)
+        if (i != skip) facet.push_back(v[i]);
+      CHECK(filt.at(facet) <= f);
+    }
+  }
+}
