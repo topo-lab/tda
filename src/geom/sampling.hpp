@@ -49,6 +49,7 @@ inline std::vector<int> choose_n_farthest_points(
   };
 
   std::vector<int> landmarks;
+  if (final_size == 0) return landmarks;
   landmarks.reserve(final_size);
   landmarks.push_back(int(starting_point));
   if (final_size == 1) return landmarks;
@@ -63,7 +64,7 @@ inline std::vector<int> choose_n_farthest_points(
   }
   std::size_t curr_max_w = starting_point;
 
-  for (std::size_t nb = 1; nb != final_size; ++nb) {
+  for (std::size_t nb = 1; nb < final_size; ++nb) {
     const std::size_t latest_landmark = points[curr_max_w];
     const std::size_t last = points.size() - 1;
     if (curr_max_w != last) {
@@ -102,6 +103,13 @@ inline std::vector<std::vector<std::pair<int, double>>> nearest_landmark_table(
         "nearest_landmark_table: pts must be a multiple of dim");
   }
   const std::size_t n = pts.size() / std::size_t(dim);
+  for (const int lm : landmarks) {
+    if (lm < 0 || std::size_t(lm) >= n) {
+      throw std::invalid_argument(
+          "nearest_landmark_table: landmark index " + std::to_string(lm) +
+          " out of range for " + std::to_string(n) + " point(s)");
+    }
+  }
   std::vector<std::vector<std::pair<int, double>>> table(n);
   for (std::size_t w = 0; w < n; ++w) {
     auto& row = table[w];

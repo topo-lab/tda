@@ -162,3 +162,28 @@ TEST(mebnd_two_close_points_not_swallowed) {
   CHECK_CLOSE(b.center[0], d / 2, 1e-13);
   CHECK_CLOSE(b.r2, d * d / 4, d * d / 4 * 1e-6);
 }
+
+TEST(mebnd_far_from_origin_cluster) {
+  Rng rng;
+  std::vector<double> pts;
+  for (int i = 0; i < 20 * 3; ++i) pts.push_back(1e8 + rng.next() * 1e-3);
+  const BallNd b = min_enclosing_ball_nd(pts, 3);
+  CHECK(b.r2 < 4e-6);
+  for (int i = 0; i < 20; ++i) {
+    double d2 = 0;
+    for (int d = 0; d < 3; ++d) {
+      const double diff = pts[i * 3 + d] - b.center[d];
+      d2 += diff * diff;
+    }
+    CHECK(d2 <= b.r2 * (1.0 + 1e-3));
+  }
+}
+
+TEST(cech_simplex_budget_throws) {
+  // Dense cluster: every subset qualifies; a tiny budget must fail fast
+  // with an exception instead of exhausting browser memory.
+  Rng rng;
+  std::vector<double> pts;
+  for (int i = 0; i < 12 * 3; ++i) pts.push_back(rng.next() * 0.01);
+  CHECK_THROWS(cech_complex(pts, 3, 1.0, 4, /*max_simplices=*/50));
+}

@@ -108,3 +108,14 @@ TEST(nlt_sorted_and_complete) {
     }
   }
 }
+
+TEST(nlt_invalid_landmark_index_throws) {
+  CHECK_THROWS(nearest_landmark_table({0, 0, 0, 1, 0, 0}, 3, {99}));
+  CHECK_THROWS(nearest_landmark_table({0, 0, 0, 1, 0, 0}, 3, {-1}));
+}
+
+TEST(fps_zero_landmarks_returns_empty) {
+  // Regression: previously an infinite loop with an out-of-bounds read.
+  const auto lm = choose_n_farthest_points({0, 0, 0, 1, 0, 0}, 3, 0, 0);
+  CHECK(lm.empty());
+}

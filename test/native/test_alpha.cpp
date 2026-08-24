@@ -32,7 +32,11 @@ void normalize(std::vector<AlphaSimplex>& simplices) {
 
 }  // namespace
 
-TEST(alpha_vertex_filtration_is_minus_weight) {
+TEST(alpha_vertex_filtration_is_minus_weight_when_gabriel) {
+  // Note: -w is NOT a universal invariant — GUDHI propagates edge values to
+  // non-Gabriel vertices in the weighted case. This input is chosen so every
+  // vertex is Gabriel for its incident edges (verified against the CGAL
+  // build), where -w is the correct value.
   const std::vector<double> coords = {
       0, 0, 0, 0.1,  1, 0, 0, 0.0,  0, 1, 0, 0.2,  0, 0, 1, 0.05};
   auto simplices = weighted_alpha_complex_3d(coords);
