@@ -2,7 +2,7 @@
 
 A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in the browser and Node.js. This project compiles GUDHI's C++ library into WebAssembly using Emscripten, enabling high-performance topological computations directly in JavaScript/TypeScript.
 
-> **Note:** This is an independent, unofficial WebAssembly build. GUDHI is a project of [Inria](https://gudhi.inria.fr/); this package is not affiliated with or endorsed by the GUDHI team. Licensed **GPL-3.0-or-later** (see [License](#license)).
+> **Note:** This is an independent, unofficial WebAssembly build. GUDHI is a project of [Inria](https://gudhi.inria.fr/); this package is not affiliated with or endorsed by the GUDHI team. Licensed **MIT** (see [License](#license)).
 
 ## Features
 
@@ -660,21 +660,16 @@ Contributions welcome! Areas of interest:
 
 - [GUDHI Library](https://gudhi.inria.fr/) - Original C++ library
 - [Emscripten](https://emscripten.org/) - C++ to WebAssembly compiler
-- [CGAL](https://www.cgal.org/) - Computational Geometry Algorithms Library
+- [Geogram](https://github.com/BrunoLevy/geogram) - Delaunay triangulation (PSM)
 - [Persistent Homology](https://en.wikipedia.org/wiki/Persistent_homology) - Theory background
 
 ## License
 
-**GPL-3.0-or-later** — see the LICENSE file.
+**MIT** — see the LICENSE file.
 
-Why GPL: the distributed WebAssembly binary statically links CGAL's dD
-Triangulations package (used by the alpha complex), which is licensed under
-GPL-3.0-or-later. A statically linked binary is a derivative work of that code,
-so the binary — and therefore this package — must be distributed under
-GPL-3.0-or-later. GUDHI itself is MIT-licensed; full attribution for all bundled
-libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
-
-**Commercial / proprietary use:** if the GPL is incompatible with your use case,
-CGAL commercial licenses are available from
-[GeometryFactory](https://geometryfactory.com/); with one, you can rebuild the
-WASM from source under different terms.
+Earlier releases (v0.1.x) were GPL-3.0-or-later because the binary statically
+linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
+weighted triangulation now comes from the BSD-licensed Geogram Delaunay PSM,
+and the remaining geometry (min enclosing balls, alpha filtration values,
+bottleneck distance) is original MIT code in `src/geom/`. Full attribution for
+all bundled libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

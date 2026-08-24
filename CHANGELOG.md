@@ -4,6 +4,31 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### 2026-08-24
+
+#### Changed
+- **License: GPL-3.0-or-later → MIT.** CGAL has been removed entirely. The
+  weighted (regular) triangulation now comes from the vendored, BSD-3-Clause
+  [Geogram Delaunay PSM](https://github.com/BrunoLevy/geogram.psm.Delaunay)
+  (`third_party/geogram_delaunay`), and the remaining geometry — min
+  enclosing balls (Welzl), weighted alpha filtration values, Čech complex,
+  and an exact bottleneck distance — is original MIT code in `src/geom/`,
+  developed test-first against the previous CGAL-backed binary as oracle
+  (identical simplices, filtration values within 1e-9; 66 native tests under
+  ASan/UBSan plus the full JS suite).
+- `computeBottleneckDistance` is now always exact; the `epsilon`
+  approximation parameter is accepted but ignored (an exact result satisfies
+  any requested tolerance).
+- Degenerate weighted-alpha inputs (coplanar, collinear, coincident, fewer
+  than 4 points) are handled by dedicated lower-dimensional code paths
+  (Geogram `BPOW2d`, a 1D regular triangulation, max-weight vertex),
+  matching the previous CGAL behavior.
+
+#### Added
+- `test/native/`: zero-dependency C++ TDD harness for the geometry module
+  (`run.sh`; ASan/UBSan; oracle fixtures generated from the prior release's
+  binary via `gen_*_fixture.mjs`).
+
 ## [0.1.0] - 2026-07-07
 
 ### 2026-06-12
