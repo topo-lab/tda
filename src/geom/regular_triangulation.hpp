@@ -98,4 +98,78 @@ inline RegularTriangulation3D regular_triangulation_3d(
   return result;
 }
 
+struct RegularTriangulation2D {
+  // Each triangle as three indices into the input point array.
+  std::vector<std::array<int, 3>> tris;
+  std::vector<char> is_hidden;
+};
+
+// Weighted (regular) 2D triangulation via Geogram's "BPOW2d". Input: flat
+// [u, v, w] per point. Used by the lower-dimensional alpha path after
+// projecting a coplanar 3D cloud onto its affine hull.
+inline RegularTriangulation2D regular_triangulation_2d(
+    const std::vector<double>& coords) {
+  if (coords.size() % 3 != 0) {
+    throw std::invalid_argument(
+        "regular_triangulation_2d: coords must be [u,v,w] per point");
+  }
+  const std::size_t n = coords.size() / 3;
+
+  static const bool geo_initialized = [] {
+    GEO::initialize();
+    GEO::Logger::instance()->set_quiet(true);
+    return true;
+  }();
+  (void)geo_initialized;
+
+  RegularTriangulation2D result;
+  result.is_hidden.assign(n, 0);
+  if (n < 3) return result;
+
+  double max_w = 0, centroid[2] = {0, 0};
+  for (std::size_t i = 0; i < n; ++i) {
+    const double w = coords[3 * i + 2];
+    if (w < 0) {
+      throw std::invalid_argument(
+          "regular_triangulation_2d: weights must be non-negative");
+    }
+    max_w = std::max(max_w, w);
+    centroid[0] += coords[3 * i];
+    centroid[1] += coords[3 * i + 1];
+  }
+  centroid[0] /= double(n);
+  centroid[1] /= double(n);
+
+  std::vector<double> lifted(3 * n);
+  for (std::size_t i = 0; i < n; ++i) {
+    lifted[3 * i] = coords[3 * i] - centroid[0];
+    lifted[3 * i + 1] = coords[3 * i + 1] - centroid[1];
+    lifted[3 * i + 2] = std::sqrt(max_w - coords[3 * i + 2]);
+  }
+
+  GEO::Delaunay_var delaunay = GEO::Delaunay::create(3, "BPOW2d");
+  delaunay->set_vertices(GEO::index_t(n), lifted.data());
+
+  std::vector<char> in_a_cell(n, 0);
+  const GEO::index_t nb = delaunay->nb_cells();
+  result.tris.reserve(nb);
+  for (GEO::index_t c = 0; c < nb; ++c) {
+    std::array<int, 3> tri;
+    for (GEO::index_t lv = 0; lv < 3; ++lv) {
+      const int v = int(delaunay->cell_vertex(c, lv));
+      if (v < 0 || std::size_t(v) >= n) {
+        throw std::runtime_error(
+            "regular_triangulation_2d: unexpected vertex index from Geogram");
+      }
+      tri[lv] = v;
+      in_a_cell[std::size_t(v)] = 1;
+    }
+    result.tris.push_back(tri);
+  }
+  for (std::size_t i = 0; i < n; ++i) {
+    if (!in_a_cell[i]) result.is_hidden[i] = 1;
+  }
+  return result;
+}
+
 }  // namespace tdageom

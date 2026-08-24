@@ -114,20 +114,28 @@ TEST(alpha_matches_cgal_oracle) {
   }
 }
 
-TEST(alpha_degenerate_inputs_throw) {
-  // Coplanar / collinear / too-few points: documented error, never a silent
-  // empty complex (Geogram needs full-dimensional input).
-  std::vector<double> coplanar;
+TEST(alpha_degenerate_inputs_degrade_gracefully) {
+  // Lower-affine-rank inputs must produce the lower-dimensional complex
+  // (matching the CGAL build), not a throw. Exact-match coverage lives in
+  // the fixture; here: the cocircular 3x3 grid, where diagonal choices are
+  // tie-broken differently per implementation but the simplex COUNT is
+  // invariant (9 vertices + 16 edges + 8 triangles = 33).
+  std::vector<double> grid;
   for (int x = 0; x < 3; ++x)
     for (int y = 0; y < 3; ++y)
-      coplanar.insert(coplanar.end(), {double(x), double(y), 0.0, 0.0});
-  CHECK_THROWS(weighted_alpha_complex_3d(coplanar));
+      grid.insert(grid.end(), {double(x), double(y), 0.0, 0.0});
+  const auto simplices = weighted_alpha_complex_3d(grid);
+  CHECK(simplices.size() == 33);
 
-  std::vector<double> collinear;
-  for (int i = 0; i < 6; ++i) collinear.insert(collinear.end(), {double(i), 0, 0, 0});
-  CHECK_THROWS(weighted_alpha_complex_3d(collinear));
-
-  CHECK_THROWS(weighted_alpha_complex_3d({0, 0, 0, 0, 1, 0, 0, 0}));  // n = 2
+  // Coincident points (rank 0): the max-weight vertex survives with -w,
+  // matching CGAL ([{vertices:[1], filtration:-0.3}] for this input).
+  const auto coincident = weighted_alpha_complex_3d(
+      {1, 1, 1, 0.1,  1, 1, 1, 0.3,  1, 1, 1, 0.2});
+  CHECK(coincident.size() == 1);
+  if (coincident.size() == 1) {
+    CHECK(coincident[0].vertices == std::vector<int>({1}));
+    CHECK_CLOSE(coincident[0].filtration, -0.3, 1e-12);
+  }
 }
 
 TEST(alpha_filtration_exactly_non_decreasing) {
