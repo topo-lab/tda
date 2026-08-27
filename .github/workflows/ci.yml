@@ -26,6 +26,9 @@ jobs:
       # CGAL 6.1 and emsdk 4.0.15 match the maintainer toolchain. Headers are
       # staged outside /usr/include because passing the system include dir to
       # em++ conflicts with the Emscripten sysroot.
+      # CGAL is still staged for the Euclidean witness complex, the only
+      # remaining CGAL user after this merge; everything else comes from the
+      # vendored Geogram Delaunay PSM and src/geom.
       - name: Stage GUDHI and CGAL headers
         run: |
           mkdir -p headers
