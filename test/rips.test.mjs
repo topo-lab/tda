@@ -24,6 +24,18 @@ const RIPS_DATA = GROUND_TRUTH.rips_complex;
 const SQUARE_POINTS_2D = RIPS_DATA.points.flat();  // Flatten [[0,0,0], [1,0,0], ...] -> [0,0,0,1,0,0,...]
 const DIMENSION = 3;  // 3D points (z=0 for all)
 
+function normalizedSimplices(result) {
+  return result.simplices
+    .map((simplex) => ({
+      vertices: [...simplex.vertices].sort((a, b) => a - b),
+      filtration: simplex.filtration
+    }))
+    .sort((lhs, rhs) =>
+      lhs.filtration - rhs.filtration ||
+      lhs.vertices.length - rhs.vertices.length ||
+      lhs.vertices.join(',').localeCompare(rhs.vertices.join(',')));
+}
+
 test('computeRipsComplex - threshold 0.5 (only vertices)', async (t) => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
@@ -136,6 +148,102 @@ test('computeRipsComplex - max dimension limit', async (t) => {
   // Should have no triangles
   const triangles = result.simplices.filter(s => s.vertices.length === 3);
   assert.strictEqual(triangles.length, 0, 'Should have no triangles when max_dim=1');
+
+  gudhi.dispose();
+});
+
+test('GUDHI-native and manual point-cloud Rips paths agree', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  for (const [threshold, maxDimension] of [[0.5, 0], [1.0, 1], [1.5, 3]]) {
+    const nativeResult = gudhi.computeRipsComplex(
+      SQUARE_POINTS_2D,
+      DIMENSION,
+      threshold,
+      maxDimension
+    );
+    const manualResult = gudhi.computeRipsComplexManual(
+      SQUARE_POINTS_2D,
+      DIMENSION,
+      threshold,
+      maxDimension
+    );
+
+    assert.deepStrictEqual(normalizedSimplices(nativeResult), normalizedSimplices(manualResult));
+    assert.deepStrictEqual(nativeResult.dimensionCounts, manualResult.dimensionCounts);
+  }
+
+  gudhi.dispose();
+});
+
+test('GUDHI-native and manual distance-matrix Rips paths agree', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+  const distanceMatrix = [
+    0, 1, Math.sqrt(2), 1,
+    1, 0, 1, Math.sqrt(2),
+    Math.sqrt(2), 1, 0, 1,
+    1, Math.sqrt(2), 1, 0
+  ];
+
+  for (const maxDimension of [0, 1, 2, 3]) {
+    const nativeResult = gudhi.computeRipsComplexFromDistanceMatrix(
+      distanceMatrix,
+      4,
+      1.5,
+      maxDimension
+    );
+    const manualResult = gudhi.computeRipsComplexFromDistanceMatrixManual(
+      distanceMatrix,
+      4,
+      1.5,
+      maxDimension
+    );
+
+    assert.deepStrictEqual(normalizedSimplices(nativeResult), normalizedSimplices(manualResult));
+    assert.deepStrictEqual(nativeResult.dimensionCounts, manualResult.dimensionCounts);
+  }
+
+  gudhi.dispose();
+});
+
+test('native and manual point-cloud Rips paths enforce the same validation', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  for (const method of [
+    gudhi.computeRipsComplex.bind(gudhi),
+    gudhi.computeRipsComplexManual.bind(gudhi)
+  ]) {
+    assert.throws(() => method([0, 0, 1, 1], 0, 1), /Dimension must be positive/);
+    assert.throws(() => method([0, 0, 1], 2, 1), /multiple of dimension/);
+    assert.throws(() => method([0, 0, 1, 1], 2, 0), /Max edge length must be positive/);
+    assert.throws(
+      () => method([0, 0, 1, 1], 2, 1, -1),
+      /Max simplex dimension must be non-negative/
+    );
+  }
+
+  gudhi.dispose();
+});
+
+test('native and manual distance-matrix Rips paths enforce the same validation', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  for (const method of [
+    gudhi.computeRipsComplexFromDistanceMatrix.bind(gudhi),
+    gudhi.computeRipsComplexFromDistanceMatrixManual.bind(gudhi)
+  ]) {
+    assert.throws(() => method([0, 1, 1], 2, 1), /must equal numPoints\^2/);
+    assert.throws(() => method([0], 1, 1), /at least 2 points/);
+    assert.throws(() => method([0, 1, 1, 0], 2, 0), /Max edge length must be positive/);
+    assert.throws(
+      () => method([0, 1, 1, 0], 2, 1, -1),
+      /Max simplex dimension must be non-negative/
+    );
+  }
 
   gudhi.dispose();
 });

@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -43,6 +44,8 @@
 #include <gudhi/Bitmap_cubical_complex_base.h>
 #include <gudhi/Cech_complex.h>
 #include <gudhi/Bottleneck.h>
+#include <gudhi/Rips_complex.h>
+#include <hera/wasserstein.h>
 
 // Force std::unordered_map instead of boost::unordered_flat_map for Emscripten compatibility
 // boost::unordered_flat_map has memory issues with Emscripten's memmove implementation
@@ -52,10 +55,24 @@
 #define BOOST_VERSION 108000  // Pretend we have Boost < 1.81 to use std::unordered_map
 #include <gudhi/filtered_zigzag_persistence.h>
 
+// Euclidean witness complex includes. These must come after the BOOST_VERSION
+// patch above: gudhi/choose_n_farthest_points.h branches on BOOST_VERSION to
+// select boost::unordered_flat_set vs boost::unordered_set, and the flat
+// variant has the same Emscripten memmove issue noted above for
+// boost::unordered_flat_map. Including these after the patch keeps them on
+// the std::unordered_map-safe (< 1.81) code path.
+#include <gudhi/choose_n_farthest_points.h>
+#include <gudhi/Euclidean_witness_complex.h>
+
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
 
 namespace gudhi_wasm {
+
+#ifdef TDA_WASM_COVERAGE
+extern "C" std::uint64_t __llvm_profile_get_size_for_buffer(void);
+extern "C" int __llvm_profile_write_buffer(char*);
+#endif
 
 //=============================================================================
 // COMMON DATA STRUCTURES
@@ -102,6 +119,18 @@ struct PersistencePair {
     return std::isinf(death);
   }
 };
+
+#ifdef TDA_WASM_COVERAGE
+std::vector<unsigned char> getCoverageProfile() {
+  const auto profile_size = __llvm_profile_get_size_for_buffer();
+  std::vector<unsigned char> profile(profile_size);
+  if (__llvm_profile_write_buffer(
+          reinterpret_cast<char*>(profile.data())) != 0) {
+    throw std::runtime_error("LLVM coverage profile serialization failed");
+  }
+  return profile;
+}
+#endif
 
 //=============================================================================
 // TYPE ALIASES
@@ -194,16 +223,13 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
 //=============================================================================
 // RIPS COMPLEX
 //=============================================================================
-// Manual implementation avoiding Boost range adaptors for Emscripten compatibility
 
-/// Compute Rips complex from distance matrix
-/// Distance matrix should be flattened row-major: [d(0,0), d(0,1), ..., d(n-1,n-1)]
-std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
+namespace {
+
+void validateRipsDistanceMatrix(
     const std::vector<double>& distance_matrix,
     int num_points,
-    double max_edge_length,
-    int max_simplex_dimension = 3) {
-
+    int max_simplex_dimension) {
   if (num_points < 2) {
     throw std::invalid_argument("Need at least 2 points for Rips complex");
   }
@@ -214,12 +240,46 @@ std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
         std::to_string(max_simplex_dimension));
   }
 
-  if (distance_matrix.size() != static_cast<std::size_t>(num_points * num_points)) {
+  const auto expected_size = static_cast<std::size_t>(num_points) *
+                             static_cast<std::size_t>(num_points);
+  if (distance_matrix.size() != expected_size) {
     throw std::invalid_argument(
         "Distance matrix size must be num_points^2, got " +
         std::to_string(distance_matrix.size()) + " but expected " +
-        std::to_string(num_points * num_points));
+        std::to_string(expected_size));
   }
+}
+
+std::vector<SimplexData> extractSimplexData(const SimplexTree& simplex_tree) {
+  std::vector<SimplexData> result;
+  result.reserve(simplex_tree.num_simplices());
+
+  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
+    std::vector<int> vertices;
+    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
+    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+
+    for (const auto vertex : vertex_range) {
+      vertices.push_back(static_cast<int>(vertex));
+    }
+
+    result.emplace_back(std::move(vertices), simplex_tree.filtration(f_simplex));
+  }
+
+  return result;
+}
+
+}  // namespace
+
+/// Compute Rips complex from a distance matrix using the retained manual
+/// simplex-tree expansion fallback.
+/// Distance matrix should be flattened row-major: [d(0,0), d(0,1), ..., d(n-1,n-1)]
+std::vector<SimplexData> computeRipsComplexFromDistanceMatrixManual(
+    const std::vector<double>& distance_matrix,
+    int num_points,
+    double max_edge_length,
+    int max_simplex_dimension = 3) {
+  validateRipsDistanceMatrix(distance_matrix, num_points, max_simplex_dimension);
 
   SimplexTree simplex_tree;
 
@@ -252,24 +312,43 @@ std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
     simplex_tree.expansion(max_simplex_dimension);
   }
 
-  // Extract simplices
-  std::vector<SimplexData> result;
-  result.reserve(simplex_tree.num_simplices());
+  return extractSimplexData(simplex_tree);
+}
 
-  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
-    std::vector<int> vertices;
-    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
-    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+/// Compute a GUDHI-native Rips complex from a flattened row-major distance
+/// matrix. The full matrix is converted to the random-access matrix shape
+/// expected by Gudhi::rips_complex::Rips_complex.
+std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
+    const std::vector<double>& distance_matrix,
+    int num_points,
+    double max_edge_length,
+    int max_simplex_dimension = 3) {
+  validateRipsDistanceMatrix(distance_matrix, num_points, max_simplex_dimension);
 
-    for (const auto vertex : vertex_range) {
-      vertices.push_back(static_cast<int>(vertex));
+  std::vector<std::vector<double>> matrix(
+      static_cast<std::size_t>(num_points),
+      std::vector<double>(static_cast<std::size_t>(num_points)));
+  for (int row = 0; row < num_points; ++row) {
+    for (int column = 0; column < num_points; ++column) {
+      matrix[static_cast<std::size_t>(row)][static_cast<std::size_t>(column)] =
+          distance_matrix[static_cast<std::size_t>(row) *
+                              static_cast<std::size_t>(num_points) +
+                          static_cast<std::size_t>(column)];
     }
-
-    const double filtration_value = simplex_tree.filtration(f_simplex);
-    result.emplace_back(std::move(vertices), filtration_value);
   }
 
-  return result;
+  Gudhi::rips_complex::Rips_complex<double> rips_complex(
+      matrix, max_edge_length);
+  SimplexTree simplex_tree;
+  rips_complex.create_complex(simplex_tree, max_simplex_dimension);
+
+  // Rips_complex creates its one-skeleton before expansion, so explicitly
+  // prune edges for the public vertices-only max dimension contract.
+  if (max_simplex_dimension == 0) {
+    simplex_tree.prune_above_dimension(0);
+  }
+
+  return extractSimplexData(simplex_tree);
 }
 
 /// Compute Euclidean distance between two points
@@ -285,14 +364,9 @@ inline double euclidean_distance(
   return std::sqrt(sum);
 }
 
-/// Compute Rips complex from point cloud
-/// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
-std::vector<SimplexData> computeRipsComplex(
+std::vector<double> computeRipsDistanceMatrix(
     const std::vector<double>& points,
-    int dimension,
-    double max_edge_length,
-    int max_simplex_dimension = 3) {
-
+    int dimension) {
   if (dimension <= 0) {
     throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
   }
@@ -330,10 +404,37 @@ std::vector<SimplexData> computeRipsComplex(
     }
   }
 
-  // Use distance matrix version
+  return distance_matrix;
+}
+
+/// Compute a GUDHI-native Rips complex from a point cloud.
+/// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
+std::vector<SimplexData> computeRipsComplex(
+    const std::vector<double>& points,
+    int dimension,
+    double max_edge_length,
+    int max_simplex_dimension = 3) {
+  const auto distance_matrix = computeRipsDistanceMatrix(points, dimension);
+
   return computeRipsComplexFromDistanceMatrix(
       distance_matrix,
-      static_cast<int>(num_points),
+      static_cast<int>(points.size() / static_cast<std::size_t>(dimension)),
+      max_edge_length,
+      max_simplex_dimension);
+}
+
+/// Compute a Rips complex from a point cloud using the retained manual
+/// simplex-tree expansion fallback.
+std::vector<SimplexData> computeRipsComplexManual(
+    const std::vector<double>& points,
+    int dimension,
+    double max_edge_length,
+    int max_simplex_dimension = 3) {
+  const auto distance_matrix = computeRipsDistanceMatrix(points, dimension);
+
+  return computeRipsComplexFromDistanceMatrixManual(
+      distance_matrix,
+      static_cast<int>(points.size() / static_cast<std::size_t>(dimension)),
       max_edge_length,
       max_simplex_dimension);
 }
@@ -388,6 +489,139 @@ std::vector<SimplexData> computeCechComplex(
   // Build simplex tree
   SimplexTree simplex_tree;
   cech_complex_from_points.create_complex(simplex_tree, max_simplex_dimension);
+
+  // Extract simplices
+  std::vector<SimplexData> result;
+  result.reserve(simplex_tree.num_simplices());
+
+  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
+    std::vector<int> vertices;
+    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
+    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+
+    for (const auto vertex : vertex_range) {
+      vertices.push_back(static_cast<int>(vertex));
+    }
+
+    const double filtration_value = simplex_tree.filtration(f_simplex);
+    result.emplace_back(std::move(vertices), filtration_value);
+  }
+
+  return result;
+}
+
+//=============================================================================
+// EUCLIDEAN WITNESS COMPLEX
+//=============================================================================
+// (Weak) witness complex per Gudhi::witness_complex::Euclidean_witness_complex.
+// Landmarks are chosen from the witness point cloud via GUDHI's farthest-point
+// sampling (gudhi/choose_n_farthest_points.h) with a fixed starting index, so
+// landmark selection is deterministic for a given input rather than random
+// (gudhi/pick_n_random_points.h exists in the vendored headers but is not
+// used here since deterministic output is preferred).
+// This is the *weak* witness variant only: a landmark l is in the witnessing
+// simplex of witness w as soon as l is among w's k nearest landmarks within
+// the alpha relaxation. Strong witness complex (Euclidean_strong_witness_complex.h)
+// is not wired up.
+
+/// Compute the Euclidean (weak) witness complex from a point cloud.
+/// Points should be flattened: [x0, y0, z0, ..., x1, y1, z1, ...]
+/// @param points Flattened witness point coordinates (row-major).
+/// @param dimension Ambient dimension of each point.
+/// @param num_landmarks Number of landmarks to sample from the witnesses via
+///        deterministic farthest-point sampling. Clamped to the number of
+///        witnesses if larger.
+/// @param max_alpha_square Maximal squared relaxation parameter (GUDHI's
+///        alpha^2, not a Euclidean radius).
+/// @param max_simplex_dimension Maximal dimension of simplices to construct.
+std::vector<SimplexData> computeEuclideanWitnessComplex(
+    const std::vector<double>& points,
+    int dimension,
+    int num_landmarks,
+    double max_alpha_square,
+    int max_simplex_dimension = 3) {
+
+  if (dimension <= 0) {
+    throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
+  }
+
+  if (points.size() % dimension != 0) {
+    throw std::invalid_argument(
+        "Points length must be multiple of dimension, got " +
+        std::to_string(points.size()) + " points with dimension " +
+        std::to_string(dimension));
+  }
+
+  const std::size_t num_points = points.size() / dimension;
+
+  if (num_points < 1) {
+    throw std::invalid_argument(
+        "Need at least 1 point for Euclidean witness complex, got " +
+        std::to_string(num_points));
+  }
+
+  if (num_landmarks < 1) {
+    throw std::invalid_argument(
+        "num_landmarks must be at least 1, got " + std::to_string(num_landmarks));
+  }
+
+  if (max_alpha_square < 0.0) {
+    throw std::invalid_argument(
+        "max_alpha_square must be non-negative, got " + std::to_string(max_alpha_square));
+  }
+
+  if (max_simplex_dimension < 0) {
+    throw std::invalid_argument(
+        "max_simplex_dimension must be non-negative, got " +
+        std::to_string(max_simplex_dimension));
+  }
+
+  using Kernel_d = CGAL::Epick_d<CGAL::Dynamic_dimension_tag>;
+  using Point_d = Kernel_d::Point_d;
+
+  // Build witness point cloud
+  std::vector<Point_d> witnesses;
+  witnesses.reserve(num_points);
+
+  for (std::size_t i = 0; i < num_points; ++i) {
+    const double* coords = points.data() + i * dimension;
+    witnesses.emplace_back(dimension, coords, coords + dimension);
+  }
+
+  // Choose landmarks via deterministic farthest-point sampling.
+  // starting_point = 0 (rather than Gudhi::subsampling::random_starting_point)
+  // keeps landmark selection reproducible across calls for identical input.
+  std::vector<Point_d> landmarks;
+  landmarks.reserve(static_cast<std::size_t>(num_landmarks));
+
+  Kernel_d kernel;
+  Gudhi::subsampling::choose_n_farthest_points(
+      kernel.squared_distance_d_object(),
+      witnesses,
+      static_cast<std::size_t>(num_landmarks),
+      /*starting_point=*/0,
+      std::back_inserter(landmarks));
+
+  if (landmarks.empty()) {
+    throw std::runtime_error("Landmark selection produced no landmarks");
+  }
+
+  // Construct witness complex and build the simplex tree
+  using Euclidean_witness_complex = Gudhi::witness_complex::Euclidean_witness_complex<Kernel_d>;
+  Euclidean_witness_complex witness_complex(landmarks, witnesses);
+
+  SimplexTree simplex_tree;
+  const bool ok = witness_complex.create_complex(
+      simplex_tree,
+      max_alpha_square,
+      static_cast<std::size_t>(max_simplex_dimension));
+
+  if (!ok) {
+    throw std::runtime_error(
+        "Failed to create Euclidean witness complex from " +
+        std::to_string(num_points) + " witness point(s) and " +
+        std::to_string(landmarks.size()) + " landmark(s)");
+  }
 
   // Extract simplices
   std::vector<SimplexData> result;
@@ -945,9 +1179,8 @@ double computeBottleneckDistanceForDimension(
 // WASSERSTEIN DISTANCE
 //=============================================================================
 
-/// Compute q-Wasserstein distance between two persistence diagrams
-/// Uses a simple greedy matching for demonstration (not optimal transport)
-/// For q=infinity, delegates to bottleneck distance
+/// Compute q-Wasserstein distance between two persistence diagrams using Hera.
+/// For q=infinity, delegates to bottleneck distance.
 /// @param pairs1 First persistence diagram
 /// @param pairs2 Second persistence diagram
 /// @param q Wasserstein exponent (1, 2, etc.)
@@ -957,12 +1190,47 @@ double computeWassersteinDistance(
     const std::vector<PersistencePair>& pairs2,
     double q = 2.0) {
 
-  // For q=infinity, use bottleneck distance
+  if (!(q >= 1.0)) {
+    throw std::invalid_argument("Wasserstein exponent q must be at least 1");
+  }
+
   if (std::isinf(q)) {
     return computeBottleneckDistance(pairs1, pairs2, 0.0);
   }
 
-  // Convert to (birth, death) pairs for GUDHI format
+  std::vector<std::pair<double, double>> diagram1;
+  std::vector<std::pair<double, double>> diagram2;
+
+  diagram1.reserve(pairs1.size());
+  for (const auto& p : pairs1) {
+    diagram1.emplace_back(p.birth, p.death);
+  }
+
+  diagram2.reserve(pairs2.size());
+  for (const auto& p : pairs2) {
+    diagram2.emplace_back(p.birth, p.death);
+  }
+
+  hera::AuctionParams<double> params;
+  params.wasserstein_power = q;
+  return hera::wasserstein_dist(diagram1, diagram2, params);
+}
+
+/// Compute q-Wasserstein distance using the retained greedy approximation.
+/// For q=infinity, delegates to bottleneck distance.
+double computeWassersteinDistanceGreedy(
+    const std::vector<PersistencePair>& pairs1,
+    const std::vector<PersistencePair>& pairs2,
+    double q = 2.0) {
+
+  if (!(q >= 1.0)) {
+    throw std::invalid_argument("Wasserstein exponent q must be at least 1");
+  }
+
+  if (std::isinf(q)) {
+    return computeBottleneckDistance(pairs1, pairs2, 0.0);
+  }
+
   std::vector<std::pair<double, double>> diagram1;
   std::vector<std::pair<double, double>> diagram2;
 
@@ -973,10 +1241,6 @@ double computeWassersteinDistance(
   for (const auto& p : pairs2) {
     diagram2.emplace_back(p.birth, p.death);
   }
-
-  // Simple greedy matching approximation for q-Wasserstein
-  // Note: This is not the optimal transport solution, but a reasonable approximation
-  // For production, use Hera library or proper optimal transport solver
 
   double total_cost = 0.0;
   std::vector<bool> matched2(diagram2.size(), false);
@@ -1026,7 +1290,7 @@ double computeWassersteinDistance(
   return std::pow(total_cost, 1.0 / q);
 }
 
-/// Compute q-Wasserstein distance for a specific dimension
+/// Compute Hera q-Wasserstein distance for a specific dimension.
 double computeWassersteinDistanceForDimension(
     const std::vector<PersistencePair>& pairs1,
     const std::vector<PersistencePair>& pairs2,
@@ -1050,6 +1314,31 @@ double computeWassersteinDistanceForDimension(
   }
 
   return computeWassersteinDistance(filtered1, filtered2, q);
+}
+
+/// Compute greedy q-Wasserstein distance for a specific dimension.
+double computeWassersteinDistanceForDimensionGreedy(
+    const std::vector<PersistencePair>& pairs1,
+    const std::vector<PersistencePair>& pairs2,
+    int dimension,
+    double q = 2.0) {
+
+  std::vector<PersistencePair> filtered1;
+  std::vector<PersistencePair> filtered2;
+
+  for (const auto& p : pairs1) {
+    if (p.dimension == dimension) {
+      filtered1.push_back(p);
+    }
+  }
+
+  for (const auto& p : pairs2) {
+    if (p.dimension == dimension) {
+      filtered2.push_back(p);
+    }
+  }
+
+  return computeWassersteinDistanceGreedy(filtered1, filtered2, q);
 }
 
 //=============================================================================
@@ -1619,15 +1908,25 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   register_vector<PersistencePair>("VectorPersistencePair");
   register_vector<SimplexPair>("VectorSimplexPair");
 
+#ifdef TDA_WASM_COVERAGE
+  register_vector<unsigned char>("VectorUnsignedChar");
+  function("getCoverageProfile", &getCoverageProfile);
+#endif
+
   // Alpha Complex
   function("computeWeightedAlphaComplex3D", &computeWeightedAlphaComplex3D);
 
   // Rips Complex
   function("computeRipsComplex", &computeRipsComplex);
   function("computeRipsComplexFromDistanceMatrix", &computeRipsComplexFromDistanceMatrix);
+  function("computeRipsComplexManual", &computeRipsComplexManual);
+  function("computeRipsComplexFromDistanceMatrixManual", &computeRipsComplexFromDistanceMatrixManual);
 
   // Čech Complex
   function("computeCechComplex", &computeCechComplex);
+
+  // Euclidean Witness Complex (weak witness variant only)
+  function("computeEuclideanWitnessComplex", &computeEuclideanWitnessComplex);
 
   // Cubical Complex
   function("computeCubicalComplex", &computeCubicalComplex);
@@ -1656,6 +1955,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Wasserstein Distance
   function("computeWassersteinDistance", &computeWassersteinDistance);
   function("computeWassersteinDistanceForDimension", &computeWassersteinDistanceForDimension);
+  function("computeWassersteinDistanceGreedy", &computeWassersteinDistanceGreedy);
+  function("computeWassersteinDistanceForDimensionGreedy", &computeWassersteinDistanceForDimensionGreedy);
 
   // Persistence Representations
   function("computeBettiCurve", &computeBettiCurve);

@@ -4,6 +4,61 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The default `computeWassersteinDistance` and
+  `computeWassersteinDistanceForDimension` methods now use the selectively
+  vendored Hera auction solver for optimal-transport matching. The former
+  one-sided approximation remains available through explicitly named
+  `computeWassersteinDistanceGreedy` and
+  `computeWassersteinDistanceForDimensionGreedy` methods.
+- The legacy Wasserstein fixture goldens did not change: q=1 remains `0.3`
+  (change `0`) and q=2 remains `sqrt(0.03)` (change `0`) because its greedy
+  matching was already optimal. A new adversarial fixture distinguishes the
+  algorithms: Hera `4` vs greedy `6` for q=1 (difference `2`), and Hera
+  `sqrt(10)` vs greedy `sqrt(26)` for q=2 (difference
+  `1.936741853424405`).
+- The default point-cloud and distance-matrix Rips methods now instantiate
+  GUDHI 3.11.0 `Rips_complex` under Emscripten 4.0.15. The previously claimed
+  Boost/Emscripten compile failure did not reproduce. The former manual
+  simplex-tree expansion remains available through explicitly named `*Manual`
+  methods and is differential-tested against the GUDHI-native path.
+
+### Fixed
+- `onRuntimeInitialized` is no longer invoked a second time manually after
+  Emscripten has already called it.
+- Wasserstein exponents below 1 (including `NaN`) are rejected in the
+  TypeScript wrapper before allocating WASM vectors; the C++ entry points keep
+  the same validation for direct embind callers.
+
+### Docs
+- Honesty pass: public package unpublished (no working registry install).
+  Only GitHub Release v0.1.0 exists; asset is tda-wasm-dist.tar.gz
+  (not v0.1.1 / tda-wasm-release.tar.gz). Rips remains labeled experimental.
+  Wasserstein documented as Hera-backed OT with explicitly named greedy
+  fallbacks. Removed all-GUDHI-algorithms claim.
+  Quick Start uses stable weighted alpha, not unlabeled Rips.
+  Zigzag JSON ground-truth fixture labeled insert-only (no deletions).
+  Rips construction ratio labeled slower / marshalling-bound (not a speed boast).
+
+### Tests
+- Added differential tests between GUDHI-native and manual Rips construction,
+  including dimension-zero and validation paths.
+- Added an LLVM-instrumented Emscripten coverage build. The WASM module exports
+  its raw profile bytes only in `BUILD_MODE=coverage`; `llvm-profdata` and
+  `llvm-cov` report `src/persistent_cohomology.cpp` without treating wrapper
+  coverage as C++ coverage.
+- Added c8 source-map coverage for `src/*.ts`, including wrapper validation,
+  initialization, backend-error wrapping, and cleanup paths.
+- Added Hera-vs-greedy Wasserstein differential tests on identical inputs.
+- Zigzag insert-only sequences labeled insert-only (not true zigzag).
+- Alpha golden is weighted 3D (points + weights), not unweighted 4D.
+
+### CI
+- CI runs Node **20** only (not an 18/20 matrix; no dist-sync step).
+  `package.json` engines remains `>=18`; SIMD/runtime floor is Node 16.4+.
+  C++ headers in CI are GUDHI **3.11.0**; Python `ground_truth.json` for
+  rips/bottleneck/zigzag was generated with GUDHI **3.12.0** — not the same.
+
 ## [0.1.0] - 2026-07-07
 
 ### 2026-06-12
@@ -19,7 +74,7 @@ All notable changes and fixes to this project are documented in this file.
   Same root cause: the truncated simplex tree's top dimension was skipped
   entirely (a vertices-only tree reported `[0]` instead of `[3]`).
 - Regenerated `test/ground_truth.json` with `persistence_dim_max=True`
-  (GUDHI Python 3.12.0) — the old reference data had the same bug baked in
+  (GUDHI Python 3.12.0; CI C++ headers are GUDHI 3.11.0) — the old reference data had the same bug baked in
   (e.g. the unit square at threshold 1.0 was missing its essential H1 pair,
   and threshold 0.5 had no H0 pairs at all).
 
@@ -64,7 +119,7 @@ All notable changes and fixes to this project are documented in this file.
 
 #### Added
 - Heap-growth regression test (`test/memory.test.mjs`).
-- CI workflow (typecheck, build, dist-sync check, tests on Node 18/20).
+- CI workflow (typecheck, build, tests on Node 20). Not a Node 18/20 matrix; no dist-sync step in the current workflow.
 
 ### 2025-11-15
 

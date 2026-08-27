@@ -4,350 +4,319 @@
       [
         1.0,
         -1.0,
-        -1.0,
-        4.0
+        -1.0
       ],
       [
         -1.0,
         1.0,
-        -1.0,
-        4.0
+        -1.0
       ],
       [
         -1.0,
         -1.0,
-        1.0,
-        4.0
-      ],
-      [
-        1.0,
-        1.0,
-        1.0,
-        4.0
-      ],
-      [
-        2.0,
-        2.0,
-        2.0,
         1.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0
+      ],
+      [
+        2.0,
+        2.0,
+        2.0
       ]
     ],
+    "weights": [
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      1.0
+    ],
+    "note": "Weighted 3D alpha (GUDHI AlphaComplex(points=..., weights=...)). Do NOT pass [x,y,z,weight] as a 4D point \u2014 that is unweighted 4D. Simplices/persistence below are from tda-wasm Epick_d WASM on this input. GUDHI C++ Epeck_d docs differ on which edge of vertex 4 appears at filtration -1 (docs: {4,2}; this Epick_d dump: {4,3}). Combinatorics: dim 3, 29 simplices, 5 vertices.",
     "simplices": [
       {
         "vertices": [
           0
         ],
-        "filtration": 0.0
+        "filtration": -4.0
       },
       {
         "vertices": [
           1
         ],
-        "filtration": 0.0
+        "filtration": -4.0
       },
       {
         "vertices": [
           2
         ],
-        "filtration": 0.0
+        "filtration": -4.0
       },
       {
         "vertices": [
           3
         ],
-        "filtration": 0.0
+        "filtration": -4.0
       },
       {
         "vertices": [
-          4
+          1,
+          0
         ],
-        "filtration": 0.0
+        "filtration": -2.0
       },
       {
         "vertices": [
-          0,
+          2,
+          0
+        ],
+        "filtration": -2.0
+      },
+      {
+        "vertices": [
+          2,
           1
         ],
-        "filtration": 2.0
+        "filtration": -2.0
       },
       {
         "vertices": [
-          0,
+          3,
+          0
+        ],
+        "filtration": -2.0
+      },
+      {
+        "vertices": [
+          3,
+          1
+        ],
+        "filtration": -2.0
+      },
+      {
+        "vertices": [
+          3,
           2
         ],
-        "filtration": 2.0
+        "filtration": -2.0
       },
       {
         "vertices": [
+          2,
           1,
+          0
+        ],
+        "filtration": -1.333333333333333
+      },
+      {
+        "vertices": [
+          3,
+          1,
+          0
+        ],
+        "filtration": -1.333333333333333
+      },
+      {
+        "vertices": [
+          3,
+          2,
+          0
+        ],
+        "filtration": -1.333333333333333
+      },
+      {
+        "vertices": [
+          3,
+          2,
+          1
+        ],
+        "filtration": -1.333333333333333
+      },
+      {
+        "vertices": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "filtration": -1.0
+      },
+      {
+        "vertices": [
+          4
+        ],
+        "filtration": -1.0
+      },
+      {
+        "vertices": [
+          4,
+          3
+        ],
+        "filtration": -1.0
+      },
+      {
+        "vertices": [
+          4,
+          0
+        ],
+        "filtration": 23.0
+      },
+      {
+        "vertices": [
+          4,
+          1
+        ],
+        "filtration": 23.0
+      },
+      {
+        "vertices": [
+          4,
           2
         ],
-        "filtration": 2.0
+        "filtration": 23.0
       },
       {
         "vertices": [
-          0,
-          3
+          4,
+          3,
+          0
         ],
-        "filtration": 2.0
+        "filtration": 23.0
       },
       {
         "vertices": [
-          1,
-          3
+          4,
+          3,
+          1
         ],
-        "filtration": 2.0
+        "filtration": 23.0
       },
       {
         "vertices": [
-          2,
-          3
-        ],
-        "filtration": 2.0
-      },
-      {
-        "vertices": [
-          0,
-          1,
+          4,
+          3,
           2
         ],
-        "filtration": 2.666666666666667
+        "filtration": 23.0
       },
       {
         "vertices": [
-          0,
+          4,
           1,
-          3
+          0
         ],
-        "filtration": 2.666666666666667
+        "filtration": 94.99999999999997
       },
       {
         "vertices": [
-          0,
+          4,
           2,
-          3
+          0
         ],
-        "filtration": 2.666666666666667
+        "filtration": 94.99999999999997
       },
       {
         "vertices": [
-          1,
+          4,
           2,
-          3
+          1
         ],
-        "filtration": 2.666666666666667
+        "filtration": 94.99999999999997
       },
       {
         "vertices": [
-          0,
-          1,
-          2,
-          3
-        ],
-        "filtration": 3.0
-      },
-      {
-        "vertices": [
+          4,
           3,
-          4
-        ],
-        "filtration": 3.0
-      },
-      {
-        "vertices": [
-          0,
-          4
-        ],
-        "filtration": 8.400000000000002
-      },
-      {
-        "vertices": [
           1,
-          4
+          0
         ],
-        "filtration": 8.400000000000002
+        "filtration": 94.99999999999997
       },
       {
         "vertices": [
-          2,
-          4
-        ],
-        "filtration": 8.400000000000002
-      },
-      {
-        "vertices": [
-          0,
+          4,
           3,
-          4
+          2,
+          0
         ],
-        "filtration": 8.400000000000002
+        "filtration": 94.99999999999997
       },
       {
         "vertices": [
-          1,
+          4,
           3,
-          4
-        ],
-        "filtration": 8.400000000000002
-      },
-      {
-        "vertices": [
           2,
-          3,
-          4
+          1
         ],
-        "filtration": 8.400000000000002
-      },
-      {
-        "vertices": [
-          0,
-          1,
-          4
-        ],
-        "filtration": 10.714285714285715
-      },
-      {
-        "vertices": [
-          0,
-          2,
-          4
-        ],
-        "filtration": 10.714285714285715
-      },
-      {
-        "vertices": [
-          1,
-          2,
-          4
-        ],
-        "filtration": 10.714285714285715
-      },
-      {
-        "vertices": [
-          0,
-          1,
-          3,
-          4
-        ],
-        "filtration": 10.714285714285715
-      },
-      {
-        "vertices": [
-          0,
-          2,
-          3,
-          4
-        ],
-        "filtration": 10.714285714285715
-      },
-      {
-        "vertices": [
-          1,
-          2,
-          3,
-          4
-        ],
-        "filtration": 10.714285714285715
-      },
-      {
-        "vertices": [
-          0,
-          1,
-          2,
-          4
-        ],
-        "filtration": 12.0
-      },
-      {
-        "vertices": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ],
-        "filtration": 12.0
+        "filtration": 94.99999999999997
       }
     ],
     "persistence": [
       {
         "dimension": 0,
-        "birth": 0.0,
-        "death": 2.0
+        "birth": -4.0,
+        "death": -2.0
       },
       {
         "dimension": 0,
-        "birth": 0.0,
-        "death": 2.0
+        "birth": -4.0,
+        "death": -2.0
       },
       {
         "dimension": 0,
-        "birth": 0.0,
-        "death": 2.0
+        "birth": -4.0,
+        "death": -2.0
       },
       {
         "dimension": 0,
-        "birth": 0.0,
-        "death": 3.0
-      },
-      {
-        "dimension": 0,
-        "birth": 0.0,
+        "birth": -4.0,
         "death": null
       },
       {
         "dimension": 1,
-        "birth": 2.0,
-        "death": 2.666666666666667
+        "birth": -2.0,
+        "death": -1.333333333333333
       },
       {
         "dimension": 1,
-        "birth": 2.0,
-        "death": 2.666666666666667
+        "birth": -2.0,
+        "death": -1.333333333333333
       },
       {
         "dimension": 1,
-        "birth": 2.0,
-        "death": 2.666666666666667
+        "birth": -2.0,
+        "death": -1.333333333333333
       },
       {
         "dimension": 2,
-        "birth": 2.666666666666667,
-        "death": 3.0
+        "birth": -1.333333333333333,
+        "death": -1.0
       }
     ],
     "betti_numbers": {
       "-4.0": [
-        0,
-        0,
-        0,
-        0,
-        0
+        4
       ],
       "-2.0": [
-        0,
-        0,
-        0,
-        0,
-        0
+        1,
+        3
       ],
       "-1.0": [
-        0,
-        0,
+        1,
         0,
         0,
         0
       ],
       "0.0": [
-        5,
-        0,
+        1,
         0,
         0,
         0
       ],
       "1.0": [
-        5,
-        0,
+        1,
         0,
         0,
         0
@@ -356,12 +325,11 @@
         1,
         0,
         0,
-        0,
         0
       ]
     },
-    "dimension": 4,
-    "num_simplices": 31,
+    "dimension": 3,
+    "num_simplices": 29,
     "num_vertices": 5
   },
   "rips_complex": {
@@ -928,10 +896,11 @@
     "expected_h0_count": 1,
     "expected_h1_born": 0.5,
     "expected_h1_death": 0.6,
-    "description": "Triangle construction with expected persistence"
+    "description": "Insert-only triangle construction (standard persistence via the zigzag API; no removals). Not a true zigzag with deletions."
   },
   "metadata": {
     "gudhi_version": "3.12.0",
-    "generated_by": "generate_ground_truth.py"
+    "generated_by": "generate_ground_truth.py",
+    "notes": "rips/bottleneck/zigzag generated with Python GUDHI 3.12.0. alpha_complex rewritten as weighted 3D (points+weights) from tda-wasm Epick_d WASM; previous file treated the 4th coordinate as a spatial dimension (unweighted 4D). CI compiles C++ against GUDHI 3.11.0 headers \u2014 not the same as Python 3.12.0."
   }
 }

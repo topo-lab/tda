@@ -1,6 +1,6 @@
 # tda-wasm
 
-A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in the browser and Node.js. This project compiles GUDHI's C++ library into WebAssembly using Emscripten, enabling high-performance topological computations directly in JavaScript/TypeScript.
+An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few manual C++ paths) for the browser and Node.js. This is **not** a complete GUDHI port and does not include all GUDHI TDA algorithms — see the Features table for what is actually compiled.
 
 > **Note:** This is an independent, unofficial WebAssembly build. GUDHI is a project of [Inria](https://gudhi.inria.fr/); this package is not affiliated with or endorsed by the GUDHI team. Licensed **GPL-3.0-or-later** (see [License](#license)).
 
@@ -11,42 +11,28 @@ A comprehensive WebAssembly toolkit for **Topological Data Analysis (TDA)** in t
 | **Alpha Complex** | Stable | GUDHI native | Weighted/unweighted via CGAL regular triangulations |
 | **Persistent Cohomology** | Stable | GUDHI native | Configurable coefficient fields, persistence pairs |
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
-| **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals, validated against GUDHI ground truth |
+| **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals supported. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
 | **Čech Complex** | Stable | GUDHI native | Minimal enclosing ball computations |
+| **Euclidean Witness Complex** | Experimental | GUDHI native | *Weak* witness complex only (`Euclidean_witness_complex`); strong witness complex is not wired up. Landmarks via deterministic farthest-point sampling (`choose_n_farthest_points`, fixed seed), not random |
 | **Bottleneck Distance** | Stable | GUDHI native | Exact bottleneck distance between persistence diagrams |
-| **Rips Complex** | Stable | Manual C++ | Manual simplex-tree expansion, validated against GUDHI ground truth |
-| **Wasserstein Distance** | Experimental | Manual C++ | Greedy matching approximation, not GUDHI's optimal transport |
+| **Rips Complex** | Experimental | GUDHI native | Uses GUDHI `Rips_complex`; explicitly named manual simplex-tree fallback is retained and differential-tested |
+| **Wasserstein Distance** | Experimental | Hera | Auction-based q-Wasserstein optimal transport (Hera default relative-error tolerance 0.01); explicit `*Greedy` fallback remains approximate |
 | **Betti Curves** | Experimental | Manual C++ | Counts features alive at each filtration value |
 | **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
 | **Persistence Images** | Experimental | Manual C++ | Gaussian kernel rendering onto 2D grid |
 
 ## Installation
 
-### Option 1: NPM Package (Recommended for Users)
+This package is **not published to the public package registry** (pending founder go-public). There is no working registry install today. Use a GitHub release tarball or build from source.
 
-Install the pre-built package with WASM binaries included:
+### Option 1: GitHub Releases (Direct Download)
 
-```bash
-npm install tda-wasm
-```
-
-Then import and use:
-
-```typescript
-import { GudhiPersistentCohomology } from 'tda-wasm';
-
-const gudhi = new GudhiPersistentCohomology();
-await gudhi.initialize();
-```
-
-### Option 2: GitHub Releases (Direct Download)
-
-Download pre-built releases from [GitHub Releases](https://github.com/topo-lab/tda-wasm/releases):
+Download pre-built releases from [GitHub Releases](https://github.com/topo-lab/tda-wasm/releases) (private until public launch):
 
 ```bash
-# Download and extract the latest release
-wget https://github.com/topo-lab/tda-wasm/releases/download/v0.1.1/tda-wasm-release.tar.gz
-tar -xzf tda-wasm-release.tar.gz
+# v0.1.0 is the current tagged version
+wget https://github.com/topo-lab/tda-wasm/releases/download/v0.1.0/tda-wasm-dist.tar.gz
+tar -xzf tda-wasm-dist.tar.gz
 ```
 
 Then use directly in your project:
@@ -55,13 +41,13 @@ Then use directly in your project:
 import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
 ```
 
-### Option 3: Build from Source (For Development)
+### Option 2: Build from Source (For Development)
 
 **Prerequisites:**
 - Emscripten SDK 3.1.6+ (`source emsdk_env.sh`)
 - GUDHI headers (set `GUDHI_INCLUDE_DIR` if not in default paths)
 - CGAL headers (set `CGAL_INCLUDE_DIR` if not in default paths)
-- Node.js 18+
+- Node.js 18+ (CI tests Node 20 only)
 
 **Build:**
 
@@ -72,28 +58,34 @@ npm install
 npm run build
 ```
 
-This compiles the C++ code to WebAssembly (788KB) and builds TypeScript bindings.
+This compiles the C++ code to WebAssembly (currently 868 KiB) and builds TypeScript bindings.
 
 ## Quick Start
 
-### Basic Example
+### Basic Example (weighted alpha — GUDHI native, stable)
+
+Start here. Rips is GUDHI-native now but remains an experimental API, so this stable weighted-alpha path is still the recommended first example.
+
+Import from the extracted v0.1.0 dist tarball (the public package is not published yet).
 
 ```typescript
-import { GudhiPersistentCohomology } from 'tda-wasm';
+import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
 
-// Initialize
 const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
 
-// Compute Rips complex from 2D points
-const points = [0, 0, 1, 0, 0.5, Math.sqrt(3)/2]; // Triangle
-const complex = gudhi.computeRipsComplex(points, 2, 2.0);
-
-// Compute persistent homology
+const points = [
+  { x: 1, y: -1, z: -1, weight: 4 },
+  { x: -1, y: 1, z: -1, weight: 4 },
+  { x: -1, y: -1, z: 1, weight: 4 },
+  { x: 1, y: 1, z: 1, weight: 4 },
+  { x: 2, y: 2, z: 2, weight: 1 },
+];
+const complex = gudhi.computeWeightedAlphaComplex(points);
 const persistence = gudhi.computePersistence(complex.simplices);
 
 console.log('Persistence pairs:', persistence.pairs);
-console.log('Betti numbers:', gudhi.computeBettiNumbers(complex.simplices, 1.0));
+console.log('Betti numbers:', gudhi.computeBettiNumbers(complex.simplices, -2.0));
 
 gudhi.dispose();
 ```
@@ -146,7 +138,7 @@ npm run build:wasm
 
 ### Rips Complex and Persistence
 
-> **Note:** Rips complex uses a manual simplex-tree expansion in the WASM module and is validated against GUDHI ground truth.
+> **Experimental.** The default path uses GUDHI `Rips_complex`. The former manual simplex-tree expansion remains available as `computeRipsComplexManual` and `computeRipsComplexFromDistanceMatrixManual`; differential tests compare both implementations on identical inputs.
 
 ```typescript
 import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
@@ -194,6 +186,23 @@ const cechComplex = gudhi.computeCechComplex(
 console.log('Čech complex has', cechComplex.simplices.length, 'simplices');
 ```
 
+### Euclidean Witness Complex
+
+*Weak* witness complex only (GUDHI `Euclidean_witness_complex`); strong witness complex is not implemented. Landmarks are chosen from the input points via GUDHI's deterministic farthest-point sampling (`choose_n_farthest_points`, fixed starting index) — not `pick_n_random_points`, so the same input always produces the same landmark set. Vertex ids in the result index into the internally chosen landmark subset (in farthest-point selection order), not into the original `points` array.
+
+```typescript
+// numLandmarks landmarks are sampled from points via farthest-point sampling
+const witnessComplex = gudhi.computeEuclideanWitnessComplex(
+  points,
+  2,          // dimension
+  10,         // numLandmarks
+  0.5,        // max alpha^2 (squared relaxation parameter)
+  2           // max simplex dimension
+);
+
+console.log('Witness complex has', witnessComplex.simplices.length, 'simplices');
+```
+
 ### Bottleneck and Wasserstein Distance
 
 ```typescript
@@ -207,7 +216,7 @@ const bottleneck = gudhi.computeBottleneckDistance(
   diagram2.pairs
 );
 
-// 2-Wasserstein distance (L² metric)
+// q-Wasserstein optimal transport via Hera; bottleneck above is exact
 const wasserstein = gudhi.computeWassersteinDistance(
   diagram1.pairs,
   diagram2.pairs,
@@ -215,7 +224,14 @@ const wasserstein = gudhi.computeWassersteinDistance(
 );
 
 console.log('Bottleneck distance:', bottleneck);
-console.log('2-Wasserstein distance:', wasserstein);
+console.log('Hera 2-Wasserstein:', wasserstein);
+
+// Explicit legacy fallback: one-sided greedy approximation, not OT
+const wassersteinGreedy = gudhi.computeWassersteinDistanceGreedy(
+  diagram1.pairs,
+  diagram2.pairs,
+  2
+);
 ```
 
 ### Betti Curves
@@ -304,10 +320,12 @@ const cubical3D = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
 
 ### Zigzag Persistence
 
-Zigzag persistence extends standard persistent homology by allowing both insertions AND removals of simplices. This enables tracking topological features in time-varying data.
+Zigzag persistence allows insert and remove operations. The recorded JSON ground truth is an insert-only SimplexTree subset, not a full zigzag-with-deletions benchmark.
+
+The JSON ground-truth fixture (`test/ground_truth.json` → `zigzag_persistence`) is **insert-only** — a growing triangle with no deletions (standard persistence through the zigzag API). True insert-then-remove coverage is in the GUDHI C++ documentation example tests, not that JSON fixture.
 
 ```typescript
-import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from 'tda-wasm';
+import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from './dist/persistent_cohomology.js';
 
 const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
@@ -399,7 +417,10 @@ class GudhiPersistentCohomology {
   // Simplicial Complexes
   computeRipsComplex(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeRipsComplexFromDistanceMatrix(distanceMatrix: number[], numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
+  computeRipsComplexManual(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
+  computeRipsComplexFromDistanceMatrixManual(distanceMatrix: number[], numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeCechComplex(points: number[], dimension: number, maxRadius: number, maxSimplexDimension?: number): AlphaComplexResult
+  computeEuclideanWitnessComplex(points: number[], dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): AlphaComplexResult  // weak witness only
   computeCubicalComplex(data: number[], dimensions: number[]): AlphaComplexResult
   computeCubicalComplex2D(data: number[], width: number, height: number): AlphaComplexResult
   computeCubicalComplex3D(data: number[], width: number, height: number, depth: number): AlphaComplexResult
@@ -416,6 +437,8 @@ class GudhiPersistentCohomology {
   computeBottleneckDistanceForDimension(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, epsilon?: number): number
   computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q?: number): number
   computeWassersteinDistanceForDimension(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, q?: number): number
+  computeWassersteinDistanceGreedy(pairs1: PersistencePair[], pairs2: PersistencePair[], q?: number): number
+  computeWassersteinDistanceForDimensionGreedy(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, q?: number): number
 
   // Persistence Representations
   computeBettiCurve(simplices: Simplex[], filtrationValues: number[], coeffField?: number): number[][]
@@ -471,16 +494,22 @@ npm test
 npm run test:types        # Type validation tests
 npm run test:wrapper      # TypeScript wrapper tests
 node --test test/cech.test.mjs           # Čech complex tests
+node --test test/witness.test.mjs        # Euclidean witness complex tests
 node --test test/distance.test.mjs       # Distance metric tests
 node --test test/representations.test.mjs # Persistence representations tests
+
+# Instrumented coverage (source emsdk_env.sh first)
+npm run coverage
+npm run coverage:ts           # c8 + source maps; reports src/*.ts
+npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp in WASM
 ```
 
 ## Technical Details
 
 ### WASM Module Size
 
-- **Final size:** 788KB (assertions and stack instrumentation are debug-only since the SIMD release build)
-- Includes all GUDHI TDA algorithms
+- **Current release size:** 868 KiB / 889,214 bytes (assertions and stack instrumentation are debug-only)
+- Includes the GUDHI-native paths in the Features table, Hera Wasserstein, and manual C++ implementations (the explicit Rips and greedy Wasserstein fallbacks, plus representations) — not all of GUDHI
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets
 
@@ -492,40 +521,32 @@ hardware, kernel, libc) on bit-identical datasets, 2 warmups + median of
 5 runs. Full tables, methodology, and caveats:
 [`benchmarks/RESULTS_COMPARISON.md`](benchmarks/RESULTS_COMPARISON.md).
 
-Where tda-wasm stands (ratio = tda-wasm time / native time):
+Where tda-wasm stands (ratio = tda-wasm time / native time; **values > 1 mean tda-wasm is slower**). Rips construction is experimental and is listed only as a known gap — not a speed claim.
 
 | Operation | vs native GUDHI |
 |---|---:|
 | Persistence image (20×20, 500 pairs) | **0.69x (faster)** |
-| Alpha complex construction (3D) | ~2.1x |
-| Persistence computation (Rips 2-skeleton) | ~3.2x |
-| Persistence landscape | ~3.3x |
-| Betti curve | ~5x |
-| Cubical complex + persistence | ~7x |
-| Bottleneck distance (500 pairs) | ~8.5x |
-| Rips complex construction | ~150x* |
+| Alpha complex construction (3D) | ~2.1x (slower) |
+| Persistence computation (PH on a Rips 2-skeleton; PH is GUDHI native) | ~3.2x (slower) |
+| Persistence landscape | ~3.3x (slower) |
+| Betti curve | ~5x (slower) |
+| Cubical complex + persistence | ~7x (slower) |
+| Bottleneck distance (500 pairs) | ~8.5x (slower) |
 
 (Ratios at the largest benchmarked size; release build with SIMD, no
 assertions, native WASM exceptions — this flag change alone bought
-1.25–1.8x across operations and cut the binary from 1.0 MB to 788 KB.)
+1.25–1.8x across operations and cut the pre-Hera binary from 1.0 MB to
+788 KB; the current Hera-enabled binary is 868 KiB.)
 
-\* The Rips gap is dominated by result marshalling, not the algorithm:
-the current API converts every simplex (1.3 M at n=200) from WASM into
-JS objects, while native GUDHI keeps the complex as an opaque C++ handle.
-Keeping the complex WASM-side between calls is the planned fix. For Rips
-persistence specifically, ripser.py is in a different league anyway
-(implicit cofacets, no materialized complex — up to ~560x faster than
-tda-wasm end-to-end on the worst-case complete-graph dataset).
 
 The honest summary: tda-wasm is the only way to run this toolkit
 client-side in a browser; for batch computation on a machine you control,
-native GUDHI or ripser is faster. Wasserstein timings are excluded from
-comparison (tda-wasm: greedy approximation; GUDHI: exact optimal
-transport — different algorithms).
+native GUDHI or ripser is faster. Wasserstein timings are excluded from this
+comparison because the Hera-enabled WASM backend has not yet been re-benchmarked.
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
-  Node 16.4+ (the release build uses WASM SIMD and native WASM exceptions)
+  Node engines >=18; CI tests Node 20 only (the release build uses WASM SIMD and native WASM exceptions)
 
 ### Architecture
 
@@ -540,12 +561,15 @@ transport — different algorithms).
 │   C++ GUDHI Library                 │
 │   ├── Alpha Complex (GUDHI)         │
 │   ├── Čech Complex (GUDHI)          │
+│   ├── Witness Complex (GUDHI, weak) │
 │   ├── Cubical Complex (GUDHI)       │
 │   ├── Persistent Cohomology (GUDHI) │
 │   ├── Zigzag Persistence (GUDHI)    │
 │   ├── Bottleneck Distance (GUDHI)   │
-│   ├── Rips Complex (manual)         │
-│   ├── Wasserstein Distance (manual) │
+│   ├── Rips Complex (GUDHI)          │
+│   ├── Rips fallback (manual)        │
+│   ├── Wasserstein Distance (Hera)   │
+│   ├── Wasserstein fallback (greedy) │
 │   └── Representations (manual)      │
 ├─────────────────────────────────────┤
 │   CGAL (Computational Geometry)     │
@@ -596,7 +620,7 @@ tda-wasm/
 ### 1. Shape Analysis
 
 ```typescript
-// Detect topological features in point clouds
+// Detect topological features in point clouds (Rips is experimental)
 const complex = gudhi.computeRipsComplex(pointCloud, 3, 1.0);
 const persistence = gudhi.computePersistence(complex.simplices);
 

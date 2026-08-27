@@ -1,10 +1,12 @@
 /**
  * Zigzag Persistence Ground Truth Validation Test
  *
- * Tests WASM implementation against EXACT examples from GUDHI C++ documentation:
+ * Tests WASM against GUDHI C++ documentation examples (some with removals):
  * https://gudhi.inria.fr/doc/3.11.0/group__zigzag__persistence.html
  *
- * These tests verify that our WASM output matches the documented C++ output.
+ * Separate from `test/ground_truth.json` → `zigzag_persistence`, which is
+ * **insert-only** (SimplexTree inserts, no deletions — not GUDHI
+ * zigzag_persistence). The triangle test in this file is also insert-only.
  */
 
 import { test } from 'node:test';
@@ -189,7 +191,7 @@ test('Basic zigzag: GUDHI index-based example', async () => {
  * Simple triangle test with known topology
  * Build: 3 vertices, 3 edges (creates loop), 1 triangle (fills loop)
  */
-test('Triangle topology: verify H1 birth/death', async () => {
+test('Triangle topology insert-only: verify H1 birth/death (no removals)', async () => {
   console.log('\n' + '='.repeat(70));
   console.log('Triangle Topology Test');
   console.log('='.repeat(70));

@@ -1,17 +1,18 @@
 /**
  * Zigzag Persistence Validation Test
  *
- * Tests WASM implementation of zigzag persistence against expected results.
- * Validates both standard (index-based) and filtered (value-based) zigzag persistence.
+ * Insert-only tests (triangle construction with no removals) are labeled
+ * insert-only: that is standard persistence via the zigzag API, not a true
+ * zigzag with deletions. The insert-then-remove test is true zigzag.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from '../dist/persistent_cohomology.js';
 
-test('Zigzag persistence: basic triangle construction', async () => {
+test('Zigzag API insert-only: basic triangle construction (no removals)', async () => {
   console.log('\n' + '='.repeat(70));
-  console.log('Zigzag Persistence Test: Basic Triangle Construction');
+  console.log('Insert-only zigzag API: Basic Triangle Construction');
   console.log('='.repeat(70));
 
   const gudhi = new GudhiPersistentCohomology();
@@ -76,9 +77,9 @@ test('Zigzag persistence: basic triangle construction', async () => {
   console.log('\nStandard zigzag persistence test passed!');
 });
 
-test('Filtered zigzag persistence: triangle with filtration values', async () => {
+test('Filtered zigzag API insert-only: triangle with filtration values (no removals)', async () => {
   console.log('\n' + '='.repeat(70));
-  console.log('Filtered Zigzag Persistence Test');
+  console.log('Insert-only filtered zigzag API');
   console.log('='.repeat(70));
 
   const gudhi = new GudhiPersistentCohomology();

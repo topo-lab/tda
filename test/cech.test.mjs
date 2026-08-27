@@ -166,6 +166,20 @@ test('computeCechComplex - dimension validation', async () => {
   gudhi.dispose();
 });
 
+test('computeCechComplex - max radius validation', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const points = [0, 0, 1, 1];
+  assert.throws(
+    () => gudhi.computeCechComplex(points, 2, 0, 2),
+    /Max radius must be positive/,
+    'Should reject a non-positive maximum radius'
+  );
+
+  gudhi.dispose();
+});
+
 test('computeCechComplex - points length validation', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();

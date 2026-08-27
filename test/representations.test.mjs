@@ -400,6 +400,33 @@ test('computePersistenceImage - custom bounds and resolution', async (t) => {
   gudhi.dispose();
 });
 
+test('computePersistenceImage - auto bounds cover varied and zero ranges', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const varied = gudhi.computePersistenceImage([
+    { dimension: 0, birth: -1, death: 1 },
+    { dimension: 1, birth: 2, death: 5 },
+  ], 4, 'auto');
+
+  assert.ok(Math.abs(varied.bounds.birthMin - (-1.3)) < 1e-12);
+  assert.ok(Math.abs(varied.bounds.birthMax - 2.3) < 1e-12);
+  assert.ok(Math.abs(varied.bounds.persMax - 3.3) < 1e-12);
+
+  const zeroRange = gudhi.computePersistenceImage([
+    { dimension: 0, birth: 0, death: 0 },
+  ], 4, 'auto');
+
+  assert.deepStrictEqual(zeroRange.bounds, {
+    birthMin: -0.5,
+    birthMax: 0.5,
+    persMin: 0,
+    persMax: 1,
+  });
+
+  gudhi.dispose();
+});
+
 test('computePersistenceImage - empty pairs validation', async (t) => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
