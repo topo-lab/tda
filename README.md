@@ -8,13 +8,13 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 
 | Feature | Status | Backend | Notes |
 |---------|--------|---------|-------|
-| **Alpha Complex** | Stable | GUDHI native | Weighted/unweighted via CGAL regular triangulations |
+| **Alpha Complex** | Stable | `src/geom` + Geogram | Weighted/unweighted via Geogram regular (weighted Delaunay) triangulations; GUDHI's filtration algorithm reimplemented without CGAL |
 | **Persistent Cohomology** | Stable | GUDHI native | Configurable coefficient fields, persistence pairs |
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
 | **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals supported. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
-| **Čech Complex** | Stable | GUDHI native | Minimal enclosing ball computations |
-| **Euclidean Witness Complex** | Experimental | GUDHI native | *Weak* witness complex only (`Euclidean_witness_complex`); strong witness complex is not wired up. Landmarks via deterministic farthest-point sampling (`choose_n_farthest_points`, fixed seed), not random |
-| **Bottleneck Distance** | Stable | GUDHI native | Exact bottleneck distance between persistence diagrams |
+| **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
+| **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
+| **Bottleneck Distance** | Stable | `src/geom` | Exact bottleneck distance between persistence diagrams; the `epsilon` parameter is accepted but ignored |
 | **Rips Complex** | Experimental | GUDHI native | Uses GUDHI `Rips_complex`; explicitly named manual simplex-tree fallback is retained and differential-tested |
 | **Wasserstein Distance** | Experimental | Hera | Auction-based q-Wasserstein optimal transport (Hera default relative-error tolerance 0.01); explicit `*Greedy` fallback remains approximate |
 | **Betti Curves** | Experimental | Manual C++ | Counts features alive at each filtration value |
@@ -46,8 +46,11 @@ import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
 **Prerequisites:**
 - Emscripten SDK 3.1.6+ (`source emsdk_env.sh`)
 - GUDHI headers (set `GUDHI_INCLUDE_DIR` if not in default paths)
-- CGAL headers (set `CGAL_INCLUDE_DIR` if not in default paths)
+- Boost and Eigen headers (auto-detected; override with `BOOST_INCLUDE_DIR` / `EIGEN_INCLUDE_DIR`)
 - Node.js 18+ (CI tests Node 20 only)
+
+CGAL is **not** required. Geogram is vendored in `third_party/geogram_delaunay`
+and compiled as part of the build.
 
 **Build:**
 
@@ -130,7 +133,7 @@ BUILD_MODE=size npm run build:wasm
 
 # Custom include directories
 GUDHI_INCLUDE_DIR=/path/to/gudhi \
-CGAL_INCLUDE_DIR=/path/to/cgal \
+EIGEN_INCLUDE_DIR=/path/to/eigen3 \
 npm run build:wasm
 ```
 
@@ -558,29 +561,39 @@ comparison because the Hera-enabled WASM backend has not yet been re-benchmarked
 ├─────────────────────────────────────┤
 │   Emscripten Bindings (embind)      │
 ├─────────────────────────────────────┤
-│   C++ GUDHI Library                 │
-│   ├── Alpha Complex (GUDHI)         │
-│   ├── Čech Complex (GUDHI)          │
-│   ├── Witness Complex (GUDHI, weak) │
+│   C++ core                          │
+│   ├── Alpha Complex (src/geom)      │
+│   ├── Čech Complex (src/geom)       │
+│   ├── Witness Complex (src/geom)    │
+│   ├── Bottleneck Distance (src/geom)│
 │   ├── Cubical Complex (GUDHI)       │
 │   ├── Persistent Cohomology (GUDHI) │
 │   ├── Zigzag Persistence (GUDHI)    │
-│   ├── Bottleneck Distance (GUDHI)   │
 │   ├── Rips Complex (GUDHI)          │
 │   ├── Rips fallback (manual)        │
 │   ├── Wasserstein Distance (Hera)   │
 │   ├── Wasserstein fallback (greedy) │
 │   └── Representations (manual)      │
 ├─────────────────────────────────────┤
-│   CGAL (Computational Geometry)     │
-│   Using Epick_d kernel (inexact)    │
+│   Geogram Delaunay PSM (BSD-3)      │
+│   Weighted regular triangulation    │
 └─────────────────────────────────────┘
 ```
 
-### CGAL Kernel
+### Geometry kernel
 
-- **Current:** `CGAL::Epick_d` (inexact predicates) - no MPFR/GMP dependencies
-- **For Production:** Consider `CGAL::Epeck_d` (exact predicates) with MPFR/GMP compiled for WASM
+`src/geom/` holds the permissive geometry that used to come from CGAL:
+minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
+values, the Čech complex, an exact bottleneck distance, farthest-point
+subsampling, and the weak witness complex. The weighted regular triangulation
+comes from the vendored Geogram Delaunay PSM, which carries its own exact
+predicates.
+
+Arithmetic is double precision, so the same numerical caveats as the former
+`CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
+(coplanar, collinear, coincident) is routed to explicit lower-rank code paths.
+Every path is pinned to fixtures generated from the old CGAL-backed binary —
+see `test/native/`.
 
 ### Memory Management
 
@@ -595,6 +608,7 @@ comparison because the Hera-enabled WASM backend has not yet been re-benchmarked
 tda-wasm/
 ├── src/
 │   ├── persistent_cohomology.cpp       # Main C++ WASM implementation
+│   ├── geom/                           # Permissive geometry (CGAL-free)
 │   ├── persistent_cohomology.ts        # TypeScript wrapper
 │   ├── persistent_cohomology_types.ts  # Type definitions
 │   ├── types.ts                        # Core types (legacy)
@@ -607,11 +621,13 @@ tda-wasm/
 │   ├── cech.test.mjs                   # Čech complex tests
 │   ├── distance.test.mjs               # Distance metric tests
 │   ├── representations.test.mjs        # Persistence representations tests
+│   ├── native/                         # Native C++ tests for src/geom
 │   └── *.test.mjs                      # Other test suites
 ├── demos/                              # Comprehensive demos
 ├── examples/                           # Basic usage examples
 ├── scripts/                            # Build scripts
 │   └── build_ph.sh                     # Main persistent cohomology build
+├── third_party/                        # Vendored deps (Geogram, Hera)
 └── alpha-complex-demo/                 # React demo app
 ```
 
@@ -695,5 +711,7 @@ Earlier releases (v0.1.x) were GPL-3.0-or-later because the binary statically
 linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
 weighted triangulation now comes from the BSD-licensed Geogram Delaunay PSM,
 and the remaining geometry (min enclosing balls, alpha filtration values,
-bottleneck distance) is original MIT code in `src/geom/`. Full attribution for
-all bundled libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Čech complex, bottleneck distance, farthest-point subsampling and the weak
+witness complex) is original MIT code in `src/geom/`. No CGAL header is
+included or compiled. Full attribution for all bundled libraries is in
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
