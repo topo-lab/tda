@@ -107,13 +107,6 @@ if [ -z "$EIGEN_INCLUDE_DIR" ]; then
   fi
 fi
 
-# Validate CGAL headers
-if [ ! -d "$CGAL_INCLUDE_DIR/CGAL" ]; then
-    log_error "CGAL headers not found at: $CGAL_INCLUDE_DIR/CGAL"
-    log_error "Set CGAL_INCLUDE_DIR environment variable or install CGAL"
-    exit 1
-fi
-
 # Validate GUDHI headers
 if [ ! -d "$GUDHI_INCLUDE_DIR/gudhi" ]; then
     log_error "GUDHI headers not found at: $GUDHI_INCLUDE_DIR/gudhi"
@@ -121,7 +114,6 @@ if [ ! -d "$GUDHI_INCLUDE_DIR/gudhi" ]; then
     exit 1
 fi
 
-log_info "Using CGAL headers: $CGAL_INCLUDE_DIR"
 log_info "Using GUDHI headers: $GUDHI_INCLUDE_DIR"
 
 if [ -n "$EIGEN_INCLUDE_DIR" ]; then
@@ -169,6 +161,8 @@ esac
 # fraction of the cost of the JS-emulated DISABLE_EXCEPTION_CATCHING=0 path.
 COMPILE_FLAGS=(
     "$SRC_FILE"
+    "$ROOT_DIR/third_party/geogram_delaunay/Delaunay_psm.cpp"
+    -DGEO_STATIC_LIBS
     -std="$CXX_STANDARD"
     $OPT_LEVEL
     $SIMD_FLAGS
@@ -185,10 +179,22 @@ if [ "$BUILD_MODE" = "coverage" ]; then
     COMPILE_FLAGS+=(-DTDA_WASM_COVERAGE=1 -fprofile-instr-generate -fcoverage-mapping)
 fi
 
+# Auto-detect Boost headers (header-only, used by GUDHI; previously came in
+# implicitly through the CGAL include path)
+BOOST_INCLUDE_DIR=${BOOST_INCLUDE_DIR:-""}
+if [ -z "$BOOST_INCLUDE_DIR" ]; then
+  for cand in /opt/homebrew/include /usr/local/include /usr/include; do
+    if [ -d "$cand/boost" ]; then BOOST_INCLUDE_DIR="$cand"; break; fi
+  done
+fi
+
 # Add include paths
 COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
 COMPILE_FLAGS+=(-I"$CGAL_INCLUDE_DIR")
 COMPILE_FLAGS+=(-I"$HERA_INCLUDE_DIR")
+if [ -n "$BOOST_INCLUDE_DIR" ]; then
+  COMPILE_FLAGS+=(-I"$BOOST_INCLUDE_DIR")
+fi
 
 # Add Eigen3 include path if detected
 if [ -n "$EIGEN_INCLUDE_DIR" ]; then
@@ -214,7 +220,7 @@ LINK_FLAGS=(
 )
 
 log_info "Compiling GUDHI Persistent Cohomology module with $CXX_STANDARD standard..."
-log_info "Features: Alpha Complex, Persistent Homology"
+log_info "Features: Alpha Complex (Geogram, CGAL-free), Persistent Homology"
 
 # Build with error handling
 if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then

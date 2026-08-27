@@ -5,6 +5,23 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **License: GPL-3.0-or-later → MIT.** CGAL has been removed from the alpha,
+  Čech and bottleneck paths. The weighted (regular) triangulation now comes
+  from the vendored, BSD-3-Clause
+  [Geogram Delaunay PSM](https://github.com/BrunoLevy/geogram.psm.Delaunay)
+  (`third_party/geogram_delaunay`), and the remaining geometry — min
+  enclosing balls (Welzl), weighted alpha filtration values, Čech complex,
+  and an exact bottleneck distance — is original MIT code in `src/geom/`,
+  developed test-first against the previous CGAL-backed binary as oracle
+  (identical simplices, filtration values within 1e-9; 66 native tests under
+  ASan/UBSan plus the full JS suite).
+- `computeBottleneckDistance` is now always exact; the `epsilon`
+  approximation parameter is accepted but ignored (an exact result satisfies
+  any requested tolerance).
+- Degenerate weighted-alpha inputs (coplanar, collinear, coincident, fewer
+  than 4 points) are handled by dedicated lower-dimensional code paths
+  (Geogram `BPOW2d`, a 1D regular triangulation, max-weight vertex),
+  matching the previous CGAL behavior.
 - The default `computeWassersteinDistance` and
   `computeWassersteinDistanceForDimension` methods now use the selectively
   vendored Hera auction solver for optimal-transport matching. The former
@@ -52,12 +69,19 @@ All notable changes and fixes to this project are documented in this file.
 - Added Hera-vs-greedy Wasserstein differential tests on identical inputs.
 - Zigzag insert-only sequences labeled insert-only (not true zigzag).
 - Alpha golden is weighted 3D (points + weights), not unweighted 4D.
+- `test/native/`: zero-dependency C++ TDD harness for the geometry module
+  (`run.sh`; ASan/UBSan; oracle fixtures generated from the prior release's
+  binary via `gen_*_fixture.mjs`).
 
 ### CI
 - CI runs Node **20** only (not an 18/20 matrix; no dist-sync step).
   `package.json` engines remains `>=18`; SIMD/runtime floor is Node 16.4+.
   C++ headers in CI are GUDHI **3.11.0**; Python `ground_truth.json` for
   rips/bottleneck/zigzag was generated with GUDHI **3.12.0** — not the same.
+
+### Known gaps
+- The Euclidean weak witness complex still uses `CGAL::Epick_d`. A binary
+  built with it is not MIT-clean until that path is ported.
 
 ## [0.1.0] - 2026-07-07
 

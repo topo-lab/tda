@@ -25,26 +25,20 @@
 #include <vector>
 #include <utility>
 
-// Disable exact number types to avoid GMP/MPFR dependencies
-#define CGAL_DONT_USE_LAZY_KERNEL 1
-#define CGAL_NO_MPFR 1
-#define CGAL_NO_GMP 1
-#define CGAL_HEADER_ONLY 1
-#define CGAL_NO_CORE 1
-#define CGAL_NDEBUG 1
-#define CGAL_DISABLE_ROUNDING_MATH_CHECK 1
+// Permissive geometry module (no CGAL): weighted alpha, Čech, bottleneck.
+#include "geom/alpha_complex.hpp"
+#include "geom/bottleneck.hpp"
+#include "geom/cech_complex.hpp"
 
-// GUDHI includes
-#include <CGAL/Epick_d.h>
-#include <gudhi/Alpha_complex.h>
+// GUDHI includes (MIT-licensed, CGAL-free subset)
 #include <gudhi/Simplex_tree.h>
 #include <gudhi/Persistent_cohomology.h>
 #include <gudhi/distance_functions.h>
 #include <gudhi/Bitmap_cubical_complex.h>
 #include <gudhi/Bitmap_cubical_complex_base.h>
-#include <gudhi/Cech_complex.h>
-#include <gudhi/Bottleneck.h>
 #include <gudhi/Rips_complex.h>
+
+// Hera optimal-transport Wasserstein (vendored, BSD-3 subset).
 #include <hera/wasserstein.h>
 
 // Force std::unordered_map instead of boost::unordered_flat_map for Emscripten compatibility
@@ -61,6 +55,18 @@
 // variant has the same Emscripten memmove issue noted above for
 // boost::unordered_flat_map. Including these after the patch keeps them on
 // the std::unordered_map-safe (< 1.81) code path.
+//
+// The witness complex is the only remaining CGAL dependency in this file; it
+// uses CGAL::Epick_d purely as a squared-Euclidean-distance provider. These
+// defines keep CGAL header-only and free of GMP/MPFR under Emscripten.
+#define CGAL_DONT_USE_LAZY_KERNEL 1
+#define CGAL_NO_MPFR 1
+#define CGAL_NO_GMP 1
+#define CGAL_HEADER_ONLY 1
+#define CGAL_NO_CORE 1
+#define CGAL_NDEBUG 1
+#define CGAL_DISABLE_ROUNDING_MATH_CHECK 1
+#include <CGAL/Epick_d.h>
 #include <gudhi/choose_n_farthest_points.h>
 #include <gudhi/Euclidean_witness_complex.h>
 
@@ -136,9 +142,6 @@ std::vector<unsigned char> getCoverageProfile() {
 // TYPE ALIASES
 //=============================================================================
 
-using Kernel = CGAL::Epick_d<CGAL::Dimension_tag<3>>;
-using Bare_point = Kernel::Point_d;
-using Weighted_point = Kernel::Weighted_point_d;
 using SimplexTree = Gudhi::Simplex_tree<>;
 using Persistence = Gudhi::persistent_cohomology::Persistent_cohomology<SimplexTree,
                      Gudhi::persistent_cohomology::Field_Zp>;
@@ -146,6 +149,24 @@ using Persistence = Gudhi::persistent_cohomology::Persistent_cohomology<SimplexT
 //=============================================================================
 // ALPHA COMPLEX (already implemented, keeping for completeness)
 //=============================================================================
+
+
+namespace {
+
+/// Insert tdageom simplices into a simplex tree (faces before cofaces) so the
+/// extraction below yields GUDHI's canonical filtration order.
+template <typename SimplexRange>
+void fillSimplexTree(SimplexTree& simplex_tree, SimplexRange simplices) {
+  std::sort(simplices.begin(), simplices.end(),
+            [](const auto& a, const auto& b) {
+              return a.vertices.size() < b.vertices.size();
+            });
+  for (const auto& s : simplices) {
+    simplex_tree.insert_simplex(s.vertices, s.filtration);
+  }
+}
+
+}  // namespace
 
 namespace {
   constexpr std::size_t kCoordsPerPoint3D = 4;  // x, y, z, weight
@@ -170,35 +191,19 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
         std::to_string(num_points));
   }
 
-  // Build weighted points
-  std::vector<Weighted_point> points;
-  points.reserve(num_points);
-
+  // Validate weights up front (same messages as the historical CGAL path).
   for (std::size_t i = 0; i < num_points; ++i) {
-    const std::size_t offset = kCoordsPerPoint3D * i;
-    const double* begin = coords.data() + offset;
-    const double* end = begin + kSpatialDim3D;
-    const double weight = coords[offset + kSpatialDim3D];
-
+    const double weight = coords[kCoordsPerPoint3D * i + kSpatialDim3D];
     if (weight < 0.0) {
       throw std::invalid_argument(
           "Weight at point " + std::to_string(i) + " must be non-negative, got " +
           std::to_string(weight));
     }
-
-    points.emplace_back(Bare_point(kSpatialDim3D, begin, end), weight);
   }
 
-  // Construct alpha complex
-  Gudhi::alpha_complex::Alpha_complex<Kernel, true> alpha_complex(points);
+  // Construct the weighted alpha complex (permissive geometry module).
   SimplexTree simplex_tree;
-
-  if (!alpha_complex.create_complex(simplex_tree,
-                                     std::numeric_limits<double>::infinity())) {
-    throw std::runtime_error(
-        "Failed to create weighted alpha complex from " +
-        std::to_string(num_points) + " point(s)");
-  }
+  fillSimplexTree(simplex_tree, tdageom::weighted_alpha_complex_3d(coords));
 
   // Extract simplices
   std::vector<SimplexData> result;
@@ -470,25 +475,11 @@ std::vector<SimplexData> computeCechComplex(
                                 std::to_string(num_points));
   }
 
-  // Build CGAL points
-  using Kernel_d = CGAL::Epick_d<CGAL::Dynamic_dimension_tag>;
-  using Point_d = Kernel_d::Point_d;
-
-  std::vector<Point_d> point_cloud;
-  point_cloud.reserve(num_points);
-
-  for (std::size_t i = 0; i < num_points; ++i) {
-    const double* coords = points.data() + i * dimension;
-    point_cloud.emplace_back(dimension, coords, coords + dimension);
-  }
-
-  // Create Čech complex
-  using Cech_complex = Gudhi::cech_complex::Cech_complex<Kernel_d, SimplexTree>;
-  Cech_complex cech_complex_from_points(point_cloud, max_radius);
-
-  // Build simplex tree
+  // Construct the Čech complex (permissive geometry module).
   SimplexTree simplex_tree;
-  cech_complex_from_points.create_complex(simplex_tree, max_simplex_dimension);
+  fillSimplexTree(simplex_tree,
+                  tdageom::cech_complex(points, dimension, max_radius,
+                                        max_simplex_dimension));
 
   // Extract simplices
   std::vector<SimplexData> result;
@@ -1140,8 +1131,10 @@ double computeBottleneckDistance(
     diagram2.emplace_back(p.birth, p.death);
   }
 
-  // Call GUDHI bottleneck_distance
-  return Gudhi::persistence_diagram::bottleneck_distance(diagram1, diagram2, epsilon);
+  // Exact bottleneck distance (permissive geometry module; exact results
+  // satisfy any requested approximation epsilon).
+  (void)epsilon;
+  return tdageom::bottleneck_distance(diagram1, diagram2);
 }
 
 /// Compute bottleneck distance for a specific dimension only
