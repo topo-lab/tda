@@ -665,12 +665,12 @@ export class GudhiPersistentCohomology {
 
   /**
    * Compute the Euclidean (weak) witness complex from a point cloud.
-   * Landmarks are chosen from the points via GUDHI's deterministic
-   * farthest-point sampling (not random); the same input always
-   * produces the same landmark set and complex.
+   * Landmarks are chosen from the points by deterministic farthest-point
+   * sampling (not random); the same input always produces the same landmark
+   * set and complex.
    *
-   * Only the *weak* witness variant is implemented (from
-   * GUDHI `Euclidean_witness_complex`). Strong witness complex is not
+   * Only the *weak* witness variant is implemented, matching GUDHI's
+   * `Euclidean_witness_complex` semantics. The strong witness complex is not
    * wired up.
    *
    * Note: vertex ids in the returned simplices index into the internally

@@ -57,9 +57,8 @@ mkdir -p "$DIST_DIR"
 TEMP_INCLUDE_DIR="$ROOT_DIR/.build_temp/include"
 USE_TEMP_INCLUDE=false
 
-# Provide include paths for GUDHI and CGAL via env vars if not in default locations
+# Provide the GUDHI include path via env var if not in a default location
 GUDHI_INCLUDE_DIR_ORIG=${GUDHI_INCLUDE_DIR:-/usr/local/include}
-CGAL_INCLUDE_DIR_ORIG=${CGAL_INCLUDE_DIR:-/usr/local/include}
 EIGEN_INCLUDE_DIR=${EIGEN_INCLUDE_DIR:-""}
 
 # Check if we need to use temp directory (headers in /usr/include cause conflicts with Emscripten)
@@ -68,24 +67,10 @@ if [ -d "/usr/include/gudhi" ] && [ ! -d "/usr/local/include/gudhi" ]; then
   USE_TEMP_INCLUDE=true
   mkdir -p "$TEMP_INCLUDE_DIR"
   cp -r /usr/include/gudhi "$TEMP_INCLUDE_DIR/"
-  cp -r /usr/include/CGAL "$TEMP_INCLUDE_DIR/" 2>/dev/null || true
   cp -r /usr/include/boost "$TEMP_INCLUDE_DIR/" 2>/dev/null || true
   GUDHI_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
-  CGAL_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
 else
   GUDHI_INCLUDE_DIR="$GUDHI_INCLUDE_DIR_ORIG"
-  CGAL_INCLUDE_DIR="$CGAL_INCLUDE_DIR_ORIG"
-fi
-
-# Auto-detect CGAL include paths
-if [ ! -d "$CGAL_INCLUDE_DIR/CGAL" ]; then
-  if [ -d "/opt/homebrew/include/CGAL" ]; then
-    CGAL_INCLUDE_DIR="/opt/homebrew/include"
-    log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR (Homebrew)"
-  elif [ -d "/usr/local/include/CGAL" ]; then
-    CGAL_INCLUDE_DIR="/usr/local/include"
-    log_info "Auto-detected CGAL at: $CGAL_INCLUDE_DIR"
-  fi
 fi
 
 # Auto-detect GUDHI include paths
@@ -190,7 +175,6 @@ fi
 
 # Add include paths
 COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
-COMPILE_FLAGS+=(-I"$CGAL_INCLUDE_DIR")
 COMPILE_FLAGS+=(-I"$HERA_INCLUDE_DIR")
 if [ -n "$BOOST_INCLUDE_DIR" ]; then
   COMPILE_FLAGS+=(-I"$BOOST_INCLUDE_DIR")

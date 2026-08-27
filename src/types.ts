@@ -10,7 +10,8 @@
 
 /**
  * 3D point with a separate weight for weighted alpha complexes.
- * `weight` is a CGAL regular-triangulation weight, not a 4th spatial coordinate.
+ * `weight` is a regular-triangulation weight (a squared radius), not a 4th
+ * spatial coordinate.
  */
 export interface Point3D {
   x: number;

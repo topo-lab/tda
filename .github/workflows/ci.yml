@@ -23,22 +23,21 @@ jobs:
       # CI compiles against GUDHI 3.11.0 headers. Ground-truth JSON for
       # rips/bottleneck/zigzag was generated with Python GUDHI 3.12.0 — not
       # the same version. Node matrix is 20 only (docs engines field is >=18).
-      # CGAL 6.1 and emsdk 4.0.15 match the maintainer toolchain. Headers are
-      # staged outside /usr/include because passing the system include dir to
-      # em++ conflicts with the Emscripten sysroot.
-      # CGAL is still staged for the Euclidean witness complex, the only
-      # remaining CGAL user after this merge; everything else comes from the
-      # vendored Geogram Delaunay PSM and src/geom.
-      - name: Stage GUDHI and CGAL headers
+      # emsdk 4.0.15 matches the maintainer toolchain. Headers are staged
+      # outside /usr/include because passing the system include dir to em++
+      # conflicts with the Emscripten sysroot.
+      # CGAL is not staged: the geometry comes from the vendored Geogram
+      # Delaunay PSM and src/geom.
+      - name: Stage GUDHI headers
         run: |
           mkdir -p headers
           curl -sL -o gudhi.tar.gz "https://github.com/GUDHI/gudhi-devel/releases/download/tags%2Fgudhi-release-3.11.0/gudhi.3.11.0.tar.gz"
           tar xzf gudhi.tar.gz
           cp -r gudhi.3.11.0/include/gudhi headers/
-          curl -sL -o cgal.tar.xz "https://github.com/CGAL/cgal/releases/download/v6.1/CGAL-6.1-library.tar.xz"
-          tar xJf cgal.tar.xz
-          cp -r CGAL-6.1/include/CGAL headers/
           cp -r /usr/include/boost headers/
+
+      - name: Native geometry tests (ASan/UBSan)
+        run: test/native/run.sh
 
       - uses: mymindstorm/setup-emsdk@v14
         with:
@@ -50,7 +49,6 @@ jobs:
         run: npm run build:wasm
         env:
           GUDHI_INCLUDE_DIR: ${{ github.workspace }}/headers
-          CGAL_INCLUDE_DIR: ${{ github.workspace }}/headers
           EIGEN_INCLUDE_DIR: /usr/include/eigen3
 
       - name: Build TypeScript wrapper
