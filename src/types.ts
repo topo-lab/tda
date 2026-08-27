@@ -1,11 +1,16 @@
 /**
- * Core type definitions for tda-wasm
+ * Core type definitions for tda-wasm.
  *
- * These types are used across all modules for consistency.
+ * Shared across modules. Rips complexes reuse `AlphaComplexResult`; the
+ * default Rips methods are backed by GUDHI `Rips_complex`.
+ * q-Wasserstein lives on `GudhiPersistentCohomology`; default methods use
+ * Hera optimal transport and explicit `*Greedy` methods retain the legacy
+ * approximation.
  */
 
 /**
- * 3D point with weight for weighted alpha complexes
+ * 3D point with a separate weight for weighted alpha complexes.
+ * `weight` is a CGAL regular-triangulation weight, not a 4th spatial coordinate.
  */
 export interface Point3D {
   x: number;
@@ -28,7 +33,10 @@ export interface Simplex {
 }
 
 /**
- * Result from simplicial complex computation
+ * Result from simplicial complex computation (alpha, Rips, Cech, cubical).
+ * Default Rips methods use GUDHI Rips_complex; explicit Manual methods retain
+ * the former simplex-tree expansion fallback.
+ * Wrapper Wasserstein APIs are independent of this result type.
  */
 export interface AlphaComplexResult {
   simplices: Simplex[];
@@ -69,7 +77,8 @@ export interface GudhiAlphaModule {
 }
 
 /**
- * Validates that coordinates array has correct format for 3D weighted points
+ * Validates that coordinates array has correct format for 3D weighted points.
+ * Layout is [x, y, z, weight, ...] — the 4th value per point is a weight, not a 4D coordinate.
  * @param coords - Flat array [x, y, z, weight, ...]
  * @throws {ValidationError} If validation fails
  */
@@ -208,7 +217,10 @@ export function validateCubicalInput(dimensions: number[], data: number[]): void
 // =============================================================================
 
 /**
- * Zigzag persistence bar indexed by operation number
+ * Zigzag persistence bar indexed by operation number.
+ *
+ * JSON ground-truth fixture (`test/ground_truth.json` zigzag_persistence) is
+ * insert-only (no deletions). The API still accepts insert and remove ops.
  */
 export interface ZigzagBar {
   /** Homological dimension (0=components, 1=loops, 2=voids, etc.) */

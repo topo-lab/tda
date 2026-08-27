@@ -1,9 +1,9 @@
 /**
  * Test Suite for Distance Metrics
  *
- * TDD: Tests written FIRST
- *
- * Bottleneck and Wasserstein distances for comparing persistence diagrams
+ * Bottleneck is GUDHI native (exact). The default Wasserstein path uses Hera
+ * optimal transport; explicitly named *Greedy methods retain the former
+ * one-sided approximation for differential testing and fallback use.
  */
 
 import { test } from 'node:test';
@@ -111,22 +111,88 @@ test('computeWassersteinDistance - should compute q-Wasserstein', async (t) => {
   gudhi.dispose();
 });
 
-test('computeWassersteinDistance - matches GUDHI implementation', async (t) => {
+test('computeWassersteinDistance - Hera OT preserves the legacy golden on this fixture', async (t) => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
-  // Expected values from Python GUDHI's Hera implementation:
-  // 1-Wasserstein: 0.20000000000000018
-  // 2-Wasserstein: 0.14142135623730964
-
   const distance1 = gudhi.computeWassersteinDistance(DIAGRAM_A, DIAGRAM_B, 1);
   const distance2 = gudhi.computeWassersteinDistance(DIAGRAM_A, DIAGRAM_B, 2);
+  const greedy1 = gudhi.computeWassersteinDistanceGreedy(DIAGRAM_A, DIAGRAM_B, 1);
+  const greedy2 = gudhi.computeWassersteinDistanceGreedy(DIAGRAM_A, DIAGRAM_B, 2);
 
-  // Note: Our greedy matching is an approximation, so we allow generous tolerance
-  // The exact values would require optimal transport solver (like Hera)
-  // Greedy approximation: 1-W ≈ 0.3, 2-W ≈ 0.17 (vs optimal 0.2, 0.141)
-  assert.ok(Math.abs(distance1 - 0.2) < 0.15, `1-Wasserstein should be ~0.2 (approx), got ${distance1}`);
-  assert.ok(Math.abs(distance2 - 0.14142) < 0.15, `2-Wasserstein should be ~0.141 (approx), got ${distance2}`);
+  // The former goldens happen to describe an already-optimal matching, so the
+  // backend change correctly leaves them unchanged.
+  assert.ok(Math.abs(distance1 - 0.3) < 1e-12, `Hera 1-W should be 0.3, got ${distance1}`);
+  assert.ok(Math.abs(distance2 - Math.sqrt(0.03)) < 1e-12, `Hera 2-W should be sqrt(0.03), got ${distance2}`);
+  assert.ok(Math.abs(greedy1 - distance1) < 1e-12);
+  assert.ok(Math.abs(greedy2 - distance2) < 1e-12);
 
   gudhi.dispose();
+});
+
+test('Hera OT and greedy Wasserstein differ on the same adversarial diagrams', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  // Greedy consumes the birth-3 point for the birth-4 bidder first, forcing
+  // birth 0 -> birth 5. OT instead matches 4 -> 5 and 0 -> 3.
+  const diagram1 = [
+    { dimension: 1, birth: 4, death: 100 },
+    { dimension: 1, birth: 0, death: 100 },
+  ];
+  const diagram2 = [
+    { dimension: 1, birth: 3, death: 100 },
+    { dimension: 1, birth: 5, death: 100 },
+  ];
+
+  assert.strictEqual(gudhi.computeWassersteinDistance(diagram1, diagram2, 1), 4);
+  assert.strictEqual(gudhi.computeWassersteinDistanceGreedy(diagram1, diagram2, 1), 6);
+  assert.ok(Math.abs(gudhi.computeWassersteinDistance(diagram1, diagram2, 2) - Math.sqrt(10)) < 1e-12);
+  assert.ok(Math.abs(gudhi.computeWassersteinDistanceGreedy(diagram1, diagram2, 2) - Math.sqrt(26)) < 1e-12);
+
+  assert.strictEqual(gudhi.computeWassersteinDistanceForDimension(diagram1, diagram2, 1, 1), 4);
+  assert.strictEqual(gudhi.computeWassersteinDistanceForDimensionGreedy(diagram1, diagram2, 1, 1), 6);
+
+  const bottleneck = gudhi.computeBottleneckDistance(diagram1, diagram2);
+  assert.strictEqual(gudhi.computeWassersteinDistanceGreedy(diagram1, diagram2, Infinity), bottleneck);
+
+  gudhi.dispose();
+});
+
+test('Wasserstein methods reject q < 1 and cleanly wrap backend errors', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  assert.throws(
+    () => gudhi.computeWassersteinDistance(DIAGRAM_A, DIAGRAM_B, 0),
+    /Wasserstein exponent q must be at least 1, got 0/
+  );
+  assert.throws(
+    () => gudhi.computeWassersteinDistanceForDimension(DIAGRAM_A, DIAGRAM_B, 1, Number.NaN),
+    /Wasserstein exponent q must be at least 1, got NaN/
+  );
+  assert.throws(
+    () => gudhi.computeWassersteinDistanceGreedy(DIAGRAM_A, DIAGRAM_B, 0),
+    /Wasserstein exponent q must be at least 1, got 0/
+  );
+  assert.throws(
+    () => gudhi.computeWassersteinDistanceForDimensionGreedy(DIAGRAM_A, DIAGRAM_B, 1, Number.NaN),
+    /Wasserstein exponent q must be at least 1, got NaN/
+  );
+
+  gudhi.dispose();
+});
+
+test('Wasserstein methods require initialization', () => {
+  const gudhi = new GudhiPersistentCohomology();
+  const calls = [
+    () => gudhi.computeWassersteinDistance([], []),
+    () => gudhi.computeWassersteinDistanceForDimension([], [], 0),
+    () => gudhi.computeWassersteinDistanceGreedy([], []),
+    () => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0),
+  ];
+
+  for (const call of calls) {
+    assert.throws(call, /Module not initialized/);
+  }
 });

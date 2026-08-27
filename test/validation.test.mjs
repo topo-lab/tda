@@ -4,10 +4,11 @@
  * Tests WASM implementation against GUDHI's official documentation example:
  * https://gudhi.inria.fr/doc/latest/group__alpha__complex.html
  *
- * Expected results from GUDHI documentation:
+ * Expected results from GUDHI weighted 3D documentation (not 4D unweighted):
  * - Dimension: 3
  * - Simplices: 29
  * - Vertices: 5
+ * Vertex filtrations are -weight (here -4), not 0.
  */
 
 import { test } from 'node:test';
@@ -33,7 +34,7 @@ const GUDHI_EXAMPLE_DATA = {
     dimension: 3,         // Max dimension from WASM output
     totalSimplices: 29,   // Total simplices from WASM output
     numVertices: 5,
-    // Breakdown by dimension (verified from WASM output)
+    // Breakdown by dimension (GUDHI weighted 3D example / WASM Epick_d)
     simplices0: 5,   // 0-simplices (vertices)
     simplices1: 10,  // 1-simplices (edges)
     simplices2: 10,  // 2-simplices (triangles)
@@ -143,6 +144,9 @@ test('WASM validation against GUDHI official example', async () => {
     `Total simplices should be ${GUDHI_EXAMPLE_DATA.expected.totalSimplices}`);
   assert.strictEqual(numVertices, GUDHI_EXAMPLE_DATA.expected.numVertices,
     `Number of vertices should be ${GUDHI_EXAMPLE_DATA.expected.numVertices}`);
+  const vertexFilt = simplices.filter(s => s.vertices.length === 1).map(s => s.filtration);
+  assert.ok(vertexFilt.some(f => Math.abs(f - (-4)) < 1e-6),
+    `Weighted 3D vertices should include filtration -4, got ${vertexFilt}`);
   assert.strictEqual(dimensionCounts[0] || 0, GUDHI_EXAMPLE_DATA.expected.simplices0,
     `0-simplices should be ${GUDHI_EXAMPLE_DATA.expected.simplices0}`);
   assert.strictEqual(dimensionCounts[1] || 0, GUDHI_EXAMPLE_DATA.expected.simplices1,

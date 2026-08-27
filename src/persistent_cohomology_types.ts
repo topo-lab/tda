@@ -49,12 +49,17 @@ export interface GudhiPersistentCohomologyModule {
   // Alpha Complex (from GUDHI Alpha_complex)
   computeWeightedAlphaComplex3D(coords: any): any;
 
-  // Rips Complex (from GUDHI Rips_complex)
+  // Rips Complex (GUDHI native, with explicit manual fallback APIs)
   computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
   computeRipsComplexFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+  computeRipsComplexManual(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+  computeRipsComplexFromDistanceMatrixManual(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
 
   // Čech Complex (from GUDHI Cech_complex)
   computeCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
+
+  // Euclidean Witness Complex (weak witness variant only, from GUDHI Euclidean_witness_complex)
+  computeEuclideanWitnessComplex(points: any, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): any;
 
   // Persistent Cohomology (from GUDHI Persistent_cohomology)
   computePersistence(simplices: any, coeffField?: number): any;
@@ -67,9 +72,11 @@ export interface GudhiPersistentCohomologyModule {
   computeBottleneckDistance(pairs1: any, pairs2: any, epsilon?: number): number;
   computeBottleneckDistanceForDimension(pairs1: any, pairs2: any, dimension: number, epsilon?: number): number;
 
-  // Wasserstein Distance
+  // Wasserstein Distance (Hera optimal transport, with explicit greedy fallbacks)
   computeWassersteinDistance(pairs1: any, pairs2: any, q?: number): number;
   computeWassersteinDistanceForDimension(pairs1: any, pairs2: any, dimension: number, q?: number): number;
+  computeWassersteinDistanceGreedy(pairs1: any, pairs2: any, q?: number): number;
+  computeWassersteinDistanceForDimensionGreedy(pairs1: any, pairs2: any, dimension: number, q?: number): number;
 
   // Persistence Representations
   computeBettiCurve(simplices: any, filtrationValues: any, coeffField?: number): any;

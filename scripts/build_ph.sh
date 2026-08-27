@@ -12,6 +12,7 @@ readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly DIST_DIR="$ROOT_DIR/dist"
 readonly SRC_DIR="$ROOT_DIR/src"
 readonly SRC_FILE="$SRC_DIR/persistent_cohomology.cpp"
+readonly HERA_INCLUDE_DIR="$ROOT_DIR/third_party/hera/include"
 
 # Build configuration
 readonly BUILD_MODE="${BUILD_MODE:-release}"
@@ -151,8 +152,14 @@ case "$BUILD_MODE" in
         DIAG_LINK_FLAGS="-s ASSERTIONS=0"
         log_info "Building in SIZE-OPTIMIZED mode"
         ;;
+    coverage)
+        OPT_LEVEL="-O0 -g"
+        SIMD_FLAGS=""
+        DIAG_LINK_FLAGS="-s ASSERTIONS=1 -s STACK_OVERFLOW_CHECK=2"
+        log_info "Building with LLVM source coverage instrumentation"
+        ;;
     *)
-        log_error "Invalid BUILD_MODE: $BUILD_MODE (use debug, release, or size)"
+        log_error "Invalid BUILD_MODE: $BUILD_MODE (use debug, release, size, or coverage)"
         exit 1
         ;;
 esac
@@ -174,9 +181,14 @@ COMPILE_FLAGS=(
     -Wpedantic
 )
 
+if [ "$BUILD_MODE" = "coverage" ]; then
+    COMPILE_FLAGS+=(-DTDA_WASM_COVERAGE=1 -fprofile-instr-generate -fcoverage-mapping)
+fi
+
 # Add include paths
 COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
 COMPILE_FLAGS+=(-I"$CGAL_INCLUDE_DIR")
+COMPILE_FLAGS+=(-I"$HERA_INCLUDE_DIR")
 
 # Add Eigen3 include path if detected
 if [ -n "$EIGEN_INCLUDE_DIR" ]; then

@@ -14,19 +14,25 @@ import gudhi
 import numpy as np
 
 def generate_alpha_complex_truth():
-    """Generate ground truth for weighted alpha complex"""
-    print("Generating alpha complex ground truth...", file=__import__('sys').stderr)
+    """Generate ground truth for weighted 3D alpha complex.
 
-    # Standard 5-point example
+    GUDHI Python treats each inner list as a Euclidean point. Passing
+    [x, y, z, weight] without the weights= argument builds an *unweighted
+    4D* complex. Weighted 3D requires 3D points plus a separate weights list.
+    """
+    print("Generating weighted 3D alpha complex ground truth...", file=__import__('sys').stderr)
+
+    # Standard 5-point GUDHI weighted alpha example (C++ docs)
     points = [
-        [1.0, -1.0, -1.0, 4.0],
-        [-1.0, 1.0, -1.0, 4.0],
-        [-1.0, -1.0, 1.0, 4.0],
-        [1.0, 1.0, 1.0, 4.0],
-        [2.0, 2.0, 2.0, 1.0],
+        [1.0, -1.0, -1.0],
+        [-1.0, 1.0, -1.0],
+        [-1.0, -1.0, 1.0],
+        [1.0, 1.0, 1.0],
+        [2.0, 2.0, 2.0],
     ]
+    weights = [4.0, 4.0, 4.0, 4.0, 1.0]
 
-    alpha_complex = gudhi.AlphaComplex(points=points)
+    alpha_complex = gudhi.AlphaComplex(points=points, weights=weights)
     simplex_tree = alpha_complex.create_simplex_tree()
 
     # Extract simplices
@@ -59,6 +65,7 @@ def generate_alpha_complex_truth():
 
     return {
         'points': points,
+        'weights': weights,
         'simplices': simplices,
         'persistence': persistence_pairs,
         'betti_numbers': betti_numbers,
@@ -130,17 +137,16 @@ def generate_bottleneck_distance_truth():
     }
 
 def generate_zigzag_persistence_truth():
-    """Generate ground truth for zigzag persistence"""
-    print("Generating zigzag persistence ground truth...", file=__import__('sys').stderr)
+    """Generate insert-only ground truth for the zigzag API.
 
-    # Use GUDHI's zigzag persistence
+    Standard SimplexTree persistence (inserts only). Not GUDHI
+    zigzag_persistence and not a true zigzag with deletions.
+    """
+    print("Generating insert-only zigzag-API ground truth...", file=__import__('sys').stderr)
+
     from gudhi import SimplexTree
 
-    # Simple zigzag example: triangle that grows and shrinks
-    # Operations: Insert v0, Insert v1, Insert v2, Insert e01, Insert e12, Insert e02, Insert t012
-    #             Then remove: t012, e02, e12, e01
-
-    # Standard zigzag persistence using index-based approach
+    # Insert-only triangle: vertices, edges, then the 2-simplex. No removals.
     zz = gudhi.SimplexTree()
 
     # Build up a triangle
@@ -187,7 +193,7 @@ def generate_zigzag_persistence_truth():
         'expected_h0_count': 1,  # One connected component survives
         'expected_h1_born': 0.5,  # Loop born when e02 is added
         'expected_h1_death': 0.6,  # Loop dies when triangle is filled
-        'description': 'Triangle construction with expected persistence'
+        'description': 'Insert-only triangle construction (standard persistence via zigzag API; no removals)'
     }
 
 def generate_all_ground_truth():
@@ -203,7 +209,8 @@ def generate_all_ground_truth():
         'zigzag_persistence': generate_zigzag_persistence_truth(),
         'metadata': {
             'gudhi_version': gudhi.__version__,
-            'generated_by': 'generate_ground_truth.py'
+            'generated_by': 'generate_ground_truth.py',
+            'notes': 'alpha_complex is weighted 3D (points + weights), not 4D unweighted'
         }
     }
 

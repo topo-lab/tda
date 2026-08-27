@@ -20,10 +20,12 @@ jobs:
       - name: Install Eigen and Boost headers
         run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libboost-dev
 
-      # GUDHI 3.11.0 matches the Python GUDHI version used to generate the
-      # test ground truth; CGAL 6.1 and emsdk 4.0.15 match the maintainer
-      # toolchain. Headers are staged outside /usr/include because passing
-      # the system include dir to em++ conflicts with the Emscripten sysroot.
+      # CI compiles against GUDHI 3.11.0 headers. Ground-truth JSON for
+      # rips/bottleneck/zigzag was generated with Python GUDHI 3.12.0 — not
+      # the same version. Node matrix is 20 only (docs engines field is >=18).
+      # CGAL 6.1 and emsdk 4.0.15 match the maintainer toolchain. Headers are
+      # staged outside /usr/include because passing the system include dir to
+      # em++ conflicts with the Emscripten sysroot.
       - name: Stage GUDHI and CGAL headers
         run: |
           mkdir -p headers

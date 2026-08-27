@@ -1,7 +1,7 @@
 {
   "name": "tda-wasm",
   "version": "0.1.0",
-  "description": "Comprehensive topological data analysis (TDA) toolkit powered by GUDHI and WebAssembly - compute persistence diagrams, bottleneck/Wasserstein distances, and persistence representations",
+  "description": "WebAssembly TDA toolkit: selected GUDHI algorithms, Hera optimal-transport Wasserstein, explicit manual/greedy fallbacks, and persistence representations. Not published to the public package registry.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -36,7 +36,7 @@
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
     "prepublishOnly": "npm run build && npm run typecheck && npm test",
-    "prepare:release": "npm run build && tar -czf tda-wasm-release.tar.gz dist/ package.json README.md CHANGELOG.md LICENSE THIRD_PARTY_LICENSES.md",
+    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md LICENSE THIRD_PARTY_LICENSES.md",
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
@@ -45,6 +45,9 @@
     "test:wrapper": "node --test test/index.test.js",
     "test:persistence": "node --test test/persistence.test.mjs",
     "test:rips": "node --test test/rips.test.mjs",
+    "coverage": "npm run coverage:ts && npm run coverage:cpp",
+    "coverage:ts": "c8 --all --src=src --exclude='node_modules/**' --exclude='test/**' --exclude='dist/persistent_cohomology.mjs' --reporter=text --reporter=json --reporter=json-summary --reports-dir=coverage/ts --temp-directory=coverage/ts/tmp node --test test/*.test.mjs test/*.test.js",
+    "coverage:cpp": "scripts/coverage_cpp.sh",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [
@@ -54,11 +57,13 @@
     "persistent-homology",
     "persistence-diagrams",
     "alpha-complex",
-    "rips-complex",
+    "gudhi-rips",
     "cech-complex",
     "cubical-complex",
     "bottleneck-distance",
     "wasserstein-distance",
+    "optimal-transport",
+    "greedy-wasserstein",
     "betti-numbers",
     "persistence-landscapes",
     "persistence-images",
@@ -81,6 +86,7 @@
   "sideEffects": false,
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "c8": "^12.0.0",
     "ts-node": "^10.9.0",
     "typescript": "^5.0.0"
   },

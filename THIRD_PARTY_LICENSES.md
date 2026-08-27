@@ -11,10 +11,27 @@ distributed binary as a whole is licensed under GPL-3.0-or-later** (see LICENSE)
 - **Source:** https://gudhi.inria.fr/
 - **Copyright:** Inria
 - **Components used:** Alpha complex, Simplex tree, Persistent cohomology,
-  Bottleneck distance, Čech complex, Bitmap cubical complex, Zigzag persistence,
-  distance functions.
+  Bottleneck distance, Rips complex, Čech complex, Euclidean weak witness
+  complex, Bitmap cubical complex, Zigzag persistence, distance functions.
 - GUDHI is a project of Inria. This package is an independent, unofficial
   WebAssembly build and is not affiliated with or endorsed by the GUDHI team.
+
+## Hera
+
+- **License:** BSD-3-Clause for the selectively vendored components listed
+  below. Hera as a whole is GPL-3, but its own `license.txt` grants these
+  components an additional BSD-3-Clause license.
+- **Pinned commit:** `afeff7fd1a0e16e371060dbda03bd6cec230ecd0`
+- **License record:** `third_party/hera/HERA-LICENSE.txt`
+- **Components vendored:**
+  - common: `include/hera/common.h`, `include/hera/common/`,
+    `include/hera/dnn/`
+  - bottleneck: `include/hera/bottleneck.h`, `include/hera/bottleneck/`
+  - Wasserstein: `include/hera/wasserstein.h`,
+    `include/hera/wasserstein_pure_geom.hpp`, `include/hera/wasserstein/`
+- **Components used:** Wasserstein auction solver and its common/DNN support.
+- **Explicit exclusion:** Hera's GPL-only `matching` code and PHAT are not
+  vendored or compiled. The bundled Catch2 test dependency is also excluded.
 
 ## CGAL (Computational Geometry Algorithms Library)
 

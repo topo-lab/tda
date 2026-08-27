@@ -1,7 +1,13 @@
 /**
- * TypeScript wrapper for GUDHI Persistent Cohomology WASM Module
+ * TypeScript wrapper for the tda-wasm persistent-cohomology WASM module.
  *
- * Provides persistent homology computation on simplicial complexes
+ * Mix of GUDHI-native paths (alpha, Čech, cubical, persistent cohomology,
+ * zigzag, bottleneck, Rips), Hera optimal-transport Wasserstein, and manual
+ * C++ fallbacks/representations. Not a complete GUDHI port.
+ *
+ * Rips uses GUDHI `Rips_complex`; explicit `*Manual` methods retain the former
+ * simplex-tree expansion for differential testing and fallback use.
+ * Explicit `*Greedy` methods retain the former Wasserstein approximation.
  */
 
 // @ts-ignore - WASM module generated at build time
@@ -41,7 +47,10 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeWeightedAlphaComplex3D',
   'computeRipsComplex',
   'computeRipsComplexFromDistanceMatrix',
+  'computeRipsComplexManual',
+  'computeRipsComplexFromDistanceMatrixManual',
   'computeCechComplex',
+  'computeEuclideanWitnessComplex',
   'computeCubicalComplex',
   'computeCubicalComplex2D',
   'computeCubicalComplex3D',
@@ -55,6 +64,8 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeBottleneckDistanceForDimension',
   'computeWassersteinDistance',
   'computeWassersteinDistanceForDimension',
+  'computeWassersteinDistanceGreedy',
+  'computeWassersteinDistanceForDimensionGreedy',
   // Representations
   'computeBettiCurve',
   'computePersistenceLandscape',
@@ -70,6 +81,12 @@ const REQUIRED_MODULE_EXPORTS = [
   'VectorPersistencePair',
   'SimplexData'
 ];
+
+function validateWassersteinExponent(q: number): void {
+  if (!(q >= 1)) {
+    throw new Error(`Wasserstein exponent q must be at least 1, got ${q}`);
+  }
+}
 
 /**
  * Main class for GUDHI Persistent Cohomology operations using WebAssembly
@@ -123,10 +140,6 @@ export class GudhiPersistentCohomology {
 
       this.module = module;
       this.initialized = true;
-
-      if (options.onRuntimeInitialized) {
-        options.onRuntimeInitialized();
-      }
     } catch (error) {
       const err = error as Error;
       throw new Error(`Failed to initialize GUDHI Comprehensive module: ${err.message}`);
@@ -267,7 +280,10 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute Rips complex from point cloud
+   * Compute Rips complex from point cloud.
+   *
+   * Constructed by GUDHI `Rips_complex` in the WASM module.
+   *
    * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
    * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
    * @param maxEdgeLength Maximum distance for edges
@@ -283,16 +299,20 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    if (points.length % dimension !== 0) {
-      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
-    }
-
     if (dimension <= 0) {
       throw new Error(`Dimension must be positive, got ${dimension}`);
     }
 
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
     if (maxEdgeLength <= 0) {
       throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
     }
 
     let vectorPoints: any = null;
@@ -340,7 +360,79 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute Rips complex from pre-computed distance matrix
+   * Compute Rips complex from a point cloud with the retained manual
+   * simplex-tree expansion fallback.
+   */
+  computeRipsComplexManual(
+    points: number[],
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    if (maxEdgeLength <= 0) {
+      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
+    }
+
+    let vectorPoints: any = null;
+    let simplicesVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      simplicesVector = this.module.computeRipsComplexManual(
+        vectorPoints,
+        dimension,
+        maxEdgeLength,
+        maxSimplexDimension
+      );
+
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Manual Rips complex computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (simplicesVector) simplicesVector.delete();
+    }
+  }
+
+  /**
+   * Compute Rips complex from pre-computed distance matrix.
+   * Constructed by GUDHI `Rips_complex` in the WASM module.
    * @param distanceMatrix Flattened distance matrix [d(0,0), d(0,1), ..., d(n-1,n-1)]
    * @param numPoints Number of points
    * @param maxEdgeLength Maximum distance for edges
@@ -368,6 +460,10 @@ export class GudhiPersistentCohomology {
 
     if (maxEdgeLength <= 0) {
       throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
     }
 
     let vectorDistances: any = null;
@@ -408,6 +504,79 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Rips complex from distance matrix computation failed: ${err.message}`);
+    } finally {
+      if (vectorDistances) vectorDistances.delete();
+      if (simplicesVector) simplicesVector.delete();
+    }
+  }
+
+  /**
+   * Compute Rips complex from a distance matrix with the retained manual
+   * simplex-tree expansion fallback.
+   */
+  computeRipsComplexFromDistanceMatrixManual(
+    distanceMatrix: number[],
+    numPoints: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (distanceMatrix.length !== numPoints * numPoints) {
+      throw new Error(
+        `Distance matrix size (${distanceMatrix.length}) must equal numPoints^2 (${numPoints * numPoints})`
+      );
+    }
+
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points, got ${numPoints}`);
+    }
+
+    if (maxEdgeLength <= 0) {
+      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
+    }
+
+    let vectorDistances: any = null;
+    let simplicesVector: any = null;
+
+    try {
+      vectorDistances = new (this.module as any).VectorDouble();
+      for (const dist of distanceMatrix) {
+        vectorDistances.push_back(dist);
+      }
+
+      simplicesVector = this.module.computeRipsComplexFromDistanceMatrixManual(
+        vectorDistances,
+        numPoints,
+        maxEdgeLength,
+        maxSimplexDimension
+      );
+
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Manual Rips complex from distance matrix computation failed: ${err.message}`);
     } finally {
       if (vectorDistances) vectorDistances.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -488,6 +657,110 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Čech complex computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (simplicesVector) simplicesVector.delete();
+    }
+  }
+
+  /**
+   * Compute the Euclidean (weak) witness complex from a point cloud.
+   * Landmarks are chosen from the points via GUDHI's deterministic
+   * farthest-point sampling (not random); the same input always
+   * produces the same landmark set and complex.
+   *
+   * Only the *weak* witness variant is implemented (from
+   * GUDHI `Euclidean_witness_complex`). Strong witness complex is not
+   * wired up.
+   *
+   * Note: vertex ids in the returned simplices index into the internally
+   * chosen landmark subset, in landmark-selection order -- not into the
+   * original `points` array. When `numLandmarks === numPoints` every
+   * point becomes a landmark, but the id-to-point mapping is still the
+   * farthest-point selection order, not the input order.
+   *
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
+   * @param numLandmarks Number of landmarks to sample via farthest-point sampling
+   * @param maxAlphaSquare Maximum squared relaxation parameter (GUDHI's alpha^2)
+   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   */
+  computeEuclideanWitnessComplex(
+    points: number[],
+    dimension: number,
+    numLandmarks: number,
+    maxAlphaSquare: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    // Check dimension first (matches C++ validation order)
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    const numPoints = points.length / dimension;
+    if (numPoints < 1) {
+      throw new Error(`Need at least 1 point for Euclidean witness complex, got ${numPoints}`);
+    }
+
+    if (numLandmarks < 1) {
+      throw new Error(`numLandmarks must be at least 1, got ${numLandmarks}`);
+    }
+
+    if (maxAlphaSquare < 0) {
+      throw new Error(`maxAlphaSquare must be non-negative, got ${maxAlphaSquare}`);
+    }
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
+    }
+
+    let vectorPoints: any = null;
+    let simplicesVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      simplicesVector = this.module.computeEuclideanWitnessComplex(
+        vectorPoints,
+        dimension,
+        numLandmarks,
+        maxAlphaSquare,
+        maxSimplexDimension
+      );
+
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+
+      // Analyze results
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Euclidean witness complex computation failed: ${err.message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -685,16 +958,22 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute q-Wasserstein distance between two persistence diagrams
+   * Compute q-Wasserstein distance between two persistence diagrams.
+   *
+   * Uses Hera's optimal-transport implementation.
+   * For q = Infinity this delegates to bottleneck (GUDHI native, exact).
+   *
    * @param pairs1 First persistence diagram
    * @param pairs2 Second persistence diagram
    * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
-   * @returns q-Wasserstein distance
+   * @returns q-Wasserstein optimal-transport distance
    */
   computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+
+    validateWassersteinExponent(q);
 
     let vectorPairs1: any = null;
     let vectorPairs2: any = null;
@@ -725,12 +1004,13 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute q-Wasserstein distance for a specific dimension only
+   * Compute q-Wasserstein distance for a specific dimension only.
+   * Uses Hera's optimal-transport implementation.
    * @param pairs1 First persistence diagram
    * @param pairs2 Second persistence diagram
    * @param dimension Only compare features in this dimension
    * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
-   * @returns q-Wasserstein distance for the specified dimension
+   * @returns q-Wasserstein optimal-transport distance for the specified dimension
    */
   computeWassersteinDistanceForDimension(
     pairs1: PersistencePair[],
@@ -741,6 +1021,8 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+
+    validateWassersteinExponent(q);
 
     let vectorPairs1: any = null;
     let vectorPairs2: any = null;
@@ -776,6 +1058,93 @@ export class GudhiPersistentCohomology {
   }
 
   /**
+   * Compute the retained greedy q-Wasserstein approximation.
+   * This is not optimal transport. For q = Infinity it delegates to exact
+   * bottleneck distance.
+   */
+  computeWassersteinDistanceGreedy(
+    pairs1: PersistencePair[],
+    pairs2: PersistencePair[],
+    q: number = 2
+  ): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateWassersteinExponent(q);
+
+    let vectorPairs1: any = null;
+    let vectorPairs2: any = null;
+
+    try {
+      vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      return this.module.computeWassersteinDistanceGreedy(vectorPairs1, vectorPairs2, q);
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Greedy Wasserstein distance computation failed: ${err.message}`);
+    } finally {
+      if (vectorPairs1) vectorPairs1.delete();
+      if (vectorPairs2) vectorPairs2.delete();
+    }
+  }
+
+  /**
+   * Compute the retained greedy q-Wasserstein approximation after filtering
+   * both diagrams to one homology dimension. This is not optimal transport.
+   */
+  computeWassersteinDistanceForDimensionGreedy(
+    pairs1: PersistencePair[],
+    pairs2: PersistencePair[],
+    dimension: number,
+    q: number = 2
+  ): number {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateWassersteinExponent(q);
+
+    let vectorPairs1: any = null;
+    let vectorPairs2: any = null;
+
+    try {
+      vectorPairs1 = new (this.module as any).VectorPersistencePair();
+      vectorPairs2 = new (this.module as any).VectorPersistencePair();
+
+      for (const pair of pairs1) {
+        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      for (const pair of pairs2) {
+        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
+      }
+
+      return this.module.computeWassersteinDistanceForDimensionGreedy(
+        vectorPairs1,
+        vectorPairs2,
+        dimension,
+        q
+      );
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Greedy Wasserstein distance computation failed: ${err.message}`);
+    } finally {
+      if (vectorPairs1) vectorPairs1.delete();
+      if (vectorPairs2) vectorPairs2.delete();
+    }
+  }
+
+  /**
    * Complete TDA pipeline: compute alpha complex + persistent homology
    */
   computeAlphaComplexPersistence(points: Point3D[], coeffField: number = 2): {
@@ -795,7 +1164,9 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Complete TDA pipeline: compute Rips complex + persistent homology
+   * Complete TDA pipeline: compute Rips complex + persistent homology.
+   *
+   * Rips construction and persistence are both GUDHI native.
    */
   computeRipsComplexPersistence(
     points: number[],

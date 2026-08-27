@@ -1,0 +1,196 @@
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { createInsertOp } from '../dist/types.js';
+
+const point = { x: 0, y: 0, z: 0, weight: 0 };
+const simplex = { vertices: [0], filtration: 0 };
+const pair = { dimension: 0, birth: 0, death: 1 };
+
+test('all direct WASM-backed methods reject use before initialization', () => {
+  const gudhi = new GudhiPersistentCohomology();
+  const calls = [
+    () => gudhi.computeWeightedAlphaComplex([point]),
+    () => gudhi.computeRipsComplex([0, 0, 1, 0], 2, 1),
+    () => gudhi.computeRipsComplexManual([0, 0, 1, 0], 2, 1),
+    () => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1),
+    () => gudhi.computeRipsComplexFromDistanceMatrixManual([0, 1, 1, 0], 2, 1),
+    () => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1),
+    () => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0),
+    () => gudhi.computePersistence([simplex]),
+    () => gudhi.computeBettiNumbers([simplex], 0),
+    () => gudhi.computeBottleneckDistance([], []),
+    () => gudhi.computeBottleneckDistanceForDimension([], [], 0),
+    () => gudhi.computeWassersteinDistance([], []),
+    () => gudhi.computeWassersteinDistanceForDimension([], [], 0),
+    () => gudhi.computeWassersteinDistanceGreedy([], []),
+    () => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0),
+    () => gudhi.computeBettiCurve([simplex], [0]),
+    () => gudhi.computePersistenceLandscape([pair], 1, [0]),
+    () => gudhi.computePersistenceImage([pair], 1, 'auto'),
+    () => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]),
+    () => gudhi.computeFilteredZigzagPersistence([createInsertOp(0, [], 0)]),
+    () => gudhi.computeCubicalComplex([1, 1], [0]),
+    () => gudhi.computeCubicalComplex2D([0], 1, 1),
+    () => gudhi.computeCubicalComplex3D([0], 1, 1, 1),
+    () => gudhi.computeCubicalPersistence([1, 1], [0]),
+    () => gudhi.computeCubicalPersistence2D([0], 1, 1),
+  ];
+
+  for (const call of calls) {
+    assert.throws(call, /Module not initialized/);
+  }
+});
+
+class FakeVector {
+  static instances = [];
+
+  constructor() {
+    this.values = [];
+    this.deleted = false;
+    FakeVector.instances.push(this);
+  }
+
+  push_back(value) {
+    this.values.push(value);
+  }
+
+  size() {
+    return this.values.length;
+  }
+
+  get(index) {
+    return this.values[index];
+  }
+
+  delete() {
+    this.deleted = true;
+  }
+}
+
+class FakeSimplexData {
+  constructor() {
+    this.vertices = null;
+    this.filtration = 0;
+    this.deleted = false;
+  }
+
+  delete() {
+    this.deleted = true;
+  }
+}
+
+function throwingModule() {
+  const fail = () => {
+    throw new Error('backend failed');
+  };
+
+  return {
+    VectorDouble: FakeVector,
+    VectorInt: FakeVector,
+    VectorUnsigned: FakeVector,
+    VectorSimplexData: FakeVector,
+    VectorPersistencePair: FakeVector,
+    SimplexData: FakeSimplexData,
+    computeWeightedAlphaComplex3D: fail,
+    computeRipsComplex: fail,
+    computeRipsComplexManual: fail,
+    computeRipsComplexFromDistanceMatrix: fail,
+    computeRipsComplexFromDistanceMatrixManual: fail,
+    computeCechComplex: fail,
+    computeEuclideanWitnessComplex: fail,
+    computePersistence: fail,
+    computeBettiNumbers: fail,
+    computeBottleneckDistance: fail,
+    computeBottleneckDistanceForDimension: fail,
+    computeWassersteinDistance: fail,
+    computeWassersteinDistanceForDimension: fail,
+    computeWassersteinDistanceGreedy: fail,
+    computeWassersteinDistanceForDimensionGreedy: fail,
+    computeBettiCurve: fail,
+    computePersistenceLandscape: fail,
+    computePersistenceImage: fail,
+    computeZigzagPersistenceFromFlat: fail,
+    computeFilteredZigzagPersistenceFromFlat: fail,
+  };
+}
+
+test('wrapper catch paths add context and release temporary vectors', () => {
+  const gudhi = new GudhiPersistentCohomology();
+  gudhi.module = throwingModule();
+  gudhi.initialized = true;
+  FakeVector.instances = [];
+
+  const cases = [
+    [() => gudhi.computeWeightedAlphaComplex([point]), /Alpha complex computation failed: backend failed/],
+    [() => gudhi.computeRipsComplex([0, 0, 1, 0], 2, 1), /Rips complex computation failed: backend failed/],
+    [() => gudhi.computeRipsComplexManual([0, 0, 1, 0], 2, 1), /Manual Rips complex computation failed: backend failed/],
+    [() => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1), /Rips complex from distance matrix computation failed: backend failed/],
+    [() => gudhi.computeRipsComplexFromDistanceMatrixManual([0, 1, 1, 0], 2, 1), /Manual Rips complex from distance matrix computation failed: backend failed/],
+    [() => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1), /Čech complex computation failed: backend failed/],
+    [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
+    [() => gudhi.computePersistence([simplex]), /Persistence computation failed: backend failed/],
+    [() => gudhi.computeBettiNumbers([simplex], 0), /Betti numbers computation failed: backend failed/],
+    [() => gudhi.computeBottleneckDistance([], []), /Bottleneck distance computation failed: backend failed/],
+    [() => gudhi.computeBottleneckDistanceForDimension([], [], 0), /Bottleneck distance computation failed: backend failed/],
+    [() => gudhi.computeWassersteinDistance([], []), /Wasserstein distance computation failed: backend failed/],
+    [() => gudhi.computeWassersteinDistanceForDimension([], [], 0), /Wasserstein distance computation failed: backend failed/],
+    [() => gudhi.computeWassersteinDistanceGreedy([], []), /Greedy Wasserstein distance computation failed: backend failed/],
+    [() => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0), /Greedy Wasserstein distance computation failed: backend failed/],
+    [() => gudhi.computeBettiCurve([simplex], [0]), /Betti curve computation failed: backend failed/],
+    [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: backend failed/],
+    [() => gudhi.computePersistenceImage([pair], 1, { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 }), /Persistence image computation failed: backend failed/],
+    [() => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]), /Zigzag persistence computation failed: backend failed/],
+    [() => gudhi.computeFilteredZigzagPersistence([createInsertOp(0, [], 0)]), /Filtered zigzag persistence computation failed: backend failed/],
+  ];
+
+  for (const [call, expected] of cases) {
+    assert.throws(call, expected);
+  }
+
+  assert.ok(FakeVector.instances.length > 0);
+  assert.ok(FakeVector.instances.every(vector => vector.deleted), 'all allocated vectors should be deleted');
+});
+
+test('simplex-vector construction failure releases the partially built vector', () => {
+  class ThrowingVectorInt extends FakeVector {
+    push_back() {
+      throw new Error('vector fill failed');
+    }
+  }
+
+  const gudhi = new GudhiPersistentCohomology();
+  const module = throwingModule();
+  module.VectorInt = ThrowingVectorInt;
+  gudhi.module = module;
+  gudhi.initialized = true;
+  FakeVector.instances = [];
+
+  assert.throws(
+    () => gudhi.computePersistence([simplex]),
+    /Persistence computation failed: vector fill failed/
+  );
+
+  assert.ok(FakeVector.instances.every(vector => vector.deleted));
+});
+
+test('initialize wraps malformed WASM binary failures', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await assert.rejects(
+    gudhi.initialize({ wasmBinary: new Uint8Array([0]) }),
+    /Failed to initialize GUDHI Comprehensive module/
+  );
+});
+
+test('initialize invokes the runtime callback supplied by the caller', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  let callbackCount = 0;
+  await gudhi.initialize({
+    onRuntimeInitialized() {
+      callbackCount++;
+    },
+  });
+
+  assert.strictEqual(callbackCount, 1);
+  gudhi.dispose();
+});
