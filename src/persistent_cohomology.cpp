@@ -25,10 +25,12 @@
 #include <vector>
 #include <utility>
 
-// Permissive geometry module (no CGAL): weighted alpha, Čech, bottleneck.
+// Permissive geometry module (no CGAL): weighted alpha, Čech, bottleneck,
+// Euclidean weak witness complex.
 #include "geom/alpha_complex.hpp"
 #include "geom/bottleneck.hpp"
 #include "geom/cech_complex.hpp"
+#include "geom/witness_complex.hpp"
 
 // GUDHI includes (MIT-licensed, CGAL-free subset)
 #include <gudhi/Simplex_tree.h>
@@ -48,27 +50,6 @@
 #endif
 #define BOOST_VERSION 108000  // Pretend we have Boost < 1.81 to use std::unordered_map
 #include <gudhi/filtered_zigzag_persistence.h>
-
-// Euclidean witness complex includes. These must come after the BOOST_VERSION
-// patch above: gudhi/choose_n_farthest_points.h branches on BOOST_VERSION to
-// select boost::unordered_flat_set vs boost::unordered_set, and the flat
-// variant has the same Emscripten memmove issue noted above for
-// boost::unordered_flat_map. Including these after the patch keeps them on
-// the std::unordered_map-safe (< 1.81) code path.
-//
-// The witness complex is the only remaining CGAL dependency in this file; it
-// uses CGAL::Epick_d purely as a squared-Euclidean-distance provider. These
-// defines keep CGAL header-only and free of GMP/MPFR under Emscripten.
-#define CGAL_DONT_USE_LAZY_KERNEL 1
-#define CGAL_NO_MPFR 1
-#define CGAL_NO_GMP 1
-#define CGAL_HEADER_ONLY 1
-#define CGAL_NO_CORE 1
-#define CGAL_NDEBUG 1
-#define CGAL_DISABLE_ROUNDING_MATH_CHECK 1
-#include <CGAL/Epick_d.h>
-#include <gudhi/choose_n_farthest_points.h>
-#include <gudhi/Euclidean_witness_complex.h>
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -504,16 +485,14 @@ std::vector<SimplexData> computeCechComplex(
 //=============================================================================
 // EUCLIDEAN WITNESS COMPLEX
 //=============================================================================
-// (Weak) witness complex per Gudhi::witness_complex::Euclidean_witness_complex.
-// Landmarks are chosen from the witness point cloud via GUDHI's farthest-point
-// sampling (gudhi/choose_n_farthest_points.h) with a fixed starting index, so
-// landmark selection is deterministic for a given input rather than random
-// (gudhi/pick_n_random_points.h exists in the vendored headers but is not
-// used here since deterministic output is preferred).
+// (Weak) witness complex, CGAL-free: src/geom/witness_complex.hpp transcribes
+// GUDHI's Witness_complex enumeration and src/geom/sampling.hpp its
+// farthest-point subsampling, both onto flat coordinates. Landmark selection
+// uses a fixed starting index, so it is deterministic for a given input rather
+// than random.
 // This is the *weak* witness variant only: a landmark l is in the witnessing
 // simplex of witness w as soon as l is among w's k nearest landmarks within
-// the alpha relaxation. Strong witness complex (Euclidean_strong_witness_complex.h)
-// is not wired up.
+// the alpha relaxation. The strong witness complex is not wired up.
 
 /// Compute the Euclidean (weak) witness complex from a point cloud.
 /// Points should be flattened: [x0, y0, z0, ..., x1, y1, z1, ...]
@@ -567,52 +546,13 @@ std::vector<SimplexData> computeEuclideanWitnessComplex(
         std::to_string(max_simplex_dimension));
   }
 
-  using Kernel_d = CGAL::Epick_d<CGAL::Dynamic_dimension_tag>;
-  using Point_d = Kernel_d::Point_d;
-
-  // Build witness point cloud
-  std::vector<Point_d> witnesses;
-  witnesses.reserve(num_points);
-
-  for (std::size_t i = 0; i < num_points; ++i) {
-    const double* coords = points.data() + i * dimension;
-    witnesses.emplace_back(dimension, coords, coords + dimension);
-  }
-
-  // Choose landmarks via deterministic farthest-point sampling.
-  // starting_point = 0 (rather than Gudhi::subsampling::random_starting_point)
-  // keeps landmark selection reproducible across calls for identical input.
-  std::vector<Point_d> landmarks;
-  landmarks.reserve(static_cast<std::size_t>(num_landmarks));
-
-  Kernel_d kernel;
-  Gudhi::subsampling::choose_n_farthest_points(
-      kernel.squared_distance_d_object(),
-      witnesses,
-      static_cast<std::size_t>(num_landmarks),
-      /*starting_point=*/0,
-      std::back_inserter(landmarks));
-
-  if (landmarks.empty()) {
-    throw std::runtime_error("Landmark selection produced no landmarks");
-  }
-
-  // Construct witness complex and build the simplex tree
-  using Euclidean_witness_complex = Gudhi::witness_complex::Euclidean_witness_complex<Kernel_d>;
-  Euclidean_witness_complex witness_complex(landmarks, witnesses);
-
+  // Deterministic farthest-point landmark selection plus the weak-witness
+  // enumeration, both on flat coordinates (src/geom/witness_complex.hpp).
   SimplexTree simplex_tree;
-  const bool ok = witness_complex.create_complex(
-      simplex_tree,
-      max_alpha_square,
-      static_cast<std::size_t>(max_simplex_dimension));
-
-  if (!ok) {
-    throw std::runtime_error(
-        "Failed to create Euclidean witness complex from " +
-        std::to_string(num_points) + " witness point(s) and " +
-        std::to_string(landmarks.size()) + " landmark(s)");
-  }
+  fillSimplexTree(simplex_tree,
+                  tdageom::euclidean_weak_witness_complex(
+                      points, dimension, num_landmarks, max_alpha_square,
+                      max_simplex_dimension));
 
   // Extract simplices
   std::vector<SimplexData> result;
