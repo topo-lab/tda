@@ -1,6 +1,6 @@
 {
   "name": "tda-wasm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "WebAssembly TDA toolkit: selected GUDHI algorithms, Hera optimal-transport Wasserstein, explicit manual/greedy fallbacks, and persistence representations. Not published to the public package registry.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

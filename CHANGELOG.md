@@ -2,19 +2,33 @@
 
 All notable changes and fixes to this project are documented in this file.
 
-## [Unreleased]
+## [0.2.0] - 2026-08-27
+
+Minor bump: the license change is a breaking change for consumers who relied on
+the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
 
 ### Changed
-- **License: GPL-3.0-or-later → MIT.** CGAL has been removed from the alpha,
-  Čech and bottleneck paths. The weighted (regular) triangulation now comes
-  from the vendored, BSD-3-Clause
+- **License: GPL-3.0-or-later → MIT.** CGAL has been removed entirely — from
+  the alpha, Čech, bottleneck *and* witness paths. No CGAL header is included
+  or compiled, and the build no longer accepts a `CGAL_INCLUDE_DIR`. The
+  weighted (regular) triangulation now comes from the vendored, BSD-3-Clause
   [Geogram Delaunay PSM](https://github.com/BrunoLevy/geogram.psm.Delaunay)
   (`third_party/geogram_delaunay`), and the remaining geometry — min
   enclosing balls (Welzl), weighted alpha filtration values, Čech complex,
-  and an exact bottleneck distance — is original MIT code in `src/geom/`,
-  developed test-first against the previous CGAL-backed binary as oracle
-  (identical simplices, filtration values within 1e-9; 66 native tests under
+  an exact bottleneck distance, farthest-point subsampling and the weak
+  witness complex — is original MIT code in `src/geom/`, developed test-first
+  against the previous CGAL-backed binary as oracle (identical simplices,
+  filtration values agreeing to ~3e-10 relative; 78 native tests under
   ASan/UBSan plus the full JS suite).
+- The Euclidean weak witness complex is now `src/geom/witness_complex.hpp`, a
+  transcription of GUDHI 3.11.0's `Witness_complex` enumeration onto flat
+  coordinates (source headers cited in the file), driven by the
+  farthest-point subsampling in `src/geom/sampling.hpp`. Output is unchanged:
+  495 differential configurations against the CGAL build — ambient dimension
+  1-4, 12-120 points, 3-15 landmarks, relaxation 0-5, dimension caps 1-3,
+  integer grids and lattices where every squared distance is an exact tie, and
+  duplicate-heavy clouds — produce identical simplex lists, ordering and
+  filtration values.
 - `computeBottleneckDistance` is now always exact; the `epsilon`
   approximation parameter is accepted but ignored (an exact result satisfies
   any requested tolerance).
@@ -48,6 +62,11 @@ All notable changes and fixes to this project are documented in this file.
   the same validation for direct embind callers.
 
 ### Docs
+- SPEC.md NFR-1 now requires MIT and forbids reintroducing a copyleft
+  dependency; it previously mandated GPL-3.0-or-later and forbade MIT.
+  README, CLAUDE.md and WASM_HONESTY.md updated to describe `src/geom/` and
+  Geogram instead of CGAL, and CGAL removed from the documented build
+  prerequisites.
 - Honesty pass: public package unpublished (no working registry install).
   Only GitHub Release v0.1.0 exists; asset is tda-wasm-dist.tar.gz
   (not v0.1.1 / tda-wasm-release.tar.gz). Rips remains labeled experimental.
@@ -71,17 +90,16 @@ All notable changes and fixes to this project are documented in this file.
 - Alpha golden is weighted 3D (points + weights), not unweighted 4D.
 - `test/native/`: zero-dependency C++ TDD harness for the geometry module
   (`run.sh`; ASan/UBSan; oracle fixtures generated from the prior release's
-  binary via `gen_*_fixture.mjs`).
+  binary via `gen_*_fixture.mjs`). 78 tests, including 12 for the witness
+  complex against 20 recorded oracle cases (457 simplices).
 
 ### CI
 - CI runs Node **20** only (not an 18/20 matrix; no dist-sync step).
   `package.json` engines remains `>=18`; SIMD/runtime floor is Node 16.4+.
   C++ headers in CI are GUDHI **3.11.0**; Python `ground_truth.json` for
   rips/bottleneck/zigzag was generated with GUDHI **3.12.0** — not the same.
-
-### Known gaps
-- The Euclidean weak witness complex still uses `CGAL::Epick_d`. A binary
-  built with it is not MIT-clean until that path is ported.
+- CI no longer downloads or stages CGAL headers, and runs `test/native/run.sh`
+  before the WASM build.
 
 ## [0.1.0] - 2026-07-07
 

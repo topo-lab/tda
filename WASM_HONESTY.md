@@ -35,7 +35,9 @@ A previous pass confirmed these facts but failed to write them. This file record
 | Bottleneck | Golden 0.1 on the same pair used in tests. |
 | Rips | Default point-cloud and distance-matrix methods instantiate GUDHI 3.11.0 `Gudhi::rips_complex::Rips_complex<double>`. Explicit `*Manual` methods retain the former simplex-tree expansion as a differential-tested fallback. Experimental status is unchanged. |
 | Alpha | Weighted 3D Alpha complex: dim 3, 29 simplices after the golden fix. |
-| Witness | Euclidean *weak* witness complex only (`Gudhi::witness_complex::Euclidean_witness_complex`). No strong/exact witness complex. Landmarks via GUDHI's deterministic farthest-point sampling (`choose_n_farthest_points`, fixed starting index 0), not `pick_n_random_points` (present in vendored headers but unused). Hand-verified against a manually-traced 3-point right-triangle example (`test/witness.test.mjs`), not a Python gudhi fixture — Python gudhi was not run for this. |
+| Geometry provenance | Alpha, Čech, bottleneck, subsampling and witness are original code in `src/geom/` plus the vendored Geogram Delaunay PSM, not GUDHI calls. They reproduce the former CGAL-backed binary's output on the recorded fixtures; that binary, not Python gudhi, is the oracle. |
+| Licensing | No CGAL header is included or compiled. Verify with `grep -ri cgal src/` (comments only) and by checking the built `.wasm` for CGAL symbols. |
+| Witness | Euclidean *weak* witness complex only. No strong/exact witness complex. Implemented in `src/geom/witness_complex.hpp`, a transcription of GUDHI 3.11.0's `Witness_complex` enumeration (not a call into GUDHI's witness headers, which reach CGAL through `Euclidean_witness_complex`). Landmarks via deterministic farthest-point sampling, fixed starting index 0, not random. Pinned to `test/native/witness_fixture.hpp` — 20 cases, 457 simplices recorded from the former CGAL-backed binary — and differential-tested against that binary over 495 configurations. Python gudhi was still not run for this. |
 | Zigzag JSON | Insert-only SimplexTree subset, not a full zigzag filtration engine. |
 | CI | GUDHI 3.11.0 headers, Node 20 only. |
 | Ground truth | test/ground_truth.json recorded with Python gudhi 3.12.0. Do not claim CI headers match that Python package. |
@@ -50,6 +52,10 @@ A previous pass confirmed these facts but failed to write them. This file record
   transport; only the default methods use Hera.
 - Not that CI GUDHI 3.11.0 equals the Python 3.12.0 ground-truth generator.
 - Not strong/exact witness complex: only the Euclidean *weak* witness complex is implemented.
-- Not random landmark sampling: witness complex landmarks use deterministic farthest-point sampling, not `pick_n_random_points`.
+- Not random landmark sampling: witness complex landmarks use deterministic farthest-point sampling.
+- Not that `src/geom/` results are validated against Python gudhi: the oracle is
+  the previous CGAL-backed WASM build, recorded as fixtures in `test/native/`.
+- Not that double-precision geometry is exact: near-degenerate input carries the
+  same numerical caveats the old `CGAL::Epick_d` build had.
 
 When in doubt, this file wins over marketing copy in README.

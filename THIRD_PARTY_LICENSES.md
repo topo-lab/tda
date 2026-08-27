@@ -5,11 +5,10 @@ The WebAssembly binary distributed with this package
 statically link the libraries below. The package source is licensed MIT (see
 LICENSE).
 
-The weighted (regular) triangulation comes from the Geogram Delaunay PSM; the
-Čech/min-enclosing-ball and bottleneck-distance computations are original code
-in `src/geom/` (MIT, part of this package). One path still reaches CGAL — the
-Euclidean weak witness complex — so a binary built with the witness complex
-enabled is not yet MIT-clean; see the CGAL section below.
+CGAL is no longer used, in any path. The weighted (regular) triangulation comes
+from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, bottleneck-distance,
+farthest-point-subsampling and weak-witness computations are original code in
+`src/geom/` (MIT, part of this package).
 
 ## GUDHI
 
@@ -17,8 +16,13 @@ enabled is not yet MIT-clean; see the CGAL section below.
 - **Source:** https://gudhi.inria.fr/
 - **Copyright:** Inria
 - **Components used:** Simplex tree, Persistent cohomology, Rips complex,
-  Euclidean weak witness complex, farthest-point subsampling, Bitmap cubical
-  complex, Zigzag persistence, distance functions.
+  Bitmap cubical complex, Zigzag persistence, distance functions.
+- **Algorithms transcribed (not linked):** the weak witness complex enumeration
+  (`Witness_complex.h`, `Witness_complex/all_faces_in.h`,
+  `Active_witness/Active_witness.h`) and farthest-point subsampling
+  (`choose_n_farthest_points.h`) are reimplemented in `src/geom/`, without
+  GUDHI's CGAL-dependent `Euclidean_witness_complex` wrapper. Each
+  transcription cites its source header.
 - GUDHI is a project of Inria. This package is an independent, unofficial
   WebAssembly build and is not affiliated with or endorsed by the GUDHI team.
 
@@ -38,18 +42,6 @@ enabled is not yet MIT-clean; see the CGAL section below.
 - **Components used:** Wasserstein auction solver and its common/DNN support.
 - **Explicit exclusion:** Hera's GPL-only `matching` code and PHAT are not
   vendored or compiled. The bundled Catch2 test dependency is also excluded.
-
-## CGAL (Computational Geometry Algorithms Library)
-
-- **License:** GPL-3.0-or-later for the packages reachable from GUDHI's
-  witness-complex headers (spatial searching / dD triangulation traits);
-  LGPL-3.0-or-later for the `Epick_d` kernel.
-- **Source:** https://www.cgal.org/
-- **Copyright:** GeometryFactory SARL, Inria, and CGAL contributors
-- **Status:** CGAL is used by exactly one code path, the Euclidean weak
-  witness complex (`Gudhi::witness_complex::Euclidean_witness_complex`).
-  Everything else has been ported to `src/geom/` + Geogram. Until that last
-  path is ported the distributed binary is *not* MIT-clean; see CHANGELOG.
 
 ## Geogram (Delaunay PSM)
 
