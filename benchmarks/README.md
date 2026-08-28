@@ -12,7 +12,7 @@ native Python GUDHI.
 | 3 | Cubical complex (2D image) | 10x10, 20x20, 50x50, 100x100 pixels | |
 | 4 | Persistent homology | 10, 50, 100, 200 points | timing excludes Rips construction |
 | 5 | Bottleneck distance | 10, 50, 100, 200, 500 pairs | exact |
-| 6 | Wasserstein distance (q=2) | 10, 50, 100, 200, 500 pairs | WASM uses greedy matching; Python GUDHI uses exact optimal transport — timings not directly comparable |
+| 6 | Wasserstein distance (q=2) | 10, 50, 100, 200, 500 pairs | WASM uses Hera auction-based optimal transport (relative error 0.01); Python GUDHI uses POT exact optimal transport |
 | 7 | Betti curve | 10, 50, 100, 200 points | 5 filtration values |
 | 8 | Persistence landscape | 10, 50, 100, 200, 500 pairs | 100 evaluation points |
 | 9 | Persistence image | 10, 50, 100, 200, 500 pairs | 20x20 resolution |
@@ -46,20 +46,52 @@ python3 benchmarks/benchmark_native.py
 
 Output: `benchmarks/benchmark_results_native.json`
 
-Comparison (requires both JSON files):
+ripser.py benchmark (optional; requires `pip install ripser`):
+
+```bash
+python3 benchmarks/benchmark_ripser.py
+```
+
+Output: `benchmarks/benchmark_results_ripser.json`
+
+Console comparison (requires the wasm and native JSON files):
 
 ```bash
 python3 benchmarks/compare_results.py
 ```
 
+`RESULTS_COMPARISON.md` (requires all three JSON files):
+
+```bash
+python3 benchmarks/make_comparison_md.py
+```
+
+`run_in_container.sh` + `Dockerfile.bench` run all four steps in a Linux
+container. That is not required — running the three scripts directly on the
+host works and is how the current numbers were produced. What matters is that
+all three JSONs come from the same machine in the same session; the generated
+report records the platform it saw.
+
+The toolchain line in the report is derived, not hand-maintained:
+`scripts/build_ph.sh` writes `dist/build_info.json` (emsdk version, build
+mode, C++ standard, GUDHI include dir) and `benchmark_wasm.mjs` copies it into
+the result JSON's `metadata.build`.
+
 ## Results
 
-See [RESULTS.md](RESULTS.md) for measured numbers.
+See [RESULTS.md](RESULTS.md) for measured numbers and
+[RESULTS_COMPARISON.md](RESULTS_COMPARISON.md) for the cross-package tables.
 
 ## Caveats
 
-- WASM build uses the inexact `Epick_d` CGAL kernel and is single-threaded.
-- Wasserstein in WASM is a greedy approximation, not exact optimal transport.
+- WASM build is single-threaded. Alpha/Čech/bottleneck geometry comes from
+  `src/geom` over the vendored Geogram Delaunay PSM: triangulation
+  combinatorics use Geogram's exact predicates, filtration values are double
+  precision. No CGAL.
+- Wasserstein in WASM is Hera's auction-based optimal transport at its
+  default 0.01 relative-error tolerance, not exact optimal transport. The
+  former greedy matching is still reachable through the explicitly named
+  `*Greedy` methods and is much faster and much less accurate.
 - The Rips benchmark's maxEdgeLength=2.0 produces a complete complex on
   unit-square data, so cost scales as C(n,3); this stresses raw simplex
   throughput rather than realistic sparse complexes.

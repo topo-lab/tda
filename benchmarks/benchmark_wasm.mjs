@@ -12,11 +12,22 @@
 
 import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 import { performance } from 'node:perf_hooks';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 
 const WARMUP = 2;
 const RUNS = 5;
+
+/** Toolchain record written by scripts/build_ph.sh next to the .wasm. */
+function readBuildInfo() {
+  try {
+    return JSON.parse(
+      readFileSync(new URL('../dist/build_info.json', import.meta.url), 'utf8')
+    );
+  } catch {
+    return null;
+  }
+}
 
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -67,6 +78,7 @@ class WasmBenchmark {
         platform: `${os.platform()} ${os.release()}`,
         warmup: WARMUP,
         runs: RUNS,
+        build: readBuildInfo(),
         note: 'duration_ms is the median of measured runs'
       },
       rips_complex: [],
@@ -347,9 +359,10 @@ class WasmBenchmark {
                   `distance = ${result.distance.toFixed(6)}`);
     }
 
-    // Wasserstein Distance (greedy approximation; not directly comparable to
-    // exact optimal-transport Wasserstein in Python GUDHI)
-    console.log('\n6. Wasserstein Distance (q=2, greedy approximation)');
+    // Wasserstein Distance. The default path is Hera's auction-based optimal
+    // transport (relative error 0.01), not the former greedy matching; Python
+    // GUDHI uses POT's exact optimal transport.
+    console.log('\n6. Wasserstein Distance (q=2, Hera optimal transport)');
     console.log('-'.repeat(70));
     for (const n of [10, 50, 100, 200, 500]) {
       const result = this.benchmarkWasserstein(n, 2);
