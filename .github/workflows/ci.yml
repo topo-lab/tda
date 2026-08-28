@@ -17,8 +17,10 @@ jobs:
           node-version: 20
           cache: npm
 
-      - name: Install Eigen and Boost headers
-        run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libboost-dev
+      # Boost only. Eigen is not needed: no translation unit includes an Eigen
+      # header and none reaches the .wasm (see THIRD_PARTY_LICENSES.md).
+      - name: Install Boost headers
+        run: sudo apt-get update && sudo apt-get install -y libboost-dev
 
       # CI compiles against GUDHI 3.11.0 headers. Ground-truth JSON for
       # rips/bottleneck/zigzag was generated with Python GUDHI 3.12.0 — not
@@ -46,11 +48,14 @@ jobs:
 
       - run: npm ci
 
+      # Both include dirs must point at headers/, never at /usr/include:
+      # -I/usr/include puts the host glibc headers ahead of the Emscripten
+      # sysroot and the build dies in stdint.h (run 32740401696).
       - name: Build WASM from source
         run: npm run build:wasm
         env:
           GUDHI_INCLUDE_DIR: ${{ github.workspace }}/headers
-          EIGEN_INCLUDE_DIR: /usr/include/eigen3
+          BOOST_INCLUDE_DIR: ${{ github.workspace }}/headers
 
       - name: Build TypeScript wrapper
         run: npm run build:ts
