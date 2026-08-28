@@ -1,0 +1,16 @@
+# LeakSanitizer suppressions for the native geometry tests.
+#
+# LSan runs on Linux only (macOS ASan ships no leak detector), which is why
+# this file did not exist until the CI step first ran on ubuntu.
+#
+# Geogram's Logger is a process-lifetime singleton, allocated the first time
+# GEO::initialize() runs and released only by GEO::terminate(). src/geom
+# initializes Geogram lazily, from a function-local static inside
+# regular_triangulation_3d/2d, and never terminates it: tda-wasm is a library
+# with no shutdown entry point, and in the wasm build there is no meaningful
+# process exit to hang one off. The 112 bytes stay reachable for the life of
+# the process; they are not lost.
+#
+# Scoped to the Logger constructor on purpose. A leaked Delaunay_var, or
+# anything allocated by src/geom itself, is still reported.
+leak:GEO::Logger::Logger
