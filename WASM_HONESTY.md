@@ -41,6 +41,9 @@ A previous pass confirmed these facts but failed to write them. This file record
 | Zigzag JSON | Insert-only SimplexTree subset, not a full zigzag filtration engine. |
 | CI | GUDHI 3.11.0 headers, Node 20 only. |
 | Ground truth | test/ground_truth.json recorded with Python gudhi 3.12.0. Do not claim CI headers match that Python package. |
+| Precision | Triangulation combinatorics are exact — Geogram's own robust predicates decide them. Filtration VALUES are double precision, and degeneracy is judged by relative tolerance, not by an exact kernel. Values carry last-bit rounding. This is the same class of caveat the old `CGAL::Epick_d` build had; it is not a regression from it, and it is not exactness. |
+| Emission order | The order of simplices among equal filtration values is not part of the API and is not guaranteed stable across versions or builds. Results are sets of (vertices, filtration) records. Do not pin tests or downstream code to array positions. |
+| Reproducibility | For input in general position, repeated calls give identical output — same set, same order, same values (measured: 40/40 random double-precision clouds, 20-220 points). For exactly cospherical input (integer lattices in particular) the simplex SET itself is not reproducible: several regular triangulations are valid and Geogram picks among them with a randomized insertion order seeded from `std::random_device` plus a process-global RNG that advances between calls (measured: 40/40 integer-grid clouds differed between two calls in the same process). Different valid triangulations of the same cospherical points give homotopy-equivalent alpha complexes, so the persistence diagram is not expected to move — but that is reasoning, not a measurement here. This behavior predates the v0.2.0 CGAL removal work and is unchanged by it. |
 
 ## What not to claim
 
@@ -56,6 +59,12 @@ A previous pass confirmed these facts but failed to write them. This file record
 - Not that `src/geom/` results are validated against Python gudhi: the oracle is
   the previous CGAL-backed WASM build, recorded as fixtures in `test/native/`.
 - Not that double-precision geometry is exact: near-degenerate input carries the
-  same numerical caveats the old `CGAL::Epick_d` build had.
+  same numerical caveats the old `CGAL::Epick_d` build had. Only the
+  triangulation combinatorics are exact; filtration values are not.
+- Not that simplex emission order is stable: it is not guaranteed across
+  versions or builds, and consumers must not depend on it.
+- Not that output is bit-reproducible on exactly degenerate (cospherical)
+  input: it is not, and the simplex set itself can change between two calls.
+  Reproducibility is claimed only for input in general position.
 
 When in doubt, this file wins over marketing copy in README.

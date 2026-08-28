@@ -13,8 +13,12 @@ farthest-point-subsampling and weak-witness computations are original code in
 ## GUDHI
 
 - **License:** MIT
+- **Version:** 3.11.0 (CI builds against `gudhi.3.11.0.tar.gz`; the maintainer
+  toolchain uses the same headers at `/usr/local/include/gudhi`)
 - **Source:** https://gudhi.inria.fr/
-- **Copyright:** Inria
+- **Copyright:** the upstream `LICENSE` file reads
+  "Copyright (c) 2014-2019 The GUDHI developers."; the individual headers
+  compiled here carry "Copyright (C) 2014 Inria". GUDHI is a project of Inria.
 - **Components used:** Simplex tree, Persistent cohomology, Rips complex,
   Bitmap cubical complex, Zigzag persistence, distance functions.
 - **Algorithms transcribed (not linked):** the weak witness complex enumeration
@@ -23,8 +27,34 @@ farthest-point-subsampling and weak-witness computations are original code in
   (`choose_n_farthest_points.h`) are reimplemented in `src/geom/`, without
   GUDHI's CGAL-dependent `Euclidean_witness_complex` wrapper. Each
   transcription cites its source header.
-- GUDHI is a project of Inria. This package is an independent, unofficial
-  WebAssembly build and is not affiliated with or endorsed by the GUDHI team.
+- This package is an independent, unofficial WebAssembly build and is not
+  affiliated with or endorsed by the GUDHI team.
+
+GUDHI 3.11.0 `LICENSE`, reproduced in full:
+
+```
+MIT License
+
+Copyright (c) 2014-2019 The GUDHI developers.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Hera
 
@@ -60,15 +90,42 @@ farthest-point-subsampling and weak-witness computations are original code in
 - **Source:** https://www.boost.org/
 - **Components used:** header-only utilities via GUDHI.
 
-## Eigen
+## Eigen — include path only, NOT compiled in
 
 - **License:** Mozilla Public License 2.0 (MPL-2.0)
 - **Source:** https://eigen.tuxfamily.org/
-- **Used via:** GUDHI geometric computations (header-only).
+- **Status:** `scripts/build_ph.sh` still passes `-I$EIGEN_INCLUDE_DIR` when it
+  finds Eigen, but no translation unit in this package includes an Eigen
+  header (`grep -rn Eigen src/` finds nothing), and no Eigen code reaches the
+  shipped `.wasm`. It is listed here only so the include path is not mistaken
+  for an undeclared dependency. Eigen is not required to build this package.
 
 ## Emscripten
 
 - **License:** MIT
+- **Version:** 4.0.15 (CI and the maintainer toolchain)
 - **Source:** https://emscripten.org/
 - **Used for:** Compiling the C++ sources to WebAssembly; portions of the
   Emscripten runtime are embedded in the generated `.mjs` loader.
+
+### Emscripten runtime libraries linked into the shipped binary
+
+Emscripten links its own C and C++ runtime into every binary it produces.
+These are not dependencies this package chooses or vendors, but they are
+present in the distributed `dist/persistent_cohomology.wasm` and
+`dist/persistent_cohomology.mjs`, so they are listed here:
+
+- **musl libc** — MIT. Emscripten's C standard library, derived from musl.
+  Source: https://musl.libc.org/ and `emscripten/system/lib/libc/musl`.
+- **libc++** — Apache-2.0 WITH LLVM-exception. The C++ standard library;
+  `std::vector`, `std::map`, `std::sort` and friends used throughout this
+  package resolve into it.
+- **libc++abi** — Apache-2.0 WITH LLVM-exception. C++ ABI support, including
+  the exception machinery behind the `-fwasm-exceptions` build.
+- **compiler-rt** — Apache-2.0 WITH LLVM-exception. Compiler builtins.
+
+The LLVM exception to Apache-2.0 exists precisely to allow static linking into
+a differently-licensed binary without imposing attribution on the binary's
+users. All four are permissive and compatible with this package's MIT license.
+Full texts ship with the Emscripten SDK
+(`emsdk/upstream/emscripten/LICENSE`, and the LLVM `LICENSE.TXT`).
