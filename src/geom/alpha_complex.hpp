@@ -26,12 +26,14 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
-#include <map>
 #include <numeric>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "regular_triangulation.hpp"
@@ -210,36 +212,89 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
     }
   }
 
-  //--- Collect faces of all cells ------------------------------------------
+  //--- Collect faces of all cells, grouped by dimension --------------------
+  //
+  // A simplex is a sorted vertex tuple padded to four slots with -1. Since
+  // every vertex index is >= 0 > -1, lexicographic order on the padded tuple
+  // is exactly std::vector<int>'s lexicographic order (a proper prefix still
+  // sorts first), so the per-dimension sweep order and the final emission
+  // order match the earlier std::map<std::vector<int>, double> layout
+  // element for element. Keys live in one sorted, contiguous array per
+  // dimension and facets are located by binary search, which keeps the hot
+  // loops free of per-simplex allocation and node chasing.
+  using Key = std::array<int, 4>;
   constexpr double kUnassigned = std::numeric_limits<double>::quiet_NaN();
-  std::map<std::vector<int>, double> filt;
+  const std::size_t dims = std::size_t(max_dim) + 1;
+
+  std::vector<std::vector<Key>> keys(dims);
   for (auto cell : cells) {
     std::sort(cell.begin(), cell.end());
     const int m = int(cell.size());
     for (int mask = 1; mask < (1 << m); ++mask) {
-      std::vector<int> face;
+      Key face{-1, -1, -1, -1};
+      std::size_t len = 0;
       for (int b = 0; b < m; ++b) {
-        if (mask & (1 << b)) face.push_back(cell[std::size_t(b)]);
+        if (mask & (1 << b)) face[len++] = cell[std::size_t(b)];
       }
-      filt.emplace(std::move(face), kUnassigned);
+      keys[len - 1].push_back(face);
     }
   }
   for (std::size_t v = 0; v < n; ++v) {
-    if (!is_hidden[v]) filt.emplace(std::vector<int>{int(v)}, kUnassigned);
+    if (!is_hidden[v]) keys[0].push_back(Key{int(v), -1, -1, -1});
+  }
+  for (auto& kd : keys) {
+    std::sort(kd.begin(), kd.end());
+    kd.erase(std::unique(kd.begin(), kd.end()), kd.end());
+  }
+
+  std::vector<std::vector<double>> filt(dims);
+  std::vector<std::vector<Ball>> sphere(dims);
+  std::vector<std::vector<char>> has_sphere(dims);
+  for (std::size_t d = 0; d < dims; ++d) {
+    filt[d].assign(keys[d].size(), kUnassigned);
+    sphere[d].resize(keys[d].size());
+    has_sphere[d].assign(keys[d].size(), 0);
+  }
+
+  // Facet table: facets[d][i * (d + 1) + skip] is the index in keys[d - 1] of
+  // simplex i's facet opposite its skip-th vertex (-1 if absent, which the
+  // full-face enumeration above should make impossible). Resolving every
+  // facet once here serves both sweeps below.
+  std::vector<std::vector<int>> facets(dims);
+  for (std::size_t d = 1; d < dims; ++d) {
+    const std::size_t m = d + 1;
+    const std::vector<Key>& lower = keys[d - 1];
+    facets[d].resize(keys[d].size() * m);
+    for (std::size_t i = 0; i < keys[d].size(); ++i) {
+      const Key& vs = keys[d][i];
+      for (std::size_t skip = 0; skip < m; ++skip) {
+        Key facet{-1, -1, -1, -1};
+        std::size_t len = 0;
+        for (std::size_t j = 0; j < m; ++j) {
+          if (j != skip) facet[len++] = vs[j];
+        }
+        const auto it = std::lower_bound(lower.begin(), lower.end(), facet);
+        facets[d][i * m + skip] = (it != lower.end() && *it == facet)
+                                      ? int(it - lower.begin())
+                                      : -1;
+      }
+    }
   }
 
   // Memoized: each facet's sphere is queried once per coface during the
-  // Gabriel sweep (GUDHI caches likewise).
-  std::map<std::vector<int>, Ball> sphere_cache;
-  const auto sphere_of = [&](const std::vector<int>& vs) -> const Ball& {
-    auto it = sphere_cache.find(vs);
-    if (it == sphere_cache.end()) {
-      std::vector<WeightedPoint> wps;
-      wps.reserve(vs.size());
-      for (int v : vs) wps.push_back(wpoint(v));
-      it = sphere_cache.emplace(vs, power_sphere(wps)).first;
+  // Gabriel sweep (GUDHI caches likewise). One slot per simplex, so the
+  // returned reference stays valid across later calls.
+  std::vector<WeightedPoint> wps_buf;
+  wps_buf.reserve(4);
+  const auto sphere_of = [&](std::size_t d, std::size_t i) -> const Ball& {
+    if (!has_sphere[d][i]) {
+      const Key& vs = keys[d][i];
+      wps_buf.clear();
+      for (std::size_t j = 0; j <= d; ++j) wps_buf.push_back(wpoint(vs[j]));
+      sphere[d][i] = power_sphere(wps_buf);
+      has_sphere[d][i] = 1;
     }
-    return it->second;
+    return sphere[d][i];
   };
 
   const auto power_distance = [&](const Ball& s, int v) {
@@ -251,32 +306,23 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
   };
 
   //--- Decreasing-dimension sweep with Gabriel propagation -----------------
-  std::vector<std::vector<std::map<std::vector<int>, double>::iterator>>
-      by_dim(std::size_t(max_dim) + 1);
-  for (auto it = filt.begin(); it != filt.end(); ++it) {
-    by_dim[it->first.size() - 1].push_back(it);
-  }
-
   for (int dim = max_dim; dim >= 0; --dim) {
-    for (auto& it : by_dim[std::size_t(dim)]) {
-      const std::vector<int>& vs = it->first;
-      if (std::isnan(it->second)) {
-        it->second = sphere_of(vs).r2;
-      }
-      if (dim == 0) continue;
-      for (std::size_t skip = 0; skip < vs.size(); ++skip) {
-        std::vector<int> facet;
-        facet.reserve(vs.size() - 1);
-        for (std::size_t i = 0; i < vs.size(); ++i) {
-          if (i != skip) facet.push_back(vs[i]);
-        }
-        auto facet_it = filt.find(facet);
-        if (facet_it == filt.end()) continue;
-        if (!std::isnan(facet_it->second)) {
-          facet_it->second = std::min(facet_it->second, it->second);
+    const std::size_t d = std::size_t(dim);
+    const std::size_t m = d + 1;
+    for (std::size_t i = 0; i < keys[d].size(); ++i) {
+      if (std::isnan(filt[d][i])) filt[d][i] = sphere_of(d, i).r2;
+      if (d == 0) continue;
+      const double f_i = filt[d][i];
+      for (std::size_t skip = 0; skip < m; ++skip) {
+        const int fj = facets[d][i * m + skip];
+        if (fj < 0) continue;
+        double& target = filt[d - 1][std::size_t(fj)];
+        if (!std::isnan(target)) {
+          target = std::min(target, f_i);
         } else {
-          const bool gabriel = power_distance(sphere_of(facet), vs[skip]) >= 0;
-          if (!gabriel) facet_it->second = it->second;
+          const bool gabriel =
+              power_distance(sphere_of(d - 1, std::size_t(fj)), keys[d][i][skip]) >= 0;
+          if (!gabriel) target = f_i;
         }
       }
     }
@@ -284,26 +330,41 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
 
   //--- Ascending repair sweep (rounding-safe monotonicity) -----------------
   for (int dim = 1; dim <= max_dim; ++dim) {
-    for (auto& it : by_dim[std::size_t(dim)]) {
-      const std::vector<int>& vs = it->first;
-      for (std::size_t skip = 0; skip < vs.size(); ++skip) {
-        std::vector<int> facet;
-        facet.reserve(vs.size() - 1);
-        for (std::size_t i = 0; i < vs.size(); ++i) {
-          if (i != skip) facet.push_back(vs[i]);
-        }
-        const auto facet_it = filt.find(facet);
-        if (facet_it != filt.end()) {
-          it->second = std::max(it->second, facet_it->second);
+    const std::size_t d = std::size_t(dim);
+    const std::size_t m = d + 1;
+    for (std::size_t i = 0; i < keys[d].size(); ++i) {
+      for (std::size_t skip = 0; skip < m; ++skip) {
+        const int fj = facets[d][i * m + skip];
+        if (fj >= 0) {
+          filt[d][i] = std::max(filt[d][i], filt[d - 1][std::size_t(fj)]);
         }
       }
     }
   }
 
+  //--- Emit in vertex-tuple lexicographic order ----------------------------
+  std::size_t total = 0;
+  for (const auto& kd : keys) total += kd.size();
+  std::vector<std::pair<Key, double>> flat;
+  flat.reserve(total);
+  for (std::size_t d = 0; d < dims; ++d) {
+    for (std::size_t i = 0; i < keys[d].size(); ++i) {
+      flat.emplace_back(keys[d][i], filt[d][i]);
+    }
+  }
+  std::sort(flat.begin(), flat.end(),
+            [](const std::pair<Key, double>& a,
+               const std::pair<Key, double>& b) { return a.first < b.first; });
+
   std::vector<AlphaSimplex> result;
-  result.reserve(filt.size());
-  for (auto& [vs, f] : filt) {
-    result.push_back({vs, f});
+  result.reserve(total);
+  for (const auto& [vs, f] : flat) {
+    std::size_t len = 0;
+    while (len < 4 && vs[len] >= 0) ++len;
+    AlphaSimplex s;
+    s.vertices.assign(vs.begin(), vs.begin() + std::ptrdiff_t(len));
+    s.filtration = f;
+    result.push_back(std::move(s));
   }
   return result;
 }
