@@ -2,7 +2,7 @@
 
 All notable changes and fixes to this project are documented in this file.
 
-## [0.2.0] - 2026-08-27
+## [0.2.0] - 2026-08-28
 
 Minor bump: the license change is a breaking change for consumers who relied on
 the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
@@ -54,6 +54,36 @@ the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
   simplex-tree expansion remains available through explicitly named `*Manual`
   methods and is differential-tested against the GUDHI-native path.
 
+### Performance
+- Weighted alpha complex construction is **2.9x faster natively / 1.8x faster
+  end to end through WASM**. Profiling put 95% of `weighted_alpha_complex_3d`
+  in the filtration sweep rather than in the geometry (n=500: 21.98 ms of
+  23.48 ms, against 1.12 ms for the Geogram triangulation). The sweep kept
+  every simplex in a `std::map<std::vector<int>, double>` with a second
+  `std::map` for the sphere cache, allocating a vector key per facet lookup and
+  walking a red-black tree of heap-allocated vectors. Simplices are now sorted
+  vertex tuples padded to four slots with `-1`, held in one sorted contiguous
+  array per dimension, with facets resolved once into a precomputed table that
+  both sweeps index directly.
+
+  Output is unchanged rather than merely equivalent: every vertex index is
+  `>= 0 > -1`, so lexicographic order on the padded tuple is exactly
+  `std::vector<int>`'s, and both the per-dimension sweep order and the final
+  emission order match the previous `std::map` layout element for element.
+  Visit order is load-bearing — in the descending sweep the first coface to
+  reach an unassigned non-Gabriel facet assigns it while later cofaces take a
+  min. Verified by a differential harness feeding both sweeps the identical
+  triangulation: 312 cases (generic, integer-grid, coplanar, collinear,
+  coincident, duplicate-heavy, and 200–800 point clouds, weighted and
+  unweighted) bit-identical in simplices, order and filtration values, clean
+  under ASan/UBSan. Measured on an Apple M2 Ultra, median of 5:
+
+  | | Before | After | |
+  |---|---:|---:|---:|
+  | native, n=500 | 23.478 ms | 8.228 ms | 2.85x |
+  | native, n=2000 | 111.263 ms | 37.861 ms | 2.94x |
+  | wasm, n=500 (end to end) | 40.60 ms | 22.85 ms | 1.78x |
+
 ### Fixed
 - `onRuntimeInitialized` is no longer invoked a second time manually after
   Emscripten has already called it.
@@ -75,6 +105,60 @@ the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
   Quick Start uses stable weighted alpha, not unlabeled Rips.
   Zigzag JSON ground-truth fixture labeled insert-only (no deletions).
   Rips construction ratio labeled slower / marshalling-bound (not a speed boast).
+- Provenance sweep: labels that still called weighted alpha, Čech, bottleneck
+  or the witness complex "GUDHI native", or advertised a `CGAL Epick_d` kernel,
+  now name the real implementation. Covers `src/persistent_cohomology.ts`,
+  `src/persistent_cohomology_types.ts`, the `computeBottleneckDistance` comment
+  in `src/persistent_cohomology.cpp`, `scripts/build_ph.sh`, `demos/`,
+  `examples/`, `benchmarks/` and two test-file headers.
+- THIRD_PARTY_LICENSES.md: added the Emscripten runtime libraries that ship
+  inside the binary (musl libc MIT; libc++, libc++abi and compiler-rt
+  Apache-2.0 WITH LLVM-exception); pinned GUDHI to 3.11.0 and reproduced its
+  MIT text in full — note the upstream `LICENSE` copyright line is
+  "Copyright (c) 2014-2019 The GUDHI developers.", with Inria's line appearing
+  in the individual headers; and demoted Eigen to "include path only, NOT
+  compiled in" (nothing includes it, verified by building the full release
+  wasm with the Eigen path pointed at a nonexistent directory).
+- README notes that the npm tarball ships `src/` for reference but cannot be
+  compiled from it — building also needs the repo's `third_party/`.
+- Precision and reproducibility disclosures added to README, SPEC.md and
+  WASM_HONESTY.md. Triangulation combinatorics are exact (Geogram predicates);
+  filtration *values* are double precision with tolerance-based degeneracy
+  handling. Emission order among equal filtration values is not part of the
+  API. Reproducibility is claimed only for input in general position: on
+  exactly cospherical input (integer lattices) the simplex set itself differs
+  between two calls in the same process — 40/40 integer-grid clouds differed
+  against 0/40 for random double-precision clouds — because Geogram picks
+  among several valid regular triangulations using an insertion order seeded
+  from `std::random_device` plus a process-global RNG that advances between
+  calls. Pre-existing behavior, unchanged by the sweep rewrite, and it does not
+  affect the oracle fixtures, whose inputs are in general position.
+
+### Benchmarks
+- Whole suite re-measured 2026-08-28 on the CGAL-free build (same machine,
+  Node and generator as the 2026-06-11 run). The one controlled comparison is
+  weighted alpha at 500 points: 39.42 ms on the CGAL v0.1.0 build, 40.60 ms
+  CGAL-free before the sweep rewrite (1.03x), 22.85 ms after (0.58x). Dropping
+  CGAL cost about 3%, not the ~1.6x that had been assumed. Every other
+  old-vs-new ratio conflates at least two changes — the June run also predates
+  the release build flags (SIMD, `ASSERTIONS=0`, landed one day later) and the
+  `persistence_dim_max` fix — and RESULTS.md now says so. The superseded June
+  table is kept in a labelled appendix rather than deleted.
+- RESULTS_COMPARISON.md regenerated with real cross-package numbers against
+  Python GUDHI 3.12.0, ripser.py 0.6.15 and numpy 2.1.3, all run back to back
+  on one machine. The June run had recorded "Native Python GUDHI comparison:
+  not run — module not installed". Docker was unavailable, so this is a host
+  run; `make_comparison_md.py` now reports the environment it saw instead of
+  asserting "container".
+- Toolchain lines are derived rather than hand-maintained, which is how the
+  stale "CGAL 6.1" line survived: `scripts/build_ph.sh` writes
+  `dist/build_info.json` (emsdk version, build mode, C++ standard, GUDHI
+  include dir, geometry backend) and `benchmark_wasm.mjs` copies it into the
+  result JSON.
+- The Wasserstein benchmark section was still labelled "greedy approximation"
+  while calling the Hera-backed default, which is why it reports 108 ms at 500
+  pairs where the June table shows 0.39 ms. Different algorithms, not a
+  regression.
 
 ### Tests
 - Added differential tests between GUDHI-native and manual Rips construction,
@@ -100,6 +184,29 @@ the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
   rips/bottleneck/zigzag was generated with GUDHI **3.12.0** — not the same.
 - CI no longer downloads or stages CGAL headers, and runs `test/native/run.sh`
   before the WASM build.
+- Fixed the build break that made run 32740401696 the first red run on this
+  work. Removing CGAL took Boost off the CGAL include path, and the
+  replacement auto-detection loop in `scripts/build_ph.sh` ended at
+  `/usr/include` — where ubuntu's libboost-dev installs. `-I/usr/include`
+  reached `em++`, the host glibc headers shadowed the Emscripten sysroot, and
+  the build died in `stdint.h` on a missing `bits/libc-header-start.h`.
+  `build_ph.sh` now stages GUDHI or Boost out of `/usr/include` before
+  compiling (so a plain `npm run build:wasm` works on a stock Linux box, which
+  it previously did not), and CI pins `BOOST_INCLUDE_DIR` to the staged
+  `headers/` directory.
+- Dropped `libeigen3-dev` and `EIGEN_INCLUDE_DIR` from CI: nothing includes
+  Eigen and none of it reaches the `.wasm`.
+- `test/native/run.sh` gained `test/native/lsan.supp`. The first ubuntu run of
+  the native step failed with every assertion passing: LeakSanitizer, which is
+  enabled with ASan on Linux but absent on macOS, aborted the Geogram-linking
+  binaries over the 112-byte `GEO::Logger` singleton that `GEO::initialize()`
+  allocates and only `GEO::terminate()` frees. `src/geom` initializes Geogram
+  lazily and never terminates it — the library has no shutdown entry point.
+  Suppressed rather than disabling leak detection, and scoped to the Logger
+  constructor so `src/geom`'s own allocations stay checked.
+- Bumped `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`
+  to v7 and `mymindstorm/setup-emsdk` to v16, off the deprecated Node 20
+  action runtime.
 
 ## [0.1.0] - 2026-07-07
 
