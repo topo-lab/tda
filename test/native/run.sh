@@ -2,8 +2,15 @@
 # Native TDD runner for the permissive geometry module (src/geom).
 # Each test_*.cpp is a standalone binary (tdd.hpp provides main).
 set -uo pipefail
-cd "$(dirname "$0")"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+cd "$HERE"
 mkdir -p build
+
+# LeakSanitizer is on by default under ASan on Linux (and absent on macOS).
+# lsan.supp covers Geogram's process-lifetime Logger singleton, which src/geom
+# allocates lazily and never terminates; see the file for the reasoning.
+# Everything else stays leak-checked.
+export LSAN_OPTIONS="suppressions=$HERE/lsan.supp:print_suppressions=0"
 
 CXX="${CXX:-clang++}"
 CXXFLAGS="-std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -DGEO_STATIC_LIBS"
