@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Build GUDHI Persistent Cohomology WebAssembly Module
 # This builds persistent homology computation features:
-# - Alpha Complex (from GUDHI Alpha_complex)
+# - Weighted Alpha Complex (src/geom over the vendored Geogram Delaunay PSM)
 # - Persistent Cohomology (from GUDHI Persistent_cohomology)
 # - Simplex Tree operations
 # - Rips Complex
@@ -164,8 +164,7 @@ if [ "$BUILD_MODE" = "coverage" ]; then
     COMPILE_FLAGS+=(-DTDA_WASM_COVERAGE=1 -fprofile-instr-generate -fcoverage-mapping)
 fi
 
-# Auto-detect Boost headers (header-only, used by GUDHI; previously came in
-# implicitly through the CGAL include path)
+# Auto-detect Boost headers (header-only, used by GUDHI)
 BOOST_INCLUDE_DIR=${BOOST_INCLUDE_DIR:-""}
 if [ -z "$BOOST_INCLUDE_DIR" ]; then
   for cand in /opt/homebrew/include /usr/local/include /usr/include; do
@@ -218,6 +217,19 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
         wasm_size=$(ls -lh "$DIST_DIR/persistent_cohomology.wasm" | awk '{print $5}')
         log_info "WASM size: $wasm_size"
     fi
+
+    # Record what was actually built, so benchmark and docs toolchain lines are
+    # derived rather than hand-maintained (and cannot go stale).
+    cat > "$DIST_DIR/build_info.json" <<JSON
+{
+  "date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "build_mode": "$BUILD_MODE",
+  "cxx_standard": "$CXX_STANDARD",
+  "emscripten": "$(em++ -dumpversion 2>/dev/null | head -n1)",
+  "gudhi_include_dir": "$GUDHI_INCLUDE_DIR",
+  "geometry": "src/geom over third_party/geogram_delaunay (no CGAL)"
+}
+JSON
 else
     log_error "Build failed!"
     exit 1

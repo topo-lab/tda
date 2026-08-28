@@ -1,7 +1,9 @@
 """
 Generate RESULTS_COMPARISON.md from the three benchmark result JSONs.
-Run inside the container after the three benchmark scripts (see
-run_in_container.sh).
+Run after the three benchmark scripts, in whatever environment produced them
+— the container (see run_in_container.sh) or the host directly. All three must
+come from the same machine and the same session for the ratios to mean
+anything; the header records the platform they were taken on.
 """
 
 import json
@@ -35,10 +37,18 @@ def main():
 
     add('# tda-wasm vs native packages — comparative benchmark')
     add('')
-    add(f'- Container: {platform.platform()}, {multiprocessing.cpu_count()} CPUs '
-        '(all packages ran in this same container — identical hardware, '
-        'kernel, and libc)')
+    add(f'- Environment: {platform.platform()}, '
+        f'{multiprocessing.cpu_count()} CPUs (all three packages ran here, '
+        'back to back, in one session — identical hardware, kernel and libc)')
+    add(f'- Date: {wasm["metadata"].get("date", "?")}')
     add(f'- tda-wasm: Node {wasm["metadata"].get("node", "?")}')
+    build = wasm['metadata'].get('build')
+    if build:
+        add(f'- tda-wasm build: emsdk {build.get("emscripten", "?")}, '
+            f'BUILD_MODE={build.get("build_mode", "?")}, '
+            f'{build.get("cxx_standard", "?")}; GUDHI headers from '
+            f'{build.get("gudhi_include_dir", "?")}; '
+            f'{build.get("geometry", "?")}')
     add(f'- Native: {native["metadata"]["package"]}, '
         f'Python {native["metadata"]["python"]}, '
         f'numpy {native["metadata"]["numpy"]}')
@@ -120,16 +130,18 @@ def main():
     # --- explicitly non-comparable ---
     add('## Recorded but NOT comparable')
     add('')
-    add('- **Wasserstein distance**: tda-wasm implements a greedy '
-        'approximation; GUDHI uses exact optimal transport (POT). Different '
-        'algorithms, different answers — timing comparison is meaningless.')
+    add('- **Wasserstein distance**: tda-wasm uses Hera\'s auction-based '
+        'optimal transport at its default 0.01 relative-error tolerance; '
+        'GUDHI uses POT exact optimal transport. Both approximate the same '
+        'quantity, but one is an epsilon-approximation and the other is '
+        'exact, so the timings are not a like-for-like comparison.')
     if native.get('wasserstein'):
         w_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
                           for r in native['wasserstein'])
         v_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
                           for r in wasm.get('wasserstein', []))
-        add(f'  - GUDHI exact (pairs: ms) — {w_row}')
-        add(f'  - tda-wasm greedy (pairs: ms) — {v_row}')
+        add(f'  - GUDHI exact OT (pairs: ms) — {w_row}')
+        add(f'  - tda-wasm Hera OT (pairs: ms) — {v_row}')
     add('')
 
     add('## Caveats')
@@ -142,8 +154,10 @@ def main():
     add('- Landscape/image implementations differ in grid/weighting details '
         '(GUDHI representations vs tda-wasm); same parameters, but treat '
         'these rows as order-of-magnitude comparisons.')
-    add('- Single-threaded throughout. tda-wasm uses the inexact Epick_d '
-        'CGAL kernel; GUDHI Python alpha complexes default to exact '
+    add('- Single-threaded throughout. tda-wasm builds alpha complexes in '
+        'src/geom over the Geogram Delaunay PSM: exact predicates for the '
+        'triangulation combinatorics, double-precision filtration values '
+        '(no CGAL); GUDHI Python alpha complexes default to exact '
         'predicates.')
     add('')
 

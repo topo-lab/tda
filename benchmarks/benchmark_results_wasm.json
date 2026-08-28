@@ -1,122 +1,130 @@
 {
   "metadata": {
     "package": "tda-wasm",
-    "date": "2026-06-12T01:10:41.215Z",
-    "node": "v24.16.0",
-    "cpu": "unknown",
-    "platform": "linux 6.12.54-linuxkit",
+    "date": "2026-08-28T08:20:19.969Z",
+    "node": "v24.4.0",
+    "cpu": "Apple M2 Ultra",
+    "platform": "darwin 25.5.0",
     "warmup": 2,
     "runs": 5,
+    "build": {
+      "date": "2026-08-28T08:20:11Z",
+      "build_mode": "release",
+      "cxx_standard": "c++20",
+      "emscripten": "4.0.15",
+      "gudhi_include_dir": "/usr/local/include",
+      "geometry": "src/geom over third_party/geogram_delaunay (no CGAL)"
+    },
     "note": "duration_ms is the median of measured runs"
   },
   "rips_complex": [
     {
       "n_points": 10,
       "n_simplices": 175,
-      "duration_ms": 0.4752500000000026,
-      "min_ms": 0.301249999999996,
+      "duration_ms": 0.3629169999999995,
+      "min_ms": 0.2575000000000003,
       "runs": 5,
-      "throughput_points_per_sec": 21041.557075223453
+      "throughput_points_per_sec": 27554.509708831534
     },
     {
       "n_points": 50,
       "n_simplices": 20875,
-      "duration_ms": 29.805499999999995,
-      "min_ms": 27.278500000000008,
+      "duration_ms": 22.28758399999998,
+      "min_ms": 21.527874999999995,
       "runs": 5,
-      "throughput_points_per_sec": 1677.5427354011847
+      "throughput_points_per_sec": 2243.401527953862
     },
     {
       "n_points": 100,
       "n_simplices": 166750,
-      "duration_ms": 202.0553339999999,
-      "min_ms": 199.79929199999992,
+      "duration_ms": 164.76324999999997,
+      "min_ms": 162.91770799999995,
       "runs": 5,
-      "throughput_points_per_sec": 494.91393283386446
+      "throughput_points_per_sec": 606.9314607474665
     },
     {
       "n_points": 200,
       "n_simplices": 1333500,
-      "duration_ms": 1666.5705420000004,
-      "min_ms": 1604.459166999999,
+      "duration_ms": 1356.0329579999998,
+      "min_ms": 1320.0834579999992,
       "runs": 5,
-      "throughput_points_per_sec": 120.0069213751889
+      "throughput_points_per_sec": 147.4890406019173
     }
   ],
   "alpha_complex": [
     {
       "n_points": 10,
       "n_simplices": 107,
-      "duration_ms": 0.2825840000004973,
-      "min_ms": 0.26604199999928824,
+      "duration_ms": 0.19941599999947357,
+      "min_ms": 0.19199999999909778,
       "runs": 5,
-      "throughput_points_per_sec": 35387.70772578207
+      "throughput_points_per_sec": 50146.427568632396
     },
     {
       "n_points": 50,
       "n_simplices": 1015,
-      "duration_ms": 2.530000000000655,
-      "min_ms": 2.408041000000594,
+      "duration_ms": 1.845791999998255,
+      "min_ms": 1.8158329999987473,
       "runs": 5,
-      "throughput_points_per_sec": 19762.845849797257
+      "throughput_points_per_sec": 27088.642707329574
     },
     {
       "n_points": 100,
       "n_simplices": 2323,
-      "duration_ms": 5.623250000000553,
-      "min_ms": 5.314250000001266,
+      "duration_ms": 3.9075840000004973,
+      "min_ms": 3.7352499999997235,
       "runs": 5,
-      "throughput_points_per_sec": 17783.310363222365
+      "throughput_points_per_sec": 25591.260482177036
     },
     {
       "n_points": 200,
       "n_simplices": 5061,
-      "duration_ms": 12.433624999999665,
-      "min_ms": 12.252540999999837,
+      "duration_ms": 8.306416999999783,
+      "min_ms": 8.301124999999956,
       "runs": 5,
-      "throughput_points_per_sec": 16085.413545929317
+      "throughput_points_per_sec": 24077.770234748055
     },
     {
       "n_points": 500,
       "n_simplices": 13407,
-      "duration_ms": 34.508458000000246,
-      "min_ms": 33.78650000000016,
+      "duration_ms": 22.851416000001336,
+      "min_ms": 22.601832999998805,
       "runs": 5,
-      "throughput_points_per_sec": 14489.201458958161
+      "throughput_points_per_sec": 21880.48215480261
     }
   ],
   "cubical_complex": [
     {
       "image_size": "10x10",
       "n_cells": 100,
-      "duration_ms": 0.4918330000000424,
-      "min_ms": 0.4638749999994616,
+      "duration_ms": 0.3997080000008282,
+      "min_ms": 0.370374999998603,
       "runs": 5,
-      "throughput_cells_per_sec": 203321.04596477136
+      "throughput_cells_per_sec": 250182.6333218069
     },
     {
       "image_size": "20x20",
       "n_cells": 400,
-      "duration_ms": 1.7603330000001733,
-      "min_ms": 1.7009579999994457,
+      "duration_ms": 1.4347909999996773,
+      "min_ms": 1.403707999999824,
       "runs": 5,
-      "throughput_cells_per_sec": 227229.7343740989
+      "throughput_cells_per_sec": 278786.2483107923
     },
     {
       "image_size": "50x50",
       "n_cells": 2500,
-      "duration_ms": 10.627417000001515,
-      "min_ms": 10.477541000000201,
+      "duration_ms": 8.26783400000022,
+      "min_ms": 8.161041999999725,
       "runs": 5,
-      "throughput_cells_per_sec": 235240.6045607925
+      "throughput_cells_per_sec": 302376.6563286023
     },
     {
       "image_size": "100x100",
       "n_cells": 10000,
-      "duration_ms": 46.3065000000006,
-      "min_ms": 45.338958000000275,
+      "duration_ms": 35.29770800000006,
+      "min_ms": 35.2403749999994,
       "runs": 5,
-      "throughput_cells_per_sec": 215952.40409013577
+      "throughput_cells_per_sec": 283304.5137095016
     }
   ],
   "persistence": [
@@ -124,32 +132,32 @@
       "n_points": 10,
       "n_simplices": 175,
       "n_pairs": 94,
-      "duration_ms": 0.5245420000010199,
-      "min_ms": 0.47645899999952235,
+      "duration_ms": 0.420125000000553,
+      "min_ms": 0.3355830000000424,
       "runs": 5
     },
     {
       "n_points": 50,
       "n_simplices": 20875,
       "n_pairs": 18479,
-      "duration_ms": 36.90124999999898,
-      "min_ms": 35.920374999999694,
+      "duration_ms": 33.60370800000055,
+      "min_ms": 33.06641600000148,
       "runs": 5
     },
     {
       "n_points": 100,
       "n_simplices": 166750,
       "n_pairs": 156967,
-      "duration_ms": 320.4105419999996,
-      "min_ms": 311.26820900000166,
+      "duration_ms": 267.0274160000008,
+      "min_ms": 261.3195830000004,
       "runs": 5
     },
     {
       "n_points": 200,
       "n_simplices": 1333500,
       "n_pairs": 1293941,
-      "duration_ms": 2962.0752100000027,
-      "min_ms": 2929.8207519999996,
+      "duration_ms": 2448.8723329999993,
+      "min_ms": 2431.6492499999986,
       "runs": 5
     }
   ],
@@ -157,29 +165,29 @@
     {
       "n_points": 10,
       "n_pairs": 94,
-      "duration_ms": 0.5352500000008149,
-      "min_ms": 0.5304169999944861,
+      "duration_ms": 0.4362080000064452,
+      "min_ms": 0.4327919999996084,
       "runs": 5
     },
     {
       "n_points": 50,
       "n_pairs": 18479,
-      "duration_ms": 65.89595800000097,
-      "min_ms": 64.09758300000249,
+      "duration_ms": 53.609833000002254,
+      "min_ms": 51.59229200000118,
       "runs": 5
     },
     {
       "n_points": 100,
       "n_pairs": 156967,
-      "duration_ms": 531.1111670000028,
-      "min_ms": 516.6392080000005,
+      "duration_ms": 439.71583299999475,
+      "min_ms": 435.14850000000297,
       "runs": 5
     },
     {
       "n_points": 200,
       "n_pairs": 1293941,
-      "duration_ms": 4875.497211000002,
-      "min_ms": 4774.444252000001,
+      "duration_ms": 3934.3050829999993,
+      "min_ms": 3888.217542000006,
       "runs": 5
     }
   ],
@@ -187,36 +195,36 @@
     {
       "n_pairs": 10,
       "distance": 0.0447616598079561,
-      "duration_ms": 0.0927920000103768,
-      "min_ms": 0.07650000001012813,
+      "duration_ms": 0.04170799999701558,
+      "min_ms": 0.03729100000055041,
       "runs": 5
     },
     {
       "n_pairs": 50,
       "distance": 0.04606224279835386,
-      "duration_ms": 0.9265829999931157,
-      "min_ms": 0.9043329999985872,
+      "duration_ms": 0.4466249999968568,
+      "min_ms": 0.4345000000030268,
       "runs": 5
     },
     {
       "n_pairs": 100,
       "distance": 0.04606224279835386,
-      "duration_ms": 3.120374999998603,
-      "min_ms": 2.919666000001598,
+      "duration_ms": 1.599292000006244,
+      "min_ms": 1.5673749999987194,
       "runs": 5
     },
     {
       "n_pairs": 200,
       "distance": 0.04606224279835386,
-      "duration_ms": 12.211458000005223,
-      "min_ms": 11.972042000008514,
+      "duration_ms": 7.231874999997672,
+      "min_ms": 6.933707999996841,
       "runs": 5
     },
     {
       "n_pairs": 500,
       "distance": 0.04818072702331955,
-      "duration_ms": 74.78425000001153,
-      "min_ms": 73.24387500000012,
+      "duration_ms": 49.33433299999888,
+      "min_ms": 48.27862499999901,
       "runs": 5
     }
   ],
@@ -224,41 +232,41 @@
     {
       "n_pairs": 10,
       "q": 2,
-      "distance": 0.24932503808360518,
-      "duration_ms": 0.012208000000100583,
-      "min_ms": 0.009291000009397976,
+      "distance": 0.09049355644353003,
+      "duration_ms": 0.32312500000261934,
+      "min_ms": 0.32016599999769824,
       "runs": 5
     },
     {
       "n_pairs": 50,
       "q": 2,
-      "distance": 0.2346596828717793,
-      "duration_ms": 0.04475000000093132,
-      "min_ms": 0.043917000002693385,
+      "distance": 0.11894349349425697,
+      "duration_ms": 2.8230830000029528,
+      "min_ms": 2.7347910000025877,
       "runs": 5
     },
     {
       "n_pairs": 100,
       "q": 2,
-      "distance": 0.26090305212340775,
-      "duration_ms": 0.10670799999206793,
-      "min_ms": 0.10595800000010058,
+      "distance": 0.12055151344888464,
+      "duration_ms": 9.075540999998339,
+      "min_ms": 8.938958999999159,
       "runs": 5
     },
     {
       "n_pairs": 200,
       "q": 2,
-      "distance": 0.44787328121917425,
-      "duration_ms": 0.32179200000246055,
-      "min_ms": 0.1365829999995185,
+      "distance": 0.1443038958992568,
+      "duration_ms": 31.63799999999901,
+      "min_ms": 31.10883300000569,
       "runs": 5
     },
     {
       "n_pairs": 500,
       "q": 2,
-      "distance": 1.0564484777489442,
-      "duration_ms": 0.4511670000065351,
-      "min_ms": 0.4470000000001164,
+      "distance": 0.21186086622539746,
+      "duration_ms": 108.11458400000265,
+      "min_ms": 107.66037499999948,
       "runs": 5
     }
   ],
@@ -266,29 +274,29 @@
     {
       "n_points": 10,
       "n_filtration_values": 5,
-      "duration_ms": 0.28358400000433903,
-      "min_ms": 0.26483400000142865,
+      "duration_ms": 0.2315420000013546,
+      "min_ms": 0.2207909999997355,
       "runs": 5
     },
     {
       "n_points": 50,
       "n_filtration_values": 5,
-      "duration_ms": 33.384250000002794,
-      "min_ms": 33.04395900000236,
+      "duration_ms": 28.573042000003625,
+      "min_ms": 28.0863340000069,
       "runs": 5
     },
     {
       "n_points": 100,
       "n_filtration_values": 5,
-      "duration_ms": 294.21279100001266,
-      "min_ms": 285.8530840000021,
+      "duration_ms": 242.07545799999207,
+      "min_ms": 240.49683400000504,
       "runs": 5
     },
     {
       "n_points": 200,
       "n_filtration_values": 5,
-      "duration_ms": 2887.2334180000034,
-      "min_ms": 2865.4685429999954,
+      "duration_ms": 2303.37929099999,
+      "min_ms": 2295.818874999997,
       "runs": 5
     }
   ],
@@ -296,36 +304,36 @@
     {
       "n_pairs": 10,
       "n_eval_points": 100,
-      "duration_ms": 0.05662499999743886,
-      "min_ms": 0.04483300000720192,
+      "duration_ms": 0.04220799999893643,
+      "min_ms": 0.03904099999635946,
       "runs": 5
     },
     {
       "n_pairs": 50,
       "n_eval_points": 100,
-      "duration_ms": 0.08441599999787286,
-      "min_ms": 0.07420799999090377,
+      "duration_ms": 0.06524999999965075,
+      "min_ms": 0.06379200000083074,
       "runs": 5
     },
     {
       "n_pairs": 100,
       "n_eval_points": 100,
-      "duration_ms": 0.13191699999151751,
-      "min_ms": 0.12220800000068266,
+      "duration_ms": 0.11595800000941381,
+      "min_ms": 0.11391600000206381,
       "runs": 5
     },
     {
       "n_pairs": 200,
       "n_eval_points": 100,
-      "duration_ms": 0.23466700001154095,
-      "min_ms": 0.2036670000088634,
+      "duration_ms": 0.21491700000478886,
+      "min_ms": 0.1763749999954598,
       "runs": 5
     },
     {
       "n_pairs": 500,
       "n_eval_points": 100,
-      "duration_ms": 0.4349169999914011,
-      "min_ms": 0.419000000008964,
+      "duration_ms": 0.36808299999393057,
+      "min_ms": 0.3634579999925336,
       "runs": 5
     }
   ],
@@ -333,40 +341,40 @@
     {
       "n_pairs": 10,
       "resolution": "20x20",
-      "duration_ms": 0.06770800000231247,
-      "min_ms": 0.05958400000235997,
+      "duration_ms": 0.05520800000522286,
+      "min_ms": 0.050541999997221865,
       "runs": 5,
       "image_pixels": 400
     },
     {
       "n_pairs": 50,
       "resolution": "20x20",
-      "duration_ms": 0.13025000000197906,
-      "min_ms": 0.11754199999268167,
+      "duration_ms": 0.10620799999742303,
+      "min_ms": 0.1053329999995185,
       "runs": 5,
       "image_pixels": 400
     },
     {
       "n_pairs": 100,
       "resolution": "20x20",
-      "duration_ms": 0.23979099999996834,
-      "min_ms": 0.21683299999858718,
+      "duration_ms": 0.20429100000183098,
+      "min_ms": 0.18758299999171868,
       "runs": 5,
       "image_pixels": 400
     },
     {
       "n_pairs": 200,
       "resolution": "20x20",
-      "duration_ms": 0.4045840000035241,
-      "min_ms": 0.3972499999945285,
+      "duration_ms": 0.3492499999993015,
+      "min_ms": 0.34645900000759866,
       "runs": 5,
       "image_pixels": 400
     },
     {
       "n_pairs": 500,
       "resolution": "20x20",
-      "duration_ms": 0.925667000003159,
-      "min_ms": 0.8381669999944279,
+      "duration_ms": 0.8012499999895226,
+      "min_ms": 0.7988330000080168,
       "runs": 5,
       "image_pixels": 400
     }
