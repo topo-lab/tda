@@ -25,6 +25,13 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 
 This package is **not published to the public package registry** (pending founder go-public). There is no working registry install today. Use a GitHub release tarball or build from source.
 
+Note on the packaged tarball: `package.json` ships `src/` alongside the built
+`dist/`, but that source is there for reference only — it cannot be compiled
+from the tarball. Building the WebAssembly module also needs the repository's
+`third_party/` directory (the vendored Geogram Delaunay PSM and Hera), which is
+not included in the package. Build from a repository clone, not from the
+tarball.
+
 ### Option 1: GitHub Releases (Direct Download)
 
 Download pre-built releases from [GitHub Releases](https://github.com/topo-lab/tda-wasm/releases) (private until public launch):
@@ -65,7 +72,7 @@ This compiles the C++ code to WebAssembly (currently 868 KiB) and builds TypeScr
 
 ## Quick Start
 
-### Basic Example (weighted alpha — GUDHI native, stable)
+### Basic Example (weighted alpha — `src/geom` + Geogram, stable)
 
 Start here. Rips is GUDHI-native now but remains an experimental API, so this stable weighted-alpha path is still the recommended first example.
 
@@ -511,41 +518,43 @@ npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp 
 
 ### WASM Module Size
 
-- **Current release size:** 868 KiB / 889,214 bytes (assertions and stack instrumentation are debug-only)
+- **Current release size:** 827 KiB / 846,659 bytes (assertions and stack instrumentation are debug-only)
 - Includes the GUDHI-native paths in the Features table, Hera Wasserstein, and manual C++ implementations (the explicit Rips and greedy Wasserstein fallbacks, plus representations) — not all of GUDHI
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets
 
 ### Performance
 
-Measured against native packages — GUDHI 3.12 (Python/C++) and ripser.py
-0.6.15 — with all three running in the same Docker container (identical
-hardware, kernel, libc) on bit-identical datasets, 2 warmups + median of
-5 runs. Full tables, methodology, and caveats:
+Measured 2026-08-28 against native packages — GUDHI 3.12.0 (Python/C++) and
+ripser.py 0.6.15 — with all three run back to back in one session on the same
+machine (Apple M2 Ultra, macOS 26.5.2, Node v24.4.0) on bit-identical datasets,
+2 warmups + median of 5 runs. Full tables, methodology, and caveats:
 [`benchmarks/RESULTS_COMPARISON.md`](benchmarks/RESULTS_COMPARISON.md).
 
 Where tda-wasm stands (ratio = tda-wasm time / native time; **values > 1 mean tda-wasm is slower**). Rips construction is experimental and is listed only as a known gap — not a speed claim.
 
 | Operation | vs native GUDHI |
 |---|---:|
-| Persistence image (20×20, 500 pairs) | **0.69x (faster)** |
-| Alpha complex construction (3D) | ~2.1x (slower) |
-| Persistence computation (PH on a Rips 2-skeleton; PH is GUDHI native) | ~3.2x (slower) |
-| Persistence landscape | ~3.3x (slower) |
-| Betti curve | ~5x (slower) |
-| Cubical complex + persistence | ~7x (slower) |
-| Bottleneck distance (500 pairs) | ~8.5x (slower) |
+| Persistence image (20×20, 500 pairs) | **0.45x (faster)** |
+| Persistence landscape (500 pairs) | ~1.2x (slower) |
+| Alpha complex construction (3D, 500 pts) | ~1.6x (slower) |
+| Persistence computation (PH on a Rips 2-skeleton; PH is GUDHI native) | ~3.3x (slower) |
+| Cubical complex + persistence (100×100) | ~4.1x (slower) |
+| Betti curve (200 pts) | ~4.6x (slower) |
+| Bottleneck distance (500 pairs) | ~6.8x (slower) |
+| Rips complex construction (200 pts) — known gap, issue 6 | ~104x (slower) |
 
 (Ratios at the largest benchmarked size; release build with SIMD, no
-assertions, native WASM exceptions — this flag change alone bought
-1.25–1.8x across operations and cut the pre-Hera binary from 1.0 MB to
-788 KB; the current Hera-enabled binary is 868 KiB.)
+assertions, native WASM exceptions.)
 
+Wasserstein is now benchmarked but is deliberately left out of the table
+above: the default WASM path is Hera's auction OT at a 0.01 relative-error
+tolerance while GUDHI uses POT's exact OT, so the two are not solving quite the
+same problem. Raw numbers are in the comparison report.
 
 The honest summary: tda-wasm is the only way to run this toolkit
 client-side in a browser; for batch computation on a machine you control,
-native GUDHI or ripser is faster. Wasserstein timings are excluded from this
-comparison because the Hera-enabled WASM backend has not yet been re-benchmarked.
+native GUDHI or ripser is faster.
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
@@ -594,6 +603,33 @@ Arithmetic is double precision, so the same numerical caveats as the former
 (coplanar, collinear, coincident) is routed to explicit lower-rank code paths.
 Every path is pinned to fixtures generated from the old CGAL-backed binary —
 see `test/native/`.
+
+**Precision.** The triangulation *combinatorics* are decided by Geogram's
+exact predicates. Filtration *values* are computed in double precision, and
+degeneracy is detected by relative tolerance rather than by an exact kernel, so
+values carry rounding at the last few bits. This is the same class of caveat
+the old `CGAL::Epick_d` build had, not a regression from it.
+
+**Emission order.** The order in which simplices are returned among equal
+filtration values is not part of the API and is not guaranteed stable across
+versions or builds. Treat the result as a set of (vertices, filtration)
+records; do not index into the returned array by position and expect the same
+simplex next release.
+
+**Reproducibility.** For point clouds in general position the output is fully
+reproducible — same simplices, same order, same values on every call (measured:
+40/40 random double-precision clouds of 20–220 points identical across repeated
+calls). For **exactly degenerate** input, where several points are cospherical
+— integer lattices are the common case — more than one regular triangulation is
+valid, and which one Geogram returns is *not* reproducible: its point-insertion
+order is randomized from `std::random_device` and from a process-global RNG
+that advances between calls. On such input the simplex set itself can differ
+between two calls in the same process (measured: 40/40 integer-grid clouds
+differed). The alpha complexes built from different valid triangulations of the
+same cospherical points are homotopy equivalent, so this is not expected to move
+the persistence diagram — but the simplex list is genuinely not stable. If you
+need bit-reproducible simplex lists on lattice data, perturb the input into
+general position first.
 
 ### Memory Management
 

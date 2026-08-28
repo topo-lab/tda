@@ -19,13 +19,14 @@ Client-side in browser, worker, or Node. GUDHI/Inria credit + MIT.
 ## 2. Current state (as-is)
 
 API: GudhiPersistentCohomology; package.json exports map exists.
-Build: scripts/build_ph.sh, currently 811 KiB wasm. No CGAL headers required.
+Build: scripts/build_ph.sh, currently 827 KiB wasm (846,659 bytes, BUILD_MODE=release). No CGAL headers required.
 Tests: 180 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 78 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures.
 CI: Node 20 only. Headers GUDHI 3.11.0 vs Python GT 3.12.0; do not claim they match. Native geometry tests run before the WASM build.
 Packaging: Release v0.1.0 asset tda-wasm-dist.tar.gz. Not on the public package registry.
-Docs: README honesty pass 2026-08-17.
+Docs: README honesty pass 2026-08-17. Benchmarks re-measured 2026-08-28 on the CGAL-free build (benchmarks/RESULTS.md, RESULTS_COMPARISON.md).
 Known gap: Rips marshalling (issue 6). Not a speed boast.
-Numerics: `src/geom/` uses double-precision predicates (Geogram's own predicates are exact); the former CGAL Epick_d path was likewise inexact. Degenerate input is handled by explicit lower-rank code paths rather than by an exact kernel. Default Wasserstein uses Hera's auction-based OT implementation with its default 0.01 relative-error tolerance; `*Greedy` methods are approximate fallbacks.
+Numerics: triangulation combinatorics are exact (Geogram's own predicates); filtration VALUES in `src/geom/` are double precision, with degeneracy detected by relative tolerance rather than by an exact kernel — the same class of caveat the former CGAL Epick_d path carried. Exactly degenerate input (coplanar, collinear, coincident) is handled by explicit lower-rank code paths. Default Wasserstein uses Hera's auction-based OT implementation with its default 0.01 relative-error tolerance; `*Greedy` methods are approximate fallbacks.
+Ordering: the emission order of simplices among equal filtration values is NOT part of the public contract and is not guaranteed stable across versions or builds. For input in general position the whole output (set, order and values) is reproducible call to call; for exactly cospherical input it is not, because Geogram's randomized point insertion may pick a different valid regular triangulation on each call — see WASM_HONESTY.md.
 
 ## 3. Functional requirements
 
@@ -56,6 +57,8 @@ V-4 Provenance publish only after go-public.
 2. Handle-based complex API (issue 6). Target v0.3.0.
 3. Optional later: benchmark the Hera-enabled Wasserstein path.
 4. OSS scaffolding after the repo is public.
+
+NFR-6 Emission order among equal filtration values is not a stability guarantee. Consumers must treat results as sets of (vertices, filtration) records. Reproducibility of the simplex SET is guaranteed only for input in general position.
 
 ## 7. Out of scope
 
