@@ -1045,8 +1045,10 @@ std::vector<SimplexPair> getPersistentPairs(
 // BOTTLENECK DISTANCE
 //=============================================================================
 
-/// Compute bottleneck distance between two persistence diagrams
-/// Uses GUDHI's bottleneck_distance algorithm
+/// Compute bottleneck distance between two persistence diagrams.
+/// Uses tdageom::bottleneck_distance (src/geom/bottleneck.hpp), the exact
+/// permissive implementation. GUDHI's Bottleneck.h is not compiled in: it
+/// depends on CGAL's GPL Kd_tree.
 /// @param pairs1 First persistence diagram (vector of persistence pairs)
 /// @param pairs2 Second persistence diagram (vector of persistence pairs)
 /// @param epsilon Approximation parameter (0 for exact, >0 for approximation)
@@ -1056,8 +1058,8 @@ double computeBottleneckDistance(
     const std::vector<PersistencePair>& pairs2,
     double epsilon = 0.0) {
 
-  // Convert PersistencePair vectors to format expected by GUDHI
-  // GUDHI expects a container of pairs/tuples with (birth, death)
+  // Convert PersistencePair vectors to the (birth, death) pair container
+  // tdageom::bottleneck_distance expects.
   std::vector<std::pair<double, double>> diagram1;
   std::vector<std::pair<double, double>> diagram2;
 

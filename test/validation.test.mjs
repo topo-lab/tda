@@ -34,7 +34,7 @@ const GUDHI_EXAMPLE_DATA = {
     dimension: 3,         // Max dimension from WASM output
     totalSimplices: 29,   // Total simplices from WASM output
     numVertices: 5,
-    // Breakdown by dimension (GUDHI weighted 3D example / WASM Epick_d)
+    // Breakdown by dimension (GUDHI weighted 3D example / WASM src/geom)
     simplices0: 5,   // 0-simplices (vertices)
     simplices1: 10,  // 1-simplices (edges)
     simplices2: 10,  // 2-simplices (triangles)

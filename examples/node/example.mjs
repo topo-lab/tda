@@ -7,7 +7,7 @@ const __dirname = path.dirname(__filename);
 
 async function main() {
   try {
-    console.log('Initializing GUDHI Alpha Complex wrapper...');
+    console.log('Initializing tda-wasm weighted alpha complex wrapper...');
 
     // Initialize the wrapper
     const alphaComplex = new GudhiAlphaComplex();
