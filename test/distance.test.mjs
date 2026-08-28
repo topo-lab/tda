@@ -1,7 +1,7 @@
 /**
  * Test Suite for Distance Metrics
  *
- * Bottleneck is GUDHI native (exact). The default Wasserstein path uses Hera
+ * Bottleneck is the exact `src/geom` implementation. The default Wasserstein path uses Hera
  * optimal transport; explicitly named *Greedy methods retain the former
  * one-sided approximation for differential testing and fallback use.
  */

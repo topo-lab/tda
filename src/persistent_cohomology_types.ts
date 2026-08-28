@@ -1,10 +1,13 @@
 /**
- * TypeScript type definitions for GUDHI Persistent Cohomology WASM Module
+ * TypeScript type definitions for the tda-wasm persistent-cohomology WASM
+ * module.
  *
  * Based on GUDHI modules:
- * - Alpha_complex (GUDHI Alpha Complex)
  * - Persistent_cohomology (GUDHI Persistent Cohomology)
  * - Simplex_tree (GUDHI Simplex Tree)
+ *
+ * The weighted alpha, Čech, bottleneck and witness entry points below are not
+ * GUDHI calls; they are the permissive `src/geom` reimplementations.
  */
 
 import { Simplex, Point3D } from './types.js';
@@ -46,7 +49,8 @@ export interface BettiNumbers {
 //=============================================================================
 
 export interface GudhiPersistentCohomologyModule {
-  // Alpha Complex (from GUDHI Alpha_complex)
+  // Weighted Alpha Complex (src/geom over Geogram; GUDHI's Alpha_complex
+  // filtration algorithm reimplemented, not GUDHI's header)
   computeWeightedAlphaComplex3D(coords: any): any;
 
   // Rips Complex (GUDHI native, with explicit manual fallback APIs)
@@ -55,10 +59,13 @@ export interface GudhiPersistentCohomologyModule {
   computeRipsComplexManual(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
   computeRipsComplexFromDistanceMatrixManual(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
 
-  // Čech Complex (from GUDHI Cech_complex)
+  // Čech Complex (src/geom; minimal-enclosing-ball filtration, not GUDHI's
+  // Cech_complex header)
   computeCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
 
-  // Euclidean Witness Complex (weak witness variant only, from GUDHI Euclidean_witness_complex)
+  // Euclidean Witness Complex (weak witness variant only; src/geom
+  // transcription of GUDHI 3.11.0's Witness_complex enumeration, not a call
+  // into GUDHI's CGAL-dependent Euclidean_witness_complex)
   computeEuclideanWitnessComplex(points: any, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): any;
 
   // Persistent Cohomology (from GUDHI Persistent_cohomology)
@@ -68,7 +75,8 @@ export interface GudhiPersistentCohomologyModule {
   getEssentialPairs(pairs: any): any;
   computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
 
-  // Bottleneck Distance (from GUDHI Bottleneck.h)
+  // Bottleneck Distance (src/geom, exact; GUDHI's Bottleneck.h depends on
+  // CGAL's Kd_tree and is not compiled in)
   computeBottleneckDistance(pairs1: any, pairs2: any, epsilon?: number): number;
   computeBottleneckDistanceForDimension(pairs1: any, pairs2: any, dimension: number, epsilon?: number): number;
 

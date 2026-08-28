@@ -1,9 +1,11 @@
 /**
  * TypeScript wrapper for the tda-wasm persistent-cohomology WASM module.
  *
- * Mix of GUDHI-native paths (alpha, Čech, cubical, persistent cohomology,
- * zigzag, bottleneck, Rips), Hera optimal-transport Wasserstein, and manual
- * C++ fallbacks/representations. Not a complete GUDHI port.
+ * Mix of GUDHI-native paths (cubical, persistent cohomology, zigzag, Rips),
+ * permissive `src/geom` reimplementations over the vendored Geogram Delaunay
+ * PSM (weighted alpha, Čech, exact bottleneck, Euclidean weak witness), Hera
+ * optimal-transport Wasserstein, and manual C++ fallbacks/representations.
+ * Not a complete GUDHI port.
  *
  * Rips uses GUDHI `Rips_complex`; explicit `*Manual` methods retain the former
  * simplex-tree expansion for differential testing and fallback use.
@@ -961,7 +963,7 @@ export class GudhiPersistentCohomology {
    * Compute q-Wasserstein distance between two persistence diagrams.
    *
    * Uses Hera's optimal-transport implementation.
-   * For q = Infinity this delegates to bottleneck (GUDHI native, exact).
+   * For q = Infinity this delegates to bottleneck (`src/geom`, exact).
    *
    * @param pairs1 First persistence diagram
    * @param pairs2 Second persistence diagram
