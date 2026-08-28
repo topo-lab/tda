@@ -172,6 +172,25 @@ if [ -z "$BOOST_INCLUDE_DIR" ]; then
   done
 fi
 
+# Emscripten sysroot guard. Passing -I/usr/include to em++ puts the host libc
+# headers ahead of the Emscripten sysroot, and the build dies in stdint.h on a
+# missing bits/libc-header-start.h. That is what broke CI run 32740401696:
+# ubuntu's libboost-dev installs to /usr/include/boost, so the Boost
+# auto-detection above picked /usr/include. Anything that only exists there is
+# staged into the build temp dir instead.
+if [ "$GUDHI_INCLUDE_DIR" = "/usr/include" ]; then
+  log_warn "GUDHI headers resolved to /usr/include - staging to temp directory"
+  mkdir -p "$TEMP_INCLUDE_DIR"
+  cp -r /usr/include/gudhi "$TEMP_INCLUDE_DIR/"
+  GUDHI_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
+fi
+if [ "$BOOST_INCLUDE_DIR" = "/usr/include" ]; then
+  log_warn "Boost headers resolved to /usr/include - staging to temp directory"
+  mkdir -p "$TEMP_INCLUDE_DIR"
+  cp -r /usr/include/boost "$TEMP_INCLUDE_DIR/"
+  BOOST_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
+fi
+
 # Add include paths
 COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
 COMPILE_FLAGS+=(-I"$HERA_INCLUDE_DIR")
