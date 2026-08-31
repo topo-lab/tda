@@ -141,10 +141,14 @@ inline void cholesky_solve(const double* L, const double* b, int dim,
 
 // Sorts (values, row-major eigenvector rows) by descending eigenvalue and
 // applies a deterministic sign convention: in each eigenvector the entry of
-// largest magnitude is made positive. That is scikit-learn's `svd_flip`
-// convention, which the reference implementation inherits through
-// `sklearn.decomposition.PCA`; without it the frame handed to a renderer would
-// flip arbitrarily with rounding.
+// largest magnitude is made positive. This is NOT scikit-learn's `svd_flip`:
+// sklearn decides the sign from the LEFT singular vectors (U), while this code
+// decides from the eigenvector entries themselves (~V), so a frame here may
+// differ from sklearn's by a row sign. That cannot affect births — Sigma =
+// F^T diag(L^2) F is invariant under row sign flips of F — but a renderer
+// comparing frames against sklearn may see flips, which is exactly why the
+// fixtures pin Sigma and not the frames. Without some deterministic convention
+// the frame handed to a renderer would flip arbitrarily with rounding.
 inline void sort_and_flip(int dim, double* values, double* vectors) {
   for (int i = 0; i < dim; ++i) {
     int best = i;

@@ -181,6 +181,54 @@ TEST(eigen_survives_repeated_and_zero_eigenvalues) {
   }
 }
 
+TEST(eigen_survives_thin_coverage_cases) {
+  // Degenerate 2x2 inputs an adversarial review ran out of tree. Every case
+  // must produce a finite, unit-norm, orthonormal frame and a Sigma the
+  // Cholesky factorization accepts — never a NaN.
+  struct Case {
+    const char* name;
+    double A[4];
+  };
+  const Case cases[] = {
+      // Exact identity: b == 0 and a == c, the fully degenerate branch where
+      // every direction is an eigenvector.
+      {"identity", {1.0, 0.0, 0.0, 1.0}},
+      // Near-diagonal, b = 1e-14: far above rounding, so the solver must not
+      // take the diagonal shortcut, and the frame must not lose norm to
+      // cancellation.
+      {"near_diagonal_b_1e-14", {1.0, 1e-14, 1e-14, 1.0}},
+      // Equal diagonal with tiny antisymmetric noise: 0.5 * (A[1] + A[2])
+      // cancels to exactly 0, so the solver takes the diagonal branch on a
+      // matrix that is not exactly symmetric.
+      {"equal_diag_antisymmetric_noise", {1.0, 1e-14, -1e-14, 1.0}},
+  };
+  for (const auto& tc : cases) {
+    double values[3], vectors[9];
+    tdageom::detail_ellipsoid::eigen_symmetric(tc.A, 2, values, vectors);
+    for (int i = 0; i < 2; ++i) {
+      CHECK(std::isfinite(values[i]));
+      CHECK_CLOSE(values[i], 1.0, 2e-14);
+      double n = 0;
+      for (int d = 0; d < 2; ++d) {
+        CHECK(std::isfinite(vectors[i * 2 + d]));
+        n += vectors[i * 2 + d] * vectors[i * 2 + d];
+      }
+      CHECK_CLOSE(n, 1.0, 1e-14);
+    }
+    const double cross = vectors[0] * vectors[2] + vectors[1] * vectors[3];
+    CHECK_CLOSE(cross, 0.0, 1e-14);
+    CHECK(values[0] >= values[1]);
+    // Sigma as the solver sees it — the symmetrized input — must stay
+    // positive definite.
+    const double sym[4] = {tc.A[0], 0.5 * (tc.A[1] + tc.A[2]),
+                           0.5 * (tc.A[1] + tc.A[2]), tc.A[3]};
+    double L[4];
+    const bool spd = tdageom::detail_ellipsoid::cholesky(sym, 2, L);
+    if (!spd) std::printf("  case %s: Cholesky failed\n", tc.name);
+    CHECK(spd);
+  }
+}
+
 //---------------------------------------------------------------------------
 // Fitting
 //---------------------------------------------------------------------------
