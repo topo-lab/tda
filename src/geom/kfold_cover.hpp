@@ -438,7 +438,7 @@ struct TopRhomboid {
 // (EO'20 Algorithm 1). `pts` holds centred xyz, 3 per point.
 inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
     const std::vector<double>& pts, int n, int k,
-    std::vector<std::vector<int>>* level_k_vertices, KFoldDiagnostics& diag) {
+    KFoldDiagnostics& diag) {
   std::vector<TopRhomboid> tops;
   // level_sets[j] holds the j-subsets of level j as a flat sorted array of
   // stride j (1-based indexing; slot 0 unused).
@@ -463,7 +463,6 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
       verts[i].assign(flat.begin() + std::ptrdiff_t(i * std::size_t(j)),
                       flat.begin() + std::ptrdiff_t((i + 1) * std::size_t(j)));
     }
-    if (j == k && level_k_vertices != nullptr) *level_k_vertices = verts;
 
     // loc(v) and wt(v), EO'20 Algorithm 1 lines 18-22.
     lifted.assign(4 * count, 0.0);
@@ -1108,7 +1107,7 @@ inline KFoldCoverComplex kfold_cover_complex_3d(
   detail_kfold::validate_k(k, n);
   KFoldDiagnostics diag;
   const std::vector<detail_kfold::TopRhomboid> tops =
-      detail_kfold::discover_top_rhomboids_by_levels(pts, n, k, nullptr, diag);
+      detail_kfold::discover_top_rhomboids_by_levels(pts, n, k, diag);
   return detail_kfold::build_from_top_rhomboids(pts, n, k, tops,
                                                 max_squared_radius,
                                                 max_simplex_dim, diag);
