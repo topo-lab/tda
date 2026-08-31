@@ -26,11 +26,12 @@
 #include <utility>
 
 // Permissive geometry module (no CGAL): weighted alpha, Čech, bottleneck,
-// Euclidean weak witness complex.
+// Euclidean weak witness complex, 2D wing complex (flag / Rips-type).
 #include "geom/alpha_complex.hpp"
 #include "geom/bottleneck.hpp"
 #include "geom/cech_complex.hpp"
 #include "geom/witness_complex.hpp"
+#include "geom/wing_complex.hpp"
 
 // GUDHI includes (MIT-licensed, CGAL-free subset)
 #include <gudhi/Simplex_tree.h>
@@ -480,6 +481,67 @@ std::vector<SimplexData> computeCechComplex(
   }
 
   return result;
+}
+
+//=============================================================================
+// WING COMPLEX (2D, flag / Rips-type)
+//=============================================================================
+// Pairwise analytic births from src/geom/wing_complex.hpp, then the same
+// Simplex_tree insertion + expansion() pipeline as the manual Rips path.
+// 2D only; the complex is the flag complex of the edge-weight function
+// (Eq. 3.5 / 3.8), not a nerve.
+
+/// Compute the (q,θ)-wing complex of a 2D point cloud.
+/// `points2d` is a flat [x0,y0,x1,y1,...] cloud.
+/// `normals_or_k` is either a single integer k >= 2 (estimate normals by
+/// osculating-circle fit on k nearest neighbours) or a flat 2n array of
+/// supplied unit normals (exact-sampling / fixture mode).
+std::vector<SimplexData> computeWingComplex(
+    const std::vector<double>& points2d,
+    double q,
+    double theta,
+    const std::vector<double>& normals_or_k,
+    int max_simplex_dimension = 3,
+    double max_eps = std::numeric_limits<double>::infinity()) {
+  if (points2d.size() % 2 != 0) {
+    throw std::invalid_argument(
+        "Wing complex is 2D only: points2d length must be even, got " +
+        std::to_string(points2d.size()));
+  }
+  const int num_points = static_cast<int>(points2d.size() / 2);
+  if (num_points < 2) {
+    throw std::invalid_argument("Need at least 2 points for wing complex, got " +
+                                std::to_string(num_points));
+  }
+  if (max_simplex_dimension < 0) {
+    throw std::invalid_argument(
+        "max_simplex_dimension must be non-negative, got " +
+        std::to_string(max_simplex_dimension));
+  }
+  if (!(max_eps > 0.0)) {
+    throw std::invalid_argument("max_eps must be positive");
+  }
+
+  const auto verts =
+      tdageom::resolve_wing_vertices(points2d, normals_or_k);
+  const auto edges =
+      tdageom::wing_edge_births(verts, q, theta, max_eps);
+
+  SimplexTree simplex_tree;
+  for (int i = 0; i < num_points; ++i) {
+    simplex_tree.insert_simplex({static_cast<SimplexTree::Vertex_handle>(i)},
+                                0.0);
+  }
+  if (max_simplex_dimension >= 1) {
+    for (const auto& e : edges) {
+      simplex_tree.insert_simplex(
+          {static_cast<SimplexTree::Vertex_handle>(e.i),
+           static_cast<SimplexTree::Vertex_handle>(e.j)},
+          e.birth);
+    }
+    simplex_tree.expansion(max_simplex_dimension);
+  }
+  return extractSimplexData(simplex_tree);
 }
 
 //=============================================================================
@@ -1859,6 +1921,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
 
   // Čech Complex
   function("computeCechComplex", &computeCechComplex);
+
+  // Wing Complex (2D, flag / Rips-type; first public implementation)
+  function("computeWingComplex", &computeWingComplex);
 
   // Euclidean Witness Complex (weak witness variant only)
   function("computeEuclideanWitnessComplex", &computeEuclideanWitnessComplex);

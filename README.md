@@ -13,6 +13,7 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
 | **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals supported. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
+| **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. 3D is open research and is not implemented. |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
 | **Bottleneck Distance** | Stable | `src/geom` | Exact bottleneck distance between persistence diagrams; the `epsilon` parameter is accepted but ignored |
 | **Rips Complex** | Experimental | GUDHI native | Uses GUDHI `Rips_complex`; explicitly named manual simplex-tree fallback is retained and differential-tested |
@@ -194,6 +195,25 @@ const cechComplex = gudhi.computeCechComplex(
 );
 
 console.log('Čech complex has', cechComplex.simplices.length, 'simplices');
+```
+
+### Wing Complex (2D, flag / Rips-type)
+
+First public implementation of Weng–Zhao, *Persistent homology via curvature-adaptive wing complexes*, AIMS Mathematics 11(1):785–809, 2026, doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). **2D only.** The complex is the **flag complex (Rips-type)** of pairwise wing intersection — not a nerve.
+
+```typescript
+// points2d is a flat [x0,y0,x1,y1,...] cloud. normalsOrK is either k
+// (estimate inward/outward unit normals on k nearest neighbours) or a
+// flat 2n array of unit normals (exact-sampling / fixture mode).
+const wingComplex = gudhi.computeWingComplex(
+  points,     // 2D only
+  1 / 3,      // q in [0, 1]
+  Math.PI / 2,// theta in (0, π/2]
+  6,          // k, or a 2n normal array
+  2           // max simplex dimension
+);
+
+console.log('Wing complex has', wingComplex.simplices.length, 'simplices');
 ```
 
 ### Euclidean Witness Complex
@@ -430,6 +450,7 @@ class GudhiPersistentCohomology {
   computeRipsComplexManual(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeRipsComplexFromDistanceMatrixManual(distanceMatrix: number[], numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeCechComplex(points: number[], dimension: number, maxRadius: number, maxSimplexDimension?: number): AlphaComplexResult
+  computeWingComplex(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension?: number, maxEps?: number): AlphaComplexResult  // 2D flag / Rips-type, never nerve
   computeEuclideanWitnessComplex(points: number[], dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): AlphaComplexResult  // weak witness only
   computeCubicalComplex(data: number[], dimensions: number[]): AlphaComplexResult
   computeCubicalComplex2D(data: number[], width: number, height: number): AlphaComplexResult
@@ -504,6 +525,7 @@ npm test
 npm run test:types        # Type validation tests
 npm run test:wrapper      # TypeScript wrapper tests
 node --test test/cech.test.mjs           # Čech complex tests
+node --test test/wing.test.mjs           # 2D wing complex (flag / Rips-type)
 node --test test/witness.test.mjs        # Euclidean witness complex tests
 node --test test/distance.test.mjs       # Distance metric tests
 node --test test/representations.test.mjs # Persistence representations tests
@@ -573,6 +595,7 @@ native GUDHI or ripser is faster.
 │   C++ core                          │
 │   ├── Alpha Complex (src/geom)      │
 │   ├── Čech Complex (src/geom)       │
+│   ├── Wing Complex (src/geom, 2D)   │
 │   ├── Witness Complex (src/geom)    │
 │   ├── Bottleneck Distance (src/geom)│
 │   ├── Cubical Complex (GUDHI)       │
@@ -593,16 +616,18 @@ native GUDHI or ripser is faster.
 
 `src/geom/` holds the permissive geometry that used to come from CGAL:
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
-values, the Čech complex, an exact bottleneck distance, farthest-point
-subsampling, and the weak witness complex. The weighted regular triangulation
-comes from the vendored Geogram Delaunay PSM, which carries its own exact
-predicates.
+values, the Čech complex, a 2D wing complex (flag / Rips-type, never a nerve),
+an exact bottleneck distance, farthest-point subsampling, and the weak
+witness complex. The weighted regular triangulation comes from the vendored
+Geogram Delaunay PSM, which carries its own exact predicates.
 
 Arithmetic is double precision, so the same numerical caveats as the former
 `CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
 (coplanar, collinear, coincident) is routed to explicit lower-rank code paths.
-Every path is pinned to fixtures generated from the old CGAL-backed binary —
-see `test/native/`.
+Alpha, Čech, bottleneck, sampling and witness are pinned to fixtures generated
+from the old CGAL-backed binary — see `test/native/`. The wing complex has no
+such oracle (first public implementation); it is pinned to independent native
+tests in `test/native/test_wing.cpp`.
 
 **Precision.** The triangulation *combinatorics* are decided by Geogram's
 exact predicates. Filtration *values* are computed in double precision, and
@@ -655,6 +680,7 @@ tda-wasm/
 │   └── *.js                            # TypeScript compiled output
 ├── test/                               # Test suites
 │   ├── cech.test.mjs                   # Čech complex tests
+│   ├── wing.test.mjs                   # 2D wing complex tests
 │   ├── distance.test.mjs               # Distance metric tests
 │   ├── representations.test.mjs        # Persistence representations tests
 │   ├── native/                         # Native C++ tests for src/geom
@@ -747,7 +773,7 @@ Earlier releases (v0.1.x) were GPL-3.0-or-later because the binary statically
 linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
 weighted triangulation now comes from the BSD-licensed Geogram Delaunay PSM,
 and the remaining geometry (min enclosing balls, alpha filtration values,
-Čech complex, bottleneck distance, farthest-point subsampling and the weak
-witness complex) is original MIT code in `src/geom/`. No CGAL header is
+Čech complex, 2D wing complex, bottleneck distance, farthest-point
+subsampling and the weak witness complex) is original MIT code in `src/geom/`. No CGAL header is
 included or compiled. Full attribution for all bundled libraries is in
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

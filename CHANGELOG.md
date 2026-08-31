@@ -2,6 +2,15 @@
 
 All notable changes and fixes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+- 2D curvature-adaptive **wing complex** (`src/geom/wing_complex.hpp`,
+  `computeWingComplex`): first public implementation of Weng–Zhao, AIMS
+  Mathematics 11(1):785–809, 2026, doi:10.3934/math.2026034. Flag complex
+  (Rips-type), never a nerve. Pair births are analytic via homothety 2×2
+  solves. Native oracles in `test/native/test_wing.cpp`.
+
 ## [0.2.0] - 2026-08-28
 
 Minor bump: the license change is a breaking change for consumers who relied on

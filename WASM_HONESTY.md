@@ -35,9 +35,10 @@ A previous pass confirmed these facts but failed to write them. This file record
 | Bottleneck | Golden 0.1 on the same pair used in tests. |
 | Rips | Default point-cloud and distance-matrix methods instantiate GUDHI 3.11.0 `Gudhi::rips_complex::Rips_complex<double>`. Explicit `*Manual` methods retain the former simplex-tree expansion as a differential-tested fallback. Experimental status is unchanged. |
 | Alpha | Weighted 3D Alpha complex: dim 3, 29 simplices after the golden fix. |
-| Geometry provenance | Alpha, Čech, bottleneck, subsampling and witness are original code in `src/geom/` plus the vendored Geogram Delaunay PSM, not GUDHI calls. They reproduce the former CGAL-backed binary's output on the recorded fixtures; that binary, not Python gudhi, is the oracle. |
+| Geometry provenance | Alpha, Čech, bottleneck, subsampling and witness are original code in `src/geom/` plus the vendored Geogram Delaunay PSM, not GUDHI calls. They reproduce the former CGAL-backed binary's output on the recorded fixtures; that binary, not Python gudhi, is the oracle. The 2D wing complex is also original code in `src/geom/wing_complex.hpp`, derived from Weng–Zhao 2026 (no reference implementation exists); its oracle is the independent native harness in `test/native/test_wing.cpp`, not the former CGAL build. |
 | Licensing | No CGAL header is included or compiled. Verify with `grep -ri cgal src/` (comments only) and by checking the built `.wasm` for CGAL symbols. |
 | Witness | Euclidean *weak* witness complex only. No strong/exact witness complex. Implemented in `src/geom/witness_complex.hpp`, a transcription of GUDHI 3.11.0's `Witness_complex` enumeration (not a call into GUDHI's witness headers, which reach CGAL through `Euclidean_witness_complex`). Landmarks via deterministic farthest-point sampling, fixed starting index 0, not random. Pinned to `test/native/witness_fixture.hpp` — 20 cases, 457 simplices recorded from the former CGAL-backed binary — and differential-tested against that binary over 495 configurations. Python gudhi was still not run for this. |
+| Wing | 2D **flag complex (Rips-type)** of pairwise (q,θ)-wing intersection (Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026, doi:10.3934/math.2026034). **Never a nerve.** First public implementation; 3D is open research and is not attempted. Pair births are analytic (homothety 2×2 solves), not iterative re-intersection. Two normal modes: caller-supplied, or osculating-circle fit on kNN with PCA fallback. Estimated-normal failure modes (inflection, flips, two-scale coupling) are documented in the header. |
 | Zigzag JSON | Insert-only SimplexTree subset, not a full zigzag filtration engine. |
 | CI | GUDHI 3.11.0 headers, Node 20 only. |
 | Ground truth | test/ground_truth.json recorded with Python gudhi 3.12.0. Do not claim CI headers match that Python package. |
@@ -56,8 +57,12 @@ A previous pass confirmed these facts but failed to write them. This file record
 - Not that CI GUDHI 3.11.0 equals the Python 3.12.0 ground-truth generator.
 - Not strong/exact witness complex: only the Euclidean *weak* witness complex is implemented.
 - Not random landmark sampling: witness complex landmarks use deterministic farthest-point sampling.
+- Not that the wing complex is a nerve: it is the flag complex (Rips-type) of pairwise wing intersection. 2D only.
+- Not that estimated wing normals match the paper's exact-sampling second-derivative normals: the paper never specifies an estimator; inflection, flips and two-scale coupling are documented failure modes.
 - Not that `src/geom/` results are validated against Python gudhi: the oracle is
   the previous CGAL-backed WASM build, recorded as fixtures in `test/native/`.
+  The wing complex is an exception: there is no former-CGAL oracle; native tests
+  pin a closed form, an independent polygon-pair bisection, and theorem sign cases.
 - Not that double-precision geometry is exact: near-degenerate input carries the
   same numerical caveats the old `CGAL::Epick_d` build had. Only the
   triangulation combinatorics are exact; filtration values are not.
