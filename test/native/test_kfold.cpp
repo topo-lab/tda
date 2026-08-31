@@ -406,3 +406,99 @@ TEST(kfold_cell_counts_match_the_oracle_at_scale) {
     }
   }
 }
+
+namespace {
+
+// H0 persistence of the emitted filtration by union-find with the elder rule.
+// Only vertices and edges matter for H0, and the octahedron split adds no H0
+// information: a split diagonal carries the octahedron's own radius while its
+// boundary edges, which already connect all six vertices, are born earlier.
+std::vector<std::pair<double, double>> h0_persistence(
+    const KFoldCoverComplex& c) {
+  const std::size_t v_count = c.mosaic_vertices.size();
+  std::vector<double> birth(v_count, 0.0);
+  std::vector<int> parent(v_count);
+  for (std::size_t i = 0; i < v_count; ++i) parent[i] = int(i);
+  const auto find = [&parent](int x) {
+    while (parent[std::size_t(x)] != x) {
+      parent[std::size_t(x)] = parent[std::size_t(parent[std::size_t(x)])];
+      x = parent[std::size_t(x)];
+    }
+    return x;
+  };
+  struct Edge {
+    double f;
+    int a, b;
+  };
+  std::vector<Edge> edges;
+  for (const auto& s : c.simplices) {
+    if (s.vertices.size() == 1) {
+      birth[std::size_t(s.vertices[0])] = s.filtration;
+    } else if (s.vertices.size() == 2) {
+      edges.push_back({s.filtration, s.vertices[0], s.vertices[1]});
+    }
+  }
+  std::sort(edges.begin(), edges.end(),
+            [](const Edge& x, const Edge& y) { return x.f < y.f; });
+  std::vector<std::pair<double, double>> features;
+  for (const Edge& e : edges) {
+    int ra = find(e.a), rb = find(e.b);
+    if (ra == rb) continue;
+    if (birth[std::size_t(ra)] <= birth[std::size_t(rb)]) std::swap(ra, rb);
+    parent[std::size_t(ra)] = rb;  // the younger component dies
+    features.emplace_back(birth[std::size_t(ra)], e.f);
+  }
+  return features;
+}
+
+double feature_density(const std::vector<std::pair<double, double>>& features,
+                       double birth, double death, std::size_t n_points) {
+  std::size_t hits = 0;
+  for (const auto& [b, d] : features) {
+    if (std::fabs(b - birth) < 0.01 && std::fabs(d - death) < 0.01) ++hits;
+  }
+  return double(hits) / double(n_points);
+}
+
+}  // namespace
+
+TEST(kfold_reproduces_the_fcc_hcp_discrimination) {
+  // Flagship end-to-end check: Osang-Edelsbrunner-Saadatfar, "Topological
+  // signatures and stability of hexagonal close packing and Barlow stackings",
+  // Soft Matter 17 (2021) 9107-9115, distinguish FCC from HCP by the H0
+  // persistence of the 4-fold cover of unit-diameter spheres. In squared-radius
+  // coordinates the discriminating features are
+  //   A = (6/16, 4/6) = (0.375, 0.667)  present in HCP, ABSENT in FCC
+  //   B = (6/16, 3/4) = (0.375, 0.75)   about twice as frequent in FCC
+  // The clouds are the jittered n = 512 close packings of the oracle fixture
+  // (the jitter is mandatory: the exact lattice is massively degenerate).
+  double a_density[2] = {-1, -1}, b_density[2] = {-1, -1};
+  for (const auto& c : kfold_fixture().summary) {
+    const int slot = c.name.rfind("fcc512", 0) == 0   ? 0
+                     : c.name.rfind("hcp512", 0) == 0 ? 1
+                                                      : -1;
+    if (slot < 0) continue;
+    const std::size_t n = c.points.size() / 3;
+    const KFoldCoverComplex built = kfold_cover_complex_3d(c.points, c.k, 4.0);
+    const auto features = h0_persistence(built);
+    a_density[slot] = feature_density(features, 0.375, 2.0 / 3.0, n);
+    b_density[slot] = feature_density(features, 0.375, 0.75, n);
+  }
+  CHECK(a_density[0] >= 0 && a_density[1] >= 0);  // both clouds were found
+
+  // Measured through this builder: A = 0.000 (FCC) / 0.574 (HCP),
+  // B = 1.338 (FCC) / 0.764 (HCP), ratio 1.75 : 1. The absolute densities are
+  // diluted relative to the paper's interior-only statistics by boundary
+  // effects at n = 512; the discriminating signature is what is asserted.
+  CHECK(a_density[0] == 0.0);          // A absent in FCC
+  CHECK(a_density[1] > 0.5);           // A present in HCP
+  CHECK(b_density[0] > 1.2);           // B frequent in FCC
+  CHECK(b_density[1] < 0.9);           // B rarer in HCP
+  const double ratio = b_density[0] / b_density[1];
+  CHECK(ratio > 1.6 && ratio < 1.9);   // the paper's "about twice"
+  if (!(a_density[0] == 0.0 && a_density[1] > 0.5 && ratio > 1.6 &&
+        ratio < 1.9)) {
+    std::printf("    FCC A=%.3f B=%.3f | HCP A=%.3f B=%.3f | B ratio %.3f\n",
+                a_density[0], b_density[0], a_density[1], b_density[1], ratio);
+  }
+}
