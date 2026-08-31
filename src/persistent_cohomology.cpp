@@ -26,12 +26,13 @@
 #include <utility>
 
 // Permissive geometry module (no CGAL): weighted alpha, Čech, bottleneck,
-// Rips-type ellipsoid, Euclidean weak witness complex, and the 2D wing
-// complex (flag / Rips-type).
+// Rips-type ellipsoid, Euclidean weak witness complex, the 2D wing complex
+// (flag / Rips-type), and the k-fold cover (order-k Delaunay mosaic).
 #include "geom/alpha_complex.hpp"
 #include "geom/bottleneck.hpp"
 #include "geom/cech_complex.hpp"
 #include "geom/ellipsoid_complex.hpp"
+#include "geom/kfold_cover.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
 
@@ -206,6 +207,110 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
     result.emplace_back(std::move(vertices), filtration_value);
   }
 
+  return result;
+}
+
+//=============================================================================
+// K-FOLD COVER COMPLEX (order-k Delaunay mosaic + squared radius function)
+//=============================================================================
+
+/// Result of computeKFoldCoverComplex: the simplex stream plus the mapping
+/// from mosaic vertex id to the k-subset of input points it stands for, plus
+/// the builder's numerical diagnostics.
+struct KFoldCoverData {
+  std::vector<SimplexData> simplices;
+  /// mosaicVertices[i] is the sorted k-subset of input point indices whose
+  /// order-k Voronoi domain is dual to mosaic vertex i.
+  std::vector<std::vector<int>> mosaicVertices;
+  int numMosaicCells = 0;
+  int numOctahedra = 0;
+  int numTopRhomboids = 0;
+  /// Cells whose squared radius exceeded the scale-aware degeneracy bound and
+  /// were emitted as +Infinity. See the degeneracy policy in
+  /// src/geom/kfold_cover.hpp.
+  int numClampedCells = 0;
+  /// A_I side tests that needed exact arithmetic.
+  int numExactSignFallbacks = 0;
+  /// Interval anomalies; must be 0 for input in general position.
+  int numIntervalAnomalies = 0;
+  double squaredRadiusBound = 0.0;
+
+  KFoldCoverData() noexcept = default;
+  KFoldCoverData(const KFoldCoverData&) = default;
+  KFoldCoverData(KFoldCoverData&&) noexcept = default;
+  KFoldCoverData& operator=(const KFoldCoverData&) = default;
+  KFoldCoverData& operator=(KFoldCoverData&&) noexcept = default;
+  ~KFoldCoverData() = default;
+};
+
+/// Build the exact nerve of the k-fold cover of Euclidean balls in 3D: the
+/// order-k Delaunay mosaic filtered by the squared radius function. The
+/// persistence of this filtration equals the multicover persistence of
+/// r -> {x : |B(x,r) ∩ X| >= k} exactly (Edelsbrunner-Osang, SoCG 2018,
+/// Almost Nerve lemma) — this is not an approximation.
+///
+/// @param points Flat [x, y, z] per point. UNWEIGHTED only: the level-by-level
+///        construction is proven for unweighted points (Edelsbrunner-Osang,
+///        arXiv:2011.03617, Theorem 5).
+/// @param k Cover multiplicity, k >= 1. k = 1 is the ordinary alpha complex.
+/// @param max_squared_radius Drop simplices born after this SQUARED radius.
+///        Non-positive means "keep everything".
+/// @param max_simplex_dim Cap the emitted simplex dimension (mosaic is 3D).
+KFoldCoverData computeKFoldCoverComplex(
+    const std::vector<double>& points,
+    int k,
+    double max_squared_radius,
+    int max_simplex_dim) {
+
+  if (points.size() % kSpatialDim3D != 0) {
+    throw std::invalid_argument(
+        "points length must be a multiple of 3 (x,y,z per point). The k-fold "
+        "cover complex takes UNWEIGHTED points; weighted multicover slices are "
+        "not implemented. Got " + std::to_string(points.size()));
+  }
+  if (max_simplex_dim < 0) {
+    throw std::invalid_argument(
+        "maxSimplexDimension must be non-negative, got " +
+        std::to_string(max_simplex_dim));
+  }
+
+  const double threshold = max_squared_radius > 0.0
+                               ? max_squared_radius
+                               : std::numeric_limits<double>::infinity();
+
+  const tdageom::KFoldCoverComplex complex =
+      tdageom::kfold_cover_complex_3d(points, k, threshold, max_simplex_dim);
+
+  // Route through the simplex tree so the emitted order matches every other
+  // complex in this module (faces before cofaces, GUDHI filtration order).
+  SimplexTree simplex_tree;
+  fillSimplexTree(simplex_tree, complex.simplices);
+
+  KFoldCoverData result;
+  result.simplices.reserve(simplex_tree.num_simplices());
+  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
+    std::vector<int> vertices;
+    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
+    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+    for (const auto vertex : vertex_range) {
+      vertices.push_back(static_cast<int>(vertex));
+    }
+    result.simplices.emplace_back(std::move(vertices),
+                                  simplex_tree.filtration(f_simplex));
+  }
+
+  result.mosaicVertices = complex.mosaic_vertices;
+  result.numMosaicCells = static_cast<int>(complex.diagnostics.num_mosaic_cells);
+  result.numOctahedra = static_cast<int>(complex.diagnostics.num_octahedra);
+  result.numTopRhomboids =
+      static_cast<int>(complex.diagnostics.num_top_rhomboids);
+  result.numClampedCells =
+      static_cast<int>(complex.diagnostics.clamped_cells);
+  result.numExactSignFallbacks =
+      static_cast<int>(complex.diagnostics.exact_sign_fallbacks);
+  result.numIntervalAnomalies =
+      static_cast<int>(complex.diagnostics.interval_anomalies);
+  result.squaredRadiusBound = complex.diagnostics.squared_radius_bound;
   return result;
 }
 
@@ -2058,8 +2163,22 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
     .property("birth_time", &SimplexPair::birth_time)
     .property("death_time", &SimplexPair::death_time);
 
+  // KFoldCoverData - the k-fold cover complex plus its vertex labelling
+  class_<KFoldCoverData>("KFoldCoverData")
+    .constructor<>()
+    .property("simplices", &KFoldCoverData::simplices)
+    .property("mosaicVertices", &KFoldCoverData::mosaicVertices)
+    .property("numMosaicCells", &KFoldCoverData::numMosaicCells)
+    .property("numOctahedra", &KFoldCoverData::numOctahedra)
+    .property("numTopRhomboids", &KFoldCoverData::numTopRhomboids)
+    .property("numClampedCells", &KFoldCoverData::numClampedCells)
+    .property("numExactSignFallbacks", &KFoldCoverData::numExactSignFallbacks)
+    .property("numIntervalAnomalies", &KFoldCoverData::numIntervalAnomalies)
+    .property("squaredRadiusBound", &KFoldCoverData::squaredRadiusBound);
+
   // Vectors
   register_vector<int>("VectorInt");
+  register_vector<std::vector<int>>("VectorVectorInt");
   register_vector<unsigned>("VectorUnsigned");
   register_vector<double>("VectorDouble");
   register_vector<SimplexData>("VectorSimplexData");
@@ -2073,6 +2192,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
 
   // Alpha Complex
   function("computeWeightedAlphaComplex3D", &computeWeightedAlphaComplex3D);
+
+  // k-fold cover complex (order-k Delaunay mosaic, exact multicover nerve)
+  function("computeKFoldCoverComplex", &computeKFoldCoverComplex);
 
   // Rips Complex
   function("computeRipsComplex", &computeRipsComplex);
