@@ -2,6 +2,86 @@
 
 All notable changes and fixes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Rips-type ellipsoid complex** (`computeEllipsoidRipsComplex`), implementing
+  arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an
+  anisotropic ellipsoid oriented by a local PCA frame; an edge appears when two
+  ellipsoids first touch; higher simplices come from flag expansion. New
+  permissive geometry in `src/geom/ellipsoid_complex.hpp` (namespace `tdageom`,
+  header-only, C++17). Ambient dimension 2 and 3 only — higher dimensions throw
+  with an explicit message rather than degrading. Experimental.
+
+  This is a **flag complex, not a nerve**, which is what the paper builds and
+  says it builds (Def. 2.2). A simplex enters when its vertices' ellipsoids
+  intersect *pairwise*, which is strictly weaker than sharing a common point, so
+  no nerve lemma applies. The paper's §2.1 considers the Čech-like nerve variant
+  and rejects it as too expensive; that construction is a separate future builder
+  and does not exist here. `FR-6` in SPEC.md now makes mislabelling it a spec
+  violation.
+
+  Semi-axes come either from a fixed tangent-to-normal ratio `q >= 1` with
+  tangent dimension `d - 1` (paper §2.1) or from the normalized local singular
+  values with a 1e-4 floor (Appendix 8.1, selected with `axesMode: 'pca'`).
+  Filtration values are **twice** the birth radius — the Rips-comparable scale,
+  matching the reference implementation's own conversion — so `axesMode: 1`
+  reproduces the Rips filtration bit for bit, verified both natively and through
+  WASM against GUDHI `Rips_complex`.
+- `computeEllipsoidGeometry` returns the fitted ellipsoids (centre, orthonormal
+  frame, semi-axis profile) for renderers, from the same fit the complex uses.
+- `EllipsoidAxesMode` and `EllipsoidGeometry` public types; `npm run
+  test:ellipsoid`; `benchmarks/benchmark_ellipsoid.mjs` and
+  `benchmarks/RESULTS_ELLIPSOID.md`.
+
+### Changed
+- The birth-radius solver does **not** use the paper's nested
+  outer-bisection-on-r with an inner minimization, and the reason is an identity
+  rather than a preference: the Gilitschenski-Hanebeck test function of Prop. 3.1
+  factors as `K(s; r) = 1 - g(s)/r²`, so the whole r dependence is a scalar and
+  `max_s g(s)` yields the birth radius in closed form. What remains is one 1-D
+  concave maximization, solved as a bracketed root-find on the analytic
+  derivative and warm-started from the exact maximizer for proportional shapes
+  (which is why the isotropic case needs no iteration at all and lands on Rips
+  exactly). Two consequences: accuracy is bounded by double-precision rounding
+  instead of the reference's 1e-3 bisection tolerance, and `solver_tolerance` is
+  a *certified* relative error on the radius, read off a two-sided enclosure
+  (secant below, tangent above) that concavity supplies for free.
+
+  The K-function and the reference-shaped nested bisection are implemented too,
+  in the joint eigenbasis of the shape pair, as an independent second opinion for
+  differential tests and for the fixture verifier. They are not the shipped path.
+- Candidate pairs are pruned by a rigorous lower bound on the birth from the
+  projection-support argument, which reduces exactly to the Rips condition for
+  balls. With a cutoff it skips most solves outright: at 300 points in 3D,
+  `maxFiltration = 0.5` takes the pair phase from 89.9 ms to 1.35 ms.
+- `dist/persistent_cohomology.wasm` grew from 846,659 to 870,489 bytes.
+- Native suite 78 → 107 tests, Node suite 180 → 195.
+
+### Notes on verification
+- **The ellipsoid fixtures are deliberately not bit-exact**, unlike every other
+  `src/geom/` path. There is no CGAL-backed predecessor to record, and pinning an
+  iterative solver bit for bit across compilers is neither achievable nor
+  meaningful. The policy, written out in `test/native/gen_ellipsoid_fixture.py`:
+  the primary gate is a verifier that pins no iterative internals — for each of
+  2232 fixture edges with claimed birth `r*`, an independent high-iteration
+  K-function evaluation must satisfy `min_s K(s; r*-δ) < 0 <= min_s K(s; r*+δ)`
+  (2232/2232 confirmed) — backed by agreement with t-uda/ellphi 0.1.2 (MIT) to
+  1.4e-13 relative and with the paper's own reference to within that reference's
+  1e-3 tolerance. Fitted shape matrices *are* pinned tightly (1e-11), because
+  fitting is plain arithmetic and is where a convention mismatch would hide.
+- **Nothing is vendored.** `t-uda/ellphi` is MIT and was evaluated for vendoring;
+  the decision and its reasoning are recorded in THIRD_PARTY_LICENSES.md.
+  `a-zeg/ellipsoids` carries no licence at all and is only ever run out of tree to
+  record fixture numbers; the implementation here is written from the paper with
+  its propositions cited at each step.
+- Two bugs the tests caught before shipping, both worth knowing about: the
+  closed-form 2×2 eigensolve picked the wrong axis when the local covariance was
+  already diagonal (axis-aligned data), and the pruning bound used the
+  ellipsoid's radius along the centre direction where the separation argument
+  needs the width of its *projection*. Those two quantities coincide only for
+  balls, so the bound was silently over-pruning anisotropic pairs.
+
 ## [0.2.0] - 2026-08-28
 
 Minor bump: the license change is a breaking change for consumers who relied on

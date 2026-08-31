@@ -38,6 +38,15 @@ node benchmarks/benchmark_wasm.mjs
 
 Output: `benchmarks/benchmark_results_wasm.json`
 
+Rips-type ellipsoid complex benchmark (separate script; it reports per-pair
+solver cost, which is not comparable to the whole-complex timings above):
+
+```bash
+node benchmarks/benchmark_ellipsoid.mjs --json benchmarks/benchmark_results_ellipsoid.json
+```
+
+Output: [RESULTS_ELLIPSOID.md](RESULTS_ELLIPSOID.md)
+
 Native Python benchmark (optional; requires `pip install gudhi numpy`):
 
 ```bash
@@ -81,6 +90,8 @@ the result JSON's `metadata.build`.
 
 See [RESULTS.md](RESULTS.md) for measured numbers and
 [RESULTS_COMPARISON.md](RESULTS_COMPARISON.md) for the cross-package tables.
+[RESULTS_ELLIPSOID.md](RESULTS_ELLIPSOID.md) covers the ellipsoid complex,
+including baselines against the paper's own reference implementation.
 
 ## Caveats
 

@@ -7,8 +7,8 @@ LICENSE).
 
 CGAL is no longer used, in any path. The weighted (regular) triangulation comes
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, bottleneck-distance,
-farthest-point-subsampling and weak-witness computations are original code in
-`src/geom/` (MIT, part of this package).
+farthest-point-subsampling, weak-witness and Rips-type-ellipsoid computations are
+original code in `src/geom/` (MIT, part of this package).
 
 ## GUDHI
 
@@ -83,6 +83,79 @@ SOFTWARE.
 - **Components used:** `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
   ("BPOW" / "BPOW2d") weighted regular triangulations and the bundled robust
   predicates, backing the weighted alpha complex.
+
+## Not vendored: ellipsoid-complex reference implementations
+
+Neither of the following ships in the `.wasm`, is redistributed, or is
+transcribed into this repo. They are recorded here because they were consulted
+and are run out of tree to generate test fixtures
+(`test/native/gen_ellipsoid_fixture.py`), and because one of them was evaluated
+for vendoring and rejected.
+
+### t-uda/ellphi — MIT, evaluated for vendoring, NOT vendored
+
+- **License:** MIT (Copyright (c) 2025 Tomoki UDA) — verified against the
+  repository's `LICENSE` file
+- **Repository:** https://github.com/t-uda/ellphi
+- **Evaluated at:** commit `303f7966e1749b5bd36fb0906b68049fb08d6aaa`
+  (release 0.1.2); fixture generation uses the PyPI build of the same version
+- **What it is:** an n-dimensional ellipse/ellipsoid tangency solver. Its core
+  is `src/ellphi/_tangency_cpp_impl.cpp`, ~1200 lines behind a plain C ABI (no
+  CPython API), with an optional Eigen path. It solves exactly the quantity our
+  pair phase needs.
+- **Evaluation.** It is solid. It reaches the same formulation we do — a 1-D
+  root-find over the conic pencil with closed-form recovery of the tangency
+  radius — and over 120 random 2D/3D pairs it agrees with our independent
+  derivation to **5e-15**, i.e. machine precision. Its licence is compatible and
+  it is commit-pinnable like Geogram and Hera.
+- **Decision: do not vendor.** The reasons are integration cost, not quality:
+  1. It is one function of what this builder needs. The ellipsoid fitting, the
+     candidate pruning, the certified enclosure, the degenerate-input policy and
+     the complex assembly would all still be ours, so vendoring would remove
+     roughly 150 lines of arithmetic out of ~700.
+  2. Interface mismatch. It takes packed conic coefficient vectors
+     (upper-triangular quadratic part, linear part, constant) and returns through
+     C-ABI status codes; we hold shape matrices and frames per point. The adapter
+     would be comparable in size to the solver we would be avoiding.
+  3. It would be the first non-header-only, non-`tdageom` translation unit in
+     `src/geom/`, needing its own entry in `scripts/build_ph.sh`, plus its Eigen
+     switch and its own error-handling convention, for no numerical gain.
+  4. Its iteration policy is tuned for its own callers (algebraic-sigmoid Newton
+     with failsafe fallbacks). Our fixtures depend on a *certified* two-sided
+     enclosure of the radius, which the concave dual gives us directly and which
+     ellphi does not expose.
+  5. Keeping it external makes it a better *oracle*: an independent
+     implementation we did not write is stronger evidence than the same code
+     linked twice. It is the tight numerical pin in `test/native/test_ellipsoid.cpp`
+     (1.4e-13 relative over 2232 edges).
+- **How it is used:** installed from PyPI into a throwaway virtualenv and called
+  from `test/native/gen_ellipsoid_fixture.py` to record `filtration_c` values.
+  Not a build, test or runtime dependency of this package.
+
+### a-zeg/ellipsoids — NO LICENCE, oracle data generator only
+
+- **License:** **none.** There is no `LICENSE` file and the GitHub licence API
+  returns 404. It therefore carries no grant to copy, modify or redistribute.
+- **Repository:** https://github.com/a-zeg/ellipsoids
+- **Pinned commit:** `d19c40cea6856c8434ba9fd98e1da5c1d5c0f217`
+- **What it is:** the reference implementation accompanying arXiv:2408.11450, the
+  paper `src/geom/ellipsoid_complex.hpp` implements.
+- **How it is used:** read for understanding, and *run* out of tree to record
+  fixture numbers. Algorithms are not copyrightable; our implementation is
+  written from the paper, with the paper's propositions cited at each step. No
+  line of it is copied, and nothing from it is redistributed here — the recorded
+  fixture values are measurements of a computation, not its code.
+- **Reproducing the fixtures** needs a local clone at that commit; the steps are
+  in the header of `test/native/gen_ellipsoid_fixture.py`. Fixture regeneration
+  is a maintainer task, not part of `npm test` or CI.
+
+### shill1729/ellph — NO LICENCE, not used
+
+- Referenced by arXiv:2606.01548 for the *ellipsoidal Čech* (nerve) construction,
+  which this package does not implement. Also unlicensed, and its ALGLIB
+  dependency is GPL/commercial dual-licensed. Recorded here so that a future
+  Čech-type builder starts from the licence position rather than discovering it:
+  ALGLIB must not be vendored.
 
 ## Boost
 

@@ -13,6 +13,7 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
 | **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals supported. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
+| **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. A true ellipsoidal Čech (nerve) complex is a separate construction that does **not** exist here |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
 | **Bottleneck Distance** | Stable | `src/geom` | Exact bottleneck distance between persistence diagrams; the `epsilon` parameter is accepted but ignored |
 | **Rips Complex** | Experimental | GUDHI native | Uses GUDHI `Rips_complex`; explicitly named manual simplex-tree fallback is retained and differential-tested |
@@ -194,6 +195,39 @@ const cechComplex = gudhi.computeCechComplex(
 );
 
 console.log('Čech complex has', cechComplex.simplices.length, 'simplices');
+```
+
+### Ellipsoid Complex (Rips-type)
+
+The Rips-type ellipsoid complex of [arXiv:2408.11450](https://arxiv.org/abs/2408.11450) (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an anisotropic ellipsoid oriented by a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion.
+
+This is a **flag complex**, which is what the paper builds and says it builds (Def. 2.2: "the Rips-type ellipsoid complex is a *flag complex*"). It is **not a nerve** and no nerve lemma applies to it. The paper's §2.1 considers the Čech-like nerve variant and rejects it as computationally too expensive; that construction is a separate builder that does not exist in this package.
+
+Filtration values are **twice the birth radius** — the Rips-comparable scale, in the same units as a Rips edge length. So `axesMode = 1` (isotropic ellipsoids, i.e. balls) reproduces the Rips filtration exactly, and `maxFiltration` is in those same units. This matches the reference implementation's own radius-to-Rips conversion.
+
+```typescript
+const ellipsoidComplex = gudhi.computeEllipsoidRipsComplex(
+  points,
+  2,          // ambient dimension (2 or 3 only; higher is out of scope)
+  17,         // k: local PCA neighbourhood, counting the point itself
+  2,          // axesMode: tangent-to-normal semi-axis ratio q >= 1, or 'pca'
+  2,          // max simplex dimension
+  0.5         // maxFiltration (optional) — pass one for anything but small clouds
+);
+
+console.log('Ellipsoid complex has', ellipsoidComplex.simplices.length, 'simplices');
+```
+
+`axesMode` is either a ratio `q >= 1` (the leading `dimension - 1` semi-axes have length 1, the remaining normal one has length `1/q`) or the string `'pca'`, which takes the semi-axes from the normalized local singular values with a 1e-4 floor. The paper reports `'pca'` performing slightly worse than a fixed ratio (Appendix 8.1, Fig. 14); `k = 17`, `q = 2` are its best reported classification settings (§8.2).
+
+Without `maxFiltration` every pair of ellipsoids eventually touches, so the proximity graph is complete and flag expansion enumerates all C(n,3) triples — the same behaviour the Rips builder has for the same reason. A cutoff both keeps the graph sparse and lets the pruning bound skip pairs before the solver runs. See [benchmarks/RESULTS_ELLIPSOID.md](benchmarks/RESULTS_ELLIPSOID.md).
+
+For renderers, `computeEllipsoidGeometry` returns the fitted ellipsoids themselves — the same fit the complex uses, so the two are always consistent:
+
+```typescript
+const geometry = gudhi.computeEllipsoidGeometry(points, 2, 17, 2);
+// geometry[i] = { center, frame, semiAxes }
+// At filtration value f, ellipsoid i has semi-axes (f / 2) * semiAxes[a] along frame[a].
 ```
 
 ### Euclidean Witness Complex
@@ -430,6 +464,11 @@ class GudhiPersistentCohomology {
   computeRipsComplexManual(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeRipsComplexFromDistanceMatrixManual(distanceMatrix: number[], numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeCechComplex(points: number[], dimension: number, maxRadius: number, maxSimplexDimension?: number): AlphaComplexResult
+  // Rips-type ellipsoid complex: a FLAG complex, not a nerve. 2D/3D only.
+  // Filtration values are twice the birth radius (Rips-comparable scale), and
+  // maxFiltration is in those same units.
+  computeEllipsoidRipsComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension?: number, maxFiltration?: number): AlphaComplexResult
+  computeEllipsoidGeometry(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode): EllipsoidGeometry[]
   computeEuclideanWitnessComplex(points: number[], dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): AlphaComplexResult  // weak witness only
   computeCubicalComplex(data: number[], dimensions: number[]): AlphaComplexResult
   computeCubicalComplex2D(data: number[], width: number, height: number): AlphaComplexResult
@@ -504,6 +543,7 @@ npm test
 npm run test:types        # Type validation tests
 npm run test:wrapper      # TypeScript wrapper tests
 node --test test/cech.test.mjs           # Čech complex tests
+npm run test:ellipsoid                   # Rips-type ellipsoid complex tests
 node --test test/witness.test.mjs        # Euclidean witness complex tests
 node --test test/distance.test.mjs       # Distance metric tests
 node --test test/representations.test.mjs # Persistence representations tests
@@ -573,6 +613,7 @@ native GUDHI or ripser is faster.
 │   C++ core                          │
 │   ├── Alpha Complex (src/geom)      │
 │   ├── Čech Complex (src/geom)       │
+│   ├── Ellipsoid Complex (src/geom)   │
 │   ├── Witness Complex (src/geom)    │
 │   ├── Bottleneck Distance (src/geom)│
 │   ├── Cubical Complex (GUDHI)       │
@@ -594,15 +635,20 @@ native GUDHI or ripser is faster.
 `src/geom/` holds the permissive geometry that used to come from CGAL:
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
 values, the Čech complex, an exact bottleneck distance, farthest-point
-subsampling, and the weak witness complex. The weighted regular triangulation
-comes from the vendored Geogram Delaunay PSM, which carries its own exact
-predicates.
+subsampling, the weak witness complex, and the Rips-type ellipsoid complex. The
+weighted regular triangulation comes from the vendored Geogram Delaunay PSM,
+which carries its own exact predicates.
 
 Arithmetic is double precision, so the same numerical caveats as the former
 `CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
 (coplanar, collinear, coincident) is routed to explicit lower-rank code paths.
 Every path is pinned to fixtures generated from the old CGAL-backed binary —
-see `test/native/`.
+see `test/native/` — except the ellipsoid complex, which has no CGAL-backed
+predecessor to record. Its birth radii come out of an iterative solver, so
+bit-exact pinning across compilers is neither achievable nor meaningful; it is
+gated instead on an independent sign-change verifier plus agreement with two
+external implementations. The reasoning is written out in
+`test/native/gen_ellipsoid_fixture.py`.
 
 **Precision.** The triangulation *combinatorics* are decided by Geogram's
 exact predicates. Filtration *values* are computed in double precision, and

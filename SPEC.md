@@ -12,15 +12,15 @@ Spec-driven development contract. Changes land only if they satisfy a requiremen
 
 Unofficial WebAssembly build of selected GUDHI TDA algorithms, plus original permissive geometry in `src/geom/` and a few manual C++ paths. This is not a complete GUDHI port.
 
-GUDHI-native (stable): cubical, persistent cohomology, zigzag (insert and remove), simplex tree. Permissive reimplementations in `src/geom/` (stable, pinned to the former CGAL build by native fixtures): weighted alpha, Cech, exact bottleneck, Euclidean weak witness. Experimental: GUDHI-native Rips (`Rips_complex`, with an explicitly named manual simplex-tree fallback), Hera optimal-transport Wasserstein (with explicitly named greedy fallbacks), Betti curves, landscapes, and persistence images.
+GUDHI-native (stable): cubical, persistent cohomology, zigzag (insert and remove), simplex tree. Permissive reimplementations in `src/geom/` (stable, pinned to the former CGAL build by native fixtures): weighted alpha, Cech, exact bottleneck, Euclidean weak witness. Experimental: GUDHI-native Rips (`Rips_complex`, with an explicitly named manual simplex-tree fallback), Rips-type ellipsoid complex (`src/geom/ellipsoid_complex.hpp`, 2D/3D, oracled against external implementations rather than a CGAL predecessor), Hera optimal-transport Wasserstein (with explicitly named greedy fallbacks), Betti curves, landscapes, and persistence images.
 
 Client-side in browser, worker, or Node. GUDHI/Inria credit + MIT.
 
 ## 2. Current state (as-is)
 
 API: GudhiPersistentCohomology; package.json exports map exists.
-Build: scripts/build_ph.sh, currently 827 KiB wasm (846,659 bytes, BUILD_MODE=release). No CGAL headers required.
-Tests: 180 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 78 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures.
+Build: scripts/build_ph.sh, currently 850 KiB wasm (870,489 bytes, BUILD_MODE=release). No CGAL headers required.
+Tests: 195 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 107 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures except the ellipsoid family (see FR-2).
 CI: Node 20 only. Headers GUDHI 3.11.0 vs Python GT 3.12.0; do not claim they match. Native geometry tests run before the WASM build.
 Packaging: Release v0.1.0 asset tda-wasm-dist.tar.gz. Not on the public package registry.
 Docs: README honesty pass 2026-08-17. Benchmarks re-measured 2026-08-28 on the CGAL-free build (benchmarks/RESULTS.md, RESULTS_COMPARISON.md).
@@ -31,10 +31,11 @@ Ordering: the emission order of simplices among equal filtration values is NOT p
 ## 3. Functional requirements
 
 FR-1 API stability: exported surface is the public contract; breaking changes need a minor bump pre-1.0 and CHANGELOG.
-FR-2 Correctness: GUDHI-native paths have Python GUDHI ground truth where claimed. `src/geom/` paths are pinned to fixtures generated from the former CGAL build (test/native/*_fixture.hpp); a fixture disagreement means the port is wrong. Default Wasserstein uses Hera and is differential-tested against the explicitly named greedy fallback. Zigzag JSON GT is insert-only. Top-dimension homology is never silently dropped (persistence_dim_max guards issues 2 and 3).
+FR-2 Correctness: GUDHI-native paths have Python GUDHI ground truth where claimed. `src/geom/` paths are pinned to fixtures generated from the former CGAL build (test/native/*_fixture.hpp); a fixture disagreement means the port is wrong. Exception, deliberate and stated: iterative-solver families with no CGAL predecessor are gated on an independent verifier plus external-implementation agreement instead of bit-exact pinning. The ellipsoid complex is the first such family — its primary gate is a K-function sign-change check that pins no iterative internals, backed by agreement with t-uda/ellphi (MIT) to 1.4e-13 and with the paper's own reference to within that reference's 1e-3 tolerance. Neither external implementation is vendored; see THIRD_PARTY_LICENSES.md. Default Wasserstein uses Hera and is differential-tested against the explicitly named greedy fallback. Zigzag JSON GT is insert-only. Top-dimension homology is never silently dropped (persistence_dim_max guards issues 2 and 3).
 FR-3 Memory safety: Emscripten vectors deleted in try/finally.
 FR-4 Environments: browser, worker, Node >=18 ESM. CI currently tests Node 20 only.
 FR-5 Handle-based complex API planned (issue 6).
+FR-6 Honest complex labelling: a construction is called a nerve only if a nerve lemma applies to it. The ellipsoid complex is a *flag* complex built from pairwise intersections, which is what its source paper builds and says it builds; presenting it as a nerve or as an ellipsoidal Cech complex is a spec violation. A true ellipsoidal Cech (nerve) builder is a separate future construction and does not exist in this package.
 
 ## 4. Non-functional requirements
 
@@ -66,3 +67,5 @@ NFR-6 Emission order among equal filtration values is not a stability guarantee.
 - The strong witness complex; only the weak variant is implemented.
 - The explicitly named Wasserstein `*Greedy` fallbacks are not optimal transport.
 - Claiming a complete GUDHI port.
+- The ellipsoid complex above ambient dimension 3: 2D and 3D only, and higher dimensions throw rather than degrade.
+- The ellipsoidal Cech (nerve) complex of arXiv:2606.01548. Only the Rips-type flag complex of arXiv:2408.11450 is implemented.
