@@ -13,7 +13,8 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
 | **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals supported. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
-| **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. A true ellipsoidal Čech (nerve) complex is a separate construction that does **not** exist here |
+| **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. The nerve over the same ellipsoids is the separate builder below |
+| **Ellipsoidal Čech Complex** | Experimental | `src/geom` | **True nerve (ellipsoidal Čech).** Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies — this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D/3D only |
 | **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. 3D is open research and is not implemented. |
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
@@ -230,6 +231,44 @@ For renderers, `computeEllipsoidGeometry` returns the fitted ellipsoids themselv
 const geometry = gudhi.computeEllipsoidGeometry(points, 2, 17, 2);
 // geometry[i] = { center, frame, semiAxes }
 // At filtration value f, ellipsoid i has semi-axes (f / 2) * semiAxes[a] along frame[a].
+### Ellipsoidal Čech Complex (a true nerve)
+
+The ellipsoidal Čech complex of [arXiv:2606.01548](https://arxiv.org/abs/2606.01548) (Giunti, Hill, Ye). Same ellipsoids as the Rips-type builder above — same local-PCA fitting, same options, same filtration scale — but a simplex enters only when the ellipsoids of **all** its vertices share a common point, not when they merely touch pairwise.
+
+This one **is a nerve**, and the argument is short enough to state rather than cite:
+
+1. At every radius the sets are ellipsoids, hence convex.
+2. An intersection of convex sets is convex, so every subfamily intersection is empty or contractible.
+3. A cover whose finite intersections are all contractible is a *good cover*, and the nerve lemma applies to it.
+4. The complex built here is by definition that nerve.
+5. Growing the radius induces the inclusions of covers and hence of nerves, so the statement holds at every scale simultaneously.
+
+So the persistence of this filtration is the persistence of the growing union of ellipsoids — a guarantee the flag complex does not have, because pairwise intersection does not imply a common point. (The source paper's Fig. 1 is exactly three ellipses that meet pairwise long before they meet as a triple.)
+
+```typescript
+const nerve = gudhi.computeEllipsoidCechComplex(
+  points,
+  2,          // ambient dimension (2 or 3 only)
+  8,          // k: local PCA neighbourhood, counting the point itself
+  2,          // axesMode: tangent-to-normal semi-axis ratio q >= 1, or 'pca'
+  2,          // max simplex dimension
+  4.5         // maxFiltration (optional) — pass one for anything but small clouds
+);
+```
+
+Filtration values are **twice the birth radius**, exactly as `computeEllipsoidRipsComplex` emits them, so the two are directly comparable value for value. Note that `computeCechComplex`, the Euclidean minimum-enclosing-ball builder, emits the *radius* instead — comparing against it means halving these values.
+
+Two things you can check, and which the test suite does:
+
+- **`axesMode = 1` reproduces `computeCechComplex`.** With isotropic ellipsoids the minimal intersection radius of a family is the minimum enclosing ball radius of its centres, so the two builders agree simplex for simplex (measured to 1.8e-16 in 2D and 3.0e-16 in 3D).
+- **The nerve is a subcomplex of the flag complex, never the reverse**, and each shared simplex is born no earlier in it. The 1-skeletons are *bit-identical*, because the minimal intersection radius of a pair is the pairwise touch radius.
+
+What the difference buys is a property of the cloud, not a constant. On the `noisy_circle_2d` fixture (60 points, `k = 8`, `q = 2`) the H1 loop is born at the same value in both and dies at 3.585 in the nerve against 2.459 in the flag complex — a lifetime of 3.3067 against 2.1810. Over all 34,220 triangles the nerve/flag birth ratio has median 1.000000, p99 1.3428 and maximum 1.5219, so the max-of-edges shortcut is exact for the typical triple and badly optimistic for a fifth of them. On the `ellipse_2d` fixture the same comparison gains only 1.2%. Both numbers are pinned in `test/canonical_datasets.test.mjs`.
+
+Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error rather than a convergence anecdote. See `src/geom/ellipsoid_cech.hpp` and the oracle rows in [WASM_HONESTY.md](WASM_HONESTY.md).
+
+Cost: without `maxFiltration` every family eventually shares a point, so the complex is the same *set* of simplices as the uncapped flag complex and every triple costs a solve rather than a max of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
+
 ### Wing Complex (2D, flag / Rips-type)
 
 First public implementation of Weng–Zhao, *Persistent homology via curvature-adaptive wing complexes*, AIMS Mathematics 11(1):785–809, 2026, doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). **2D only.** The complex is the **flag complex (Rips-type)** of pairwise wing intersection — not a nerve.
@@ -561,6 +600,10 @@ class GudhiPersistentCohomology {
   // Filtration values are twice the birth radius (Rips-comparable scale), and
   // maxFiltration is in those same units.
   computeEllipsoidRipsComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension?: number, maxFiltration?: number): AlphaComplexResult
+  // Ellipsoidal Čech complex: a TRUE NERVE over the same ellipsoids. 2D/3D only.
+  // Same filtration convention as the flag builder above, so the two are
+  // directly comparable; computeCechComplex emits the radius, not twice it.
+  computeEllipsoidCechComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension?: number, maxFiltration?: number): AlphaComplexResult
   computeEllipsoidGeometry(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode): EllipsoidGeometry[]
   computeWingComplex(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension?: number, maxEps?: number): AlphaComplexResult  // 2D flag / Rips-type, never nerve
   computeKFoldCoverComplex(points: number[], k: number, maxSquaredRadius?: number, maxSimplexDimension?: number): KFoldCoverResult  // exact order-k Delaunay nerve, 3D unweighted
@@ -639,6 +682,7 @@ npm run test:types        # Type validation tests
 npm run test:wrapper      # TypeScript wrapper tests
 node --test test/cech.test.mjs           # Čech complex tests
 npm run test:ellipsoid                   # Rips-type ellipsoid complex tests
+npm run test:ellipsoid-cech              # ellipsoidal Čech complex (true nerve) tests
 node --test test/wing.test.mjs           # 2D wing complex (flag / Rips-type)
 node --test test/kfold.test.mjs          # k-fold cover complex tests
 node --test test/witness.test.mjs        # Euclidean witness complex tests
@@ -710,7 +754,8 @@ native GUDHI or ripser is faster.
 │   C++ core                          │
 │   ├── Alpha Complex (src/geom)      │
 │   ├── Čech Complex (src/geom)       │
-│   ├── Ellipsoid Complex (src/geom) │
+│   ├── Ellipsoid Rips (src/geom)    │
+│   ├── Ellipsoid Čech (src/geom)    │
 │   ├── Wing Complex (src/geom, 2D)  │
 │   ├── k-Fold Cover (src/geom)      │
 │   ├── Witness Complex (src/geom)    │
@@ -734,9 +779,10 @@ native GUDHI or ripser is faster.
 `src/geom/` holds the permissive geometry that used to come from CGAL:
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
 values, the Čech complex, an exact bottleneck distance, farthest-point
-subsampling, the weak witness complex, and the Rips-type ellipsoid complex. The
-weighted regular triangulation comes from the vendored Geogram Delaunay PSM,
-which carries its own exact predicates.
+subsampling, the weak witness complex, the Rips-type ellipsoid complex and the
+ellipsoidal Čech complex (the nerve over the same ellipsoids). The weighted
+regular triangulation comes from the vendored Geogram Delaunay PSM, which
+carries its own exact predicates.
 values, the Čech complex, a 2D wing complex (flag / Rips-type, never a nerve),
 an exact bottleneck distance, farthest-point subsampling, and the weak
 witness complex. The weighted regular triangulation comes from the vendored
@@ -746,12 +792,15 @@ Arithmetic is double precision, so the same numerical caveats as the former
 `CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
 (coplanar, collinear, coincident) is routed to explicit lower-rank code paths.
 Every path is pinned to fixtures generated from the old CGAL-backed binary —
-see `test/native/` — except the ellipsoid complex, which has no CGAL-backed
-predecessor to record. Its birth radii come out of an iterative solver, so
-bit-exact pinning across compilers is neither achievable nor meaningful; it is
-gated instead on an independent sign-change verifier plus agreement with two
-external implementations. The reasoning is written out in
-`test/native/gen_ellipsoid_fixture.py`.
+see `test/native/` — except the two ellipsoid complexes, which have no
+CGAL-backed predecessor to record. Their birth radii come out of iterative
+solvers, so bit-exact pinning across compilers is neither achievable nor
+meaningful; they are gated instead on independent verifiers plus reductions to
+code that is oracled. The Rips-type one uses a K-function sign-change verifier
+plus agreement with two external implementations (reasoning in
+`test/native/gen_ellipsoid_fixture.py`); the Čech one uses an independent primal
+verifier applied to every simplex of a real complex, the source paper's own
+printed Section 2.4 number, and the isotropic reduction to the Čech complex.
 Alpha, Čech, bottleneck, sampling and witness are pinned to fixtures generated
 from the old CGAL-backed binary — see `test/native/`. The wing complex has no
 such oracle (first public implementation); it is pinned to independent native

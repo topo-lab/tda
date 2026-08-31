@@ -17,9 +17,9 @@ All notable changes and fixes to this project are documented in this file.
   says it builds (Def. 2.2). A simplex enters when its vertices' ellipsoids
   intersect *pairwise*, which is strictly weaker than sharing a common point, so
   no nerve lemma applies. The paper's §2.1 considers the Čech-like nerve variant
-  and rejects it as too expensive; that construction is a separate future builder
-  and does not exist here. `FR-6` in SPEC.md now makes mislabelling it a spec
-  violation.
+  and rejects it as too expensive; that construction ships separately as
+  `computeEllipsoidCechComplex` (see below) and the two must not be conflated.
+  `FR-6` in SPEC.md now makes mislabelling either a spec violation.
 
   Semi-axes come either from a fixed tangent-to-normal ratio `q >= 1` with
   tangent dimension `d - 1` (paper §2.1) or from the normalized local singular
@@ -28,6 +28,60 @@ All notable changes and fixes to this project are documented in this file.
   matching the reference implementation's own conversion — so `axesMode: 1`
   reproduces the Rips filtration bit for bit, verified both natively and through
   WASM against GUDHI `Rips_complex`.
+- **Ellipsoidal Čech complex** (`computeEllipsoidCechComplex`), implementing
+  arXiv:2606.01548 (Giunti, Hill, Ye). New permissive geometry in
+  `src/geom/ellipsoid_cech.hpp` (namespace `tdageom`, header-only, C++17).
+  Ambient dimension 2 and 3 only; `maxSimplexDimension` at most 15. Experimental.
+
+  This one **is a nerve**, and unlike the row above the label is earned rather
+  than avoided. Ellipsoids are convex, so every subfamily intersection is convex
+  and hence empty or contractible; a cover whose finite intersections are all
+  contractible is a good cover and the nerve lemma applies to it; the complex
+  built here is by definition that nerve; and growing the radius induces the
+  inclusions, so the statement holds at every scale and the persistence of the
+  filtration is the persistence of the growing union of ellipsoids. A simplex
+  enters when the ellipsoids of *all* its vertices share a common point, which is
+  strictly stronger than the pairwise condition the Rips-type builder uses.
+  `FR-6` in SPEC.md now carries the labelled inventory of both.
+
+  It uses the **same ellipsoids** as `computeEllipsoidRipsComplex` — same
+  local-PCA fitting, same options, same `2 * radius` filtration convention — so
+  the two are directly comparable value for value, and the 1-skeletons are
+  bit-identical because the minimal intersection radius of a pair *is* the
+  pairwise touch radius. From dimension 2 up the nerve is a subcomplex of the
+  flag complex and every shared simplex is born no earlier in it. Note that
+  `computeCechComplex` emits the radius rather than twice it, so comparisons
+  against that builder halve these values.
+
+  Birth times are per-simplex minimal intersection radii, solved through the
+  paper's Lagrangian dual with a **two-sided certificate**: any point is a
+  feasibility witness bounding the radius above, and any weight vector in the
+  probability simplex is an infeasibility witness bounding it below through
+  convex duality (Eq. 4). Both bounds hold at every iterate, so the enclosure is
+  correct whatever the optimizer does and only its width depends on convergence;
+  the tolerance is a certified relative error, defaulting to 1e-10. Families
+  larger than `d + 1` are reduced with the paper's own LP-type
+  combinatorial-dimension bound (Prop. 2.18).
+
+  Oracles, measured rather than asserted: the paper's printed Section 2.4
+  counterexample (stated MIR "approximately 4.87") comes out 4.870561397481 and
+  is confirmed by an independent bracket to the same 12 digits — an example that
+  exists in the paper to show MIR is *not* the minimal enclosing ellipsoid, so
+  reproducing it also pins that we did not take that shortcut. Equal unit balls
+  agree with Welzl minimum enclosing balls to 4.3e-16 and the whole complex with
+  `computeCechComplex` to 3.0e-16, simplex for simplex. Two-ellipsoid families
+  agree with `ellipsoid_pair_birth` to 1.7e-14. Every simplex of a real complex
+  passes an independent primal verifier (log-sum-exp Newton, sharing no
+  optimizer with the shipped dual solver) at r*(1 ± 1e-6) in both directions.
+  18 native tests in `test/native/test_ellipsoid_cech.cpp`.
+
+  What the nerve buys over the flag complex is a property of the cloud, not a
+  constant, and both ends are pinned. On `noisy_circle_2d` the H1 loop is born at
+  the same value in both and dies at 3.585 instead of 2.459 (lifetime 3.3067
+  against 2.1810); over all 34,220 triangles the nerve/flag birth ratio has
+  median 1.000000, p99 1.3428 and maximum 1.5219. On `ellipse_2d` the same
+  comparison gains 1.2%. Neither number should be quoted as general.
+- `npm run test:ellipsoid-cech`.
 - `computeEllipsoidGeometry` returns the fitted ellipsoids (centre, orthonormal
   frame, semi-axis profile) for renderers, from the same fit the complex uses.
 - `EllipsoidAxesMode` and `EllipsoidGeometry` public types; `npm run
