@@ -59,9 +59,10 @@
 //   has no other point of X inside. Rhomboids of equal radius form intervals
 //   [v, rho_max] in the face poset whose minimum v is a vertex; the maximum
 //   satisfies R^2(rho_max) = squared circumradius of A_on(rho_max), and
-//   v = A_in(rho_max) cup A_I where a in A_I iff a lies strictly OUTSIDE the
+//   v = A_in(rho_max) cup A_I where a in A_I iff a lies OUTSIDE the
 //   circumsphere of A_on(rho_max) \ {a} (EO'20 Lemma 7 and the "Algorithm"
-//   paragraph following it). Processing rhomboids by decreasing dimension,
+//   paragraph following it; on the tie see DEGENERACY POLICY point 2 below).
+//   Processing rhomboids by decreasing dimension,
 //   every still-unassigned rhomboid is an interval maximum, so one circumsphere
 //   plus |A_on| side tests settles its whole interval. For k = 1 this reduces
 //   exactly to the alpha-complex rule (an interval maximum with A_in = {} is a
@@ -104,13 +105,27 @@
 //   chamber; that fails for weighted points (EO'20, "Weighted setting").
 //   kfold_cover_complex_3d_weighted() therefore throws unless all weights are
 //   zero, rather than returning something unproven.
-// * Full 3D affine rank required; degenerate (coplanar/collinear/coincident)
-//   input throws with an explicit message instead of silently degrading.
+// * Full 3D affine rank required; degenerate (coplanar/collinear) input throws
+//   with an explicit message instead of silently degrading. So does coincident
+//   input: duplicate sites are rejected outright by prepare_points(), and an
+//   order-j site that the lifted weighted Delaunay finds redundant (which is
+//   what an exactly cospherical configuration such as a rectangle produces at
+//   j = 2) aborts the build rather than dropping a mosaic vertex.
 // * The mosaic is 3-dimensional, so the emitted complex has dimension <= 3.
 //
 // DEGENERACY POLICY (this family is degenerate-heavy by construction: lattices
 // are its flagship input, see the FCC/HCP experiment)
 // ----------------------------------------------------------------------------
+// 0. The output is a pure function of the input. The order-1 weighted Delaunay
+//    per level is called with an insertion order of our own (see
+//    regular_triangulation_3d_real_weights), because Geogram's default BRIO
+//    order is drawn from std::random_device: on cospherical input several
+//    regular triangulations are valid, insertion order picks among them, and
+//    the mosaic would otherwise fluctuate between two calls on exactly the
+//    lattice input this family is built for. Note that determinism is not
+//    general position: the RADII of a mosaic built on an exact lattice are
+//    still numerically hostile (see point 3), so jitter is advisable for
+//    lattice input even though the combinatorics no longer wobble.
 // 1. Triangulation combinatorics are exact — Geogram's own filtered predicates.
 // 2. The A_I side test is a SIGN, and signs are decided exactly:
 //      |A_on| = 1, 2 : A_I = A_on (trivially: the circumcentre of a point/of a
@@ -128,13 +143,29 @@
 //                      Geogram's exact expansion arithmetic whenever the double
 //                      value falls inside the guard (counted in
 //                      diagnostics.exact_sign_fallbacks).
+//    The TIE (sign exactly zero) means a lies ON the circumsphere S_a of
+//    A_on \ {a}, which forces S_a = S: the circumsphere of A_on \ {a} and the
+//    circumsphere of A_on coincide. Both choices then satisfy the hypothesis of
+//    EO'20 Lemma 7 ("the smallest enclosing sphere of A_I that excludes
+//    A_on \ A_I is the circumsphere of A_on"), so the tie is a free choice and
+//    NOT a wrong answer either way: the equal-radius family is strictly larger
+//    than one interval, and whichever half this interval does not cover is
+//    picked up by the sweep as an interval maximum of its own with the same
+//    radius R^2 = R^2(S_a) = R^2(S). This code resolves the tie towards
+//    inclusion (a in A_I); the alternative would produce the same radii. The
+//    test kfold_exact_side_test_fires_inside_a_mosaic pins that on a cloud
+//    that really contains such a tie, against the alpha complex at k = 1 and
+//    the brute-force builder at k = 2.
 // 3. Radius VALUES are constructions, not signs, and are computed in double.
 //    Near-degenerate quadruples on lattice-like input have mathematically
 //    genuine but astronomically large circumspheres (radius ~ 1/sagitta); on a
 //    jittered FCC lattice roughly a tenth of all cells exceed 1e12. Those
 //    values carry no usable digits in double, so a scale-aware bound is applied:
 //    squared radii above kRadiusBoundFactor * (bounding-box diagonal)^2 are
-//    replaced by +infinity and counted in diagnostics.clamped_cells. The
+//    replaced by +infinity. diagnostics.clamped_cells counts the mosaic CELLS
+//    that come out non-finite, not the circumspheres that tripped the bound:
+//    one interval maximum over the bound hands +infinity to its whole interval,
+//    so the two numbers differ by roughly the interval size. The
 //    factor 4 is chosen because r >= 2 * diam(X) already makes Cover_k a single
 //    contractible blob (every ball of radius diam(X) centred at a data point
 //    contains all of X), so no feature of the filtration can be born or die
@@ -179,17 +210,22 @@ struct KFoldDiagnostics {
   std::size_t num_octahedra = 0;
   // 4-rhomboids discovered by the level sweep (all orders).
   std::size_t num_top_rhomboids = 0;
-  // Cells whose squared radius exceeded the scale-aware bound and were set to
-  // +infinity.
+  // Mosaic cells (vertices included) whose squared radius came out
+  // non-finite because it exceeded the scale-aware bound, counted over ALL
+  // radii like the cell counts above. One interval maximum over the bound
+  // hands +infinity to every cell in its interval, so this is larger than the
+  // number of circumspheres that tripped the bound.
   std::size_t clamped_cells = 0;
   // A_I side tests that fell inside the floating-point guard and were redone
   // with Geogram's exact expansion arithmetic.
   std::size_t exact_sign_fallbacks = 0;
-  // Interval anomalies: rhomboids left without a radius by the interval sweep
-  // (must be 0 for input in general position).
+  // Interval anomalies: rhomboids left without a radius by the interval sweep,
+  // plus mosaic cells that could not be emitted because one of their vertices
+  // was missing (must be 0 for input in general position).
   std::size_t interval_anomalies = 0;
-  // Vertices that the per-level weighted Delaunay reported as redundant
-  // (must be 0: every order-j vertex has a non-empty power cell).
+  // Vertices that the per-level weighted Delaunay reported as redundant. Always
+  // 0 on a returned complex: a non-zero count means two order-j sites coincide
+  // and the build throws instead (see discover_top_rhomboids_by_levels).
   std::size_t hidden_level_vertices = 0;
   // Simplices emitted more than once (must be 0).
   std::size_t duplicate_simplices = 0;
@@ -487,8 +523,34 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
     }
 
     const RegularTriangulation3D rt = regular_triangulation_3d_real_weights(lifted);
-    for (const char h : rt.is_hidden) {
-      if (h) ++diag.hidden_level_vertices;
+    std::size_t first_hidden = count;
+    for (std::size_t i = 0; i < rt.is_hidden.size(); ++i) {
+      if (!rt.is_hidden[i]) continue;
+      ++diag.hidden_level_vertices;
+      first_hidden = std::min(first_hidden, i);
+    }
+    if (diag.hidden_level_vertices > 0) {
+      // Every vertex of Del_j has a non-empty order-j Voronoi domain, hence a
+      // non-empty power cell in this lifted triangulation. A hidden site means
+      // two of the lifted sites coincide (which happens for exactly
+      // cospherical input: an exact rectangle already gives its two diagonals
+      // the same loc and wt at j = 2), and then the level sweep silently drops
+      // one of them and mislabels the cells that should carry it. Refuse
+      // instead of returning a mosaic that is missing vertices.
+      std::string subset;
+      for (const int a : verts[first_hidden]) {
+        subset += (subset.empty() ? "" : ",") + std::to_string(a);
+      }
+      throw std::runtime_error(
+          "kfold_cover_complex_3d: degenerate input: " +
+          std::to_string(diag.hidden_level_vertices) + " of " +
+          std::to_string(count) + " order-" + std::to_string(j) +
+          " sites are redundant in the lifted weighted Delaunay (first: {" +
+          subset +
+          "}). This means two order-" + std::to_string(j) +
+          " sites coincide, which only happens for exactly cospherical input; "
+          "perturb the points (the flagship lattice inputs are jittered for "
+          "exactly this reason)");
     }
     if (rt.tets.empty()) {
       throw std::runtime_error(
@@ -709,10 +771,11 @@ inline KFoldCoverComplex build_from_top_rhomboids(
       }
       const Ball ball = power_sphere(wps);
       double r2 = std::max(ball.r2, 0.0);
-      if (!(r2 <= radius_bound)) {
-        r2 = std::numeric_limits<double>::infinity();
-        ++diag.clamped_cells;
-      }
+      // Cells beyond the scale-aware bound are counted where they are emitted,
+      // not here: one interval maximum over the bound hands +infinity to its
+      // whole interval, so counting here would report a fraction of the cells
+      // that actually come out non-finite.
+      if (!(r2 <= radius_bound)) r2 = std::numeric_limits<double>::infinity();
       value[m][i] = r2;
 
       // A_I: the points of A_on that carry an inclusion constraint.
@@ -898,6 +961,7 @@ inline KFoldCoverComplex build_from_top_rhomboids(
   };
 
   for (std::size_t i = 0; i < result.mosaic_vertices.size(); ++i) {
+    if (!std::isfinite(value[0][i])) ++diag.clamped_cells;
     emit({int(i)}, value[0][i]);
   }
   std::size_t cells = result.mosaic_vertices.size();
@@ -917,9 +981,11 @@ inline KFoldCoverComplex build_from_top_rhomboids(
       ++cells;
       ++diag.mosaic_cells_by_dim[std::size_t(m - 1)];
       const double f = value[m][i];
+      if (!std::isfinite(f)) ++diag.clamped_cells;
       // Vertices of the generation-g slice: A_in cup Q, |Q| = g.
       cell_ids.clear();
       std::vector<int> masks;
+      bool complete = true;
       for (int mask = 0; mask < (1 << m); ++mask) {
         int bits = 0;
         for (int b = 0; b < m; ++b) bits += (mask >> b) & 1;
@@ -933,11 +999,19 @@ inline KFoldCoverComplex build_from_top_rhomboids(
         }
         const int id = vertex_id(subset);
         if (id < 0) {
-          ++diag.interval_anomalies;
-          continue;
+          complete = false;
+          break;
         }
         cell_ids.push_back(id);
         masks.push_back(mask);
+      }
+      if (!complete) {
+        // A mosaic vertex of this cell is missing from keys[0], so the cell
+        // cannot be emitted at all. Emitting the vertices we did find would
+        // hand out a lower-dimensional simplex carrying this cell's radius,
+        // and the result would no longer be a subdivision of the mosaic.
+        ++diag.interval_anomalies;
+        continue;
       }
       if (m == 4 && g == 2) {
         // Octahedron: vertices indexed by the 2-subsets of A_on. Split along
@@ -951,15 +1025,10 @@ inline KFoldCoverComplex build_from_top_rhomboids(
           }
           return -1;
         };
+        // All six 2-subsets are present: `complete` above guarantees it.
         const int d0 = id_of(0b0011), d1 = id_of(0b1100);
         const int eq[4] = {id_of(0b0101), id_of(0b1001), id_of(0b1010),
                            id_of(0b0110)};
-        bool ok = d0 >= 0 && d1 >= 0;
-        for (const int e : eq) ok = ok && e >= 0;
-        if (!ok) {
-          ++diag.interval_anomalies;
-          continue;
-        }
         emit({d0, d1}, f);
         for (int t = 0; t < 4; ++t) {
           emit({d0, d1, eq[t]}, f);
@@ -1073,6 +1142,39 @@ inline std::vector<double> prepare_points(const std::vector<double>& coords,
         std::to_string(rank) +
         "); the order-k Delaunay mosaic is implemented for 3D only");
   }
+
+  // Coincident points. Full affine rank does not exclude them, and they are
+  // not a harmless duplicate here: a repeated site makes the order-1 weighted
+  // Delaunay hide one copy, and every k-subset containing either copy has the
+  // same lifted position, so the level sweep would label first-generation
+  // cells with whichever copy survived and silently return the wrong mosaic.
+  // Reject instead, which is also what the documented policy promises.
+  {
+    std::vector<int> order(static_cast<std::size_t>(n));
+    std::iota(order.begin(), order.end(), 0);
+    const double* base = pts.data();
+    std::sort(order.begin(), order.end(), [base](int a, int b) {
+      return std::lexicographical_compare(base + 3 * std::size_t(a),
+                                          base + 3 * std::size_t(a) + 3,
+                                          base + 3 * std::size_t(b),
+                                          base + 3 * std::size_t(b) + 3);
+    });
+    for (std::size_t i = 1; i < order.size(); ++i) {
+      const double* a = base + 3 * std::size_t(order[i - 1]);
+      const double* b = base + 3 * std::size_t(order[i]);
+      if (std::equal(a, a + 3, b)) {
+        const int lo = std::min(order[i - 1], order[i]);
+        const int hi = std::max(order[i - 1], order[i]);
+        throw std::invalid_argument(
+            "kfold_cover_complex_3d: input must not contain coincident points; "
+            "points " +
+            std::to_string(lo) + " and " + std::to_string(hi) +
+            " are identical. The order-k mosaic construction assumes distinct "
+            "sites (a repeated site has an empty order-1 power cell and would "
+            "silently mislabel the mosaic)");
+      }
+    }
+  }
   return pts;
 }
 
@@ -1081,7 +1183,9 @@ inline void validate_k(int k, int n) {
     throw std::invalid_argument("kfold_cover_complex_3d: k must be >= 1, got " +
                                 std::to_string(k));
   }
-  if (k + 3 > n) {
+  // Written as k > n - 3 rather than k + 3 > n so that a large k cannot
+  // overflow int (n >= 1 here, so n - 3 does not underflow past INT_MIN).
+  if (k > n - 3) {
     throw std::invalid_argument(
         "kfold_cover_complex_3d: need at least k+3 points to build the order-k "
         "mosaic in 3D (k=" +
