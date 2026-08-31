@@ -40,6 +40,8 @@
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
+    "review:serve": "node examples/review/serve.mjs",
+    "review:e2e": "cypress run",
     "test": "node --test test/*.test.mjs test/*.test.js",
     "test:types": "node --test test/types.test.js",
     "test:wrapper": "node --test test/index.test.js",
@@ -89,6 +91,7 @@
   "devDependencies": {
     "@types/node": "^20.0.0",
     "c8": "^12.0.0",
+    "cypress": "^15.4.0",
     "ts-node": "^10.9.0",
     "typescript": "^5.0.0"
   },
