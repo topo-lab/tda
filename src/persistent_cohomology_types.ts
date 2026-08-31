@@ -65,6 +65,15 @@ export interface GudhiPersistentCohomologyModule {
   // Cech_complex header)
   computeCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
 
+  // Ellipsoid complexes (src/geom). The Rips-type one is a FLAG complex
+  // (arXiv:2408.11450); the Čech one is a TRUE NERVE (arXiv:2606.01548). Both
+  // emit 2 * radius, the Rips-comparable scale, so their values are directly
+  // comparable with each other and with Rips edge lengths — but NOT with
+  // computeCechComplex above, which emits the radius itself.
+  computeEllipsoidRipsComplex(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension?: number, maxFiltration?: number): any;
+  computeEllipsoidCechComplex(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension?: number, maxFiltration?: number): any;
+  computeEllipsoidGeometry(points: any, dimension: number, neighborhoodSize: number, axesRatio: number): any;
+
   // Wing Complex (src/geom; 2D flag / Rips-type, first public implementation
   // of Weng–Zhao 2026). normalsOrK is either [k] or a flat 2n normal array.
   computeWingComplex(points2d: any, q: number, theta: number, normalsOrK: any, maxSimplexDimension?: number, maxEps?: number): any;
