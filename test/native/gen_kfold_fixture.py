@@ -62,7 +62,10 @@ def barlow_cloud(stacking, nlayers, nx, ny, jitter, seed):
     Recipe from Osang-Edelsbrunner-Saadatfar, Soft Matter 17 (2021) 9107.
     The jitter is mandatory: the exact lattice is massively degenerate
     (cospherical quadruples everywhere), which violates the general-position
-    assumption of the mosaic construction on both sides.
+    assumption of the mosaic construction on both sides. src/geom/kfold_cover.hpp
+    now refuses the exact lattice outright for k >= 2 (two order-2 sites
+    coincide, so a mosaic vertex would silently go missing), so an unjittered
+    cloud here would not produce a comparable fixture at all.
     """
     rng = random.Random(seed)
     offsets = {"A": (0.0, 0.0), "B": (0.5, math.sqrt(3) / 6),

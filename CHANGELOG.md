@@ -5,7 +5,6 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
-<<<<<<< HEAD
 - **Rips-type ellipsoid complex** (`computeEllipsoidRipsComplex`), implementing
   arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an
   anisotropic ellipsoid oriented by a local PCA frame; an edge appears when two
@@ -34,54 +33,6 @@ All notable changes and fixes to this project are documented in this file.
 - `EllipsoidAxesMode` and `EllipsoidGeometry` public types; `npm run
   test:ellipsoid`; `benchmarks/benchmark_ellipsoid.mjs` and
   `benchmarks/RESULTS_ELLIPSOID.md`.
-
-### Changed
-- The birth-radius solver does **not** use the paper's nested
-  outer-bisection-on-r with an inner minimization, and the reason is an identity
-  rather than a preference: the Gilitschenski-Hanebeck test function of Prop. 3.1
-  factors as `K(s; r) = 1 - g(s)/r²`, so the whole r dependence is a scalar and
-  `max_s g(s)` yields the birth radius in closed form. What remains is one 1-D
-  concave maximization, solved as a bracketed root-find on the analytic
-  derivative and warm-started from the exact maximizer for proportional shapes
-  (which is why the isotropic case needs no iteration at all and lands on Rips
-  exactly). Two consequences: accuracy is bounded by double-precision rounding
-  instead of the reference's 1e-3 bisection tolerance, and `solver_tolerance` is
-  a *certified* relative error on the radius, read off a two-sided enclosure
-  (secant below, tangent above) that concavity supplies for free.
-
-  The K-function and the reference-shaped nested bisection are implemented too,
-  in the joint eigenbasis of the shape pair, as an independent second opinion for
-  differential tests and for the fixture verifier. They are not the shipped path.
-- Candidate pairs are pruned by a rigorous lower bound on the birth from the
-  projection-support argument, which reduces exactly to the Rips condition for
-  balls. With a cutoff it skips most solves outright: at 300 points in 3D,
-  `maxFiltration = 0.5` takes the pair phase from 89.9 ms to 1.35 ms.
-- `dist/persistent_cohomology.wasm` grew from 846,659 to 870,489 bytes.
-- Native suite 78 → 107 tests, Node suite 180 → 195.
-
-### Notes on verification
-- **The ellipsoid fixtures are deliberately not bit-exact**, unlike every other
-  `src/geom/` path. There is no CGAL-backed predecessor to record, and pinning an
-  iterative solver bit for bit across compilers is neither achievable nor
-  meaningful. The policy, written out in `test/native/gen_ellipsoid_fixture.py`:
-  the primary gate is a verifier that pins no iterative internals — for each of
-  2232 fixture edges with claimed birth `r*`, an independent high-iteration
-  K-function evaluation must satisfy `min_s K(s; r*-δ) < 0 <= min_s K(s; r*+δ)`
-  (2232/2232 confirmed) — backed by agreement with t-uda/ellphi 0.1.2 (MIT) to
-  1.4e-13 relative and with the paper's own reference to within that reference's
-  1e-3 tolerance. Fitted shape matrices *are* pinned tightly (1e-11), because
-  fitting is plain arithmetic and is where a convention mismatch would hide.
-- **Nothing is vendored.** `t-uda/ellphi` is MIT and was evaluated for vendoring;
-  the decision and its reasoning are recorded in THIRD_PARTY_LICENSES.md.
-  `a-zeg/ellipsoids` carries no licence at all and is only ever run out of tree to
-  record fixture numbers; the implementation here is written from the paper with
-  its propositions cited at each step.
-- Two bugs the tests caught before shipping, both worth knowing about: the
-  closed-form 2×2 eigensolve picked the wrong axis when the local covariance was
-  already diagonal (axis-aligned data), and the pruning bound used the
-  ellipsoid's radius along the centre direction where the separation argument
-  needs the width of its *projection*. Those two quantities coincide only for
-  balls, so the bound was silently over-pruning anisotropic pairs.
 - 2D curvature-adaptive **wing complex** (`src/geom/wing_complex.hpp`,
   `computeWingComplex`): first public implementation of Weng–Zhao, AIMS
   Mathematics 11(1):785–809, 2026, doi:10.3934/math.2026034. Flag complex
@@ -90,7 +41,6 @@ All notable changes and fixes to this project are documented in this file.
   is a paper erratum (region birth +∞ in the T2.1 box; asserted, not a
   code bug). `points2d` rejects non-finite coordinates at both the C++
   entry and the TS wrapper.
-=======
 - **k-fold cover (multicover) complex** — `computeKFoldCoverComplex(points, k,
   maxSquaredRadius?, maxSimplexDimension?)`, backed by the new
   `src/geom/kfold_cover.hpp`. This is the order-k Delaunay mosaic filtered by
@@ -144,8 +94,93 @@ All notable changes and fixes to this project are documented in this file.
   non-positive vertex weights of Algorithm 1. The existing entry point and its
   fixtures are unchanged.
 
+### Changed
+- The birth-radius solver does **not** use the paper's nested
+  outer-bisection-on-r with an inner minimization, and the reason is an identity
+  rather than a preference: the Gilitschenski-Hanebeck test function of Prop. 3.1
+  factors as `K(s; r) = 1 - g(s)/r²`, so the whole r dependence is a scalar and
+  `max_s g(s)` yields the birth radius in closed form. What remains is one 1-D
+  concave maximization, solved as a bracketed root-find on the analytic
+  derivative and warm-started from the exact maximizer for proportional shapes
+  (which is why the isotropic case needs no iteration at all and lands on Rips
+  exactly). Two consequences: accuracy is bounded by double-precision rounding
+  instead of the reference's 1e-3 bisection tolerance, and `solver_tolerance` is
+  a *certified* relative error on the radius, read off a two-sided enclosure
+  (secant below, tangent above) that concavity supplies for free.
+
+  The K-function and the reference-shaped nested bisection are implemented too,
+  in the joint eigenbasis of the shape pair, as an independent second opinion for
+  differential tests and for the fixture verifier. They are not the shipped path.
+- Candidate pairs are pruned by a rigorous lower bound on the birth from the
+  projection-support argument, which reduces exactly to the Rips condition for
+  balls. With a cutoff it skips most solves outright: at 300 points in 3D,
+  `maxFiltration = 0.5` takes the pair phase from 89.9 ms to 1.35 ms.
+- **k-fold cover: coincident and exactly cospherical input is now rejected**,
+  which is what README and the TS docstring already promised. `prepare_points`
+  only checked affine rank, so a duplicated point (rank still 3) went through:
+  Geogram marked one copy redundant and the level sweep labelled the mosaic with
+  the survivor. Duplicates now throw by index, and a redundant order-j site —
+  which is what an exact rectangle produces at j = 2, and what an integer grid or
+  an unjittered close packing produces from k = 2 on — aborts the build with the
+  offending subset in the message instead of dropping a mosaic vertex.
+- **k-fold cover: the output is a pure function of the input**, cospherical
+  input included. Geogram's BRIO insertion order is drawn from
+  `std::random_device` and its point-location walk starts from a tetrahedron
+  picked with a process-global RNG that advances between calls, so on
+  cospherical sites two calls could pick different (equally valid) regular
+  triangulations — on exactly the lattices this family exists for.
+  `regular_triangulation_3d_real_weights` now hands Geogram its own Morton
+  insertion order with `set_reorder(false)` and resets Geogram's RNG.
+  Measured cost: +3% on the whole fixture suite (Morton keeps the spatial
+  locality BRIO was there for; dropping BRIO outright would have cost 1.9x on a
+  uniform 60k cloud and 4.6x on a lexicographically ordered 30³ grid). The
+  weighted-alpha entry point is untouched and keeps Geogram's order.
+  Two-call bit-equality is now pinned natively and through WASM. This complex is
+  the exception to the Reproducibility row of WASM_HONESTY.md.
+- **k-fold cover: `diagnostics.clampedCells` now counts the cells it claims to
+  count.** It was incremented once per interval maximum whose circumsphere
+  exceeded the bound; equal-radius rhomboids come in intervals, so the number
+  under-reported the cells that actually came out `+Infinity` (n = 40 at k = 1:
+  6 reported for 22 infinite cells). It is now counted at emission, over all
+  radii, and at k = 1 it equals the number of non-finite simplices exactly.
+- **k-fold cover: `maxSquaredRadius` is an optional positive cutoff.** The TS
+  wrapper previously mapped any non-finite value to the C++ "no bound" sentinel
+  and passed a finite `0` straight through, so `computeKFoldCoverComplex(pts, 1,
+  0)` returned the FULL complex through WASM while the C++ header returned
+  almost nothing for the same argument. A non-positive cutoff now throws ("Max
+  squared radius must be positive"), matching `computeEllipsoidRipsComplex`'s
+  `maxFiltration`; omitting the argument means unbounded. The binding-level
+  sentinel is unchanged.
+- k-fold cover diagnostics cross the embind boundary as `std::size_t` rather
+  than being `static_cast<int>`, so a large mosaic cannot wrap them silently.
+- `dist/persistent_cohomology.wasm` grew from 846,659 to 984,521 bytes.
+- Native suite 78 → 168 tests, Node suite 180 → 220.
+
+### Notes on verification
+- **The ellipsoid fixtures are deliberately not bit-exact**, unlike every other
+  `src/geom/` path. There is no CGAL-backed predecessor to record, and pinning an
+  iterative solver bit for bit across compilers is neither achievable nor
+  meaningful. The policy, written out in `test/native/gen_ellipsoid_fixture.py`:
+  the primary gate is a verifier that pins no iterative internals — for each of
+  2232 fixture edges with claimed birth `r*`, an independent high-iteration
+  K-function evaluation must satisfy `min_s K(s; r*-δ) < 0 <= min_s K(s; r*+δ)`
+  (2232/2232 confirmed) — backed by agreement with t-uda/ellphi 0.1.2 (MIT) to
+  1.4e-13 relative and with the paper's own reference to within that reference's
+  1e-3 tolerance. Fitted shape matrices *are* pinned tightly (1e-11), because
+  fitting is plain arithmetic and is where a convention mismatch would hide.
+- **Nothing is vendored.** `t-uda/ellphi` is MIT and was evaluated for vendoring;
+  the decision and its reasoning are recorded in THIRD_PARTY_LICENSES.md.
+  `a-zeg/ellipsoids` carries no licence at all and is only ever run out of tree to
+  record fixture numbers; the implementation here is written from the paper with
+  its propositions cited at each step.
+- Two bugs the tests caught before shipping, both worth knowing about: the
+  closed-form 2×2 eigensolve picked the wrong axis when the local covariance was
+  already diagonal (axis-aligned data), and the pruning bound used the
+  ellipsoid's radius along the centre direction where the separation argument
+  needs the width of its *projection*. Those two quantities coincide only for
+  balls, so the bound was silently over-pruning anisotropic pairs.
 ### Testing
-- 13 native tests in `test/native/test_kfold.cpp` (ASan/UBSan, ~25 s) and 5 JS
+- 16 native tests in `test/native/test_kfold.cpp` (ASan/UBSan, ~25 s) and 8 JS
   tests in `test/kfold.test.mjs`. Oracles, in increasing order of
   independence: the alpha complex at k = 1; an exhaustive brute force over all
   quadruples with exact in-sphere signs at n ≤ 25; and
@@ -174,14 +209,45 @@ All notable changes and fixes to this project are documented in this file.
   and **0.574** in HCP; feature B = (0.375, 0.750) is **1.338** in FCC and
   **0.764** in HCP — a ratio of 1.75 : 1.
 
+- The exact-arithmetic side test is now exercised **inside a real mosaic**, not
+  only as an isolated predicate: on a cloud whose Delaunay tetrahedron has its
+  circumcentre exactly on the plane of one face (a north pole plus three points
+  on the equator of the unit sphere), `diagnostics.exactSignFallbacks > 0` and
+  the build still matches the alpha complex at k = 1 and the brute-force builder
+  at k = 2 and k = 3. The jittered FCC/HCP fixtures do **not** reach that branch
+  (measured: 0 fallbacks on every fixture case, `fcc512_k4` included), so a
+  constructed tie is the only way to cover it.
+- The tie itself (side value exactly zero, i.e. the point lies ON the
+  circumsphere of the other three) is a free choice, not a bug: it forces the
+  circumsphere of `A_on \ {a}` to coincide with the circumsphere of `A_on`, so
+  both readings satisfy the hypothesis of EO'20 Lemma 7 and the equal-radius
+  family is larger than one interval. Measured, not argued: recompiling the two
+  side tests with the strict convention (`> 0` instead of `>= 0`) leaves the
+  whole stream — vertices, simplices and all radii to 17 digits, k = 1, 2, 3 —
+  bit-identical on that tie cloud.
+- The clamp's own comparison against the alpha complex is no longer skipped by
+  accident: `|inf - finite| / inf` is NaN and `std::max` swallowed it, so the
+  clamped cells of the k = 1 cross-check were silently ignored. They are now
+  compared explicitly (every clamped cell must be one the alpha complex puts
+  above the bound; 22 of them on the n = 40 cloud).
+
 ### Fixed
+- A mosaic cell whose vertex lookup failed was still emitted with the vertices
+  that *had* been found, so a tetrahedron could come out as a triangle carrying
+  the cell's radius and the result would not be a subdivision of the mosaic. The
+  whole cell is now skipped, as the octahedron branch already did. The lookup
+  cannot fail for a complete face poset — `interval_anomalies` counts it and must
+  be 0 — but "cannot happen" is not a reason to corrupt the output when it does.
+- `validate_k` compares `k > n - 3` instead of `k + 3 > n`, so
+  `kfold_cover_complex_3d(pts, INT_MAX)` throws instead of overflowing a signed
+  int (UBSan would have flagged it; the JS wrapper validated `k` first, the
+  header did not).
 - The `|A_on| = 3` side test does not use `GEO::PCK::dot_3d`: in the vendored
   Geogram PSM that entry point filters with `det_3d_filter()`, which evaluates
   the 3×3 determinant `|p0 p1 p2|` rather than the dot product of differences,
   so it returns the wrong sign whenever the filter succeeds (only its exact
   fallback `dot_3d_exact()` is correct). `src/geom/kfold_cover.hpp` computes
   that sign itself, with an exact fallback.
->>>>>>> feat/kfold-cover
 
 ## [0.2.0] - 2026-08-28
 
