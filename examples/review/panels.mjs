@@ -22,6 +22,7 @@ export const CHIP_TEXT = {
   kfold: 'exact (order-k Delaunay nerve)',
   cech: 'true nerve (Cech)',
   ellipsoidCech: 'true nerve (ellipsoidal Cech)',
+  box: 'nerve (= flag, by Helly for boxes); step-quantized',
 };
 
 const WING_Q = 1 / 3;
@@ -123,6 +124,29 @@ function ellipsoidCech2d(dataset, glyphsOn) {
   };
 }
 
+// Step size chosen per dataset so the real features span several steps: the
+// filtration is quantized to multiples of pi, so too coarse a step erases short
+// bars entirely (measured on dogbone: the neck loop vanishes at pi = 0.3).
+const BOX_PI = { noisy_circle_2d: 0.1, ellipse_2d: 0.1, dogbone_2d: 0.1 };
+const BOX_ALPHA = 0.5;
+
+function box2d(dataset) {
+  const pi = BOX_PI[dataset];
+  return {
+    id: `${dataset}-box`,
+    dataset,
+    complex: 'box',
+    title: 'Box filtration',
+    params: `pi ${pi} | alpha ${BOX_ALPHA} | maxSimplexDim 2 | filtration = step x pi`,
+    note: 'bar endpoints are grid values: diagrams at different pi are not comparable',
+    build: (g, data) => ({
+      result: g.computeBoxFiltration(data.points, 2, pi, BOX_ALPHA, undefined, 2, true),
+      positions: data.points,
+      dimension: 2,
+    }),
+  };
+}
+
 function wing2d(dataset) {
   const cut = CUTOFF_2D[dataset];
   return {
@@ -167,6 +191,7 @@ export const PANELS = [
   cech2d('noisy_circle_2d'),
   ellipsoid2d('noisy_circle_2d', false),
   ellipsoidCech2d('noisy_circle_2d', false),
+  box2d('noisy_circle_2d'),
   wing2d('noisy_circle_2d'),
 
   rips2d('ellipse_2d'),

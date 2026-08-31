@@ -8,6 +8,7 @@ const PANELS = [
   { id: 'noisy_circle_2d-cech', complex: 'cech' },
   { id: 'noisy_circle_2d-ellipsoid', complex: 'ellipsoid' },
   { id: 'noisy_circle_2d-ellipsoid-cech', complex: 'ellipsoidCech' },
+  { id: 'noisy_circle_2d-box', complex: 'box' },
   { id: 'noisy_circle_2d-wing', complex: 'wing' },
   { id: 'ellipse_2d-rips', complex: 'rips' },
   { id: 'ellipse_2d-ellipsoid', complex: 'ellipsoid' },
@@ -28,6 +29,7 @@ const PANELS = [
 // styling nit.
 const CHIP_TEXT = {
   cech: 'true nerve (Cech)',
+  box: 'nerve (= flag, by Helly for boxes); step-quantized',
   ellipsoidCech: 'true nerve (ellipsoidal Cech)',
   rips: 'flag complex (Rips-type)',
   ellipsoid: 'flag complex (Rips-type)',
