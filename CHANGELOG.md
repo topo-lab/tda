@@ -95,6 +95,64 @@ All notable changes and fixes to this project are documented in this file.
   is a paper erratum (region birth +∞ in the T2.1 box; asserted, not a
   code bug). `points2d` rejects non-finite coordinates at both the C++
   entry and the TS wrapper.
+- **Box filtration** (`src/geom/box_filtration.hpp`, `computeBoxFiltration`):
+  first public implementation of Alvarado, Gupta and Krishnamoorthy, *Box
+  Filtration*, arXiv:2404.05859. Each point starts as a degenerate box and
+  grows in steps of π inside the l∞ ball of radius `j·π` around itself, by the
+  paper's growth rule; simplices are born when their boxes first intersect.
+  2D and 3D, point cover, unweighted. The repository the paper advertises
+  (`github.com/pragup/Box-Filteration`) is deleted — 404 via the GitHub API,
+  last Wayback capture 2025-03-18, no LICENSE file — so nothing was ported.
+  Experimental.
+
+  **This one is a nerve**, not a Rips-type stand-in like the ellipsoid and
+  wing complexes: axis-aligned boxes have the Helly property axiswise, so a
+  family that intersects pairwise already shares a common point (the paper's
+  Lemma 2.24, proved by intersecting intervals axis by axis). The flag complex
+  of the box-intersection graph therefore *is* the nerve, with the full nerve
+  lemma behind it. Guarantee label: **"nerve (= flag, by Helly for boxes);
+  step-quantized filtration"**. `FR-6` in SPEC.md now makes downgrading that
+  label a spec violation, just as inflating the other two is.
+
+  **Filtration values are exactly the grid `{0, π, ..., mπ}`.** That is the
+  construction, not a rounding artefact, and it changes how diagrams should be
+  read: a one-step bar means "born and died between two consecutive grid
+  values", π is a resolution the caller chooses, and diagrams computed at
+  different π are not comparable bar for bar. Documented in the wrapper's
+  docstring, WASM_HONESTY.md and README, and pinned in both test suites.
+
+  **No LP solver ships, and none is needed.** The paper solves a linear
+  program per box per step. Two findings, both pinned in the native suite.
+  The program does *not* separate per coordinate — the l∞ term of Eq. (1)
+  makes covering a point an AND across axes, and the counterexample is a pivot
+  box at the origin with one point at (1,1) and α = 0.6, where the joint
+  optimum is no growth at cost 0.6 while a per-axis reading grows fully at
+  cost 0.8. But the coupled objective is submodular and L♮-convex in the 2n
+  growth variables, so steepest descent over the 2^(2n) subset directions is a
+  global-optimality certificate (63 directions in 3D) and each line search is
+  closed form. An exact zero-cost widening pass then replaces the paper's
+  binary search for the largest optimal box (tolerance 0.1, `O(log(mnπ))`
+  extra solves per step), which is why the paper's faster k-optimal variant is
+  not implemented.
+
+  Deterministic bit for bit on all input, degenerate included: integer step
+  logic, closed-form interval arithmetic, and exact interval-overlap tests
+  with no epsilon. Duplicate points are **accepted** and connect at 0, unlike
+  `computeKFoldCoverComplex`, which throws on them — a duplicate breaks the
+  order-k mosaic, whereas here it is two cover elements that always coincide.
+
+  Oracles are all written here, since none survives: brute-force enumeration
+  of the vertices of the growth program's hyperplane arrangement, the α = 0
+  and α = 1 closed forms, an independent all-subset nerve simulator that never
+  uses the Helly shortcut, and a direct check of Lemma 2.24 on random box
+  families (`test/native/test_box.cpp`, 16 tests under ASan/UBSan).
+  `test/box.test.mjs` re-checks the nerve property through WASM and pins the
+  canonical datasets: `noisy_circle_2d` gives exactly one H1 loop, and
+  `dogbone_2d` gives the same three features Rips, ellipsoid-Rips and wing
+  find, at 2, 2 and 1 steps.
+- `BoxFiltrationResult`, `BoxFiltrationDiagnostics` and `BoxExtent` public
+  types. `includeBoxes` returns every box at every step for renderers;
+  `diagnostics.iterationCapHits` must be 0.
 - **k-fold cover (multicover) complex** — `computeKFoldCoverComplex(points, k,
   maxSquaredRadius?, maxSimplexDimension?)`, backed by the new
   `src/geom/kfold_cover.hpp`. This is the order-k Delaunay mosaic filtered by

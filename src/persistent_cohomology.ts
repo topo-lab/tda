@@ -28,6 +28,8 @@ import {
   Simplex,
   AlphaComplexResult,
   KFoldCoverResult,
+  BoxExtent,
+  BoxFiltrationResult,
   CubicalComplexResult,
   EllipsoidAxesMode,
   EllipsoidGeometry,
@@ -61,6 +63,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeEllipsoidCechComplex',
   'computeEllipsoidGeometry',
   'computeWingComplex',
+  'computeBoxFiltration',
   'computeEuclideanWitnessComplex',
   'computeCubicalComplex',
   'computeCubicalComplex2D',
@@ -1270,6 +1273,188 @@ export class GudhiPersistentCohomology {
       if (vectorPoints) vectorPoints.delete();
       if (vectorNormals) vectorNormals.delete();
       if (simplicesVector) simplicesVector.delete();
+    }
+  }
+
+  /**
+   * Compute the box filtration of a 2D or 3D point cloud: a genuine NERVE.
+   *
+   * First public implementation of Alvarado, Gupta and Krishnamoorthy,
+   * "Any Dimension Polynomial Time Algorithm for Multiparameter Persistent
+   * Homology" / the box filtration, arXiv:2404.05859. The reference repository
+   * the paper links is deleted, so this is written from the definitions.
+   *
+   * Every point starts as a degenerate box and grows, one step at a time,
+   * inside the l∞ ball of radius `j * stepSize` around itself, following the
+   * paper's growth rule: growth is worth taking when it covers other points
+   * (each worth `alpha`) for less than it costs in added width (each unit
+   * worth `1 - alpha`, normalised by the neighbourhood). Simplices are born
+   * when their boxes first intersect.
+   *
+   * WHY THIS ONE IS A NERVE, not a Rips-type stand-in like the wing and
+   * ellipsoid complexes: axis-aligned boxes have the Helly property axiswise,
+   * so a subfamily that intersects pairwise already shares a point. The flag
+   * complex of the box-intersection graph therefore IS the nerve of the boxes,
+   * and the nerve theorem applies in full — sublevel sets are homotopy
+   * equivalent to the union of the boxes, and the equivalence commutes with
+   * the inclusions.
+   *
+   * QUANTIZATION — read this before interpreting a diagram. Boxes grow in
+   * whole steps, so every birth and death is an exact multiple of `stepSize`:
+   * bar endpoints are grid values, not measurements. `stepSize` is the
+   * resolution you chose, so a bar of length `stepSize` is one step long and
+   * means "appeared and vanished between two consecutive grid values", not
+   * "noise". Halving `stepSize` doubles the resolution and the cost. Compare
+   * diagrams only at equal `stepSize`; a bottleneck distance between diagrams
+   * on different grids mostly measures the grids.
+   *
+   * Deterministic: same points, same `stepSize` and `alpha` give a
+   * bit-identical result on every run and platform. The step logic is integer
+   * and the intersection tests are exact interval comparisons in doubles, with
+   * no epsilon and no tie-breaking by input order.
+   *
+   * Duplicate points are ACCEPTED and connect at filtration 0, unlike
+   * `computeKFoldCoverComplex`, which rejects them — a duplicate breaks the
+   * order-k mosaic, whereas here it is simply two boxes that always coincide.
+   * Collinear and coincident clouds are fine for the same reason.
+   *
+   * @param points Flat array of coordinates, `dimension` per point
+   * @param dimension 2 or 3
+   * @param stepSize π > 0: the growth increment AND the filtration grid
+   * @param alpha Growth aggressiveness in [0, 1]. 0 never grows, leaving the
+   *        discrete complex; 1 grows every box to its whole neighbourhood,
+   *        which makes this the l∞ Rips filtration sampled on the grid. The
+   *        paper's experiments use values around 0.5.
+   * @param maxSteps Stop after this many steps. Omit to run to the paper's m,
+   *        the first step whose neighbourhood covers the whole cloud — past
+   *        which every box contains every point and nothing changes.
+   * @param maxSimplexDimension Cap the emitted simplex dimension (default 3)
+   * @param includeBoxes Also return every box at every step, for rendering the
+   *        growth. Costs `(numSteps + 1) * numPoints` box records, so it is
+   *        off by default.
+   */
+  computeBoxFiltration(
+    points: number[],
+    dimension: number,
+    stepSize: number,
+    alpha: number,
+    maxSteps?: number,
+    maxSimplexDimension: number = 3,
+    includeBoxes: boolean = false
+  ): BoxFiltrationResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (dimension !== 2 && dimension !== 3) {
+      throw new Error(
+        `Box filtration supports dimension 2 and 3 only, got ${dimension}`
+      );
+    }
+    if (!Array.isArray(points) || points.length % dimension !== 0) {
+      throw new Error(
+        `Points array length (${points?.length}) must be a multiple of ` +
+        `dimension (${dimension})`
+      );
+    }
+    if (!points.every((c) => typeof c === 'number' && Number.isFinite(c))) {
+      throw new Error('All box filtration coordinates must be finite numbers');
+    }
+    if (!(stepSize > 0) || !Number.isFinite(stepSize)) {
+      throw new Error(`Step size must be a positive finite number, got ${stepSize}`);
+    }
+    if (!(alpha >= 0 && alpha <= 1)) {
+      throw new Error(`alpha must lie in [0, 1], got ${alpha}`);
+    }
+    if (maxSteps !== undefined && (!Number.isInteger(maxSteps) || maxSteps < 1)) {
+      throw new Error(`maxSteps must be a positive integer, got ${maxSteps}`);
+    }
+    if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0) {
+      throw new Error(
+        `maxSimplexDimension must be a non-negative integer, got ${maxSimplexDimension}`
+      );
+    }
+
+    let vectorPoints: any = null;
+    let result: any = null;
+    let simplicesVector: any = null;
+    let extentsVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      // Non-positive maxSteps is the C++ side's "use the paper's m" sentinel,
+      // the same convention computeKFoldCoverComplex uses for its cutoff. A
+      // caller's non-positive value was rejected above, so 0 means "omitted".
+      result = (this.module as any).computeBoxFiltration(
+        vectorPoints,
+        dimension,
+        stepSize,
+        alpha,
+        maxSteps !== undefined ? maxSteps : 0,
+        maxSimplexDimension,
+        includeBoxes
+      );
+
+      simplicesVector = result.simplices;
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+
+      const numBoxes: number = result.numBoxes;
+      const numSteps: number = result.numSteps;
+      let boxes: BoxExtent[][] | undefined;
+      if (includeBoxes) {
+        extentsVector = result.boxExtents;
+        boxes = [];
+        let at = 0;
+        for (let step = 0; step <= numSteps; step++) {
+          const perStep: BoxExtent[] = [];
+          for (let box = 0; box < numBoxes; box++) {
+            const lower: number[] = [];
+            const upper: number[] = [];
+            for (let d = 0; d < dimension; d++) lower.push(extentsVector.get(at++));
+            for (let d = 0; d < dimension; d++) upper.push(extentsVector.get(at++));
+            perStep.push({ lower, upper });
+          }
+          boxes.push(perStep);
+        }
+      }
+
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts,
+        numSteps,
+        stepSize: result.stepSize,
+        alpha: result.alpha,
+        maxBirthStep: result.maxBirthStep,
+        numEdges: result.numEdges,
+        ...(boxes !== undefined ? { boxes } : {}),
+        diagnostics: {
+          expansions: result.numExpansions,
+          descentSteps: result.numDescentSteps,
+          iterationCapHits: result.numIterationCapHits
+        }
+      };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Box filtration computation failed: ${err.message}`);
+    } finally {
+      if (simplicesVector) simplicesVector.delete();
+      if (extentsVector) extentsVector.delete();
+      if (result) result.delete();
+      if (vectorPoints) vectorPoints.delete();
     }
   }
 

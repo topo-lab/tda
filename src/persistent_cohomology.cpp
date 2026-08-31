@@ -27,9 +27,11 @@
 
 // Permissive geometry module (no CGAL): weighted alpha, Čech, bottleneck,
 // Rips-type ellipsoid, Euclidean weak witness complex, the 2D wing complex
-// (flag / Rips-type), and the k-fold cover (order-k Delaunay mosaic).
+// (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic), and the box
+// filtration (a nerve, by the Helly property of boxes).
 #include "geom/alpha_complex.hpp"
 #include "geom/bottleneck.hpp"
+#include "geom/box_filtration.hpp"
 #include "geom/cech_complex.hpp"
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
@@ -872,6 +874,116 @@ std::vector<SimplexData> computeWingComplex(
     simplex_tree.expansion(max_simplex_dimension);
   }
   return extractSimplexData(simplex_tree);
+}
+
+//=============================================================================
+// BOX FILTRATION (2D/3D, a nerve by the Helly property of boxes)
+//=============================================================================
+// src/geom/box_filtration.hpp grows an axis-aligned box around every point and
+// emits the flag complex of the box-intersection graph. Unlike the wing and
+// ellipsoid complexes, that flag complex is not a Rips-type stand-in: boxes
+// have the Helly property axiswise, so a pairwise-intersecting subfamily
+// really does share a point and the flag complex IS the nerve.
+
+/// Result of computeBoxFiltration: the simplex stream, optionally the grown
+/// boxes, and the expansion engine's diagnostics.
+struct BoxFiltrationData {
+  std::vector<SimplexData> simplices;
+  /// Flat box corners, empty unless the caller asked for them. Layout is
+  /// step-major: (numSteps + 1) blocks of numBoxes boxes, each box being
+  /// `dimension` lower coordinates followed by `dimension` upper ones.
+  std::vector<double> boxExtents;
+  int dimension = 0;
+  int numBoxes = 0;
+  /// m: filtration values are exactly {0, stepSize, ..., m * stepSize}.
+  int numSteps = 0;
+  double stepSize = 0.0;
+  double alpha = 0.0;
+  /// Last step at which any edge was born; 0 means every box already met its
+  /// neighbours as a degenerate pivot (duplicated points only).
+  int maxBirthStep = 0;
+  std::size_t numEdges = 0;
+  /// Growth subproblems solved: numBoxes * numSteps.
+  std::size_t numExpansions = 0;
+  /// Steepest-descent moves over all of them, a cost measure.
+  std::size_t numDescentSteps = 0;
+  /// Growth subproblems that stopped on the iteration cap instead of on a
+  /// local minimum. Must be 0: the objective is L-natural-convex, so descent
+  /// terminates, and a non-zero count means a numerical stall.
+  std::size_t numIterationCapHits = 0;
+
+  BoxFiltrationData() noexcept = default;
+  BoxFiltrationData(const BoxFiltrationData&) = default;
+  BoxFiltrationData(BoxFiltrationData&&) noexcept = default;
+  BoxFiltrationData& operator=(const BoxFiltrationData&) = default;
+  BoxFiltrationData& operator=(BoxFiltrationData&&) noexcept = default;
+  ~BoxFiltrationData() = default;
+};
+
+/// Build the box filtration of a 2D or 3D point cover (Alvarado, Gupta and
+/// Krishnamoorthy, "Any Dimension Polynomial Time Algorithm for Multiparameter
+/// Persistent Homology"/"Box filtration", arXiv:2404.05859).
+///
+/// Every point is a degenerate pivot box that grows, step by step, inside the
+/// l_infinity neighbourhood of radius j * step_size around its pivot, by the
+/// paper's growth rule (Eq. 2a-2b). A simplex is born at j * step_size when
+/// its boxes first pairwise intersect, which by Lemma 2.24 is exactly when
+/// they first share a common point.
+///
+/// @param points Flat coordinates, `dimension` per point.
+/// @param dimension 2 or 3.
+/// @param step_size pi > 0: both the growth increment and the filtration grid.
+/// @param alpha Growth aggressiveness in [0,1]. 0 never grows (the complex
+///        stays discrete); 1 grows every box to its whole neighbourhood, which
+///        makes the filtration the l_infinity Rips filtration sampled on the
+///        grid.
+/// @param max_steps Cap on m. Non-positive means "use the paper's m", the
+///        smallest j whose neighbourhood already covers the cloud.
+/// @param max_simplex_dim Cap the emitted simplex dimension.
+/// @param include_box_extents Copy out the grown boxes at every step. Costs
+///        (m + 1) * n * 2 * dimension doubles, so it is opt-in.
+BoxFiltrationData computeBoxFiltration(
+    const std::vector<double>& points,
+    int dimension,
+    double step_size,
+    double alpha,
+    int max_steps,
+    int max_simplex_dim,
+    bool include_box_extents) {
+
+  const tdageom::BoxFiltrationResult filtration = tdageom::box_filtration(
+      points, dimension, step_size, alpha, max_steps, max_simplex_dim);
+
+  // Route through the simplex tree so the emitted order matches every other
+  // complex in this module (faces before cofaces, GUDHI filtration order).
+  SimplexTree simplex_tree;
+  fillSimplexTree(simplex_tree, filtration.simplices);
+
+  BoxFiltrationData result;
+  result.simplices.reserve(simplex_tree.num_simplices());
+  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
+    std::vector<int> vertices;
+    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
+    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+    for (const auto vertex : vertex_range) {
+      vertices.push_back(static_cast<int>(vertex));
+    }
+    result.simplices.emplace_back(std::move(vertices),
+                                  simplex_tree.filtration(f_simplex));
+  }
+
+  if (include_box_extents) result.boxExtents = filtration.box_extents;
+  result.dimension = filtration.dimension;
+  result.numBoxes = filtration.num_boxes;
+  result.numSteps = filtration.num_steps;
+  result.stepSize = filtration.step_size;
+  result.alpha = filtration.alpha;
+  result.maxBirthStep = filtration.max_birth_step;
+  result.numEdges = filtration.num_edges;
+  result.numExpansions = filtration.num_expansions;
+  result.numDescentSteps = filtration.num_descent_steps;
+  result.numIterationCapHits = filtration.num_iteration_cap_hits;
+  return result;
 }
 
 //=============================================================================
@@ -2240,6 +2352,22 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
     .property("numIntervalAnomalies", &KFoldCoverData::numIntervalAnomalies)
     .property("squaredRadiusBound", &KFoldCoverData::squaredRadiusBound);
 
+  // BoxFiltrationData - the box filtration plus its grown boxes
+  class_<BoxFiltrationData>("BoxFiltrationData")
+    .constructor<>()
+    .property("simplices", &BoxFiltrationData::simplices)
+    .property("boxExtents", &BoxFiltrationData::boxExtents)
+    .property("dimension", &BoxFiltrationData::dimension)
+    .property("numBoxes", &BoxFiltrationData::numBoxes)
+    .property("numSteps", &BoxFiltrationData::numSteps)
+    .property("stepSize", &BoxFiltrationData::stepSize)
+    .property("alpha", &BoxFiltrationData::alpha)
+    .property("maxBirthStep", &BoxFiltrationData::maxBirthStep)
+    .property("numEdges", &BoxFiltrationData::numEdges)
+    .property("numExpansions", &BoxFiltrationData::numExpansions)
+    .property("numDescentSteps", &BoxFiltrationData::numDescentSteps)
+    .property("numIterationCapHits", &BoxFiltrationData::numIterationCapHits);
+
   // Vectors
   register_vector<int>("VectorInt");
   register_vector<std::vector<int>>("VectorVectorInt");
@@ -2277,6 +2405,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeEllipsoidCechComplex", &computeEllipsoidCechComplex);
   // Wing Complex (2D, flag / Rips-type; first public implementation)
   function("computeWingComplex", &computeWingComplex);
+
+  // Box filtration (2D/3D; a nerve by Helly, first public implementation)
+  function("computeBoxFiltration", &computeBoxFiltration);
 
   // Euclidean Witness Complex (weak witness variant only)
   function("computeEuclideanWitnessComplex", &computeEuclideanWitnessComplex);
