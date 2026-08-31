@@ -13,7 +13,9 @@ mkdir -p build
 export LSAN_OPTIONS="suppressions=$HERE/lsan.supp:print_suppressions=0"
 
 CXX="${CXX:-clang++}"
-CXXFLAGS="-std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -DGEO_STATIC_LIBS"
+# TDD_SOURCE_DIR lets a test locate side-car fixture data (kfold_fixture.txt)
+# without depending on the working directory.
+CXXFLAGS="-std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -DGEO_STATIC_LIBS -DTDD_SOURCE_DIR=\"$HERE\""
 
 status=0
 for src in test_*.cpp; do
