@@ -189,6 +189,31 @@ TEST(kfold_k1_matches_the_alpha_complex) {
   CHECK(kf.diagnostics.interval_anomalies == 0);
   CHECK(kf.diagnostics.duplicate_simplices == 0);
   CHECK(kf.diagnostics.hidden_level_vertices == 0);
+
+  // The degeneracy clamp DOES fire on this cloud (sliver tetrahedra whose
+  // circumradius runs past 4 * bbox diagonal^2), and the loop above skips
+  // those pairs silently because |inf - finite| / inf is NaN. Check them
+  // explicitly: every clamped cell must be a cell the alpha complex gives a
+  // huge finite value, never a small one. This is the degeneracy the clamp
+  // exists for, so it is the interesting half of the comparison.
+  std::size_t clamped = 0, clamped_below_bound = 0;
+  double smallest_clamped_alpha = std::numeric_limits<double>::infinity();
+  for (const auto& [key, vk] : kf_map) {
+    if (std::isfinite(vk)) continue;
+    ++clamped;
+    const double va = alpha_map.at(key);
+    smallest_clamped_alpha = std::min(smallest_clamped_alpha, va);
+    if (va <= kf.diagnostics.squared_radius_bound) ++clamped_below_bound;
+  }
+  CHECK(clamped > 0);                            // the clamp is exercised here
+  CHECK(clamped == kf.diagnostics.clamped_cells);  // counted, cell for cell
+  CHECK(clamped_below_bound == 0);
+  if (clamped == 0 || clamped_below_bound != 0) {
+    std::printf("    clamped %zu (counter %zu), %zu below the bound %.6g, "
+                "smallest alpha value there %.6g\n",
+                clamped, kf.diagnostics.clamped_cells, clamped_below_bound,
+                kf.diagnostics.squared_radius_bound, smallest_clamped_alpha);
+  }
 }
 
 TEST(kfold_matches_brute_force_at_small_n) {
@@ -274,8 +299,103 @@ TEST(kfold_rejects_degenerate_and_out_of_range_input) {
 
   const std::vector<double> pts = random_points(10, 0x424242ull);
   CHECK_THROWS(kfold_cover_complex_3d(pts, 0));
-  CHECK_THROWS(kfold_cover_complex_3d(pts, 8));  // k + 3 > n
+  CHECK_THROWS(kfold_cover_complex_3d(pts, 8));  // k > n - 3
   CHECK_THROWS(kfold_cover_complex_3d({1.0, 2.0}, 1));
+  // k is compared as k > n - 3, not k + 3 > n, so a huge k cannot overflow the
+  // signed addition (UBSan would trip on the old form).
+  CHECK_THROWS(kfold_cover_complex_3d(pts, std::numeric_limits<int>::max()));
+}
+
+TEST(kfold_rejects_coincident_and_cospherical_input) {
+  // (a) A repeated point. Full affine rank does not exclude it, and Geogram
+  //     would mark one copy redundant and label the mosaic with the other, so
+  //     it is rejected outright (as the documented policy always claimed).
+  std::vector<double> dup = random_points(20, 0xd00dull);
+  for (int d = 0; d < 3; ++d) dup[3 * 19 + std::size_t(d)] = dup[3 * 3 + std::size_t(d)];
+  CHECK_THROWS(kfold_cover_complex_3d(dup, 1));
+  CHECK_THROWS(kfold_cover_complex_3d(dup, 2));
+  CHECK_THROWS(kfold_cover_complex_3d_brute_force(dup, 2));
+
+  // (b) Distinct points, but exactly cospherical: the two diagonals of an
+  //     exact rectangle have the same barycentre AND the same weight, so they
+  //     are the same order-2 site. One of them would silently vanish from
+  //     Del_2; the build must refuse instead.
+  std::vector<double> rect = {-1, -0.5, 0, 1, -0.5, 0, 1, 0.5, 0, -1, 0.5, 0};
+  const std::vector<double> shell = random_points(16, 0x99ull, 2.0);
+  rect.insert(rect.end(), shell.begin(), shell.end());
+  CHECK_THROWS(kfold_cover_complex_3d(rect, 2));
+
+  // (c) The same failure on the classic exact lattices. An integer grid is
+  //     fine at k = 1 (every point has a non-empty Voronoi cell) and
+  //     degenerate from k = 2 on; an unjittered close packing is degenerate at
+  //     k = 2 too, which is why the FCC/HCP fixtures are jittered.
+  std::vector<double> grid;
+  for (int i = 0; i < 5; ++i) {
+    for (int j = 0; j < 5; ++j) {
+      for (int l = 0; l < 5; ++l) {
+        grid.push_back(double(i));
+        grid.push_back(double(j));
+        grid.push_back(double(l));
+      }
+    }
+  }
+  const KFoldCoverComplex g1 = kfold_cover_complex_3d(grid, 1);
+  CHECK(g1.diagnostics.hidden_level_vertices == 0);
+  CHECK(g1.diagnostics.num_mosaic_vertices == 125);
+  CHECK_THROWS(kfold_cover_complex_3d(grid, 2));
+}
+
+TEST(kfold_output_is_bit_reproducible) {
+  // Two calls in the same process must agree bit for bit, including on
+  // cospherical input. This does NOT come for free: Geogram's default BRIO
+  // insertion order is drawn from std::random_device and its point-location
+  // walk starts from a tetrahedron picked with a process-global RNG that
+  // advances between calls, so on cospherical sites the two calls would pick
+  // different (equally valid) triangulations. The mosaic path therefore hands
+  // Geogram its own Morton insertion order with the reorder disabled; see
+  // regular_triangulation_3d_real_weights.
+  const auto identical = [](const KFoldCoverComplex& a,
+                            const KFoldCoverComplex& b) {
+    if (a.mosaic_vertices != b.mosaic_vertices) return false;
+    if (a.simplices.size() != b.simplices.size()) return false;
+    for (std::size_t i = 0; i < a.simplices.size(); ++i) {
+      if (a.simplices[i].vertices != b.simplices[i].vertices) return false;
+      const double x = a.simplices[i].filtration;
+      const double y = b.simplices[i].filtration;
+      if (!(x == y) && !(std::isinf(x) && std::isinf(y))) return false;
+    }
+    return true;
+  };
+
+  // (a) General position.
+  const std::vector<double> pts = random_points(50, 0xbeefull);
+  for (const int k : {1, 3}) {
+    CHECK(identical(kfold_cover_complex_3d(pts, k),
+                    kfold_cover_complex_3d(pts, k)));
+  }
+  // (b) The jittered close packings, the flagship input.
+  std::size_t lattice_cases = 0;
+  for (const auto& c : kfold_fixture().full) {
+    if (c.name.rfind("fcc48", 0) != 0) continue;
+    CHECK(identical(kfold_cover_complex_3d(c.points, c.k),
+                    kfold_cover_complex_3d(c.points, c.k)));
+    ++lattice_cases;
+  }
+  CHECK(lattice_cases > 0);
+  // (c) An exactly cospherical integer grid, at the order where it is still
+  //     accepted. This is the case that used to fluctuate.
+  std::vector<double> grid;
+  for (int i = 0; i < 4; ++i) {
+    for (int j = 0; j < 4; ++j) {
+      for (int l = 0; l < 4; ++l) {
+        grid.push_back(double(i));
+        grid.push_back(double(j));
+        grid.push_back(double(l));
+      }
+    }
+  }
+  CHECK(identical(kfold_cover_complex_3d(grid, 1),
+                  kfold_cover_complex_3d(grid, 1)));
 }
 
 TEST(kfold_thresholds_are_respected) {
@@ -643,4 +763,126 @@ TEST(kfold_exact_sign_fallbacks_agree_and_resolve_ties) {
   CHECK(dot_diff_sign(x, o, y) == GEO::POSITIVE);   // acute at x
   const double far[3] = {5, 0, 0};
   CHECK(dot_diff_sign(x, o, far) == GEO::NEGATIVE);  // x between o and far
+}
+
+namespace {
+
+// North pole plus three points on the equator of the unit sphere, inside a
+// shell of far points. The circumsphere of those four IS the unit sphere, so
+// its centre lies exactly on the plane of the equatorial three and the
+// |A_on| = 4 side test for the pole is an exact zero: the tie of DEGENERACY
+// POLICY point 2. The shell stays outside the unit sphere so that the
+// quadruple is a genuine order-1 Delaunay tetrahedron.
+std::vector<double> equatorial_tie_cloud(int shell_points,
+                                         unsigned long long seed) {
+  std::vector<double> pts = {0, 0, 1};
+  for (int t = 0; t < 3; ++t) {
+    const double a = 2.0 * 3.14159265358979323846 * double(t) / 3.0;
+    pts.push_back(std::cos(a));
+    pts.push_back(std::sin(a));
+    pts.push_back(0.0);
+  }
+  const std::vector<double> dirs = random_points(shell_points, seed);
+  for (int i = 0; i < shell_points; ++i) {
+    double v[3] = {dirs[3 * std::size_t(i)], dirs[3 * std::size_t(i) + 1],
+                   dirs[3 * std::size_t(i) + 2]};
+    double norm = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (!(norm > 1e-6)) {
+      v[0] = 1;
+      v[1] = v[2] = 0;
+      norm = 1;
+    }
+    // Radius in [2, 3]: well outside the unit sphere.
+    const double r = 2.0 + double(i % 5) * 0.25;
+    for (int d = 0; d < 3; ++d) pts.push_back(v[d] / norm * r);
+  }
+  return pts;
+}
+
+}  // namespace
+
+TEST(kfold_exact_side_test_fires_inside_a_mosaic) {
+  // The companion to the isolated predicate test above: the same exact tie,
+  // reached through the real builder, so the exact-arithmetic branch is shown
+  // to run where it matters and the tie resolution is checked against
+  // independent oracles.
+  const std::vector<double> pts = equatorial_tie_cloud(24, 0x7e57ull);
+
+  const KFoldCoverComplex k1 = kfold_cover_complex_3d(pts, 1);
+  CHECK(k1.diagnostics.exact_sign_fallbacks > 0);  // the branch really runs
+  CHECK(k1.diagnostics.interval_anomalies == 0);
+  CHECK(k1.diagnostics.hidden_level_vertices == 0);
+
+  // The tie says the circumsphere of {1,2,3} (the equator) and the
+  // circumsphere of {0,1,2,3} (with the pole) are the SAME sphere, the unit
+  // sphere. So the tetrahedron and that one triangular face must both carry
+  // R^2 = 1 — this is why resolving the tie either way gives the same radii.
+  std::map<std::vector<int>, double> by_points;
+  for (const auto& s : k1.simplices) {
+    std::vector<int> v;
+    for (const int id : s.vertices) v.push_back(k1.mosaic_vertices[std::size_t(id)][0]);
+    std::sort(v.begin(), v.end());
+    by_points[v] = s.filtration;
+  }
+  const auto tet = by_points.find(std::vector<int>{0, 1, 2, 3});
+  const auto face = by_points.find(std::vector<int>{1, 2, 3});
+  CHECK(tet != by_points.end());
+  CHECK(face != by_points.end());
+  if (tet != by_points.end() && face != by_points.end()) {
+    CHECK(std::fabs(tet->second - 1.0) < 1e-12);
+    CHECK(std::fabs(face->second - 1.0) < 1e-12);
+    if (std::fabs(tet->second - 1.0) >= 1e-12) {
+      std::printf("    tie tet R^2 = %.17g, face R^2 = %.17g (want 1)\n",
+                  tet->second, face->second);
+    }
+  }
+
+  // Oracle 1: at k = 1 the whole stream must still be the alpha complex.
+  std::vector<double> weighted;
+  for (std::size_t i = 0; i < pts.size() / 3; ++i) {
+    for (int d = 0; d < 3; ++d) weighted.push_back(pts[3 * i + std::size_t(d)]);
+    weighted.push_back(0.0);
+  }
+  const auto alpha = tdageom::weighted_alpha_complex_3d(weighted);
+  std::size_t missing = 0;
+  double worst = 0;
+  for (const auto& s : alpha) {
+    std::vector<int> v = s.vertices;
+    std::sort(v.begin(), v.end());
+    const auto it = by_points.find(v);
+    if (it == by_points.end()) {
+      ++missing;
+      continue;
+    }
+    if (!std::isfinite(it->second)) continue;  // clamped, compared elsewhere
+    const double scale = std::max({std::fabs(s.filtration), std::fabs(it->second), 1e-12});
+    worst = std::max(worst, std::fabs(s.filtration - it->second) / scale);
+  }
+  CHECK(missing == 0);
+  CHECK(alpha.size() == by_points.size());
+  CHECK(worst < 1e-9);
+  if (missing || worst >= 1e-9) {
+    std::printf("    tie cloud k=1 vs alpha: %zu missing, worst rel %.3g\n",
+                missing, worst);
+  }
+
+  // Oracle 2: at k = 2 and k = 3 the exhaustive brute-force builder (exact
+  // in-sphere signs, independent of the level sweep) must agree cell for cell.
+  for (const int k : {2, 3}) {
+    const KFoldCoverComplex a = kfold_cover_complex_3d(pts, k);
+    const KFoldCoverComplex b = kfold_cover_complex_3d_brute_force(pts, k);
+    const Diff d = compare(labelled(a), labelled(b),
+                           std::numeric_limits<double>::infinity());
+    CHECK(a.diagnostics.exact_sign_fallbacks > 0);
+    CHECK(d.only_a == 0);
+    CHECK(d.only_b == 0);
+    CHECK(d.max_rel < 1e-9);
+    CHECK(a.mosaic_vertices == b.mosaic_vertices);
+    CHECK(a.diagnostics.interval_anomalies == 0);
+    if (d.only_a || d.only_b || d.max_rel >= 1e-9) {
+      std::printf("    tie cloud k=%d: common %zu, only-levels %zu, only-bf %zu,"
+                  " max rel %.3g (%s)\n",
+                  k, d.common, d.only_a, d.only_b, d.max_rel, d.sample.c_str());
+    }
+  }
 }
