@@ -206,7 +206,7 @@ First public implementation of Weng–Zhao, *Persistent homology via curvature-a
 // (estimate inward/outward unit normals on k nearest neighbours) or a
 // flat 2n array of unit normals (exact-sampling / fixture mode).
 const wingComplex = gudhi.computeWingComplex(
-  points,     // 2D only
+  points2d,   // 2D only
   1 / 3,      // q in [0, 1]
   Math.PI / 2,// theta in (0, π/2]
   6,          // k, or a 2n normal array

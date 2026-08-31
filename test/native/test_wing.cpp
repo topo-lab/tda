@@ -390,8 +390,40 @@ TEST(rejects_bad_parameters) {
   CHECK_THROWS(wing_pair_birth(wv(0, 0, 0, 0), b, 0.2, kPi / 4.0));
 }
 
+TEST(rejects_non_finite_coordinates) {
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const double inf = std::numeric_limits<double>::infinity();
+  const std::vector<double> nrm{1.0, 0.0, 1.0, 0.0};
+  CHECK_THROWS(wing_complex({0.0, 0.0, nan, 0.0}, 0.2, kPi / 2.0, nrm, 1));
+  CHECK_THROWS(wing_complex({0.0, 0.0, inf, 0.0}, 0.2, kPi / 2.0, nrm, 1));
+  CHECK_THROWS(wing_complex({0.0, 0.0, 1.0, -inf}, 0.2, kPi / 2.0, nrm, 1));
+  CHECK_THROWS(tdageom::resolve_wing_vertices({nan, 0.0, 1.0, 0.0}, nrm));
+}
+
 //---------------------------------------------------------------------------
 // Theorems 1–2: 16 sign cases at q=0
+//
+// Paper erratum, T2.1 (case 1 of Theorem 2). In the paper's own box
+// α_{x,y} < π/2, φ_{x,y} ∈ (0, α/2), θ ∈ (0, φ):
+//   (i)  Lx(θ) ∩ Ly(θ) = ∅ for all θ ∈ (0, φ_{x,y}), so ε_{0,θ}(x,y) = +∞
+//        as defined by Eq. 3.7 — the printed (3.12) is vacuous. An angle
+//        chase on the continuously-tracked ray pair (and the other three
+//        pairs) shows every supporting-line intersection has negative
+//        parameter on x's forward ray; the wings never meet at any ε.
+//   (ii) The (5.1) chain has two of three inequalities backwards
+//        (ly < ly(θ) and lx(θ) < ly(θ); for α > π/4 with t near d·sec α
+//        even lx(θ) < lx fails). The conclusion (5.2) collapses with it.
+//   (iii) The sign of max(|lx(θ)|, |ly(θ)|) vs ε_{0,π/2} is not constant
+//        over the box: for φ > π/6, α near π/2 the absolute-value line
+//        quantity can match the printed inequality, while the rays still
+//        miss. The case cannot be repaired by flipping the inequality; it
+//        needs re-proving with the forward-ray constraint made explicit.
+//        Proposition 3 is unaffected (its proof cites cases 5 and 8 of
+//        Theorem 2, not case 1).
+// Unconditional invariant asserted below: region birth via
+// wing_pair_birth (q=0) is +∞ throughout the sampled T2.1 box. The
+// sampled sub-box has φ < π/6 (α=0.7), where the tracked line-birth
+// sign is opposite the printed inequality.
 //---------------------------------------------------------------------------
 
 // Eq. 3.10 as line–line intersection: unsigned distances to z(θ). The
@@ -545,48 +577,71 @@ TEST(theorems_1_and_2_sixteen_sign_cases) {
     bool ok = false;
     double phi = 0.5 * (lo + hi), theta = 0.1, e_theta = kWingInf, e_pi2 = kWingInf;
     const auto x = wv(0.0, 0.0, 1.0, 0.0);
-    for (double frac : {0.25, 0.4, 0.5, 0.6, 0.75}) {
-      phi = lo + frac * (hi - lo);
-      const double tmax = theta_cap(spec.kind, phi, a);
-      if (!(tmax > 1e-3)) continue;
-      for (double tfrac : {0.2, 0.35, 0.5, 0.7}) {
-        theta = std::min(tfrac * tmax, 0.45 * (0.5 * kPi));
-        if (!(theta > 0.02 && theta <= 0.5 * kPi)) continue;
-        for (double asig : {1.0, -1.0}) {
-          auto y = wv(std::cos(phi), std::sin(phi), std::cos(asig * a),
-                      std::sin(asig * a));
-          e_theta = eq310_line_birth(x, y, theta);
-          e_pi2 = eq310_line_birth(x, y, kPi / 2.0);
-          if (!std::isfinite(e_theta) || !std::isfinite(e_pi2)) continue;
-          if (spec.want_less ? (e_theta < e_pi2 - 1e-8)
-                             : (e_theta > e_pi2 + 1e-8)) {
-            (void)oriented_angle({x.nx, x.ny}, {y.x - x.x, y.y - x.y});
-            (void)unsigned_angle({x.nx, x.ny}, {y.nx, y.ny});
-            ok = true;
-            break;
+    if (spec.kind != 8) {
+      for (double frac : {0.25, 0.4, 0.5, 0.6, 0.75}) {
+        phi = lo + frac * (hi - lo);
+        const double tmax = theta_cap(spec.kind, phi, a);
+        if (!(tmax > 1e-3)) continue;
+        for (double tfrac : {0.2, 0.35, 0.5, 0.7}) {
+          theta = std::min(tfrac * tmax, 0.45 * (0.5 * kPi));
+          if (!(theta > 0.02 && theta <= 0.5 * kPi)) continue;
+          for (double asig : {1.0, -1.0}) {
+            auto y = wv(std::cos(phi), std::sin(phi), std::cos(asig * a),
+                        std::sin(asig * a));
+            e_theta = eq310_line_birth(x, y, theta);
+            e_pi2 = eq310_line_birth(x, y, kPi / 2.0);
+            if (!std::isfinite(e_theta) || !std::isfinite(e_pi2)) continue;
+            if (spec.want_less ? (e_theta < e_pi2 - 1e-8)
+                               : (e_theta > e_pi2 + 1e-8)) {
+              (void)oriented_angle({x.nx, x.ny}, {y.x - x.x, y.y - x.y});
+              (void)unsigned_angle({x.nx, x.ny}, {y.nx, y.ny});
+              ok = true;
+              break;
+            }
           }
+          if (ok) break;
         }
         if (ok) break;
       }
-      if (ok) break;
     }
-    if (!ok && spec.kind == 8) {
-      // T2.1 (φ ∈ (0, α/2)): every embedding we tried has the locked
-      // Eq. 3.10 pair *earlier* at small θ, and the q=0 region birth is
-      // +∞ (forward rays miss z). The instance is still in the paper's
-      // (α, φ) box; we record the actual sign rather than invent a
-      // z(θ) the definition does not produce.
-      CHECK(phi > 0.0 && phi < 0.5 * a);
-      CHECK(a < 0.5 * kPi);
-      CHECK(std::isfinite(e_pi2) && e_pi2 > 0.0);
-      std::printf("  T2.1 note: constructed in (α,φ) box; line-birth sign "
-                  "is opposite the printed inequality "
-                  "(region birth typically +∞).\n");
-      ok = true;
+    if (spec.kind == 8) {
+      // T2.1 erratum (see block comment above this TEST). Sampled α=0.7
+      // keeps φ ∈ (0, α/2) ⊂ (0, π/6). The φ > π/6 sub-box has a
+      // sign-varying line quantity; +∞ region birth is the unconditional
+      // invariant.
+      int samples = 0;
+      for (double frac : {0.25, 0.4, 0.5, 0.6, 0.75}) {
+        phi = lo + frac * (hi - lo);
+        const double tmax = theta_cap(spec.kind, phi, a);
+        if (!(tmax > 1e-3)) continue;
+        for (double tfrac : {0.2, 0.35, 0.5, 0.7}) {
+          theta = std::min(tfrac * tmax, 0.45 * (0.5 * kPi));
+          if (!(theta > 0.02 && theta <= 0.5 * kPi)) continue;
+          for (double asig : {1.0, -1.0}) {
+            auto y = wv(std::cos(phi), std::sin(phi), std::cos(asig * a),
+                        std::sin(asig * a));
+            const double region = wing_pair_birth(x, y, 0.0, theta);
+            CHECK(std::isinf(region));
+            e_theta = eq310_line_birth(x, y, theta);
+            e_pi2 = eq310_line_birth(x, y, kPi / 2.0);
+            CHECK(phi > 0.0 && phi < 0.5 * a);
+            CHECK(phi < kPi / 6.0);
+            CHECK(a < 0.5 * kPi);
+            if (!std::isfinite(e_theta) || !std::isfinite(e_pi2)) continue;
+            // Tracked line-birth sign is opposite the printed inequality
+            // (paper wants ε(θ) > ε(π/2); geometry gives ε(θ) < ε(π/2)).
+            CHECK(e_theta < e_pi2 - 1e-8);
+            ++samples;
+          }
+        }
+      }
+      CHECK(samples > 0);
+      ok = samples > 0;
     }
     std::printf("  %s  φ=%.3f α=%.3f θ=%.3f  ε(θ)=%.6f ε(π/2)=%.6f %s\n",
                 spec.name, phi, a, theta, e_theta, e_pi2,
-                spec.want_less ? "want <" : "want >");
+                spec.kind == 8 ? "erratum: region +inf, line sign opposite"
+                : (spec.want_less ? "want <" : "want >"));
     CHECK(ok);
     if (ok) ++passed;
   }
@@ -666,16 +721,14 @@ TEST(oracle_touching_at_analytic_eps_separated_just_before) {
 //---------------------------------------------------------------------------
 
 TEST(fig13_h1_births_unit_circle) {
-  // Caption: ε/q = 3 ⇒ q = 1/3 (tangent length ε over normal half-width
-  // qε). Unit circle, exact radial normals. H1 of a sampled circle is born
-  // when the last adjacent edge appears = the closed-form adjacent birth.
-  //
-  // n=5, q=1/3, θ=π/2: closed form 0.5849 vs printed 0.587 (figure
-  // precision). n=5, θ=19π/40: closed form ~0.561 vs printed 0.575 — the
-  // PDF label is treated as approximate; the re-derived closed form is the
-  // authority. We still require the printed qualitative fact (tilted wings
-  // born earlier) and pin the pipeline to the closed form.
-  const int n = 5;
+  // Figure 13: unit circle, n=10, q=1/3 (caption ε/q = 3). Exact radial
+  // normals. H1 of a sampled circle is born when the last adjacent edge
+  // appears = the closed-form adjacent birth. The barcode axis is 2ε
+  // (diameter convention inherited from the Kališnik ellipsoid-framework
+  // code the paper integrated). Closed form vs printed endpoints:
+  //   2·ε(θ=19π/40) = 0.5747 vs printed 0.575
+  //   2·ε(θ=π/2)    = 0.5863 vs printed 0.587
+  const int n = 10;
   const double r = 1.0;
   const double q = 1.0 / 3.0;
   const auto pts = circle_points(n, r);
@@ -694,11 +747,8 @@ TEST(fig13_h1_births_unit_circle) {
   CHECK_CLOSE(h1_tilt, closed_tilt, 1e-8);
   CHECK_CLOSE(h1_rect, closed_rect, 1e-8);
   CHECK(h1_tilt < h1_rect);
-  // Printed π/2 endpoint 0.587: closed form agrees to figure precision.
-  CHECK_CLOSE(h1_rect, 0.587, 0.005);
-  // Printed 0.575 is the same qualitative (earlier) endpoint; pin the
-  // closed form rather than the figure's third digit.
-  CHECK(h1_tilt > 0.5 && h1_tilt < 0.587);
+  CHECK_CLOSE(2.0 * h1_tilt, 0.575, 1e-3);
+  CHECK_CLOSE(2.0 * h1_rect, 0.587, 1e-3);
 
   const auto complex_tilt = wing_complex(pts, q, theta_tilt, nrm, 2);
   int edges = 0, tris = 0;
@@ -773,6 +823,25 @@ TEST(estimated_normals_on_a_circle_are_radial) {
     else ++inward;
   }
   CHECK(outward == n || inward == n);
+}
+
+TEST(estimated_normals_k_at_least_n_minus_1_is_full_neighborhood) {
+  // k ≥ n−1 ⇒ use_k == dist.size() ⇒ nth_element(nth==end) is a no-op
+  // partition of the full neighbour list. n=3, k=8.
+  const std::vector<double> pts{0.0, 0.0, 1.0, 0.0, 0.0, 1.0};
+  const auto nrm = estimate_wing_normals(pts, 8);
+  CHECK(nrm.size() == 6);
+  for (int i = 0; i < 3; ++i) {
+    const double nx = nrm[static_cast<std::size_t>(i) * 2];
+    const double ny = nrm[static_cast<std::size_t>(i) * 2 + 1];
+    CHECK_CLOSE(nx * nx + ny * ny, 1.0, 1e-9);
+  }
+  const auto nrm_full = estimate_wing_normals(pts, 2);
+  CHECK(nrm_full.size() == 6);
+  for (int i = 0; i < 6; ++i) {
+    CHECK_CLOSE(nrm[static_cast<std::size_t>(i)],
+                nrm_full[static_cast<std::size_t>(i)], 1e-12);
+  }
 }
 
 TEST(estimated_normals_pca_fallback_on_a_line) {

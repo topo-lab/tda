@@ -208,7 +208,12 @@ inline void consider_vertex_edge(double* best, Vec2 x, Vec2 v, Vec2 y, Vec2 e0,
     if (eps > 1.0e-15 && sig >= -tol && sig <= eps + tol) consider_eps(best, eps);
     return;
   }
-  // Parallel / degenerate: vertex–vertex on this edge (σ ∈ {0, ε}).
+  // |det| ≤ 1e-14·scale: vertex trajectory nearly parallel to the target
+  // edge, so the 2×2 solve is ill-conditioned (ε-sensitivity ~ 1/det).
+  // Fall back to exact vertex–vertex collinearity on this edge (σ ∈ {0, ε})
+  // and skip a genuine vertex–edge first contact in that regime. This
+  // trades exactness for robustness on a measure-zero-ish set of inputs;
+  // the parallel-rays tests cover the exact-degenerate cases.
   auto hit_vertex = [&](Vec2 e) {
     const Vec2 w = sub(e, v);
     const double w2 = norm2(w);
@@ -269,8 +274,12 @@ inline void consider_vertex_against_quad(double* best, Vec2 x, Vec2 v, Vec2 y,
     consider_vertex_edge(best, x, v, y, quad[e[0]], quad[e[1]]);
     if (*best < before) {
       const Vec2 p = add(x, mul(*best, v));
-      // Loose in-region filter: a genuine vertex–edge hit lies on the
-      // boundary. Reject only clearly-spurious 2×2 solutions.
+      // Pure numerical guard, not load-bearing. A genuine vertex–edge
+      // solve already satisfies σ ∈ [0, ε] (contact on the edge segment
+      // ⊆ the quad). This 1e-4 slop is looser than the solver's at every
+      // scale and can only reject on ~1e-10-scale disagreement between
+      // two checks of the same fact; kept as a cheap filter for
+      // clearly-spurious 2×2 solutions.
       const double tol = 1.0e-4 * std::max(1.0, *best);
       if (!vertex_in_parallelogram(p, y, quad, *best, tol)) *best = before;
     }
@@ -532,6 +541,12 @@ inline std::vector<WingVertex> resolve_wing_vertices(
   if (points_xy.size() % 2 != 0 || points_xy.empty()) {
     throw std::invalid_argument(
         "resolve_wing_vertices: points2d must be a non-empty flat 2D cloud");
+  }
+  for (double c : points_xy) {
+    if (!std::isfinite(c)) {
+      throw std::invalid_argument(
+          "resolve_wing_vertices: points2d coordinates must be finite");
+    }
   }
   const int n = static_cast<int>(points_xy.size() / 2);
   std::vector<double> normals;

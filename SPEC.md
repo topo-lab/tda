@@ -20,7 +20,7 @@ Client-side in browser, worker, or Node. GUDHI/Inria credit + MIT.
 
 API: GudhiPersistentCohomology; package.json exports map exists.
 Build: scripts/build_ph.sh, currently 827 KiB wasm (846,659 bytes, BUILD_MODE=release). No CGAL headers required.
-Tests: 180 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 78 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures, plus 19 wing-complex tests (circle closed form, Theorems 1–2 sign cases, independent polygon-pair bisection, Fig. 13 H1). The wing JS wrapper tests require a WASM rebuild that exports `computeWingComplex`.
+Tests: 184 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 78 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures, plus 21 wing-complex tests (circle closed form, Theorems 1–2 sign cases with T2.1 asserted as a paper erratum, independent polygon-pair bisection, Fig. 13 H1 on n=10 with the 2ε barcode convention). The wing JS wrapper tests require a WASM rebuild that exports `computeWingComplex`.
 CI: Node 20 only. Headers GUDHI 3.11.0 vs Python GT 3.12.0; do not claim they match. Native geometry tests run before the WASM build.
 Packaging: Release v0.1.0 asset tda-wasm-dist.tar.gz. Not on the public package registry.
 Docs: README honesty pass 2026-08-17. Benchmarks re-measured 2026-08-28 on the CGAL-free build (benchmarks/RESULTS.md, RESULTS_COMPARISON.md).
