@@ -69,6 +69,10 @@ export interface GudhiPersistentCohomologyModule {
   // of Weng–Zhao 2026). normalsOrK is either [k] or a flat 2n normal array.
   computeWingComplex(points2d: any, q: number, theta: number, normalsOrK: any, maxSimplexDimension?: number, maxEps?: number): any;
 
+  // Box filtration (src/geom; 2D/3D nerve by the Helly property of boxes,
+  // first public implementation of Alvarado–Gupta–Krishnamoorthy 2024)
+  computeBoxFiltration(points: any, dimension: number, stepSize: number, alpha: number, maxSteps: number, maxSimplexDimension: number, includeBoxExtents: boolean): any;
+
   // Euclidean Witness Complex (weak witness variant only; src/geom
   // transcription of GUDHI 3.11.0's Witness_complex enumeration, not a call
   // into GUDHI's CGAL-dependent Euclidean_witness_complex)
