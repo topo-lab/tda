@@ -148,6 +148,82 @@ test('computeKFoldCoverComplex - feeds the persistence pipeline', async () => {
   }
 });
 
+test('computeKFoldCoverComplex - maxSquaredRadius: omitted means unbounded, 0 throws', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+  try {
+    const points = cloud(40, 20260901);
+    // A non-positive cutoff is rejected, exactly as computeEllipsoidRipsComplex
+    // rejects a non-positive maxFiltration. It must NOT be silently reinterpreted
+    // as "unbounded" by the binding's sentinel: `0` on the C++ header keeps only
+    // cells with filtration <= 0, so accepting it here would return the FULL
+    // complex where the header returns almost nothing.
+    for (const bad of [0, -1, -0.5, NaN]) {
+      assert.throws(() => gudhi.computeKFoldCoverComplex(points, 2, bad),
+        /Max squared radius must be positive/, `cutoff ${bad} must be rejected`);
+    }
+    // Omitted and Infinity both mean unbounded, and agree with a cutoff set
+    // above every finite radius in the complex.
+    const omitted = gudhi.computeKFoldCoverComplex(points, 2);
+    const infinite = gudhi.computeKFoldCoverComplex(points, 2, Infinity);
+    assert.strictEqual(infinite.simplices.length, omitted.simplices.length);
+    const finiteMax = Math.max(
+      ...omitted.simplices.map((s) => s.filtration).filter(Number.isFinite)
+    );
+    const bounded = gudhi.computeKFoldCoverComplex(points, 2, finiteMax);
+    // The clamped (+Infinity) cells are the only ones a finite cutoff removes.
+    const infCount = omitted.simplices.filter((s) => !Number.isFinite(s.filtration)).length;
+    assert.ok(infCount > 0, 'expected some clamped cells on this cloud');
+    assert.strictEqual(bounded.simplices.length, omitted.simplices.length - infCount);
+    // A tiny positive cutoff is a real cutoff, not "everything".
+    const tiny = gudhi.computeKFoldCoverComplex(points, 2, 1e-9);
+    assert.ok(tiny.simplices.length < omitted.simplices.length / 2,
+      'a 1e-9 squared-radius cutoff must not return the whole complex');
+  } finally {
+    gudhi.dispose();
+  }
+});
+
+test('computeKFoldCoverComplex - output is reproducible bit for bit', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+  try {
+    // Two calls must agree exactly, values included. The mosaic path gives the
+    // weighted Delaunay its own deterministic insertion order for this reason;
+    // Geogram's default order is drawn from std::random_device.
+    const points = cloud(60, 4711);
+    const a = gudhi.computeKFoldCoverComplex(points, 2);
+    const b = gudhi.computeKFoldCoverComplex(points, 2);
+    assert.deepStrictEqual(b.mosaicVertices, a.mosaicVertices);
+    assert.strictEqual(b.simplices.length, a.simplices.length);
+    for (let i = 0; i < a.simplices.length; i++) {
+      assert.deepStrictEqual(b.simplices[i].vertices, a.simplices[i].vertices);
+      assert.strictEqual(b.simplices[i].filtration, a.simplices[i].filtration);
+    }
+    assert.deepStrictEqual(b.diagnostics, a.diagnostics);
+  } finally {
+    gudhi.dispose();
+  }
+});
+
+test('computeKFoldCoverComplex - clampedCells counts the cells that come out +Infinity', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+  try {
+    // At k = 1 every mosaic cell is a simplex (octahedra appear only for
+    // k >= 2), so the diagnostic must equal the number of non-finite simplices.
+    const points = cloud(50, 987654);
+    const r = gudhi.computeKFoldCoverComplex(points, 1);
+    const infinite = r.simplices.filter((s) => !Number.isFinite(s.filtration));
+    assert.ok(infinite.length > 0, 'expected the degeneracy clamp to fire');
+    assert.strictEqual(r.diagnostics.clampedCells, infinite.length);
+    assert.ok(r.diagnostics.squaredRadiusBound > 0);
+    assert.strictEqual(r.diagnostics.intervalAnomalies, 0);
+  } finally {
+    gudhi.dispose();
+  }
+});
+
 test('computeKFoldCoverComplex - rejects bad input', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
@@ -162,6 +238,24 @@ test('computeKFoldCoverComplex - rejects bad input', async () => {
       /positive integer/);
     assert.throws(() => gudhi.computeKFoldCoverComplex(points.slice(0, 12), 3),
       /at least k \+ 3 points/);
+    // A repeated point. The mosaic construction needs distinct sites: a
+    // duplicate has an empty order-1 power cell, so Geogram hides one copy and
+    // the level sweep would label the mosaic with the survivor.
+    const dup = points.slice();
+    for (let d = 0; d < 3; d++) dup[3 * 19 + d] = dup[3 * 3 + d];
+    assert.throws(() => gudhi.computeKFoldCoverComplex(dup, 2),
+      /k-fold cover complex computation failed/);
+    // An exact integer grid: fine at k = 1, degenerate from k = 2 on (two
+    // order-2 sites coincide), which is why lattice input must be jittered.
+    const grid = [];
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        for (let l = 0; l < 4; l++) grid.push(i, j, l);
+      }
+    }
+    assert.strictEqual(gudhi.computeKFoldCoverComplex(grid, 1).mosaicVertices.length, 64);
+    assert.throws(() => gudhi.computeKFoldCoverComplex(grid, 2),
+      /k-fold cover complex computation failed/);
     // Coplanar input: the order-k mosaic construction is 3D only. The
     // explanatory text lives on the C++ exception, and embind currently
     // surfaces C++ exception messages as `undefined` in this build (the same

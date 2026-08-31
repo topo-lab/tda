@@ -310,21 +310,28 @@ export class GudhiPersistentCohomology {
    * and the proof does not carry over to weights, so weighted input is
    * rejected rather than silently accepted.
    *
-   * The input must be genuinely 3-dimensional; coplanar, collinear and
-   * coincident clouds throw.
+   * The input must be genuinely 3-dimensional and must not repeat a point;
+   * coplanar, collinear and coincident clouds throw. Exactly cospherical input
+   * throws too, when it makes two order-k sites coincide: an integer grid or an
+   * unjittered close packing does that from `k = 2` on. Perturb such input — the
+   * FCC/HCP experiment this builder reproduces jitters its lattices for exactly
+   * this reason. Determinism does not depend on that jitter: the mosaic is a
+   * pure function of the input (the insertion order handed to the weighted
+   * Delaunay is ours, not Geogram's randomized one).
    *
    * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
    * @param k Cover multiplicity, k >= 1 (needs at least k + 3 points)
-   * @param maxSquaredRadius Drop simplices born after this squared radius
-   *        (default: keep everything). Cost grows quickly with k, so bounding
-   *        this is the usual way to keep a browser call cheap.
+   * @param maxSquaredRadius Drop simplices born after this squared radius. Omit
+   *        for no bound; a supplied value must be positive. Cost grows quickly
+   *        with k, so bounding this is the usual way to keep a browser call
+   *        cheap.
    * @param maxSimplexDimension Cap the emitted dimension (default 3, the
    *        mosaic's own dimension)
    */
   computeKFoldCoverComplex(
     points: number[],
     k: number,
-    maxSquaredRadius: number = Infinity,
+    maxSquaredRadius?: number,
     maxSimplexDimension: number = 3
   ): KFoldCoverResult {
     if (!this.isInitialized() || !this.module) {
@@ -348,6 +355,11 @@ export class GudhiPersistentCohomology {
         `(k=${k}, n=${numPoints})`
       );
     }
+    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
+      throw new Error(
+        `Max squared radius must be positive, got ${maxSquaredRadius}`
+      );
+    }
 
     let vectorPoints: any = null;
     let result: any = null;
@@ -360,8 +372,14 @@ export class GudhiPersistentCohomology {
         vectorPoints.push_back(coord);
       }
 
-      // A non-positive threshold means "no bound" on the C++ side.
-      const threshold = Number.isFinite(maxSquaredRadius) ? maxSquaredRadius : -1;
+      // A non-positive threshold is the C++ side's "no bound" sentinel, so an
+      // omitted (or infinite) cutoff goes through as 0 — the same convention
+      // computeEllipsoidRipsComplex uses. A non-positive cutoff from the caller
+      // was rejected above, so 0 here can only mean "omitted".
+      const threshold =
+        maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
+          ? maxSquaredRadius
+          : 0;
       result = (this.module as any).computeKFoldCoverComplex(
         vectorPoints,
         k,
