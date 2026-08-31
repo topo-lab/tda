@@ -20,6 +20,8 @@ export const CHIP_TEXT = {
   wing: 'flag complex (Rips-type)',
   alpha: 'alpha complex (exact combinatorics)',
   kfold: 'exact (order-k Delaunay nerve)',
+  cech: 'true nerve (Cech)',
+  ellipsoidCech: 'true nerve (ellipsoidal Cech)',
 };
 
 const WING_Q = 1 / 3;
@@ -85,6 +87,42 @@ function ellipsoid2d(dataset, glyphsOn) {
   };
 }
 
+// Cech emits the radius itself, while the Rips and ellipsoid paths emit twice
+// the birth radius. Halving the cutoff keeps the same geometric scale on screen.
+function cech2d(dataset) {
+  const cut = CUTOFF_2D[dataset];
+  return {
+    id: `${dataset}-cech`,
+    dataset,
+    complex: 'cech',
+    title: 'Cech',
+    params: `maxRadius ${cut / 2} | maxSimplexDim 2 | filtration = radius`,
+    build: (g, data) => ({
+      result: g.computeCechComplex(data.points, 2, cut / 2, 2),
+      positions: data.points,
+      dimension: 2,
+    }),
+  };
+}
+
+function ellipsoidCech2d(dataset, glyphsOn) {
+  const cut = CUTOFF_2D[dataset];
+  return {
+    id: `${dataset}-ellipsoid-cech`,
+    dataset,
+    complex: 'ellipsoidCech',
+    title: 'Ellipsoid-Cech',
+    params: `k ${ELL_K} | ratio ${ELL_RATIO} | maxFiltration ${cut} | maxSimplexDim 2`,
+    glyphsOn,
+    build: (g, data) => ({
+      result: g.computeEllipsoidCechComplex(data.points, 2, ELL_K, ELL_RATIO, 2, cut),
+      positions: data.points,
+      dimension: 2,
+      glyphs: g.computeEllipsoidGeometry(data.points, 2, ELL_K, ELL_RATIO),
+    }),
+  };
+}
+
 function wing2d(dataset) {
   const cut = CUTOFF_2D[dataset];
   return {
@@ -126,11 +164,14 @@ function kfold3d(dataset, k) {
 /** Panels in page order, grouped by dataset. */
 export const PANELS = [
   rips2d('noisy_circle_2d'),
+  cech2d('noisy_circle_2d'),
   ellipsoid2d('noisy_circle_2d', false),
+  ellipsoidCech2d('noisy_circle_2d', false),
   wing2d('noisy_circle_2d'),
 
   rips2d('ellipse_2d'),
   ellipsoid2d('ellipse_2d', true), // ellipse glyph overlay on by default here
+  ellipsoidCech2d('ellipse_2d', true),
   wing2d('ellipse_2d'),
 
   rips2d('dogbone_2d'),

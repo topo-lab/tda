@@ -5,10 +5,13 @@
 
 const PANELS = [
   { id: 'noisy_circle_2d-rips', complex: 'rips' },
+  { id: 'noisy_circle_2d-cech', complex: 'cech' },
   { id: 'noisy_circle_2d-ellipsoid', complex: 'ellipsoid' },
+  { id: 'noisy_circle_2d-ellipsoid-cech', complex: 'ellipsoidCech' },
   { id: 'noisy_circle_2d-wing', complex: 'wing' },
   { id: 'ellipse_2d-rips', complex: 'rips' },
   { id: 'ellipse_2d-ellipsoid', complex: 'ellipsoid' },
+  { id: 'ellipse_2d-ellipsoid-cech', complex: 'ellipsoidCech' },
   { id: 'ellipse_2d-wing', complex: 'wing' },
   { id: 'dogbone_2d-rips', complex: 'rips' },
   { id: 'dogbone_2d-ellipsoid', complex: 'ellipsoid' },
@@ -24,6 +27,8 @@ const PANELS = [
 // Honest-label chips, verbatim. A mismatch here is a review finding, not a
 // styling nit.
 const CHIP_TEXT = {
+  cech: 'true nerve (Cech)',
+  ellipsoidCech: 'true nerve (ellipsoidal Cech)',
   rips: 'flag complex (Rips-type)',
   ellipsoid: 'flag complex (Rips-type)',
   wing: 'flag complex (Rips-type)',
