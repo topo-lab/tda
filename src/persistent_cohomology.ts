@@ -58,6 +58,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeRipsComplexFromDistanceMatrixManual',
   'computeCechComplex',
   'computeEllipsoidRipsComplex',
+  'computeEllipsoidCechComplex',
   'computeEllipsoidGeometry',
   'computeWingComplex',
   'computeEuclideanWitnessComplex',
@@ -917,6 +918,125 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const err = error as Error;
       throw new Error(`Ellipsoid complex computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (simplicesVector) simplicesVector.delete();
+    }
+  }
+
+  /**
+   * Compute the ellipsoidal Čech complex — a **true nerve** — from a point
+   * cloud (arXiv:2606.01548, Giunti-Hill-Ye).
+   *
+   * Same ellipsoids as `computeEllipsoidRipsComplex`: same local-PCA fitting,
+   * same pairwise solver for the 1-skeleton, same filtration scale. The
+   * difference is the membership rule. Here a simplex enters only when the
+   * ellipsoids of **all** its vertices share a common point, computed as the
+   * minimal intersection radius of that family; there a simplex enters as soon
+   * as its vertices' ellipsoids intersect *pairwise*.
+   *
+   * This one may be called a nerve, and the argument is short. At every radius
+   * the ellipsoids are convex, so every subfamily intersection is convex and
+   * hence empty or contractible; a cover whose finite intersections are all
+   * contractible is a good cover, and the nerve lemma applies to it. This
+   * complex is by definition that nerve, and growing the radius induces the
+   * inclusions, so its persistence is the persistence of the growing union of
+   * ellipsoids. None of that holds for the flag complex, where pairwise
+   * intersection does not imply a common point.
+   *
+   * Consequences you can check: the output is always a subcomplex of
+   * `computeEllipsoidRipsComplex` on the same input, never the other way round,
+   * and each shared simplex is born no earlier here. At `axesMode = 1` the
+   * ellipsoids are balls and the result reproduces `computeCechComplex`.
+   *
+   * Filtration values are twice the birth radius — the Rips-comparable scale —
+   * exactly as `computeEllipsoidRipsComplex` emits them, and `maxFiltration` is
+   * in those same units. **Note** that `computeCechComplex` emits the radius
+   * itself, so comparing against it means halving these values.
+   *
+   * Cost: every pair of ellipsoids eventually touches, so without
+   * `maxFiltration` the pairwise graph is complete and every triple is a
+   * candidate that reaches the solver. Pass a cutoff.
+   *
+   * @param points Flat array of coordinates [x0, y0, x1, y1, ...] (with z in 3D)
+   * @param dimension Ambient dimension; 2 or 3 only (higher is out of scope)
+   * @param neighborhoodSize k, the local PCA neighbourhood. Counts the point
+   *        itself and is clamped to the number of points.
+   * @param axesMode Tangent-to-normal semi-axis ratio q >= 1, or `'pca'` to take
+   *        the semi-axes from the normalized local singular values
+   * @param maxSimplexDimension Maximum simplex dimension (default: 2)
+   * @param maxFiltration Optional cutoff on the filtration value, in the same
+   *        Rips-comparable units as the output. Omit for no cutoff.
+   */
+  computeEllipsoidCechComplex(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    const axesRatio = this.validateEllipsoidInput(
+      points,
+      dimension,
+      neighborhoodSize,
+      axesMode
+    );
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(
+        `Max simplex dimension must be non-negative, got ${maxSimplexDimension}`
+      );
+    }
+
+    if (maxFiltration !== undefined && !(maxFiltration > 0)) {
+      throw new Error(`Max filtration must be positive, got ${maxFiltration}`);
+    }
+
+    let vectorPoints: any = null;
+    let simplicesVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      simplicesVector = (this.module as any).computeEllipsoidCechComplex(
+        vectorPoints,
+        dimension,
+        neighborhoodSize,
+        axesRatio,
+        maxSimplexDimension,
+        maxFiltration ?? 0
+      );
+
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(
+        `Ellipsoidal Čech complex computation failed: ${err.message}`
+      );
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
