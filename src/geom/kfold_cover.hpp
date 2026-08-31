@@ -78,6 +78,25 @@
 //   radius none of the new simplices are present, at or above it the whole
 //   (contractible) octahedron is present either way. Homology is unaffected.
 //
+// WHAT WAS TRIED AND REJECTED
+// ---------------------------
+// A tempting cheap route is to enumerate candidate 4-rhomboids as quadruples
+// drawn from the ORDER-1 Delaunay neighbour graph (degree ~12 in 3D, so a few
+// million candidates at n = 5000) and keep those whose circumsphere holds
+// exactly k-1 points. That is CORRECT ONLY FOR k = 1. A quadruple whose
+// circumsphere contains m > 0 points is a Delaunay tetrahedron of X minus
+// those m points, and nothing forces its four points to be pairwise adjacent
+// in Del_1(X). Measured on uniform random clouds (n = 40 and n = 80, mean
+// Delaunay degree 11-12), the fraction of true 4-rhomboids whose four points
+// are pairwise Del_1-adjacent is:
+//
+//     k = 1   100%      k = 2   35%      k = 3   16%      k = 4   9%
+//
+// so the pruned enumeration silently drops most of the mosaic from k = 2 on.
+// test/native/test_kfold.cpp pins this as a regression guard. The complete
+// enumerations are the level-by-level construction above and the exhaustive
+// quadruple scan in kfold_cover_complex_3d_brute_force().
+//
 // SCOPE AND LIMITS
 // ----------------
 // * Unweighted points only. EO'20's level-by-level vertex discovery rests on

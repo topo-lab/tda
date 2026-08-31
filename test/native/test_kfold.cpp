@@ -15,6 +15,7 @@
 
 #include "../../src/geom/alpha_complex.hpp"
 #include "../../src/geom/kfold_cover.hpp"
+#include "../../src/geom/regular_triangulation.hpp"
 #include "kfold_fixture.hpp"
 
 #include <algorithm>
@@ -500,5 +501,95 @@ TEST(kfold_reproduces_the_fcc_hcp_discrimination) {
         ratio < 1.9)) {
     std::printf("    FCC A=%.3f B=%.3f | HCP A=%.3f B=%.3f | B ratio %.3f\n",
                 a_density[0], b_density[0], a_density[1], b_density[1], ratio);
+  }
+}
+
+
+TEST(kfold_weighted_delaunay_accepts_non_positive_weights) {
+  // Algorithm 1 places a mosaic vertex at the barycentre of its k points with
+  // weight |loc|^2 - (1/k) sum |a|^2, which is <= 0 by Jensen and = 0 only for
+  // k = 1 (or coincident points). Geogram's BPOW lifting is t_i = sqrt(W - w_i)
+  // with W = max(w), so it is indifferent to the sign; this pins that, since
+  // the whole level-by-level construction rests on it.
+  const std::vector<double> pts = random_points(30, 0xb90b90ull);
+  std::vector<double> positive, shifted;
+  for (std::size_t i = 0; i < pts.size() / 3; ++i) {
+    const double w = 0.05 * double(i % 7);
+    for (int d = 0; d < 3; ++d) {
+      positive.push_back(pts[3 * i + std::size_t(d)]);
+      shifted.push_back(pts[3 * i + std::size_t(d)]);
+    }
+    positive.push_back(w);
+    shifted.push_back(w - 1.0);  // same weights, uniformly shifted negative
+  }
+  const auto a = tdageom::regular_triangulation_3d(positive);
+  const auto b = tdageom::regular_triangulation_3d_real_weights(shifted);
+  // The regular triangulation is invariant under a uniform weight shift, so
+  // the two must agree cell for cell.
+  auto sorted_tets = [](std::vector<std::array<int, 4>> t) {
+    for (auto& x : t) std::sort(x.begin(), x.end());
+    std::sort(t.begin(), t.end());
+    return t;
+  };
+  CHECK(!a.tets.empty());
+  CHECK(sorted_tets(a.tets) == sorted_tets(b.tets));
+  // The guarded entry point still refuses negative weights.
+  CHECK_THROWS(tdageom::regular_triangulation_3d(shifted));
+}
+
+TEST(kfold_delaunay1_neighbour_pruning_is_incomplete) {
+  // Regression guard against a tempting but wrong optimisation: enumerating
+  // candidate 4-rhomboids from the ORDER-1 Delaunay neighbour graph. That is
+  // exact at k = 1 and badly incomplete from k = 2 on, because a quadruple
+  // whose circumsphere holds m > 0 points is Delaunay for X minus those m
+  // points, not for X. See the note in src/geom/kfold_cover.hpp.
+  const std::vector<double> pts = random_points(40, 424242ull);
+  std::vector<double> weighted;
+  for (std::size_t i = 0; i < pts.size() / 3; ++i) {
+    for (int d = 0; d < 3; ++d) weighted.push_back(pts[3 * i + std::size_t(d)]);
+    weighted.push_back(0.0);
+  }
+  const auto rt = tdageom::regular_triangulation_3d(weighted);
+  std::vector<std::set<int>> neighbours;
+  neighbours.resize(pts.size() / 3);
+  for (const auto& t : rt.tets) {
+    for (int a = 0; a < 4; ++a) {
+      for (int b = 0; b < 4; ++b) {
+        if (a != b) neighbours[std::size_t(t[a])].insert(t[b]);
+      }
+    }
+  }
+
+  int n = 0;
+  const std::vector<double> centred = tdageom::detail_kfold::prepare_points(pts, n);
+  double coverage[5] = {0, 0, 0, 0, 0};
+  for (const int k : {1, 2, 3, 4}) {
+    const auto tops =
+        tdageom::detail_kfold::discover_top_rhomboids_brute_force(centred, n, k);
+    std::size_t reachable = 0;
+    for (const auto& rho : tops) {
+      bool adjacent = true;
+      for (int a = 0; a < 4 && adjacent; ++a) {
+        for (int b = a + 1; b < 4 && adjacent; ++b) {
+          if (neighbours[std::size_t(rho.on[std::size_t(a)])].count(
+                  rho.on[std::size_t(b)]) == 0) {
+            adjacent = false;
+          }
+        }
+      }
+      if (adjacent) ++reachable;
+    }
+    CHECK(!tops.empty());
+    coverage[k] = double(reachable) / double(tops.size());
+  }
+  // Measured: 100% / 35% / 16% / 9%.
+  CHECK(coverage[1] == 1.0);
+  CHECK(coverage[2] < 0.5);
+  CHECK(coverage[3] < 0.3);
+  CHECK(coverage[4] < 0.2);
+  if (!(coverage[1] == 1.0 && coverage[2] < 0.5)) {
+    std::printf("    Del_1 neighbour-graph coverage: k=1 %.3f k=2 %.3f "
+                "k=3 %.3f k=4 %.3f\n",
+                coverage[1], coverage[2], coverage[3], coverage[4]);
   }
 }
