@@ -47,6 +47,48 @@ export interface AlphaComplexResult {
 }
 
 /**
+ * Numerical diagnostics from the k-fold cover builder.
+ *
+ * `intervalAnomalies` must be 0; anything else means the rhomboid face poset
+ * came out incomplete, which cannot happen for input in general position.
+ */
+export interface KFoldCoverDiagnostics {
+  /** Cells of the order-k mosaic before octahedra are split into tetrahedra. */
+  mosaicCells: number;
+  /** Non-simplicial (generation-2) cells that had to be split. */
+  octahedra: number;
+  /** 4-rhomboids discovered by the level sweep. */
+  topRhomboids: number;
+  /**
+   * Cells whose squared radius exceeded `squaredRadiusBound` and were emitted
+   * as +Infinity. Near-degenerate quadruples on lattice-like input have
+   * mathematically genuine but astronomically large circumspheres whose double
+   * value carries no usable digits; beyond the bound the k-fold cover is
+   * already a single contractible blob, so no feature is lost.
+   */
+  clampedCells: number;
+  /** Orientation tests that needed exact arithmetic to decide their sign. */
+  exactSignFallbacks: number;
+  /** Must be 0. See above. */
+  intervalAnomalies: number;
+  /** 4 * (bounding-box diagonal)^2. */
+  squaredRadiusBound: number;
+}
+
+/**
+ * Result of `computeKFoldCoverComplex`.
+ *
+ * Vertex ids in `simplices` index into `mosaicVertices`, NOT into the input
+ * point array: a vertex of the order-k Delaunay mosaic stands for a k-subset
+ * of the input, namely the k points that are nearest to its Voronoi domain.
+ */
+export interface KFoldCoverResult extends AlphaComplexResult {
+  /** mosaicVertices[i] is the sorted k-subset of input indices for vertex i. */
+  mosaicVertices: number[][];
+  diagnostics: KFoldCoverDiagnostics;
+}
+
+/**
  * Emscripten module options for initialization
  */
 export interface ModuleOptions {
