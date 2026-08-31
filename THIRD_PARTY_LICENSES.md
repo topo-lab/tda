@@ -7,10 +7,13 @@ LICENSE).
 
 CGAL is no longer used, in any path. The weighted (regular) triangulation comes
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, bottleneck-distance,
-farthest-point-subsampling, weak-witness, Rips-type-ellipsoid, 2D wing-complex
-and k-fold-cover computations are original code in `src/geom/` (MIT, part of
-this package). The wing complex is a first public implementation of Weng–Zhao
-2026 (CC-BY paper; no reference code is used).
+farthest-point-subsampling, weak-witness, Rips-type-ellipsoid,
+ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are original
+code in `src/geom/` (MIT, part of this package). The wing complex is a first
+public implementation of Weng–Zhao 2026 (CC-BY paper; no reference code is
+used). The ellipsoidal Čech complex is written from Giunti–Hill–Ye 2026 (CC-BY
+paper); its reference implementation is unlicensed and was not built — see
+below.
 
 ## GUDHI
 
@@ -88,11 +91,12 @@ SOFTWARE.
 
 ## Not vendored: ellipsoid-complex reference implementations
 
-Neither of the following ships in the `.wasm`, is redistributed, or is
-transcribed into this repo. They are recorded here because they were consulted
-and are run out of tree to generate test fixtures
-(`test/native/gen_ellipsoid_fixture.py`), and because one of them was evaluated
-for vendoring and rejected.
+None of the following ships in the `.wasm`, is redistributed, or is transcribed
+into this repo. They are recorded here because they were consulted, because two
+of them are run out of tree to generate test-fixture data
+(`test/native/gen_ellipsoid_fixture.py`), because one was evaluated for
+vendoring and rejected, and because the third could not be used at all — its
+licence position is the reason, and recording that is the point.
 
 ### t-uda/ellphi — MIT, evaluated for vendoring, NOT vendored
 
@@ -151,13 +155,30 @@ for vendoring and rejected.
   in the header of `test/native/gen_ellipsoid_fixture.py`. Fixture regeneration
   is a maintainer task, not part of `npm test` or CI.
 
-### shill1729/ellph — NO LICENCE, not used
+### shill1729/ellph — NO LICENCE, not built, not consulted for numbers
 
-- Referenced by arXiv:2606.01548 for the *ellipsoidal Čech* (nerve) construction,
-  which this package does not implement. Also unlicensed, and its ALGLIB
-  dependency is GPL/commercial dual-licensed. Recorded here so that a future
-  Čech-type builder starts from the licence position rather than discovering it:
-  ALGLIB must not be vendored.
+- **Repository:** https://github.com/shill1729/ellph, the implementation
+  referenced by arXiv:2606.01548 for the minimal-intersection-radius computation
+  that `src/geom/ellipsoid_cech.hpp` also computes.
+- **Licence:** none. No LICENSE file; the GitHub licence API returns 404. Its
+  dependency list includes **ALGLIB**, which is GPL/commercial dual-licensed and
+  must never be vendored here (NFR-1), plus NLopt (LGPL for some algorithms) and
+  Boost/Eigen.
+- **Status:** not vendored, not linked, not transcribed, and — unlike
+  `a-zeg/ellipsoids` — **not even built or run out of tree**. It contributes no
+  number to any fixture or test. `src/geom/ellipsoid_cech.hpp` was written from
+  the paper (Sections 2.1 and 2.3: the dual function of Eq. 1, the certificate of
+  Eq. 4, Lemmas 2.8-2.11, Theorems 2.12-2.13 and 2.17, Proposition 2.18).
+- **What we used as external checks instead**, precisely because the reference
+  code is not usable: the paper's own *printed* Section 2.4 counterexample
+  (three named ellipses in R^2 with a stated MIR of "approximately 4.87"), which
+  is reproduced to 4.870561397481; the reduction to Welzl minimum enclosing balls
+  in the isotropic limit, against code already oracled in this repo; and an
+  independent primal verifier written for the purpose in
+  `test/native/test_ellipsoid_cech.cpp`. A published number in a CC-BY paper
+  carries no licence obligation on the code that reproduces it.
+- The paper itself is CC BY 4.0, so quoting its statements and constants in
+  comments and tests is fine with attribution, which is given at every use.
 
 ## Boost
 
