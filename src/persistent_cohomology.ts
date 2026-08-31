@@ -3,7 +3,8 @@
  *
  * Mix of GUDHI-native paths (cubical, persistent cohomology, zigzag, Rips),
  * permissive `src/geom` reimplementations over the vendored Geogram Delaunay
- * PSM (weighted alpha, Čech, exact bottleneck, Euclidean weak witness), Hera
+ * PSM (weighted alpha, Čech, exact bottleneck, Euclidean weak witness, 2D
+ * wing complex — flag / Rips-type, never a nerve), Hera
  * optimal-transport Wasserstein, and manual C++ fallbacks/representations.
  * Not a complete GUDHI port.
  *
@@ -56,6 +57,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeCechComplex',
   'computeEllipsoidRipsComplex',
   'computeEllipsoidGeometry',
+  'computeWingComplex',
   'computeEuclideanWitnessComplex',
   'computeCubicalComplex',
   'computeCubicalComplex2D',
@@ -885,6 +887,117 @@ export class GudhiPersistentCohomology {
       );
     }
     return axesMode;
+  }
+
+  /**
+   * Compute the 2D curvature-adaptive wing complex (flag / Rips-type, not a
+   * nerve). First public implementation of Weng–Zhao, AIMS Mathematics
+   * 11(1):785–809, 2026, doi:10.3934/math.2026034.
+   *
+   * Pair births are analytic (homothety 2×2 solves); the 1-skeleton is
+   * inserted into GUDHI's Simplex_tree and expanded to a flag complex.
+   *
+   * @param points2d Flat [x0, y0, x1, y1, ...] cloud (2D only)
+   * @param q Spine half-length / wing-length in [0, 1]
+   * @param theta Wing angle in (0, π/2]
+   * @param normalsOrK Either a neighbourhood size k >= 2 (estimated
+   *        osculating-circle normals) or a flat 2n array of unit normals
+   *        (exact-sampling / fixture mode)
+   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   * @param maxEps Omit edges with birth > maxEps (default: Infinity)
+   */
+  computeWingComplex(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number,
+    maxSimplexDimension: number = 3,
+    maxEps: number = Number.POSITIVE_INFINITY
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (!Array.isArray(points2d) || points2d.length % 2 !== 0) {
+      throw new Error(
+        `Wing complex is 2D only: points2d length must be even, got ${points2d?.length}`
+      );
+    }
+    if (!points2d.every((c) => typeof c === 'number' && Number.isFinite(c))) {
+      throw new Error('All points2d coordinates must be finite numbers');
+    }
+    const numPoints = points2d.length / 2;
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points for wing complex, got ${numPoints}`);
+    }
+    if (!(q >= 0 && q <= 1)) {
+      throw new Error(`q must lie in [0, 1], got ${q}`);
+    }
+    if (!(theta > 0 && theta <= Math.PI / 2)) {
+      throw new Error(`theta must lie in (0, pi/2], got ${theta}`);
+    }
+    if (maxSimplexDimension < 0) {
+      throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
+    }
+    if (!(maxEps > 0) && maxEps !== Number.POSITIVE_INFINITY) {
+      throw new Error(`maxEps must be positive, got ${maxEps}`);
+    }
+
+    const normalsFlat: number[] = typeof normalsOrK === 'number'
+      ? [normalsOrK]
+      : normalsOrK;
+    if (normalsFlat.length !== 1 && normalsFlat.length !== points2d.length) {
+      throw new Error(
+        'normalsOrK must be a scalar k >= 2 or a flat 2n array of unit normals'
+      );
+    }
+
+    let vectorPoints: any = null;
+    let vectorNormals: any = null;
+    let simplicesVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points2d) {
+        vectorPoints.push_back(coord);
+      }
+      vectorNormals = new (this.module as any).VectorDouble();
+      for (const v of normalsFlat) {
+        vectorNormals.push_back(v);
+      }
+
+      simplicesVector = this.module.computeWingComplex(
+        vectorPoints,
+        q,
+        theta,
+        vectorNormals,
+        maxSimplexDimension,
+        maxEps
+      );
+
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Wing complex computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (vectorNormals) vectorNormals.delete();
+      if (simplicesVector) simplicesVector.delete();
+    }
   }
 
   /**

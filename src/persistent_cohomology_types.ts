@@ -6,8 +6,10 @@
  * - Persistent_cohomology (GUDHI Persistent Cohomology)
  * - Simplex_tree (GUDHI Simplex Tree)
  *
- * The weighted alpha, Čech, bottleneck and witness entry points below are not
- * GUDHI calls; they are the permissive `src/geom` reimplementations.
+ * The weighted alpha, Čech, bottleneck, witness and 2D wing entry points
+ * below are not GUDHI calls; they are the permissive `src/geom`
+ * reimplementations. The wing complex is a flag complex (Rips-type), never
+ * a nerve.
  */
 
 import { Simplex, Point3D } from './types.js';
@@ -62,6 +64,10 @@ export interface GudhiPersistentCohomologyModule {
   // Čech Complex (src/geom; minimal-enclosing-ball filtration, not GUDHI's
   // Cech_complex header)
   computeCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
+
+  // Wing Complex (src/geom; 2D flag / Rips-type, first public implementation
+  // of Weng–Zhao 2026). normalsOrK is either [k] or a flat 2n normal array.
+  computeWingComplex(points2d: any, q: number, theta: number, normalsOrK: any, maxSimplexDimension?: number, maxEps?: number): any;
 
   // Euclidean Witness Complex (weak witness variant only; src/geom
   // transcription of GUDHI 3.11.0's Witness_complex enumeration, not a call
