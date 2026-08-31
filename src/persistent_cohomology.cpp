@@ -31,6 +31,7 @@
 #include "geom/alpha_complex.hpp"
 #include "geom/bottleneck.hpp"
 #include "geom/cech_complex.hpp"
+#include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
 #include "geom/witness_complex.hpp"
@@ -711,6 +712,65 @@ std::vector<SimplexData> computeEllipsoidRipsComplex(
     simplex_tree.expansion(max_simplex_dimension);
   }
 
+  return extractSimplexData(simplex_tree);
+}
+
+//=============================================================================
+// ELLIPSOIDAL CECH COMPLEX (a true nerve)
+//=============================================================================
+// src/geom/ellipsoid_cech.hpp, implementing arXiv:2606.01548 (Giunti, Hill,
+// Ye). Same ellipsoids as the Rips-type builder above -- same local-PCA fitting,
+// same pairwise solver for the 1-skeleton, same 2 * radius filtration scale --
+// but a simplex enters only when the ellipsoids of ALL its vertices share a
+// common point. Ellipsoids are convex, so every subfamily intersection is
+// convex, the cover is good at every radius, and the nerve lemma applies: this
+// output IS a nerve and may be labelled one.
+//
+// Unlike the flag path there is no GUDHI expansion() here: membership is decided
+// per simplex by the minimal intersection radius, so the builder enumerates
+// clique candidates itself (the nerve is a subcomplex of the flag complex) and
+// GUDHI is used only to put the result in canonical filtration order.
+
+/// Compute the ellipsoidal Cech complex (the nerve) from a point cloud.
+/// Points should be flattened: [x0, y0, x1, y1, ...] (or with z in 3D).
+/// @param points Flattened point coordinates (row-major).
+/// @param dimension Ambient dimension; 2 or 3 only.
+/// @param neighborhood_size k, the local PCA neighbourhood. Counts the point
+///        itself, and is clamped to the number of points.
+/// @param axes_ratio Tangent-to-normal semi-axis ratio q >= 1 with tangent
+///        dimension dimension - 1. Pass a value <= 0 to take the semi-axes from
+///        the normalized local singular values instead (paper Appendix 8.1).
+/// @param max_simplex_dimension Maximal dimension of simplices to construct.
+/// @param max_filtration Cutoff on the emitted filtration value (the
+///        Rips-comparable 2 * radius scale, same units and same convention as
+///        computeEllipsoidRipsComplex). Non-positive means no cutoff. Note that
+///        computeCechComplex, the Euclidean MEB-based builder, emits the RADIUS
+///        instead, so comparing the two means dividing this one by two.
+std::vector<SimplexData> computeEllipsoidCechComplex(
+    const std::vector<double>& points,
+    int dimension,
+    int neighborhood_size,
+    double axes_ratio,
+    int max_simplex_dimension = 2,
+    double max_filtration = 0.0) {
+
+  tdageom::EllipsoidCechOptions options;
+  options.fit = makeEllipsoidOptions(points, dimension, neighborhood_size,
+                                     axes_ratio, max_filtration);
+  if (max_simplex_dimension < 0) {
+    throw std::invalid_argument(
+        "maxSimplexDimension must be non-negative, got " +
+        std::to_string(max_simplex_dimension));
+  }
+  options.max_simplex_dimension = max_simplex_dimension;
+
+  const tdageom::EllipsoidCechResult complex =
+      tdageom::ellipsoid_cech_complex(points, dimension, options);
+
+  // Route through the simplex tree so the emitted order matches every other
+  // complex in this module (faces before cofaces, GUDHI filtration order).
+  SimplexTree simplex_tree;
+  fillSimplexTree(simplex_tree, complex.simplices);
   return extractSimplexData(simplex_tree);
 }
 
@@ -2212,6 +2272,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Rips-type Ellipsoid Complex (a flag complex, not a nerve)
   function("computeEllipsoidRipsComplex", &computeEllipsoidRipsComplex);
   function("computeEllipsoidGeometry", &computeEllipsoidGeometry);
+  // Ellipsoidal Čech Complex (a TRUE NERVE: ellipsoids are convex, so the cover
+  // is good and the nerve lemma applies at every radius)
+  function("computeEllipsoidCechComplex", &computeEllipsoidCechComplex);
   // Wing Complex (2D, flag / Rips-type; first public implementation)
   function("computeWingComplex", &computeWingComplex);
 

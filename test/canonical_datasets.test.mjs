@@ -1,7 +1,7 @@
 /**
- * Canonical-dataset topology pins for the four complex builders added on this
- * branch (ellipsoid-Rips, wing, k-fold cover) plus the Rips/alpha baselines the
- * new builders are supposed to be compared against.
+ * Canonical-dataset topology pins for the complex builders added on this
+ * branch (ellipsoid-Rips, ellipsoid-Čech, wing, k-fold cover) plus the
+ * Rips/alpha baselines the new builders are supposed to be compared against.
  *
  * The fixtures in test/fixtures/datasets/ are produced by
  * test/fixtures/datasets/gen_review_datasets.mjs (mulberry32, fixed seeds), so
@@ -12,9 +12,10 @@
  * a reviewer can see what the builder actually did, not just that it passed.
  *
  * Filtration conventions in play here:
- *   - Rips, ellipsoid-Rips, wing: edge-length / Rips-comparable scale.
- *     `computeEllipsoidRipsComplex` returns 2x the birth radius on purpose, so
- *     its values are directly comparable with Rips edge lengths.
+ *   - Rips, ellipsoid-Rips, ellipsoid-Čech, wing: edge-length / Rips-comparable
+ *     scale. Both ellipsoid builders return 2x the birth radius on purpose, so
+ *     their values are directly comparable with each other and with Rips edge
+ *     lengths. (`computeCechComplex`, the Euclidean one, returns the radius.)
  *   - alpha and k-fold cover: SQUARED radii. Lifetimes on those two are
  *     therefore not comparable with the Rips-scale ones.
  *
@@ -124,6 +125,74 @@ test('noisy_circle_2d - ellipsoid-Rips finds exactly one H1 loop and holds it lo
   assert.ok(loop.death > 2.0, `ellipsoid loop should outlive the Rips death of 1.641, died at ${loop.death.toFixed(3)}`);
 });
 
+test('noisy_circle_2d - ellipsoid-Cech (the nerve) finds one H1 loop and holds it much longer than the flag complex', async () => {
+  const gudhi = await instance();
+  const { points } = await dataset('noisy_circle_2d');
+  // The cutoff has to clear the nerve's loop death (3.585), which is well past
+  // the flag complex's (2.459) — with a 3.5 cutoff the loop never dies and the
+  // bar comes out essential.
+  const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 4.5);
+  const h1 = bars(gudhi.computePersistence(nerve.simplices, 2), 1);
+  // Measured (k=8, q=2): 3.3067 [0.278, 3.585], then 0.0474 and 0.0256 -> 69.8x gap.
+  const [loop] = assertProminent('noisy_circle_2d/ellipsoid-Cech H1', h1, { threshold: 0.5, count: 1 });
+  assert.strictEqual(essential(gudhi.computePersistence(nerve.simplices, 2), 1).length, 0);
+
+  const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 4.5);
+  const flagH1 = bars(gudhi.computePersistence(flag.simplices, 2), 1);
+  // Same birth, because the 1-skeletons are identical by construction: the
+  // loop is born when an EDGE finally fails to appear across the widest gap,
+  // and MIR of a pair is exactly the pairwise touch radius.
+  assert.ok(Math.abs(loop.birth - flagH1[0].birth) < 1e-12,
+    `loop births must agree exactly: nerve ${loop.birth} vs flag ${flagH1[0].birth}`);
+  // The deaths do not. The flag complex fills the loop as soon as its triples
+  // touch PAIRWISE; the nerve waits until they share a point. Measured deaths
+  // 3.585 vs 2.459, so the nerve lifetime is 3.3067 against 2.1810 — a factor
+  // 1.52. This is the whole practical difference between the two constructions.
+  assert.ok(loop.death > 1.3 * flagH1[0].death,
+    `the nerve must hold the loop longer: ${loop.death.toFixed(4)} vs flag ${flagH1[0].death.toFixed(4)} (measured 3.585 vs 2.459)`);
+});
+
+test('noisy_circle_2d - Cech vs flag triangle births: equal for most triples, up to 1.52x later for some', async () => {
+  // The measurement behind the previous test, at the level of individual
+  // simplices rather than of the barcode. Without a binding cutoff both
+  // builders emit the SAME simplices (every pair of ellipsoids eventually
+  // touches, and every family eventually shares a point), so the entire
+  // difference is in the values.
+  const gudhi = await instance();
+  const { points } = await dataset('noisy_circle_2d');
+  const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 4.5);
+  const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 4.5);
+  assert.strictEqual(nerve.simplices.length, flag.simplices.length,
+    'with a non-binding cutoff the two complexes must have the same simplices');
+
+  const flagValue = new Map(flag.simplices.map((s) => [s.vertices.join(','), s.filtration]));
+  const ratios = [];
+  for (const s of nerve.simplices) {
+    if (s.vertices.length !== 3) continue;
+    const want = flagValue.get(s.vertices.join(','));
+    // The flag value is the max over the triangle's edges, and a common point
+    // implies pairwise touching, so the nerve value can never be smaller.
+    assert.ok(s.filtration >= want - 1e-12 * (1 + want),
+      `${s.vertices}: nerve ${s.filtration} < flag ${want}`);
+    ratios.push(s.filtration / want);
+  }
+  ratios.sort((a, b) => a - b);
+  const at = (p) => ratios[Math.min(ratios.length - 1, Math.floor(p * ratios.length))];
+  // Measured over all 34220 triangles: median 1.000000, p90 1.0788, p99 1.3428,
+  // max 1.5219; 6830 triangles (20.0%) are born more than 1% later and 2860
+  // (8.4%) more than 10% later. So the max-of-edges shortcut is exact for the
+  // typical triple on this cloud and badly optimistic for a fifth of them —
+  // which is precisely the regime the paper's Figures 1 and 2 contrast.
+  assert.strictEqual(ratios.length, 34220);
+  assert.ok(at(0.5) < 1.001, `median ratio ${at(0.5).toFixed(6)} left the measured band (1.000000)`);
+  assert.ok(at(0.99) > 1.2 && at(0.99) < 1.5, `p99 ratio ${at(0.99).toFixed(4)} left the measured band (1.3428)`);
+  const worst = ratios[ratios.length - 1];
+  assert.ok(worst > 1.4 && worst < 1.7, `worst ratio ${worst.toFixed(4)} left the measured band (1.5219)`);
+  const onePercent = ratios.filter((x) => x > 1.01).length;
+  assert.ok(onePercent > 5000 && onePercent < 9000,
+    `${onePercent} triangles more than 1% later left the measured band (6830)`);
+});
+
 test('noisy_circle_2d - wing complex finds exactly one H1 loop', async () => {
   const gudhi = await instance();
   const { points } = await dataset('noisy_circle_2d');
@@ -164,6 +233,29 @@ test('ellipse_2d - Rips and ellipsoid-Rips both find exactly one H1 loop', async
     `ellipsoid should hold the ellipse loop far longer than Rips: ` +
     `ellipsoid ${ellLoop.life.toFixed(4)} vs rips ${ripsLoop.life.toFixed(4)} (measured 2.1171 vs 0.9853)`
   );
+});
+
+test('ellipse_2d - ellipsoid-Cech barely moves the loop, unlike on the circle', async () => {
+  // The contrast worth recording: the Cech-vs-flag gap is a property of the
+  // CLOUD, not a constant. On the ellipse the triple that finally fills the loop
+  // is one whose pairwise and triple intersections nearly coincide (the paper's
+  // Figure 2 situation), so the nerve buys almost nothing; on the noisy circle
+  // the same comparison gains a factor 1.52. Anyone reaching for the nerve to
+  // "get longer bars" should see both numbers.
+  const gudhi = await instance();
+  const { points } = await dataset('ellipse_2d');
+  const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 5.0);
+  const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 5.0);
+  const nerveH1 = bars(gudhi.computePersistence(nerve.simplices, 2), 1);
+  const flagH1 = bars(gudhi.computePersistence(flag.simplices, 2), 1);
+  // Measured (k=8, q=2): nerve 2.1431 [0.322, 2.465], flag 2.1171 [0.322, 2.439].
+  const [loop] = assertProminent('ellipse_2d/ellipsoid-Cech H1', nerveH1, { threshold: 0.5, count: 1 });
+  assert.ok(loop.life >= flagH1[0].life,
+    `the nerve can never shorten a bar it shares: ${loop.life.toFixed(4)} vs ${flagH1[0].life.toFixed(4)}`);
+  const gain = loop.life / flagH1[0].life;
+  assert.ok(gain > 1.0 && gain < 1.1,
+    `ellipse gain ${gain.toFixed(4)} left the measured band (2.1431 / 2.1171 = 1.0123); ` +
+    `the noisy circle gains 1.52x, and the point of this pin is that the two differ`);
 });
 
 /* ------------------------------------------------------------------ *
