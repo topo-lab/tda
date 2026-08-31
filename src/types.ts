@@ -92,11 +92,17 @@ export interface KFoldCoverDiagnostics {
   /** 4-rhomboids discovered by the level sweep. */
   topRhomboids: number;
   /**
-   * Cells whose squared radius exceeded `squaredRadiusBound` and were emitted
-   * as +Infinity. Near-degenerate quadruples on lattice-like input have
-   * mathematically genuine but astronomically large circumspheres whose double
-   * value carries no usable digits; beyond the bound the k-fold cover is
-   * already a single contractible blob, so no feature is lost.
+   * Mosaic cells (vertices included) whose squared radius came out as
+   * +Infinity because it exceeded `squaredRadiusBound`, counted over all radii
+   * — including cells a `maxSquaredRadius` cutoff removed from `simplices`.
+   * Near-degenerate quadruples on lattice-like input have mathematically
+   * genuine but astronomically large circumspheres whose double value carries
+   * no usable digits; beyond the bound the k-fold cover is already a single
+   * contractible blob, so no feature is lost.
+   *
+   * This counts cells, not circumspheres over the bound: rhomboids of equal
+   * radius come in intervals, so one over-the-bound circumsphere hands
+   * +Infinity to every cell of its interval.
    */
   clampedCells: number;
   /** Orientation tests that needed exact arithmetic to decide their sign. */

@@ -222,17 +222,20 @@ struct KFoldCoverData {
   /// mosaicVertices[i] is the sorted k-subset of input point indices whose
   /// order-k Voronoi domain is dual to mosaic vertex i.
   std::vector<std::vector<int>> mosaicVertices;
-  int numMosaicCells = 0;
-  int numOctahedra = 0;
-  int numTopRhomboids = 0;
-  /// Cells whose squared radius exceeded the scale-aware degeneracy bound and
-  /// were emitted as +Infinity. See the degeneracy policy in
-  /// src/geom/kfold_cover.hpp.
-  int numClampedCells = 0;
+  /// Counts are std::size_t, not int, so that they cannot wrap silently on a
+  /// large mosaic. (In wasm32 that is 32 bits, which no mosaic that fits in the
+  /// heap can exhaust; embind maps it to a JS number either way.)
+  std::size_t numMosaicCells = 0;
+  std::size_t numOctahedra = 0;
+  std::size_t numTopRhomboids = 0;
+  /// Mosaic cells whose squared radius exceeded the scale-aware degeneracy
+  /// bound and therefore came out as +Infinity, counted over all radii. See
+  /// the degeneracy policy in src/geom/kfold_cover.hpp.
+  std::size_t numClampedCells = 0;
   /// A_I side tests that needed exact arithmetic.
-  int numExactSignFallbacks = 0;
+  std::size_t numExactSignFallbacks = 0;
   /// Interval anomalies; must be 0 for input in general position.
-  int numIntervalAnomalies = 0;
+  std::size_t numIntervalAnomalies = 0;
   double squaredRadiusBound = 0.0;
 
   KFoldCoverData() noexcept = default;
@@ -254,7 +257,12 @@ struct KFoldCoverData {
 ///        arXiv:2011.03617, Theorem 5).
 /// @param k Cover multiplicity, k >= 1. k = 1 is the ordinary alpha complex.
 /// @param max_squared_radius Drop simplices born after this SQUARED radius.
-///        Non-positive means "keep everything".
+///        Non-positive is the binding-level sentinel for "keep everything",
+///        the same convention computeEllipsoidRipsComplex uses for
+///        max_filtration. A caller who wants a real cutoff of 0 (an empty
+///        complex) is asking for nothing, so the TypeScript wrapper rejects a
+///        non-positive cutoff outright and sends the sentinel only for an
+///        omitted argument.
 /// @param max_simplex_dim Cap the emitted simplex dimension (mosaic is 3D).
 KFoldCoverData computeKFoldCoverComplex(
     const std::vector<double>& points,
@@ -300,16 +308,12 @@ KFoldCoverData computeKFoldCoverComplex(
   }
 
   result.mosaicVertices = complex.mosaic_vertices;
-  result.numMosaicCells = static_cast<int>(complex.diagnostics.num_mosaic_cells);
-  result.numOctahedra = static_cast<int>(complex.diagnostics.num_octahedra);
-  result.numTopRhomboids =
-      static_cast<int>(complex.diagnostics.num_top_rhomboids);
-  result.numClampedCells =
-      static_cast<int>(complex.diagnostics.clamped_cells);
-  result.numExactSignFallbacks =
-      static_cast<int>(complex.diagnostics.exact_sign_fallbacks);
-  result.numIntervalAnomalies =
-      static_cast<int>(complex.diagnostics.interval_anomalies);
+  result.numMosaicCells = complex.diagnostics.num_mosaic_cells;
+  result.numOctahedra = complex.diagnostics.num_octahedra;
+  result.numTopRhomboids = complex.diagnostics.num_top_rhomboids;
+  result.numClampedCells = complex.diagnostics.clamped_cells;
+  result.numExactSignFallbacks = complex.diagnostics.exact_sign_fallbacks;
+  result.numIntervalAnomalies = complex.diagnostics.interval_anomalies;
   result.squaredRadiusBound = complex.diagnostics.squared_radius_bound;
   return result;
 }
