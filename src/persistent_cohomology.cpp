@@ -26,10 +26,11 @@
 #include <utility>
 
 // Permissive geometry module (no CGAL): weighted alpha, Čech, bottleneck,
-// Euclidean weak witness complex.
+// Rips-type ellipsoid, Euclidean weak witness complex.
 #include "geom/alpha_complex.hpp"
 #include "geom/bottleneck.hpp"
 #include "geom/cech_complex.hpp"
+#include "geom/ellipsoid_complex.hpp"
 #include "geom/witness_complex.hpp"
 
 // GUDHI includes (MIT-licensed, CGAL-free subset)
@@ -480,6 +481,164 @@ std::vector<SimplexData> computeCechComplex(
   }
 
   return result;
+}
+
+//=============================================================================
+// RIPS-TYPE ELLIPSOID COMPLEX
+//=============================================================================
+// arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an
+// anisotropic ellipsoid from a local PCA frame, an edge appears when two
+// ellipsoids first touch, and higher simplices come from flag expansion. The
+// paper states outright that this is a FLAG complex (Def. 2.2); it is not a
+// nerve and no nerve lemma applies. §2.1 of the paper considers the Čech-like
+// nerve variant and rejects it as too expensive — that construction is a
+// separate future builder, not this one.
+//
+// Implemented in src/geom/ellipsoid_complex.hpp, not in GUDHI: GUDHI has no
+// ellipsoid complex. Only the flag expansion is GUDHI's, via the same
+// Simplex_tree insert + expansion() path the Rips builder uses.
+//
+// Filtration values are 2 * (birth radius), the Rips-comparable scale, so the
+// isotropic limit axes_ratio = 1 reproduces the Rips edge length exactly. The
+// reference implementation converts the same way.
+
+namespace {
+
+/// Shared validation and option marshalling for the ellipsoid entry points.
+/// `axes_ratio` is the tangent-to-normal ratio q >= 1; a value <= 0 selects the
+/// paper's alternative axes-from-singular-values mode (Appendix 8.1).
+tdageom::EllipsoidOptions makeEllipsoidOptions(
+    const std::vector<double>& points,
+    int dimension,
+    int neighborhood_size,
+    double axes_ratio,
+    double max_filtration) {
+  if (dimension != 2 && dimension != 3) {
+    throw std::invalid_argument(
+        "Ellipsoid complex supports dimension 2 and 3 only, got " +
+        std::to_string(dimension));
+  }
+
+  if (points.size() % static_cast<std::size_t>(dimension) != 0) {
+    throw std::invalid_argument(
+        "Points length must be multiple of dimension, got " +
+        std::to_string(points.size()) + " points with dimension " +
+        std::to_string(dimension));
+  }
+
+  const std::size_t num_points =
+      points.size() / static_cast<std::size_t>(dimension);
+
+  if (num_points < 2) {
+    throw std::invalid_argument(
+        "Need at least 2 points for the ellipsoid complex, got " +
+        std::to_string(num_points));
+  }
+
+  if (neighborhood_size < 2) {
+    throw std::invalid_argument(
+        "neighborhood_size must be at least 2, got " +
+        std::to_string(neighborhood_size));
+  }
+
+  tdageom::EllipsoidOptions options;
+  options.neighborhood_size = neighborhood_size;
+  if (axes_ratio > 0.0) {
+    options.axes_mode = tdageom::EllipsoidAxesMode::FixedRatio;
+    options.axes_ratio = axes_ratio;
+  } else {
+    options.axes_mode = tdageom::EllipsoidAxesMode::PcaSingularValues;
+  }
+  if (max_filtration > 0.0) options.max_filtration = max_filtration;
+  return options;
+}
+
+}  // namespace
+
+/// Compute the Rips-type ellipsoid complex from a point cloud.
+/// Points should be flattened: [x0, y0, x1, y1, ...] (or with z in 3D).
+/// @param points Flattened point coordinates (row-major).
+/// @param dimension Ambient dimension; 2 or 3 only.
+/// @param neighborhood_size k, the local PCA neighbourhood. Counts the point
+///        itself, and is clamped to the number of points.
+/// @param axes_ratio Tangent-to-normal semi-axis ratio q >= 1 with tangent
+///        dimension dimension - 1. Pass a value <= 0 to take the semi-axes from
+///        the normalized local singular values instead (paper Appendix 8.1).
+/// @param max_simplex_dimension Maximal dimension of simplices to construct.
+/// @param max_filtration Cutoff on the emitted filtration value (the
+///        Rips-comparable 2 * radius scale, same units as a Rips edge length).
+///        Non-positive means no cutoff.
+std::vector<SimplexData> computeEllipsoidRipsComplex(
+    const std::vector<double>& points,
+    int dimension,
+    int neighborhood_size,
+    double axes_ratio,
+    int max_simplex_dimension = 2,
+    double max_filtration = 0.0) {
+
+  if (max_simplex_dimension < 0) {
+    throw std::invalid_argument(
+        "max_simplex_dimension must be non-negative, got " +
+        std::to_string(max_simplex_dimension));
+  }
+
+  const tdageom::EllipsoidOptions options = makeEllipsoidOptions(
+      points, dimension, neighborhood_size, axes_ratio, max_filtration);
+  const int num_points =
+      static_cast<int>(points.size() / static_cast<std::size_t>(dimension));
+
+  SimplexTree simplex_tree;
+  for (int i = 0; i < num_points; ++i) {
+    simplex_tree.insert_simplex({static_cast<SimplexTree::Vertex_handle>(i)}, 0.0);
+  }
+
+  // Same pipeline shape as the Rips builder: a monotone edge stream, then
+  // GUDHI's flag expansion. Nothing above dimension 0 is requested when
+  // max_simplex_dimension is 0 (issue #4 semantics).
+  if (max_simplex_dimension >= 1) {
+    const auto stream =
+        tdageom::ellipsoid_rips_edges(points, dimension, options);
+    for (const auto& edge : stream.edges) {
+      simplex_tree.insert_simplex(
+          {static_cast<SimplexTree::Vertex_handle>(edge.u),
+           static_cast<SimplexTree::Vertex_handle>(edge.v)},
+          edge.filtration);
+    }
+    simplex_tree.expansion(max_simplex_dimension);
+  }
+
+  return extractSimplexData(simplex_tree);
+}
+
+/// Fitted ellipsoid geometry, for renderers that want to draw the ellipsoids
+/// rather than the complex. Returns a flat array with one record per input
+/// point, each of 2 * dimension + dimension * dimension doubles:
+///   [0, dimension)                             centre
+///   [dimension, dimension + dimension^2)       orthonormal frame, row-major,
+///                                              row a = a-th principal axis,
+///                                              rows in descending variance
+///   [dimension + dimension^2, ...)             semi-axis profile, descending,
+///                                              first entry 1
+/// At filtration value f the ellipsoid has semi-axes (f / 2) * profile, since
+/// the emitted filtration is twice the radius.
+std::vector<double> computeEllipsoidGeometry(
+    const std::vector<double>& points,
+    int dimension,
+    int neighborhood_size,
+    double axes_ratio) {
+  const tdageom::EllipsoidOptions options =
+      makeEllipsoidOptions(points, dimension, neighborhood_size, axes_ratio, 0.0);
+  const auto fits = tdageom::fit_ellipsoids(points, dimension, options);
+
+  std::vector<double> out;
+  out.reserve(fits.size() *
+              static_cast<std::size_t>(2 * dimension + dimension * dimension));
+  for (const auto& fit : fits) {
+    out.insert(out.end(), fit.center.begin(), fit.center.end());
+    out.insert(out.end(), fit.frame.begin(), fit.frame.end());
+    out.insert(out.end(), fit.semi_axes.begin(), fit.semi_axes.end());
+  }
+  return out;
 }
 
 //=============================================================================
@@ -1859,6 +2018,10 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
 
   // Čech Complex
   function("computeCechComplex", &computeCechComplex);
+
+  // Rips-type Ellipsoid Complex (a flag complex, not a nerve)
+  function("computeEllipsoidRipsComplex", &computeEllipsoidRipsComplex);
+  function("computeEllipsoidGeometry", &computeEllipsoidGeometry);
 
   // Euclidean Witness Complex (weak witness variant only)
   function("computeEuclideanWitnessComplex", &computeEuclideanWitnessComplex);
