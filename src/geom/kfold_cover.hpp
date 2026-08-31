@@ -152,8 +152,11 @@ struct KFoldDiagnostics {
   // Mosaic vertices = k-subsets of the input with a non-empty order-k Voronoi
   // domain.
   std::size_t num_mosaic_vertices = 0;
-  // Cells of Del_k before the octahedron split (vertices included).
+  // Cells of Del_k before the octahedron split (vertices included), counted
+  // over ALL radii — before max_squared_radius / max_simplex_dim filtering.
   std::size_t num_mosaic_cells = 0;
+  // The same count split by cell dimension 0..3.
+  std::array<std::size_t, 4> mosaic_cells_by_dim{};
   std::size_t num_octahedra = 0;
   // 4-rhomboids discovered by the level sweep (all orders).
   std::size_t num_top_rhomboids = 0;
@@ -880,6 +883,7 @@ inline KFoldCoverComplex build_from_top_rhomboids(
     emit({int(i)}, value[0][i]);
   }
   std::size_t cells = result.mosaic_vertices.size();
+  diag.mosaic_cells_by_dim[0] = cells;
 
   std::vector<int> cell_ids;
   for (int m = 2; m <= 4; ++m) {
@@ -893,6 +897,7 @@ inline KFoldCoverComplex build_from_top_rhomboids(
       if (g < 1 || g > m - 1) continue;  // vertex slice, already emitted
       const int* on = rec + in_cap;
       ++cells;
+      ++diag.mosaic_cells_by_dim[std::size_t(m - 1)];
       const double f = value[m][i];
       // Vertices of the generation-g slice: A_in cup Q, |Q| = g.
       cell_ids.clear();
