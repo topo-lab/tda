@@ -7,6 +7,7 @@ LICENSE).
 
 CGAL is no longer used, in any path. The weighted (regular) triangulation comes
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, bottleneck-distance,
+<<<<<<< HEAD
 farthest-point-subsampling, weak-witness and Rips-type-ellipsoid computations are
 original code in `src/geom/` (MIT, part of this package).
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, 2D wing-complex,
@@ -14,6 +15,10 @@ bottleneck-distance, farthest-point-subsampling and weak-witness computations
 are original code in `src/geom/` (MIT, part of this package). The wing complex
 is a first public implementation of Weng–Zhao 2026 (CC-BY paper; no reference
 code is used).
+=======
+farthest-point-subsampling, weak-witness and k-fold-cover computations are
+original code in `src/geom/` (MIT, part of this package).
+>>>>>>> feat/kfold-cover
 
 ## GUDHI
 
@@ -177,6 +182,20 @@ for vendoring and rejected.
   header (`grep -rn Eigen src/` finds nothing), and no Eigen code reaches the
   shipped `.wasm`. It is listed here only so the include path is not mistaken
   for an undeclared dependency. Eigen is not required to build this package.
+
+## rhomboidtiling — test-fixture generator only, NOT distributed
+
+- **License:** MIT (but CGAL-bound, so GPL/LGPL at link time)
+- **Source:** https://github.com/geoo89/rhomboidtiling
+- **Status:** Not vendored, not linked, not transcribed. The reference
+  implementation of Corbet–Kerber–Lesnick–Osang's rhomboid bifiltration is used
+  by `test/native/gen_kfold_fixture.py` as an out-of-tree ORACLE GENERATOR to
+  produce `test/native/kfold_fixture.txt`. Building it requires CGAL, which is
+  why it stays out of this repository entirely;
+  `src/geom/kfold_cover.hpp` was written from the published papers
+  (Edelsbrunner–Osang, SoCG 2018 and arXiv:2011.03617), not from its source.
+  Only the generated numerical data is committed here, and data produced by a
+  program is not a derivative work of that program.
 
 ## Emscripten
 

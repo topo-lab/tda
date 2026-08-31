@@ -13,8 +13,12 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
 | **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals supported. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
+<<<<<<< HEAD
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. A true ellipsoidal Čech (nerve) complex is a separate construction that does **not** exist here |
 | **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. 3D is open research and is not implemented. |
+=======
+| **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only |
+>>>>>>> feat/kfold-cover
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
 | **Bottleneck Distance** | Stable | `src/geom` | Exact bottleneck distance between persistence diagrams; the `epsilon` parameter is accepted but ignored |
 | **Rips Complex** | Experimental | GUDHI native | Uses GUDHI `Rips_complex`; explicitly named manual simplex-tree fallback is retained and differential-tested |
@@ -198,6 +202,7 @@ const cechComplex = gudhi.computeCechComplex(
 console.log('Čech complex has', cechComplex.simplices.length, 'simplices');
 ```
 
+<<<<<<< HEAD
 ### Ellipsoid Complex (Rips-type)
 
 The Rips-type ellipsoid complex of [arXiv:2408.11450](https://arxiv.org/abs/2408.11450) (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an anisotropic ellipsoid oriented by a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion.
@@ -247,6 +252,68 @@ const wingComplex = gudhi.computeWingComplex(
 
 console.log('Wing complex has', wingComplex.simplices.length, 'simplices');
 ```
+=======
+### k-Fold Cover Complex (multicover, fixed k)
+
+**Guarantee: exact (order-k Delaunay nerve).** The sublevel sets of this
+filtration are homotopy equivalent to the k-fold cover
+`Cover_k(X, r) = {x : |B(x, r) ∩ X| ≥ k}` at every radius, and the equivalence
+commutes with the inclusions — the "Almost Nerve" lemma of Edelsbrunner and
+Osang, *The Multi-cover Persistence of Euclidean Balls*, SoCG 2018 (LIPIcs
+99:34; journal version Discrete Comput. Geom. 65 (2021) 1296–1313). So the
+persistence of this filtration **is** multicover persistence; it is not an
+approximation and carries no `(1+ε)` tag. `k = 1` is the ordinary alpha
+complex.
+
+Note that the naive "k-wise Čech complex" is *not* a model for `Cover_k`:
+k-wise ball intersections need not be contractible, so their nerve is not a
+nerve. The correct model is the order-k Delaunay mosaic.
+
+Built level by level from a single order-1 weighted Delaunay triangulation per
+level (Edelsbrunner and Osang, *A Simple Algorithm for Higher-order Delaunay
+Mosaics and Alpha Shapes*, arXiv:2011.03617, Algorithm 1) over the vendored
+Geogram PSM — no CGAL, no 4-dimensional triangulation.
+
+Vertex ids in the result index into `mosaicVertices`, **not** into `points`: a
+vertex of the order-k mosaic stands for a k-subset of the input (the k points
+nearest to its order-k Voronoi domain).
+
+```typescript
+// The 4-fold cover of a 3D point cloud, up to squared radius 4
+const kfold = gudhi.computeKFoldCoverComplex(
+  points,     // flat [x, y, z, ...], unweighted
+  4,          // k: cover multiplicity
+  4.0,        // max squared radius (optional; default: unbounded)
+  3           // max simplex dimension (optional; the mosaic is 3-dimensional)
+);
+
+console.log('mosaic vertices:', kfold.mosaicVertices.length);
+console.log('vertex 0 stands for points', kfold.mosaicVertices[0]);  // e.g. [3, 17, 42, 88]
+console.log('simplices:', kfold.simplices.length);
+
+const persistence = gudhi.computePersistence(kfold.simplices, 3, 2);
+```
+
+Limits worth knowing:
+
+- **Unweighted points only.** The level-by-level construction rests on Theorem 5
+  of arXiv:2011.03617, which does not hold for weighted points; weighted input
+  is rejected rather than silently accepted.
+- **3D only**, and the input must have full 3D affine rank — coplanar,
+  collinear and coincident clouds throw instead of degrading.
+- **Cost grows quickly with k.** Measured on a jittered FCC packing of 512
+  spheres at k = 4: 19,418 mosaic vertices and 414,941 simplices, built in
+  1.4 s natively at `-O2`. Bounding `maxSquaredRadius` is the usual way to keep
+  a browser call cheap.
+- Generically the mosaic is **not simplicial** for k ≥ 2 in 3D (generation-2
+  cells are octahedra). Each is split along a main diagonal, with the new
+  simplices carrying the cell's own radius, so every sublevel set is a
+  subdivision of the mosaic's rather than a different space.
+- Filtration values are **squared** radii, as in the alpha complex.
+- `diagnostics.clampedCells` counts cells whose squared radius exceeded the
+  scale-aware degeneracy bound and were emitted as `+Infinity`; see
+  WASM_HONESTY.md.
+>>>>>>> feat/kfold-cover
 
 ### Euclidean Witness Complex
 
@@ -482,12 +549,16 @@ class GudhiPersistentCohomology {
   computeRipsComplexManual(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeRipsComplexFromDistanceMatrixManual(distanceMatrix: number[], numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeCechComplex(points: number[], dimension: number, maxRadius: number, maxSimplexDimension?: number): AlphaComplexResult
+<<<<<<< HEAD
   // Rips-type ellipsoid complex: a FLAG complex, not a nerve. 2D/3D only.
   // Filtration values are twice the birth radius (Rips-comparable scale), and
   // maxFiltration is in those same units.
   computeEllipsoidRipsComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension?: number, maxFiltration?: number): AlphaComplexResult
   computeEllipsoidGeometry(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode): EllipsoidGeometry[]
   computeWingComplex(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension?: number, maxEps?: number): AlphaComplexResult  // 2D flag / Rips-type, never nerve
+=======
+  computeKFoldCoverComplex(points: number[], k: number, maxSquaredRadius?: number, maxSimplexDimension?: number): KFoldCoverResult  // exact order-k Delaunay nerve, 3D unweighted
+>>>>>>> feat/kfold-cover
   computeEuclideanWitnessComplex(points: number[], dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): AlphaComplexResult  // weak witness only
   computeCubicalComplex(data: number[], dimensions: number[]): AlphaComplexResult
   computeCubicalComplex2D(data: number[], width: number, height: number): AlphaComplexResult
@@ -562,8 +633,12 @@ npm test
 npm run test:types        # Type validation tests
 npm run test:wrapper      # TypeScript wrapper tests
 node --test test/cech.test.mjs           # Čech complex tests
+<<<<<<< HEAD
 npm run test:ellipsoid                   # Rips-type ellipsoid complex tests
 node --test test/wing.test.mjs           # 2D wing complex (flag / Rips-type)
+=======
+node --test test/kfold.test.mjs          # k-fold cover complex tests
+>>>>>>> feat/kfold-cover
 node --test test/witness.test.mjs        # Euclidean witness complex tests
 node --test test/distance.test.mjs       # Distance metric tests
 node --test test/representations.test.mjs # Persistence representations tests
@@ -633,8 +708,12 @@ native GUDHI or ripser is faster.
 │   C++ core                          │
 │   ├── Alpha Complex (src/geom)      │
 │   ├── Čech Complex (src/geom)       │
+<<<<<<< HEAD
 │   ├── Ellipsoid Complex (src/geom)   │
 │   ├── Wing Complex (src/geom, 2D)   │
+=======
+│   ├── k-Fold Cover (src/geom)       │
+>>>>>>> feat/kfold-cover
 │   ├── Witness Complex (src/geom)    │
 │   ├── Bottleneck Distance (src/geom)│
 │   ├── Cubical Complex (GUDHI)       │
@@ -730,7 +809,11 @@ tda-wasm/
 │   └── *.js                            # TypeScript compiled output
 ├── test/                               # Test suites
 │   ├── cech.test.mjs                   # Čech complex tests
+<<<<<<< HEAD
 │   ├── wing.test.mjs                   # 2D wing complex tests
+=======
+│   ├── kfold.test.mjs                  # k-fold cover complex tests
+>>>>>>> feat/kfold-cover
 │   ├── distance.test.mjs               # Distance metric tests
 │   ├── representations.test.mjs        # Persistence representations tests
 │   ├── native/                         # Native C++ tests for src/geom

@@ -12,18 +12,27 @@ Spec-driven development contract. Changes land only if they satisfy a requiremen
 
 Unofficial WebAssembly build of selected GUDHI TDA algorithms, plus original permissive geometry in `src/geom/` and a few manual C++ paths. This is not a complete GUDHI port.
 
+<<<<<<< HEAD
 GUDHI-native (stable): cubical, persistent cohomology, zigzag (insert and remove), simplex tree. Permissive reimplementations in `src/geom/` (stable, pinned to the former CGAL build by native fixtures): weighted alpha, Cech, exact bottleneck, Euclidean weak witness. Experimental: GUDHI-native Rips (`Rips_complex`, with an explicitly named manual simplex-tree fallback), Rips-type ellipsoid complex (`src/geom/ellipsoid_complex.hpp`, 2D/3D, oracled against external implementations rather than a CGAL predecessor), Hera optimal-transport Wasserstein (with explicitly named greedy fallbacks), Betti curves, landscapes, and persistence images.
 GUDHI-native (stable): cubical, persistent cohomology, zigzag (insert and remove), simplex tree. Permissive reimplementations in `src/geom/` (stable, pinned to the former CGAL build by native fixtures): weighted alpha, Cech, exact bottleneck, Euclidean weak witness. Experimental: GUDHI-native Rips (`Rips_complex`, with an explicitly named manual simplex-tree fallback), Hera optimal-transport Wasserstein (with explicitly named greedy fallbacks), Betti curves, landscapes, persistence images, and the 2D curvature-adaptive wing complex (first public implementation of Weng–Zhao 2026; flag / Rips-type, never a nerve; 2D only; pinned to independent native oracles, not the former CGAL build).
+=======
+GUDHI-native (stable): cubical, persistent cohomology, zigzag (insert and remove), simplex tree. Permissive reimplementations in `src/geom/` (stable, pinned to the former CGAL build by native fixtures): weighted alpha, Cech, exact bottleneck, Euclidean weak witness, k-fold cover (order-k Delaunay mosaic; pinned to the geoo89/rhomboidtiling oracle instead, which is a fixture GENERATOR only and is never vendored or linked). Experimental: GUDHI-native Rips (`Rips_complex`, with an explicitly named manual simplex-tree fallback), Hera optimal-transport Wasserstein (with explicitly named greedy fallbacks), Betti curves, landscapes, and persistence images.
+>>>>>>> feat/kfold-cover
 
 Client-side in browser, worker, or Node. GUDHI/Inria credit + MIT.
 
 ## 2. Current state (as-is)
 
 API: GudhiPersistentCohomology; package.json exports map exists.
+<<<<<<< HEAD
 Build: scripts/build_ph.sh, currently 850 KiB wasm (870,489 bytes, BUILD_MODE=release). No CGAL headers required.
 Tests: 195 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 107 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures except the ellipsoid family (see FR-2).
 Build: scripts/build_ph.sh, currently 827 KiB wasm (846,659 bytes, BUILD_MODE=release). No CGAL headers required.
 Tests: 184 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 78 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures, plus 21 wing-complex tests (circle closed form, Theorems 1–2 sign cases with T2.1 asserted as a paper erratum, independent polygon-pair bisection, Fig. 13 H1 on n=10 with the 2ε barcode convention). The wing JS wrapper tests require a WASM rebuild that exports `computeWingComplex`.
+=======
+Build: scripts/build_ph.sh, currently 898 KiB wasm (BUILD_MODE=release). No CGAL headers required.
+Tests: 185 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 91 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures.
+>>>>>>> feat/kfold-cover
 CI: Node 20 only. Headers GUDHI 3.11.0 vs Python GT 3.12.0; do not claim they match. Native geometry tests run before the WASM build.
 Packaging: Release v0.1.0 asset tda-wasm-dist.tar.gz. Not on the public package registry.
 Docs: README honesty pass 2026-08-17. Benchmarks re-measured 2026-08-28 on the CGAL-free build (benchmarks/RESULTS.md, RESULTS_COMPARISON.md).
@@ -34,11 +43,19 @@ Ordering: the emission order of simplices among equal filtration values is NOT p
 ## 3. Functional requirements
 
 FR-1 API stability: exported surface is the public contract; breaking changes need a minor bump pre-1.0 and CHANGELOG.
+<<<<<<< HEAD
 FR-2 Correctness: GUDHI-native paths have Python GUDHI ground truth where claimed. `src/geom/` paths are pinned to fixtures generated from the former CGAL build (test/native/*_fixture.hpp); a fixture disagreement means the port is wrong. Exception, deliberate and stated: iterative-solver families with no CGAL predecessor are gated on an independent verifier plus external-implementation agreement instead of bit-exact pinning. The ellipsoid complex is the first such family — its primary gate is a K-function sign-change check that pins no iterative internals, backed by agreement with t-uda/ellphi (MIT) to 1.4e-13 and with the paper's own reference to within that reference's 1e-3 tolerance. Neither external implementation is vendored; see THIRD_PARTY_LICENSES.md. Default Wasserstein uses Hera and is differential-tested against the explicitly named greedy fallback. Zigzag JSON GT is insert-only. Top-dimension homology is never silently dropped (persistence_dim_max guards issues 2 and 3).
 FR-3 Memory safety: Emscripten vectors deleted in try/finally.
 FR-4 Environments: browser, worker, Node >=18 ESM. CI currently tests Node 20 only.
 FR-5 Handle-based complex API planned (issue 6).
 FR-6 Honest complex labelling: a construction is called a nerve only if a nerve lemma applies to it. The ellipsoid complex is a *flag* complex built from pairwise intersections, which is what its source paper builds and says it builds; presenting it as a nerve or as an ellipsoidal Cech complex is a spec violation. A true ellipsoidal Cech (nerve) builder is a separate future construction and does not exist in this package.
+=======
+FR-2 Correctness: GUDHI-native paths have Python GUDHI ground truth where claimed. `src/geom/` paths are pinned to fixtures generated from the former CGAL build (test/native/*_fixture.hpp); a fixture disagreement means the port is wrong. The k-fold cover is pinned to test/native/kfold_fixture.txt, generated from the CGAL-backed geoo89/rhomboidtiling reference; it is additionally cross-checked at k=1 against the weighted alpha complex and at small n against an exhaustive brute force with exact in-sphere signs. Default Wasserstein uses Hera and is differential-tested against the explicitly named greedy fallback. Zigzag JSON GT is insert-only. Top-dimension homology is never silently dropped (persistence_dim_max guards issues 2 and 3).
+FR-3 Memory safety: Emscripten vectors deleted in try/finally.
+FR-4 Environments: browser, worker, Node >=18 ESM. CI currently tests Node 20 only.
+FR-5 Handle-based complex API planned (issue 6).
+FR-6 Guarantee labels: any construction that is not the exact object must carry an explicit guarantee tag in API docs and UI. The k-fold cover slice is labelled "exact (order-k Delaunay nerve)" because the Almost Nerve lemma (Edelsbrunner-Osang, SoCG 2018) makes its persistence equal to multicover persistence; sparse or surrogate multicover routes (Buchet-Dornelas-Kerber (1+eps), Alonso (1+eps)-interleaved, the Blaser-Brun-Gardaa-Salbu core filtration with its factor-3 interleaving) MUST NOT be shipped without one.
+>>>>>>> feat/kfold-cover
 
 ## 4. Non-functional requirements
 
@@ -68,6 +85,9 @@ NFR-6 Emission order among equal filtration values is not a stability guarantee.
 
 - Exact-predicate builds beyond what Geogram already provides.
 - The strong witness complex; only the weak variant is implemented.
+- The full (r, k) multicover bifiltration and the half-integer (slab) slices: the engine is one-parameter and only the fixed-k slice is implemented.
+- Weighted multicover slices: the level-by-level construction is proven for unweighted points only (arXiv:2011.03617, Theorem 5); weighted input throws.
+- The k-fold cover outside 3D, or on input of lower affine rank.
 - The explicitly named Wasserstein `*Greedy` fallbacks are not optimal transport.
 - Claiming a complete GUDHI port.
 - The ellipsoid complex above ambient dimension 3: 2D and 3D only, and higher dimensions throw rather than degrade.

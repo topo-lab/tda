@@ -27,6 +27,7 @@ import {
   Point3D,
   Simplex,
   AlphaComplexResult,
+  KFoldCoverResult,
   CubicalComplexResult,
   EllipsoidAxesMode,
   EllipsoidGeometry,
@@ -50,6 +51,7 @@ import {
 const REQUIRED_MODULE_EXPORTS = [
   // Complex construction
   'computeWeightedAlphaComplex3D',
+  'computeKFoldCoverComplex',
   'computeRipsComplex',
   'computeRipsComplexFromDistanceMatrix',
   'computeRipsComplexManual',
@@ -284,6 +286,139 @@ export class GudhiPersistentCohomology {
     } finally {
       if (vectorCoords) vectorCoords.delete();
       if (simplicesVector) simplicesVector.delete();
+    }
+  }
+
+  /**
+   * Compute the k-fold cover (multicover) complex of a 3D point cloud: the
+   * order-k Delaunay mosaic filtered by the squared radius function.
+   *
+   * This is the EXACT nerve of the k-fold cover — the sublevel sets are
+   * homotopy equivalent to `{x : |B(x, r) ∩ X| >= k}` at every radius, and the
+   * equivalence commutes with the inclusions (Edelsbrunner and Osang, "The
+   * Multi-cover Persistence of Euclidean Balls", SoCG 2018, "Almost Nerve"
+   * lemma). Persistence of this filtration IS multicover persistence; no
+   * approximation label applies. `k = 1` reproduces the alpha complex.
+   *
+   * Filtration values are SQUARED radii, matching the alpha complex.
+   *
+   * Vertex ids index into `mosaicVertices`, not into `points`: a mosaic vertex
+   * stands for a k-subset of the input.
+   *
+   * Unweighted points only. The level-by-level construction is proven for
+   * unweighted points (Edelsbrunner and Osang, arXiv:2011.03617, Theorem 5)
+   * and the proof does not carry over to weights, so weighted input is
+   * rejected rather than silently accepted.
+   *
+   * The input must be genuinely 3-dimensional; coplanar, collinear and
+   * coincident clouds throw.
+   *
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * @param k Cover multiplicity, k >= 1 (needs at least k + 3 points)
+   * @param maxSquaredRadius Drop simplices born after this squared radius
+   *        (default: keep everything). Cost grows quickly with k, so bounding
+   *        this is the usual way to keep a browser call cheap.
+   * @param maxSimplexDimension Cap the emitted dimension (default 3, the
+   *        mosaic's own dimension)
+   */
+  computeKFoldCoverComplex(
+    points: number[],
+    k: number,
+    maxSquaredRadius: number = Infinity,
+    maxSimplexDimension: number = 3
+  ): KFoldCoverResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (!Number.isInteger(k) || k < 1) {
+      throw new Error(`k must be a positive integer, got ${k}`);
+    }
+    if (points.length % 3 !== 0) {
+      throw new Error(
+        `Points array length (${points.length}) must be a multiple of 3 ` +
+        `(x, y, z per point). The k-fold cover complex takes unweighted ` +
+        `points; weighted multicover slices are not implemented.`
+      );
+    }
+    const numPoints = points.length / 3;
+    if (numPoints < k + 3) {
+      throw new Error(
+        `Need at least k + 3 points to build the order-k mosaic in 3D ` +
+        `(k=${k}, n=${numPoints})`
+      );
+    }
+
+    let vectorPoints: any = null;
+    let result: any = null;
+    let mosaicVector: any = null;
+    let simplicesVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      // A non-positive threshold means "no bound" on the C++ side.
+      const threshold = Number.isFinite(maxSquaredRadius) ? maxSquaredRadius : -1;
+      result = (this.module as any).computeKFoldCoverComplex(
+        vectorPoints,
+        k,
+        threshold,
+        maxSimplexDimension
+      );
+
+      simplicesVector = result.simplices;
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+
+      mosaicVector = result.mosaicVertices;
+      const mosaicVertices: number[][] = [];
+      const mosaicCount = mosaicVector.size();
+      for (let i = 0; i < mosaicCount; i++) {
+        const subset = mosaicVector.get(i);
+        try {
+          const ids: number[] = [];
+          const n = subset.size();
+          for (let j = 0; j < n; j++) ids.push(subset.get(j));
+          mosaicVertices.push(ids);
+        } finally {
+          subset.delete();
+        }
+      }
+
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        mosaicVertices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts,
+        diagnostics: {
+          mosaicCells: result.numMosaicCells,
+          octahedra: result.numOctahedra,
+          topRhomboids: result.numTopRhomboids,
+          clampedCells: result.numClampedCells,
+          exactSignFallbacks: result.numExactSignFallbacks,
+          intervalAnomalies: result.numIntervalAnomalies,
+          squaredRadiusBound: result.squaredRadiusBound
+        }
+      };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`k-fold cover complex computation failed: ${err.message}`);
+    } finally {
+      if (simplicesVector) simplicesVector.delete();
+      if (mosaicVector) mosaicVector.delete();
+      if (result) result.delete();
+      if (vectorPoints) vectorPoints.delete();
     }
   }
 
