@@ -2,7 +2,7 @@
  * Rips-type ellipsoid complex (arXiv:2408.11450) through the public wrapper.
  *
  * The numerical correctness of the builder is pinned in test/native/
- * (test_ellipsoid.cpp, 29 tests, three oracles). What this suite covers is the
+ * (test_ellipsoid.cpp, 30 tests, three oracles). What this suite covers is the
  * WASM boundary: the flag-expansion contract, the filtration convention, the
  * axes-mode marshalling, the renderer metadata, and argument validation.
  *
