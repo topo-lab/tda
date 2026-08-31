@@ -145,6 +145,9 @@ struct EllipsoidMirCertificate {
   // are meaningful.
   double weights[kEllipsoidMirMaxFamily] = {};
   int family_size = 0;
+  // Dual iterations spent. On the reduction path (families larger than d + 1)
+  // this is the TOTAL over the subproblems, not the count for any one of them:
+  // each subproblem gets its own full `max_iterations` budget.
   int iterations = 0;
   // True once (radius_upper - radius_lower) <= tolerance * radius_upper.
   bool converged = true;

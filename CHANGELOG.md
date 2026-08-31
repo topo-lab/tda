@@ -73,7 +73,7 @@ All notable changes and fixes to this project are documented in this file.
   agree with `ellipsoid_pair_birth` to 1.7e-14. Every simplex of a real complex
   passes an independent primal verifier (log-sum-exp Newton, sharing no
   optimizer with the shipped dual solver) at r*(1 ± 1e-6) in both directions.
-  18 native tests in `test/native/test_ellipsoid_cech.cpp`.
+  19 native tests in `test/native/test_ellipsoid_cech.cpp`.
 
   What the nerve buys over the flag complex is a property of the cloud, not a
   constant, and both ends are pinned. On `noisy_circle_2d` the H1 loop is born at

@@ -536,6 +536,46 @@ TEST(mir_certificate_is_two_sided_and_verifiable) {
   CHECK(worst_gap <= 1e-10);
 }
 
+TEST(mir_tolerance_has_headroom_below_its_default) {
+  // The default mir_tolerance is 1e-10, and the previous test shows the worst
+  // observed gap sitting just under it -- which is the stopping rule doing its
+  // job, not the solver running out of precision. This separates the two by
+  // asking for four more orders and checking nothing fails to converge, so a
+  // future change that quietly costs a few digits shows up here rather than as
+  // a mysteriously tight margin at the default.
+  Rng rng;
+  for (const double tol : {1e-10, 1e-12, 1e-14}) {
+    int families = 0, unconverged = 0;
+    double worst = 0.0;
+    for (int dim : {2, 3}) {
+      for (const double q : {1.5, 3.0}) {
+        const auto pts = random_cloud(rng, 22, dim, 2.0);
+        EllipsoidOptions o;
+        o.neighborhood_size = 8;
+        o.axes_ratio = q;
+        const auto fits = fit_ellipsoids(pts, dim, o);
+        for (int trial = 0; trial < 60; ++trial) {
+          const int size = 2 + trial % 5;
+          std::set<int> pick;
+          while (static_cast<int>(pick.size()) < size) {
+            pick.insert(static_cast<int>(rng.uniform() * 21.999));
+          }
+          const std::vector<int> idx(pick.begin(), pick.end());
+          const auto cert = ellipsoid_mir(family(fits, idx), tol, 256);
+          ++families;
+          if (!cert.converged) ++unconverged;
+          worst = std::max(worst, cert.relative_gap());
+          CHECK(cert.radius_lower <= cert.radius_upper);
+        }
+      }
+    }
+    std::printf("  tolerance %.0e: %d families, %d unconverged, worst gap %.3e\n",
+                tol, families, unconverged, worst);
+    CHECK(unconverged == 0);
+    CHECK(worst <= tol);
+  }
+}
+
 TEST(mir_agrees_with_independent_derivative_free_search) {
   // Oracle V again, this time as a value comparison rather than a sign check,
   // and with h itself recomputed from its defining minimization (Lemma 2.8's
