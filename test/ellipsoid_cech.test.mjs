@@ -2,7 +2,7 @@
  * Ellipsoidal Čech complex (arXiv:2606.01548) through the public wrapper.
  *
  * The numerical correctness of the builder is pinned in test/native/
- * (test_ellipsoid_cech.cpp, 18 tests, four oracles including the paper's own
+ * (test_ellipsoid_cech.cpp, 19 tests, four oracles including the paper's own
  * published Section 2.4 number). What this suite covers is the WASM boundary:
  * the nerve contract against the flag complex it must be a subcomplex of, the
  * reduction to the Euclidean Čech complex in the isotropic limit, the
