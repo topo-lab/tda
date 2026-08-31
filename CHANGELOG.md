@@ -81,6 +81,14 @@ All notable changes and fixes to this project are documented in this file.
   ellipsoid's radius along the centre direction where the separation argument
   needs the width of its *projection*. Those two quantities coincide only for
   balls, so the bound was silently over-pruning anisotropic pairs.
+- 2D curvature-adaptive **wing complex** (`src/geom/wing_complex.hpp`,
+  `computeWingComplex`): first public implementation of Weng–Zhao, AIMS
+  Mathematics 11(1):785–809, 2026, doi:10.3934/math.2026034. Flag complex
+  (Rips-type), never a nerve. Pair births are analytic via homothety 2×2
+  solves. Native oracles in `test/native/test_wing.cpp`. Theorem 2 case 1
+  is a paper erratum (region birth +∞ in the T2.1 box; asserted, not a
+  code bug). `points2d` rejects non-finite coordinates at both the C++
+  entry and the TS wrapper.
 
 ## [0.2.0] - 2026-08-28
 
