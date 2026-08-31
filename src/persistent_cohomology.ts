@@ -701,6 +701,9 @@ export class GudhiPersistentCohomology {
         `Wing complex is 2D only: points2d length must be even, got ${points2d?.length}`
       );
     }
+    if (!points2d.every((c) => typeof c === 'number' && Number.isFinite(c))) {
+      throw new Error('All points2d coordinates must be finite numbers');
+    }
     const numPoints = points2d.length / 2;
     if (numPoints < 2) {
       throw new Error(`Need at least 2 points for wing complex, got ${numPoints}`);

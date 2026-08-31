@@ -127,6 +127,14 @@ test('computeWingComplex - input validation', async () => {
     () => gudhi.computeWingComplex(points, 0, Math.PI / 2, [1, 0]),
     /normalsOrK must be a scalar k/
   );
+  assert.throws(
+    () => gudhi.computeWingComplex([0, 0, NaN, 0], 0, Math.PI / 2, 3),
+    /finite/
+  );
+  assert.throws(
+    () => gudhi.computeWingComplex([0, 0, Infinity, 0], 0, Math.PI / 2, 3),
+    /finite/
+  );
 
   gudhi.dispose();
 });

@@ -508,6 +508,12 @@ std::vector<SimplexData> computeWingComplex(
         "Wing complex is 2D only: points2d length must be even, got " +
         std::to_string(points2d.size()));
   }
+  for (double c : points2d) {
+    if (!std::isfinite(c)) {
+      throw std::invalid_argument(
+          "Wing complex: points2d coordinates must be finite");
+    }
+  }
   const int num_points = static_cast<int>(points2d.size() / 2);
   if (num_points < 2) {
     throw std::invalid_argument("Need at least 2 points for wing complex, got " +
