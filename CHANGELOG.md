@@ -59,7 +59,7 @@ All notable changes and fixes to this project are documented in this file.
   fixtures are unchanged.
 
 ### Testing
-- 10 native tests in `test/native/test_kfold.cpp` (ASan/UBSan, ~25 s) and 5 JS
+- 12 native tests in `test/native/test_kfold.cpp` (ASan/UBSan, ~25 s) and 5 JS
   tests in `test/kfold.test.mjs`. Oracles, in increasing order of
   independence: the alpha complex at k = 1; an exhaustive brute force over all
   quadruples with exact in-sphere signs at n ≤ 25; and
@@ -72,6 +72,14 @@ All notable changes and fixes to this project are documented in this file.
   ≤ 3e-13 relative on uniform-random clouds and ≤ 9e-9 on jittered close
   packings, the latter being the price of double-precision circumspheres where
   the oracle uses exact arithmetic.
+
+- Recorded as a regression guard: enumerating candidate 4-rhomboids from the
+  **order-1 Delaunay neighbour graph** — the obvious cheap pruning — is exact at
+  k = 1 and badly incomplete from k = 2 on. Measured coverage of the true
+  4-rhomboid set on uniform random clouds (n = 40, 80): 100% at k = 1, 35% at
+  k = 2, 16% at k = 3, 9% at k = 4. A quadruple whose circumsphere holds m > 0
+  points is Delaunay for `X` minus those m points, not for `X`, so nothing makes
+  its four points pairwise Del_1-adjacent.
 
 - Flagship demo test: the FCC-vs-HCP discrimination of
   Osang–Edelsbrunner–Saadatfar (*Soft Matter* 17 (2021) 9107–9115) reproduces
