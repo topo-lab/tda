@@ -127,6 +127,60 @@ export interface KFoldCoverResult extends AlphaComplexResult {
 }
 
 /**
+ * Numerical diagnostics from the box filtration's growth engine.
+ *
+ * `iterationCapHits` must be 0. The growth objective is L-natural-convex, so
+ * steepest descent reaches its optimum in finitely many moves; a non-zero
+ * count means a subproblem stalled numerically and its box may be smaller
+ * than the paper's rule prescribes.
+ */
+export interface BoxFiltrationDiagnostics {
+  /** Growth subproblems solved: `numBoxes * numSteps`. */
+  expansions: number;
+  /** Steepest-descent moves summed over all of them; a cost measure. */
+  descentSteps: number;
+  /** Must be 0. See above. */
+  iterationCapHits: number;
+}
+
+/**
+ * The grown boxes of a box filtration, indexed by step.
+ *
+ * `boxes[j][i]` is box `i` at filtration value `j * stepSize`, so
+ * `boxes[0]` is the degenerate pivot boxes (each `lower` equal to `upper`
+ * equal to the input point) and `boxes[numSteps]` the final ones.
+ */
+export interface BoxExtent {
+  /** Lower corner, one coordinate per dimension. */
+  lower: number[];
+  /** Upper corner, one coordinate per dimension. */
+  upper: number[];
+}
+
+/**
+ * Result of `computeBoxFiltration`.
+ *
+ * Vertex ids index into the input points directly: box `i` grew from point
+ * `i`. Filtration values are exactly the grid `{0, stepSize, ..., numSteps *
+ * stepSize}`.
+ */
+export interface BoxFiltrationResult extends AlphaComplexResult {
+  /** m: the number of growth steps taken. */
+  numSteps: number;
+  /** π: the growth increment and the filtration grid spacing. */
+  stepSize: number;
+  /** The growth aggressiveness the boxes were grown with. */
+  alpha: number;
+  /** Last step at which an edge was born, i.e. the last interesting scale. */
+  maxBirthStep: number;
+  /** Edges in the 1-skeleton, before the dimension cap is applied. */
+  numEdges: number;
+  /** Present only when `includeBoxes` was set; `boxes[step][boxIndex]`. */
+  boxes?: BoxExtent[][];
+  diagnostics: BoxFiltrationDiagnostics;
+}
+
+/**
  * Emscripten module options for initialization
  */
 export interface ModuleOptions {
