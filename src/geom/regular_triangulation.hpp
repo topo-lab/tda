@@ -23,8 +23,15 @@ struct RegularTriangulation3D {
   std::vector<char> is_hidden;
 };
 
-inline RegularTriangulation3D regular_triangulation_3d(
-    const std::vector<double>& coords) {
+namespace detail_rt {
+
+// Shared body of the two 3D entry points. `require_non_negative_weights`
+// keeps the historical guard on the weighted-alpha path; the order-k mosaic
+// path (kfold_cover.hpp) needs the same triangulation for the non-positive
+// weights of Edelsbrunner–Osang's Algorithm 1, which are mathematically just
+// as valid — Geogram's BPOW lifting only needs W >= max(w).
+inline RegularTriangulation3D regular_triangulation_3d_impl(
+    const std::vector<double>& coords, bool require_non_negative_weights) {
   if (coords.size() % 4 != 0) {
     throw std::invalid_argument(
         "regular_triangulation_3d: coords must be [x,y,z,w] per point");
@@ -47,10 +54,10 @@ inline RegularTriangulation3D regular_triangulation_3d(
   // Geogram's BPOW convention: 4D embedding with 4th coordinate
   // t_i = sqrt(W - w_i), W = max weight (the triangulation is invariant
   // under a uniform weight shift).
-  double max_w = 0;
+  double max_w = coords[3];
   for (std::size_t i = 0; i < n; ++i) {
     const double w = coords[4 * i + 3];
-    if (w < 0) {
+    if (require_non_negative_weights && w < 0) {
       throw std::invalid_argument(
           "regular_triangulation_3d: weights must be non-negative");
     }
@@ -96,6 +103,23 @@ inline RegularTriangulation3D regular_triangulation_3d(
     if (!in_a_cell[i]) result.is_hidden[i] = 1;
   }
   return result;
+}
+
+}  // namespace detail_rt
+
+inline RegularTriangulation3D regular_triangulation_3d(
+    const std::vector<double>& coords) {
+  return detail_rt::regular_triangulation_3d_impl(coords, true);
+}
+
+// Same triangulation, with the weight sign guard lifted. Weights may be any
+// finite real; the regular triangulation is invariant under a uniform weight
+// shift, so Geogram's BPOW lifting t_i = sqrt(W - w_i) with W = max(w) stays
+// well defined. Used by the order-k Delaunay mosaic, whose vertex weights
+// wt(v) = |loc(v)|^2 - (1/j) sum |a|^2 are non-positive by Jensen.
+inline RegularTriangulation3D regular_triangulation_3d_real_weights(
+    const std::vector<double>& coords) {
+  return detail_rt::regular_triangulation_3d_impl(coords, false);
 }
 
 struct RegularTriangulation2D {
