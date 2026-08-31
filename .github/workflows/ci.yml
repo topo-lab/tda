@@ -28,9 +28,9 @@ jobs:
       # emsdk 4.0.15 matches the maintainer toolchain. Headers are staged
       # outside /usr/include because passing the system include dir to em++
       # conflicts with the Emscripten sysroot.
-      # Only GUDHI and Boost are staged; the alpha, Cech, bottleneck and
-      # witness geometry is src/geom over the vendored Geogram Delaunay PSM,
-      # which needs no extra headers.
+      # Only GUDHI and Boost are staged; the alpha, Cech, bottleneck, witness
+      # and k-fold cover geometry is src/geom over the vendored Geogram
+      # Delaunay PSM, which needs no extra headers.
       - name: Stage GUDHI headers
         run: |
           mkdir -p headers

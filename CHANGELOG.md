@@ -59,7 +59,7 @@ All notable changes and fixes to this project are documented in this file.
   fixtures are unchanged.
 
 ### Testing
-- 12 native tests in `test/native/test_kfold.cpp` (ASan/UBSan, ~25 s) and 5 JS
+- 13 native tests in `test/native/test_kfold.cpp` (ASan/UBSan, ~25 s) and 5 JS
   tests in `test/kfold.test.mjs`. Oracles, in increasing order of
   independence: the alpha complex at k = 1; an exhaustive brute force over all
   quadruples with exact in-sphere signs at n ≤ 25; and

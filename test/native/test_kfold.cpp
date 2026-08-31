@@ -593,3 +593,54 @@ TEST(kfold_delaunay1_neighbour_pruning_is_incomplete) {
                 coverage[1], coverage[2], coverage[3], coverage[4]);
   }
 }
+
+TEST(kfold_exact_sign_fallbacks_agree_and_resolve_ties) {
+  // The exact branches of the two side tests are the degeneracy policy's
+  // safety net, and on well-conditioned input they never fire — so they are
+  // exercised directly here.
+  using tdageom::detail_kfold::circumcentre_side_sign_exact;
+  using tdageom::detail_kfold::circumcentre_side_value;
+  using tdageom::detail_kfold::dot_diff_sign;
+
+  // 1. Away from degeneracy the exact sign must agree with the double sign.
+  const std::vector<double> pts = random_points(64, 0xc0ffeeull);
+  std::size_t compared = 0, disagreements = 0;
+  for (std::size_t i = 0; i + 3 < pts.size() / 3; i += 3) {
+    const double* q[4] = {&pts[3 * i], &pts[3 * (i + 1)], &pts[3 * (i + 2)],
+                          &pts[3 * (i + 3)]};
+    for (int t = 0; t < 4; ++t) {
+      const double* r[4];
+      r[0] = q[t];
+      int w = 1;
+      for (int s = 0; s < 4; ++s) {
+        if (s != t) r[w++] = q[s];
+      }
+      double v = 0, sc = 0;
+      circumcentre_side_value(r[0], r[1], r[2], r[3], v, sc);
+      if (!(std::fabs(v) > 1e-6 * sc)) continue;  // too close to call in double
+      ++compared;
+      const int exact = int(circumcentre_side_sign_exact(r[0], r[1], r[2], r[3]));
+      if ((v > 0) != (exact > 0)) ++disagreements;
+    }
+  }
+  CHECK(compared > 20);
+  CHECK(disagreements == 0);
+
+  // 2. An exact tie the double evaluation cannot decide: three points on the
+  //    unit circle of the z = 0 plane plus the north pole. The circumcentre of
+  //    all four is the origin, which lies exactly ON the plane of the other
+  //    three, so the side value is exactly zero.
+  const double a[3] = {0, 0, 1}, b[3] = {1, 0, 0}, c[3] = {0, 1, 0},
+               d[3] = {-1, 0, 0};
+  CHECK(circumcentre_side_sign_exact(a, b, c, d) == GEO::ZERO);
+  double v = 0, sc = 0;
+  circumcentre_side_value(a, b, c, d, v, sc);
+  CHECK(std::fabs(v) <= 1e-12 * sc);  // the double path defers to the exact one
+
+  // 3. An exact right angle for the |A_on| = 3 test.
+  const double o[3] = {0, 0, 0}, x[3] = {1, 0, 0}, y[3] = {0, 1, 0};
+  CHECK(dot_diff_sign(o, x, y) == GEO::ZERO);
+  CHECK(dot_diff_sign(x, o, y) == GEO::POSITIVE);   // acute at x
+  const double far[3] = {5, 0, 0};
+  CHECK(dot_diff_sign(x, o, far) == GEO::NEGATIVE);  // x between o and far
+}
