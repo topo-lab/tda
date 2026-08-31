@@ -4,13 +4,15 @@
 // tie-break; full scan for range queries). Covers uniform random 2D/3D
 // clouds, duplicate-heavy clouds, exact integer lattices (the degenerate
 // flagship case: massive coordinate ties), all-equal points, and the
-// determinism contract (shuffled insertion order -> identical results).
+// determinism contract (shuffled insertion order -> identical results once
+// indices are mapped back through the permutation).
 #include "tdd.hpp"
 
 #include "../../src/geom/kdtree.hpp"
 
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 using tdageom::KDTree;
@@ -146,6 +148,97 @@ TEST(kdtree_k_clamps_to_n) {
   KDTree t(pts, 3, 2);
   CHECK(same_neighbors(t.knn(q, 100), brute_knn(pts, 3, 2, q, 100)));
   CHECK(t.knn(q, 100).size() == 3);
+}
+
+//---------------------------------------------------------------------------
+// Input validation (non-finite values break the comparators' strict weak
+// ordering, so they are contract violations, not degenerate inputs)
+//---------------------------------------------------------------------------
+
+TEST(kdtree_nonfinite_inputs_throw) {
+  const double good[6] = {0, 0, 1, 0, 0, 1};
+  const double q[2] = {0, 0};
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const double inf = std::numeric_limits<double>::infinity();
+
+  // build(): NaN and +-inf coordinates rejected at any flat offset.
+  for (const double bad : {nan, inf, -inf}) {
+    for (const std::size_t off : {0ul, 3ul, 5ul}) {
+      std::vector<double> pts(good, good + 6);
+      pts[off] = bad;
+      CHECK_THROWS(KDTree(pts.data(), 3, 2));
+    }
+  }
+
+  // Query entry points: non-finite query coordinate or radius rejected.
+  KDTree t(good, 3, 2);
+  const double q_nan[2] = {0.0, nan};
+  const double q_inf[2] = {inf, 0.0};
+  CHECK_THROWS(t.knn(q_nan, 1));
+  CHECK_THROWS(t.knn(q_inf, 1));
+  CHECK_THROWS(t.range(q_nan, 1.0));
+  CHECK_THROWS(t.range(q, nan));
+  CHECK_THROWS(t.range(q, inf));
+  CHECK_THROWS(t.range(q, -inf));
+  KDTree::KnnScratch ks;
+  KDTree::RangeScratch rs;
+  CHECK_THROWS(t.knn_into(q_nan, 1, ks));
+  CHECK_THROWS(t.range_into(q, inf, rs));
+
+  // Sanity: the same tree still serves valid queries afterwards.
+  CHECK(t.knn(q, 1).size() == 1);
+  CHECK(t.range(q, 2.0).size() == 3);
+}
+
+//---------------------------------------------------------------------------
+// Pinned contract tests (exact outputs, not just brute-force agreement)
+//---------------------------------------------------------------------------
+
+// Build tie-break determinism: equal coordinates are ranked by ascending
+// index at every split (nth_element on (coord, index)), which fixes both
+// the tree shape and every query result for a given (coord, index)
+// multiset. These exact sequences hold for ANY correct tree shape; they
+// fail if the build tie-break or the heap eviction tie-break changes.
+TEST(kdtree_build_tiebreak_determinism_pinned) {
+  const double pts[12] = {1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0};
+  // indices:             0     1     2     3     4     5
+  const double q[2] = {0, 0};
+  KDTree t(pts, 6, 2);
+
+  const auto nn = t.knn(q, 6);
+  const std::size_t want_idx[6] = {1, 3, 5, 0, 2, 4};
+  const double want_d2[6] = {0, 0, 0, 1, 1, 4};
+  CHECK(nn.size() == 6);
+  for (std::size_t i = 0; i < 6; ++i) {
+    CHECK(nn[i].index == want_idx[i]);
+    CHECK(nn[i].dist2 == want_d2[i]);
+  }
+
+  const auto in_range = t.range(q, 1.0);  // boundary inclusive: dist2 <= 1
+  const std::size_t want_r_idx[5] = {1, 3, 5, 0, 2};
+  CHECK(in_range.size() == 5);
+  for (std::size_t i = 0; i < 5; ++i) {
+    CHECK(in_range[i].index == want_r_idx[i]);
+  }
+}
+
+// Reviewer-constructed adversary for the far-side pruning rule, kept
+// verbatim. Three identical points (0,0) at indices 0,1,2: the build
+// places root=1 (median by (coord, index) rank), left=0, right=2. Query
+// (1,0) with k=1: the root fills the heap at dist2 = 1, and the far-side
+// gap diff*diff is ALSO exactly 1, so the far subtree is explored only if
+// pruning admits equality (diff*diff <= worst). Left child 0 (dist2 = 1,
+// smaller index) then wins the (dist2, index) tie-break. This test FAILS
+// if `diff * diff <= worst` is ever "optimized" to `<` — that is why it
+// exists; do not delete it when refactoring the traversal.
+TEST(kdtree_farside_equality_adversary) {
+  const double pts[6] = {0, 0, 0, 0, 0, 0};
+  const double q[2] = {1, 0};
+  KDTree t(pts, 3, 2);
+  const auto nn = t.knn(q, 1);
+  CHECK(nn.size() == 1);
+  CHECK(nn[0].index == 0);
+  CHECK(nn[0].dist2 == 1.0);
 }
 
 //---------------------------------------------------------------------------
@@ -376,7 +469,11 @@ TEST(kdtree_collinear_and_coplanar_clouds) {
 //---------------------------------------------------------------------------
 
 // Two simulated "platform orderings": the same cloud permuted two ways.
-// Tree output must be bit-identical regardless of insertion order.
+// The contract is determinism for a FIXED index assignment, so outputs are
+// compared after mapping the permuted tree's indices back through the
+// permutation. For these random clouds no exact cross-point distance ties
+// occur, so the mapped-back results are bit-identical; with ties, each
+// order would legitimately return its own tie-break winner's identity.
 TEST(kdtree_insertion_order_invariance_random) {
   Rng rng;
   const std::size_t n = 500;
@@ -415,9 +512,10 @@ TEST(kdtree_insertion_order_invariance_random) {
   }
 }
 
-// Same invariance on the exact lattice, where every level of the build is
-// a tie-fest: this is the case where a non-deterministic tie-break would
-// actually diverge.
+// Same comparison on the exact lattice, where every level of the build is
+// a coordinate-tie-fest: this is the case where a missing build tie-break
+// (rather than a merely different one) would actually diverge. The queries
+// avoid exact cross-point distance ties, so mapped-back identities agree.
 TEST(kdtree_insertion_order_invariance_lattice) {
   const int side = 12;
   const std::size_t n = static_cast<std::size_t>(side * side);
@@ -500,6 +598,28 @@ TEST(kdtree_results_sorted_by_dist2_then_index) {
 //---------------------------------------------------------------------------
 // Bulk-query API (the edge-pruning consumer's pattern)
 //---------------------------------------------------------------------------
+
+TEST(kdtree_scratch_reserve_preserves_results) {
+  // reserve() pre-sizes the scratch storage; results must be identical
+  // whether the scratch was reserved, reused, or fresh.
+  Rng rng;
+  const std::size_t n = 100;
+  std::vector<double> pts(n * 2);
+  for (auto& v : pts) v = rng.next() * 5.0;
+  KDTree t(pts.data(), n, 2);
+  const double q[2] = {1.5, -0.5};
+  KDTree::KnnScratch ks;
+  ks.reserve(16);
+  KDTree::RangeScratch rs;
+  rs.reserve(n);
+  CHECK(same_neighbors(t.knn_into(q, 9, ks), brute_knn(pts.data(), n, 2, q, 9)));
+  CHECK(same_neighbors(t.range_into(q, 2.0, rs),
+                       brute_range(pts.data(), n, 2, q, 2.0)));
+  CHECK(same_neighbors(t.knn_into(q, 9, ks), t.knn(q, 9)));
+  CHECK(same_neighbors(t.range_into(q, 2.0, rs), t.range(q, 2.0)));
+}
+
+
 
 TEST(kdtree_bulk_range_scratch_reuse) {
   // Candidate-pair enumeration pattern: range query from every point with
