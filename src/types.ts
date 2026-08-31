@@ -47,6 +47,38 @@ export interface AlphaComplexResult {
 }
 
 /**
+ * Semi-axis selection for the Rips-type ellipsoid complex.
+ *
+ * A number is the tangent-to-normal ratio q >= 1 of arXiv:2408.11450 §2.1, with
+ * tangent dimension `dimension - 1`: the leading `dimension - 1` semi-axes have
+ * length 1 and the remaining normal one has length 1/q. `'pca'` selects the
+ * paper's alternative (Appendix 8.1), taking the semi-axes from the normalized
+ * local singular values with a 1e-4 floor; the paper reports it performing
+ * slightly worse than a fixed ratio.
+ */
+export type EllipsoidAxesMode = number | 'pca';
+
+/**
+ * Fitted ellipsoid geometry for one input point, for renderers that want to draw
+ * the ellipsoids rather than the complex.
+ *
+ * At filtration value `f` the ellipsoid has semi-axes `(f / 2) * semiAxes` along
+ * the corresponding rows of `frame`, because the complex's filtration values are
+ * twice the birth radius.
+ */
+export interface EllipsoidGeometry {
+  /** Ellipsoid centre: the input point itself, not the neighbourhood mean. */
+  center: number[];
+  /**
+   * Orthonormal local frame, one row per principal axis, in descending order of
+   * local variance. `frame[0]` is the dominant (tangent) direction.
+   */
+  frame: number[][];
+  /** Semi-axis profile at unit scale: descending, `semiAxes[0] === 1`. */
+  semiAxes: number[];
+}
+
+/**
  * Emscripten module options for initialization
  */
 export interface ModuleOptions {

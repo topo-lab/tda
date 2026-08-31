@@ -27,6 +27,8 @@ import {
   Simplex,
   AlphaComplexResult,
   CubicalComplexResult,
+  EllipsoidAxesMode,
+  EllipsoidGeometry,
   ValidationError,
   ModuleOptions,
   pointsToCoordinates,
@@ -52,6 +54,8 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeRipsComplexManual',
   'computeRipsComplexFromDistanceMatrixManual',
   'computeCechComplex',
+  'computeEllipsoidRipsComplex',
+  'computeEllipsoidGeometry',
   'computeEuclideanWitnessComplex',
   'computeCubicalComplex',
   'computeCubicalComplex2D',
@@ -663,6 +667,224 @@ export class GudhiPersistentCohomology {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
     }
+  }
+
+  /**
+   * Compute the Rips-type ellipsoid complex from a point cloud
+   * (arXiv:2408.11450, Canova-Kališnik-Moser-Rieck-Žegarac).
+   *
+   * Each point gets an anisotropic ellipsoid from a local PCA frame, an edge
+   * appears when two ellipsoids first touch, and higher simplices come from flag
+   * expansion. This is a **flag complex**, which is what the paper builds and
+   * says it builds (Def. 2.2) — it is not a nerve, and no nerve lemma applies to
+   * it. The paper's §2.1 considers the Čech-like nerve variant and rejects it as
+   * too expensive; that is a separate construction, not this one.
+   *
+   * Filtration values are twice the birth radius — the Rips-comparable scale, in
+   * the same units as a Rips edge length — so `axesMode = 1` (isotropic
+   * ellipsoids, i.e. balls) reproduces the Rips filtration exactly. This matches
+   * the reference implementation's own radius-to-Rips conversion.
+   *
+   * @param points Flat array of coordinates [x0, y0, x1, y1, ...] (with z in 3D)
+   * @param dimension Ambient dimension; 2 or 3 only (higher is out of scope)
+   * @param neighborhoodSize k, the local PCA neighbourhood. Counts the point
+   *        itself and is clamped to the number of points.
+   * @param axesMode Tangent-to-normal semi-axis ratio q >= 1, or `'pca'` to take
+   *        the semi-axes from the normalized local singular values
+   * @param maxSimplexDimension Maximum simplex dimension (default: 2)
+   * @param maxFiltration Optional cutoff on the filtration value, in the same
+   *        Rips-comparable units as the output. Omit for no cutoff.
+   */
+  computeEllipsoidRipsComplex(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    const axesRatio = this.validateEllipsoidInput(
+      points,
+      dimension,
+      neighborhoodSize,
+      axesMode
+    );
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(
+        `Max simplex dimension must be non-negative, got ${maxSimplexDimension}`
+      );
+    }
+
+    if (maxFiltration !== undefined && !(maxFiltration > 0)) {
+      throw new Error(`Max filtration must be positive, got ${maxFiltration}`);
+    }
+
+    let vectorPoints: any = null;
+    let simplicesVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      simplicesVector = (this.module as any).computeEllipsoidRipsComplex(
+        vectorPoints,
+        dimension,
+        neighborhoodSize,
+        axesRatio,
+        maxSimplexDimension,
+        maxFiltration ?? 0
+      );
+
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Ellipsoid complex computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (simplicesVector) simplicesVector.delete();
+    }
+  }
+
+  /**
+   * Fitted ellipsoid geometry per input point, for renderers that want to draw
+   * the ellipsoids rather than the complex.
+   *
+   * Uses the same fitting the complex uses, so the two are always consistent.
+   * At filtration value `f` the ellipsoid at index `i` has semi-axes
+   * `(f / 2) * semiAxes[a]` along `frame[a]`.
+   *
+   * @param points Flat array of coordinates [x0, y0, x1, y1, ...]
+   * @param dimension Ambient dimension; 2 or 3 only
+   * @param neighborhoodSize k, the local PCA neighbourhood (counts the point)
+   * @param axesMode Tangent-to-normal ratio q >= 1, or `'pca'`
+   */
+  computeEllipsoidGeometry(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode
+  ): EllipsoidGeometry[] {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    const axesRatio = this.validateEllipsoidInput(
+      points,
+      dimension,
+      neighborhoodSize,
+      axesMode
+    );
+
+    let vectorPoints: any = null;
+    let flatVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points) {
+        vectorPoints.push_back(coord);
+      }
+
+      flatVector = (this.module as any).computeEllipsoidGeometry(
+        vectorPoints,
+        dimension,
+        neighborhoodSize,
+        axesRatio
+      );
+
+      const stride = 2 * dimension + dimension * dimension;
+      const count = flatVector.size() / stride;
+      const out: EllipsoidGeometry[] = [];
+      for (let i = 0; i < count; i++) {
+        let at = i * stride;
+        const center: number[] = [];
+        for (let d = 0; d < dimension; d++) center.push(flatVector.get(at++));
+        const frame: number[][] = [];
+        for (let a = 0; a < dimension; a++) {
+          const row: number[] = [];
+          for (let d = 0; d < dimension; d++) row.push(flatVector.get(at++));
+          frame.push(row);
+        }
+        const semiAxes: number[] = [];
+        for (let d = 0; d < dimension; d++) semiAxes.push(flatVector.get(at++));
+        out.push({ center, frame, semiAxes });
+      }
+      return out;
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Ellipsoid geometry computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (flatVector) flatVector.delete();
+    }
+  }
+
+  /**
+   * Shared argument checks for the ellipsoid entry points. Returns the numeric
+   * axes ratio the WASM layer expects, where a non-positive value selects the
+   * singular-value mode.
+   */
+  private validateEllipsoidInput(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode
+  ): number {
+    if (dimension !== 2 && dimension !== 3) {
+      throw new Error(
+        `Ellipsoid complex supports dimension 2 and 3 only, got ${dimension}`
+      );
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(
+        `Points array length (${points.length}) must be multiple of dimension (${dimension})`
+      );
+    }
+
+    const numPoints = points.length / dimension;
+    if (numPoints < 2) {
+      throw new Error(
+        `Need at least 2 points for the ellipsoid complex, got ${numPoints}`
+      );
+    }
+
+    if (!Number.isInteger(neighborhoodSize) || neighborhoodSize < 2) {
+      throw new Error(
+        `Neighborhood size must be an integer >= 2, got ${neighborhoodSize}`
+      );
+    }
+
+    if (axesMode === 'pca') return 0;
+
+    if (typeof axesMode !== 'number' || !Number.isFinite(axesMode) || axesMode < 1) {
+      throw new Error(
+        `Axes mode must be a finite ratio >= 1 or 'pca', got ${String(axesMode)}`
+      );
+    }
+    return axesMode;
   }
 
   /**
