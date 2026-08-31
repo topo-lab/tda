@@ -6,9 +6,11 @@ statically link the libraries below. The package source is licensed MIT (see
 LICENSE).
 
 CGAL is no longer used, in any path. The weighted (regular) triangulation comes
-from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, bottleneck-distance,
-farthest-point-subsampling and weak-witness computations are original code in
-`src/geom/` (MIT, part of this package).
+from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, 2D wing-complex,
+bottleneck-distance, farthest-point-subsampling and weak-witness computations
+are original code in `src/geom/` (MIT, part of this package). The wing complex
+is a first public implementation of Weng–Zhao 2026 (CC-BY paper; no reference
+code is used).
 
 ## GUDHI
 

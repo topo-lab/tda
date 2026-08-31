@@ -59,6 +59,7 @@
     "alpha-complex",
     "gudhi-rips",
     "cech-complex",
+    "wing-complex",
     "cubical-complex",
     "bottleneck-distance",
     "wasserstein-distance",

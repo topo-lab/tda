@@ -12,7 +12,7 @@ Spec-driven development contract. Changes land only if they satisfy a requiremen
 
 Unofficial WebAssembly build of selected GUDHI TDA algorithms, plus original permissive geometry in `src/geom/` and a few manual C++ paths. This is not a complete GUDHI port.
 
-GUDHI-native (stable): cubical, persistent cohomology, zigzag (insert and remove), simplex tree. Permissive reimplementations in `src/geom/` (stable, pinned to the former CGAL build by native fixtures): weighted alpha, Cech, exact bottleneck, Euclidean weak witness. Experimental: GUDHI-native Rips (`Rips_complex`, with an explicitly named manual simplex-tree fallback), Hera optimal-transport Wasserstein (with explicitly named greedy fallbacks), Betti curves, landscapes, and persistence images.
+GUDHI-native (stable): cubical, persistent cohomology, zigzag (insert and remove), simplex tree. Permissive reimplementations in `src/geom/` (stable, pinned to the former CGAL build by native fixtures): weighted alpha, Cech, exact bottleneck, Euclidean weak witness. Experimental: GUDHI-native Rips (`Rips_complex`, with an explicitly named manual simplex-tree fallback), Hera optimal-transport Wasserstein (with explicitly named greedy fallbacks), Betti curves, landscapes, persistence images, and the 2D curvature-adaptive wing complex (first public implementation of Weng–Zhao 2026; flag / Rips-type, never a nerve; 2D only; pinned to independent native oracles, not the former CGAL build).
 
 Client-side in browser, worker, or Node. GUDHI/Inria credit + MIT.
 
@@ -20,7 +20,7 @@ Client-side in browser, worker, or Node. GUDHI/Inria credit + MIT.
 
 API: GudhiPersistentCohomology; package.json exports map exists.
 Build: scripts/build_ph.sh, currently 827 KiB wasm (846,659 bytes, BUILD_MODE=release). No CGAL headers required.
-Tests: 180 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 78 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures.
+Tests: 180 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 78 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures, plus 19 wing-complex tests (circle closed form, Theorems 1–2 sign cases, independent polygon-pair bisection, Fig. 13 H1). The wing JS wrapper tests require a WASM rebuild that exports `computeWingComplex`.
 CI: Node 20 only. Headers GUDHI 3.11.0 vs Python GT 3.12.0; do not claim they match. Native geometry tests run before the WASM build.
 Packaging: Release v0.1.0 asset tda-wasm-dist.tar.gz. Not on the public package registry.
 Docs: README honesty pass 2026-08-17. Benchmarks re-measured 2026-08-28 on the CGAL-free build (benchmarks/RESULTS.md, RESULTS_COMPARISON.md).
@@ -66,3 +66,5 @@ NFR-6 Emission order among equal filtration values is not a stability guarantee.
 - The strong witness complex; only the weak variant is implemented.
 - The explicitly named Wasserstein `*Greedy` fallbacks are not optimal transport.
 - Claiming a complete GUDHI port.
+- 3D wing complexes (open research; this tree implements the paper's 2D scope only).
+- Calling the wing complex a nerve: it is the flag complex of pairwise wing intersection.
