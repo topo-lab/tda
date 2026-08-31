@@ -15,6 +15,7 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. A true ellipsoidal Čech (nerve) complex is a separate construction that does **not** exist here |
 | **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. 3D is open research and is not implemented. |
+| **Box Filtration** | Experimental | `src/geom` | 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. First public implementation of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859) (the authors' repo is deleted). Bar endpoints are multiples of the step size π — a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
 | **Bottleneck Distance** | Stable | `src/geom` | Exact bottleneck distance between persistence diagrams; the `epsilon` parameter is accepted but ignored |
@@ -323,6 +324,83 @@ Limits worth knowing:
   larger than the number of circumspheres that tripped the bound; see
   WASM_HONESTY.md.
 
+### Box Filtration (2D/3D, a nerve)
+
+First public implementation of Alvarado, Gupta and Krishnamoorthy, *Box
+Filtration*, [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). The
+repository that paper advertises is deleted (404), so this is written from the
+definitions.
+
+Each point starts as a degenerate box and grows, one step of π at a time,
+inside the l∞ ball of radius `j·π` around itself. Growth is worth taking when
+it covers other points — each worth `alpha` — for less than it costs in added
+width, each unit of which costs `1 - alpha`. Because the boxes grow
+asymmetrically and at different rates per axis, the cover adapts to how the
+points are actually laid out, which is the point of the construction.
+
+**Guarantee: this one is a nerve.** Axis-aligned boxes have the Helly property
+axis by axis, so a family of boxes that intersects pairwise already shares a
+common point (the paper's Lemma 2.24). The flag complex of the box-intersection
+graph therefore *is* the nerve of the cover, and the nerve lemma applies in
+full. That is the opposite of the situation for the wing and ellipsoid
+complexes above, which are flag complexes with no nerve claim available.
+
+```typescript
+const box = gudhi.computeBoxFiltration(
+  points,     // flat [x, y, ...] or [x, y, z, ...]
+  2,          // dimension: 2 or 3
+  0.1,        // π: the growth step AND the filtration grid
+  0.5,        // alpha in [0, 1]: how eagerly boxes grow
+  undefined,  // maxSteps (optional; omit to run to the paper's m)
+  2,          // max simplex dimension (optional)
+  false       // includeBoxes: also return every box at every step
+);
+
+console.log('steps:', box.numSteps, 'edges:', box.numEdges);
+const persistence = gudhi.computePersistence(box.simplices, 2);
+```
+
+**Filtration values are quantized to multiples of π.** This is the
+construction, not a rounding artefact: boxes grow in whole steps, so every
+birth and death is exactly `j·π`. Three consequences:
+
+- A bar one step long means "appeared and vanished between two consecutive grid
+  values". It is a statement about the resolution you chose, not about noise.
+- Halving π doubles the resolution and roughly doubles the cost. On the
+  `dogbone_2d` fixture at α = 0.5, π = 0.3 loses the neck-corridor loop
+  entirely, π = 0.1 shows all three features at 2, 2 and 1 steps, and π = 0.05
+  shows them at 4, 4 and 2.
+- Diagrams computed at different π are not comparable bar for bar; a bottleneck
+  distance between them largely measures the difference in grids.
+
+Other limits worth knowing:
+
+- **2D and 3D only**, point cover only. The paper's pixel cover, box mapper and
+  k-optimal expansion are not implemented.
+- **Duplicate points are accepted** and connect at filtration 0, as do
+  collinear clouds and a single point. This differs from the k-fold cover,
+  which rejects duplicates because they break the order-k mosaic; here a
+  duplicate is just two cover elements that always coincide.
+- **Reproducible bit for bit** on all input, degenerate included. The step
+  index is an integer, box corners come from closed-form interval arithmetic,
+  and the intersection tests are exact interval comparisons with no epsilon.
+- **`alpha` is the interesting knob.** At `alpha = 0` boxes never grow and the
+  complex stays discrete; at `alpha = 1` every box fills its whole
+  neighbourhood, which makes the result the l∞ Rips filtration sampled on the
+  grid. Values around 0.5 are what the paper's experiments use.
+- **Uncapped runs end in a complete complex**, because the paper's `m` is the
+  first step whose neighbourhood covers the whole cloud. Use `maxSteps` to stop
+  earlier; `maxBirthStep` reports the last step at which anything was born.
+- **No LP solver ships.** The paper solves a linear program per box per step.
+  That program does not separate per coordinate — a counterexample is pinned in
+  the native suite — but its objective is L♮-convex, so exact steepest descent
+  with a closed-form line search finds the global optimum, and an exact
+  zero-cost widening pass replaces the paper's binary search for the largest
+  optimal box. `diagnostics.iterationCapHits` must be 0.
+- `includeBoxes` returns `boxes[step][i] = { lower, upper }` for renderers that
+  want to draw the cover growing. It is opt-in because it costs
+  `(numSteps + 1) · n` box records.
+
 ### Euclidean Witness Complex
 
 *Weak* witness complex only (GUDHI `Euclidean_witness_complex`); strong witness complex is not implemented. Landmarks are chosen from the input points via GUDHI's deterministic farthest-point sampling (`choose_n_farthest_points`, fixed starting index) — not `pick_n_random_points`, so the same input always produces the same landmark set. Vertex ids in the result index into the internally chosen landmark subset (in farthest-point selection order), not into the original `points` array.
@@ -564,6 +642,9 @@ class GudhiPersistentCohomology {
   computeEllipsoidGeometry(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode): EllipsoidGeometry[]
   computeWingComplex(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension?: number, maxEps?: number): AlphaComplexResult  // 2D flag / Rips-type, never nerve
   computeKFoldCoverComplex(points: number[], k: number, maxSquaredRadius?: number, maxSimplexDimension?: number): KFoldCoverResult  // exact order-k Delaunay nerve, 3D unweighted
+  // Box filtration: a NERVE (= flag, by Helly for boxes). 2D/3D. Filtration
+  // values are exact multiples of the step size, so diagrams are quantized.
+  computeBoxFiltration(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension?: number, includeBoxes?: boolean): BoxFiltrationResult
   computeEuclideanWitnessComplex(points: number[], dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): AlphaComplexResult  // weak witness only
   computeCubicalComplex(data: number[], dimensions: number[]): AlphaComplexResult
   computeCubicalComplex2D(data: number[], width: number, height: number): AlphaComplexResult
@@ -640,6 +721,7 @@ npm run test:wrapper      # TypeScript wrapper tests
 node --test test/cech.test.mjs           # Čech complex tests
 npm run test:ellipsoid                   # Rips-type ellipsoid complex tests
 node --test test/wing.test.mjs           # 2D wing complex (flag / Rips-type)
+node --test test/box.test.mjs            # box filtration (nerve, step-quantized)
 node --test test/kfold.test.mjs          # k-fold cover complex tests
 node --test test/witness.test.mjs        # Euclidean witness complex tests
 node --test test/distance.test.mjs       # Distance metric tests
@@ -712,6 +794,7 @@ native GUDHI or ripser is faster.
 │   ├── Čech Complex (src/geom)       │
 │   ├── Ellipsoid Complex (src/geom) │
 │   ├── Wing Complex (src/geom, 2D)  │
+│   ├── Box Filtration (src/geom)    │
 │   ├── k-Fold Cover (src/geom)      │
 │   ├── Witness Complex (src/geom)    │
 │   ├── Bottleneck Distance (src/geom)│
@@ -734,13 +817,11 @@ native GUDHI or ripser is faster.
 `src/geom/` holds the permissive geometry that used to come from CGAL:
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
 values, the Čech complex, an exact bottleneck distance, farthest-point
-subsampling, the weak witness complex, and the Rips-type ellipsoid complex. The
-weighted regular triangulation comes from the vendored Geogram Delaunay PSM,
-which carries its own exact predicates.
-values, the Čech complex, a 2D wing complex (flag / Rips-type, never a nerve),
-an exact bottleneck distance, farthest-point subsampling, and the weak
-witness complex. The weighted regular triangulation comes from the vendored
-Geogram Delaunay PSM, which carries its own exact predicates.
+subsampling, the weak witness complex, the Rips-type ellipsoid complex, a 2D
+wing complex (flag / Rips-type, never a nerve) and the box filtration (a
+nerve, by Helly for boxes). The weighted regular triangulation comes from the
+vendored Geogram Delaunay PSM, which carries its own exact predicates; the box
+filtration touches none of it, being pure interval arithmetic.
 
 Arithmetic is double precision, so the same numerical caveats as the former
 `CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
@@ -753,9 +834,12 @@ gated instead on an independent sign-change verifier plus agreement with two
 external implementations. The reasoning is written out in
 `test/native/gen_ellipsoid_fixture.py`.
 Alpha, Čech, bottleneck, sampling and witness are pinned to fixtures generated
-from the old CGAL-backed binary — see `test/native/`. The wing complex has no
-such oracle (first public implementation); it is pinned to independent native
-tests in `test/native/test_wing.cpp`.
+from the old CGAL-backed binary — see `test/native/`. The wing complex and the
+box filtration have no such oracle (both are first public implementations);
+they are pinned to independent native tests in `test/native/test_wing.cpp` and
+`test/native/test_box.cpp`. The box filtration's oracles are an arrangement-
+vertex enumeration of its growth objective and an all-subset nerve simulator
+that never uses the Helly shortcut.
 
 **Precision.** The triangulation *combinatorics* are decided by Geogram's
 exact predicates. Filtration *values* are computed in double precision, and
