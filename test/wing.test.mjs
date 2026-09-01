@@ -12,7 +12,17 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+async function dataset(name) {
+  const raw = await readFile(join(__dirname, 'fixtures', 'datasets', `${name}.json`), 'utf-8');
+  return JSON.parse(raw);
+}
 
 function circleClosedForm(r, phi, q, theta) {
   const s = Math.sin(0.5 * phi);
@@ -134,6 +144,278 @@ test('computeWingComplex - input validation', async () => {
   assert.throws(
     () => gudhi.computeWingComplex([0, 0, Infinity, 0], 0, Math.PI / 2, 3),
     /finite/
+  );
+
+  gudhi.dispose();
+});
+
+/* ------------------------------------------------------------------ *
+ * Renderer readback: computeWingGeometry.
+ *
+ * The claim being tested is not "these numbers look like normals" but
+ * "these ARE the builder's normals": passing them back in as the
+ * supplied-normal array has to reproduce the k-mode complex bit for
+ * bit. If it did not, a renderer drawing the returned wings would be
+ * drawing a different wing than the one whose birth is on the barcode,
+ * which is the honesty gap this entry point closes.
+ * ------------------------------------------------------------------ */
+
+/** Flat 2n array of the normals a geometry readback reports. */
+const flatNormals = (geometry) => geometry.flatMap((w) => w.normal);
+
+/** Bit-for-bit stream equality: same order, same vertices, same filtration doubles. */
+function assertIdenticalComplexes(label, a, b) {
+  assert.strictEqual(a.simplices.length, b.simplices.length, `${label}: simplex count`);
+  for (let i = 0; i < a.simplices.length; i++) {
+    assert.deepStrictEqual(
+      a.simplices[i].vertices,
+      b.simplices[i].vertices,
+      `${label}: simplex ${i} vertices`
+    );
+    assert.strictEqual(
+      a.simplices[i].filtration,
+      b.simplices[i].filtration,
+      `${label}: simplex ${i} filtration (${a.simplices[i].filtration} vs ${b.simplices[i].filtration})`
+    );
+  }
+}
+
+test('computeWingGeometry - returned normals rebuild the k-mode complex bit for bit', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const clouds = [
+    { name: 'unit_circle', points: unitCircle(16).points, maxEps: Infinity },
+    { name: 'noisy_circle_2d', points: (await dataset('noisy_circle_2d')).points, maxEps: 0.5 },
+    { name: 'ellipse_2d', points: (await dataset('ellipse_2d')).points, maxEps: 0.5 },
+    { name: 'dogbone_2d', points: (await dataset('dogbone_2d')).points, maxEps: 0.5 }
+  ];
+  const params = [
+    { q: 0, theta: Math.PI / 2 },
+    { q: 1 / 3, theta: (19 * Math.PI) / 40 },
+    { q: 0.25, theta: Math.PI / 6 }
+  ];
+
+  let compared = 0;
+  let simplicesCompared = 0;
+  for (const cloud of clouds) {
+    for (const k of [4, 8]) {
+      // One readback, at parameters unrelated to the rebuilds below: the
+      // normals do not depend on (q, theta), only on the cloud and k.
+      const geometry = gudhi.computeWingGeometry(cloud.points, 0.2, Math.PI / 3, k);
+      const normals = flatNormals(geometry);
+      assert.strictEqual(normals.length, cloud.points.length, `${cloud.name}: 2n normals`);
+
+      for (const { q, theta } of params) {
+        const fromK = gudhi.computeWingComplex(cloud.points, q, theta, k, 2, cloud.maxEps);
+        const fromReadback = gudhi.computeWingComplex(
+          cloud.points, q, theta, normals, 2, cloud.maxEps
+        );
+        assertIdenticalComplexes(
+          `${cloud.name} k=${k} q=${q} theta=${theta}`, fromK, fromReadback
+        );
+        assert.ok(
+          fromK.simplices.length > cloud.points.length / 2,
+          `${cloud.name}: expected simplices above dimension 0`
+        );
+        compared++;
+        simplicesCompared += fromK.simplices.length;
+      }
+    }
+  }
+  assert.strictEqual(compared, clouds.length * 2 * params.length);
+  console.log(
+    `wing geometry readback: ${compared} bit-identical rebuilds, ` +
+    `${simplicesCompared} simplices compared`
+  );
+
+  gudhi.dispose();
+});
+
+test('computeWingGeometry - one unit-normal record per point in both modes', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const { points } = await dataset('noisy_circle_2d');
+  const n = points.length / 2;
+
+  const estimated = gudhi.computeWingGeometry(points, 0.3, Math.PI / 3, 6);
+  assert.strictEqual(estimated.length, n);
+  assert.strictEqual(flatNormals(estimated).length, 2 * n);
+  for (let i = 0; i < n; i++) {
+    const wing = estimated[i];
+    assert.deepStrictEqual(wing.point, [points[2 * i], points[2 * i + 1]]);
+    const norm2 = wing.normal[0] ** 2 + wing.normal[1] ** 2;
+    // Unit to within double rounding, not to a loose tolerance.
+    assert.ok(Math.abs(norm2 - 1) < 4e-16, `normal ${i} has |n|^2 = ${norm2}`);
+    assert.ok(['osculating', 'tangent'].includes(wing.normalSource));
+    assert.ok(Number.isFinite(wing.neighborhoodScale) && wing.neighborhoodScale > 0);
+    assert.strictEqual(wing.outline.length, 6);
+  }
+
+  // Supplied mode: returned normalised, and nothing is claimed about curvature.
+  const { points: circle, normals } = unitCircle(12);
+  const scaled = normals.map((c) => 1.5 * c);
+  const supplied = gudhi.computeWingGeometry(circle, 0.3, Math.PI / 3, scaled);
+  assert.strictEqual(supplied.length, 12);
+  for (let i = 0; i < 12; i++) {
+    assert.strictEqual(supplied[i].normalSource, 'supplied');
+    assert.strictEqual(supplied[i].curvatureRadius, Infinity);
+    assert.strictEqual(supplied[i].neighborhoodScale, Infinity);
+    assert.ok(Math.abs(supplied[i].normal[0] - normals[2 * i]) < 1e-15);
+    assert.ok(Math.abs(supplied[i].normal[1] - normals[2 * i + 1]) < 1e-15);
+  }
+  // And the readback still rebuilds its own run exactly.
+  assertIdenticalComplexes(
+    'supplied readback',
+    gudhi.computeWingComplex(circle, 0.3, Math.PI / 3, scaled, 2),
+    gudhi.computeWingComplex(circle, 0.3, Math.PI / 3, flatNormals(supplied), 2)
+  );
+
+  gudhi.dispose();
+});
+
+test('computeWingGeometry - outline is the concave hexagon of Eqs. 3.2-3.4', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const { points } = await dataset('ellipse_2d');
+  for (const q of [0, 0.25, 1]) {
+    for (const theta of [0.4, (19 * Math.PI) / 40, Math.PI / 2]) {
+      const geometry = gudhi.computeWingGeometry(points, q, theta, 6);
+      for (const eps of [0.2, 1, 3]) {
+        for (const wing of geometry) {
+          const [x, y] = wing.point;
+          const [ax, ay] = wing.normal;
+          // Spine direction is -alpha (the osculating-centre side); the wing
+          // edges sit at +-theta from it.
+          const rot = (vx, vy, ang) => [
+            vx * Math.cos(ang) - vy * Math.sin(ang),
+            vx * Math.sin(ang) + vy * Math.cos(ang)
+          ];
+          const [ux, uy] = rot(-ax, -ay, theta);
+          const [px, py] = rot(-ax, -ay, -theta);
+          const A = [x + q * eps * ax, y + q * eps * ay];
+          const D = [x - q * eps * ax, y - q * eps * ay];
+          const want = [
+            A,
+            [A[0] + eps * ux, A[1] + eps * uy],
+            [D[0] + eps * ux, D[1] + eps * uy],
+            D,
+            [D[0] + eps * px, D[1] + eps * py],
+            [A[0] + eps * px, A[1] + eps * py]
+          ];
+          for (let v = 0; v < 6; v++) {
+            const gx = x + eps * wing.outline[v][0];
+            const gy = y + eps * wing.outline[v][1];
+            assert.ok(
+              Math.abs(gx - want[v][0]) < 1e-13 && Math.abs(gy - want[v][1]) < 1e-13,
+              `q=${q} theta=${theta} eps=${eps} vertex ${v}: ` +
+              `(${gx},${gy}) vs (${want[v][0]},${want[v][1]})`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  gudhi.dispose();
+});
+
+test('computeWingGeometry - the documented degenerate normal paths are reported', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  // Exactly collinear: the circle fit's normal equations are singular, so no
+  // radius exists at all and the PCA tangent takes over.
+  const line = [];
+  for (let i = 0; i < 10; i++) line.push(i, 0);
+  for (const wing of gudhi.computeWingGeometry(line, 0.3, Math.PI / 3, 4)) {
+    assert.strictEqual(wing.normalSource, 'tangent');
+    assert.strictEqual(wing.curvatureRadius, Infinity);
+    assert.ok(Number.isFinite(wing.neighborhoodScale));
+    assert.ok(Math.abs(Math.abs(wing.normal[1]) - 1) < 1e-6, 'tangent normal is +-e_y');
+  }
+
+  // An arc of radius 1e7 sampled at spacing 1: the fit succeeds, but the radius
+  // is over 1e6 times the kNN scale, so the |kappa| clamp fires and the
+  // reported radius shows why.
+  const arc = [];
+  const radius = 1e7;
+  for (let i = 0; i < 9; i++) {
+    const a = (i - 4) / radius;
+    arc.push(radius * Math.sin(a), radius * (Math.cos(a) - 1));
+  }
+  const clamped = gudhi.computeWingGeometry(arc, 0.3, Math.PI / 3, 4)[4];
+  assert.strictEqual(clamped.normalSource, 'tangent');
+  assert.ok(Number.isFinite(clamped.curvatureRadius));
+  assert.ok(
+    clamped.curvatureRadius > 1e6 * clamped.neighborhoodScale,
+    `clamp should have fired: radius ${clamped.curvatureRadius}, ` +
+    `scale ${clamped.neighborhoodScale}`
+  );
+
+  // A well-curved sample keeps its osculating normal, so the fallback is not
+  // the only outcome on offer.
+  const { points: circle } = unitCircle(16);
+  for (const wing of gudhi.computeWingGeometry(circle, 0.3, Math.PI / 3, 4)) {
+    assert.strictEqual(wing.normalSource, 'osculating');
+    assert.ok(Math.abs(wing.curvatureRadius - 1) < 1e-9);
+  }
+
+  gudhi.dispose();
+});
+
+test('computeWingGeometry - input validation matches the builder', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  const points = [0, 0, 1, 0];
+  assert.throws(() => gudhi.computeWingGeometry([0, 0, 1], 0, Math.PI / 2, 3), /2D only/);
+  assert.throws(() => gudhi.computeWingGeometry([0, 0], 0, Math.PI / 2, 3), /at least 2 points/);
+  assert.throws(
+    () => gudhi.computeWingGeometry(points, -0.1, Math.PI / 2, 3),
+    /q must lie in \[0, 1\]/
+  );
+  assert.throws(
+    () => gudhi.computeWingGeometry(points, 0, 0, 3),
+    /theta must lie in \(0, pi\/2\]/
+  );
+  assert.throws(
+    () => gudhi.computeWingGeometry(points, 0, Math.PI / 2, [1, 0]),
+    /normalsOrK must be a scalar k/
+  );
+  assert.throws(
+    () => gudhi.computeWingGeometry([0, 0, NaN, 0], 0, Math.PI / 2, 3),
+    /finite/
+  );
+  // k below 2, non-integer k and a zero normal are rejected inside
+  // resolve_wing_normals, the builder's own call. The C++ message does not cross
+  // the embind boundary in this build, so only the wrapper's context shows.
+  assert.throws(
+    () => gudhi.computeWingGeometry(points, 0, Math.PI / 2, 1),
+    /Wing geometry computation failed/
+  );
+  assert.throws(
+    () => gudhi.computeWingGeometry(points, 0, Math.PI / 2, 2.5),
+    /Wing geometry computation failed/
+  );
+  assert.throws(
+    () => gudhi.computeWingGeometry(points, 0, Math.PI / 2, [0, 0, 1, 0]),
+    /Wing geometry computation failed/
+  );
+  // The builder rejects the same three, so the two entry points stay in step.
+  assert.throws(
+    () => gudhi.computeWingComplex(points, 0, Math.PI / 2, 1),
+    /Wing complex computation failed/
+  );
+  assert.throws(
+    () => gudhi.computeWingComplex(points, 0, Math.PI / 2, 2.5),
+    /Wing complex computation failed/
+  );
+  assert.throws(
+    () => gudhi.computeWingComplex(points, 0, Math.PI / 2, [0, 0, 1, 0]),
+    /Wing complex computation failed/
   );
 
   gudhi.dispose();

@@ -77,6 +77,10 @@ export interface GudhiPersistentCohomologyModule {
   // Wing Complex (src/geom; 2D flag / Rips-type, first public implementation
   // of Weng–Zhao 2026). normalsOrK is either [k] or a flat 2n normal array.
   computeWingComplex(points2d: any, q: number, theta: number, normalsOrK: any, maxSimplexDimension?: number, maxEps?: number): any;
+  // Flat 19 doubles per point: point, unit normal, normal provenance,
+  // osculating radius, kNN scale, six unit-scale hexagon offsets. Same normal
+  // resolution as computeWingComplex, so the drawing matches the barcode.
+  computeWingGeometry(points2d: any, q: number, theta: number, normalsOrK: any): any;
 
   // Box filtration (src/geom; 2D/3D nerve by the Helly property of boxes,
   // first public implementation of Alvarado–Gupta–Krishnamoorthy 2024)

@@ -876,6 +876,77 @@ std::vector<SimplexData> computeWingComplex(
   return extractSimplexData(simplex_tree);
 }
 
+/// The wings the wing complex was built from, for renderers that want to draw
+/// them rather than the complex. Same role as computeEllipsoidGeometry, and the
+/// same rule: the normals come from `tdageom::resolve_wing_normals`, the call
+/// `computeWingComplex` itself makes, so a renderer never re-estimates and the
+/// drawing can never disagree with the barcode. Re-estimating from `points2d`
+/// would produce a DIFFERENT wing than the one whose birth was recorded.
+///
+/// Arguments are the builder's own: pass the same `points2d`, `q`, `theta` and
+/// `normals_or_k`. Both normal modes are covered — a supplied 2n array comes
+/// back normalised, a scalar k comes back estimated.
+///
+/// Returns a flat array with one record of 19 doubles per input point:
+///   [0, 2)    the sample point x (copied through unchanged)
+///   [2, 4)    unit normal alpha (Eq. 3.1) exactly as the builder used it
+///   [4]       normal provenance: 0 supplied, 1 osculating-circle fit,
+///             2 |kappa|-clamp/singular-fit fallback to the PCA tangent,
+///             3 isolated point (no neighbours; unreachable here, n >= 2)
+///   [5]       fitted osculating radius 1/|kappa|, +inf when no usable fit
+///             exists (supplied normals, or a singular fit)
+///   [6]       mean distance to the k nearest neighbours, the length scale the
+///             |kappa| clamp compares that radius against; +inf when supplied
+///   [7, 19)   six unit-scale hexagon offsets in outline order A, B, C, D,
+///             C', B'; at scale eps the vertex is x + eps * offset
+/// So (this record, q, theta, eps) rebuilds the exact wing polygon with no
+/// further estimation. The estimated-normal failure modes documented in
+/// src/geom/wing_complex.hpp (inflection flips the normal, noise can reverse
+/// the wing, k must sit between the noise and feature scales) apply to anything
+/// drawn from these records: fields [5] and [6] are the two scales the clamp
+/// compares, so their ratio shows how close a point came to the fallback.
+std::vector<double> computeWingGeometry(
+    const std::vector<double>& points2d,
+    double q,
+    double theta,
+    const std::vector<double>& normals_or_k) {
+  if (points2d.size() % 2 != 0) {
+    throw std::invalid_argument(
+        "Wing complex is 2D only: points2d length must be even, got " +
+        std::to_string(points2d.size()));
+  }
+  for (double c : points2d) {
+    if (!std::isfinite(c)) {
+      throw std::invalid_argument(
+          "Wing complex: points2d coordinates must be finite");
+    }
+  }
+  const int num_points = static_cast<int>(points2d.size() / 2);
+  if (num_points < 2) {
+    throw std::invalid_argument("Need at least 2 points for wing complex, got " +
+                                std::to_string(num_points));
+  }
+
+  const auto wings = tdageom::wing_geometry(points2d, q, theta, normals_or_k);
+
+  std::vector<double> out;
+  out.reserve(wings.size() * 19);
+  for (const auto& wing : wings) {
+    out.push_back(wing.normal.x);
+    out.push_back(wing.normal.y);
+    out.push_back(wing.normal.nx);
+    out.push_back(wing.normal.ny);
+    out.push_back(static_cast<double>(wing.normal.source));
+    out.push_back(wing.normal.curvature_radius);
+    out.push_back(wing.normal.neighborhood_scale);
+    for (const auto& offset : wing.outline) {
+      out.push_back(offset[0]);
+      out.push_back(offset[1]);
+    }
+  }
+  return out;
+}
+
 //=============================================================================
 // BOX FILTRATION (2D/3D, a nerve by the Helly property of boxes)
 //=============================================================================
@@ -2405,6 +2476,7 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeEllipsoidCechComplex", &computeEllipsoidCechComplex);
   // Wing Complex (2D, flag / Rips-type; first public implementation)
   function("computeWingComplex", &computeWingComplex);
+  function("computeWingGeometry", &computeWingGeometry);
 
   // Box filtration (2D/3D; a nerve by Helly, first public implementation)
   function("computeBoxFiltration", &computeBoxFiltration);

@@ -33,6 +33,8 @@ import {
   CubicalComplexResult,
   EllipsoidAxesMode,
   EllipsoidGeometry,
+  WingGeometry,
+  WingNormalSource,
   ValidationError,
   ModuleOptions,
   pointsToCoordinates,
@@ -63,6 +65,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeEllipsoidCechComplex',
   'computeEllipsoidGeometry',
   'computeWingComplex',
+  'computeWingGeometry',
   'computeBoxFiltration',
   'computeEuclideanWitnessComplex',
   'computeCubicalComplex',
@@ -94,6 +97,17 @@ const REQUIRED_MODULE_EXPORTS = [
   'VectorSimplexData',
   'VectorPersistencePair',
   'SimplexData'
+];
+
+/**
+ * Wing normal provenance codes, in the order `computeWingGeometry` emits them
+ * (they are `tdageom::WingNormalSource` in src/geom/wing_complex.hpp).
+ */
+const WING_NORMAL_SOURCES: WingNormalSource[] = [
+  'supplied',
+  'osculating',
+  'tangent',
+  'isolated'
 ];
 
 function validateWassersteinExponent(q: number): void {
@@ -1194,38 +1208,12 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    if (!Array.isArray(points2d) || points2d.length % 2 !== 0) {
-      throw new Error(
-        `Wing complex is 2D only: points2d length must be even, got ${points2d?.length}`
-      );
-    }
-    if (!points2d.every((c) => typeof c === 'number' && Number.isFinite(c))) {
-      throw new Error('All points2d coordinates must be finite numbers');
-    }
-    const numPoints = points2d.length / 2;
-    if (numPoints < 2) {
-      throw new Error(`Need at least 2 points for wing complex, got ${numPoints}`);
-    }
-    if (!(q >= 0 && q <= 1)) {
-      throw new Error(`q must lie in [0, 1], got ${q}`);
-    }
-    if (!(theta > 0 && theta <= Math.PI / 2)) {
-      throw new Error(`theta must lie in (0, pi/2], got ${theta}`);
-    }
+    const normalsFlat = this.validateWingInput(points2d, q, theta, normalsOrK);
     if (maxSimplexDimension < 0) {
       throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
     }
     if (!(maxEps > 0) && maxEps !== Number.POSITIVE_INFINITY) {
       throw new Error(`maxEps must be positive, got ${maxEps}`);
-    }
-
-    const normalsFlat: number[] = typeof normalsOrK === 'number'
-      ? [normalsOrK]
-      : normalsOrK;
-    if (normalsFlat.length !== 1 && normalsFlat.length !== points2d.length) {
-      throw new Error(
-        'normalsOrK must be a scalar k >= 2 or a flat 2n array of unit normals'
-      );
     }
 
     let vectorPoints: any = null;
@@ -1274,6 +1262,146 @@ export class GudhiPersistentCohomology {
       if (vectorNormals) vectorNormals.delete();
       if (simplicesVector) simplicesVector.delete();
     }
+  }
+
+  /**
+   * The wings `computeWingComplex` builds, for renderers that want to draw them
+   * rather than the complex.
+   *
+   * Uses the same normal resolution the complex uses — supplied normals come
+   * back normalised, a scalar `k` comes back estimated by the builder's own
+   * osculating-circle fit — so the drawing and the barcode can never disagree.
+   * Feeding `result.map((w) => w.normal).flat()` back in as `normalsOrK`
+   * rebuilds the identical complex; a renderer that re-estimates normals itself
+   * would draw a different wing than the one whose birth was recorded.
+   *
+   * Pass the same `points2d`, `q` and `theta` you passed the builder: the
+   * returned `outline` already carries them, so `(record, eps)` is enough to
+   * draw the wing at scale `eps` with no further estimation.
+   *
+   * Estimated normals carry the documented failure modes — inflection flips α,
+   * noise can reverse a wing, and `k` must sit between the noise and feature
+   * scales. `normalSource`, `curvatureRadius` and `neighborhoodScale` are there
+   * to make that visible; see {@link WingGeometry}.
+   *
+   * @param points2d Flat [x0, y0, x1, y1, ...] cloud (2D only)
+   * @param q Spine half-length / wing-length in [0, 1]
+   * @param theta Wing angle in (0, π/2]
+   * @param normalsOrK Either a neighbourhood size k >= 2 (estimated
+   *        osculating-circle normals) or a flat 2n array of unit normals
+   *        (exact-sampling / fixture mode)
+   */
+  computeWingGeometry(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number
+  ): WingGeometry[] {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    const normalsFlat = this.validateWingInput(points2d, q, theta, normalsOrK);
+
+    let vectorPoints: any = null;
+    let vectorNormals: any = null;
+    let flatVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (const coord of points2d) {
+        vectorPoints.push_back(coord);
+      }
+      vectorNormals = new (this.module as any).VectorDouble();
+      for (const v of normalsFlat) {
+        vectorNormals.push_back(v);
+      }
+
+      flatVector = (this.module as any).computeWingGeometry(
+        vectorPoints,
+        q,
+        theta,
+        vectorNormals
+      );
+
+      const stride = 19;
+      const count = flatVector.size() / stride;
+      const out: WingGeometry[] = [];
+      for (let i = 0; i < count; i++) {
+        let at = i * stride;
+        const point = [flatVector.get(at++), flatVector.get(at++)];
+        const normal = [flatVector.get(at++), flatVector.get(at++)];
+        const sourceCode = flatVector.get(at++);
+        const normalSource = WING_NORMAL_SOURCES[sourceCode];
+        if (normalSource === undefined) {
+          throw new Error(`unknown normal provenance code ${sourceCode}`);
+        }
+        const curvatureRadius = flatVector.get(at++);
+        const neighborhoodScale = flatVector.get(at++);
+        const outline: number[][] = [];
+        for (let v = 0; v < 6; v++) {
+          outline.push([flatVector.get(at++), flatVector.get(at++)]);
+        }
+        out.push({
+          point,
+          normal,
+          normalSource,
+          curvatureRadius,
+          neighborhoodScale,
+          outline
+        });
+      }
+      return out;
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Wing geometry computation failed: ${err.message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (vectorNormals) vectorNormals.delete();
+      if (flatVector) flatVector.delete();
+    }
+  }
+
+  /**
+   * Shared argument checks for the wing entry points, so the complex and the
+   * geometry accept and reject exactly the same input. Returns the flat
+   * `normalsOrK` the WASM layer expects (length 1 for k, length 2n for supplied
+   * normals).
+   */
+  private validateWingInput(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number
+  ): number[] {
+    if (!Array.isArray(points2d) || points2d.length % 2 !== 0) {
+      throw new Error(
+        `Wing complex is 2D only: points2d length must be even, got ${points2d?.length}`
+      );
+    }
+    if (!points2d.every((c) => typeof c === 'number' && Number.isFinite(c))) {
+      throw new Error('All points2d coordinates must be finite numbers');
+    }
+    const numPoints = points2d.length / 2;
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points for wing complex, got ${numPoints}`);
+    }
+    if (!(q >= 0 && q <= 1)) {
+      throw new Error(`q must lie in [0, 1], got ${q}`);
+    }
+    if (!(theta > 0 && theta <= Math.PI / 2)) {
+      throw new Error(`theta must lie in (0, pi/2], got ${theta}`);
+    }
+
+    const normalsFlat: number[] = typeof normalsOrK === 'number'
+      ? [normalsOrK]
+      : normalsOrK;
+    if (normalsFlat.length !== 1 && normalsFlat.length !== points2d.length) {
+      throw new Error(
+        'normalsOrK must be a scalar k >= 2 or a flat 2n array of unit normals'
+      );
+    }
+    return normalsFlat;
   }
 
   /**
