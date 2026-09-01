@@ -95,6 +95,42 @@ All notable changes and fixes to this project are documented in this file.
   is a paper erratum (region birth +∞ in the T2.1 box; asserted, not a
   code bug). `points2d` rejects non-finite coordinates at both the C++
   entry and the TS wrapper.
+- `computeWingGeometry`: the wings the wing complex was built from, for
+  renderers that want to draw them. Per input point it returns the sample
+  point, the unit normal α the builder used, where that normal came from
+  (`'supplied'`, `'osculating'`, `'tangent'`), the fitted osculating radius,
+  the kNN length scale the |κ| clamp compares it against, and the six
+  unit-scale offsets of the concave hexagon in outline order A, B, C, D, C',
+  B'. At scale ε the polygon is `point + ε * outline[v]`, so the record plus
+  (q, θ, ε) rebuilds the wing exactly, with no further estimation. New public
+  types `WingGeometry` and `WingNormalSource`.
+
+  This closes a real honesty gap rather than adding a convenience. In `k`
+  mode the builder *estimates* the normals and never used to return them, so
+  a renderer had to re-estimate — and a wing IS its normal, so a re-estimated
+  normal draws a different wing than the one whose birth is on the barcode.
+  The estimator was therefore factored out of the builder into a single
+  shared path (`estimate_wing_normal_fits` → `resolve_wing_normals`), of which
+  `resolve_wing_vertices` (the builder's call) and `wing_geometry` are both
+  projections; the outline offsets come from `detail_wing::unit_wing`, the
+  same function the birth solver intersects. No second copy exists that could
+  drift.
+
+  Pinned property: feeding the returned normals back in as `normalsOrK`
+  reproduces the `k`-mode complex **bit for bit** — same simplices, same
+  order, same filtration doubles. Natively over 4 clouds × 2 k × 9 (q,θ)
+  combinations, and through WASM on `noisy_circle_2d`, `ellipse_2d`,
+  `dogbone_2d` and a unit circle. Both documented degenerate paths are pinned
+  too: a singular circle fit on collinear input (radius `Infinity`), and a
+  radius-1e7 arc where the fit succeeds and the |κ| clamp fires anyway
+  (radius finite, above 1e6 times the kNN scale).
+
+  What it does not do is make an estimated normal trustworthy. The failure
+  modes the source paper never addresses — inflection flips α, noise can
+  reverse a wing, and `k` has to sit between the noise and feature scales —
+  are documented on the new type, and `normalSource`, `curvatureRadius` and
+  `neighborhoodScale` are there so a caller can see which wings came from the
+  fallback and how close the rest came to it.
 - **Box filtration** (`src/geom/box_filtration.hpp`, `computeBoxFiltration`):
   first public implementation of Alvarado, Gupta and Krishnamoorthy, *Box
   Filtration*, arXiv:2404.05859. Each point starts as a degenerate box and

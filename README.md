@@ -15,7 +15,7 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. The nerve over the same ellipsoids is the separate builder below |
 | **Ellipsoidal Čech Complex** | Experimental | `src/geom` | **True nerve (ellipsoidal Čech).** Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies — this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D/3D only |
-| **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. 3D is open research and is not implemented. |
+| **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `computeWingGeometry` returns the wings themselves — including the normals the builder estimated — so a renderer never re-estimates them. 3D is open research and is not implemented. |
 | **Box Filtration** | Experimental | `src/geom` | 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. First public implementation of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859) (the authors' repo is deleted). Bar endpoints are multiples of the step size π — a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
@@ -288,6 +288,24 @@ const wingComplex = gudhi.computeWingComplex(
 
 console.log('Wing complex has', wingComplex.simplices.length, 'simplices');
 ```
+
+For renderers, `computeWingGeometry` returns the wings themselves — the same normals the complex was built from, so the two can never disagree:
+
+```typescript
+const wings = gudhi.computeWingGeometry(points2d, 1 / 3, Math.PI / 2, 6);
+// wings[i] = { point, normal, normalSource, curvatureRadius, neighborhoodScale, outline }
+// At scale eps, wing i is the hexagon point + eps * outline[v], v = 0..5
+// (outline order A, B, C, D, C', B'). No further estimation needed.
+const eps = 0.4;
+const polygon = wings[0].outline.map(([ox, oy]) => [
+  wings[0].point[0] + eps * ox,
+  wings[0].point[1] + eps * oy
+]);
+```
+
+This matters more here than it does for the ellipsoids. In `k` mode the builder *estimates* the normals, and a wing is defined by its normal: re-estimating them in a renderer produces a different wing than the one whose birth is on the barcode. So the readback is the builder's own — feeding `wings.flatMap((w) => w.normal)` back in as `normalsOrK` reproduces the `k`-mode complex **bit for bit**, which `test/wing.test.mjs` pins on `noisy_circle_2d`, `ellipse_2d`, `dogbone_2d` and a unit circle across 24 (cloud, k, q, θ) combinations.
+
+`normalSource` says where each normal came from — `'supplied'`, `'osculating'` (the circle fit) or `'tangent'` (the fit was singular or its radius exceeded 1e6 times the local kNN scale, so the PCA tangent took over). `curvatureRadius / neighborhoodScale` is the ratio that clamp tests, so you can see how close a point came to the fallback. Estimated normals carry the failure modes the source paper never addresses, because it uses exact second-derivative normals: at an inflection the osculating centre jumps sides and the normal flips, noise can reverse a wing outright, and `k` has to sit between the noise scale and the feature scale. A wing drawn from an estimated normal is exactly as trustworthy as the birth that normal produced — no more.
 
 ### k-Fold Cover Complex (multicover, fixed k)
 
@@ -684,6 +702,10 @@ class GudhiPersistentCohomology {
   computeEllipsoidCechComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension?: number, maxFiltration?: number): AlphaComplexResult
   computeEllipsoidGeometry(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode): EllipsoidGeometry[]
   computeWingComplex(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension?: number, maxEps?: number): AlphaComplexResult  // 2D flag / Rips-type, never nerve
+  // The wings the builder built, normals included: pass the same arguments.
+  // Feeding the returned normals back in as normalsOrK rebuilds the same
+  // complex bit for bit, so a renderer never has to re-estimate.
+  computeWingGeometry(points2d: number[], q: number, theta: number, normalsOrK: number[] | number): WingGeometry[]
   computeKFoldCoverComplex(points: number[], k: number, maxSquaredRadius?: number, maxSimplexDimension?: number): KFoldCoverResult  // exact order-k Delaunay nerve, 3D unweighted
   // Box filtration: a NERVE (= flag, by Helly for boxes). 2D/3D. Filtration
   // values are exact multiples of the step size, so diagrams are quantized.
