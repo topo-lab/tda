@@ -873,6 +873,318 @@ TEST(wing_complex_accepts_k_as_normalsOrK) {
   CHECK(edges == 10 * 9 / 2);
 }
 
+//---------------------------------------------------------------------------
+// Renderer readback (wing_geometry)
+//
+// The property that makes the API worth having: the normals it returns are the
+// builder's own, so passing them back in as a supplied-normal array rebuilds
+// the k-mode complex bit for bit. Anything less and a renderer drawing the
+// wings would be drawing a different wing than the one whose birth is on the
+// barcode.
+//---------------------------------------------------------------------------
+
+namespace {
+
+// Flat 2n array of the normals wing_geometry reports, ready to feed back in as
+// a caller-supplied `normals_or_k`.
+std::vector<double> geometry_normals(const std::vector<tdageom::WingGeometry>& g) {
+  std::vector<double> flat;
+  flat.reserve(g.size() * 2);
+  for (const auto& w : g) {
+    flat.push_back(w.normal.nx);
+    flat.push_back(w.normal.ny);
+  }
+  return flat;
+}
+
+// Bit-for-bit equality of two simplex streams: same order, same vertices, same
+// filtration doubles (==, not a tolerance).
+bool complexes_identical(const std::vector<WingSimplex>& a,
+                         const std::vector<WingSimplex>& b) {
+  if (a.size() != b.size()) return false;
+  for (std::size_t s = 0; s < a.size(); ++s) {
+    if (a[s].vertices != b[s].vertices) return false;
+    if (!(a[s].filtration == b[s].filtration)) return false;
+  }
+  return true;
+}
+
+// Deterministic jitter, so the "noisy circle" cloud below is reproducible
+// without a fixture file. Matches nothing in particular by design: the point is
+// that the normals are estimated on a cloud where the fit actually varies.
+double lcg_unit(unsigned* state) {
+  *state = *state * 1664525u + 1013904223u;
+  return static_cast<double>(*state >> 8) / 16777216.0 - 0.5;
+}
+
+std::vector<double> noisy_circle(int n, double r, double jitter, unsigned seed) {
+  std::vector<double> pts;
+  pts.reserve(static_cast<std::size_t>(n) * 2);
+  unsigned state = seed;
+  for (int i = 0; i < n; ++i) {
+    const double a = 2.0 * kPi * static_cast<double>(i) / n;
+    pts.push_back((r + jitter * lcg_unit(&state)) * std::cos(a));
+    pts.push_back((r + jitter * lcg_unit(&state)) * std::sin(a));
+  }
+  return pts;
+}
+
+// Two lobes joined by a neck, sampled unevenly: normals here come from genuinely
+// different curvatures, including near the inflections of the neck.
+std::vector<double> dogbone(int per_lobe) {
+  std::vector<double> pts;
+  for (int lobe = 0; lobe < 2; ++lobe) {
+    const double cx = lobe == 0 ? -1.1 : 1.1;
+    for (int i = 0; i < per_lobe; ++i) {
+      const double a = 2.0 * kPi * static_cast<double>(i) / per_lobe;
+      pts.push_back(cx + 0.8 * std::cos(a));
+      pts.push_back(0.75 * std::sin(a));
+    }
+  }
+  for (int i = 0; i < 5; ++i) {
+    const double t = -0.4 + 0.2 * static_cast<double>(i);
+    pts.push_back(t);
+    pts.push_back(0.12);
+    pts.push_back(t);
+    pts.push_back(-0.12);
+  }
+  return pts;
+}
+
+}  // namespace
+
+TEST(wing_geometry_normals_rebuild_the_k_mode_complex_bit_for_bit) {
+  struct Cloud {
+    const char* name;
+    std::vector<double> pts;
+  };
+  std::vector<double> line;
+  for (int i = 0; i < 9; ++i) {
+    line.push_back(static_cast<double>(i) * 0.4);
+    line.push_back(0.0);
+  }
+  const Cloud clouds[] = {
+      {"circle", circle_points(12, 1.0)},
+      {"noisy_circle", noisy_circle(40, 1.0, 0.18, 42u)},
+      {"dogbone", dogbone(14)},
+      {"line", line},
+  };
+  const double qs[3] = {0.0, 0.25, 1.0 / 3.0};
+  const double thetas[3] = {kPi / 6.0, 19.0 * kPi / 40.0, kPi / 2.0};
+  int checked = 0;
+  int edges_seen = 0;
+  for (const auto& cloud : clouds) {
+    for (int k : {3, 6}) {
+      const auto geom = tdageom::wing_geometry(cloud.pts, 0.25, kPi / 3.0,
+                                               {static_cast<double>(k)});
+      const auto flat = geometry_normals(geom);
+      CHECK(flat.size() == cloud.pts.size());
+      for (double q : qs) {
+        for (double theta : thetas) {
+          const auto from_k = wing_complex(cloud.pts, q, theta,
+                                           {static_cast<double>(k)}, 2);
+          const auto from_readback = wing_complex(cloud.pts, q, theta, flat, 2);
+          const bool same = complexes_identical(from_k, from_readback);
+          if (!same) {
+            std::printf("  MISMATCH %s k=%d q=%.3f theta=%.3f\n", cloud.name, k,
+                        q, theta);
+          }
+          CHECK(same);
+          CHECK(from_k.size() >= cloud.pts.size() / 2);  // vertices at least
+          for (const auto& s : from_k) {
+            if (s.vertices.size() >= 2) ++edges_seen;
+          }
+          ++checked;
+        }
+      }
+    }
+  }
+  CHECK(checked == 4 * 2 * 3 * 3);
+  CHECK(edges_seen > 0);  // an all-vertices agreement would prove nothing
+  std::printf(
+      "  bit-identical rebuilds: %d (4 clouds x 2 k x 9 (q,theta)), %d "
+      "simplices above dimension 0 compared\n",
+      checked, edges_seen);
+}
+
+TEST(wing_geometry_returns_unit_normals_one_record_per_point) {
+  const auto pts = noisy_circle(30, 1.0, 0.15, 7u);
+  const auto geom = tdageom::wing_geometry(pts, 0.3, kPi / 3.0, {5.0});
+  CHECK(geom.size() == pts.size() / 2);
+  for (std::size_t i = 0; i < geom.size(); ++i) {
+    const auto& w = geom[i];
+    CHECK(w.normal.x == pts[i * 2]);
+    CHECK(w.normal.y == pts[i * 2 + 1]);
+    // Unit to within double rounding, not to a loose tolerance.
+    const double n2 = w.normal.nx * w.normal.nx + w.normal.ny * w.normal.ny;
+    CHECK_CLOSE(n2, 1.0, 4e-16);
+    CHECK(w.normal.source == tdageom::WingNormalSource::kOsculating ||
+          w.normal.source == tdageom::WingNormalSource::kTangent);
+  }
+  CHECK(geometry_normals(geom).size() == pts.size());
+}
+
+TEST(wing_geometry_supplied_normals_come_back_normalised) {
+  const int n = 6;
+  const auto pts = circle_points(n, 1.0);
+  auto scaled = circle_normals(n);
+  for (auto& c : scaled) c *= 1.5;  // still inside the require_unit_normal band
+  const auto geom = tdageom::wing_geometry(pts, 0.2, kPi / 3.0, scaled);
+  CHECK(geom.size() == static_cast<std::size_t>(n));
+  const auto exact = circle_normals(n);
+  for (int i = 0; i < n; ++i) {
+    const auto& w = geom[static_cast<std::size_t>(i)];
+    CHECK(w.normal.source == tdageom::WingNormalSource::kSupplied);
+    CHECK(std::isinf(w.normal.curvature_radius));
+    CHECK(std::isinf(w.normal.neighborhood_scale));
+    CHECK_CLOSE(w.normal.nx, exact[static_cast<std::size_t>(i) * 2], 1e-15);
+    CHECK_CLOSE(w.normal.ny, exact[static_cast<std::size_t>(i) * 2 + 1], 1e-15);
+  }
+  // Feeding the reported normals back in reproduces the supplied-normal
+  // complex bit for bit, exactly as in the k case. (It is NOT bit-identical to
+  // passing `exact` instead: 1.5*cos(a) / |1.5*(cos a, sin a)| differs from
+  // cos(a) in the last bits, and the builder divides by the same length, so the
+  // readback matches the run it came from rather than the ideal input.)
+  CHECK(complexes_identical(
+      wing_complex(pts, 0.2, kPi / 3.0, scaled, 2),
+      wing_complex(pts, 0.2, kPi / 3.0, geometry_normals(geom), 2)));
+}
+
+TEST(wing_geometry_outline_is_the_hexagon_of_eqs_3_2_to_3_4) {
+  const auto pts = noisy_circle(9, 1.0, 0.1, 11u);
+  for (double q : {0.0, 0.25, 1.0}) {
+    for (double theta : {0.4, 19.0 * kPi / 40.0, kPi / 2.0}) {
+      const auto geom = tdageom::wing_geometry(pts, q, theta, {4.0});
+      for (double eps : {0.25, 1.0, 3.5}) {
+        for (const auto& w : geom) {
+          // Independent re-derivation with the oracle's own rotations.
+          const V2 x{w.normal.x, w.normal.y};
+          const V2 alpha{w.normal.nx, w.normal.ny};
+          const V2 inward = {-alpha.x, -alpha.y};
+          const V2 u = vrot(inward, theta);
+          const V2 up = vrot(inward, -theta);
+          const V2 A = x + (q * eps) * alpha;
+          const V2 D = x - (q * eps) * alpha;
+          const V2 want[6] = {A, A + eps * u, D + eps * u, D, D + eps * up,
+                              A + eps * up};
+          for (int v = 0; v < 6; ++v) {
+            const double gx =
+                x.x + eps * w.outline[static_cast<std::size_t>(v)][0];
+            const double gy =
+                x.y + eps * w.outline[static_cast<std::size_t>(v)][1];
+            CHECK_CLOSE(gx, want[v].x, 1e-14);
+            CHECK_CLOSE(gy, want[v].y, 1e-14);
+          }
+        }
+      }
+    }
+  }
+}
+
+TEST(wing_geometry_q0_outline_collapses_to_the_two_wing_segments) {
+  const auto pts = circle_points(5, 1.0);
+  const auto geom = tdageom::wing_geometry(pts, 0.0, kPi / 3.0,
+                                           circle_normals(5));
+  for (const auto& w : geom) {
+    // A == D == the sample point, so the hexagon is the two segments the q=0
+    // birth formula (Eq. 3.10) intersects.
+    CHECK(w.outline[0][0] == 0.0 && w.outline[0][1] == 0.0);
+    CHECK(w.outline[3][0] == 0.0 && w.outline[3][1] == 0.0);
+    CHECK(w.outline[1][0] == w.outline[2][0]);
+    CHECK(w.outline[1][1] == w.outline[2][1]);
+    CHECK(w.outline[4][0] == w.outline[5][0]);
+    CHECK(w.outline[4][1] == w.outline[5][1]);
+  }
+}
+
+TEST(wing_geometry_reports_both_kappa_clamp_paths) {
+  // Path 1: exactly collinear input. fit_circle's normal equations are
+  // singular, so no radius exists at all and the PCA tangent takes over.
+  std::vector<double> line;
+  for (int i = 0; i < 10; ++i) {
+    line.push_back(static_cast<double>(i));
+    line.push_back(0.0);
+  }
+  const auto flat = tdageom::wing_geometry(line, 0.3, kPi / 3.0, {4.0});
+  for (const auto& w : flat) {
+    CHECK(w.normal.source == tdageom::WingNormalSource::kTangent);
+    CHECK(std::isinf(w.normal.curvature_radius));
+    CHECK(std::isfinite(w.normal.neighborhood_scale));
+    CHECK_CLOSE(std::abs(w.normal.ny), 1.0, 1e-6);  // ±e_y
+  }
+
+  // Path 2: an arc of radius 1e7 sampled at spacing 1. The fit succeeds, but
+  // the radius exceeds kWingCurvatureRadiusRel times the kNN scale, so the
+  // clamp fires and the reported radius shows why.
+  auto arc = [](double radius, int n) {
+    std::vector<double> pts;
+    for (int i = 0; i < n; ++i) {
+      const double a = (static_cast<double>(i) - 0.5 * (n - 1)) / radius;
+      pts.push_back(radius * std::sin(a));
+      pts.push_back(radius * (std::cos(a) - 1.0));
+    }
+    return pts;
+  };
+  const auto flat_arc = tdageom::wing_geometry(arc(1.0e7, 9), 0.3, kPi / 3.0,
+                                               {4.0});
+  const auto& mid = flat_arc[4];
+  CHECK(mid.normal.source == tdageom::WingNormalSource::kTangent);
+  CHECK(std::isfinite(mid.normal.curvature_radius));
+  CHECK(mid.normal.curvature_radius >
+        tdageom::kWingCurvatureRadiusRel * mid.normal.neighborhood_scale);
+  std::printf("  clamp fired at radius %.4e, kNN scale %.4f (ratio %.3e)\n",
+              mid.normal.curvature_radius, mid.normal.neighborhood_scale,
+              mid.normal.curvature_radius / mid.normal.neighborhood_scale);
+
+  // A curved arc well inside the clamp keeps its osculating normal, so the two
+  // paths above are not the only outcome available.
+  const auto curved = tdageom::wing_geometry(circle_points(16, 2.0), 0.3,
+                                             kPi / 3.0, {4.0});
+  for (const auto& w : curved) {
+    CHECK(w.normal.source == tdageom::WingNormalSource::kOsculating);
+    CHECK_CLOSE(w.normal.curvature_radius, 2.0, 1e-9);
+  }
+}
+
+TEST(wing_geometry_isolated_point_reports_the_placeholder_normal) {
+  // One-point cloud: no neighbours, so there is nothing to estimate and the
+  // record says so rather than pretending to a fit.
+  const auto geom = tdageom::wing_geometry({0.5, -0.25}, 0.3, kPi / 3.0, {4.0});
+  CHECK(geom.size() == 1);
+  CHECK(geom[0].normal.source == tdageom::WingNormalSource::kIsolated);
+  CHECK(geom[0].normal.nx == 1.0);
+  CHECK(geom[0].normal.ny == 0.0);
+  CHECK(std::isinf(geom[0].normal.curvature_radius));
+  CHECK(std::isinf(geom[0].normal.neighborhood_scale));
+}
+
+TEST(wing_geometry_rejects_the_same_inputs_the_builder_rejects) {
+  const std::vector<double> pts{0.0, 0.0, 1.0, 0.0};
+  const std::vector<double> nrm{1.0, 0.0, 1.0, 0.0};
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  CHECK_THROWS(tdageom::wing_geometry(pts, -0.1, kPi / 4.0, nrm));
+  CHECK_THROWS(tdageom::wing_geometry(pts, 1.1, kPi / 4.0, nrm));
+  CHECK_THROWS(tdageom::wing_geometry(pts, 0.2, 0.0, nrm));
+  CHECK_THROWS(tdageom::wing_geometry(pts, 0.2, kPi, nrm));
+  CHECK_THROWS(tdageom::wing_geometry({0.0, 0.0, nan, 0.0}, 0.2, kPi / 4.0, nrm));
+  CHECK_THROWS(tdageom::wing_geometry({0.0, 0.0, 1.0}, 0.2, kPi / 4.0, nrm));
+  CHECK_THROWS(tdageom::wing_geometry(pts, 0.2, kPi / 4.0, {1.0}));      // k < 2
+  CHECK_THROWS(tdageom::wing_geometry(pts, 0.2, kPi / 4.0, {2.5}));      // k not integer
+  CHECK_THROWS(tdageom::wing_geometry(pts, 0.2, kPi / 4.0, {1.0, 0.0, 1.0}));
+  CHECK_THROWS(tdageom::wing_geometry(pts, 0.2, kPi / 4.0, {0.0, 0.0, 1.0, 0.0}));
+}
+
+TEST(estimate_wing_normals_is_the_flat_projection_of_the_fits) {
+  const auto pts = noisy_circle(20, 1.0, 0.2, 3u);
+  const auto fits = tdageom::estimate_wing_normal_fits(pts, 5);
+  const auto flat = estimate_wing_normals(pts, 5);
+  CHECK(flat.size() == fits.size() * 2);
+  for (std::size_t i = 0; i < fits.size(); ++i) {
+    CHECK(flat[i * 2] == fits[i].nx);
+    CHECK(flat[i * 2 + 1] == fits[i].ny);
+  }
+}
+
 TEST(q0_fast_path_matches_circle_closed_form) {
   const auto a = wv(1, 0, 1, 0);
   const double phi = 0.8;
