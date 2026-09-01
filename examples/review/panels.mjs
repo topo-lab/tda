@@ -11,7 +11,7 @@
  * rendered.
  */
 
-import { mosaicVertexPositions, estimateNormals2D } from './lib/geometry.mjs';
+import { mosaicVertexPositions } from './lib/geometry.mjs';
 
 /** Exact honest-label chip wording, verified verbatim by the e2e suite. */
 export const CHIP_TEXT = {
@@ -43,8 +43,8 @@ const CUTOFF_2D = { noisy_circle_2d: 2.0, ellipse_2d: 2.0, dogbone_2d: 1.5 };
 const KFOLD_BOUND = { sphere_3d: 1.2, dense_ring_sparse_ring_3d: 0.6 };
 
 const wingNote =
-  'normal arrows are a page-side PCA re-estimate: the library estimates ' +
-  'osculating-circle normals internally and does not expose them';
+  'wings and normals come from computeWingGeometry: the same normals the ' +
+  'builder used, and the same polygon its birth solver intersects';
 
 function points3D(points) {
   const out = [];
@@ -156,12 +156,16 @@ function wing2d(dataset) {
     title: 'Wing',
     params: `q 1/3 | theta pi/2 | k ${WING_K} normals | maxEps ${cut} | maxSimplexDim 2`,
     note: wingNote,
-    build: (g, data) => ({
-      result: g.computeWingComplex(data.points, WING_Q, WING_THETA, WING_K, 2, cut),
-      positions: data.points,
-      dimension: 2,
-      normals: estimateNormals2D(data.points, WING_K),
-    }),
+    build: (g, data) => {
+      const geometry = g.computeWingGeometry(data.points, WING_Q, WING_THETA, WING_K);
+      return {
+        result: g.computeWingComplex(data.points, WING_Q, WING_THETA, WING_K, 2, cut),
+        positions: data.points,
+        dimension: 2,
+        wings: geometry,
+        normals: geometry.flatMap((w) => w.normal),
+      };
+    },
   };
 }
 
