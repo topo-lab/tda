@@ -37,6 +37,8 @@ gudhi.computeCechComplex(square, 2, 1.0, 2);
 const squareNormals = [0, 1, 1, 0, 0, -1, -1, 0];
 gudhi.computeWingComplex(square, 0, Math.PI / 2, squareNormals, 2);
 gudhi.computeWingComplex(square, 0.3, Math.PI / 4, 3, 2);
+gudhi.computeWingGeometry(square, 0, Math.PI / 2, squareNormals);
+gudhi.computeWingGeometry(square, 0.3, Math.PI / 4, 3);
 gudhi.computeEuclideanWitnessComplex([0, 0, 3, 0, 0, 4], 2, 3, 9.0, 2);
 
 const persistence = gudhi.computePersistence(alpha.simplices);
@@ -164,6 +166,9 @@ const nanPoints = makeDoubleVector([0, 0, Number.NaN, 0]);
 const infPoints = makeDoubleVector([0, 0, Infinity, 0]);
 expectNativeError(() => module.computeWingComplex(nanPoints, 0, Math.PI / 2, kVec, 2, Infinity));
 expectNativeError(() => module.computeWingComplex(infPoints, 0, Math.PI / 2, kVec, 2, Infinity));
+expectNativeError(() => module.computeWingGeometry(malformedPoints, 0, Math.PI / 2, kVec));
+expectNativeError(() => module.computeWingGeometry(onePoint, 0, Math.PI / 2, kVec));
+expectNativeError(() => module.computeWingGeometry(nanPoints, 0, Math.PI / 2, kVec));
 expectNativeError(() => module.computeEuclideanWitnessComplex(emptyDoubles, 0, 1, 1, 2));
 expectNativeError(() => module.computeEuclideanWitnessComplex(emptyDoubles, 2, 1, 1, 2));
 expectNativeError(() => module.computeEuclideanWitnessComplex(malformedPoints, 2, 1, 1, 2));

@@ -79,6 +79,82 @@ export interface EllipsoidGeometry {
 }
 
 /**
+ * How the unit normal α a wing was built from was obtained.
+ *
+ * - `'supplied'`: the caller passed it; returned normalised, nothing was fitted.
+ * - `'osculating'`: osculating-circle fit on the k nearest neighbours (Eq. 3.1
+ *   of Weng–Zhao 2026).
+ * - `'tangent'`: degenerate path. The circle fit was singular, or its radius
+ *   exceeded 1e6 times the local kNN scale, so the normal is the 90° rotation
+ *   of the PCA tangent pointing away from the neighbourhood centroid. Curvature
+ *   carries no usable digits at such a point.
+ * - `'isolated'`: no neighbours at all, so α defaults to `+e_x` — a placeholder,
+ *   not an estimate. Unreachable through `computeWingGeometry`, which requires
+ *   at least 2 points.
+ */
+export type WingNormalSource = 'supplied' | 'osculating' | 'tangent' | 'isolated';
+
+/**
+ * One wing of the 2D wing complex, for renderers that want to draw the wings
+ * rather than the complex.
+ *
+ * Produced by `computeWingGeometry` from the *same* normal resolution the
+ * builder uses, so the drawing and the barcode can never disagree. A renderer
+ * that re-estimates normals itself draws a different wing than the one whose
+ * birth `computeWingComplex` recorded.
+ *
+ * Estimated normals (`normalSource` other than `'supplied'`) carry the failure
+ * modes the source paper never addresses, because it works with exact
+ * second-derivative normals:
+ *
+ * - **inflection**: the osculating centre jumps sides and α flips, so the wing
+ *   drawn at an inflection point can point the wrong way;
+ * - **normal flips**: noise can reverse a wing, amplifying rather than
+ *   suppressing bottleneck bridging;
+ * - **two-scale coupling**: k has to sit between the noise scale and the feature
+ *   scale. `curvatureRadius / neighborhoodScale` is the ratio the |κ| clamp
+ *   tests (it fires above 1e6), so it shows how close a point came to the
+ *   `'tangent'` fallback.
+ *
+ * A wing drawn from an estimated normal is exactly as trustworthy as the birth
+ * that normal produced — no more.
+ */
+export interface WingGeometry {
+  /** The sample point x, copied through unchanged. */
+  point: number[];
+  /** Unit normal α (Eq. 3.1) exactly as the builder used it. */
+  normal: number[];
+  /** Where `normal` came from. See the failure modes above. */
+  normalSource: WingNormalSource;
+  /**
+   * Radius of the fitted osculating circle, i.e. `1 / |κ|`. `Infinity` when no
+   * usable fit exists: caller-supplied normals (nothing was fitted) or a
+   * singular fit. Finite together with `normalSource === 'tangent'` means the
+   * |κ| clamp fired on a fit that did succeed.
+   */
+  curvatureRadius: number;
+  /**
+   * Mean distance to the k nearest neighbours: the length scale the |κ| clamp
+   * compares `curvatureRadius` against. `Infinity` for supplied normals.
+   */
+  neighborhoodScale: number;
+  /**
+   * The wing polygon at unit scale, as six offsets from `point` in outline
+   * order A, B, C, D, C', B' (the concave hexagon of the source paper's
+   * Eqs. 3.2–3.4). At scale ε the vertex is
+   * `point[d] + eps * outline[v][d]`, so `(this record, q, theta, eps)`
+   * rebuilds the exact polygon with no further estimation.
+   *
+   * The offsets already carry the `q` and `theta` passed to
+   * `computeWingGeometry`: A/D come from the spine `±q α`, B/C/B'/C' from the
+   * wing edges at ±θ to the spine on the osculating-centre side. At `q = 0` the
+   * spine collapses (A = D = `point`) and the hexagon degenerates to the two
+   * wing segments, which is the geometry the q=0 birth formula uses.
+   */
+  outline: number[][];
+}
+
+/**
  * Numerical diagnostics from the k-fold cover builder.
  *
  * `intervalAnomalies` must be 0; anything else means the rhomboid face poset
