@@ -54,6 +54,12 @@
 // kNN is O(n^2). TODO: replace with the kd-tree landing on the
 // spatial-index branch.
 //
+// Both modes are readable back through wing_geometry(): it resolves normals
+// through resolve_wing_normals(), the same call the builder makes, so a
+// renderer never re-estimates and can never draw a wing whose birth is not
+// the one on the barcode. Re-estimation would be a second code path and
+// would silently produce a different wing.
+//
 // Renderer metadata (concave hexagon at scale t, one polygon per point):
 //   A  = x + q t α,   D = x − q t α,
 //   B  = A + t u,     C = D + t u,
@@ -98,6 +104,63 @@ inline constexpr double kWingInf = std::numeric_limits<double>::infinity();
 // Relative |κ| clamp: if the fitted osculating radius exceeds this times
 // the local kNN length scale, treat curvature as zero and use PCA.
 inline constexpr double kWingCurvatureRadiusRel = 1.0e6;
+
+// How the unit normal α the builder used was obtained. Reported per point by
+// wing_geometry() so a caller drawing the wings can tell an exact normal from
+// an estimated one, and an osculating fit from the degenerate fallback.
+enum class WingNormalSource {
+  // Mode (a): the caller supplied it; returned normalised, nothing was fitted.
+  kSupplied = 0,
+  // Mode (b), osculating-circle fit on the k nearest neighbours (Eq. 3.1).
+  kOsculating = 1,
+  // Mode (b), degenerate path: the circle fit was singular or its radius
+  // exceeded kWingCurvatureRadiusRel times the local kNN scale, so the normal
+  // is the 90° rotation of the PCA tangent, pointing away from the
+  // neighbourhood centroid. Curvature carries no usable digits here.
+  kTangent = 2,
+  // Mode (b) with no neighbours at all (a one-point cloud): α defaults to
+  // +e_x, which is a placeholder and not an estimate of anything. Unreachable
+  // through the WASM entry points, which require at least 2 points.
+  kIsolated = 3
+};
+
+// One point's normal exactly as the wing builder sees it: normalised, with the
+// provenance and the two scales the |κ| clamp compares.
+//
+// Failure modes of the estimated modes are the header's, unchanged, and they
+// apply to anything drawn from these records:
+//   - inflection: the osculating centre jumps sides and α flips, so the wing
+//     drawn at an inflection point may point the wrong way;
+//   - normal flips: noise can reverse the wing;
+//   - two-scale coupling: k must sit between the noise scale and the feature
+//     scale. curvature_radius / neighborhood_scale is the ratio the clamp
+//     tests, so a caller can see how close a point came to the fallback.
+struct WingNormalFit {
+  double x = 0;   // the sample point, copied through unchanged
+  double y = 0;
+  double nx = 0;  // unit normal α (Eq. 3.1)
+  double ny = 0;
+  WingNormalSource source = WingNormalSource::kSupplied;
+  // Radius of the fitted osculating circle, i.e. 1/|κ|. +∞ when no usable fit
+  // exists: caller-supplied normals (nothing was fitted) or a singular fit.
+  // Finite together with source == kTangent means the clamp fired on a fit
+  // that did succeed.
+  double curvature_radius = kWingInf;
+  // Mean distance to the k nearest neighbours, the length scale the clamp
+  // compares the radius against. +∞ for caller-supplied normals.
+  double neighborhood_scale = kWingInf;
+};
+
+// Renderer metadata for one wing: the normal the builder used plus the
+// unit-scale concave hexagon of the header block. At scale ε the outline
+// vertex v is (x, y) + ε * outline[v], in outline order A, B, C, D, C', B'.
+// At q = 0 the spine collapses (A = D = the sample point) and the hexagon
+// degenerates to the two wing segments, which is the geometry the q=0 birth
+// formula (Eq. 3.10) uses.
+struct WingGeometry {
+  WingNormalFit normal;
+  std::array<std::array<double, 2>, 6> outline{};
+};
 
 // Eq. 4.3, with the PDF's "α" identified as θ.
 //
@@ -148,6 +211,18 @@ inline Vec2 unit_or_zero(Vec2 v) {
   const double n = norm(v);
   if (n < 1.0e-18) return {0.0, 0.0};
   return {v.x / n, v.y / n};
+}
+
+// (q, θ) admissibility, shared by every entry point that builds a wing so the
+// drawing and the births reject exactly the same parameters.
+inline void require_wing_params(double q, double theta, const char* who) {
+  if (!(q >= 0.0 && q <= 1.0) || !std::isfinite(q)) {
+    throw std::invalid_argument(std::string(who) + ": q must lie in [0, 1]");
+  }
+  if (!(theta > 0.0 && theta <= kWingPi * 0.5) || !std::isfinite(theta)) {
+    throw std::invalid_argument(std::string(who) +
+                                ": theta must lie in (0, pi/2]");
+  }
 }
 
 inline void require_unit_normal(WingVertex p, const char* who) {
@@ -446,24 +521,21 @@ inline Vec2 pca_normal(Vec2 p, const std::vector<Vec2>& nbrs) {
 
 inline double wing_pair_birth(WingVertex a, WingVertex b, double q,
                               double theta) {
-  if (!(q >= 0.0 && q <= 1.0) || !std::isfinite(q)) {
-    throw std::invalid_argument("wing_pair_birth: q must lie in [0, 1]");
-  }
-  if (!(theta > 0.0 && theta <= kWingPi * 0.5) || !std::isfinite(theta)) {
-    throw std::invalid_argument(
-        "wing_pair_birth: theta must lie in (0, pi/2]");
-  }
+  detail_wing::require_wing_params(q, theta, "wing_pair_birth");
   detail_wing::require_unit_normal(a, "wing_pair_birth");
   detail_wing::require_unit_normal(b, "wing_pair_birth");
   return detail_wing::pair_birth(a, b, q, theta);
 }
 
-// Osculating-circle fit on k nearest neighbours, with PCA fallback.
-// `points_xy` is a flat [x0,y0,x1,y1,...] cloud. Returns a flat
-// [nx0,ny0,...] of unit normals. kNN is O(n^2).
+// Osculating-circle fit on k nearest neighbours, with PCA fallback: the one
+// estimator in this header. Everything that needs estimated normals — the
+// builder, the flat estimate_wing_normals() below, and the renderer-facing
+// wing_geometry() — goes through this function, so no second copy exists that
+// could drift and hand a renderer a different wing than the barcode's.
+// `points_xy` is a flat [x0,y0,x1,y1,...] cloud. kNN is O(n^2).
 // TODO: replace O(n^2) kNN with the kd-tree landing on the spatial-index
 // branch.
-inline std::vector<double> estimate_wing_normals(
+inline std::vector<WingNormalFit> estimate_wing_normal_fits(
     const std::vector<double>& points_xy, int k) {
   if (points_xy.size() % 2 != 0) {
     throw std::invalid_argument(
@@ -481,9 +553,12 @@ inline std::vector<double> estimate_wing_normals(
     pts[static_cast<std::size_t>(i)] = {points_xy[static_cast<std::size_t>(i) * 2],
                                         points_xy[static_cast<std::size_t>(i) * 2 + 1]};
   }
-  std::vector<double> out(static_cast<std::size_t>(n) * 2, 0.0);
+  std::vector<WingNormalFit> out(static_cast<std::size_t>(n));
   for (int i = 0; i < n; ++i) {
     const auto p = pts[static_cast<std::size_t>(i)];
+    WingNormalFit& fit = out[static_cast<std::size_t>(i)];
+    fit.x = p.x;
+    fit.y = p.y;
     std::vector<std::pair<double, int>> dist;
     dist.reserve(static_cast<std::size_t>(n - 1));
     for (int j = 0; j < n; ++j) {
@@ -494,8 +569,9 @@ inline std::vector<double> estimate_wing_normals(
     }
     const int use_k = std::min(kk, static_cast<int>(dist.size()));
     if (use_k <= 0) {
-      out[static_cast<std::size_t>(i) * 2] = 1.0;
-      out[static_cast<std::size_t>(i) * 2 + 1] = 0.0;
+      fit.nx = 1.0;
+      fit.ny = 0.0;
+      fit.source = WingNormalSource::kIsolated;
       continue;
     }
     std::nth_element(dist.begin(), dist.begin() + use_k, dist.end(),
@@ -510,13 +586,16 @@ inline std::vector<double> estimate_wing_normals(
       scale += std::sqrt(std::max(dj.first, 0.0));
     }
     scale = (scale / static_cast<double>(use_k)) + 1.0e-18;
+    fit.neighborhood_scale = scale;
 
     detail_wing::Vec2 nrm;
     detail_wing::Vec2 centre;
     double radius = 0.0;
     bool used_circle = false;
-    if (use_k >= 2 && detail_wing::fit_circle(nbrs, &centre, &radius) &&
-        radius <= kWingCurvatureRadiusRel * scale) {
+    const bool fitted =
+        use_k >= 2 && detail_wing::fit_circle(nbrs, &centre, &radius);
+    if (fitted) fit.curvature_radius = radius;
+    if (fitted && radius <= kWingCurvatureRadiusRel * scale) {
       // Eq. 3.1: α = −xO/|xO| = (x − O)/|x − O|.
       const auto alpha = detail_wing::sub(p, centre);
       const double an = detail_wing::norm(alpha);
@@ -529,8 +608,84 @@ inline std::vector<double> estimate_wing_normals(
       std::vector<detail_wing::Vec2> only_nbrs(nbrs.begin() + 1, nbrs.end());
       nrm = detail_wing::pca_normal(p, only_nbrs);
     }
-    out[static_cast<std::size_t>(i) * 2] = nrm.x;
-    out[static_cast<std::size_t>(i) * 2 + 1] = nrm.y;
+    fit.nx = nrm.x;
+    fit.ny = nrm.y;
+    fit.source = used_circle ? WingNormalSource::kOsculating
+                             : WingNormalSource::kTangent;
+  }
+  return out;
+}
+
+// Flat [nx0,ny0,...] projection of estimate_wing_normal_fits(), for callers
+// that only want the normals themselves.
+inline std::vector<double> estimate_wing_normals(
+    const std::vector<double>& points_xy, int k) {
+  const auto fits = estimate_wing_normal_fits(points_xy, k);
+  std::vector<double> out;
+  out.reserve(fits.size() * 2);
+  for (const auto& fit : fits) {
+    out.push_back(fit.nx);
+    out.push_back(fit.ny);
+  }
+  return out;
+}
+
+// Both normal modes, resolved the way the builder resolves them: a length-1
+// `normals_or_k` is the neighbourhood size k and selects estimation, a
+// length-2n one is caller-supplied normals. Either way the returned normals are
+// validated and normalised, i.e. they are the normals the wings are actually
+// built from — resolve_wing_vertices() and wing_geometry() are both projections
+// of this one call.
+inline std::vector<WingNormalFit> resolve_wing_normals(
+    const std::vector<double>& points_xy,
+    const std::vector<double>& normals_or_k) {
+  if (points_xy.size() % 2 != 0 || points_xy.empty()) {
+    throw std::invalid_argument(
+        "resolve_wing_normals: points2d must be a non-empty flat 2D cloud");
+  }
+  for (double c : points_xy) {
+    if (!std::isfinite(c)) {
+      throw std::invalid_argument(
+          "resolve_wing_normals: points2d coordinates must be finite");
+    }
+  }
+  const int n = static_cast<int>(points_xy.size() / 2);
+  if (normals_or_k.size() == 1) {
+    const double kd = normals_or_k[0];
+    if (!(kd >= 2.0) || !std::isfinite(kd) || std::floor(kd) != kd) {
+      throw std::invalid_argument(
+          "resolve_wing_normals: k must be an integer >= 2");
+    }
+    auto fits = estimate_wing_normal_fits(points_xy, static_cast<int>(kd));
+    for (auto& fit : fits) {
+      WingVertex v{fit.x, fit.y, fit.nx, fit.ny};
+      detail_wing::require_unit_normal(v, "resolve_wing_normals");
+      v = detail_wing::normalized(v);
+      fit.nx = v.nx;
+      fit.ny = v.ny;
+    }
+    return fits;
+  }
+  if (normals_or_k.size() != points_xy.size()) {
+    throw std::invalid_argument(
+        "resolve_wing_normals: normalsOrK must be length 1 (k) or 2n "
+        "(supplied unit normals)");
+  }
+  std::vector<WingNormalFit> out(static_cast<std::size_t>(n));
+  for (int i = 0; i < n; ++i) {
+    WingVertex v;
+    v.x = points_xy[static_cast<std::size_t>(i) * 2];
+    v.y = points_xy[static_cast<std::size_t>(i) * 2 + 1];
+    v.nx = normals_or_k[static_cast<std::size_t>(i) * 2];
+    v.ny = normals_or_k[static_cast<std::size_t>(i) * 2 + 1];
+    detail_wing::require_unit_normal(v, "resolve_wing_normals");
+    v = detail_wing::normalized(v);
+    WingNormalFit& fit = out[static_cast<std::size_t>(i)];
+    fit.x = v.x;
+    fit.y = v.y;
+    fit.nx = v.nx;
+    fit.ny = v.ny;
+    fit.source = WingNormalSource::kSupplied;
   }
   return out;
 }
@@ -538,41 +693,48 @@ inline std::vector<double> estimate_wing_normals(
 inline std::vector<WingVertex> resolve_wing_vertices(
     const std::vector<double>& points_xy,
     const std::vector<double>& normals_or_k) {
-  if (points_xy.size() % 2 != 0 || points_xy.empty()) {
-    throw std::invalid_argument(
-        "resolve_wing_vertices: points2d must be a non-empty flat 2D cloud");
+  const auto fits = resolve_wing_normals(points_xy, normals_or_k);
+  std::vector<WingVertex> out(fits.size());
+  for (std::size_t i = 0; i < fits.size(); ++i) {
+    out[i] = {fits[i].x, fits[i].y, fits[i].nx, fits[i].ny};
   }
-  for (double c : points_xy) {
-    if (!std::isfinite(c)) {
-      throw std::invalid_argument(
-          "resolve_wing_vertices: points2d coordinates must be finite");
+  return out;
+}
+
+// Per-point renderer metadata for the wings the builder builds: the normal it
+// used (mode (a) or (b), see the header block) and the unit-scale hexagon
+// outline. `normals_or_k` and (q, theta) are the builder's own arguments, so
+// wing_geometry(points, q, theta, normals_or_k) and
+// wing_complex(points, q, theta, normals_or_k, ...) describe the same wings by
+// construction: both resolve normals through resolve_wing_normals() and both
+// take the outline from detail_wing::unit_wing(), the function the birth solver
+// intersects.
+//
+// Feeding the returned normals back in as a length-2n `normals_or_k` rebuilds
+// the same complex bit for bit; that is pinned in test/native/test_wing.cpp and
+// test/wing.test.mjs.
+//
+// The estimated-normal failure modes (inflection, flips, two-scale coupling)
+// are the ones documented on WingNormalFit and in the header block: a wing
+// drawn from an estimated normal is exactly as trustworthy as the birth that
+// normal produced, no more.
+inline std::vector<WingGeometry> wing_geometry(
+    const std::vector<double>& points_xy, double q, double theta,
+    const std::vector<double>& normals_or_k) {
+  detail_wing::require_wing_params(q, theta, "wing_geometry");
+  const auto fits = resolve_wing_normals(points_xy, normals_or_k);
+  std::vector<WingGeometry> out;
+  out.reserve(fits.size());
+  for (const auto& fit : fits) {
+    const detail_wing::UnitWing w =
+        detail_wing::unit_wing({fit.nx, fit.ny}, q, theta);
+    const detail_wing::Vec2 order[6] = {w.a, w.b, w.c, w.d, w.cp, w.bp};
+    WingGeometry g;
+    g.normal = fit;
+    for (int v = 0; v < 6; ++v) {
+      g.outline[static_cast<std::size_t>(v)] = {order[v].x, order[v].y};
     }
-  }
-  const int n = static_cast<int>(points_xy.size() / 2);
-  std::vector<double> normals;
-  if (normals_or_k.size() == 1) {
-    const double kd = normals_or_k[0];
-    if (!(kd >= 2.0) || !std::isfinite(kd) || std::floor(kd) != kd) {
-      throw std::invalid_argument(
-          "resolve_wing_vertices: k must be an integer >= 2");
-    }
-    normals = estimate_wing_normals(points_xy, static_cast<int>(kd));
-  } else if (normals_or_k.size() == points_xy.size()) {
-    normals = normals_or_k;
-  } else {
-    throw std::invalid_argument(
-        "resolve_wing_vertices: normalsOrK must be length 1 (k) or 2n "
-        "(supplied unit normals)");
-  }
-  std::vector<WingVertex> out(static_cast<std::size_t>(n));
-  for (int i = 0; i < n; ++i) {
-    WingVertex v;
-    v.x = points_xy[static_cast<std::size_t>(i) * 2];
-    v.y = points_xy[static_cast<std::size_t>(i) * 2 + 1];
-    v.nx = normals[static_cast<std::size_t>(i) * 2];
-    v.ny = normals[static_cast<std::size_t>(i) * 2 + 1];
-    detail_wing::require_unit_normal(v, "resolve_wing_vertices");
-    out[static_cast<std::size_t>(i)] = detail_wing::normalized(v);
+    out.push_back(g);
   }
   return out;
 }
