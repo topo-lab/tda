@@ -8,6 +8,16 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert';
 import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 
+function sortedPairs(pairs) {
+  return pairs
+    .map(({ dimension, birth, death }) => ({ dimension, birth, death }))
+    .sort((a, b) =>
+      a.dimension - b.dimension ||
+      a.birth - b.birth ||
+      a.death - b.death
+    );
+}
+
 // ===========================================================================
 // GENERAL CUBICAL COMPLEX
 // ===========================================================================
@@ -187,25 +197,65 @@ describe('computeCubicalComplex3D', () => {
 // ===========================================================================
 
 describe('Cubical persistence (direct)', () => {
-  test('computes persistence on 2D image with hole pattern', async () => {
+  test('1D valley has two components until the middle interval appears', async () => {
     const gudhi = new GudhiPersistentCohomology();
     await gudhi.initialize();
 
-    // Low values form a ring around a high center value
+    const persistence = gudhi.computeCubicalPersistence([3], [0, 1, 0]);
+
+    assert.deepStrictEqual(sortedPairs(persistence.pairs), [
+      { dimension: 0, birth: 0, death: 1 },
+      { dimension: 0, birth: 0, death: Infinity },
+    ]);
+    assert.deepStrictEqual(persistence.pairsByDimension, { 0: 2 });
+    assert.strictEqual(persistence.essentialCount, 1);
+
+    gudhi.dispose();
+  });
+
+  test('2D ring has exactly one H1 class born at 0 and killed at 100', async () => {
+    const gudhi = new GudhiPersistentCohomology();
+    await gudhi.initialize();
+
+    // Low pixels form a one-pixel-thick ring. The high centre fills its hole.
     const imageData = [
-      0,   0,   0,   0,   0,
-      0, 100, 100, 100,   0,
-      0, 100,   0, 100,   0,
-      0, 100, 100, 100,   0,
-      0,   0,   0,   0,   0
+      100, 100, 100, 100, 100,
+      100,   0,   0,   0, 100,
+      100,   0, 100,   0, 100,
+      100,   0,   0,   0, 100,
+      100, 100, 100, 100, 100,
     ];
 
     const persistence = gudhi.computeCubicalPersistence2D(imageData, 5, 5);
-    assert.ok(persistence.pairs.length > 0, 'Should have persistence pairs');
 
-    // Should have H0 features (connected components)
-    const h0 = persistence.pairs.filter(p => p.dimension === 0);
-    assert.ok(h0.length > 0, 'Should have H0 features');
+    assert.deepStrictEqual(sortedPairs(persistence.pairs), [
+      { dimension: 0, birth: 0, death: Infinity },
+      { dimension: 1, birth: 0, death: 100 },
+    ]);
+    assert.deepStrictEqual(persistence.pairsByDimension, { 0: 1, 1: 1 });
+    assert.strictEqual(persistence.dimension, 1);
+    assert.strictEqual(persistence.essentialCount, 1);
+
+    gudhi.dispose();
+  });
+
+  test('3D voxel shell has exactly one H2 cavity killed by its centre voxel', async () => {
+    const gudhi = new GudhiPersistentCohomology();
+    await gudhi.initialize();
+
+    // A 3x3x3 solid shell at value 0, with the centre voxel delayed to 100.
+    const volumeData = Array(27).fill(0);
+    volumeData[13] = 100;
+
+    const persistence = gudhi.computeCubicalPersistence([3, 3, 3], volumeData);
+
+    assert.deepStrictEqual(sortedPairs(persistence.pairs), [
+      { dimension: 0, birth: 0, death: Infinity },
+      { dimension: 2, birth: 0, death: 100 },
+    ]);
+    assert.deepStrictEqual(persistence.pairsByDimension, { 0: 1, 2: 1 });
+    assert.strictEqual(persistence.dimension, 2);
+    assert.strictEqual(persistence.essentialCount, 1);
 
     gudhi.dispose();
   });
@@ -265,6 +315,38 @@ describe('Cubical persistence (direct)', () => {
 
     // Check that pairsByDimension is populated
     assert.ok(persistence.pairsByDimension[0] > 0, 'Should have H0 count');
+
+    gudhi.dispose();
+  });
+
+  test('accepts odd-prime coefficient fields and rejects non-fields', async () => {
+    const gudhi = new GudhiPersistentCohomology();
+    await gudhi.initialize();
+
+    const imageData = [
+      100, 100, 100, 100, 100,
+      100,   0,   0,   0, 100,
+      100,   0, 100,   0, 100,
+      100,   0,   0,   0, 100,
+      100, 100, 100, 100, 100,
+    ];
+    const over2 = sortedPairs(gudhi.computeCubicalPersistence2D(imageData, 5, 5, 2).pairs);
+
+    for (const prime of [3, 5]) {
+      assert.deepStrictEqual(
+        sortedPairs(gudhi.computeCubicalPersistence2D(imageData, 5, 5, prime).pairs),
+        over2,
+        `this torsion-free ring should have the same barcode over F_${prime}`
+      );
+    }
+
+    for (const invalid of [0, 1, 4, 46349]) {
+      assert.throws(
+        () => gudhi.computeCubicalPersistence2D(imageData, 5, 5, invalid),
+        undefined,
+        `coefficient characteristic ${invalid} must be rejected`
+      );
+    }
 
     gudhi.dispose();
   });

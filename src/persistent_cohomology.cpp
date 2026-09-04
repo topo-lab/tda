@@ -38,6 +38,7 @@
 #include "geom/kfold_cover.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
+#include "geom/vertex_cubical_persistence.hpp"
 
 // GUDHI includes (MIT-licensed, CGAL-free subset)
 #include <gudhi/Simplex_tree.h>
@@ -1296,6 +1297,28 @@ std::vector<PersistencePair> computeCubicalPersistence2D(
   return computeCubicalPersistence(dimensions, image_data, coeff_field);
 }
 
+/// Compute ordinary cubical persistence for a 2D vertex lower-star
+/// (V-filtration). Unlike computeCubicalPersistence2D, the width*height values
+/// belong to grid vertices, not top-dimensional pixels. This original C++17
+/// path is F2-only and uses primal/planar-dual union-find rather than GUDHI.
+std::vector<PersistencePair> computeCubicalPersistenceFromVertices2D(
+    const emscripten::val& image_data,
+    unsigned width,
+    unsigned height) {
+  const std::vector<double> values =
+      emscripten::convertJSArrayToNumberVector<double>(image_data);
+  const auto native_pairs = tdageom::compute_vertex_cubical_persistence_2d(
+      values, static_cast<std::size_t>(height),
+      static_cast<std::size_t>(width));
+
+  std::vector<PersistencePair> result;
+  result.reserve(native_pairs.size());
+  for (const auto& pair : native_pairs) {
+    result.emplace_back(pair.dimension, pair.birth, pair.death);
+  }
+  return result;
+}
+
 //=============================================================================
 // PERSISTENT HOMOLOGY
 //=============================================================================
@@ -2490,6 +2513,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeCubicalComplex3D", &computeCubicalComplex3D);
   function("computeCubicalPersistence", &computeCubicalPersistence);
   function("computeCubicalPersistence2D", &computeCubicalPersistence2D);
+  function("computeCubicalPersistenceFromVertices2D",
+           &computeCubicalPersistenceFromVertices2D);
 
   // Persistent Homology
   function("computePersistence", &computePersistence);

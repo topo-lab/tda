@@ -5,6 +5,17 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **2D vertex cubical persistence**
+  (`computeCubicalPersistenceFromVertices2D`): an original C++17 V-filtration
+  implementation over F₂, compiled to WebAssembly. It computes H₀ with a
+  primal union-find and H₁ with a planar-dual union-find plus cross-pruning,
+  returns only positive-length intervals, and accepts arrays or
+  `Float64Array`. The existing GUDHI cubical API remains the distinct
+  top-dimensional-cell (T-filtration) path. Native sanitizer tests include a
+  threshold Betti oracle based on connected components and Euler
+  characteristic; WASM tests cover exact barcodes, typed arrays, packaging,
+  validation, and repeated-call memory. This phase does not include the
+  paper's 3D reduction or generated lookup tables.
 - **Rips-type ellipsoid complex** (`computeEllipsoidRipsComplex`), implementing
   arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an
   anisotropic ellipsoid oriented by a local PCA frame; an edge appears when two

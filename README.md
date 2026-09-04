@@ -11,6 +11,7 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Alpha Complex** | Stable | `src/geom` + Geogram | Weighted/unweighted via Geogram regular (weighted Delaunay) triangulations; GUDHI's filtration algorithm reimplemented without CGAL |
 | **Persistent Cohomology** | Stable | GUDHI native | Configurable coefficient fields, persistence pairs |
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
+| **Vertex Cubical Persistence** | Experimental | `src/geom` | Original C++17 2D V-filtration H₀/H₁ via primal and planar-dual union-find over F₂; compiled to WASM. No 3D or lookup-table optimization yet |
 | **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals supported. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. The nerve over the same ellipsoids is the separate builder below |
@@ -572,10 +573,13 @@ for (let y = 0; y < image.height; y++) {
 
 ### Cubical Complex (for Images)
 
+The existing GUDHI cubical methods below use a **top-dimensional-cell
+filtration (T-filtration)**: each input number belongs to a pixel/voxel.
+
 ```typescript
 // 1D example (time series)
 const timeSeries = [1.0, 2.5, 1.5, 3.0, 0.5];
-const cubical1D = gudhi.computeCubicalComplex(timeSeries, [5]);
+const cubical1D = gudhi.computeCubicalComplex([5], timeSeries);
 
 // 2D example (grayscale image)
 const imageData = [
@@ -589,6 +593,34 @@ const cubical2D = gudhi.computeCubicalComplex2D(imageData, 3, 3);
 const volumeData = new Array(2 * 2 * 2).fill(0).map((_, i) => i);
 const cubical3D = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
 ```
+
+For a 2D **vertex lower-star filtration (V-filtration)**, use the separate
+method below. Its input values belong to grid vertices; every edge and square
+enters at the maximum value of its incident vertices. The implementation is an
+original C++17 primal/planar-dual union-find implementation over F₂, compiled
+to WebAssembly. It returns positive-length H₀ and H₁ intervals and the
+essential H₀ interval; zero-length intervals are omitted.
+
+```typescript
+const vertexValues = [
+  0, 0, 0,
+  0, 5, 0,
+  0, 0, 0,
+];
+const vertexPersistence = gudhi.computeCubicalPersistenceFromVertices2D(
+  vertexValues,
+  3,
+  3
+);
+// H0: [0, Infinity), H1: [0, 5)
+```
+
+This first implementation follows the primal/dual union-find construction in
+Le Breton, *Fast Cubical Persistent Homology on 2D and 3D Images via
+Union-Find, Pruning, and Lookup Tables* ([arXiv:2606.04801](https://arxiv.org/abs/2606.04801)).
+It does not copy the authors' source code or generated lookup-table artifacts.
+The current API covers 2D V-filtrations only; it does not yet implement the
+paper's 3D algorithm or its lookup-table optimizations.
 
 ### Zigzag Persistence
 
@@ -711,9 +743,12 @@ class GudhiPersistentCohomology {
   // values are exact multiples of the step size, so diagrams are quantized.
   computeBoxFiltration(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension?: number, includeBoxes?: boolean): BoxFiltrationResult
   computeEuclideanWitnessComplex(points: number[], dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): AlphaComplexResult  // weak witness only
-  computeCubicalComplex(data: number[], dimensions: number[]): AlphaComplexResult
-  computeCubicalComplex2D(data: number[], width: number, height: number): AlphaComplexResult
-  computeCubicalComplex3D(data: number[], width: number, height: number, depth: number): AlphaComplexResult
+  computeCubicalComplex(dimensions: number[], data: number[]): CubicalComplexResult
+  computeCubicalComplex2D(data: number[], width: number, height: number): CubicalComplexResult
+  computeCubicalComplex3D(data: number[], width: number, height: number, depth: number): CubicalComplexResult
+  computeCubicalPersistence(dimensions: number[], data: number[], coeffField?: number): PersistenceResult
+  computeCubicalPersistence2D(data: number[], width: number, height: number, coeffField?: number): PersistenceResult
+  computeCubicalPersistenceFromVertices2D(data: number[] | Float64Array, width: number, height: number): PersistenceResult
 
   // Persistent Homology
   computePersistence(simplices: Simplex[], coeffField?: number): PersistenceResult
@@ -995,12 +1030,19 @@ const voids = persistence.pairsByDimension[2] || 0;
 
 ```typescript
 // Analyze grayscale image topology
-const cubical = gudhi.computeCubicalComplex2D(imageData, width, height);
-const persistence = gudhi.computePersistence(cubical.simplices);
+const persistence = gudhi.computeCubicalPersistence2D(imageData, width, height);
 
-// Compute Betti curve
+// Count classes alive at each filtration value (intervals are [birth, death))
 const filtration = Array.from({length: 256}, (_, i) => i);
-const betti = gudhi.computeBettiCurve(cubical.simplices, filtration);
+const betti = filtration.map(value => {
+  const byDimension = [];
+  for (const pair of persistence.pairs) {
+    if (pair.birth <= value && value < pair.death) {
+      byDimension[pair.dimension] = (byDimension[pair.dimension] || 0) + 1;
+    }
+  }
+  return byDimension;
+});
 ```
 
 ### 3. Machine Learning Feature Extraction

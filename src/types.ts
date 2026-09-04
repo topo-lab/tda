@@ -389,7 +389,7 @@ export interface CubicalComplexResult {
  * Validates cubical complex input dimensions and data
  * @throws {ValidationError} If validation fails
  */
-export function validateCubicalInput(dimensions: number[], data: number[]): void {
+export function validateCubicalInput(dimensions: number[], data: ArrayLike<number>): void {
   if (!Array.isArray(dimensions) || dimensions.length === 0) {
     const error = new Error('dimensions must be a non-empty array') as ValidationError;
     error.code = 'INVALID_DIMENSIONS';
@@ -416,10 +416,13 @@ export function validateCubicalInput(dimensions: number[], data: number[]): void
     throw error;
   }
 
-  if (!data.every(v => typeof v === 'number' && isFinite(v))) {
-    const error = new Error('All data values must be finite numbers') as ValidationError;
-    error.code = 'INVALID_INPUT';
-    throw error;
+  for (let i = 0; i < data.length; i++) {
+    const value = data[i];
+    if (typeof value !== 'number' || !isFinite(value)) {
+      const error = new Error('All data values must be finite numbers') as ValidationError;
+      error.code = 'INVALID_INPUT';
+      throw error;
+    }
   }
 }
 

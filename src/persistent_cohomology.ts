@@ -76,6 +76,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeBettiNumbers',
   'computeCubicalPersistence',
   'computeCubicalPersistence2D',
+  'computeCubicalPersistenceFromVertices2D',
   // Distances
   'computeBottleneckDistance',
   'computeBottleneckDistanceForDimension',
@@ -113,6 +114,34 @@ const WING_NORMAL_SOURCES: WingNormalSource[] = [
 function validateWassersteinExponent(q: number): void {
   if (!(q >= 1)) {
     throw new Error(`Wasserstein exponent q must be at least 1, got ${q}`);
+  }
+}
+
+function takePersistenceResult(pairsVector: any): PersistenceResult {
+  try {
+    const pairs: PersistencePair[] = [];
+    for (let i = 0; i < pairsVector.size(); i++) {
+      const pair = pairsVector.get(i);
+      pairs.push({
+        dimension: pair.dimension,
+        birth: pair.birth,
+        death: pair.death
+      });
+    }
+
+    const pairsByDimension: Record<number, number> = {};
+    let essentialCount = 0;
+    for (const pair of pairs) {
+      pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
+      if (pair.death === Infinity) essentialCount++;
+    }
+    const dimension = pairs.reduce(
+      (max, pair) => pair.dimension > max ? pair.dimension : max,
+      0
+    );
+    return { pairs, dimension, pairsByDimension, essentialCount };
+  } finally {
+    pairsVector.delete();
   }
 }
 
@@ -2819,6 +2848,40 @@ export class GudhiPersistentCohomology {
     } finally {
       vectorData.delete();
     }
+  }
+
+  /**
+   * Compute ordinary persistence of a 2D vertex lower-star (V-filtration).
+   *
+   * This differs from `computeCubicalPersistence2D`: here each input value is
+   * attached to a grid vertex and every cell enters at the maximum value of
+   * its incident vertices. The implementation is an original C++17
+   * primal/planar-dual union-find algorithm over F_2. Zero-length intervals
+   * are omitted.
+   *
+   * @param vertexData Row-major vertex values, with `width * height` entries
+   * @param width Number of grid vertices per row
+   * @param height Number of grid vertices per column
+   */
+  computeCubicalPersistenceFromVertices2D(
+    vertexData: number[] | Float64Array,
+    width: number,
+    height: number
+  ): PersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateCubicalInput([height, width], vertexData);
+    const typedData = vertexData instanceof Float64Array
+      ? vertexData
+      : Float64Array.from(vertexData);
+    const pairsVector = this.module.computeCubicalPersistenceFromVertices2D(
+      typedData,
+      width,
+      height
+    );
+    return takePersistenceResult(pairsVector);
   }
 
   /**
