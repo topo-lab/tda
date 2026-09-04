@@ -16,8 +16,13 @@ test('all direct WASM-backed methods reject use before initialization', () => {
     () => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1),
     () => gudhi.computeRipsComplexFromDistanceMatrixManual([0, 1, 1, 0], 2, 1),
     () => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1),
+    () => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 1),
+    () => gudhi.computeEllipsoidRipsComplex([0, 0, 1, 0], 2, 2, 1),
+    () => gudhi.computeEllipsoidCechComplex([0, 0, 1, 0], 2, 2, 1),
+    () => gudhi.computeEllipsoidGeometry([0, 0, 1, 0], 2, 2, 1),
     () => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3),
     () => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3),
+    () => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5),
     () => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0),
     () => gudhi.computePersistence([simplex]),
     () => gudhi.computeBettiNumbers([simplex], 0),
@@ -37,6 +42,7 @@ test('all direct WASM-backed methods reject use before initialization', () => {
     () => gudhi.computeCubicalComplex3D([0], 1, 1, 1),
     () => gudhi.computeCubicalPersistence([1, 1], [0]),
     () => gudhi.computeCubicalPersistence2D([0], 1, 1),
+    () => gudhi.computeCubicalPersistenceFromVertices2D([0], 1, 1),
   ];
 
   for (const call of calls) {
@@ -100,8 +106,13 @@ function throwingModule() {
     computeRipsComplexFromDistanceMatrix: fail,
     computeRipsComplexFromDistanceMatrixManual: fail,
     computeCechComplex: fail,
+    computeKFoldCoverComplex: fail,
+    computeEllipsoidRipsComplex: fail,
+    computeEllipsoidCechComplex: fail,
+    computeEllipsoidGeometry: fail,
     computeWingComplex: fail,
     computeWingGeometry: fail,
+    computeBoxFiltration: fail,
     computeEuclideanWitnessComplex: fail,
     computePersistence: fail,
     computeBettiNumbers: fail,
@@ -116,6 +127,12 @@ function throwingModule() {
     computePersistenceImage: fail,
     computeZigzagPersistenceFromFlat: fail,
     computeFilteredZigzagPersistenceFromFlat: fail,
+    computeCubicalComplex: fail,
+    computeCubicalComplex2D: fail,
+    computeCubicalComplex3D: fail,
+    computeCubicalPersistence: fail,
+    computeCubicalPersistence2D: fail,
+    computeCubicalPersistenceFromVertices2D: fail,
   };
 }
 
@@ -132,8 +149,13 @@ test('wrapper catch paths add context and release temporary vectors', () => {
     [() => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1), /Rips complex from distance matrix computation failed: backend failed/],
     [() => gudhi.computeRipsComplexFromDistanceMatrixManual([0, 1, 1, 0], 2, 1), /Manual Rips complex from distance matrix computation failed: backend failed/],
     [() => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1), /Čech complex computation failed: backend failed/],
+    [() => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 1), /k-fold cover complex computation failed: backend failed/],
+    [() => gudhi.computeEllipsoidRipsComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoid complex computation failed: backend failed/],
+    [() => gudhi.computeEllipsoidCechComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoidal Čech complex computation failed: backend failed/],
+    [() => gudhi.computeEllipsoidGeometry([0, 0, 1, 0], 2, 2, 1), /Ellipsoid geometry computation failed: backend failed/],
     [() => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing complex computation failed: backend failed/],
     [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: backend failed/],
+    [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: backend failed/],
     [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
     [() => gudhi.computePersistence([simplex]), /Persistence computation failed: backend failed/],
     [() => gudhi.computeBettiNumbers([simplex], 0), /Betti numbers computation failed: backend failed/],
@@ -152,6 +174,29 @@ test('wrapper catch paths add context and release temporary vectors', () => {
 
   for (const [call, expected] of cases) {
     assert.throws(call, expected);
+  }
+
+  assert.ok(FakeVector.instances.length > 0);
+  assert.ok(FakeVector.instances.every(vector => vector.deleted), 'all allocated vectors should be deleted');
+});
+
+test('cubical wrappers release temporary vectors when the backend throws', () => {
+  const gudhi = new GudhiPersistentCohomology();
+  gudhi.module = throwingModule();
+  gudhi.initialized = true;
+  FakeVector.instances = [];
+
+  const calls = [
+    () => gudhi.computeCubicalComplex([1, 1], [0]),
+    () => gudhi.computeCubicalComplex2D([0], 1, 1),
+    () => gudhi.computeCubicalComplex3D([0], 1, 1, 1),
+    () => gudhi.computeCubicalPersistence([1, 1], [0]),
+    () => gudhi.computeCubicalPersistence2D([0], 1, 1),
+    () => gudhi.computeCubicalPersistenceFromVertices2D([0], 1, 1),
+  ];
+
+  for (const call of calls) {
+    assert.throws(call, /backend failed/);
   }
 
   assert.ok(FakeVector.instances.length > 0);

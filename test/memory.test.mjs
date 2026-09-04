@@ -58,4 +58,65 @@ describe('WASM heap growth under repeated computation', () => {
         `(limit ${(MAX_GROWTH_BYTES / 1024 / 1024).toFixed(0)} MB) — possible Emscripten vector leak`
     );
   });
+
+  test('repeated cubical persistence does not grow memory unboundedly', () => {
+    const width = 16;
+    const height = 16;
+    const image = Array.from({ length: width * height }, (_, index) => {
+      const x = index % width;
+      const y = Math.floor(index / width);
+      return Math.min(x, y, width - 1 - x, height - 1 - y);
+    });
+    const runOnce = () => {
+      const persistence = gudhi.computeCubicalPersistence2D(image, width, height);
+      assert.ok(persistence.pairs.length > 0, 'computation should produce persistence pairs');
+    };
+
+    for (let i = 0; i < WARMUP_ITERATIONS; i++) runOnce();
+
+    if (typeof globalThis.gc === 'function') globalThis.gc();
+    const baseline = process.memoryUsage().rss;
+
+    for (let i = 0; i < MEASURED_ITERATIONS; i++) runOnce();
+
+    if (typeof globalThis.gc === 'function') globalThis.gc();
+    const growth = process.memoryUsage().rss - baseline;
+
+    assert.ok(
+      growth < MAX_GROWTH_BYTES,
+      `RSS grew by ${(growth / 1024 / 1024).toFixed(1)} MB over ${MEASURED_ITERATIONS} iterations ` +
+        `(limit ${(MAX_GROWTH_BYTES / 1024 / 1024).toFixed(0)} MB) — possible cubical vector leak`
+    );
+  });
+
+  test('repeated vertex cubical persistence does not grow memory unboundedly', () => {
+    const width = 16;
+    const height = 16;
+    const vertices = Float64Array.from(
+      { length: width * height },
+      (_, index) => ((index * 17 + Math.floor(index / width) * 11) % 23)
+    );
+    const runOnce = () => {
+      const persistence = gudhi.computeCubicalPersistenceFromVertices2D(
+        vertices, width, height
+      );
+      assert.ok(persistence.pairs.length > 0, 'computation should produce persistence pairs');
+    };
+
+    for (let i = 0; i < WARMUP_ITERATIONS; i++) runOnce();
+
+    if (typeof globalThis.gc === 'function') globalThis.gc();
+    const baseline = process.memoryUsage().rss;
+
+    for (let i = 0; i < MEASURED_ITERATIONS; i++) runOnce();
+
+    if (typeof globalThis.gc === 'function') globalThis.gc();
+    const growth = process.memoryUsage().rss - baseline;
+
+    assert.ok(
+      growth < MAX_GROWTH_BYTES,
+      `RSS grew by ${(growth / 1024 / 1024).toFixed(1)} MB over ${MEASURED_ITERATIONS} iterations ` +
+        `(limit ${(MAX_GROWTH_BYTES / 1024 / 1024).toFixed(0)} MB) — possible vertex cubical vector leak`
+    );
+  });
 });

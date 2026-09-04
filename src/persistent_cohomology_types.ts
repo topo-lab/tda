@@ -138,6 +138,7 @@ export interface GudhiPersistentCohomologyModule {
   computeCubicalComplex3D(volumeData: any, width: number, height: number, depth: number): any;
   computeCubicalPersistence(dimensions: any, filtrationValues: any, coeffField?: number): any;
   computeCubicalPersistence2D(imageData: any, width: number, height: number, coeffField?: number): any;
+  computeCubicalPersistenceFromVertices2D(imageData: ArrayLike<number>, width: number, height: number): any;
 
   // Vector types (Emscripten bindings)
   VectorDouble: any;

@@ -94,6 +94,11 @@ gudhi.computeCubicalComplex2D(image2D, 2, 2);
 gudhi.computeCubicalComplex3D([0, 1, 1, 0, 1, 0, 0, 1], 2, 2, 2);
 gudhi.computeCubicalPersistence([2, 2], image2D);
 gudhi.computeCubicalPersistence2D(image2D, 2, 2);
+gudhi.computeCubicalPersistenceFromVertices2D([
+  0, 0, 0,
+  0, 5, 0,
+  0, 0, 0,
+], 3, 3);
 
 const module = gudhi.module;
 const makeDoubleVector = (values = []) => {
