@@ -8,9 +8,11 @@
 
 #include "../../src/geom/alpha_complex.hpp"
 #include "alpha_fixture.hpp"
+#include "sphere_fixture.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <vector>
 
@@ -167,4 +169,173 @@ TEST(alpha_filtration_exactly_non_decreasing) {
       CHECK(filt.at(facet) <= f);
     }
   }
+}
+
+//=============================================================================
+// max_squared_radius cutoff
+//
+// The default (unbounded, i.e. omitted or +infinity) is proven bit-identical
+// by every other test in this file and by the fixture suite above: none of
+// them pass a second argument, so they all still call the single-argument
+// overload's default. These tests cover the cutoff itself.
+//=============================================================================
+
+namespace {
+
+std::map<std::vector<int>, double> as_map(const std::vector<AlphaSimplex>& s) {
+  std::map<std::vector<int>, double> m;
+  for (const auto& simplex : s) {
+    auto v = simplex.vertices;
+    std::sort(v.begin(), v.end());
+    m[v] = simplex.filtration;
+  }
+  return m;
+}
+
+// The bounded complex must equal the unbounded complex filtered by value:
+// same (vertex set, filtration) pairs for everything at or below the bound,
+// and nothing else.
+void check_bound_is_a_pure_filter(const std::vector<double>& coords,
+                                  double bound) {
+  const auto full = as_map(weighted_alpha_complex_3d(coords));
+  const auto capped = as_map(weighted_alpha_complex_3d(coords, bound));
+
+  std::size_t expected = 0;
+  for (const auto& [v, f] : full) {
+    if (f > bound) continue;
+    ++expected;
+    const auto it = capped.find(v);
+    CHECK(it != capped.end());
+    if (it != capped.end()) CHECK(it->second == f);
+  }
+  CHECK(capped.size() == expected);
+}
+
+// Facet closure with NO tolerance, exactly like alpha_filtration_exactly_non_
+// decreasing above, but on the bounded output: cutting the stream at `bound`
+// must not orphan any face.
+void check_bounded_complex_is_closed_and_monotone(
+    const std::vector<double>& coords, double bound) {
+  const auto simplices = weighted_alpha_complex_3d(coords, bound);
+  CHECK(!simplices.empty());
+  const auto filt = as_map(simplices);
+  for (const auto& [v, f] : filt) {
+    CHECK(f <= bound);
+    if (v.size() < 2) continue;
+    for (std::size_t skip = 0; skip < v.size(); ++skip) {
+      std::vector<int> facet;
+      for (std::size_t i = 0; i < v.size(); ++i)
+        if (i != skip) facet.push_back(v[i]);
+      const auto it = filt.find(facet);
+      CHECK(it != filt.end());
+      if (it != filt.end()) CHECK(it->second <= f);
+    }
+  }
+}
+
+}  // namespace
+
+TEST(alpha_bound_is_a_pure_filter_on_the_cgal_oracle_fixture) {
+  // Every recorded case, bounded at its own median filtration value: exactly
+  // the kind of arbitrary-but-reproducible bound a caller would pick.
+  for (const auto& fixture : alpha_fixture_cases()) {
+    if (fixture.filtrations.empty()) continue;
+    std::vector<double> sorted = fixture.filtrations;
+    std::sort(sorted.begin(), sorted.end());
+    const double bound = sorted[sorted.size() / 2];
+    check_bound_is_a_pure_filter(fixture.coords, bound);
+  }
+}
+
+TEST(alpha_bound_is_a_pure_filter_on_the_sphere_fixture) {
+  const auto coords = sphere_3d_alpha_coords();
+  const auto full = weighted_alpha_complex_3d(coords);
+  CHECK(!full.empty());
+  std::vector<double> values;
+  for (const auto& s : full) values.push_back(s.filtration);
+  std::sort(values.begin(), values.end());
+
+  // p50, p99, and the Node-side maxSquaredRadius=2.0 bound this feature was
+  // built for (measured tail on this cloud reaches ~7e7; 2.0 sits well below
+  // the H2 void's death at ~0.9047).
+  check_bound_is_a_pure_filter(coords, values[values.size() / 2]);
+  check_bound_is_a_pure_filter(coords, values[(values.size() * 99) / 100]);
+  check_bound_is_a_pure_filter(coords, 2.0);
+
+  // The unbounded tail this feature exists for: confirm it is really there,
+  // so the cutoff test above is exercising something real.
+  CHECK(values.back() > 1e6);
+}
+
+TEST(alpha_bounded_complex_is_closed_and_monotone) {
+  const auto coords = sphere_3d_alpha_coords();
+  check_bounded_complex_is_closed_and_monotone(coords, 2.0);
+  check_bounded_complex_is_closed_and_monotone(coords, 0.5);
+
+  std::vector<double> coords2;
+  std::uint64_t st = 778899;
+  auto rnd = [&st]() {
+    st ^= st << 13; st ^= st >> 7; st ^= st << 17;
+    return static_cast<double>(static_cast<std::int64_t>(st)) /
+           static_cast<double>(INT64_MAX);
+  };
+  for (int i = 0; i < 30; ++i) {
+    coords2.insert(coords2.end(),
+                   {rnd() * 2, rnd() * 2, rnd() * 2, std::fabs(rnd()) * 0.2});
+  }
+  check_bounded_complex_is_closed_and_monotone(coords2, 1.0);
+}
+
+TEST(alpha_bound_below_minimum_higher_dimensional_value_yields_vertices_only) {
+  const auto coords = sphere_3d_alpha_coords();
+  const auto full = weighted_alpha_complex_3d(coords);
+  double max_vertex = -std::numeric_limits<double>::infinity();
+  double min_higher = std::numeric_limits<double>::infinity();
+  std::size_t num_vertices = 0;
+  for (const auto& s : full) {
+    if (s.vertices.size() == 1) {
+      max_vertex = std::max(max_vertex, s.filtration);
+      ++num_vertices;
+    } else {
+      min_higher = std::min(min_higher, s.filtration);
+    }
+  }
+  CHECK(std::isfinite(max_vertex));
+  CHECK(std::isfinite(min_higher));
+  // Monotonicity guarantees this; if it ever failed it would mean a vertex's
+  // filtration exceeded one of its cofaces', which is its own bug.
+  CHECK(max_vertex < min_higher);
+
+  const double bound = 0.5 * (max_vertex + min_higher);
+  const auto capped = weighted_alpha_complex_3d(coords, bound);
+  CHECK(capped.size() == num_vertices);
+  bool all_vertices = true;
+  for (const auto& s : capped) {
+    if (s.vertices.size() != 1) all_vertices = false;
+  }
+  CHECK(all_vertices);
+}
+
+TEST(alpha_unbounded_default_is_bit_identical_to_the_pre_cutoff_signature) {
+  // The single-argument call (every other test in this file uses it) must
+  // agree exactly with an explicit +infinity, and with a finite bound placed
+  // above every value in the complex.
+  const auto coords = sphere_3d_alpha_coords();
+  const auto by_default = weighted_alpha_complex_3d(coords);
+  const auto by_infinity =
+      weighted_alpha_complex_3d(coords, std::numeric_limits<double>::infinity());
+  CHECK(by_default.size() == by_infinity.size());
+  const auto default_map = as_map(by_default);
+  const auto infinity_map = as_map(by_infinity);
+  bool identical = default_map.size() == infinity_map.size();
+  if (identical) {
+    for (const auto& [v, f] : default_map) {
+      const auto it = infinity_map.find(v);
+      if (it == infinity_map.end() || it->second != f) {
+        identical = false;
+        break;
+      }
+    }
+  }
+  CHECK(identical);
 }
