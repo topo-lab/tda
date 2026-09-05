@@ -3,7 +3,7 @@
 - Environment: macOS-26.5.2-arm64-arm-64bit-Mach-O, 24 CPUs (all three packages ran here, back to back, in one session — identical hardware, kernel and libc)
 - Date: 2026-08-28T08:20:19.969Z
 - tda-wasm: Node v24.4.0
-- tda-wasm build: emsdk 4.0.15, BUILD_MODE=release, c++20; GUDHI headers from /usr/local/include; src/geom over third_party/geogram_delaunay (no CGAL)
+- tda-wasm build: emsdk 4.0.15, BUILD_MODE=release, c++20; GUDHI 3.11.0 headers; src/geom over third_party/geogram_delaunay (no CGAL)
 - Native: gudhi 3.12.0 (native Python), Python 3.13.4, numpy 2.1.3
 - ripser.py 0.6.15
 - Methodology: 2 warmup iterations, median of 5 measured runs, wall clock, single process. Datasets are bit-identical across packages (shared LCG, seed 42).

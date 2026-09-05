@@ -203,6 +203,19 @@ if [ -n "$EIGEN_INCLUDE_DIR" ]; then
   COMPILE_FLAGS+=(-I"$EIGEN_INCLUDE_DIR")
 fi
 
+# Keep maintainer and CI checkout paths out of the distributed binary. Several
+# upstream assertion/error strings use __FILE__, so release builds otherwise
+# expose paths such as /Users/name/... or /home/runner/work/... in the .wasm.
+COMPILE_FLAGS+=("-ffile-prefix-map=$ROOT_DIR=tda-wasm")
+COMPILE_FLAGS+=("-ffile-prefix-map=$GUDHI_INCLUDE_DIR=gudhi/include")
+COMPILE_FLAGS+=("-ffile-prefix-map=$HERA_INCLUDE_DIR=hera/include")
+if [ -n "$BOOST_INCLUDE_DIR" ]; then
+  COMPILE_FLAGS+=("-ffile-prefix-map=$BOOST_INCLUDE_DIR=boost/include")
+fi
+if [ -n "$EIGEN_INCLUDE_DIR" ]; then
+  COMPILE_FLAGS+=("-ffile-prefix-map=$EIGEN_INCLUDE_DIR=eigen/include")
+fi
+
 # Emscripten linker flags
 LINK_FLAGS=(
     -s WASM=1
@@ -245,7 +258,7 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
   "build_mode": "$BUILD_MODE",
   "cxx_standard": "$CXX_STANDARD",
   "emscripten": "$(em++ -dumpversion 2>/dev/null | head -n1)",
-  "gudhi_include_dir": "$GUDHI_INCLUDE_DIR",
+  "gudhi_version": "${GUDHI_VERSION:-3.11.0}",
   "geometry": "src/geom over third_party/geogram_delaunay (no CGAL)"
 }
 JSON
