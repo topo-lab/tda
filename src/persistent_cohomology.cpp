@@ -163,8 +163,18 @@ namespace {
   constexpr std::size_t kMinPoints = 1;
 }
 
+/// @param coords Flat [x, y, z, weight] per point.
+/// @param max_squared_radius Drop simplices born after this SQUARED radius
+///        (alpha filtration values ARE squared radii). Non-positive is the
+///        binding-level sentinel for "keep everything", the same convention
+///        computeKFoldCoverComplex and computeEllipsoidRipsComplex use for
+///        their cutoffs. A caller who wants a real cutoff of 0 (an empty
+///        complex) is asking for nothing, so the TypeScript wrapper rejects a
+///        non-positive cutoff outright and sends the sentinel only for an
+///        omitted argument.
 std::vector<SimplexData> computeWeightedAlphaComplex3D(
-    const std::vector<double>& coords) {
+    const std::vector<double>& coords,
+    double max_squared_radius = 0.0) {
 
   if (coords.size() % kCoordsPerPoint3D != 0) {
     throw std::invalid_argument(
@@ -190,9 +200,14 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
     }
   }
 
+  const double threshold = max_squared_radius > 0.0
+                               ? max_squared_radius
+                               : std::numeric_limits<double>::infinity();
+
   // Construct the weighted alpha complex (permissive geometry module).
   SimplexTree simplex_tree;
-  fillSimplexTree(simplex_tree, tdageom::weighted_alpha_complex_3d(coords));
+  fillSimplexTree(simplex_tree,
+                  tdageom::weighted_alpha_complex_3d(coords, threshold));
 
   // Extract simplices
   std::vector<SimplexData> result;
