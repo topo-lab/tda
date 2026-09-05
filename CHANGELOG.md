@@ -5,6 +5,25 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- Test and coverage hardening: an expanded C++ coverage driver adds
+  intrinsic-dimension oracle checks (collinear/planar alpha complexes, a Cech
+  tetrahedron closed-form birth, k-fold-cover-vs-alpha agreement at k=1, an
+  ellipsoid-nerve-in-flag-complex containment check, and box-filtration grid
+  arithmetic checks), and the coverage script now emits a first-party-only
+  report (`report-all.txt` keeps the unfiltered one) with portable path
+  equivalence in the annotated output. A new differential test
+  (`test/rips_differential.test.mjs`) checks all four Rips entry points
+  (native/manual builders, coordinate/distance-matrix inputs) against each
+  other and against Euler-Poincare and barcode-counting invariants on
+  tie-heavy integer clouds. `wing.test.mjs` gained `maxEps` validation
+  coverage, and `wrapper_error_paths.test.mjs` gained a case asserting that a
+  WASM allocation failure keeps its method-specific error message across every
+  wrapper method that allocates Emscripten vectors.
+- Release builds now strip local checkout paths from the compiled WASM via
+  `-ffile-prefix-map` (upstream assertion/error strings otherwise embed the
+  maintainer's or CI runner's absolute path), and the build manifest records a
+  `gudhi_version` string instead of the machine-specific
+  `gudhi_include_dir` path.
 - **2D vertex cubical persistence**
   (`computeCubicalPersistenceFromVertices2D`): an original C++17 V-filtration
   implementation over F₂, compiled to WebAssembly. It computes H₀ with a

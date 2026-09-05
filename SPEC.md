@@ -19,8 +19,8 @@ Client-side in browser, worker, or Node. GUDHI/Inria credit + MIT.
 ## 2. Current state (as-is)
 
 API: GudhiPersistentCohomology; package.json exports map exists.
-Build: scripts/build_ph.sh, currently 1009 KiB wasm (1,033,505 bytes, BUILD_MODE=release). No CGAL headers required.
-Tests: 275 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 212 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures except the two ellipsoid families (see FR-2), the wing complex and the box filtration (independent native oracles) and the k-fold cover (the geoo89/rhomboidtiling oracle).
+Build: scripts/build_ph.sh, currently 1040 KiB wasm (1,064,929 bytes, BUILD_MODE=release); release builds strip local checkout paths from the binary and build manifest via `-ffile-prefix-map`. No CGAL headers required.
+Tests: 299 Node tests. Wasserstein has Hera-vs-greedy differential coverage. Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). 219 native tests in test/native/ under ASan/UBSan, pinned to CGAL-generated oracle fixtures except the two ellipsoid families (see FR-2), the wing complex and the box filtration (independent native oracles) and the k-fold cover (the geoo89/rhomboidtiling oracle).
 CI: Node 20 only. Headers GUDHI 3.11.0 vs Python GT 3.12.0; do not claim they match. Native geometry tests run before the WASM build.
 Packaging: Release v0.1.0 asset tda-wasm-dist.tar.gz. Not on the public package registry.
 Docs: README honesty pass 2026-08-17. Benchmarks re-measured 2026-08-28 on the CGAL-free build (benchmarks/RESULTS.md, RESULTS_COMPARISON.md).
