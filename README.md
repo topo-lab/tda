@@ -74,7 +74,7 @@ npm install
 npm run build
 ```
 
-This compiles the C++ code to WebAssembly (currently 868 KiB) and builds TypeScript bindings.
+This compiles the C++ code to WebAssembly (currently 1,040 KiB) and builds TypeScript bindings.
 
 ## Quick Start
 
@@ -838,7 +838,7 @@ npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp 
 
 ### WASM Module Size
 
-- **Current release size:** 827 KiB / 846,659 bytes (assertions and stack instrumentation are debug-only)
+- **Current release size:** 1,040 KiB / 1,064,929 bytes (assertions and stack instrumentation are debug-only)
 - Includes the GUDHI-native paths in the Features table, Hera Wasserstein, and manual C++ implementations (the explicit Rips and greedy Wasserstein fallbacks, plus representations) — not all of GUDHI
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets
