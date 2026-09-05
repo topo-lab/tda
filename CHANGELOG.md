@@ -5,6 +5,21 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Weighted alpha complex filtration cutoff**: `computeWeightedAlphaComplex`
+  (and the underlying `computeWeightedAlphaComplex3D` binding and
+  `tdageom::weighted_alpha_complex_3d` header function) take an optional
+  `maxSquaredRadius`. Alpha filtration values are squared radii, and
+  near-degenerate input can otherwise emit a long tail of astronomically
+  large values (the committed `sphere_3d` fixture reaches ~7.03e7 while its
+  H2 void dies at ~0.9047), forcing every consumer to guard its own display
+  axis. Simplices born after the bound are simply not emitted; the alpha
+  filtration is monotone, so this can never drop a simplex without also
+  keeping every one of its faces, and every finite persistence feature below
+  the bound is unaffected. Same convention as `computeKFoldCoverComplex`'s
+  `maxSquaredRadius` and the ellipsoid builders' `maxFiltration`: omitted or
+  `Infinity` means unbounded (the default, bit-identical to every existing
+  caller and recorded fixture), and an explicit non-positive or NaN value
+  throws.
 - Test and coverage hardening: an expanded C++ coverage driver adds
   intrinsic-dimension oracle checks (collinear/planar alpha complexes, a Cech
   tetrahedron closed-form birth, k-fold-cover-vs-alpha agreement at k=1, an

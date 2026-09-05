@@ -719,6 +719,10 @@ class GudhiPersistentCohomology {
   dispose(): void
 
   // Simplicial Complexes
+  // Weighted alpha complex (src/geom + Geogram; the stable, recommended path).
+  // Filtration values are squared radii. maxSquaredRadius drops simplices born
+  // after that value; omitted or Infinity means unbounded (default).
+  computeWeightedAlphaComplex(points: Point3D[], maxSquaredRadius?: number): AlphaComplexResult
   computeRipsComplex(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeRipsComplexFromDistanceMatrix(distanceMatrix: number[], numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
   computeRipsComplexManual(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): AlphaComplexResult
