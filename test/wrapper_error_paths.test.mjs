@@ -203,6 +203,59 @@ test('cubical wrappers release temporary vectors when the backend throws', () =>
   assert.ok(FakeVector.instances.every(vector => vector.deleted), 'all allocated vectors should be deleted');
 });
 
+test('WASM allocation failures keep method context and do not mask the original error', () => {
+  class AllocationFailure {
+    constructor() {
+      throw new Error('WASM allocation failed');
+    }
+  }
+
+  const gudhi = new GudhiPersistentCohomology();
+  const module = throwingModule();
+  module.VectorDouble = AllocationFailure;
+  module.VectorInt = AllocationFailure;
+  module.VectorUnsigned = AllocationFailure;
+  module.VectorSimplexData = AllocationFailure;
+  module.VectorPersistencePair = AllocationFailure;
+  module.SimplexData = AllocationFailure;
+  gudhi.module = module;
+  gudhi.initialized = true;
+
+  const cases = [
+    [() => gudhi.computeWeightedAlphaComplex([point]), /Alpha complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeRipsComplex([0, 0, 1, 0], 2, 1), /Rips complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeRipsComplexManual([0, 0, 1, 0], 2, 1), /Manual Rips complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1), /Rips complex from distance matrix computation failed: WASM allocation failed/],
+    [() => gudhi.computeRipsComplexFromDistanceMatrixManual([0, 1, 1, 0], 2, 1), /Manual Rips complex from distance matrix computation failed: WASM allocation failed/],
+    [() => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1), /Čech complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 1), /k-fold cover complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeEllipsoidRipsComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoid complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeEllipsoidCechComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoidal Čech complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeEllipsoidGeometry([0, 0, 1, 0], 2, 2, 1), /Ellipsoid geometry computation failed: WASM allocation failed/],
+    [() => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: WASM allocation failed/],
+    [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: WASM allocation failed/],
+    [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: WASM allocation failed/],
+    [() => gudhi.computePersistence([simplex]), /Persistence computation failed: WASM allocation failed/],
+    [() => gudhi.computeBettiNumbers([simplex], 0), /Betti numbers computation failed: WASM allocation failed/],
+    [() => gudhi.computeBottleneckDistance([], []), /Bottleneck distance computation failed: WASM allocation failed/],
+    [() => gudhi.computeBottleneckDistanceForDimension([], [], 0), /Bottleneck distance computation failed: WASM allocation failed/],
+    [() => gudhi.computeWassersteinDistance([], []), /Wasserstein distance computation failed: WASM allocation failed/],
+    [() => gudhi.computeWassersteinDistanceForDimension([], [], 0), /Wasserstein distance computation failed: WASM allocation failed/],
+    [() => gudhi.computeWassersteinDistanceGreedy([], []), /Greedy Wasserstein distance computation failed: WASM allocation failed/],
+    [() => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0), /Greedy Wasserstein distance computation failed: WASM allocation failed/],
+    [() => gudhi.computeBettiCurve([simplex], [0]), /Betti curve computation failed: WASM allocation failed/],
+    [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: WASM allocation failed/],
+    [() => gudhi.computePersistenceImage([pair], 1, { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 }), /Persistence image computation failed: WASM allocation failed/],
+    [() => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]), /Zigzag persistence computation failed: WASM allocation failed/],
+    [() => gudhi.computeFilteredZigzagPersistence([createInsertOp(0, [], 0)]), /Filtered zigzag persistence computation failed: WASM allocation failed/],
+  ];
+
+  for (const [call, expected] of cases) {
+    assert.throws(call, expected);
+  }
+});
+
 test('simplex-vector construction failure releases the partially built vector', () => {
   class ThrowingVectorInt extends FakeVector {
     push_back() {

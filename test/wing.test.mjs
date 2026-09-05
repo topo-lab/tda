@@ -133,6 +133,12 @@ test('computeWingComplex - input validation', async () => {
     () => gudhi.computeWingComplex(points, 0, Math.PI / 2, 3, -1),
     /maxSimplexDimension must be non-negative/
   );
+  for (const maxEps of [0, -1, Number.NaN]) {
+    assert.throws(
+      () => gudhi.computeWingComplex(points, 0, Math.PI / 2, 3, 2, maxEps),
+      /maxEps must be positive/
+    );
+  }
   assert.throws(
     () => gudhi.computeWingComplex(points, 0, Math.PI / 2, [1, 0]),
     /normalsOrK must be a scalar k/

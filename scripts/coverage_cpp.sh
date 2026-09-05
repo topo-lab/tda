@@ -6,7 +6,9 @@ readonly COVERAGE_DIR="$ROOT_DIR/coverage/cpp"
 readonly RAW_PROFILE="$COVERAGE_DIR/persistent_cohomology.profraw"
 readonly INDEXED_PROFILE="$COVERAGE_DIR/persistent_cohomology.profdata"
 readonly REPORT_FILE="$COVERAGE_DIR/report.txt"
+readonly ALL_REPORT_FILE="$COVERAGE_DIR/report-all.txt"
 readonly ANNOTATED_FILE="$COVERAGE_DIR/annotated.txt"
+readonly FIRST_PARTY_IGNORE_REGEX='(^|/)(third_party|boost|gudhi|hera)/'
 
 # The SDK installation is read-only in managed/sandboxed environments. Keep
 # Emscripten's generated cache inside this writable worktree instead.
@@ -26,7 +28,8 @@ if [ -z "$LLVM_PROFDATA" ] || [ -z "$LLVM_COV" ]; then
 fi
 
 mkdir -p "$COVERAGE_DIR"
-rm -f "$RAW_PROFILE" "$INDEXED_PROFILE" "$REPORT_FILE" "$ANNOTATED_FILE"
+rm -f "$RAW_PROFILE" "$INDEXED_PROFILE" "$REPORT_FILE" \
+  "$ALL_REPORT_FILE" "$ANNOTATED_FILE"
 
 restore_release_build() {
   BUILD_MODE=release "$ROOT_DIR/scripts/build_ph.sh" >/dev/null
@@ -40,10 +43,15 @@ node test/cpp_coverage_driver.mjs "$RAW_PROFILE"
 "$LLVM_PROFDATA" merge -sparse "$RAW_PROFILE" -o "$INDEXED_PROFILE"
 "$LLVM_COV" report \
   "$ROOT_DIR/dist/persistent_cohomology.wasm" \
+  -instr-profile="$INDEXED_PROFILE" > "$ALL_REPORT_FILE"
+"$LLVM_COV" report \
+  "$ROOT_DIR/dist/persistent_cohomology.wasm" \
   -instr-profile="$INDEXED_PROFILE" \
-  "$ROOT_DIR/src/persistent_cohomology.cpp" | tee "$REPORT_FILE"
+  -ignore-filename-regex="$FIRST_PARTY_IGNORE_REGEX" | tee "$REPORT_FILE"
 "$LLVM_COV" show \
   "$ROOT_DIR/dist/persistent_cohomology.wasm" \
   -instr-profile="$INDEXED_PROFILE" \
+  -ignore-filename-regex="$FIRST_PARTY_IGNORE_REGEX" \
+  -path-equivalence="tda-wasm/tda-wasm,$ROOT_DIR" \
   -show-line-counts-or-regions \
-  "$ROOT_DIR/src/persistent_cohomology.cpp" > "$ANNOTATED_FILE"
+  > "$ANNOTATED_FILE"

@@ -2,8 +2,10 @@ import { execFileSync } from 'node:child_process';
 import {
   mkdtempSync,
   mkdirSync,
+  readFileSync,
   renameSync,
   rmSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -79,6 +81,48 @@ test('packed package imports by name and runs its bundled WASM', () => {
       { cwd: fixture, encoding: 'utf8' }
     );
     assert.match(smokeOutput, /package smoke ok/);
+
+    const typeConsumer = join(fixture, 'consumer.ts');
+    writeFileSync(typeConsumer, `
+      import {
+        GudhiPersistentCohomology,
+        type PersistenceResult,
+      } from 'tda-wasm';
+      import type { Simplex } from 'tda-wasm/types';
+
+      const gudhi = new GudhiPersistentCohomology();
+      const simplices: Simplex[] = [{ vertices: [0], filtration: 0 }];
+      const result: PersistenceResult = gudhi.computePersistence(simplices);
+      console.log(result.pairs);
+    `);
+    execFileSync(
+      resolve(packageRoot, 'node_modules/typescript/bin/tsc'),
+      [
+        '--noEmit',
+        '--strict',
+        '--target', 'ES2022',
+        '--module', 'NodeNext',
+        '--moduleResolution', 'NodeNext',
+        typeConsumer,
+      ],
+      { cwd: fixture, encoding: 'utf8' }
+    );
+
+    const wasm = readFileSync(join(nodeModules, 'tda-wasm/dist/persistent_cohomology.wasm'));
+    for (const privatePathMarker of ['/Users/', '/home/runner/work/', '\\Users\\']) {
+      assert.strictEqual(
+        wasm.includes(Buffer.from(privatePathMarker)),
+        false,
+        `packaged WASM must not contain local path marker ${privatePathMarker}`
+      );
+    }
+
+    const buildInfo = JSON.parse(readFileSync(
+      join(nodeModules, 'tda-wasm/dist/build_info.json'),
+      'utf8'
+    ));
+    assert.strictEqual(buildInfo.gudhi_version, '3.11.0');
+    assert.strictEqual('gudhi_include_dir' in buildInfo, false);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
