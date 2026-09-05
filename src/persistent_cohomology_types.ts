@@ -53,7 +53,7 @@ export interface BettiNumbers {
 export interface GudhiPersistentCohomologyModule {
   // Weighted Alpha Complex (src/geom over Geogram; GUDHI's Alpha_complex
   // filtration algorithm reimplemented, not GUDHI's header)
-  computeWeightedAlphaComplex3D(coords: any): any;
+  computeWeightedAlphaComplex3D(coords: any, maxSquaredRadius?: number): any;
 
   // Rips Complex (GUDHI native, with explicit manual fallback APIs)
   computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;

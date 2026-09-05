@@ -288,11 +288,32 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute weighted alpha complex from 3D points with weights
+   * Compute weighted alpha complex from 3D points with weights.
+   *
+   * Filtration values are SQUARED radii. Without a cutoff, near-degenerate
+   * input can emit a long tail of astronomically large values right up to the
+   * final tetrahedra that close the complex — genuine filtration values, but
+   * usually far past anything a caller wants to display or persist over.
+   *
+   * @param points Weighted 3D points.
+   * @param maxSquaredRadius Drop simplices born after this squared radius.
+   *        Omit for no bound; a supplied value must be positive. The alpha
+   *        filtration is monotone, so dropping simplices above the bound
+   *        never requires dropping a simplex below it — the result is still
+   *        a valid filtered complex, just truncated.
    */
-  computeWeightedAlphaComplex(points: Point3D[]): AlphaComplexResult {
+  computeWeightedAlphaComplex(
+    points: Point3D[],
+    maxSquaredRadius?: number
+  ): AlphaComplexResult {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
+      throw new Error(
+        `Max squared radius must be positive, got ${maxSquaredRadius}`
+      );
     }
 
     const coords = pointsToCoordinates(points);
@@ -306,7 +327,19 @@ export class GudhiPersistentCohomology {
         vectorCoords.push_back(coord);
       }
 
-      simplicesVector = this.module.computeWeightedAlphaComplex3D(vectorCoords) as any;
+      // A non-positive threshold is the C++ side's "no bound" sentinel, so an
+      // omitted (or infinite) cutoff goes through as 0 — the same convention
+      // computeKFoldCoverComplex and computeEllipsoidRipsComplex use. A
+      // non-positive cutoff from the caller was rejected above, so 0 here can
+      // only mean "omitted".
+      const threshold =
+        maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
+          ? maxSquaredRadius
+          : 0;
+      simplicesVector = this.module.computeWeightedAlphaComplex3D(
+        vectorCoords,
+        threshold
+      ) as any;
 
       const simplices = this.convertVectorSimplexData(simplicesVector);
 
