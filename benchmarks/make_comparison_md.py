@@ -47,7 +47,7 @@ def main():
         add(f'- tda-wasm build: emsdk {build.get("emscripten", "?")}, '
             f'BUILD_MODE={build.get("build_mode", "?")}, '
             f'{build.get("cxx_standard", "?")}; GUDHI headers from '
-            f'{build.get("gudhi_include_dir", "?")}; '
+            f'GUDHI {build.get("gudhi_version", build.get("gudhi_include_dir", "?"))}; '
             f'{build.get("geometry", "?")}')
     add(f'- Native: {native["metadata"]["package"]}, '
         f'Python {native["metadata"]["python"]}, '
