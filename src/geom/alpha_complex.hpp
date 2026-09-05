@@ -23,6 +23,17 @@
 //     power distance to τ's orthogonal sphere.
 // A final ascending repair sweep enforces monotonicity against rounding
 // (GUDHI runs make_filtration_non_decreasing likewise).
+//
+// Optional cutoff: `max_squared_radius` (default +infinity, i.e. unbounded)
+// drops simplices whose filtration value exceeds it from the emitted stream.
+// This is a pure emission filter, applied after the full sweep above, so it
+// cannot change any surviving simplex's value and cannot violate closure
+// under faces: the alpha filtration is monotone (a facet's value is <= its
+// coface's), so if a coface's value clears the bound and is dropped, every
+// one of its facets already has a value <= the bound and is kept regardless.
+// Dropping simplices above the bound therefore never requires dropping
+// anything below it. Unbounded callers (the default) see bit-identical
+// output to the pre-cutoff implementation.
 #pragma once
 
 #include <algorithm>
@@ -82,7 +93,8 @@ inline std::vector<int> regular_1d(const std::vector<double>& t,
 }  // namespace detail_alpha
 
 inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
-    const std::vector<double>& coords) {
+    const std::vector<double>& coords,
+    double max_squared_radius = std::numeric_limits<double>::infinity()) {
   if (coords.size() % 4 != 0 || coords.empty()) {
     throw std::invalid_argument(
         "weighted_alpha_complex_3d: coords must be non-empty [x,y,z,w] per "
@@ -165,7 +177,9 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
     for (std::size_t i = 1; i < n; ++i) {
       if (coords[4 * i + 3] > coords[4 * std::size_t(best) + 3]) best = int(i);
     }
-    return {{{best}, -coords[4 * std::size_t(best) + 3]}};
+    const double f = -coords[4 * std::size_t(best) + 3];
+    if (f > max_squared_radius) return {};
+    return {{{best}, f}};
   }
 
   //--- Triangulate at the detected rank ------------------------------------
@@ -359,6 +373,10 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
   std::vector<AlphaSimplex> result;
   result.reserve(total);
   for (const auto& [vs, f] : flat) {
+    // Emission-only cutoff: values are already final at this point, and
+    // monotonicity (enforced by the repair sweep above) guarantees dropping
+    // simplices above the bound cannot orphan a face below it.
+    if (f > max_squared_radius) continue;
     std::size_t len = 0;
     while (len < 4 && vs[len] >= 0) ++len;
     AlphaSimplex s;
