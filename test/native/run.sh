@@ -17,10 +17,32 @@ CXX="${CXX:-clang++}"
 # without depending on the working directory.
 CXXFLAGS="-std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -DGEO_STATIC_LIBS -DTDD_SOURCE_DIR=\"$HERE\""
 
+# Tests that pin a GUDHI-side contract (the cubical bitmap's axis order) need
+# GUDHI's and Boost's headers. They are the only third-party headers reached
+# from this suite; -isystem keeps their warnings out of -Wall -Wextra. If they
+# are not installed those tests are skipped loudly rather than failing the run,
+# because src/geom itself never needs them.
+GUDHI_INC=""
+for cand in "${GUDHI_INCLUDE_DIR:-}" /usr/local/include /opt/homebrew/include /usr/include; do
+  [ -n "$cand" ] && [ -d "$cand/gudhi" ] && { GUDHI_INC="$cand"; break; }
+done
+BOOST_INC=""
+for cand in "${BOOST_INCLUDE_DIR:-}" /opt/homebrew/include /usr/local/include /usr/include; do
+  [ -n "$cand" ] && [ -d "$cand/boost" ] && { BOOST_INC="$cand"; break; }
+done
+
 status=0
 for src in test_*.cpp; do
   bin="build/${src%.cpp}"
   extra=""
+  if grep -q "gudhi/" "$src"; then
+    if [ -z "$GUDHI_INC" ] || [ -z "$BOOST_INC" ]; then
+      echo "== $src"
+      echo "  SKIPPED — GUDHI and/or Boost headers not found (set GUDHI_INCLUDE_DIR / BOOST_INCLUDE_DIR)"
+      continue
+    fi
+    extra="-isystem $GUDHI_INC -isystem $BOOST_INC"
+  fi
   # Tests that exercise the vendored Geogram PSM link it in.
   if grep -q "Delaunay_psm.h\|regular_triangulation\|alpha_complex" "$src"; then
     if [ ! -f build/Delaunay_psm.o ] || [ ../../third_party/geogram_delaunay/Delaunay_psm.cpp -nt build/Delaunay_psm.o ]; then
@@ -28,7 +50,7 @@ for src in test_*.cpp; do
       $CXX -std=c++17 -O2 -w -DGEO_STATIC_LIBS \
         -c ../../third_party/geogram_delaunay/Delaunay_psm.cpp -o build/Delaunay_psm.o || exit 1
     fi
-    extra="build/Delaunay_psm.o"
+    extra="$extra build/Delaunay_psm.o"
   fi
   echo "== $src"
   if ! $CXX $CXXFLAGS "$src" $extra -o "$bin"; then

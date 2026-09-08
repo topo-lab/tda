@@ -2605,7 +2605,14 @@ export class GudhiPersistentCohomology {
   /**
    * Compute cubical complex from a multi-dimensional grid.
    *
-   * @param dimensions - Array of grid dimensions (e.g. [height, width] for 2D)
+   * `dimensions[0]` is the FASTEST-VARYING axis of `data`, so a row-major
+   * image (x fastest) is `[width, height]` and a row-major volume is
+   * `[width, height, depth]`. This is GUDHI's bitmap convention: see
+   * gudhi/Bitmap_cubical_complex_base.h:564-576 (`set_up_containers` leaves
+   * `multipliers[0] == 1`).
+   *
+   * @param dimensions - Grid extents, fastest-varying axis first (e.g.
+   *                     [width, height] for a row-major 2D image)
    * @param data - Flat array of filtration values in row-major order
    * @returns CubicalComplexResult with cells and filtration values
    *
@@ -2675,7 +2682,7 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    validateCubicalInput([height, width], imageData);
+    validateCubicalInput([width, height], imageData);
 
     const vectorData = new (this.module as any).VectorDouble();
 
@@ -2692,7 +2699,8 @@ export class GudhiPersistentCohomology {
 
       return {
         simplices,
-        dimensions: [height, width],
+        // Bitmap axis order: fastest-varying first (see computeCubicalComplex).
+        dimensions: [width, height],
         totalCells: simplices.length
       };
     } finally {
@@ -2720,7 +2728,7 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    validateCubicalInput([depth, height, width], volumeData);
+    validateCubicalInput([width, height, depth], volumeData);
 
     const vectorData = new (this.module as any).VectorDouble();
 
@@ -2737,7 +2745,8 @@ export class GudhiPersistentCohomology {
 
       return {
         simplices,
-        dimensions: [depth, height, width],
+        // Bitmap axis order: fastest-varying first (see computeCubicalComplex).
+        dimensions: [width, height, depth],
         totalCells: simplices.length
       };
     } finally {
@@ -2750,7 +2759,10 @@ export class GudhiPersistentCohomology {
    * Unlike computePersistence (which requires simplicial input), this works
    * natively on grid/image data.
    *
-   * @param dimensions - Grid dimensions [height, width] or [depth, height, width]
+   * `dimensions[0]` is the fastest-varying axis of `data`: [width, height] for
+   * a row-major image, [width, height, depth] for a row-major volume.
+   *
+   * @param dimensions - Grid extents, fastest-varying axis first
    * @param data - Flat array of filtration values (row-major)
    * @param coeffField - Coefficient field (default: 2 for Z/2Z)
    * @returns PersistenceResult
@@ -2824,9 +2836,14 @@ export class GudhiPersistentCohomology {
    * Compute persistent homology on a 2D image/grid.
    * Convenience method that combines cubical complex construction with persistence.
    *
+   * `imageData` is row-major (x fastest). Each of the `width * height` values
+   * is the filtration value of a top-dimensional pixel; lower cells enter at
+   * the minimum over their cofaces (T-construction). For values attached to
+   * grid vertices instead, use `computeCubicalPersistenceFromVertices2D`.
+   *
    * @param imageData - Flat array of pixel/filtration values (row-major)
-   * @param width - Image width
-   * @param height - Image height
+   * @param width - Image width (columns; the fastest-varying axis)
+   * @param height - Image height (rows)
    * @param coeffField - Coefficient field (default: 2)
    * @returns PersistenceResult
    */
@@ -2835,7 +2852,7 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    validateCubicalInput([height, width], imageData);
+    validateCubicalInput([width, height], imageData);
 
     const vectorData = new (this.module as any).VectorDouble();
 
@@ -2905,7 +2922,7 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    validateCubicalInput([height, width], vertexData);
+    validateCubicalInput([width, height], vertexData);
     const typedData = vertexData instanceof Float64Array
       ? vertexData
       : Float64Array.from(vertexData);
