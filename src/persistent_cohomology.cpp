@@ -39,6 +39,7 @@
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
 #include "geom/vertex_cubical_persistence.hpp"
+#include "geom/volume_optimal_cycle.hpp"
 
 // GUDHI includes (MIT-licensed, CGAL-free subset)
 #include <gudhi/Simplex_tree.h>
@@ -1678,6 +1679,95 @@ std::vector<SimplexPair> getPersistentPairs(
   return result;
 }
 
+
+//=============================================================================
+// VOLUME-OPTIMAL CYCLES (experimental, merge-tree / Alexander duality)
+// Clean-room from Obayashi 2018 (arXiv:1712.05103 §5). No HomCloud code.
+//=============================================================================
+
+/// Result mirror of tdageom::VolumeOptimalCycleResult for embind.
+struct VolumeOptimalCycleResult {
+  int dimension;
+  double birth;
+  double death;
+  std::vector<int> cycle_vertices;
+  std::vector<std::vector<int>> cycle_simplices;
+  std::vector<std::vector<int>> volume_simplices;
+  bool found;
+  std::string method;
+
+  VolumeOptimalCycleResult() noexcept
+      : dimension(-1), birth(0.0), death(0.0), found(false) {}
+};
+
+namespace {
+
+VolumeOptimalCycleResult to_wasm_volume_result(
+    const tdageom::VolumeOptimalCycleResult& native) {
+  VolumeOptimalCycleResult out;
+  out.dimension = native.dimension;
+  out.birth = native.birth;
+  out.death = native.death;
+  out.cycle_vertices = native.cycle_vertices;
+  out.cycle_simplices = native.cycle_simplices;
+  out.volume_simplices = native.volume_simplices;
+  out.found = native.found;
+  out.method = native.method;
+  return out;
+}
+
+}  // namespace
+
+/// Experimental: volume-optimal cycle for one finite (ambient_dim-1) pair via
+/// the merge-tree algorithm (Obayashi 2018 §5). Only meaningful for
+/// triangulations of convex domains in R^n (e.g. alpha complexes). General-q
+/// L1 LP and stable volumes are not implemented in this MVP.
+VolumeOptimalCycleResult computeVolumeOptimalCycle(
+    const std::vector<SimplexData>& simplices,
+    int ambient_dim,
+    double birth,
+    double death) {
+  if (simplices.empty()) {
+    throw std::invalid_argument(
+        "computeVolumeOptimalCycle: empty complex");
+  }
+  std::vector<std::vector<int>> verts;
+  std::vector<double> filts;
+  verts.reserve(simplices.size());
+  filts.reserve(simplices.size());
+  for (const auto& s : simplices) {
+    verts.push_back(s.vertices);
+    filts.push_back(s.filtration);
+  }
+  return to_wasm_volume_result(
+      tdageom::compute_volume_optimal_cycle_merge_tree(
+          verts, filts, ambient_dim, birth, death));
+}
+
+/// Experimental: all finite (ambient_dim-1) volume-optimal cycles from the
+/// merge-tree (Obayashi 2018 Algorithm 3 / Theorem 9).
+std::vector<VolumeOptimalCycleResult> computeVolumeOptimalCyclesMergeTree(
+    const std::vector<SimplexData>& simplices,
+    int ambient_dim) {
+  if (simplices.empty()) {
+    return {};
+  }
+  std::vector<std::vector<int>> verts;
+  std::vector<double> filts;
+  verts.reserve(simplices.size());
+  filts.reserve(simplices.size());
+  for (const auto& s : simplices) {
+    verts.push_back(s.vertices);
+    filts.push_back(s.filtration);
+  }
+  const auto native = tdageom::compute_volume_optimal_cycles_merge_tree(
+      verts, filts, ambient_dim);
+  std::vector<VolumeOptimalCycleResult> out;
+  out.reserve(native.size());
+  for (const auto& r : native) out.push_back(to_wasm_volume_result(r));
+  return out;
+}
+
 //=============================================================================
 // BOTTLENECK DISTANCE
 //=============================================================================
@@ -2472,6 +2562,19 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
     .property("birth_time", &SimplexPair::birth_time)
     .property("death_time", &SimplexPair::death_time);
 
+  // VolumeOptimalCycleResult (experimental merge-tree inverse PH)
+  class_<VolumeOptimalCycleResult>("VolumeOptimalCycleResult")
+    .constructor<>()
+    .property("dimension", &VolumeOptimalCycleResult::dimension)
+    .property("birth", &VolumeOptimalCycleResult::birth)
+    .property("death", &VolumeOptimalCycleResult::death)
+    .property("cycle_vertices", &VolumeOptimalCycleResult::cycle_vertices)
+    .property("cycle_simplices", &VolumeOptimalCycleResult::cycle_simplices)
+    .property("volume_simplices", &VolumeOptimalCycleResult::volume_simplices)
+    .property("found", &VolumeOptimalCycleResult::found)
+    .property("method", &VolumeOptimalCycleResult::method);
+
+
   // KFoldCoverData - the k-fold cover complex plus its vertex labelling
   class_<KFoldCoverData>("KFoldCoverData")
     .constructor<>()
@@ -2509,6 +2612,7 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   register_vector<SimplexData>("VectorSimplexData");
   register_vector<PersistencePair>("VectorPersistencePair");
   register_vector<SimplexPair>("VectorSimplexPair");
+  register_vector<VolumeOptimalCycleResult>("VectorVolumeOptimalCycleResult");
 
 #ifdef TDA_WASM_COVERAGE
   register_vector<unsigned char>("VectorUnsignedChar");
@@ -2567,6 +2671,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computePersistentBettiNumber", &computePersistentBettiNumber);
   function("outputDiagram", &outputDiagram);
   function("getPersistentPairs", &getPersistentPairs);
+  function("computeVolumeOptimalCycle", &computeVolumeOptimalCycle);
+  function("computeVolumeOptimalCyclesMergeTree",
+           &computeVolumeOptimalCyclesMergeTree);
 
   // Bottleneck Distance
   function("computeBottleneckDistance", &computeBottleneckDistance);

@@ -21,7 +21,8 @@ import {
   PersistenceResult,
   BettiNumbers,
   createPersistenceDiagram,
-  PersistenceDiagram
+  PersistenceDiagram,
+  VolumeOptimalCycleResult
 } from './persistent_cohomology_types.js';
 import {
   Point3D,
@@ -77,6 +78,8 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeCubicalPersistence',
   'computeCubicalPersistence2D',
   'computeCubicalPersistenceFromVertices2D',
+  'computeVolumeOptimalCycle',
+  'computeVolumeOptimalCyclesMergeTree',
   // Distances
   'computeBottleneckDistance',
   'computeBottleneckDistanceForDimension',
@@ -97,7 +100,9 @@ const REQUIRED_MODULE_EXPORTS = [
   'VectorUnsigned',
   'VectorSimplexData',
   'VectorPersistencePair',
-  'SimplexData'
+  'SimplexData',
+  'VolumeOptimalCycleResult',
+  'VectorVolumeOptimalCycleResult'
 ];
 
 /**
@@ -142,6 +147,64 @@ function takePersistenceResult(pairsVector: any): PersistenceResult {
     return { pairs, dimension, pairsByDimension, essentialCount };
   } finally {
     pairsVector.delete();
+  }
+}
+
+
+function readIntVector(vec: any): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < vec.size(); i++) out.push(vec.get(i));
+  return out;
+}
+
+function readVectorVectorInt(vec: any): number[][] {
+  const out: number[][] = [];
+  for (let i = 0; i < vec.size(); i++) {
+    const inner = vec.get(i);
+    try {
+      out.push(readIntVector(inner));
+    } finally {
+      if (inner && typeof inner.delete === 'function') inner.delete();
+    }
+  }
+  return out;
+}
+
+/**
+ * Convert an embind VolumeOptimalCycleResult to a plain JS object.
+ * @param own When true (default), call delete() on the embind object.
+ */
+function takeVolumeOptimalCycleResult(result: any, own: boolean = true): VolumeOptimalCycleResult {
+  let cycleVerticesVec: any = null;
+  let cycleSimplicesVec: any = null;
+  let volumeSimplicesVec: any = null;
+  try {
+    cycleVerticesVec = result.cycle_vertices;
+    cycleSimplicesVec = result.cycle_simplices;
+    volumeSimplicesVec = result.volume_simplices;
+    return {
+      dimension: result.dimension,
+      birth: result.birth,
+      death: result.death,
+      cycleVertices: readIntVector(cycleVerticesVec),
+      cycleSimplices: readVectorVectorInt(cycleSimplicesVec),
+      volumeSimplices: readVectorVectorInt(volumeSimplicesVec),
+      found: !!result.found,
+      method: String(result.method ?? ''),
+    };
+  } finally {
+    if (cycleVerticesVec && typeof cycleVerticesVec.delete === 'function') {
+      cycleVerticesVec.delete();
+    }
+    if (cycleSimplicesVec && typeof cycleSimplicesVec.delete === 'function') {
+      cycleSimplicesVec.delete();
+    }
+    if (volumeSimplicesVec && typeof volumeSimplicesVec.delete === 'function') {
+      volumeSimplicesVec.delete();
+    }
+    if (own && result && typeof result.delete === 'function') {
+      result.delete();
+    }
   }
 }
 
@@ -2932,6 +2995,105 @@ export class GudhiPersistentCohomology {
       height
     );
     return takePersistenceResult(pairsVector);
+  }
+
+
+  /**
+   * Experimental: volume-optimal cycle for one finite (ambientDim − 1)
+   * persistence pair via the merge-tree / Alexander-duality path
+   * (Obayashi 2018 §5, arXiv:1712.05103). Clean-room MIT implementation —
+   * no HomCloud code.
+   *
+   * Meaningful for triangulations of convex domains in R^n (e.g. alpha
+   * complexes). Does not implement the general-q L1 LP or stable volumes.
+   * Infinite-death pairs have no volume-optimal cycle and throw.
+   *
+   * @param simplices Filtered simplices (vertices + filtration)
+   * @param ambientDim Ambient dimension n (homology dimension is n − 1)
+   * @param birth Target birth filtration value
+   * @param death Target death filtration value (must be finite)
+   */
+  computeVolumeOptimalCycle(
+    simplices: Simplex[],
+    ambientDim: number,
+    birth: number,
+    death: number
+  ): VolumeOptimalCycleResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+    if (simplices.length === 0) {
+      throw new Error('Cannot compute volume-optimal cycle from empty complex');
+    }
+    if (!Number.isFinite(ambientDim) || ambientDim < 1) {
+      throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
+    }
+    if (!Number.isFinite(birth) || !Number.isFinite(death)) {
+      throw new Error(
+        'Volume-optimal cycles require finite birth and death (infinite-death pairs have no volume)'
+      );
+    }
+
+    let vectorSimplices: any = null;
+    let result: any = null;
+    try {
+      vectorSimplices = this.buildVectorSimplexData(simplices);
+      result = this.module.computeVolumeOptimalCycle(
+        vectorSimplices,
+        ambientDim | 0,
+        birth,
+        death
+      );
+      return takeVolumeOptimalCycleResult(result);
+    } catch (error) {
+      if (result && typeof result.delete === 'function') {
+        try { result.delete(); } catch (_) { /* ignore */ }
+      }
+      const err = error as Error;
+      throw new Error(`Volume-optimal cycle computation failed: ${err.message}`);
+    } finally {
+      if (vectorSimplices) vectorSimplices.delete();
+    }
+  }
+
+  /**
+   * Experimental: all finite (ambientDim − 1) volume-optimal cycles from the
+   * merge-tree (Obayashi 2018 Algorithm 3). See computeVolumeOptimalCycle.
+   */
+  computeVolumeOptimalCyclesMergeTree(
+    simplices: Simplex[],
+    ambientDim: number
+  ): VolumeOptimalCycleResult[] {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+    if (simplices.length === 0) {
+      return [];
+    }
+    if (!Number.isFinite(ambientDim) || ambientDim < 1) {
+      throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
+    }
+
+    let vectorSimplices: any = null;
+    let resultsVector: any = null;
+    try {
+      vectorSimplices = this.buildVectorSimplexData(simplices);
+      resultsVector = this.module.computeVolumeOptimalCyclesMergeTree(
+        vectorSimplices,
+        ambientDim | 0
+      );
+      const out: VolumeOptimalCycleResult[] = [];
+      for (let i = 0; i < resultsVector.size(); i++) {
+        out.push(takeVolumeOptimalCycleResult(resultsVector.get(i), /*own=*/false));
+      }
+      return out;
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Volume-optimal cycles (merge-tree) failed: ${err.message}`);
+    } finally {
+      if (vectorSimplices) vectorSimplices.delete();
+      if (resultsVector) resultsVector.delete();
+    }
   }
 
   /**

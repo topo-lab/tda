@@ -5,6 +5,15 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Volume-optimal cycles (experimental MVP)**: clean-room merge-tree /
+  Alexander-duality inverse PH for \((n-1)\)-homology on convex triangulations
+  in \(\mathbb{R}^n\) (Obayashi 2018 / arXiv:1712.05103 §5). New header
+  `src/geom/volume_optimal_cycle.hpp`, WASM/TS
+  `computeVolumeOptimalCycle` / `computeVolumeOptimalCyclesMergeTree`, design
+  note `docs/VOLUME_OPTIMAL_CYCLE.md`. MIT only — no HomCloud code, no GPL LP
+  solver. General-\(q\) L¹ LP and stable volumes (arXiv:2109.11711) are
+  deferred. See WASM_HONESTY.md.
+
 - **Weighted alpha complex filtration cutoff**: `computeWeightedAlphaComplex`
   (and the underlying `computeWeightedAlphaComplex3D` binding and
   `tdageom::weighted_alpha_complex_3d` header function) take an optional
