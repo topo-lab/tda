@@ -117,7 +117,8 @@ describe('computeCubicalComplex2D', () => {
     const result = gudhi.computeCubicalComplex2D(imageData, 4, 3);
 
     assert.ok(result.simplices.length > 0, 'Should produce cells');
-    assert.deepStrictEqual(result.dimensions, [3, 4]); // [height, width]
+    // Bitmap axis order is fastest-varying first, so [width, height].
+    assert.deepStrictEqual(result.dimensions, [4, 3]);
 
     gudhi.dispose();
   });
@@ -130,7 +131,7 @@ describe('computeCubicalComplex2D', () => {
     const width = 3, height = 2;
 
     const result2D = gudhi.computeCubicalComplex2D(data, width, height);
-    const resultGeneral = gudhi.computeCubicalComplex([height, width], data);
+    const resultGeneral = gudhi.computeCubicalComplex([width, height], data);
 
     assert.strictEqual(result2D.simplices.length, resultGeneral.simplices.length,
       '2D and general should produce same number of cells');
@@ -174,7 +175,8 @@ describe('computeCubicalComplex3D', () => {
     const result = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
 
     assert.ok(result.simplices.length > 0, 'Should produce cells');
-    assert.deepStrictEqual(result.dimensions, [2, 2, 2]); // [depth, height, width]
+    // Bitmap axis order is fastest-varying first, so [width, height, depth].
+    assert.deepStrictEqual(result.dimensions, [2, 2, 2]);
 
     gudhi.dispose();
   });
@@ -268,7 +270,7 @@ describe('Cubical persistence (direct)', () => {
     const width = 3, height = 2;
 
     const result2D = gudhi.computeCubicalPersistence2D(data, width, height);
-    const resultGeneral = gudhi.computeCubicalPersistence([height, width], data);
+    const resultGeneral = gudhi.computeCubicalPersistence([width, height], data);
 
     assert.strictEqual(result2D.pairs.length, resultGeneral.pairs.length,
       'Should have same number of persistence pairs');

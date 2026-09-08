@@ -1172,9 +1172,16 @@ std::vector<SimplexData> computeEuclideanWitnessComplex(
 using Cubical_complex = Gudhi::cubical_complex::Bitmap_cubical_complex<Gudhi::cubical_complex::Bitmap_cubical_complex_base<double>>;
 
 /// Compute cubical complex from multi-dimensional grid
-/// The grid is provided as a flat array with dimensions specified separately
-/// For 2D: [d0, d1] with data [row0_col0, row0_col1, ..., rowN_colM]
-/// For 3D: [d0, d1, d2] with data in row-major order
+/// The grid is provided as a flat array with dimensions specified separately.
+///
+/// AXIS ORDER: `dimensions[0]` is the FASTEST-VARYING axis of the flat array.
+/// GUDHI's Bitmap_cubical_complex_base<T>::set_up_containers
+/// (gudhi/Bitmap_cubical_complex_base.h:564-576) walks `sizes` front to back
+/// with `multiplier` starting at 1, so multipliers[0] == 1; and
+/// Top_dimensional_cells_iterator::operator++ (same header, lines 325-338)
+/// increments counter[0] before any other axis while filling the bitmap from
+/// the caller's array. A row-major image (x fastest) is therefore
+/// {width, height}, and a row-major volume is {width, height, depth}.
 std::vector<SimplexData> computeCubicalComplex(
     const std::vector<unsigned>& dimensions,
     const std::vector<double>& filtration_values) {
@@ -1229,7 +1236,12 @@ std::vector<SimplexData> computeCubicalComplex2D(
     unsigned width,
     unsigned height) {
 
-  std::vector<unsigned> dimensions = {height, width};
+  // sizes[0] is the fastest-varying axis of the flat array; image_data is
+  // row-major (x fastest), so width comes first. See
+  // gudhi/Bitmap_cubical_complex_base.h:564-576 (set_up_containers gives
+  // multipliers[0] == 1) and lines 325-338
+  // (Top_dimensional_cells_iterator::operator++ advances counter[0] first).
+  std::vector<unsigned> dimensions = {width, height};
   return computeCubicalComplex(dimensions, image_data);
 }
 
@@ -1241,12 +1253,18 @@ std::vector<SimplexData> computeCubicalComplex3D(
     unsigned height,
     unsigned depth) {
 
-  std::vector<unsigned> dimensions = {depth, height, width};
+  // Row-major volume: x fastest, then y, then z, and sizes[0] is the
+  // fastest-varying axis. See gudhi/Bitmap_cubical_complex_base.h:564-576 and
+  // 325-338.
+  std::vector<unsigned> dimensions = {width, height, depth};
   return computeCubicalComplex(dimensions, volume_data);
 }
 
 /// Compute persistent homology directly on a cubical complex
 /// This avoids the simplex tree conversion which doesn't work for cubical cells
+/// AXIS ORDER: dimensions[0] is the fastest-varying axis of filtration_values
+/// (see computeCubicalComplex above for the GUDHI citation), so a row-major
+/// image is {width, height}.
 std::vector<PersistencePair> computeCubicalPersistence(
     const std::vector<unsigned>& dimensions,
     const std::vector<double>& filtration_values,
@@ -1308,7 +1326,13 @@ std::vector<PersistencePair> computeCubicalPersistence2D(
     unsigned height,
     int coeff_field = 2) {
 
-  std::vector<unsigned> dimensions = {height, width};
+  // Row-major image (x fastest) and sizes[0] is the fastest-varying axis, so
+  // width comes first. Passing {height, width} does not transpose the picture,
+  // it reads the flat array with the wrong stride and scrambles it whenever
+  // width != height. See gudhi/Bitmap_cubical_complex_base.h:564-576
+  // (set_up_containers: multipliers[0] == 1) and lines 325-338
+  // (Top_dimensional_cells_iterator::operator++ advances counter[0] first).
+  std::vector<unsigned> dimensions = {width, height};
   return computeCubicalPersistence(dimensions, image_data, coeff_field);
 }
 
