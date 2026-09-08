@@ -576,6 +576,15 @@ for (let y = 0; y < image.height; y++) {
 The existing GUDHI cubical methods below use a **top-dimensional-cell
 filtration (T-filtration)**: each input number belongs to a pixel/voxel.
 
+**Axis order.** Input arrays are row-major — x varies fastest, then y, then z.
+The explicit `dimensions` argument follows GUDHI's bitmap convention, where
+`dimensions[0]` is the **fastest-varying** axis: `[width, height]` for an
+image, `[width, height, depth]` for a volume. The `*2D` / `*3D` convenience
+methods take `(data, width, height[, depth])` and build that vector for you,
+and `CubicalComplexResult.dimensions` reports it in the same order. Passing
+the reverse order does not transpose the picture; it reads the flat array with
+the wrong stride, which is a no-op only when the grid is square.
+
 ```typescript
 // 1D example (time series)
 const timeSeries = [1.0, 2.5, 1.5, 3.0, 0.5];
@@ -747,6 +756,8 @@ class GudhiPersistentCohomology {
   // values are exact multiples of the step size, so diagrams are quantized.
   computeBoxFiltration(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension?: number, includeBoxes?: boolean): BoxFiltrationResult
   computeEuclideanWitnessComplex(points: number[], dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): AlphaComplexResult  // weak witness only
+  // dimensions[0] is the fastest-varying axis: [width, height] for a
+  // row-major image, [width, height, depth] for a row-major volume.
   computeCubicalComplex(dimensions: number[], data: number[]): CubicalComplexResult
   computeCubicalComplex2D(data: number[], width: number, height: number): CubicalComplexResult
   computeCubicalComplex3D(data: number[], width: number, height: number, depth: number): CubicalComplexResult
