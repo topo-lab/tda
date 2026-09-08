@@ -4,7 +4,48 @@
  */
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const FIXTURE_DIR = join(__dirname, 'fixtures', 'homcloud_volume_optimal');
+
+function loadFixture(name) {
+  const path = join(FIXTURE_DIR, name);
+  assert.ok(existsSync(path), `missing fixture ${path}`);
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+function matchPair(ours, birth, death, tol = 1e-9) {
+  return ours.find(
+    (r) =>
+      r.found &&
+      Math.abs(r.birth - birth) <= tol &&
+      Math.abs(r.death - death) <= tol
+  );
+}
+
+const HOMCLOUD_PY_CANDIDATES = [
+  process.env.HOMCLOUD_PYTHON,
+  '/Users/hina/anaconda3/envs/TDA/bin/python',
+  'python3',
+  'python',
+].filter(Boolean);
+
+function runHomCloudScript(scriptBody) {
+  const scriptPath = join(FIXTURE_DIR, '_live_oracle_tmp.py');
+  writeFileSync(scriptPath, scriptBody);
+  for (const py of HOMCLOUD_PY_CANDIDATES) {
+    const r = spawnSync(py, [scriptPath], { encoding: 'utf8' });
+    if (r.status === 0 && r.stdout) {
+      return { py, stdout: r.stdout.trim(), stderr: (r.stderr || '').trim() };
+    }
+  }
+  return null;
+}
 
 describe('computeVolumeOptimalCycle (experimental)', () => {
   let gudhi;
@@ -71,6 +112,82 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
     assert.ok(hit.volumeSimplices.length >= 1);
   });
 
+  test('square two triangles: two H1 volume-optimal cycles', () => {
+    const simplices = [
+      { vertices: [0], filtration: 0 },
+      { vertices: [1], filtration: 0 },
+      { vertices: [2], filtration: 0 },
+      { vertices: [3], filtration: 0 },
+      { vertices: [0, 1], filtration: 1 },
+      { vertices: [1, 2], filtration: 1 },
+      { vertices: [2, 3], filtration: 1 },
+      { vertices: [3, 0], filtration: 1 },
+      { vertices: [0, 2], filtration: 1.5 },
+      { vertices: [0, 1, 2], filtration: 2 },
+      { vertices: [0, 2, 3], filtration: 3 },
+    ];
+    const all = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 2);
+    assert.strictEqual(all.length, 2);
+    const small = matchPair(all, 1.5, 2.0);
+    const large = matchPair(all, 1.0, 3.0);
+    assert.ok(small);
+    assert.ok(large);
+    assert.deepStrictEqual(small.cycleVertices, [0, 1, 2]);
+    assert.deepStrictEqual(large.cycleVertices, [0, 1, 2, 3]);
+  });
+
+  test('empty / no-pair / tolerance paths', () => {
+    assert.deepStrictEqual(
+      gudhi.computeVolumeOptimalCyclesMergeTree([], 2),
+      []
+    );
+
+    const edgeOnly = [
+      { vertices: [0], filtration: 0 },
+      { vertices: [1], filtration: 0 },
+      { vertices: [0, 1], filtration: 1 },
+    ];
+    assert.deepStrictEqual(
+      gudhi.computeVolumeOptimalCyclesMergeTree(edgeOnly, 2),
+      []
+    );
+    const miss = gudhi.computeVolumeOptimalCycle(edgeOnly, 2, 0, 1);
+    assert.strictEqual(miss.found, false);
+    assert.deepStrictEqual(miss.cycleVertices, []);
+
+    const triangle = [
+      { vertices: [0], filtration: 0 },
+      { vertices: [1], filtration: 0 },
+      { vertices: [2], filtration: 0 },
+      { vertices: [0, 1], filtration: 1 },
+      { vertices: [1, 2], filtration: 1 },
+      { vertices: [0, 2], filtration: 2 },
+      { vertices: [0, 1, 2], filtration: 3 },
+    ];
+    const near = gudhi.computeVolumeOptimalCycle(triangle, 2, 2 + 5e-10, 3 - 5e-10);
+    assert.strictEqual(near.found, true);
+    assert.deepStrictEqual(near.cycleVertices, [0, 1, 2]);
+  });
+
+  test('error paths: empty single-query, bad ambientDim, non-finite death', () => {
+    assert.throws(
+      () => gudhi.computeVolumeOptimalCycle([], 2, 0, 1),
+      /empty/i
+    );
+    assert.throws(
+      () => gudhi.computeVolumeOptimalCyclesMergeTree(
+        [{ vertices: [0], filtration: 0 }], 0
+      ),
+      /ambientDim/i
+    );
+    assert.throws(
+      () => gudhi.computeVolumeOptimalCycle(
+        [{ vertices: [0], filtration: 0 }], 2, 0, Number.POSITIVE_INFINITY
+      ),
+      /finite|infinite/i
+    );
+  });
+
   test('existing computePersistence still returns dimension/birth/death only', () => {
     const simplices = [
       { vertices: [0], filtration: 0 },
@@ -82,6 +199,160 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
     for (const p of result.pairs) {
       assert.ok('dimension' in p && 'birth' in p && 'death' in p);
       assert.ok(!('cycleVertices' in p));
+    }
+  });
+});
+
+describe('HomCloud fixture comparison (always-on, no HomCloud required)', () => {
+  let gudhi;
+
+  before(async () => {
+    gudhi = new GudhiPersistentCohomology();
+    await gudhi.initialize();
+  });
+
+  after(() => gudhi.dispose());
+
+  for (const file of [
+    'triangle_cavity_r2.json',
+    'tetrahedron_cavity_r3.json',
+    'square_two_triangles_r2.json',
+  ]) {
+    test(`WASM merge-tree matches fixture ${file}`, () => {
+      const fix = loadFixture(file);
+      assert.strictEqual(fix.source, 'homcloud');
+      assert.ok(Array.isArray(fix.pairs) && fix.pairs.length >= 1);
+      const simplices = fix.filtration.simplices;
+      const ours = gudhi.computeVolumeOptimalCyclesMergeTree(
+        simplices, fix.ambient_dim
+      );
+      assert.strictEqual(
+        ours.filter((r) => r.found).length,
+        fix.pairs.length,
+        'pair count mismatch'
+      );
+      for (const expected of fix.pairs) {
+        const hit = matchPair(ours, expected.birth, expected.death);
+        assert.ok(
+          hit,
+          `missing pair birth=${expected.birth} death=${expected.death}`
+        );
+        assert.strictEqual(hit.dimension, expected.degree);
+        assert.deepStrictEqual(
+          hit.cycleVertices,
+          expected.boundary_vertex_indexes
+        );
+      }
+    });
+  }
+
+  test('alpha tetrahedron cloud: merge-tree sanity on our alpha builder', () => {
+    const fix = loadFixture('alpha_tetrahedron_phtrees.json');
+    // Point3D requires weight (squared radius); unweighted => weight 0.
+    const points = fix.point_cloud.map(([x, y, z]) => ({ x, y, z, weight: 0 }));
+    const alpha = gudhi.computeWeightedAlphaComplex(points);
+    assert.ok(alpha.simplices.length > 0);
+    assert.ok(
+      alpha.simplices.every((s) => Number.isFinite(s.filtration)),
+      'alpha filtrations must be finite'
+    );
+    const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(
+      alpha.simplices, /*ambientDim=*/3
+    );
+    const h2 = cycles.filter((r) => r.found && r.dimension === 2);
+    assert.ok(h2.length >= 1, 'expected >=1 H2 volume-optimal cycle from alpha');
+    const covering = h2.find((r) => {
+      const set = new Set(r.cycleVertices);
+      return [0, 1, 2, 3].every((v) => set.has(v));
+    });
+    assert.ok(covering, 'expected a cycle using vertices 0,1,2,3');
+    // Squared-filtration caveat vs HomCloud PHTrees birth/death times.
+    assert.strictEqual(fix.squared_filtration_caveat, true);
+    assert.deepStrictEqual(
+      covering.cycleVertices.slice().sort((a, b) => a - b),
+      fix.pairs[0].boundary_vertex_indexes
+    );
+  });
+});
+
+describe('optional live HomCloud oracle (skip if missing)', () => {
+  test('live HomCloud optimal_volume agrees with fixtures when available', (t) => {
+    const result = runHomCloudScript(`import json, math, sys
+try:
+    import homcloud.interface as hc
+    from importlib.metadata import version
+    ver = version("homcloud")
+except Exception as e:
+    print("SKIP:" + str(e))
+    sys.exit(0)
+
+def verts(ov):
+    pts = None
+    for kwargs in ({"by":"vindexes"}, {"by":"vertex_indexes"}, {}):
+        try:
+            pts = ov.boundary_points(**kwargs) if kwargs else ov.boundary_points()
+            break
+        except TypeError:
+            continue
+    if pts is None:
+        pts = ov.boundary_points_symbols()
+    return sorted({int(p) for p in pts})
+
+simp = {(0,):0.0,(1,):0.0,(2,):0.0,(0,1):1.0,(1,2):1.0,(0,2):2.0,(0,1,2):3.0}
+pd = hc.PDList.from_simplicial_levelset(simp, save_boundary_map=True).dth_diagram(1)
+pair = [p for p in pd.pairs() if math.isfinite(p.death)][0]
+ov = pair.optimal_volume()
+print(json.dumps({"version": ver, "birth": float(pair.birth), "death": float(pair.death),
+                  "boundary_vertex_indexes": verts(ov)}))
+`)
+    if (!result || result.stdout.startsWith('SKIP:')) {
+      t.skip(result ? result.stdout : 'HomCloud Python not found');
+      return;
+    }
+    const live = JSON.parse(result.stdout);
+    const expected = loadFixture('triangle_cavity_r2.json').pairs[0];
+    assert.strictEqual(live.birth, expected.birth);
+    assert.strictEqual(live.death, expected.death);
+    assert.deepStrictEqual(live.boundary_vertex_indexes, expected.boundary_vertex_indexes);
+  });
+
+  test('live HomCloud PHTrees alpha tetrahedron (skip if missing)', (t) => {
+    const result = runHomCloudScript(`import json, math, sys
+try:
+    import homcloud.interface as hc
+except Exception as e:
+    print("SKIP:" + str(e))
+    sys.exit(0)
+pc = hc.example_data("tetrahedron")
+pdlist = hc.PDList.from_alpha_filtration(pc, save_boundary_map=True, save_phtrees=True, squared=True)
+pd = pdlist.dth_diagram(2)
+trees = pd.load_phtrees()
+out = []
+for b, d in zip(pd.births.tolist(), pd.deaths.tolist()):
+    if not math.isfinite(d):
+        continue
+    node = trees.pair_node_nearest_to(float(b), float(d))
+    out.append({
+        "birth": float(node.birth_time()),
+        "death": float(node.death_time()),
+        "boundary_vertex_indexes": sorted({int(s) for s in node.boundary_points_symbols()}),
+    })
+print(json.dumps(out))
+`)
+    if (!result || result.stdout.startsWith('SKIP:')) {
+      t.skip(result ? result.stdout : 'HomCloud Python not found');
+      return;
+    }
+    const live = JSON.parse(result.stdout);
+    const fix = loadFixture('alpha_tetrahedron_phtrees.json');
+    assert.strictEqual(live.length, fix.pairs.length);
+    for (let i = 0; i < live.length; i++) {
+      assert.deepStrictEqual(
+        live[i].boundary_vertex_indexes,
+        fix.pairs[i].boundary_vertex_indexes
+      );
+      assert.ok(Math.abs(live[i].birth - fix.pairs[i].birth) < 1e-6);
+      assert.ok(Math.abs(live[i].death - fix.pairs[i].death) < 1e-6);
     }
   });
 });

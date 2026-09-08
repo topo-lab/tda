@@ -1,0 +1,110 @@
+{
+  "source": "homcloud",
+  "version": "4.0.0",
+  "case": "square_two_triangles_r2",
+  "ambient_dim": 2,
+  "homology_degree": 1,
+  "method_note": "from_simplicial_levelset + Pair.optimal_volume()",
+  "filtration": {
+    "simplices": [
+      {
+        "vertices": [
+          0
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          1
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          2
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          3
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          0,
+          1
+        ],
+        "filtration": 1.0
+      },
+      {
+        "vertices": [
+          1,
+          2
+        ],
+        "filtration": 1.0
+      },
+      {
+        "vertices": [
+          2,
+          3
+        ],
+        "filtration": 1.0
+      },
+      {
+        "vertices": [
+          3,
+          0
+        ],
+        "filtration": 1.0
+      },
+      {
+        "vertices": [
+          0,
+          2
+        ],
+        "filtration": 1.5
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          2
+        ],
+        "filtration": 2.0
+      },
+      {
+        "vertices": [
+          0,
+          2,
+          3
+        ],
+        "filtration": 3.0
+      }
+    ]
+  },
+  "pairs": [
+    {
+      "birth": 1.0,
+      "death": 3.0,
+      "degree": 1,
+      "boundary_vertex_indexes": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "birth": 1.5,
+      "death": 2.0,
+      "degree": 1,
+      "boundary_vertex_indexes": [
+        0,
+        1,
+        2
+      ]
+    }
+  ]
+}

@@ -5,6 +5,16 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Volume-optimal cycle tests, HomCloud fixtures, and demo**: expanded native
+  and Node unit coverage (empty/no-pair, tolerance, square, error paths);
+  committed HomCloud JSON oracle fixtures under
+  `test/fixtures/homcloud_volume_optimal/` plus
+  `scripts/generate_homcloud_volume_fixtures.py` (external GPL HomCloud only —
+  never vendored); always-on WASM↔fixture compare and skip-if-missing live
+  HomCloud/PHTrees checks; `demos/volume_optimal_cycle_demo.html` visualizer
+  and optional `demos/plot_volume_optimal_fixture.py`. See
+  `docs/VOLUME_OPTIMAL_CYCLE.md` (squared-filtration caveat).
+
 - **Volume-optimal cycles (experimental MVP)**: clean-room merge-tree /
   Alexander-duality inverse PH for (n-1)-homology on convex triangulations
   in R^n (Obayashi 2018 / arXiv:1712.05103 §5). New header

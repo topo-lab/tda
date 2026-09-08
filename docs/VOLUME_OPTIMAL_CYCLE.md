@@ -120,3 +120,53 @@ merge-tree path (that would need the general-\(q\) LP). Matching a
 several simplices share a filtration value, pair identity follows the
 merge-tree edge, not GUDHI’s pair enumeration order. Do not claim HomCloud
 parity or GPL-solver optimality.
+
+
+## HomCloud oracle comparison (external, GPL)
+
+HomCloud is **GPL-3.0-or-later**. This MIT package never vendors or translates
+HomCloud source. Comparison is allowed via:
+
+1. **Committed JSON fixtures** under
+   `test/fixtures/homcloud_volume_optimal/` (HomCloud outputs only: birth,
+   death, degree, sorted `boundary_vertex_indexes`, plus `source` / `version`).
+2. **Generator script** `scripts/generate_homcloud_volume_fixtures.py` — run
+   with an external HomCloud install (e.g.
+   `/Users/hina/anaconda3/envs/TDA/bin/python`) to regenerate fixtures.
+3. **Always-on Node tests** that compare our WASM merge-tree results to the
+   committed fixtures (no HomCloud required at test time).
+4. **Optional live tests** that skip clearly when HomCloud is missing
+   (`HOMCLOUD_PYTHON` or the TDA conda env).
+
+Preferred HomCloud APIs for abstract filtrations matching our triangle /
+tetra / square tests:
+
+- `PDList.from_simplicial_levelset(..., save_boundary_map=True)` then
+  `pair.optimal_volume()` and boundary vertex indexes / symbols.
+- Alternatively `PDList.from_boundary_information(..., save_boundary_map=True)`.
+
+For alpha cavities: `from_alpha_filtration(..., save_boundary_map=True,
+save_phtrees=True)` then `pd.load_phtrees()` / `pair_node_nearest_to` and
+`boundary_points_symbols`. Example cloud: `hc.example_data("tetrahedron")`.
+
+### Squared filtration caveat
+
+HomCloud alpha filtrations default to **squared** radii (`squared=True`).
+Our WASM alpha builder also emits squared radii, but Delaunay/alpha
+implementations can differ numerically. Fixture / live PHTrees compares
+therefore treat **boundary vertex sets** as the primary agreement check;
+birth/death times are recorded for documentation and loose tolerance only.
+Do **not** claim bit-identical HomCloud compatibility in product copy.
+
+## Visualizer
+
+Open `demos/volume_optimal_cycle_demo.html` via a local static server that
+serves the repo root (so `../dist` WASM resolves), e.g.
+`python3 -m http.server 8000 --directory .` then visit
+`/demos/volume_optimal_cycle_demo.html`. Presets: triangle, tetrahedron,
+square. Highlights cycle vertices/edges and volume cells; pair selector;
+experimental banner.
+
+Optional offline sketch:
+`python3 demos/plot_volume_optimal_fixture.py test/fixtures/homcloud_volume_optimal/triangle_cavity_r2.json`
+(requires matplotlib).

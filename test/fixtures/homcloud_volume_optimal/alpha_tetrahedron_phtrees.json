@@ -1,0 +1,44 @@
+{
+  "source": "homcloud",
+  "version": "4.0.0",
+  "case": "alpha_tetrahedron_phtrees",
+  "ambient_dim": 3,
+  "homology_degree": 2,
+  "method_note": "from_alpha_filtration(save_phtrees=True) + pair_node_nearest_to; squared filtration (HomCloud default). Boundary from boundary_points_symbols.",
+  "squared_filtration_caveat": true,
+  "point_cloud": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      8.0,
+      0.0,
+      0.0
+    ],
+    [
+      5.0,
+      6.0,
+      0.0
+    ],
+    [
+      4.0,
+      2.0,
+      6.0
+    ]
+  ],
+  "pairs": [
+    {
+      "birth": 19.600000000000005,
+      "death": 21.069444444444443,
+      "degree": 2,
+      "boundary_vertex_indexes": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}

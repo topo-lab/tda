@@ -60,3 +60,6 @@ CLAUDE.md
 __pycache__/
 benchmarks/container_results/
 .gstack/
+
+# HomCloud live-oracle temp scripts written by Node tests
+test/fixtures/homcloud_volume_optimal/_live_*.py
