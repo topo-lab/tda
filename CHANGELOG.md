@@ -425,6 +425,47 @@ All notable changes and fixes to this project are documented in this file.
   above the bound; 22 of them on the n = 40 cloud).
 
 ### Fixed
+- **CORRECTNESS: cubical (T-construction) axis order on non-square grids.**
+  `computeCubicalPersistence2D`, `computeCubicalComplex2D` and
+  `computeCubicalComplex3D` handed GUDHI's `Bitmap_cubical_complex` its extents
+  as `{height, width}` / `{depth, height, width}`. GUDHI reads the flat
+  top-cell array with `sizes[0]` varying fastest
+  (`Bitmap_cubical_complex_base<T>::set_up_containers` leaves
+  `multipliers[0] == 1`, gudhi/Bitmap_cubical_complex_base.h:564-576, and
+  `Top_dimensional_cells_iterator::operator++` advances `counter[0]` first,
+  same header lines 325-338), and every caller passes row-major data (x
+  fastest), so the correct extents are `{width, height}` and
+  `{width, height, depth}`. The old order was **not** a transpose: it read the
+  array with the wrong stride. On a square grid that came out as an exact
+  transpose of the picture, and a transpose is a cellular isomorphism, so the
+  diagram was unaffected — which is why no existing test caught it. On any
+  non-square grid the image was scrambled and the answer was simply wrong.
+  Measured on an 11x9 two-hole image whose true diagram is H0 (0, inf) plus
+  H1 (0, 1) twice: the old code reported nine H0 classes and no H1 class, and
+  seven H0 classes and no H1 class for the same image transposed — it
+  disagreed with itself about the same picture. Both are correct now.
+  - Unaffected: the general `computeCubicalPersistence(dimensions, values)`
+    and `computeCubicalComplex(dimensions, values)` bindings, which pass the
+    caller's vector through unchanged; and
+    `computeCubicalPersistenceFromVertices2D` (the V-construction), which
+    never touched GUDHI's bitmap and is bit-for-bit identical, pinned by
+    frozen non-square diagrams in `test/cubical_axes.test.mjs`.
+  - Unchanged for square input: T-construction diagrams on square images are
+    bit-for-bit what they were, also pinned by frozen baselines, so nothing
+    silently moves for an existing caller who was on square grids.
+  - No recorded fixture or published number changed: every cubical example,
+    test and benchmark in the tree used square grids.
+  - **User-visible metadata change:** `CubicalComplexResult.dimensions` from
+    the `*2D` / `*3D` convenience methods now reports `[width, height]` and
+    `[width, height, depth]` instead of the reverse, so that it names the
+    bitmap that was actually built. Square input is unaffected.
+  - New oracles: an independent F2 boundary-matrix reduction over the
+    T-construction, written from the definition and sharing no code with the
+    engine, in `test/cubical_axes.test.mjs` (10 tests) and
+    `test/native/test_cubical_axes.cpp` (6 tests under ASan/UBSan, which also
+    pins GUDHI's own bitmap convention so an upstream layout change would fail
+    loudly). `test/native/run.sh` now locates GUDHI and Boost headers for the
+    tests that need them, and skips those tests loudly if they are absent.
 - A mosaic cell whose vertex lookup failed was still emitted with the vertices
   that *had* been found, so a tetrahedron could come out as a triangle carrying
   the cell's radius and the result would not be a subdivision of the mosaic. The
