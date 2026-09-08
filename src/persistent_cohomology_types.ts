@@ -46,6 +46,27 @@ export interface BettiNumbers {
   betti: number[];  // [β₀, β₁, β₂, ...]
 }
 
+
+//=============================================================================
+// VOLUME-OPTIMAL CYCLES (experimental)
+//=============================================================================
+
+/** Experimental inverse-PH result (Obayashi 2018 merge-tree path). */
+export interface VolumeOptimalCycleResult {
+  dimension: number;
+  birth: number;
+  death: number;
+  /** Unique sorted vertex indices of the volume-optimal cycle (Explorer highlight). */
+  cycleVertices: number[];
+  /** (n-1)-simplices in the Z2 boundary of the optimal volume. */
+  cycleSimplices: number[][];
+  /** n-simplices comprising the optimal volume. */
+  volumeSimplices: number[][];
+  found: boolean;
+  /** Currently always "merge_tree" when found via the shipped path. */
+  method: string;
+}
+
 //=============================================================================
 // MODULE INTERFACE
 //=============================================================================
@@ -93,6 +114,9 @@ export interface GudhiPersistentCohomologyModule {
 
   // Persistent Cohomology (from GUDHI Persistent_cohomology)
   computePersistence(simplices: any, coeffField?: number): any;
+  // Volume-optimal cycles (experimental, merge-tree / Alexander duality)
+  computeVolumeOptimalCycle(simplices: any, ambientDim: number, birth: number, death: number): any;
+  computeVolumeOptimalCyclesMergeTree(simplices: any, ambientDim: number): any;
   filterByLifetime(pairs: any, minLifetime: number): any;
   getPersistencePairsByDimension(pairs: any, dimension: number): any;
   getEssentialPairs(pairs: any): any;

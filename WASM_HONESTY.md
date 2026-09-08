@@ -75,6 +75,7 @@ A previous pass confirmed these facts but failed to write them. This file record
 
 ## What not to claim
 
+- Not that `computeVolumeOptimalCycle` / merge-tree inverse PH covers general-q volume-optimal cycles or HomCloud parity: the shipped path is the Obayashi 2018 §5 merge-tree for (n-1)-homology on convex triangulations in R^n only (see `docs/VOLUME_OPTIMAL_CYCLE.md`).
 - Not all of GUDHI.
 - Not published to the public package registry.
 - Not a public GitHub repo until the founder makes it so.
