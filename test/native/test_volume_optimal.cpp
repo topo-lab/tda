@@ -2,6 +2,7 @@
 // Experimental API — Obayashi 2018 §5 / arXiv:1712.05103. No HomCloud code.
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 #include <vector>
 
 #include "../../src/geom/volume_optimal_cycle.hpp"
@@ -56,7 +57,7 @@ TEST(square_two_triangles_returns_nonempty_cycle_vertices) {
 
   const auto all =
       compute_volume_optimal_cycles_merge_tree(simplices, filt, 2);
-  CHECK(!all.empty());
+  CHECK(all.size() == 2);
   for (const auto& r : all) {
     CHECK(r.dimension == 1);
     CHECK(r.found);
@@ -65,11 +66,20 @@ TEST(square_two_triangles_returns_nonempty_cycle_vertices) {
     CHECK(r.death >= r.birth);
   }
 
-  auto longest = all[0];
+  // Matches HomCloud oracle fixtures for this abstract filtration.
+  bool saw_small = false;
+  bool saw_large = false;
   for (const auto& r : all) {
-    if ((r.death - r.birth) > (longest.death - longest.birth)) longest = r;
+    if (std::fabs(r.birth - 1.5) < 1e-12 && std::fabs(r.death - 2.0) < 1e-12) {
+      CHECK(r.cycle_vertices == (std::vector<int>{0, 1, 2}));
+      saw_small = true;
+    }
+    if (std::fabs(r.birth - 1.0) < 1e-12 && std::fabs(r.death - 3.0) < 1e-12) {
+      CHECK(r.cycle_vertices == (std::vector<int>{0, 1, 2, 3}));
+      saw_large = true;
+    }
   }
-  CHECK(!longest.cycle_vertices.empty());
+  CHECK(saw_small && saw_large);
 }
 
 TEST(tetrahedron_cavity_r3_has_one_h2_cycle) {
@@ -97,6 +107,23 @@ TEST(tetrahedron_cavity_r3_has_one_h2_cycle) {
   CHECK(all[0].cycle_simplices.size() == 4);
 }
 
+TEST(empty_filtration_returns_no_pairs) {
+  std::vector<std::vector<int>> simplices;
+  std::vector<double> filt;
+  const auto all =
+      compute_volume_optimal_cycles_merge_tree(simplices, filt, 2);
+  CHECK(all.empty());
+}
+
+TEST(no_n_simplices_returns_no_pairs) {
+  // Only edges — no 2-simplices in R^2, so merge-tree has nothing to do.
+  std::vector<std::vector<int>> simplices = {{0}, {1}, {2}, {0, 1}, {1, 2}, {0, 2}};
+  std::vector<double> filt = {0, 0, 0, 1, 1, 1};
+  const auto all =
+      compute_volume_optimal_cycles_merge_tree(simplices, filt, 2);
+  CHECK(all.empty());
+}
+
 TEST(missing_pair_reports_not_found) {
   std::vector<std::vector<int>> simplices = {{0}, {1}, {0, 1}};
   std::vector<double> filt = {0, 0, 1};
@@ -104,6 +131,23 @@ TEST(missing_pair_reports_not_found) {
       simplices, filt, 2, /*birth=*/0.0, /*death=*/1.0);
   CHECK(!r.found);
   CHECK(r.cycle_vertices.empty());
+  CHECK(r.method == "merge_tree");
+}
+
+TEST(tolerance_matches_nearby_birth_death) {
+  std::vector<std::vector<int>> simplices = {
+      {0}, {1}, {2}, {0, 1}, {1, 2}, {0, 2}, {0, 1, 2}};
+  std::vector<double> filt = {0, 0, 0, 1, 1, 2, 3};
+  auto exact = compute_volume_optimal_cycle_merge_tree(
+      simplices, filt, 2, 2.0, 3.0, /*tol=*/1e-9);
+  CHECK(exact.found);
+  auto near = compute_volume_optimal_cycle_merge_tree(
+      simplices, filt, 2, 2.0 + 5e-10, 3.0 - 5e-10, /*tol=*/1e-9);
+  CHECK(near.found);
+  CHECK(near.cycle_vertices == exact.cycle_vertices);
+  auto miss = compute_volume_optimal_cycle_merge_tree(
+      simplices, filt, 2, 2.0 + 1e-6, 3.0, /*tol=*/1e-9);
+  CHECK(!miss.found);
 }
 
 TEST(rejects_infinite_death_target) {
@@ -112,4 +156,39 @@ TEST(rejects_infinite_death_target) {
   std::vector<double> filt = {0, 0, 0, 1, 1, 2, 3};
   CHECK_THROWS(compute_volume_optimal_cycle_merge_tree(
       simplices, filt, 2, 2.0, std::numeric_limits<double>::infinity()));
+}
+
+TEST(rejects_death_before_birth) {
+  std::vector<std::vector<int>> simplices = {
+      {0}, {1}, {2}, {0, 1}, {1, 2}, {0, 2}, {0, 1, 2}};
+  std::vector<double> filt = {0, 0, 0, 1, 1, 2, 3};
+  CHECK_THROWS(compute_volume_optimal_cycle_merge_tree(
+      simplices, filt, 2, 3.0, 2.0));
+}
+
+TEST(rejects_bad_ambient_dim) {
+  std::vector<std::vector<int>> simplices = {{0}, {1}, {0, 1}};
+  std::vector<double> filt = {0, 0, 1};
+  CHECK_THROWS(compute_volume_optimal_cycles_merge_tree(simplices, filt, 0));
+  CHECK_THROWS(compute_volume_optimal_cycles_merge_tree(simplices, filt, -1));
+}
+
+TEST(rejects_size_mismatch_and_empty_simplex) {
+  std::vector<std::vector<int>> a = {{0}, {1}};
+  std::vector<double> fa = {0};
+  CHECK_THROWS(compute_volume_optimal_cycles_merge_tree(a, fa, 1));
+
+  std::vector<std::vector<int>> b = {{}, {0}};
+  std::vector<double> fb = {0, 0};
+  CHECK_THROWS(compute_volume_optimal_cycles_merge_tree(b, fb, 1));
+}
+
+TEST(rejects_duplicate_vertices_and_nonfinite_filtration) {
+  std::vector<std::vector<int>> dups = {{0}, {0, 0}};
+  std::vector<double> fd = {0, 1};
+  CHECK_THROWS(compute_volume_optimal_cycles_merge_tree(dups, fd, 1));
+
+  std::vector<std::vector<int>> ok = {{0}, {1}};
+  std::vector<double> nanf = {0, std::numeric_limits<double>::quiet_NaN()};
+  CHECK_THROWS(compute_volume_optimal_cycles_merge_tree(ok, nanf, 1));
 }
