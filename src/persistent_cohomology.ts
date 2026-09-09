@@ -10,7 +10,9 @@
  *
  * Rips uses GUDHI `Rips_complex`; explicit `*Manual` methods retain the former
  * simplex-tree expansion for differential testing and fallback use.
- * Explicit `*Greedy` methods retain the former Wasserstein approximation.
+ * `computeRipsPersistenceRipser*` is a separate Ripser-backed persistence path
+ * that does not materialize a simplex tree. Explicit `*Greedy` methods retain
+ * the former Wasserstein approximation.
  */
 
 // @ts-ignore - WASM module generated at build time
@@ -61,6 +63,8 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeRipsComplexFromDistanceMatrix',
   'computeRipsComplexManual',
   'computeRipsComplexFromDistanceMatrixManual',
+  'computeRipsPersistenceRipser',
+  'computeRipsPersistenceRipserFromDistanceMatrix',
   'computeCechComplex',
   'computeEllipsoidRipsComplex',
   'computeEllipsoidCechComplex',
@@ -2237,6 +2241,125 @@ export class GudhiPersistentCohomology {
       diagram
     };
   }
+
+  /**
+   * Vietoris-Rips persistence via vendored Ripser (implicit cofacets).
+   *
+   * Does not build a GUDHI simplex tree. Existing `computeRipsComplex` /
+   * `computePersistence` paths are unchanged. `threshold` is a diameter
+   * cutoff; omit or pass `Infinity` for Ripser's enclosing-radius default.
+   * `modulus` must be a prime in [2, 251] (default 2).
+   *
+   * Note: Ripser's `maxDim = k` still uses (k+1)-cofacets internally, so H_k
+   * deaths can appear without materializing those simplices. Matching the
+   * GUDHI path for H1 therefore needs GUDHI `maxSimplexDimension >= 2`.
+   */
+  computeRipsPersistenceRipser(
+    points: number[],
+    dimension: number,
+    maxDim: number,
+    threshold: number = Number.POSITIVE_INFINITY,
+    modulus: number = 2
+  ): PersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (!Array.isArray(points) || points.length === 0) {
+      throw Object.assign(new Error('points must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(dimension) || dimension <= 0) {
+      throw Object.assign(new Error('dimension must be a positive integer'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (points.length % dimension !== 0) {
+      throw Object.assign(new Error('points length must be a multiple of dimension'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(maxDim) || maxDim < 0) {
+      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!(threshold >= 0)) {
+      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(modulus) || modulus < 2) {
+      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    }
+
+    const pointsVector = new (this.module as any).VectorDouble();
+    try {
+      for (const value of points) {
+        pointsVector.push_back(value);
+      }
+      const pairsVector = this.module.computeRipsPersistenceRipser(
+        pointsVector,
+        dimension,
+        maxDim,
+        threshold,
+        modulus
+      );
+      return takePersistenceResult(pairsVector);
+    } catch (error: any) {
+      throw new Error(`Ripser Rips persistence failed: ${error?.message || error}`);
+    } finally {
+      pointsVector.delete();
+    }
+  }
+
+  /**
+   * Ripser Rips persistence from a dense row-major distance matrix.
+   * See `computeRipsPersistenceRipser` for threshold / modulus semantics.
+   */
+  computeRipsPersistenceRipserFromDistanceMatrix(
+    distanceMatrix: number[],
+    numPoints: number,
+    maxDim: number,
+    threshold: number = Number.POSITIVE_INFINITY,
+    modulus: number = 2
+  ): PersistenceResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (!Array.isArray(distanceMatrix) || distanceMatrix.length === 0) {
+      throw Object.assign(new Error('distanceMatrix must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(numPoints) || numPoints < 2) {
+      throw Object.assign(new Error('numPoints must be an integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (distanceMatrix.length !== numPoints * numPoints) {
+      throw Object.assign(new Error('distanceMatrix length must equal numPoints^2'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(maxDim) || maxDim < 0) {
+      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!(threshold >= 0)) {
+      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(modulus) || modulus < 2) {
+      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    }
+
+    const matrixVector = new (this.module as any).VectorDouble();
+    try {
+      for (const value of distanceMatrix) {
+        matrixVector.push_back(value);
+      }
+      const pairsVector = this.module.computeRipsPersistenceRipserFromDistanceMatrix(
+        matrixVector,
+        numPoints,
+        maxDim,
+        threshold,
+        modulus
+      );
+      return takePersistenceResult(pairsVector);
+    } catch (error: any) {
+      throw new Error(
+        `Ripser Rips persistence from distance matrix failed: ${error?.message || error}`
+      );
+    } finally {
+      matrixVector.delete();
+    }
+  }
+
 
   /**
    * Compute Betti curve - Betti numbers as a function of filtration value

@@ -6,13 +6,14 @@ set -euo pipefail
 # - Weighted Alpha Complex (src/geom over the vendored Geogram Delaunay PSM)
 # - Persistent Cohomology (from GUDHI Persistent_cohomology)
 # - Simplex Tree operations
-# - Rips Complex
+# - Rips Complex (GUDHI) + Ripser persistence path
 
 readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly DIST_DIR="$ROOT_DIR/dist"
 readonly SRC_DIR="$ROOT_DIR/src"
 readonly SRC_FILE="$SRC_DIR/persistent_cohomology.cpp"
 readonly HERA_INCLUDE_DIR="$ROOT_DIR/third_party/hera/include"
+readonly RIPSER_DIR="$ROOT_DIR/third_party/ripser"
 
 # Build configuration
 readonly BUILD_MODE="${BUILD_MODE:-release}"
@@ -147,7 +148,9 @@ esac
 COMPILE_FLAGS=(
     "$SRC_FILE"
     "$ROOT_DIR/third_party/geogram_delaunay/Delaunay_psm.cpp"
+    "$RIPSER_DIR/ripser.cpp"
     -DGEO_STATIC_LIBS
+    -DRIPSER_AS_LIB
     -std="$CXX_STANDARD"
     $OPT_LEVEL
     $SIMD_FLAGS
@@ -194,6 +197,7 @@ fi
 # Add include paths
 COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
 COMPILE_FLAGS+=(-I"$HERA_INCLUDE_DIR")
+COMPILE_FLAGS+=(-I"$RIPSER_DIR")
 if [ -n "$BOOST_INCLUDE_DIR" ]; then
   COMPILE_FLAGS+=(-I"$BOOST_INCLUDE_DIR")
 fi
@@ -209,6 +213,7 @@ fi
 COMPILE_FLAGS+=("-ffile-prefix-map=$ROOT_DIR=tda-wasm")
 COMPILE_FLAGS+=("-ffile-prefix-map=$GUDHI_INCLUDE_DIR=gudhi/include")
 COMPILE_FLAGS+=("-ffile-prefix-map=$HERA_INCLUDE_DIR=hera/include")
+COMPILE_FLAGS+=("-ffile-prefix-map=$RIPSER_DIR=ripser")
 if [ -n "$BOOST_INCLUDE_DIR" ]; then
   COMPILE_FLAGS+=("-ffile-prefix-map=$BOOST_INCLUDE_DIR=boost/include")
 fi
@@ -259,7 +264,7 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
   "cxx_standard": "$CXX_STANDARD",
   "emscripten": "$(em++ -dumpversion 2>/dev/null | head -n1)",
   "gudhi_version": "${GUDHI_VERSION:-3.11.0}",
-  "geometry": "src/geom over third_party/geogram_delaunay (no CGAL)"
+  "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips persistence also via third_party/ripser"
 }
 JSON
 else

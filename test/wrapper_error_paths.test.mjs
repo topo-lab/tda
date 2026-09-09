@@ -105,6 +105,8 @@ function throwingModule() {
     computeRipsComplexManual: fail,
     computeRipsComplexFromDistanceMatrix: fail,
     computeRipsComplexFromDistanceMatrixManual: fail,
+    computeRipsPersistenceRipser: fail,
+    computeRipsPersistenceRipserFromDistanceMatrix: fail,
     computeCechComplex: fail,
     computeKFoldCoverComplex: fail,
     computeEllipsoidRipsComplex: fail,

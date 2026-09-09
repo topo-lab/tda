@@ -2,7 +2,8 @@
  * Core type definitions for tda-wasm.
  *
  * Shared across modules. Rips complexes reuse `AlphaComplexResult`; the
- * default Rips methods are backed by GUDHI `Rips_complex`.
+ * default Rips methods are backed by GUDHI `Rips_complex`;
+ * `computeRipsPersistenceRipser*` is a separate Ripser persistence path.
  * q-Wasserstein lives on `GudhiPersistentCohomology`; default methods use
  * Hera optimal transport and explicit `*Greedy` methods retain the legacy
  * approximation.
@@ -35,7 +36,8 @@ export interface Simplex {
 
 /**
  * Result from simplicial complex computation (alpha, Rips, Cech, cubical).
- * Default Rips methods use GUDHI Rips_complex; explicit Manual methods retain
+ * Default Rips methods use GUDHI Rips_complex; Ripser persistence is separate;
+ * explicit Manual methods retain
  * the former simplex-tree expansion fallback.
  * Wrapper Wasserstein APIs are independent of this result type.
  */
