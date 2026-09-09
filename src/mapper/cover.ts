@@ -72,12 +72,7 @@ export function buildIntervalCover(
       `(a constant lens has no cover to scrub)`
     );
   }
-  if (!Number.isInteger(intervals) || intervals < 1) {
-    throw new Error(`intervals must be a positive integer, got ${intervals}`);
-  }
-  if (typeof overlap !== 'number' || !(overlap >= 0 && overlap < 1)) {
-    throw new Error(`overlap must lie in [0, 1), got ${overlap}`);
-  }
+  validateCoverOptions(intervals, overlap);
 
   const N = intervals;
   const g = overlap;
@@ -97,6 +92,19 @@ export function buildIntervalCover(
   }
 
   return { min, max, intervals: N, overlap: g, length, step, sets };
+}
+
+/**
+ * Argument checks shared by `buildIntervalCover` and `computeMapper`, so the
+ * cover parameters are rejected with the same message from either entry.
+ */
+export function validateCoverOptions(intervals: number, overlap: number): void {
+  if (!Number.isInteger(intervals) || intervals < 1) {
+    throw new Error(`intervals must be a positive integer, got ${intervals}`);
+  }
+  if (typeof overlap !== 'number' || !(overlap >= 0 && overlap < 1)) {
+    throw new Error(`overlap must lie in [0, 1), got ${overlap}`);
+  }
 }
 
 /** Smallest and largest lens value; both finite when the input is. */

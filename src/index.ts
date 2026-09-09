@@ -15,5 +15,8 @@ export {
 export * from './persistent_cohomology_types.js';
 export * from './types.js';
 
+// Mapper instrument (pure TypeScript, no WASM; also importable as 'tda-wasm/mapper')
+export * from './mapper/index.js';
+
 // Legacy alias for backwards compatibility
 export { GudhiPersistentCohomology as GudhiAlphaComplex } from './persistent_cohomology.js';

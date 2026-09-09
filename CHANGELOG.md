@@ -19,6 +19,27 @@ All notable changes and fixes to this project are documented in this file.
   against Z/2 Betti numbers computed without persistence code, the insert-only
   case against `computePersistence`, and boundary-order independence; a second
   backend plugs into its `BACKENDS` list. No backend was changed.
+- **Mapper instrument M1 + M2: `computeMapper` and the `topolab.mapper.v1`
+  record**. Pure TypeScript under `src/mapper/` (no WASM, no link into
+  `src/geom`; importable from the package root or as `tda-wasm/mapper`).
+  Scalar lens (`coordinate` axis or a caller-supplied `user` channel), a
+  one-dimensional cover of the lens range by N closed intervals with overlap
+  fraction g in [0, 1) under a stated endpoint rule
+  (`l = L / (1 + (N-1)(1-g))`, `hi_i = lo_{i+1} + g l`, last endpoint pinned
+  to the range maximum), closed-interval pull-back, a named and replaceable
+  clustering step (`threshold_components`: connected components of the
+  epsilon graph, epsilon supplied, no default), and the nerve's 1-skeleton
+  with deterministic node ids, sorted edges and shared-point weights. Two
+  runs are byte-identical. Validation in the wrapper's style. 25 Node tests
+  on hand-built toys (line to path, circle with height lens to one cycle,
+  separated grids to two components, a point in an overlap joins its
+  clusters, overlap 0 shares endpoints exactly) plus a seeded two-circles
+  fixture (`test/fixtures/mapper/`, generator committed) pinned to two
+  disjoint cycles, 24 nodes and 24 edges. Decisions the M0 sketch left open
+  are recorded in `docs/MAPPER_RECORD.md`. Mapper is not persistent
+  homology and the nerve depends on the cover and the clusterer; see
+  `WASM_HONESTY.md`.
+
 - **Mapper instrument M0 (SPEC + schema only)**: product framing and
   clean-room algorithm outline in `docs/MAPPER_INSTRUMENT.md` (Singh et al.;
   cubical cover; trivial + one clusterer later; MIT path under `src/mapper`;
