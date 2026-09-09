@@ -326,6 +326,16 @@ compute_volume_optimal_cycles_merge_tree(
   results.reserve(edges.size());
 
   for (const auto& e : edges) {
+    // A merge whose face and absorbed cell carry the SAME filtration value is
+    // a zero-persistence pair: the cavity is born and closed at one instant, so
+    // it is not a feature of the diagram and GUDHI does not report it either.
+    // The merge itself stays in the tree above — it is a real link, and a
+    // longer-lived pair's optimal volume may descend through it — but it emits
+    // no volume-optimal cycle. Without this, an alpha complex returns one
+    // "cycle" per n-simplex (507 on the 150-point sphere fixture, where the
+    // diagram has exactly one finite H2 pair).
+    if (!(e.death > e.birth)) continue;
+
     std::vector<int> volume_nodes;
     std::vector<int> stack = {e.child};
     std::vector<char> seen(n_cells.size(), 0);
