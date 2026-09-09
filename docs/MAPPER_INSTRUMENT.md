@@ -1,13 +1,23 @@
-# Mapper instrument (M0 — SPEC only)
+# Mapper instrument
 
 Product and design note for the **Mapper** instrument class in tda-wasm /
-Topolab. This milestone is **documentation and schema only**. No compute, no
-WASM binding, no Explorer UI.
+Topolab.
 
-- **Milestone:** M0 (SPEC + `topolab.mapper.v1` schema)
-- **Compute:** deferred to M1 (core) / M2 (bindings + fixtures)
+- **Milestone:** M2 — compute and record shipped; no Explorer UI
+- **Compute:** `computeMapper` in `src/mapper/compute.ts`, pure TypeScript
+  (no WASM binding, no link into `src/geom`); also importable as
+  `tda-wasm/mapper`
 - **UI:** out of scope (Explorer / TopoScope playhead consumers come later)
 - **Schema:** [`MAPPER_RECORD.md`](./MAPPER_RECORD.md) (`topolab.mapper.v1`)
+
+Why TypeScript and not C++ with an embind binding: nothing in the pipeline
+needs the geometry kernel or GUDHI. The instrument's playhead is the cover
+(resolution and overlap) and its cluster scale, and every tick of that
+playhead is a full recompute; a pure-TS path recomputes without marshalling
+the cloud into WASM memory, needs no `initialize()`, behaves identically in
+browser, worker and Node, and can be split into its own package later. Cost
+is \(O(nN)\) for the pull-back plus \(O(m^2)\) distances per pull-back of
+\(m\) points, which is well inside a frame for the clouds the Explorer draws.
 
 ## Product framing — second instrument class
 
@@ -52,33 +62,45 @@ Classic Mapper, specialized for our MVP path:
    (or indices into a distance matrix — later). Optional weights are out of
    scope for MVP.
 2. **Lens.** A map \(f \colon X \to \mathbb{R}^d\) with \(d \in \{1,2\}\) for
-   planned covers. MVP ships **scalar** lenses (\(d=1\)): coordinate axis,
-   first PCA coordinate, simple density proxy, or a caller-supplied
-   `Float64Array` of length \(n\).
+   planned covers. Shipped: **scalar** lenses (\(d=1\)), either one ambient
+   coordinate (`coordinate`, with `axis`) or a caller-supplied channel of
+   length \(n\) (`user`, optionally with a `name`). PCA, density and other
+   derived channels are the caller's to compute and pass as `user`.
 3. **Cover.** An overlapping **cubical cover** of a bounding box of \(f(X)\):
    for \(d=1\), a sequence of closed intervals of common length with prescribed
-   **overlap fraction**; for \(d=2\) later, a grid of axis-aligned rectangles
-   with per-axis overlap. Cover sets are denoted \(U_1,\ldots,U_m\).
+   **overlap fraction** \(g \in [0, 1)\), endpoint rule written out in
+   `MAPPER_RECORD.md` and above `buildIntervalCover`; for \(d=2\) later, a
+   grid of axis-aligned rectangles with per-axis overlap. Cover sets are
+   denoted \(U_1,\ldots,U_m\).
 4. **Pullback.** For each \(i\), form \(X_i = f^{-1}(U_i) = \{ x \in X :
-   f(x) \in U_i \}\).
+   f(x) \in U_i \}\). A point whose lens value lies in an overlap is in
+   every pull-back whose interval contains it.
 5. **Cluster.** Partition each nonempty \(X_i\) into clusters
    \(C_{i,1},\ldots,C_{i,k_i}\).
-   - **Trivial / graph connected components (MVP):** build a threshold graph on
-     \(X_i\) (ϵ-neighborhood or k-NN) and take connected components.
-   - **One named clusterer (M1+/M2):** a single additional algorithm (e.g.
-     single-linkage cut or DBSCAN-style density clustering), selected by an
-     explicit `cluster.method` field — never a silent default swap.
+   - **Shipped, `threshold_components`:** connected components of the graph
+     joining two points of \(X_i\) at Euclidean distance \(\le \varepsilon\)
+     (single linkage cut at \(\varepsilon\)); \(\varepsilon\) is supplied by
+     the caller, there is no default.
+   - **One additional named clusterer (open):** a single additional algorithm
+     (e.g. DBSCAN-style density clustering), selected by an explicit
+     `cluster.method` field — never a silent default swap. The step is a
+     named function (`Clusterer` in `src/mapper/cluster.ts`), so adding one
+     is a new case in `makeClusterer`, not a change to the pipeline.
 6. **Nerve.** Nodes of the Mapper complex are the clusters \(C_{i,j}\). A
    \(p\)-simplex exists when \(p+1\) clusters have nonempty common intersection
-   in \(X\). **MVP emits the 1-skeleton only** (nodes + edges). Higher
-   simplices are deferred.
+   in \(X\). **The 1-skeleton only is emitted** (nodes + edges, with the
+   number of shared points as edge weight). Higher simplices are deferred.
+   Node ids follow (cover set, smallest member); edges are `source < target`,
+   sorted; two runs on the same input are byte-identical.
 7. **Record.** Emit `topolab.mapper.v1` (see `MAPPER_RECORD.md`) with lens,
    cover, cluster, nerve summary, nodes (member point indices), edges, and
    provenance.
 
-Complexity sketch (expected M1): linear in \(n\) times cover cardinality for
-pullbacks; clustering cost dominates per cover set; nerve edges are pairwise
-cluster-intersection checks (or inverted-index by point membership).
+Cost: \(O(nN)\) for the pull-backs (a closed-interval test per point and
+interval, deliberately not the floor-division shortcut, which can disagree
+with the closed test by an ulp at a boundary); \(O(m^2)\) distances per
+pull-back of \(m\) points for the threshold clusterer; nerve edges by an
+inverted index from points to nodes.
 
 ## MIT path under `src/mapper`
 
@@ -91,22 +113,25 @@ cluster-intersection checks (or inverted-index by point membership).
 | Oracles | External tools may generate **fixtures** (JSON only) for tests; generators stay optional scripts and are never linked into WASM |
 | Packaging | No CPES, CommutativeGrid, or non-TDA packaging demos in this instrument |
 
-M0 creates only `src/mapper/README.md` (pointer) and a types sketch. Algorithms
-arrive in M1/M2.
+`src/mapper` holds `types.ts` (record and options), `lens.ts`, `cover.ts`,
+`distance.ts`, `cluster.ts`, `nerve.ts`, `compute.ts` and `index.ts`. The
+distance primitive is written there rather than imported from `src/geom`, so
+the directory has no dependency on the rest of the engine.
 
 ## MVP vs deferred
 
 | Item | Status |
 |------|--------|
 | Product SPEC + honesty (`MAPPER_INSTRUMENT.md`) | **M0 (this doc)** |
-| `topolab.mapper.v1` schema / types sketch | **M0** |
-| Scalar lens + 1D cubical (interval) cover + overlap | **M1** |
-| Trivial clustering (threshold connected components) | **M1** |
-| 1-skeleton nerve + member point indices | **M1** |
-| JSON / TS record emit matching the schema | **M1** |
-| One additional named clusterer | **M1 or M2** |
-| WASM / public TS API surface | **M2** |
-| Native + Node fixtures / differential tests | **M2** |
+| `topolab.mapper.v1` schema / types | **M0**, amended at M2 (decisions table in `MAPPER_RECORD.md`) |
+| Scalar lens (`coordinate`, `user`) + 1D cubical (interval) cover + overlap | **Shipped (M1)** |
+| Trivial clustering (`threshold_components`) | **Shipped (M1)** |
+| 1-skeleton nerve + member point indices | **Shipped (M1)** |
+| JSON / TS record emit matching the schema (`computeMapper`) | **Shipped (M2)** |
+| One additional named clusterer | **Open** (the step is replaceable; no second method yet) |
+| Public TS API surface (`tda-wasm/mapper`, re-exported from the root) | **Shipped (M2)**; no WASM binding by design |
+| Node fixture (`test/fixtures/mapper/two_circles_2d.json`) with the nerve pinned | **Shipped (M2)**; no native fixture because there is no native code |
+| `pca1` / `density` lenses inside the engine | **Not planned**: pass any channel as `user` |
 | 2D cubical cover (rectangle grid) | **Deferred** |
 | Mapper complex above dimension 1 (filled triangles, …) | **Deferred** |
 | Multiscale Mapper, Ball Mapper, Mapper on graphs | **Deferred** |
@@ -150,14 +175,22 @@ planned in `topolab.mapper.v1`. Do not invent a second ad-hoc UI schema.
   ran.
 - **MVP nerve is a graph.** Shipping triangles later is an additive schema /
   minor bump conversation, not a quiet reinterpretation of `edges`.
-- **M0 ships no numbers.** Until M1, any demo that draws a “Mapper graph”
-  without this pipeline is out of contract.
+- **Only this pipeline draws a Mapper graph.** A demo that draws a “Mapper
+  graph” without going through `computeMapper` is out of contract.
+- **Two covers give two pictures**, and the tests say so on purpose: the same
+  64 points on a circle under the same lens and clusterer are one 8-cycle at
+  overlap 0.3 and eight isolated nodes at overlap 0
+  (`test/mapper_record.test.mjs`). This is the instrument working, not a
+  defect.
 
 ## Milestone checklist
 
 - [x] M0 — SPEC + schema (+ optional `src/mapper` pointer)
-- [ ] M1 — clean-room compute (lens, cubical cover, trivial clusterer, nerve)
-- [ ] M2 — bindings, fixtures, honesty notes in WASM_HONESTY if exposed
+- [x] M1 — clean-room compute (lens, cubical cover, trivial clusterer, nerve)
+- [x] M2 — `computeMapper` + record, fixture, honesty notes in WASM_HONESTY
+- [ ] Explorer / TopoScope playhead consumer (separate work; the record fields
+      it needs are all emitted)
+- [ ] One additional named clusterer
 
 ## Related docs
 

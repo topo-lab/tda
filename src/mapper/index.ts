@@ -6,7 +6,8 @@
  */
 
 export * from './types.js';
-export { buildIntervalCover, lensRange, pullBack } from './cover.js';
+export { computeMapper, MAPPER_ENGINE, MAPPER_MILESTONE, MAPPER_NOTES } from './compute.js';
+export { buildIntervalCover, lensRange, pullBack, validateCoverOptions } from './cover.js';
 export type { IntervalCover } from './cover.js';
 export { evaluateLens } from './lens.js';
 export type { EvaluatedLens } from './lens.js';
