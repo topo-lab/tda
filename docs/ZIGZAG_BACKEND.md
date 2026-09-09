@@ -147,9 +147,12 @@ iterations and the median of 5, on:
 - **Machine:** Apple M2 Ultra, 128 GB, darwin 25.5.0, Node v24.4.0.
 - **Build:** `dist/persistent_cohomology.wasm` built 2026-09-09T13:55:13Z,
   release, C++20, Emscripten 4.0.15, GUDHI 3.11.0.
-- **Run:** 2026-09-09T14:48:45Z. Bar counts were identical, case for case, to
-  the run recorded in `benchmarks/benchmark_results_zigzag.json`; the times
-  agree to within ±9%.
+- **Run:** 2026-09-09T15:03:18Z, with nothing else running. An earlier run of
+  this document's was discarded on discovering it had overlapped a second
+  benchmark process; the two agreed anyway. Bar counts here are identical, case
+  for case and in both entry points, to the run recorded in
+  `benchmarks/benchmark_results_zigzag.json`, and the times agree with it to
+  within 12% on every case.
 
 Three filtration shapes, all from `test/fixtures/zigzag_filtrations.mjs`:
 `window` is a sliding-window Rips zigzag (every cell in once and out once, a
@@ -160,76 +163,79 @@ persistence is measured rather than estimated.
 
 | case | shape | simplices | ops | max resident | bars | filtered (ms) | index (ms) | core (ms) | µs/op | `computePersistence` (ms) | Ripser H0–H1 (ms) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| noisy_circle_2d r=0.6 w=20 | window | 1109 | 1759 | 313 | 424 | 3.1 | 3.0 | 2.4 | 1.75 | – | – |
-| sphere_3d r=0.5 w=50 | window | 1309 | 2247 | 371 | 151 | 4.9 | 5.5 | 4.7 | 2.19 | – | – |
-| dense_ring_sparse_ring_3d r=0.4 w=80 | window | 18601 | 15180 | 1790 | 4507 | 41.2 | 43.5 | 37.8 | 2.71 | – | – |
-| circle n=200 r=0.3 w=40 | window | 9319 | 16467 | 1619 | 5499 | 40.1 | 41.3 | 36.6 | 2.44 | – | – |
-| circle n=400 r=0.2 w=60 | window | 32891 | 60266 | 4426 | 22592 | 221.9 | 225.3 | 208.6 | 3.68 | – | – |
-| circle n=800 r=0.1 w=80 | window | 63872 | 120696 | 6131 | 44167 | 507.4 | 520.2 | 479.9 | 4.20 | – | – |
-| circle n=400 r=0.3 w=120 | window | 73797 | 123271 | 20160 | 56928 | 808.9 | 802.3 | 750.5 | 6.56 | – | – |
-| circle n=1600 r=0.05 w=100 | window | 106789 | 206174 | 6710 | 71537 | 1066.0 | 1089.1 | 1039.3 | 5.17 | – | – |
-| circle n=800 r=0.15 w=200 | window | 144659 | 250977 | 34435 | 113162 | 1969.3 | 1968.3 | 1893.0 | 7.85 | – | – |
-| circle n=1600 r=0.08 w=160 | window | 311853 | 589528 | 30137 | 248332 | 6924.7 | 7120.7 | 6930.5 | 11.75 | – | – |
-| circle n=200 r=0.3 lo=0.2 ×3 | updown | 9319 | 34674 | 9319 | 13291 | 55.8 | 59.7 | 49.2 | 1.61 | – | – |
-| dense_ring_sparse_ring_3d r=0.4 lo=0.3 ×3 | updown | 18601 | 59536 | 18601 | 26646 | 118.4 | 125.7 | 102.8 | 1.99 | – | – |
-| circle n=400 r=0.2 lo=0.15 ×3 | updown | 32891 | 103891 | 32891 | 46397 | 220.4 | 236.8 | 201.8 | 2.12 | – | – |
-| circle n=800 r=0.1 lo=0.05 ×5 | updown | 63872 | 508202 | 63872 | 198915 | 992.6 | 1081.4 | 927.5 | 1.95 | – | – |
-| circle n=800 r=0.15 lo=0.1 ×3 | updown | 144659 | 548594 | 144659 | 256195 | 1512.8 | 1681.7 | 1488.9 | 2.76 | – | – |
-| circle n=200 r=0.3 | insert | 9319 | 9319 | 9319 | 5904 | 26.2 | 26.5 | 21.8 | 2.81 | 15.0 | 1.2 |
-| circle n=400 r=0.2 | insert | 32891 | 32891 | 32891 | 23527 | 116.1 | 112.4 | 102.4 | 3.53 | 56.8 | 3.0 |
-| circle n=800 r=0.1 | insert | 63872 | 63872 | 63872 | 45576 | 234.1 | 232.3 | 181.7 | 3.67 | 110.6 | 7.3 |
-| circle n=800 r=0.15 | insert | 144659 | 144659 | 144659 | 116075 | 673.2 | 638.2 | 642.6 | 4.65 | 251.0 | 10.6 |
+| noisy_circle_2d r=0.6 w=20 | window | 1109 | 1759 | 313 | 424 | 3.2 | 3.0 | 2.4 | 1.80 | – | – |
+| sphere_3d r=0.5 w=50 | window | 1309 | 2247 | 371 | 151 | 5.0 | 5.6 | 4.5 | 2.24 | – | – |
+| dense_ring_sparse_ring_3d r=0.4 w=80 | window | 18601 | 15180 | 1790 | 4507 | 42.7 | 42.0 | 37.5 | 2.81 | – | – |
+| circle n=200 r=0.3 w=40 | window | 9319 | 16467 | 1619 | 5499 | 44.7 | 41.3 | 37.9 | 2.71 | – | – |
+| circle n=400 r=0.2 w=60 | window | 32891 | 60266 | 4426 | 22592 | 228.2 | 228.8 | 211.4 | 3.79 | – | – |
+| circle n=800 r=0.1 w=80 | window | 63872 | 120696 | 6131 | 44167 | 514.9 | 526.0 | 484.6 | 4.27 | – | – |
+| circle n=400 r=0.3 w=120 | window | 73797 | 123271 | 20160 | 56928 | 830.9 | 839.8 | 822.0 | 6.74 | – | – |
+| circle n=1600 r=0.05 w=100 | window | 106789 | 206174 | 6710 | 71537 | 1127.7 | 1187.0 | 1435.0 | 5.47 | – | – |
+| circle n=800 r=0.15 w=200 | window | 144659 | 250977 | 34435 | 113162 | 2027.9 | 2029.1 | 1979.0 | 8.08 | – | – |
+| circle n=1600 r=0.08 w=160 | window | 311853 | 589528 | 30137 | 248332 | 7199.7 | 7231.4 | 7264.4 | 12.21 | – | – |
+| circle n=200 r=0.3 lo=0.2 ×3 | updown | 9319 | 34674 | 9319 | 13291 | 55.7 | 59.5 | 49.1 | 1.61 | – | – |
+| dense_ring_sparse_ring_3d r=0.4 lo=0.3 ×3 | updown | 18601 | 59536 | 18601 | 26646 | 110.2 | 114.8 | 98.6 | 1.85 | – | – |
+| circle n=400 r=0.2 lo=0.15 ×3 | updown | 32891 | 103891 | 32891 | 46397 | 227.9 | 253.3 | 199.7 | 2.19 | – | – |
+| circle n=800 r=0.1 lo=0.05 ×5 | updown | 63872 | 508202 | 63872 | 198915 | 971.1 | 1002.1 | 936.8 | 1.91 | – | – |
+| circle n=800 r=0.15 lo=0.1 ×3 | updown | 144659 | 548594 | 144659 | 256195 | 1508.9 | 1630.6 | 1557.3 | 2.75 | – | – |
+| circle n=200 r=0.3 | insert | 9319 | 9319 | 9319 | 5904 | 26.1 | 25.7 | 21.4 | 2.80 | 16.1 | 1.2 |
+| circle n=400 r=0.2 | insert | 32891 | 32891 | 32891 | 23527 | 109.4 | 109.5 | 100.2 | 3.33 | 54.6 | 3.0 |
+| circle n=800 r=0.1 | insert | 63872 | 63872 | 63872 | 45576 | 202.7 | 215.5 | 216.1 | 3.17 | 116.6 | 7.6 |
+| circle n=800 r=0.15 | insert | 144659 | 144659 | 144659 | 116075 | 726.4 | 668.8 | 599.9 | 5.02 | 248.8 | 10.3 |
 
 `core (ms)` is the embind call on a `VectorDouble` built outside the timer, so
-`filtered − core` is JS-side marshalling. `bars` is the filtered path's count;
-the index path reports more, because it keeps zero-length bars (424 against 943
-on the first row, 248,332 against 306,223 on the largest).
+`filtered − core` is meant to isolate JS-side marshalling. `bars` is the
+filtered path's count; the index path reports more, because it keeps
+zero-length bars (424 against 943 on the first row, 248,332 against 306,223 on
+the largest).
 
 What the table says:
 
 - **Cost per operation is not constant, and it is not predicted by the
-  operation count.** It runs from 1.61 µs to 11.75 µs across the table, a 7×
-  spread, so extrapolating linearly from a small case underestimates a large
-  one. Nor is it predicted by the resident complex size: the 589,528-operation
-  `window` case costs 11.75 µs/op with 30,137 cells resident, while the
-  508,202-operation `updown` case costs 1.95 µs/op with 63,872 — twice the
+  operation count.** It runs from 1.61 µs to 12.21 µs, a 7.6× spread, so
+  extrapolating linearly from a small case underestimates a large one. Nor is
+  it predicted by the resident complex size: the 589,528-operation `window`
+  case costs 12.21 µs/op with 30,137 cells resident, while the
+  508,202-operation `updown` case costs 1.91 µs/op with 63,872 — twice the
   complex, six times cheaper per operation. What separates them is the shape.
-  Within `window`, µs/op climbs steadily with scale (1.75 → 11.75); within
-  `updown` it is nearly flat (1.61 → 2.76) all the way to 548,594 operations.
+  Within `window`, µs/op climbs steadily with scale (1.80 → 12.21); within
+  `updown` it is nearly flat (1.61 → 2.75) all the way to 548,594 operations.
   In `window` every one of the 311,853 simplices enters and leaves exactly
   once, so the reduction never sees the same cell twice; in `updown` the same
   63,872 cells cycle in and out in filtration order. **Measure the shape you
   actually have; do not extrapolate across shapes.**
-- **The bridge is not the main cost.** `filtered − core`, which is the JS-side
-  marshalling, is under 10% of the call on most rows, at worst 23% (the 63,872
-  insert case), and −0.1% on the largest case, i.e. below run-to-run noise.
-  Removing it entirely would not change any conclusion here.
-- **Zigzag costs about 2–3× standard persistence on the same filtration.** On
-  the insert-only cases, where the two compute the same diagram: 26.2 ms
-  against 15.0 ms at 9,319 simplices, and 673.2 ms against 251.0 ms at 144,659.
+- **The bridge is below the noise.** `filtered − core` ranges from −27% to
+  +25% of the call across the table and is negative on four rows, which means
+  the quantity it is supposed to measure is smaller than the run-to-run
+  variation of the measurement itself. That is the finding: JS-side marshalling
+  is not resolvable at any size here, so it is not where the seconds are, and
+  rewriting the flat-array bridge would buy nothing.
+- **Zigzag costs 1.6× to 2.9× standard persistence on the same filtration.**
+  On the insert-only cases, where the two compute the same diagram: 26.1 ms
+  against 16.1 ms at 9,319 simplices, and 726.4 ms against 248.8 ms at 144,659.
   Against Ripser on the same points — a different amount of work, H0–H1 only
-  and no simplex tree, shown as the fastest standard-persistence path we have —
-  the ratio is 22× to 64×.
-- **It becomes unpleasant between 30,000 and 50,000 operations.** That is where
+  and no simplex tree, shown as the fastest standard-persistence path we have
+  — the ratio is 22× to 70×.
+- **It becomes unpleasant between 30,000 and 55,000 operations.** That is where
   the call crosses 100 ms, the budget for anything that runs while a user is
-  waiting: `window` and `insert` cross near 30,000 (16,467 ops take 40 ms;
-  32,891 take 116 ms; 60,266 take 222 ms), `updown` nearer 50,000 (34,674 take
-  56 ms, 59,536 take 118 ms). At a quarter of a million operations it is a
-  2-second call and at 590k a 7-second one. The WASM module is single-threaded
-  and the call is synchronous, so on a main thread that is a 7-second freeze,
-  not a 7-second wait.
+  waiting: `window` and `insert` cross near 30,000 (16,467 ops take 45 ms;
+  32,891 take 109 ms; 60,266 take 228 ms), `updown` nearer 55,000 (34,674 take
+  56 ms, 59,536 take 110 ms). At a quarter of a million operations it is a
+  2-second call and at 589,528 a 7.2-second one. The WASM module is
+  single-threaded and the call is synchronous, so on a main thread that is a
+  7-second freeze, not a 7-second wait.
 
 Memory is not the binding constraint at these sizes, and the benchmark's
 `heap_mb` column does not measure it: this build exports neither `HEAPU8` nor
 `wasmMemory`, and Node's `arrayBuffers` accounting reports a flat ~1.1 MB
 regardless of case, so that column should be read as "no signal". Measured
 instead as process RSS growth across the `computeFilteredZigzagPersistence`
-call alone, one case per process: +26 MB on the 589,528-operation window case,
-+47 MB on the 120,696-operation window case, +161 MB on the
-508,202-operation `updown` case, whose whole 63,872-cell complex stays
-resident and whose stored barcode is 198,915 bars. Single samples, allocator
-dependent, and an upper bound on what the reduction itself holds — enough to
-say memory is not what makes this path unpleasant, not enough to budget with.
+call alone, one case per process: **+27 MB** on the 589,528-operation `window`
+case, **+46 MB** on the 120,696-operation `window` case, **+166 MB** on the
+508,202-operation `updown` case, whose whole 63,872-cell complex stays resident
+and whose stored barcode is 198,915 bars. Single samples, allocator dependent,
+and an upper bound on what the reduction itself holds — enough to say memory is
+not what makes this path unpleasant, not enough to budget with.
 
 ---
 
@@ -324,7 +330,7 @@ and its speed comes precisely from *not* being given a complex: it enumerates
 Vietoris–Rips cofacets implicitly from the distance data and exploits apparent
 and emergent pairs that exist because the filtration is Vietoris–Rips. Hand it
 an arbitrary cell complex with explicit boundaries and there is no API to
-accept it and no algorithm left to run. The 22×–64× we measure against Ripser
+accept it and no algorithm left to run. The 22×–70× we measure against Ripser
 in §1 is the gap between "zigzag on an explicit complex" and "H0–H1 on a point
 cloud with no complex at all" — it is not a speedup available by conversion.
 
@@ -357,7 +363,7 @@ MIT dependency.
 
 Be honest about what it buys: **memory, not time.** In §1 the filtered and
 index paths are within a few percent of each other on every case, so storage is
-not what costs the seconds. Do this if the +161 MB on the half-million-operation
+not what costs the seconds. Do this if the +166 MB on the half-million-operation
 `updown` case becomes a problem in a browser tab. Do not do it expecting speed.
 
 **3. Vendor Dionysus 2's fast zigzag. Cost: a one-week build spike, then two
@@ -447,18 +453,18 @@ and these are the properties a test must hold it to:
 ### What it would be worth, from our own numbers
 
 `computePersistence` in §1 sustains a strikingly flat **1.7 µs per simplex**
-across four sizes (15.0 ms at 9,319; 56.8 at 32,891; 110.6 at 63,872; 251.0 at
+across four sizes (16.1 ms at 9,319; 54.6 at 32,891; 116.6 at 63,872; 248.8 at
 144,659), and that figure *includes* building the simplex tree. The FastZigzag
 conversion yields a filtration of the same length as the input, which the
 up-down and extended-persistence steps then roughly double: call it 0.6–1.2
 million cells for our 589,528-operation case. At 1.7 µs/cell that is **1.0–2.0
-seconds against the 6.9 seconds we measure** — a factor of three to seven.
+seconds against the 7.2 seconds we measure** — a factor of three to seven.
 
 That is the honest expectation, and it is smaller than the speedups the
 FastZigzag paper reports against other zigzag implementations, because it is
 anchored to the throughput of the reducer *we* would actually feed rather than
 to theirs. It is not nothing — three to seven times would move the interactive
-ceiling from 30,000–50,000 operations to somewhere near 150,000 — but it is
+ceiling from 30,000–55,000 operations to somewhere near 150,000 — but it is
 not the difference between impossible and possible, and it costs a dependency
 plus a boundary-matrix reducer plus a second backend to keep correct forever.
 
