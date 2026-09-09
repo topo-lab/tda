@@ -1,0 +1,126 @@
+/**
+ * Differential check of the vendored Ripser path against the engine's GUDHI
+ * Rips path, on the committed fixtures rather than on a four-point square.
+ *
+ * The conventions compared here are the ones docs/RIPSER.md states, and each
+ * one is a place the two paths could silently disagree:
+ *   - a finite `threshold` is a DIAMETER cutoff on both sides;
+ *   - Ripser's `maxDim = k` reduces against (k+1)-cofacets, so GUDHI needs
+ *     maxSimplexDimension >= k + 1 to show the same H_k deaths;
+ *   - Ripser stores filtrations as float32, so equality is single precision;
+ *   - only dimensions 0..maxDim are compared: at the (k+1)-cap GUDHI also
+ *     reports H_(k+1) classes that cannot die for want of (k+2)-simplices,
+ *     which are artifacts of the cap and not features;
+ *   - a class that has not died by the threshold is essential on both sides.
+ */
+import { before, after, describe, test } from 'node:test';
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const DIR = join(__dirname, 'fixtures', 'datasets');
+
+const CASES = [
+  { file: 'noisy_circle_2d.json', dim: 2, maxDim: 1, thresholds: [0.6, 1.0, 1.6] },
+  { file: 'ellipse_2d.json', dim: 2, maxDim: 1, thresholds: [1.0, 2.0] },
+  { file: 'dogbone_2d.json', dim: 2, maxDim: 1, thresholds: [0.5, 0.9] },
+  // The fixture is a unit sphere, so its Rips diameter saturates near 2; a
+  // large threshold at maxDim 2 is C(150,4) simplices on the GUDHI side.
+  { file: 'sphere_3d.json', dim: 3, maxDim: 1, thresholds: [0.4, 0.7] },
+  { file: 'sphere_3d.json', dim: 3, maxDim: 2, thresholds: [0.45], subsample: 50 },
+];
+
+const load = (file, subsample) => {
+  const raw = JSON.parse(readFileSync(`${DIR}/${file}`, 'utf8'));
+  const dim = raw.dimension ?? 2;
+  let pts = raw.points ?? raw.coords;
+  if (subsample) {
+    const n = pts.length / dim;
+    const step = n / subsample;
+    const out = [];
+    for (let i = 0; i < subsample; i++) {
+      const j = Math.floor(i * step);
+      for (let k = 0; k < dim; k++) out.push(pts[j * dim + k]);
+    }
+    pts = out;
+  }
+  return { pts, dim };
+};
+
+const norm = (pairs, threshold, maxDim) =>
+  pairs
+    .map((p) => ({
+      d: p.dimension,
+      b: p.birth,
+      // Both paths must agree on what "does not die" means below the cutoff.
+      x: p.death === null || !Number.isFinite(p.death) || p.death > threshold ? Infinity : p.death,
+    }))
+    // Ripser computes dimensions 0..maxDim. GUDHI, given the (maxDim + 1)-cap
+    // the docs require to see H_maxDim deaths, additionally reports H_(maxDim+1)
+    // classes that can never die for want of (maxDim + 2)-simplices: artifacts
+    // of the cap, not features. Compare the dimensions both paths claim.
+    .filter((p) => p.d <= maxDim && p.x > p.b + 1e-6)
+    .sort((a, b) => a.d - b.d || a.b - b.b || a.x - b.x);
+
+const close = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+
+const same = (a, b) =>
+  a.length === b.length &&
+  a.every((p, i) =>
+    p.d === b[i].d &&
+    close(p.b, b[i].b) &&
+    ((p.x === Infinity && b[i].x === Infinity) || close(p.x, b[i].x))
+  );
+
+describe('Ripser agrees with the GUDHI Rips path on the fixtures', () => {
+  let g;
+  before(async () => {
+    g = new GudhiPersistentCohomology();
+    await g.initialize();
+  });
+  after(() => g.dispose());
+
+  for (const c of CASES) {
+    for (const threshold of c.thresholds) {
+      test(`${c.file} maxDim=${c.maxDim} threshold=${threshold}${c.subsample ? ` (${c.subsample} points)` : ''}`, () => {
+        const { pts, dim } = load(c.file, c.subsample);
+        const complex = g.computeRipsComplex(pts, dim, threshold, c.maxDim + 1);
+        const gudhi = norm(g.computePersistence(complex.simplices, 2).pairs, threshold, c.maxDim);
+        const ripser = norm(
+          g.computeRipsPersistenceRipser(pts, dim, c.maxDim, threshold, 2).pairs,
+          threshold,
+          c.maxDim
+        );
+        assert.strictEqual(ripser.length, gudhi.length,
+          `bar count: GUDHI ${gudhi.length}, Ripser ${ripser.length}`);
+        assert.ok(gudhi.length > 0, 'the case should produce bars at all');
+        assert.ok(same(gudhi, ripser), 'diagrams differ beyond single precision');
+      });
+    }
+  }
+
+  test('the distance-matrix entry point agrees with the point-cloud one', () => {
+    const { pts, dim } = load('noisy_circle_2d.json');
+    const n = pts.length / dim;
+    const D = new Array(n * n).fill(0);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        let s = 0;
+        for (let k = 0; k < dim; k++) {
+          const d = pts[i * dim + k] - pts[j * dim + k];
+          s += d * d;
+        }
+        D[i * n + j] = Math.sqrt(s);
+      }
+    }
+    const fromPoints = norm(g.computeRipsPersistenceRipser(pts, dim, 1, 1.2, 2).pairs, 1.2, 1);
+    const fromMatrix = norm(
+      g.computeRipsPersistenceRipserFromDistanceMatrix(D, n, 1, 1.2, 2).pairs, 1.2, 1
+    );
+    assert.ok(fromPoints.length > 0);
+    assert.ok(same(fromPoints, fromMatrix));
+  });
+});

@@ -74,3 +74,15 @@ vendored copy makes those enumerators non-static.
 - Separate WASM module split (still linked into `persistent_cohomology.wasm`).
 - Tight-cycle / representative cocycle export (Ripser does not expose them in
   this lean CLI core).
+
+## What is checked
+
+`test/ripser.test.mjs` covers the API and a four-point square.
+`test/ripser_differential.test.mjs` compares the two paths' whole diagrams on
+the committed fixtures — the noisy circle, the ellipse and the dogbone at
+several thresholds, and the sphere in H1 and (subsampled) in H2 — plus the
+distance-matrix entry point against the point-cloud one. It encodes the four
+conventions above, so a change to any of them fails a test rather than silently
+producing a different diagram. The comparison restricts to dimensions 0..maxDim:
+at the (k+1)-cap GUDHI also reports H_(k+1) classes that cannot die for want of
+(k+2)-simplices, and those are artifacts of the cap, not features.
