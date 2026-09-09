@@ -356,3 +356,66 @@ print(json.dumps(out))
     }
   });
 });
+
+describe('the merge tree reports the diagram, not every merge', () => {
+  let gudhi;
+
+  before(async () => {
+    gudhi = new GudhiPersistentCohomology();
+    await gudhi.initialize();
+  });
+
+  after(() => gudhi.dispose());
+
+  /**
+   * A merge whose (n-1)-face and absorbed n-cell share a filtration value is a
+   * zero-persistence pair. It is a real link in the merge tree — a longer-lived
+   * pair's optimal volume may descend through it — but it is not a feature, and
+   * the persistence diagram does not contain it.
+   *
+   * On an alpha complex those coincidences are the common case (a non-Gabriel
+   * face takes its coface's value), so without the guard this API returned one
+   * "volume-optimal cycle" per n-simplex: 507 of them on the sphere fixture
+   * below, whose diagram has exactly one finite H2 pair.
+   */
+  test('every reported pair is a finite positive-lifetime pair of the same filtration', () => {
+    const raw = JSON.parse(
+      readFileSync(join(__dirname, 'fixtures', 'datasets', 'sphere_3d.json'), 'utf8')
+    );
+    const coords = raw.points;
+    const n = coords.length / 3;
+    const points = [];
+    for (let i = 0; i < n; i++) {
+      points.push({ x: coords[3 * i], y: coords[3 * i + 1], z: coords[3 * i + 2], weight: 0 });
+    }
+
+    const complex = gudhi.computeWeightedAlphaComplex(points);
+    const simplices = complex.simplices.map((s) => ({
+      vertices: s.vertices,
+      filtration: s.filtration,
+    }));
+
+    const diagram = gudhi
+      .computePersistence(simplices, 2)
+      .pairs.filter((p) => p.dimension === 2 && p.death !== null && p.death > p.birth);
+    const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 3);
+
+    assert.strictEqual(cycles.length, diagram.length,
+      `merge tree returned ${cycles.length} pairs, diagram has ${diagram.length}`);
+    for (const c of cycles) {
+      assert.ok(c.death > c.birth, `zero-persistence pair reported: ${c.birth} ${c.death}`);
+      const match = diagram.find(
+        (p) => Math.abs(p.birth - c.birth) < 1e-9 && Math.abs(p.death - c.death) < 1e-9
+      );
+      assert.ok(match, `pair (${c.birth}, ${c.death}) is not in the persistence diagram`);
+    }
+
+    // And the one real void keeps a volume that is a strict, non-empty part of
+    // the triangulation — the guard must not have emptied it.
+    const nCells = simplices.filter((s) => s.vertices.length === 4).length;
+    const [void3d] = cycles;
+    assert.ok(void3d.volumeSimplices.length > 1);
+    assert.ok(void3d.volumeSimplices.length < nCells);
+    assert.ok(void3d.cycleSimplices.length > 4);
+  });
+});

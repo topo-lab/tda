@@ -5,6 +5,14 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Volume-optimal cycles report the diagram, not every merge**: a merge whose
+  (n-1)-face and absorbed n-cell share a filtration value is a zero-persistence
+  pair and no longer emits a volume-optimal cycle (the merge itself stays in the
+  tree, so longer-lived volumes are unchanged). On the `sphere_3d` fixture the
+  API returned 507 "cycles", one per tetrahedron, where the diagram has one
+  finite H2 pair; it now returns that one. Pinned against `computePersistence`
+  in `test/volume_optimal.test.mjs`.
+
 - **Volume-optimal cycle tests, HomCloud fixtures, and demo**: expanded native
   and Node unit coverage (empty/no-pair, tolerance, square, error paths);
   committed HomCloud JSON oracle fixtures under

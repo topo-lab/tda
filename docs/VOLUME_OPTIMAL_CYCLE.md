@@ -170,3 +170,19 @@ experimental banner.
 Optional offline sketch:
 `python3 demos/plot_volume_optimal_fixture.py test/fixtures/homcloud_volume_optimal/triangle_cavity_r2.json`
 (requires matplotlib).
+
+## Which pairs get a volume
+
+Only pairs of strictly positive lifetime. A merge whose (n-1)-face and absorbed
+n-cell carry the same filtration value is a zero-persistence pair: the cavity is
+born and closed at one instant, so it is not a feature and the persistence
+diagram does not contain it. The merge stays in the tree — a longer-lived pair's
+optimal volume may descend through it — but it emits no volume-optimal cycle.
+
+On an alpha complex those coincidences are the common case, because a
+non-Gabriel face takes its coface's value. On the engine's own 150-point
+`sphere_3d` fixture the alpha complex has 507 tetrahedra and exactly one finite
+H2 pair; the merge tree returns one volume-optimal cycle for it, whose optimal
+volume is 400 of those 507 tetrahedra and whose cycle is 296 triangles.
+`test/volume_optimal.test.mjs` pins the returned pairs against
+`computePersistence` on the same filtration, so this cannot drift.
