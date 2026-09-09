@@ -19,6 +19,14 @@ All notable changes and fixes to this project are documented in this file.
   against Z/2 Betti numbers computed without persistence code, the insert-only
   case against `computePersistence`, and boundary-order independence; a second
   backend plugs into its `BACKENDS` list. No backend was changed.
+- **Mapper instrument M0 (SPEC + schema only)**: product framing and
+  clean-room algorithm outline in `docs/MAPPER_INSTRUMENT.md` (Singh et al.;
+  cubical cover; trivial + one clusterer later; MIT path under `src/mapper`;
+  no KeplerMapper/tda-mapper code); standalone `topolab.mapper.v1` record
+  shape in `docs/MAPPER_RECORD.md` plus types sketch `src/mapper/types.ts`;
+  `src/mapper/README.md` pointer. No compute, WASM, or Explorer UI yet
+  (M1/M2).
+
 - **Volume-optimal cycles report the diagram, not every merge**: a merge whose
   (n-1)-face and absorbed n-cell share a filtration value is a zero-persistence
   pair and no longer emits a volume-optimal cycle (the merge itself stays in the
