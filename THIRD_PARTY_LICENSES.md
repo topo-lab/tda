@@ -89,6 +89,27 @@ SOFTWARE.
   ("BPOW" / "BPOW2d") weighted regular triangulations and the bundled robust
   predicates, backing the weighted alpha complex.
 
+
+## Ripser
+
+- **License:** MIT (`third_party/ripser/COPYING.txt`) plus the enhancement-grant
+  clause in `third_party/ripser/CONTRIBUTING.txt` (also inlined in the
+  `ripser.cpp` header). Publishing library-embed enhancements without a
+  separate written license grants Ulrich Bauer a perpetual non-exclusive
+  license to those enhancements — the same style of clause already accepted
+  for the vendored Hera components.
+- **Upstream:** https://github.com/Ripser/ripser
+- **Pinned commit:** `01add51ff64aaf40889483260cc5c3b7d0f2a1e7`
+  (`third_party/ripser/RIPSER-COMMIT.txt`)
+- **Components used:** library-adapted `ripser.cpp` compiled with
+  `-DRIPSER_AS_LIB` and `USE_COEFFICIENTS` (no `main`, pairs collected instead
+  of printed). Robin-hood hashmap submodule is **not** vendored.
+- **Entry points:** `computeRipsPersistenceRipser` /
+  `computeRipsPersistenceRipserFromDistanceMatrix`. Does not replace the
+  GUDHI `Rips_complex` construction path.
+- **Local delta:** documented in `third_party/ripser/README.md` and
+  `docs/RIPSER.md`.
+
 ## Not vendored: ellipsoid-complex reference implementations
 
 None of the following ships in the `.wasm`, is redistributed, or is transcribed

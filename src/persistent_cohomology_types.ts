@@ -81,6 +81,8 @@ export interface GudhiPersistentCohomologyModule {
   computeRipsComplexFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
   computeRipsComplexManual(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
   computeRipsComplexFromDistanceMatrixManual(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+  computeRipsPersistenceRipser(points: any, dimension: number, maxDim: number, threshold?: number, modulus?: number): any;
+  computeRipsPersistenceRipserFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxDim: number, threshold?: number, modulus?: number): any;
 
   // Čech Complex (src/geom; minimal-enclosing-ball filtration, not GUDHI's
   // Cech_complex header)

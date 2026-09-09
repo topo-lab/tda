@@ -63,6 +63,8 @@
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
 
+#include "ripser_lib.hpp"
+
 namespace gudhi_wasm {
 
 #ifdef TDA_WASM_COVERAGE
@@ -2531,11 +2533,52 @@ emscripten::val computeFilteredZigzagPersistenceFromFlat(
   return result;
 }
 
+
+//=============================================================================
+// RIPSER VIETORIS–RIPS PERSISTENCE (no simplex tree)
+//=============================================================================
+
+/// Rips persistence via vendored Ripser. Implicit cofacets — does not build a
+/// GUDHI simplex tree. Threshold is a diameter cutoff; +infinity selects
+/// Ripser's enclosing-radius default. modulus must be a prime in [2, 251].
+std::vector<PersistencePair> computeRipsPersistenceRipser(
+    const std::vector<double>& points,
+    int dimension,
+    int max_dim,
+    double threshold = std::numeric_limits<double>::infinity(),
+    int modulus = 2) {
+  const auto pairs = tda_ripser::compute_rips_persistence_from_points(
+      points, dimension, max_dim, threshold, modulus);
+  std::vector<PersistencePair> out;
+  out.reserve(pairs.size());
+  for (const auto& p : pairs) {
+    out.emplace_back(p.dimension, p.birth, p.death);
+  }
+  return out;
+}
+
+std::vector<PersistencePair> computeRipsPersistenceRipserFromDistanceMatrix(
+    const std::vector<double>& distance_matrix,
+    int num_points,
+    int max_dim,
+    double threshold = std::numeric_limits<double>::infinity(),
+    int modulus = 2) {
+  const auto pairs = tda_ripser::compute_rips_persistence_from_distance_matrix(
+      distance_matrix, num_points, max_dim, threshold, modulus);
+  std::vector<PersistencePair> out;
+  out.reserve(pairs.size());
+  for (const auto& p : pairs) {
+    out.emplace_back(p.dimension, p.birth, p.death);
+  }
+  return out;
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
 // EMSCRIPTEN BINDINGS
 //=============================================================================
+
 
 EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   using namespace emscripten;
@@ -2630,6 +2673,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeRipsComplexFromDistanceMatrix", &computeRipsComplexFromDistanceMatrix);
   function("computeRipsComplexManual", &computeRipsComplexManual);
   function("computeRipsComplexFromDistanceMatrixManual", &computeRipsComplexFromDistanceMatrixManual);
+  function("computeRipsPersistenceRipser", &computeRipsPersistenceRipser);
+  function("computeRipsPersistenceRipserFromDistanceMatrix",
+           &computeRipsPersistenceRipserFromDistanceMatrix);
 
   // Čech Complex
   function("computeCechComplex", &computeCechComplex);
