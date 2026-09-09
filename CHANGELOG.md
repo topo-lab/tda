@@ -5,6 +5,20 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Zigzag backend decision document, benchmark and differential harness**:
+  `docs/ZIGZAG_BACKEND.md` records what the shipped GUDHI zigzag path does and
+  costs (measured), why FZZ, HomCloud, RuCPD and giotto-ph cannot be used in
+  this MIT product (their licence terms, quoted), the licence-safe options
+  with Dionysus 2's licence as found in its repository, a recommendation, and
+  the test any second backend must pass. `benchmarks/benchmark_zigzag.mjs`
+  times the shipped path on sliding-window, oscillating-radius and insert-only
+  zigzag filtrations from 2k to 590k operations (results in
+  `benchmarks/benchmark_results_zigzag.json`). `test/zigzag_differential.test.mjs`
+  pins, on the same generated filtrations (`test/fixtures/zigzag_filtrations.mjs`),
+  the index and filtered entry points against each other, the alive-bar counts
+  against Z/2 Betti numbers computed without persistence code, the insert-only
+  case against `computePersistence`, and boundary-order independence; a second
+  backend plugs into its `BACKENDS` list. No backend was changed.
 - **Volume-optimal cycles report the diagram, not every merge**: a merge whose
   (n-1)-face and absorbed n-cell share a filtration value is a zero-persistence
   pair and no longer emits a volume-optimal cycle (the merge itself stays in the

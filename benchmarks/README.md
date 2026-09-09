@@ -47,6 +47,16 @@ node benchmarks/benchmark_ellipsoid.mjs --json benchmarks/benchmark_results_elli
 
 Output: [RESULTS_ELLIPSOID.md](RESULTS_ELLIPSOID.md)
 
+Zigzag persistence benchmark (separate script; sliding-window, oscillating and
+insert-only zigzag filtrations generated from the committed clouds by
+`test/fixtures/zigzag_filtrations.mjs`, which the differential test shares):
+
+```bash
+node --expose-gc benchmarks/benchmark_zigzag.mjs --json benchmarks/benchmark_results_zigzag.json
+```
+
+Output and reading: [docs/ZIGZAG_BACKEND.md](../docs/ZIGZAG_BACKEND.md)
+
 Native Python benchmark (optional; requires `pip install gudhi numpy`):
 
 ```bash
