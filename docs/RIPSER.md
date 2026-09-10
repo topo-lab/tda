@@ -72,8 +72,10 @@ vendored copy makes those enumerators non-static.
 - Ratio filtering (`--ratio`); fixed at 1.0 (drop zero-persistence pairs only
   via Ripser's `death > birth * ratio` check).
 - Separate WASM module split (still linked into `persistent_cohomology.wasm`).
-- Tight-cycle / representative cocycle export (Ripser does not expose them in
-  this lean CLI core).
+- Representative COCYCLES (upstream `representative-cocycles`): not vendored.
+  See "Representative cycles" below for why cycles were taken instead.
+- Representatives for ESSENTIAL classes: upstream's branch carries a
+  `// TODO: essential indices missing` and so does this port.
 
 ## What is checked
 

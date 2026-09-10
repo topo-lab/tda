@@ -40,6 +40,9 @@
 // - USE_COEFFICIENTS: expose prime-field modulus (matches CLI --modulus).
 // - Under RIPSER_AS_LIB, persistence pairs are collected instead of printed,
 //   and main() is omitted. See README.md for the full local delta.
+// - Representative CYCLES are back-ported from upstream's
+//   `tight-representative-cycles` branch (see README.md). The pairs-only
+//   entry points do not touch that code.
 #define USE_COEFFICIENTS
 
 //#define INDICATE_PROGRESS
@@ -92,6 +95,22 @@ inline thread_local std::vector<OutputPair>* g_pairs = nullptr;
 inline thread_local int g_dim = 0;
 inline void emit(value_t birth, value_t death) {
   if (g_pairs) g_pairs->push_back(OutputPair{g_dim, birth, death});
+}
+
+// LOCAL: representative-cycle collector (upstream tight-representative-cycles
+// prints chains to a stream; a library has to hand them back).
+struct OutputRepresentative {
+  int dimension;
+  value_t birth;
+  value_t death;
+  // One entry per simplex of the cycle: its vertex indices, ascending.
+  std::vector<std::vector<index_t>> simplices;
+  // Field coefficient of each simplex, normalized to (-modulus/2, modulus/2].
+  std::vector<int> coefficients;
+};
+inline thread_local std::vector<OutputRepresentative>* g_representatives = nullptr;
+inline void emit_representative(OutputRepresentative&& rep) {
+  if (g_representatives) g_representatives->push_back(std::move(rep));
 }
 }  // namespace ripser_lib_detail
 #endif
@@ -233,6 +252,26 @@ template <typename Entry> struct greater_diameter_or_smaller_index_comp {
 template <typename Entry> bool greater_diameter_or_smaller_index(const Entry& a, const Entry& b) {
 	return (get_diameter(a) > get_diameter(b)) ||
 	       ((get_diameter(a) == get_diameter(b)) && (get_index(a) < get_index(b)));
+}
+
+// LOCAL (from upstream tight-representative-cycles): the homology-side
+// reduction walks the filtration forwards, so its columns are ordered the
+// other way round and its pivot is the LAST simplex of a chain, not the first.
+template <typename Entry> bool smaller_diameter_or_greater_index(const Entry& a, const Entry& b) {
+	return (get_diameter(a) < get_diameter(b)) ||
+	       ((get_diameter(a) == get_diameter(b)) && (get_index(a) > get_index(b)));
+}
+
+template <typename Entry> struct smaller_diameter_or_greater_index_comp {
+	bool operator()(const Entry& a, const Entry& b) {
+		return smaller_diameter_or_greater_index(a, b);
+	}
+};
+
+// LOCAL (from upstream tight-representative-cycles): report field
+// coefficients in (-modulus/2, modulus/2] rather than [0, modulus).
+inline int normalize_coefficient(const coefficient_t n, const coefficient_t modulus) {
+	return n > modulus / 2 ? int(n) - int(modulus) : int(n);
 }
 
 enum compressed_matrix_layout { LOWER_TRIANGULAR, UPPER_TRIANGULAR };
@@ -627,7 +666,9 @@ public:
 	}
 
 	void compute_dim_0_pairs(std::vector<diameter_index_t>& edges,
-	                         std::vector<diameter_index_t>& columns_to_reduce) {
+	                         std::vector<diameter_index_t>& columns_to_reduce,
+	                         bool with_representatives = false) {
+		(void)with_representatives;
 #ifdef RIPSER_AS_LIB
 		ripser_lib_detail::g_dim = 0;
 #elif defined(PRINT_PERSISTENCE_PAIRS)
@@ -646,8 +687,23 @@ public:
 
 			if (u != v) {
 #ifdef RIPSER_AS_LIB
-				if (get_diameter(e) != 0)
+				if (get_diameter(e) != 0) {
 					ripser_lib_detail::emit(0, get_diameter(e));
+					// LOCAL: the H0 representative is the 0-cycle [u] - [v] on the
+					// two component roots that this edge merges (upstream's
+					// tight-representative-cycles prints the same two vertices).
+					if (with_representatives) {
+						ripser_lib_detail::OutputRepresentative rep;
+						rep.dimension = 0;
+						rep.birth = 0;
+						rep.death = get_diameter(e);
+						rep.simplices.push_back({u});
+						rep.simplices.push_back({v});
+						rep.coefficients.push_back(1);
+						rep.coefficients.push_back(modulus == 2 ? 1 : -1);
+						ripser_lib_detail::emit_representative(std::move(rep));
+					}
+				}
 #elif defined(PRINT_PERSISTENCE_PAIRS)
 				if (get_diameter(e) != 0)
 					std::cout << " [0," << get_diameter(e) << ")" << std::endl;
@@ -853,7 +909,212 @@ public:
 #endif
 	}
 
+	//=======================================================================
+	// LOCAL: representative CYCLES.
+	//
+	// Back-port of upstream's `tight-representative-cycles` branch onto this
+	// (much later) master. The cohomology pass above is untouched; it is run
+	// first exactly as before, and its pivots — the death simplices of the
+	// finite pairs in dimension `dim` — become the columns of a second,
+	// homology-side reduction of the BOUNDARY matrix. The reduced column of a
+	// death simplex is a cycle whose largest simplex is the birth simplex, so
+	// every simplex in it is present at the birth scale.
+	//
+	// Reduction does not stop at the pivot: it keeps going ("exhaustive
+	// reduction"), which is what upstream calls tight. That shortens the cycle
+	// but does not minimize it — see docs/RIPSER.md.
+	//=======================================================================
+
+	// Hand a reduced chain to the collector. Takes the queue BY VALUE: upstream
+	// fixed print_chain to stop consuming the caller's column (commit 5cca596
+	// on representative-cocycles).
+	template <typename Chain>
+	void collect_chain(Chain cycle, const index_t dim, const value_t birth, const value_t death) {
+		ripser_lib_detail::OutputRepresentative rep;
+		rep.dimension = static_cast<int>(dim);
+		rep.birth = birth;
+		rep.death = death;
+
+		diameter_entry_t e;
+		std::vector<index_t> simplex_vertices(dim + 1);
+		while (get_index(e = get_pivot(cycle)) != -1) {
+			simplex_vertices.assign(dim + 1, 0);
+			get_simplex_vertices(get_index(e), dim, n, simplex_vertices.rbegin());
+			rep.simplices.push_back(simplex_vertices);
+			rep.coefficients.push_back(normalize_coefficient(get_coefficient(e), modulus));
+			cycle.pop();
+		}
+		ripser_lib_detail::emit_representative(std::move(rep));
+	}
+
+	template <typename Column>
+	diameter_entry_t init_boundary_and_get_pivot(const diameter_entry_t simplex,
+	                                             Column& working_boundary, const index_t& dim) {
+		// LOCAL: non-static — static held dangling refs to destroyed ripser temporaries.
+		simplex_boundary_enumerator facets(0, *this);
+		facets.set_simplex(simplex, dim);
+		// No emergent-pair shortcut here: upstream's branch disables it on the
+		// homology side, and the pass is only ever run for the death simplices
+		// the cohomology pass already found.
+		while (facets.has_next()) {
+			diameter_entry_t facet = facets.next();
+			if (get_diameter(facet) <= threshold) working_boundary.push(facet);
+		}
+		return get_pivot(working_boundary);
+	}
+
+	template <typename Column>
+	void add_simplex_boundary(const diameter_entry_t simplex, const index_t& dim,
+	                          Column& working_reduction_column, Column& working_boundary) {
+		// LOCAL: non-static — static held dangling refs to destroyed ripser temporaries.
+		simplex_boundary_enumerator facets(0, *this);
+		working_reduction_column.push(simplex);
+		facets.set_simplex(simplex, dim);
+		while (facets.has_next()) {
+			diameter_entry_t facet = facets.next();
+			if (get_diameter(facet) <= threshold) working_boundary.push(facet);
+		}
+	}
+
+	template <typename Column>
+	void add_boundary(compressed_sparse_matrix<diameter_entry_t>& reduction_matrix,
+	                  const std::vector<diameter_index_t>& columns_to_reduce,
+	                  const size_t index_column_to_add, const coefficient_t factor,
+	                  const size_t& dim, Column& working_reduction_column,
+	                  Column& working_boundary) {
+		diameter_entry_t column_to_add(columns_to_reduce[index_column_to_add], factor);
+		add_simplex_boundary(column_to_add, dim, working_reduction_column, working_boundary);
+
+		for (diameter_entry_t simplex : reduction_matrix.subrange(index_column_to_add)) {
+			set_coefficient(simplex, get_coefficient(simplex) * factor % modulus);
+			add_simplex_boundary(simplex, dim, working_reduction_column, working_boundary);
+		}
+	}
+
+	// `columns_to_reduce` are `dim`-simplices (the deaths); the cycles produced
+	// live in dimension `dim - 1`.
+	void compute_representative_cycles(const std::vector<diameter_index_t>& columns_to_reduce,
+	                                   entry_hash_map& pivot_column_index, const index_t dim) {
+		compressed_sparse_matrix<diameter_entry_t> reduction_matrix;
+
+		for (size_t index_column_to_reduce = 0; index_column_to_reduce < columns_to_reduce.size();
+		     ++index_column_to_reduce) {
+
+			diameter_entry_t column_to_reduce(columns_to_reduce[index_column_to_reduce], 1);
+			const value_t death = get_diameter(column_to_reduce);
+
+			reduction_matrix.append_column();
+
+			std::priority_queue<diameter_entry_t, std::vector<diameter_entry_t>,
+			                    smaller_diameter_or_greater_index_comp<diameter_entry_t>>
+			    working_reduction_column, working_boundary, final_cycle;
+
+			diameter_entry_t e,
+			    pivot = init_boundary_and_get_pivot(column_to_reduce, working_boundary, dim);
+
+			value_t birth = 0;
+			bool have_birth = false;
+
+			while (true) {
+				if (get_index(pivot) != -1) {
+					auto pair = pivot_column_index.find(get_entry(pivot));
+					if (pair != pivot_column_index.end()) {
+						entry_t other_pivot = pair->first;
+						size_t index_column_to_add = pair->second;
+						coefficient_t factor =
+						    modulus - get_coefficient(pivot) *
+						                  multiplicative_inverse[get_coefficient(other_pivot)] %
+						                  modulus;
+
+						add_boundary(reduction_matrix, columns_to_reduce, index_column_to_add,
+						             factor, dim, working_reduction_column, working_boundary);
+
+						pivot = get_pivot(working_boundary);
+					} else if (get_index(e = get_zero_apparent_cofacet(pivot, dim - 1)) != -1) {
+						// The apparent pairs never make it into `pivot_column_index`
+						// (assemble_columns_to_reduce drops them), so their columns
+						// have to be reconstructed on demand — without this the
+						// reduction would stop at a pivot that is already taken.
+						set_coefficient(e, modulus - get_coefficient(e));
+
+						add_simplex_boundary(e, dim, working_reduction_column, working_boundary);
+
+						pivot = get_pivot(working_boundary);
+					} else {
+						if (!have_birth) {
+							pivot_column_index.insert({get_entry(pivot), index_column_to_reduce});
+
+							while (true) {
+								diameter_entry_t r = pop_pivot(working_reduction_column);
+								if (get_index(r) == -1) break;
+								assert(get_coefficient(r) > 0);
+								reduction_matrix.push_back(r);
+							}
+
+							birth = get_diameter(pivot);
+							have_birth = true;
+							// Zero-persistence pair: nothing to draw.
+							if (birth * ratio >= death) break;
+						}
+
+						// Exhaustive ("tight") reduction: bank the pivot and keep
+						// reducing what is left of the column.
+						final_cycle.push(pop_pivot(working_boundary));
+						pivot = get_pivot(working_boundary);
+					}
+				} else {
+					if (have_birth) collect_chain(final_cycle, dim - 1, birth, death);
+					break;
+				}
+			}
+		}
+	}
+
 	std::vector<diameter_index_t> get_edges();
+
+	// LOCAL: compute_barcodes() plus, for each requested dimension, the
+	// homology-side pass that produces representative cycles.
+	// `want_representatives[d]` selects dimension d (missing => not wanted).
+	void compute_barcodes_with_representatives(const std::vector<char>& want_representatives) {
+		const auto wants = [&](index_t d) {
+			return d >= 0 && size_t(d) < want_representatives.size() && want_representatives[d];
+		};
+
+		std::vector<diameter_index_t> simplices, columns_to_reduce;
+
+		compute_dim_0_pairs(simplices, columns_to_reduce, wants(0));
+
+		for (index_t dim = 1; dim <= dim_max; ++dim) {
+			entry_hash_map pivot_column_index;
+			pivot_column_index.reserve(columns_to_reduce.size());
+
+			compute_pairs(columns_to_reduce, pivot_column_index, dim);
+
+			if (wants(dim)) {
+				std::vector<diameter_index_t> boundary_columns_to_reduce;
+				boundary_columns_to_reduce.reserve(pivot_column_index.size());
+				for (const auto& entry : pivot_column_index) {
+					const index_t pivot_row_index = get_index(entry.first);
+					boundary_columns_to_reduce.push_back(
+					    {compute_diameter(pivot_row_index, dim + 1), pivot_row_index});
+				}
+
+				// Forward filtration order (ascending diameter).
+				std::sort(boundary_columns_to_reduce.rbegin(), boundary_columns_to_reduce.rend(),
+				          greater_diameter_or_smaller_index<diameter_index_t>);
+
+				entry_hash_map boundary_pivot_column_index;
+				boundary_pivot_column_index.reserve(boundary_columns_to_reduce.size());
+
+				compute_representative_cycles(boundary_columns_to_reduce,
+				                              boundary_pivot_column_index, dim + 1);
+			}
+
+			if (dim < dim_max)
+				assemble_columns_to_reduce(simplices, columns_to_reduce, pivot_column_index,
+				                           dim + 1);
+		}
+	}
 
 	void compute_barcodes() {
 		std::vector<diameter_index_t> simplices, columns_to_reduce;
@@ -1436,6 +1697,102 @@ std::vector<PersistencePair> run_ripser(compressed_lower_distance_matrix dist,
   return to_pairs(collected);
 }
 
+// LOCAL: representative cycles. Same run as run_ripser(), plus the
+// homology-side pass for each requested dimension.
+RepresentativesResult run_ripser_with_representatives(compressed_lower_distance_matrix dist,
+                                                      int max_dim,
+                                                      value_t threshold,
+                                                      coefficient_t modulus,
+                                                      const std::vector<int>& representative_dims) {
+  if (max_dim < 0) {
+    throw std::invalid_argument("maxDim must be non-negative");
+  }
+  const index_t dim_max = static_cast<index_t>(max_dim);
+  const float ratio = 1.0f;
+
+  std::vector<char> want(static_cast<size_t>(max_dim) + 1, 0);
+  for (int d : representative_dims) {
+    if (d >= 0 && d <= max_dim) want[static_cast<size_t>(d)] = 1;
+  }
+
+  std::vector<ripser_lib_detail::OutputPair> collected;
+  std::vector<ripser_lib_detail::OutputRepresentative> collected_reps;
+  ripser_lib_detail::g_pairs = &collected;
+  ripser_lib_detail::g_representatives = &collected_reps;
+
+  try {
+    if (threshold == std::numeric_limits<value_t>::max()) {
+      const value_t effective = enclosing_radius_of(dist);
+      ripser<compressed_lower_distance_matrix> rips(std::move(dist), dim_max, effective, ratio,
+                                                    modulus);
+      rips.compute_barcodes_with_representatives(want);
+    } else {
+      sparse_distance_matrix sparse(std::move(dist), threshold);
+      ripser<sparse_distance_matrix> rips(std::move(sparse), dim_max, threshold, ratio, modulus);
+      rips.compute_barcodes_with_representatives(want);
+    }
+  } catch (...) {
+    ripser_lib_detail::g_pairs = nullptr;
+    ripser_lib_detail::g_representatives = nullptr;
+    throw;
+  }
+
+  ripser_lib_detail::g_pairs = nullptr;
+  ripser_lib_detail::g_representatives = nullptr;
+
+  RepresentativesResult result;
+  result.pairs = to_pairs(collected);
+  result.representatives.reserve(collected_reps.size());
+  for (auto& rep : collected_reps) {
+    RepresentativeCycle out;
+    out.dimension = rep.dimension;
+    out.birth = static_cast<double>(rep.birth);
+    out.death = static_cast<double>(rep.death);
+    out.coefficients = std::move(rep.coefficients);
+    out.simplices.reserve(rep.simplices.size());
+    for (const auto& simplex : rep.simplices) {
+      std::vector<int> vertices;
+      vertices.reserve(simplex.size());
+      for (index_t v : simplex) vertices.push_back(static_cast<int>(v));
+      out.simplices.push_back(std::move(vertices));
+    }
+    result.representatives.push_back(std::move(out));
+  }
+  return result;
+}
+
+std::vector<double> dense_distance_matrix_from_points(const std::vector<double>& points,
+                                                      int dimension) {
+  if (dimension <= 0) {
+    throw std::invalid_argument("Dimension must be positive");
+  }
+  if (points.empty() || points.size() % static_cast<size_t>(dimension) != 0) {
+    throw std::invalid_argument("Points length must be a positive multiple of dimension");
+  }
+  const int num_points = static_cast<int>(points.size() / static_cast<size_t>(dimension));
+  if (num_points < 2) {
+    throw std::invalid_argument("Need at least 2 points for Ripser Rips persistence");
+  }
+
+  std::vector<double> distance_matrix(
+      static_cast<size_t>(num_points) * static_cast<size_t>(num_points), 0.0);
+  for (int i = 0; i < num_points; ++i) {
+    for (int j = i + 1; j < num_points; ++j) {
+      double sum = 0.0;
+      for (int d = 0; d < dimension; ++d) {
+        const double a = points[static_cast<size_t>(i) * dimension + d];
+        const double b = points[static_cast<size_t>(j) * dimension + d];
+        const double diff = a - b;
+        sum += diff * diff;
+      }
+      const double dist = std::sqrt(sum);
+      distance_matrix[static_cast<size_t>(i) * num_points + j] = dist;
+      distance_matrix[static_cast<size_t>(j) * num_points + i] = dist;
+    }
+  }
+  return distance_matrix;
+}
+
 }  // namespace
 
 std::vector<PersistencePair> compute_rips_persistence_from_distance_matrix(
@@ -1455,34 +1812,38 @@ std::vector<PersistencePair> compute_rips_persistence_from_points(
     int max_dim,
     double threshold,
     int modulus) {
-  if (dimension <= 0) {
-    throw std::invalid_argument("Dimension must be positive");
-  }
-  if (points.empty() || points.size() % static_cast<size_t>(dimension) != 0) {
-    throw std::invalid_argument("Points length must be a positive multiple of dimension");
-  }
+  const std::vector<double> distance_matrix =
+      dense_distance_matrix_from_points(points, dimension);
   const int num_points = static_cast<int>(points.size() / static_cast<size_t>(dimension));
-  if (num_points < 2) {
-    throw std::invalid_argument("Need at least 2 points for Ripser Rips persistence");
-  }
-
-  std::vector<double> distance_matrix(static_cast<size_t>(num_points) * static_cast<size_t>(num_points), 0.0);
-  for (int i = 0; i < num_points; ++i) {
-    for (int j = i + 1; j < num_points; ++j) {
-      double sum = 0.0;
-      for (int d = 0; d < dimension; ++d) {
-        const double a = points[static_cast<size_t>(i) * dimension + d];
-        const double b = points[static_cast<size_t>(j) * dimension + d];
-        const double diff = a - b;
-        sum += diff * diff;
-      }
-      const double dist = std::sqrt(sum);
-      distance_matrix[static_cast<size_t>(i) * num_points + j] = dist;
-      distance_matrix[static_cast<size_t>(j) * num_points + i] = dist;
-    }
-  }
   return compute_rips_persistence_from_distance_matrix(distance_matrix, num_points, max_dim,
                                                        threshold, modulus);
+}
+
+RepresentativesResult compute_rips_representatives_from_distance_matrix(
+    const std::vector<double>& distance_matrix,
+    int num_points,
+    int max_dim,
+    double threshold,
+    int modulus,
+    const std::vector<int>& representative_dims) {
+  const coefficient_t m = require_prime_modulus(modulus);
+  const value_t thr = resolve_threshold(threshold);
+  return run_ripser_with_representatives(lower_from_dense(distance_matrix, num_points), max_dim,
+                                         thr, m, representative_dims);
+}
+
+RepresentativesResult compute_rips_representatives_from_points(
+    const std::vector<double>& points,
+    int dimension,
+    int max_dim,
+    double threshold,
+    int modulus,
+    const std::vector<int>& representative_dims) {
+  const std::vector<double> distance_matrix =
+      dense_distance_matrix_from_points(points, dimension);
+  const int num_points = static_cast<int>(points.size() / static_cast<size_t>(dimension));
+  return compute_rips_representatives_from_distance_matrix(
+      distance_matrix, num_points, max_dim, threshold, modulus, representative_dims);
 }
 
 }  // namespace tda_ripser
