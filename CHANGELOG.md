@@ -5,6 +5,36 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Representative cycles on the Ripser path**: `computeRipsPersistenceRipserWithRepresentatives`
+  and `...WithRepresentativesFromDistanceMatrix` take the existing inputs plus a
+  dimension list and return, alongside the same diagram, a representative
+  **cycle** for every finite pair in the requested dimensions — the simplices by
+  vertex index, the Z/p coefficients, and the touched vertex set. For H1 that is
+  the edges of a loop on the cloud, which is the object the Explorer can draw;
+  the Rips path previously returned none. Back-ported by hand from upstream
+  Ripser's `tight-representative-cycles` branch
+  (`f5452008659775f4d8d7b57b60e3b11349b9bb90`, MIT + the same CONTRIBUTING
+  enhancement clause) onto the vendored 2023 master pin, which the branch
+  predates; every line is itemized in `third_party/ripser/README.md`. Not
+  cocycles: the cocycle is what the cohomology reduction already holds and is
+  nearly free, but it is a functional on chains with no polygon in it, so
+  cycles are computed by a second, homology-side reduction of the boundary
+  matrix over the columns the cohomology pass paired. Guaranteed and tested
+  against the point cloud itself in `test/ripser_representatives.test.mjs`
+  (noisy circle, ellipse, dogbone, sphere): the boundary vanishes over
+  Z/modulus, every simplex has diameter <= the birth to single precision, the
+  birth is attained and tight (the part strictly below it is no longer a
+  cycle), and the returned pairs are bit-for-bit the pairs-only diagram — plus
+  the geometry, winding number +-1 for the noisy circle's long bar, two simple
+  loops around different holes for the dogbone, a closed triangle surface for
+  the sphere's H2. NOT guaranteed: shortest, canonical, or a representative for
+  an essential bar (upstream computes none). Measured overhead 1.03x-3.18x over
+  the pairs-only call, worst where the barcode is cheapest
+  (`benchmarks/benchmark_ripser_representatives.mjs`; table in
+  `docs/RIPSER.md`). The pairs-only path is unchanged: `compute_barcodes()` and
+  `compute_pairs()` in the vendored `ripser.cpp` are byte-identical and
+  `test/ripser_differential.test.mjs` passes untouched.
+
 - **Zigzag backend decision document, benchmark and differential harness**:
   `docs/ZIGZAG_BACKEND.md` records what the shipped GUDHI zigzag path does and
   costs (measured), why FZZ, HomCloud, RuCPD and giotto-ph cannot be used in
