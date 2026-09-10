@@ -4,6 +4,13 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **Docs honesty:** SPEC Node test count updated from 299 to **399** (45 suites,
+  measured 2026-09-10). Native count noted as 252 static `TEST()` across 18
+  binaries (was 219/15). WASM size wording softened to **last measured
+  2026-09-05** pending a clean rebuild remeasure (no em++ in the audit
+  environment). No publish/registry claims added.
+
 ### Added
 - **Representative cycles on the Ripser path**: `computeRipsPersistenceRipserWithRepresentatives`
   and `...WithRepresentativesFromDistanceMatrix` take the existing inputs plus a
