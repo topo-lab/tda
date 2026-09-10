@@ -510,18 +510,25 @@ under 10% of the call on most cases and the algorithm is all of the rest.
 
 ## 4. The test a future backend must pass
 
-`test/zigzag_differential.test.mjs` is written to take a second backend. It has
-one today, so it currently compares the shipped backend against its other entry
-point and against independent invariants. Pointing it at a second backend is
-three lines; making the comparison mean something is the rest of this section.
+> **Partly historical since 2026-09-10.** The second backend arrived (section 5)
+> and the harness was changed the way this section recommends: every check now
+> loops over `BACKENDS` rather than using `BACKENDS[0]`, and the filtered
+> comparisons loop over `FILTERED_BACKENDS`. What the section still says, and
+> what a *third* backend still has to satisfy, is the conventions and the
+> tolerance below. Those are unchanged.
+
+`test/zigzag_differential.test.mjs` is written to take further backends. It had
+one when this was written, so it compared the shipped backend against its other
+entry point and against independent invariants. Adding a backend is three lines;
+making the comparison mean something is the rest of this section.
 
 ### Wiring
 
 In the `before()` hook:
 
 ```js
-BACKENDS.push({ name: 'gudhi-zigzag (index path)', run: (ops) => g.computeZigzagPersistence(ops).bars });
-BACKENDS.push({ name: '<new backend>',            run: (ops) => g.computeZigzagNew(ops).bars });
+BACKENDS.push({ name: '<new backend>', run: (ops) => g.computeZigzagNew(ops).bars });
+FILTERED_BACKENDS.push({ name: '<new backend, filtered>', run: (ops) => g.computeFilteredZigzagNew(ops).bars });
 ```
 
 `run` takes the `ZigzagOperation[]` and returns an array of bars in the **index
@@ -531,21 +538,18 @@ negative for an essential bar. Every case then runs for every backend, and
 
 ### Which checks reach a second backend, and which do not
 
-As written, only the first test loops over `BACKENDS`. The Betti-number oracle,
-the boundary-reversal test and the `computePersistence` comparison all use
-`BACKENDS[0]`, and the filtered-entry-point comparisons use the shipped
-`computeFilteredZigzagPersistence`. An implementer who appends a backend gets
-pairwise agreement with the shipped one and nothing else.
+When this was written only the first test looped over `BACKENDS`; the
+Betti-number oracle, the boundary-reversal test and the `computePersistence`
+comparison all used `BACKENDS[0]`, and the filtered comparisons used the
+shipped `computeFilteredZigzagPersistence`. An implementer who appended a
+backend would have got pairwise agreement with the shipped one and nothing
+else, and **pairwise agreement alone proves only that two implementations share
+their mistakes.**
 
-That is deliberate but not sufficient. Do one of two things:
-
-- put the new backend **first** in `BACKENDS`, so the oracles run against it
-  and the shipped path becomes the comparison; or
-- change `BACKENDS[0]` to a loop over `BACKENDS` in the Betti and reversal
-  tests. This is the better change and it is small.
-
-Pairwise agreement alone proves only that two implementations share their
-mistakes.
+The second of the two remedies this section proposed — loop over `BACKENDS`
+rather than reorder it — is the one that was taken in section 5. So a third
+backend appended to `BACKENDS` (index form) and `FILTERED_BACKENDS` (value
+form) now gets every oracle for free, and nothing further needs doing here.
 
 ### Conventions that must match
 
