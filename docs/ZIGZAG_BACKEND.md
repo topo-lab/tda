@@ -470,6 +470,12 @@ plus a boundary-matrix reducer plus a second backend to keep correct forever.
 
 ### Recommendation
 
+> **Superseded on 2026-09-10 by section 5, which built the spike.** The
+> recommendation below is kept as written because section 5 is a verdict on
+> it: the spike was built, it did not fail to compile, and what it found was
+> not the 3x-7x predicted here but a result that depends on the shape of the
+> filtration. Read section 5 for what to do now.
+
 **Keep the GUDHI backend and build nothing, until a shipped feature actually
 puts more than about 30,000 zigzag operations on a path a user waits for; on
 that day, spend one week on a build spike vendoring Dionysus 2's
@@ -588,6 +594,412 @@ whole file runs in a few seconds. Scale lives in
 `benchmarks/benchmark_zigzag.mjs`, which shares the same generators
 (`test/fixtures/zigzag_filtrations.mjs`), so a second backend is timed on
 exactly the filtrations it is pinned on.
+
+---
+
+## 5. The spike, 2026-09-10
+
+Section 3 recommended spending a week on a build spike "on the day" a shipped
+feature put more than about 30,000 zigzag operations on a path a user waits
+for. That day was brought forward by a decision to build it now, with the
+Dionysus-vendoring mandate lifted: vendor if the licence and the fit are right,
+implement from the paper if they are not, and measure honestly either way.
+
+This section records what was built, what it cost, what it bought, and what
+should happen to it. It supersedes nothing above; sections 1-4 are still the
+description of the shipped backend and are unchanged.
+
+### 5.1 Is FastZigzag still the algorithm to copy?
+
+Yes, for general zigzag filtrations, as of September 2026. The literature was
+re-checked rather than assumed, because section 3's ranking was written on the
+assumption that the 2022 paper was still the frontier.
+
+- **Nothing published in 2023-2026 computes a general zigzag barcode faster.**
+  The full citation graph of arXiv:2204.11080 (30 citing papers) contains no
+  competing barcode algorithm. What it contains is a series of follow-ups that
+  build *on top of* FastZigzag: zigzag vineyards (Dey and Hou, SoCG 2024,
+  arXiv:2307.07462, which explicitly reuses FastZigzag's "half-way constructed
+  up-down filtration"), a fast algorithm for zigzag *representatives* (Dey, Hou
+  and Morozov, SODA 2025, DOI 10.1137/1.9781611978322.116; journal version
+  Algorithmica 88, 2026, DOI 10.1007/s00453-026-01386-4), apex representatives
+  (SoCG 2025, DOI 10.4230/LIPIcs.SoCG.2025.40, arXiv:2502.17704) and updating
+  those representatives (arXiv:2607.16153, July 2026, preprint). That last one
+  states the position plainly in its own introduction: "Computation of zigzag
+  persistence has progressed in recent years... The major efficiency gap now
+  lies in the updating of zigzag representatives." The barcode problem is
+  treated as settled.
+- **No asymptotic improvement.** The 2026 Algorithmica paper still cites
+  O(m^omega) (Milosavljevic, Morozov and Skraba, SoCG 2011,
+  DOI 10.1145/1998196.1998229) as the state of the art for the zigzag barcode.
+- **Faster on restricted inputs, not on ours.** Zigzag persistence *on graphs*
+  is O(m log m) (Dey, Hou and Parsa, WADS 2023, arXiv:2302.12796), improving
+  their own near-linear SoCG 2021 result; and a 2026 preprint on binary video
+  (arXiv:2606.30490, ZigVid, MIT) reports 147x-6953x over a Dionysus-backed
+  cubical pipeline by reducing to that graph algorithm. Both are H0/H1 on
+  restricted inputs. Neither is a general simplicial zigzag, which is what this
+  API accepts.
+- **The exploitable headroom is the reducer, and the paper says so.**
+  FastZigzag's argument is that converting the zigzag to a *standard*
+  filtration makes "any existing or future improvements on standard persistence
+  computation" apply for free. The reference implementation (fzz) reduces with
+  PHAT, single-threaded, last touched 2019. No published work swaps a better
+  backend in behind the conversion. That is the gap this spike aims at.
+- **No 2023-2026 paper re-benchmarks fzz against GUDHI's zigzag module**, which
+  only appeared in GUDHI 3.11.0 (2025-02-21). The comparison in section 1
+  against a conversion path does not exist in the literature; it exists here.
+
+Sources for the above are the arXiv and DOI records named inline, read on
+2026-09-10.
+
+### 5.2 Which route: vendor Dionysus 2, or implement the paper?
+
+**Implemented from the paper. Nothing is vendored, and no licence obligation is
+added.** The Dionysus route was assessed properly first, and the licence was
+never the problem.
+
+Dionysus 2 (`github.com/mrzv/dionysus`, commit
+`a1703fe977f85540fa05b56e59192ba936173779`, 2026-09-02) is modified 3-clause
+BSD, exactly as section 3 recorded, and is commercially usable. Its
+`include/dionysus/zigzag-cone.h` is 121 lines and its reducer is Boost-free
+(`ordinary-persistence.h`, `reduced-matrix.h/.hpp`, `reduction.h`, `chain.h`,
+`chain.hpp`, `fields/z2.h` — 937 lines together, no Boost include among them).
+Section 3 was right that the vendoring surface is small. It was wrong about
+what that surface would attach to.
+
+Three findings decided it:
+
+1. **`zigzag-cone.h` is written over vertex sets; our zigzag is not.** It
+   builds cone cells with `Cell::join(w)`, tests membership with
+   `contains(w)`, and resolves which *copy* of a face a boundary refers to
+   through `LinkedMultiFiltration::index(cell, i)`, a lookup in a
+   `boost::multi_index_container` keyed by the cell's vertex set. This
+   package's zigzag contract is arbitrary integer cell ids with explicit
+   boundaries and no vertex sets anywhere (section 1, "What it accepts").
+   Instantiating the header against our types means writing adapter types
+   whose `join` and `contains` are fictions over a copy index — more code than
+   the conversion is, and code that lies about what it represents. Meanwhile
+   the copy lookup that its Boost container performs is information we already
+   have for free: we learn which copy of a face is live at an insertion by
+   walking the operation sequence, which we have to do anyway to make the
+   filtration non-repetitive.
+2. **Its reducer is the part we most wanted to change.**
+   `ordinary-persistence.h` carries `// TODO: add clearing optimization`, and
+   its `FastPersistence` alias has the clearing visitor commented out with
+   `// FIXME`. By 5.1's own argument the whole practical win behind this
+   conversion is that standard-persistence optimisations become available;
+   vendoring a reducer without clearing would have imported the constraint we
+   were trying to escape.
+3. **Foreign code carried.** The vendoring route is ~1058 lines of someone
+   else's headers plus adapters; the implemented route is ~400 lines of ours
+   that fit the input contract exactly and that the differential harness can
+   hold to account line for line.
+
+So: `src/geom/zigzag_fast.hpp`, clean-room from arXiv:2204.11080 (CC BY 4.0),
+in the same tradition as the wing complex, the ellipsoidal Cech complex, the
+box filtration and the volume-optimal cycles. Dionysus was read as prior art
+under its BSD licence; nothing is copied from it and the two share no
+structure. FZZ itself was neither read nor used, and remains unusable — see
+section 2, unchanged, and `THIRD_PARTY_LICENSES.md`.
+
+Section 3's own correction still binds and was honoured: Ripser cannot reduce
+a converted filtration, and the conversion produces a Delta-complex a simplex
+tree cannot hold, so this path carries its own boundary-matrix reducer. It is
+120 lines, in the same header, and uses the Chen-Kerber twist.
+
+### 5.3 What was built
+
+| Layer | Index path | Filtered path |
+| --- | --- | --- |
+| TypeScript | `computeZigzagPersistenceFast` | `computeFilteredZigzagPersistenceFast` |
+| Validation | `validateZigzagOperations` (shared) | same |
+| Marshalling | `callZigzagBridge` (shared with the GUDHI path) | same |
+| Embind | `computeZigzagPersistenceFastFromFlat` | `computeFilteredZigzagPersistenceFastFromFlat` |
+| C++ | `computeZigzagPersistenceFast` | `computeFilteredZigzagPersistenceFast` |
+| Backend | `tda_zigzag_fast::compute` (`src/geom/zigzag_fast.hpp`) | same, then values applied |
+
+Same input contract as the shipped pair — arbitrary integer ids, unsorted
+boundaries, re-insertion of a removed id, any valid interleaving — and the same
+output shape. The two TypeScript entry points share one marshalling helper with
+the shipped ones, so validation and cleanup cannot drift apart.
+
+Four steps, all in the header:
+
+1. **Non-repetitive.** Walk the operations; every spell of a cell id becomes a
+   distinct *copy* with a birth operation, a death operation (or none) and a
+   boundary naming the copies of its faces that were live at its birth. This is
+   the paper's step 1, and it is the step the `updown` fixture exists to break:
+   that fixture removes a whole upper layer and puts it back three or five
+   times under the same ids.
+2. **Cone.** One ordinary filtration of 1 + 2M cells over an apex w: the apex,
+   then the M base copies in increasing birth, then the M cone cells w*c in
+   *decreasing* death. Boundaries are `d(c)` unchanged for a base copy, and
+   `c + w` (dimension 0) or `c + sum of w*t over the faces t of c` for a cone
+   cell. The header proves this ordering is a valid filtration order in three
+   lines, and the argument turns on deaths being distinct operation indices.
+3. **Reduce over Z/2**, by decreasing dimension with clearing.
+4. **Read back.**
+
+### 5.4 The read-back rule
+
+Give each cell of the cone filtration a *value*: a base copy carries the
+operation index at which it was inserted, a cone cell w*c carries the operation
+index at which c was removed (+infinity if it never was), and the apex carries
+-infinity. Values are therefore operation indices into the caller's own array,
+which is the output convention already.
+
+For a persistence pair (i, j) of the reduced matrix with i the creator:
+
+```
+birth = min(v(i), v(j))
+death = max(v(i), v(j))
+dim   = dim(cell i)      if v(i) <= v(j)
+        dim(cell i) - 1  otherwise
+discard the pair if birth is +infinity
+```
+
+That one rule is the four interval types of the paper. Both cells in the base
+block gives an ordinary pair, a class born by an insertion and killed by an
+insertion (closed-open). Base cell paired with cone cell, base value smaller,
+gives an extended pair: born by an insertion, killed by a *removal*
+(closed-closed). The same pair the other way round — base value larger — is a
+class born by a removal and killed by an insertion, one dimension down, because
+removing a p-cell creates a (p-1)-class and inserting a p-cell kills one
+(open-open). Both cells in the cone block is a relative pair: born by a removal,
+killed by a removal, again one dimension down (open-closed).
+
+Two details make the rule exact rather than approximately right, and both are
+where an off-by-one would otherwise hide:
+
+- **Ties cannot happen except at infinity.** A base value is the index of an
+  insertion and a finite cone value is the index of a removal, and one
+  operation is one or the other, so two finite values are never equal. That is
+  why the rule needs no tie-break, and why zero-length bars cannot arise in the
+  index form.
+- **The discarded pairs are exactly the relative pairs among cells that are
+  never removed.** Both their values are +infinity; they carry no zigzag
+  interval. On an insert-only filtration they are the whole cone block, and
+  dropping them is what makes the fast path reproduce `computePersistence`.
+
+`death == +infinity` becomes `death_index = -1`, an essential bar, as in the
+shipped path. The filtered form maps both endpoints through the caller's
+filtration values afterwards, swaps them if a decreasing filtration inverts
+them, and drops a bar unless `death - birth > 0` — GUDHI's own
+`get_persistence_diagram(0., true)` convention, so the two filtered paths agree
+bar for bar including which zero-length bars vanish.
+
+### 5.5 Is it right?
+
+`test/zigzag_differential.test.mjs` now carries two index backends and two
+filtered backends, and **every one of its 33 assertions runs against all of
+them**. Section 4 asked for exactly this and named the better of the two
+options: the Betti-number oracle, the boundary-reversal test, the
+`computePersistence` comparison and both GUDHI documentation examples were
+pinned to `BACKENDS[0]` and now loop. So the fast path is held to
+
+- bar-for-bar equality with the shipped backend on all ten fixtures, in the
+  index form, with `same()` comparing sorted lists element by element so
+  multiplicity counts;
+- alive-bar counts equal to Z/2 Betti numbers computed by boundary-matrix rank
+  with no persistence code involved, at 24+ sampled operations per fixture;
+- equality with `computePersistence` (GUDHI persistent cohomology, a third
+  algorithm) on the insert-only fixtures;
+- invariance under reversing the ids inside every boundary;
+- the documented bars of both GUDHI documentation examples.
+
+**33 of 33 pass. There is no tolerance anywhere and no fixture was excluded.**
+
+`test/native/test_zigzag_fast.cpp` adds 10 native tests under ASan and UBSan
+that do not go through WASM at all: GUDHI's documented example, one
+micro-filtration per interval type of 5.4 so a regression in a single branch
+names itself, a Z/2 Betti oracle checked at *every* operation of ten random
+zigzag filtrations, boundary-order invariance, and a cell id cycled in and out
+four times.
+
+### 5.6 What it costs
+
+Same machine, same method, same fixtures as section 1, so the numbers are
+comparable to that table line for line.
+
+- **Machine:** Apple M2 Ultra, 128 GB, darwin 25.5.0, Node v24.4.0.
+- **Build:** `dist/persistent_cohomology.wasm`, release, C++20, Emscripten
+  4.0.15, GUDHI 3.11.0. 1,177,610 bytes, up 10,772 from 1,166,838 — the whole
+  conversion, its reducer and two more embind entry points.
+- **Run:** 2026-09-10, `node --expose-gc benchmarks/benchmark_zigzag.mjs`,
+  2 warmup, median of 5, nothing else on the machine. Full results in
+  `benchmarks/benchmark_results_zigzag.json`.
+- **Bar counts are identical on all 19 cases**, in both entry points. That is
+  weaker evidence than the differential test (which compares the diagrams) but
+  it is checked on the benchmark's much larger inputs, which the test does not
+  reach.
+
+| case | shape | simplices | ops | max resident | bars | GUDHI filtered (ms) | fast filtered (ms) | **speedup** | GUDHI index (ms) | fast index (ms) | fast µs/op |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| noisy_circle_2d r=0.6 w=20 | window | 1109 | 1759 | 313 | 424 | 2.9 | 1.4 | **2.13x** | 3.0 | 1.7 | 0.78 |
+| sphere_3d r=0.5 w=50 | window | 1309 | 2247 | 371 | 151 | 4.9 | 0.9 | **5.28x** | 5.4 | 1.6 | 0.42 |
+| dense_ring_sparse_ring_3d r=0.4 w=80 | window | 18601 | 15180 | 1790 | 4507 | 39.9 | 19.6 | **2.04x** | 42.4 | 21.8 | 1.29 |
+| circle n=200 r=0.3 w=40 | window | 9319 | 16467 | 1619 | 5499 | 41.2 | 51.7 | 0.80x | 44.3 | 52.1 | 3.14 |
+| circle n=400 r=0.2 w=60 | window | 32891 | 60266 | 4426 | 22592 | 221.8 | 423.9 | 0.52x | 234.4 | 436.7 | 7.03 |
+| circle n=800 r=0.1 w=80 | window | 63872 | 120696 | 6131 | 44167 | 546.6 | 636.0 | 0.86x | 536.5 | 645.7 | 5.27 |
+| circle n=400 r=0.3 w=120 | window | 73797 | 123271 | 20160 | 56928 | 835.7 | 2409.1 | **0.35x** | 837.8 | 2327.0 | 19.54 |
+| circle n=1600 r=0.05 w=100 | window | 106789 | 206174 | 6710 | 71537 | 1107.3 | 908.6 | 1.22x | 1147.2 | 973.6 | 4.41 |
+| circle n=800 r=0.15 w=200 | window | 144659 | 250977 | 34435 | 113162 | 2010.5 | 7629.2 | **0.26x** | 2095.0 | 7584.8 | 30.40 |
+| circle n=1600 r=0.08 w=160 | window | 311853 | 589528 | 30137 | 248332 | 6824.3 | 39222.8 | **0.17x** | 7484.5 | 38461.9 | 66.53 |
+| circle n=200 r=0.3 lo=0.2 x3 | updown | 9319 | 34674 | 9319 | 13291 | 57.1 | 23.5 | **2.43x** | 61.8 | 27.1 | 0.68 |
+| dense_ring_sparse_ring_3d r=0.4 lo=0.3 x3 | updown | 18601 | 59536 | 18601 | 26646 | 115.7 | 51.8 | **2.23x** | 115.0 | 54.0 | 0.87 |
+| circle n=400 r=0.2 lo=0.15 x3 | updown | 32891 | 103891 | 32891 | 46397 | 233.3 | 84.1 | **2.77x** | 232.1 | 99.6 | 0.81 |
+| circle n=800 r=0.1 lo=0.05 x5 | updown | 63872 | 508202 | 63872 | 198915 | 1017.2 | 373.7 | **2.72x** | 1079.2 | 415.0 | 0.74 |
+| circle n=800 r=0.15 lo=0.1 x3 | updown | 144659 | 548594 | 144659 | 256195 | 1460.8 | 521.3 | **2.80x** | 1517.5 | 547.5 | 0.95 |
+| circle n=200 r=0.3 | insert | 9319 | 9319 | 9319 | 5904 | 25.6 | 9.3 | **2.75x** | 24.7 | 9.6 | 1.00 |
+| circle n=400 r=0.2 | insert | 32891 | 32891 | 32891 | 23527 | 103.6 | 37.9 | **2.73x** | 105.2 | 39.9 | 1.15 |
+| circle n=800 r=0.1 | insert | 63872 | 63872 | 63872 | 45576 | 207.9 | 77.8 | **2.67x** | 215.3 | 81.4 | 1.22 |
+| circle n=800 r=0.15 | insert | 144659 | 144659 | 144659 | 116075 | 681.4 | 219.5 | **3.10x** | 663.7 | 222.3 | 1.52 |
+
+**The answer is not one number, and it is not the one section 3 predicted.**
+
+- **`updown` (repetitive): 2.23x to 2.80x, flat across sizes**, all the way to
+  548,594 operations. This is the shape section 3 flagged as the one a naive
+  conversion gets *wrong*, and it is where the conversion is most reliably
+  right and fastest. Cost per operation is 0.68-0.95 µs against the shipped
+  path's 1.61-2.75, and it does not degrade with scale.
+- **`insert` (insert-only): 2.67x to 3.10x**, also flat. Worth putting next to
+  the third column of section 1: on the 144,659-simplex case the conversion
+  takes **219.5 ms against `computePersistence`'s 275.1 ms** on the same
+  filtration. The conversion path, which reduces a filtration of 289,319 cells
+  — twice the input — beats GUDHI's persistent cohomology plus simplex-tree
+  construction on the original 144,659. That is the reducer, not the
+  conversion, and it is the one unambiguous win here.
+- **`window` (sliding window): anywhere from 5.28x faster to 5.8x SLOWER, and
+  the large cases are the slow ones.** It wins on the three small cases and on
+  the sparse `circle n=1600 r=0.05` (1.22x); it loses on every case with a
+  large resident complex, worst at 0.17x — 39.2 seconds against 6.8. Section 3
+  estimated 1.0-2.0 seconds for exactly that case. The estimate was wrong by a
+  factor of 20 to 40, and section 5.7 says why.
+
+Section 3's predicted "3x to 7x" is therefore right in kind for two shapes out
+of three and badly wrong for the third. The one honest summary sentence is:
+**the conversion is 2.2x-3.1x faster whenever the order in which cells are
+removed mirrors the order in which they were inserted, and slower — sometimes
+much slower — when it does not.**
+
+### 5.7 Where the time goes, measured
+
+The `window` regression is not a mystery and was not left as one. A native
+instrumented build (`src/geom/zigzag_fast.hpp` compiled outside WASM with
+per-dimension counters, on filtrations regenerated natively to match
+`test/fixtures/zigzag_filtrations.mjs`) puts **essentially all of the time in
+one place: the top-dimensional block of the cone**, the columns of the cells
+w*sigma for the 2-simplices sigma.
+
+| case | shape | max resident | top-dim columns | column additions | **additions per column** | top-dim ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| circle n=800 r=0.15 | insert | 144659 | 129,127 | 1,141,849 | **8.8** | 82.9 |
+| circle n=1600 r=0.05 w=100 | window | 6710 | 87,292 | 6,462,085 | **74** | 300.4 |
+| circle n=800 r=0.1 w=80 | window | 6131 | 52,874 | 7,115,901 | **135** | 347.9 |
+| circle n=400 r=0.2 w=60 | window | 4426 | 27,002 | 7,506,969 | **278** | 557.4 |
+| circle n=800 r=0.15 w=200 | window | 34435 | 126,909 | 89,059,895 | **702** | 6096.0 |
+| circle n=400 r=0.3 w=120 | window | 20160 | 63,802 | 78,335,865 | **1228** | 6825.4 |
+
+Three things this rules out, each of which would have suggested a different
+fix:
+
+1. **It is not fill-in.** The longest working column ever seen is 100 entries
+   on a 600,000-cell filtration. Columns stay sparse; a denser column
+   representation (bit trees, PHAT-style heaps) has nothing to buy back. Cost
+   is 2.1 ns per entry touched, which is close to what a sorted merge can do.
+2. **It is not the clearing pass failing.** Clearing removes 126,909 of the
+   141,456 codimension-one columns on the largest window case — it works. But
+   the top dimension is where all the work is, and no clearing scheme can help
+   there, because there is no dimension above it to clear from.
+3. **It is not the conversion, the marshalling or the read-back.** Dimensions
+   1 and 2 together take under 2 ms on cases where dimension 3 takes 6 seconds.
+
+What it *is*: on the `window` shape each top-dimensional column needs tens to
+thousands of reduction steps where the insert-only shape needs nine. The
+structural reason — offered as a hypothesis, not a measurement — is that the
+cone block is ordered by *removal* time while the base block is ordered by
+*insertion* time. For `insert` the two coincide (nothing is removed, so the
+cone block is ordered by dimension alone) and for `updown` they are exact
+reverses of each other (the radius comes back down through the same cells in
+the same order). For a sliding window they are neither: a cell is removed
+w steps after it was inserted, so the two orders are offset by the window, and
+the reduction walks that offset column by column.
+
+**The untried experiment, named so it is not re-derived:** reduce the cone
+filtration by *cohomology* — standard reduction of the anti-transposed matrix
+— rather than by homology. That is the reason GUDHI's `computePersistence`
+and Ripser are fast on complexes of this size and shape, it needs no new
+dependency, and the transpose of a boundary matrix this sparse is cheap to
+build. It is roughly a hundred lines on top of what is here. Whether the
+number of reduction steps actually falls in the dual is not knowable from
+these measurements and should be measured, not assumed. Do not start it
+without also re-running section 5.5's harness, which is what makes such an
+experiment safe.
+
+### 5.8 Memory
+
+Measured the way section 1 measures it, and for the same reason: this build
+exports neither `HEAPU8` nor `wasmMemory`, so the benchmark's `heap_mb` column
+still carries no signal. `benchmarks/benchmark_zigzag_memory.mjs` reports
+process RSS growth across the single `computeFilteredZigzagPersistence*` call,
+one case and one backend per process, `--expose-gc`. Single cold samples,
+allocator-dependent, an upper bound; enough to say memory is not what decides
+this, not enough to budget with. The `ms` column of that script is a cold first
+call with no warmup and is *not* the benchmark figure.
+
+| case | shape | ops | GUDHI RSS growth | fast RSS growth |
+| --- | --- | ---: | ---: | ---: |
+| circle n=1600 r=0.08 w=160 | window | 589,528 | +51.1 MB | **+140.7 MB** |
+| circle n=800 r=0.15 w=200 | window | 250,977 | +58.6 MB | +49.0 MB |
+| circle n=800 r=0.1 w=80 | window | 120,696 | +41.8 MB | +39.9 MB |
+| circle n=800 r=0.1 lo=0.05 x5 | updown | 508,202 | +166.8 MB | +168.8 MB |
+| circle n=800 r=0.15 | insert | 144,659 | +112.5 MB | **+67.9 MB** |
+
+Comparable on four of five: within 5% on the two mid-size windows and on the
+half-million-operation `updown`, and 40% *lower* on insert-only. The exception
+is the largest window case, where the conversion holds 2.8x more — the same
+case that is 5.8x slower, and for the same reason: it is doing far more
+reduction work and holding the reduced columns of the dimension it is in. The
+reducer already frees each dimension's columns when that dimension is done, so
+peak memory is one dimension of the cone filtration, not all of it.
+
+### 5.9 Recommendation
+
+**Keep it, opt-in, not the default. Do not delete it, and do not switch
+`computeZigzagPersistence` to it.**
+
+- **Not the default,** because making it the default would turn the largest
+  `window` case from a 6.8-second call into a 39-second one. Section 1 already
+  identified large sliding windows as the shape where the shipped path is
+  worst; a default that makes the worst case six times worse is not a default,
+  whatever it does to the average.
+- **Not deleted,** because on `updown` and `insert` it is 2.2x-3.1x faster with
+  no exceptions and no size dependence, and on insert-only it beats
+  `computePersistence` itself. It carries no dependency, no licence obligation
+  and 10,772 bytes of `.wasm`, and it is pinned bar-for-bar against the shipped
+  backend by 33 differential assertions plus 10 native ones. The maintenance
+  cost of a second backend is real, and this is the cheapest form it can take.
+- **The rule for a caller**, stated so it does not have to be re-derived:
+  reach for `*Fast` when cells are removed in roughly the reverse of the order
+  they were inserted (an oscillating parameter, a filtration that grows and
+  shrinks back through the same cells) or when nothing is removed at all; stay
+  on the default for a sliding window over a complex whose resident size runs
+  into the tens of thousands. When in doubt, measure — both entry points take
+  the same input and return the same bars, so switching is one identifier.
+
+What would change this:
+
+- **The cohomology experiment of 5.7 succeeds.** If reducing the anti-transpose
+  drops the `window` cases to parity or better, the fast path becomes the
+  default and the shipped GUDHI path becomes the fallback. That is the single
+  highest-value follow-up on this page and it is bounded work.
+- **A shipped feature needs representative cycles.** The conversion pairs cells
+  of the cone, not of the input, so representatives need the apex machinery of
+  arXiv:2502.17704 and are not available on this path. The shipped path does
+  not offer them either, so this is a reason to build neither rather than to
+  prefer one.
+- **A shipped feature needs a coefficient field other than Z/2.** Neither path
+  helps; section 3's note stands unchanged.
 
 ---
 
