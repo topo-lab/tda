@@ -207,6 +207,8 @@ export interface GudhiPersistentCohomologyModule {
   computeFilteredZigzagPersistence(operations: any): any;
   computeZigzagPersistenceFromFlat(operationsData: any): any;
   computeFilteredZigzagPersistenceFromFlat(operationsData: any): any;
+  computeZigzagPersistenceFastFromFlat(operationsData: any): any;
+  computeFilteredZigzagPersistenceFastFromFlat(operationsData: any): any;
   createInsertOperation(cellId: number, boundary: any, dimension: number, filtration?: number): any;
   createRemoveOperation(cellId: number, filtration?: number): any;
 
