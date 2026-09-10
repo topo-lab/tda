@@ -2573,6 +2573,88 @@ std::vector<PersistencePair> computeRipsPersistenceRipserFromDistanceMatrix(
   return out;
 }
 
+//-----------------------------------------------------------------------------
+// Ripser representative CYCLES
+//
+// A representative COCYCLE is what Ripser's cohomology reduction produces
+// natively and nearly for free, but it is a function on simplices, not a loop
+// on the cloud. These entry points return the homology-side object: a chain of
+// simplices whose boundary is zero, every simplex of which is present at the
+// bar's birth. That costs a second matrix reduction — see docs/RIPSER.md.
+//-----------------------------------------------------------------------------
+
+namespace {
+
+emscripten::val ripserRepresentativesToVal(const tda_ripser::RepresentativesResult& result) {
+  using emscripten::val;
+
+  val pairs = val::array();
+  for (const auto& p : result.pairs) {
+    val pair_obj = val::object();
+    pair_obj.set("dimension", p.dimension);
+    pair_obj.set("birth", p.birth);
+    if (std::isinf(p.death)) {
+      pair_obj.set("death", val::global("Infinity"));
+    } else {
+      pair_obj.set("death", p.death);
+    }
+    pairs.call<void>("push", pair_obj);
+  }
+
+  val representatives = val::array();
+  for (const auto& rep : result.representatives) {
+    val simplices = val::array();
+    for (const auto& simplex : rep.simplices) {
+      val vertices = val::array();
+      for (int v : simplex) vertices.call<void>("push", v);
+      simplices.call<void>("push", vertices);
+    }
+    val coefficients = val::array();
+    for (int c : rep.coefficients) coefficients.call<void>("push", c);
+
+    val rep_obj = val::object();
+    rep_obj.set("dimension", rep.dimension);
+    rep_obj.set("birth", rep.birth);
+    rep_obj.set("death", rep.death);
+    rep_obj.set("simplices", simplices);
+    rep_obj.set("coefficients", coefficients);
+    representatives.call<void>("push", rep_obj);
+  }
+
+  val out = val::object();
+  out.set("pairs", pairs);
+  out.set("representatives", representatives);
+  return out;
+}
+
+}  // namespace
+
+/// Rips persistence via vendored Ripser, plus a representative cycle for every
+/// finite pair whose dimension appears in `representative_dims`. Same
+/// filtration, same pairs, same threshold/modulus semantics as
+/// `computeRipsPersistenceRipser`.
+emscripten::val computeRipsPersistenceRipserWithRepresentatives(
+    const std::vector<double>& points,
+    int dimension,
+    int max_dim,
+    double threshold,
+    int modulus,
+    const std::vector<int>& representative_dims) {
+  return ripserRepresentativesToVal(tda_ripser::compute_rips_representatives_from_points(
+      points, dimension, max_dim, threshold, modulus, representative_dims));
+}
+
+emscripten::val computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(
+    const std::vector<double>& distance_matrix,
+    int num_points,
+    int max_dim,
+    double threshold,
+    int modulus,
+    const std::vector<int>& representative_dims) {
+  return ripserRepresentativesToVal(tda_ripser::compute_rips_representatives_from_distance_matrix(
+      distance_matrix, num_points, max_dim, threshold, modulus, representative_dims));
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -2676,6 +2758,10 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeRipsPersistenceRipser", &computeRipsPersistenceRipser);
   function("computeRipsPersistenceRipserFromDistanceMatrix",
            &computeRipsPersistenceRipserFromDistanceMatrix);
+  function("computeRipsPersistenceRipserWithRepresentatives",
+           &computeRipsPersistenceRipserWithRepresentatives);
+  function("computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix",
+           &computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix);
 
   // Čech Complex
   function("computeCechComplex", &computeCechComplex);
