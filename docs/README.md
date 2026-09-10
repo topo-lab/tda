@@ -1,0 +1,21 @@
+# Docs index
+
+Design and honesty notes that live under `docs/`, plus the package-level
+specification and WASM honesty files at the repository root.
+
+## Under `docs/`
+
+| Document | Topic |
+|----------|--------|
+| [RIPSER.md](./RIPSER.md) | Ripser path: pairs, representative cycles, measured cost |
+| [VOLUME_OPTIMAL_CYCLE.md](./VOLUME_OPTIMAL_CYCLE.md) | Volume-optimal cycles (experimental MVP) |
+| [ZIGZAG_BACKEND.md](./ZIGZAG_BACKEND.md) | Zigzag backends: shipped GUDHI path, licence wall, FastZigzag spike |
+| [MAPPER_INSTRUMENT.md](./MAPPER_INSTRUMENT.md) | Mapper instrument: product framing and clean-room algorithm outline |
+| [MAPPER_RECORD.md](./MAPPER_RECORD.md) | `topolab.mapper.v1` record shape and M1/M2 decisions |
+
+## At repository root
+
+| Document | Topic |
+|----------|--------|
+| [SPEC.md](../SPEC.md) | Package specification |
+| [WASM_HONESTY.md](../WASM_HONESTY.md) | What the WASM build does and does not claim |
