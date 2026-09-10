@@ -216,6 +216,90 @@ licence position is the reason, and recording that is the point.
 - The paper itself is CC BY 4.0, so quoting its statements and constants in
   comments and tests is fine with attribution, which is given at every use.
 
+## Not vendored: zigzag persistence reference implementations
+
+`computeZigzagPersistenceFast` (`src/geom/zigzag_fast.hpp`) is a clean-room
+implementation of the FastZigzag conversion from its published paper. Nothing
+below ships in the `.wasm`, is redistributed, or is transcribed into this repo.
+They are recorded here because the decision of which route to take was made
+against them, and because one of them cannot be used at all.
+
+The algorithm itself is not a licensed object. Tamal K. Dey and Tao Hou, "Fast
+Computation of Zigzag Persistence", ESA 2022, LIPIcs vol. 244, 43:1-43:15,
+DOI 10.4230/LIPIcs.ESA.2022.43, arXiv:2204.11080, is published by Dagstuhl
+under **CC BY 4.0**. Implementing a published algorithm from its text is what
+this repository already does for the wing complex, the ellipsoidal Cech
+complex, the box filtration and the volume-optimal cycles.
+
+### Dionysus 2 — modified BSD, evaluated for vendoring, NOT vendored
+
+- **License:** modified (3-clause) BSD — `LICENSE.txt`, "Dionysus Copyright (c)
+  2017, The Regents of the University of California, through Lawrence Berkeley
+  National Laboratory (subject to receipt of any required approvals from the
+  U.S. Dept. of Energy). All rights reserved.", the three standard BSD
+  conditions, and a *voluntary* enhancements grant-back paragraph of the same
+  shape already accepted here for Hera and Ripser. `LEGAL.txt` adds the
+  standard US Department of Energy government-purpose notice. Commercially
+  usable, MIT-compatible, and not a close call.
+- **Repository:** https://github.com/mrzv/dionysus
+- **Evaluated at:** commit `a1703fe977f85540fa05b56e59192ba936173779`
+  (2026-09-02, master)
+- **What it is:** `include/dionysus/zigzag-cone.h` (121 lines) provides
+  `make_zigzag_cone` and `init_zigzag_diagrams` — a permissively licensed
+  implementation of the same FastZigzag idea, citing arXiv:2204.11080, plus the
+  apex-representative work of arXiv:2502.17704. Its reducer
+  (`ordinary-persistence.h`, `reduced-matrix.h/.hpp`, `reduction.h`, `chain.h`,
+  `chain.hpp`, `fields/z2.h`, 937 lines together) is genuinely Boost-free.
+- **Decision: do not vendor.** The licence was fine; the fit was not.
+  1. **The interface does not match our input.** `make_zigzag_cone` is written
+     over simplices identified by *vertex sets*: it builds cone cells with
+     `Cell::join(w)`, tests membership with `contains(w)`, and recovers the
+     right copy of a face through `LinkedMultiFiltration::index(cell, i)`, a
+     search in a `boost::multi_index_container` keyed by the vertex set. This
+     package's zigzag contract is integer cell ids with explicit boundaries and
+     no vertex sets at all. Driving the upstream header would mean adapter
+     types whose `join` and `contains` are fictions over a copy index — more
+     code than the conversion is, and less honest about what it does.
+  2. **Its filtration containers need Boost.MultiIndex.** `Filtration`,
+     `LinkedMultiFiltration` and `Simplex` all pull in Boost. Boost is on the
+     include path already (GUDHI needs it), so this was not fatal, but a
+     `multi_index_container` lookup per boundary face is exactly the cost our
+     own copy bookkeeping removes: we already know which copy of a face is live
+     when a coface is inserted, because we walked the operations to find out.
+  3. **Its reducer has no clearing.** `ordinary-persistence.h` carries
+     `// TODO: add clearing optimization` and the `FastPersistence` alias has
+     its clearing visitor commented out `// FIXME`. Clearing is the whole
+     practical win available behind this conversion — the FastZigzag paper's
+     own argument is that converting to a standard filtration lets any standard
+     persistence optimisation apply for free — so vendoring the reducer would
+     have meant vendoring the part we most wanted to change.
+  4. **Amount of foreign code.** The two useful headers plus the reducer are
+     ~1058 lines, against 400 lines of our own that fit our types exactly and
+     that the whole differential harness can hold to account.
+- **How it was used:** read as prior art. Nothing is copied from it, and the
+  read-back rule in `src/geom/zigzag_fast.hpp` was verified against GUDHI's
+  documented example and a Betti-number oracle, not against Dionysus.
+
+### FZZ / FastZigzag (Dey and Hou) — NO LICENCE, must not be used
+
+- **License: none.** `github.com/taohou01/fzz` and the mirror
+  `github.com/TDA-Jyamiti/fzz` have no `LICENSE` or `COPYING` file; the GitHub
+  licence API returns `null`. The only grant is a README paragraph: "This
+  software was developed (and is copyrighted by) the CGTDA research group at
+  Purdue University. Please do not redistribute this software. This program is
+  for academic research use only." It also links PHAT, which is LGPL-3.0.
+- **Status:** not vendored, not linked, not transcribed, and not translated
+  line by line into any language. "Academic research use only" and "please do
+  not redistribute" are each independently fatal for a product that ships a
+  `.wasm`. It may be read; it was not. The *paper* is CC BY 4.0 and is what
+  `src/geom/zigzag_fast.hpp` implements.
+
+### HomCloud, RuCPD, giotto-ph — copyleft, not usable here
+
+GPL-3.0-or-later, GPL-3.0-or-later (and it submodules FZZ), and AGPL-3.0
+respectively. SPEC.md NFR-1 forbids a copyleft dependency in the WASM build.
+The licence texts and the reasoning are quoted in `docs/ZIGZAG_BACKEND.md` §2.
+
 ## Boost
 
 - **License:** Boost Software License 1.0 (BSL-1.0)

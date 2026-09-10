@@ -12,7 +12,7 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Persistent Cohomology** | Stable | GUDHI native | Configurable coefficient fields, persistence pairs |
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
 | **Vertex Cubical Persistence** | Experimental | `src/geom` | Original C++17 2D V-filtration H₀/H₁ via primal and planar-dual union-find over F₂; compiled to WASM. No 3D or lookup-table optimization yet |
-| **Zigzag Persistence** | Stable | GUDHI native | Insertions and removals supported. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
+| **Zigzag Persistence** | Stable | GUDHI native + `src/geom` | Insertions and removals supported. Two backends: the default GUDHI `Zigzag_persistence`, and an opt-in FastZigzag conversion path (`*Fast`) that converts the zigzag to one ordinary filtration and reduces it over Z/2 — same input contract, same output, pinned bar-for-bar against the default on every fixture. See `docs/ZIGZAG_BACKEND.md`. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. The nerve over the same ellipsoids is the separate builder below |
 | **Ellipsoidal Čech Complex** | Experimental | `src/geom` | **True nerve (ellipsoidal Čech).** Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies — this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D/3D only |
@@ -660,6 +660,13 @@ console.log(result.bars);
 const filtered = gudhi.computeFilteredZigzagPersistence(operations);
 console.log(filtered.bars);
 // [{ dimension: 0, birth_value: 0.1, death_value: 0.2 }, ...]
+
+// Second backend, same input and same output: the FastZigzag conversion path.
+// It converts the zigzag to a single ordinary filtration (Dey and Hou, ESA 2022,
+// arXiv:2204.11080) and reduces that over Z/2. Faster on long filtrations, Z/2
+// only, and no representative cycles. Measurements: docs/ZIGZAG_BACKEND.md.
+const fast = gudhi.computeZigzagPersistenceFast(operations);
+const fastFiltered = gudhi.computeFilteredZigzagPersistenceFast(operations);
 ```
 
 ## API Reference
@@ -788,6 +795,9 @@ class GudhiPersistentCohomology {
   // Zigzag Persistence
   computeZigzagPersistence(operations: ZigzagOperation[]): ZigzagPersistenceResult
   computeFilteredZigzagPersistence(operations: ZigzagOperation[]): FilteredZigzagPersistenceResult
+  // Same contract, same output, FastZigzag conversion backend (Z/2 only, no representatives)
+  computeZigzagPersistenceFast(operations: ZigzagOperation[]): ZigzagPersistenceResult
+  computeFilteredZigzagPersistenceFast(operations: ZigzagOperation[]): FilteredZigzagPersistenceResult
 }
 ```
 
