@@ -48,6 +48,56 @@ export interface BettiNumbers {
 
 
 //=============================================================================
+// RIPSER REPRESENTATIVE CYCLES
+//=============================================================================
+
+/**
+ * One finite persistence pair together with a representative CYCLE — the
+ * loop (H1), surface (H2), ... that the bar stands for, in simplices.
+ *
+ * Not a cocycle. A representative cocycle is what Ripser's cohomology
+ * reduction produces natively and nearly for free, but it is a function on
+ * simplices rather than a chain on the cloud, so there is nothing to draw.
+ * These come from a second, homology-side reduction; see docs/RIPSER.md.
+ *
+ * Guaranteed of every representative returned here:
+ *  - it is a cycle (its boundary vanishes over Z/modulus);
+ *  - every simplex in it has diameter <= `birth` (to single precision), and
+ *    at least one has diameter exactly `birth`;
+ *  - it is not a boundary before `death`.
+ *
+ * NOT guaranteed: that it is the shortest such cycle. See docs/RIPSER.md on
+ * what "tight" does and does not mean.
+ */
+export interface RipserRepresentativeCycle {
+  /** Homology dimension: 1 = loop, 2 = void. */
+  dimension: number;
+  birth: number;
+  death: number;
+  /**
+   * The simplices of the cycle, each given as `dimension + 1` vertex indices
+   * into the input cloud, ascending. For `dimension` 1 these are the edges of
+   * the loop.
+   */
+  simplices: number[][];
+  /**
+   * Field coefficient of each simplex, aligned with `simplices`, normalized
+   * to (-modulus/2, modulus/2]. Always 1 when `modulus` is 2.
+   */
+  coefficients: number[];
+  /** Unique sorted vertex indices touched by the cycle (Explorer highlight). */
+  vertices: number[];
+}
+
+export interface RipserRepresentativesResult extends PersistenceResult {
+  /**
+   * One entry per finite pair whose dimension was requested. Essential
+   * (infinite) bars never get one — upstream does not compute them.
+   */
+  representatives: RipserRepresentativeCycle[];
+}
+
+//=============================================================================
 // VOLUME-OPTIMAL CYCLES (experimental)
 //=============================================================================
 
@@ -83,6 +133,8 @@ export interface GudhiPersistentCohomologyModule {
   computeRipsComplexFromDistanceMatrixManual(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
   computeRipsPersistenceRipser(points: any, dimension: number, maxDim: number, threshold?: number, modulus?: number): any;
   computeRipsPersistenceRipserFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxDim: number, threshold?: number, modulus?: number): any;
+  computeRipsPersistenceRipserWithRepresentatives(points: any, dimension: number, maxDim: number, threshold: number, modulus: number, representativeDims: any): any;
+  computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxDim: number, threshold: number, modulus: number, representativeDims: any): any;
 
   // Čech Complex (src/geom; minimal-enclosing-ball filtration, not GUDHI's
   // Cech_complex header)

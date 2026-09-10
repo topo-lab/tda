@@ -24,7 +24,9 @@ import {
   BettiNumbers,
   createPersistenceDiagram,
   PersistenceDiagram,
-  VolumeOptimalCycleResult
+  VolumeOptimalCycleResult,
+  RipserRepresentativeCycle,
+  RipserRepresentativesResult
 } from './persistent_cohomology_types.js';
 import {
   Point3D,
@@ -65,6 +67,8 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeRipsComplexFromDistanceMatrixManual',
   'computeRipsPersistenceRipser',
   'computeRipsPersistenceRipserFromDistanceMatrix',
+  'computeRipsPersistenceRipserWithRepresentatives',
+  'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix',
   'computeCechComplex',
   'computeEllipsoidRipsComplex',
   'computeEllipsoidCechComplex',
@@ -152,6 +156,62 @@ function takePersistenceResult(pairsVector: any): PersistenceResult {
   } finally {
     pairsVector.delete();
   }
+}
+
+
+/**
+ * Shape the `{ pairs, representatives }` object the Ripser representative
+ * entry points return. It is a plain JS value (built with emscripten::val),
+ * so there is nothing to `delete()`.
+ */
+function shapeRipserRepresentatives(raw: any): RipserRepresentativesResult {
+  const pairs: PersistencePair[] = (raw.pairs as any[]).map((pair) => ({
+    dimension: pair.dimension,
+    birth: pair.birth,
+    death: pair.death
+  }));
+
+  const pairsByDimension: Record<number, number> = {};
+  let essentialCount = 0;
+  for (const pair of pairs) {
+    pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
+    if (pair.death === Infinity) essentialCount++;
+  }
+  const dimension = pairs.reduce((max, pair) => (pair.dimension > max ? pair.dimension : max), 0);
+
+  const representatives: RipserRepresentativeCycle[] = (raw.representatives as any[]).map((rep) => {
+    const simplices: number[][] = (rep.simplices as any[]).map((s: any[]) => s.slice());
+    const seen = new Set<number>();
+    for (const simplex of simplices) {
+      for (const vertex of simplex) seen.add(vertex);
+    }
+    return {
+      dimension: rep.dimension,
+      birth: rep.birth,
+      death: rep.death,
+      simplices,
+      coefficients: (rep.coefficients as any[]).slice(),
+      vertices: Array.from(seen).sort((a, b) => a - b)
+    };
+  });
+
+  return { pairs, dimension, pairsByDimension, essentialCount, representatives };
+}
+
+
+function validateRepresentativeDims(dims: number[] | undefined, maxDim: number): number[] {
+  if (dims === undefined) {
+    return Array.from({ length: maxDim + 1 }, (_unused, index) => index);
+  }
+  if (!Array.isArray(dims)) {
+    throw Object.assign(new Error('representativeDims must be an array of integers'), { name: 'ValidationError' }) as ValidationError;
+  }
+  for (const dim of dims) {
+    if (!Number.isInteger(dim) || dim < 0) {
+      throw Object.assign(new Error('representativeDims entries must be non-negative integers'), { name: 'ValidationError' }) as ValidationError;
+    }
+  }
+  return dims;
 }
 
 
@@ -2357,6 +2417,150 @@ export class GudhiPersistentCohomology {
       );
     } finally {
       matrixVector.delete();
+    }
+  }
+
+  /**
+   * Vietoris-Rips persistence via Ripser, WITH a representative cycle for
+   * every finite pair in `representativeDims`.
+   *
+   * A representative cycle is a loop (H1) / closed surface (H2) on the cloud
+   * itself: the returned `simplices` are vertex indices, every simplex is
+   * present at the bar's birth, and at least one has diameter exactly the
+   * birth. That is the drawable object. It is NOT a representative cocycle —
+   * the cocycle is what Ripser's cohomology reduction already has and is
+   * nearly free, but it is a function on simplices with nothing to draw.
+   * Cycles need a second, homology-side reduction, which is what this call
+   * pays for; see docs/RIPSER.md for the measured overhead.
+   *
+   * Pairs, filtration, `threshold` and `modulus` are exactly
+   * `computeRipsPersistenceRipser`'s — the returned `pairs` are the same
+   * diagram. Essential (infinite) bars get no representative.
+   *
+   * @param representativeDims Homology dimensions to produce cycles for.
+   *   Defaults to every dimension 0..maxDim. Dimensions outside that range
+   *   are ignored. Each requested dimension costs a second reduction, so ask
+   *   only for the ones you will draw.
+   */
+  computeRipsPersistenceRipserWithRepresentatives(
+    points: number[],
+    dimension: number,
+    maxDim: number,
+    threshold: number = Number.POSITIVE_INFINITY,
+    modulus: number = 2,
+    representativeDims?: number[]
+  ): RipserRepresentativesResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (!Array.isArray(points) || points.length === 0) {
+      throw Object.assign(new Error('points must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(dimension) || dimension <= 0) {
+      throw Object.assign(new Error('dimension must be a positive integer'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (points.length % dimension !== 0) {
+      throw Object.assign(new Error('points length must be a multiple of dimension'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(maxDim) || maxDim < 0) {
+      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!(threshold >= 0)) {
+      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(modulus) || modulus < 2) {
+      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    }
+    const dims = validateRepresentativeDims(representativeDims, maxDim);
+
+    const pointsVector = new (this.module as any).VectorDouble();
+    const dimsVector = new (this.module as any).VectorInt();
+    try {
+      for (const value of points) {
+        pointsVector.push_back(value);
+      }
+      for (const value of dims) {
+        dimsVector.push_back(value);
+      }
+      const raw = this.module.computeRipsPersistenceRipserWithRepresentatives(
+        pointsVector,
+        dimension,
+        maxDim,
+        threshold,
+        modulus,
+        dimsVector
+      );
+      return shapeRipserRepresentatives(raw);
+    } catch (error: any) {
+      throw new Error(`Ripser representative cycles failed: ${error?.message || error}`);
+    } finally {
+      pointsVector.delete();
+      dimsVector.delete();
+    }
+  }
+
+  /**
+   * Ripser representative cycles from a dense row-major distance matrix.
+   * See `computeRipsPersistenceRipserWithRepresentatives`.
+   */
+  computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(
+    distanceMatrix: number[],
+    numPoints: number,
+    maxDim: number,
+    threshold: number = Number.POSITIVE_INFINITY,
+    modulus: number = 2,
+    representativeDims?: number[]
+  ): RipserRepresentativesResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    if (!Array.isArray(distanceMatrix) || distanceMatrix.length === 0) {
+      throw Object.assign(new Error('distanceMatrix must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(numPoints) || numPoints < 2) {
+      throw Object.assign(new Error('numPoints must be an integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (distanceMatrix.length !== numPoints * numPoints) {
+      throw Object.assign(new Error('distanceMatrix length must equal numPoints^2'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(maxDim) || maxDim < 0) {
+      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!(threshold >= 0)) {
+      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
+    }
+    if (!Number.isInteger(modulus) || modulus < 2) {
+      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    }
+    const dims = validateRepresentativeDims(representativeDims, maxDim);
+
+    const matrixVector = new (this.module as any).VectorDouble();
+    const dimsVector = new (this.module as any).VectorInt();
+    try {
+      for (const value of distanceMatrix) {
+        matrixVector.push_back(value);
+      }
+      for (const value of dims) {
+        dimsVector.push_back(value);
+      }
+      const raw = this.module.computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(
+        matrixVector,
+        numPoints,
+        maxDim,
+        threshold,
+        modulus,
+        dimsVector
+      );
+      return shapeRipserRepresentatives(raw);
+    } catch (error: any) {
+      throw new Error(
+        `Ripser representative cycles from distance matrix failed: ${error?.message || error}`
+      );
+    } finally {
+      matrixVector.delete();
+      dimsVector.delete();
     }
   }
 
