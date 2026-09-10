@@ -34,7 +34,42 @@ All notable changes and fixes to this project are documented in this file.
   `docs/RIPSER.md`). The pairs-only path is unchanged: `compute_barcodes()` and
   `compute_pairs()` in the vendored `ripser.cpp` are byte-identical and
   `test/ripser_differential.test.mjs` passes untouched.
-
+- **Second zigzag backend, opt-in: `computeZigzagPersistenceFast` and
+  `computeFilteredZigzagPersistenceFast`.** A clean-room implementation of the
+  FastZigzag conversion (Dey and Hou, ESA 2022, arXiv:2204.11080, CC BY 4.0) in
+  `src/geom/zigzag_fast.hpp`: the zigzag is made non-repetitive, converted to
+  one ordinary filtration of the cone over it, reduced over Z/2 with the
+  Chen-Kerber twist, and read back as zigzag bars in the caller's own operation
+  indices. Same input contract and same output shape as the shipped GUDHI pair,
+  which is unchanged and remains the default. **Nothing is vendored and no
+  licence obligation is added**: Dionysus 2 is modified BSD and was evaluated
+  for vendoring, then rejected on fit rather than licence — its cone header is
+  written over simplex vertex sets where this package's contract is explicit
+  boundaries, its filtration containers want Boost.MultiIndex, and its reducer
+  has the clearing optimisation commented out (`THIRD_PARTY_LICENSES.md`). FZZ
+  carries no licence and was not used.
+  **What it buys is shape-dependent and is not one number**
+  (`docs/ZIGZAG_BACKEND.md` §5, measured on this machine): 2.23x-2.80x on the
+  oscillating-radius shape at every size to 548,594 operations, 2.67x-3.10x
+  insert-only — where it also beats `computePersistence` on the same filtration,
+  219.5 ms against 275.1 ms at 144,659 simplices — and between 5.28x faster and
+  5.8x slower on sliding windows, the large ones being the slow ones. That is
+  why it is opt-in. Where the time goes is measured too: the top-dimensional
+  block of the cone needs 74-1228 column additions per column on sliding windows
+  against 8.8 insert-only, with no column ever exceeding 100 entries, so it is
+  reduction steps rather than fill-in and a denser column representation would
+  buy nothing; §5.7 names reducing the anti-transpose (cohomology) as the
+  bounded experiment that could make it the default.
+  Correctness: `test/zigzag_differential.test.mjs` now carries two index
+  backends and two filtered backends and runs **all 33 of its assertions against
+  every one of them** — the Betti oracle, the boundary-reversal test, the
+  `computePersistence` comparison and both GUDHI documentation examples were
+  pinned to `BACKENDS[0]` and now loop. 33 pass with no tolerance anywhere.
+  `test/native/test_zigzag_fast.cpp` adds 10 native tests under ASan/UBSan,
+  including a Z/2 Betti-number oracle checked at every operation of ten random
+  zigzag filtrations. `benchmarks/benchmark_zigzag.mjs` now times both backends
+  side by side and `benchmarks/benchmark_zigzag_memory.mjs` reports RSS growth
+  per backend. WASM grew 10,772 bytes to 1,177,610.
 - **Zigzag backend decision document, benchmark and differential harness**:
   `docs/ZIGZAG_BACKEND.md` records what the shipped GUDHI zigzag path does and
   costs (measured), why FZZ, HomCloud, RuCPD and giotto-ph cannot be used in
