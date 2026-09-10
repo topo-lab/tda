@@ -101,12 +101,27 @@ SOFTWARE.
 - **Upstream:** https://github.com/Ripser/ripser
 - **Pinned commit:** `01add51ff64aaf40889483260cc5c3b7d0f2a1e7`
   (`third_party/ripser/RIPSER-COMMIT.txt`)
+- **Second pinned commit — the `tight-representative-cycles` branch:**
+  `f5452008659775f4d8d7b57b60e3b11349b9bb90`, same repository, same author,
+  same MIT licence and the same `CONTRIBUTING.txt` enhancement-grant clause
+  (the branch does not modify either file). The representative-cycle code in
+  the vendored `ripser.cpp` derives from it. It is **not** a descendant of the
+  master pin above — it forked at `4fc9585` in January 2021 — so its diff was
+  back-ported by hand rather than applied, and every line taken from it is
+  itemized in `third_party/ripser/README.md`. Two sibling branches,
+  `representative-cocycles` (`5cca59662bc5c5ffab16a6cd74d491442d0821d5`) and
+  `representative-cycles` (`4d61b79efe086c5feef14ff059c8f4744bbd1519`), were
+  read and not taken; nothing from them ships except upstream's own
+  `print_chain` by-value fix, credited in the README delta.
 - **Components used:** library-adapted `ripser.cpp` compiled with
-  `-DRIPSER_AS_LIB` and `USE_COEFFICIENTS` (no `main`, pairs collected instead
-  of printed). Robin-hood hashmap submodule is **not** vendored.
+  `-DRIPSER_AS_LIB` and `USE_COEFFICIENTS` (no `main`, pairs and
+  representative cycles collected instead of printed). Robin-hood hashmap
+  submodule is **not** vendored.
 - **Entry points:** `computeRipsPersistenceRipser` /
-  `computeRipsPersistenceRipserFromDistanceMatrix`. Does not replace the
-  GUDHI `Rips_complex` construction path.
+  `computeRipsPersistenceRipserFromDistanceMatrix` /
+  `computeRipsPersistenceRipserWithRepresentatives` /
+  `computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix`. Does
+  not replace the GUDHI `Rips_complex` construction path.
 - **Local delta:** documented in `third_party/ripser/README.md` and
   `docs/RIPSER.md`.
 
