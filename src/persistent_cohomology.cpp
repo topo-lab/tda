@@ -40,6 +40,7 @@
 #include "geom/wing_complex.hpp"
 #include "geom/vertex_cubical_persistence.hpp"
 #include "geom/volume_optimal_cycle.hpp"
+#include "geom/zigzag_fast.hpp"
 
 // GUDHI includes (MIT-licensed, CGAL-free subset)
 #include <gudhi/Simplex_tree.h>
@@ -2407,6 +2408,74 @@ std::vector<FilteredZigzagBar> computeFilteredZigzagPersistence(
   return result;
 }
 
+//-----------------------------------------------------------------------------
+// FAST ZIGZAG: conversion to a standard filtration (src/geom/zigzag_fast.hpp)
+//-----------------------------------------------------------------------------
+
+/// Compute zigzag persistence through the FastZigzag conversion.
+///
+/// Same input contract and same output shape as computeZigzagPersistence
+/// above: operation indices into the input array, `death_index < 0` for an
+/// essential bar, zero-length bars reported. A different algorithm gets there
+/// -- the zigzag is converted to one ordinary filtration of the cone over a
+/// non-repetitive copy of it, that filtration is reduced over Z/2, and the
+/// pairs are read back as zigzag intervals. What the conversion preserves and
+/// how a pair of the standard filtration becomes a zigzag bar is written out
+/// in the header; the short version is that a cone cell w*c carries the
+/// operation index at which c was removed, a base copy carries the index at
+/// which it was inserted, and a pair (i, j) becomes the bar
+/// [min(v(i), v(j)), max(v(i), v(j))) in dimension dim(i) or dim(i) - 1
+/// according to which endpoint is which.
+std::vector<ZigzagBar> computeZigzagPersistenceFast(
+    const std::vector<ZigzagOperation>& operations) {
+
+  if (operations.empty()) {
+    return std::vector<ZigzagBar>();
+  }
+
+  const auto bars = tda_zigzag_fast::compute(operations);
+
+  std::vector<ZigzagBar> result;
+  result.reserve(bars.size());
+  for (const auto& b : bars) {
+    result.emplace_back(b.dimension, b.birth_index, b.death_index);
+  }
+  return result;
+}
+
+/// Filtered form of the fast path.
+///
+/// The conversion works in operation indices, so the filtration values are
+/// applied afterwards: each endpoint becomes the filtration value the caller
+/// supplied for that operation, copied through and never arithmetic on. The
+/// endpoint conventions are the shipped filtered path's, i.e. GUDHI
+/// `get_persistence_diagram(0., true)`: endpoints are swapped when a
+/// decreasing filtration puts birth above death, and a bar is dropped unless
+/// `death - birth > 0`.
+std::vector<FilteredZigzagBar> computeFilteredZigzagPersistenceFast(
+    const std::vector<ZigzagOperation>& operations) {
+
+  if (operations.empty()) {
+    return std::vector<FilteredZigzagBar>();
+  }
+
+  const auto bars = tda_zigzag_fast::compute(operations);
+  const double inf = std::numeric_limits<double>::infinity();
+
+  std::vector<FilteredZigzagBar> result;
+  result.reserve(bars.size());
+  for (const auto& b : bars) {
+    double birth = operations[static_cast<std::size_t>(b.birth_index)].filtration;
+    double death = b.death_index < 0
+                       ? inf
+                       : operations[static_cast<std::size_t>(b.death_index)].filtration;
+    if (birth > death) std::swap(birth, death);
+    if (!(death - birth > 0.0)) continue;  // zero-length bars are dropped
+    result.emplace_back(b.dimension, birth, death);
+  }
+  return result;
+}
+
 /// Helper function to create a zigzag insert operation
 ZigzagOperation createInsertOperation(
     int cell_id,
@@ -2514,6 +2583,116 @@ emscripten::val computeFilteredZigzagPersistenceFromFlat(
 
   // Compute filtered persistence
   auto bars = computeFilteredZigzagPersistence(operations);
+
+  // Convert to JavaScript array
+  val result = val::array();
+  for (const auto& bar : bars) {
+    val bar_obj = val::object();
+    bar_obj.set("dimension", bar.dimension);
+    bar_obj.set("birth", bar.birth_value);
+    // Handle infinity properly for JavaScript
+    if (std::isinf(bar.death_value)) {
+      bar_obj.set("death", val::global("Infinity"));
+    } else {
+      bar_obj.set("death", bar.death_value);
+    }
+    result.call<void>("push", bar_obj);
+  }
+
+  return result;
+}
+
+
+/// Flat-array bridge for the fast zigzag path. Identical marshalling to
+/// computeZigzagPersistenceFromFlat; only the backend differs.
+/// Format: operations_data = [op_type, cell_id, dimension, filtration, boundary_size, boundary...]
+emscripten::val computeZigzagPersistenceFastFromFlat(
+    const std::vector<double>& operations_data) {
+
+  using emscripten::val;
+
+  if (operations_data.empty()) {
+    return val::array();
+  }
+
+  std::vector<ZigzagOperation> operations;
+  size_t i = 0;
+
+  while (i < operations_data.size()) {
+    if (i + 4 > operations_data.size()) break;
+
+    int op_type = static_cast<int>(operations_data[i++]);
+    int cell_id = static_cast<int>(operations_data[i++]);
+    int dimension = static_cast<int>(operations_data[i++]);
+    double filtration = operations_data[i++];
+
+    if (i >= operations_data.size()) break;
+    int boundary_size = static_cast<int>(operations_data[i++]);
+
+    std::vector<int> boundary;
+    boundary.reserve(boundary_size);
+
+    for (int j = 0; j < boundary_size && i < operations_data.size(); ++j) {
+      boundary.push_back(static_cast<int>(operations_data[i++]));
+    }
+
+    operations.emplace_back(op_type, cell_id, std::move(boundary), dimension, filtration);
+  }
+
+  // Compute persistence
+  auto bars = computeZigzagPersistenceFast(operations);
+
+  // Convert to JavaScript array
+  val result = val::array();
+  for (const auto& bar : bars) {
+    val bar_obj = val::object();
+    bar_obj.set("dimension", bar.dimension);
+    bar_obj.set("birth", bar.birth_index);
+    bar_obj.set("death", bar.death_index);
+    result.call<void>("push", bar_obj);
+  }
+
+  return result;
+}
+
+/// Flat-array bridge for the filtered fast zigzag path.
+/// Format: operations_data = [op_type, cell_id, dimension, filtration, boundary_size, boundary...]
+/// Returns filtered persistence bars with filtration values
+emscripten::val computeFilteredZigzagPersistenceFastFromFlat(
+    const std::vector<double>& operations_data) {
+
+  using emscripten::val;
+
+  if (operations_data.empty()) {
+    return val::array();
+  }
+
+  std::vector<ZigzagOperation> operations;
+  size_t i = 0;
+
+  while (i < operations_data.size()) {
+    if (i + 4 > operations_data.size()) break;
+
+    int op_type = static_cast<int>(operations_data[i++]);
+    int cell_id = static_cast<int>(operations_data[i++]);
+    int dimension = static_cast<int>(operations_data[i++]);
+    double filtration = operations_data[i++];
+
+    if (i >= operations_data.size()) break;
+    int boundary_size = static_cast<int>(operations_data[i++]);
+
+    std::vector<int> boundary;
+    boundary.reserve(boundary_size);
+
+    for (int j = 0; j < boundary_size && i < operations_data.size(); ++j) {
+      boundary.push_back(static_cast<int>(operations_data[i++]));
+    }
+
+    operations.emplace_back(op_type, cell_id, std::move(boundary), dimension, filtration);
+  }
+
+  // Compute filtered persistence
+  auto bars = computeFilteredZigzagPersistenceFast(operations);
 
   // Convert to JavaScript array
   val result = val::array();
@@ -2849,6 +3028,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeFilteredZigzagPersistence", &computeFilteredZigzagPersistence);
   function("computeZigzagPersistenceFromFlat", &computeZigzagPersistenceFromFlat);
   function("computeFilteredZigzagPersistenceFromFlat", &computeFilteredZigzagPersistenceFromFlat);
+  function("computeZigzagPersistenceFastFromFlat", &computeZigzagPersistenceFastFromFlat);
+  function("computeFilteredZigzagPersistenceFastFromFlat",
+           &computeFilteredZigzagPersistenceFastFromFlat);
   function("createInsertOperation", &createInsertOperation);
   function("createRemoveOperation", &createRemoveOperation);
 }

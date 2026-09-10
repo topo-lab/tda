@@ -102,6 +102,8 @@ const REQUIRED_MODULE_EXPORTS = [
   // Zigzag persistence
   'computeZigzagPersistenceFromFlat',
   'computeFilteredZigzagPersistenceFromFlat',
+  'computeZigzagPersistenceFastFromFlat',
+  'computeFilteredZigzagPersistenceFastFromFlat',
   // Embind constructors
   'VectorDouble',
   'VectorInt',
@@ -2985,6 +2987,110 @@ export class GudhiPersistentCohomology {
       throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
     } finally {
       if (vectorOps) vectorOps.delete();
+    }
+  }
+
+  /**
+   * Marshal zigzag operations and call one of the four flat zigzag bridges.
+   * Shared by the shipped GUDHI path and the fast conversion path so the two
+   * cannot drift apart in validation, marshalling or cleanup.
+   */
+  private callZigzagBridge(operations: ZigzagOperation[], entryPoint: string): any {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+
+    validateZigzagOperations(operations);
+
+    let vectorOps: any = null;
+    try {
+      const flatOps = operationsToFlat(operations);
+      vectorOps = new (this.module as any).VectorDouble();
+      for (const val of flatOps) {
+        vectorOps.push_back(val);
+      }
+      return (this.module as any)[entryPoint](vectorOps);
+    } finally {
+      if (vectorOps) vectorOps.delete();
+    }
+  }
+
+  /**
+   * Compute zigzag persistence through the FastZigzag conversion.
+   *
+   * Same input contract and same output shape as
+   * {@link computeZigzagPersistence}: bars are indexed by operation number and
+   * `death_index < 0` marks an essential bar. A different algorithm produces
+   * them. The zigzag is converted to a single ordinary filtration -- the cone
+   * over a non-repetitive copy of it, in the sense of Dey and Hou, "Fast
+   * Computation of Zigzag Persistence", ESA 2022 (arXiv:2204.11080) -- which
+   * is then reduced over Z/2 and read back. See `src/geom/zigzag_fast.hpp` for
+   * the conversion and the read-back rule, and `docs/ZIGZAG_BACKEND.md` for
+   * the measurements.
+   *
+   * Z/2 only, like the shipped path. Representative cycles are not available
+   * on this path.
+   *
+   * @param operations - Array of ZigzagOperation objects describing the sequence
+   * @returns ZigzagPersistenceResult with bars indexed by operation number
+   *
+   * @example
+   * ```typescript
+   * const result = gudhi.computeZigzagPersistenceFast(ops);
+   * console.log(result.bars);  // [{dimension: 0, birth_index: 0, death_index: 2}, ...]
+   * ```
+   */
+  computeZigzagPersistenceFast(operations: ZigzagOperation[]): ZigzagPersistenceResult {
+    try {
+      const barsArray = this.callZigzagBridge(operations, 'computeZigzagPersistenceFastFromFlat');
+      const bars: ZigzagBar[] = [];
+      for (let i = 0; i < barsArray.length; i++) {
+        const bar = barsArray[i];
+        bars.push({
+          dimension: bar.dimension,
+          birth_index: bar.birth,
+          death_index: bar.death
+        });
+      }
+      return { bars, numOperations: operations.length };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Zigzag persistence computation failed: ${err.message}`);
+    }
+  }
+
+  /**
+   * Filtered form of {@link computeZigzagPersistenceFast}.
+   *
+   * Same input contract and same output shape as
+   * {@link computeFilteredZigzagPersistence}: endpoints are the filtration
+   * values the caller supplied, copied through without arithmetic,
+   * `Infinity` for an essential bar, and zero-length bars dropped.
+   *
+   * @param operations - Array of ZigzagOperation objects with filtration values
+   * @returns FilteredZigzagPersistenceResult with bars indexed by filtration value
+   */
+  computeFilteredZigzagPersistenceFast(
+    operations: ZigzagOperation[]
+  ): FilteredZigzagPersistenceResult {
+    try {
+      const barsArray = this.callZigzagBridge(
+        operations,
+        'computeFilteredZigzagPersistenceFastFromFlat'
+      );
+      const bars: FilteredZigzagBar[] = [];
+      for (let i = 0; i < barsArray.length; i++) {
+        const bar = barsArray[i];
+        bars.push({
+          dimension: bar.dimension,
+          birth_value: bar.birth,
+          death_value: bar.death
+        });
+      }
+      return { bars, numOperations: operations.length };
+    } catch (error) {
+      const err = error as Error;
+      throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
     }
   }
 
