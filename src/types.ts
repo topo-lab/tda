@@ -18,6 +18,7 @@ export interface Point3D {
   x: number;
   y: number;
   z: number;
+  /** Squared-radius offset of the weighted (regular) triangulation; 0 is unweighted. */
   weight: number;
 }
 
@@ -30,7 +31,9 @@ export interface WeightedPoint3D extends Point3D {}
  * Simplex representation with vertices and filtration value
  */
 export interface Simplex {
+  /** Vertex indices into the input cloud, ascending. */
   vertices: number[];
+  /** The value at which this simplex enters the filtration. */
   filtration: number;
 }
 
@@ -42,9 +45,13 @@ export interface Simplex {
  * Wrapper Wasserstein APIs are independent of this result type.
  */
 export interface AlphaComplexResult {
+  /** Every simplex of the complex, in filtration order. */
   simplices: Simplex[];
+  /** Number of 0-simplices. */
   vertices: number;
+  /** Highest simplex dimension present. */
   dimension: number;
+  /** Number of simplices per dimension, keyed by dimension. */
   dimensionCounts: Record<number, number>;
 }
 

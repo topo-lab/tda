@@ -13,6 +13,12 @@ specification and WASM honesty files at the repository root.
 | [MAPPER_INSTRUMENT.md](./MAPPER_INSTRUMENT.md) | Mapper instrument: product framing and clean-room algorithm outline |
 | [MAPPER_RECORD.md](./MAPPER_RECORD.md) | `topolab.mapper.v1` record shape and M1/M2 decisions |
 
+## Generated
+
+`docs/api/` is the TypeDoc reference for the public surface (`src/index.ts`).
+It is not committed; build it with `npm run docs`. The README's own API
+Reference section is generated from the same source by `npm run docs:api`.
+
 ## At repository root
 
 | Document | Topic |
