@@ -18,15 +18,23 @@ import { Simplex, Point3D } from './types.js';
 // PERSISTENCE PAIR TYPES
 //=============================================================================
 
+/** One bar of a persistence diagram. */
 export interface PersistencePair {
-  dimension: number;  // 0=components, 1=loops, 2=voids, etc.
-  birth: number;      // When feature appears
-  death: number;      // When feature disappears (Infinity for essential features)
+  /** Homology dimension: 0 = connected components, 1 = loops, 2 = voids. */
+  dimension: number;
+  /** Filtration value at which the feature appears. */
+  birth: number;
+  /** Filtration value at which it disappears; `Infinity` for an essential feature. */
+  death: number;
 }
 
+/** A diagram indexed three ways over the same pairs. */
 export interface PersistenceDiagram {
+  /** Every pair, in emission order. */
   pairs: PersistencePair[];
+  /** The same pairs bucketed by homology dimension. */
   byDimension: Map<number, PersistencePair[]>;
+  /** The subset with `death === Infinity`. */
   essential: PersistencePair[];
 }
 
@@ -34,16 +42,24 @@ export interface PersistenceDiagram {
 // ANALYSIS RESULTS
 //=============================================================================
 
+/** What every persistence entry point returns. */
 export interface PersistenceResult {
+  /** Every pair, in emission order. */
   pairs: PersistencePair[];
-  dimension: number;  // Maximum homology dimension
-  pairsByDimension: Record<number, number>;  // Count of pairs per dimension
-  essentialCount: number;  // Number of infinite-lifetime features
+  /** Highest homology dimension present in `pairs`. */
+  dimension: number;
+  /** Number of pairs per homology dimension, keyed by dimension. */
+  pairsByDimension: Record<number, number>;
+  /** How many pairs have infinite lifetime. */
+  essentialCount: number;
 }
 
+/** Betti numbers at one filtration value. */
 export interface BettiNumbers {
+  /** The filtration value the numbers were taken at. */
   filtration: number;
-  betti: number[];  // [β₀, β₁, β₂, ...]
+  /** `[β₀, β₁, β₂, ...]`, indexed by homology dimension. */
+  betti: number[];
 }
 
 

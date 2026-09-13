@@ -4,7 +4,34 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Generated README API Reference.** `scripts/gen-api-reference.mjs` reads
+  `src/persistent_cohomology.ts` with the TypeScript compiler API and emits the
+  README's method reference: all **46** public methods of
+  `GudhiPersistentCohomology`, grouped by capability, with signature, JSDoc
+  summary, parameters, return type, and a pointer to the qualifying
+  `WASM_HONESTY.md` row where one exists. `npm run docs:api` regenerates,
+  `npm run docs:api:check` and `test/api_reference.test.mjs` fail when stale.
+  The previous hand-written block omitted 8 public methods
+  (`computeAlphaComplexPersistence`, `computeRipsComplexPersistence`, the four
+  `computeRipsPersistenceRipser*` methods and the two
+  `computeVolumeOptimalCycle*` methods) and listed 3 methods the wrapper does
+  not have.
+- **TypeDoc reference.** `npm run docs` builds a browsable API reference from
+  the same JSDoc into `docs/api/` (gitignored, built on demand). Entry point is
+  the public surface, `src/index.ts`. TypeDoc runs with
+  `treatWarningsAsErrors`, so an unexported referenced type or a broken `@link`
+  fails the build.
+- **README usage examples for representative cycles and volume-optimal
+  cycles**, the two surfaces a reader would not guess exist. The numbers in
+  both are asserted by `test/readme_examples.test.mjs`, which runs the examples
+  as written.
+
 ### Changed
+- JSDoc added to the core result types (`PersistencePair`,
+  `PersistenceDiagram`, `PersistenceResult`, `BettiNumbers`, `Simplex`,
+  `Point3D.weight`, `AlphaComplexResult`), which previously carried trailing
+  `//` comments that the generated reference could not see.
 - **Docs honesty:** SPEC Node test count updated from 299 to **399** (45 suites,
   measured 2026-09-10). Native count noted as 252 static `TEST()` across 18
   binaries (was 219/15). WASM size wording softened to **last measured

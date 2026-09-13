@@ -5,6 +5,9 @@ yarn.lock
 # Build outputs (WASM built in CI; bundles attached to GitHub Releases)
 dist/
 
+# Generated TypeDoc reference (npm run docs, built on demand)
+docs/api/
+
 # Packaging artifacts (npm pack / prepare:release output)
 *.tgz
 *.tar.gz

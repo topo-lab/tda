@@ -131,7 +131,18 @@ npm test
 
 # Prepare release tarball (for GitHub Releases)
 npm run prepare:release
+
+# Build the TypeDoc API reference into docs/api/ (gitignored, built on demand)
+npm run docs
+
+# Regenerate the README API Reference section from the wrapper source
+npm run docs:api
 ```
+
+The README's API Reference section below is generated from
+`src/persistent_cohomology.ts`; edit the JSDoc there, not the README.
+`npm run docs:api:check` fails when the two disagree, and so does
+`test/api_reference.test.mjs`.
 
 ### Build Configuration
 
@@ -668,6 +679,100 @@ console.log(filtered.bars);
 const fast = gudhi.computeZigzagPersistenceFast(operations);
 const fastFiltered = gudhi.computeFilteredZigzagPersistenceFast(operations);
 ```
+
+### Representative Cycles (Ripser)
+
+`computeRipsPersistenceRipser` returns pairs. `computeRipsPersistenceRipserWithRepresentatives`
+returns the same pairs plus, for every finite pair in the dimensions you ask
+for, the cycle the bar stands for — a chain you can draw, not a cocycle. The
+extra dimensions cost a second reduction, so pass only the ones you will use;
+`[]` costs nothing and returns the diagram alone.
+
+```typescript
+import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
+
+const gudhi = new GudhiPersistentCohomology();
+await gudhi.initialize();
+
+// Eight points on the unit circle.
+const points = [];
+for (let i = 0; i < 8; i++) {
+  points.push(Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8));
+}
+
+const result = gudhi.computeRipsPersistenceRipserWithRepresentatives(
+  points,
+  2,                        // ambient dimension
+  1,                        // maxDim: compute H0 and H1
+  Number.POSITIVE_INFINITY, // threshold
+  2,                        // modulus (Z/2)
+  [1]                       // representatives for H1 only
+);
+
+const [loop] = result.representatives;
+console.log(loop.dimension);    // 1
+console.log(loop.birth);        // 0.7653668522834778  = 2 sin(pi/8), the side
+console.log(loop.death);        // 1.8477590084075928  = 2 sin(3 pi/8)
+console.log(loop.simplices);    // [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[0,7],[6,7]]
+console.log(loop.vertices);     // [0, 1, 2, 3, 4, 5, 6, 7]
+
+gudhi.dispose();
+```
+
+The eight edges are the octagon itself. Every simplex of a representative has
+diameter at most its `birth`, and at least one attains it; the chain is a cycle
+over `Z/modulus`. It is not claimed to be the shortest such cycle — see
+`docs/RIPSER.md`.
+
+### Volume-Optimal Cycles
+
+> **Experimental.** The merge-tree path covers (n-1)-homology on convex
+> triangulations in R^n only. It is not general-q volume-optimal cycles and it
+> is not HomCloud parity; see `docs/VOLUME_OPTIMAL_CYCLE.md`.
+
+Inverse persistent homology: given a finite pair, return the cycle that bounds
+the smallest volume, and that volume as a list of top-dimensional simplices.
+`computeVolumeOptimalCycle` answers for one pair,
+`computeVolumeOptimalCyclesMergeTree` for every finite pair at once.
+
+```typescript
+// A hollow tetrahedron: the last triangle closes the shell at 3, the solid
+// fills it at 4, so H2 has one bar (3, 4).
+const simplices = [
+  { vertices: [0], filtration: 0 },
+  { vertices: [1], filtration: 0 },
+  { vertices: [2], filtration: 0 },
+  { vertices: [3], filtration: 0 },
+  { vertices: [0, 1], filtration: 1 },
+  { vertices: [0, 2], filtration: 1 },
+  { vertices: [0, 3], filtration: 1 },
+  { vertices: [1, 2], filtration: 1 },
+  { vertices: [1, 3], filtration: 1 },
+  { vertices: [2, 3], filtration: 1 },
+  { vertices: [0, 1, 2], filtration: 2 },
+  { vertices: [0, 1, 3], filtration: 2 },
+  { vertices: [0, 2, 3], filtration: 2 },
+  { vertices: [1, 2, 3], filtration: 3 },
+  { vertices: [0, 1, 2, 3], filtration: 4 }
+];
+
+const [shell] = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 3);
+console.log(shell.found);            // true
+console.log(shell.method);           // 'merge_tree'
+console.log(shell.dimension);        // 2
+console.log(shell.birth, shell.death);      // 3 4
+console.log(shell.cycleVertices);    // [0, 1, 2, 3]
+console.log(shell.cycleSimplices);   // [[0,1,2],[0,1,3],[0,2,3],[1,2,3]]
+console.log(shell.volumeSimplices);  // [[0,1,2,3]]
+
+// The same answer for one pair you already have from computePersistence:
+const one = gudhi.computeVolumeOptimalCycle(simplices, 3, 3, 4);
+```
+
+`cycleSimplices` is the boundary you draw; `volumeSimplices` is what it
+encloses. `found` is `false` when the pair has no merge-tree answer, in which
+case the other fields are empty rather than wrong.
+
 
 ## API Reference
 
