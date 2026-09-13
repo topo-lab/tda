@@ -954,8 +954,8 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute Čech complex from point cloud
-   * Uses minimal enclosing ball (MEB) radius for filtration (exact geometry)
+   * Compute Čech complex from point cloud. Uses the minimal enclosing ball
+   * (MEB) radius for filtration (exact geometry).
    * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
    * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
    * @param maxRadius Maximum MEB radius threshold

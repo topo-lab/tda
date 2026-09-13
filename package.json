@@ -58,7 +58,9 @@
     "coverage": "npm run coverage:ts && npm run coverage:cpp",
     "coverage:ts": "c8 --all --src=src --exclude='node_modules/**' --exclude='test/**' --exclude='dist/persistent_cohomology.mjs' --reporter=text --reporter=json --reporter=json-summary --reports-dir=coverage/ts --temp-directory=coverage/ts/tmp node --test test/*.test.mjs test/*.test.js",
     "coverage:cpp": "scripts/coverage_cpp.sh",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "docs:api": "node scripts/gen-api-reference.mjs",
+    "docs:api:check": "node scripts/gen-api-reference.mjs --check"
   },
   "keywords": [
     "gudhi",
