@@ -21,11 +21,14 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
 | **Bottleneck Distance** | Stable | `src/geom` | Exact bottleneck distance between persistence diagrams; the `epsilon` parameter is accepted but ignored |
-| **Rips Complex** | Experimental | GUDHI native | Uses GUDHI `Rips_complex`; explicitly named manual simplex-tree fallback is retained and differential-tested |
+| **Rips Complex** | Experimental | GUDHI native + Ripser | Default builders use GUDHI `Rips_complex`; explicitly named manual simplex-tree fallback is retained and differential-tested. Separately, `computeRipsPersistenceRipser*` (vendored Ripser) returns persistence pairs without a simplex tree — it does **not** replace the GUDHI construction path. `computeRipsPersistenceRipserWithRepresentatives*` adds a representative **cycle** (not a cocycle) per finite bar; essential bars have none. See `docs/RIPSER.md`, WASM_HONESTY.md |
 | **Wasserstein Distance** | Experimental | Hera | Auction-based q-Wasserstein optimal transport (Hera default relative-error tolerance 0.01); explicit `*Greedy` fallback remains approximate |
 | **Betti Curves** | Experimental | Manual C++ | Counts features alive at each filtration value |
 | **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
 | **Persistence Images** | Experimental | Manual C++ | Gaussian kernel rendering onto 2D grid |
+| **Ripser representative cycles** | Experimental | Vendored Ripser | `computeRipsPersistenceRipserWithRepresentatives*` — drawable homology cycles for finite pairs only; four contractual gates in `test/ripser_representatives.test.mjs`. Not cocycles; not essential bars. See `docs/RIPSER.md` |
+| **Volume-optimal cycles** | Experimental | `src/geom` | `computeVolumeOptimalCycle` / merge-tree path: Obayashi 2018 §5 for **(n−1)-homology** on convex triangulations in Rⁿ only. Clean-room (no HomCloud). Not general-q VOC; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
+| **Mapper** | Experimental | Pure TypeScript (`src/mapper/`) | Second instrument, **not** a filtration: `computeMapper` returns the 1-skeleton of the nerve of a clustered pull-back cover as `topolab.mapper.v1`. No persistence, no bars. Not in the wasm; no `initialize()`. Nerve depends on lens/cover/clusterer. See `docs/MAPPER_RECORD.md`, `docs/MAPPER_INSTRUMENT.md` |
 
 ## Installation
 
