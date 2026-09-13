@@ -35,7 +35,9 @@ test('README distinguishes vertex and top-cell cubical filtrations', () => {
   assert.match(readme, /vertex lower-star filtration[\s\S]*V-filtration/);
   assert.match(
     readme,
-    /computeCubicalPersistenceFromVertices2D\(data: number\[\] \| Float64Array, width: number, height: number\): PersistenceResult/
+    // Parameter name comes from the generated reference, so it is the name the
+    // wrapper actually declares.
+    /computeCubicalPersistenceFromVertices2D\(vertexData: number\[\] \| Float64Array, width: number, height: number\): PersistenceResult/
   );
   assert.match(readme, /current API covers 2D V-filtrations only/);
 });
