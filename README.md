@@ -2027,6 +2027,10 @@ Contributions welcome! Areas of interest:
 - [Geogram](https://github.com/BrunoLevy/geogram) - Delaunay triangulation (PSM)
 - [Persistent Homology](https://en.wikipedia.org/wiki/Persistent_homology) - Theory background
 
+## References and citation
+
+For full provenance — the papers behind each algorithm in `src/geom`, the licenses and canonical citations of GUDHI, Geogram, Hera and Ripser, and the oracles used only in tests — see [docs/REFERENCES.md](docs/REFERENCES.md). To cite this software itself, use [CITATION.cff](CITATION.cff) (also readable via GitHub's "Cite this repository" button). Citations for the original research this package implements belong to the papers listed there, not to this package.
+
 ## License
 
 **MIT** — see the LICENSE file.
