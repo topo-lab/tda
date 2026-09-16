@@ -1,0 +1,87 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below. For the algorithms it implements and the software it vendors, see docs/REFERENCES.md."
+type: software
+title: "tda-wasm"
+abstract: "An unofficial WebAssembly port of selected GUDHI TDA algorithms (plus a few manual C++ paths) for the browser and Node.js."
+version: "0.2.0"
+date-released: 2026-09-17
+license: MIT
+repository-code: "https://github.com/topo-lab/tda-wasm"
+url: "https://github.com/topo-lab/tda-wasm#readme"
+authors:
+  - name: "TopoLab"
+    website: "https://topolab.app"
+references:
+  - type: article
+    title: "Ripser: efficient computation of Vietoris–Rips persistence barcodes"
+    authors:
+      - family-names: "Bauer"
+        given-names: "Ulrich"
+    journal: "Journal of Applied and Computational Topology"
+    volume: 5
+    start: "391"
+    end: "423"
+    year: 2021
+    url: "https://github.com/Ripser/ripser"
+    notes: "Vendored (MIT plus an enhancement-grant clause); pinned commits 01add51ff64aaf40889483260cc5c3b7d0f2a1e7 (master) and f5452008659775f4d8d7b57b60e3b11349b9bb90 (tight-representative-cycles branch)."
+  - type: software
+    title: "Boost C++ Libraries"
+    authors:
+      - name: "Boost contributors"
+    license: "BSL-1.0"
+    url: "https://www.boost.org/"
+    notes: "Header-only utilities pulled in via GUDHI."
+  - type: software
+    title: "Eigen"
+    authors:
+      - name: "Eigen contributors"
+    license: "MPL-2.0"
+    url: "https://eigen.tuxfamily.org/"
+    notes: "Include path only; no Eigen header is compiled into the shipped .wasm."
+  - type: software
+    title: "Emscripten"
+    authors:
+      - name: "Emscripten contributors"
+    license: "MIT"
+    version: "4.0.15"
+    url: "https://emscripten.org/"
+    notes: "Compiles the C++ sources to WebAssembly; its musl libc, libc++, libc++abi and compiler-rt runtime libraries are embedded in the shipped binary."
+  - type: article
+    title: "Geometry Helps to Compare Persistence Diagrams"
+    authors:
+      - family-names: "Kerber"
+        given-names: "Michael"
+      - family-names: "Morozov"
+        given-names: "Dmitriy"
+      - family-names: "Nigmetov"
+        given-names: "Arnur"
+    journal: "ACM Journal of Experimental Algorithmics"
+    volume: 22
+    year: 2017
+    url: "https://github.com/anigmetov/hera"
+    notes: "Hera; vendored components (common, bottleneck, Wasserstein) under BSD-3-Clause; pinned commit afeff7fd1a0e16e371060dbda03bd6cec230ecd0. Hera as a whole is GPL-3.0; only the BSD-licensed components are vendored."
+  - type: software
+    title: "Geogram (Delaunay PSM)"
+    authors:
+      - family-names: "Lévy"
+        given-names: "Bruno"
+    license: "BSD-3-Clause"
+    url: "https://github.com/BrunoLevy/geogram.psm.Delaunay"
+    notes: "Pinned commit 0bcf18b30d828a6840cf573220f88d2fdcf18631. Weighted regular (Delaunay) triangulations and robust predicates behind the weighted alpha complex and the k-fold cover mosaic."
+  - type: conference-paper
+    title: "The Gudhi Library: Simplicial Complexes and Persistent Homology"
+    authors:
+      - family-names: "Maria"
+        given-names: "Clément"
+      - family-names: "Boissonnat"
+        given-names: "Jean-Daniel"
+      - family-names: "Glisse"
+        given-names: "Marc"
+      - family-names: "Yvinec"
+        given-names: "Mariette"
+    collection-title: "Mathematical Software – ICMS 2014"
+    publisher:
+      name: "Springer"
+    year: 2014
+    url: "https://gudhi.inria.fr/"
+    notes: "GUDHI 3.11.0, MIT. Simplex tree, Persistent cohomology, Rips complex, Bitmap cubical complex and Zigzag persistence components are compiled into this package; the alpha complex filtration algorithm, the weak witness complex enumeration and farthest-point subsampling are reimplemented from GUDHI's own headers, without CGAL."
