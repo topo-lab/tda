@@ -3,9 +3,11 @@
  *
  * Tests the *weak* Euclidean witness complex (GUDHI
  * Gudhi::witness_complex::Euclidean_witness_complex), with landmarks chosen
- * via GUDHI's deterministic farthest-point sampling
- * (gudhi/choose_n_farthest_points.h, starting_point = 0). Strong witness
- * complex is not implemented.
+ * via deterministic farthest-point sampling in src/geom/sampling.hpp
+ * (GUDHI choose_n_farthest_points, starting_point = 0). There is no WASM
+ * export of the sampling helpers themselves; this file is the integration
+ * contract for that path. Native numerical checks live in
+ * test/native/test_sampling.cpp. Strong witness complex is not implemented.
  *
  * The "right triangle" case below is hand-verified by tracing GUDHI's
  * Witness_complex::add_all_faces_of_dimension recursion directly (see
