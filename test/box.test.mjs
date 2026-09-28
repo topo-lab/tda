@@ -276,6 +276,18 @@ test('computeBoxFiltration - duplicate points are accepted and connect at 0', as
   const map = byKey(result);
 
   assert.strictEqual(map.get('0,1'), 0, 'coincident boxes must meet at filtration 0');
+
+  // Three identical points: every pair (and the flag triangle) is born at 0.
+  const triple = gudhi.computeBoxFiltration(
+    [0, 0, 0, 0, 0, 0], 2, 0.2, 0.5, undefined, 2, true
+  );
+  assert.strictEqual(triple.diagnostics.iterationCapHits, 0);
+  const tripleMap = byKey(triple);
+  assert.strictEqual(tripleMap.get('0,1'), 0);
+  assert.strictEqual(tripleMap.get('0,2'), 0);
+  assert.strictEqual(tripleMap.get('1,2'), 0);
+  assert.strictEqual(tripleMap.get('0,1,2'), 0);
+  assert.ok(triple.numEdges >= 3, 'all pairs of coincident points connect');
 });
 
 test('computeBoxFiltration - collinear, single-point and empty clouds are accepted', async () => {
