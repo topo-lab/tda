@@ -35,15 +35,21 @@
       "import": "./dist/rust_core.js",
       "default": "./dist/rust_core.js"
     },
+    "./ladder": {
+      "types": "./dist/ladder.d.ts",
+      "import": "./dist/ladder.js",
+      "default": "./dist/ladder.js"
+    },
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },
   "type": "module",
   "scripts": {
-    "build": "npm run build:ts && npm run build:wasm && npm run build:rust",
+    "build": "npm run build:ts && npm run build:wasm && npm run build:ladder && npm run build:rust",
     "build:wasm": "chmod +x scripts/build_ph.sh && scripts/build_ph.sh",
     "build:rust": "scripts/build_rust.sh",
     "build:ts": "tsc",
+    "build:ladder": "bash scripts/build_ladder.sh",
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
     "prepublishOnly": "npm run build && npm run typecheck && npm test",
@@ -61,6 +67,8 @@
     "test:ellipsoid": "node --test test/ellipsoid.test.mjs",
     "test:ellipsoid-cech": "node --test test/ellipsoid_cech.test.mjs",
     "test:mapper": "node --test test/mapper_cover.test.mjs test/mapper_nerve.test.mjs test/mapper_record.test.mjs",
+    "test:ladder": "node --test test/ladder.test.mjs",
+    "test:ladder:rust": "cd ladder && cargo fmt --all --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && node ../scripts/gen_cl4_data.mjs --check",
     "coverage": "npm run coverage:ts && npm run coverage:cpp",
     "coverage:ts": "c8 --all --src=src --exclude='node_modules/**' --exclude='test/**' --exclude='dist/persistent_cohomology.mjs' --reporter=text --reporter=json --reporter=json-summary --reports-dir=coverage/ts --temp-directory=coverage/ts/tmp node --test test/*.test.mjs test/*.test.js",
     "coverage:cpp": "scripts/coverage_cpp.sh",
@@ -96,7 +104,11 @@
     "wasm",
     "computational-topology",
     "computational-geometry",
-    "typescript"
+    "typescript",
+    "commutative-ladder",
+    "multiparameter-persistence",
+    "zigzag-persistence",
+    "interval-approximation"
   ],
   "author": "TopoLab",
   "license": "MIT",

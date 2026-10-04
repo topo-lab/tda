@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# One Rust toolchain for both Rust workspaces (rust/ and ladder/): the
+# maintainer's, so clippy's lint set does not drift under -D warnings.
+env:
+  RUST_TOOLCHAIN: "1.98.1"
+
 jobs:
   build-test:
     runs-on: ubuntu-latest
@@ -21,17 +26,18 @@ jobs:
           node-version: 20
           cache: npm
 
-      # Rust persistence core (rust/): the toolchain matches the maintainer's
-      # (1.98.1) so clippy's lint set does not drift under -D warnings.
+      # Rust persistence core (rust/) and ladder engine (ladder/).
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: 1.98.1
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: wasm32-unknown-unknown
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust
+          workspaces: |
+            rust
+            ladder
 
       - name: Rust core - fmt, clippy, tests (native)
         working-directory: rust
@@ -41,8 +47,9 @@ jobs:
           cargo test --workspace --release --locked
 
       # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
-      # rust/Cargo.lock (0.2.128). apt's binaryen is too old for the externref
-      # table wasm-bindgen emits, so wasm-opt comes from the binaryen release.
+      # rust/Cargo.lock and ladder/Cargo.lock (0.2.128). apt's binaryen is too
+      # old for the externref table wasm-bindgen emits, so wasm-opt comes from
+      # the binaryen release (the maintainer toolchain is version 132).
       - name: Install wasm-bindgen-cli 0.2.128 and binaryen 132
         run: |
           cargo install wasm-bindgen-cli --locked --version 0.2.128
@@ -90,6 +97,10 @@ jobs:
           GUDHI_INCLUDE_DIR: ${{ github.workspace }}/headers
           BOOST_INCLUDE_DIR: ${{ github.workspace }}/headers
 
+      # The commutative-ladder engine (ladder/, Rust) ships in dist/ladder.
+      - name: Build the ladder engine
+        run: npm run build:ladder
+
       - name: Build TypeScript wrapper
         run: npm run build:ts
 
@@ -131,6 +142,23 @@ jobs:
         run: python scripts/prepare_rhomboid_oracle.py --work-dir "$RUNNER_TEMP/rhomboid-oracle"
       - name: Compare live references through the built WASM
         run: python scripts/check_python_oracles.py --extended --rhomboid "$RUNNER_TEMP/rhomboid-oracle/oracle"
+
+  # The Rust ladder engine on its own: formatting, lints as errors, the unit
+  # and oracle tests, and the check that the embedded CL(4) data still matches
+  # ladder/fixtures/cl4_courses.json.
+  ladder-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: cargo fmt --check, clippy -D warnings, cargo test, record check
+        run: npm run test:ladder:rust
 
   # Only the existing tag-release path needs write permission. Builds and PR
   # tests retain a read-only token; no release is created by this workflow.
