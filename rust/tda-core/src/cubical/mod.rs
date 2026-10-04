@@ -143,47 +143,6 @@ fn sort_padded(values: &[f64], dims: &[usize], padded: usize) -> Sorted {
     Sorted { vals, order, rank }
 }
 
-/// Union-find in increasing order: H0 pairs with the given connectivity.
-fn sweep_up(s: &Sorted, offsets: &[isize], out: &mut Vec<Pair>) {
-    let mut parent = vec![0u32; s.rank.len()];
-    for (r, &p) in s.order.iter().enumerate() {
-        let r = r as u32;
-        parent[p as usize] = p;
-        for &off in offsets {
-            let q = (p as isize + off) as u32;
-            if s.rank[q as usize] >= r {
-                continue; // later, or padding (OUTSIDE)
-            }
-            let a = find(&mut parent, p);
-            let b = find(&mut parent, q);
-            if a == b {
-                continue;
-            }
-            // Roots are the oldest cell of their component.
-            let (young, old) = if s.rank[a as usize] > s.rank[b as usize] {
-                (a, b)
-            } else {
-                (b, a)
-            };
-            let birth = s.vals[s.rank[young as usize] as usize];
-            let death = s.vals[r as usize];
-            if death > birth {
-                out.push(Pair {
-                    dim: 0,
-                    birth,
-                    death,
-                });
-            }
-            parent[young as usize] = old;
-        }
-    }
-    out.push(Pair {
-        dim: 0,
-        birth: s.vals[0],
-        death: f64::INFINITY,
-    });
-}
-
 /// Union-find in decreasing order over the complement, with the padding as
 /// one exterior component: the top-dimensional pairs by duality.
 fn sweep_down(s: &Sorted, offsets: &[isize], dim: u32, out: &mut Vec<Pair>) {
@@ -223,11 +182,162 @@ fn sweep_down(s: &Sorted, offsets: &[isize], dim: u32, out: &mut Vec<Pair>) {
     }
 }
 
-fn offsets_2d(w2: isize, eight: bool) -> Vec<isize> {
-    if eight {
-        vec![-w2 - 1, -w2, -w2 + 1, -1, 1, w2 - 1, w2, w2 + 1]
-    } else {
-        vec![-w2, -1, 1, w2]
+/// The 8 neighbours of a pixel in ring order (N, NE, E, SE, S, SW, W, NW).
+/// Consecutive ring cells share an edge, so two consecutive cells that are
+/// both already in the sublevel set (or both in the complement) are already
+/// in one component: per pixel, one union per *run* of present neighbours
+/// suffices (at most 4 instead of 8).
+fn ring_2d(w2: isize) -> [isize; 8] {
+    [-w2, -w2 + 1, 1, w2 + 1, w2, w2 - 1, -1, -w2 - 1]
+}
+
+/// For each 8-bit mask of present ring cells, the ring positions to union
+/// with: one per run of consecutive present cells (8-connectivity), or one
+/// edge neighbour per run that contains one (4-connectivity; diagonal cells
+/// only relay).
+struct RingTable {
+    reps: [[u8; 4]; 256],
+    len: [u8; 256],
+}
+
+impl RingTable {
+    fn new(eight: bool) -> Self {
+        let mut t = RingTable {
+            reps: [[0; 4]; 256],
+            len: [0; 256],
+        };
+        for mask in 0..256usize {
+            let on = |i: usize| mask >> (i % 8) & 1 == 1;
+            if mask == 0xFF {
+                t.reps[mask][0] = 0;
+                t.len[mask] = 1;
+                continue;
+            }
+            // Start just after an absent cell so runs do not wrap.
+            let start = (0..8).find(|&i| !on(i)).map_or(0, |i| i + 1);
+            let mut k = 0usize;
+            let mut i = 0;
+            while i < 8 {
+                let p = (start + i) % 8;
+                if !on(p) {
+                    i += 1;
+                    continue;
+                }
+                // A run from p.
+                let mut rep: Option<usize> = None;
+                while i < 8 && on((start + i) % 8) {
+                    let q = (start + i) % 8;
+                    if eight || q % 2 == 0 {
+                        rep.get_or_insert(q);
+                    }
+                    i += 1;
+                }
+                if let Some(r) = rep {
+                    t.reps[mask][k] = r as u8;
+                    k += 1;
+                }
+            }
+            t.len[mask] = k as u8;
+        }
+        t
+    }
+}
+
+/// Union-find in increasing order (H0), 8- or 4-connectivity, with the ring
+/// shortcut. Roots are the oldest cell of their component (elder rule).
+fn sweep_up_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) {
+    let ring = ring_2d(w2);
+    let table = RingTable::new(eight);
+    let mut parent = vec![0u32; s.rank.len()];
+    for (r, &p) in s.order.iter().enumerate() {
+        let r = r as u32;
+        let mut mask = 0usize;
+        for (j, &off) in ring.iter().enumerate() {
+            mask |= ((s.rank[(p as isize + off) as usize] < r) as usize) << j;
+        }
+        let n = table.len[mask] as usize;
+        if n == 0 {
+            parent[p as usize] = p;
+            continue;
+        }
+        // The new pixel is the youngest cell: it joins its first neighbour's
+        // component without a pair.
+        let reps = &table.reps[mask];
+        let mut root = find(&mut parent, (p as isize + ring[reps[0] as usize]) as u32);
+        parent[p as usize] = root;
+        for &j in &reps[1..n] {
+            let b = find(&mut parent, (p as isize + ring[j as usize]) as u32);
+            if b == root {
+                continue;
+            }
+            let (young, old) = if s.rank[root as usize] > s.rank[b as usize] {
+                (root, b)
+            } else {
+                (b, root)
+            };
+            let birth = s.vals[s.rank[young as usize] as usize];
+            let death = s.vals[r as usize];
+            if death > birth {
+                out.push(Pair {
+                    dim: 0,
+                    birth,
+                    death,
+                });
+            }
+            parent[young as usize] = old;
+            root = old;
+        }
+    }
+    out.push(Pair {
+        dim: 0,
+        birth: s.vals[0],
+        death: f64::INFINITY,
+    });
+}
+
+/// Union-find in decreasing order over the complement (H1 by duality), with
+/// the padding as the exterior and the ring shortcut.
+fn sweep_down_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) {
+    let ring = ring_2d(w2);
+    let table = RingTable::new(eight);
+    let mut parent = vec![0u32; s.rank.len()];
+    for (r, &p) in s.order.iter().enumerate().rev() {
+        let r = r as u32;
+        let mut mask = 0usize;
+        for (j, &off) in ring.iter().enumerate() {
+            mask |= ((s.rank[(p as isize + off) as usize] > r) as usize) << j;
+        }
+        let n = table.len[mask] as usize;
+        if n == 0 {
+            parent[p as usize] = p;
+            continue;
+        }
+        let reps = &table.reps[mask];
+        let mut root = find(&mut parent, (p as isize + ring[reps[0] as usize]) as u32);
+        parent[p as usize] = root;
+        for &j in &reps[1..n] {
+            let b = find(&mut parent, (p as isize + ring[j as usize]) as u32);
+            if b == root {
+                continue;
+            }
+            // Elder = larger rank (the exterior has rank OUTSIDE).
+            let (young, old) = if s.rank[root as usize] < s.rank[b as usize] {
+                (root, b)
+            } else {
+                (b, root)
+            };
+            let top = s.vals[s.rank[young as usize] as usize];
+            let birth = s.vals[r as usize];
+            if top > birth {
+                out.push(Pair {
+                    dim: 1,
+                    birth,
+                    death: top,
+                });
+            }
+            parent[young as usize] = old;
+            root = old;
+        }
     }
 }
 
@@ -244,8 +354,8 @@ pub fn cubical_2d(
     let w2 = (width + 2) as isize;
     let t = construction == Construction::T;
     let mut out = Vec::new();
-    sweep_up(&s, &offsets_2d(w2, t), &mut out);
-    sweep_down(&s, &offsets_2d(w2, !t), 1, &mut out);
+    sweep_up_2d(&s, w2, t, &mut out);
+    sweep_down_2d(&s, w2, !t, &mut out);
     Ok(out)
 }
 
