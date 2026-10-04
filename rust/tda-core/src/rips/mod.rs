@@ -7,8 +7,10 @@
 //!    (length, colex index). Past the enclosing radius every Rips complex is
 //!    a cone, so the cut changes no pair.
 //! 2. H0 by union-find over the sorted edges.
-//! 3. Optionally (dimension 2 and up by default) an edge collapse that
-//!    preserves the persistence diagram (`collapse.rs`).
+//! 3. Optionally an edge collapse that preserves the persistence diagram
+//!    (`collapse.rs`): by default first thing for dimension 2 and up, and
+//!    for H1 alone only when the uncollapsed reduction outgrows its budget
+//!    (`auto_limit`).
 //! 4. Each dimension `d >= 1`: assemble the columns by a bitset sweep
 //!    (`sweep.rs`), then reduce them (`reduce.rs`); the pivots of dimension
 //!    `d` clear columns of dimension `d + 1`.
@@ -29,6 +31,7 @@ mod sweep;
 pub use reps::{RepresentativeKind, Representatives, RipsRepresentatives};
 
 use crate::field::{check_modulus, Field, Zp, Z2};
+use crate::heap::Entry;
 use crate::{Error, Pair};
 use adj::{Adj, DenseAdj, SparseAdj, MAX_VERTS};
 use graph::Edges;
@@ -38,7 +41,11 @@ use simplex::Binom;
 /// When to run the edge collapse before the dimensions `>= 1`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Collapse {
-    /// Collapse when `max_dim >= 2` (where it pays off; measured).
+    /// Collapse first when `max_dim >= 2` (where it pays off; measured).
+    /// With `max_dim == 1`, reduce the uncollapsed filtration and collapse
+    /// only if one working column outgrows a budget that depends on the
+    /// shape of the data (low-dimensional: `max(2^20, 2m)` entries;
+    /// otherwise 128 MiB).
     #[default]
     Auto,
     /// Never collapse.
@@ -241,13 +248,10 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
         };
     if !collapse_now {
         // H1 only (or collapse disabled): reduce the full filtration, but in
-        // Auto mode give up if one working column grows past
-        // max(2^20, 2m) entries. That happens on long-lived classes in dense
-        // filtrations (a noisy circle at the enclosing radius: 10^7
-        // entries, seconds), which the collapsed filtration handles in a
-        // fraction of the time; ordinary inputs stay far below the limit.
+        // Auto mode give up if one working column grows past `auto_limit`
+        // entries, then collapse and start over on the collapsed filtration.
         let limit = if opts.collapse == Collapse::Auto && can_collapse {
-            auto_limit(edges.len())
+            auto_limit(&edges, opts.modulus)
         } else {
             usize::MAX
         };
@@ -292,13 +296,55 @@ fn bitset_limit() -> usize {
     1 << 14
 }
 
-/// Heap-size limit for the uncollapsed H1 attempt in `Collapse::Auto`.
-fn auto_limit(m: usize) -> usize {
+/// Working-column memory of the uncollapsed H1 attempt in `Collapse::Auto`
+/// on data that is not low-dimensional (2^24 heap entries over Z/2).
+const UNCOLLAPSED_BYTES: usize = 1 << 27;
+
+/// `5^(1 / 2.2)`: see [`low_dimensional`].
+const LOW_DIM_RATIO: f64 = 2.078;
+
+/// Heap-size limit (entries of one working column) for the uncollapsed H1
+/// attempt in `Collapse::Auto`; past it the attempt is dropped and the
+/// collapsed filtration reduced instead.
+///
+/// The uncollapsed reduction blows up on a long-lived class whose cocycle
+/// grows with the scale. On low-dimensional data (a noisy circle at the
+/// enclosing radius: 10^7 entries, seconds) the collapse keeps about 4% of
+/// the edges and finishes in a fraction of that time, so the attempt gives
+/// up early, at `max(2^20, 2m)` entries, as it always did. Elsewhere (fat
+/// tori, solids, higher-dimensional clouds) the collapse keeps more edges
+/// and costs more per edge, often more than the whole uncollapsed reduction
+/// (2x on a torus of 1,000 points, 7x on a 10D cloud), while that reduction
+/// mostly fits in [`UNCOLLAPSED_BYTES`]; the attempt may use that much.
+fn auto_limit(e: &Edges, modulus: u32) -> usize {
     #[cfg(test)]
     if let Some(l) = LIMIT_OVERRIDE.with(|c| c.get()) {
         return l;
     }
-    (2 * m).max(1 << 20)
+    let base = (2 * e.len()).max(1 << 20);
+    if low_dimensional(&e.d) {
+        return base;
+    }
+    let entry = if modulus == 2 {
+        core::mem::size_of::<Entry<<Z2 as Field>::E>>()
+    } else {
+        core::mem::size_of::<Entry<<Zp as Field>::E>>()
+    };
+    base.max(UNCOLLAPSED_BYTES / entry)
+}
+
+/// Whether the number of pairs within distance `r` grows slower than
+/// `r^2.2` between the 5% and 25% quantiles of the sorted edge lengths `d`,
+/// that is `q25 / q05 > 5^(1 / 2.2)`: a large-scale correlation-dimension
+/// estimate below 2.2. Measured at the enclosing radius: noisy circles and
+/// thin annuli 1.0–1.6; squares and spheres 1.8–2.1; tori with a thin tube
+/// (radius at most a quarter of the ring's) 1.9–2.2, with a fatter one
+/// 2.2–2.4; Klein bottles 2.4; cubes 2.6; 10D clouds 6.6. A zero quantile
+/// (many coincident points) counts as low-dimensional: the old limit.
+fn low_dimensional(d: &[f64]) -> bool {
+    let m = d.len();
+    let (lo, hi) = (d[m / 20], d[m / 4]);
+    !(lo > 0.0 && hi <= lo * LOW_DIM_RATIO)
 }
 
 /// Dimensions `1..=max_dim`. Returns false if a reduction hit `limit`.
@@ -459,5 +505,45 @@ mod tests {
                 assert_eq!(got, want, "case {case} p={modulus}");
             }
         }
+    }
+
+    /// The shape test behind `auto_limit`: a noisy circle and a square are
+    /// low-dimensional at large scale, a torus with a fat tube and a 10D
+    /// cloud are not, and only the latter get the larger budget (by field).
+    #[test]
+    fn auto_limit_follows_the_shape() {
+        let mut s = 99u64;
+        let mut next = || {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (s >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let tau = std::f64::consts::TAU;
+        let mut circle = Vec::new();
+        let mut torus = Vec::new();
+        for _ in 0..400 {
+            let (a, r) = (next() * tau, 1.0 + 0.1 * (next() - 0.5));
+            circle.extend([r * a.cos(), r * a.sin()]);
+            let (u, v) = (next() * tau, next() * tau);
+            let ring = 1.0 + 0.4 * v.cos();
+            torus.extend([ring * u.cos(), ring * u.sin(), 0.4 * v.sin()]);
+        }
+        let square: Vec<f64> = (0..400 * 2).map(|_| next()).collect();
+        let cloud: Vec<f64> = (0..400 * 10).map(|_| next()).collect();
+        let edges = |p: &[f64], dim| graph::edges_from_points(p, dim, f64::INFINITY).0;
+        let base = |e: &Edges| (2 * e.len()).max(1 << 20);
+        for (pts, dim) in [(&circle, 2), (&square, 2)] {
+            let e = edges(pts, dim);
+            assert!(low_dimensional(&e.d), "dim {dim}");
+            assert_eq!(auto_limit(&e, 2), base(&e));
+        }
+        for (pts, dim) in [(&torus, 3), (&cloud, 10)] {
+            let e = edges(pts, dim);
+            assert!(!low_dimensional(&e.d), "dim {dim}");
+            assert_eq!(auto_limit(&e, 2), 1 << 24);
+            assert_eq!(auto_limit(&e, 3), 1 << 23);
+        }
+        assert!(low_dimensional(&[0.0, 0.0, 0.0, 0.0, 1.0]));
     }
 }

@@ -894,8 +894,10 @@ console.log(pairs); // [{dimension: 0, birth: 0, death: Infinity}, {dimension: 1
 Rips: `threshold` is a diameter cutoff like GUDHI's `max_edge_length`
 (default `Infinity`, which cuts at the enclosing radius, past which every Rips
 complex is a cone, so no pair is lost); `maxDim` is at most 9; `modulus` is a
-prime up to 46337 (default 2). An edge collapse runs before H2 and up (and
-for H1 when the plain reduction blows up); the diagram does not depend on it.
+prime up to 46337 (default 2). An edge collapse runs before H2 and up, and
+for H1 when the plain reduction outgrows its budget: `max(2^20, 2m)` entries
+in one column (m edges) on low-dimensional data such as a noisy circle,
+128 MiB otherwise. The diagram does not depend on it.
 
 Diagrams are off-diagonal only and equal, value for value, to what the
 engine's GUDHI paths returned before the routing: Rips to GUDHI's
