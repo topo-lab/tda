@@ -2352,7 +2352,7 @@ npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp 
 
 ### WASM Module Size
 
-- **Measured release size (2026-10-01):** 1,258 KiB / 1,288,039 bytes with Emscripten 4.0.15 (assertions and stack instrumentation are debug-only). 71,036 bytes of that are the C++ exception-message helpers, without which every C++ error reaches JS with no message.
+- **Measured release size (2026-10-05):** 1,588,901 bytes (gzip -9: 571,178; brotli -q 11: 424,860) with Emscripten 4.0.15 and Rust 1.98.1 (assertions and stack instrumentation are debug-only). It includes the Rust core, which until 2026-10-05 was a separate 215,312-byte module (`dist/rs`); the build before that change was 1,366,224 bytes plus that module. On 2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message helpers, without which every C++ error reaches JS with no message.
 - Includes the GUDHI-native paths in the Features table, the Rust core (Rips and 2D/3D cubical persistence, exact diagram distances), and manual C++ implementations (the greedy Wasserstein fallback, plus representations) — not all of GUDHI
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets
@@ -2372,14 +2372,22 @@ Where tda-wasm stands (ratio = tda-wasm time / native time; **values > 1 mean td
 | Persistence image (20×20, 500 pairs) | **0.45x (faster)** |
 | Persistence landscape (500 pairs) | ~1.2x (slower) |
 | Alpha complex construction (3D, 500 pts; before the 2026-10-05 alpha rewrite, not re-measured) | ~1.6x (slower) |
-| Persistence computation (PH on a Rips 2-skeleton; PH is GUDHI native) | ~3.3x (slower) |
-| Cubical complex + persistence (100×100) | ~4.1x (slower) |
-| Betti curve (200 pts) | ~4.6x (slower) |
-| Bottleneck distance (500 pairs) | ~6.8x (slower) |
+| Persistence computation (PH on a Rips 2-skeleton; PH was GUDHI's then) | ~3.3x (slower) |
+| Cubical complex + persistence (100×100; GUDHI's then) | ~4.1x (slower) |
+| Betti curve (200 pts; GUDHI's persistence then) | ~4.6x (slower) |
+| Bottleneck distance (500 pairs; the former C++ solver) | ~6.8x (slower) |
 | Rips complex construction (200 pts) — known gap, issue 6 | ~104x (slower) |
 
 (Ratios at the largest benchmarked size; release build with SIMD, no
 assertions, native WASM exceptions.)
+
+The persistence, cubical, Betti-curve and bottleneck rows were measured
+before the 2026-10-05 engine routing and were not re-measured against native
+since. In wasm, the routed build runs these methods faster than the build
+just before the routing, by 1.1x (Betti curve, persistence of a simplex list)
+to 29x (cubical 1024x1024) and 67x (bottleneck, 2,000 points a side):
+before/after timings of every routed method on the same inputs are in
+[`benchmarks/engine_routing/RESULTS.md`](benchmarks/engine_routing/RESULTS.md).
 
 The alpha row predates the 2026-10-05 rewrite of the weighted alpha builder
 and its persistence (CHANGELOG, "Weighted alpha: bulk builder and a direct
@@ -2395,7 +2403,11 @@ methods skip that conversion. In an interleaved comparison run,
 and `computeRipsPipeline` (complex + persistence) 1,089 ms against 4,745 ms for
 `computeRipsComplex` + `computePersistence` (same machine, 2026-10-04, 2
 warmups + median of 7 runs; see "Typed-array results, fused build +
-persistence, and complex handles" above).
+persistence, and complex handles" above). Since the 2026-10-05 routing the
+pipeline reduces the tree with its own cohomology reducer: on another
+200-point cloud, 1,044 ms before and 689 ms after (minimum of 3 rounds,
+`benchmarks/engine_routing/`). Who needs the diagram and not the complex
+calls `computeRipsPersistence`: 0.94 ms for the same size of input.
 
 Wasserstein is deliberately left out of the table above: when it was measured
 the WASM path was Hera's auction OT at a 0.01 relative-error tolerance while
@@ -2428,7 +2440,12 @@ Every row's diagram matches. On these inputs no native library is faster;
 the smallest margin is against CubicalRipser on the large cubical inputs,
 1.9x by minimum (1024x1024 V-construction and 64^3 noise) and 1.8x by median
 (64^3 noise). Protocol, all libraries and notes:
-[`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
+[`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md). The
+class methods that run the core now return pair objects as well as
+`flatPairs`, which these timings of the bare engine call did not include: on
+2026-10-05 (another 1024x1024 image, other load) `computeCubicalPersistence2D`
+took 75.5 ms and the V-construction 69.8 ms (minimum,
+`benchmarks/engine_routing/`).
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
