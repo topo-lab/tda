@@ -66,3 +66,6 @@ benchmarks/container_results/
 
 # HomCloud live-oracle temp scripts written by Node tests
 test/fixtures/homcloud_volume_optimal/_live_*.py
+
+# Rust build output
+rust/target/
