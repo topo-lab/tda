@@ -21,8 +21,14 @@
 //!    dimension, so a cone cell follows the cone cells of its faces).
 //!    With signs, `∂(w·c) = c − w` for a vertex and `∂(w·c) = c − w·∂c`
 //!    otherwise, so `∂∂ = 0` over every field.
-//! 3. Standard reduction over GF(p) with the twist (clearing) of Chen and
-//!    Kerber, dimension by dimension from the top.
+//! 3. Persistence pairs of that filtration over GF(p). By default the
+//!    anti-transposed coboundary matrix is reduced (persistent cohomology,
+//!    dimension `q` then `q + 1`, with clearing; de Silva, Morozov and
+//!    Vejdemo-Johansson 2011: the pairs are those of homology), with a
+//!    coefficient-free path for GF(2); [`Reduction::Homology`] reduces the
+//!    boundary matrix with the twist of Chen and Kerber instead. For `H_q`
+//!    only cells of dimension `≤ q + 1` enter and only the pairs that can
+//!    carry a `q`-bar are computed.
 //! 4. Read-back. Give `{w}` the value −∞, a copy `c` the value `b(c)` and a
 //!    cone cell `w·c` the value `d(c)`. For a persistence pair `(i, j)`
 //!    (creator `i`): the zigzag bar is created by operation `min(v_i, v_j)`
