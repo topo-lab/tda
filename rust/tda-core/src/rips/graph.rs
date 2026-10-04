@@ -279,8 +279,7 @@ fn grid_pairs(
             (0, 0)
         }
     };
-    for u in 0..n {
-        let c = cells[u];
+    for (u, &c) in cells.iter().enumerate() {
         let (x0, x1) = range(0, c[0]);
         let (y0, y1) = range(1, c[1]);
         let (z0, z1) = range(2, c[2]);
