@@ -4,6 +4,194 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Typed arrays as the primary API; Rips, cubical and explicit complexes without GUDHI's simplex tree (2026-10-05)
+
+Breaking, by decision (no backward compatibility for this release): result
+shapes, removed methods, input semantics of the explicit-complex functions
+and the order of simplices and pairs change as listed below. Every new result
+was checked first against an oracle recorded from the object API it replaces
+(`test/fixtures/flat_api/`, recorded from a build of `feat/engine-routing` at
+3580c3c8, wasm sha256 3d0f2b40f61b; `test/flat_api.test.mjs`).
+
+**1. Typed arrays are the primary form.**
+
+- Builders return the complex as typed arrays:
+  `{ vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array }`
+  (CSR: simplex i is `vertices[offsets[i] .. offsets[i + 1])`, vertex ids
+  decreasing; `FlatSimplices`), plus the builder's extras as plain fields
+  (k-fold `mosaicVertices` and `diagnostics`; box `numSteps`, `stepSize`,
+  `alpha`, `maxBirthStep`, `numEdges`, `diagnostics`, opt-in `boxes`). This is
+  `computeRipsComplex`, `computeRipsComplexFromDistanceMatrix`,
+  `computeWeightedAlphaComplex`, `computeKFoldCoverComplex`,
+  `computeEllipsoidRipsComplex`, `computeWingComplex` and
+  `computeBoxFiltration`.
+- Each of those merged with its `*Flat` twin (`computeRipsComplexFlat`,
+  `computeWeightedAlphaComplexFlat`, `computeKFoldCoverComplexFlat`,
+  `computeEllipsoidRipsComplexFlat`, `computeWingComplexFlat`,
+  `computeBoxFiltrationFlat`: removed; the twin's arrays are the result), and
+  `computePersistenceFlat` merged into `computePersistence`. 68 public methods
+  become 61.
+- Every persistence method returns its pairs as one `Float64Array`
+  `[dimension, birth, death] * m`: `computePersistence`,
+  `computeRipsPersistence(+FromDistanceMatrix)`,
+  `computeCubicalPersistence(+2D, FromVertices2D)`, the Pipelines
+  (`{ pairs, complex, extras }`, was `{ complex, extras, persistence }`) and
+  `ComplexHandle.persistence()`. `ComplexHandle.simplices()` returns the typed
+  arrays.
+- The functions that take a complex (`computePersistence`,
+  `computeBettiNumbers`, `computeBettiCurve`) take those arrays (or the same as
+  number arrays, checked and converted). The distances, the landscape and the
+  image take a Float64Array of pairs or `PersistencePair[]`.
+  `computeWeightedAlphaComplex` (and its Pipeline and Handle) take `Point3D[]`
+  or a Float64Array `[x, y, z, weight] * n`.
+- `materialize(complex)` / `materialize(pairs)` build `Simplex[]` /
+  `PersistencePair[]` on request; `flatten(simplices)` turns a `Simplex[]` into
+  a complex (refusing ids that are not 32-bit integers); `flatComplexStats`
+  counts vertices and simplices per dimension.
+- `computeCubicalComplex(2D/3D)` return `{ shape, cells: Uint32Array,
+  dimensions: Uint8Array, filtrations: Float64Array }` (`CubicalCells`):
+  `shape` is the old `dimensions` (grid extents), `dimensions` the per-cell
+  dimension, `cells[i]` the old `simplices[i].vertices[0]` (GUDHI's bitmap
+  position).
+- Not merged, because another branch owns them: the Čech and ellipsoidal
+  Čech builders and the witness builder still return `{ simplices }` objects
+  (their `*Flat` / Pipeline / Handle forms return the new shapes), the
+  volume-optimal-cycle methods still take a `Simplex[]`, and the Ripser
+  representative methods still return objects.
+
+**2. Built without GUDHI's simplex tree** (`rust/tda-core/src/complex`, linked
+into the module; the C++ entry points read the Rust arrays through views).
+
+- Rips complexes (points and distance matrix, and their Pipeline and
+  Handle): clique enumeration over a sorted lower-neighbour graph, values
+  carried as ranks so the final sort by value is a counting sort. Same SET of
+  simplices and every value bit as GUDHI's `Rips_complex` (107 complexes, up
+  to 679,120 simplices, 6.0 million simplices compared per test run). The
+  Pipeline and Handle feed the Rust complex to the reducer directly; a Handle
+  holds the enumeration and computes the order and facets on first use.
+- Cubical complexes: pixels sorted once, each claims the cells of its closure;
+  GUDHI's cells, values and order exactly (28 grids, 1D to 5D), the sign of a
+  zero included (a transcription of GUDHI's `impose_lower_star_filtration`
+  decides it when a grid holds both signs).
+- Explicit complexes (`computePersistence`, `computeBettiNumbers`,
+  `computeBettiCurve`): validated, ordered and given their facets by the Rust
+  core, reduced by `src/geom/twist_persistence.hpp`. The other builders (k-fold,
+  ellipsoid, wing, box, Čech) still order their output with GUDHI's tree.
+
+**The simplex order.** The Rips builders and the functions that take a
+complex use one documented order, a filtration order: by value (-0 equal to
++0), then by dimension, then by colex order of the vertex ids (largest vertex
+first, then the next largest; GUDHI's reverse lexicographic order within one
+dimension). Vertex ids of a simplex are listed decreasing. The order depends
+on the complex only, so `computePersistence` returns the same Float64Array for
+any listing of the same complex. Weighted alpha and the tree-based builders
+keep GUDHI's order (value, then reverse lexicographic across dimensions);
+cubical cells keep GUDHI's bitmap order (value, dimension, position).
+
+**3. Explicit-complex input semantics (behaviour change).** `computePersistence`
+and the Betti functions take a closed (every face listed, vertices included),
+monotone (no face above a coface) complex in which no simplex is listed twice,
+no simplex lists a vertex twice, none is empty and no value is NaN; anything
+else is refused with a message naming the simplex (and the missing face, or
+both values). They used to read the list as GUDHI's
+`insert_simplex_and_subfaces` does (missing faces implied, a face lowered to
+its smallest coface, repeats merged, empty simplices skipped, silently). On
+every closed monotone complex the diagram is the old one, every bit (249
+diagrams over fields 2 to 46337 per run). The Čech builder's output carries
+one-ulp facet/coface inversions and is now refused: use `computeCechPipeline`
+(which lowers them as before). Vertex ids are any 32-bit integers; -1 (GUDHI's
+null vertex, refused since the routing) is an ordinary id again.
+
+**4. Betti numbers and curves from one persistence computation.**
+`computeBettiNumbers` reduces only the prefix of the documented order valued
+`<= t` and counts the essential classes: a `Uint32Array` (length = top
+dimension of that subcomplex + 1). `computeBettiCurve` reduces the whole
+complex once and reads each dimension's curve off its sorted births and deaths
+by binary search, O((pairs + grid) log pairs): one `Uint32Array` per dimension
+(was one vector per grid value). Same values on every oracle case (1,344
+numbers, 76 curves per run).
+
+**5. Weighted alpha:** `computeWeightedAlphaComplex` returns the arrays the
+removed `computeWeightedAlphaComplexFlat` returned, order included (ordered
+digests of `test/alpha_oracle.test.mjs` unchanged); no object is built.
+
+**Other behaviour changes, all documented in WASM_HONESTY.md:**
+
+- Pair order of `computePersistence` and of the Rips Pipeline / Handle: per
+  dimension, finite pairs by death simplex then essential classes, in the
+  documented order (was GUDHI's order). Multisets unchanged.
+- Rips builders: one point and a 1 x 1 matrix now give a single vertex
+  (refused before); a NaN threshold and a fractional simplex-dimension cap are
+  refused (NaN built the vertices only; embind truncated the cap); negative
+  matrix entries are refused (GUDHI took them, and such an edge came before
+  its vertices); a `-0` matrix entry is read as `+0`; complexes above 2^25
+  simplices are refused as `input too large` before anything is built (the
+  simplex tree used to grow until wasm memory ran out).
+- A list made only of empty simplices used to give an empty diagram and empty
+  Betti curves; it is an empty complex now, refused like an empty list.
+- Low-level module exports removed with the object methods:
+  `computeRipsComplex`, `computeRipsComplexFromDistanceMatrix`,
+  `computeKFoldCoverComplex`, `computeEllipsoidRipsComplex`,
+  `computeWingComplex`, `computeBoxFiltration`, `computeCubicalComplex(2D/3D)`,
+  `computePersistence`, `computeBettiNumbers`, `computeBettiCurve`; new:
+  `ripsComplexFromMatrixFlat`, `bettiNumbersFlat`, `bettiCurveFlat`,
+  `cubicalComplexFlat` (and `ripsComplexFlat` / `persistenceFlat` now run the
+  Rust core). `computeWeightedAlphaComplex3D` (an embind vector of objects)
+  stays, for the bundled demos that call the raw module
+  (`alpha-complex-demo`, `demos/*.html`, `examples/web`).
+- Types removed: `BettiNumbers`, `CubicalComplexResult`; `LazyComplexResult`
+  is kept as a deprecated alias of `ComplexResult` (the Čech methods'
+  declarations use it), `PipelineFlatResult` likewise of `PipelineResult`;
+  `KFoldCoverResult` and `BoxFiltrationResult` now extend `FlatSimplices`.
+- Repository scripts and examples moved to the new shapes:
+  `scripts/check_box_oracle.mjs` and `scripts/check_geometry_oracles.mjs`
+  (the CI oracle job; their Python verifiers read `materialize()`d lists),
+  `test/cpp_coverage_driver.mjs`, `examples/node`, `examples/review`,
+  `benchmarks/benchmark_wasm.mjs`, `benchmark_ellipsoid.mjs`,
+  `benchmark_zigzag_memory.mjs` and `rust_core/bench_js.mjs`.
+
+**Migration (tda-viz-react, topo-camera, TDA Explorer).**
+
+| Old | New |
+|---|---|
+| `g.computeXComplex(...).simplices` (Rips, alpha, k-fold, ellipsoid Rips, wing, box) | `materialize(g.computeXComplex(...))`, or read the typed arrays |
+| `.vertices` (count), `.dimension`, `.dimensionCounts` of a complex | `flatComplexStats(complex)` |
+| `g.computeXComplexFlat(...)`, `.flat` | `g.computeXComplex(...)` (the result is the flat arrays) |
+| `g.computePersistence(complex.simplices, p).pairs` | `materialize(g.computePersistence(complex, p))` (pass the builder's result itself) |
+| `g.computePersistence(hand-made Simplex[])` | `g.computePersistence(flatten(simplices))`, listing every face, faces not above cofaces |
+| `g.computePersistence(g.computeCechComplex(...).simplices)` | `g.computeCechPipeline(..., { withSimplices: true })` |
+| `g.computePersistenceFlat(c)` | `g.computePersistence(c)` |
+| `persistence.pairsByDimension`, `.essentialCount`, `.dimension` | count the Float64Array: `pairs[3 i]` is the dimension, `pairs[3 i + 2] === Infinity` an essential class |
+| `pipeline.persistence.pairs` / `.flatPairs`; `pipeline.complex.simplices` / `.flat` | `materialize(pipeline.pairs)` / `pipeline.pairs`; `materialize(pipeline.complex)` / `pipeline.complex` |
+| `handle.persistence(p).pairs`; `handle.simplices().flat` | `materialize(handle.persistence(p))`; `handle.simplices()` |
+| `g.computeRipsPersistence(...).pairs`, `g.computeCubicalPersistence*(...).pairs` | `materialize(...)` (or use the Float64Array) |
+| `g.computeBettiNumbers(simplices, t).betti` | `Array.from(g.computeBettiNumbers(complex, t))` |
+| `g.computeBettiCurve(simplices, grid)[i][d]` | `g.computeBettiCurve(complex, grid)[d][i]` |
+| `g.computeCubicalComplex(dims, data).simplices[i].vertices[0]` / `.filtration`; `.dimensions`; `.totalCells` | `.cells[i]` / `.filtrations[i]`; `.shape`; `.cells.length` (`.dimensions[i]` is now the cell's dimension) |
+| `g.computeVolumeOptimalCycle(g.computeWeightedAlphaComplex(pts).simplices, ...)` | `g.computeVolumeOptimalCycle(materialize(g.computeWeightedAlphaComplex(pts)), ...)` |
+
+- **tda-viz-react** (`src/compute/TdaEngine.ts`, `rips.worker.ts`,
+  `engine/buildFiltration.ts`, the fixture and site scripts, `__mocks__`):
+  every builder result goes from `.simplices` to the typed arrays, and
+  `computePersistence(complex.simplices)` becomes `computePersistence(complex)`
+  then `materialize()` where `PersistencePair[]` is needed (`createFiltration`,
+  the renderers and `filterRealHomology` read objects; `Nerve2D` / `Nerve3D`
+  can read the arrays directly). `computePipeline` for Čech must use
+  `computeCechPipeline` (the strict path refuses Čech's one-ulp inversions).
+  `rips.worker.ts` can post the three typed arrays back as transferables
+  instead of a cloned `Simplex[]`. Alpha's `.dimension` comes from
+  `flatComplexStats`. The mock (`__mocks__/tda-wasm.ts`) and the
+  argument-pinning tests need the new shapes; `computeBettiNumbers` (only its
+  pipeline integration test calls it) returns a Uint32Array.
+- **topo-camera** (paused; vendored tda-wasm from 2026-08-28): its one call,
+  `computeRipsComplexPersistence`, was removed by the engine routing; when it
+  is re-vendored, `materialize(g.computeRipsPersistence(points, dim, maxH,
+  maxEdge))` gives the `{ dimension, birth, death }` pairs it reads.
+- **TDA Explorer** calls tda-wasm only through tda-viz-react; it needs the
+  rebuilt tda-viz-react (and its worker bundle) and `npm run copy:wasm`. Its
+  `pairs.ts` builds a `PersistenceResult`-shaped object by hand; that type is
+  still exported (the Ripser representative methods return it).
+
 ### Engine routing: timings, memory and module size (2026-10-05)
 
 Measured with `benchmarks/engine_routing/` (protocol, medians and every case

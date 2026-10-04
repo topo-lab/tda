@@ -20,7 +20,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatten } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -170,13 +170,13 @@ test('volume_optimal_cycle - alpha complex finite pairs agree with persistence',
     { x: 0, y: 1, z: 0, weight: 0 },
     { x: 0, y: 0, z: 1, weight: 0 },
   ];
-  const alpha = gudhi.computeWeightedAlphaComplex(points);
+  const alpha = { simplices: materialize(gudhi.computeWeightedAlphaComplex(points)) };
   const simplices = alpha.simplices.map((s) => ({
     vertices: s.vertices,
     filtration: s.filtration,
   }));
 
-  const persistence = gudhi.computePersistence(simplices, 2).pairs
+  const persistence = materialize(gudhi.computePersistence(flatten(simplices), 2))
     .filter((p) => p.dimension === 2 && p.death !== null && p.death > p.birth);
   const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 3);
 

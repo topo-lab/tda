@@ -54,13 +54,6 @@ export interface PersistenceResult {
   essentialCount: number;
 }
 
-/** Betti numbers at one filtration value. */
-export interface BettiNumbers {
-  /** The filtration value the numbers were taken at. */
-  filtration: number;
-  /** `[β₀, β₁, β₂, ...]`, indexed by homology dimension. */
-  betti: number[];
-}
 
 
 //=============================================================================
@@ -145,13 +138,14 @@ export interface GudhiPersistentCohomologyModule {
   getExceptionMessage?(exception: unknown): [string, string | null];
   decrementExceptionRefcount?(exception: unknown): void;
 
-  // Weighted Alpha Complex (src/geom over Geogram; GUDHI's Alpha_complex
-  // filtration algorithm reimplemented, not GUDHI's header)
+  // Complexes as typed arrays: { vertices: Int32Array, offsets: Uint32Array,
+  // filtrations: Float64Array } plus extras. Weighted alpha: src/geom over
+  // Geogram. Rips (points or matrix): the Rust core's flag builder.
+  weightedAlphaComplexFlat(coords: ArrayLike<number>, maxSquaredRadius: number): any;
+  // The same complex as an embind vector of { vertices, filtration } (kept for the bundled demos).
   computeWeightedAlphaComplex3D(coords: any, maxSquaredRadius?: number): any;
-
-  // Rips complex (GUDHI Rips_complex)
-  computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
-  computeRipsComplexFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
+  ripsComplexFlat(points: ArrayLike<number>, dimension: number, maxEdgeLength: number, maxSimplexDimension: number): any;
+  ripsComplexFromMatrixFlat(distanceMatrix: ArrayLike<number>, numPoints: number, maxEdgeLength: number, maxSimplexDimension: number): any;
   // Rips persistence (Rust core): flat [dimension, birth, death] * m
   ripsPersistenceFlat(points: ArrayLike<number>, dimension: number, maxDim: number, threshold: number, modulus: number): Float64Array;
   ripsPersistenceFromDistanceMatrixFlat(distanceMatrix: ArrayLike<number>, numPoints: number, maxDim: number, threshold: number, modulus: number): Float64Array;
@@ -168,13 +162,13 @@ export interface GudhiPersistentCohomologyModule {
   // emit 2 * radius, the Rips-comparable scale, so their values are directly
   // comparable with each other and with Rips edge lengths — but NOT with
   // computeCechComplex above, which emits the radius itself.
-  computeEllipsoidRipsComplex(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension?: number, maxFiltration?: number): any;
+  ellipsoidRipsComplexFlat(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension: number, maxFiltration: number): any;
   computeEllipsoidCechComplex(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension?: number, maxFiltration?: number): any;
   computeEllipsoidGeometry(points: any, dimension: number, neighborhoodSize: number, axesRatio: number): any;
 
   // Wing Complex (src/geom; 2D flag / Rips-type, first public implementation
   // of Weng–Zhao 2026). normalsOrK is either [k] or a flat 2n normal array.
-  computeWingComplex(points2d: any, q: number, theta: number, normalsOrK: any, maxSimplexDimension?: number, maxEps?: number): any;
+  wingComplexFlat(points2d: any, q: number, theta: number, normalsOrK: any, maxSimplexDimension: number, maxEps: number): any;
   // Flat 19 doubles per point: point, unit normal, normal provenance,
   // osculating radius, kNN scale, six unit-scale hexagon offsets. Same normal
   // resolution as computeWingComplex, so the drawing matches the barcode.
@@ -182,22 +176,25 @@ export interface GudhiPersistentCohomologyModule {
 
   // Box filtration (src/geom; 2D/3D nerve by the Helly property of boxes,
   // first public implementation of Alvarado–Gupta–Krishnamoorthy 2024)
-  computeBoxFiltration(points: any, dimension: number, stepSize: number, alpha: number, maxSteps: number, maxSimplexDimension: number, includeBoxExtents: boolean): any;
+  boxFiltrationFlat(points: any, dimension: number, stepSize: number, alpha: number, maxSteps: number, maxSimplexDimension: number, includeBoxExtents: boolean): any;
 
   // Euclidean Witness Complex (weak witness variant only; src/geom
   // transcription of GUDHI 3.11.0's Witness_complex enumeration, not a call
   // into GUDHI's CGAL-dependent Euclidean_witness_complex)
   computeEuclideanWitnessComplex(points: any, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): any;
 
-  // Persistent Cohomology (from GUDHI Persistent_cohomology)
-  computePersistence(simplices: any, coeffField?: number): any;
+  // Persistence of an explicit complex (Rust core validation and order,
+  // src/geom/twist_persistence.hpp reduction): flat pairs; Betti numbers as
+  // Uint32Array; Betti curves as one Uint32Array of (top + 1) * grid values.
+  persistenceFlat(vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array, coeffField: number): Float64Array;
+  bettiNumbersFlat(vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array, value: number, coeffField: number): Uint32Array;
+  bettiCurveFlat(vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array, grid: ArrayLike<number>, coeffField: number): Uint32Array;
   // Volume-optimal cycles (experimental, merge-tree / Alexander duality)
   computeVolumeOptimalCycle(simplices: any, ambientDim: number, birth: number, death: number): any;
   computeVolumeOptimalCyclesMergeTree(simplices: any, ambientDim: number): any;
   filterByLifetime(pairs: any, minLifetime: number): any;
   getPersistencePairsByDimension(pairs: any, dimension: number): any;
   getEssentialPairs(pairs: any): any;
-  computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
 
   // Diagram distances (Rust core, exact): diagrams as flat [birth, death] * n
   bottleneckDistanceFlat(diagram1: Float64Array, diagram2: Float64Array): number;
@@ -208,7 +205,6 @@ export interface GudhiPersistentCohomologyModule {
   computeWassersteinDistanceForDimensionGreedy(pairs1: any, pairs2: any, dimension: number, q?: number): number;
 
   // Persistence Representations
-  computeBettiCurve(simplices: any, filtrationValues: any, coeffField?: number): any;
   computePersistenceLandscape(pairs: any, level: number, evaluationPoints: any): any;
   computePersistenceImage(
     pairs: any,
@@ -232,10 +228,9 @@ export interface GudhiPersistentCohomologyModule {
   createInsertOperation(cellId: number, boundary: any, dimension: number, filtration?: number): any;
   createRemoveOperation(cellId: number, filtration?: number): any;
 
-  // Cubical Complex (from GUDHI Bitmap_cubical_complex)
-  computeCubicalComplex(dimensions: any, filtrationValues: any): any;
-  computeCubicalComplex2D(imageData: any, width: number, height: number): any;
-  computeCubicalComplex3D(volumeData: any, width: number, height: number, depth: number): any;
+  // Cubical complex cells (Rust core, GUDHI's bitmap order):
+  // { cells: Uint32Array, dimensions: Uint8Array, filtrations: Float64Array }
+  cubicalComplexFlat(dimensions: number[], filtrationValues: ArrayLike<number>): any;
   // Cubical persistence: 2D/3D by the Rust core, other dimensions by GUDHI
   cubicalPersistenceFlat(dimensions: number[], values: ArrayLike<number>, coeffField: number): Float64Array;
   cubicalVertexPersistenceFlat(values: ArrayLike<number>, width: number, height: number): Float64Array;

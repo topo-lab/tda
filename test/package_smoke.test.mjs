@@ -53,7 +53,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
     renameSync(join(scratch, 'package'), join(nodeModules, 'tda-wasm'));
 
     const consumer = `
-      import { GudhiPersistentCohomology } from 'tda-wasm';
+      import { GudhiPersistentCohomology, materialize } from 'tda-wasm';
       const gudhi = new GudhiPersistentCohomology();
       await gudhi.initialize();
       const image = [
@@ -64,7 +64,8 @@ test('packed package imports by name and runs its bundled WASM', () => {
         100, 100, 100, 100, 100,
       ];
       const result = gudhi.computeCubicalPersistence2D(image, 5, 5);
-      const loop = result.pairs.find(pair =>
+      if (!(result instanceof Float64Array)) throw new Error('pairs are not a Float64Array');
+      const loop = materialize(result).find(pair =>
         pair.dimension === 1 && pair.birth === 0 && pair.death === 100
       );
       if (!loop) throw new Error('packaged WASM did not recover the expected H1 interval');
@@ -73,14 +74,14 @@ test('packed package imports by name and runs its bundled WASM', () => {
         0, 5, 0,
         0, 0, 0,
       ], 3, 3);
-      const vertexLoop = vertexResult.pairs.find(pair =>
+      const vertexLoop = materialize(vertexResult).find(pair =>
         pair.dimension === 1 && pair.birth === 0 && pair.death === 5
       );
       if (!vertexLoop) throw new Error('packaged WASM did not expose vertex cubical persistence');
       // The Rust core is linked into the same module: Rips and an exact distance.
-      const square = gudhi.computeRipsPersistence([0, 0, 1, 0, 1, 1, 0, 1], 2, 1);
-      if (square.pairs.length !== 5 || square.pairs[4].death !== Math.SQRT2) {
-        throw new Error('packaged WASM did not compute the Rips diagram of the square: ' + JSON.stringify(square.pairs));
+      const square = materialize(gudhi.computeRipsPersistence([0, 0, 1, 0, 1, 1, 0, 1], 2, 1));
+      if (square.length !== 5 || square[4].death !== Math.SQRT2) {
+        throw new Error('packaged WASM did not compute the Rips diagram of the square: ' + JSON.stringify(square));
       }
       if (gudhi.computeWassersteinDistance([{ dimension: 1, birth: 0, death: 1 }], [], 2) !== 0.5) {
         throw new Error('packaged WASM did not compute the exact Wasserstein distance');
@@ -116,15 +117,20 @@ test('packed package imports by name and runs its bundled WASM', () => {
     writeFileSync(typeConsumer, `
       import {
         GudhiPersistentCohomology,
-        type PersistenceResult,
+        flatten,
+        materialize,
+        type FlatSimplices,
+        type PersistencePair,
       } from 'tda-wasm';
       import type { Simplex } from 'tda-wasm/types';
       import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from 'tda-wasm/ladder';
 
       const gudhi = new GudhiPersistentCohomology();
       const simplices: Simplex[] = [{ vertices: [0], filtration: 0 }];
-      const result: PersistenceResult = gudhi.computePersistence(simplices);
-      console.log(result.pairs);
+      const complex: FlatSimplices = flatten(simplices);
+      const pairs: Float64Array = gudhi.computePersistence(complex);
+      const objects: PersistencePair[] = materialize(pairs);
+      console.log(objects);
       const f: LadderFiltration = { n: 1, simplices: [[0]], lower: [1], upper: [1] };
       const delta: Int32Array = intervalApproximation(f, { dimension: 0 }).delta;
       const schema: CpdRecordV1['schema'] = 'topoLab.cpd.v1';

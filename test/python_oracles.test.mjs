@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GudhiPersistentCohomology, thresholdComponents, makeClusterer, computeMapper, buildIntervalCover, lensRange, evaluateLens, pullBack, buildNerve, squaredDistance } from '../dist/index.js';
+import { GudhiPersistentCohomology, materialize, flatten, thresholdComponents, makeClusterer, computeMapper, buildIntervalCover, lensRange, evaluateLens, pullBack, buildNerve, squaredDistance } from '../dist/index.js';
 
 const fixtures = JSON.parse(readFileSync(process.env.TDA_PYTHON_ORACLE_FILE || new URL('./fixtures/python_oracles.json', import.meta.url), 'utf8'));
 let engine;
@@ -41,19 +41,23 @@ function vectorValues(vector) {
 
 fixtures.rips.forEach((c, i) => test(`Python Rips, persistence, Betti and Ripser #${i}`, () => {
   const result = engine.computeRipsComplex(c.points, c.dimension, c.threshold, 3);
-  complex(result.simplices, c.simplices, 'computeRipsComplex');
-  pairs(engine.computePersistence(result.simplices, c.field).pairs, c.pairs, 'computeRipsComplex');
-  complex(engine.computeRipsComplexFromDistanceMatrix(c.matrix, c.points.length / c.dimension, c.threshold, 3).simplices, c.simplices, 'computeRipsComplexFromDistanceMatrix');
+  complex(materialize(result), c.simplices, 'computeRipsComplex');
+  pairs(materialize(engine.computePersistence(result, c.field)), c.pairs, 'computeRipsComplex');
+  complex(materialize(engine.computeRipsComplexFromDistanceMatrix(c.matrix, c.points.length / c.dimension, c.threshold, 3)), c.simplices, 'computeRipsComplexFromDistanceMatrix');
   const expected = c.pairs.filter(p => p.dimension <= 2);
   // Rips persistence (the Rust core) and the vendored Ripser both compute in
   // double; GUDHI's Python build is the oracle.
-  pairs(engine.computeRipsPersistence(c.points, c.dimension, 2, c.threshold, c.field).pairs, expected, 'Rips persistence points');
-  pairs(engine.computeRipsPersistenceFromDistanceMatrix(c.matrix, c.points.length / c.dimension, 2, c.threshold, c.field).pairs, expected, 'Rips persistence matrix');
+  pairs(materialize(engine.computeRipsPersistence(c.points, c.dimension, 2, c.threshold, c.field)), expected, 'Rips persistence points');
+  pairs(materialize(engine.computeRipsPersistenceFromDistanceMatrix(c.matrix, c.points.length / c.dimension, 2, c.threshold, c.field)), expected, 'Rips persistence matrix');
   if (c.field <= 251) pairs(engine.computeRipsPersistenceRipserWithRepresentatives(c.points, c.dimension, 2, c.threshold, c.field, []).pairs, expected, 'Ripser points');
-  pairs(engine.computeRipsPipeline(c.points, c.dimension, c.threshold, 3, c.field).persistence.pairs, c.pairs, 'pipeline');
-  assert.deepEqual(engine.computeBettiCurve(c.simplices, c.levels, c.field), c.betti);
+  pairs(materialize(engine.computeRipsPipeline(c.points, c.dimension, c.threshold, 3, c.field).pairs), c.pairs, 'pipeline');
+  // The oracle's own complex (GUDHI's get_filtration: closed and monotone), as typed arrays.
+  const oracleComplex = flatten(c.simplices);
+  // One curve per dimension; the fixture holds one Betti vector per level.
+  const curves = engine.computeBettiCurve(oracleComplex, c.levels, c.field);
+  assert.deepEqual(c.levels.map((_, j) => curves.map(curve => curve[j])), c.betti);
   c.levels.forEach((t, j) => {
-    const actual = engine.computeBettiNumbers(c.simplices, t, c.field).betti;
+    const actual = Array.from(engine.computeBettiNumbers(oracleComplex, t, c.field));
     // The snapshot API stops at the active complex's dimension; Python's
     // persistent_betti_numbers stops at the full complex's dimension.
     numbers([...actual, ...Array(c.betti[j].length - actual.length).fill(0)], c.betti[j], 'Betti');
@@ -69,22 +73,22 @@ fixtures.rips.forEach((c, i) => test(`Python Rips, persistence, Betti and Ripser
 fixtures.alpha.forEach((c, i) => test(`Python weighted alpha #${i}`, () => {
   const points = c.points.map(([x,y,z], j) => ({x,y,z,weight:c.weights[j]}));
   const result = engine.computeWeightedAlphaComplex(points);
-  complex(result.simplices, c.simplices, 'weighted alpha');
-  pairs(engine.computePersistence(result.simplices).pairs, c.pairs, 'weighted alpha');
-  if (c.weights.every(w => w === 0)) pairs(engine.computeWeightedAlphaPipeline(points).persistence.pairs, c.pairs, 'alpha pipeline');
+  complex(materialize(result), c.simplices, 'weighted alpha');
+  pairs(materialize(engine.computePersistence(result)), c.pairs, 'weighted alpha');
+  if (c.weights.every(w => w === 0)) pairs(materialize(engine.computeWeightedAlphaPipeline(points).pairs), c.pairs, 'alpha pipeline');
 }));
 
 fixtures.cubical_top.forEach((c, i) => test(`Python cubical top cells and axis layout #${i}`, () => {
   const result = engine.computeCubicalComplex(c.dimensions, c.data);
-  numbers(result.simplices.map(s => s.filtration).sort((a,b) => a-b), [...c.cells].sort((a,b) => a-b), 'cubical cells');
-  pairs(engine.computeCubicalPersistence(c.dimensions, c.data, c.field).pairs, c.pairs, 'cubical persistence');
+  numbers(Array.from(result.filtrations).sort((a,b) => a-b), [...c.cells].sort((a,b) => a-b), 'cubical cells');
+  pairs(materialize(engine.computeCubicalPersistence(c.dimensions, c.data, c.field)), c.pairs, 'cubical persistence');
   const [width,height,depth] = c.dimensions;
   const specialized = depth === undefined ? engine.computeCubicalComplex2D(c.data, width, height) : engine.computeCubicalComplex3D(c.data, width, height, depth);
   assert.deepEqual(specialized, result);
-  if (depth === undefined) pairs(engine.computeCubicalPersistence2D(c.data, width, height).pairs, c.pairs, '2D persistence');
+  if (depth === undefined) pairs(materialize(engine.computeCubicalPersistence2D(c.data, width, height)), c.pairs, '2D persistence');
 }));
 fixtures.cubical_vertex.forEach((c, i) => test(`Python cubical vertices, ties and degenerate axes #${i}`, () => {
-  for (const input of [c.data, Float64Array.from(c.data)]) pairs(engine.computeCubicalPersistenceFromVertices2D(input, c.width, c.height).pairs, c.pairs, 'vertex persistence');
+  for (const input of [c.data, Float64Array.from(c.data)]) pairs(materialize(engine.computeCubicalPersistenceFromVertices2D(input, c.width, c.height)), c.pairs, 'vertex persistence');
 }));
 fixtures.cech.forEach((c, i) => test(`Python exhaustive enclosing-ball Cech #${i}`, () => {
   const result = engine.computeCechComplex(c.points, c.dimension, 100, 2);
@@ -92,12 +96,15 @@ fixtures.cech.forEach((c, i) => test(`Python exhaustive enclosing-ball Cech #${i
   // Independent floating ball solves can split an exact zero-length interval
   // by roundoff. Only this geometric comparison ignores lifetimes <= 1e-10.
   const positive = a => a.filter(p => p.death === null || p.death - p.birth > 1e-10);
-  pairs(positive(engine.computePersistence(result.simplices).pairs), positive(c.pairs), 'Cech persistence');
+  // The Čech builder can leave a face one ulp above a coface, which
+  // computePersistence now refuses ("not monotone"); the Čech Pipeline lowers
+  // such faces to their cofaces first, as the old two-call path did.
+  pairs(positive(materialize(engine.computeCechPipeline(c.points, c.dimension, 100, 2).pairs)), positive(c.pairs), 'Cech persistence');
 }));
 fixtures.witness.forEach((c, i) => test(`Python Euclidean weak witness #${i}`, () => {
   const result = engine.computeEuclideanWitnessComplex(c.points, c.dimension, c.landmarks, 0.8, 2);
   complex(result.simplices, c.simplices, 'witness');
-  pairs(engine.computePersistence(result.simplices).pairs, c.pairs, 'witness persistence');
+  pairs(materialize(engine.computePersistence(flatten(result.simplices))), c.pairs, 'witness persistence');
 }));
 fixtures.representations.forEach((c, i) => test(`Python GUDHI landscapes and images with explicit conventions #${i}`, () => {
   const diagram = c.diagram.map(([birth,death]) => ({dimension:1,birth,death}));

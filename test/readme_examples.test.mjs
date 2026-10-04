@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
@@ -52,7 +52,7 @@ describe('README usage examples', () => {
     assert.ok(Math.abs(loop.death - 2 * Math.sin((3 * Math.PI) / 8)) < 1e-15);
     // The same pairs as computeRipsPersistence.
     const key = (p) => `${p.dimension}:${p.birth}:${p.death}`;
-    assert.deepEqual(result.pairs.map(key).sort(), gudhi.computeRipsPersistence(points, 2, 1).pairs.map(key).sort());
+    assert.deepEqual(result.pairs.map(key).sort(), materialize(gudhi.computeRipsPersistence(points, 2, 1)).map(key).sort());
 
     // The README prints these values verbatim.
     assert.ok(readme.includes('0.7653668647301798'));

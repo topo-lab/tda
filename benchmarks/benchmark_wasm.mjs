@@ -11,6 +11,8 @@
  */
 
 import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+// Builders return typed arrays ({ vertices, offsets, filtrations }); persistence
+// returns a Float64Array [dimension, birth, death] * m.
 import { performance } from 'node:perf_hooks';
 import { writeFileSync, readFileSync } from 'node:fs';
 import os from 'node:os';
@@ -155,7 +157,7 @@ class WasmBenchmark {
     const t = timeMedian(() => this.gudhi.computeRipsComplex(points, 2, maxEdgeLength, 2));
     return {
       n_points: nPoints,
-      n_simplices: t.result.simplices.length,
+      n_simplices: t.result.filtrations.length,
       duration_ms: t.duration_ms,
       min_ms: t.min_ms,
       runs: t.runs,
@@ -168,7 +170,7 @@ class WasmBenchmark {
     const t = timeMedian(() => this.gudhi.computeWeightedAlphaComplex(points));
     return {
       n_points: nPoints,
-      n_simplices: t.result.simplices.length,
+      n_simplices: t.result.filtrations.length,
       duration_ms: t.duration_ms,
       min_ms: t.min_ms,
       runs: t.runs,
@@ -193,11 +195,11 @@ class WasmBenchmark {
   benchmarkPersistence(nPoints) {
     const points = this.generatePoints2D(nPoints);
     const complex = this.gudhi.computeRipsComplex(points, 2, 2.0, 2);
-    const t = timeMedian(() => this.gudhi.computePersistence(complex.simplices));
+    const t = timeMedian(() => this.gudhi.computePersistence(complex));
     return {
       n_points: nPoints,
-      n_simplices: complex.simplices.length,
-      n_pairs: t.result.pairs.length,
+      n_simplices: complex.filtrations.length,
+      n_pairs: t.result.length / 3,
       duration_ms: t.duration_ms,
       min_ms: t.min_ms,
       runs: t.runs
@@ -210,11 +212,11 @@ class WasmBenchmark {
     const points = this.generatePoints2D(nPoints);
     const t = timeMedian(() => {
       const complex = this.gudhi.computeRipsComplex(points, 2, maxEdgeLength, 2);
-      return this.gudhi.computePersistence(complex.simplices);
+      return this.gudhi.computePersistence(complex);
     });
     return {
       n_points: nPoints,
-      n_pairs: t.result.pairs.length,
+      n_pairs: t.result.length / 3,
       duration_ms: t.duration_ms,
       min_ms: t.min_ms,
       runs: t.runs
@@ -250,7 +252,7 @@ class WasmBenchmark {
     const points = this.generatePoints2D(nPoints);
     const complex = this.gudhi.computeRipsComplex(points, 2, 2.0, 2);
     const filtrationValues = [0, 0.5, 1.0, 1.5, 2.0];
-    const t = timeMedian(() => this.gudhi.computeBettiCurve(complex.simplices, filtrationValues));
+    const t = timeMedian(() => this.gudhi.computeBettiCurve(complex, filtrationValues));
     return {
       n_points: nPoints,
       n_filtration_values: filtrationValues.length,

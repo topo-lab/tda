@@ -17,7 +17,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 let shared;
 async function instance() {
@@ -53,7 +53,7 @@ test('wing_complex - pairwise birth is a single value, not an interval', async (
   const { points, normals } = unitCircle(10);
   const result = gudhi.computeWingComplex(points, 0.25, Math.PI / 3, normals, 2);
   const map = new Map();
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const vertices = s.vertices.sort((a, b) => a - b);
     map.set(vertices.join(','), s.filtration);
   }
@@ -79,7 +79,7 @@ test('wing_complex - triangle filtration equals max of its three edges', async (
   const { points, normals } = unitCircle(8);
   const result = gudhi.computeWingComplex(points, 0, Math.PI / 2, normals, 2);
   const map = new Map();
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const vertices = s.vertices.sort((a, b) => a - b);
     map.set(vertices.join(','), s.filtration);
   }
@@ -113,7 +113,7 @@ test('wing_complex - circle adjacent edges match Eq. 4.3', async () => {
   const theta = Math.PI / 2;
   const result = gudhi.computeWingComplex(points, q, theta, normals, 1);
   const map = new Map();
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const vertices = s.vertices.sort((a, b) => a - b);
     map.set(vertices.join(','), s.filtration);
   }
@@ -153,11 +153,11 @@ test('wing_complex - scaling the cloud scales pair births linearly', async () =>
   const large = gudhi.computeWingComplex(scaledPoints, q, theta, scaledNormals, 1);
 
   const smallMap = new Map();
-  for (const s of small.simplices) {
+  for (const s of materialize(small)) {
     smallMap.set(s.vertices.sort((a, b) => a - b).join(','), s.filtration);
   }
   const largeMap = new Map();
-  for (const s of large.simplices) {
+  for (const s of materialize(large)) {
     largeMap.set(s.vertices.sort((a, b) => a - b).join(','), s.filtration);
   }
 
@@ -188,9 +188,9 @@ test('wing_complex - geometry readback rebuilds its own complex', async () => {
   const normals = geometry.flatMap((w) => w.normal);
   const rebuilt = gudhi.computeWingComplex(points, 0.3, Math.PI / 3, normals, 2);
 
-  assert.strictEqual(rebuilt.simplices.length, rebuilt.simplices.length);
+  assert.strictEqual(rebuilt.filtrations.length, rebuilt.filtrations.length);
   const original = gudhi.computeWingComplex(points, 0.3, Math.PI / 3, 6, 2);
-  assert.strictEqual(original.simplices.length, rebuilt.simplices.length);
+  assert.strictEqual(original.filtrations.length, rebuilt.filtrations.length);
 
   gudhi.dispose();
 });

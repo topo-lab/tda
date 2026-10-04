@@ -1,7 +1,7 @@
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GudhiPersistentCohomology } from '../dist/index.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/index.js';
 const fixture=JSON.parse(readFileSync(process.env.TDA_KFOLD_ORACLE_FILE || new URL('./fixtures/python_kfold_live.json',import.meta.url),'utf8'));
 let engine;
 before(async()=>{engine=new GudhiPersistentCohomology();await engine.initialize();});
@@ -15,7 +15,7 @@ fixture.cases.forEach((c,i)=>test(`fresh rhomboidtiling mosaic cells k=${c.k} #$
   const result=engine.computeKFoldCoverComplex(c.points.flat(),c.k,c.cutoff);
   const expected=new Map(c.cells.map(cell=>[key(cell.vertices),cell.filtration]));
   const represented=new Set();
-  for(const simplex of result.simplices) {
+  for(const simplex of materialize(result)) {
     const cell=key(simplex.vertices.map(v=>result.mosaicVertices[v]));
     assert.ok(expected.has(cell),`unrecognized cell ${cell}`);
     const value=expected.get(cell);

@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatten } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = process.env.TDA_HOMCLOUD_ORACLE_DIR || join(__dirname, 'fixtures', 'homcloud_volume_optimal');
@@ -78,7 +78,7 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
       { vertices: [0, 1, 2], filtration: 3 },
     ];
 
-    const pairs = gudhi.computePersistence(simplices).pairs
+    const pairs = materialize(gudhi.computePersistence(flatten(simplices)))
       .filter((p) => p.dimension === 1 && Number.isFinite(p.death));
     assert.ok(pairs.length >= 1, 'expected a finite H1 pair');
     const longest = pairs.reduce((a, b) =>
@@ -228,7 +228,10 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
       { vertices: [1], filtration: 0 },
       { vertices: [0, 1], filtration: 1 },
     ];
-    const result = gudhi.computePersistence(simplices);
+    const flatPairs = gudhi.computePersistence(flatten(simplices));
+    // Float64Array [dimension, birth, death] * m: three numbers per pair, nothing else
+    assert.ok(flatPairs instanceof Float64Array && flatPairs.length % 3 === 0);
+    const result = { pairs: materialize(flatPairs) };
     assert.ok(result.pairs.length >= 1);
     for (const p of result.pairs) {
       assert.ok('dimension' in p && 'birth' in p && 'death' in p);
@@ -284,7 +287,7 @@ describe('HomCloud fixture comparison (always-on, no HomCloud required)', () => 
     const fix = loadFixture('alpha_tetrahedron_phtrees.json');
     // Point3D requires weight (squared radius); unweighted => weight 0.
     const points = fix.point_cloud.map(([x, y, z]) => ({ x, y, z, weight: 0 }));
-    const alpha = gudhi.computeWeightedAlphaComplex(points);
+    const alpha = { simplices: materialize(gudhi.computeWeightedAlphaComplex(points)) };
     assert.ok(alpha.simplices.length > 0);
     assert.ok(
       alpha.simplices.every((s) => Number.isFinite(s.filtration)),
@@ -423,15 +426,14 @@ describe('the merge tree reports the diagram, not every merge', () => {
       points.push({ x: coords[3 * i], y: coords[3 * i + 1], z: coords[3 * i + 2], weight: 0 });
     }
 
-    const complex = gudhi.computeWeightedAlphaComplex(points);
+    const complex = { simplices: materialize(gudhi.computeWeightedAlphaComplex(points)) };
     const simplices = complex.simplices.map((s) => ({
       vertices: s.vertices,
       filtration: s.filtration,
     }));
 
-    const diagram = gudhi
-      .computePersistence(simplices, 2)
-      .pairs.filter((p) => p.dimension === 2 && p.death !== null && p.death > p.birth);
+    const diagram = materialize(gudhi.computePersistence(flatten(simplices), 2))
+      .filter((p) => p.dimension === 2 && p.death !== null && p.death > p.birth);
     const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 3);
 
     assert.strictEqual(cycles.length, diagram.length,

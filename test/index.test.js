@@ -11,7 +11,9 @@ import {
   GudhiAlphaComplex,
   GudhiPersistentCohomology,
   coordinatesToPoints,
+  flatComplexStats,
   getDefaultInstance,
+  materialize,
   validateCoordinates
 } from '../dist/index.js';
 
@@ -65,11 +67,16 @@ describe('GudhiAlphaComplex', () => {
 
       const result = alphaComplex.computeWeightedAlphaComplex(points);
 
-      assert.ok(result.simplices);
-      assert.ok(Array.isArray(result.simplices));
-      assert.ok(result.simplices.length > 0);
-      assert.equal(result.vertices, 4);
-      assert.ok(result.dimensionCounts);
+      // Typed arrays; materialize() gives the { vertices, filtration } objects.
+      assert.ok(result.vertices instanceof Int32Array);
+      assert.ok(result.offsets instanceof Uint32Array);
+      assert.ok(result.filtrations instanceof Float64Array);
+      const simplices = materialize(result);
+      assert.ok(Array.isArray(simplices));
+      assert.ok(simplices.length > 0);
+      const stats = flatComplexStats(result);
+      assert.equal(stats.vertices, 4);
+      assert.ok(stats.dimensionCounts);
     });
 
     it('should include 0-simplices (vertices)', () => {
@@ -81,7 +88,7 @@ describe('GudhiAlphaComplex', () => {
 
       const result = alphaComplex.computeWeightedAlphaComplex(points);
 
-      assert.ok(result.dimensionCounts[0] >= 3);
+      assert.ok(flatComplexStats(result).dimensionCounts[0] >= 3);
     });
 
     it('should handle five points with varying weights', () => {
@@ -95,8 +102,8 @@ describe('GudhiAlphaComplex', () => {
 
       const result = alphaComplex.computeWeightedAlphaComplex(points);
 
-      assert.equal(result.vertices, 5);
-      assert.ok(result.simplices.length > 0);
+      assert.equal(flatComplexStats(result).vertices, 5);
+      assert.ok(result.filtrations.length > 0);
     });
 
     it('should return simplices sorted by filtration value', () => {
@@ -108,9 +115,9 @@ describe('GudhiAlphaComplex', () => {
 
       const result = alphaComplex.computeWeightedAlphaComplex(points);
 
-      for (let i = 1; i < result.simplices.length; i++) {
+      for (let i = 1; i < result.filtrations.length; i++) {
         assert.ok(
-          result.simplices[i].filtration >= result.simplices[i - 1].filtration,
+          result.filtrations[i] >= result.filtrations[i - 1],
           'Simplices should be sorted by non-decreasing filtration value'
         );
       }
@@ -138,9 +145,8 @@ describe('GudhiAlphaComplex', () => {
 
       const result = alphaComplex.computeWeightedAlphaComplex(coordinatesToPoints(coords));
 
-      assert.ok(result.simplices);
-      assert.ok(result.simplices.length > 0);
-      assert.equal(result.vertices, 4);
+      assert.ok(result.filtrations.length > 0);
+      assert.equal(flatComplexStats(result).vertices, 4);
     });
 
     it('should reject invalid coordinate array', () => {
@@ -162,8 +168,8 @@ describe('GudhiAlphaComplex', () => {
       const result1 = alphaComplex.computeWeightedAlphaComplex(points);
       const result2 = alphaComplex.computeWeightedAlphaComplex(coordinatesToPoints(coords));
 
-      assert.equal(result1.vertices, result2.vertices);
-      assert.equal(result1.simplices.length, result2.simplices.length);
+      assert.equal(flatComplexStats(result1).vertices, flatComplexStats(result2).vertices);
+      assert.equal(result1.filtrations.length, result2.filtrations.length);
     });
   });
 
@@ -189,7 +195,7 @@ describe('GudhiAlphaComplex', () => {
 
       const result = alphaComplex.computeWeightedAlphaComplex(points);
 
-      result.simplices.forEach(simplex => {
+      materialize(result).forEach(simplex => {
         assert.ok(Array.isArray(simplex.vertices), 'vertices should be an array');
         assert.ok(simplex.vertices.length > 0, 'vertices array should not be empty');
         assert.ok(typeof simplex.filtration === 'number', 'filtration should be a number');
@@ -206,7 +212,7 @@ describe('GudhiAlphaComplex', () => {
 
       const result = alphaComplex.computeWeightedAlphaComplex(points);
 
-      result.simplices.forEach(simplex => {
+      materialize(result).forEach(simplex => {
         simplex.vertices.forEach(v => {
           assert.ok(Number.isInteger(v), 'vertex index should be an integer');
           assert.ok(v >= 0, 'vertex index should be non-negative');
@@ -232,9 +238,8 @@ describe('convenience functions', () => {
       const result = instance.computeWeightedAlphaComplex(points);
 
       assert.equal(instance.isInitialized(), true);
-      assert.ok(result.simplices);
-      assert.ok(result.simplices.length > 0);
-      assert.equal(result.vertices, 3);
+      assert.ok(result.filtrations.length > 0);
+      assert.equal(flatComplexStats(result).vertices, 3);
     });
 
     it('should reuse the same default instance', async () => {

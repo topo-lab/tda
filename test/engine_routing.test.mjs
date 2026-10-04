@@ -101,6 +101,38 @@
  *      no order: garbage pairs, or a trap), a non-integer vertex id (embind
  *      truncated 1.5 to 1) ................................................ errors
  *
+ * The flat API (feat/flat-api) changed what the explicit-complex rows can
+ * pin; the oracle is unchanged, the comparisons below were adapted:
+ *   - computePersistence / computeBettiNumbers / computeBettiCurve take a
+ *     FLAT, CLOSED, MONOTONE complex and list the pairs in the documented
+ *     order (value, dimension, colex; see src/flat_abi.ts). U1: each simplex
+ *     list is closed by hand exactly as insert_simplex_and_subfaces closed it
+ *     (closeLikeGudhi, test/fixtures/flat_api/digest.mjs) and must give the
+ *     recorded MULTISET; the raw list is accepted only when it already is a
+ *     closed monotone complex (refusal messages: test/flat_api.test.mjs).
+ *     U2/U3: the pair order of computePersistence is no longer GUDHI's (it
+ *     depends on the complex only; pinned by test/flat_api.test.mjs P2), so
+ *     these rows compare multisets (byDim and multiset digests) where they
+ *     compared ordered digests. U6: Betti numbers come back as a Uint32Array,
+ *     Betti curves as one Uint32Array per dimension (the recorded rows, one
+ *     vector per grid value, are transposed to compare).
+ *   - U5: the Rips builder no longer goes through GUDHI's simplex tree; its
+ *     complex is re-sorted into GUDHI's order (value, then reverse
+ *     lexicographic) and must then be byte-identical to the recorded one, and
+ *     its Pipeline / Handle pairs are compared as multisets. The other
+ *     builders keep their order: complex, Pipeline and Handle pairs still
+ *     match the recorded ORDERED digests. Their two-call pairs (the complex
+ *     re-ordered by computePersistence) are compared as multisets. Čech
+ *     complexes carry one-ulp facet/coface inversions: computePersistence now
+ *     refuses them as not monotone; their Pipeline and Handle still lower
+ *     them and give the recorded pairs, order included.
+ *   - U7: the CSR checks of a flat complex moved into the engine, with new
+ *     messages (still naming the offsets); the field messages are unchanged.
+ *   - U8: vertex -1 is an ordinary vertex id now (any 32-bit integer);
+ *     a NaN value and a non-integer id are refused with messages.
+ *   - computeRipsPersistence and the cubical persistence methods return a
+ *     Float64Array; the pairs compared are the same.
+ *
  * Each run writes a report (path printed at the end) with what it compared
  * and the measured value differences (float32 vs double, Hera vs exact).
  */
@@ -110,7 +142,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatten } from '../dist/persistent_cohomology.js';
 import {
   ripsCases, ripsErrorCases, ripsMatrixCases, ripsMatrixErrorCases, cubicalCases, vertexCubicalCases,
   cubicalErrorCases, distanceCases, distanceErrorCases, simplexListCases, builderCases,
@@ -121,6 +153,7 @@ import {
   complexDigest, simplicesToFlat, pairsToFlat, errorMessage, diagramSummary, restrictByDim,
   bitsOf, triples, multisetDigest,
 } from './fixtures/engine_routing/digest.mjs';
+import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = JSON.parse(readFileSync(join(here, 'fixtures', 'engine_routing', 'oracle.json'), 'utf8'));
@@ -135,7 +168,58 @@ const report = {
 };
 
 const tk = (t) => (t === Infinity ? 'inf' : String(t));
-const flatOf = (result) => result.flatPairs ?? pairsToFlat(result.pairs);
+/** Flat pairs of a result: persistence methods return a Float64Array; object results (Ripser representatives) are flattened. */
+const flatOf = (result) => (result instanceof Float64Array ? result : result.flatPairs ?? pairsToFlat(result.pairs));
+
+/**
+ * A flat complex re-sorted into GUDHI's simplex-tree order: by value (-0
+ * equal to +0), then reverse lexicographic order of the decreasing vertex
+ * lists (the largest vertices compared first, a prefix first), each vertex
+ * list decreasing, as Simplex_tree::filtration_simplex_range lists them.
+ */
+function gudhiOrder(flat) {
+  const rows = [];
+  for (let i = 0; i + 1 < flat.offsets.length; i++) {
+    const ids = Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1])).sort((a, b) => b - a);
+    rows.push({ vertices: ids, filtration: flat.filtrations[i] });
+  }
+  rows.sort((a, b) => {
+    if (a.filtration < b.filtration) return -1;
+    if (a.filtration > b.filtration) return 1;
+    const m = Math.min(a.vertices.length, b.vertices.length);
+    for (let j = 0; j < m; j++) if (a.vertices[j] !== b.vertices[j]) return a.vertices[j] - b.vertices[j];
+    return a.vertices.length - b.vertices.length;
+  });
+  return simplicesToFlat(rows);
+}
+
+/** Recorded Betti-curve rows (one vector per grid value) from per-dimension curves. */
+function curveRows(curves, gridLength) {
+  return Array.from({ length: gridLength }, (_, i) => curves.map((curve) => curve[i]));
+}
+
+/**
+ * Whether a simplex list is already a closed, monotone complex with no empty
+ * simplex, repeated vertex or repeated simplex: then the strict path takes it
+ * as given, and it equals its closure.
+ */
+function isClosedMonotoneList(simplices) {
+  if (simplices.length === 0) return false;
+  const value = new Map();
+  for (const s of simplices) {
+    if (s.vertices.length === 0 || new Set(s.vertices).size !== s.vertices.length || Number.isNaN(s.filtration)) return false;
+    const key = [...s.vertices].sort((a, b) => a - b).join(',');
+    if (value.has(key)) return false;
+    value.set(key, s.filtration);
+  }
+  const closed = closeLikeGudhi(simplices);
+  if (closed.filtrations.length !== simplices.length) return false;
+  for (let i = 0; i < closed.filtrations.length; i++) {
+    const key = Array.from(closed.vertices.subarray(closed.offsets[i], closed.offsets[i + 1])).sort((a, b) => a - b).join(',');
+    if (value.get(key) !== closed.filtrations[i]) return false;
+  }
+  return true;
+}
 const MAX_PRIME = 46337;
 
 /** The diagram after Math.fround of every value, zero-length pairs dropped (Ripser's float32 view). */
@@ -532,8 +616,8 @@ describe('routed engines against the recorded oracle', () => {
       if (!rec) continue;
       for (const p of [2, 3]) {
         const r = g.computeWeightedAlphaPipeline(c.points, undefined, p, { withSimplices: true });
-        assert.equal(complexDigest(r.complex.flat), rec.complex, `${c.name}: complex`);
-        assert.equal(diagramSummary(r.persistence.flatPairs).ordered, rec.fields[p].ordered, `${c.name} Z/${p}: pairs and order`);
+        assert.equal(complexDigest(r.complex), rec.complex, `${c.name}: complex`);
+        assert.equal(diagramSummary(r.pairs).ordered, rec.fields[p].ordered, `${c.name} Z/${p}: pairs and order`);
         report.checks += 2;
       }
     }
@@ -544,15 +628,42 @@ describe('routed engines against the recorded oracle', () => {
   });
 
   // ---- Paths the routing must not move ------------------------------------
+  // (the flat API changed their input and their pair order: see the header)
   for (const c of simplexListCases()) {
     test(`computePersistence ${c.name}`, () => {
       const rec = oracle.simplexLists[c.name];
+      // U1: the list closed by hand as insert_simplex_and_subfaces closed it.
+      const closed = closeLikeGudhi(c.simplices);
+      const raw = simplicesToFlat(c.simplices);
+      const asGiven = isClosedMonotoneList(c.simplices);
       for (const p of c.fields) {
-        const r = g.computePersistence(c.simplices, p);
-        assert.equal(diagramSummary(flatOf(r)).ordered, rec.fields[p].ordered, `${c.name} Z/${p}: pairs and order`);
-        const f = g.computePersistenceFlat(simplicesToFlat(c.simplices), p);
-        assert.equal(diagramSummary(f.flatPairs).ordered, rec.fields[p].ordered, `${c.name} Z/${p}: Flat`);
-        report.checks += 2;
+        const want = rec.fields[p];
+        if (closed.filtrations.length === 0) {
+          // Only empty simplices: the old tree was empty and gave no pair; an
+          // empty complex is refused, as an empty list always was.
+          assert.equal(want.count, 0, `${c.name}: the old engine gave no pair`);
+          assert.match(errorMessage(module, () => g.computePersistence(closed, p)), /empty complex/);
+          report.checks++;
+          continue;
+        }
+        const got = diagramSummary(g.computePersistence(closed, p));
+        assert.deepEqual(got.byDim, want.byDim, `${c.name} Z/${p}: pairs per dimension (closed by hand)`);
+        assert.equal(got.multiset, want.multiset, `${c.name} Z/${p}: multiset of pairs (closed by hand)`);
+        report.checks++;
+        if (asGiven) {
+          // Already a closed monotone complex: taken as given, same multiset.
+          assert.equal(diagramSummary(g.computePersistence(raw, p)).multiset, want.multiset, `${c.name} Z/${p}: as given`);
+          report.checks++;
+        }
+      }
+      if (!asGiven) {
+        // Not a closed monotone duplicate-free list: refused, not repaired.
+        assert.match(
+          errorMessage(module, () => g.computePersistence(raw, 2)) ?? '',
+          /not closed|not monotone|same simplex|twice|empty/,
+          `${c.name}: the raw list is refused`
+        );
+        report.checks++;
       }
       const betti = oracle.bettiNumbers[c.name];
       if (betti) {
@@ -562,12 +673,20 @@ describe('routed engines against the recorded oracle', () => {
             const p = Number(rest[0].slice(2));
             const values = c.simplices.map((s) => s.filtration).filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
             const ts = [values[0] - 1, values[0], values[Math.floor(values.length / 2)], values[values.length - 1]];
-            assert.deepEqual(g.computeBettiCurve(c.simplices, ts, p), want, `${c.name} ${key}`);
+            if (closed.filtrations.length === 0) {
+              // the old engine gave one empty vector per grid value; an empty complex is refused now
+              assert.ok(want.every((row) => row.length === 0), `${c.name} ${key}`);
+              assert.match(errorMessage(module, () => g.computeBettiCurve(closed, ts, p)), /empty/);
+            } else {
+              const curves = g.computeBettiCurve(closed, ts, p);
+              assert.ok(curves.every((curve) => curve instanceof Uint32Array), `${c.name} ${key}: Uint32Array curves`);
+              assert.deepEqual(curveRows(curves, ts.length).map((row) => Array.from(row)), want, `${c.name} ${key}`);
+            }
           } else {
             const p = Number(kind.slice(2));
             const tBits = rest[0].slice(2);
             const t = new Float64Array(new BigUint64Array([BigInt('0x' + tBits)]).buffer)[0];
-            assert.deepEqual(g.computeBettiNumbers(c.simplices, t, p).betti, want, `${c.name} ${key}`);
+            assert.deepEqual(Array.from(g.computeBettiNumbers(closed, t, p)), want, `${c.name} ${key}`);
           }
           report.checks++;
         }
@@ -576,15 +695,15 @@ describe('routed engines against the recorded oracle', () => {
   }
 
   const FORMS = {
-    rips: { arity: 4, object: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle' },
-    cech: { arity: 4, object: 'computeCechComplex', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
+    rips: { arity: 4, object: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle', documentedOrder: true },
+    cech: { arity: 4, object: 'computeCechComplexFlat', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle', notMonotone: true },
     ellipsoidRips: { arity: 6, object: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
-    ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
+    ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplexFlat', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
     wing: { arity: 6, object: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
     box: { arity: 7, object: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle' },
     kfold: { arity: 4, object: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle' },
     alpha: { arity: 2, object: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
-    witness: { arity: 5, object: 'computeEuclideanWitnessComplex' },
+    witness: { arity: 5, object: 'computeEuclideanWitnessComplex', objects: true },
   };
   for (const c of builderCases()) {
     test(`builder ${c.name}: complex, two calls, Pipeline, Handle`, () => {
@@ -592,18 +711,31 @@ describe('routed engines against the recorded oracle', () => {
       const form = FORMS[c.builder];
       const args = [...c.args];
       while (args.length < form.arity) args.push(undefined);
-      const complex = g[form.object](...args);
-      assert.equal(complexDigest(simplicesToFlat(complex.simplices)), rec.complex, `${c.name}: complex`);
+      const built = g[form.object](...args);
+      // Typed arrays from every builder but the witness one (still objects).
+      const flat = form.objects ? flatten(built.simplices) : built;
+      // In GUDHI's order the complex is byte for byte the recorded one; the
+      // builders that still use the simplex tree (or the alpha order) list it so.
+      assert.equal(complexDigest(gudhiOrder(flat)), rec.complex, `${c.name}: complex (in GUDHI's order)`);
+      if (!form.documentedOrder) assert.equal(complexDigest(flat), rec.complex, `${c.name}: complex, order included`);
       for (const [field, want] of Object.entries(rec.fields)) {
         const p = Number(field);
-        assert.equal(diagramSummary(flatOf(g.computePersistence(complex.simplices, p))).ordered, want.twoCall.ordered, `${c.name} Z/${p}: two calls`);
+        if (form.notMonotone) {
+          // One-ulp facet/coface inversions: refused, not lowered.
+          assert.match(errorMessage(module, () => g.computePersistence(flat, p)) ?? '', /not monotone/, `${c.name} Z/${p}: two calls`);
+        } else {
+          assert.equal(diagramSummary(g.computePersistence(flat, p)).multiset, want.twoCall.multiset, `${c.name} Z/${p}: two calls`);
+        }
         report.checks++;
         if (!form.pipeline) continue;
+        // The Rips Pipeline and Handle run in the documented order (multiset);
+        // the others in their builder's order (order included).
+        const digest = form.documentedOrder ? 'multiset' : 'ordered';
         const pipe = g[form.pipeline](...args, p);
-        assert.equal(diagramSummary(pipe.persistence.flatPairs).ordered, want.pipeline.ordered, `${c.name} Z/${p}: Pipeline`);
+        assert.equal(diagramSummary(pipe.pairs)[digest], want.pipeline[digest], `${c.name} Z/${p}: Pipeline`);
         const handle = g[form.handle](...args);
         try {
-          assert.equal(diagramSummary(handle.persistence(p).flatPairs).ordered, want.pipeline.ordered, `${c.name} Z/${p}: Handle`);
+          assert.equal(diagramSummary(handle.persistence(p))[digest], want.pipeline[digest], `${c.name} Z/${p}: Handle`);
         } finally {
           handle.dispose();
         }
@@ -613,54 +745,52 @@ describe('routed engines against the recorded oracle', () => {
     });
   }
 
-  test('persistence: input the simplex tree mishandled is refused with a message', () => {
+  test('persistence: input the simplex tree mishandled is a plain value now, or refused with a message', () => {
     const recorded = oracle.simplexListErrors;
-    // vertex -1: the old engine threw an exception with no message
+    // vertex -1: the old engine threw an exception with no message (GUDHI's
+    // null vertex). Any 32-bit integer is a vertex id now.
     assert.match(recorded.vertex_minus_one.object.error, /no message/);
-    const minusOne = [{ vertices: [-1, 0], filtration: 1 }, { vertices: [0], filtration: 0 }];
-    const minusOneMessage = 'simplices[0].vertices[0] must be an integer in [-2147483648, 2147483647] other than -1 (the simplex tree\'s null vertex), got -1';
-    assert.equal(errorMessage(module, () => g.computePersistence(minusOne, 2)), minusOneMessage);
-    assert.equal(errorMessage(module, () => g.computeBettiNumbers(minusOne, 1, 2)), minusOneMessage);
-    assert.equal(errorMessage(module, () => g.computeBettiCurve(minusOne, [1], 2)), minusOneMessage);
-    assert.equal(
-      errorMessage(module, () => g.computePersistenceFlat(simplicesToFlat(minusOne), 2)),
-      'complex.vertices[0] must not be -1 (the simplex tree\'s null vertex)'
-    );
+    const minusOne = [{ vertices: [-1, 0], filtration: 1 }, { vertices: [0], filtration: 0 }, { vertices: [-1], filtration: 0 }];
+    assert.deepEqual(Array.from(g.computePersistence(flatten(minusOne), 2)), [0, 0, 1, 0, 0, Infinity]);
+    assert.deepEqual(Array.from(g.computeBettiNumbers(flatten(minusOne), 1, 2)), [1, 0]);
+    assert.deepEqual(g.computeBettiCurve(flatten(minusOne), [0, 1], 2).map((curve) => Array.from(curve)), [[2, 1], [0, 0]]);
+    // The recorded list itself lacks the vertex -1: not closed, refused.
+    assert.match(errorMessage(module, () => g.computePersistence(flatten(minusOne.slice(0, 2)), 2)), /not closed/);
     // NaN value: the old engine returned garbage pairs (or trapped)
     assert.ok(recorded.nan_value.object.count !== undefined || recorded.nan_value.object.error);
     const nan = [{ vertices: [0], filtration: 0 }, { vertices: [1], filtration: NaN }, { vertices: [0, 1], filtration: 1 }];
-    assert.equal(errorMessage(module, () => g.computePersistence(nan, 2)), 'simplices[1].filtration must be a number and not NaN, got NaN');
-    assert.equal(errorMessage(module, () => g.computeBettiNumbers(nan, 1, 2)), 'simplices[1].filtration must be a number and not NaN, got NaN');
+    assert.equal(errorMessage(module, () => g.computePersistence(flatten(nan), 2)), 'Persistence computation failed: invalid input: the value of simplex 1 is NaN');
+    assert.equal(errorMessage(module, () => g.computeBettiNumbers(flatten(nan), 1, 2)), 'Betti numbers computation failed: invalid input: the value of simplex 1 is NaN');
+    assert.equal(errorMessage(module, () => g.computeBettiCurve(flatten(nan), [1], 2)), 'Betti curve computation failed: invalid input: the value of simplex 1 is NaN');
+    // a non-integer vertex id: embind used to truncate it; refused in a plain-array complex
     assert.equal(
-      errorMessage(module, () => g.computePersistenceFlat(simplicesToFlat(nan), 2)),
-      'complex.filtrations[1] must be a number and not NaN, got NaN'
+      errorMessage(module, () => g.computePersistence({ vertices: [0, 1, 0, 1.5], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] }, 2)),
+      'complex.vertices[3] must be an integer in [-2147483648, 2147483647], got 1.5'
     );
-    // a non-integer vertex id: embind used to truncate it
-    assert.equal(
-      errorMessage(module, () => g.computePersistence([{ vertices: [0, 1.5], filtration: 1 }], 2)),
-      'simplices[0].vertices[1] must be an integer in [-2147483648, 2147483647] other than -1 (the simplex tree\'s null vertex), got 1.5'
-    );
-    assert.equal(
-      errorMessage(module, () => g.computePersistence([{ vertices: 'ab', filtration: 1 }], 2)),
-      'simplices[0].vertices must be an array of vertex ids'
-    );
+    // a Simplex[] is not a complex: flatten() first
+    assert.match(errorMessage(module, () => g.computePersistence(nan, 2)), /use flatten\(\)/);
+    assert.match(errorMessage(module, () => g.computePersistence({ vertices: 'ab', offsets: [0, 2], filtrations: [1] }, 2)), /use flatten\(\)/);
     // +/-Infinity stays a value (ordered like GUDHI orders it)
-    assert.ok(g.computePersistence([{ vertices: [0], filtration: -Infinity }, { vertices: [1], filtration: Infinity }], 2).pairs.length === 2);
-    report.checks += 10;
+    assert.equal(g.computePersistence(flatten([{ vertices: [0], filtration: -Infinity }, { vertices: [1], filtration: Infinity }]), 2).length, 6);
+    report.checks += 12;
   });
 
   test('persistence: invalid fields keep their messages', () => {
     const edge = [{ vertices: [0], filtration: 0 }, { vertices: [1], filtration: 0 }, { vertices: [0, 1], filtration: 1 }];
     for (const p of INVALID_FIELDS) {
       const rec = oracle.simplexListErrors.invalidFields[String(p)];
-      assert.equal(errorMessage(module, () => g.computePersistence(edge, p)), rec.object);
-      assert.equal(errorMessage(module, () => g.computePersistenceFlat(simplicesToFlat(edge), p)), rec.flat);
-      assert.equal(errorMessage(module, () => g.computeBettiNumbers(edge, 0.5, p)), rec.betti);
+      // computePersistenceFlat was merged into computePersistence (flat input only).
+      assert.equal(errorMessage(module, () => g.computePersistence(flatten(edge), p)), rec.object);
+      assert.equal(errorMessage(module, () => g.computePersistence(simplicesToFlat(edge), p)), rec.flat);
+      assert.equal(errorMessage(module, () => g.computeBettiNumbers(flatten(edge), 0.5, p)), rec.betti);
       report.checks += 3;
     }
+    // The CSR checks moved into the engine; the messages changed (recorded
+    // ones in the assertion text) and still name the offsets.
     const malformed = oracle.simplexListErrors.flatMalformed;
-    assert.equal(errorMessage(module, () => g.computePersistenceFlat({ vertices: Int32Array.of(0, 1), offsets: Uint32Array.of(0, 1), filtrations: Float64Array.of(0, 0) }, 2)), malformed.offsetsTooShort);
-    assert.equal(errorMessage(module, () => g.computePersistenceFlat({ vertices: Int32Array.of(0, 1, 2), offsets: Uint32Array.of(0, 1, 2), filtrations: Float64Array.of(0, 0) }, 2)), malformed.offsetsNotEndingAtLength);
-    assert.equal(errorMessage(module, () => g.computePersistenceFlat({ vertices: Int32Array.of(0, 1), offsets: Uint32Array.of(0, 2, 1, 2), filtrations: Float64Array.of(0, 0, 0) }, 2)), malformed.offsetsDecreasing);
+    assert.match(errorMessage(module, () => g.computePersistence({ vertices: Int32Array.of(0, 1), offsets: Uint32Array.of(0, 1), filtrations: Float64Array.of(0, 0) }, 2)), /offsets must have length n \+ 1/, `was: ${malformed.offsetsTooShort}`);
+    assert.match(errorMessage(module, () => g.computePersistence({ vertices: Int32Array.of(0, 1, 2), offsets: Uint32Array.of(0, 1, 2), filtrations: Float64Array.of(0, 0) }, 2)), /end at vertices.length/, `was: ${malformed.offsetsNotEndingAtLength}`);
+    assert.match(errorMessage(module, () => g.computePersistence({ vertices: Int32Array.of(0, 1), offsets: Uint32Array.of(0, 2, 1, 2), filtrations: Float64Array.of(0, 0, 0) }, 2)), /offsets must be non-decreasing/, `was: ${malformed.offsetsDecreasing}`);
+    assert.equal(typeof g.computePersistenceFlat, 'undefined');
   });
 });

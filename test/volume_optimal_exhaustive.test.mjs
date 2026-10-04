@@ -1,6 +1,6 @@
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GudhiPersistentCohomology } from '../dist/index.js';
+import { GudhiPersistentCohomology, materialize, flatten } from '../dist/index.js';
 let engine;
 before(async()=>{engine=new GudhiPersistentCohomology();await engine.initialize();});
 after(()=>engine.dispose());
@@ -36,7 +36,7 @@ for(let trial=0;trial<12;trial++) test(`merge-tree volume optimality vs exhausti
   simplices.filter(s=>s.vertices.length===2).forEach((s,i)=>s.filtration=1+((i+trial)%edges.length)/edges.length);
   const filtration=new Map(simplices.map(s=>[key(s.vertices),s.filtration]));
   const actual=engine.computeVolumeOptimalCyclesMergeTree(simplices,2);
-  const pairs=engine.computePersistence(simplices).pairs.filter(p=>p.dimension===1 && Number.isFinite(p.death));
+  const pairs=materialize(engine.computePersistence(flatten(simplices))).filter(p=>p.dimension===1 && Number.isFinite(p.death));
   assert.equal(actual.length,pairs.length);
   for(const p of pairs) {
     const result=actual.find(r=>r.birth===p.birth && r.death===p.death);

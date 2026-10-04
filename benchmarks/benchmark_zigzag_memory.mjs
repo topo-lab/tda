@@ -16,7 +16,7 @@
  * measurement in the same process is meaningless because the WASM linear
  * memory never shrinks.
  */
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 import { loadCloud, noisyCircle, windowZigzag, updownZigzag, insertOnly } from '../test/fixtures/zigzag_filtrations.mjs';
 
 const fixture = (file) => ({ name: file.replace('.json', ''), cloud: () => loadCloud(file) });
@@ -40,7 +40,7 @@ if (!c) throw new Error(`no case ${caseIndex}`);
 const g = new GudhiPersistentCohomology();
 await g.initialize();
 const cloud = c.src.cloud();
-const complex = g.computeRipsComplex(cloud.pts, cloud.dim, c.r, 2);
+const complex = { simplices: materialize(g.computeRipsComplex(cloud.pts, cloud.dim, c.r, 2)) };
 const zz =
   c.shape === 'window' ? windowZigzag(complex.simplices, cloud.n, c.w)
   : c.shape === 'updown' ? updownZigzag(complex.simplices, c.rLo, c.cycles)

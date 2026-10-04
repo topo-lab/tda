@@ -9,7 +9,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, flatten, materialize } from '../dist/persistent_cohomology.js';
 
 const RP2_FACETS = [
   [0, 1, 2],
@@ -38,11 +38,17 @@ function projectivePlane() {
   );
 }
 
-function essentialDimensions(result) {
-  return result.pairs
+function essentialDimensions(flatPairs) {
+  return materialize(flatPairs)
     .filter(pair => pair.death === Infinity)
     .map(pair => pair.dimension)
     .sort((a, b) => a - b);
+}
+
+function pairsByDimension(flatPairs) {
+  const counts = {};
+  for (const pair of materialize(flatPairs)) counts[pair.dimension] = (counts[pair.dimension] ?? 0) + 1;
+  return counts;
 }
 
 test('RP2 detects characteristic 2 and loses torsion over odd fields', async () => {
@@ -51,19 +57,20 @@ test('RP2 detects characteristic 2 and loses torsion over odd fields', async () 
 
   const simplices = projectivePlane();
   assert.strictEqual(simplices.length, 31, 'RP2 has 6 vertices, 15 edges, and 10 faces');
+  const complex = flatten(simplices);
 
-  const over2 = gudhi.computePersistence(simplices, 2);
+  const over2 = gudhi.computePersistence(complex, 2);
   assert.deepStrictEqual(essentialDimensions(over2), [0, 1, 2]);
-  assert.deepStrictEqual(over2.pairsByDimension, { 0: 1, 1: 1, 2: 1 });
+  assert.deepStrictEqual(pairsByDimension(over2), { 0: 1, 1: 1, 2: 1 });
 
   for (const prime of [3, 5]) {
-    const result = gudhi.computePersistence(simplices, prime);
+    const result = gudhi.computePersistence(complex, prime);
     assert.deepStrictEqual(
       essentialDimensions(result),
       [0],
       `H1(RP2; F_${prime}) and H2(RP2; F_${prime}) should vanish`
     );
-    assert.deepStrictEqual(result.pairsByDimension, { 0: 1 });
+    assert.deepStrictEqual(pairsByDimension(result), { 0: 1 });
   }
 
   gudhi.dispose();
@@ -72,11 +79,11 @@ test('RP2 detects characteristic 2 and loses torsion over odd fields', async () 
 test('simplicial persistence rejects invalid coefficient characteristics', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
-  const simplices = projectivePlane();
+  const complex = flatten(projectivePlane());
 
   for (const invalid of [-2, 0, 1, 4, 46349]) {
     assert.throws(
-      () => gudhi.computePersistence(simplices, invalid),
+      () => gudhi.computePersistence(complex, invalid),
       undefined,
       `coefficient characteristic ${invalid} must be rejected`
     );

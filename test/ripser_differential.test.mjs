@@ -22,7 +22,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIR = join(__dirname, 'fixtures', 'datasets');
@@ -92,7 +92,7 @@ describe('Ripser agrees with the GUDHI Rips path on the fixtures', () => {
       test(`${c.file} maxDim=${c.maxDim} threshold=${threshold}${c.subsample ? ` (${c.subsample} points)` : ''}`, () => {
         const { pts, dim } = load(c.file, c.subsample);
         const complex = g.computeRipsComplex(pts, dim, threshold, c.maxDim + 1);
-        const gudhi = norm(g.computePersistence(complex.simplices, 2).pairs, threshold, c.maxDim);
+        const gudhi = norm(materialize(g.computePersistence(complex, 2)), threshold, c.maxDim);
         const ripser = norm(
           g.computeRipsPersistenceRipserWithRepresentatives(pts, dim, c.maxDim, threshold, 2, []).pairs,
           threshold,
