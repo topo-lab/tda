@@ -4,6 +4,76 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Weighted alpha: bulk builder and a direct reducer (2026-10-05)
+
+- `src/geom/alpha_complex.hpp` keeps each dimension of the weighted alpha
+  filtration as one sorted array of vertex tuples with a facet table, found by
+  sorting each dimension's facets once, instead of enumerating every face of
+  every cell and binary-searching each facet. The triangulation, the sweep
+  order and the sweep's floating-point operations are unchanged.
+- The four alpha entry points (`computeWeightedAlphaComplex`,
+  `computeWeightedAlphaComplexFlat`, `computeWeightedAlphaPipeline`,
+  `buildWeightedAlphaComplexHandle`) no longer build a GUDHI simplex tree. The
+  fused and handle paths compute persistence with
+  `src/geom/twist_persistence.hpp` instead of GUDHI's annotation-matrix
+  cohomology: Z/2 and Z/p column reduction with clearing (Chen and Kerber,
+  EuroCG 2011), with dimension 0 transcribed from GUDHI 3.11.0's union-find
+  so that the essential bars keep GUDHI's order. The reducer takes any
+  explicit filtered boundary; only alpha uses it so far.
+- Same output: same simplices, same order, same per-simplex vertex order, same
+  value bits, and the same pairs in the same order.
+  `test/alpha_oracle.test.mjs` checks sha256 digests recorded from an
+  unmodified build of `feat/flat-abi` (683055fd) on 42 seeded inputs (affine
+  ranks 0-3, hidden points, cubic/FCC/BCC lattices, cutoffs, +Infinity values,
+  up to 10,000 points) on all four entry points and coefficient fields 2, 3, 5
+  and 11 (46337 on the small inputs): 755 digests per run. Natively, the new
+  builder is compared with a frozen copy of the old one on a shared
+  triangulation, and the reducer and the order with GUDHI itself
+  (`test/native/test_alpha_fast.cpp`, `test/native/test_alpha_persistence.cpp`).
+- Behaviour change: input whose alpha values include NaN is refused on every
+  alpha entry point. Such values come from finite input (weights near 1e200 on
+  a cloud of extent 1e-100), and the simplex tree sorted them with a
+  comparator that is then not a strict weak order, which is undefined
+  behaviour; on the unmodified build the fused call on such a cloud once
+  trapped with "memory access out of bounds".
+- Measured 2026-10-05 (Apple M2 Ultra, load average 8-16 from other jobs;
+  Node 24.4.0, release build, emsdk 4.0.15; GUDHI 3.12.0 Python with
+  single-thread environment variables). Inputs: 10,000 and 100,000 points
+  uniform in the unit cube (`alpha3d_*.bin`, float64), the same file on both
+  sides. Python times `AlphaComplex(points, precision).create_simplex_tree()`,
+  `compute_persistence(homology_coeff_field=2, persistence_dim_max=True)` and
+  `persistence_intervals_in_dimension(0..2)`; ours times the API call only,
+  with `Point3D[]` built outside the timer. Warmups, then 7 rounds (10k) or 5
+  (100k) alternating which side goes first; two runs, min and median per run,
+  in ms:
+
+  | Call | 10,000 points (run 1; run 2) | 100,000 points (run 1; run 2) |
+  |---|---|---|
+  | GUDHI `precision='fast'` | 368 / 445; 398 / 407 | 6,733 / 7,656; 7,065 / 7,743 |
+  | GUDHI `precision='safe'` | 579 / 677; 636 / 658 | 9,859 / 10,586; 9,491 / 10,287 |
+  | `computeWeightedAlphaPipeline`, before | 422 / 453; 423 / 535 | 9,687 / 10,035; 9,994 / 10,380 |
+  | `computeWeightedAlphaPipeline`, after | 114 / 125; 115 / 135 | 1,791 / 1,820; 1,774 / 1,833 |
+  | `computeWeightedAlphaComplex`, before | 619 / 627; 628 / 636 | 9,315 / 9,701; 9,459 / 9,738 |
+  | `computeWeightedAlphaComplex`, after | 400 / 406; 396 / 412 | 4,320 / 4,487; 4,499 / 4,564 |
+
+  Diagrams, checked outside the timer: before and after are bit-identical.
+  Against GUDHI, the finite pairs per dimension and the total persistence
+  agree at 10,000 points (9,999 / 27,672 / 16,029; total persistence
+  6.573412979997446 here, 6.573412979997537 'fast', 6.573412979997563
+  'safe'). At 100,000 points the counts differ by one
+  bar shorter than 1e-17: ours has an H2 bar of length 2.6e-18 that 'fast'
+  does not, and 'safe' has an H1 bar of length 3.3e-19 that ours does not
+  ('fast' and 'safe' differ from each other by both).
+- Peak wasm memory of one call on a fresh module (linear memory grows in
+  steps and never shrinks), 100,000 points: Pipeline and Handle 585.9 ->
+  225.3 MiB, `computeWeightedAlphaComplex` 587.9 -> 326.8 MiB; 10,000 points:
+  72.3 -> 23.4 MiB and 72.7 -> 35.1 MiB.
+- WASM_HONESTY.md: rows "Alpha: bulk builder", "Alpha persistence" and
+  "Alpha: NaN values"; the handle row now says alpha handles hold the bulk
+  arrays; the Reproducibility row is corrected (3D lattices reproduced in
+  6,000 calls each; exact duplicate points and cocircular input on the 2D path
+  do not, which predates this change).
+
 ### Typed-array results, fused build + persistence, complex handles (2026-10-04)
 
 - Every simplicial builder (Rips, Čech, weighted alpha, k-fold cover,
