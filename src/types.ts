@@ -174,7 +174,7 @@ export interface KFoldCoverDiagnostics {
   mosaicCells: number;
   /** Non-simplicial (generation-2) cells that had to be split. */
   octahedra: number;
-  /** 4-rhomboids discovered by the level sweep. */
+  /** 4-rhomboids discovered by the level sweep (or by the exact enumeration, see `usedExactFallback`). */
   topRhomboids: number;
   /**
    * Mosaic cells (vertices included) whose squared radius came out as
@@ -194,6 +194,20 @@ export interface KFoldCoverDiagnostics {
   exactSignFallbacks: number;
   /** Must be 0. See above. */
   intervalAnomalies: number;
+  /**
+   * True when the level sweep could not be certified and the top rhomboids
+   * were found by the exact O(n^5) enumeration instead.
+   *
+   * The sweep lifts each order-k site to a double-precision weighted point. A
+   * cloud that lies on one sphere to within ~1e-10 (a Fibonacci sphere rounded
+   * to 10 decimals, say) has order-k cells below what that rounding resolves,
+   * so the sweep can carry a candidate that is not a mosaic vertex. When the
+   * sweep notices, it stops and the complex is built from exact in-sphere signs
+   * on the input points; the result is the exact-oracle result, only slower.
+   * Exactly cospherical input is refused instead (the mosaic is not unique),
+   * and above 128 points the call throws rather than run the exact path.
+   */
+  usedExactFallback: boolean;
   /** 4 * (bounding-box diagonal)^2. */
   squaredRadiusBound: number;
 }

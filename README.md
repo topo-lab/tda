@@ -12,17 +12,17 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus a few 
 | **Persistent Cohomology** | Stable | GUDHI native | Configurable coefficient fields, persistence pairs |
 | **Cubical Complex** | Stable | GUDHI native | 1D, 2D, and 3D image data |
 | **Vertex Cubical Persistence** | Experimental | `src/geom` | Original C++17 2D V-filtration H₀/H₁ via primal and planar-dual union-find over F₂; compiled to WASM. No 3D or lookup-table optimization yet |
-| **Zigzag Persistence** | Stable | GUDHI native + `src/geom` | Insertions and removals supported. Two backends: the default GUDHI `Zigzag_persistence`, and an opt-in FastZigzag conversion path (`*Fast`) that converts the zigzag to one ordinary filtration and reduces it over Z/2 — same input contract, same output, pinned bar-for-bar against the default on every fixture. See `docs/ZIGZAG_BACKEND.md`. JSON GUDHI ground-truth fixture is **insert-only** (standard persistence via the zigzag API; no deletions). |
+| **Zigzag Persistence** | Stable | GUDHI native + `src/geom` | Insertions and removals supported. Two backends: the default GUDHI `Zigzag_persistence`, and an opt-in FastZigzag conversion path (`*Fast`) that converts the zigzag to one ordinary filtration and reduces it over Z/2 — same input contract, same output, pinned bar-for-bar against the default on every fixture. See `docs/ZIGZAG_BACKEND.md`. The older GUDHI fixture is insert-only; 24 new Dionysus sequences compare actual removals and reinsertions across all four entry points. |
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. The nerve over the same ellipsoids is the separate builder below |
 | **Ellipsoidal Čech Complex** | Experimental | `src/geom` | **True nerve (ellipsoidal Čech).** Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies — this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D/3D only |
 | **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `computeWingGeometry` returns the wings themselves — including the normals the builder estimated — so a renderer never re-estimates them. 3D is open research and is not implemented. |
 | **Box Filtration** | Experimental | `src/geom` | 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. First public implementation of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859) (the authors' repo is deleted). Bar endpoints are multiples of the step size π — a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
-| **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded |
+| **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
 | **Bottleneck Distance** | Stable | `src/geom` | Exact bottleneck distance between persistence diagrams; the `epsilon` parameter is accepted but ignored |
 | **Rips Complex** | Experimental | GUDHI native + Ripser | Default builders use GUDHI `Rips_complex`; explicitly named manual simplex-tree fallback is retained and differential-tested. Separately, `computeRipsPersistenceRipser*` (vendored Ripser) returns persistence pairs without a simplex tree — it does **not** replace the GUDHI construction path. `computeRipsPersistenceRipserWithRepresentatives*` adds a representative **cycle** (not a cocycle) per finite bar; essential bars have none. See `docs/RIPSER.md`, WASM_HONESTY.md |
-| **Wasserstein Distance** | Experimental | Hera | Auction-based q-Wasserstein optimal transport (Hera default relative-error tolerance 0.01); explicit `*Greedy` fallback remains approximate |
+| **Wasserstein Distance** | Experimental | Hera | Auction-based q-Wasserstein optimal transport (default relative-error tolerance 0.01, configurable with `{ relativeError }`); explicit `*Greedy` fallback remains approximate |
 | **Betti Curves** | Experimental | Manual C++ | Counts features alive at each filtration value |
 | **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
 | **Persistence Images** | Experimental | Manual C++ | Gaussian kernel rendering onto 2D grid |
@@ -77,7 +77,7 @@ npm install
 npm run build
 ```
 
-This compiles the C++ code to WebAssembly (last measured 1,040 KiB on 2026-09-05; remeasure after rebuild) and builds TypeScript bindings.
+This compiles the C++ code to WebAssembly (measured 1,258 KiB on 2026-10-01, Emscripten 4.0.15) and builds TypeScript bindings.
 
 ## Quick Start
 
@@ -108,6 +108,10 @@ console.log('Betti numbers:', gudhi.computeBettiNumbers(complex.simplices, -2.0)
 
 gudhi.dispose();
 ```
+
+See [numerical contracts and fresh oracle checks](docs/NUMERICAL_CONTRACTS.md)
+for exact simplex pairing, distance units and tolerances, experimental scopes,
+convergence evidence, and commands that regenerate references in temporary directories.
 
 ## Development
 
@@ -1598,10 +1602,10 @@ Returns `number` — Bottleneck distance for the specified dimension
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 
-##### `computeWassersteinDistance(pairs1, pairs2, q?)`
+##### `computeWassersteinDistance(pairs1, pairs2, q?, options?)`
 
 ```typescript
-computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number
+computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2, options: WassersteinOptions = {}): number
 ```
 
 Compute q-Wasserstein distance between two persistence diagrams.
@@ -1611,15 +1615,16 @@ Parameters:
 - `pairs1: PersistencePair[]` — First persistence diagram
 - `pairs2: PersistencePair[]` — Second persistence diagram
 - `q: number` (optional, default `2`) — Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
+- `options: WassersteinOptions` (optional, default `{}`)
 
 Returns `number` — q-Wasserstein optimal-transport distance
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**
 
-##### `computeWassersteinDistanceForDimension(pairs1, pairs2, dimension, q?)`
+##### `computeWassersteinDistanceForDimension(pairs1, pairs2, dimension, q?, options?)`
 
 ```typescript
-computeWassersteinDistanceForDimension(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, q: number = 2): number
+computeWassersteinDistanceForDimension(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, q: number = 2, options: WassersteinOptions = {}): number
 ```
 
 Compute q-Wasserstein distance for a specific dimension only. Uses Hera's optimal-transport implementation.
@@ -1630,6 +1635,7 @@ Parameters:
 - `pairs2: PersistencePair[]` — Second persistence diagram
 - `dimension: number` — Only compare features in this dimension
 - `q: number` (optional, default `2`) — Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
+- `options: WassersteinOptions` (optional, default `{}`)
 
 Returns `number` — q-Wasserstein optimal-transport distance for the specified dimension
 
@@ -1774,7 +1780,7 @@ npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp 
 
 ### WASM Module Size
 
-- **Last measured release size (2026-09-05):** 1,040 KiB / 1,064,929 bytes (assertions and stack instrumentation are debug-only). Remeasure after a clean `BUILD_MODE=release` rebuild before quoting as current — later feature commits changed the binary.
+- **Measured release size (2026-10-01):** 1,258 KiB / 1,288,039 bytes with Emscripten 4.0.15 (assertions and stack instrumentation are debug-only). 71,036 bytes of that are the C++ exception-message helpers, without which every C++ error reaches JS with no message.
 - Includes the GUDHI-native paths in the Features table, Hera Wasserstein, and manual C++ implementations (the explicit Rips and greedy Wasserstein fallbacks, plus representations) — not all of GUDHI
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets

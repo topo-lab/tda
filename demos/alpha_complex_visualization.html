@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Alpha Complex Visualization - Circle & Sphere</title>
-  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <script src="./vendor/plotly.min.js"></script>
   <style>
     * {
       margin: 0;
@@ -111,7 +111,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(700px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(700px, 100%), 1fr));
       gap: 20px;
       margin-bottom: 20px;
     }
@@ -274,8 +274,6 @@
   </div>
 
   <script type="module">
-    import createModule from '../dist/alpha_wasm.mjs';
-
     let Module = null;
     const statusEl = document.getElementById('status');
     const computeBtn = document.getElementById('computeBtn');
@@ -284,6 +282,8 @@
     // Initialize WASM module
     async function initModule() {
       try {
+        // Imported inside the try so a failed fetch is reported in the status line.
+        const { default: createModule } = await import('../dist/persistent_cohomology.mjs');
         Module = await createModule({
           locateFile: (path) => new URL(`../dist/${path}`, import.meta.url).toString(),
           onRuntimeInitialized: () => {
@@ -513,11 +513,16 @@
 
         statusEl.textContent = 'Computing alpha complex...';
         statusEl.className = 'status loading';
+        // Release each Plotly scene, and its WebGL context, before the DOM is dropped.
+        for (const plot of resultsEl.querySelectorAll('.js-plotly-plot')) Plotly.purge(plot);
         resultsEl.innerHTML = '';
         resultsEl.style.display = 'none';
 
         setTimeout(() => {
           try {
+            // Plotly sizes a graph from its container, so the container must be laid out
+            // before the first plot; in a hidden container it falls back to 700 px.
+            resultsEl.style.display = 'grid';
             if (geometry === 'circle' || geometry === 'both') {
               const circlePoints = generateCircle(numPoints, radius, weight);
               const circleCoords = pointsToCoords(circlePoints);
@@ -542,11 +547,11 @@
               );
             }
 
-            resultsEl.style.display = 'grid';
             statusEl.textContent = '✓ Computation complete!';
             statusEl.className = 'status success';
           } catch (err) {
             console.error('Computation error:', err);
+            resultsEl.style.display = 'none';
             statusEl.textContent = `✗ Error: ${err.message}`;
             statusEl.className = 'status error';
           }

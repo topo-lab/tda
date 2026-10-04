@@ -20,6 +20,7 @@ import createModule from '../dist/persistent_cohomology.mjs';
 import {
   GudhiPersistentCohomologyModule,
   PersistencePair,
+  WassersteinOptions,
   PersistenceResult,
   BettiNumbers,
   createPersistenceDiagram,
@@ -126,9 +127,116 @@ const WING_NORMAL_SOURCES: WingNormalSource[] = [
   'isolated'
 ];
 
+/**
+ * Largest prime GUDHI's Field_Zp accepts: (p - 1) * p must fit an int
+ * (Field_Zp::init throws above 46337).
+ */
+const MAX_GUDHI_COEFF_FIELD = 46337;
+/** Ripser stores coefficients in a byte (require_prime_modulus: prime in [2, 251]). */
+const MAX_RIPSER_MODULUS = 251;
+
+function isPrime(n: number): boolean {
+  if (n < 2) return false;
+  for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
+  return true;
+}
+
+/**
+ * A coefficient field Z/pZ needs p prime. Checked here, before the call
+ * crosses into WASM, because embind converts a JS number to `int` by
+ * truncation: 2.9 would silently mean 2, and NaN would mean 0. The engines
+ * enforce primality themselves, but only with a throw the caller has to decode.
+ */
+function validateCoefficientField(value: number, name: string, max: number): void {
+  if (!Number.isInteger(value) || value < 2 || value > max || !isPrime(value)) {
+    throw Object.assign(
+      new Error(`${name} must be a prime integer in [2, ${max}] (the characteristic of the coefficient field), got ${value}`),
+      { name: 'ValidationError' }
+    ) as ValidationError;
+  }
+}
+
+/**
+ * NaN or an infinity in a coordinate array never describes a point. Left
+ * alone it does not fail: a NaN point compares false against everything, so a
+ * Rips/Čech/witness build quietly leaves it isolated and the weighted alpha
+ * build can return a one-vertex complex or all-NaN filtrations. Reject it at
+ * the boundary, naming the offending index. (Anything that is not array-like
+ * is left for the method's own shape validation to describe.)
+ */
+function requireFiniteNumbers(values: ArrayLike<number>, name: string): void {
+  if (!values || typeof values.length !== 'number') return;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (typeof v !== 'number' || !Number.isFinite(v)) {
+      throw Object.assign(
+        new Error(`${name}[${i}] must be a finite number, got ${String(v)}`),
+        { name: 'ValidationError' }
+      ) as ValidationError;
+    }
+  }
+}
+
+/**
+ * Distance matrices may legitimately hold Infinity ("no edge"), so only NaN
+ * (and non-numbers) are rejected: a NaN distance orders against nothing and
+ * silently drops the edge.
+ */
+function requireNoNaN(values: ArrayLike<number>, name: string): void {
+  if (!values || typeof values.length !== 'number') return;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (typeof v !== 'number' || Number.isNaN(v)) {
+      throw Object.assign(
+        new Error(`${name}[${i}] must be a number and not NaN, got ${String(v)}`),
+        { name: 'ValidationError' }
+      ) as ValidationError;
+    }
+  }
+}
+
+/** Weighted-alpha input: every x, y, z and weight must be a finite number. */
+function requireFinitePoints(points: Point3D[]): void {
+  if (!Array.isArray(points)) return;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i] as Partial<Record<keyof Point3D, unknown>> | undefined;
+    for (const field of ['x', 'y', 'z', 'weight'] as const) {
+      const v = p?.[field];
+      if (typeof v !== 'number' || !Number.isFinite(v)) {
+        const hint =
+          field === 'weight'
+            ? ' (every point needs a weight; pass weight: 0 for an unweighted alpha complex)'
+            : '';
+        throw Object.assign(
+          new Error(`points[${i}].${field} must be a finite number, got ${String(v)}${hint}`),
+          { name: 'ValidationError' }
+        ) as ValidationError;
+      }
+    }
+  }
+}
+
 function validateWassersteinExponent(q: number): void {
   if (!(q >= 1)) {
     throw new Error(`Wasserstein exponent q must be at least 1, got ${q}`);
+  }
+}
+
+function validateWassersteinOptions(options: WassersteinOptions): void {
+  const error = options?.relativeError;
+  if (options === null || (error !== undefined && !(Number.isFinite(error) && error > 0 && error <= 1))) {
+    throw new Error('Wasserstein relativeError must be finite and in (0, 1]');
+  }
+}
+
+function validateRepresentationPairs(pairs: PersistencePair[]): void {
+  for (const [index, pair] of pairs.entries()) {
+    if (!Number.isInteger(pair.dimension) || pair.dimension < 0 ||
+        !Number.isFinite(pair.birth) ||
+        !(Number.isFinite(pair.death) || pair.death === Infinity) ||
+        pair.death < pair.birth) {
+      throw new Error(`Persistence pair ${index} must have a non-negative integer dimension, finite birth, and death >= birth (or Infinity)`);
+    }
   }
 }
 
@@ -282,6 +390,48 @@ export class GudhiPersistentCohomology {
   private initialized = false;
 
   /**
+   * Turn whatever a WASM call threw into a message a person can act on.
+   *
+   * The module is built with `-fwasm-exceptions`, so a C++ `throw` reaches JS
+   * as a `WebAssembly.Exception` with no `.message`; formatting it the obvious
+   * way gave "...computation failed: undefined" for every C++ failure. The
+   * build exports `getExceptionMessage`, which recovers the `what()` string,
+   * and the exception is freed with `decrementExceptionRefcount` once read
+   * (JS is the only catcher, so nothing else will).
+   */
+  private describeError(error: unknown): string {
+    if (error instanceof Error) return error.message;
+    const mod = this.module;
+    // `lib` has no WebAssembly typings (ES2022 only), hence the global lookup.
+    const WasmException = (globalThis as { WebAssembly?: { Exception?: unknown } })
+      .WebAssembly?.Exception;
+    const isCppException =
+      typeof WasmException === 'function' &&
+      error instanceof (WasmException as new (...args: never[]) => object);
+    if (isCppException && mod?.getExceptionMessage) {
+      try {
+        const [type, what] = mod.getExceptionMessage(error);
+        return what ? what : `C++ exception of type ${type} with no message`;
+      } catch {
+        // fall through to the generic text below
+      } finally {
+        try {
+          mod.decrementExceptionRefcount?.(error);
+        } catch {
+          // already freed or not ours: nothing more to do
+        }
+      }
+    }
+    if (isCppException) {
+      return (
+        'a C++ exception was thrown but this build of the module cannot read its message ' +
+        '(rebuild dist/ with EXPORT_EXCEPTION_HANDLING_HELPERS)'
+      );
+    }
+    return String(error);
+  }
+
+  /**
    * Initialize the GUDHI Persistent Cohomology WebAssembly module
    */
   async initialize(options: ModuleOptions = {}): Promise<void> {
@@ -327,8 +477,8 @@ export class GudhiPersistentCohomology {
       this.module = module;
       this.initialized = true;
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Failed to initialize GUDHI Comprehensive module: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Failed to initialize GUDHI Comprehensive module: ${message}`);
     }
   }
 
@@ -445,6 +595,7 @@ export class GudhiPersistentCohomology {
       );
     }
 
+    requireFinitePoints(points);
     const coords = pointsToCoordinates(points);
 
     let vectorCoords: any = null;
@@ -490,8 +641,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Alpha complex computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Alpha complex computation failed: ${message}`);
     } finally {
       if (vectorCoords) vectorCoords.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -546,6 +697,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     if (!Number.isInteger(k) || k < 1) {
       throw new Error(`k must be a positive integer, got ${k}`);
@@ -635,12 +787,13 @@ export class GudhiPersistentCohomology {
           clampedCells: result.numClampedCells,
           exactSignFallbacks: result.numExactSignFallbacks,
           intervalAnomalies: result.numIntervalAnomalies,
+          usedExactFallback: result.usedExactFallback,
           squaredRadiusBound: result.squaredRadiusBound
         }
       };
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`k-fold cover complex computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`k-fold cover complex computation failed: ${message}`);
     } finally {
       if (simplicesVector) simplicesVector.delete();
       if (mosaicVector) mosaicVector.delete();
@@ -668,6 +821,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     if (dimension <= 0) {
       throw new Error(`Dimension must be positive, got ${dimension}`);
@@ -721,8 +875,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Rips complex computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Rips complex computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -742,6 +896,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     if (dimension <= 0) {
       throw new Error(`Dimension must be positive, got ${dimension}`);
@@ -792,8 +947,8 @@ export class GudhiPersistentCohomology {
         dimensionCounts
       };
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Manual Rips complex computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Manual Rips complex computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -817,6 +972,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireNoNaN(distanceMatrix, 'distanceMatrix');
 
     if (distanceMatrix.length !== numPoints * numPoints) {
       throw new Error(
@@ -872,8 +1028,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Rips complex from distance matrix computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Rips complex from distance matrix computation failed: ${message}`);
     } finally {
       if (vectorDistances) vectorDistances.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -893,6 +1049,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireNoNaN(distanceMatrix, 'distanceMatrix');
 
     if (distanceMatrix.length !== numPoints * numPoints) {
       throw new Error(
@@ -945,8 +1102,8 @@ export class GudhiPersistentCohomology {
         dimensionCounts
       };
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Manual Rips complex from distance matrix computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Manual Rips complex from distance matrix computation failed: ${message}`);
     } finally {
       if (vectorDistances) vectorDistances.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -970,6 +1127,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     // Check dimension first (matches C++ validation order)
     if (dimension <= 0) {
@@ -1025,8 +1183,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Čech complex computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Čech complex computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -1070,6 +1228,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     const axesRatio = this.validateEllipsoidInput(
       points,
@@ -1124,8 +1283,8 @@ export class GudhiPersistentCohomology {
         dimensionCounts
       };
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Ellipsoid complex computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Ellipsoid complex computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -1187,6 +1346,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     const axesRatio = this.validateEllipsoidInput(
       points,
@@ -1241,9 +1401,9 @@ export class GudhiPersistentCohomology {
         dimensionCounts
       };
     } catch (error) {
-      const err = error as Error;
+      const message = this.describeError(error);
       throw new Error(
-        `Ellipsoidal Čech complex computation failed: ${err.message}`
+        `Ellipsoidal Čech complex computation failed: ${message}`
       );
     } finally {
       if (vectorPoints) vectorPoints.delete();
@@ -1273,6 +1433,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     const axesRatio = this.validateEllipsoidInput(
       points,
@@ -1316,8 +1477,8 @@ export class GudhiPersistentCohomology {
       }
       return out;
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Ellipsoid geometry computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Ellipsoid geometry computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (flatVector) flatVector.delete();
@@ -1446,8 +1607,8 @@ export class GudhiPersistentCohomology {
         dimensionCounts
       };
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Wing complex computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Wing complex computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (vectorNormals) vectorNormals.delete();
@@ -1544,8 +1705,8 @@ export class GudhiPersistentCohomology {
       }
       return out;
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Wing geometry computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Wing geometry computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (vectorNormals) vectorNormals.delete();
@@ -1767,8 +1928,8 @@ export class GudhiPersistentCohomology {
         }
       };
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Box filtration computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Box filtration computation failed: ${message}`);
     } finally {
       if (simplicesVector) simplicesVector.delete();
       if (extentsVector) extentsVector.delete();
@@ -1809,6 +1970,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     // Check dimension first (matches C++ validation order)
     if (dimension <= 0) {
@@ -1873,8 +2035,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Euclidean witness complex computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Euclidean witness complex computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -1888,6 +2050,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
 
     if (simplices.length === 0) {
       throw new Error('Cannot compute persistence from empty complex');
@@ -1937,8 +2100,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Persistence computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Persistence computation failed: ${message}`);
     } finally {
       if (vectorSimplices) vectorSimplices.delete();
       if (pairsVector) pairsVector.delete();
@@ -1952,6 +2115,8 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    requireNoNaN([filtrationValue], 'filtrationValue');
 
     let vectorSimplices: any = null;
     let bettiVector: any = null;
@@ -1972,8 +2137,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Betti numbers computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Betti numbers computation failed: ${message}`);
     } finally {
       if (vectorSimplices) vectorSimplices.delete();
       if (bettiVector) bettiVector.delete();
@@ -2012,8 +2177,8 @@ export class GudhiPersistentCohomology {
       return this.module.computeBottleneckDistance(vectorPairs1, vectorPairs2, epsilon);
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Bottleneck distance computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Bottleneck distance computation failed: ${message}`);
     } finally {
       if (vectorPairs1) vectorPairs1.delete();
       if (vectorPairs2) vectorPairs2.delete();
@@ -2063,8 +2228,8 @@ export class GudhiPersistentCohomology {
       );
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Bottleneck distance computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Bottleneck distance computation failed: ${message}`);
     } finally {
       if (vectorPairs1) vectorPairs1.delete();
       if (vectorPairs2) vectorPairs2.delete();
@@ -2074,7 +2239,10 @@ export class GudhiPersistentCohomology {
   /**
    * Compute q-Wasserstein distance between two persistence diagrams.
    *
-   * Uses Hera's optimal-transport implementation.
+   * Uses Hera's f64 auction with L-infinity ground cost. Returns W_q (the
+   * qth root of matching cost). The relative distance bound defaults to 1%.
+   * A tighter positive relativeError costs more iterations; failure to meet
+   * it within 1024 auction phases throws instead of returning an unchecked result.
    * For q = Infinity this delegates to bottleneck (`src/geom`, exact).
    *
    * @param pairs1 First persistence diagram
@@ -2082,12 +2250,13 @@ export class GudhiPersistentCohomology {
    * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
    * @returns q-Wasserstein optimal-transport distance
    */
-  computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number {
+  computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2, options: WassersteinOptions = {}): number {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
     validateWassersteinExponent(q);
+    validateWassersteinOptions(options);
 
     let vectorPairs1: any = null;
     let vectorPairs2: any = null;
@@ -2106,11 +2275,13 @@ export class GudhiPersistentCohomology {
         vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
       }
 
-      return this.module.computeWassersteinDistance(vectorPairs1, vectorPairs2, q);
+      return options.relativeError === undefined
+        ? this.module.computeWassersteinDistance(vectorPairs1, vectorPairs2, q)
+        : this.module.computeWassersteinDistanceWithTolerance(vectorPairs1, vectorPairs2, q, options.relativeError);
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Wasserstein distance computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Wasserstein distance computation failed: ${message}`);
     } finally {
       if (vectorPairs1) vectorPairs1.delete();
       if (vectorPairs2) vectorPairs2.delete();
@@ -2130,13 +2301,15 @@ export class GudhiPersistentCohomology {
     pairs1: PersistencePair[],
     pairs2: PersistencePair[],
     dimension: number,
-    q: number = 2
+    q: number = 2,
+    options: WassersteinOptions = {}
   ): number {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
     validateWassersteinExponent(q);
+    validateWassersteinOptions(options);
 
     let vectorPairs1: any = null;
     let vectorPairs2: any = null;
@@ -2155,6 +2328,11 @@ export class GudhiPersistentCohomology {
         vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
       }
 
+      if (options.relativeError !== undefined) {
+        return this.module.computeWassersteinDistanceForDimensionWithTolerance(
+          vectorPairs1, vectorPairs2, dimension, q, options.relativeError
+        );
+      }
       return this.module.computeWassersteinDistanceForDimension(
         vectorPairs1,
         vectorPairs2,
@@ -2163,8 +2341,8 @@ export class GudhiPersistentCohomology {
       );
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Wasserstein distance computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Wasserstein distance computation failed: ${message}`);
     } finally {
       if (vectorPairs1) vectorPairs1.delete();
       if (vectorPairs2) vectorPairs2.delete();
@@ -2204,8 +2382,8 @@ export class GudhiPersistentCohomology {
 
       return this.module.computeWassersteinDistanceGreedy(vectorPairs1, vectorPairs2, q);
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Greedy Wasserstein distance computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Greedy Wasserstein distance computation failed: ${message}`);
     } finally {
       if (vectorPairs1) vectorPairs1.delete();
       if (vectorPairs2) vectorPairs2.delete();
@@ -2250,8 +2428,8 @@ export class GudhiPersistentCohomology {
         q
       );
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Greedy Wasserstein distance computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Greedy Wasserstein distance computation failed: ${message}`);
     } finally {
       if (vectorPairs1) vectorPairs1.delete();
       if (vectorPairs2) vectorPairs2.delete();
@@ -2326,6 +2504,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     if (!Array.isArray(points) || points.length === 0) {
       throw Object.assign(new Error('points must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
@@ -2342,9 +2521,7 @@ export class GudhiPersistentCohomology {
     if (!(threshold >= 0)) {
       throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
     }
-    if (!Number.isInteger(modulus) || modulus < 2) {
-      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
-    }
+    validateCoefficientField(modulus, 'modulus', MAX_RIPSER_MODULUS);
 
     const pointsVector = new (this.module as any).VectorDouble();
     try {
@@ -2360,7 +2537,7 @@ export class GudhiPersistentCohomology {
       );
       return takePersistenceResult(pairsVector);
     } catch (error: any) {
-      throw new Error(`Ripser Rips persistence failed: ${error?.message || error}`);
+      throw new Error(`Ripser Rips persistence failed: ${this.describeError(error)}`);
     } finally {
       pointsVector.delete();
     }
@@ -2380,6 +2557,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireNoNaN(distanceMatrix, 'distanceMatrix');
 
     if (!Array.isArray(distanceMatrix) || distanceMatrix.length === 0) {
       throw Object.assign(new Error('distanceMatrix must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
@@ -2396,9 +2574,7 @@ export class GudhiPersistentCohomology {
     if (!(threshold >= 0)) {
       throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
     }
-    if (!Number.isInteger(modulus) || modulus < 2) {
-      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
-    }
+    validateCoefficientField(modulus, 'modulus', MAX_RIPSER_MODULUS);
 
     const matrixVector = new (this.module as any).VectorDouble();
     try {
@@ -2415,7 +2591,7 @@ export class GudhiPersistentCohomology {
       return takePersistenceResult(pairsVector);
     } catch (error: any) {
       throw new Error(
-        `Ripser Rips persistence from distance matrix failed: ${error?.message || error}`
+        `Ripser Rips persistence from distance matrix failed: ${this.describeError(error)}`
       );
     } finally {
       matrixVector.delete();
@@ -2455,6 +2631,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     if (!Array.isArray(points) || points.length === 0) {
       throw Object.assign(new Error('points must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
@@ -2471,9 +2648,7 @@ export class GudhiPersistentCohomology {
     if (!(threshold >= 0)) {
       throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
     }
-    if (!Number.isInteger(modulus) || modulus < 2) {
-      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
-    }
+    validateCoefficientField(modulus, 'modulus', MAX_RIPSER_MODULUS);
     const dims = validateRepresentativeDims(representativeDims, maxDim);
 
     const pointsVector = new (this.module as any).VectorDouble();
@@ -2495,7 +2670,7 @@ export class GudhiPersistentCohomology {
       );
       return shapeRipserRepresentatives(raw);
     } catch (error: any) {
-      throw new Error(`Ripser representative cycles failed: ${error?.message || error}`);
+      throw new Error(`Ripser representative cycles failed: ${this.describeError(error)}`);
     } finally {
       pointsVector.delete();
       dimsVector.delete();
@@ -2517,6 +2692,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireNoNaN(distanceMatrix, 'distanceMatrix');
 
     if (!Array.isArray(distanceMatrix) || distanceMatrix.length === 0) {
       throw Object.assign(new Error('distanceMatrix must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
@@ -2533,9 +2709,7 @@ export class GudhiPersistentCohomology {
     if (!(threshold >= 0)) {
       throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
     }
-    if (!Number.isInteger(modulus) || modulus < 2) {
-      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
-    }
+    validateCoefficientField(modulus, 'modulus', MAX_RIPSER_MODULUS);
     const dims = validateRepresentativeDims(representativeDims, maxDim);
 
     const matrixVector = new (this.module as any).VectorDouble();
@@ -2558,7 +2732,7 @@ export class GudhiPersistentCohomology {
       return shapeRipserRepresentatives(raw);
     } catch (error: any) {
       throw new Error(
-        `Ripser representative cycles from distance matrix failed: ${error?.message || error}`
+        `Ripser representative cycles from distance matrix failed: ${this.describeError(error)}`
       );
     } finally {
       matrixVector.delete();
@@ -2583,6 +2757,8 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    requireNoNaN(filtrationValues, 'filtrationValues');
 
     if (simplices.length === 0) {
       throw new Error('Cannot compute Betti curve from empty simplicial complex');
@@ -2615,8 +2791,8 @@ export class GudhiPersistentCohomology {
       return result;
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Betti curve computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Betti curve computation failed: ${message}`);
     } finally {
       if (vectorSimplices) vectorSimplices.delete();
       if (vectorFiltrationValues) vectorFiltrationValues.delete();
@@ -2644,9 +2820,11 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    if (level < 1) {
+    if (!Number.isSafeInteger(level) || level < 1 || level > 2147483647) {
       throw new Error(`Landscape level must be at least 1 (levels are 1-indexed; 1 is the first/largest landscape), got ${level}`);
     }
+    requireFiniteNumbers(evaluationPoints, 'evaluationPoints');
+    validateRepresentationPairs(pairs);
 
     if (evaluationPoints.length === 0) {
       throw new Error('Must provide at least one evaluation point');
@@ -2689,8 +2867,8 @@ export class GudhiPersistentCohomology {
       return result;
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Persistence landscape computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Persistence landscape computation failed: ${message}`);
     } finally {
       if (vectorPairs) vectorPairs.delete();
       if (vectorEvalPoints) vectorEvalPoints.delete();
@@ -2731,6 +2909,7 @@ export class GudhiPersistentCohomology {
     if (pairs.length === 0) {
       throw new Error('Cannot compute persistence image from empty persistence pairs');
     }
+    validateRepresentationPairs(pairs);
 
     // Parse resolution
     let resolutionX: number;
@@ -2742,8 +2921,9 @@ export class GudhiPersistentCohomology {
       [resolutionX, resolutionY] = resolution;
     }
 
-    if (resolutionX <= 0 || resolutionY <= 0) {
-      throw new Error('Resolution must be positive');
+    if (!Number.isSafeInteger(resolutionX) || !Number.isSafeInteger(resolutionY) ||
+        resolutionX <= 0 || resolutionY <= 0 || resolutionX * resolutionY > 2147483647) {
+      throw new Error('Resolution must be positive integers with at most 2147483647 pixels');
     }
 
     // Calculate bounds if 'auto'
@@ -2753,6 +2933,9 @@ export class GudhiPersistentCohomology {
     let persMax: number;
 
     if (bounds === 'auto') {
+      if (!pairs.some(pair => Number.isFinite(pair.death))) {
+        throw new Error('Automatic image bounds require a finite persistence pair; supply explicit bounds for essential-only diagrams');
+      }
       // Calculate bounds from data
       birthMin = Infinity;
       birthMax = -Infinity;
@@ -2799,8 +2982,15 @@ export class GudhiPersistentCohomology {
       persMax = bounds.persMax;
     }
 
-    if (sigma <= 0) {
-      throw new Error('Sigma must be positive');
+    if (![birthMin, birthMax, persMin, persMax].every(Number.isFinite) ||
+        birthMax <= birthMin || persMax <= persMin) {
+      throw new Error('Image bounds must be finite with birthMax > birthMin and persMax > persMin');
+    }
+    if (!Number.isFinite(sigma) || sigma <= 0) {
+      throw new Error('Sigma must be positive and finite');
+    }
+    if (!Number.isFinite(weightPower)) {
+      throw new Error('weightPower must be finite');
     }
 
     let vectorPairs: any = null;
@@ -2837,8 +3027,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Persistence image computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Persistence image computation failed: ${message}`);
     } finally {
       if (vectorPairs) vectorPairs.delete();
     }
@@ -2912,8 +3102,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Zigzag persistence computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Zigzag persistence computation failed: ${message}`);
     } finally {
       if (vectorOps) vectorOps.delete();
     }
@@ -2983,8 +3173,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Filtered zigzag persistence computation failed: ${message}`);
     } finally {
       if (vectorOps) vectorOps.delete();
     }
@@ -3054,8 +3244,8 @@ export class GudhiPersistentCohomology {
       }
       return { bars, numOperations: operations.length };
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Zigzag persistence computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Zigzag persistence computation failed: ${message}`);
     }
   }
 
@@ -3089,8 +3279,8 @@ export class GudhiPersistentCohomology {
       }
       return { bars, numOperations: operations.length };
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Filtered zigzag persistence computation failed: ${message}`);
     }
   }
 
@@ -3273,6 +3463,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
 
     validateCubicalInput(dimensions, data);
 
@@ -3347,6 +3538,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
 
     validateCubicalInput([width, height], imageData);
 
@@ -3458,7 +3650,7 @@ export class GudhiPersistentCohomology {
     if (simplices.length === 0) {
       throw new Error('Cannot compute volume-optimal cycle from empty complex');
     }
-    if (!Number.isFinite(ambientDim) || ambientDim < 1) {
+    if (!Number.isInteger(ambientDim) || ambientDim < 1 || ambientDim > 2147483647) {
       throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
     }
     if (!Number.isFinite(birth) || !Number.isFinite(death)) {
@@ -3482,8 +3674,8 @@ export class GudhiPersistentCohomology {
       if (result && typeof result.delete === 'function') {
         try { result.delete(); } catch (_) { /* ignore */ }
       }
-      const err = error as Error;
-      throw new Error(`Volume-optimal cycle computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Volume-optimal cycle computation failed: ${message}`);
     } finally {
       if (vectorSimplices) vectorSimplices.delete();
     }
@@ -3500,11 +3692,11 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    if (!Number.isInteger(ambientDim) || ambientDim < 1 || ambientDim > 2147483647) {
+      throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
+    }
     if (simplices.length === 0) {
       return [];
-    }
-    if (!Number.isFinite(ambientDim) || ambientDim < 1) {
-      throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
     }
 
     let vectorSimplices: any = null;
@@ -3521,8 +3713,8 @@ export class GudhiPersistentCohomology {
       }
       return out;
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Volume-optimal cycles (merge-tree) failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Volume-optimal cycles (merge-tree) failed: ${message}`);
     } finally {
       if (vectorSimplices) vectorSimplices.delete();
       if (resultsVector) resultsVector.delete();

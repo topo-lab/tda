@@ -3,8 +3,7 @@
  *
  * Serves the repository root (the page needs /examples/review/* AND the
  * prebuilt /dist/* wrapper + wasm). Bound explicitly to 127.0.0.1 (IPv4) on
- * port 5179. Port 5173 is owned by an unrelated supervisor on the dev
- * machine — never use it here.
+ * the PORT assigned by Portless, or 5179 for standalone use.
  *
  * Usage: npm run review:serve  ->  http://127.0.0.1:5179/
  */
@@ -16,7 +15,10 @@ import { resolve, extname, sep, join } from 'node:path';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const HOST = '127.0.0.1';
-const PORT = 5179;
+const PORT = Number(process.env.PORT ?? 5179);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error('PORT must be an integer from 1 to 65535');
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

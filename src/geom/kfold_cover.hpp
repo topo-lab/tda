@@ -107,10 +107,11 @@
 //   zero, rather than returning something unproven.
 // * Full 3D affine rank required; degenerate (coplanar/collinear) input throws
 //   with an explicit message instead of silently degrading. So does coincident
-//   input: duplicate sites are rejected outright by prepare_points(), and an
-//   order-j site that the lifted weighted Delaunay finds redundant (which is
-//   what an exactly cospherical configuration such as a rectangle produces at
-//   j = 2) aborts the build rather than dropping a mosaic vertex.
+//   input: duplicate sites are rejected outright by prepare_points(). An
+//   order-j site that the lifted weighted Delaunay finds redundant stops the
+//   level sweep (see point 1a of the DEGENERACY POLICY): exactly cospherical
+//   input (a rectangle at j = 2) is refused, and input that is only cospherical
+//   to within double precision is answered by the exact enumeration.
 // * The mosaic is 3-dimensional, so the emitted complex has dimension <= 3.
 //
 // DEGENERACY POLICY (this family is degenerate-heavy by construction: lattices
@@ -127,6 +128,25 @@
 //    still numerically hostile (see point 3), so jitter is advisable for
 //    lattice input even though the combinatorics no longer wobble.
 // 1. Triangulation combinatorics are exact — Geogram's own filtered predicates.
+// 1a. ... but the SITES they triangulate are lifted in double: loc = centroid of
+//    the j points, wt = |loc|^2 - mean |p|^2. A cloud that lies on one sphere to
+//    within ~1e-10 (the Explorer's bundled 100-point Fibonacci sphere) has
+//    order-j cells smaller than that rounding can resolve, and the sweep can
+//    carry a candidate into level j that is not a mosaic vertex; Geogram then
+//    reports it redundant, or not, depending on the last bit (FMA contraction
+//    on a native arm64 build flips it, WASM has no FMA). A redundant site means
+//    the sweep's Del_j is wrong, so the sweep stops and the build decides with
+//    exact signs on the INPUT points instead of the lifted ones:
+//      * an exactly zero in-sphere sign (five exactly cospherical points) means
+//        the order-k mosaic is not unique: refuse, as for the rectangle;
+//      * otherwise the input is in general position and the exact enumeration
+//        (the brute-force builder, O(n^5), at most kExactFallbackMaxPoints
+//        points) is certified, and is returned with
+//        diagnostics.used_exact_fallback set;
+//      * above the size cap the build refuses with a message that says why.
+//    test_kfold.cpp pins the bundled sphere at k = 4, 5 against the brute-force
+//    oracle (labelled complex, not just the count) and run.sh builds with
+//    -ffp-contract=off so the native suite sees the arithmetic the WASM has.
 // 2. The A_I side test is a SIGN, and signs are decided exactly:
 //      |A_on| = 1, 2 : A_I = A_on (trivially: the circumcentre of a point/of a
 //                      segment lies on the same side as each defining point).
@@ -223,10 +243,18 @@ struct KFoldDiagnostics {
   // plus mosaic cells that could not be emitted because one of their vertices
   // was missing (must be 0 for input in general position).
   std::size_t interval_anomalies = 0;
-  // Vertices that the per-level weighted Delaunay reported as redundant. Always
-  // 0 on a returned complex: a non-zero count means two order-j sites coincide
-  // and the build throws instead (see discover_top_rhomboids_by_levels).
+  // Vertices that the per-level weighted Delaunay reported as redundant.
+  // Non-zero only together with `used_exact_fallback`: a redundant site means
+  // the level sweep's picture of Del_j is wrong, so the sweep stops and
+  // kfold_cover_complex_3d either certifies the mosaic with exact predicates
+  // or, if the input is exactly degenerate, throws (see
+  // discover_top_rhomboids_by_levels and kfold_cover_complex_3d).
   std::size_t hidden_level_vertices = 0;
+  // True when the level sweep could not be certified and the top rhomboids
+  // were found by the exact brute-force enumeration instead. The result is the
+  // exact-oracle result; the path is O(n^5), so it is bounded by
+  // kExactFallbackMaxPoints.
+  bool used_exact_fallback = false;
   // Simplices emitted more than once (must be 0).
   std::size_t duplicate_simplices = 0;
   // The bound described in DEGENERACY POLICY above.
@@ -252,6 +280,26 @@ constexpr double kRadiusBoundFactor = 4.0;
 // several orders of magnitude above that, so the exact path is entered
 // whenever the double sign could conceivably be wrong.
 constexpr double kSignGuard = 1e-12;
+
+// The exact fallback enumerates every quadruple against every point, O(n^5).
+// Measured on the 100-point bundled sphere it is a few seconds; the cap keeps a
+// degenerate call from running for minutes. Above it the build refuses.
+constexpr int kExactFallbackMaxPoints = 128;
+
+// The cap actually applied. A function-local static only so that the native
+// tests can lower it to reach the refusal branch without a 129-point cloud
+// that is hard to keep degenerate; nothing in the library writes it.
+inline int& exact_fallback_max_points() {
+  static int value = kExactFallbackMaxPoints;
+  return value;
+}
+
+// Thrown by the level sweep when its lifted weighted Delaunay reports a site
+// redundant. The message is the site summary only; the caller decides what the
+// redundancy means (see kfold_cover_complex_3d).
+struct LevelSweepHiddenSite : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
 
 inline void ensure_geogram() {
   static const bool initialized = [] {
@@ -531,26 +579,27 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
     }
     if (diag.hidden_level_vertices > 0) {
       // Every vertex of Del_j has a non-empty order-j Voronoi domain, hence a
-      // non-empty power cell in this lifted triangulation. A hidden site means
-      // two of the lifted sites coincide (which happens for exactly
-      // cospherical input: an exact rectangle already gives its two diagonals
-      // the same loc and wt at j = 2), and then the level sweep silently drops
-      // one of them and mislabels the cells that should carry it. Refuse
-      // instead of returning a mosaic that is missing vertices.
+      // non-empty power cell in this lifted triangulation, so a hidden site
+      // means the sweep's picture of Del_j is wrong: either the input has
+      // exactly cospherical points (an exact rectangle gives its two diagonals
+      // the same loc and wt at j = 2, one of them silently vanishes and the
+      // cells that should carry it would be mislabelled), or the cloud is so
+      // close to a common sphere that the order-j cells are below what the
+      // double-precision lifted sites resolve and a candidate that is not a
+      // vertex slipped in (whether Geogram then hides it depends on the last
+      // bit of the lifted coordinates: a FMA-contracting native build and the
+      // WASM build disagree). The sweep cannot tell these apart, and it must
+      // not continue on a wrong Del_j, so it stops; kfold_cover_complex_3d
+      // decides with exact predicates.
       std::string subset;
       for (const int a : verts[first_hidden]) {
         subset += (subset.empty() ? "" : ",") + std::to_string(a);
       }
-      throw std::runtime_error(
-          "kfold_cover_complex_3d: degenerate input: " +
+      throw LevelSweepHiddenSite(
           std::to_string(diag.hidden_level_vertices) + " of " +
           std::to_string(count) + " order-" + std::to_string(j) +
           " sites are redundant in the lifted weighted Delaunay (first: {" +
-          subset +
-          "}). This means two order-" + std::to_string(j) +
-          " sites coincide, which only happens for exactly cospherical input; "
-          "perturb the points (the flagship lattice inputs are jittered for "
-          "exactly this reason)");
+          subset + "})");
     }
     if (rt.tets.empty()) {
       throw std::runtime_error(
@@ -608,8 +657,16 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
 // to the set of points strictly inside its circumsphere. Exact in-sphere signs
 // (Geogram PCK, symbolic perturbation) make this an independent oracle for the
 // level-by-level path at small n. O(n^4 * n); intended for n <= ~60.
+//
+// With `exactly_degenerate` non-null the in-sphere sign is taken WITHOUT the
+// symbolic perturbation (GEO::PCK::side4_3d, exact; its sign is the negation of
+// in_sphere_3d's) and the enumeration stops at the first exact zero, setting
+// `*exactly_degenerate`: a zero means five exactly cospherical points, so the
+// order-k mosaic is not unique. Without it, ties are resolved by SOS and the
+// function is the oracle the tests compare against.
 inline std::vector<TopRhomboid> discover_top_rhomboids_brute_force(
-    const std::vector<double>& pts, int n, int k) {
+    const std::vector<double>& pts, int n, int k,
+    bool* exactly_degenerate = nullptr) {
   ensure_geogram();
   std::vector<TopRhomboid> tops;
   const auto p = [&pts](int i) { return pts.data() + 3 * std::size_t(i); };
@@ -624,8 +681,20 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_brute_force(
           std::vector<int> in;
           for (int x = 0; x < n; ++x) {
             if (x == a || x == b || x == c || x == d) continue;
-            if (GEO::PCK::in_sphere_3d_SOS(p(q[0]), p(q[1]), p(q[2]), p(q[3]),
-                                           p(x)) > 0) {
+            bool inside;
+            if (exactly_degenerate != nullptr) {
+              const GEO::Sign side = GEO::PCK::side4_3d(p(q[0]), p(q[1]), p(q[2]),
+                                                        p(q[3]), p(x));
+              if (side == GEO::ZERO) {
+                *exactly_degenerate = true;
+                return {};
+              }
+              inside = side < 0;
+            } else {
+              inside = GEO::PCK::in_sphere_3d_SOS(p(q[0]), p(q[1]), p(q[2]),
+                                                  p(q[3]), p(x)) > 0;
+            }
+            if (inside) {
               in.push_back(x);
               if (int(in.size()) > k - 1) break;
             }
@@ -1210,8 +1279,38 @@ inline KFoldCoverComplex kfold_cover_complex_3d(
   const std::vector<double> pts = detail_kfold::prepare_points(coords, n);
   detail_kfold::validate_k(k, n);
   KFoldDiagnostics diag;
-  const std::vector<detail_kfold::TopRhomboid> tops =
-      detail_kfold::discover_top_rhomboids_by_levels(pts, n, k, diag);
+  std::vector<detail_kfold::TopRhomboid> tops;
+  try {
+    tops = detail_kfold::discover_top_rhomboids_by_levels(pts, n, k, diag);
+  } catch (const detail_kfold::LevelSweepHiddenSite& hidden) {
+    // The sweep stopped because its lifted Delaunay lost a site. Decide with
+    // exact predicates on the input points (no lifting), which are
+    // independent of the last bit of any lifted coordinate.
+    const std::string why(hidden.what());
+    if (n > detail_kfold::exact_fallback_max_points()) {
+      throw std::runtime_error(
+          "kfold_cover_complex_3d: the level sweep cannot certify the mosaic: " +
+          why + ". The cloud is cospherical to within double precision (or "
+          "exactly), so the lifted sites cannot resolve the order-k cells, and "
+          "the exact fallback enumeration is limited to " +
+          std::to_string(detail_kfold::exact_fallback_max_points()) +
+          " points (got " + std::to_string(n) +
+          "); perturb the points or use a smaller subset");
+    }
+    bool exactly_degenerate = false;
+    tops = detail_kfold::discover_top_rhomboids_brute_force(
+        pts, n, k, &exactly_degenerate);
+    if (exactly_degenerate) {
+      throw std::runtime_error(
+          "kfold_cover_complex_3d: degenerate input: " + why +
+          ". The input contains exactly cospherical points (an exact zero "
+          "in-sphere sign), so the order-" + std::to_string(k) +
+          " mosaic is not unique; perturb the points (the flagship lattice "
+          "inputs are jittered for exactly this reason)");
+    }
+    diag.used_exact_fallback = true;
+    diag.num_top_rhomboids = tops.size();
+  }
   return detail_kfold::build_from_top_rhomboids(pts, n, k, tops,
                                                 max_squared_radius,
                                                 max_simplex_dim, diag);

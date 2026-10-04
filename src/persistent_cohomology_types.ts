@@ -28,6 +28,12 @@ export interface PersistencePair {
   death: number;
 }
 
+/** Numerical accuracy for Hera's auction distance, using L-infinity ground cost. */
+export interface WassersteinOptions {
+  /** Relative distance error bound in (0, 1]. Default 0.01. Zero does not request exact arithmetic. */
+  relativeError?: number;
+}
+
 /** A diagram indexed three ways over the same pairs. */
 export interface PersistenceDiagram {
   /** Every pair, in emission order. */
@@ -138,6 +144,13 @@ export interface VolumeOptimalCycleResult {
 //=============================================================================
 
 export interface GudhiPersistentCohomologyModule {
+  // Emscripten exception-handling helpers (-s EXPORT_EXCEPTION_HANDLING_HELPERS=1).
+  // Optional so a wrapper can still load an older dist/ that lacks them.
+  // getExceptionMessage returns [type name, what()]; what() is null for a
+  // thrown value that is not a std::exception.
+  getExceptionMessage?(exception: unknown): [string, string | null];
+  decrementExceptionRefcount?(exception: unknown): void;
+
   // Weighted Alpha Complex (src/geom over Geogram; GUDHI's Alpha_complex
   // filtration algorithm reimplemented, not GUDHI's header)
   computeWeightedAlphaComplex3D(coords: any, maxSquaredRadius?: number): any;
@@ -200,6 +213,10 @@ export interface GudhiPersistentCohomologyModule {
   // Wasserstein Distance (Hera optimal transport, with explicit greedy fallbacks)
   computeWassersteinDistance(pairs1: any, pairs2: any, q?: number): number;
   computeWassersteinDistanceForDimension(pairs1: any, pairs2: any, dimension: number, q?: number): number;
+  computeWassersteinDistanceWithTolerance(pairs1: any, pairs2: any, q: number, relativeError: number): number;
+  computeWassersteinDistanceForDimensionWithTolerance(pairs1: any, pairs2: any, dimension: number, q: number, relativeError: number): number;
+  /** Exact reduction simplex identities; empty death_simplex for essential bars. */
+  getPersistentPairs(simplices: any, coeffField: number): any;
   computeWassersteinDistanceGreedy(pairs1: any, pairs2: any, q?: number): number;
   computeWassersteinDistanceForDimensionGreedy(pairs1: any, pairs2: any, dimension: number, q?: number): number;
 

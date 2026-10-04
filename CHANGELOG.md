@@ -4,6 +4,73 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Numerical validation (2026-10-04)
+
+- Exact GUDHI simplex handles replace filtration-value guesses in
+  `getPersistentPairs`; 72 Python pair-identity comparisons cover ties and
+  coefficient fields 2, 3 and 11.
+- Expose Hera's relative-error tolerance without changing legacy raw exports.
+- Add fresh Dionysus removal/reinsertion, Ellphi/SciPy/GEOS geometry,
+  HomCloud volume, exhaustive filling-chain and rhomboidtiling reference checks.
+- Validate volume filtration closure, dimension and duplicate births, including
+  integer controls on empty input. Convex embedding remains a precondition.
+- Document numerical contracts and add an optional manual fresh-oracle CI job.
+
+### Fixed
+Pre-production audit of 2026-09-26; each item is pinned by
+`test/audit_regressions.test.mjs` or `test/native/test_kfold.cpp`.
+- **C++ errors reached callers as "...computation failed: undefined".** The
+  module is built with `-fwasm-exceptions`, so a C++ `throw` arrives in JS as a
+  `WebAssembly.Exception` with no `.message`, and every wrapper formatted it as
+  `undefined` (36 call sites). `scripts/build_ph.sh` now links with
+  `-s EXPORT_EXCEPTION_HANDLING_HELPERS=1` and the wrapper decodes the
+  exception with `getExceptionMessage` and frees it with
+  `decrementExceptionRefcount`, so the `what()` text reaches the caller. Cost:
+  `persistent_cohomology.wasm` grows from 1,217,003 to 1,288,039 bytes (the
+  demangler). A `dist/` built without the helpers still loads; it reports that
+  a C++ exception was thrown and could not be read.
+- **k-fold cover of the Explorer's bundled sphere failed at k >= 4 in WASM and
+  succeeded natively.** The 100 points lie on the unit sphere to ~1e-10, so the
+  level sweep's double-precision lifted sites cannot resolve the order-4 cells.
+  The sweep carried one candidate that is not a mosaic vertex (`{63,68,81,91}`)
+  into level 4, and whether Geogram then reported it redundant depended on the
+  last bit of the lifted coordinates: a native arm64 build contracts `a*b+c`
+  into FMA and returned 4,010 simplices, the WASM build has no FMA and threw
+  "degenerate input". The exact brute-force enumeration (exact in-sphere signs
+  on the input points) gives 4,010 simplices and one fewer mosaic vertex than
+  the sweep. The build now stops the sweep when a level reports a redundant
+  site and decides with exact predicates: an exactly zero in-sphere sign means
+  exactly cospherical input and is refused as before (unjittered lattices, the
+  rectangle); otherwise the exact enumeration answers, reported through the new
+  `diagnostics.usedExactFallback`; above 128 points the call throws with a
+  message that says why. `test/native/run.sh` now compiles with
+  `-ffp-contract=off` so the native suite sees the arithmetic the WASM has.
+  Latency: k = 4 on the 100-point sphere takes about 5 s in Node (2 s native)
+  because the exact path is O(n^5).
+- **`coeffField` / `modulus` were not checked before crossing into WASM.** A
+  non-prime field was rejected by C++ with the lost message; a non-integer such
+  as `2.9` was silently truncated to `2` by the `int` conversion, and `NaN`
+  became `0`. `computePersistence`, `computeBettiNumbers`, `computeBettiCurve`,
+  `computeCubicalPersistence`, `computeCubicalPersistence2D` and the four
+  Ripser methods now reject anything that is not a prime integer in the
+  engine's range (GUDHI `[2, 46337]`, Ripser `[2, 251]`) with a
+  `ValidationError`. The Ripser message used to say "prime" while only checking
+  `>= 2`.
+- **Non-finite input produced plausible-looking output.** A point without a
+  `weight` gave a weighted alpha complex whose filtrations were all NaN; a NaN
+  `x` returned a one-simplex complex; a NaN or infinite coordinate in
+  `computeRipsComplex`, `computeRipsComplexManual`, `computeCechComplex`, the
+  ellipsoid builders, `computeEuclideanWitnessComplex`,
+  `computeKFoldCoverComplex` or the Ripser point methods silently left that
+  point isolated. They now throw a `ValidationError` naming the index (for
+  alpha, `points[i].weight must be a finite number ... pass weight: 0 for an
+  unweighted alpha complex`). Distance matrices reject NaN only: `Infinity`
+  still means "no edge". `computeBoxFiltration` and the wing builders already
+  validated and are unchanged.
+- **The npm tarball omitted the license files `THIRD_PARTY_LICENSES.md` points
+  at.** `files` and the `prepare:release` tarball now include the Geogram, Hera
+  and Ripser license and provenance files that the compiled binary embeds.
+
 ### Added
 - **Generated README API Reference.** `scripts/gen-api-reference.mjs` reads
   `src/persistent_cohomology.ts` with the TypeScript compiler API and emits the

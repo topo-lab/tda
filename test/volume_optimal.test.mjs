@@ -4,14 +4,15 @@
  */
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert';
-import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const FIXTURE_DIR = join(__dirname, 'fixtures', 'homcloud_volume_optimal');
+const FIXTURE_DIR = process.env.TDA_HOMCLOUD_ORACLE_DIR || join(__dirname, 'fixtures', 'homcloud_volume_optimal');
 
 function loadFixture(name) {
   const path = join(FIXTURE_DIR, name);
@@ -36,13 +37,22 @@ const HOMCLOUD_PY_CANDIDATES = [
 ].filter(Boolean);
 
 function runHomCloudScript(scriptBody) {
-  const scriptPath = join(FIXTURE_DIR, '_live_oracle_tmp.py');
-  writeFileSync(scriptPath, scriptBody);
-  for (const py of HOMCLOUD_PY_CANDIDATES) {
-    const r = spawnSync(py, [scriptPath], { encoding: 'utf8' });
-    if (r.status === 0 && r.stdout) {
-      return { py, stdout: r.stdout.trim(), stderr: (r.stderr || '').trim() };
+  const temporary = mkdtempSync(join(tmpdir(), 'tda-homcloud-'));
+  const scriptPath = join(temporary, 'oracle.py');
+  let diagnostic = '';
+  try {
+    writeFileSync(scriptPath, scriptBody);
+    for (const py of HOMCLOUD_PY_CANDIDATES) {
+      const r = spawnSync(py, [scriptPath], { encoding: 'utf8' });
+      if (r.status === 0 && r.stdout) {
+        return { py, stdout: r.stdout.trim(), stderr: (r.stderr || '').trim() };
+      }
+      diagnostic += `${py}: ${r.stderr || r.error || r.status}\n`;
+      if (process.env.HOMCLOUD_PYTHON) break;
     }
+  } finally { rmSync(temporary, {recursive:true,force:true}); }
+  if (process.env.HOMCLOUD_PYTHON) {
+    throw new Error(`Explicit HomCloud oracle failed:\n${diagnostic}`);
   }
   return null;
 }
