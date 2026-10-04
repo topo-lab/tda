@@ -4,6 +4,126 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Witness complex and volume-optimal cycles: faster, typed arrays (2026-10-05)
+
+Both were slower than their Python counterparts in the same-input comparison
+(`bench/python-comparison`, db3889f9): the witness complex at 0.86x and 0.52x
+of GUDHI's speed, the volume-optimal cycles at 0.77x / 0.78x of HomCloud's on
+200 points. Profiled first, natively and in wasm (function-level profile of a
+`--profiling-funcs` build): on 10,000 points / 300 landmarks, 64% of the
+witness call sorted every landmark for every witness (`nearest_landmark_table`),
+22% looked simplices up in a `std::map<std::vector<int>, double>`, 6% was
+farthest-point sampling; on 300 points the map lookups were 55% and the embind
+object list 28%. A volume-optimal-cycle call on 200 points spent 6.1 ms
+building an embind `VectorSimplexData`, 6.4 ms in the merge tree (`std::map`
+keyed by vertex vectors: ordering, face-closure check, incidence), and the
+points-in benchmark row another 9.5 ms in `computeWeightedAlphaComplex`'s
+object list.
+
+- **`computeEuclideanWitnessComplex`** returns typed arrays as its primary
+  result (`LazyComplexResult`: `.flat` = `{ vertices, offsets, filtrations }`
+  in GUDHI's filtration order; `.simplices`, `vertices`, `dimension`,
+  `dimensionCounts` as before, `.simplices` built on first read) and takes a
+  plain array or a `Float64Array`. In `src/geom/witness_complex.hpp`, each
+  witness's nearest landmarks come from `src/geom/kdtree.hpp` (2D and 3D, more
+  than 64 landmarks) or a scan of all landmarks (otherwise), in (squared
+  distance, landmark id) order and only as far as the enumeration reads them,
+  eight at first and doubled on demand (GUDHI's `Active_witness` lists are lazy
+  in the same way); simplices sit in a hash table per dimension keyed by the
+  sorted vertex tuple; farthest-point sampling keeps the remaining points'
+  coordinates in slot order and updates and scans in one pass.
+- **`computeVolumeOptimalCycle` / `computeVolumeOptimalCyclesMergeTree`** take
+  `Simplex[]`, `FlatSimplices` or a flat builder result (anything with
+  `.flat`), packed into three typed arrays in JS and copied into wasm once each;
+  the results come back as typed arrays and are shaped into the same
+  `VolumeOptimalCycleResult` objects. `src/geom/volume_optimal_cycle.hpp`
+  orders, deduplicates and checks the complex on flat arrays with a hash table
+  per dimension, reuses the n-cells' facet lookups for their incidence, and
+  builds the volume and boundary of the returned pairs only: the single-pair
+  method no longer builds every pair's volume.
+- **`src/geom/kdtree.hpp`**: leaves of up to 16 points with their coordinates
+  copied in leaf order (Friedman, Bentley and Finkel 1977), and the k nearest
+  kept in a sorted buffer instead of a heap; same API, same results and order
+  (`test_kdtree.cpp` unchanged), 1.7x faster k-nearest queries in wasm on the
+  witness's landmark queries (300 landmarks, k = 8). Its first user is the
+  witness builder.
+- **Same results.** Recorded from the unmodified engine first
+  (`test/fixtures/witness_voc/oracle.json`, from a build of 3580c3c8) and
+  compared in `test/witness_voc.test.mjs`: 42 witness complexes (grids,
+  duplicated and identical points, dimensions 1 to 8, relaxation 0 to +Infinity
+  and NaN, up to 10,000 points / 300 landmarks) as the same set of simplices
+  with the same value bits, and in fact the same list, order and statistics;
+  15 volume-optimal-cycle inputs (up to the 142,347-simplex alpha complex of
+  5,000 points, shuffled, duplicated, tied, two congruent cavities) with every
+  result, value bit, volume simplex and boundary simplex in the same order,
+  through all three input forms; the same refusal messages. Natively,
+  `test_witness_fast.cpp` and `test_volume_optimal_fast.cpp` compare the new
+  C++ with frozen copies of the old (`witness_reference.hpp`,
+  `volume_optimal_reference.hpp`) on 190 witness configurations, farthest-point
+  sampling landmark for landmark, and alpha complexes, shuffles and refusals
+  for the merge tree. In the timing runs below the harness's own checks pass on
+  every row: GUDHI's complexes (the same simplices, values within 1.4e-13
+  relatively) and HomCloud's pairs, volumes and boundaries (all 7,407 at 5,000
+  points).
+- **Timings**, `benchmarks/python_comparison` protocol (same input files,
+  interleaved rounds, gc outside the timer; median ms, Python time / ours in
+  brackets), before (3580c3c8) and after this change, measured back to back on
+  the Apple M2 Ultra with other work running (load 10-18):
+
+  | Function | Input | Before | After | Python |
+  |---|---|---:|---:|---:|
+  | `computeEuclideanWitnessComplex` | 300 points, 30 landmarks | 2.67 (0.78x) | 0.65 (3.22x) | GUDHI 2.08 |
+  | same | 10,000 points, 300 landmarks | 172.2 (0.53x) | 20.4 (4.54x) | GUDHI 92.3 |
+  | `computeVolumeOptimalCyclesMergeTree`, points in through `computeWeightedAlphaComplex` | 200 points | 26.1 (0.75x) | 10.4 (1.87x) | HomCloud PH trees 19.4 |
+  | same, through `computeWeightedAlphaComplexFlat` | 200 points | - | 2.80 (6.93x) | same |
+  | `computeVolumeOptimalCycle`, through `computeWeightedAlphaComplex` | 200 points | 25.2 (0.70x) | 13.2 (1.31x) | HomCloud PH trees 17.4 |
+  | same, through `computeWeightedAlphaComplexFlat` | 200 points | - | 2.57 (6.76x) | same |
+  | `computeVolumeOptimalCyclesMergeTree`, through `computeWeightedAlphaComplex` | 5,000 points | 863 (1.34x) | 257 (4.41x) | HomCloud PH trees 1,131 |
+  | same, through `computeWeightedAlphaComplexFlat` | 5,000 points | - | 84.1 (13.4x) | same |
+  | `computeVolumeOptimalCycle`, through `computeWeightedAlphaComplex` | 5,000 points | 787 (1.11x) | 241 (3.83x) | HomCloud PH trees 924 |
+  | same, through `computeWeightedAlphaComplexFlat` | 5,000 points | - | 71.5 (12.9x) | same |
+
+  Against HomCloud's LP (`optimal_volume()`), the single-pair rows go from
+  1.69x / 1.52x to 3.18x / 4.81x through `computeWeightedAlphaComplex` and
+  16.4x / 16.2x through the flat builder. The volume-optimal-cycle call alone
+  (complex built outside the timer): 200 points 15.7 -> 0.91 ms (`Simplex[]`
+  in) / 0.81 ms (typed arrays in) for all pairs, 15.0 -> 0.70 / 0.63 ms for
+  one; 5,000 points 648 -> 30.0 / 27.4 ms and 540 -> 21.9 / 18.0 ms. Through
+  `computeWeightedAlphaComplex` most of the remaining time is that method's
+  object list (9-10 ms at 200 points, 205 ms at 5,000), which this change does
+  not touch.
+- Module size: `persistent_cohomology.wasm` 1,588,901 -> 1,609,647 bytes
+  (gzip -9 571,178 -> 577,189; brotli 424,860 -> 428,680).
+- **Behaviour changes**: a `Simplex[]` vertex id that is not an integer in the
+  `int` range is refused with a message by the volume-optimal-cycle methods
+  (embind truncated 1.5 to 1 and wrapped 2^31); a vertex set listed twice with
+  values +0 and -0 keeps the one listed first (the old code kept whichever
+  `std::sort` placed first). The C++ witness builder refuses non-finite
+  coordinates (the wrapper always did).
+- **Migration**:
+  - `computeEuclideanWitnessComplex(...)` returns `LazyComplexResult`. Code
+    that reads `.simplices`, `.vertices`, `.dimension` or `.dimensionCounts`
+    keeps working; JSON, spread and structured clone see the same enumerable
+    shape. Read `.flat` for the typed arrays, and pass a `Float64Array` to skip
+    the plain-array copy.
+  - `computeVolumeOptimalCycle(s)(MergeTree)`: no change needed for `Simplex[]`
+    input. Pass `computeWeightedAlphaComplexFlat(points)` (or any `.flat`) as it
+    is instead of its `.simplices`. Vertex ids must be integers that fit an
+    `int`.
+  - Raw module exports: `computeEuclideanWitnessComplex`,
+    `computeVolumeOptimalCycle`, `computeVolumeOptimalCyclesMergeTree` and the
+    embind classes `VolumeOptimalCycleResult`, `VectorVolumeOptimalCycleResult`
+    are removed; `euclideanWitnessComplexFlat`, `volumeOptimalCycleFlat` and
+    `volumeOptimalCyclesFlat` replace them.
+  - C++ (`src/geom/`): `euclidean_weak_witness_complex_by_dimension` returns a
+    `WitnessComplex` (per-dimension flat arrays; `euclidean_weak_witness_complex`
+    still returns `WitnessSimplex`es); `weak_witness_complex_from_table`
+    requires non-negative landmark ids; `volume_optimal_cycles_merge_tree_flat`
+    and `volume_optimal_cycle_merge_tree_flat` take a `FlatComplexView` and
+    return a `VolumeOptimalCycleBatch`, with the nested-vector functions kept
+    as wrappers; `KDTree::build` copies the coordinates, so the caller's array
+    need not outlive the tree.
+
 ### Engine routing: timings, memory and module size (2026-10-05)
 
 Measured with `benchmarks/engine_routing/` (protocol, medians and every case

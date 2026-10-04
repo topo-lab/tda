@@ -496,7 +496,18 @@ const witnessComplex = gudhi.computeEuclideanWitnessComplex(
 );
 
 console.log('Witness complex has', witnessComplex.simplices.length, 'simplices');
+
+// The result is typed arrays first: simplex i is
+// flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]), entered at
+// flat.filtrations[i], in GUDHI's filtration order. `.simplices` above is
+// built from them on first read.
+const { vertices, offsets, filtrations } = witnessComplex.flat;
 ```
+
+`points` may be a plain array or a `Float64Array`. Nearest landmarks come from
+the kd-tree in `src/geom/kdtree.hpp` (2D and 3D, more than 64 landmarks) or a
+scan of all landmarks (otherwise), computed only as far as the enumeration
+reads them, as GUDHI's lazy nearest-landmark lists are.
 
 ### Bottleneck and Wasserstein Distance
 
@@ -784,6 +795,25 @@ const one = gudhi.computeVolumeOptimalCycle(simplices, 3, 3, 4);
 encloses. `found` is `false` when the pair has no merge-tree answer, in which
 case the other fields are empty rather than wrong.
 
+The complex can also be given as typed arrays: a flat builder result as it
+comes, its `.flat`, or your own `{ vertices, offsets, filtrations }`. Points
+in, cycles out, without a `Simplex` object in between:
+
+```typescript
+// A regular tetrahedron: its four faces close a cavity at squared radius 1/3,
+// the solid fills it at 3/8.
+const points3d = [
+  { x: 0, y: 0, z: 0, weight: 0 },
+  { x: 1, y: 0, z: 0, weight: 0 },
+  { x: 0.5, y: Math.sqrt(3) / 2, z: 0, weight: 0 },
+  { x: 0.5, y: Math.sqrt(3) / 6, z: Math.sqrt(2 / 3), weight: 0 }
+];
+const alpha = gudhi.computeWeightedAlphaComplexFlat(points3d);
+const [cavity] = gudhi.computeVolumeOptimalCyclesMergeTree(alpha, 3);
+console.log(cavity.birth, cavity.death);  // 0.3333333333333333 0.375
+console.log(cavity.volumeSimplices);      // [[0,1,2,3]]
+```
+
 ### Typed-array results, fused build + persistence, and complex handles
 
 The object methods above cross the JS/wasm boundary once per simplex on the way
@@ -823,7 +853,9 @@ try {
 `computePersistenceFlat(complex.flat)` computes persistence of a complex you
 already hold as typed arrays, and `computeCubicalPersistenceFlat` /
 `computeCubicalPersistenceFromVertices2DFlat` return their pairs as one
-`Float64Array`.
+`Float64Array`. `computeEuclideanWitnessComplex` returns this typed-array form
+itself (`.flat`, with `.simplices` built on first read), and the
+volume-optimal-cycle methods take it as input.
 
 **Handles must be disposed.** A handle's simplex tree lives in the wasm heap.
 The JavaScript collector does not see that memory, and wasm memory never
@@ -1115,22 +1147,22 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box fi
 ##### `computeEuclideanWitnessComplex(points, dimension, numLandmarks, maxAlphaSquare, maxSimplexDimension?)`
 
 ```typescript
-computeEuclideanWitnessComplex(points: number[], dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension: number = 3): AlphaComplexResult
+computeEuclideanWitnessComplex(points: number[] | Float64Array, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension: number = 3): LazyComplexResult
 ```
 
 Compute the Euclidean (weak) witness complex from a point cloud. Landmarks are chosen from the points by deterministic farthest-point sampling (not random); the same input always produces the same landmark set and complex.
 
 Parameters:
 
-- `points: number[]` — Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+- `points: number[] | Float64Array` — Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...], a plain array or a Float64Array
 - `dimension: number` — Spatial dimension (2 for 2D, 3 for 3D, etc.)
 - `numLandmarks: number` — Number of landmarks to sample via farthest-point sampling
 - `maxAlphaSquare: number` — Maximum squared relaxation parameter (GUDHI's alpha^2)
 - `maxSimplexDimension: number` (optional, default `3`) — Maximum simplex dimension (default: 3)
 
-Returns `AlphaComplexResult`
+Returns `LazyComplexResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Witness**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Witness**, **Flat typed-array ABI**
 
 #### Persistent homology and persistence representations
 
@@ -1578,38 +1610,38 @@ Inverse persistent homology: given a pair, the cycle that bounds the smallest vo
 ##### `computeVolumeOptimalCycle(simplices, ambientDim, birth, death)`
 
 ```typescript
-computeVolumeOptimalCycle(simplices: Simplex[], ambientDim: number, birth: number, death: number): VolumeOptimalCycleResult
+computeVolumeOptimalCycle(simplices: VolumeOptimalCycleInput, ambientDim: number, birth: number, death: number): VolumeOptimalCycleResult
 ```
 
 Experimental: volume-optimal cycle for one finite (ambientDim − 1) persistence pair via the merge-tree / Alexander-duality path (Obayashi 2018 §5, arXiv:1712.05103). Clean-room MIT implementation — no HomCloud code.
 
 Parameters:
 
-- `simplices: Simplex[]` — Filtered simplices (vertices + filtration)
+- `simplices: VolumeOptimalCycleInput` — Filtered simplices (vertices + filtration), or their flat form
 - `ambientDim: number` — Ambient dimension n (homology dimension is n − 1)
 - `birth: number` — Target birth filtration value
 - `death: number` — Target death filtration value (must be finite)
 
 Returns `VolumeOptimalCycleResult`
 
-Honesty: `WASM_HONESTY.md` § What not to claim
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Volume-optimal cycles**
 
 ##### `computeVolumeOptimalCyclesMergeTree(simplices, ambientDim)`
 
 ```typescript
-computeVolumeOptimalCyclesMergeTree(simplices: Simplex[], ambientDim: number): VolumeOptimalCycleResult[]
+computeVolumeOptimalCyclesMergeTree(simplices: VolumeOptimalCycleInput, ambientDim: number): VolumeOptimalCycleResult[]
 ```
 
-Experimental: all finite (ambientDim − 1) volume-optimal cycles from the merge-tree (Obayashi 2018 Algorithm 3). See computeVolumeOptimalCycle.
+Experimental: all finite (ambientDim − 1) volume-optimal cycles from the merge-tree (Obayashi 2018 Algorithm 3), sorted by (birth, death). Takes the same complex forms as computeVolumeOptimalCycle.
 
 Parameters:
 
-- `simplices: Simplex[]`
+- `simplices: VolumeOptimalCycleInput`
 - `ambientDim: number`
 
 Returns `VolumeOptimalCycleResult[]`
 
-Honesty: `WASM_HONESTY.md` § What not to claim
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Volume-optimal cycles**
 
 #### Distances between diagrams
 

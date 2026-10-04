@@ -1202,7 +1202,7 @@ BoxFiltrationData computeBoxFiltration(
 // simplex of witness w as soon as l is among w's k nearest landmarks within
 // the alpha relaxation. The strong witness complex is not wired up.
 
-/// Compute the Euclidean (weak) witness complex from a point cloud.
+/// The Euclidean (weak) witness complex of a point cloud, in a simplex tree.
 /// Points should be flattened: [x0, y0, z0, ..., x1, y1, z1, ...]
 /// @param points Flattened witness point coordinates (row-major).
 /// @param dimension Ambient dimension of each point.
@@ -1212,12 +1212,12 @@ BoxFiltrationData computeBoxFiltration(
 /// @param max_alpha_square Maximal squared relaxation parameter (GUDHI's
 ///        alpha^2, not a Euclidean radius).
 /// @param max_simplex_dimension Maximal dimension of simplices to construct.
-std::vector<SimplexData> computeEuclideanWitnessComplex(
+SimplexTree buildWitnessTree(
     const std::vector<double>& points,
     int dimension,
     int num_landmarks,
     double max_alpha_square,
-    int max_simplex_dimension = 3) {
+    int max_simplex_dimension) {
 
   if (dimension <= 0) {
     throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
@@ -1256,30 +1256,22 @@ std::vector<SimplexData> computeEuclideanWitnessComplex(
 
   // Deterministic farthest-point landmark selection plus the weak-witness
   // enumeration, both on flat coordinates (src/geom/witness_complex.hpp).
+  const tdageom::WitnessComplex complex = tdageom::euclidean_weak_witness_complex_by_dimension(
+      points, dimension, num_landmarks, max_alpha_square, max_simplex_dimension);
+
+  // Dimension by dimension, so every face is in the tree before its cofaces
+  // (the complex is closed under faces). The tree orders the simplices as
+  // GUDHI's filtration_simplex_range does, whatever the insertion order.
   SimplexTree simplex_tree;
-  fillSimplexTree(simplex_tree,
-                  tdageom::euclidean_weak_witness_complex(
-                      points, dimension, num_landmarks, max_alpha_square,
-                      max_simplex_dimension));
-
-  // Extract simplices
-  std::vector<SimplexData> result;
-  result.reserve(simplex_tree.num_simplices());
-
-  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
-    std::vector<int> vertices;
-    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
-    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
-
-    for (const auto vertex : vertex_range) {
-      vertices.push_back(static_cast<int>(vertex));
+  for (std::size_t k = 0; k < complex.values.size(); ++k) {
+    const std::size_t width = k + 1;
+    const int* vertices = complex.vertices[k].data();
+    for (std::size_t r = 0; r < complex.values[k].size(); ++r) {
+      simplex_tree.insert_simplex(std::span<const int>(vertices + r * width, width),
+                                  complex.values[k][r]);
     }
-
-    const double filtration_value = simplex_tree.filtration(f_simplex);
-    result.emplace_back(std::move(vertices), filtration_value);
   }
-
-  return result;
+  return simplex_tree;
 }
 
 //=============================================================================
@@ -1726,34 +1718,68 @@ std::vector<SimplexPair> getPersistentPairs(
 // Clean-room from Obayashi 2018 (arXiv:1712.05103 §5). No HomCloud code.
 //=============================================================================
 
-/// Result mirror of tdageom::VolumeOptimalCycleResult for embind.
-struct VolumeOptimalCycleResult {
-  int dimension;
-  double birth;
-  double death;
-  std::vector<int> cycle_vertices;
-  std::vector<std::vector<int>> cycle_simplices;
-  std::vector<std::vector<int>> volume_simplices;
-  bool found;
-  std::string method;
-
-  VolumeOptimalCycleResult() noexcept
-      : dimension(-1), birth(0.0), death(0.0), found(false) {}
-};
+// The complex crosses as three typed arrays (the flat simplices layout:
+// vertices Int32Array, offsets Uint32Array, filtrations Float64Array) and the
+// results come back as one object of typed arrays, all results in one batch:
+//   dimension, ambientDim, count
+//   births, deaths      Float64Array (count)
+//   found               Uint8Array (count)
+//   volumeOffsets       Uint32Array (count + 1, in simplices), volumeVertices
+//                       Int32Array (ambientDim + 1 per simplex)
+//   boundaryOffsets     Uint32Array (count + 1, in simplices), boundaryVertices
+//                       Int32Array (ambientDim per simplex)
+//   cycleVertexOffsets  Uint32Array (count + 1), cycleVertices Int32Array
 
 namespace {
 
-VolumeOptimalCycleResult to_wasm_volume_result(
-    const tdageom::VolumeOptimalCycleResult& native) {
-  VolumeOptimalCycleResult out;
-  out.dimension = native.dimension;
-  out.birth = native.birth;
-  out.death = native.death;
-  out.cycle_vertices = native.cycle_vertices;
-  out.cycle_simplices = native.cycle_simplices;
-  out.volume_simplices = native.volume_simplices;
-  out.found = native.found;
-  out.method = native.method;
+template <typename T>
+emscripten::val vocTypedArray(const std::vector<T>& v) {
+  return emscripten::val(emscripten::typed_memory_view(v.size(), v.data())).call<emscripten::val>("slice");
+}
+
+/// Copies of the three input arrays, checked like persistenceFlat's.
+struct VocInput {
+  std::vector<int> vertices;
+  std::vector<std::uint32_t> offsets;
+  std::vector<double> filtrations;
+
+  VocInput(const emscripten::val& vertices_in, const emscripten::val& offsets_in,
+           const emscripten::val& filtrations_in)
+      : vertices(emscripten::convertJSArrayToNumberVector<int>(vertices_in)),
+        offsets(emscripten::convertJSArrayToNumberVector<std::uint32_t>(offsets_in)),
+        filtrations(emscripten::convertJSArrayToNumberVector<double>(filtrations_in)) {
+    if (offsets.size() != filtrations.size() + 1 || offsets.front() != 0 ||
+        offsets.back() != vertices.size()) {
+      throw std::invalid_argument(
+          "flat simplices: offsets must have length n + 1, start at 0 and end at "
+          "vertices.length");
+    }
+    for (std::size_t i = 0; i < filtrations.size(); ++i) {
+      if (offsets[i + 1] < offsets[i]) {
+        throw std::invalid_argument("flat simplices: offsets must be non-decreasing");
+      }
+    }
+  }
+
+  tdageom::FlatComplexView view() const {
+    return {vertices.data(), offsets.data(), filtrations.data(), filtrations.size()};
+  }
+};
+
+emscripten::val vocBatchToVal(const tdageom::VolumeOptimalCycleBatch& batch) {
+  emscripten::val out = emscripten::val::object();
+  out.set("dimension", batch.dimension);
+  out.set("ambientDim", batch.ambient_dim);
+  out.set("count", static_cast<double>(batch.size()));
+  out.set("births", vocTypedArray(batch.birth));
+  out.set("deaths", vocTypedArray(batch.death));
+  out.set("found", vocTypedArray(batch.found));
+  out.set("volumeOffsets", vocTypedArray(batch.volume_offsets));
+  out.set("volumeVertices", vocTypedArray(batch.volume_vertices));
+  out.set("boundaryOffsets", vocTypedArray(batch.boundary_offsets));
+  out.set("boundaryVertices", vocTypedArray(batch.boundary_vertices));
+  out.set("cycleVertexOffsets", vocTypedArray(batch.cycle_vertex_offsets));
+  out.set("cycleVertices", vocTypedArray(batch.cycle_vertices));
   return out;
 }
 
@@ -1762,51 +1788,28 @@ VolumeOptimalCycleResult to_wasm_volume_result(
 /// Experimental: volume-optimal cycle for one finite (ambient_dim-1) pair via
 /// the merge-tree algorithm (Obayashi 2018 §5). Only meaningful for
 /// triangulations of convex domains in R^n (e.g. alpha complexes). General-q
-/// L1 LP and stable volumes are not implemented in this MVP.
-VolumeOptimalCycleResult computeVolumeOptimalCycle(
-    const std::vector<SimplexData>& simplices,
-    int ambient_dim,
-    double birth,
-    double death) {
-  if (simplices.empty()) {
-    throw std::invalid_argument(
-        "computeVolumeOptimalCycle: empty complex");
+/// L1 LP and stable volumes are not implemented in this MVP. One result: the
+/// match, or the target echoed with found = 0.
+emscripten::val volumeOptimalCycleFlat(const emscripten::val& vertices,
+                                       const emscripten::val& offsets,
+                                       const emscripten::val& filtrations,
+                                       int ambient_dim, double birth, double death) {
+  const VocInput input(vertices, offsets, filtrations);
+  if (input.filtrations.empty()) {
+    throw std::invalid_argument("computeVolumeOptimalCycle: empty complex");
   }
-  std::vector<std::vector<int>> verts;
-  std::vector<double> filts;
-  verts.reserve(simplices.size());
-  filts.reserve(simplices.size());
-  for (const auto& s : simplices) {
-    verts.push_back(s.vertices);
-    filts.push_back(s.filtration);
-  }
-  return to_wasm_volume_result(
-      tdageom::compute_volume_optimal_cycle_merge_tree(
-          verts, filts, ambient_dim, birth, death));
+  return vocBatchToVal(tdageom::volume_optimal_cycle_merge_tree_flat(
+      input.view(), ambient_dim, birth, death));
 }
 
 /// Experimental: all finite (ambient_dim-1) volume-optimal cycles from the
 /// merge-tree (Obayashi 2018 Algorithm 3 / Theorem 9).
-std::vector<VolumeOptimalCycleResult> computeVolumeOptimalCyclesMergeTree(
-    const std::vector<SimplexData>& simplices,
-    int ambient_dim) {
-  if (simplices.empty()) {
-    return {};
-  }
-  std::vector<std::vector<int>> verts;
-  std::vector<double> filts;
-  verts.reserve(simplices.size());
-  filts.reserve(simplices.size());
-  for (const auto& s : simplices) {
-    verts.push_back(s.vertices);
-    filts.push_back(s.filtration);
-  }
-  const auto native = tdageom::compute_volume_optimal_cycles_merge_tree(
-      verts, filts, ambient_dim);
-  std::vector<VolumeOptimalCycleResult> out;
-  out.reserve(native.size());
-  for (const auto& r : native) out.push_back(to_wasm_volume_result(r));
-  return out;
+emscripten::val volumeOptimalCyclesFlat(const emscripten::val& vertices,
+                                        const emscripten::val& offsets,
+                                        const emscripten::val& filtrations,
+                                        int ambient_dim) {
+  const VocInput input(vertices, offsets, filtrations);
+  return vocBatchToVal(tdageom::volume_optimal_cycles_merge_tree_flat(input.view(), ambient_dim));
 }
 
 //=============================================================================
@@ -3218,6 +3221,16 @@ emscripten::val boxFiltrationHandle(const emscripten::val& points, int dimension
       include_box_extents);
 }
 
+// Euclidean witness complex: flat result only (typed arrays are its primary
+// form; there is no object form any more).
+emscripten::val euclideanWitnessComplexFlat(const emscripten::val& points, int dimension,
+                                            int num_landmarks, double max_alpha_square,
+                                            int max_simplex_dimension) {
+  return flatabi::flatResult(buildWitnessTree(flatabi::doublesIn(points), dimension,
+                                              num_landmarks, max_alpha_square,
+                                              max_simplex_dimension));
+}
+
 // ---- handles ---------------------------------------------------------------
 
 emscripten::val complexHandleSimplices(int id) {
@@ -3373,18 +3386,6 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
     .property("birth_time", &SimplexPair::birth_time)
     .property("death_time", &SimplexPair::death_time);
 
-  // VolumeOptimalCycleResult (experimental merge-tree inverse PH)
-  class_<VolumeOptimalCycleResult>("VolumeOptimalCycleResult")
-    .constructor<>()
-    .property("dimension", &VolumeOptimalCycleResult::dimension)
-    .property("birth", &VolumeOptimalCycleResult::birth)
-    .property("death", &VolumeOptimalCycleResult::death)
-    .property("cycle_vertices", &VolumeOptimalCycleResult::cycle_vertices)
-    .property("cycle_simplices", &VolumeOptimalCycleResult::cycle_simplices)
-    .property("volume_simplices", &VolumeOptimalCycleResult::volume_simplices)
-    .property("found", &VolumeOptimalCycleResult::found)
-    .property("method", &VolumeOptimalCycleResult::method);
-
 
   // KFoldCoverData - the k-fold cover complex plus its vertex labelling
   class_<KFoldCoverData>("KFoldCoverData")
@@ -3424,7 +3425,6 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   register_vector<SimplexData>("VectorSimplexData");
   register_vector<PersistencePair>("VectorPersistencePair");
   register_vector<SimplexPair>("VectorSimplexPair");
-  register_vector<VolumeOptimalCycleResult>("VectorVolumeOptimalCycleResult");
 
 #ifdef TDA_WASM_COVERAGE
   register_vector<unsigned char>("VectorUnsignedChar");
@@ -3461,8 +3461,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Box filtration (2D/3D; a nerve by Helly, first public implementation)
   function("computeBoxFiltration", &computeBoxFiltration);
 
-  // Euclidean Witness Complex (weak witness variant only)
-  function("computeEuclideanWitnessComplex", &computeEuclideanWitnessComplex);
+  // Euclidean Witness Complex (weak witness variant only), typed arrays
+  function("euclideanWitnessComplexFlat", &euclideanWitnessComplexFlat);
 
   // Cubical Complex
   function("computeCubicalComplex", &computeCubicalComplex);
@@ -3481,9 +3481,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computePersistentBettiNumber", &computePersistentBettiNumber);
   function("outputDiagram", &outputDiagram);
   function("getPersistentPairs", &getPersistentPairs);
-  function("computeVolumeOptimalCycle", &computeVolumeOptimalCycle);
-  function("computeVolumeOptimalCyclesMergeTree",
-           &computeVolumeOptimalCyclesMergeTree);
+  function("volumeOptimalCycleFlat", &volumeOptimalCycleFlat);
+  function("volumeOptimalCyclesFlat", &volumeOptimalCyclesFlat);
 
   // Diagram distances (Rust core, exact) and the retained greedy approximation
   function("bottleneckDistanceFlat", &bottleneckDistanceFlat);

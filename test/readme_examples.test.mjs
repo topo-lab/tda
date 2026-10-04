@@ -98,6 +98,29 @@ describe('README usage examples', () => {
     assert.ok(readme.includes('[[0,1,2,3]]'));
   });
 
+  test('volume-optimal cycle example: points in through the typed-array alpha complex', () => {
+    const points3d = [
+      { x: 0, y: 0, z: 0, weight: 0 },
+      { x: 1, y: 0, z: 0, weight: 0 },
+      { x: 0.5, y: Math.sqrt(3) / 2, z: 0, weight: 0 },
+      { x: 0.5, y: Math.sqrt(3) / 6, z: Math.sqrt(2 / 3), weight: 0 }
+    ];
+    const alpha = gudhi.computeWeightedAlphaComplexFlat(points3d);
+    const all = gudhi.computeVolumeOptimalCyclesMergeTree(alpha, 3);
+    assert.equal(all.length, 1);
+    const [cavity] = all;
+    assert.equal(cavity.birth, 0.3333333333333333);
+    assert.equal(cavity.death, 0.375);
+    assert.deepEqual(cavity.volumeSimplices, [[0, 1, 2, 3]]);
+    assert.deepEqual(cavity.cycleSimplices, [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]]);
+    // The same results from the object list and from the bare arrays.
+    assert.deepEqual(gudhi.computeVolumeOptimalCyclesMergeTree(alpha.simplices, 3), all);
+    assert.deepEqual(gudhi.computeVolumeOptimalCyclesMergeTree(alpha.flat, 3), all);
+
+    assert.ok(readme.includes('console.log(cavity.birth, cavity.death);  // 0.3333333333333333 0.375'));
+    assert.ok(readme.includes('const [cavity] = gudhi.computeVolumeOptimalCyclesMergeTree(alpha, 3);'));
+  });
+
   test('both examples are present in the README Usage Examples', () => {
     assert.ok(readme.includes('### Representative Cycles (Ripser)'));
     assert.ok(readme.includes('### Volume-Optimal Cycles'));
