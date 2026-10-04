@@ -165,7 +165,7 @@ accepts (`offsets`, `vertices`, `lower`, `upper` as `Uint32Array`).
 
 ## Validation
 
-Rust (`cd ladder && cargo test`: 50 tests in `tda-ladder`, 1 in `tda-ladder-wasm`):
+Rust (`cd ladder && cargo test`: 51 tests in `tda-ladder`, 1 in `tda-ladder-wasm`):
 
 - **zigzag vs dense algebra**: random repetitive zigzags (cells inserted and
   removed again); for every window `[i, j]` the number of bars alive at both
@@ -191,6 +191,12 @@ Rust (`cd ladder && cargo test`: 50 tests in `tda-ladder`, 1 in `tda-ladder-wasm
   of multiplicity 1, `X_b`: none).
 - **the record**: Algorithm 3 reproduces its 76 courses; the Explorer's brick
   search, ported, reproduces its 21 bricks over GF(32749).
+- **[HNOX] Example 4.1 (CL(3), 29 indecomposables)**: all A3 courses (`f` and
+  `g`) reach rank 26 and the footnote's three A4 courses reach 29, as stated.
+  For A1 + A2 alone the paper states 16; the engine gets **18**, which is
+  forced — the 18 functions are `J ↦ [Conv{x,y} ≤ J]` on interval modules for
+  18 distinct rectangles, a unitriangular system (the CL(4) record likewise has
+  8 + 22 = 30 at full rank). We read the 16 as a slip in the paper.
 
 Node (`test/ladder.test.mjs`): the catalogue equals the record; Example 4.10;
 the record's bricks realized and decomposed back over GF(5), GF(32749) (and
