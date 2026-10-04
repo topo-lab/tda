@@ -241,6 +241,222 @@ pub unsafe extern "C" fn tda_cubical_3d(
     ))
 }
 
+/// Output of the representative calls: the pairs, and the representatives
+/// as two more buffers. Exactly as for [`TdaResult`], either the buffers (on
+/// success; any may be null when empty) or `error` is set. Free with
+/// [`tda_reps_result_free`].
+#[repr(C)]
+pub struct TdaRepsResult {
+    /// Pairs flattened as `[dim, birth, death, ...]`, as [`TdaResult::data`].
+    pub pairs: *mut f64,
+    /// Number of `f64` in `pairs`.
+    pub pairs_len: usize,
+    /// Capacity of the allocation behind `pairs`.
+    pub pairs_cap: usize,
+    /// `[count, pair[count], simplex_start[count + 1],
+    /// vertex_start[count + 1], vertices...]`, see
+    /// [`tda_core::rips::Representatives`].
+    pub index: *mut u32,
+    /// Number of `u32` in `index`.
+    pub index_len: usize,
+    /// Capacity of the allocation behind `index`.
+    pub index_cap: usize,
+    /// One coefficient per simplex, in `(-p/2, p/2]`.
+    pub coefficients: *mut i32,
+    /// Number of `i32` in `coefficients`.
+    pub coefficients_len: usize,
+    /// Capacity of the allocation behind `coefficients`.
+    pub coefficients_cap: usize,
+    /// On failure: the error message, UTF-8, not NUL-terminated.
+    pub error: *mut u8,
+    /// Length of `error` in bytes (also its capacity).
+    pub error_len: usize,
+    /// One of the `STATUS_*` constants.
+    pub status: Status,
+}
+
+/// A vector as (pointer, length, capacity), leaked until freed.
+fn leak<T>(v: Vec<T>) -> (*mut T, usize, usize) {
+    let mut v = core::mem::ManuallyDrop::new(v);
+    (v.as_mut_ptr(), v.len(), v.capacity())
+}
+
+fn reps(r: Result<tda_core::rips::RipsRepresentatives, Error>) -> TdaRepsResult {
+    match r {
+        Ok(out) => {
+            let reps = out.representatives;
+            let count = reps.pair.len();
+            let mut index = Vec::with_capacity(1 + 3 * count + 2 + reps.vertices.len());
+            index.push(count as u32);
+            index.extend_from_slice(&reps.pair);
+            index.extend_from_slice(&reps.simplex_start);
+            index.extend_from_slice(&reps.vertex_start);
+            index.extend_from_slice(&reps.vertices);
+            let (pairs, pairs_len, pairs_cap) = leak(tda_core::flatten_pairs(&out.pairs));
+            let (index, index_len, index_cap) = leak(index);
+            let (coefficients, coefficients_len, coefficients_cap) = leak(reps.coefficients);
+            TdaRepsResult {
+                pairs,
+                pairs_len,
+                pairs_cap,
+                index,
+                index_len,
+                index_cap,
+                coefficients,
+                coefficients_len,
+                coefficients_cap,
+                error: core::ptr::null_mut(),
+                error_len: 0,
+                status: STATUS_OK,
+            }
+        }
+        Err(e) => {
+            let TdaResult {
+                error,
+                error_len,
+                status,
+                ..
+            } = err(e);
+            TdaRepsResult {
+                pairs: core::ptr::null_mut(),
+                pairs_len: 0,
+                pairs_cap: 0,
+                index: core::ptr::null_mut(),
+                index_len: 0,
+                index_cap: 0,
+                coefficients: core::ptr::null_mut(),
+                coefficients_len: 0,
+                coefficients_cap: 0,
+                error,
+                error_len,
+                status,
+            }
+        }
+    }
+}
+
+/// Frees what a representative call returned and nulls the pointers.
+/// Idempotent on the same struct; null `result` is a no-op.
+///
+/// # Safety
+/// `result` must be null or point to a `TdaRepsResult` returned by this
+/// library and not modified since (other than by this function).
+#[no_mangle]
+pub unsafe extern "C" fn tda_reps_result_free(result: *mut TdaRepsResult) {
+    // SAFETY: the caller passes null or a valid, exclusively owned result.
+    let Some(r) = (unsafe { result.as_mut() }) else {
+        return;
+    };
+    if !r.pairs.is_null() {
+        // SAFETY: pairs/pairs_len/pairs_cap came from a Vec<f64> leaked by `leak`.
+        drop(unsafe { Vec::from_raw_parts(r.pairs, r.pairs_len, r.pairs_cap) });
+    }
+    if !r.index.is_null() {
+        // SAFETY: as above, a Vec<u32>.
+        drop(unsafe { Vec::from_raw_parts(r.index, r.index_len, r.index_cap) });
+    }
+    if !r.coefficients.is_null() {
+        // SAFETY: as above, a Vec<i32>.
+        drop(unsafe {
+            Vec::from_raw_parts(r.coefficients, r.coefficients_len, r.coefficients_cap)
+        });
+    }
+    if !r.error.is_null() {
+        // SAFETY: error/error_len came from a Box<[u8]> leaked by `err`.
+        drop(unsafe { Box::from_raw(core::ptr::slice_from_raw_parts_mut(r.error, r.error_len)) });
+    }
+    *r = TdaRepsResult {
+        pairs: core::ptr::null_mut(),
+        pairs_len: 0,
+        pairs_cap: 0,
+        index: core::ptr::null_mut(),
+        index_len: 0,
+        index_cap: 0,
+        coefficients: core::ptr::null_mut(),
+        coefficients_len: 0,
+        coefficients_cap: 0,
+        error: core::ptr::null_mut(),
+        error_len: 0,
+        status: r.status,
+    };
+}
+
+/// `kind`: 0 = cycles, 1 = cocycles; `dims`: bit `d` asks for dimension `d`.
+fn reps_request(
+    kind: u32,
+    dims: u32,
+) -> Result<(tda_core::rips::RepresentativeKind, Vec<usize>), Error> {
+    let kind = match kind {
+        0 => tda_core::rips::RepresentativeKind::Cycles,
+        1 => tda_core::rips::RepresentativeKind::Cocycles,
+        _ => {
+            return Err(Error::InvalidInput(format!(
+                "representative kind must be 0 (cycles) or 1 (cocycles), got {kind}"
+            )))
+        }
+    };
+    Ok((kind, (0..32).filter(|d| dims >> d & 1 == 1).collect()))
+}
+
+/// Rips persistence of `len / dim` points with representatives: cycles
+/// (`kind` 0) or cocycles (`kind` 1) of the pairs whose dimension `d` has bit
+/// `d` of `dims` set. See [`tda_core::rips::rips_representatives_from_points`].
+///
+/// # Safety
+/// `(points, len)` as for [`input`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_rips_reps_points(
+    points: *const f64,
+    len: usize,
+    dim: u32,
+    max_dim: u32,
+    threshold: f64,
+    modulus: u32,
+    kind: u32,
+    dims: u32,
+) -> TdaRepsResult {
+    // SAFETY: forwarded caller contract.
+    let points = unsafe { input(points, len) };
+    reps(reps_request(kind, dims).and_then(|(kind, dims)| {
+        tda_core::rips::rips_representatives_from_points(
+            points,
+            dim as usize,
+            &rips_options(max_dim, threshold, modulus),
+            kind,
+            &dims,
+        )
+    }))
+}
+
+/// [`tda_rips_reps_points`] for a dense row-major `n x n` distance matrix
+/// (strict lower triangle read, `+inf` = no edge).
+///
+/// # Safety
+/// `(matrix, len)` as for [`input`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_rips_reps_matrix(
+    matrix: *const f64,
+    len: usize,
+    n: u32,
+    max_dim: u32,
+    threshold: f64,
+    modulus: u32,
+    kind: u32,
+    dims: u32,
+) -> TdaRepsResult {
+    // SAFETY: forwarded caller contract.
+    let matrix = unsafe { input(matrix, len) };
+    reps(reps_request(kind, dims).and_then(|(kind, dims)| {
+        tda_core::rips::rips_representatives_from_distance_matrix(
+            matrix,
+            n as usize,
+            &rips_options(max_dim, threshold, modulus),
+            kind,
+            &dims,
+        )
+    }))
+}
+
 fn distance(r: Result<tda_core::diagram::DiagramMatching, Error>) -> TdaResult {
     match r {
         Ok(m) => ok(vec![m.distance]),
@@ -736,6 +952,110 @@ mod tests {
         })
         .unwrap();
         assert_eq!(z, vec![0.0]);
+    }
+
+    #[derive(Debug)]
+    struct Reps {
+        pairs: Vec<f64>,
+        index: Vec<u32>,
+        coefficients: Vec<i32>,
+    }
+
+    fn take_reps(mut r: TdaRepsResult) -> Result<Reps, (Status, String)> {
+        // SAFETY (all reads): a result holds the advertised lengths.
+        fn read<T: Clone>(p: *mut T, n: usize) -> Vec<T> {
+            if n == 0 {
+                Vec::new()
+            } else {
+                unsafe { core::slice::from_raw_parts(p, n) }.to_vec()
+            }
+        }
+        let out = if r.status == STATUS_OK {
+            Ok(Reps {
+                pairs: read(r.pairs, r.pairs_len),
+                index: read(r.index, r.index_len),
+                coefficients: read(r.coefficients, r.coefficients_len),
+            })
+        } else {
+            Err((
+                r.status,
+                String::from_utf8(read(r.error, r.error_len)).unwrap(),
+            ))
+        };
+        // SAFETY: `r` came from this library and is freed once.
+        unsafe {
+            tda_reps_result_free(&mut r);
+            tda_reps_result_free(&mut r); // idempotent
+            tda_reps_result_free(core::ptr::null_mut());
+        }
+        out
+    }
+
+    #[test]
+    fn rips_square_loop_and_its_cocycle() {
+        let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        // SAFETY: pts outlives the calls.
+        let cyc = take_reps(unsafe {
+            tda_rips_reps_points(pts.as_ptr(), pts.len(), 2, 1, f64::INFINITY, 3, 0, 0b10)
+        })
+        .unwrap();
+        let h1: Vec<_> = cyc.pairs.chunks(3).filter(|p| p[0] == 1.0).collect();
+        assert_eq!(h1, vec![&[1.0, 1.0, 2f64.sqrt()][..]]);
+        // One representative: the square's four edges, a cycle over Z/3.
+        let count = cyc.index[0] as usize;
+        assert_eq!(count, 1);
+        let (pair, rest) = cyc.index[1..].split_at(count);
+        let (simplex_start, rest) = rest.split_at(count + 1);
+        let (vertex_start, vertices) = rest.split_at(count + 1);
+        assert_eq!(cyc.pairs[3 * pair[0] as usize], 1.0);
+        assert_eq!(simplex_start, &[0, 4]);
+        assert_eq!(vertex_start, &[0, 8]);
+        assert_eq!(vertices.len(), 8);
+        assert_eq!(cyc.coefficients.len(), 4);
+        let mut boundary = [0i32; 4];
+        for (e, c) in vertices.chunks(2).zip(&cyc.coefficients) {
+            assert!(e[0] < e[1]);
+            boundary[e[1] as usize] += c;
+            boundary[e[0] as usize] -= c;
+        }
+        assert!(
+            boundary.iter().all(|b| b.rem_euclid(3) == 0),
+            "{boundary:?}"
+        );
+        // Cocycles of every dimension: one per pair, the essential one too.
+        // SAFETY: as above.
+        let coc = take_reps(unsafe {
+            tda_rips_reps_points(pts.as_ptr(), pts.len(), 2, 1, f64::INFINITY, 2, 1, 0b11)
+        })
+        .unwrap();
+        assert_eq!(coc.pairs, cyc.pairs);
+        assert_eq!(coc.index[0] as usize, coc.pairs.len() / 3);
+    }
+
+    #[test]
+    fn reps_errors_and_empty_output() {
+        let pts = [0.0, 0.0, 1.0];
+        // SAFETY: pts outlives the calls.
+        let e = take_reps(unsafe {
+            tda_rips_reps_points(pts.as_ptr(), pts.len(), 2, 1, f64::INFINITY, 2, 0, 1)
+        })
+        .unwrap_err();
+        assert_eq!(e.0, STATUS_INVALID_INPUT);
+        assert!(e.1.starts_with("invalid input: points length 3"), "{}", e.1);
+        // SAFETY: as above.
+        let e = take_reps(unsafe {
+            tda_rips_reps_points(pts.as_ptr(), 2, 2, 1, f64::INFINITY, 2, 7, 1)
+        })
+        .unwrap_err();
+        assert!(e.1.contains("kind must be 0"), "{}", e.1);
+        let m = [0.0, 1.0, 1.0, 0.0];
+        // SAFETY: m outlives the call; no dimension requested.
+        let r =
+            take_reps(unsafe { tda_rips_reps_matrix(m.as_ptr(), 4, 2, 1, f64::INFINITY, 2, 1, 0) })
+                .unwrap();
+        assert_eq!(r.index, vec![0, 0, 0]);
+        assert!(r.coefficients.is_empty());
+        assert_eq!(r.pairs.len(), 6);
     }
 
     #[test]

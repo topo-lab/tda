@@ -74,16 +74,16 @@ const GROUPS = [
       'enumeration (GUDHI `Rips_complex` simplices and values, no simplex tree), ' +
       'as typed arrays. `computeRipsPersistence*` compute the diagram directly, ' +
       'without a complex, with the same core; the values are GUDHI\'s. ' +
-      '`computeRipsPersistenceRipserWithRepresentatives*` ' +
-      '(vendored Ripser, double values) return the same pairs plus a ' +
-      'representative cycle per finite pair.',
+      '`computeRipsPersistenceWithRepresentatives*` (Rust core) return the same ' +
+      'pairs plus a representative cycle (finite pairs) or cocycle (every pair) ' +
+      'per pair.',
     methods: [
       'computeRipsComplex',
       'computeRipsComplexFromDistanceMatrix',
       'computeRipsPersistence',
       'computeRipsPersistenceFromDistanceMatrix',
-      'computeRipsPersistenceRipserWithRepresentatives',
-      'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix'
+      'computeRipsPersistenceWithRepresentatives',
+      'computeRipsPersistenceWithRepresentativesFromDistanceMatrix'
     ]
   },
   {
@@ -341,7 +341,7 @@ const HONESTY = [
   ['computeKFoldCoverComplex', ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses']],
   ['computeRipsComplex', ['Rips', 'Emission order']],
   ['computeRipsComplexFromDistanceMatrix', ['Rips', 'Emission order']],
-  ['computeRipsPersistenceRipserWithRepresentatives*', ['Rips', 'Ripser representative cycles']],
+  ['computeRipsPersistenceWithRepresentatives*', ['Rips', 'Rips representatives']],
   ['computeRipsPersistence*', ['Rips', 'Rust core', 'Rust core: limits']],
   ['computeEllipsoidRipsComplex', ['Ellipsoid complex', 'Ellipsoid solver', 'q = 1 equals Rips']],
   ['computeEllipsoidCechComplex', ['Ellipsoidal \u010cech complex', 'Ellipsoidal \u010cech solver', 'Ellipsoidal \u010cech: filtration monotonicity']],

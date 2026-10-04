@@ -75,38 +75,20 @@ SOFTWARE.
   predicates, backing the weighted alpha complex.
 
 
-## Ripser
+## Ripser — no longer vendored (removed 2026-10-05)
 
-- **License:** MIT (`third_party/ripser/COPYING.txt`) plus the enhancement-grant
-  clause in `third_party/ripser/CONTRIBUTING.txt` (also inlined in the
-  `ripser.cpp` header). Publishing library-embed enhancements without a
-  separate written license grants Ulrich Bauer a perpetual non-exclusive
-  license to those enhancements.
-- **Upstream:** https://github.com/Ripser/ripser
-- **Pinned commit:** `01add51ff64aaf40889483260cc5c3b7d0f2a1e7`
-  (`third_party/ripser/RIPSER-COMMIT.txt`)
-- **Second pinned commit — the `tight-representative-cycles` branch:**
-  `f5452008659775f4d8d7b57b60e3b11349b9bb90`, same repository, same author,
-  same MIT licence and the same `CONTRIBUTING.txt` enhancement-grant clause
-  (the branch does not modify either file). The representative-cycle code in
-  the vendored `ripser.cpp` derives from it. It is **not** a descendant of the
-  master pin above — it forked at `4fc9585` in January 2021 — so its diff was
-  back-ported by hand rather than applied, and every line taken from it is
-  itemized in `third_party/ripser/README.md`. Two sibling branches,
-  `representative-cocycles` (`5cca59662bc5c5ffab16a6cd74d491442d0821d5`) and
-  `representative-cycles` (`4d61b79efe086c5feef14ff059c8f4744bbd1519`), were
-  read and not taken; nothing from them ships except upstream's own
-  `print_chain` by-value fix, credited in the README delta.
-- **Components used:** library-adapted `ripser.cpp` compiled with
-  `-DRIPSER_AS_LIB` and `USE_COEFFICIENTS` (no `main`, pairs and
-  representative cycles collected instead of printed). Robin-hood hashmap
-  submodule is **not** vendored.
-- **Entry points:** `computeRipsPersistenceRipserWithRepresentatives` /
-  `computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix` only
-  (representative cycles); Rips persistence itself runs the Rust core.
-  Filtration values are `double` in this copy (`value_t`, a local change).
-- **Local delta:** documented in `third_party/ripser/README.md` and
-  `docs/RIPSER.md`.
+Until 2026-10-05 a vendored copy of Ripser (MIT plus the enhancement-grant
+clause of its `CONTRIBUTING.txt`; master `01add51ff64aaf40889483260cc5c3b7d0f2a1e7`
+with a hand back-port of the `tight-representative-cycles` branch,
+`f5452008659775f4d8d7b57b60e3b11349b9bb90`) was compiled into the module for
+the representative-cycle methods. It is gone: the representatives
+(`computeRipsPersistenceWithRepresentatives*`) are computed by the Rust core
+(see "Rust core" below), which links no Ripser code, so no Ripser file ships
+and its licence text is no longer reproduced. The Rust core's cycles reduce
+past the pivot ("exhaustive reduction"), the idea of that upstream branch,
+credited in `rust/tda-core/src/rips/reps.rs`; the code was written for this
+package, not ported from `ripser.cpp`. ripser.py is used as a black-box test
+oracle only (`test/fixtures/rips_representatives/ripser_py.json`).
 
 ## Not vendored: ellipsoid-complex reference implementations
 
@@ -221,7 +203,7 @@ complex, the box filtration and the volume-optimal cycles.
   National Laboratory (subject to receipt of any required approvals from the
   U.S. Dept. of Energy). All rights reserved.", the three standard BSD
   conditions, and a *voluntary* enhancements grant-back paragraph of the same
-  shape already accepted here for Ripser. `LEGAL.txt` adds the
+  shape as Ripser's, accepted here while Ripser was vendored. `LEGAL.txt` adds the
   standard US Department of Energy government-purpose notice. Commercially
   usable, MIT-compatible, and not a close call.
 - **Repository:** https://github.com/mrzv/dionysus
@@ -310,7 +292,7 @@ rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
 None of them was read, installed or run for `ladder/`; the engine is written
 from arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and
 arXiv:2204.11080, and its oracles are this package's own (dense linear
-algebra, Hom dimensions, Ripser for the row diagrams).
+algebra, Hom dimensions, the Rips engine for the row diagrams).
 
 ## Boost
 
@@ -359,11 +341,14 @@ algebra, Hom dimensions, Ripser for the row diagrams).
 
 ## Rust core (linked into `dist/persistent_cohomology.wasm`)
 
-- **Own code:** `rust/tda-core` (Rips and cubical persistence, exact diagram
-  distances) and `rust/tda-core-c` (its C ABI for the Emscripten module), MIT,
+- **Own code:** `rust/tda-core` (Rips persistence and its representative
+  cycles and cocycles, cubical persistence, exact diagram distances) and
+  `rust/tda-core-c` (its C ABI for the Emscripten module), MIT,
   part of this package. Neither has runtime dependencies (`tda-core` uses
   `serde_json` in its tests only). The algorithms are written from the papers
-  cited in the module docs (Bauer's Ripser paper, Boissonnat–Pritam and
+  cited in the module docs (Bauer's Ripser paper, de Silva–Morozov–
+  Vejdemo-Johansson for the cohomology/homology duality the representative
+  cycles rest on, Boissonnat–Pritam and
   Glisse–Pritam for edge collapse, union-find with Alexander duality for
   cubical complexes, the network simplex and Kerber–Morozov–Nigmetov for the
   diagram distances); the diagram distances are ported from ot-wasm

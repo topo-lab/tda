@@ -53,12 +53,14 @@ test('every public wrapper method appears in the README', () => {
 test('the reference covers the methods the hand-written section used to omit', () => {
   // These were public and undocumented before the reference was generated
   // (computeRipsPersistence* replaced computeRipsPersistenceRipser* and
-  // computeRipsComplexPersistence on 2026-10-05).
+  // computeRipsComplexPersistence on 2026-10-05, and
+  // computeRipsPersistenceWithRepresentatives* replaced
+  // computeRipsPersistenceRipserWithRepresentatives* the same day).
   const previouslyMissing = [
     'computeRipsPersistence',
     'computeRipsPersistenceFromDistanceMatrix',
-    'computeRipsPersistenceRipserWithRepresentatives',
-    'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix',
+    'computeRipsPersistenceWithRepresentatives',
+    'computeRipsPersistenceWithRepresentativesFromDistanceMatrix',
     'computeVolumeOptimalCycle',
     'computeVolumeOptimalCyclesMergeTree'
   ];

@@ -57,53 +57,99 @@ export interface PersistenceResult {
 
 
 //=============================================================================
-// RIPSER REPRESENTATIVE CYCLES
+// RIPS REPRESENTATIVES
 //=============================================================================
 
 /**
- * One finite persistence pair together with a representative CYCLE — the
- * loop (H1), surface (H2), ... that the bar stands for, in simplices.
+ * Which representatives `computeRipsPersistenceWithRepresentatives` returns.
  *
- * Not a cocycle. A representative cocycle is what Ripser's cohomology
- * reduction produces natively and nearly for free, but it is a function on
- * simplices rather than a chain on the cloud, so there is nothing to draw.
- * These come from a second, homology-side reduction; see docs/RIPSER.md.
- *
- * Guaranteed of every representative returned here:
- *  - it is a cycle (its boundary vanishes over Z/modulus);
- *  - every simplex in it has diameter <= `birth` (to single precision), and
- *    at least one has diameter exactly `birth`;
- *  - it is not a boundary before `death`.
- *
- * NOT guaranteed: that it is the shortest such cycle. See docs/RIPSER.md on
- * what "tight" does and does not mean.
+ *  - `'cycles'` (homology): a chain of simplices with zero boundary, every
+ *    simplex present at the bar's birth: the loop (H1) or closed surface (H2)
+ *    on the cloud that the bar stands for, the thing to draw. One per finite
+ *    pair; essential classes get none.
+ *  - `'cocycles'` (cohomology): a function on simplices whose coboundary
+ *    vanishes below the bar's death and which vanishes below its birth (what
+ *    ripser.py's `do_cocycles` returns; what circular coordinates integrate).
+ *    One per pair, essential classes included.
  */
-export interface RipserRepresentativeCycle {
-  /** Homology dimension: 1 = loop, 2 = void. */
+export type RipsRepresentativeKind = 'cycles' | 'cocycles';
+
+/** Options of `computeRipsPersistenceWithRepresentatives`. */
+export interface RipsRepresentativesOptions {
+  /** `'cycles'` (default) or `'cocycles'`. */
+  kind?: RipsRepresentativeKind;
+  /**
+   * Homology dimensions to return representatives for; default every
+   * dimension `0..maxDim`. Dimensions above `maxDim` are ignored; `[]` returns
+   * the diagram alone.
+   */
+  dimensions?: number[];
+}
+
+/**
+ * The representative of one pair: a cycle or a cocycle (see
+ * `RipsRepresentativeKind`), as simplices and Z/modulus coefficients.
+ *
+ * Checked of every representative (test/rips_representatives.test.mjs,
+ * against the input itself): a cycle has zero boundary, every simplex has
+ * diameter <= `birth` and one exactly `birth`, it is not a cycle born before
+ * `birth` plus a boundary before `death`, and it is a boundary at `death`
+ * up to cycles born before `birth`; a cocycle has zero coboundary on every
+ * simplex of diameter < `death` (inside the complex, for an essential
+ * class), non-zero coboundary on some simplex of diameter `death`, and every
+ * simplex has diameter in [`birth`, `death`]. For each bar the cocycle
+ * evaluates non-zero on the cycle. Representatives are not unique; these
+ * are not the shortest ones either.
+ */
+export interface RipsRepresentative {
+  /** Index of the pair it stands for in the result's `pairs`. */
+  pairIndex: number;
+  /** Homology dimension: 0 = component, 1 = loop, 2 = void. */
   dimension: number;
   birth: number;
   death: number;
   /**
-   * The simplices of the cycle, each given as `dimension + 1` vertex indices
-   * into the input cloud, ascending. For `dimension` 1 these are the edges of
-   * the loop.
+   * The simplices, each `dimension + 1` vertex indices into the input
+   * (ascending), in filtration order. A simplex is oriented by its ascending
+   * vertex order.
    */
   simplices: number[][];
   /**
-   * Field coefficient of each simplex, aligned with `simplices`, normalized
-   * to (-modulus/2, modulus/2]. Always 1 when `modulus` is 2.
+   * Field coefficient of each simplex, aligned with `simplices`, in
+   * (-modulus/2, modulus/2]. Always 1 when `modulus` is 2.
    */
   coefficients: number[];
-  /** Unique sorted vertex indices touched by the cycle (Explorer highlight). */
+  /** Unique sorted vertex indices touched by the simplices (Explorer highlight). */
   vertices: number[];
 }
 
-export interface RipserRepresentativesResult extends PersistenceResult {
+/**
+ * The representatives as the engine returns them: representative `i` stands
+ * for `pairs[pairIndex[i]]` (increasing in `i`); its simplices are
+ * `simplexOffsets[i] .. simplexOffsets[i + 1]`, with coefficients at the same
+ * positions of `coefficients` and vertex ids, `dimension + 1` per simplex, in
+ * `vertices[vertexOffsets[i] .. vertexOffsets[i + 1]]`.
+ */
+export interface FlatRipsRepresentatives {
+  pairIndex: Uint32Array;
+  simplexOffsets: Uint32Array;
+  vertexOffsets: Uint32Array;
+  vertices: Uint32Array;
+  coefficients: Int32Array;
+}
+
+export interface RipsRepresentativesResult extends PersistenceResult {
+  /** The kind of representative returned. */
+  kind: RipsRepresentativeKind;
   /**
-   * One entry per finite pair whose dimension was requested. Essential
-   * (infinite) bars never get one — upstream does not compute them.
+   * One per pair of the requested dimensions (cycles: finite pairs only), in
+   * pair order. Materialized from `flatRepresentatives` on first read.
    */
-  representatives: RipserRepresentativeCycle[];
+  representatives: RipsRepresentative[];
+  /** The pairs as `[dimension, birth, death] * m` (non-enumerable). */
+  readonly flatPairs: Float64Array;
+  /** The representatives as typed arrays (non-enumerable). */
+  readonly flatRepresentatives: FlatRipsRepresentatives;
 }
 
 //=============================================================================
@@ -130,6 +176,11 @@ export interface VolumeOptimalCycleResult {
 // MODULE INTERFACE
 //=============================================================================
 
+/** What `ripsRepresentativesFlat` returns: the pairs and the flat representatives. */
+export interface RawRipsRepresentatives extends FlatRipsRepresentatives {
+  pairs: Float64Array;
+}
+
 export interface GudhiPersistentCohomologyModule {
   // Emscripten exception-handling helpers (-s EXPORT_EXCEPTION_HANDLING_HELPERS=1).
   // Optional so a wrapper can still load an older dist/ that lacks them.
@@ -149,9 +200,10 @@ export interface GudhiPersistentCohomologyModule {
   // Rips persistence (Rust core): flat [dimension, birth, death] * m
   ripsPersistenceFlat(points: ArrayLike<number>, dimension: number, maxDim: number, threshold: number, modulus: number): Float64Array;
   ripsPersistenceFromDistanceMatrixFlat(distanceMatrix: ArrayLike<number>, numPoints: number, maxDim: number, threshold: number, modulus: number): Float64Array;
-  // Representative cycles (vendored Ripser, double values)
-  computeRipsPersistenceRipserWithRepresentatives(points: any, dimension: number, maxDim: number, threshold: number, modulus: number, representativeDims: any): any;
-  computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxDim: number, threshold: number, modulus: number, representativeDims: any): any;
+  // Rips persistence with representatives (Rust core): kind 0 = cycles,
+  // 1 = cocycles; bit d of dimsMask asks for dimension d.
+  ripsRepresentativesFlat(points: ArrayLike<number>, dimension: number, maxDim: number, threshold: number, modulus: number, kind: number, dimsMask: number): RawRipsRepresentatives;
+  ripsRepresentativesFromDistanceMatrixFlat(distanceMatrix: ArrayLike<number>, numPoints: number, maxDim: number, threshold: number, modulus: number, kind: number, dimsMask: number): RawRipsRepresentatives;
 
   // Čech Complex (src/geom; minimal-enclosing-ball filtration, not GUDHI's
   // Cech_complex header)

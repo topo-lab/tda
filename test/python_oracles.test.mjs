@@ -40,17 +40,17 @@ function vectorValues(vector) {
   finally { vector.delete(); }
 }
 
-fixtures.rips.forEach((c, i) => test(`Python Rips, persistence, Betti and Ripser #${i}`, () => {
+fixtures.rips.forEach((c, i) => test(`Python Rips, persistence and Betti #${i}`, () => {
   const result = engine.computeRipsComplex(c.points, c.dimension, c.threshold, 3);
   complex(materialize(result), c.simplices, 'computeRipsComplex');
   pairs(materialize(engine.computePersistence(result, c.field)), c.pairs, 'computeRipsComplex');
   complex(materialize(engine.computeRipsComplexFromDistanceMatrix(c.matrix, c.points.length / c.dimension, c.threshold, 3)), c.simplices, 'computeRipsComplexFromDistanceMatrix');
   const expected = c.pairs.filter(p => p.dimension <= 2);
-  // Rips persistence (the Rust core) and the vendored Ripser both compute in
+  // Rips persistence (the Rust core, collapsed and uncollapsed) computes in
   // double; GUDHI's Python build is the oracle.
   pairs(materialize(engine.computeRipsPersistence(c.points, c.dimension, 2, c.threshold, c.field)), expected, 'Rips persistence points');
   pairs(materialize(engine.computeRipsPersistenceFromDistanceMatrix(c.matrix, c.points.length / c.dimension, 2, c.threshold, c.field)), expected, 'Rips persistence matrix');
-  if (c.field <= 251) pairs(engine.computeRipsPersistenceRipserWithRepresentatives(c.points, c.dimension, 2, c.threshold, c.field, []).pairs, expected, 'Ripser points');
+  pairs(engine.computeRipsPersistenceWithRepresentatives(c.points, c.dimension, 2, c.threshold, c.field, { dimensions: [] }).pairs, expected, 'Rips persistence with representatives');
   pairs(materialize(engine.computeRipsPipeline(c.points, c.dimension, c.threshold, 3, c.field).pairs), c.pairs, 'pipeline');
   // The oracle's own complex (GUDHI's get_filtration: closed and monotone), as typed arrays.
   const oracleComplex = flatten(c.simplices);

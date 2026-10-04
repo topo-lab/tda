@@ -24,6 +24,9 @@ pub(crate) trait Field {
     fn inv(&self, a: Self::E) -> Self::E;
     /// `a == 0`.
     fn is_zero(&self, a: Self::E) -> bool;
+    /// `a` as an integer in `(-p/2, p/2]` (1 for every element of Z/2 but 0,
+    /// which is never stored).
+    fn signed(&self, a: Self::E) -> i32;
 }
 
 /// The field with two elements.
@@ -48,6 +51,10 @@ impl Field for Z2 {
     #[inline(always)]
     fn is_zero(&self, _a: ()) -> bool {
         false
+    }
+    #[inline(always)]
+    fn signed(&self, _a: ()) -> i32 {
+        1
     }
 }
 
@@ -124,6 +131,15 @@ impl Field for Zp {
     fn is_zero(&self, a: u32) -> bool {
         a == 0
     }
+    #[inline(always)]
+    fn signed(&self, a: u32) -> i32 {
+        // p <= 46337, so both branches fit an i32.
+        if a > self.p / 2 {
+            a as i32 - self.p as i32
+        } else {
+            a as i32
+        }
+    }
 }
 
 /// Trial division; the moduli of interest are tiny.
@@ -168,6 +184,13 @@ mod tests {
                 assert_eq!(f.mul(a, f.inv(a)), 1, "p={p} a={a}");
             }
             assert_eq!(f.add(f.sign(true), f.one()), 0);
+            assert_eq!(f.signed(f.sign(true)), -1);
+            assert_eq!(f.signed(f.one()), 1);
+            for a in 0..p {
+                let s = f.signed(a);
+                assert!(2 * s > -(p as i32) && 2 * s <= p as i32, "p={p} a={a}");
+                assert_eq!((s + p as i32) as u32 % p, a);
+            }
         }
     }
 

@@ -38,9 +38,10 @@ export interface Simplex {
 }
 
 /**
- * Object result of the Čech, ellipsoidal Čech and witness builders
- * (`computeCechComplex`, `computeEllipsoidCechComplex`,
- * `computeEuclideanWitnessComplex`); every other builder returns typed arrays.
+ * Object result of the Čech, Delaunay–Čech, ellipsoidal Čech and witness
+ * builders (`computeCechComplex`, `computeDelaunayCechComplex`,
+ * `computeEllipsoidCechComplex`, `computeEuclideanWitnessComplex`); every
+ * other builder returns typed arrays.
  */
 export interface AlphaComplexResult {
   /** Every simplex of the complex, in filtration order. */
