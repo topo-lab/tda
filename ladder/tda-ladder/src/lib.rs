@@ -30,7 +30,10 @@
 pub mod approx;
 pub mod brick_search;
 pub mod cl4;
+// Generated files: kept byte-for-byte as their generators write them.
+#[rustfmt::skip]
 mod cl4_data;
+#[rustfmt::skip]
 mod cl4_universal;
 pub mod complex;
 pub mod courses;

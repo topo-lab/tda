@@ -61,6 +61,24 @@ jobs:
           GUDHI_INCLUDE_DIR: ${{ github.workspace }}/headers
           BOOST_INCLUDE_DIR: ${{ github.workspace }}/headers
 
+      # The commutative-ladder engine (ladder/, Rust) ships in dist/ladder.
+      # wasm-bindgen-cli must match the crate's pin (0.2.128). apt's binaryen
+      # is too old for wasm-bindgen's externref table, so wasm-opt comes from
+      # the pinned upstream release (the maintainer toolchain is version 132).
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-bindgen-cli 0.2.128 and binaryen 132
+        run: |
+          cargo install wasm-bindgen-cli --locked --version 0.2.128
+          curl --fail --show-error --location --retry 3 -o binaryen.tar.gz https://github.com/WebAssembly/binaryen/releases/download/version_132/binaryen-version_132-x86_64-linux.tar.gz
+          tar xzf binaryen.tar.gz
+          echo "$PWD/binaryen-version_132/bin" >> "$GITHUB_PATH"
+
+      - name: Build the ladder engine
+        run: npm run build:ladder
+
       - name: Build TypeScript wrapper
         run: npm run build:ts
 
@@ -73,6 +91,22 @@ jobs:
         with:
           name: dist
           path: dist/
+
+  # The Rust ladder engine on its own: formatting, lints as errors, the unit
+  # and oracle tests, and the check that the embedded CL(4) data still matches
+  # ladder/fixtures/cl4_courses.json.
+  ladder-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: cargo fmt --check, clippy -D warnings, cargo test, record check
+        run: npm run test:ladder:rust
 
   # Only the existing tag-release path needs write permission. Builds and PR
   # tests retain a read-only token; no release is created by this workflow.
