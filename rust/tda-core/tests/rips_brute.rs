@@ -229,3 +229,56 @@ fn projective_plane_torsion() {
         }
     }
 }
+
+/// The point-cloud path finds neighbours with a uniform grid for small
+/// thresholds in up to 3 dimensions; the distance-matrix path scans all
+/// pairs. Same distances, so the diagrams must be identical. Covers
+/// lattices (distances exactly at the threshold), duplicates, large
+/// coordinate offsets and thresholds so small that the grid is coarsened.
+#[test]
+fn grid_neighbour_search_matches_all_pairs() {
+    let mut rng = Rng(99);
+    for case in 0..60 {
+        let n = rng.range(64, 400);
+        let dim = rng.range(1, 3);
+        let offset = if case % 5 == 0 { 1e6 } else { 0.0 };
+        let lattice = case % 3 == 0;
+        let pts: Vec<f64> = (0..n * dim)
+            .map(|_| {
+                offset
+                    + if lattice {
+                        rng.below(12) as f64 * 0.25
+                    } else {
+                        rng.f64()
+                    }
+            })
+            .collect();
+        let threshold = match case % 4 {
+            0 if lattice => 0.25, // exactly the lattice spacing
+            1 => 1e-7,            // forces a coarsened grid
+            _ => 0.05 + 0.2 * rng.f64(),
+        };
+        let mut m = vec![0.0f64; n * n];
+        for i in 0..n {
+            for j in 0..i {
+                let d = euclid(&pts[j * dim..(j + 1) * dim], &pts[i * dim..(i + 1) * dim]);
+                m[i * n + j] = d;
+                m[j * n + i] = d;
+            }
+        }
+        let opts = RipsOptions {
+            threshold,
+            max_dim: 1,
+            modulus: 2,
+            collapse: Collapse::Never,
+        };
+        let a = rips_from_points(&pts, dim, &opts).unwrap();
+        let b = rips_from_distance_matrix(&m, n, &opts).unwrap();
+        assert!(!a.is_empty());
+        assert_same(
+            a,
+            b,
+            &format!("case {case} n={n} dim={dim} t={threshold} lattice={lattice}"),
+        );
+    }
+}
