@@ -196,7 +196,7 @@ fn projective_plane_torsion() {
             }
         }
     }
-    for p in [2u32, 3, 5] {
+    for p in [2u32, 3, 5, 46337] {
         for max_dim in 0..=3usize {
             let mm = m.clone();
             let dist = move |i: usize, j: usize| mm[j * n + i];
@@ -281,4 +281,57 @@ fn grid_neighbour_search_matches_all_pairs() {
             &format!("case {case} n={n} dim={dim} t={threshold} lattice={lattice}"),
         );
     }
+}
+
+/// Coefficient fields past the old limit of 251 (the vendored Ripser kept a
+/// coefficient in a byte), up to GUDHI's limit 46337, the largest prime with
+/// (p - 1)^2 < 2^31.
+///
+/// Failure list, written before check_modulus was widened:
+///  1. a product of two coefficients overflowing (46336^2 is 2^31 - 2^20 - ...,
+///     inside u32 but not inside i32) ................................. p = 46337
+///  2. an inverse-table entry wrong for some residue ..... field.rs unit test
+///  3. the sign of a facet (-1 = p - 1) mishandled for large p .... random cases
+///  4. the check rejecting a valid prime or accepting 46349 .... field.rs unit test
+///  5. torsion: RP^2 over a large odd prime behaves like Z/3 ... projective_plane_torsion
+#[test]
+fn large_prime_fields_match_brute_force() {
+    let mut rng = Rng(46337);
+    for case in 0..300 {
+        let n = rng.range(4, 12);
+        let dim = rng.range(1, 4);
+        let pts = cloud(&mut rng, n, dim, case % 3 == 0);
+        let max_dim = rng.range(1, 3);
+        let modulus = [257u32, 1009, 46337][case % 3];
+        let dist =
+            |i: usize, j: usize| euclid(&pts[i * dim..(i + 1) * dim], &pts[j * dim..(j + 1) * dim]);
+        let threshold = if case % 2 == 0 {
+            f64::INFINITY
+        } else {
+            0.4 + rng.f64()
+        };
+        let want = brute_rips(n, &dist, threshold, max_dim as u32, i64::from(modulus));
+        for collapse in [Collapse::Never, Collapse::Always] {
+            let opts = RipsOptions {
+                threshold,
+                max_dim,
+                modulus,
+                collapse,
+            };
+            let got = rips_from_points(&pts, dim, &opts).unwrap();
+            assert_same(
+                got,
+                want.clone(),
+                &format!("case {case}: n={n} dim={dim} p={modulus} {collapse:?}"),
+            );
+        }
+    }
+    let opts = |modulus| RipsOptions {
+        threshold: f64::INFINITY,
+        max_dim: 1,
+        modulus,
+        collapse: Collapse::Auto,
+    };
+    assert!(rips_from_points(&[0.0, 1.0], 1, &opts(46349)).is_err());
+    assert!(rips_from_points(&[0.0, 1.0], 1, &opts(46341)).is_err());
 }

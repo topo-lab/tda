@@ -325,7 +325,9 @@ why, because the idea is attractive and wrong.**
 
 Ripser is not a persistence reducer that takes a boundary matrix. Its entry
 points take a point cloud or a dense distance matrix
-(`computeRipsPersistenceRipser`, `computeRipsPersistenceRipserFromDistanceMatrix`),
+(`computeRipsPersistenceRipser`, `computeRipsPersistenceRipserFromDistanceMatrix`
+at the time of this study; since 2026-10-05 Rips persistence is
+`computeRipsPersistence*`, the Rust core, which has the same property),
 and its speed comes precisely from *not* being given a complex: it enumerates
 Vietoris–Rips cofacets implicitly from the distance data and exploits apparent
 and emergent pairs that exist because the filtration is Vietoris–Rips. Hand it
@@ -375,8 +377,8 @@ root of `github.com/mrzv/dionysus` is a **modified (3-clause) BSD** agreement,
 through Lawrence Berkeley National Laboratory (subject to receipt of any
 required approvals from the U.S. Dept. of Energy). All rights reserved.",
 followed by the three standard BSD conditions and a *voluntary* enhancements
-grant-back paragraph — the same shape of clause already accepted here for Hera
-and for Ripser. `LEGAL.txt` adds the standard US Department of Energy
+grant-back paragraph — the same shape of clause already accepted here for
+Ripser (and, while it was vendored, for Hera). `LEGAL.txt` adds the standard US Department of Energy
 government-purpose notice. The documentation says it plainly: "Modified BSD
 license (because GPL causes too many problems in academic software)."
 

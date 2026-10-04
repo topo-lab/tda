@@ -1,13 +1,17 @@
 /**
- * Differential check of the vendored Ripser path against the engine's GUDHI
- * Rips path, on the committed fixtures rather than on a four-point square.
+ * Differential check of the vendored Ripser (the representative-cycle path,
+ * computeRipsPersistenceRipserWithRepresentatives*) against the engine's
+ * GUDHI Rips complex, on the committed fixtures rather than on a four-point
+ * square. (computeRipsPersistence, the Rust core, is checked against both in
+ * test/rust_core.test.mjs and test/engine_routing.test.mjs.)
  *
  * The conventions compared here are the ones docs/RIPSER.md states, and each
  * one is a place the two paths could silently disagree:
  *   - a finite `threshold` is a DIAMETER cutoff on both sides;
  *   - Ripser's `maxDim = k` reduces against (k+1)-cofacets, so GUDHI needs
  *     maxSimplexDimension >= k + 1 to show the same H_k deaths;
- *   - Ripser stores filtrations as float32, so equality is single precision;
+ *   - this copy of Ripser stores filtrations as double (value_t), so the
+ *     values must be equal, not merely close;
  *   - only dimensions 0..maxDim are compared: at the (k+1)-cap GUDHI also
  *     reports H_(k+1) classes that cannot die for want of (k+2)-simplices,
  *     which are artifacts of the cap and not features;
@@ -62,10 +66,10 @@ const norm = (pairs, threshold, maxDim) =>
     // the docs require to see H_maxDim deaths, additionally reports H_(maxDim+1)
     // classes that can never die for want of (maxDim + 2)-simplices: artifacts
     // of the cap, not features. Compare the dimensions both paths claim.
-    .filter((p) => p.d <= maxDim && p.x > p.b + 1e-6)
+    .filter((p) => p.d <= maxDim && p.x > p.b)
     .sort((a, b) => a.d - b.d || a.b - b.b || a.x - b.x);
 
-const close = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+const close = (a, b) => a === b;
 
 const same = (a, b) =>
   a.length === b.length &&
@@ -90,14 +94,14 @@ describe('Ripser agrees with the GUDHI Rips path on the fixtures', () => {
         const complex = g.computeRipsComplex(pts, dim, threshold, c.maxDim + 1);
         const gudhi = norm(g.computePersistence(complex.simplices, 2).pairs, threshold, c.maxDim);
         const ripser = norm(
-          g.computeRipsPersistenceRipser(pts, dim, c.maxDim, threshold, 2).pairs,
+          g.computeRipsPersistenceRipserWithRepresentatives(pts, dim, c.maxDim, threshold, 2, []).pairs,
           threshold,
           c.maxDim
         );
         assert.strictEqual(ripser.length, gudhi.length,
           `bar count: GUDHI ${gudhi.length}, Ripser ${ripser.length}`);
         assert.ok(gudhi.length > 0, 'the case should produce bars at all');
-        assert.ok(same(gudhi, ripser), 'diagrams differ beyond single precision');
+        assert.ok(same(gudhi, ripser), 'diagrams differ');
       });
     }
   }
@@ -116,9 +120,9 @@ describe('Ripser agrees with the GUDHI Rips path on the fixtures', () => {
         D[i * n + j] = Math.sqrt(s);
       }
     }
-    const fromPoints = norm(g.computeRipsPersistenceRipser(pts, dim, 1, 1.2, 2).pairs, 1.2, 1);
+    const fromPoints = norm(g.computeRipsPersistenceRipserWithRepresentatives(pts, dim, 1, 1.2, 2, []).pairs, 1.2, 1);
     const fromMatrix = norm(
-      g.computeRipsPersistenceRipserFromDistanceMatrix(D, n, 1, 1.2, 2).pairs, 1.2, 1
+      g.computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(D, n, 1, 1.2, 2, []).pairs, 1.2, 1
     );
     assert.ok(fromPoints.length > 0);
     assert.ok(same(fromPoints, fromMatrix));

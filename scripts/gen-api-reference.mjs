@@ -63,34 +63,38 @@ const GROUPS = [
     ]
   },
   {
-    title: 'Rips and Ripser',
+    title: 'Rips',
     blurb:
-      'The default `computeRipsComplex*` methods build a GUDHI simplex tree. ' +
-      'The `*Manual` methods are the older hand-rolled expansion, kept as a ' +
-      'differential-tested fallback. The `*Ripser*` methods skip the simplex ' +
-      'tree and return pairs directly.',
+      '`computeRipsComplex*` build the complex (GUDHI `Rips_complex`, a ' +
+      'simplex tree). `computeRipsPersistence*` compute the diagram directly, ' +
+      'without a complex, with the Rust core linked into the module; the ' +
+      'values are GUDHI\'s. `computeRipsPersistenceRipserWithRepresentatives*` ' +
+      '(vendored Ripser, double values) return the same pairs plus a ' +
+      'representative cycle per finite pair.',
     methods: [
       'computeRipsComplex',
-      'computeRipsComplexManual',
       'computeRipsComplexFromDistanceMatrix',
-      'computeRipsComplexFromDistanceMatrixManual',
-      'computeRipsComplexPersistence',
-      'computeRipsPersistenceRipser',
-      'computeRipsPersistenceRipserFromDistanceMatrix',
+      'computeRipsPersistence',
+      'computeRipsPersistenceFromDistanceMatrix',
       'computeRipsPersistenceRipserWithRepresentatives',
       'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix'
     ]
   },
   {
     title: 'Alpha complexes',
-    blurb: 'Weighted alpha complex over the Geogram kernel. Filtration values are squared radii.',
-    methods: ['computeWeightedAlphaComplex', 'computeAlphaComplexPersistence']
+    blurb:
+      'Weighted alpha complex over the Geogram kernel. Filtration values are ' +
+      'squared radii. For the complex and its persistence in one call, use ' +
+      '`computeWeightedAlphaPipeline` below.',
+    methods: ['computeWeightedAlphaComplex']
   },
   {
     title: 'Cubical complexes',
     blurb:
       '`dimensions[0]` is the fastest-varying axis: `[width, height]` for a ' +
-      'row-major image, `[width, height, depth]` for a row-major volume.',
+      'row-major image, `[width, height, depth]` for a row-major volume. ' +
+      'Persistence of 2D and 3D grids runs the Rust core; other dimensions run ' +
+      'GUDHI\'s bitmap complex.',
     methods: [
       'computeCubicalComplex',
       'computeCubicalComplex2D',
@@ -129,9 +133,10 @@ const GROUPS = [
   {
     title: 'Distances between diagrams',
     blurb:
-      'The default Wasserstein methods call the vendored Hera optimal-transport ' +
-      'solver. The `*Greedy` methods are the older one-sided approximation and ' +
-      'are not optimal transport.',
+      'Exact distances, by the Rust core: the bottleneck distance (augmenting ' +
+      'paths over a k-d tree) and the q-Wasserstein distance (network simplex ' +
+      'on the diagonal-augmented transport problem). The `*Greedy` methods are ' +
+      'the older one-sided approximation and are not optimal transport.',
     methods: [
       'computeBottleneckDistance',
       'computeBottleneckDistanceForDimension',
@@ -179,8 +184,6 @@ const GROUPS = [
       'computeKFoldCoverPipeline',
       'buildKFoldCoverComplexHandle',
       'computePersistenceFlat',
-      'computeCubicalPersistenceFlat',
-      'computeCubicalPersistenceFromVertices2DFlat',
       'complexHandleCount'
     ]
   },
@@ -330,15 +333,11 @@ const HONESTY = [
   ['complexHandleCount', ['Flat typed-array ABI']],
   ['computeCechComplex', ['Geometry provenance', 'Čech: filtration monotonicity']],
   ['computeWeightedAlphaComplex', ['Alpha', 'Alpha cutoff', 'Geometry provenance']],
-  ['computeAlphaComplexPersistence', ['Alpha']],
   ['computeKFoldCoverComplex', ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses']],
   ['computeRipsComplex', ['Rips']],
-  ['computeRipsComplexManual', ['Rips']],
   ['computeRipsComplexFromDistanceMatrix', ['Rips']],
-  ['computeRipsComplexFromDistanceMatrixManual', ['Rips']],
-  ['computeRipsComplexPersistence', ['Rips']],
   ['computeRipsPersistenceRipserWithRepresentatives*', ['Rips', 'Ripser representative cycles']],
-  ['computeRipsPersistenceRipser*', ['Rips']],
+  ['computeRipsPersistence*', ['Rips', 'Rust core', 'Rust core: limits']],
   ['computeEllipsoidRipsComplex', ['Ellipsoid complex', 'Ellipsoid solver', 'q = 1 equals Rips']],
   ['computeEllipsoidCechComplex', ['Ellipsoidal \u010cech complex', 'Ellipsoidal \u010cech solver', 'Ellipsoidal \u010cech: filtration monotonicity']],
   ['computeEllipsoidGeometry', ['Ellipsoid complex', 'Ellipsoid oracles']],
@@ -346,13 +345,16 @@ const HONESTY = [
   ['computeWingGeometry', ['Wing']],
   ['computeBoxFiltration', ['Box filtration', 'Box filtration: quantization', 'Box filtration: what it accepts']],
   ['computeEuclideanWitnessComplex', ['Witness']],
+  ['computeCubicalPersistence*', ['Cubical axis order', 'Rust core', 'Rust core: limits']],
   ['computeCubical*', ['Cubical axis order']],
   ['computeZigzagPersistenceFast', ['Zigzag backends', 'Zigzag fast path: what it buys', 'Zigzag fast path: what it does not do']],
   ['computeFilteredZigzagPersistenceFast', ['Zigzag backends', 'Zigzag fast path: what it buys', 'Zigzag fast path: what it does not do']],
   ['computeZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],
   ['computeFilteredZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],
   ['computeVolumeOptimalCycle*', [NOT_TO_CLAIM]],
-  ['computeWasserstein*', ['Wasserstein']],
+  ['computeWassersteinDistanceGreedy', ['Wasserstein']],
+  ['computeWassersteinDistanceForDimensionGreedy', ['Wasserstein']],
+  ['computeWasserstein*', ['Wasserstein', 'Wasserstein: size limit']],
   ['computeBottleneck*', ['Bottleneck']]
 ];
 

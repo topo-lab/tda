@@ -36,7 +36,7 @@ test('README API Reference carries the generated-section markers exactly once', 
 
 test('every public wrapper method appears in the README', () => {
   const { section, count } = generate();
-  assert.equal(count, 74, 'public method count changed; update this expectation deliberately');
+  assert.equal(count, 68, 'public method count changed; update this expectation deliberately');
 
   const documented = [...section.matchAll(/^##### `([A-Za-z0-9_]+)\(/gm)].map((m) => m[1]);
   assert.equal(documented.length, count);
@@ -48,12 +48,12 @@ test('every public wrapper method appears in the README', () => {
 });
 
 test('the reference covers the methods the hand-written section used to omit', () => {
-  // These eight were public and undocumented before the reference was generated.
+  // These were public and undocumented before the reference was generated
+  // (computeRipsPersistence* replaced computeRipsPersistenceRipser* and
+  // computeRipsComplexPersistence on 2026-10-05).
   const previouslyMissing = [
-    'computeAlphaComplexPersistence',
-    'computeRipsComplexPersistence',
-    'computeRipsPersistenceRipser',
-    'computeRipsPersistenceRipserFromDistanceMatrix',
+    'computeRipsPersistence',
+    'computeRipsPersistenceFromDistanceMatrix',
     'computeRipsPersistenceRipserWithRepresentatives',
     'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix',
     'computeVolumeOptimalCycle',

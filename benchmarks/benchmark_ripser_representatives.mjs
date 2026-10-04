@@ -2,7 +2,9 @@
  * What representative cycles cost, on the committed fixtures.
  *
  * Times three calls on the same input:
- *   pairs_ms  computeRipsPersistenceRipser            (the existing path)
+ *   pairs_ms  computeRipsPersistence                  (the Rust core; until
+ *             2026-10-05 this column timed the vendored Ripser's pairs-only
+ *             entry point, removed then)
  *   reps_ms   ...WithRepresentatives, every dimension (H0..maxDim)
  *   h1_ms     ...WithRepresentatives, [1] only        (what the Explorer draws)
  *
@@ -89,7 +91,7 @@ for (const testCase of CASES) {
   await gudhi.initialize();
 
   const pairsRun = timed(() =>
-    gudhi.computeRipsPersistenceRipser(points, dim, testCase.maxDim, testCase.threshold, 2));
+    gudhi.computeRipsPersistence(points, dim, testCase.maxDim, testCase.threshold, 2));
   const repsRun = timed(() =>
     gudhi.computeRipsPersistenceRipserWithRepresentatives(
       points, dim, testCase.maxDim, testCase.threshold, 2));

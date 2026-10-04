@@ -241,6 +241,52 @@ pub unsafe extern "C" fn tda_cubical_3d(
     ))
 }
 
+fn distance(r: Result<tda_core::diagram::DiagramMatching, Error>) -> TdaResult {
+    match r {
+        Ok(m) => ok(vec![m.distance]),
+        Err(e) => err(e),
+    }
+}
+
+/// Exact bottleneck distance between two diagrams given as flat
+/// `[birth, death, ...]` slices (`L_inf` ground metric; essential points
+/// matched among their own kind). Output: one value. See
+/// [`tda_core::diagram::bottleneck`].
+///
+/// # Safety
+/// `(a, a_len)` and `(b, b_len)` as for [`input`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_bottleneck(
+    a: *const f64,
+    a_len: usize,
+    b: *const f64,
+    b_len: usize,
+) -> TdaResult {
+    // SAFETY: forwarded caller contract.
+    let (a, b) = unsafe { (input(a, a_len), input(b, b_len)) };
+    distance(tda_core::diagram::bottleneck(a, b))
+}
+
+/// Exact Wasserstein distance `W_order` between two diagrams given as flat
+/// `[birth, death, ...]` slices, ground metric `L_internal_p`. Output: one
+/// value. See [`tda_core::diagram::wasserstein`].
+///
+/// # Safety
+/// `(a, a_len)` and `(b, b_len)` as for [`input`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_wasserstein(
+    a: *const f64,
+    a_len: usize,
+    b: *const f64,
+    b_len: usize,
+    order: f64,
+    internal_p: f64,
+) -> TdaResult {
+    // SAFETY: forwarded caller contract.
+    let (a, b) = unsafe { (input(a, a_len), input(b, b_len)) };
+    distance(tda_core::diagram::wasserstein(a, b, order, internal_p))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -289,6 +335,41 @@ mod tests {
         // SAFETY: empty input with a null pointer is allowed.
         let e = take(unsafe { tda_cubical_2d(core::ptr::null(), 0, 1, 1, 7) }).unwrap_err();
         assert_eq!(e.0, STATUS_INVALID_INPUT);
+    }
+
+    #[test]
+    fn distances_and_their_errors() {
+        let a = [0.0, 1.0, 0.5, 0.75];
+        let b = [0.1, 0.9];
+        // SAFETY: a and b outlive the calls.
+        let bn = take(unsafe { tda_bottleneck(a.as_ptr(), a.len(), b.as_ptr(), b.len()) }).unwrap();
+        assert_eq!(bn, vec![0.125]);
+        // SAFETY: as above.
+        let w = take(unsafe {
+            tda_wasserstein(a.as_ptr(), a.len(), b.as_ptr(), b.len(), 1.0, f64::INFINITY)
+        })
+        .unwrap();
+        assert_eq!(w.len(), 1);
+        assert!((w[0] - 0.225).abs() < 1e-15, "{w:?}");
+        let bad = [1.0, 0.0];
+        // SAFETY: as above.
+        let e = take(unsafe { tda_bottleneck(bad.as_ptr(), bad.len(), b.as_ptr(), b.len()) })
+            .unwrap_err();
+        assert_eq!(e.0, STATUS_INVALID_INPUT);
+        assert!(e.1.contains("diagram 1, point 0"), "{}", e.1);
+        // SAFETY: empty diagrams with null pointers are allowed.
+        let z = take(unsafe {
+            tda_wasserstein(
+                core::ptr::null(),
+                0,
+                core::ptr::null(),
+                0,
+                2.0,
+                f64::INFINITY,
+            )
+        })
+        .unwrap();
+        assert_eq!(z, vec![0.0]);
     }
 
     #[test]

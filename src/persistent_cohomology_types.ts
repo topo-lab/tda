@@ -28,12 +28,6 @@ export interface PersistencePair {
   death: number;
 }
 
-/** Numerical accuracy for Hera's auction distance, using L-infinity ground cost. */
-export interface WassersteinOptions {
-  /** Relative distance error bound in (0, 1]. Default 0.01. Zero does not request exact arithmetic. */
-  relativeError?: number;
-}
-
 /** A diagram indexed three ways over the same pairs. */
 export interface PersistenceDiagram {
   /** Every pair, in emission order. */
@@ -155,13 +149,13 @@ export interface GudhiPersistentCohomologyModule {
   // filtration algorithm reimplemented, not GUDHI's header)
   computeWeightedAlphaComplex3D(coords: any, maxSquaredRadius?: number): any;
 
-  // Rips Complex (GUDHI native, with explicit manual fallback APIs)
+  // Rips complex (GUDHI Rips_complex)
   computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
   computeRipsComplexFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
-  computeRipsComplexManual(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
-  computeRipsComplexFromDistanceMatrixManual(distanceMatrix: any, numPoints: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
-  computeRipsPersistenceRipser(points: any, dimension: number, maxDim: number, threshold?: number, modulus?: number): any;
-  computeRipsPersistenceRipserFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxDim: number, threshold?: number, modulus?: number): any;
+  // Rips persistence (Rust core): flat [dimension, birth, death] * m
+  ripsPersistenceFlat(points: ArrayLike<number>, dimension: number, maxDim: number, threshold: number, modulus: number): Float64Array;
+  ripsPersistenceFromDistanceMatrixFlat(distanceMatrix: ArrayLike<number>, numPoints: number, maxDim: number, threshold: number, modulus: number): Float64Array;
+  // Representative cycles (vendored Ripser, double values)
   computeRipsPersistenceRipserWithRepresentatives(points: any, dimension: number, maxDim: number, threshold: number, modulus: number, representativeDims: any): any;
   computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(distanceMatrix: any, numPoints: number, maxDim: number, threshold: number, modulus: number, representativeDims: any): any;
 
@@ -205,16 +199,9 @@ export interface GudhiPersistentCohomologyModule {
   getEssentialPairs(pairs: any): any;
   computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
 
-  // Bottleneck Distance (src/geom, exact; GUDHI's Bottleneck.h depends on
-  // CGAL's Kd_tree and is not compiled in)
-  computeBottleneckDistance(pairs1: any, pairs2: any, epsilon?: number): number;
-  computeBottleneckDistanceForDimension(pairs1: any, pairs2: any, dimension: number, epsilon?: number): number;
-
-  // Wasserstein Distance (Hera optimal transport, with explicit greedy fallbacks)
-  computeWassersteinDistance(pairs1: any, pairs2: any, q?: number): number;
-  computeWassersteinDistanceForDimension(pairs1: any, pairs2: any, dimension: number, q?: number): number;
-  computeWassersteinDistanceWithTolerance(pairs1: any, pairs2: any, q: number, relativeError: number): number;
-  computeWassersteinDistanceForDimensionWithTolerance(pairs1: any, pairs2: any, dimension: number, q: number, relativeError: number): number;
+  // Diagram distances (Rust core, exact): diagrams as flat [birth, death] * n
+  bottleneckDistanceFlat(diagram1: Float64Array, diagram2: Float64Array): number;
+  wassersteinDistanceFlat(diagram1: Float64Array, diagram2: Float64Array, q: number): number;
   /** Exact reduction simplex identities; empty death_simplex for essential bars. */
   getPersistentPairs(simplices: any, coeffField: number): any;
   computeWassersteinDistanceGreedy(pairs1: any, pairs2: any, q?: number): number;
@@ -249,9 +236,9 @@ export interface GudhiPersistentCohomologyModule {
   computeCubicalComplex(dimensions: any, filtrationValues: any): any;
   computeCubicalComplex2D(imageData: any, width: number, height: number): any;
   computeCubicalComplex3D(volumeData: any, width: number, height: number, depth: number): any;
-  computeCubicalPersistence(dimensions: any, filtrationValues: any, coeffField?: number): any;
-  computeCubicalPersistence2D(imageData: any, width: number, height: number, coeffField?: number): any;
-  computeCubicalPersistenceFromVertices2D(imageData: ArrayLike<number>, width: number, height: number): any;
+  // Cubical persistence: 2D/3D by the Rust core, other dimensions by GUDHI
+  cubicalPersistenceFlat(dimensions: number[], values: ArrayLike<number>, coeffField: number): Float64Array;
+  cubicalVertexPersistenceFlat(values: ArrayLike<number>, width: number, height: number): Float64Array;
 
   // Vector types (Emscripten bindings)
   VectorDouble: any;

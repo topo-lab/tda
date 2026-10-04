@@ -10,6 +10,10 @@
 //!   V-construction) and 3D volumes (T-construction) by union-find, with
 //!   Alexander duality for the top dimension, and a cohomology reduction for
 //!   H1 of volumes.
+//! * [`diagram`]: exact distances between persistence diagrams, the
+//!   Wasserstein distance `W_q` (network simplex on the diagonal-augmented
+//!   transport problem) and the bottleneck distance (k-d tree augmenting
+//!   paths over the candidate values), ported from ot-wasm.
 //!
 //! Everything is written from the papers. Filtration values are taken from
 //! the input (cubical) or computed in double precision in GUDHI's order
@@ -21,11 +25,14 @@
 #![warn(missing_docs)]
 
 pub mod cubical;
+pub mod diagram;
 mod field;
 mod heap;
 mod pivots;
 pub mod rips;
 mod sort;
+
+pub use field::MAX_MODULUS;
 
 use core::fmt;
 

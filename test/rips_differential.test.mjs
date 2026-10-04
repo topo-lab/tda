@@ -1,10 +1,10 @@
 /**
  * Deterministic differential and algebraic-oracle tests for Rips persistence.
  *
- * The four Rips entry points intentionally use two independent builders
- * (GUDHI's Rips_complex and the retained manual flag expansion) and two input
- * representations (coordinates and a distance matrix).  Integer-valued,
- * tie-heavy clouds stress exact-threshold handling, including duplicates.
+ * The Rips complex (GUDHI's Rips_complex) takes two input representations
+ * (coordinates and a distance matrix), and Rips persistence runs an
+ * independent engine (the Rust core) on both. Integer-valued, tie-heavy clouds
+ * stress exact-threshold handling, including duplicates.
  *
  * The Euler-Poincare check is independent of the persistence reduction: at
  * every filtration value, the alternating sum of Betti numbers must equal the
@@ -71,7 +71,7 @@ function alternatingSum(values) {
     sum + (dimension % 2 === 0 ? value : -value), 0);
 }
 
-test('tie-heavy clouds agree across native/manual and point/matrix Rips builders', () => {
+test('tie-heavy clouds agree across point/matrix Rips builders and the Rust Rips engine', () => {
   let state = 0x12345678;
   const random = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -100,19 +100,24 @@ test('tie-heavy clouds agree across native/manual and point/matrix Rips builders
     const positiveThreshold = threshold > 0 ? threshold : 0.25;
     const maxDimension = trial % 4;
 
-    const results = [
+    const complexes = [
       gudhi.computeRipsComplex(points, dimension, positiveThreshold, maxDimension),
-      gudhi.computeRipsComplexManual(points, dimension, positiveThreshold, maxDimension),
       gudhi.computeRipsComplexFromDistanceMatrix(
         matrix, numPoints, positiveThreshold, maxDimension
       ),
-      gudhi.computeRipsComplexFromDistanceMatrixManual(
-        matrix, numPoints, positiveThreshold, maxDimension
-      ),
-    ].map(normalizedSimplices);
+    ];
+    const results = complexes.map(normalizedSimplices);
+    assertSameFilteredComplex(results[1], results[0], `trial ${trial}, matrix builder`);
 
-    for (let path = 1; path < results.length; path++) {
-      assertSameFilteredComplex(results[path], results[0], `trial ${trial}, path ${path}`);
+    // Rips persistence below the top dimension of the complex: the Rust
+    // engine from points and from the matrix, and GUDHI's complex.
+    if (maxDimension >= 1) {
+      const key = (pairs) => pairs.map((p) => `${p.dimension}:${p.birth}:${p.death}`).sort();
+      const fromComplex = key(gudhi.computePersistence(complexes[0].simplices, 2).pairs.filter((p) => p.dimension < maxDimension));
+      const fromPoints = key(gudhi.computeRipsPersistence(points, dimension, maxDimension - 1, positiveThreshold).pairs);
+      const fromMatrix = key(gudhi.computeRipsPersistenceFromDistanceMatrix(matrix, numPoints, maxDimension - 1, positiveThreshold).pairs);
+      assert.deepStrictEqual(fromPoints, fromComplex, `trial ${trial}: Rips persistence from points`);
+      assert.deepStrictEqual(fromMatrix, fromComplex, `trial ${trial}: Rips persistence from the matrix`);
     }
   }
 });

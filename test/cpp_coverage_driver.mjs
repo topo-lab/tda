@@ -74,9 +74,9 @@ const squareDistances = [
 ];
 for (const maxDimension of [0, 1, 3]) {
   gudhi.computeRipsComplex(square, 2, 1.5, maxDimension);
-  gudhi.computeRipsComplexManual(square, 2, 1.5, maxDimension);
   gudhi.computeRipsComplexFromDistanceMatrix(squareDistances, 4, 1.5, maxDimension);
-  gudhi.computeRipsComplexFromDistanceMatrixManual(squareDistances, 4, 1.5, maxDimension);
+  gudhi.computeRipsPersistence(square, 2, maxDimension, 1.5);
+  gudhi.computeRipsPersistenceFromDistanceMatrix(squareDistances, 4, maxDimension, 1.5);
 }
 
 gudhi.computeCechComplex(square, 2, 1.0, 2);
@@ -202,8 +202,8 @@ gudhi.computeEuclideanWitnessComplex([0, 0, 3, 0, 0, 4], 2, 3, 9.0, 2);
 
 const persistence = gudhi.computePersistence(alpha.simplices);
 gudhi.computeBettiNumbers(alpha.simplices, 0.5);
-gudhi.computeAlphaComplexPersistence(alphaPoints);
-gudhi.computeRipsComplexPersistence(square, 2, 1.5, 2);
+gudhi.computeWeightedAlphaPipeline(alphaPoints, undefined, 2, { withSimplices: true });
+gudhi.computeRipsPipeline(square, 2, 1.5, 2, 2, { withSimplices: true });
 
 const diagramA = [
   { dimension: 0, birth: 0.0, death: 1.0 },
@@ -349,10 +349,13 @@ expectNativeError(() => module.computeCubicalComplex(emptyDimensions, oneValue))
 expectNativeError(() => module.computeCubicalComplex(oneDimension, emptyDoubles));
 expectNativeError(() => module.computeCubicalComplex(zeroDimension, oneValue));
 expectNativeError(() => module.computeCubicalComplex(squareDimensions, oneValue));
-expectNativeError(() => module.computeCubicalPersistence(emptyDimensions, oneValue, 2));
-expectNativeError(() => module.computeCubicalPersistence(oneDimension, emptyDoubles, 2));
-expectNativeError(() => module.computeCubicalPersistence(zeroDimension, oneValue, 2));
-expectNativeError(() => module.computeCubicalPersistence(squareDimensions, oneValue, 2));
+// cubicalPersistenceFlat: 2D/3D go to the Rust core, other ranks to GUDHI.
+expectNativeError(() => module.cubicalPersistenceFlat([], [0], 2));
+expectNativeError(() => module.cubicalPersistenceFlat([1], [], 2));
+expectNativeError(() => module.cubicalPersistenceFlat([0], [0], 2));
+expectNativeError(() => module.cubicalPersistenceFlat([2, 2], [0], 2));
+expectNativeError(() => module.cubicalPersistenceFlat([2, 2, 2], [0], 2));
+expectNativeError(() => module.cubicalVertexPersistenceFlat([0], 2, 2));
 
 const emptySimplices = new module.VectorSimplexData();
 expectNativeError(() => module.computePersistence(emptySimplices, 2));
@@ -393,9 +396,11 @@ const greedyDiagram1 = new module.VectorPersistencePair();
 const greedyDiagram2 = new module.VectorPersistencePair();
 greedyDiagram1.push_back({ dimension: 0, birth: 0, death: 0.2 });
 greedyDiagram2.push_back({ dimension: 0, birth: 10, death: 12 });
-module.computeWassersteinDistance(greedyDiagram1, greedyDiagram2, 2);
+module.wassersteinDistanceFlat(Float64Array.of(0, 0.2), Float64Array.of(10, 12), 2);
 module.computeWassersteinDistanceGreedy(greedyDiagram1, greedyDiagram2, 2);
-expectNativeError(() => module.computeWassersteinDistance(greedyDiagram1, greedyDiagram2, 0));
+module.computeWassersteinDistanceGreedy(greedyDiagram1, greedyDiagram2, Infinity);
+expectNativeError(() => module.wassersteinDistanceFlat(Float64Array.of(0, 0.2), Float64Array.of(10, 12), 0));
+expectNativeError(() => module.bottleneckDistanceFlat(Float64Array.of(1, 0), Float64Array.of(0, 1)));
 expectNativeError(() => module.computeWassersteinDistanceGreedy(greedyDiagram1, greedyDiagram2, 0));
 
 const emptyOperations = new module.VectorZigzagOperation();

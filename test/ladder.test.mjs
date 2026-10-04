@@ -9,7 +9,7 @@
  *     remarks, non-interval dimension vectors, and the record's own bricks
  *     realized as filtrations and decomposed back),
  *   - arXiv:2310.03649 Example 4.10 (coupled vs. uncoupled H_1 classes),
- *   - Ripser (the GUDHI-side engine of this package) for the row diagrams of
+ *   - Rips persistence (the Rust core of the main module) for the row diagrams of
  *     a Rips thinning ladder (Proposition 4.6: δ̃ on a row is that row's
  *     persistence diagram),
  *   - the topoLab.cpd.v1 rules of tda-explorer src/ladders/records.ts.
@@ -241,10 +241,10 @@ test('CL(1)…CL(3) from data agree with the interval approximation on the same 
   }
 });
 
-/** Row diagram of a Rips filtration from Ripser, in ladder indices (death exclusive). */
+/** Row diagram of a Rips filtration from computeRipsPersistence, in ladder indices (death exclusive). */
 function rowDiagram(gudhi, points, thresholds, q) {
   const flat = points.flat();
-  const res = gudhi.computeRipsPersistenceRipser(flat, 2, q, thresholds[thresholds.length - 1], 2);
+  const res = gudhi.computeRipsPersistence(flat, 2, q, thresholds[thresholds.length - 1], 2);
   const n = thresholds.length;
   const index = (value) => {
     const i = thresholds.findIndex((t) => value <= t);
@@ -260,10 +260,10 @@ function rowDiagram(gudhi, points, thresholds, q) {
   return [...counts.entries()].map(([k, m]) => [...k.split(',').map(Number), m]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
 }
 
-test('Rips thinning ladder: the cPD rows are the Ripser diagrams of the two clouds (Proposition 4.6)', async () => {
+test('Rips thinning ladder: the cPD rows are the Rips diagrams of the two clouds (Proposition 4.6)', async () => {
   const { points, keep } = twoCircles();
   const thresholds = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.1, 1.3, 1.6, 2.1];
-  // No pairwise distance sits on a threshold (Ripser works in single precision).
+  // No pairwise distance sits on a threshold (a margin against rounding).
   for (let i = 0; i < points.length; i++)
     for (let j = i + 1; j < points.length; j++) {
       const dist = Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);

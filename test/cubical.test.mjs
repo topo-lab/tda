@@ -332,11 +332,14 @@ describe('Cubical persistence (direct)', () => {
       100,   0,   0,   0, 100,
       100, 100, 100, 100, 100,
     ];
-    const over2 = sortedPairs(gudhi.computeCubicalPersistence2D(imageData, 5, 5, 2).pairs);
+    // computeCubicalPersistence2D has no field (a 2D diagram does not depend
+    // on it); the general method takes one and validates it.
+    const over2 = sortedPairs(gudhi.computeCubicalPersistence([5, 5], imageData, 2).pairs);
+    assert.deepStrictEqual(sortedPairs(gudhi.computeCubicalPersistence2D(imageData, 5, 5).pairs), over2);
 
     for (const prime of [3, 5]) {
       assert.deepStrictEqual(
-        sortedPairs(gudhi.computeCubicalPersistence2D(imageData, 5, 5, prime).pairs),
+        sortedPairs(gudhi.computeCubicalPersistence([5, 5], imageData, prime).pairs),
         over2,
         `this torsion-free ring should have the same barcode over F_${prime}`
       );
@@ -344,7 +347,7 @@ describe('Cubical persistence (direct)', () => {
 
     for (const invalid of [0, 1, 4, 46349]) {
       assert.throws(
-        () => gudhi.computeCubicalPersistence2D(imageData, 5, 5, invalid),
+        () => gudhi.computeCubicalPersistence([5, 5], imageData, invalid),
         undefined,
         `coefficient characteristic ${invalid} must be rejected`
       );

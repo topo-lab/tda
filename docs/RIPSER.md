@@ -2,10 +2,17 @@
 
 ## Goal
 
-Offer a second Rips **persistence** backend that follows Ripser's implicit
-cofacet algorithm: barcodes without materializing a full GUDHI simplex tree.
-The existing GUDHI `computeRipsComplex` / `computePersistence` pipeline stays
-intact.
+The vendored Ripser gives Rips bars a **representative cycle**:
+`computeRipsPersistenceRipserWithRepresentatives*` return the diagram plus,
+for every finite pair in the requested dimensions, a chain to draw.
+
+Until 2026-10-05 it also served pairs-only Rips persistence
+(`computeRipsPersistenceRipser*`, float32). Those methods were removed when Rips
+persistence was routed to the Rust core: `computeRipsPersistence*` return the
+same diagram in double, with GUDHI's values. This copy of Ripser was switched to
+`double` filtration values at the same time (`value_t`, a local change), so the
+`pairs` of the representative path are `computeRipsPersistence`'s diagram,
+value for value.
 
 ## Layout
 
@@ -14,32 +21,18 @@ intact.
 | `third_party/ripser/` | Vendored Ripser (`ripser.cpp` + MIT `COPYING.txt` + `CONTRIBUTING.txt`) |
 | `third_party/ripser/ripser_lib.hpp` | Small `tda_ripser::` C++ API |
 | `scripts/build_ph.sh` | Compiles `ripser.cpp` with `-DRIPSER_AS_LIB` into the WASM module |
-| `computeRipsPersistenceRipser*` | Embind + TypeScript entry points (pairs only) |
-| `computeRipsPersistenceRipserWithRepresentatives*` | Same, plus representative cycles |
+| `computeRipsPersistenceRipserWithRepresentatives*` | Embind + TypeScript entry points: pairs plus representative cycles |
 
 ## API
 
 ```ts
-gudhi.computeRipsPersistenceRipser(
+gudhi.computeRipsPersistenceRipserWithRepresentatives(
   points,          // flat number[]
   dimension,       // ambient dim
   maxDim,          // homology up to this dimension (Ripser --dim)
   threshold?,      // diameter cutoff; Infinity => enclosing radius
-  modulus?         // prime in [2, 251], default 2
-): PersistenceResult
-
-gudhi.computeRipsPersistenceRipserFromDistanceMatrix(
-  distanceMatrix,  // dense n*n row-major
-  numPoints,
-  maxDim,
-  threshold?,
-  modulus?
-): PersistenceResult
-
-gudhi.computeRipsPersistenceRipserWithRepresentatives(
-  points, dimension, maxDim,
-  threshold?, modulus?,
-  representativeDims?   // default [0, 1, ..., maxDim]
+  modulus?,        // prime in [2, 251], default 2
+  representativeDims?   // default [0, 1, ..., maxDim]; [] for the diagram alone
 ): RipserRepresentativesResult
 
 gudhi.computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(
@@ -53,7 +46,8 @@ gudhi.computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(
 
 - Filtration is Vietoris–Rips diameter (= max pairwise distance on a simplex),
   same combinatorial filtration as GUDHI `Rips_complex` edge-length expansion.
-- Ripser stores filtrations as `float`; compare with a small absolute tolerance.
+- This copy stores filtrations as `double` (upstream uses `float`): the values
+  are the doubles GUDHI and `computeRipsPersistence` compute.
 - Pair emission order is not part of the contract; sort before comparing.
 - **Cofacets:** Ripser `maxDim = k` still reduces against (k+1)-cofacets
   internally. Matching GUDHI H1 therefore needs
@@ -107,16 +101,17 @@ For each `RipserRepresentativeCycle`, checked on the fixtures in
 - **It is a cycle.** Its boundary vanishes over Z/`modulus`. For H1 over Z/2
   that is "every vertex has even degree in it"; in general every `(d-1)`-face is
   covered an even number of times (signed, for `modulus > 2`).
-- **It exists at the birth.** Every simplex in it has diameter `<= birth`, to
-  single precision — Ripser stores filtration values as `float32`.
+- **It exists at the birth.** Every simplex in it has diameter `<= birth`,
+  compared exactly (filtration values are `double` in this copy; they were
+  `float32` before 2026-10-05).
 - **The birth is attained and is tight.** Some simplex has diameter exactly
   `birth`, and the part of the chain strictly below `birth` is no longer a
   cycle. Take the longest edge out of an H1 loop and you get a path: still
   connected, no longer a loop. So the class is not present before its birth.
-- **The diagram does not move.** The `pairs` returned are bit-for-bit the pairs
-  `computeRipsPersistenceRipser` returns on the same input. The cohomology pass
-  is byte-identical code; representatives are computed after it, not instead of
-  it.
+- **The diagram does not move.** The `pairs` returned are, as a multiset and
+  value for value, the pairs `computeRipsPersistence` (the Rust core) returns on
+  the same input. Representatives are computed after Ripser's cohomology pass,
+  not instead of it.
 
 Geometry, on the committed fixtures: the noisy circle's one long H1 bar has
 winding number ±1 about the cloud's centroid (it goes around); the dogbone's two
@@ -174,8 +169,7 @@ nothing.
 Ripser is MIT with an extra enhancement-grant clause (`CONTRIBUTING.txt`).
 Documented in `THIRD_PARTY_LICENSES.md` and `WASM_HONESTY.md`. Local library
 facade changes are MIT and, by that clause, also licensed back to Ulrich Bauer
-when published without a separate agreement — same pattern already accepted for
-Hera.
+when published without a separate agreement.
 
 Two upstream commits are vendored: master `01add51...` for the whole file, and
 `tight-representative-cycles` `f545200...` for the representative-cycle delta,
