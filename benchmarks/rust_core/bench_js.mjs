@@ -9,9 +9,13 @@
  * Protocol as bench_py.py: per case, 2 unmeasured warmups per variant, then
  * 9 measured rounds with the variants interleaved round-robin (order
  * alternating); a variant slower than 1 s per call is capped at 3 measured
- * runs (2 if slower than 5 s). Times are compute only:
- * the input is converted once outside the timer to the type each API takes
- * (Float64Array for the Rust core, number[] for the class methods).
+ * runs (2 if slower than 5 s). Only the call is timed, returning the API's
+ * own result: the Float64Array from the Rust core, the result object from
+ * the engine's class methods (their embind marshalling is part of their
+ * API, so it stays inside). The input is converted once outside the timer
+ * to the type each API takes (Float64Array for the Rust core, number[] for
+ * the class methods). The diagram summary used for the agreement check is
+ * computed once, outside the timer, from the first warmup's output.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
@@ -55,23 +59,25 @@ const unflat = (f) => { const o = []; for (let i = 0; i < f.length; i += 3) o.pu
 const fromPairs = (pairs) => pairs.map((p) => [p.dimension, p.birth, p.death]);
 
 function interleaved(variants) {
+  // variants: [label, call, summarize]; only call() is timed.
   const res = {};
-  for (const [label, fn] of variants) {
+  for (const [label, call, summarize] of variants) {
     const t0 = performance.now();
-    const r = fn();
-    res[label] = { first_ms: performance.now() - t0, result: r, times: [] };
+    const out = call();
+    const first = performance.now() - t0;
+    res[label] = { first_ms: first, result: summarize(out), times: [] };
   }
   // Second warmup for everything that is not slow.
-  for (const [label, fn] of variants) if (res[label].first_ms < 1000) fn();
+  for (const [label, call] of variants) if (res[label].first_ms < 1000) call();
   // 9 interleaved rounds, alternating order; a variant slower than 1 s per
   // call stops after 3 measured runs (2 if slower than 5 s).
   const cap = (v) => (v.first_ms > 5000 ? 2 : v.first_ms > 1000 ? 3 : 9);
   for (let i = 0; i < 9; i++) {
     const order = i % 2 === 0 ? variants : [...variants].reverse();
-    for (const [label, fn] of order) {
+    for (const [label, call] of order) {
       if (res[label].times.length >= cap(res[label])) continue;
       const t0 = performance.now();
-      fn();
+      call();
       res[label].times.push(performance.now() - t0);
     }
   }
@@ -100,6 +106,9 @@ function record(key, variants) {
   writeFileSync(outPath, JSON.stringify(R, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v), 1));
 }
 
+const flatSummary = (maxdim) => (f) => summary(unflat(f), maxdim);
+const objSummary = (maxdim) => (r) => summary(fromPairs(r.pairs ?? r.persistence.pairs), maxdim);
+
 for (const [key, name, thr, maxdim, withGudhi] of [
   ['rips2d_200_inf', 'rips2d_200', Infinity, 1, true],
   ['rips2d_1000_t015', 'rips2d_1000', 0.15, 1, true],
@@ -110,12 +119,11 @@ for (const [key, name, thr, maxdim, withGudhi] of [
   const arr = Array.from(flat);
   const dim = MAN[name].shape[1];
   const v = [
-    ['Rust core (wasm)', () => summary(unflat(rustRipsPersistence(flat, dim, { threshold: thr, maxDim: maxdim })), maxdim)],
-    ['engine: vendored Ripser (wasm, float32)', () => summary(fromPairs(g.computeRipsPersistenceRipser(arr, dim, maxdim, thr, 2).pairs), maxdim)]
+    ['Rust core (wasm)', () => rustRipsPersistence(flat, dim, { threshold: thr, maxDim: maxdim }), flatSummary(maxdim)],
+    ['engine: vendored Ripser (wasm, float32)', () => g.computeRipsPersistenceRipser(arr, dim, maxdim, thr, 2), objSummary(maxdim)]
   ];
   if (withGudhi) {
-    v.push(['engine: GUDHI Rips + persistence (wasm)', () =>
-      summary(fromPairs(g.computeRipsComplexPersistence(arr, dim, thr, maxdim + 1, 2).persistence.pairs), maxdim)]);
+    v.push(['engine: GUDHI Rips + persistence (wasm)', () => g.computeRipsComplexPersistence(arr, dim, thr, maxdim + 1, 2), objSummary(maxdim)]);
   }
   record(key, v);
 }
@@ -125,10 +133,10 @@ for (const name of ['cubical_256', 'cubical_1024']) {
   const arr = Array.from(flat);
   const [H, W] = MAN[name].shape;
   record(name, [
-    ['Rust core T (wasm)', () => summary(unflat(rustCubicalPersistence2D(flat, W, H)), 1)],
-    ['Rust core V (wasm)', () => summary(unflat(rustCubicalPersistence2D(flat, W, H, { construction: 'V' })), 1)],
-    ['engine: GUDHI cubical T (wasm)', () => summary(fromPairs(g.computeCubicalPersistence2D(arr, W, H, 2).pairs), 1)],
-    ['engine: C++ union-find V (wasm)', () => summary(fromPairs(g.computeCubicalPersistenceFromVertices2D(flat, W, H).pairs), 1)]
+    ['Rust core T (wasm)', () => rustCubicalPersistence2D(flat, W, H), flatSummary(1)],
+    ['Rust core V (wasm)', () => rustCubicalPersistence2D(flat, W, H, { construction: 'V' }), flatSummary(1)],
+    ['engine: GUDHI cubical T (wasm)', () => g.computeCubicalPersistence2D(arr, W, H, 2), objSummary(1)],
+    ['engine: C++ union-find V (wasm)', () => g.computeCubicalPersistenceFromVertices2D(flat, W, H), objSummary(1)]
   ]);
 }
 
@@ -137,8 +145,8 @@ for (const name of ['volume_64_noise', 'volume_64_smooth']) {
   const arr = Array.from(flat);
   const [Dz, H, W] = MAN[name].shape;
   record(name, [
-    ['Rust core T (wasm)', () => summary(unflat(rustCubicalPersistence3D(flat, W, H, Dz)), 2)],
-    ['engine: GUDHI cubical T (wasm)', () => summary(fromPairs(g.computeCubicalPersistence([W, H, Dz], arr, 2).pairs), 2)]
+    ['Rust core T (wasm)', () => rustCubicalPersistence3D(flat, W, H, Dz), flatSummary(2)],
+    ['engine: GUDHI cubical T (wasm)', () => g.computeCubicalPersistence([W, H, Dz], arr, 2), objSummary(2)]
   ]);
 }
 g.dispose();

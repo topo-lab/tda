@@ -1885,22 +1885,23 @@ you control, native GUDHI or ripser is faster.
 The Rust persistence core (`rustRipsPersistence*`, `rustCubicalPersistence*`;
 see "Rust Persistence Core" above) is the exception for Rips and cubical
 persistence. Measured 2026-10-04 on the same inputs with the same
-parameters, in wasm against native Python, single-threaded, minimum
-(median) milliseconds:
+parameters, in wasm against native Python, single-threaded, timing only each
+library's own call, minimum (median) milliseconds:
 
 | Case | Rust core (wasm) | Fastest native |
 |---|---:|---:|
-| Rips, 200 points, no threshold, H0-H1 | 0.76 (0.89) | 4.35 (4.63) GUDHI RipsPersistence |
-| Rips, 1000 points, threshold 0.15, H0-H1 | 3.06 (3.14) | 15.11 (16.00) GUDHI RipsPersistence |
-| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.43 (1.57) | 5.92 (6.23) GUDHI RipsPersistence |
-| Rips, 800-point circle, no threshold, H0-H1 | 168 (170) | 2,952 (2,978) GUDHI RipsPersistence |
-| Cubical 1024x1024, T-construction | 70 (75) | 514 (526) CubicalRipser `tcripser` |
-| Cubical 1024x1024, V-construction | 68 (75) | 507 (520) CubicalRipser `cripser` |
-| Cubical 64^3 noise, T-construction | 208 (246) | 536 (561) CubicalRipser `tcripser` |
+| Rips, 200 points, no threshold, H0-H1 | 0.76 (0.84) | 4.08 (4.55) GUDHI RipsPersistence |
+| Rips, 1000 points, threshold 0.15, H0-H1 | 3.08 (3.21) | 12.42 (14.25) GUDHI RipsPersistence |
+| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.45 (1.53) | 5.31 (5.61) GUDHI RipsPersistence |
+| Rips, 800-point circle, no threshold, H0-H1 | 151 (157) | 2,830 (2,976) GUDHI RipsPersistence |
+| Cubical 1024x1024, T-construction | 65 (67) | 132 (141) CubicalRipser `tcripser` |
+| Cubical 1024x1024, V-construction | 66 (67) | 126 (131) CubicalRipser `cripser` |
+| Cubical 64^3 noise, T-construction | 243 (264) | 471 (477) CubicalRipser `tcripser` |
 
 Every row's diagram matches. On these inputs no native library is faster;
-the margin is smallest on volumes (2.6x over `tcripser` on 64^3 noise).
-Protocol, all libraries and notes:
+the smallest margin is against CubicalRipser on the large cubical inputs,
+1.9x by minimum (1024x1024 V-construction and 64^3 noise) and 1.8x by median
+(64^3 noise). Protocol, all libraries and notes:
 [`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
 
 - **Computation:** All processing happens client-side, no server required

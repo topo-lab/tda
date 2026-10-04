@@ -27,7 +27,11 @@ All notable changes and fixes to this project are documented in this file.
     a brute-force boundary-matrix reduction on random inputs.
   - Same-input timings against GUDHI, ripser.py and CubicalRipser
     (`tcripser` for the T-construction, `cripser` for V) in
-    `benchmarks/rust_core/RESULTS.md`.
+    `benchmarks/rust_core/RESULTS.md`, timing only each library's own call.
+    On those inputs no native library is faster than the Rust core in wasm;
+    the smallest margin is against CubicalRipser on the large cubical inputs,
+    1.9x by minimum (1024x1024 V-construction and 64^3 noise) and 1.8x by
+    median (64^3 noise); against GUDHI RipsPersistence it is 3.7x to 19x.
   - CI builds and tests the crates (Rust 1.98.1, wasm-bindgen-cli 0.2.128,
     binaryen 132). `npm run build` now also needs those tools.
 - **Generated README API Reference.** `scripts/gen-api-reference.mjs` reads
