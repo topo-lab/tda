@@ -789,8 +789,9 @@ case the other fields are empty rather than wrong.
 A second WebAssembly module, written in Rust (`rust/tda-core`) and built with
 wasm-bindgen, computes Vietoris–Rips and cubical persistence from typed
 arrays. It does not use the Emscripten module: initialize it once with
-`initRustCore()`, then call the functions synchronously. Also importable as
-`tda-wasm/rust_core`.
+`initRustCore()`, then call the functions synchronously. Its loader is
+imported by `initRustCore()` itself, so importing `tda-wasm` does not load it
+until then. Also importable as `tda-wasm/rust_core`.
 
 ```typescript
 import {
