@@ -19,6 +19,11 @@ impl<E: Copy> MinHeap<E> {
         MinHeap { v: Vec::new() }
     }
 
+    #[allow(dead_code)]
+    pub fn len(&self) -> usize {
+        self.v.len()
+    }
+
     #[inline]
     pub fn clear(&mut self) {
         self.v.clear();
@@ -104,10 +109,151 @@ impl<E: Copy> MinHeap<E> {
     }
 }
 
+/// Monotone min-queue (radix heap): every pushed key must be `>=` the last
+/// popped key, which holds in the reductions because only entries above the
+/// current pivot are ever added. Bucket `i` holds keys whose highest bit
+/// differing from the last popped key is bit `i - 1`; bucket 0 holds keys
+/// equal to it. Each entry moves to a strictly lower bucket when its bucket
+/// is redistributed, so the amortized cost is small and independent of the
+/// queue length.
+pub(crate) struct RadixHeap<E> {
+    last: u64,
+    buckets: Vec<Vec<Entry<E>>>,
+    len: usize,
+}
+
+impl<E: Copy> RadixHeap<E> {
+    pub fn new() -> Self {
+        RadixHeap {
+            last: 0,
+            buckets: (0..65).map(|_| Vec::new()).collect(),
+            len: 0,
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    #[inline]
+    pub fn clear(&mut self) {
+        if self.len > 0 {
+            for b in &mut self.buckets {
+                b.clear();
+            }
+        }
+        self.len = 0;
+        self.last = 0;
+    }
+
+    #[inline(always)]
+    fn bucket(last: u64, k: u64) -> usize {
+        (64 - (k ^ last).leading_zeros()) as usize
+    }
+
+    #[inline(always)]
+    pub fn push(&mut self, e: Entry<E>) {
+        debug_assert!(e.key >= self.last);
+        self.buckets[Self::bucket(self.last, e.key)].push(e);
+        self.len += 1;
+    }
+
+    /// Makes bucket 0 non-empty (holding the minimum), if the queue is.
+    #[inline]
+    fn settle(&mut self) -> bool {
+        if !self.buckets[0].is_empty() {
+            return true;
+        }
+        if self.len == 0 {
+            return false;
+        }
+        let i = (1..65)
+            .find(|&i| !self.buckets[i].is_empty())
+            .expect("len > 0");
+        let mut b = core::mem::take(&mut self.buckets[i]);
+        let m = b.iter().map(|e| e.key).min().expect("non-empty");
+        self.last = m;
+        for e in b.drain(..) {
+            self.buckets[Self::bucket(m, e.key)].push(e);
+        }
+        // Keep the allocation for reuse.
+        self.buckets[i] = b;
+        true
+    }
+
+    /// Removes and returns the smallest key with a nonzero total
+    /// coefficient; entries with that key are consumed.
+    #[inline]
+    pub fn pop_pivot<F: Field<E = E>>(&mut self, f: &F) -> Option<Entry<E>> {
+        while self.settle() {
+            let b = &mut self.buckets[0];
+            let key = self.last;
+            let n = b.len();
+            self.len -= n;
+            if F::IS_Z2 {
+                let first = b[0];
+                b.clear();
+                if n % 2 == 1 {
+                    return Some(first);
+                }
+            } else {
+                let mut c = b[0].c;
+                for e in &b[1..] {
+                    c = f.add(c, e.c);
+                }
+                b.clear();
+                if !f.is_zero(c) {
+                    return Some(Entry { key, c });
+                }
+            }
+        }
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::field::{Zp, Z2};
+
+    #[test]
+    fn radix_matches_binary() {
+        let mut s = 3u64;
+        let mut next = || {
+            s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            s >> 20
+        };
+        let f = Zp::new(3);
+        let mut a: MinHeap<u32> = MinHeap::new();
+        let mut b: RadixHeap<u32> = RadixHeap::new();
+        let mut last = 0u64;
+        for round in 0..2000 {
+            for _ in 0..(round % 7) {
+                let k = last + 1 + next() % 1000;
+                let c = (next() % 3) as u32;
+                let e = Entry { key: k, c: if c == 0 { 1 } else { c } };
+                a.push(e);
+                b.push(e);
+                if next() % 3 == 0 {
+                    a.push(e);
+                    b.push(e);
+                }
+            }
+            let (x, y) = (a.pop_pivot(&f), b.pop_pivot(&f));
+            assert_eq!(x, y);
+            if let Some(e) = x {
+                last = e.key;
+            }
+        }
+        let mut z: RadixHeap<()> = RadixHeap::new();
+        for k in [5u64, 3, 5, 9, 3, 3, 1, 1] {
+            z.push(Entry { key: k, c: () });
+        }
+        assert_eq!(z.pop_pivot(&Z2).map(|e| e.key), Some(3));
+        assert_eq!(z.pop_pivot(&Z2).map(|e| e.key), Some(9));
+        assert_eq!(z.pop_pivot(&Z2), None);
+    }
 
     #[test]
     fn z2_cancels_pairs() {
