@@ -41,6 +41,7 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
     let w = e.n.div_ceil(64);
     let mut lens = vec![0u64; w];
     let mut later = vec![0u64; w];
+    let mut cand = vec![0u64; w];
     let mut events: Vec<(u32, u32)> = Vec::new();
     let mut cset: Vec<u32> = Vec::new();
     for k in (0..m).rev() {
@@ -61,34 +62,16 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
                 any_later |= later[i];
             }
         }
-        // Dominated at time k? Some w in L adjacent (rank < k) to all of L.
-        let mut dom: Option<u32> = None;
-        if any != 0 {
-            'cand: for i in 0..w {
-                let mut z = lens[i];
-                while z != 0 {
-                    let x = (i * 64) as u32 + z.trailing_zeros();
-                    z &= z - 1;
-                    let row = now.row(x);
-                    let me = (x as usize >> 6, 1u64 << (x & 63));
-                    let mut ok = true;
-                    for j in 0..w {
-                        let mut miss = lens[j] & !row[j];
-                        if j == me.0 {
-                            miss &= !me.1;
-                        }
-                        if miss != 0 {
-                            ok = false;
-                            break;
-                        }
-                    }
-                    if ok {
-                        dom = Some(x);
-                        break 'cand;
-                    }
-                }
-            }
-        }
+        // Dominated at time k? A dominator is a vertex of L adjacent (rank
+        // < k) to every other vertex of L. Test the first remaining
+        // candidate c; if some y in L misses it, every dominator must be y
+        // or adjacent to y, so the candidates shrink to N[y] (and lose c).
+        // Each step is O(n / 64) and either succeeds or shrinks the set.
+        let dom = if any != 0 {
+            find_dominator(&now, &lens, &mut cand)
+        } else {
+            None
+        };
         let Some(mut dom) = dom else {
             fin[k] = k32;
             continue;
@@ -176,4 +159,38 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
         out.d.push(e.d[t as usize]);
     }
     out
+}
+
+/// A vertex of `l` adjacent (in `g`) to every other vertex of `l`, if any.
+/// `cand` is scratch of the same length as `l`.
+fn find_dominator(g: &Bits, l: &[u64], cand: &mut [u64]) -> Option<u32> {
+    cand.copy_from_slice(l);
+    loop {
+        let i = cand.iter().position(|&c| c != 0)?;
+        let c = (i * 64) as u32 + cand[i].trailing_zeros();
+        let row = g.row(c);
+        let (ci, cb) = (c as usize >> 6, 1u64 << (c & 63));
+        // A vertex of L that c misses, if any.
+        let mut witness = None;
+        for j in 0..l.len() {
+            let mut miss = l[j] & !row[j];
+            if j == ci {
+                miss &= !cb;
+            }
+            if miss != 0 {
+                witness = Some((j * 64) as u32 + miss.trailing_zeros());
+                break;
+            }
+        }
+        let Some(y) = witness else {
+            return Some(c);
+        };
+        cand[ci] &= !cb;
+        let yrow = g.row(y);
+        let (yi, yb) = (y as usize >> 6, 1u64 << (y & 63));
+        for j in 0..l.len() {
+            let keep = if j == yi { yrow[j] | yb } else { yrow[j] };
+            cand[j] &= keep;
+        }
+    }
 }

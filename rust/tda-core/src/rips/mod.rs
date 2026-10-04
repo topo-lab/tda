@@ -24,7 +24,6 @@ use crate::field::{check_modulus, Field, Zp, Z2};
 use crate::{Error, Pair};
 use adj::{Adj, DenseAdj, SparseAdj, MAX_VERTS};
 use graph::Edges;
-use crate::pivots::PivotMap;
 use reduce::Ctx;
 use simplex::Binom;
 
@@ -182,48 +181,82 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
             opts.max_dim
         )));
     }
-    let collapse = match opts.collapse {
+    let mut higher_pairs = Vec::new();
+    let collapse_now = match opts.collapse {
         Collapse::Always => true,
         Collapse::Never => false,
         Collapse::Auto => opts.max_dim >= 2,
     };
-    let (edges, is_mst) = if collapse {
-        let c = if use_dense(&edges) {
-            collapse::collapse(&edges, &DenseAdj::new(&edges))
+    if !collapse_now {
+        // H1 only (or collapse disabled): reduce the full filtration, but in
+        // Auto mode give up if one working column grows past
+        // max(2^20, 2m) entries. That happens on long-lived classes in dense
+        // filtrations (a noisy circle at the enclosing radius: 10^7
+        // entries, seconds), which the collapsed filtration handles in a
+        // fraction of the time; ordinary inputs stay far below the limit.
+        let limit = if opts.collapse == Collapse::Auto {
+            auto_limit(edges.len())
         } else {
-            collapse::collapse(&edges, &SparseAdj::new(&edges))
+            usize::MAX
         };
-        let mut scratch = Vec::new();
-        let mst = h0(&c, &mut scratch);
-        (c, mst)
-    } else {
-        (edges, is_mst)
-    };
-    if opts.modulus == 2 {
-        higher(&edges, &is_mst, &binom, opts, &Z2, &mut out);
-    } else {
-        higher(&edges, &is_mst, &binom, opts, &Zp::new(opts.modulus), &mut out);
+        if higher(&edges, &is_mst, &binom, opts, limit, &mut higher_pairs) {
+            out.append(&mut higher_pairs);
+            return Ok(out);
+        }
+        higher_pairs.clear();
     }
+    let c = if use_dense(&edges) {
+        collapse::collapse(&edges, &DenseAdj::new(&edges))
+    } else {
+        collapse::collapse(&edges, &SparseAdj::new(&edges))
+    };
+    let mst = h0(&c, &mut Vec::new());
+    let done = higher(&c, &mst, &binom, opts, usize::MAX, &mut higher_pairs);
+    debug_assert!(done);
+    out.append(&mut higher_pairs);
     Ok(out)
 }
 
 const NONE_RANK: u32 = adj::NONE;
 
-fn higher<F: Field>(
+#[cfg(test)]
+thread_local! {
+    static LIMIT_OVERRIDE: core::cell::Cell<Option<usize>> = const { core::cell::Cell::new(None) };
+}
+
+/// Heap-size limit for the uncollapsed H1 attempt in `Collapse::Auto`.
+fn auto_limit(m: usize) -> usize {
+    #[cfg(test)]
+    if let Some(l) = LIMIT_OVERRIDE.with(|c| c.get()) {
+        return l;
+    }
+    (2 * m).max(1 << 20)
+}
+
+/// Dimensions `1..=max_dim`. Returns false if a reduction hit `limit`.
+fn higher(
     e: &Edges,
     is_mst: &[bool],
     binom: &Binom,
     opts: &RipsOptions,
-    f: &F,
+    limit: usize,
     out: &mut Vec<Pair>,
-) {
-    if use_dense(e) {
-        higher_with(&DenseAdj::new(e), e, is_mst, binom, opts, f, out);
-    } else {
-        higher_with(&SparseAdj::new(e), e, is_mst, binom, opts, f, out);
+) -> bool {
+    match (opts.modulus == 2, use_dense(e)) {
+        (true, true) => higher_with(&DenseAdj::new(e), e, is_mst, binom, opts, &Z2, limit, out),
+        (true, false) => higher_with(&SparseAdj::new(e), e, is_mst, binom, opts, &Z2, limit, out),
+        (false, dense) => {
+            let f = Zp::new(opts.modulus);
+            if dense {
+                higher_with(&DenseAdj::new(e), e, is_mst, binom, opts, &f, limit, out)
+            } else {
+                higher_with(&SparseAdj::new(e), e, is_mst, binom, opts, &f, limit, out)
+            }
+        }
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn higher_with<A: Adj, F: Field>(
     adj: &A,
     e: &Edges,
@@ -231,8 +264,9 @@ fn higher_with<A: Adj, F: Field>(
     binom: &Binom,
     opts: &RipsOptions,
     f: &F,
+    limit: usize,
     out: &mut Vec<Pair>,
-) {
+) -> bool {
     let (lens_min, cols1) = sweep::sweep_edges(e, is_mst);
     let ctx = Ctx {
         adj,
@@ -240,9 +274,57 @@ fn higher_with<A: Adj, F: Field>(
         binom,
         lens_min: &lens_min,
     };
-    let mut prev: PivotMap = reduce::reduce(&ctx, f, 1, &cols1, out);
+    let Some(mut prev) = reduce::reduce(&ctx, f, 1, &cols1, limit, out) else {
+        return false;
+    };
     for d in 2..=opts.max_dim {
         let cols = sweep::sweep_simplices(e, d, binom, &prev);
-        prev = reduce::reduce(&ctx, f, d, &cols, out);
+        let Some(p) = reduce::reduce(&ctx, f, d, &cols, limit, out) else {
+            return false;
+        };
+        prev = p;
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Forces the Auto fallback (abort, collapse, redo) on every input and
+    /// checks it against the uncollapsed computation.
+    #[test]
+    fn auto_fallback_matches() {
+        let mut s = 42u64;
+        let mut next = || {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (s >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for case in 0..300 {
+            let n = 3 + case % 25;
+            let dim = 1 + case % 3;
+            let pts: Vec<f64> = (0..n * dim).map(|_| next()).collect();
+            for modulus in [2u32, 3] {
+                let base = RipsOptions {
+                    threshold: if case % 2 == 0 { f64::INFINITY } else { 0.6 },
+                    max_dim: 1,
+                    modulus,
+                    collapse: Collapse::Never,
+                };
+                let mut want = rips_from_points(&pts, dim, &base).unwrap();
+                LIMIT_OVERRIDE.with(|c| c.set(Some(case % 3)));
+                let auto = RipsOptions {
+                    collapse: Collapse::Auto,
+                    ..base
+                };
+                let mut got = rips_from_points(&pts, dim, &auto).unwrap();
+                LIMIT_OVERRIDE.with(|c| c.set(None));
+                crate::sort_pairs(&mut want);
+                crate::sort_pairs(&mut got);
+                assert_eq!(got, want, "case {case} p={modulus}");
+            }
+        }
     }
 }
