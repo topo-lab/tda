@@ -156,6 +156,9 @@ export interface GudhiPersistentCohomologyModule {
   // Čech Complex (src/geom; minimal-enclosing-ball filtration, not GUDHI's
   // Cech_complex header)
   computeCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
+  // Delaunay–Čech Complex (src/geom; the Delaunay faces with the same radii;
+  // points in dimension 1 to 3)
+  computeDelaunayCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
 
   // Ellipsoid complexes (src/geom). The Rips-type one is a FLAG complex
   // (arXiv:2408.11450); the Čech one is a TRUE NERVE (arXiv:2606.01548). Both

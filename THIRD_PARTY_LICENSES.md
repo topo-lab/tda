@@ -342,6 +342,21 @@ algebra, Hom dimensions, Ripser for the row diagrams).
   Only the generated numerical data is committed here, and data produced by a
   program is not a derivative work of that program.
 
+## GUDHI `DelaunayCechComplex` (Python) — test-fixture generator only, NOT distributed
+
+- **License:** the Python module `gudhi/delaunay_complex.py` of GUDHI 3.12.0
+  declares GPL v3 (it is built on CGAL); the GUDHI C++ headers this package
+  compiles are MIT.
+- **Status:** Not vendored, not linked, not transcribed. Run out of tree by
+  `scripts/generate_delaunay_cech_oracle.py` to produce
+  `test/fixtures/delaunay_cech/gudhi_oracle.json`, the external check of the
+  Delaunay–Čech complex. `src/geom/delaunay_cech.hpp` builds on this
+  package's own Geogram path and enclosing-ball code; its value rule follows
+  GUDHI's MIT header `include/gudhi/MEB_filtration.h`, cited in
+  `src/geom/cech_complex.hpp`. Only the generated numerical data is
+  committed, and data produced by a program is not a derivative work of that
+  program.
+
 ## Rust core (linked into `dist/persistent_cohomology.wasm`)
 
 - **Own code:** `rust/tda-core` (Rips and cubical persistence, exact diagram

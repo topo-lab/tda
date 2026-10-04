@@ -91,7 +91,9 @@
  *      vertex ids, a 6-simplex closure ................................ digests
  *  U5  every builder: complex, two-call, Pipeline and Handle per field; the
  *      Pipeline/Handle path lowers a face valued above a coface first (Čech
- *      emits 15-16 such one-ulp inversions per case here) ................ digests
+ *      emitted 15-16 such one-ulp inversions per case here) ................ digests
+ *      Since 2026-10-05 the Čech cases are checked differently: see
+ *      checkCechBuilder (value rule and Delaunay–Čech Pipeline/Handle).
  *  U6  Betti numbers and curves from the same diagrams ................. values
  *  U7  invalid fields refused with the same messages; malformed flat
  *      complexes refused with the same messages ......................... errors
@@ -123,9 +125,11 @@
  *     builders keep their order: complex, Pipeline and Handle pairs still
  *     match the recorded ORDERED digests. Their two-call pairs (the complex
  *     re-ordered by computePersistence) are compared as multisets. Čech
- *     complexes carry one-ulp facet/coface inversions: computePersistence now
- *     refuses them as not monotone; their Pipeline and Handle still lower
- *     them and give the recorded pairs, order included.
+ *     (feat/delaunay-cech, merged): checkCechBuilder; its two-call diagram
+ *     closes the list by hand as insert_simplex_and_subfaces did
+ *     (closeLikeGudhi), since computePersistence refuses the one-ulp
+ *     inversions a Čech complex can still carry on inputs whose ties are not
+ *     exact in double precision.
  *   - U7: the CSR checks of a flat complex moved into the engine, with new
  *     messages (still naming the offsets); the field messages are unchanged.
  *   - U8: vertex -1 is an ordinary vertex id now (any 32-bit integer);
@@ -151,7 +155,7 @@ import {
 import { oracleCases as alphaCases, errorCases as alphaErrorCases } from './fixtures/alpha_oracle/inputs.mjs';
 import {
   complexDigest, simplicesToFlat, pairsToFlat, errorMessage, diagramSummary, restrictByDim,
-  bitsOf, triples, multisetDigest,
+  bitsOf, triples, sortTriples, multisetDigest,
 } from './fixtures/engine_routing/digest.mjs';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 
@@ -696,7 +700,7 @@ describe('routed engines against the recorded oracle', () => {
 
   const FORMS = {
     rips: { arity: 4, object: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle', documentedOrder: true },
-    cech: { arity: 4, object: 'computeCechComplexFlat', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle', notMonotone: true },
+    cech: { arity: 4, object: 'computeCechComplexFlat', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
     ellipsoidRips: { arity: 6, object: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
     ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplexFlat', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
     wing: { arity: 6, object: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
@@ -705,12 +709,62 @@ describe('routed engines against the recorded oracle', () => {
     alpha: { arity: 2, object: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
     witness: { arity: 5, object: 'computeEuclideanWitnessComplex', objects: true },
   };
+  /**
+   * Čech, changed on purpose after the recording (2026-10-05): a coface now
+   * takes the enclosing ball of ANY facet whose ball contains the opposite
+   * vertex (not only its expansion parent's), so a ball shared by a facet and
+   * a coface has one radius instead of two roundings of it; and the Pipeline
+   * and Handle compute on the Delaunay–Čech complex for points in dimension
+   * <= 3 (test/delaunay_cech.test.mjs). Checked against the recording: the
+   * same number of simplices, and the same H0 diagram (edges are valued as
+   * before). Checked instead of the rest: the Pipeline and Handle diagrams are
+   * the two-call diagram of the full Čech complex in every dimension below
+   * maxSimplexDimension, bit for bit, and have nothing at or above the point
+   * dimension.
+   */
+  function checkCechBuilder(c, rec, form, args) {
+    const complex = g[form.object](...args);
+    assert.equal(complex.filtrations.length, rec.count, `${c.name}: simplices`);
+    const [, dim, , k] = args;
+    const below = (flat) => sortTriples(triples(flat).filter(([d]) => d < k));
+    // The recorded two-call path read the list as insert_simplex_and_subfaces
+    // does (a face valued above a coface lowered to it); computePersistence
+    // takes closed monotone complexes only, so the list is closed that way
+    // first (inputs whose ties are not exact, like this circle, can still
+    // carry one-ulp inversions; WASM_HONESTY.md, "Čech: filtration
+    // monotonicity").
+    const closed = closeLikeGudhi(materialize(complex));
+    for (const [field, want] of Object.entries(rec.fields)) {
+      const p = Number(field);
+      const twoCall = g.computePersistence(closed, p);
+      assert.deepEqual(diagramSummary(twoCall).byDim['0'], want.twoCall.byDim['0'], `${c.name} Z/${p}: H0 as recorded`);
+      const pipe = g[form.pipeline](...args, p).pairs;
+      const handle = g[form.handle](...args);
+      let viaHandle;
+      try {
+        viaHandle = handle.persistence(p);
+      } finally {
+        handle.dispose();
+      }
+      for (const [what, pairs] of [['Pipeline', pipe], ['Handle', viaHandle]]) {
+        assert.deepEqual(below(pairs), below(twoCall), `${c.name} Z/${p}: ${what} below dimension ${k}`);
+        assert.ok(triples(pairs).every(([d]) => d < dim), `${c.name} Z/${p}: ${what} has a class in dimension >= ${dim}`);
+      }
+      report.checks += 5;
+    }
+  }
+
   for (const c of builderCases()) {
     test(`builder ${c.name}: complex, two calls, Pipeline, Handle`, () => {
       const rec = oracle.builders[c.name];
       const form = FORMS[c.builder];
       const args = [...c.args];
       while (args.length < form.arity) args.push(undefined);
+      if (c.builder === 'cech') {
+        checkCechBuilder(c, rec, form, args);
+        assert.equal(g.complexHandleCount(), 0);
+        return;
+      }
       const built = g[form.object](...args);
       // Typed arrays from every builder but the witness one (still objects).
       const flat = form.objects ? flatten(built.simplices) : built;
@@ -720,12 +774,7 @@ describe('routed engines against the recorded oracle', () => {
       if (!form.documentedOrder) assert.equal(complexDigest(flat), rec.complex, `${c.name}: complex, order included`);
       for (const [field, want] of Object.entries(rec.fields)) {
         const p = Number(field);
-        if (form.notMonotone) {
-          // One-ulp facet/coface inversions: refused, not lowered.
-          assert.match(errorMessage(module, () => g.computePersistence(flat, p)) ?? '', /not monotone/, `${c.name} Z/${p}: two calls`);
-        } else {
-          assert.equal(diagramSummary(g.computePersistence(flat, p)).multiset, want.twoCall.multiset, `${c.name} Z/${p}: two calls`);
-        }
+        assert.equal(diagramSummary(g.computePersistence(flat, p)).multiset, want.twoCall.multiset, `${c.name} Z/${p}: two calls`);
         report.checks++;
         if (!form.pipeline) continue;
         // The Rips Pipeline and Handle run in the documented order (multiset);

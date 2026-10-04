@@ -23,8 +23,9 @@ with tempfile.TemporaryDirectory(prefix='tda-live-oracles-') as temporary:
     run([sys.executable,'scripts/generate_python_oracles.py',str(temp/'base.json')])
     run([sys.executable,'scripts/generate_pair_oracles.py','--output',str(temp/'pairs.json')])
     run([sys.executable,'scripts/generate_zigzag_oracles.py','--output',str(temp/'zigzag.json')])
-    env.update(TDA_PYTHON_ORACLE_FILE=str(temp/'base.json'),TDA_PAIR_ORACLE_FILE=str(temp/'pairs.json'),TDA_ZIGZAG_ORACLE_FILE=str(temp/'zigzag.json'))
-    run(['node','--test','test/python_oracles.test.mjs','test/exact_simplex_pairs.test.mjs','test/python_zigzag.test.mjs'],env)
+    run([sys.executable,'scripts/generate_delaunay_cech_oracle.py',str(temp/'delaunay_cech.json')])
+    env.update(TDA_PYTHON_ORACLE_FILE=str(temp/'base.json'),TDA_PAIR_ORACLE_FILE=str(temp/'pairs.json'),TDA_ZIGZAG_ORACLE_FILE=str(temp/'zigzag.json'),TDA_DCECH_ORACLE_FILE=str(temp/'delaunay_cech.json'))
+    run(['node','--test','test/python_oracles.test.mjs','test/exact_simplex_pairs.test.mjs','test/python_zigzag.test.mjs','test/delaunay_cech.test.mjs'],env)
     if args.extended:
         run(['node','scripts/check_geometry_oracles.mjs'],env)
         run([sys.executable,'scripts/generate_homcloud_volume_fixtures.py','--out-dir',str(temp/'homcloud')])

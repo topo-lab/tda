@@ -42,6 +42,7 @@ const GROUPS = [
       'builders: they do not all use the same scale.',
     methods: [
       'computeCechComplex',
+      'computeDelaunayCechComplex',
       'computeEllipsoidRipsComplex',
       'computeEllipsoidCechComplex',
       'computeEllipsoidGeometry',
@@ -155,7 +156,10 @@ const GROUPS = [
   {
     title: 'Fused build + persistence, and complex handles',
     blurb:
-      'The same complexes and pairs as the builders and `computePersistence`. ' +
+      'The same complexes and pairs as the builders and `computePersistence` ' +
+      '(one exception: for points in dimension 1 to 3 `computeCechPipeline` and ' +
+      '`buildCechComplexHandle` hold the Delaunay–Čech complex, whose diagram is ' +
+      'the Čech diagram). ' +
       '`compute*Pipeline` builds the complex and its persistence in one call ' +
       '(`{ pairs, complex, extras }`) and copies the complex out only with ' +
       '`{ withSimplices: true }`. `build*Handle` keeps the complex in wasm ' +
@@ -171,6 +175,9 @@ const GROUPS = [
       'computeCechComplexFlat',
       'computeCechPipeline',
       'buildCechComplexHandle',
+      'computeDelaunayCechComplexFlat',
+      'computeDelaunayCechPipeline',
+      'buildDelaunayCechComplexHandle',
       'computeEllipsoidRipsPipeline',
       'buildEllipsoidRipsComplexHandle',
       'computeEllipsoidCechComplexFlat',
@@ -310,8 +317,11 @@ const HONESTY = [
   ['computeRipsPipeline', ['Rips', 'Flat typed-array ABI']],
   ['buildRipsComplexHandle', ['Rips', 'Flat typed-array ABI']],
   ['computeCechComplexFlat', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
-  ['computeCechPipeline', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
-  ['buildCechComplexHandle', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['computeCechPipeline', ['Delaunay–Čech', 'Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['buildCechComplexHandle', ['Delaunay–Čech', 'Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['computeDelaunayCechComplexFlat', ['Delaunay–Čech', 'Flat typed-array ABI']],
+  ['computeDelaunayCechPipeline', ['Delaunay–Čech', 'Flat typed-array ABI']],
+  ['buildDelaunayCechComplexHandle', ['Delaunay–Čech', 'Flat typed-array ABI']],
   ['computeEllipsoidRipsPipeline', ['Ellipsoid complex', 'Flat typed-array ABI']],
   ['buildEllipsoidRipsComplexHandle', ['Ellipsoid complex', 'Flat typed-array ABI']],
   ['computeEllipsoidCechComplexFlat', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
@@ -326,6 +336,7 @@ const HONESTY = [
   ['computeBettiCurve', ['Betti numbers and curves', 'Persistence of explicit complexes']],
   ['complexHandleCount', ['Flat typed-array ABI']],
   ['computeCechComplex', ['Geometry provenance', 'Čech: filtration monotonicity']],
+  ['computeDelaunayCechComplex', ['Delaunay–Čech', 'Geometry provenance']],
   ['computeWeightedAlphaComplex', ['Alpha', 'Alpha cutoff', 'Geometry provenance']],
   ['computeKFoldCoverComplex', ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses']],
   ['computeRipsComplex', ['Rips', 'Emission order']],

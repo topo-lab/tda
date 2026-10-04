@@ -6,6 +6,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GudhiPersistentCohomology, materialize, flatten, thresholdComponents, makeClusterer, computeMapper, buildIntervalCover, lensRange, evaluateLens, pullBack, buildNerve, squaredDistance } from '../dist/index.js';
+import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 
 const fixtures = JSON.parse(readFileSync(process.env.TDA_PYTHON_ORACLE_FILE || new URL('./fixtures/python_oracles.json', import.meta.url), 'utf8'));
 let engine;
@@ -96,10 +97,13 @@ fixtures.cech.forEach((c, i) => test(`Python exhaustive enclosing-ball Cech #${i
   // Independent floating ball solves can split an exact zero-length interval
   // by roundoff. Only this geometric comparison ignores lifetimes <= 1e-10.
   const positive = a => a.filter(p => p.death === null || p.death - p.birth > 1e-10);
-  // The Čech builder can leave a face one ulp above a coface, which
-  // computePersistence now refuses ("not monotone"); the Čech Pipeline lowers
-  // such faces to their cofaces first, as the old two-call path did.
-  pairs(positive(materialize(engine.computeCechPipeline(c.points, c.dimension, 100, 2).pairs)), positive(c.pairs), 'Cech persistence');
+  // The full complex's diagram, as the old two-call path computed it: the
+  // list closed as insert_simplex_and_subfaces closed it (a face one ulp above
+  // a coface lowered to it), since computePersistence refuses such a complex
+  // as not monotone. computeCechPipeline is no stand-in since it computes on
+  // the Delaunay–Čech complex (points in dimension 1 to 3), which lacks the
+  // classes this 2-skeleton's truncation creates.
+  pairs(positive(materialize(engine.computePersistence(closeLikeGudhi(result.simplices)))), positive(c.pairs), 'Cech persistence');
 }));
 fixtures.witness.forEach((c, i) => test(`Python Euclidean weak witness #${i}`, () => {
   const result = engine.computeEuclideanWitnessComplex(c.points, c.dimension, c.landmarks, 0.8, 2);

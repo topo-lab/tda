@@ -101,6 +101,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeRipsPersistenceRipserWithRepresentatives',
   'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix',
   'computeCechComplex',
+  'computeDelaunayCechComplex',
   'computeEllipsoidCechComplex',
   'computeEllipsoidGeometry',
   'computeWingGeometry',
@@ -852,6 +853,12 @@ export class GudhiPersistentCohomology {
   /**
    * Compute Čech complex from point cloud. Uses the minimal enclosing ball
    * (MEB) radius for filtration (exact geometry).
+   *
+   * This is the full Čech complex: every vertex set whose enclosing ball is
+   * within `maxRadius`, up to `maxSimplexDimension`, which grows
+   * combinatorially. For its persistence on points in dimension 1 to 3 use
+   * `computeCechPipeline` (or `computeDelaunayCechComplex`): the same diagram
+   * from the Delaunay–Čech complex, a far smaller one.
    * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
    * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
    * @param maxRadius Maximum MEB radius threshold
@@ -906,6 +913,78 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const message = this.describeError(error);
       throw new Error(`Čech complex computation failed: ${message}`);
+    } finally {
+      if (vectorPoints) vectorPoints.delete();
+      if (simplicesVector) simplicesVector.delete();
+    }
+  }
+
+  /**
+   * Compute the Delaunay–Čech complex of points in dimension 1, 2 or 3: every
+   * face of the Delaunay triangulation, valued by the radius of the smallest
+   * ball enclosing its vertices — for a simplex of both complexes, the radius
+   * `computeCechComplex` gives it, bit for bit. Its persistence diagram is
+   * the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), from a far
+   * smaller complex; `computeCechPipeline` and `buildCechComplexHandle` use
+   * it.
+   *
+   * Repeated points keep their first copy (the others are not vertices; in
+   * the Čech complex they only add classes of length zero). The values are a
+   * filtration (no face above a coface), so `maxRadius` leaves a closed
+   * complex. Cospherical points are triangulated by Geogram's exact
+   * predicates with symbolic perturbation and a fixed insertion order, so the
+   * complex is a pure function of the input. See WASM_HONESTY.md, row
+   * "Delaunay–Čech", for what is guaranteed on degenerate input.
+   * @param points Flat coordinates [x0, y0, (z0,) x1, ...]
+   * @param dimension Spatial dimension: 1, 2 or 3
+   * @param maxRadius Largest enclosing-ball radius kept (a radius, not squared; `Infinity` keeps the whole triangulation)
+   * @param maxSimplexDimension Largest simplex dimension kept (default: 3; the triangulation has none above `dimension`)
+   */
+  computeDelaunayCechComplex(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): AlphaComplexResult {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+    this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
+
+    let vectorPoints: any = null;
+    let simplicesVector: any = null;
+
+    try {
+      vectorPoints = new (this.module as any).VectorDouble();
+      for (let i = 0; i < points.length; i++) {
+        vectorPoints.push_back(points[i]);
+      }
+
+      simplicesVector = this.module.computeDelaunayCechComplex(
+        vectorPoints,
+        dimension,
+        maxRadius,
+        maxSimplexDimension
+      );
+
+      const simplices = this.convertVectorSimplexData(simplicesVector);
+      const vertexSet = new Set<number>();
+      const dimensionCounts: Record<number, number> = {};
+      simplices.forEach((simplex: Simplex) => {
+        simplex.vertices.forEach((v: number) => vertexSet.add(v));
+        const dim = simplex.vertices.length - 1;
+        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
+      });
+
+      return {
+        simplices,
+        vertices: vertexSet.size,
+        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
+        dimensionCounts
+      };
+    } catch (error) {
+      const message = this.describeError(error);
+      throw new Error(`Delaunay–Čech complex computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -2909,8 +2988,38 @@ export class GudhiPersistentCohomology {
       throw new Error(`Need at least 2 points for Čech complex, got ${numPoints}`);
     }
 
-    if (maxRadius <= 0) {
+    if (!(maxRadius > 0)) {
       throw new Error(`Max radius must be positive, got ${maxRadius}`);
+    }
+  }
+
+  private delaunayCechArgs(
+    points: ArrayLike<number>,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number
+  ): void {
+    requireFiniteNumbers(points, 'points');
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+    if (!Number.isInteger(dimension) || dimension > 3) {
+      throw new Error(
+        `Delaunay–Čech complex needs points in dimension 1, 2 or 3, got ${dimension} ` +
+        '(computeCechComplex takes any dimension)'
+      );
+    }
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+    if (points.length === 0) {
+      throw new Error('Need at least 1 point for Delaunay–Čech complex, got 0');
+    }
+    if (!(maxRadius > 0)) {
+      throw new Error(`Max radius must be positive, got ${maxRadius}`);
+    }
+    if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0) {
+      throw new Error(`maxSimplexDimension must be a non-negative integer, got ${maxSimplexDimension}`);
     }
   }
 
@@ -3171,7 +3280,7 @@ export class GudhiPersistentCohomology {
     return this.runHandle(FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras);
   }
 
-  /** Same complex as `computeCechComplex`, returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`). */
+  /** Same complex as `computeCechComplex` (the full Čech complex), returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`). */
   computeCechComplexFlat(
     points: number[] | Float64Array,
     dimension: number,
@@ -3183,7 +3292,25 @@ export class GudhiPersistentCohomology {
     return this.runFlat(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
   }
 
-  /** `computeCechComplex` + persistence in one wasm call. Each face is lowered to its smallest coface first, so the one-ulp facet/coface inversions this builder can emit (which `computePersistence` refuses) are reduced as GUDHI's `insert_simplex_and_subfaces` reads them (see WASM_HONESTY.md). */
+  /**
+   * Persistence of the Čech complex in one wasm call. For points in dimension
+   * 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the
+   * Čech diagram (`computeDelaunayCechPipeline`; `{ withSimplices: true }`
+   * returns that complex); above dimension 3 on the full Čech complex
+   * (`computeCechComplex`), each face lowered to its smallest coface first,
+   * so the one-ulp facet/coface inversions that builder can emit (which
+   * `computePersistence` refuses) are reduced as GUDHI's
+   * `insert_simplex_and_subfaces` reads them (see WASM_HONESTY.md).
+   *
+   * In every dimension below `maxSimplexDimension` the pairs are those of
+   * the full Čech complex's persistence as a multiset, value bits included.
+   * In dimension `maxSimplexDimension` itself a truncated full Čech complex
+   * has classes that only the truncation creates (cycles the missing
+   * simplices would fill); the Delaunay–Čech complex has none once
+   * `maxSimplexDimension` is at least the point dimension, where the Čech
+   * diagram is empty. Since 2026-10-05; it was the persistence of the full
+   * Čech complex before. See WASM_HONESTY.md, row "Delaunay–Čech".
+   */
   computeCechPipeline(
     points: number[] | Float64Array,
     dimension: number,
@@ -3199,7 +3326,7 @@ export class GudhiPersistentCohomology {
     );
   }
 
-  /** Build the `computeCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  /** Build the complex `computeCechPipeline` computes on and keep it inside wasm: the Delaunay–Čech complex for points in dimension 1 to 3, the full Čech complex above. Call `dispose()` (or `using`) when done. */
   buildCechComplexHandle(
     points: number[] | Float64Array,
     dimension: number,
@@ -3209,6 +3336,47 @@ export class GudhiPersistentCohomology {
     this.flatModule();
     this.cechArgs(points, dimension, maxRadius);
     return this.runHandle(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
+  }
+
+  /** Same complex as `computeDelaunayCechComplex`, returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`). */
+  computeDelaunayCechComplexFlat(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): ComplexResult {
+    this.flatModule();
+    this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
+    return this.runFlat(FLAT_ENTRIES.delaunayCech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
+  }
+
+  /** `computeDelaunayCechComplex` + `computePersistence` in one wasm call: the Čech diagram of points in dimension 1 to 3. The complex is copied out only with `{ withSimplices: true }`. */
+  computeDelaunayCechPipeline(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult {
+    this.flatModule();
+    this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
+    return this.runPipeline(
+      FLAT_ENTRIES.delaunayCech, [points, dimension, maxRadius, maxSimplexDimension], noExtras,
+      coeffField, options
+    );
+  }
+
+  /** Build the `computeDelaunayCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildDelaunayCechComplexHandle(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): ComplexHandle {
+    this.flatModule();
+    this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
+    return this.runHandle(FLAT_ENTRIES.delaunayCech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
   }
 
   /** `computeEllipsoidRipsComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`. */
@@ -3408,6 +3576,7 @@ const FLAT_ENTRIES = {
   alpha: { flat: 'weightedAlphaComplexFlat', pipeline: 'weightedAlphaPipeline', handle: 'weightedAlphaHandle', prefix: 'Alpha complex computation failed' },
   kfold: { flat: 'kFoldCoverComplexFlat', pipeline: 'kFoldCoverPipeline', handle: 'kFoldCoverHandle', prefix: 'k-fold cover complex computation failed' },
   cech: { flat: 'cechComplexFlat', pipeline: 'cechPipeline', handle: 'cechHandle', prefix: 'Čech complex computation failed' },
+  delaunayCech: { flat: 'delaunayCechComplexFlat', pipeline: 'delaunayCechPipeline', handle: 'delaunayCechHandle', prefix: 'Delaunay–Čech complex computation failed' },
   ellipsoidRips: { flat: 'ellipsoidRipsComplexFlat', pipeline: 'ellipsoidRipsPipeline', handle: 'ellipsoidRipsHandle', prefix: 'Ellipsoid complex computation failed' },
   ellipsoidCech: { flat: 'ellipsoidCechComplexFlat', pipeline: 'ellipsoidCechPipeline', handle: 'ellipsoidCechHandle', prefix: 'Ellipsoidal Čech complex computation failed' },
   wing: { flat: 'wingComplexFlat', pipeline: 'wingPipeline', handle: 'wingHandle', prefix: 'Wing complex computation failed' },
