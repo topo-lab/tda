@@ -1,0 +1,440 @@
+//! Zigzag persistence over GF(p) by conversion to one standard filtration.
+//!
+//! This is the FastZigzag conversion of Dey and Hou, "Fast Computation of
+//! Zigzag Persistence", ESA 2022, arXiv:2204.11080 (§3), ported from this
+//! package's own clean-room C++ (`src/geom/zigzag_fast.hpp`, Z/2 only) to
+//! Rust and extended to GF(p) by carrying orientation signs. No other
+//! implementation was consulted.
+//!
+//! Input: a sequence of operations on cells of a fixed simplicial complex,
+//! `∅ = K_0 ↔ K_1 ↔ … ↔ K_m`, where operation `t` turns `K_t` into `K_{t+1}`
+//! by inserting or removing one cell.
+//!
+//! 1. Non-repetitive form (§3.1 step 1): every insertion creates a new *copy*
+//!    of the cell, so a cell removed and inserted again becomes two cells of a
+//!    Δ-complex. A copy `c` has a birth `b(c)` (its insertion) and a death
+//!    `d(c)` (its removal, or +∞).
+//! 2. Up-down filtration and extended persistence (§3.2–3.3, Propositions 9,
+//!    15, 19): one ordinary filtration of `1 + 2M` cells over an apex `w`:
+//!    `{w}`, then the `M` copies in increasing `b(c)`, then the cone cells
+//!    `w·c` in decreasing `d(c)` (cells never removed first, by increasing
+//!    dimension, so a cone cell follows the cone cells of its faces).
+//!    With signs, `∂(w·c) = c − w` for a vertex and `∂(w·c) = c − w·∂c`
+//!    otherwise, so `∂∂ = 0` over every field.
+//! 3. Standard reduction over GF(p) with the twist (clearing) of Chen and
+//!    Kerber, dimension by dimension from the top.
+//! 4. Read-back. Give `{w}` the value −∞, a copy `c` the value `b(c)` and a
+//!    cone cell `w·c` the value `d(c)`. For a persistence pair `(i, j)`
+//!    (creator `i`): the zigzag bar is created by operation `min(v_i, v_j)`
+//!    and destroyed by operation `max(v_i, v_j)`; its dimension is `dim i` if
+//!    `v_i ≤ v_j` and `dim i − 1` otherwise; a pair with both values +∞ lies
+//!    entirely after the last operation and is dropped. These four cases are
+//!    the ordinary, extended (both orders) and relative pairs of
+//!    Propositions 15 and 19.
+//!
+//! The paper works over Z/2; nothing in steps 1–4 depends on the field once
+//! the cone boundary carries signs (the Diamond Principle and the
+//! extended-persistence correspondence hold over any field). The tests check
+//! the result against dense linear algebra over several primes.
+//!
+//! Output convention: a bar `(birth, death)` in OPERATION indices is alive in
+//! the complexes `K_{birth+1}, …, K_{death}`; `death == NEVER` means alive up
+//! to and including `K_m`.
+
+use crate::error::LadderError;
+use crate::field::Field;
+
+/// A cell complex the zigzag runs over: dimensions and signed boundaries.
+pub trait CellComplex {
+    fn cell_count(&self) -> usize;
+    fn cell_dim(&self, cell: usize) -> u8;
+    /// Codimension-1 faces; face `i` carries the sign `(−1)^i`.
+    fn cell_faces(&self, cell: usize) -> &[u32];
+}
+
+impl CellComplex for crate::complex::LadderFiltration {
+    fn cell_count(&self) -> usize {
+        self.len()
+    }
+    fn cell_dim(&self, cell: usize) -> u8 {
+        self.dim(cell)
+    }
+    fn cell_faces(&self, cell: usize) -> &[u32] {
+        self.faces(cell)
+    }
+}
+
+/// One operation of a zigzag filtration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Op {
+    Insert(u32),
+    Remove(u32),
+}
+
+/// "Never destroyed".
+pub const NEVER: u32 = u32::MAX;
+
+/// A bar of the zigzag barcode, in operation indices: alive in
+/// `K_{birth+1} ..= K_{death}` (`death == NEVER`: alive through the end).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Bar {
+    pub dim: u8,
+    pub birth: u32,
+    pub death: u32,
+}
+
+impl Bar {
+    /// Alive in the complex `K_t` (t = number of operations applied).
+    #[inline]
+    pub fn alive_at(&self, t: u32) -> bool {
+        self.birth < t && (self.death == NEVER || t <= self.death)
+    }
+}
+
+const NONE: u32 = u32::MAX;
+const INF: i64 = i64::MAX;
+
+/// Step 1 and 2: copies and the cone order.
+struct Cone {
+    m: u32,
+    dim: Vec<u8>,
+    birth: Vec<u32>,
+    death: Vec<u32>,
+    face_off: Vec<u32>,
+    faces: Vec<u32>, // copy indices, in the order of the removed vertex
+    cone_rank: Vec<u32>,
+    cone_copy: Vec<u32>,
+}
+
+impl Cone {
+    fn build<C: CellComplex>(cx: &C, ops: &[Op], max_dim: u8) -> Result<Cone, LadderError> {
+        let n_cells = cx.cell_count();
+        let mut live = vec![NONE; n_cells];
+        let mut live_cofaces: Vec<u32> = Vec::new();
+        let mut c = Cone {
+            m: 0,
+            dim: Vec::new(),
+            birth: Vec::new(),
+            death: Vec::new(),
+            face_off: vec![0],
+            faces: Vec::new(),
+            cone_rank: Vec::new(),
+            cone_copy: Vec::new(),
+        };
+        let mut removed_at: Vec<u32> = Vec::new(); // in operation order
+        for (t, op) in ops.iter().enumerate() {
+            match *op {
+                Op::Insert(s) => {
+                    let s = s as usize;
+                    if s >= n_cells {
+                        return Err(LadderError::invalid(format!("operation {t}: no cell {s}")));
+                    }
+                    if live[s] != NONE {
+                        return Err(LadderError::invalid(format!(
+                            "operation {t}: cell {s} is inserted while present"
+                        )));
+                    }
+                    let d = cx.cell_dim(s);
+                    if d > max_dim {
+                        continue; // irrelevant to the requested homology
+                    }
+                    for &f in cx.cell_faces(s) {
+                        let fc = live[f as usize];
+                        if fc == NONE {
+                            return Err(LadderError::invalid(format!(
+                                "operation {t}: cell {s} is inserted before its face {f}"
+                            )));
+                        }
+                        c.faces.push(fc);
+                        live_cofaces[fc as usize] += 1;
+                    }
+                    c.face_off.push(c.faces.len() as u32);
+                    c.dim.push(d);
+                    c.birth.push(t as u32);
+                    c.death.push(NEVER);
+                    live_cofaces.push(0);
+                    live[s] = c.m;
+                    c.m += 1;
+                }
+                Op::Remove(s) => {
+                    let s = s as usize;
+                    if s >= n_cells {
+                        return Err(LadderError::invalid(format!("operation {t}: no cell {s}")));
+                    }
+                    if cx.cell_dim(s) > max_dim {
+                        continue;
+                    }
+                    let cp = live[s];
+                    if cp == NONE {
+                        return Err(LadderError::invalid(format!(
+                            "operation {t}: cell {s} is removed while absent"
+                        )));
+                    }
+                    if live_cofaces[cp as usize] != 0 {
+                        return Err(LadderError::invalid(format!(
+                            "operation {t}: cell {s} is removed while a coface is present"
+                        )));
+                    }
+                    let (a, b) = (
+                        c.face_off[cp as usize] as usize,
+                        c.face_off[cp as usize + 1] as usize,
+                    );
+                    for k in a..b {
+                        live_cofaces[c.faces[k] as usize] -= 1;
+                    }
+                    c.death[cp as usize] = t as u32;
+                    removed_at.push(cp);
+                    live[s] = NONE;
+                }
+            }
+        }
+        // Cone block: never-removed copies by increasing dimension, then the
+        // removed ones by decreasing removal (the operation list backwards).
+        let m = c.m as usize;
+        c.cone_rank = vec![NONE; m];
+        c.cone_copy = Vec::with_capacity(m);
+        let max_d = c.dim.iter().copied().max().unwrap_or(0);
+        for d in 0..=max_d {
+            for k in 0..m {
+                if c.death[k] == NEVER && c.dim[k] == d {
+                    c.cone_rank[k] = c.cone_copy.len() as u32;
+                    c.cone_copy.push(k as u32);
+                }
+            }
+        }
+        for &k in removed_at.iter().rev() {
+            c.cone_rank[k as usize] = c.cone_copy.len() as u32;
+            c.cone_copy.push(k);
+        }
+        Ok(c)
+    }
+
+    #[inline]
+    fn size(&self) -> u32 {
+        1 + 2 * self.m
+    }
+
+    #[inline]
+    fn dim_of(&self, pos: u32) -> u8 {
+        if pos == 0 {
+            0
+        } else if pos <= self.m {
+            self.dim[(pos - 1) as usize]
+        } else {
+            self.dim[self.cone_copy[(pos - 1 - self.m) as usize] as usize] + 1
+        }
+    }
+
+    #[inline]
+    fn value_of(&self, pos: u32) -> i64 {
+        if pos == 0 {
+            i64::MIN
+        } else if pos <= self.m {
+            self.birth[(pos - 1) as usize] as i64
+        } else {
+            let d = self.death[self.cone_copy[(pos - 1 - self.m) as usize] as usize];
+            if d == NEVER {
+                INF
+            } else {
+                d as i64
+            }
+        }
+    }
+
+    /// Signed boundary of the cell at `pos`, sorted by row.
+    fn boundary(&self, field: Field, pos: u32, out: &mut Vec<(u32, u32)>) {
+        out.clear();
+        if pos == 0 {
+            return;
+        }
+        if pos <= self.m {
+            let k = (pos - 1) as usize;
+            let (a, b) = (self.face_off[k] as usize, self.face_off[k + 1] as usize);
+            for (i, &f) in self.faces[a..b].iter().enumerate() {
+                out.push((1 + f, field.sign(i)));
+            }
+            out.sort_unstable_by_key(|e| e.0);
+            return;
+        }
+        let k = self.cone_copy[(pos - 1 - self.m) as usize] as usize;
+        if self.dim[k] == 0 {
+            // ∂(w·v) = v − w
+            out.push((0, field.neg(1)));
+            out.push((1 + k as u32, 1));
+            return;
+        }
+        // ∂(w·c) = c − Σ_i (−1)^i w·f_i
+        out.push((1 + k as u32, 1));
+        let (a, b) = (self.face_off[k] as usize, self.face_off[k + 1] as usize);
+        for (i, &f) in self.faces[a..b].iter().enumerate() {
+            out.push((1 + self.m + self.cone_rank[f as usize], field.sign(i + 1)));
+        }
+        out[1..].sort_unstable_by_key(|e| e.0);
+    }
+}
+
+/// `x ← x + a·y` for sorted sparse columns.
+fn axpy(field: Field, x: &[(u32, u32)], a: u32, y: &[(u32, u32)], out: &mut Vec<(u32, u32)>) {
+    out.clear();
+    out.reserve(x.len() + y.len());
+    let (mut i, mut j) = (0, 0);
+    while i < x.len() && j < y.len() {
+        match x[i].0.cmp(&y[j].0) {
+            std::cmp::Ordering::Less => {
+                out.push(x[i]);
+                i += 1;
+            }
+            std::cmp::Ordering::Greater => {
+                out.push((y[j].0, field.mul(a, y[j].1)));
+                j += 1;
+            }
+            std::cmp::Ordering::Equal => {
+                let v = field.add(x[i].1, field.mul(a, y[j].1));
+                if v != 0 {
+                    out.push((x[i].0, v));
+                }
+                i += 1;
+                j += 1;
+            }
+        }
+    }
+    out.extend_from_slice(&x[i..]);
+    for &(r, v) in &y[j..] {
+        out.push((r, field.mul(a, v)));
+    }
+}
+
+/// The zigzag barcode in homology dimension `q` (bars of other dimensions are
+/// not computed: only cells of dimension `≤ q + 1` are used, and only the
+/// cone columns of dimensions `q + 1` and `q + 2` are reduced).
+pub fn barcode<C: CellComplex>(
+    cx: &C,
+    ops: &[Op],
+    field: Field,
+    q: u8,
+) -> Result<Vec<Bar>, LadderError> {
+    let cone = Cone::build(cx, ops, q + 1)?;
+    if cone.m == 0 {
+        return Ok(Vec::new());
+    }
+    let size = cone.size();
+    // Positions of the columns of cone dimension q+1 and q+2.
+    let mut by_dim: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
+    for pos in 1..size {
+        let d = cone.dim_of(pos);
+        if d == q + 1 {
+            by_dim[0].push(pos);
+        } else if d == q + 2 {
+            by_dim[1].push(pos);
+        }
+    }
+    let mut pivot_of = vec![NONE; size as usize]; // row -> column
+    let mut cleared = vec![false; size as usize];
+    let mut stored: Vec<Vec<(u32, u32)>> = vec![Vec::new(); size as usize];
+    let mut pairs: Vec<(u32, u32)> = Vec::new();
+    let mut col = Vec::new();
+    let mut scratch = Vec::new();
+    for block in [1usize, 0] {
+        for &j in &by_dim[block] {
+            if cleared[j as usize] {
+                continue;
+            }
+            cone.boundary(field, j, &mut col);
+            while let Some(&(low, a)) = col.last() {
+                let k = pivot_of[low as usize];
+                if k == NONE {
+                    break;
+                }
+                // stored[k] has low coefficient 1.
+                axpy(field, &col, field.neg(a), &stored[k as usize], &mut scratch);
+                std::mem::swap(&mut col, &mut scratch);
+            }
+            if let Some(&(low, a)) = col.last() {
+                if a != 1 {
+                    let inv = field.inv(a);
+                    for e in col.iter_mut() {
+                        e.1 = field.mul(e.1, inv);
+                    }
+                }
+                pivot_of[low as usize] = j;
+                cleared[low as usize] = true;
+                pairs.push((low, j));
+                stored[j as usize] = std::mem::take(&mut col);
+            }
+        }
+        // Column additions stay within a dimension.
+        for &j in &by_dim[block] {
+            stored[j as usize] = Vec::new();
+        }
+    }
+    let mut bars = Vec::new();
+    for (i, j) in pairs {
+        let (vi, vj) = (cone.value_of(i), cone.value_of(j));
+        let (birth, death, dim) = if vi <= vj {
+            (vi, vj, cone.dim_of(i))
+        } else {
+            (vj, vi, cone.dim_of(i) - 1)
+        };
+        if dim != q || birth == INF {
+            continue;
+        }
+        debug_assert!(
+            birth >= 0,
+            "the apex is never a creator of a reduced column"
+        );
+        bars.push(Bar {
+            dim,
+            birth: birth as u32,
+            death: if death == INF { NEVER } else { death as u32 },
+        });
+    }
+    bars.sort_unstable();
+    Ok(bars)
+}
+
+/// For each bar, the contiguous range `[lo, hi]` of checkpoints it is alive
+/// at, given checkpoint complex indices in non-decreasing order; bars alive at
+/// no checkpoint are omitted.
+pub fn checkpoint_ranges(bars: &[Bar], checkpoints: &[u32]) -> Vec<(usize, usize)> {
+    let mut out = Vec::with_capacity(bars.len());
+    for b in bars {
+        // alive at t iff birth < t <= death
+        let lo = checkpoints.partition_point(|&t| t <= b.birth);
+        let hi_excl = if b.death == NEVER {
+            checkpoints.len()
+        } else {
+            checkpoints.partition_point(|&t| t <= b.death)
+        };
+        if lo < hi_excl {
+            out.push((lo, hi_excl - 1));
+        }
+    }
+    out
+}
+
+/// `cover[x][y]` = number of ranges `[lo, hi]` with `lo ≤ x` and `hi ≥ y`,
+/// for checkpoints `x ≤ y` (row-major `k × k`, zero below the diagonal).
+pub fn cover_counts(ranges: &[(usize, usize)], k: usize) -> Vec<u64> {
+    let mut h = vec![0u64; k * k];
+    for &(lo, hi) in ranges {
+        h[lo * k + hi] += 1;
+    }
+    // prefix over lo (ascending), suffix over hi (descending)
+    let mut c = vec![0u64; k * k];
+    for x in 0..k {
+        for y in (0..k).rev() {
+            let mut v = h[x * k + y];
+            if x > 0 {
+                v += c[(x - 1) * k + y];
+            }
+            if y + 1 < k {
+                v += c[x * k + y + 1];
+            }
+            if x > 0 && y + 1 < k {
+                v -= c[(x - 1) * k + y + 1];
+            }
+            c[x * k + y] = v;
+        }
+    }
+    c
+}

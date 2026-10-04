@@ -1,0 +1,16 @@
+[package]
+name = "tda-ladder"
+description = "Persistence modules over commutative ladders CL(n): exact CL(4) decomposition and the interval approximation / connected persistence diagram, computed from a ladder filtration by zigzag persistence over GF(p). Written from the papers; no runtime dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+# Intentionally empty: the engine must compile to wasm32-unknown-unknown with
+# nothing but core + alloc + std.
