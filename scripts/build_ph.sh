@@ -142,6 +142,35 @@ case "$BUILD_MODE" in
         ;;
 esac
 
+# Rust core (rust/tda-core through the C ABI crate rust/tda-core-c): built as
+# a static library for wasm32-unknown-emscripten and linked into this module,
+# so the Rust engines share the module's one linear memory and its malloc
+# (a second wasm module would need a second memory; iOS allows few). Always
+# the release profile: it sets panic = "abort" (nothing unwinds across the C
+# ABI) and fat LTO. SIMD follows the C++ flags. --remap-path-prefix keeps the
+# checkout and home paths out of the binary's panic locations.
+readonly RUST_DIR="$ROOT_DIR/rust"
+readonly RUST_TARGET="wasm32-unknown-emscripten"
+[ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
+if ! command -v cargo &> /dev/null; then
+    log_error "cargo not found in PATH (the Rust core is linked into the module)"
+    exit 1
+fi
+if command -v rustup &> /dev/null && ! rustup target list --installed | grep -qx "$RUST_TARGET"; then
+    log_error "Rust target $RUST_TARGET is not installed: rustup target add $RUST_TARGET"
+    exit 1
+fi
+RUST_FEATURES=""
+if [ -n "$SIMD_FLAGS" ]; then RUST_FEATURES="-C target-feature=+simd128"; fi
+log_info "Building the Rust core for $RUST_TARGET ($(rustc --version))"
+if ! RUSTFLAGS="$RUST_FEATURES --remap-path-prefix=$ROOT_DIR=tda-wasm --remap-path-prefix=$HOME=~" \
+    cargo build --manifest-path "$RUST_DIR/Cargo.toml" -p tda-core-c --release \
+      --target "$RUST_TARGET" --locked; then
+    log_error "Rust core build failed"
+    exit 1
+fi
+readonly RUST_LIB="$RUST_DIR/target/$RUST_TARGET/release/libtda_core_c.a"
+
 # Compiler flags. -fwasm-exceptions = native WASM exception handling:
 # keeps C++ throw -> JS error semantics (the wrapper depends on them) at a
 # fraction of the cost of the JS-emulated DISABLE_EXCEPTION_CATCHING=0 path.
@@ -149,6 +178,7 @@ COMPILE_FLAGS=(
     "$SRC_FILE"
     "$ROOT_DIR/third_party/geogram_delaunay/Delaunay_psm.cpp"
     "$RIPSER_DIR/ripser.cpp"
+    "$RUST_LIB"
     -DGEO_STATIC_LIBS
     -DRIPSER_AS_LIB
     -std="$CXX_STANDARD"
@@ -269,6 +299,7 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
   "cxx_standard": "$CXX_STANDARD",
   "emscripten": "$(em++ -dumpversion 2>/dev/null | head -n1)",
   "gudhi_version": "${GUDHI_VERSION:-3.11.0}",
+  "rust": "$(rustc --version 2>/dev/null | head -n1)",
   "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips persistence also via third_party/ripser"
 }
 JSON

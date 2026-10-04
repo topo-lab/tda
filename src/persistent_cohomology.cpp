@@ -70,6 +70,72 @@
 
 #include "ripser_lib.hpp"
 
+//=============================================================================
+// RUST CORE (rust/tda-core through rust/tda-core-c, linked by build_ph.sh)
+//=============================================================================
+// The C ABI of rust/tda-core-c/src/lib.rs. Every call returns a TdaResult that
+// owns one Rust allocation (the output, or the error message) and must go back
+// to tda_result_free exactly once; rustcore::Result below does that.
+extern "C" {
+struct TdaResult {
+  double* data;
+  std::size_t len;
+  std::size_t cap;
+  char* error;
+  std::size_t error_len;
+  std::uint32_t status;
+};
+void tda_result_free(TdaResult* result);
+TdaResult tda_rips_points(const double* points, std::size_t len, std::uint32_t dim,
+                          std::uint32_t max_dim, double threshold, std::uint32_t modulus);
+TdaResult tda_rips_matrix(const double* matrix, std::size_t len, std::uint32_t n,
+                          std::uint32_t max_dim, double threshold, std::uint32_t modulus);
+TdaResult tda_cubical_2d(const double* values, std::size_t len, std::uint32_t width,
+                         std::uint32_t height, std::uint32_t construction);
+TdaResult tda_cubical_3d(const double* values, std::size_t len, std::uint32_t width,
+                         std::uint32_t height, std::uint32_t depth, std::uint32_t modulus);
+}
+
+namespace rustcore {
+
+/// Owns a TdaResult; throws std::invalid_argument with the Rust message on failure.
+class Result {
+ public:
+  explicit Result(TdaResult r) : r_(r) {
+    if (r_.status != 0) {
+      std::string message(r_.error, r_.error_len);
+      tda_result_free(&r_);
+      throw std::invalid_argument(message);
+    }
+  }
+  ~Result() { tda_result_free(&r_); }
+  Result(const Result&) = delete;
+  Result& operator=(const Result&) = delete;
+  const double* data() const { return r_.data; }
+  std::size_t size() const { return r_.len; }
+  /// The output copied into a fresh JS Float64Array.
+  emscripten::val toFloat64Array() const {
+    if (r_.len == 0) return emscripten::val::global("Float64Array").new_(0);
+    return emscripten::val(emscripten::typed_memory_view(r_.len, r_.data)).call<emscripten::val>("slice");
+  }
+
+ private:
+  TdaResult r_;
+};
+
+/// A JS array or typed array of numbers as doubles (one bulk copy).
+inline std::vector<double> doubles(const emscripten::val& array) {
+  return emscripten::convertJSArrayToNumberVector<double>(array);
+}
+
+/// Non-negative integer arguments arrive as int from embind; the C ABI takes u32.
+inline std::uint32_t u32(int value, const char* name) {
+  if (value < 0) throw std::invalid_argument(std::string(name) + " must be non-negative");
+  return static_cast<std::uint32_t>(value);
+}
+
+}  // namespace rustcore
+
 namespace gudhi_wasm {
 
 #ifdef TDA_WASM_COVERAGE
@@ -3527,6 +3593,47 @@ emscripten::val cubicalVertexPersistenceFlat(const emscripten::val& values_in,
       computeCubicalPersistenceFromVertices2D(values_in, width, height));
 }
 
+// ---- Rust core: persistence on typed arrays ---------------------------------
+// Pairs come back as one Float64Array [dimension, birth, death] * m, in the
+// engines' own order. The Rust side validates its input again; its errors
+// read "invalid input: ..." or "input too large: ...".
+
+emscripten::val rustRipsPersistence(const emscripten::val& points, int dimension, int max_dim,
+                                    double threshold, int modulus) {
+  const std::vector<double> p = rustcore::doubles(points);
+  return rustcore::Result(tda_rips_points(p.data(), p.size(), rustcore::u32(dimension, "dimension"),
+                                          rustcore::u32(max_dim, "maxDim"), threshold,
+                                          rustcore::u32(modulus, "modulus")))
+      .toFloat64Array();
+}
+
+emscripten::val rustRipsPersistenceFromDistanceMatrix(const emscripten::val& matrix,
+                                                      int num_points, int max_dim,
+                                                      double threshold, int modulus) {
+  const std::vector<double> m = rustcore::doubles(matrix);
+  return rustcore::Result(tda_rips_matrix(m.data(), m.size(), rustcore::u32(num_points, "numPoints"),
+                                          rustcore::u32(max_dim, "maxDim"), threshold,
+                                          rustcore::u32(modulus, "modulus")))
+      .toFloat64Array();
+}
+
+/// construction: 0 = T (values on pixels), 1 = V (values on vertices).
+emscripten::val rustCubicalPersistence2D(const emscripten::val& values, unsigned width,
+                                         unsigned height, int construction) {
+  const std::vector<double> v = rustcore::doubles(values);
+  return rustcore::Result(tda_cubical_2d(v.data(), v.size(), width, height,
+                                         rustcore::u32(construction, "construction")))
+      .toFloat64Array();
+}
+
+emscripten::val rustCubicalPersistence3D(const emscripten::val& values, unsigned width,
+                                         unsigned height, unsigned depth, int modulus) {
+  const std::vector<double> v = rustcore::doubles(values);
+  return rustcore::Result(tda_cubical_3d(v.data(), v.size(), width, height, depth,
+                                         rustcore::u32(modulus, "modulus")))
+      .toFloat64Array();
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -3762,4 +3869,10 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("persistenceFlat", &persistenceFlat);
   function("cubicalPersistenceFlat", &cubicalPersistenceFlat);
   function("cubicalVertexPersistenceFlat", &cubicalVertexPersistenceFlat);
+
+  // Rust core (rust/tda-core-c), linked into this module
+  function("rustRipsPersistence", &rustRipsPersistence);
+  function("rustRipsPersistenceFromDistanceMatrix", &rustRipsPersistenceFromDistanceMatrix);
+  function("rustCubicalPersistence2D", &rustCubicalPersistence2D);
+  function("rustCubicalPersistence3D", &rustCubicalPersistence3D);
 }
