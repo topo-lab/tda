@@ -188,11 +188,14 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
         )));
     }
     let mut higher_pairs = Vec::new();
-    let collapse_now = match opts.collapse {
-        Collapse::Always => true,
-        Collapse::Never => false,
-        Collapse::Auto => opts.max_dim >= 2,
-    };
+    // The collapse works on n x n bitsets; past `bitset_limit` it is skipped.
+    let can_collapse = n <= bitset_limit();
+    let collapse_now = can_collapse
+        && match opts.collapse {
+            Collapse::Always => true,
+            Collapse::Never => false,
+            Collapse::Auto => opts.max_dim >= 2,
+        };
     if !collapse_now {
         // H1 only (or collapse disabled): reduce the full filtration, but in
         // Auto mode give up if one working column grows past
@@ -200,7 +203,7 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
         // filtrations (a noisy circle at the enclosing radius: 10^7
         // entries, seconds), which the collapsed filtration handles in a
         // fraction of the time; ordinary inputs stay far below the limit.
-        let limit = if opts.collapse == Collapse::Auto {
+        let limit = if opts.collapse == Collapse::Auto && can_collapse {
             auto_limit(edges.len())
         } else {
             usize::MAX
@@ -228,6 +231,22 @@ const NONE_RANK: u32 = adj::NONE;
 #[cfg(test)]
 thread_local! {
     static LIMIT_OVERRIDE: core::cell::Cell<Option<usize>> = const { core::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+thread_local! {
+    static BITSET_OVERRIDE: core::cell::Cell<Option<usize>> = const { core::cell::Cell::new(None) };
+}
+
+/// Largest `n` for the `n x n` adjacency bitsets of the sweeps and the
+/// collapse (16384: 32 MiB per bitset). Larger inputs use list-based sweeps
+/// and no collapse.
+fn bitset_limit() -> usize {
+    #[cfg(test)]
+    if let Some(l) = BITSET_OVERRIDE.with(|c| c.get()) {
+        return l;
+    }
+    1 << 14
 }
 
 /// Heap-size limit for the uncollapsed H1 attempt in `Collapse::Auto`.
@@ -273,7 +292,12 @@ fn higher_with<A: Adj, F: Field>(
     limit: usize,
     out: &mut Vec<Pair>,
 ) -> bool {
-    let (lens_min, cols1) = sweep::sweep_edges(e, is_mst);
+    let bits = e.n <= bitset_limit();
+    let (lens_min, cols1) = if bits {
+        sweep::sweep_edges(e, is_mst)
+    } else {
+        sweep::sweep_edges_lists(e, adj, is_mst)
+    };
     let ctx = Ctx {
         adj,
         e,
@@ -284,7 +308,11 @@ fn higher_with<A: Adj, F: Field>(
         return false;
     };
     for d in 2..=opts.max_dim {
-        let cols = sweep::sweep_simplices(e, d, binom, &prev);
+        let cols = if bits {
+            sweep::sweep_simplices(e, d, binom, &prev)
+        } else {
+            sweep::sweep_simplices_lists(e, adj, d, binom, &prev)
+        };
         let Some(p) = reduce::reduce(&ctx, f, d, &cols, limit, out) else {
             return false;
         };
@@ -296,6 +324,46 @@ fn higher_with<A: Adj, F: Field>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The list-based sweeps (used past `bitset_limit`) against the bitset
+    /// sweeps, in every dimension up to 3, with ties and both fields.
+    #[test]
+    fn list_sweeps_match_bitset_sweeps() {
+        let mut s = 7u64;
+        let mut next = || {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (s >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for case in 0..200 {
+            let n = 4 + case % 30;
+            let dim = 1 + case % 4;
+            let lattice = case % 3 == 0;
+            let pts: Vec<f64> = (0..n * dim)
+                .map(|_| {
+                    if lattice {
+                        (next() * 4.0).floor()
+                    } else {
+                        next()
+                    }
+                })
+                .collect();
+            let opts = RipsOptions {
+                threshold: if case % 2 == 0 { f64::INFINITY } else { 0.8 },
+                max_dim: 1 + case % 3,
+                modulus: if case % 5 == 0 { 3 } else { 2 },
+                collapse: Collapse::Never,
+            };
+            let mut want = rips_from_points(&pts, dim, &opts).unwrap();
+            BITSET_OVERRIDE.with(|c| c.set(Some(0)));
+            let mut got = rips_from_points(&pts, dim, &opts).unwrap();
+            BITSET_OVERRIDE.with(|c| c.set(None));
+            crate::sort_pairs(&mut want);
+            crate::sort_pairs(&mut got);
+            assert_eq!(got, want, "case {case}");
+        }
+    }
 
     /// Forces the Auto fallback (abort, collapse, redo) on every input and
     /// checks it against the uncollapsed computation.
