@@ -218,6 +218,39 @@ function requireFinitePoints(points: Point3D[]): void {
   }
 }
 
+/** Smallest and largest vertex id of the simplex tree (`int`). */
+const MIN_VERTEX_ID = -2147483648;
+const MAX_VERTEX_ID = 2147483647;
+
+/**
+ * A simplex list as the simplex tree takes it: every vertex an integer that
+ * fits an `int` and is not -1 (GUDHI's null vertex, which the tree refuses
+ * with an exception that carries no message), and no NaN value (the tree's
+ * sort has no order for it). embind would truncate a fractional id.
+ */
+function validateSimplices(simplices: Simplex[]): void {
+  for (let i = 0; i < simplices.length; i++) {
+    const simplex = simplices[i] as Partial<Simplex> | undefined;
+    const vertices = simplex?.vertices;
+    if (!Array.isArray(vertices)) {
+      throw validationError(`simplices[${i}].vertices must be an array of vertex ids`);
+    }
+    for (let j = 0; j < vertices.length; j++) {
+      const v = vertices[j];
+      if (!Number.isInteger(v) || (v as number) < MIN_VERTEX_ID || (v as number) > MAX_VERTEX_ID || v === -1) {
+        throw validationError(
+          `simplices[${i}].vertices[${j}] must be an integer in [${MIN_VERTEX_ID}, ${MAX_VERTEX_ID}] ` +
+          `other than -1 (the simplex tree's null vertex), got ${String(v)}`
+        );
+      }
+    }
+    const value = simplex?.filtration;
+    if (typeof value !== 'number' || Number.isNaN(value)) {
+      throw validationError(`simplices[${i}].filtration must be a number and not NaN, got ${String(value)}`);
+    }
+  }
+}
+
 function validationError(message: string): ValidationError {
   return Object.assign(new Error(message), { name: 'ValidationError' }) as ValidationError;
 }
@@ -1786,7 +1819,23 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute persistent homology from simplicial complex
+   * Persistent homology of a filtered simplicial complex given as a simplex
+   * list.
+   *
+   * The list is read as GUDHI's `insert_simplex_and_subfaces` reads it: the
+   * faces of every listed simplex are implied, a face enters at the smallest
+   * value among the listed simplices that contain it (so a face listed above
+   * a coface is lowered to it), vertex order within a simplex does not
+   * matter, repeated vertices merge and empty simplices are ignored. The
+   * simplices are then ordered as GUDHI orders them (value, then reverse
+   * lexicographic order) and reduced by the twist reducer
+   * (src/geom/twist_persistence.hpp) over Z/coeffField: the pairs GUDHI's
+   * `Persistent_cohomology` returns for that complex, in its order (per
+   * dimension: finite pairs by death simplex, then the essential classes),
+   * zero-length pairs dropped. Vertex ids are integers that fit an `int`,
+   * other than -1; values are numbers (Infinity allowed), not NaN.
+   *
+   * @param coeffField Prime coefficient field in [2, 46337] (default 2)
    */
   computePersistence(simplices: Simplex[], coeffField: number = 2): PersistenceResult {
     if (!this.isInitialized() || !this.module) {
@@ -1797,6 +1846,7 @@ export class GudhiPersistentCohomology {
     if (simplices.length === 0) {
       throw new Error('Cannot compute persistence from empty complex');
     }
+    validateSimplices(simplices);
 
     let vectorSimplices: any = null;
     let pairsVector: any = null;
@@ -1859,6 +1909,7 @@ export class GudhiPersistentCohomology {
     }
     validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
     requireNoNaN([filtrationValue], 'filtrationValue');
+    validateSimplices(simplices);
 
     let vectorSimplices: any = null;
     let bettiVector: any = null;
@@ -2311,6 +2362,7 @@ export class GudhiPersistentCohomology {
     if (filtrationValues.length === 0) {
       throw new Error('Must provide at least one filtration value');
     }
+    validateSimplices(simplices);
 
     let vectorSimplices: any = null;
     let vectorFiltrationValues: any = null;
@@ -3837,6 +3889,16 @@ export class GudhiPersistentCohomology {
     const flat: FlatSimplices = 'flat' in complex ? complex.flat : complex;
     if (flat.filtrations.length === 0) {
       throw new Error('Cannot compute persistence from empty complex');
+    }
+    for (let j = 0; j < flat.vertices.length; j++) {
+      if (flat.vertices[j] === -1) {
+        throw validationError(`complex.vertices[${j}] must not be -1 (the simplex tree's null vertex)`);
+      }
+    }
+    for (let i = 0; i < flat.filtrations.length; i++) {
+      if (Number.isNaN(flat.filtrations[i])) {
+        throw validationError(`complex.filtrations[${i}] must be a number and not NaN, got NaN`);
+      }
     }
     return this.callFlat('Persistence computation failed', () =>
       persistenceResultFromFlat(

@@ -4,6 +4,37 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Persistence of explicit complexes through the twist reducer (2026-10-05)
+
+- `computePersistence`, `computePersistenceFlat`, `computeBettiNumbers`,
+  `computeBettiCurve` and the Pipeline / Handle persistence of every
+  simplex-tree builder (Rips complex, Čech, ellipsoid Rips and Čech, wing,
+  box, k-fold) no longer run GUDHI's `Persistent_cohomology`. They reduce the
+  same simplex tree with `src/geom/twist_persistence.hpp` (until now used by
+  alpha only), read through `src/geom/simplex_tree_view.hpp` in GUDHI's
+  filtration order with GUDHI's keys and boundary order. The tree is built as
+  before (`insert_simplex_and_subfaces`: implied faces, the smallest value
+  among the listed cofaces, duplicates and vertex order folded in; the
+  builders' trees with faces above a coface lowered first), so the semantics
+  are GUDHI's.
+- Same pairs, same values, same order. Checked against the oracle recorded
+  before the change: 26 simplex lists (non-closed, non-monotone, duplicates,
+  unsorted, repeated vertices, large and negative ids, empty simplices,
+  +/-Infinity, signed zeros, torsion, a 6-simplex closure, random complexes
+  of up to 3,000 top simplices) over fields 2, 3, 5, 11 and 46337, the
+  complexes of 13 builders over the same fields through the two-call path,
+  Pipeline and Handle, and Betti numbers and curves. Natively,
+  `test/native/test_tree_persistence.cpp` compares the reducer with GUDHI on
+  the same trees: 2,010 random lists, fields 2 to 11 and 46337, bit for bit
+  and in order.
+- Refused now, with a message: a vertex id of -1 (GUDHI's null vertex; it was
+  an exception with no message), a NaN value (GUDHI sorted it with a
+  comparator that is then no order: the recording shows garbage pairs, and a
+  trap on a reused instance), a non-integer vertex id (embind truncated 1.5 to
+  1). Vertex ids are integers that fit an `int`; values may be +/-Infinity.
+- GUDHI's cohomology remains for cubical grids other than 2D and 3D and for
+  the raw exports `getPersistentPairs` and `computePersistentBettiNumbers`.
+
 ### Engine routing: one module, the Rust core behind the class methods, exact diagram distances (2026-10-05)
 
 - **One wasm module.** The Rust persistence core (`rust/tda-core`) is linked
@@ -118,7 +149,8 @@ All notable changes and fixes to this project are documented in this file.
   cohomology: Z/2 and Z/p column reduction with clearing (Chen and Kerber,
   EuroCG 2011), with dimension 0 transcribed from GUDHI 3.11.0's union-find
   so that the essential bars keep GUDHI's order. The reducer takes any
-  explicit filtered boundary; only alpha uses it so far.
+  explicit filtered boundary; only alpha used it at this point (every
+  simplicial persistence does since the entry above).
 - Same output: same simplices, same order, same per-simplex vertex order, same
   value bits, and the same pairs in the same order.
   `test/alpha_oracle.test.mjs` checks sha256 digests recorded from an
