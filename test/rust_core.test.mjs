@@ -254,13 +254,24 @@ describe('Rust core vs the engine paths (exact)', () => {
       const want = fromPairs(g.computeCubicalPersistence2D(Array.from(v), w, h, 3).pairs);
       assertSameDiagram(unflat(rustCubicalPersistence2D(v, w, h)), want, `T Z/3 ${w}x${h} ${kind}`);
     }
-    // 3D: H0 and H2 agree over Z/3; H1 is documented as the Z/2 diagram.
+    // 3D: H0 and H2 agree over Z/3 even when computed over Z/2.
     const rnd = lcg(9);
     for (const [w, h, d] of [[6, 5, 4], [8, 8, 8]]) {
       const v = Float64Array.from({ length: w * h * d }, () => rnd());
       const want = fromPairs(g.computeCubicalPersistence([w, h, d], Array.from(v), 3).pairs).filter((q) => q[0] !== 1);
       const got = unflat(rustCubicalPersistence3D(v, w, h, d)).filter((q) => q[0] !== 1);
       assertSameDiagram(got, want, `3D Z/3 H0/H2 ${w}x${h}x${d}`);
+    }
+  });
+
+  test('cubical 3D with a modulus vs computeCubicalPersistence over Z/3 and Z/5', () => {
+    const rnd = lcg(21);
+    for (const [w, h, d] of [[6, 5, 4], [9, 7, 5], [10, 10, 6]]) {
+      for (const p of [3, 5]) {
+        const v = Float64Array.from({ length: w * h * d }, () => Math.floor(rnd() * 8));
+        const want = fromPairs(g.computeCubicalPersistence([w, h, d], Array.from(v), p).pairs);
+        assertSameDiagram(unflat(rustCubicalPersistence3D(v, w, h, d, { modulus: p })), want, `3D Z/${p} ${w}x${h}x${d}`);
+      }
     }
   });
 
@@ -339,6 +350,7 @@ describe('Rust core input validation and result shape', () => {
     rejects(() => rustCubicalPersistence2D([1], 1, 1, { construction: 'X' }), /construction/);
     rejects(() => rustCubicalPersistence2D([NaN], 1, 1), /NaN/);
     rejects(() => rustCubicalPersistence3D([1, 2], 1, 1, 3), /expected 3 values/);
+    rejects(() => rustCubicalPersistence3D([1], 1, 1, 1, { modulus: 9 }), /prime/);
   });
 
   test('a ring image has its loop; a hollow cube has its void', () => {

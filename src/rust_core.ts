@@ -35,7 +35,7 @@ interface WasmExports {
   ripsFromPoints(points: Float64Array, dim: number, maxDim: number, threshold: number, modulus: number, collapse: number): Float64Array;
   ripsFromDistanceMatrix(matrix: Float64Array, n: number, maxDim: number, threshold: number, modulus: number, collapse: number): Float64Array;
   cubical2D(values: Float64Array, width: number, height: number, construction: number): Float64Array;
-  cubical3D(values: Float64Array, width: number, height: number, depth: number): Float64Array;
+  cubical3D(values: Float64Array, width: number, height: number, depth: number, modulus: number): Float64Array;
   coreVersion(): string;
 }
 
@@ -171,23 +171,36 @@ export function rustCubicalPersistence2D(
   return call(() => core.cubical2D(toF64(values), width, height, construction === 'T' ? 0 : 1));
 }
 
+/** Options for {@link rustCubicalPersistence3D}. */
+export interface RustCubical3DOptions {
+  /**
+   * Prime coefficient modulus in [2, 251]. Default 2 (GUDHI's default
+   * `coeffField`). Only H1 can depend on it: H0 and H2 are the same over
+   * every field.
+   */
+  modulus?: number;
+}
+
 /**
  * Sublevel-set persistence of a 3D volume, T-construction (values on
- * voxels; x fastest, then y, then z). H0, H1 and H2. H0 and H2 do not depend
- * on the coefficient field; H1 is computed over Z/2 (GUDHI's default
- * `coeffField`), which can differ from other fields on volumes.
+ * voxels; x fastest, then y, then z). H0, H1 and H2.
  */
 export function rustCubicalPersistence3D(
   values: NumericArray,
   width: number,
   height: number,
-  depth: number
+  depth: number,
+  options: RustCubical3DOptions = {}
 ): Float64Array {
   requireReady();
   requirePositiveInteger(width, 'width');
   requirePositiveInteger(height, 'height');
   requirePositiveInteger(depth, 'depth');
-  return call(() => core.cubical3D(toF64(values), width, height, depth));
+  const modulus = options.modulus ?? 2;
+  if (!Number.isInteger(modulus) || modulus < 2 || modulus > 251) {
+    throw validationError(`modulus must be a prime in [2, 251], got ${modulus}`);
+  }
+  return call(() => core.cubical3D(toF64(values), width, height, depth, modulus));
 }
 
 /**

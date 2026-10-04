@@ -9,7 +9,12 @@ use tda_core::cubical::{cubical_2d, cubical_3d, Construction};
 /// Explicit cubical complex in doubled coordinates. `ext[a]` is the doubled
 /// extent along axis a (cells have coordinates `0..=ext[a]`). `value` gives
 /// the filtration value of a cell from its doubled coordinates.
-fn brute(ext: &[usize], value: &dyn Fn(&[usize]) -> f64, max_dim: u32) -> Vec<tda_core::Pair> {
+fn brute(
+    ext: &[usize],
+    value: &dyn Fn(&[usize]) -> f64,
+    max_dim: u32,
+    p: i64,
+) -> Vec<tda_core::Pair> {
     let k = ext.len();
     let sizes: Vec<usize> = ext.iter().map(|e| e + 1).collect();
     let total: usize = sizes.iter().product();
@@ -46,11 +51,15 @@ fn brute(ext: &[usize], value: &dyn Fn(&[usize]) -> f64, max_dim: u32) -> Vec<td
             boundary,
         });
     }
-    reduce_cells(&cells, 2, max_dim)
+    reduce_cells(&cells, p, max_dim)
 }
 
 /// T-construction: a cell takes the minimum over the pixels containing it.
 fn brute_t(values: &[f64], dims: &[usize]) -> Vec<tda_core::Pair> {
+    brute_t_mod(values, dims, 2)
+}
+
+fn brute_t_mod(values: &[f64], dims: &[usize], p: i64) -> Vec<tda_core::Pair> {
     let ext: Vec<usize> = dims.iter().map(|d| 2 * d).collect();
     let k = dims.len();
     let value = |c: &[usize]| {
@@ -91,7 +100,7 @@ fn brute_t(values: &[f64], dims: &[usize]) -> Vec<tda_core::Pair> {
         }
         best
     };
-    brute(&ext, &value, k as u32)
+    brute(&ext, &value, k as u32, p)
 }
 
 /// V-construction: a cell takes the maximum over its vertices.
@@ -116,7 +125,7 @@ fn brute_v(values: &[f64], w: usize, h: usize) -> Vec<tda_core::Pair> {
         }
         m
     };
-    brute(&ext, &value, 2)
+    brute(&ext, &value, 2, 2)
 }
 
 fn image(rng: &mut Rng, n: usize) -> Vec<f64> {
@@ -166,11 +175,12 @@ fn t_3d_matches_brute_force() {
     for case in 0..1200 {
         let (w, h, d) = (rng.range(1, 6), rng.range(1, 6), rng.range(1, 5));
         let vol = image(&mut rng, w * h * d);
-        let got = cubical_3d(&vol, w, h, d).unwrap();
+        let p = [2u32, 3, 5][case % 3];
+        let got = cubical_3d(&vol, w, h, d, p).unwrap();
         assert_same(
             got,
-            brute_t(&vol, &[w, h, d]),
-            &format!("case {case} {w}x{h}x{d} {vol:?}"),
+            brute_t_mod(&vol, &[w, h, d], i64::from(p)),
+            &format!("case {case} {w}x{h}x{d} p={p} {vol:?}"),
         );
     }
 }
@@ -181,11 +191,12 @@ fn t_3d_larger_volumes() {
     for case in 0..40 {
         let (w, h, d) = (rng.range(5, 9), rng.range(5, 9), rng.range(4, 8));
         let vol = image(&mut rng, w * h * d);
-        let got = cubical_3d(&vol, w, h, d).unwrap();
+        let p = [2u32, 3][case % 2];
+        let got = cubical_3d(&vol, w, h, d, p).unwrap();
         assert_same(
             got,
-            brute_t(&vol, &[w, h, d]),
-            &format!("case {case} {w}x{h}x{d}"),
+            brute_t_mod(&vol, &[w, h, d], i64::from(p)),
+            &format!("case {case} {w}x{h}x{d} p={p}"),
         );
     }
 }
@@ -215,4 +226,5 @@ fn infinite_values_and_signed_zero() {
     assert!(cubical_2d(&[f64::NAN], 1, 1, Construction::T).is_err());
     assert!(cubical_2d(&[1.0, 2.0], 3, 1, Construction::T).is_err());
     assert!(cubical_2d(&[], 0, 1, Construction::T).is_err());
+    assert!(cubical_3d(&[1.0], 1, 1, 1, 4).is_err());
 }

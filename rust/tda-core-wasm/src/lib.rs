@@ -88,19 +88,21 @@ pub fn cubical_2d(
 }
 
 /// Sublevel persistence of a 3D volume, T-construction (x fastest, then y,
-/// then z). H1 is over Z/2.
+/// then z), coefficients in Z/`modulus` (only H1 depends on it).
 #[wasm_bindgen(js_name = cubical3D)]
 pub fn cubical_3d(
     values: &[f64],
     width: u32,
     height: u32,
     depth: u32,
+    modulus: u32,
 ) -> Result<Vec<f64>, JsError> {
     flat(tda_core::cubical::cubical_3d(
         values,
         width as usize,
         height as usize,
         depth as usize,
+        modulus,
     ))
 }
 
