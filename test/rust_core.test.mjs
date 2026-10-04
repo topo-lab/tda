@@ -15,7 +15,8 @@
  *   - Cubical 2D vs `computeCubicalPersistence2D` (GUDHI bitmap, T) and
  *     `computeCubicalPersistenceFromVertices2D` (V); 3D vs
  *     `computeCubicalPersistence`.
- *   - GUDHI 3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 fixtures from
+ *   - GUDHI 3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 (tcripser for the
+ *     T-construction, cripser for V) fixtures from
  *     scripts/generate_rust_core_fixtures.py.
  */
 import { after, before, describe, test } from 'node:test';
@@ -316,12 +317,16 @@ describe('Rust core vs Python oracles (committed fixtures)', () => {
       } else {
         const ex = c.extents;
         if (ex.length === 2) {
-          assertSameDiagram(unflat(rustCubicalPersistence2D(c.values, ex[0], ex[1])), toTriples(c.gudhiT), `${c.name} T vs GUDHI`);
+          const t = unflat(rustCubicalPersistence2D(c.values, ex[0], ex[1]));
+          assertSameDiagram(t, toTriples(c.gudhiT), `${c.name} T vs GUDHI`);
+          assertSameDiagram(t, toTriples(c.tcripserT), `${c.name} T vs CubicalRipser (tcripser)`);
           const v = unflat(rustCubicalPersistence2D(c.values, ex[0], ex[1], { construction: 'V' }));
           assertSameDiagram(v, toTriples(c.gudhiV), `${c.name} V vs GUDHI`);
           if (c.cripserV) assertSameDiagram(v, toTriples(c.cripserV), `${c.name} V vs CubicalRipser`);
         } else {
-          assertSameDiagram(unflat(rustCubicalPersistence3D(c.values, ex[0], ex[1], ex[2])), toTriples(c.gudhiT), `${c.name} vs GUDHI`);
+          const t = unflat(rustCubicalPersistence3D(c.values, ex[0], ex[1], ex[2]));
+          assertSameDiagram(t, toTriples(c.gudhiT), `${c.name} vs GUDHI`);
+          assertSameDiagram(t, toTriples(c.tcripserT), `${c.name} vs CubicalRipser (tcripser)`);
         }
       }
     });

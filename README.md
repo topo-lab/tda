@@ -842,7 +842,8 @@ field, so only the 3D function takes a modulus; it changes H1 only).
 Rips distances are computed in double precision in GUDHI's order.
 `test/rust_core.test.mjs` checks this with `===` on the doubles, plus the
 vendored Ripser path (float32, through `Math.fround`) and committed GUDHI /
-ripser.py / CubicalRipser fixtures. Timings against GUDHI and ripser.py on the same inputs:
+ripser.py / CubicalRipser fixtures. Timings against GUDHI, ripser.py and
+CubicalRipser on the same inputs:
 [`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
 
 
@@ -1883,21 +1884,23 @@ you control, native GUDHI or ripser is faster.
 
 The Rust persistence core (`rustRipsPersistence*`, `rustCubicalPersistence*`;
 see "Rust Persistence Core" above) is the exception for Rips and cubical
-persistence. Measured 2026-10-04 on the same inputs, in wasm against native
-Python, minimum times, single-threaded:
+persistence. Measured 2026-10-04 on the same inputs with the same
+parameters, in wasm against native Python, single-threaded, minimum
+(median) milliseconds:
 
-| Case | Rust core (wasm) | Fastest correct native |
+| Case | Rust core (wasm) | Fastest native |
 |---|---:|---:|
-| Rips, 200 points, complete, H0-H1 | 0.75 ms | 6.81 ms (GUDHI RipsPersistence) |
-| Rips, 1000 points, threshold 0.15, H0-H1 | 3.04 ms | 14.73 ms (GUDHI RipsPersistence) |
-| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.43 ms | 5.86 ms (GUDHI RipsPersistence) |
-| Rips, 800-point circle, no threshold, H0-H1 | 151 ms | 2,832 ms (GUDHI RipsPersistence) |
-| Cubical 1024x1024, T-construction | 72 ms | 1,652 ms (GUDHI CubicalComplex) |
-| Cubical 1024x1024, V-construction | 69 ms | 512 ms (CubicalRipser) |
-| Cubical 64^3 noise, T-construction | 235 ms | 1,405 ms (GUDHI CubicalComplex) |
+| Rips, 200 points, no threshold, H0-H1 | 0.76 (0.89) | 4.35 (4.63) GUDHI RipsPersistence |
+| Rips, 1000 points, threshold 0.15, H0-H1 | 3.06 (3.14) | 15.11 (16.00) GUDHI RipsPersistence |
+| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.43 (1.57) | 5.92 (6.23) GUDHI RipsPersistence |
+| Rips, 800-point circle, no threshold, H0-H1 | 168 (170) | 2,952 (2,978) GUDHI RipsPersistence |
+| Cubical 1024x1024, T-construction | 70 (75) | 514 (526) CubicalRipser `tcripser` |
+| Cubical 1024x1024, V-construction | 68 (75) | 507 (520) CubicalRipser `cripser` |
+| Cubical 64^3 noise, T-construction | 208 (246) | 536 (561) CubicalRipser `tcripser` |
 
-Every row's diagram matches. Protocol, all libraries, and notes (including
-why CubicalRipser's `top_dim` mode is not counted):
+Every row's diagram matches. On these inputs no native library is faster;
+the margin is smallest on volumes (2.6x over `tcripser` on 64^3 noise).
+Protocol, all libraries and notes:
 [`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
 
 - **Computation:** All processing happens client-side, no server required

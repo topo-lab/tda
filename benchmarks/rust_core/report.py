@@ -15,7 +15,7 @@ py = json.loads((HERE / "results_py.json").read_text())
 js = json.loads((HERE / "results_js.json").read_text())
 
 CASES = [
-    ("rips2d_200_complete", "Rips, 200 random 2D points, threshold 2.0 (complete), H0-H1"),
+    ("rips2d_200_inf", "Rips, 200 random 2D points, no threshold (enclosing radius), H0-H1"),
     ("rips2d_1000_t015", "Rips, 1000 random 2D points, threshold 0.15, H0-H1"),
     ("rips3d_sphere500_t05_H2", "Rips, 500-point noisy sphere, threshold 0.5, H0-H2"),
     ("rips2d_circle800_inf", "Rips, 800-point noisy circle, no threshold (enclosing radius), H0-H1"),
@@ -33,8 +33,6 @@ def counts(summary):
 def check(rec, ref, label):
     if "result" not in rec or ref is None:
         return ""
-    if "wrong output" in label:
-        return "wrong diagram (see note)"
     a, b = rec["result"], ref
     if counts(a) != counts(b):
         return "DIFFERENT counts"
@@ -58,7 +56,7 @@ for key, title in CASES:
     refs = {lab: rec["result"] for lab, _, rec in rows if lab.startswith("Rust core")}
     first = True
     for label, runtime, rec in rows:
-        if "(V)" in label or " V " in label:
+        if " V " in label or label.endswith(" V") or "(V)" in label:
             ref = refs.get("Rust core V (wasm)")
         else:
             ref = refs.get("Rust core T (wasm)") or refs.get("Rust core (wasm)")
