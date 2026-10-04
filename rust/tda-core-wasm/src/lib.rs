@@ -60,6 +60,41 @@ pub fn rips_from_distance_matrix(
     flat(tda_core::rips::rips_from_distance_matrix(matrix, n as usize, &o))
 }
 
+/// Sublevel persistence of a 2D image (row-major, x fastest).
+/// `construction`: 0 = T (values on pixels, GUDHI's default), 1 = V (values
+/// on vertices, lower star).
+#[wasm_bindgen(js_name = cubical2D)]
+pub fn cubical_2d(
+    values: &[f64],
+    width: u32,
+    height: u32,
+    construction: u32,
+) -> Result<Vec<f64>, JsError> {
+    let c = match construction {
+        0 => tda_core::cubical::Construction::T,
+        1 => tda_core::cubical::Construction::V,
+        _ => return Err(JsError::new("construction must be 0 (T) or 1 (V)")),
+    };
+    flat(tda_core::cubical::cubical_2d(
+        values,
+        width as usize,
+        height as usize,
+        c,
+    ))
+}
+
+/// Sublevel persistence of a 3D volume, T-construction (x fastest, then y,
+/// then z).
+#[wasm_bindgen(js_name = cubical3D)]
+pub fn cubical_3d(values: &[f64], width: u32, height: u32, depth: u32) -> Result<Vec<f64>, JsError> {
+    flat(tda_core::cubical::cubical_3d(
+        values,
+        width as usize,
+        height as usize,
+        depth as usize,
+    ))
+}
+
 /// Version of the Rust core.
 #[wasm_bindgen(js_name = coreVersion)]
 pub fn core_version() -> String {
