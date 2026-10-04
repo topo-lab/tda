@@ -3,7 +3,7 @@
  "results": {
   "rips2d_200_inf": {
    "Rust core (wasm)": {
-    "first_ms": 4.2323339999999945,
+    "first_ms": 4.44250000000001,
     "result": {
      "0": {
       "finite": 199,
@@ -16,12 +16,12 @@
       "total_persistence": 1.1167705683444047
      }
     },
-    "min_ms": 0.7648750000007567,
-    "median_ms": 0.8930419999996957,
+    "min_ms": 0.7562499999985448,
+    "median_ms": 0.843457999999373,
     "runs": 9
    },
    "engine: vendored Ripser (wasm, float32)": {
-    "first_ms": 13.538250000000005,
+    "first_ms": 13.420084000000003,
     "result": {
      "0": {
       "finite": 199,
@@ -34,12 +34,12 @@
       "total_persistence": 1.1167705953121185
      }
     },
-    "min_ms": 6.694333000001279,
-    "median_ms": 7.091707999999926,
+    "min_ms": 6.7196249999997235,
+    "median_ms": 6.9976669999996375,
     "runs": 9
    },
    "engine: GUDHI Rips + persistence (wasm)": {
-    "first_ms": 5293.830167,
+    "first_ms": 5362.039542,
     "result": {
      "0": {
       "finite": 199,
@@ -52,14 +52,14 @@
       "total_persistence": 1.1167705683444045
      }
     },
-    "min_ms": 4855.640084000001,
-    "median_ms": 4860.272937500001,
+    "min_ms": 4866.595166000001,
+    "median_ms": 5000.455478500001,
     "runs": 2
    }
   },
   "rips2d_1000_t015": {
    "Rust core (wasm)": {
-    "first_ms": 5.719832999999198,
+    "first_ms": 4.926958000000013,
     "result": {
      "0": {
       "finite": 999,
@@ -72,12 +72,12 @@
       "total_persistence": 2.5151151089991512
      }
     },
-    "min_ms": 3.0627089999979944,
-    "median_ms": 3.142334000000119,
+    "min_ms": 3.080167000000074,
+    "median_ms": 3.2078330000003916,
     "runs": 9
    },
    "engine: vendored Ripser (wasm, float32)": {
-    "first_ms": 30.643874999999753,
+    "first_ms": 30.658541999999215,
     "result": {
      "0": {
       "finite": 999,
@@ -90,12 +90,12 @@
       "total_persistence": 2.515115116722882
      }
     },
-    "min_ms": 23.409707999999227,
-    "median_ms": 23.73070899999948,
+    "min_ms": 24.16833399999814,
+    "median_ms": 25.036416999999346,
     "runs": 9
    },
    "engine: GUDHI Rips + persistence (wasm)": {
-    "first_ms": 1450.354833999998,
+    "first_ms": 1437.213541000001,
     "result": {
      "0": {
       "finite": 999,
@@ -108,14 +108,14 @@
       "total_persistence": 2.515115108999151
      }
     },
-    "min_ms": 1432.3637909999998,
-    "median_ms": 1435.8245839999981,
+    "min_ms": 1436.2755829999987,
+    "median_ms": 1436.4517919999998,
     "runs": 3
    }
   },
   "rips3d_sphere500_t05_H2": {
    "Rust core (wasm)": {
-    "first_ms": 2.5560000000004948,
+    "first_ms": 2.6524160000008123,
     "result": {
      "0": {
       "finite": 499,
@@ -133,12 +133,12 @@
       "total_persistence": 0.006542623221028665
      }
     },
-    "min_ms": 1.4292080000013812,
-    "median_ms": 1.5686249999998836,
+    "min_ms": 1.4526669999977457,
+    "median_ms": 1.5279999999984284,
     "runs": 9
    },
    "engine: vendored Ripser (wasm, float32)": {
-    "first_ms": 32.03666599999997,
+    "first_ms": 33.00424999999814,
     "result": {
      "0": {
       "finite": 499,
@@ -156,12 +156,12 @@
       "total_persistence": 0.006542623043060303
      }
     },
-    "min_ms": 30.783792000001995,
-    "median_ms": 31.35441599999831,
+    "min_ms": 30.77062499999738,
+    "median_ms": 31.32862500000192,
     "runs": 9
    },
    "engine: GUDHI Rips + persistence (wasm)": {
-    "first_ms": 655.9328339999993,
+    "first_ms": 678.6584999999977,
     "result": {
      "0": {
       "finite": 499,
@@ -179,14 +179,14 @@
       "total_persistence": 0.006542623221028665
      }
     },
-    "min_ms": 651.6290410000001,
-    "median_ms": 658.7093750000022,
+    "min_ms": 663.6358749999999,
+    "median_ms": 678.4555419999997,
     "runs": 9
    }
   },
   "rips2d_circle800_inf": {
    "Rust core (wasm)": {
-    "first_ms": 171.03062499999942,
+    "first_ms": 181.53175000000192,
     "result": {
      "0": {
       "finite": 799,
@@ -199,12 +199,12 @@
       "total_persistence": 2.424045854897401
      }
     },
-    "min_ms": 167.87362500000017,
-    "median_ms": 169.5824580000044,
+    "min_ms": 151.1625420000055,
+    "median_ms": 156.5835420000003,
     "runs": 9
    },
    "engine: vendored Ripser (wasm, float32)": {
-    "first_ms": 3638.1305839999986,
+    "first_ms": 3872.5751670000027,
     "result": {
      "0": {
       "finite": 799,
@@ -217,14 +217,14 @@
       "total_persistence": 2.424045803025365
      }
     },
-    "min_ms": 3610.3669999999984,
-    "median_ms": 3743.454417000001,
+    "min_ms": 3281.2514999999985,
+    "median_ms": 3675.1824579999957,
     "runs": 3
    }
   },
   "cubical_256": {
    "Rust core T (wasm)": {
-    "first_ms": 6.323167000002286,
+    "first_ms": 6.177582999996957,
     "result": {
      "0": {
       "finite": 7342,
@@ -237,12 +237,12 @@
       "total_persistence": 3494.3209474332716
      }
     },
-    "min_ms": 3.9066249999959837,
-    "median_ms": 4.094250000001921,
+    "min_ms": 3.566624999999476,
+    "median_ms": 3.8092089999991003,
     "runs": 9
    },
    "Rust core V (wasm)": {
-    "first_ms": 4.335625000006985,
+    "first_ms": 4.145582999997714,
     "result": {
      "0": {
       "finite": 13245,
@@ -255,12 +255,12 @@
       "total_persistence": 1371.7350208425023
      }
     },
-    "min_ms": 3.877707999999984,
-    "median_ms": 4.067917000000307,
+    "min_ms": 3.604124999998021,
+    "median_ms": 3.9455420000012964,
     "runs": 9
    },
    "engine: GUDHI cubical T (wasm)": {
-    "first_ms": 98.73799999999756,
+    "first_ms": 102.45554199999606,
     "result": {
      "0": {
       "finite": 7342,
@@ -273,12 +273,12 @@
       "total_persistence": 3494.3209474332675
      }
     },
-    "min_ms": 73.28870800000004,
-    "median_ms": 78.4417919999978,
+    "min_ms": 68.0592919999981,
+    "median_ms": 82.96091599999636,
     "runs": 9
    },
    "engine: C++ union-find V (wasm)": {
-    "first_ms": 27.812000000005355,
+    "first_ms": 28.006792000000132,
     "result": {
      "0": {
       "finite": 13245,
@@ -291,14 +291,14 @@
       "total_persistence": 1371.7350208425082
      }
     },
-    "min_ms": 17.10720799999399,
-    "median_ms": 18.238125000003492,
+    "min_ms": 16.933790999995836,
+    "median_ms": 18.899583999998868,
     "runs": 9
    }
   },
   "cubical_1024": {
    "Rust core T (wasm)": {
-    "first_ms": 79.04729200000293,
+    "first_ms": 69.70220900000277,
     "result": {
      "0": {
       "finite": 101097,
@@ -311,12 +311,12 @@
       "total_persistence": 2483.42537130968
      }
     },
-    "min_ms": 69.60858400000143,
-    "median_ms": 75.13362500000221,
+    "min_ms": 64.65079200000037,
+    "median_ms": 67.34154200000194,
     "runs": 9
    },
    "Rust core V (wasm)": {
-    "first_ms": 76.23212500000227,
+    "first_ms": 67.75100000000384,
     "result": {
      "0": {
       "finite": 199777,
@@ -329,12 +329,12 @@
       "total_persistence": 843.0543729878309
      }
     },
-    "min_ms": 68.34704199999396,
-    "median_ms": 74.67058299999917,
+    "min_ms": 65.6887080000015,
+    "median_ms": 66.98079200000211,
     "runs": 9
    },
    "engine: GUDHI cubical T (wasm)": {
-    "first_ms": 1350.9302499999976,
+    "first_ms": 1348.6702089999962,
     "result": {
      "0": {
       "finite": 101097,
@@ -347,12 +347,12 @@
       "total_persistence": 2483.4253713096464
      }
     },
-    "min_ms": 1316.8163749999949,
-    "median_ms": 1324.8746669999964,
+    "min_ms": 1366.114125,
+    "median_ms": 1367.6251249999987,
     "runs": 3
    },
    "engine: C++ union-find V (wasm)": {
-    "first_ms": 315.049208000004,
+    "first_ms": 311.3752500000046,
     "result": {
      "0": {
       "finite": 199777,
@@ -365,14 +365,14 @@
       "total_persistence": 843.0543729878101
      }
     },
-    "min_ms": 308.92741700000624,
-    "median_ms": 318.5801250000004,
+    "min_ms": 307.46483300000546,
+    "median_ms": 309.7560420000009,
     "runs": 9
    }
   },
   "volume_64_noise": {
    "Rust core T (wasm)": {
-    "first_ms": 282.09204200000386,
+    "first_ms": 310.9568339999969,
     "result": {
      "0": {
       "finite": 10120,
@@ -390,12 +390,12 @@
       "total_persistence": 6011.585210862317
      }
     },
-    "min_ms": 207.50116700000217,
-    "median_ms": 246.44974999999977,
+    "min_ms": 243.37916699999914,
+    "median_ms": 264.28625000000466,
     "runs": 9
    },
    "engine: GUDHI cubical T (wasm)": {
-    "first_ms": 1286.1656670000011,
+    "first_ms": 1329.885666999995,
     "result": {
      "0": {
       "finite": 10120,
@@ -413,14 +413,14 @@
       "total_persistence": 6011.585210862266
      }
     },
-    "min_ms": 1191.307041,
-    "median_ms": 1250.9442909999998,
+    "min_ms": 1353.1935000000012,
+    "median_ms": 1361.6884170000048,
     "runs": 3
    }
   },
   "volume_64_smooth": {
    "Rust core T (wasm)": {
-    "first_ms": 35.27216700000281,
+    "first_ms": 36.86137499999313,
     "result": {
      "0": {
       "finite": 638,
@@ -438,12 +438,12 @@
       "total_persistence": 4.722084376979019
      }
     },
-    "min_ms": 32.9870840000076,
-    "median_ms": 34.827625000005355,
+    "min_ms": 34.914749999996275,
+    "median_ms": 36.54274999999325,
     "runs": 9
    },
    "engine: GUDHI cubical T (wasm)": {
-    "first_ms": 579.039374999993,
+    "first_ms": 609.3694169999944,
     "result": {
      "0": {
       "finite": 638,
@@ -461,8 +461,8 @@
       "total_persistence": 4.7220843769790175
      }
     },
-    "min_ms": 553.2851660000015,
-    "median_ms": 575.0211249999993,
+    "min_ms": 593.2016670000012,
+    "median_ms": 607.3789580000011,
     "runs": 9
    }
   }
