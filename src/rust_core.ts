@@ -12,8 +12,10 @@
  *
  * Diagrams are bit-identical to the engine's GUDHI paths:
  * {@link rustRipsPersistence} to `computeRipsComplexPersistence` (dimensions
- * `0..maxDim`, with `maxSimplexDimension = maxDim + 1`), and
- * {@link rustCubicalPersistence2D} to `computeCubicalPersistence2D`.
+ * `0..maxDim`, with `maxSimplexDimension = maxDim + 1`),
+ * {@link rustCubicalPersistence2D} to `computeCubicalPersistence2D`, and
+ * {@link rustCubicalPersistence3D} to `computeCubicalPersistence` at the same
+ * coefficient field.
  */
 
 // @ts-ignore - generated at build time by scripts/build_rust.sh
