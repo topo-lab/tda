@@ -1,6 +1,9 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "entryPoints": ["src/index.ts"],
+  "entryPoints": [
+    "src/index.ts",
+    "src/ladder.ts"
+  ],
   "entryPointStrategy": "resolve",
   "out": "docs/api",
   "name": "tda-wasm API",
@@ -10,7 +13,9 @@
   "excludePrivate": true,
   "excludeProtected": true,
   "categorizeByGroup": true,
-  "sort": ["source-order"],
+  "sort": [
+    "source-order"
+  ],
   "validation": {
     "notExported": true,
     "invalidLink": true,
