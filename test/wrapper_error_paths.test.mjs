@@ -26,6 +26,8 @@ test('all direct WASM-backed methods reject use before initialization', () => {
     () => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3),
     () => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5),
     () => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0),
+    () => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1),
+    () => gudhi.computeVolumeOptimalCyclesMergeTree([simplex], 1),
     () => gudhi.computePersistence(complex),
     () => gudhi.computeBettiNumbers(complex, 0),
     () => gudhi.computeBottleneckDistance([], []),
@@ -115,7 +117,9 @@ function throwingModule() {
     wingComplexFlat: fail,
     computeWingGeometry: fail,
     boxFiltrationFlat: fail,
-    computeEuclideanWitnessComplex: fail,
+    euclideanWitnessComplexFlat: fail,
+    volumeOptimalCycleFlat: fail,
+    volumeOptimalCyclesFlat: fail,
     persistenceFlat: fail,
     bettiNumbersFlat: fail,
     bettiCurveFlat: fail,
@@ -130,7 +134,6 @@ function throwingModule() {
     cubicalComplexFlat: fail,
     cubicalPersistenceFlat: fail,
     cubicalVertexPersistenceFlat: fail,
-    computeVolumeOptimalCycle: fail,
   };
 }
 
@@ -155,6 +158,8 @@ test('wrapper catch paths add context and release temporary vectors', () => {
     [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: backend failed/],
     [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: backend failed/],
     [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
+    [() => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1), /Volume-optimal cycle computation failed: backend failed/],
+    [() => gudhi.computeVolumeOptimalCyclesMergeTree([simplex], 1), /Volume-optimal cycles \(merge-tree\) failed: backend failed/],
     [() => gudhi.computePersistence(complex), /Persistence computation failed: backend failed/],
     [() => gudhi.computeBettiNumbers(complex, 0), /Betti numbers computation failed: backend failed/],
     [() => gudhi.computeBottleneckDistance([], []), /Bottleneck distance computation failed: backend failed/],
@@ -232,7 +237,12 @@ test('WASM allocation failures keep method context and do not mask the original 
     [() => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing complex computation failed: backend failed/],
     [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: WASM allocation failed/],
     [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: backend failed/],
-    [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: WASM allocation failed/],
+    // The witness complex and the volume-optimal cycles pass typed arrays and
+    // allocate no embind vector: their failure is the backend's, with the same
+    // context.
+    [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
+    [() => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1), /Volume-optimal cycle computation failed: backend failed/],
+    [() => gudhi.computeVolumeOptimalCyclesMergeTree([simplex], 1), /Volume-optimal cycles \(merge-tree\) failed: backend failed/],
     [() => gudhi.computePersistence(complex), /Persistence computation failed: backend failed/],
     [() => gudhi.computeBettiNumbers(complex, 0), /Betti numbers computation failed: backend failed/],
     // The exact distances pass typed arrays and allocate no embind vector:
@@ -269,14 +279,19 @@ test('simplex-vector construction failure releases the partially built vector', 
   gudhi.initialized = true;
   FakeVector.instances = [];
 
-  // computePersistence takes typed arrays now; the volume-optimal cycles are
-  // the methods that still build an embind simplex vector.
-  assert.throws(
-    () => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1),
-    /Volume-optimal cycle computation failed: vector fill failed/
-  );
-
+  // No public method fills an embind simplex vector any more: computePersistence
+  // (flat API) and the volume-optimal cycles (feat/witness-voc) pass typed
+  // arrays, so their failure is the backend's and they allocate nothing. The
+  // helper remains for the raw exports the tests drive (getPersistentPairs,
+  // computePersistentBettiNumbers); its cleanup is checked directly.
+  assert.throws(() => gudhi.buildVectorSimplexData([simplex]), /vector fill failed/);
+  assert.ok(FakeVector.instances.length > 0);
   assert.ok(FakeVector.instances.every(vector => vector.deleted));
+
+  FakeVector.instances = [];
+  assert.throws(() => gudhi.computePersistence(complex), /Persistence computation failed: backend failed/);
+  assert.throws(() => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1), /Volume-optimal cycle computation failed: backend failed/);
+  assert.strictEqual(FakeVector.instances.length, 0, 'no embind vector allocated');
 });
 
 test('initialize wraps malformed WASM binary failures', async () => {

@@ -23,7 +23,8 @@ export type {
   PipelineResult,
   PipelineFlatResult,
   KFoldExtras,
-  BoxExtras
+  BoxExtras,
+  VolumeOptimalCycleInput
 } from './persistent_cohomology.js';
 
 // Mapper instrument (pure TypeScript, no WASM; also importable as 'tda-wasm/mapper')
