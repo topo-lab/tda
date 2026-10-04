@@ -122,7 +122,10 @@ Software – ICMS 2014, LNCS 8592, Springer.
   (`choose_n_farthest_points.h`) are reimplemented in `src/geom/` without
   GUDHI's CGAL-dependent `Euclidean_witness_complex` wrapper; the alpha
   complex's filtration algorithm is likewise reimplemented in `src/geom/`
-  without CGAL.
+  without CGAL; and the Čech value rule of `src/geom/cech_complex.hpp`
+  (a simplex takes the enclosing ball of a facet that contains the omitted
+  vertex, else its own) follows `MEB_filtration.h` (GUDHI 3.12,
+  `assign_MEB_filtration`) on this package's own enclosing-ball code.
 - **Zigzag component provenance (not original code in this package — noted
   here because it is the algorithm behind the default, GUDHI-native
   `computeZigzagPersistence` / `computeFilteredZigzagPersistence` backend):**
@@ -155,6 +158,23 @@ Multiparameter Persistent Homology"*).
 - First public implementation: the paper's own reference repository
   (`github.com/pragup/Box-Filteration`) is deleted (404), so nothing was
   ported — written from the definitions (Def. 2.1, §2.1.1, Lemma 2.24).
+
+### Bauer, U., & Edelsbrunner, H. (2017) — The Morse theory of Čech and Delaunay complexes
+
+Bauer, U., & Edelsbrunner, H. (2017). *The Morse theory of Čech and Delaunay
+complexes*. Transactions of the American Mathematical Society, 369(5),
+3741–3762.
+
+- **Feature:** Delaunay–Čech complex (`computeDelaunayCechComplex*`), and the
+  Čech Pipeline and Handle for points in dimension 1 to 3.
+  `src/geom/delaunay_cech.hpp`.
+- Used for its theorem only: for a finite point set in general position the
+  Čech, Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel
+  sets, compatibly with the inclusions, so their persistence diagrams are the
+  same. The construction is this package's own (the alpha builder's
+  triangulation, the full Čech builder's value rule); degenerate input is
+  covered by the triangulation's symbolic perturbation (`WASM_HONESTY.md`, row
+  "Delaunay–Čech").
 
 ### Canova, Kališnik, Moser, Rieck, & Žegarac — Persistent Homology via Ellipsoids
 
@@ -367,7 +387,7 @@ doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). CC BY 4.0.
   `src/geom/cech_complex.hpp`.
 - *(reference incomplete in source: cited only by surname as "Welzl" /
   "Welzl's algorithm" — `src/geom/spheres.hpp:3`, `src/geom/spheres.hpp:198`,
-  `src/geom/cech_complex.hpp:71` — no title, venue, year, or identifier is
+  `src/geom/cech_complex.hpp:19` — no title, venue, year, or identifier is
   given anywhere in this repository.)*
 
 ---
@@ -445,7 +465,11 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 - **Version:** 3.12.0
 - **Used for:** `test/ground_truth.json` was recorded with Python GUDHI
   3.12.0, distinct from the GUDHI 3.11.0 C++ headers this package compiles
-  against. `WASM_HONESTY.md` is explicit that CI's GUDHI 3.11.0 headers are
+  against. `test/fixtures/delaunay_cech/gudhi_oracle.json` records
+  `DelaunayCechComplex` diagrams (precision `exact` and `fast`;
+  `scripts/generate_delaunay_cech_oracle.py`), the external check of the
+  Delaunay–Čech complex; that Python module is GPL v3 (CGAL), used out of
+  tree only (`THIRD_PARTY_LICENSES.md`). `WASM_HONESTY.md` is explicit that CI's GUDHI 3.11.0 headers are
   "not claimed to match" the Python 3.12.0 ground truth, and that
   `src/geom/` results are validated against the former CGAL-backed binary,
   not against Python GUDHI.

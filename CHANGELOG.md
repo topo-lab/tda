@@ -250,6 +250,97 @@ k-fold 100 / 1,000 points, VOC 200 / 5,000 points.
   `pairs.ts` builds a `PersistenceResult`-shaped object by hand; that type is
   still exported (the Ripser representative methods return it).
 
+### Čech persistence on the Delaunay–Čech complex (2026-10-05)
+
+- **New: `computeDelaunayCechComplex(points, dimension, maxRadius,
+  maxSimplexDimension = 3)`**, with `computeDelaunayCechComplexFlat`,
+  `computeDelaunayCechPipeline` and `buildDelaunayCechComplexHandle`, for
+  points in dimension 1, 2 or 3 (`src/geom/delaunay_cech.hpp`): every face of
+  the Delaunay triangulation, valued by the radius of the smallest ball
+  enclosing its vertices. The triangulation is the alpha builder's (Geogram,
+  here with equal weights, and its explicit lower-rank paths for collinear and
+  coplanar input), with a Morton insertion order, Geogram's reorder off and
+  its RNG reset (2D included) and repeated points merged onto their first copy
+  before Geogram sees them, so the complex is a pure function of the input.
+  Values are exactly monotone (a value below a facet's is raised to it; no
+  such repair on any general-position cloud measured), so `maxRadius` leaves a
+  closed complex; `Infinity` keeps the whole triangulation.
+- **Changed: `computeCechPipeline` and `buildCechComplexHandle`** compute on
+  the Delaunay–Čech complex for points in dimension 1 to 3 (on the full Čech
+  complex above). By Bauer and Edelsbrunner (Trans. AMS 369, 2017) the two
+  filtrations have the same diagram; here it is the diagram of
+  `computeCechComplex` + `computePersistence` in every dimension below
+  `maxSimplexDimension`, value bits included, on 213 seeded comparisons (1D to
+  3D, several radii, fields 2, 3 and 5) and on the benchmark tori. In
+  dimension `maxSimplexDimension` itself the truncated full complex has
+  classes only the truncation creates (1,348,941 in H3 on 2,000 points at
+  radius 0.15); they are no longer reported, nor is anything in dimensions at
+  or above the dimension of the points. `{ withSimplices: true }` and
+  `simplices()` return the Delaunay–Čech complex. **Migration:** to read the
+  full Čech complex, call `computeCechComplex` or `computeCechComplexFlat`
+  (unchanged); the diagram needs no change.
+- **Changed: the full Čech builder's value rule** (`computeCechComplex*`, and
+  the Čech Pipeline / Handle above dimension 3). A coface takes the enclosing
+  ball of the first facet whose ball contains the vertex it omits (GUDHI's
+  MEB filtration rule), not only its expansion parent's, and a ball computed
+  from scratch takes its points in coordinate order, so one ball has one
+  radius. The old rule rounded a shared ball twice: on `sphere_3d` (150
+  points, radius <= 0.5, dimension 3) 2,008 facet/coface inversions and 1
+  class one ulp long, on the 200-point torus at radius 0.35 1,515 inversions
+  and 27 classes no longer than 8 ulps; now 0 and 0 on both, and none on 16
+  general-position clouds. Same simplices; 18,234 of 58,953 values moved, by
+  at most 6.6e-16 relatively; the CGAL-recorded fixtures pass unchanged.
+  Inputs whose ties are not exact in double precision (a rotated or
+  0.1-spaced grid, points on a circle) still have inversions, and classes a
+  few ulps long in dimension >= the point dimension (WASM_HONESTY.md, row
+  "Čech: filtration monotonicity").
+- `computeCechComplex`, `computeCechComplexFlat`, `computeCechPipeline` and
+  `buildCechComplexHandle` refuse a NaN `maxRadius` (it returned the vertices
+  only).
+- Measured (`benchmarks/delaunay_cech/RESULTS.md`): the inputs of
+  benchmarks/python_comparison, byte for byte, radius <= 0.35 and <= 0.15,
+  simplices up to dimension 3, Z/2; the library call alone, min / median
+  milliseconds over 9 and 7 alternated rounds after warmup; Apple M2 Ultra,
+  Node v24.4.0, Python 3.13.4, single-threaded; 1-minute load 11.2-14.9 on 24
+  cores.
+
+  | Call | 200 points | 2,000 points |
+  |---|---:|---:|
+  | GUDHI 3.12 `DelaunayCechComplex(precision='fast')` + `create_simplex_tree(r**2, output_squared_values=False)` + `compute_persistence(2, persistence_dim_max=True)` + intervals | 2.80 / 3.04 | 36.59 / 39.02 |
+  | `computeCechPipeline`, after (Delaunay–Čech) | 2.76 / 2.85 | 27.79 / 28.78 |
+  | `computeCechPipeline`, before (full Čech) | 98.98 / 103.73 | 4,747 / 4,918 |
+  | `computeCechComplexFlat` (full Čech), after | 35.01 / 38.69 | 1,564 / 1,624 |
+  | `computeCechComplexFlat` (full Čech), before | 84.74 / 88.41 | 3,618 / 3,681 |
+
+  The pipeline is 36x (200 points) and 171x (2,000 points) faster than before
+  by median, and 1.07x and 1.36x faster than GUDHI's by median (1.01x and
+  1.32x by minimum). Its complex has 3,239
+  and 41,718 simplices against 53,606 and 1,994,733; the diagrams have the
+  same pairs per dimension as GUDHI's (H0 2,000, H1 2,623, H2 303 at 2,000
+  points), within 2.5e-15.
+- Degenerate input is handled by the triangulation's symbolic perturbation,
+  with no fallback: bit for bit the full Čech diagram on integer, dyadic and
+  BCC lattices, repeated points, all points equal, and collinear and coplanar
+  sets; within 4 ulps (bit for bit in 20 of 28 runs) where the input's ties
+  are not exact in double precision. On lattices the triangulation can keep
+  flat cells along collinear hull points (10 flat triangles on a 6x6 integer
+  grid) that GUDHI's does not; they leave the diagram unchanged.
+- Tests: `test/delaunay_cech.test.mjs` (failure list E1-E9; writes a report),
+  `test/native/test_delaunay_cech.cpp` (D1-D10, against a frozen copy of the
+  previous Čech builder, `test/native/cech_reference.hpp`), GUDHI 3.12
+  `DelaunayCechComplex` diagrams in precision `exact` and `fast` on 18 inputs
+  (`test/fixtures/delaunay_cech/gudhi_oracle.json`, from
+  `scripts/generate_delaunay_cech_oracle.py`): the same pairs per dimension
+  everywhere, values within 8.4e-15 of the cloud's extent. The Čech cases of
+  `test/engine_routing.test.mjs` now check the recorded simplex counts and H0
+  diagrams, and the Pipeline / Handle diagrams against the full complex.
+- `src/geom/alpha_complex.hpp` shares its affine-rank detection and its face
+  tables with the new builder, and `gudhi_filtration_order` takes a
+  dimension cap; `src/geom/regular_triangulation.hpp` gains optional
+  repeated-site merging and a deterministic 2D order. Alpha and the k-fold
+  cover do not use either option, and their native tests still pin them bit
+  for bit.
+
 ### Engine routing: timings, memory and module size (2026-10-05)
 
 Measured with `benchmarks/engine_routing/` (protocol, medians and every case

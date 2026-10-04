@@ -57,8 +57,9 @@
  *      Float64Array ............................................ arrays equal
  *  P3  a missing face refused, naming the simplex and the face ... errors
  *  P4  a face valued above a coface refused, naming both; the Čech
- *      builder's one-ulp inversions included (its Pipeline still lowers
- *      them and gives the old diagram) ......................... errors, digests
+ *      builder's one-ulp inversions included where it still has them
+ *      (feat/delaunay-cech, merged, changed its values; see checkCechCase)
+ *      ......................................................... errors, digests
  *  P5  duplicate simplices, a repeated vertex, an empty simplex refused .. errors
  *  P6  malformed CSR (offsets length, start, end, decreasing) refused .. errors
  *  P7  NaN refused; +/-Infinity, -0, negative and large vertex ids accepted .. digests, errors
@@ -104,7 +105,7 @@ import {
 import { oracleCases as alphaCases } from './fixtures/alpha_oracle/inputs.mjs';
 import {
   setDigest, countsByDimension, setListing, cellsDigest, simplicesToFlat, pairsToFlat,
-  diagramSummary, complexDigest, bitsOf, closeLikeGudhi, closureAndMonotonicity,
+  diagramSummary, complexDigest, bitsOf, closeLikeGudhi, closureAndMonotonicity, triples, sortTriples,
 } from './fixtures/flat_api/digest.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -579,7 +580,7 @@ describe('flat API against the recorded object API', () => {
   // ---- Builders: complex, two calls, Pipeline, Handle ------------------------------------------
   const FORMS = {
     rips: { arity: 4, build: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle', documentedOrder: true },
-    cech: { arity: 4, build: 'computeCechComplexFlat', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle', notMonotone: true },
+    cech: { arity: 4, build: 'computeCechComplexFlat', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
     ellipsoidRips: { arity: 6, build: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
     ellipsoidCech: { arity: 6, build: 'computeEllipsoidCechComplexFlat', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
     wing: { arity: 6, build: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
@@ -588,29 +589,80 @@ describe('flat API against the recorded object API', () => {
     alpha: { arity: 2, build: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
     witness: { arity: 5, build: 'computeEuclideanWitnessComplex', objects: true },
   };
+  /**
+   * Čech, changed on purpose after the recording by feat/delaunay-cech
+   * (merged): a coface takes the enclosing ball of any facet whose ball
+   * contains the vertex it omits (GUDHI's MEB rule), so a ball shared by a
+   * facet and a coface has one radius instead of two roundings of it (values
+   * moved by at most 6.6e-16 relatively, the simplices unchanged), and the
+   * Pipeline and Handle compute on the Delaunay–Čech complex for points in
+   * dimension 1 to 3. Checked against the recording, as
+   * test/engine_routing.test.mjs checks the same recording: the simplices per
+   * dimension and the H0 diagram (edges are valued as before). Checked
+   * instead of the rest: the strict path refuses the complex exactly when it
+   * still has a face above a coface; the Pipeline and Handle give the full
+   * complex's diagram (closed as insert_simplex_and_subfaces closed it) in
+   * every dimension below maxSimplexDimension, and nothing at or above the
+   * point dimension; the Handle, the Pipeline and its complex agree.
+   */
+  function checkCechCase(c, rec, form, args) {
+    const flat = g[form.build](...args);
+    assertTypedComplex(flat, c.name);
+    assert.deepEqual(countsByDimension(flat), rec.counts, `${c.name}: simplex counts per dimension`);
+    const { missing, inversions } = closureAndMonotonicity(flat);
+    assert.equal(missing, 0, `${c.name}: closed`);
+    const [, dim, , k] = args;
+    const below = (pairs) => sortTriples(triples(pairs).filter(([d]) => d < k));
+    const closed = closeLikeGudhi(materialize(flat));
+    for (const p of Object.keys(rec.fields).map(Number)) {
+      const r = rec.fields[p];
+      const twoCall = g.computePersistence(closed, p);
+      if (inversions > 0) {
+        const message = refused(() => g.computePersistence(flat, p), /not monotone/, `${c.name} Z/${p}`);
+        if (p === 2) report.nowRefused.push(`computePersistence(${c.name}): ${message}`);
+      } else {
+        assert.equal(diagramSummary(g.computePersistence(flat, p)).multiset, diagramSummary(twoCall).multiset, `${c.name} Z/${p}: as given`);
+      }
+      assert.deepEqual(diagramSummary(twoCall).byDim['0'], r.twoCall.byDim['0'], `${c.name} Z/${p}: H0 as recorded`);
+      report.checks.diagrams++;
+      const pipe = g[form.pipeline](...args, p);
+      assert.equal(pipe.complex, null);
+      assert.deepEqual(below(pipe.pairs), below(twoCall), `${c.name} Z/${p}: Pipeline below dimension ${k}`);
+      assert.ok(triples(pipe.pairs).every(([d]) => d < dim), `${c.name} Z/${p}: Pipeline has a class in dimension >= ${dim}`);
+      const withSimplices = g[form.pipeline](...args, p, { withSimplices: true });
+      assert.deepEqual(Array.from(withSimplices.pairs), Array.from(pipe.pairs));
+      assertFiltrationOrder(withSimplices.complex, `${c.name}: Pipeline complex`);
+      const handle = g[form.handle](...args);
+      try {
+        assert.equal(handle.numSimplices, withSimplices.complex.filtrations.length);
+        assert.deepEqual(Array.from(handle.persistence(p)), Array.from(pipe.pairs), `${c.name} Z/${p}: Handle = Pipeline`);
+        assertSameArrays(handle.simplices(), withSimplices.complex, `${c.name}: Handle simplices`);
+      } finally {
+        handle.dispose();
+      }
+    }
+  }
+
   for (const c of builderCases()) {
     test(`builder ${c.name}: complex, two calls, Pipeline, Handle`, () => {
       const rec = oracle.builders[c.name];
       const form = FORMS[c.builder];
       const args = [...c.args];
       while (args.length < form.arity) args.push(undefined);
+      if (c.builder === 'cech') {
+        checkCechCase(c, rec, form, args);
+        return;
+      }
       const built = g[form.build](...args);
       const flat = form.objects ? flatten(built.simplices) : built;
       assertTypedComplex(flat, c.name);
       assertSameComplexSet(flat, rec, c.name);
       if (form.documentedOrder) assertDocumentedOrder(flat, c.name);
-      else if (!form.notMonotone) assertFiltrationOrder(flat, c.name);
+      else assertFiltrationOrder(flat, c.name);
       for (const p of Object.keys(rec.fields).map(Number)) {
         const r = rec.fields[p];
-        let twoCall = null;
-        if (form.notMonotone) {
-          // P4: Čech values can sit one ulp above a coface's; the strict path refuses them.
-          const message = refused(() => g.computePersistence(flat, p), /not monotone/, `${c.name} Z/${p}`);
-          if (p === 2) report.nowRefused.push(`computePersistence(${c.name}): ${message}`);
-        } else {
-          twoCall = g.computePersistence(flat, p);
-          assertSameDiagram(twoCall, r.twoCall, `${c.name} Z/${p} two calls`);
-        }
+        const twoCall = g.computePersistence(flat, p);
+        assertSameDiagram(twoCall, r.twoCall, `${c.name} Z/${p} two calls`);
         if (!form.pipeline) continue;
         const pipe = g[form.pipeline](...args, p);
         assert.equal(pipe.complex, null);
@@ -628,7 +680,7 @@ describe('flat API against the recorded object API', () => {
         assertSameArrays(withSimplices.complex, flat, `${c.name}: Pipeline complex`);
         assert.deepEqual(Array.from(withSimplices.pairs), Array.from(pipe.pairs));
       }
-      if (!form.notMonotone) checkBetti(flat, Array.from(flat.filtrations), rec.betti, c.name);
+      checkBetti(flat, Array.from(flat.filtrations), rec.betti, c.name);
     });
   }
 

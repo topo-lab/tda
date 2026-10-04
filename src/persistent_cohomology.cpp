@@ -28,13 +28,14 @@
 #include <vector>
 #include <utility>
 
-// Permissive geometry module (no CGAL): weighted alpha, Čech, bottleneck,
-// Rips-type ellipsoid, Euclidean weak witness complex, the 2D wing complex
-// (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic), and the box
-// filtration (a nerve, by the Helly property of boxes).
+// Permissive geometry module (no CGAL): weighted alpha, Čech, Delaunay–Čech,
+// bottleneck, Rips-type ellipsoid, Euclidean weak witness complex, the 2D wing
+// complex (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic), and
+// the box filtration (a nerve, by the Helly property of boxes).
 #include "geom/alpha_complex.hpp"
 #include "geom/box_filtration.hpp"
 #include "geom/cech_complex.hpp"
+#include "geom/delaunay_cech.hpp"
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
@@ -377,13 +378,16 @@ namespace {
   constexpr std::size_t kMinPoints = 1;
 }
 
-/// The weighted alpha complex as every alpha entry point uses it: the
-/// builder's bulk arrays (src/geom/alpha_complex.hpp) and, over the simplices
-/// at or below the cutoff, the order GUDHI's simplex tree lists them in. The
-/// object, flat, fused and handle forms all read this; none builds a simplex
-/// tree, and persistence runs the reducer in src/geom/twist_persistence.hpp,
-/// which lists the same pairs as GUDHI's cohomology on that tree did.
-struct WeightedAlpha3D {
+/// A complex in the bulk layout of src/geom/alpha_complex.hpp: the builder's
+/// arrays and, over the simplices kept (at or below the cutoff, up to the
+/// dimension cap), the order GUDHI's simplex tree lists them in. The weighted
+/// alpha complex and the Delaunay–Čech complex (src/geom/delaunay_cech.hpp)
+/// are held this way: their object, flat, fused and handle forms all read
+/// it; none builds a simplex tree, and persistence runs the reducer in
+/// src/geom/twist_persistence.hpp, which lists the same pairs as GUDHI's
+/// cohomology on that tree does. Both builders emit exactly monotone values
+/// (an ascending repair sweep), so the cutoff keeps the complex closed.
+struct BulkComplex {
   tdageom::AlphaFiltration filtration;
   tdageom::AlphaFiltrationOrder order;
 
@@ -416,7 +420,7 @@ struct WeightedAlpha3D {
 ///        complex) is asking for nothing, so the TypeScript wrapper rejects a
 ///        non-positive cutoff outright and sends the sentinel only for an
 ///        omitted argument.
-WeightedAlpha3D buildWeightedAlpha3D(
+BulkComplex buildWeightedAlpha3D(
     const std::vector<double>& coords,
     double max_squared_radius) {
 
@@ -452,20 +456,15 @@ WeightedAlpha3D buildWeightedAlpha3D(
   // value among the kept simplices throws here: the simplex tree this
   // replaces sorted such values with a comparator that is then not a strict
   // weak order (undefined behaviour).
-  WeightedAlpha3D built;
+  BulkComplex built;
   built.filtration = tdageom::weighted_alpha_filtration_3d(coords);
   built.order = tdageom::gudhi_filtration_order(built.filtration, threshold);
   return built;
 }
 
-/// The weighted alpha complex as an embind vector of {vertices, filtration}:
-/// the raw module export the bundled demos (alpha-complex-demo, demos/*.html,
-/// examples/web) call directly. The class method returns typed arrays
-/// (weightedAlphaComplexFlat).
-std::vector<SimplexData> computeWeightedAlphaComplex3D(
-    const std::vector<double>& coords,
-    double max_squared_radius = 0.0) {
-  const WeightedAlpha3D built = buildWeightedAlpha3D(coords, max_squared_radius);
+/// A bulk complex as the object entry points return it: GUDHI's filtration
+/// order, each simplex's vertices in decreasing order.
+std::vector<SimplexData> simplexDataOf(const BulkComplex& built) {
   std::vector<SimplexData> result;
   result.reserve(built.size());
   for (std::size_t r = 0; r < built.size(); ++r) {
@@ -475,6 +474,16 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
     result.emplace_back(std::move(vertices), value);
   }
   return result;
+}
+
+/// The weighted alpha complex as an embind vector of {vertices, filtration}:
+/// the raw module export the bundled demos (alpha-complex-demo, demos/*.html,
+/// examples/web) call directly. The class method returns typed arrays
+/// (weightedAlphaComplexFlat).
+std::vector<SimplexData> computeWeightedAlphaComplex3D(
+    const std::vector<double>& coords,
+    double max_squared_radius = 0.0) {
+  return simplexDataOf(buildWeightedAlpha3D(coords, max_squared_radius));
 }
 
 //=============================================================================
@@ -552,15 +561,8 @@ KFoldTree buildKFoldTree(
 // ČECH COMPLEX
 //=============================================================================
 
-/// Compute Čech complex from point cloud
-/// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
-/// Uses minimal enclosing ball (MEB) radius for filtration (exact geometry)
-SimplexTree buildCechTree(
-    const std::vector<double>& points,
-    int dimension,
-    double max_radius,
-    int max_simplex_dimension) {
-
+/// The checks of the Čech entry points on their points, in their order.
+void validateCechPoints(const std::vector<double>& points, int dimension) {
   if (dimension <= 0) {
     throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
   }
@@ -578,6 +580,18 @@ SimplexTree buildCechTree(
     throw std::invalid_argument("Need at least 2 points for Čech complex, got " +
                                 std::to_string(num_points));
   }
+}
+
+/// Compute Čech complex from point cloud
+/// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
+/// Uses minimal enclosing ball (MEB) radius for filtration (exact geometry)
+SimplexTree buildCechTree(
+    const std::vector<double>& points,
+    int dimension,
+    double max_radius,
+    int max_simplex_dimension) {
+
+  validateCechPoints(points, dimension);
 
   // Construct the Čech complex (permissive geometry module).
   SimplexTree simplex_tree;
@@ -594,6 +608,79 @@ std::vector<SimplexData> computeCechComplex(
     int max_simplex_dimension = 3) {
   return extractSimplexData(
       buildCechTree(points, dimension, max_radius, max_simplex_dimension));
+}
+
+//=============================================================================
+// DELAUNAY–ČECH COMPLEX (points in dimension 1, 2 or 3)
+//=============================================================================
+
+/// The Delaunay–Čech complex (src/geom/delaunay_cech.hpp): every face of the
+/// Delaunay triangulation valued by the radius of the smallest ball enclosing
+/// its vertices (the value rule of computeCechComplex, so a simplex of both
+/// complexes has the same value bit for bit), the simplices of dimension <=
+/// max_simplex_dimension valued <= max_radius, in GUDHI's filtration order.
+/// Its persistence is that of the Čech complex (Bauer and Edelsbrunner,
+/// Trans. AMS 2017); the Čech Pipeline and Handle use it for points in
+/// dimension 1 to 3. Repeated points keep their first copy.
+BulkComplex buildDelaunayCech(
+    const std::vector<double>& points,
+    int dimension,
+    double max_radius,
+    int max_simplex_dimension) {
+  if (dimension <= 0) {
+    throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
+  }
+  if (dimension > 3) {
+    throw std::invalid_argument(
+        "Delaunay–Čech complex needs points in dimension 1, 2 or 3, got " +
+        std::to_string(dimension) + " (computeCechComplex takes any dimension)");
+  }
+  if (points.size() % std::size_t(dimension) != 0) {
+    throw std::invalid_argument(
+        "Points length must be multiple of dimension, got " +
+        std::to_string(points.size()) + " points with dimension " +
+        std::to_string(dimension));
+  }
+  if (points.empty()) {
+    throw std::invalid_argument("Need at least 1 point for Delaunay–Čech complex, got 0");
+  }
+  if (!(max_radius > 0)) {
+    throw std::invalid_argument("Max radius must be positive, got " + std::to_string(max_radius));
+  }
+  if (max_simplex_dimension < 0) {
+    throw std::invalid_argument("max_simplex_dimension must be non-negative, got " +
+                                std::to_string(max_simplex_dimension));
+  }
+  BulkComplex built;
+  built.filtration = tdageom::delaunay_cech_filtration(points, dimension).filtration;
+  built.order = tdageom::delaunay_cech_order(built.filtration, max_radius, max_simplex_dimension);
+  return built;
+}
+
+std::vector<SimplexData> computeDelaunayCechComplex(
+    const std::vector<double>& points,
+    int dimension,
+    double max_radius,
+    int max_simplex_dimension = 3) {
+  return simplexDataOf(buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension));
+}
+
+/// The Čech Pipeline and Handle on points in dimension 1 to 3: the Čech
+/// entry points' own checks and messages first, then the Delaunay–Čech
+/// complex, whose persistence is the Čech complex's.
+BulkComplex buildCechAsDelaunayCech(
+    const std::vector<double>& points,
+    int dimension,
+    double max_radius,
+    int max_simplex_dimension) {
+  validateCechPoints(points, dimension);
+  if (max_radius <= 0) {
+    throw std::invalid_argument("cech_complex: max_radius must be positive");
+  }
+  if (max_simplex_dimension < 0) {
+    throw std::invalid_argument("cech_complex: max_simplex_dimension must be non-negative");
+  }
+  return buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension);
 }
 
 //=============================================================================
@@ -2509,8 +2596,9 @@ val pairsOfTree(SimplexTree& simplex_tree, int coeff_field) {
   }
 }
 
-/// The alpha complex in GUDHI's filtration order, same layout as simplicesOf.
-val simplicesOf(const WeightedAlpha3D& built) {
+/// A bulk complex (weighted alpha, Delaunay–Čech) in GUDHI's filtration
+/// order, same layout as simplicesOf.
+val simplicesOf(const BulkComplex& built) {
   const std::size_t n = built.size();
   std::vector<std::int32_t> vertices;
   std::vector<std::uint32_t> offsets;
@@ -2532,11 +2620,13 @@ val simplicesOf(const WeightedAlpha3D& built) {
   return out;
 }
 
-/// Persistence of the alpha complex by the direct reducer. No lowering step:
-/// the builder's ascending repair sweep already makes every face's value <=
+/// Persistence of a bulk complex by the direct reducer. No lowering step:
+/// both builders' ascending repair sweeps already make every face's value <=
 /// every coface's, exactly, so LowerToCofaceMinimum would change nothing
-/// (pinned by values_are_exactly_monotone in test/native/test_alpha_fast.cpp).
-val pairsOf(const WeightedAlpha3D& built, int coeff_field) {
+/// (pinned by values_are_exactly_monotone in test/native/test_alpha_fast.cpp
+/// and output_is_a_filtration_and_general_position_needs_no_repair in
+/// test/native/test_delaunay_cech.cpp).
+val pairsOf(const BulkComplex& built, int coeff_field) {
   try {
     const tdageom::AlphaOrderedView view(built.filtration, built.order);
     const std::vector<tdageom::DiagramPair> pairs = tdageom::persistence_diagram(view, coeff_field);
@@ -2675,8 +2765,9 @@ val pipelineResult(Built built, int coeff_field, bool with_simplices,
 }
 
 /// What a handle keeps in the wasm heap: the builder's simplex tree, the bulk
-/// weighted alpha complex and its order, or a Rust complex (Rips).
-using HeldComplex = std::variant<SimplexTree, WeightedAlpha3D, rustcore::Complex>;
+/// complex and its order (weighted alpha, Delaunay–Čech), or a Rust complex
+/// (Rips).
+using HeldComplex = std::variant<SimplexTree, BulkComplex, rustcore::Complex>;
 
 std::unordered_map<int, std::unique_ptr<HeldComplex>>& handleRegistry() {
   static std::unordered_map<int, std::unique_ptr<HeldComplex>> registry;
@@ -2700,6 +2791,24 @@ val registerHandle(val out, std::unique_ptr<HeldComplex> complex, double num_sim
   out.set("id", id);
   out.set("numSimplices", num_simplices);
   return out;
+}
+
+/// The fused result of a bulk complex: same shape as pipelineResult.
+val bulkPipelineResult(const BulkComplex& built, int coeff_field, bool with_simplices) {
+  val out = val::object();
+  if (with_simplices) out.set("simplices", simplicesOf(built));
+  if (built.size() == 0) {
+    out.set("empty", true);
+    return out;
+  }
+  out.set("pairs", pairsOf(built, coeff_field));
+  return out;
+}
+
+val bulkHandleResult(BulkComplex built) {
+  auto complex = std::make_unique<HeldComplex>(std::in_place_type<BulkComplex>, std::move(built));
+  const double num_simplices = static_cast<double>(std::get<BulkComplex>(*complex).size());
+  return registerHandle(val::object(), std::move(complex), num_simplices);
 }
 
 template <typename Built>
@@ -2791,26 +2900,14 @@ emscripten::val weightedAlphaComplexFlat(const emscripten::val& coords,
 emscripten::val weightedAlphaPipeline(const emscripten::val& coords,
                                       double max_squared_radius, int coeff_field,
                                       bool with_simplices) {
-  const WeightedAlpha3D built =
-      buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius);
-  emscripten::val out = emscripten::val::object();
-  if (with_simplices) out.set("simplices", flatabi::simplicesOf(built));
-  if (built.size() == 0) {
-    out.set("empty", true);
-    return out;
-  }
-  out.set("pairs", flatabi::pairsOf(built, coeff_field));
-  return out;
+  return flatabi::bulkPipelineResult(
+      buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius), coeff_field,
+      with_simplices);
 }
 emscripten::val weightedAlphaHandle(const emscripten::val& coords,
                                     double max_squared_radius) {
-  auto complex = std::make_unique<flatabi::HeldComplex>(
-      std::in_place_type<WeightedAlpha3D>,
+  return flatabi::bulkHandleResult(
       buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius));
-  const double num_simplices =
-      static_cast<double>(std::get<WeightedAlpha3D>(*complex).size());
-  return flatabi::registerHandle(emscripten::val::object(), std::move(complex),
-                                 num_simplices);
 }
 
 emscripten::val kFoldCoverComplexFlat(const emscripten::val& points, int k,
@@ -2836,18 +2933,49 @@ emscripten::val cechComplexFlat(const emscripten::val& points, int dimension,
   return flatabi::flatResult(buildCechTree(flatabi::doublesIn(points), dimension,
                                            max_radius, max_simplex_dimension));
 }
+// The Čech Pipeline and Handle: the Delaunay–Čech complex for points in
+// dimension 1 to 3 (same diagram, a far smaller complex), the full Čech
+// complex above.
 emscripten::val cechPipeline(const emscripten::val& points, int dimension,
                              double max_radius, int max_simplex_dimension,
                              int coeff_field, bool with_simplices) {
+  std::vector<double> pts = flatabi::doublesIn(points);
+  if (dimension >= 1 && dimension <= 3) {
+    return flatabi::bulkPipelineResult(
+        buildCechAsDelaunayCech(pts, dimension, max_radius, max_simplex_dimension),
+        coeff_field, with_simplices);
+  }
   return flatabi::pipelineResult(
-      buildCechTree(flatabi::doublesIn(points), dimension, max_radius,
-                    max_simplex_dimension),
-      coeff_field, with_simplices);
+      buildCechTree(pts, dimension, max_radius, max_simplex_dimension), coeff_field,
+      with_simplices);
 }
 emscripten::val cechHandle(const emscripten::val& points, int dimension,
                            double max_radius, int max_simplex_dimension) {
-  return flatabi::handleResult(buildCechTree(flatabi::doublesIn(points), dimension,
-                                             max_radius, max_simplex_dimension));
+  std::vector<double> pts = flatabi::doublesIn(points);
+  if (dimension >= 1 && dimension <= 3) {
+    return flatabi::bulkHandleResult(
+        buildCechAsDelaunayCech(pts, dimension, max_radius, max_simplex_dimension));
+  }
+  return flatabi::handleResult(buildCechTree(pts, dimension, max_radius, max_simplex_dimension));
+}
+
+emscripten::val delaunayCechComplexFlat(const emscripten::val& points, int dimension,
+                                        double max_radius, int max_simplex_dimension) {
+  return flatabi::simplicesOf(buildDelaunayCech(flatabi::doublesIn(points), dimension,
+                                                max_radius, max_simplex_dimension));
+}
+emscripten::val delaunayCechPipeline(const emscripten::val& points, int dimension,
+                                     double max_radius, int max_simplex_dimension,
+                                     int coeff_field, bool with_simplices) {
+  return flatabi::bulkPipelineResult(
+      buildDelaunayCech(flatabi::doublesIn(points), dimension, max_radius,
+                        max_simplex_dimension),
+      coeff_field, with_simplices);
+}
+emscripten::val delaunayCechHandle(const emscripten::val& points, int dimension,
+                                   double max_radius, int max_simplex_dimension) {
+  return flatabi::bulkHandleResult(buildDelaunayCech(flatabi::doublesIn(points), dimension,
+                                                     max_radius, max_simplex_dimension));
 }
 
 emscripten::val ellipsoidRipsComplexFlat(const emscripten::val& points, int dimension,
@@ -2973,12 +3101,12 @@ emscripten::val complexHandlePersistence(int id, int coeff_field) {
     out.set("pairs", flatabi::pairsOf(*rust, coeff_field));
     return out;
   }
-  const WeightedAlpha3D& alpha = std::get<WeightedAlpha3D>(complex);
-  if (alpha.size() == 0) {
+  const BulkComplex& bulk = std::get<BulkComplex>(complex);
+  if (bulk.size() == 0) {
     out.set("empty", true);
     return out;
   }
-  out.set("pairs", flatabi::pairsOf(alpha, coeff_field));
+  out.set("pairs", flatabi::pairsOf(bulk, coeff_field));
   return out;
 }
 bool complexHandleFree(int id) { return flatabi::handleRegistry().erase(id) > 0; }
@@ -3233,6 +3361,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
 
   // Čech Complex
   function("computeCechComplex", &computeCechComplex);
+  // Delaunay–Čech Complex (points in dimension 1 to 3; the Čech diagram)
+  function("computeDelaunayCechComplex", &computeDelaunayCechComplex);
 
   // Ellipsoid geometry (the ellipsoids both ellipsoid complexes fit)
   function("computeEllipsoidGeometry", &computeEllipsoidGeometry);
@@ -3316,6 +3446,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("cechComplexFlat", &cechComplexFlat);
   function("cechPipeline", &cechPipeline);
   function("cechHandle", &cechHandle);
+  function("delaunayCechComplexFlat", &delaunayCechComplexFlat);
+  function("delaunayCechPipeline", &delaunayCechPipeline);
+  function("delaunayCechHandle", &delaunayCechHandle);
   function("ellipsoidRipsComplexFlat", &ellipsoidRipsComplexFlat);
   function("ellipsoidRipsPipeline", &ellipsoidRipsPipeline);
   function("ellipsoidRipsHandle", &ellipsoidRipsHandle);

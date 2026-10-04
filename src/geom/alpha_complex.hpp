@@ -142,24 +142,40 @@ struct AlphaCells {
   std::vector<char> is_hidden;
 };
 
-/// Validation, affine rank detection and triangulation, unchanged from the
-/// previous builder (only its output container differs).
-inline AlphaCells alpha_cells(const std::vector<double>& coords) {
-  if (coords.size() % 4 != 0 || coords.empty()) {
-    throw std::invalid_argument(
-        "weighted_alpha_complex_3d: coords must be non-empty [x,y,z,w] per "
-        "point");
-  }
-  const std::size_t n = coords.size() / 4;
-  for (std::size_t i = 0; i < n; ++i) {
-    if (coords[4 * i + 3] < 0) {
-      throw std::invalid_argument(
-          "weighted_alpha_complex_3d: weights must be non-negative");
-    }
-  }
-
-  //--- Affine rank detection on centered coordinates -----------------------
+/// The affine hull of a cloud as the triangulation stage sees it: its rank
+/// (0 to 3), the centroid `c`, and orthonormal directions `e1` (rank >= 1)
+/// and `e2` (rank >= 2). Directions thinner than ~1e-11 of the cloud extent
+/// count as flat (exactly representable planes and lines have residual 0;
+/// genuinely 3D slivers above this survive on the 3D path). Shared with the
+/// Delaunay–Čech builder (delaunay_cech.hpp).
+struct AffineFrame {
+  int rank = 0;
   double c[3] = {0, 0, 0};
+  double e1[3] = {0, 0, 0};
+  double e2[3] = {0, 0, 0};
+
+  /// Coordinate d of point i of `coords` ([x, y, z, w] per point), centered.
+  double centered(const std::vector<double>& coords, std::size_t i, int d) const {
+    return coords[4 * i + std::size_t(d)] - c[d];
+  }
+  /// The coordinates of point i along e1 and e2, as the 2D and 1D paths
+  /// triangulate it.
+  double along_e1(const std::vector<double>& coords, std::size_t i) const {
+    return centered(coords, i, 0) * e1[0] + centered(coords, i, 1) * e1[1] +
+           centered(coords, i, 2) * e1[2];
+  }
+  double along_e2(const std::vector<double>& coords, std::size_t i) const {
+    return centered(coords, i, 0) * e2[0] + centered(coords, i, 1) * e2[1] +
+           centered(coords, i, 2) * e2[2];
+  }
+};
+
+/// Affine rank detection on centered coordinates ([x, y, z, w] per point,
+/// at least one point; the weights are not read).
+inline AffineFrame affine_frame(const std::vector<double>& coords) {
+  const std::size_t n = coords.size() / 4;
+  AffineFrame fr;
+  double* c = fr.c;
   for (std::size_t i = 0; i < n; ++i) {
     for (int d = 0; d < 3; ++d) c[d] += coords[4 * i + d];
   }
@@ -193,13 +209,11 @@ inline AlphaCells alpha_cells(const std::vector<double>& coords) {
 
   std::size_t arg = 0;
   const double extent2 = largest_residual(nullptr, nullptr, arg);
-  // Relative rank tolerance: directions thinner than ~1e-11 of the cloud
-  // extent are treated as flat (exactly representable planes/lines have
-  // residual 0; genuinely-3D slivers above this survive on the 3D path).
   const double tol2 = 1e-22 * extent2;
 
   int rank = 0;
-  double e1[3] = {0, 0, 0}, e2[3] = {0, 0, 0};
+  double* e1 = fr.e1;
+  double* e2 = fr.e2;
   if (extent2 > 0) {
     rank = 1;
     double norm = std::sqrt(extent2);
@@ -215,6 +229,28 @@ inline AlphaCells alpha_cells(const std::vector<double>& coords) {
       if (largest_residual(e1, e2, arg) > tol2) rank = 3;
     }
   }
+  fr.rank = rank;
+  return fr;
+}
+
+/// Validation, affine rank detection and triangulation, unchanged from the
+/// previous builder (only its output container differs).
+inline AlphaCells alpha_cells(const std::vector<double>& coords) {
+  if (coords.size() % 4 != 0 || coords.empty()) {
+    throw std::invalid_argument(
+        "weighted_alpha_complex_3d: coords must be non-empty [x,y,z,w] per "
+        "point");
+  }
+  const std::size_t n = coords.size() / 4;
+  for (std::size_t i = 0; i < n; ++i) {
+    if (coords[4 * i + 3] < 0) {
+      throw std::invalid_argument(
+          "weighted_alpha_complex_3d: weights must be non-negative");
+    }
+  }
+
+  const AffineFrame frame = affine_frame(coords);
+  const int rank = frame.rank;
 
   AlphaCells out;
   out.rank = rank;
@@ -244,10 +280,8 @@ inline AlphaCells alpha_cells(const std::vector<double>& coords) {
   } else if (rank == 2) {
     std::vector<double> uvw(3 * n);
     for (std::size_t i = 0; i < n; ++i) {
-      uvw[3 * i] = centered(i, 0) * e1[0] + centered(i, 1) * e1[1] +
-                   centered(i, 2) * e1[2];
-      uvw[3 * i + 1] = centered(i, 0) * e2[0] + centered(i, 1) * e2[1] +
-                       centered(i, 2) * e2[2];
+      uvw[3 * i] = frame.along_e1(coords, i);
+      uvw[3 * i + 1] = frame.along_e2(coords, i);
       uvw[3 * i + 2] = coords[4 * i + 3];
     }
     const RegularTriangulation2D rt = regular_triangulation_2d(uvw);
@@ -257,8 +291,7 @@ inline AlphaCells alpha_cells(const std::vector<double>& coords) {
   } else {  // rank == 1
     std::vector<double> t(n), w(n);
     for (std::size_t i = 0; i < n; ++i) {
-      t[i] = centered(i, 0) * e1[0] + centered(i, 1) * e1[1] +
-             centered(i, 2) * e1[2];
+      t[i] = frame.along_e1(coords, i);
       w[i] = coords[4 * i + 3];
     }
     const std::vector<int> hull = regular_1d(t, w);
@@ -333,17 +366,11 @@ void sort_unique_rows(std::size_t count, int width, std::size_t n, const RowOf& 
   }
 }
 
-/// Faces, facet tables, the sweep and the repair sweep, from the cells.
-inline AlphaFiltration filtration_from_cells(const std::vector<double>& coords,
-                                             const AlphaCells& tri) {
-  AlphaFiltration f;
-  const std::size_t n = coords.size() / 4;
-  if (tri.rank == 0) {
-    f.dimension = 0;
-    f.simplices[0] = {tri.best};
-    f.values[0] = {-coords[4 * std::size_t(tri.best) + 3]};
-    return f;
-  }
+/// The simplices of a triangulation of rank >= 1 on points 0..n-1, without
+/// values: every face of every cell, each dimension as one sorted array with
+/// its facet table, and as vertices every non-hidden point and every edge
+/// endpoint. Shared with the Delaunay–Čech builder (delaunay_cech.hpp).
+inline void faces_from_cells(std::size_t n, const AlphaCells& tri, AlphaFiltration& f) {
   const int top = tri.rank;
   f.dimension = top;
 
@@ -398,6 +425,21 @@ inline AlphaFiltration filtration_from_cells(const std::vector<double>& coords,
       f.facets[1][2 * e + 1] = vertex_index[std::size_t(edges[2 * e])];      // omits the 2nd
     }
   }
+}
+
+/// Faces, facet tables, the sweep and the repair sweep, from the cells.
+inline AlphaFiltration filtration_from_cells(const std::vector<double>& coords,
+                                             const AlphaCells& tri) {
+  AlphaFiltration f;
+  const std::size_t n = coords.size() / 4;
+  if (tri.rank == 0) {
+    f.dimension = 0;
+    f.simplices[0] = {tri.best};
+    f.values[0] = {-coords[4 * std::size_t(tri.best) + 3]};
+    return f;
+  }
+  const int top = tri.rank;
+  faces_from_cells(n, tri, f);
 
   //--- Decreasing-dimension sweep with Gabriel propagation -----------------
   const auto wpoint = [&coords](int v) {
@@ -608,9 +650,14 @@ inline void radix_sort_by_key(std::vector<std::uint64_t>& keys, std::vector<std:
 /// Throws std::domain_error if one of them is NaN: GUDHI's comparator is then
 /// not a strict weak order, there is no such order to reproduce, and the
 /// simplex tree's std::stable_sort over it was undefined behaviour.
+///
+/// `max_dimension` (default: no cap) also leaves out every simplex of a
+/// higher dimension; the Delaunay–Čech builder caps the dimension with it.
+/// The ids and base offsets stay those of the whole filtration.
 inline AlphaFiltrationOrder gudhi_filtration_order(
     const AlphaFiltration& f,
-    double max_squared_radius = std::numeric_limits<double>::infinity()) {
+    double max_squared_radius = std::numeric_limits<double>::infinity(),
+    int max_dimension = 3) {
   AlphaFiltrationOrder o;
   std::uint64_t total = 0;
   for (int d = 0; d < 4; ++d) {
@@ -627,7 +674,7 @@ inline AlphaFiltrationOrder gudhi_filtration_order(
   keys.reserve(std::size_t(total));
   ids.reserve(std::size_t(total));
   std::size_t nan_count = 0;
-  for (int d = 0; d <= f.dimension; ++d) {
+  for (int d = 0; d <= std::min(f.dimension, max_dimension); ++d) {
     for (std::size_t i = 0; i < f.count(d); ++i) {
       const double v = f.values[d][i];
       if (v > max_squared_radius) continue;
