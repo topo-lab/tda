@@ -10,8 +10,8 @@
 
 use super::adj::{Adj, MAX_VERTS, NONE};
 use super::graph::Edges;
-use super::heap::{Entry, MinHeap};
-use super::pivots::PivotMap;
+use crate::heap::{Entry, MinHeap};
+use crate::pivots::PivotMap;
 use super::simplex::{key, rank_of, Binom};
 use crate::field::Field;
 use crate::Pair;

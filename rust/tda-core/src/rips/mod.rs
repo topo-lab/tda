@@ -16,8 +16,6 @@
 mod adj;
 mod collapse;
 mod graph;
-mod heap;
-mod pivots;
 mod reduce;
 mod simplex;
 mod sweep;
@@ -26,7 +24,7 @@ use crate::field::{check_modulus, Field, Zp, Z2};
 use crate::{Error, Pair};
 use adj::{Adj, DenseAdj, SparseAdj, MAX_VERTS};
 use graph::Edges;
-use pivots::PivotMap;
+use crate::pivots::PivotMap;
 use reduce::Ctx;
 use simplex::Binom;
 

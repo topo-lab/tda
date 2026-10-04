@@ -22,6 +22,8 @@
 
 pub mod cubical;
 mod field;
+mod heap;
+mod pivots;
 pub mod rips;
 mod sort;
 

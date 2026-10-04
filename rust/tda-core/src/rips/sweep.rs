@@ -21,7 +21,7 @@
 //! edge), so they are skipped: neither simplex becomes a column.
 
 use super::graph::Edges;
-use super::pivots::PivotMap;
+use crate::pivots::PivotMap;
 use super::simplex::{key, Binom};
 use super::adj::NONE;
 
