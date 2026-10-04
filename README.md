@@ -13,7 +13,7 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus origin
 | **Cubical Complex** | Stable | GUDHI native + Rust core | Complexes of any dimension from GUDHI's bitmap; persistence of 2D and 3D grids (T-construction) from the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions from GUDHI. Same diagrams as GUDHI's bitmap |
 | **Vertex Cubical Persistence** | Experimental | Rust core | 2D V-filtration (values on vertices, lower star) H₀/H₁ by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag Persistence** | Stable | GUDHI native + `src/geom` | Insertions and removals supported. Two backends: the default GUDHI `Zigzag_persistence`, and an opt-in FastZigzag conversion path (`*Fast`) that converts the zigzag to one ordinary filtration and reduces it over Z/2 — same input contract, same output, pinned bar-for-bar against the default on every fixture. See `docs/ZIGZAG_BACKEND.md`. The older GUDHI fixture is insert-only; 24 new Dionysus sequences compare actual removals and reinsertions across all four entry points. |
-| **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
+| **Čech Complex** | Stable | `src/geom` | Full Čech complex in any dimension, radii from Welzl minimal enclosing balls. Its persistence (`computeCechPipeline`, `buildCechComplexHandle`) for points in dimension 1 to 3 is computed on the **Delaunay–Čech complex** (`computeDelaunayCechComplex*`): the same diagram (Bauer–Edelsbrunner 2017; checked bit for bit against the full complex) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15 |
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. The nerve over the same ellipsoids is the separate builder below |
 | **Ellipsoidal Čech Complex** | Experimental | `src/geom` | **True nerve (ellipsoidal Čech).** Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies — this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D/3D only |
 | **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `computeWingGeometry` returns the wings themselves — including the normals the builder estimated — so a renderer never re-estimates them. 3D is open research and is not implemented. |
@@ -223,6 +223,36 @@ const cechComplex = gudhi.computeCechComplex(
 
 console.log('Čech complex has', cechComplex.simplices.length, 'simplices');
 ```
+
+`computeCechComplex` is the full Čech complex: every vertex set whose
+enclosing ball is within the radius, which grows combinatorially (1,994,733
+simplices for 2,000 points on a noisy torus at radius 0.15). For its
+**persistence** use `computeCechPipeline`: for points in dimension 1 to 3 it
+computes on the Delaunay–Čech complex, the faces of the Delaunay triangulation
+valued by the same enclosing-ball radii, whose diagram is the Čech diagram
+(Bauer and Edelsbrunner, Trans. AMS 2017); it has 41,718 simplices there, and
+the call takes 29 ms instead of 4.9 s (`benchmarks/delaunay_cech/RESULTS.md`):
+
+```typescript
+const { persistence } = gudhi.computeCechPipeline(points, 3, 0.15, 3);
+// the same diagram as computeCechComplex + computePersistence in every
+// dimension below maxSimplexDimension (3 here), value bits included
+
+const dc = gudhi.computeDelaunayCechComplex(points, 3, 0.15); // the complex itself
+```
+
+In dimension `maxSimplexDimension` itself, a truncated full Čech complex has
+classes only the truncation creates (cycles the missing simplices would fill);
+`computeCechPipeline` no longer reports them, and reports nothing in
+dimensions at or above the dimension of the points, where the Čech diagram is
+empty. Since 2026-10-05 `computeCechPipeline({ withSimplices: true })` and
+`buildCechComplexHandle(...).simplices()` return the Delaunay–Čech complex for
+points in dimension 1 to 3; for the full complex call `computeCechComplex` or
+`computeCechComplexFlat`. Repeated points keep their first copy. Degenerate
+input (lattices, cospherical, collinear, coplanar and repeated points) is
+handled by the triangulation's symbolic perturbation rather than a fallback;
+what that guarantees is in [WASM_HONESTY.md](WASM_HONESTY.md), row
+"Delaunay–Čech".
 
 ### Ellipsoid Complex (Rips-type)
 
@@ -788,9 +818,12 @@ case the other fields are empty rather than wrong.
 
 The object methods above cross the JS/wasm boundary once per simplex on the way
 out, and `computePersistence` crosses it again once per simplex on the way back
-in. Every simplicial builder (Rips, Čech, weighted alpha, k-fold cover, both
-ellipsoid complexes, wing, box) also has three typed-array forms that return
-the same simplices and the same pairs, bit for bit:
+in. Every simplicial builder (Rips, Čech, Delaunay–Čech, weighted alpha,
+k-fold cover, both ellipsoid complexes, wing, box) also has three typed-array
+forms that return the same simplices and the same pairs, bit for bit (one
+exception: for points in dimension 1 to 3 the Čech Pipeline and Handle hold
+the Delaunay–Čech complex, whose diagram is the Čech diagram; see Čech
+Complex above):
 
 ```typescript
 const points = [0, 0, 1, 0, 0, 1, 1, 1]; // flat [x0, y0, x1, y1, ...]
@@ -837,7 +870,10 @@ The fused and handle paths compute persistence on the builder's own simplex
 tree after lowering any face whose value exceeds a coface's, which is what
 `computePersistence` does to the emitted simplices; see
 [`WASM_HONESTY.md`](WASM_HONESTY.md) § Čech: filtration monotonicity for the
-one builder where that lowering changes anything.
+builder where that lowering can change anything (the full Čech complex, on
+input whose ties double precision cannot represent exactly). Weighted alpha
+and Delaunay–Čech emit exactly monotone values and are held as the builder's
+arrays rather than a simplex tree.
 
 
 ### Rust Persistence Core
@@ -964,7 +1000,7 @@ interface FilteredZigzagBar {
 
 ### Methods of `GudhiPersistentCohomology`
 
-All 68 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
+All 72 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
 
 #### Simplicial complexes
 
@@ -988,6 +1024,25 @@ Parameters:
 Returns `AlphaComplexResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**
+
+##### `computeDelaunayCechComplex(points, dimension, maxRadius, maxSimplexDimension?)`
+
+```typescript
+computeDelaunayCechComplex(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): AlphaComplexResult
+```
+
+Compute the Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices — for a simplex of both complexes, the radius `computeCechComplex` gives it, bit for bit. Its persistence diagram is the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), from a far smaller complex; `computeCechPipeline` and `buildCechComplexHandle` use it.
+
+Parameters:
+
+- `points: number[] | Float64Array` — Flat coordinates [x0, y0, (z0,) x1, ...]
+- `dimension: number` — Spatial dimension: 1, 2 or 3
+- `maxRadius: number` — Largest enclosing-ball radius kept (a radius, not squared; `Infinity` keeps the whole triangulation)
+- `maxSimplexDimension: number` (optional, default `3`) — Largest simplex dimension kept (default: 3; the triangulation has none above `dimension`)
+
+Returns `AlphaComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**
 
 ##### `computeEllipsoidRipsComplex(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
 
@@ -1726,7 +1781,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**
 
 #### Typed-array results, fused build + persistence, and complex handles
 
-The same complexes and pairs as the object methods above, bit for bit, without crossing the JS/wasm boundary once per simplex. `compute*Flat` returns the complex as typed arrays (`.flat`: `vertices` Int32Array, `offsets` Uint32Array of length n + 1, `filtrations` Float64Array) and builds `.simplices` objects only on first read. `compute*Pipeline` builds the complex and its persistence in one call and copies the complex out only with `{ withSimplices: true }`. `build*Handle` keeps the simplex tree in wasm until `dispose()`; the wasm heap is invisible to the JS collector, so dispose (or `using`) is the contract and the finalizer is only a net.
+The same complexes and pairs as the object methods above, bit for bit, without crossing the JS/wasm boundary once per simplex (one exception: for points in dimension 1 to 3 `computeCechPipeline` and `buildCechComplexHandle` hold the Delaunay–Čech complex, whose diagram is the Čech diagram). `compute*Flat` returns the complex as typed arrays (`.flat`: `vertices` Int32Array, `offsets` Uint32Array of length n + 1, `filtrations` Float64Array) and builds `.simplices` objects only on first read. `compute*Pipeline` builds the complex and its persistence in one call and copies the complex out only with `{ withSimplices: true }`. `build*Handle` keeps the simplex tree in wasm until `dispose()`; the wasm heap is invisible to the JS collector, so dispose (or `using`) is the contract and the finalizer is only a net.
 
 ##### `computeRipsComplexFlat(points, dimension, maxEdgeLength, maxSimplexDimension?)`
 
@@ -1846,7 +1901,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Flat typed-arra
 computeCechComplexFlat(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): LazyComplexResult
 ```
 
-Same complex as `computeCechComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+Same complex as `computeCechComplex` (the full Čech complex), returned as typed arrays (`.flat`); `.simplices` is built on first read.
 
 Parameters:
 
@@ -1865,7 +1920,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **�
 computeCechPipeline(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
 ```
 
-`computeCechComplex` + `computePersistence` in one wasm call. Same pairs as the two calls, including on the one-ulp facet/coface inversions this builder can emit (see WASM_HONESTY.md).
+Persistence of the Čech complex in one wasm call. For points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the Čech diagram (`computeDelaunayCechPipeline`; `{ withSimplices: true }` returns that complex); above dimension 3 on the full Čech complex (`computeCechComplex` + `computePersistence`).
 
 Parameters:
 
@@ -1878,7 +1933,7 @@ Parameters:
 
 Returns `PipelineFlatResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
 
 ##### `buildCechComplexHandle(points, dimension, maxRadius, maxSimplexDimension?)`
 
@@ -1886,7 +1941,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **�
 buildCechComplexHandle(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): ComplexHandle
 ```
 
-Build the `computeCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+Build the complex `computeCechPipeline` computes on and keep it inside wasm: the Delaunay–Čech complex for points in dimension 1 to 3, the full Čech complex above. Call `dispose()` (or `using`) when done.
 
 Parameters:
 
@@ -1897,7 +1952,66 @@ Parameters:
 
 Returns `ComplexHandle`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
+
+##### `computeDelaunayCechComplexFlat(points, dimension, maxRadius, maxSimplexDimension?)`
+
+```typescript
+computeDelaunayCechComplexFlat(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): LazyComplexResult
+```
+
+Same complex as `computeDelaunayCechComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxRadius: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+
+Returns `LazyComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Flat typed-array ABI**
+
+##### `computeDelaunayCechPipeline(points, dimension, maxRadius, maxSimplexDimension?, coeffField?, options?)`
+
+```typescript
+computeDelaunayCechPipeline(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+```
+
+`computeDelaunayCechComplex` + `computePersistence` in one wasm call: the Čech diagram of points in dimension 1 to 3. The complex is copied out only with `{ withSimplices: true }`.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxRadius: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Flat typed-array ABI**
+
+##### `buildDelaunayCechComplexHandle(points, dimension, maxRadius, maxSimplexDimension?)`
+
+```typescript
+buildDelaunayCechComplexHandle(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): ComplexHandle
+```
+
+Build the `computeDelaunayCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxRadius: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+
+Returns `ComplexHandle`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Flat typed-array ABI**
 
 ##### `computeEllipsoidRipsComplexFlat(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
 
@@ -2333,6 +2447,7 @@ npm test
 npm run test:types        # Type validation tests
 npm run test:wrapper      # TypeScript wrapper tests
 node --test test/cech.test.mjs           # Čech complex tests
+node --test test/delaunay_cech.test.mjs  # Čech persistence on the Delaunay–Čech complex
 npm run test:ellipsoid                   # Rips-type ellipsoid complex tests
 npm run test:ellipsoid-cech              # ellipsoidal Čech complex (true nerve) tests
 node --test test/wing.test.mjs           # 2D wing complex (flag / Rips-type)
@@ -2464,6 +2579,7 @@ took 75.5 ms and the V-construction 69.8 ms (minimum,
 │   C++ core                          │
 │   ├── Alpha Complex (src/geom)      │
 │   ├── Čech Complex (src/geom)       │
+│   ├── Delaunay–Čech (src/geom)      │
 │   ├── Ellipsoid Rips (src/geom)    │
 │   ├── Ellipsoid Čech (src/geom)    │
 │   ├── Wing Complex (src/geom, 2D)  │
@@ -2492,7 +2608,7 @@ took 75.5 ms and the V-construction 69.8 ms (minimum,
 
 `src/geom/` holds the permissive geometry that used to come from CGAL:
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
-values, the Čech complex, an exact bottleneck distance, farthest-point
+values, the Čech and Delaunay–Čech complexes, an exact bottleneck distance, farthest-point
 subsampling, the weak witness complex, the Rips-type ellipsoid complex, the
 ellipsoidal Čech complex (the nerve over the same ellipsoids), a 2D wing complex
 (flag / Rips-type, never a nerve) and the box filtration (a nerve, by Helly for
@@ -2574,6 +2690,7 @@ tda-wasm/
 │   └── *.js                            # TypeScript compiled output
 ├── test/                               # Test suites
 │   ├── cech.test.mjs                   # Čech complex tests
+│   ├── delaunay_cech.test.mjs          # Delaunay–Čech vs full Čech and GUDHI
 │   ├── wing.test.mjs                   # 2D wing complex tests
 │   ├── kfold.test.mjs                  # k-fold cover complex tests
 │   ├── distance.test.mjs               # Distance metric tests

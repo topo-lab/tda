@@ -17,14 +17,15 @@ tested by `cargo test`, `rust_core.test.mjs`, `engine_routing.test.mjs`,
 |---|---|---|
 | `alpha_complex.hpp` | `alpha_cutoff.test.mjs` | `test_alpha.cpp`. `regular_triangulation.hpp` is the Geogram path underneath. |
 | `box_filtration.hpp` | `box.test.mjs`, `degeneracy_regression.test.mjs` | `test_box.cpp` holds the independent oracles (arrangement vertices, all-subset nerve, Lemma 2.24). There is no Python box oracle. |
-| `cech_complex.hpp` | `cech.test.mjs` | `test_cech.cpp` |
+| `cech_complex.hpp` | `cech.test.mjs`, `delaunay_cech.test.mjs` (the full Čech diagram as the oracle) | `test_cech.cpp`; `test_delaunay_cech.cpp` (the value rule, against the frozen previous builder `cech_reference.hpp`) |
+| `delaunay_cech.hpp` | `delaunay_cech.test.mjs` (against the full Čech complex and GUDHI's `DelaunayCechComplex`) | `test_delaunay_cech.cpp`; GUDHI fixture generator `scripts/generate_delaunay_cech_oracle.py` |
 | `ellipsoid_cech.hpp` | `ellipsoid_cech.test.mjs` | `test_ellipsoid_cech.cpp`; fixture generator `gen_ellipsoid_fixture.py` |
 | `ellipsoid_complex.hpp` | `ellipsoid.test.mjs` | `test_ellipsoid.cpp`; same fixture generator |
 | `kdtree.hpp` | none | `test_kdtree.cpp` only. Written for ellipsoid kNN / pair search; not wired into the builders yet (TODO in `ellipsoid_complex.hpp`). No WASM export. |
 | `kfold_cover.hpp` | `kfold.test.mjs` | `test_kfold.cpp` |
 | `simplex_tree_view.hpp` | `engine_routing.test.mjs`, `persistence.test.mjs` and every suite that calls `computePersistence` or a Pipeline / Handle | `test_tree_persistence.cpp` (against GUDHI's own cohomology). Reads a GUDHI simplex tree for the twist reducer. |
 | `twist_persistence.hpp` | `alpha_oracle.test.mjs`, `engine_routing.test.mjs` | `test_alpha_persistence.cpp`, `test_tree_persistence.cpp` |
-| `regular_triangulation.hpp` | none dedicated | Used by the alpha / k-fold WASM paths. Direct tests: `test_delaunay.cpp`, plus cases in `test_kfold.cpp` and `test_edge_cases.cpp`. |
+| `regular_triangulation.hpp` | none dedicated | Used by the alpha / k-fold / Delaunay–Čech WASM paths. Direct tests: `test_delaunay.cpp`, plus cases in `test_kfold.cpp`, `test_edge_cases.cpp` and `test_delaunay_cech.cpp` (merged repeated sites, the 2D Morton order). |
 | `sampling.hpp` | none dedicated | No WASM export. Native: `test_sampling.cpp`. WASM-visible only as farthest-point landmark selection inside `witness.test.mjs` and `sampling_regression.test.mjs` (both through `computeEuclideanWitnessComplex`). |
 | `spheres.hpp` | none dedicated | Welzl ball used by alpha / k-fold. Native: `test_spheres.cpp`. |
 | `spheres_nd.hpp` | `cech.test.mjs` (via `computeCechComplex`) | N-dimensional MEB. Native: `test_spheres.cpp`, `test_cech.cpp`. |

@@ -36,7 +36,8 @@ test('README API Reference carries the generated-section markers exactly once', 
 
 test('every public wrapper method appears in the README', () => {
   const { section, count } = generate();
-  assert.equal(count, 68, 'public method count changed; update this expectation deliberately');
+  // 72 since 2026-10-05: computeDelaunayCechComplex and its Flat, Pipeline and Handle forms.
+  assert.equal(count, 72, 'public method count changed; update this expectation deliberately');
 
   const documented = [...section.matchAll(/^##### `([A-Za-z0-9_]+)\(/gm)].map((m) => m[1]);
   assert.equal(documented.length, count);
