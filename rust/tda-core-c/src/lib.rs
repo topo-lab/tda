@@ -287,6 +287,372 @@ pub unsafe extern "C" fn tda_wasserstein(
     distance(tda_core::diagram::wasserstein(a, b, order, internal_p))
 }
 
+// ---------------------------------------------------------------------------
+// Complexes (tda_core::complex): flag complexes, explicit complexes and
+// cubical cells, as opaque objects the C++ side reads through views.
+// ---------------------------------------------------------------------------
+
+/// An opaque filtered simplicial complex ([`tda_core::complex::Complex`]),
+/// owned by the caller once returned; free it with [`tda_complex_free`].
+pub struct TdaComplex(tda_core::complex::Complex);
+
+/// Result of a complex constructor: exactly one of `complex` (on success)
+/// and `error` (on failure) is non-null. Free the error with
+/// [`tda_complex_result_free_error`].
+#[repr(C)]
+pub struct TdaComplexResult {
+    /// The complex, or null on failure.
+    pub complex: *mut TdaComplex,
+    /// On failure: the error message, UTF-8, not NUL-terminated.
+    pub error: *mut u8,
+    /// Length of `error` in bytes.
+    pub error_len: usize,
+    /// One of the `STATUS_*` constants.
+    pub status: Status,
+}
+
+/// The arrays of a prepared complex, in the documented order
+/// (value, dimension, colex). Valid until the complex is prepared again or
+/// freed. `vertices` and `facets` are null unless prepared.
+#[repr(C)]
+pub struct TdaComplexView {
+    /// Number of simplices.
+    pub len: usize,
+    /// Dimension per simplex (`len`).
+    pub dims: *const u8,
+    /// Value per simplex (`len`, non-decreasing).
+    pub values: *const f64,
+    /// CSR offsets (`len + 1`) into `vertices` and `facets`.
+    pub offsets: *const u32,
+    /// Vertex ids per simplex, decreasing (`offsets[len]`), or null.
+    pub vertices: *const i32,
+    /// Facet positions per simplex, GUDHI's boundary order (`offsets[len]`;
+    /// `u32::MAX` in a vertex's slot), or null.
+    pub facets: *const u32,
+}
+
+fn message(e: &Error) -> (*mut u8, usize, Status) {
+    let status = match e {
+        Error::InvalidInput(_) => STATUS_INVALID_INPUT,
+        Error::TooLarge(_) => STATUS_TOO_LARGE,
+    };
+    let bytes = e.to_string().into_bytes().into_boxed_slice();
+    let len = bytes.len();
+    (Box::into_raw(bytes).cast::<u8>(), len, status)
+}
+
+fn complex_result(r: Result<tda_core::complex::Complex, Error>) -> TdaComplexResult {
+    match r {
+        Ok(c) => TdaComplexResult {
+            complex: Box::into_raw(Box::new(TdaComplex(c))),
+            error: core::ptr::null_mut(),
+            error_len: 0,
+            status: STATUS_OK,
+        },
+        Err(e) => {
+            let (error, error_len, status) = message(&e);
+            TdaComplexResult {
+                complex: core::ptr::null_mut(),
+                error,
+                error_len,
+                status,
+            }
+        }
+    }
+}
+
+/// The slice behind `(ptr, len)`; empty for `len == 0` whatever `ptr` is.
+///
+/// # Safety
+/// For `len > 0`, `ptr` must point to `len` initialized `T` that stay valid
+/// and unmodified for the duration of the call.
+unsafe fn slice_of<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
+    if len == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller guarantees `len` readable, initialized T at `ptr`.
+        unsafe { core::slice::from_raw_parts(ptr, len) }
+    }
+}
+
+/// Frees the error message of a failed [`TdaComplexResult`] (or of a failed
+/// [`TdaCubicalResult`]) and nulls it. Null `result` is a no-op.
+///
+/// # Safety
+/// `error`/`error_len` must come from this library and not be freed yet.
+#[no_mangle]
+pub unsafe extern "C" fn tda_error_free(error: *mut u8, error_len: usize) {
+    if !error.is_null() {
+        // SAFETY: error/error_len came from a Box<[u8]> leaked by `message`.
+        drop(unsafe { Box::from_raw(core::ptr::slice_from_raw_parts_mut(error, error_len)) });
+    }
+}
+
+/// The Vietoris–Rips complex of `len / dim` points (row-major), edges of
+/// length `<= threshold`, simplices up to `max_dim`. See
+/// [`tda_core::complex::Complex::flag_from_points`].
+///
+/// # Safety
+/// `(points, len)` as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_flag_points(
+    points: *const f64,
+    len: usize,
+    dim: u32,
+    threshold: f64,
+    max_dim: u32,
+) -> TdaComplexResult {
+    // SAFETY: forwarded caller contract.
+    let points = unsafe { slice_of(points, len) };
+    complex_result(tda_core::complex::Complex::flag_from_points(
+        points,
+        dim as usize,
+        threshold,
+        max_dim as usize,
+    ))
+}
+
+/// The Vietoris–Rips complex of a dense row-major `n x n` distance matrix
+/// (strict lower triangle read). See
+/// [`tda_core::complex::Complex::flag_from_matrix`].
+///
+/// # Safety
+/// `(matrix, len)` as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_flag_matrix(
+    matrix: *const f64,
+    len: usize,
+    n: u32,
+    threshold: f64,
+    max_dim: u32,
+) -> TdaComplexResult {
+    // SAFETY: forwarded caller contract.
+    let matrix = unsafe { slice_of(matrix, len) };
+    complex_result(tda_core::complex::Complex::flag_from_matrix(
+        matrix,
+        n as usize,
+        threshold,
+        max_dim as usize,
+    ))
+}
+
+/// The flag complex of `n` vertices and the `m` edges `(u[k], v[k])` valued
+/// `w[k]`, up to `max_dim`. See
+/// [`tda_core::complex::Complex::flag_from_edges`].
+///
+/// # Safety
+/// `(u, m)`, `(v, m)` and `(w, m)` as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_flag_edges(
+    n: u32,
+    u: *const u32,
+    v: *const u32,
+    w: *const f64,
+    m: usize,
+    max_dim: u32,
+) -> TdaComplexResult {
+    // SAFETY: forwarded caller contract.
+    let (u, v, w) = unsafe { (slice_of(u, m), slice_of(v, m), slice_of(w, m)) };
+    let edges: Vec<(u32, u32, f64)> = (0..m).map(|k| (u[k], v[k], w[k])).collect();
+    complex_result(tda_core::complex::Complex::flag_from_edges(
+        n as usize,
+        &edges,
+        max_dim as usize,
+    ))
+}
+
+/// An explicit complex from CSR arrays, validated (closed, monotone, no
+/// repeated simplex or vertex) and ordered, facets computed. See
+/// [`tda_core::complex::Complex::from_flat`].
+///
+/// # Safety
+/// Each `(pointer, length)` pair as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_from_flat(
+    vertices: *const i32,
+    vertices_len: usize,
+    offsets: *const u32,
+    offsets_len: usize,
+    values: *const f64,
+    values_len: usize,
+) -> TdaComplexResult {
+    // SAFETY: forwarded caller contract.
+    let (vertices, offsets, values) = unsafe {
+        (
+            slice_of(vertices, vertices_len),
+            slice_of(offsets, offsets_len),
+            slice_of(values, values_len),
+        )
+    };
+    complex_result(tda_core::complex::Complex::from_flat(
+        vertices, offsets, values,
+    ))
+}
+
+/// Computes the documented order and, when the flags are non-zero, the
+/// vertex lists and the facets. On failure (only for want of memory) the
+/// result carries the message; on success it is empty. Free it with
+/// [`tda_result_free`].
+///
+/// # Safety
+/// `complex` must be a live complex returned by this library.
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_prepare(
+    complex: *mut TdaComplex,
+    vertices: u32,
+    facets: u32,
+) -> TdaResult {
+    // SAFETY: the caller passes a live, exclusively used complex.
+    let c = unsafe { &mut (*complex).0 };
+    match c.prepare(vertices != 0, facets != 0) {
+        Ok(()) => ok(Vec::new()),
+        Err(e) => err(e),
+    }
+}
+
+/// The arrays of a prepared complex (see [`TdaComplexView`]).
+///
+/// # Safety
+/// `complex` must be a live complex returned by this library on which
+/// [`tda_complex_prepare`] has succeeded.
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_view(complex: *const TdaComplex) -> TdaComplexView {
+    // SAFETY: the caller passes a live, prepared complex.
+    let c = unsafe { &(*complex).0 };
+    let (vertices, facets) = (c.vertices(), c.facets());
+    TdaComplexView {
+        len: c.len(),
+        dims: c.dims().as_ptr(),
+        values: c.values().as_ptr(),
+        offsets: c.offsets().as_ptr(),
+        vertices: if vertices.is_empty() {
+            core::ptr::null()
+        } else {
+            vertices.as_ptr()
+        },
+        facets: if facets.is_empty() {
+            core::ptr::null()
+        } else {
+            facets.as_ptr()
+        },
+    }
+}
+
+/// Number of simplices of a complex (prepared or not).
+///
+/// # Safety
+/// `complex` must be a live complex returned by this library.
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_len(complex: *const TdaComplex) -> usize {
+    // SAFETY: the caller passes a live complex.
+    unsafe { (*complex).0.len() }
+}
+
+/// Frees a complex. Null is a no-op.
+///
+/// # Safety
+/// `complex` must be null or a complex returned by this library, not freed yet.
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_free(complex: *mut TdaComplex) {
+    if !complex.is_null() {
+        // SAFETY: the pointer came from Box::into_raw in `complex_result`.
+        drop(unsafe { Box::from_raw(complex) });
+    }
+}
+
+/// An opaque set of cubical cells ([`tda_core::complex::CubicalCells`]);
+/// free it with [`tda_cubical_free`].
+pub struct TdaCubical(tda_core::complex::CubicalCells);
+
+/// Result of [`tda_cubical_cells`], like [`TdaComplexResult`].
+#[repr(C)]
+pub struct TdaCubicalResult {
+    /// The cells, or null on failure.
+    pub cells: *mut TdaCubical,
+    /// On failure: the error message (free with [`tda_error_free`]).
+    pub error: *mut u8,
+    /// Length of `error` in bytes.
+    pub error_len: usize,
+    /// One of the `STATUS_*` constants.
+    pub status: Status,
+}
+
+/// The arrays of a [`TdaCubical`]: `len` cells in GUDHI's bitmap order.
+#[repr(C)]
+pub struct TdaCubicalView {
+    /// Number of cells.
+    pub len: usize,
+    /// Bitmap position per cell.
+    pub cells: *const u32,
+    /// Dimension per cell.
+    pub dims: *const u8,
+    /// Value per cell (non-decreasing).
+    pub values: *const f64,
+}
+
+/// Every cell of the T-construction cubical complex of `values` on a grid of
+/// extents `shape[0..ndim]` (axis 0 fastest). See
+/// [`tda_core::complex::cubical_cells`].
+///
+/// # Safety
+/// `(shape, ndim)` and `(values, len)` as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_cubical_cells(
+    shape: *const u32,
+    ndim: usize,
+    values: *const f64,
+    len: usize,
+) -> TdaCubicalResult {
+    // SAFETY: forwarded caller contract.
+    let (shape, values) = unsafe { (slice_of(shape, ndim), slice_of(values, len)) };
+    let shape: Vec<usize> = shape.iter().map(|&s| s as usize).collect();
+    match tda_core::complex::cubical_cells(&shape, values) {
+        Ok(c) => TdaCubicalResult {
+            cells: Box::into_raw(Box::new(TdaCubical(c))),
+            error: core::ptr::null_mut(),
+            error_len: 0,
+            status: STATUS_OK,
+        },
+        Err(e) => {
+            let (error, error_len, status) = message(&e);
+            TdaCubicalResult {
+                cells: core::ptr::null_mut(),
+                error,
+                error_len,
+                status,
+            }
+        }
+    }
+}
+
+/// The arrays of cubical cells.
+///
+/// # Safety
+/// `cells` must be live cells returned by this library.
+#[no_mangle]
+pub unsafe extern "C" fn tda_cubical_view(cells: *const TdaCubical) -> TdaCubicalView {
+    // SAFETY: the caller passes live cells.
+    let c = unsafe { &(*cells).0 };
+    TdaCubicalView {
+        len: c.cells.len(),
+        cells: c.cells.as_ptr(),
+        dims: c.dims.as_ptr(),
+        values: c.values.as_ptr(),
+    }
+}
+
+/// Frees cubical cells. Null is a no-op.
+///
+/// # Safety
+/// `cells` must be null or cells returned by this library, not freed yet.
+#[no_mangle]
+pub unsafe extern "C" fn tda_cubical_free(cells: *mut TdaCubical) {
+    if !cells.is_null() {
+        // SAFETY: the pointer came from Box::into_raw in `tda_cubical_cells`.
+        drop(unsafe { Box::from_raw(cells) });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -388,5 +754,72 @@ mod tests {
         // SAFETY: as above.
         let v = take(unsafe { tda_cubical_3d(img.as_ptr(), img.len(), 5, 5, 1, 3) }).unwrap();
         assert_eq!(v.len() % 3, 0);
+    }
+    #[test]
+    fn complexes_through_the_c_abi() {
+        let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
+        // SAFETY: pts outlives the call; the complex is freed below.
+        let r = unsafe { tda_complex_flag_points(pts.as_ptr(), pts.len(), 2, 2.0, 2) };
+        assert_eq!(r.status, STATUS_OK);
+        let c = r.complex;
+        // SAFETY: c is live; the prepare result is freed.
+        unsafe {
+            let mut p = tda_complex_prepare(c, 1, 1);
+            assert_eq!(p.status, STATUS_OK);
+            tda_result_free(&mut p);
+            let v = tda_complex_view(c);
+            assert_eq!(v.len, 7);
+            let offsets = core::slice::from_raw_parts(v.offsets, v.len + 1);
+            let total = offsets[v.len] as usize;
+            let verts = core::slice::from_raw_parts(v.vertices, total);
+            assert_eq!(&verts[..3], &[0, 1, 2]);
+            let facets = core::slice::from_raw_parts(v.facets, total);
+            assert_eq!(facets[0], u32::MAX);
+            assert_eq!(tda_complex_len(c), 7);
+            tda_complex_free(c);
+            tda_complex_free(core::ptr::null_mut());
+        }
+        // An explicit complex that is not closed: the error names the face.
+        let (vv, oo, ff) = (
+            [0i32, 1, 2, 0, 1, 2],
+            [0u32, 1, 2, 3, 6],
+            [0.0, 0.0, 0.0, 1.0],
+        );
+        // SAFETY: the arrays outlive the call; the error is freed.
+        let r = unsafe {
+            tda_complex_from_flat(
+                vv.as_ptr(),
+                vv.len(),
+                oo.as_ptr(),
+                oo.len(),
+                ff.as_ptr(),
+                ff.len(),
+            )
+        };
+        assert_eq!(r.status, STATUS_INVALID_INPUT);
+        assert!(r.complex.is_null());
+        // SAFETY: as above.
+        let text = unsafe { core::slice::from_raw_parts(r.error, r.error_len) };
+        assert!(String::from_utf8_lossy(text).contains("not closed"));
+        // SAFETY: the error came from this library.
+        unsafe { tda_error_free(r.error, r.error_len) };
+    }
+
+    #[test]
+    fn cubical_cells_through_the_c_abi() {
+        let shape = [2u32, 1];
+        let values = [1.0, 0.0];
+        // SAFETY: the arrays outlive the call; the cells are freed.
+        unsafe {
+            let r = tda_cubical_cells(shape.as_ptr(), 2, values.as_ptr(), 2);
+            assert_eq!(r.status, STATUS_OK);
+            let v = tda_cubical_view(r.cells);
+            assert_eq!(v.len, 15);
+            assert_eq!(*v.values, 0.0);
+            tda_cubical_free(r.cells);
+            let r = tda_cubical_cells(shape.as_ptr(), 2, values.as_ptr(), 1);
+            assert_eq!(r.status, STATUS_INVALID_INPUT);
+            tda_error_free(r.error, r.error_len);
+        }
     }
 }

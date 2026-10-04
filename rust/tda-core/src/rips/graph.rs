@@ -36,7 +36,7 @@ pub(crate) fn euclidean(a: &[f64], b: &[f64]) -> f64 {
     sum.sqrt()
 }
 
-fn point(points: &[f64], dim: usize, i: usize) -> &[f64] {
+pub(crate) fn point(points: &[f64], dim: usize, i: usize) -> &[f64] {
     &points[i * dim..(i + 1) * dim]
 }
 
@@ -214,7 +214,7 @@ pub(crate) fn edges_from_points(points: &[f64], dim: usize, threshold: f64) -> (
 /// `cutoff` differs by at most one cell per axis despite rounding in the
 /// cell computation. Returns false (and does nothing) when a grid would not
 /// help: more than 3 dimensions, or fewer than 3 cells along every axis.
-fn grid_pairs(
+pub(crate) fn grid_pairs(
     points: &[f64],
     dim: usize,
     n: usize,

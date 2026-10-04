@@ -15,7 +15,7 @@
 
 mod adj;
 mod collapse;
-mod graph;
+pub(crate) mod graph;
 mod reduce;
 mod simplex;
 mod sweep;
