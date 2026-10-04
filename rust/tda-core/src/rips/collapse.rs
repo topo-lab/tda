@@ -43,7 +43,7 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
     let mut later = vec![0u64; w];
     let mut cand = vec![0u64; w];
     let mut events: Vec<(u32, u32)> = Vec::new();
-    let mut cset: Vec<u32> = Vec::new();
+    let mut cbits = vec![0u64; w];
     for k in (0..m).rev() {
         let (u, v) = (e.u[k], e.v[k]);
         now.remove_edge(u, v);
@@ -101,33 +101,83 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
             }
         }
         events.sort_unstable();
-        cset.clear();
-        for (i, &word) in lens.iter().enumerate() {
-            let mut z = word;
-            while z != 0 {
-                cset.push((i * 64) as u32 + z.trailing_zeros());
-                z &= z - 1;
-            }
-        }
+        // C, the common neighbours present so far, as a bitset.
+        cbits.copy_from_slice(&lens);
         let mut t_end = NONE;
         let mut i = 0;
         while i < events.len() {
             let t = events[i].0;
-            let start = cset.len();
+            let start = i;
             while i < events.len() && events[i].0 == t {
-                cset.push(events[i].1);
+                let x = events[i].1;
+                cbits[x as usize >> 6] |= 1u64 << (x & 63);
                 i += 1;
             }
-            let at = |a: u32, b: u32| time(adj.rank(a, b)) <= t;
+            // Adjacent at time t through an edge of rank >= k (decided).
+            let late = |a: u32, b: u32| {
+                let r = adj.rank(a, b);
+                r != NONE && fin[r as usize] <= t
+            };
+            let at = |a: u32, b: u32| {
+                let row = now.row(a);
+                row[b as usize >> 6] >> (b & 63) & 1 == 1 || late(a, b)
+            };
             // The current dominator survives if it sees the newcomers.
-            if cset[start..].iter().all(|&x| x == dom || at(dom, x)) {
+            if events[start..i]
+                .iter()
+                .all(|&(_, x)| x == dom || at(dom, x))
+            {
                 continue;
             }
-            // Otherwise look for a new one among all common neighbours.
-            let found = cset
-                .iter()
-                .copied()
-                .find(|&cand| cset.iter().all(|&y| y == cand || at(cand, y)));
+            // Otherwise look for a new one by witnesses, as in
+            // `find_dominator`: if y in C misses candidate c, every
+            // dominator is y or adjacent to y. Adjacency through edges of
+            // rank < k is a bitset operation; only the rest needs lookups.
+            cand.copy_from_slice(&cbits);
+            let mut found = None;
+            loop {
+                let Some(ci) = cand.iter().position(|&z| z != 0) else {
+                    break;
+                };
+                let c = (ci * 64) as u32 + cand[ci].trailing_zeros();
+                let crow = now.row(c);
+                let mut witness = None;
+                'scan: for j in 0..w {
+                    let mut miss = cbits[j] & !crow[j];
+                    if j == ci {
+                        miss &= !(1u64 << (c & 63));
+                    }
+                    while miss != 0 {
+                        let y = (j * 64) as u32 + miss.trailing_zeros();
+                        miss &= miss - 1;
+                        if !late(c, y) {
+                            witness = Some(y);
+                            break 'scan;
+                        }
+                    }
+                }
+                let Some(y) = witness else {
+                    found = Some(c);
+                    break;
+                };
+                cand[ci] &= !(1u64 << (c & 63));
+                let yrow = now.row(y);
+                for j in 0..w {
+                    let ybit = if j == y as usize >> 6 {
+                        1u64 << (y & 63)
+                    } else {
+                        0
+                    };
+                    let mut rest = cand[j] & !yrow[j] & !ybit;
+                    while rest != 0 {
+                        let x = (j * 64) as u32 + rest.trailing_zeros();
+                        rest &= rest - 1;
+                        if !late(x, y) {
+                            cand[j] &= !(1u64 << (x & 63));
+                        }
+                    }
+                }
+            }
             match found {
                 Some(c) => dom = c,
                 None => {
