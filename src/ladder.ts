@@ -13,10 +13,12 @@
  * Two computations, both over GF(p) and both by zigzag persistence of
  * subcomplexes (the representation itself is never formed):
  *
- * - {@link decomposeCL4}: for CL(4), the exact multiplicity of each of the 76
+ * - {@link decomposeCL4}: for CL(n), n ≤ 4, the exact indecomposable
+ *   decomposition — on CL(4) the multiplicity of each of the 76
  *   indecomposables (55 intervals, 21 non-intervals N1…N21), from the ranks of
  *   the 76 alternating zigzag courses of the Explorer record
- *   `cl4_courses.json` and the inverse of their 76 × 76 matrix (§4.1).
+ *   `cl4_courses.json` and the inverse of their 76 × 76 matrix (§4.1); CL(1),
+ *   CL(2) and CL(3) by extension by zero into CL(4), reported on CL(n).
  * - {@link intervalApproximation} and {@link connectedPersistenceDiagram}:
  *   for CL(n), the source-sink interval approximation δ (Definition 3.25,
  *   Remark 3.26) and the connected persistence diagram (Definitions 4.5,
@@ -52,6 +54,11 @@ interface RawCatalogue extends RawObject {
   readonly courseIds: string;
   readonly courseRemarks: string;
 }
+interface RawClnCatalogue extends RawObject {
+  readonly cl4Indices: Uint32Array;
+  readonly names: string;
+  readonly dimensionVectors: Uint32Array;
+}
 interface RawFiltration extends RawObject {
   readonly n: number;
   readonly offsets: Uint32Array;
@@ -71,6 +78,7 @@ interface RawLadder {
     p: number,
   ): RawApproximation;
   decomposeCL4(
+    n: number,
     offsets: Uint32Array,
     vertices: Uint32Array,
     lower: Uint32Array,
@@ -89,6 +97,7 @@ interface RawLadder {
     p: number,
   ): number;
   cl4Catalogue(): RawCatalogue;
+  clnCatalogue(n: number): RawClnCatalogue;
   ripsThinningLadder(
     points: Float64Array,
     dim: number,
@@ -413,7 +422,7 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
 }
 
 // ---------------------------------------------------------------------------
-// CL(4): the exact decomposition
+// CL(n), n ≤ 4: the exact decomposition
 // ---------------------------------------------------------------------------
 
 /** One of the 76 indecomposables of CL(4). */
@@ -442,21 +451,9 @@ export function cl4Catalogue(): { readonly indecomposables: readonly CL4Indecomp
     catalogue = take(engine().cl4Catalogue(), (c) => {
       const names = c.names.split('\n');
       const dv = c.dimensionVectors;
-      const parse = (name: string): LadderInterval | null => {
-        if (name.startsWith('N')) return null;
-        const runs = [...name.matchAll(/\[(\d+),(\d+)\]_(\d)/g)];
-        let upper: [number, number] | null = null;
-        let lower: [number, number] | null = null;
-        for (const r of runs) {
-          const span: [number, number] = [Number(r[1]), Number(r[2])];
-          if (r[3] === '2') upper = span;
-          else lower = span;
-        }
-        return { upper, lower };
-      };
       const indecomposables = names.map((name, k) => ({
         name,
-        interval: parse(name),
+        interval: parseIntervalName(name),
         dimensionVector: Array.from(dv.subarray(8 * k, 8 * k + 8)),
       }));
       const ids = c.courseIds.split('\n');
@@ -474,36 +471,112 @@ export function cl4Catalogue(): { readonly indecomposables: readonly CL4Indecomp
   return catalogue;
 }
 
-/** The decomposition of `H_q` of a CL(4) ladder filtration. */
+/**
+ * An indecomposable of CL(n), `n ≤ 4`, through its extension by zero into
+ * CL(4) (the first `4 − n` columns padded with zero spaces).
+ */
+export interface CLnIndecomposable {
+  /**
+   * The name on CL(n): an interval in CL(n) columns (`[b,d]_1`, `[b,d]_2`,
+   * `[b2,d2]_2 ⊔ [b1,d1]_1`); a non-interval is `N1` … `N21` on CL(4) and, for
+   * n < 4, `N[upper row/lower row]` by its CL(n) dimension vector — CL(3) has
+   * two, `N[121/011]` and `N[110/121]` (arXiv:2310.03649 Remark 6.1); CL(1) and
+   * CL(2) have none.
+   */
+  readonly name: string;
+  /** The interval in CL(n) coordinates, or null for a non-interval. */
+  readonly interval: LadderInterval | null;
+  /** Dimensions on CL(n), index `(row − 1)·n + column − 1`. */
+  readonly dimensionVector: readonly number[];
+  /** Index of the extension by zero in {@link cl4Catalogue}`().indecomposables`. */
+  readonly cl4Index: number;
+  /** Name of the extension by zero on CL(4). */
+  readonly cl4Name: string;
+}
+
+const clnCatalogues = new Map<number, CLnIndecomposable[]>();
+
+function parseIntervalName(name: string): LadderInterval | null {
+  if (name.startsWith('N')) return null;
+  let upper: [number, number] | null = null;
+  let lower: [number, number] | null = null;
+  for (const r of name.matchAll(/\[(\d+),(\d+)\]_(\d)/g)) {
+    const span: [number, number] = [Number(r[1]), Number(r[2])];
+    if (r[3] === '2') upper = span;
+    else lower = span;
+  }
+  return { upper, lower };
+}
+
+/**
+ * The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by
+ * zero in {@link cl4Catalogue} — 3, 11, 29 and 76 of them for n = 1…4.
+ */
+export function clnCatalogue(n: number): readonly CLnIndecomposable[] {
+  if (!Number.isInteger(n) || n < 1 || n > 4) throw new TypeError(`CL(${n}) does not embed in CL(4)`);
+  let cat = clnCatalogues.get(n);
+  if (!cat) {
+    const cl4Names = cl4Catalogue().indecomposables.map((x) => x.name);
+    cat = take(engine().clnCatalogue(n), (c) => {
+      const names = c.names.split('\n');
+      return names.map((name, i) => ({
+        name,
+        interval: parseIntervalName(name),
+        dimensionVector: Array.from(c.dimensionVectors.subarray(2 * n * i, 2 * n * (i + 1))),
+        cl4Index: c.cl4Indices[i]!,
+        cl4Name: cl4Names[c.cl4Indices[i]!]!,
+      }));
+    });
+    clnCatalogues.set(n, cat);
+  }
+  return cat;
+}
+
+/** The decomposition of `H_q` of a ladder filtration on CL(n), `n ≤ 4`. */
 export interface CL4Decomposition {
+  /** The ladder length of the input, 1 … 4. */
+  readonly n: number;
   readonly dimension: number;
   readonly prime: number;
-  /** The 76 course ranks, in the order of {@link cl4Catalogue}`().courses`. */
+  /** The 76 course ranks (of the extension by zero when n < 4), in the order of {@link cl4Catalogue}`().courses`. */
   readonly courseRanks: Uint32Array;
-  /** The 76 multiplicities, in the order of {@link cl4Catalogue}`().indecomposables`. */
+  /** The 76 multiplicities on CL(4), in the order of {@link cl4Catalogue}`().indecomposables`. */
   readonly multiplicities: Uint32Array;
-  /** The summands with non-zero multiplicity. */
-  readonly summands: ReadonlyArray<CL4Indecomposable & { readonly multiplicity: number }>;
+  /** The summands with non-zero multiplicity, named and placed on CL(n) (with their CL(4) names). */
+  readonly summands: ReadonlyArray<CLnIndecomposable & { readonly multiplicity: number }>;
   readonly isIntervalDecomposable: boolean;
 }
 
 /**
- * The exact indecomposable decomposition of `H_q` over GF(p) of a CL(4)
- * ladder filtration: 76 zigzag persistence computations (one per course),
- * then `d = A⁻¹ r` solved exactly. The engine refuses (throws) rather than
- * return a non-integral or negative multiplicity.
+ * The exact indecomposable decomposition of `H_q` over GF(p) of a ladder
+ * filtration on CL(n), `n ≤ 4`: 76 zigzag persistence computations (one per
+ * course), then `d = A⁻¹ r` solved exactly. For `n < 4` the filtration is
+ * extended by zero into CL(4) — every entry column shifted by `4 − n`, so the
+ * first `4 − n` columns are empty — and the summands are mapped back to CL(n)
+ * by dropping those columns. The embedding is exact: extension by zero is
+ * fully faithful, so it preserves indecomposability and multiplicities, and
+ * the engine checks that no summand meets the padded columns. The engine
+ * refuses (throws) rather than return a non-integral or negative
+ * multiplicity.
  */
 export function decomposeCL4(f: LadderFiltration, opts: LadderOptions): CL4Decomposition {
   const flat = flattenLadderFiltration(f);
-  if (flat.n !== 4) throw new TypeError(`decomposeCL4 needs a CL(4) filtration, got n = ${flat.n}`);
+  if (flat.n > 4)
+    throw new TypeError(`decomposeCL4 needs a ladder of length n ≤ 4 (CL(1)…CL(3) embed in CL(4)), got n = ${flat.n}`);
   const { q, p } = options(opts);
   const { courseRanks, multiplicities } = take(
-    engine().decomposeCL4(flat.offsets, flat.vertices, flat.lower, flat.upper, q, p),
+    engine().decomposeCL4(flat.n, flat.offsets, flat.vertices, flat.lower, flat.upper, q, p),
     (d) => ({ courseRanks: d.courseRanks, multiplicities: d.multiplicities }),
   );
-  const ind = cl4Catalogue().indecomposables;
-  const summands = ind.flatMap((x, k) => (multiplicities[k]! > 0 ? [{ ...x, multiplicity: multiplicities[k]! }] : []));
+  const summands = clnCatalogue(flat.n).flatMap((x) => {
+    const m = multiplicities[x.cl4Index]!;
+    return m > 0 ? [{ ...x, multiplicity: m }] : [];
+  });
+  const listed = summands.reduce((acc, s) => acc + s.multiplicity, 0);
+  const total = multiplicities.reduce((acc, m) => acc + m, 0);
+  if (listed !== total) throw new Error('tda-wasm/ladder: a summand meets the padded columns (engine bug)');
   return {
+    n: flat.n,
     dimension: q,
     prime: p,
     courseRanks,

@@ -223,6 +223,32 @@ impl Module {
         }
     }
 
+    /// The restriction to the columns `first..=last`, renumbered from 1: the
+    /// representation of the full subquiver CL(last − first + 1).
+    pub fn columns(&self, first: u32, last: u32) -> Module {
+        assert!(
+            1 <= first && first <= last && last <= self.n,
+            "columns {first}..={last} are not in CL({})",
+            self.n
+        );
+        let dims = (1..=2u8)
+            .flat_map(|r| (first..=last).map(move |c| Vertex::new(c, r)))
+            .map(|v| self.dim(v))
+            .collect();
+        let horizontal = [1u8, 2].map(|r| {
+            (first..last)
+                .map(|c| self.horizontal(r, c).clone())
+                .collect::<Vec<_>>()
+        });
+        let vertical = (first..=last).map(|c| self.vertical(c).clone()).collect();
+        Module {
+            n: last - first + 1,
+            dims,
+            horizontal,
+            vertical,
+        }
+    }
+
     /// `self ⊕ other` (block diagonal).
     pub fn direct_sum(&self, other: &Module) -> Module {
         assert_eq!(

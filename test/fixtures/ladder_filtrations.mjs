@@ -100,6 +100,34 @@ export function recordArrows(module) {
   return out;
 }
 
+/**
+ * A record module (CL(4)) restricted to the columns `first..4`, renumbered
+ * from 1: `{ n, dims, arrows }` for realizeModule. Only meaningful when the
+ * module is zero on the dropped columns (then it is the extension by zero of
+ * the restriction).
+ */
+export function restrictRecordModule(module, first) {
+  const n = 4 - first + 1;
+  const old = (col, row) => module.dims[(row - 1) * 4 + (col - 1)];
+  for (let c = 1; c < first; c++) {
+    if (old(c, 1) !== 0 || old(c, 2) !== 0) throw new Error(`${module.name} is not zero on column ${c}`);
+  }
+  const dims = [];
+  for (let row = 1; row <= 2; row++) for (let col = first; col <= 4; col++) dims.push(old(col, row));
+  const arrows = [];
+  for (let r = 1; r <= 2; r++) {
+    for (let c = first; c < 4; c++) {
+      const m = module.maps[`h${c},${r}`];
+      arrows.push({ from: [c - first + 1, r], to: [c - first + 2, r], rows: m.m, cols: m.n, d: m.d });
+    }
+  }
+  for (let c = first; c <= 4; c++) {
+    const m = module.maps[`u${c}`];
+    arrows.push({ from: [c - first + 1, 1], to: [c - first + 1, 2], rows: m.m, cols: m.n, d: m.d });
+  }
+  return { n, dims, arrows };
+}
+
 /** arXiv:2310.03649 Example 4.10, X_a: A B C E F = 0..4, F subdivides ECA. */
 export function exampleXa() {
   return {

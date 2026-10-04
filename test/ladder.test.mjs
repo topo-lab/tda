@@ -29,9 +29,17 @@ import {
   ripsThinningLadder,
   flattenLadderFiltration,
   ladderIntervalName,
+  clnCatalogue,
 } from '../dist/ladder.js';
 import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
-import { exampleXa, exampleXb, realizeModule, recordArrows, twoCircles } from './fixtures/ladder_filtrations.mjs';
+import {
+  exampleXa,
+  exampleXb,
+  realizeModule,
+  recordArrows,
+  restrictRecordModule,
+  twoCircles,
+} from './fixtures/ladder_filtrations.mjs';
 
 const record = JSON.parse(readFileSync(new URL('../ladder/fixtures/cl4_courses.json', import.meta.url), 'utf8'));
 
@@ -172,6 +180,65 @@ test('sums of bricks and intervals decompose additively', () => {
   // H_0: one component per part, alive everywhere.
   const d0 = decomposeCL4({ n: 4, simplices, lower, upper }, { dimension: 0, prime: 7 });
   assert.deepEqual(d0.summands.map((s) => [s.name, s.multiplicity]), [['[1,4]_2 ⊔ [1,4]_1', 3]]);
+});
+
+test('CL(1)…CL(3) embed in CL(4): catalogue sizes and the two non-intervals of CL(3)', () => {
+  assert.deepEqual([1, 2, 3, 4].map((n) => clnCatalogue(n).length), [3, 11, 29, 76]);
+  const non = clnCatalogue(3).filter((x) => x.interval === null);
+  // arXiv:2310.03649 Remark 6.1: (1 2 1 / 0 1 1) and (1 1 0 / 1 2 1); with the
+  // padding at the start they are N1 and N9 of CL(4).
+  assert.deepEqual(non.map((x) => [x.name, x.cl4Name, x.dimensionVector]), [
+    ['N[121/011]', 'N1', [0, 1, 1, 1, 2, 1]],
+    ['N[110/121]', 'N9', [1, 2, 1, 1, 1, 0]],
+  ]);
+  assert.deepEqual(clnCatalogue(1).map((x) => [x.name, x.cl4Name]), [
+    ['[1,1]_1', '[4,4]_1'],
+    ['[1,1]_2', '[4,4]_2'],
+    ['[1,1]_2 ⊔ [1,1]_1', '[4,4]_2 ⊔ [4,4]_1'],
+  ]);
+  assert.ok(clnCatalogue(2).every((x) => x.interval !== null));
+});
+
+test("CL(3): the record's N1 and N9 restricted to columns 2–4, realized, decompose back on CL(3)", () => {
+  for (const name of ['N1', 'N9']) {
+    const m = restrictRecordModule(record.nonIntervalModules.find((x) => x.name === name), 2);
+    const f = realizeModule(m.n, m.dims, m.arrows);
+    for (const prime of [5, 32749, 2147483647]) {
+      const d = decomposeCL4(f, { dimension: 1, prime });
+      assert.equal(d.n, 3);
+      assert.deepEqual(
+        d.summands.map((s) => [s.name, s.cl4Name, s.multiplicity, s.dimensionVector]),
+        [[name === 'N1' ? 'N[121/011]' : 'N[110/121]', name, 1, m.dims]],
+        `${name} over GF(${prime})`,
+      );
+      assert.equal(d.isIntervalDecomposable, false);
+    }
+  }
+});
+
+test('CL(1)…CL(3) from data agree with the interval approximation on the same ladder (Theorem 3.24)', () => {
+  // CL(1): a hollow triangle in both rows.
+  const hollow = { n: 1, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2]], lower: [1, 1, 1, 1, 1, 1], upper: [1, 1, 1, 1, 1, 1] };
+  for (const prime of [2, 3, 2147483647]) {
+    assert.deepEqual(decomposeCL4(hollow, { dimension: 1, prime }).summands.map((s) => [s.name, s.multiplicity]), [['[1,1]_2 ⊔ [1,1]_1', 1]]);
+  }
+  // Rips thinning ladders on CL(2) and CL(3): interval-decomposable here, so
+  // the exact decomposition must equal δ computed on CL(n) itself.
+  const { points, keep } = twoCircles();
+  for (const thresholds of [[0.45, 1.1], [0.3, 0.75, 1.6]]) {
+    const f = ripsThinningLadder(points, { keep, thresholds, maxDim: 2 });
+    for (const prime of [2, 3, 2147483647]) {
+      for (const dimension of [0, 1]) {
+        const d = decomposeCL4(f, { dimension, prime });
+        assert.equal(d.n, thresholds.length);
+        assert.ok(d.isIntervalDecomposable);
+        const a = intervalApproximation(f, { dimension, prime });
+        const fromDelta = a.intervals.flatMap((iv, i) => (a.delta[i] !== 0 ? [[ladderIntervalName(iv), a.delta[i]]] : [])).sort();
+        const fromDecomposition = d.summands.map((s) => [s.name, s.multiplicity]).sort();
+        assert.deepEqual(fromDecomposition, fromDelta, `CL(${f.n}) H_${dimension} over GF(${prime})`);
+      }
+    }
+  }
 });
 
 /** Row diagram of a Rips filtration from Ripser, in ladder indices (death exclusive). */

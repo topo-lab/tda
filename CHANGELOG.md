@@ -11,9 +11,11 @@ All notable changes and fixes to this project are documented in this file.
   `scripts/build_ladder.sh` into `dist/ladder/` and wrapped by
   `src/ladder.ts`. From a ladder filtration (each simplex's entry column in
   the lower and the upper row) it computes, over any GF(p): the exact
-  indecomposable decomposition of `H_q` on CL(4) — the multiplicities of all
-  76 indecomposables, 55 intervals and N1…N21 — from the 76 alternating
-  zigzag courses of the Explorer's `cl4_courses.json`; and on CL(n) the
+  indecomposable decomposition of `H_q` on CL(n) for n ≤ 4 — on CL(4) the
+  multiplicities of all 76 indecomposables, 55 intervals and N1…N21, from the
+  76 alternating zigzag courses of the Explorer's `cl4_courses.json`; CL(1)–
+  CL(3) by extension by zero into CL(4) (fully faithful, so exact), with the
+  summands reported on CL(n); and on CL(n) the
   source-sink interval approximation and its connected persistence diagram as
   a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649,
   Defs 3.16, 3.25, 4.5, 4.7). Everything is computed by zigzag persistence of

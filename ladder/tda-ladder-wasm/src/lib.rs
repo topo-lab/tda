@@ -72,7 +72,8 @@ pub fn interval_approximation(
         .map_err(err)
 }
 
-/// Exact decomposition of `H_q` of a CL(4) ladder filtration.
+/// Exact decomposition of `H_q` of a ladder filtration on CL(n), `n ≤ 4`,
+/// indexed as on CL(4).
 #[wasm_bindgen]
 pub struct Cl4Decomposition {
     ranks: Vec<u32>,
@@ -93,8 +94,13 @@ impl Cl4Decomposition {
     }
 }
 
+/// Exact decomposition of `H_q` of a ladder filtration on CL(n), `n ≤ 4`
+/// (CL(1)…CL(3) are extended by zero into CL(4)). Indexed as on CL(4); see
+/// `clnCatalogue(n)` for the CL(n) names.
 #[wasm_bindgen(js_name = decomposeCL4)]
+#[allow(clippy::too_many_arguments)]
 pub fn decompose_cl4(
+    n: u32,
     offsets: &[u32],
     vertices: &[u32],
     lower: &[u32],
@@ -102,11 +108,44 @@ pub fn decompose_cl4(
     q: u32,
     p: u32,
 ) -> Result<Cl4Decomposition, JsError> {
-    api::cl4_decompose(offsets, vertices, lower, upper, q, p)
+    api::cl4_decompose(n, offsets, vertices, lower, upper, q, p)
         .map(|(ranks, multiplicities)| Cl4Decomposition {
             ranks,
             multiplicities,
         })
+        .map_err(err)
+}
+
+/// The indecomposables of CL(n), `n ≤ 4`, as extensions by zero into CL(4).
+#[wasm_bindgen]
+pub struct ClnCatalogue {
+    inner: api::ClnCatalogue,
+}
+
+#[wasm_bindgen]
+impl ClnCatalogue {
+    /// Index of each among the 76 CL(4) indecomposables.
+    #[wasm_bindgen(getter, js_name = cl4Indices)]
+    pub fn cl4_indices(&self) -> Vec<u32> {
+        self.inner.cl4_indices.clone()
+    }
+    /// CL(n) names, newline-separated: intervals in CL(n) columns; for
+    /// n < 4 a non-interval is `N[upper row/lower row]` by its dimensions.
+    #[wasm_bindgen(getter)]
+    pub fn names(&self) -> String {
+        self.inner.names.clone()
+    }
+    /// `2n` per indecomposable, index `(row − 1)·n + column − 1`.
+    #[wasm_bindgen(getter, js_name = dimensionVectors)]
+    pub fn dimension_vectors(&self) -> Vec<u32> {
+        self.inner.dimension_vectors.clone()
+    }
+}
+
+#[wasm_bindgen(js_name = clnCatalogue)]
+pub fn cln_catalogue(n: u32) -> Result<ClnCatalogue, JsError> {
+    api::cln_catalogue(n)
+        .map(|inner| ClnCatalogue { inner })
         .map_err(err)
 }
 

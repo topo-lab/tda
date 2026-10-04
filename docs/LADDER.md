@@ -2,9 +2,11 @@
 
 Persistence modules over the commutative ladder CL(n), computed from data:
 
-- **CL(4), exact.** The multiplicity of each of the 76 indecomposables of
-  CL(4) — 55 intervals and the 21 non-intervals N1…N21 — in `H_q` of a ladder
-  filtration, over GF(p).
+- **CL(n) for n ≤ 4, exact.** The multiplicity of each of the 76
+  indecomposables of CL(4) — 55 intervals and the 21 non-intervals N1…N21 — in
+  `H_q` of a ladder filtration, over GF(p). CL(1), CL(2) and CL(3) need no
+  algorithm of their own: they embed in CL(4) by extension by zero, and the
+  summands are reported on CL(n) (3, 11 and 29 indecomposables).
 - **CL(n), the interval approximation.** The source-sink interval
   approximation δ and the connected persistence diagram (cPD), written as the
   Explorer's `topoLab.cpd.v1` record.
@@ -113,6 +115,25 @@ computed over the working field from the 55 interval modules (`f_c(V_J) =
 `d = A⁻¹ r` is solved modulo 2^61−1, lifted to the symmetric range and checked
 in exact `i128` arithmetic against `A d = r` — a proof that `d` is the unique
 rational solution. A non-integral or negative `d` is refused with an error.
+(`A` turns out to be unimodular, det A = −1, so `A⁻¹` is an integer matrix.)
+
+**CL(1)…CL(3) inside CL(4)** (`cl4::padding`). CL(n) is the full convex
+subquiver of CL(4) on its last `n` columns. Extension by zero `E` — `M` on
+those columns, `0` on columns `1..4−n`, zero maps out of the zero spaces — is
+exact and **fully faithful**: a morphism `E(M) → E(N)` vanishes on the padded
+columns and is a morphism `M → N` on the rest, since arrows out of the padded
+columns start at zero spaces and constrain nothing. So `End E(M) ≅ End M`:
+`E` preserves indecomposability and isomorphism classes, commutes with `⊕`,
+and by Krull–Schmidt the CL(4) decomposition of `E(M)` is `⊕ E(L)^{d(L)}` with
+the CL(n) multiplicities. On a filtration `E` shifts every entry column by
+`4 − n` (never stays never), so the padded columns hold the empty complex,
+whose homology is 0. `decomposeCL4` does exactly that, decomposes on CL(4),
+**checks that no summand meets the padded columns** (it throws otherwise — a
+bug, never data), and maps each summand back by dropping those columns:
+intervals in CL(n) coordinates, non-intervals named `N[upper row/lower row]`
+by their CL(n) dimension vector — CL(3)'s two are `N[121/011]` and
+`N[110/121]`, the extensions N1 and N9 ([HNOX] Remark 6.1); CL(1) and CL(2)
+have none. The CL(4) names stay available (`cl4Name`, `cl4Index`).
 
 ## Choices where the papers leave room
 
@@ -148,14 +169,15 @@ rational solution. A non-integral or negative `d` is refused with an error.
 
 ```ts
 import { initLadder, intervalApproximation, connectedPersistenceDiagram,
-         decomposeCL4, courseRank, cl4Catalogue, ripsThinningLadder } from 'tda-wasm/ladder';
+         decomposeCL4, courseRank, cl4Catalogue, clnCatalogue, ripsThinningLadder } from 'tda-wasm/ladder';
 
 await initLadder();                       // Node reads dist/ladder/*.wasm; browsers fetch it
 const f = { n: 4, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]],
             lower: [1, 1, 1, 2, 2, 3, 0], upper: [1, 1, 1, 1, 1, 2, 4] };
 const a = intervalApproximation(f, { dimension: 1, prime: 2 });   // c, δ, δ̃ per interval
 const record = connectedPersistenceDiagram(a, { title: '…', provenance: '…' }); // topoLab.cpd.v1
-const d = decomposeCL4(f, { dimension: 1 });                     // 76 multiplicities + named summands
+const d = decomposeCL4(f, { dimension: 1 });                     // n ≤ 4: summands on CL(n) (+ CL(4) names)
+clnCatalogue(3);                                                 // CL(3)'s 29 indecomposables via CL(4)
 courseRank(f, [[2, 1], [2, 2]], { dimension: 1 });               // any alternating course
 const ladder = ripsThinningLadder(points, { keep, thresholds }); // the §5.2 model with Rips
 ```
@@ -165,7 +187,7 @@ accepts (`offsets`, `vertices`, `lower`, `upper` as `Uint32Array`).
 
 ## Validation
 
-Rust (`cd ladder && cargo test`: 51 tests in `tda-ladder`, 1 in `tda-ladder-wasm`):
+Rust (`cd ladder && cargo test`: 56 tests in `tda-ladder`, 1 in `tda-ladder-wasm`):
 
 - **zigzag vs dense algebra**: random repetitive zigzags (cells inserted and
   removed again); for every window `[i, j]` the number of bars alive at both
@@ -189,6 +211,15 @@ Rust (`cd ladder && cargo test`: 51 tests in `tda-ladder`, 1 in `tda-ladder-wasm
   exact CL(4) decomposition; realized CL(n) modules with bricks at random
   columns (negative couplings occur); [HNOX] **Example 4.10** (`X_a`: coupling
   of multiplicity 1, `X_b`: none).
+- **CL(1)…CL(3)** (`cl4::tests::cln_*`): the catalogue has 3, 11, 29
+  indecomposables, its intervals are exactly the intervals of CL(n), every
+  restriction is a brick over GF(2), GF(3), GF(32749); for n = 1, 2, 3 the
+  zigzag decomposition of random filtrations equals the Hom-dimension and the
+  dense decompositions of the explicit module over GF(2), GF(3), GF(2^31−1);
+  every CL(n) indecomposable and random sums, realized as filtrations,
+  decompose back exactly over the same fields; interval-decomposable results
+  equal `δ` computed on CL(n) itself (Thm 3.24); the padding check refuses a
+  crafted summand on a padded column.
 - **the record**: Algorithm 3 reproduces its 76 courses; the Explorer's brick
   search, ported, reproduces its 21 bricks over GF(32749).
 - **[HNOX] Example 4.1 (CL(3), 29 indecomposables)**: all A3 courses (`f` and
@@ -199,6 +230,9 @@ Rust (`cd ladder && cargo test`: 51 tests in `tda-ladder`, 1 in `tda-ladder-wasm
   8 + 22 = 30 at full rank). We read the 16 as a slip in the paper.
 
 Node (`test/ladder.test.mjs`): the catalogue equals the record; Example 4.10;
+CL(1)…CL(3) (catalogue sizes, Remark 6.1's two non-intervals, the record's N1
+and N9 restricted to CL(3) and decomposed back, Rips ladders on CL(2) and CL(3)
+whose decomposition equals `δ` on the same ladder);
 the record's bricks realized and decomposed back over GF(5), GF(32749) (and
 not N1 over GF(2)); the cPD rows of a Rips thinning ladder equal **Ripser's**
 diagrams of the two clouds (Prop 4.6 against an independent engine); every

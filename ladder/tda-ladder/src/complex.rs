@@ -305,6 +305,28 @@ impl LadderFiltration {
         out
     }
 
+    /// The same filtration on CL(n), `n ≥ self.n()`, extended by zero at the
+    /// start: every entry column moves up by `n − self.n()` ("never" stays
+    /// never), so columns `1..=n − self.n()` hold the empty complex in both
+    /// rows. Closure, monotonicity and upper ⊇ lower are preserved, and
+    /// `H_q` of the result is the extension by zero of `H_q` of `self`
+    /// (the empty complex has zero homology in every degree).
+    pub fn extended_by_zero(&self, n: u32) -> LadderFiltration {
+        assert!(
+            n >= self.n,
+            "cannot extend CL({}) to the shorter CL({n})",
+            self.n
+        );
+        let off = n - self.n;
+        let shift = |e: &u32| if *e == NEVER { NEVER } else { e + off };
+        LadderFiltration {
+            n,
+            lower: self.lower.iter().map(shift).collect(),
+            upper: self.upper.iter().map(shift).collect(),
+            ..self.clone()
+        }
+    }
+
     /// Number of simplices of each dimension in `X_v`.
     pub fn size_at(&self, v: Vertex) -> usize {
         (0..self.len()).filter(|&s| self.contains(v, s)).count()
@@ -348,6 +370,22 @@ mod tests {
         assert!(!lf.contains(Vertex::new(3, 1), 6));
         assert_eq!(lf.size_at(Vertex::new(1, 1)), 2);
         assert_eq!(lf.truncated(1).len(), 6);
+    }
+
+    #[test]
+    fn extension_by_zero_shifts_columns() {
+        let (s, l, u) = tri();
+        let lf = LadderFiltration::from_simplices(3, &s, &l, &u).unwrap();
+        let e = lf.extended_by_zero(4);
+        assert_eq!(e.n(), 4);
+        for i in 0..lf.len() {
+            for r in [1u8, 2] {
+                let (a, b) = (lf.entry(i, r), e.entry(i, r));
+                assert_eq!(b, if a == NEVER { NEVER } else { a + 1 });
+            }
+        }
+        assert_eq!(e.size_at(Vertex::new(1, 2)), 0);
+        assert_eq!(e.size_at(Vertex::new(2, 2)), lf.size_at(Vertex::new(1, 2)));
     }
 
     #[test]
