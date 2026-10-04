@@ -9,7 +9,7 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus origin
 | Feature | Status | Backend | Notes |
 |---------|--------|---------|-------|
 | **Alpha Complex** | Stable | `src/geom` + Geogram | Weighted/unweighted via Geogram regular (weighted Delaunay) triangulations; GUDHI's filtration algorithm reimplemented without CGAL |
-| **Persistent Cohomology** | Stable | GUDHI native | Configurable coefficient fields, persistence pairs |
+| **Persistent Cohomology** | Stable | GUDHI simplex tree + own reducer | Persistence of a simplex list or of any builder's complex: GUDHI's simplex tree and order, reduced by a twist (clearing) reducer that returns GUDHI's pairs in GUDHI's order; coefficient fields up to 46337 |
 | **Cubical Complex** | Stable | GUDHI native + Rust core | Complexes of any dimension from GUDHI's bitmap; persistence of 2D and 3D grids (T-construction) from the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions from GUDHI. Same diagrams as GUDHI's bitmap |
 | **Vertex Cubical Persistence** | Experimental | Rust core | 2D V-filtration (values on vertices, lower star) H₀/H₁ by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag Persistence** | Stable | GUDHI native + `src/geom` | Insertions and removals supported. Two backends: the default GUDHI `Zigzag_persistence`, and an opt-in FastZigzag conversion path (`*Fast`) that converts the zigzag to one ordinary filtration and reduces it over Z/2 — same input contract, same output, pinned bar-for-bar against the default on every fixture. See `docs/ZIGZAG_BACKEND.md`. The older GUDHI fixture is insert-only; 24 new Dionysus sequences compare actual removals and reinsertions across all four entry points. |
@@ -1142,14 +1142,16 @@ Persistence of a complex you already built, and the vectorisations built on top 
 computePersistence(simplices: Simplex[], coeffField: number = 2): PersistenceResult
 ```
 
-Compute persistent homology from simplicial complex
+Persistent homology of a filtered simplicial complex given as a simplex list.
 
 Parameters:
 
 - `simplices: Simplex[]`
-- `coeffField: number` (optional, default `2`)
+- `coeffField: number` (optional, default `2`) — Prime coefficient field in [2, 46337] (default 2)
 
 Returns `PersistenceResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
 
 ##### `computeBettiNumbers(simplices, filtrationValue, coeffField?)`
 
@@ -1167,6 +1169,8 @@ Parameters:
 
 Returns `BettiNumbers`
 
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
+
 ##### `computeBettiCurve(simplices, filtrationValues, coeffField?)`
 
 ```typescript
@@ -1182,6 +1186,8 @@ Parameters:
 - `coeffField: number` (optional, default `2`) — - Coefficient field (default: 2)
 
 Returns `number[][]` — Array of Betti number vectors, one per filtration value
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
 
 ##### `computePersistenceLandscape(pairs, level, evaluationPoints)`
 
@@ -2230,7 +2236,7 @@ Parameters:
 
 Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Flat typed-array ABI**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Flat typed-array ABI**, **Persistence of explicit complexes**
 
 ##### `complexHandleCount()`
 

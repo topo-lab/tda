@@ -38,6 +38,7 @@
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
+#include "geom/simplex_tree_view.hpp"
 #include "geom/twist_persistence.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
@@ -1430,34 +1431,36 @@ std::vector<PersistencePair> gudhiCubicalPersistence(
 // PERSISTENT HOMOLOGY
 //=============================================================================
 
-/// Persistence of a simplex tree that is already built. The
-/// legacy computePersistence rebuilds the tree from SimplexData and calls
-/// this; the fused and handle entry points call it on the builder's own tree.
+/// Persistence of a simplex tree that is already built, by the twist reducer:
+/// the pairs GUDHI's Persistent_cohomology (persistence_dim_max = true,
+/// Field_Zp) lists for the same tree, in its order (intervals_in_dimension(0),
+/// ..., (top)), with its values and its coefficient-field checks and
+/// messages; see src/geom/twist_persistence.hpp. computePersistence and
+/// persistenceFlat build the tree with insert_simplex_and_subfaces and call
+/// this; the fused and handle entry points call it on the builder's own tree,
+/// after lowering faces valued above a coface (flatabi::LowerToCofaceMinimum).
 std::vector<PersistencePair> persistencePairsOfTree(
     SimplexTree& simplex_tree,
     int coeff_field) {
-  // Compute persistence
-  // persistence_dim_max=true: without it GUDHI skips homology in the
-  // complex's top dimension (issues #2, #3)
-  Persistence persistence(simplex_tree, true);
-  persistence.init_coefficients(coeff_field);
-  persistence.compute_persistent_cohomology();
-
-  // Extract persistence pairs
+  const std::vector<tdageom::DiagramPair> pairs =
+      tdageom::persistence_diagram(tdageom::filtered_complex_of(simplex_tree), coeff_field);
   std::vector<PersistencePair> result;
+  result.reserve(pairs.size());
+  for (const auto& pair : pairs) result.emplace_back(pair.dimension, pair.birth, pair.death);
+  return result;
+}
 
-  for (int dim = 0; dim <= simplex_tree.dimension(); ++dim) {
-    auto intervals = persistence.intervals_in_dimension(dim);
-
-    for (const auto& interval : intervals) {
-      double birth = std::get<0>(interval);
-      double death = std::get<1>(interval);
-
-      result.emplace_back(dim, birth, death);
+/// Betti numbers at `value` from the pairs of a tree: the classes born at or
+/// before it and dying after it, per dimension 0 .. top dimension of the tree.
+std::vector<int> bettiAt(const std::vector<PersistencePair>& pairs, int top, double value) {
+  std::vector<int> betti(static_cast<std::size_t>(top < 0 ? 0 : top + 1), 0);
+  for (const auto& pair : pairs) {
+    if (pair.dimension > top) continue;
+    if (pair.birth <= value && (std::isinf(pair.death) || pair.death > value)) {
+      ++betti[static_cast<std::size_t>(pair.dimension)];
     }
   }
-
-  return result;
+  return betti;
 }
 
 /// Compute persistence from simplicial complex
@@ -1536,7 +1539,8 @@ std::vector<int> computeBettiNumbers(
     return std::vector<int>();
   }
 
-  // Build simplex tree
+  // The subcomplex of the simplices entered by filtration_value, with its
+  // faces (insert_simplex_and_subfaces), and its persistence.
   SimplexTree simplex_tree;
 
   for (const auto& simplex : simplices) {
@@ -1545,34 +1549,8 @@ std::vector<int> computeBettiNumbers(
     }
   }
 
-  // Compute persistence
-  // persistence_dim_max=true: without it GUDHI skips homology in the
-  // complex's top dimension (issues #2, #3)
-  Persistence persistence(simplex_tree, true);
-  persistence.init_coefficients(coeff_field);
-  persistence.compute_persistent_cohomology();
-
-  // Get Betti numbers
-  std::vector<int> betti_numbers;
-
-  for (int dim = 0; dim <= simplex_tree.dimension(); ++dim) {
-    int betti = 0;
-    auto intervals = persistence.intervals_in_dimension(dim);
-
-    for (const auto& interval : intervals) {
-      double birth = std::get<0>(interval);
-      double death = std::get<1>(interval);
-
-      if (birth <= filtration_value &&
-          (std::isinf(death) || death > filtration_value)) {
-        betti++;
-      }
-    }
-
-    betti_numbers.push_back(betti);
-  }
-
-  return betti_numbers;
+  return bettiAt(persistencePairsOfTree(simplex_tree, coeff_field), simplex_tree.dimension(),
+                 filtration_value);
 }
 
 /// Compute persistent Betti numbers within filtration bounds
@@ -2014,38 +1992,14 @@ emscripten::val computeBettiCurve(
     simplex_tree.insert_simplex_and_subfaces(verts, simplex.filtration);
   }
 
-  // Compute persistence
-  // persistence_dim_max=true: without it GUDHI skips homology in the
-  // complex's top dimension (issues #2, #3)
-  Persistence persistence(simplex_tree, true);
-  persistence.init_coefficients(coeff_field);
-  persistence.compute_persistent_cohomology();
-
-  int max_dim = simplex_tree.dimension();
+  // Persistence of the whole complex; a feature is alive at t if
+  // birth <= t < death.
+  const std::vector<PersistencePair> pairs = persistencePairsOfTree(simplex_tree, coeff_field);
+  const int max_dim = simplex_tree.dimension();
   val result = val::array();
-
-  // For each filtration value, compute Betti numbers
   for (double filt_val : filtration_values) {
     val betti_array = val::array();
-
-    // Count features alive at this filtration value
-    for (int dim = 0; dim <= max_dim; ++dim) {
-      int betti_count = 0;
-      auto intervals = persistence.intervals_in_dimension(dim);
-
-      for (const auto& interval : intervals) {
-        double birth = std::get<0>(interval);
-        double death = std::get<1>(interval);
-
-        // Feature is alive if birth <= filt_val < death
-        if (birth <= filt_val && (std::isinf(death) || death > filt_val)) {
-          betti_count++;
-        }
-      }
-
-      betti_array.call<void>("push", betti_count);
-    }
-
+    for (int count : bettiAt(pairs, max_dim, filt_val)) betti_array.call<void>("push", count);
     result.call<void>("push", betti_array);
   }
 

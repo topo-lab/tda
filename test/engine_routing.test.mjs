@@ -72,12 +72,34 @@
  * Alpha
  *  A1  Pipeline with simplices = computeAlphaComplexPersistence: complex
  *      stream and pairs (order included), fields 2 and 3; same refusals ... digests
- * Unchanged paths
- *  U1  computePersistence / computePersistenceFlat: same pairs, same order,
- *      all 26 simplex lists, fields 2, 3, 5, 11, 46337 ................. digests
- *  U2  Betti numbers and curves ......................................... values
- *  U3  every builder: complex, two-call, Pipeline, Handle per field ...... digests
- *  U4  invalid fields refused with the same messages .................... errors
+ * Persistence of an explicit complex (computePersistence, computePersistenceFlat,
+ * computeBettiNumbers, computeBettiCurve, and the Pipeline / Handle persistence
+ * of every builder): GUDHI's Persistent_cohomology replaced by the twist
+ * reducer of src/geom/twist_persistence.hpp, reading the same simplex tree.
+ * Failure list, written before that change:
+ *  U1  closure: missing faces implied by insert_simplex_and_subfaces (a face
+ *      enters at the minimum over the listed simplices containing it), in any
+ *      vertex order, repeated vertices merged, empty simplices ignored ... ordered
+ *      digests of the 26 simplex lists (non-closed, duplicates, unsorted, ...)
+ *  U2  filtration order: value, then GUDHI's reverse lexicographic order on
+ *      the decreasing vertex lists, -0 equal to +0, +/-Infinity ordered ... ordered
+ *      digests on ties (equal_values_everywhere, rp2_all_at_once, signed zeros)
+ *  U3  pair order: per dimension, finite pairs by death simplex, then the
+ *      essential classes in GUDHI's order (H0 from its unordered_map) ... ordered
+ *      digests (disjoint components, cut-off builders)
+ *  U4  fields 2, 3, 5, 11 and 46337, torsion (RP^2), large and negative
+ *      vertex ids, a 6-simplex closure ................................ digests
+ *  U5  every builder: complex, two-call, Pipeline and Handle per field; the
+ *      Pipeline/Handle path lowers a face valued above a coface first (Čech
+ *      emits 15-16 such one-ulp inversions per case here) ................ digests
+ *  U6  Betti numbers and curves from the same diagrams ................. values
+ *  U7  invalid fields refused with the same messages; malformed flat
+ *      complexes refused with the same messages ......................... errors
+ *  U8  input the simplex tree mishandled is refused with a message: vertex
+ *      -1 (GUDHI's null vertex: an opaque "C++ exception of type char
+ *      const*"), a NaN value (GUDHI sorted it with a comparator that is then
+ *      no order: garbage pairs, or a trap), a non-integer vertex id (embind
+ *      truncated 1.5 to 1) ................................................ errors
  *
  * Each run writes a report (path printed at the end) with what it compared
  * and the measured value differences (float32 vs double, Hera vs exact).
@@ -590,6 +612,42 @@ describe('routed engines against the recorded oracle', () => {
       assert.equal(g.complexHandleCount(), 0);
     });
   }
+
+  test('persistence: input the simplex tree mishandled is refused with a message', () => {
+    const recorded = oracle.simplexListErrors;
+    // vertex -1: the old engine threw an exception with no message
+    assert.match(recorded.vertex_minus_one.object.error, /no message/);
+    const minusOne = [{ vertices: [-1, 0], filtration: 1 }, { vertices: [0], filtration: 0 }];
+    const minusOneMessage = 'simplices[0].vertices[0] must be an integer in [-2147483648, 2147483647] other than -1 (the simplex tree\'s null vertex), got -1';
+    assert.equal(errorMessage(module, () => g.computePersistence(minusOne, 2)), minusOneMessage);
+    assert.equal(errorMessage(module, () => g.computeBettiNumbers(minusOne, 1, 2)), minusOneMessage);
+    assert.equal(errorMessage(module, () => g.computeBettiCurve(minusOne, [1], 2)), minusOneMessage);
+    assert.equal(
+      errorMessage(module, () => g.computePersistenceFlat(simplicesToFlat(minusOne), 2)),
+      'complex.vertices[0] must not be -1 (the simplex tree\'s null vertex)'
+    );
+    // NaN value: the old engine returned garbage pairs (or trapped)
+    assert.ok(recorded.nan_value.object.count !== undefined || recorded.nan_value.object.error);
+    const nan = [{ vertices: [0], filtration: 0 }, { vertices: [1], filtration: NaN }, { vertices: [0, 1], filtration: 1 }];
+    assert.equal(errorMessage(module, () => g.computePersistence(nan, 2)), 'simplices[1].filtration must be a number and not NaN, got NaN');
+    assert.equal(errorMessage(module, () => g.computeBettiNumbers(nan, 1, 2)), 'simplices[1].filtration must be a number and not NaN, got NaN');
+    assert.equal(
+      errorMessage(module, () => g.computePersistenceFlat(simplicesToFlat(nan), 2)),
+      'complex.filtrations[1] must be a number and not NaN, got NaN'
+    );
+    // a non-integer vertex id: embind used to truncate it
+    assert.equal(
+      errorMessage(module, () => g.computePersistence([{ vertices: [0, 1.5], filtration: 1 }], 2)),
+      'simplices[0].vertices[1] must be an integer in [-2147483648, 2147483647] other than -1 (the simplex tree\'s null vertex), got 1.5'
+    );
+    assert.equal(
+      errorMessage(module, () => g.computePersistence([{ vertices: 'ab', filtration: 1 }], 2)),
+      'simplices[0].vertices must be an array of vertex ids'
+    );
+    // +/-Infinity stays a value (ordered like GUDHI orders it)
+    assert.ok(g.computePersistence([{ vertices: [0], filtration: -Infinity }, { vertices: [1], filtration: Infinity }], 2).pairs.length === 2);
+    report.checks += 10;
+  });
 
   test('persistence: invalid fields keep their messages', () => {
     const edge = [{ vertices: [0], filtration: 0 }, { vertices: [1], filtration: 0 }, { vertices: [0, 1], filtration: 1 }];
