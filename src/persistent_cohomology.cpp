@@ -24,6 +24,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <variant>
 #include <vector>
 #include <utility>
 
@@ -38,6 +39,7 @@
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
+#include "geom/twist_persistence.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
 #include "geom/vertex_cubical_persistence.hpp"
@@ -191,6 +193,36 @@ namespace {
   constexpr std::size_t kMinPoints = 1;
 }
 
+/// The weighted alpha complex as every alpha entry point uses it: the
+/// builder's bulk arrays (src/geom/alpha_complex.hpp) and, over the simplices
+/// at or below the cutoff, the order GUDHI's simplex tree lists them in. The
+/// object, flat, fused and handle forms all read this; none builds a simplex
+/// tree, and persistence runs the reducer in src/geom/twist_persistence.hpp,
+/// which lists the same pairs as GUDHI's cohomology on that tree did.
+struct WeightedAlpha3D {
+  tdageom::AlphaFiltration filtration;
+  tdageom::AlphaFiltrationOrder order;
+
+  std::size_t size() const { return order.order.size(); }
+  /// Simplex r: its dimension, and its vertices in the order GUDHI's
+  /// simplex_vertex_range gives them (decreasing).
+  int dimension(std::size_t r) const {
+    int d = 0;
+    std::size_t i = 0;
+    order.locate(order.order[r], d, i);
+    return d;
+  }
+  template <class Out>
+  double vertices(std::size_t r, Out out) const {
+    int d = 0;
+    std::size_t i = 0;
+    order.locate(order.order[r], d, i);
+    const int* row = &filtration.simplices[d][i * (std::size_t(d) + 1)];
+    for (int j = d; j >= 0; --j) *out++ = row[j];
+    return filtration.values[d][i];
+  }
+};
+
 /// @param coords Flat [x, y, z, weight] per point.
 /// @param max_squared_radius Drop simplices born after this SQUARED radius
 ///        (alpha filtration values ARE squared radii). Non-positive is the
@@ -200,7 +232,7 @@ namespace {
 ///        complex) is asking for nothing, so the TypeScript wrapper rejects a
 ///        non-positive cutoff outright and sends the sentinel only for an
 ///        omitted argument.
-SimplexTree buildWeightedAlphaTree3D(
+WeightedAlpha3D buildWeightedAlpha3D(
     const std::vector<double>& coords,
     double max_squared_radius) {
 
@@ -232,17 +264,29 @@ SimplexTree buildWeightedAlphaTree3D(
                                ? max_squared_radius
                                : std::numeric_limits<double>::infinity();
 
-  // Construct the weighted alpha complex (permissive geometry module).
-  SimplexTree simplex_tree;
-  fillSimplexTree(simplex_tree,
-                  tdageom::weighted_alpha_complex_3d(coords, threshold));
-  return simplex_tree;
+  // Construct the weighted alpha complex (permissive geometry module). A NaN
+  // value among the kept simplices throws here: the simplex tree this
+  // replaces sorted such values with a comparator that is then not a strict
+  // weak order (undefined behaviour).
+  WeightedAlpha3D built;
+  built.filtration = tdageom::weighted_alpha_filtration_3d(coords);
+  built.order = tdageom::gudhi_filtration_order(built.filtration, threshold);
+  return built;
 }
 
 std::vector<SimplexData> computeWeightedAlphaComplex3D(
     const std::vector<double>& coords,
     double max_squared_radius = 0.0) {
-  return extractSimplexData(buildWeightedAlphaTree3D(coords, max_squared_radius));
+  const WeightedAlpha3D built = buildWeightedAlpha3D(coords, max_squared_radius);
+  std::vector<SimplexData> result;
+  result.reserve(built.size());
+  for (std::size_t r = 0; r < built.size(); ++r) {
+    std::vector<int> vertices;
+    vertices.reserve(std::size_t(built.dimension(r)) + 1);
+    const double value = built.vertices(r, std::back_inserter(vertices));
+    result.emplace_back(std::move(vertices), value);
+  }
+  return result;
 }
 
 //=============================================================================
@@ -3052,6 +3096,50 @@ val pairsOfTree(SimplexTree& simplex_tree, int coeff_field) {
   }
 }
 
+/// The alpha complex in GUDHI's filtration order, same layout as simplicesOf.
+val simplicesOf(const WeightedAlpha3D& built) {
+  const std::size_t n = built.size();
+  std::vector<std::int32_t> vertices;
+  std::vector<std::uint32_t> offsets;
+  std::vector<double> filtrations;
+  offsets.reserve(n + 1);
+  filtrations.reserve(n);
+  std::size_t total_vertices = 0;
+  for (std::size_t r = 0; r < n; ++r) total_vertices += std::size_t(built.dimension(r)) + 1;
+  vertices.reserve(total_vertices);
+  offsets.push_back(0);
+  for (std::size_t r = 0; r < n; ++r) {
+    filtrations.push_back(built.vertices(r, std::back_inserter(vertices)));
+    offsets.push_back(static_cast<std::uint32_t>(vertices.size()));
+  }
+  val out = val::object();
+  out.set("vertices", copyOut(vertices));
+  out.set("offsets", copyOut(offsets));
+  out.set("filtrations", copyOut(filtrations));
+  return out;
+}
+
+/// Persistence of the alpha complex by the direct reducer. No lowering step:
+/// the builder's ascending repair sweep already makes every face's value <=
+/// every coface's, exactly, so LowerToCofaceMinimum would change nothing
+/// (pinned by values_are_exactly_monotone in test/native/test_alpha_fast.cpp).
+val pairsOf(const WeightedAlpha3D& built, int coeff_field) {
+  try {
+    const tdageom::AlphaOrderedView view(built.filtration, built.order);
+    const std::vector<tdageom::DiagramPair> pairs = tdageom::persistence_diagram(view, coeff_field);
+    std::vector<double> flat;
+    flat.reserve(pairs.size() * 3);
+    for (const auto& pair : pairs) {
+      flat.push_back(static_cast<double>(pair.dimension));
+      flat.push_back(pair.birth);
+      flat.push_back(pair.death);
+    }
+    return copyOut(flat);
+  } catch (const std::exception& error) {
+    throw std::runtime_error(std::string(kPersistenceStage) + error.what());
+  }
+}
+
 // ---- per-builder extras ---------------------------------------------------
 
 SimplexTree& treeOf(SimplexTree& tree) { return tree; }
@@ -3134,13 +3222,17 @@ val pipelineResult(Built built, int coeff_field, bool with_simplices,
   return out;
 }
 
-std::unordered_map<int, std::unique_ptr<SimplexTree>>& handleRegistry() {
-  static std::unordered_map<int, std::unique_ptr<SimplexTree>> registry;
+/// What a handle keeps in the wasm heap: the builder's simplex tree, or (for
+/// weighted alpha) the bulk complex and its order.
+using HeldComplex = std::variant<SimplexTree, WeightedAlpha3D>;
+
+std::unordered_map<int, std::unique_ptr<HeldComplex>>& handleRegistry() {
+  static std::unordered_map<int, std::unique_ptr<HeldComplex>> registry;
   return registry;
 }
 int g_next_handle = 1;
 
-SimplexTree& heldTree(int id) {
+HeldComplex& held(int id) {
   auto& registry = handleRegistry();
   const auto it = registry.find(id);
   if (it == registry.end()) {
@@ -3150,17 +3242,23 @@ SimplexTree& heldTree(int id) {
   return *it->second;
 }
 
+val registerHandle(val out, std::unique_ptr<HeldComplex> complex, double num_simplices) {
+  const int id = g_next_handle++;
+  handleRegistry().emplace(id, std::move(complex));
+  out.set("id", id);
+  out.set("numSimplices", num_simplices);
+  return out;
+}
+
 template <typename Built>
 val handleResult(Built built, bool extra_flag = false) {
   val out = val::object();
   addExtras(out, built, extra_flag);
   SimplexTree& simplex_tree = treeOf(built);
   const double num_simplices = static_cast<double>(simplex_tree.num_simplices());
-  const int id = g_next_handle++;
-  handleRegistry().emplace(id, std::make_unique<SimplexTree>(std::move(simplex_tree)));
-  out.set("id", id);
-  out.set("numSimplices", num_simplices);
-  return out;
+  return registerHandle(
+      out, std::make_unique<HeldComplex>(std::in_place_type<SimplexTree>, std::move(simplex_tree)),
+      num_simplices);
 }
 
 }  // namespace flatabi
@@ -3187,22 +3285,36 @@ emscripten::val ripsHandle(const emscripten::val& points, int dimension,
   return flatabi::handleResult(buildRipsTree(flatabi::doublesIn(points), dimension,
                                              max_edge_length, max_simplex_dimension));
 }
+// Weighted alpha: same validation and same complex as the legacy entry
+// point (buildWeightedAlpha3D), same result shapes as the tree builders.
 emscripten::val weightedAlphaComplexFlat(const emscripten::val& coords,
                                          double max_squared_radius) {
-  return flatabi::flatResult(
-      buildWeightedAlphaTree3D(flatabi::doublesIn(coords), max_squared_radius));
+  return flatabi::simplicesOf(
+      buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius));
 }
 emscripten::val weightedAlphaPipeline(const emscripten::val& coords,
                                       double max_squared_radius, int coeff_field,
                                       bool with_simplices) {
-  return flatabi::pipelineResult(
-      buildWeightedAlphaTree3D(flatabi::doublesIn(coords), max_squared_radius),
-      coeff_field, with_simplices);
+  const WeightedAlpha3D built =
+      buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius);
+  emscripten::val out = emscripten::val::object();
+  if (with_simplices) out.set("simplices", flatabi::simplicesOf(built));
+  if (built.size() == 0) {
+    out.set("empty", true);
+    return out;
+  }
+  out.set("pairs", flatabi::pairsOf(built, coeff_field));
+  return out;
 }
 emscripten::val weightedAlphaHandle(const emscripten::val& coords,
                                     double max_squared_radius) {
-  return flatabi::handleResult(
-      buildWeightedAlphaTree3D(flatabi::doublesIn(coords), max_squared_radius));
+  auto complex = std::make_unique<flatabi::HeldComplex>(
+      std::in_place_type<WeightedAlpha3D>,
+      buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius));
+  const double num_simplices =
+      static_cast<double>(std::get<WeightedAlpha3D>(*complex).size());
+  return flatabi::registerHandle(emscripten::val::object(), std::move(complex),
+                                 num_simplices);
 }
 
 emscripten::val kFoldCoverComplexFlat(const emscripten::val& points, int k,
@@ -3343,16 +3455,26 @@ emscripten::val boxFiltrationHandle(const emscripten::val& points, int dimension
 // ---- handles ---------------------------------------------------------------
 
 emscripten::val complexHandleSimplices(int id) {
-  return flatabi::simplicesOf(flatabi::heldTree(id));
+  return std::visit([](auto& complex) { return flatabi::simplicesOf(complex); },
+                    flatabi::held(id));
 }
 emscripten::val complexHandlePersistence(int id, int coeff_field) {
-  SimplexTree& simplex_tree = flatabi::heldTree(id);
+  flatabi::HeldComplex& complex = flatabi::held(id);
   emscripten::val out = emscripten::val::object();
-  if (simplex_tree.num_simplices() == 0) {
+  if (auto* simplex_tree = std::get_if<SimplexTree>(&complex)) {
+    if (simplex_tree->num_simplices() == 0) {
+      out.set("empty", true);
+      return out;
+    }
+    out.set("pairs", flatabi::pairsOfTree(*simplex_tree, coeff_field));
+    return out;
+  }
+  const WeightedAlpha3D& alpha = std::get<WeightedAlpha3D>(complex);
+  if (alpha.size() == 0) {
     out.set("empty", true);
     return out;
   }
-  out.set("pairs", flatabi::pairsOfTree(simplex_tree, coeff_field));
+  out.set("pairs", flatabi::pairsOf(alpha, coeff_field));
   return out;
 }
 bool complexHandleFree(int id) { return flatabi::handleRegistry().erase(id) > 0; }
