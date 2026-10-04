@@ -10,6 +10,10 @@
 //!   V-construction) and 3D volumes (T-construction) by union-find, with
 //!   Alexander duality for the top dimension, and a cohomology reduction for
 //!   H1 of volumes.
+//! * [`complex`]: filtered complexes as flat arrays, without a simplex
+//!   tree: flag (Vietoris–Rips) complexes by clique enumeration, explicit
+//!   complexes validated and ordered, and the cells of cubical complexes,
+//!   all in one documented order, with facets for persistence.
 //! * [`diagram`]: exact distances between persistence diagrams, the
 //!   Wasserstein distance `W_q` (network simplex on the diagonal-augmented
 //!   transport problem) and the bottleneck distance (k-d tree augmenting
@@ -24,6 +28,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod complex;
 pub mod cubical;
 pub mod diagram;
 mod field;
