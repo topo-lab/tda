@@ -179,6 +179,50 @@ impl Module {
         }
     }
 
+    /// The same module on CL(n) for `n ≥ self.n() + offset`, supported on
+    /// columns `offset+1 ..= offset+self.n()` and zero elsewhere.
+    pub fn embed(&self, n: u32, offset: u32) -> Module {
+        assert!(
+            n >= self.n + offset,
+            "CL({}) does not fit in CL({n}) at offset {offset}",
+            self.n
+        );
+        let nn = n as usize;
+        let mut dims = vec![0usize; 2 * nn];
+        for r in 1..=2u8 {
+            for c in 1..=self.n {
+                dims[Vertex::new(c + offset, r).index(n)] = self.dim(Vertex::new(c, r));
+            }
+        }
+        let shape = |u: Vertex, v: Vertex| Mat::zeros(dims[v.index(n)], dims[u.index(n)]);
+        let horizontal = [1u8, 2].map(|r| {
+            (1..n)
+                .map(|c| {
+                    if c > offset && c < offset + self.n {
+                        self.horizontal(r, c - offset).clone()
+                    } else {
+                        shape(Vertex::new(c, r), Vertex::new(c + 1, r))
+                    }
+                })
+                .collect::<Vec<_>>()
+        });
+        let vertical = (1..=n)
+            .map(|c| {
+                if c > offset && c <= offset + self.n {
+                    self.vertical(c - offset).clone()
+                } else {
+                    shape(Vertex::new(c, 1), Vertex::new(c, 2))
+                }
+            })
+            .collect();
+        Module {
+            n,
+            dims,
+            horizontal,
+            vertical,
+        }
+    }
+
     /// `self ⊕ other` (block diagonal).
     pub fn direct_sum(&self, other: &Module) -> Module {
         assert_eq!(
@@ -347,6 +391,78 @@ impl Module {
     }
 }
 
+/// The multiplicity of the full interval in a zigzag module of any
+/// orientation, as the rank of the canonical map from its limit to its
+/// colimit (Dey–Kim–Mémoli, arXiv:2111.15058, Definition 2.5 and Theorem 2.6).
+///
+/// `dims[k]` is the dimension at position `k`; `arrows[k]` joins positions
+/// `k` and `k+1` and is `(true, f)` for `f: V_k → V_{k+1}` or `(false, g)` for
+/// `g: V_{k+1} → V_k`. The limit is the kernel of the compatibility map on
+/// `⊕ V_k`; the colimit is `⊕ V_k` modulo `x − f(x)`; the canonical map sends
+/// a compatible tuple to the class of its first entry.
+pub fn zigzag_rank(field: Field, dims: &[usize], arrows: &[(bool, Mat)]) -> usize {
+    let m = dims.len();
+    assert!(
+        m >= 1 && arrows.len() + 1 == m,
+        "a zigzag of {m} spaces has {} arrows",
+        m - 1
+    );
+    let mut off = vec![0usize; m + 1];
+    for k in 0..m {
+        off[k + 1] = off[k] + dims[k];
+    }
+    let total = off[m];
+    if total == 0 {
+        return 0;
+    }
+    // Compatibility rows: f(x_k) − x_{k+1} = 0, or g(x_{k+1}) − x_k = 0.
+    let rows: usize = arrows
+        .iter()
+        .enumerate()
+        .map(|(k, (fwd, _))| if *fwd { dims[k + 1] } else { dims[k] })
+        .sum();
+    let mut phi = Mat::zeros(rows, total);
+    let mut rel = Mat::zeros(total, 0);
+    let mut r0 = 0;
+    for (k, (fwd, a)) in arrows.iter().enumerate() {
+        let (src, dst) = if *fwd { (k, k + 1) } else { (k + 1, k) };
+        assert_eq!(
+            (a.rows(), a.cols()),
+            (dims[dst], dims[src]),
+            "arrow {k} has the wrong shape"
+        );
+        phi.place(field, a, r0, off[src], 1);
+        let neg_id = {
+            let mut i = Mat::zeros(dims[dst], dims[dst]);
+            for t in 0..dims[dst] {
+                i.set(t, t, field.neg(1));
+            }
+            i
+        };
+        phi.place(field, &neg_id, r0, off[dst], 1);
+        r0 += dims[dst];
+        // Relations e − a(e) for the basis vectors e of the source.
+        let mut col = Mat::zeros(total, dims[src]);
+        for t in 0..dims[src] {
+            col.set(off[src] + t, t, 1);
+        }
+        col.place(field, a, off[dst], 0, field.neg(1));
+        rel = rel.hcat(&col);
+    }
+    let lim = phi.nullspace(field);
+    if lim.cols() == 0 {
+        return 0;
+    }
+    // x ↦ ι_0(x_0): keep only the first block of each limit vector.
+    let mut image = Mat::zeros(total, lim.cols());
+    for t in 0..dims[0] {
+        for j in 0..lim.cols() {
+            image.set(t, j, lim.get(t, j));
+        }
+    }
+    image.hcat(&rel).rank(field) - rel.rank(field)
+}
+
 /// `dim Hom(l, m)`: the solution space of `m_α φ_s = φ_t l_α` over all arrows.
 pub fn hom_dim(field: Field, l: &Module, m: &Module) -> usize {
     assert_eq!(l.n, m.n);
@@ -430,6 +546,42 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    /// The general zigzag rank agrees with the alternating tour rank.
+    #[test]
+    fn zigzag_rank_agrees_with_tour_rank() {
+        let f = Field::new(5).unwrap();
+        let mut rng = crate::rng::SplitMix64::new(4);
+        for _ in 0..200 {
+            let n = 3u32;
+            let ivs = intervals(n);
+            let mut m = Module::zero(n);
+            for _ in 0..rng.range(1, 4) {
+                let iv = ivs[rng.below(ivs.len() as u64) as usize];
+                m = m.direct_sum(&Module::interval(n, &iv));
+            }
+            let courses = crate::courses::enumerate_courses(n, 4);
+            let c = &courses[rng.below(4) as usize];
+            let labels = &c[rng.below(c.len() as u64) as usize];
+            let dims: Vec<usize> = labels.iter().map(|&v| m.dim(v)).collect();
+            let arrows: Vec<(bool, Mat)> = labels
+                .windows(2)
+                .enumerate()
+                .map(|(i, w)| {
+                    if i % 2 == 0 {
+                        (true, m.path_map(f, w[0], w[1]))
+                    } else {
+                        (false, m.path_map(f, w[1], w[0]))
+                    }
+                })
+                .collect();
+            assert_eq!(
+                zigzag_rank(f, &dims, &arrows),
+                m.tour_rank(f, labels),
+                "{labels:?}"
+            );
         }
     }
 

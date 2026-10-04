@@ -258,6 +258,7 @@ pub fn approximate_module(m: &Module, field: Field) -> Approximation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::complex::LadderFiltration;
     use crate::homology::homology_module;
     use crate::models::{clique_ladder, random_ladder};
     use crate::rng::SplitMix64;
@@ -294,6 +295,291 @@ mod tests {
                     assert_eq!(zz, dense, "trial {trial} n={n} p={p} q={q}");
                 }
             }
+        }
+    }
+
+    use crate::cl4;
+
+    fn row_diagram(m: &Module, f: Field, row: u8) -> Vec<((u32, u32), i64)> {
+        let n = m.n();
+        let rk = |b: u32, d: u32| -> i64 {
+            if b < 1 || d > n {
+                0
+            } else {
+                m.path_map(f, Vertex::new(b, row), Vertex::new(d, row))
+                    .rank(f) as i64
+            }
+        };
+        let mut out = Vec::new();
+        for b in 1..=n {
+            for d in b..=n {
+                let v = rk(b, d) - rk(b - 1, d) - rk(b, d + 1) + rk(b - 1, d + 1);
+                out.push(((b, d), v));
+            }
+        }
+        out
+    }
+
+    fn check_properties(m: &Module, f: Field, what: &str) -> Approximation {
+        let n = m.n();
+        let a = approximate_module(m, f);
+        let idx = IntervalIndex::new(n);
+        let all = intervals(n);
+        // Theorem 3.29: rank M(u → v) = Σ_I δ(I) [u, v ∈ I].
+        for u in all.iter().flat_map(|iv| iv.vertices()) {
+            for v in all.iter().flat_map(|iv| iv.vertices()) {
+                if !u.leq(v) {
+                    continue;
+                }
+                let want = m.path_map(f, u, v).rank(f) as i64;
+                let got: i64 = all
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, iv)| iv.contains_vertex(u) && iv.contains_vertex(v))
+                    .map(|(i, _)| a.delta[i])
+                    .sum();
+                assert_eq!(got, want, "{what}: rank invariance at {u}→{v}");
+            }
+        }
+        // Proposition 4.6: δ̃ on each row is that row's persistence diagram.
+        for row in [1u8, 2] {
+            for ((b, d), mult) in row_diagram(m, f, row) {
+                let iv = if row == 1 {
+                    Interval::lower_row(b, d)
+                } else {
+                    Interval::upper_row(b, d)
+                };
+                assert_eq!(
+                    a.delta_tilde[idx.index(&iv)],
+                    mult,
+                    "{what}: Prop 4.6 at {iv}"
+                );
+            }
+        }
+        a
+    }
+
+    /// Theorem 3.24: for interval-decomposable modules the approximation is
+    /// the multiplicity function; in particular an interval module
+    /// approximates to itself.
+    #[test]
+    fn interval_decomposable_modules_are_recovered() {
+        let mut rng = SplitMix64::new(31);
+        for p in [2u32, 3, 7] {
+            let f = Field::new(p).unwrap();
+            for n in 1..=5u32 {
+                let all = intervals(n);
+                for (k, iv) in all.iter().enumerate() {
+                    let a = check_properties(&Module::interval(n, iv), f, "interval");
+                    let want: Vec<i64> = (0..all.len()).map(|i| i64::from(i == k)).collect();
+                    assert_eq!(a.delta, want, "V_{iv} approximates to itself");
+                }
+                for _ in 0..10 {
+                    let mut mult = vec![0i64; all.len()];
+                    let mut m = Module::zero(n);
+                    for _ in 0..rng.range(1, 5) {
+                        let k = rng.below(all.len() as u64) as usize;
+                        mult[k] += 1;
+                        m = m.direct_sum(&Module::interval(n, &all[k]));
+                    }
+                    let m =
+                        m.change_basis(f, &cl4::tests_support::random_bases(&mut rng, f, m.dims()));
+                    let a = check_properties(&m, f, "interval sum");
+                    assert_eq!(a.delta, mult);
+                    assert!(!a.has_negative());
+                }
+            }
+        }
+    }
+
+    /// Random homology modules: rank invariance and Proposition 4.6 hold,
+    /// whatever the summands.
+    #[test]
+    fn properties_on_random_filtrations() {
+        let mut rng = SplitMix64::new(77);
+        for trial in 0..40 {
+            let n = rng.range(2, 6) as u32;
+            let lf = clique_ladder(&mut rng, 7, n, 2);
+            for p in [2u32, 3] {
+                let f = Field::new(p).unwrap();
+                for q in 0..=1u8 {
+                    let m = homology_module(&lf, q, f).unwrap();
+                    let a = check_properties(&m, f, &format!("trial {trial}"));
+                    let b = approximate(&lf, q, f).unwrap();
+                    assert_eq!(a, b, "zigzag vs dense approximation, trial {trial}");
+                }
+            }
+        }
+    }
+
+    /// CL(4): δ is additive, so δ_M = Σ_L d_M(L) δ_L over the exact
+    /// decomposition; and (Proposition 6.2) a negative δ only ever occurs
+    /// when a non-interval summand is present, while an interval-decomposable
+    /// module has δ = d (Theorem 3.24).
+    #[test]
+    fn cl4_approximation_is_consistent_with_decomposition() {
+        let mut rng = SplitMix64::new(4242);
+        let f = Field::new(3).unwrap();
+        let ind: Vec<Approximation> = cl4::indecomposables(f)
+            .iter()
+            .map(|l| approximate_module(l, f))
+            .collect();
+        let (mut negatives, mut non_interval) = (0, 0);
+        for _ in 0..150 {
+            let lf = clique_ladder(&mut rng, 8, 4, 2);
+            let a = approximate(&lf, 1, f).unwrap();
+            let d = cl4::decompose(&lf, 1, f).unwrap();
+            let mut sum = vec![0i64; a.delta.len()];
+            for (k, &x) in d.multiplicities.iter().enumerate() {
+                for (s, &y) in sum.iter_mut().zip(&ind[k].delta) {
+                    *s += x as i64 * y;
+                }
+            }
+            assert_eq!(a.delta, sum);
+            if a.has_negative() {
+                negatives += 1;
+                assert!(!d.is_interval_decomposable(), "Proposition 6.2");
+            }
+            if d.is_interval_decomposable() {
+                let want: Vec<i64> = d.multiplicities[..cl4::INTERVALS]
+                    .iter()
+                    .map(|&x| x as i64)
+                    .collect();
+                assert_eq!(a.delta, want, "Theorem 3.24");
+            } else {
+                non_interval += 1;
+            }
+        }
+        eprintln!("CL(4) clique model: {non_interval} non-interval-decomposable, {negatives} with a negative δ");
+    }
+
+    /// CL(n) modules with non-interval summands (CL(4) bricks placed at
+    /// random columns, plus random interval modules), realized as
+    /// filtrations: the zigzag approximation equals the dense approximation
+    /// of the module, which is additive over the summands.
+    #[test]
+    fn realized_cln_modules_with_non_interval_summands() {
+        use crate::models::realize_module;
+        let mut rng = SplitMix64::new(555);
+        let mut negative_seen = 0;
+        for p in [2u32, 3] {
+            let f = Field::new(p).unwrap();
+            let bricks = cl4::indecomposables(f);
+            for _ in 0..12 {
+                let n = rng.range(4, 7) as u32;
+                let ivs = intervals(n);
+                let mut parts: Vec<Module> = Vec::new();
+                for _ in 0..rng.range(1, 3) {
+                    let b =
+                        &bricks[rng.range(cl4::INTERVALS as u64, cl4::COUNT as u64 - 1) as usize];
+                    parts.push(b.embed(n, rng.range(0, (n - 4) as u64) as u32));
+                }
+                for _ in 0..rng.range(0, 3) {
+                    parts.push(Module::interval(
+                        n,
+                        &ivs[rng.below(ivs.len() as u64) as usize],
+                    ));
+                }
+                let mut m = Module::zero(n);
+                for part in &parts {
+                    m = m.direct_sum(part);
+                }
+                let lf = realize_module(&m).unwrap();
+                let zz = approximate(&lf, 1, f).unwrap();
+                assert_eq!(zz, approximate_module(&m, f));
+                let mut sum = vec![0i64; zz.delta.len()];
+                for part in &parts {
+                    for (s, d) in sum.iter_mut().zip(approximate_module(part, f).delta) {
+                        *s += d;
+                    }
+                }
+                assert_eq!(zz.delta, sum);
+                if zz.has_negative() {
+                    negative_seen += 1;
+                }
+            }
+        }
+        assert!(
+            negative_seen > 0,
+            "some non-interval summand should show a negative coupling"
+        );
+    }
+
+    /// The two filtrations of [HNOX] Example 4.10 (Figure 14), columns
+    /// r = 0, 1, √3, 2. In X_a the lower cycle ABC is the upper row's only
+    /// H_1 class; in X_b it bounds the subdivided triangle ABC upstairs, and
+    /// the upper class is the cycle ACE.
+    #[test]
+    fn example_4_10() {
+        // X_a: A B C E F = 0 1 2 3 4; F subdivides the triangle ECA.
+        let s: Vec<Vec<u32>> = vec![
+            vec![0],
+            vec![1],
+            vec![2],
+            vec![3],
+            vec![4],
+            vec![3, 4],
+            vec![2, 4],
+            vec![0, 4],
+            vec![2, 3],
+            vec![0, 2],
+            vec![1, 2],
+            vec![0, 1],
+            vec![0, 3],
+            vec![2, 3, 4],
+            vec![0, 2, 4],
+            vec![0, 3, 4],
+            vec![0, 1, 2],
+        ];
+        let upper = vec![1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4];
+        let lower = vec![1, 1, 1, 0, 0, 0, 0, 0, 0, 3, 3, 3, 0, 0, 0, 0, 4];
+        let xa = LadderFiltration::from_simplices(4, &s, &lower, &upper).unwrap();
+        // X_b: A B C D E = 0 1 2 3 4; D subdivides ABC; ACE fills at r = 2.
+        let s: Vec<Vec<u32>> = vec![
+            vec![0],
+            vec![1],
+            vec![2],
+            vec![3],
+            vec![4],
+            vec![2, 3],
+            vec![0, 3],
+            vec![1, 3],
+            vec![1, 2],
+            vec![0, 2],
+            vec![2, 4],
+            vec![0, 4],
+            vec![0, 1],
+            vec![0, 1, 3],
+            vec![1, 2, 3],
+            vec![0, 2, 3],
+            vec![0, 2, 4],
+            vec![0, 1, 2],
+        ];
+        let upper = vec![1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4];
+        let lower = vec![1, 1, 1, 0, 0, 0, 0, 0, 3, 3, 0, 0, 3, 0, 0, 0, 0, 4];
+        let xb = LadderFiltration::from_simplices(4, &s, &lower, &upper).unwrap();
+        for p in [2u32, 3, 32749] {
+            let f = Field::new(p).unwrap();
+            let da = approximate(&xa, 1, f).unwrap().diagram();
+            let db = approximate(&xb, 1, f).unwrap().diagram();
+            let point = RowPoint {
+                birth: 3,
+                last: 3,
+                multiplicity: 1,
+            };
+            for d in [&da, &db] {
+                assert_eq!(d.upper, vec![point]);
+                assert_eq!(d.lower, vec![point]);
+            }
+            assert_eq!(
+                da.couplings,
+                vec![Coupling {
+                    upper: (3, 3),
+                    lower: (3, 3),
+                    multiplicity: 1
+                }]
+            );
+            assert!(db.couplings.is_empty());
         }
     }
 }

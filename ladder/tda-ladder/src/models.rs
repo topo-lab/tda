@@ -271,6 +271,111 @@ pub fn random_ladder_dim(
         .expect("random_ladder builds a valid ladder filtration")
 }
 
+/// A ladder filtration whose `H_1` is the given CL(n) module, for modules
+/// whose matrices have entries in {0, 1}.
+///
+/// The module is presented by generators and relations: a generator for
+/// every basis vector `e` of every `M_v`, born at `v`; and for every arrow
+/// `u → v` and basis vector `e` of `M_u` the relation
+/// `gen(u, e) − Σ_i M(u→v)_{ie} gen(v, i)`, born at `v`. Modulo these
+/// relations every generator pushed forward is a combination of the
+/// generators at the target, so the quotient at `w` is spanned by the
+/// generators at `w` and maps isomorphically onto `M_w`. Geometrically a
+/// generator is a triangle-boundary loop through a common base vertex, and a
+/// relation is a triangulated disc attached along the closed edge walk that
+/// runs once around `gen(u, e)` and backwards once around each `gen(v, i)`
+/// with a non-zero coefficient. `H_1` of a wedge of circles with 2-cells
+/// attached along such walks is the free module on the circles modulo the
+/// attaching chains (cellular homology), over every field. Grade `(c, 1)` means "enters row 1 and
+/// row 2 at column c"; grade `(c, 2)` means "enters row 2 at column c, never
+/// row 1".
+pub fn realize_module(m: &crate::repr::Module) -> Result<LadderFiltration, LadderError> {
+    use crate::ladder::Vertex;
+    let n = m.n();
+    let mut simplices: Vec<Vec<u32>> = Vec::new();
+    let mut grade: Vec<Vertex> = Vec::new();
+    let add = |s: Vec<u32>, g: Vertex, simplices: &mut Vec<Vec<u32>>, grade: &mut Vec<Vertex>| {
+        let mut s = s;
+        s.sort_unstable();
+        simplices.push(s);
+        grade.push(g);
+    };
+    let mut next_vertex = 1u32; // 0 is the base vertex
+    add(vec![0], Vertex::new(1, 1), &mut simplices, &mut grade);
+    // gens[v][e] = (x, y): the loop 0 → x → y → 0.
+    let mut gens: Vec<Vec<(u32, u32)>> = vec![Vec::new(); 2 * n as usize];
+    for row in 1..=2u8 {
+        for col in 1..=n {
+            let v = Vertex::new(col, row);
+            for _ in 0..m.dim(v) {
+                let (x, y) = (next_vertex, next_vertex + 1);
+                next_vertex += 2;
+                for s in [vec![x], vec![y], vec![0, x], vec![x, y], vec![0, y]] {
+                    add(s, v, &mut simplices, &mut grade);
+                }
+                gens[v.index(n)].push((x, y));
+            }
+        }
+    }
+    for (u, v, a) in m.arrows() {
+        for e in 0..a.cols() {
+            // the closed edge path: around gen(u, e), then backwards around
+            // each gen(v, i) with a non-zero coefficient
+            let (x0, y0) = gens[u.index(n)][e];
+            let mut path = vec![0, x0, y0, 0];
+            for (i, &(x, y)) in gens[v.index(n)].iter().enumerate() {
+                match a.get(i, e) {
+                    0 => {}
+                    1 => path.extend_from_slice(&[y, x, 0]),
+                    other => {
+                        return Err(LadderError::invalid(format!(
+                            "realize_module needs {{0,1}} matrices; arrow {u}→{v} has entry {other}"
+                        )))
+                    }
+                }
+            }
+            // A disc attached along the closed walk w_0 … w_k = w_0: a ring of
+            // fresh vertices s_i inside the boundary and a centre z, with
+            // triangles (w_i, w_{i+1}, s_i), (w_{i+1}, s_i, s_{i+1}),
+            // (z, s_i, s_{i+1}). Only boundary vertices are shared with the
+            // rest of the complex, so this triangulates the 2-cell attached
+            // along the walk (a cone over the walk would instead fill every
+            // loop of the walk's image).
+            let k = path.len() - 1;
+            let ring: Vec<u32> = (0..k as u32).map(|i| next_vertex + i).collect();
+            let z = next_vertex + k as u32;
+            next_vertex += k as u32 + 1;
+            for &x in ring.iter().chain(std::iter::once(&z)) {
+                add(vec![x], v, &mut simplices, &mut grade);
+            }
+            for i in 0..k {
+                let (s0, s1) = (ring[i], ring[(i + 1) % k]);
+                add(vec![path[i], s0], v, &mut simplices, &mut grade);
+                add(vec![path[i + 1], s0], v, &mut simplices, &mut grade);
+                add(vec![s0, s1], v, &mut simplices, &mut grade);
+                add(vec![z, s0], v, &mut simplices, &mut grade);
+            }
+            for i in 0..k {
+                let (s0, s1) = (ring[i], ring[(i + 1) % k]);
+                add(
+                    vec![path[i], path[i + 1], s0],
+                    v,
+                    &mut simplices,
+                    &mut grade,
+                );
+                add(vec![path[i + 1], s0, s1], v, &mut simplices, &mut grade);
+                add(vec![z, s0, s1], v, &mut simplices, &mut grade);
+            }
+        }
+    }
+    let upper: Vec<u32> = grade.iter().map(|g| g.col).collect();
+    let lower: Vec<u32> = grade
+        .iter()
+        .map(|g| if g.row == 1 { g.col } else { NEVER })
+        .collect();
+    LadderFiltration::from_simplices(n, &simplices, &lower, &upper)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -283,6 +388,28 @@ mod tests {
         assert_eq!(lf.n(), 3);
         // 4 vertices, 6 edges (diagonals √2 ≤ 1.5), 4 triangles
         assert_eq!(lf.len(), 14);
+    }
+
+    #[test]
+    fn realized_modules_have_the_right_homology() {
+        use crate::cl4;
+        use crate::field::Field;
+        use crate::homology::homology_module;
+        use crate::repr::hom_dim;
+        for p in [2u32, 3, 5] {
+            let f = Field::new(p).unwrap();
+            for (k, ind) in cl4::indecomposables(f).iter().enumerate() {
+                let lf = realize_module(ind).unwrap();
+                let h = homology_module(&lf, 1, f).unwrap();
+                // H_1 ≅ L_k: same dimension vector, a non-zero map from L_k
+                // (dim Hom = dim End L_k = 1), and the decomposition is L_k.
+                assert_eq!(h.dims(), ind.dims(), "{}", cl4::names()[k]);
+                assert_eq!(hom_dim(f, ind, &h), 1, "{}", cl4::names()[k]);
+                let d = cl4::decompose_module(&h, f).unwrap();
+                let want: Vec<u64> = (0..cl4::COUNT).map(|i| u64::from(i == k)).collect();
+                assert_eq!(d.multiplicities, want, "p={p} {}", cl4::names()[k]);
+            }
+        }
     }
 
     #[test]

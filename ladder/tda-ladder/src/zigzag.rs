@@ -438,3 +438,149 @@ pub fn cover_counts(ranges: &[(usize, usize)], k: usize) -> Vec<u64> {
     }
     c
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::complex::LadderFiltration;
+    use crate::homology::{induced, subcomplex_homology};
+    use crate::linalg::Mat;
+    use crate::models::random_ladder_dim;
+    use crate::repr::zigzag_rank;
+    use crate::rng::SplitMix64;
+
+    /// A random cell-wise zigzag on the simplices of `lf`: insert a cell whose
+    /// faces are present or remove one with no present coface. Cells come and
+    /// go repeatedly, so the sequence is repetitive.
+    fn random_ops(rng: &mut SplitMix64, lf: &LadderFiltration, len: usize) -> Vec<Op> {
+        let n = lf.len();
+        let mut cofaces = vec![Vec::new(); n];
+        for s in 0..n {
+            for &f in lf.faces(s) {
+                cofaces[f as usize].push(s);
+            }
+        }
+        let mut present = vec![false; n];
+        let mut ops = Vec::new();
+        while ops.len() < len {
+            let insert = rng.chance(0.62);
+            let cands: Vec<usize> = (0..n)
+                .filter(|&s| {
+                    if insert {
+                        !present[s] && lf.faces(s).iter().all(|&f| present[f as usize])
+                    } else {
+                        present[s] && cofaces[s].iter().all(|&c| !present[c])
+                    }
+                })
+                .collect();
+            if cands.is_empty() {
+                continue;
+            }
+            let s = cands[rng.below(cands.len() as u64) as usize];
+            present[s] = insert;
+            ops.push(if insert {
+                Op::Insert(s as u32)
+            } else {
+                Op::Remove(s as u32)
+            });
+        }
+        ops
+    }
+
+    /// For every window `[i, j]` of complexes, the number of bars alive at both
+    /// ends equals the multiplicity of the full interval of the zigzag module
+    /// restricted to the window, computed densely as rank(lim → colim).
+    #[test]
+    fn barcode_matches_dense_zigzag_ranks() {
+        let mut rng = SplitMix64::new(17);
+        for trial in 0..60 {
+            let lf = random_ladder_dim(&mut rng, 1, 6, 0.7, 0.6, 0.4);
+            let ops = random_ops(&mut rng, &lf, 26);
+            let mut states = vec![vec![false; lf.len()]];
+            for op in &ops {
+                let mut s = states.last().unwrap().clone();
+                match *op {
+                    Op::Insert(c) => s[c as usize] = true,
+                    Op::Remove(c) => s[c as usize] = false,
+                }
+                states.push(s);
+            }
+            for p in [2u32, 3, 5] {
+                let f = Field::new(p).unwrap();
+                for q in 0..=2u8 {
+                    let bars = barcode(&lf, &ops, f, q).unwrap();
+                    assert!(bars.iter().all(|b| b.dim == q));
+                    let hs: Vec<_> = states
+                        .iter()
+                        .map(|st| subcomplex_homology(&lf, f, q, &|s| st[s]))
+                        .collect();
+                    let maps: Vec<(bool, Mat)> = ops
+                        .iter()
+                        .enumerate()
+                        .map(|(t, op)| match op {
+                            Op::Insert(_) => (true, induced(f, &hs[t], &hs[t + 1])),
+                            Op::Remove(_) => (false, induced(f, &hs[t + 1], &hs[t])),
+                        })
+                        .collect();
+                    let m = ops.len();
+                    for i in 0..=m {
+                        for j in i..=m {
+                            let dims: Vec<usize> =
+                                hs[i..=j].iter().map(|h| h.basis.cols()).collect();
+                            let want = zigzag_rank(f, &dims, &maps[i..j]);
+                            let got = bars
+                                .iter()
+                                .filter(|b| b.alive_at(i as u32) && b.alive_at(j as u32))
+                                .count();
+                            assert_eq!(got, want, "trial {trial} p={p} q={q} window [{i},{j}]");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_sequences() {
+        let lf = LadderFiltration::from_simplices(
+            1,
+            &[vec![0], vec![1], vec![0, 1]],
+            &[1, 1, 1],
+            &[1, 1, 1],
+        )
+        .unwrap();
+        let f = Field::gf2();
+        assert!(barcode(&lf, &[Op::Insert(2)], f, 0).is_err()); // face missing
+        assert!(barcode(&lf, &[Op::Remove(0)], f, 0).is_err()); // absent
+        let ok = [Op::Insert(0), Op::Insert(1), Op::Insert(2)];
+        assert!(barcode(&lf, &ok, f, 0).is_ok());
+        let bad = [Op::Insert(0), Op::Insert(1), Op::Insert(2), Op::Remove(0)];
+        assert!(barcode(&lf, &bad, f, 0).is_err()); // coface present
+        assert!(barcode(&lf, &[Op::Insert(0), Op::Insert(0)], f, 0).is_err());
+    }
+
+    #[test]
+    fn cover_counts_by_definition() {
+        let mut rng = SplitMix64::new(2);
+        for _ in 0..50 {
+            let k = rng.range(1, 7) as usize;
+            let ranges: Vec<(usize, usize)> = (0..rng.range(0, 12))
+                .map(|_| {
+                    let a = rng.below(k as u64) as usize;
+                    let b = rng.range(a as u64, k as u64 - 1) as usize;
+                    (a, b)
+                })
+                .collect();
+            let c = cover_counts(&ranges, k);
+            for x in 0..k {
+                for y in x..k {
+                    let want = ranges
+                        .iter()
+                        .filter(|&&(lo, hi)| lo <= x && hi >= y)
+                        .count() as u64;
+                    assert_eq!(c[x * k + y], want);
+                }
+            }
+        }
+    }
+}
