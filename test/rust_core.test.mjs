@@ -92,6 +92,37 @@ const loadCloud = (file, subsample) => {
   return { pts, dim };
 };
 
+const CLOUDS = [
+  { file: 'noisy_circle_2d.json', maxDim: 1, thresholds: [0.6, 1.0, 1.6, Infinity] },
+  { file: 'ellipse_2d.json', maxDim: 1, thresholds: [1.0, 2.0, Infinity] },
+  { file: 'dogbone_2d.json', maxDim: 1, thresholds: [0.5, 0.9] },
+  { file: 'sphere_3d.json', maxDim: 1, thresholds: [0.4, 0.7] },
+  // The sphere's void: essential at 0.5, born and filled by 1.0.
+  { file: 'sphere_3d.json', maxDim: 2, thresholds: [0.5, 0.7, 1.0] },
+  { file: 'sphere_3d.json', maxDim: 2, thresholds: [0.6, 0.8], subsample: 100 },
+  { file: 'dense_ring_sparse_ring_3d.json', maxDim: 1, thresholds: [0.3, 0.6] }
+];
+
+const images = () => {
+  const rnd = lcg(3);
+  const out = [];
+  for (const [w, h] of [[9, 7], [16, 16], [31, 5], [1, 23], [23, 1], [64, 48]]) {
+    out.push({ w, h, kind: 'noise', v: Float64Array.from({ length: w * h }, () => rnd()) });
+    out.push({ w, h, kind: 'ties', v: Float64Array.from({ length: w * h }, () => Math.floor(rnd() * 4)) });
+    const s = new Float64Array(w * h);
+    for (let k = 0; k < 4; k++) {
+      const [cx, cy, r, a] = [rnd() * w, rnd() * h, 2 + rnd() * 6, rnd() * 2 - 1];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          s[y * w + x] += a * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r));
+        }
+      }
+    }
+    out.push({ w, h, kind: 'smooth', v: s });
+  }
+  return out;
+};
+
 test('functions throw until the module is initialized', () => {
   assert.equal(isRustCoreReady(), false);
   assert.throws(() => rustRipsPersistence([0, 0, 1, 1], 2), /initRustCore/);
@@ -117,16 +148,6 @@ describe('Rust core vs the engine paths (exact)', () => {
     fromPairs(g.computeRipsComplexPersistence(pts, dim, threshold, maxDim + 1, p).persistence.pairs)
       .filter((q) => q[0] <= maxDim);
 
-  const CLOUDS = [
-    { file: 'noisy_circle_2d.json', maxDim: 1, thresholds: [0.6, 1.0, 1.6, Infinity] },
-    { file: 'ellipse_2d.json', maxDim: 1, thresholds: [1.0, 2.0, Infinity] },
-    { file: 'dogbone_2d.json', maxDim: 1, thresholds: [0.5, 0.9] },
-    { file: 'sphere_3d.json', maxDim: 1, thresholds: [0.4, 0.7] },
-    // The sphere's void: essential at 0.5, born and filled by 1.0.
-    { file: 'sphere_3d.json', maxDim: 2, thresholds: [0.5, 0.7, 1.0] },
-    { file: 'sphere_3d.json', maxDim: 2, thresholds: [0.6, 0.8], subsample: 100 },
-    { file: 'dense_ring_sparse_ring_3d.json', maxDim: 1, thresholds: [0.3, 0.6] }
-  ];
 
   for (const c of CLOUDS) {
     for (const threshold of c.thresholds) {
@@ -215,25 +236,6 @@ describe('Rust core vs the engine paths (exact)', () => {
     }
   });
 
-  const images = () => {
-    const rnd = lcg(3);
-    const out = [];
-    for (const [w, h] of [[9, 7], [16, 16], [31, 5], [1, 23], [23, 1], [64, 48]]) {
-      out.push({ w, h, kind: 'noise', v: Float64Array.from({ length: w * h }, () => rnd()) });
-      out.push({ w, h, kind: 'ties', v: Float64Array.from({ length: w * h }, () => Math.floor(rnd() * 4)) });
-      const s = new Float64Array(w * h);
-      for (let k = 0; k < 4; k++) {
-        const [cx, cy, r, a] = [rnd() * w, rnd() * h, 2 + rnd() * 6, rnd() * 2 - 1];
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            s[y * w + x] += a * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r));
-          }
-        }
-      }
-      out.push({ w, h, kind: 'smooth', v: s });
-    }
-    return out;
-  };
 
   test('cubical 2D T-construction vs computeCubicalPersistence2D (GUDHI)', () => {
     for (const { w, h, kind, v } of images()) {
@@ -391,5 +393,102 @@ describe('Rust core input validation and result shape', () => {
     assert.deepEqual(Array.from(rustRipsPersistence([3, 4], 2, { maxDim: 2 })), [0, 0, Infinity]);
     assert.deepEqual(Array.from(rustRipsPersistence([0, 0, 3, 4], 2)), [0, 0, 5, 0, 0, Infinity]);
     assert.deepEqual(Array.from(rustRipsPersistence([0, 0, 3, 4], 2, { threshold: 4.9 })), [0, 0, Infinity, 0, 0, Infinity]);
+  });
+});
+
+/**
+ * The same crate linked into the Emscripten module (rust/tda-core-c, built
+ * for wasm32-unknown-emscripten by scripts/build_ph.sh) against the
+ * wasm-bindgen build above: identical output, bit for bit and in the same
+ * order, from one wasm memory.
+ *
+ * FAILURE LIST, written before this block:
+ *  L1 a C symbol bound to the wrong engine, or arguments swapped across the
+ *     C ABI (width/height, maxDim/modulus, threshold) ......... equality below
+ *  L2 the result buffer read after it was freed, freed twice, or never
+ *     freed (heap grows call after call) ........... equality + repeated calls
+ *  L3 an error status not turned into an exception, or the message garbled  . errors
+ *  L4 different code generation (SIMD, LTO, float contraction) changing a
+ *     value bit ....................................... equality (Object.is)
+ *  L5 an empty result (no pairs) mishandled .......................... empty case
+ */
+describe('Rust core linked into the Emscripten module', () => {
+  let m;
+  before(async () => {
+    await initRustCore();
+    const g = new GudhiPersistentCohomology();
+    await g.initialize();
+    m = g.module;
+  });
+  const sameBits = (a, b, label) => {
+    assert.equal(a.length, b.length, `${label}: length`);
+    for (let i = 0; i < a.length; i++) assert.ok(Object.is(a[i], b[i]), `${label}: entry ${i}: ${a[i]} vs ${b[i]}`);
+  };
+  const cppMessage = (fn) => {
+    try {
+      fn();
+    } catch (e) {
+      const [, what] = m.getExceptionMessage(e);
+      m.decrementExceptionRefcount(e);
+      return what;
+    }
+    return null;
+  };
+
+  test('Rips from points and from distance matrices, fields 2, 3, 5', () => {
+    const rnd = lcg(31);
+    for (let trial = 0; trial < 12; trial++) {
+      const dim = 1 + (trial % 3);
+      const n = 10 + Math.floor(rnd() * 40);
+      const pts = Float64Array.from({ length: n * dim }, () => (trial % 2 ? Math.floor(rnd() * 5) : rnd()));
+      const maxDim = trial % 4 === 0 ? 2 : 1;
+      const p = [2, 3, 5][trial % 3];
+      const threshold = trial % 3 === 0 ? Infinity : 0.6;
+      for (let k = 0; k < 2; k++) {
+        sameBits(m.rustRipsPersistence(pts, dim, maxDim, threshold, p),
+          rustRipsPersistence(pts, dim, { maxDim, threshold, modulus: p }), `points trial ${trial}`);
+      }
+      const D = new Float64Array(n * n);
+      for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) D[i * n + j] = D[j * n + i] = rnd();
+      sameBits(m.rustRipsPersistenceFromDistanceMatrix(D, n, maxDim, threshold, p),
+        rustRipsPersistenceFromDistanceMatrix(D, n, { maxDim, threshold, modulus: p }), `matrix trial ${trial}`);
+    }
+    for (const c of CLOUDS) {
+      const { pts, dim } = loadCloud(c.file, c.subsample);
+      sameBits(m.rustRipsPersistence(Float64Array.from(pts), dim, c.maxDim, c.thresholds[0], 2),
+        rustRipsPersistence(pts, dim, { maxDim: c.maxDim, threshold: c.thresholds[0] }), c.file);
+    }
+  });
+
+  test('cubical 2D (T and V) and 3D (Z/2, Z/3, Z/5)', () => {
+    for (const { w, h, kind, v } of images()) {
+      sameBits(m.rustCubicalPersistence2D(v, w, h, 0), rustCubicalPersistence2D(v, w, h), `T ${w}x${h} ${kind}`);
+      sameBits(m.rustCubicalPersistence2D(v, w, h, 1), rustCubicalPersistence2D(v, w, h, { construction: 'V' }), `V ${w}x${h} ${kind}`);
+    }
+    const rnd = lcg(41);
+    for (const [w, h, d] of [[6, 5, 4], [9, 9, 9], [1, 7, 5], [12, 3, 8]]) {
+      const v = Float64Array.from({ length: w * h * d }, () => Math.floor(rnd() * 6));
+      for (const p of [2, 3, 5]) {
+        sameBits(m.rustCubicalPersistence3D(v, w, h, d, p), rustCubicalPersistence3D(v, w, h, d, { modulus: p }), `3D ${w}x${h}x${d} Z/${p}`);
+      }
+    }
+  });
+
+  test('errors arrive as C++ exceptions with the Rust message; empty output is an empty array', () => {
+    assert.equal(cppMessage(() => m.rustRipsPersistence(Float64Array.of(0, 0, 1), 2, 1, Infinity, 2)),
+      'invalid input: points length 3 is not a positive multiple of dimension 2');
+    assert.equal(cppMessage(() => m.rustRipsPersistence(Float64Array.of(0, 1), 1, 1, -1, 2)),
+      'invalid input: threshold must be non-negative or +infinity, got -1');
+    assert.equal(cppMessage(() => m.rustCubicalPersistence2D(Float64Array.of(1, 2, 3), 2, 2, 0)),
+      'invalid input: expected 4 values for extents [2, 2], got 3');
+    assert.equal(cppMessage(() => m.rustCubicalPersistence2D(Float64Array.of(1), 1, 1, 2)),
+      'invalid input: construction must be 0 (T) or 1 (V), got 2');
+    assert.equal(cppMessage(() => m.rustCubicalPersistence3D(Float64Array.of(1), 1, 1, 1, 4)),
+      'invalid input: modulus must be a prime in [2, 251], got 4');
+    assert.equal(cppMessage(() => m.rustRipsPersistence(Float64Array.of(0, 1), 1, -1, Infinity, 2)),
+      'maxDim must be non-negative');
+    const constant = m.rustCubicalPersistence2D(Float64Array.of(5, 5, 5, 5), 2, 2, 1);
+    assert.ok(constant instanceof Float64Array);
+    assert.deepEqual(Array.from(constant), [0, 5, Infinity]);
   });
 });

@@ -26,11 +26,14 @@ jobs:
           node-version: 20
           cache: npm
 
-      # Rust persistence core (rust/) and ladder engine (ladder/).
+      # Rust persistence core (rust/) and ladder engine (ladder/). The core is
+      # linked into the Emscripten module (wasm32-unknown-emscripten, by
+      # build:wasm); the ladder engine is its own wasm-bindgen module
+      # (wasm32-unknown-unknown).
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
-          targets: wasm32-unknown-unknown
+          targets: wasm32-unknown-unknown, wasm32-unknown-emscripten
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
