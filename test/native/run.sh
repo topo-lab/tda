@@ -15,7 +15,12 @@ export LSAN_OPTIONS="suppressions=$HERE/lsan.supp:print_suppressions=0"
 CXX="${CXX:-clang++}"
 # TDD_SOURCE_DIR lets a test locate side-car fixture data (kfold_fixture.txt)
 # without depending on the working directory.
-CXXFLAGS="-std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -DGEO_STATIC_LIBS -DTDD_SOURCE_DIR=\"$HERE\""
+# -ffp-contract=off: the WASM build has no FMA, and a native arm64 build fuses
+# a*b+c by default. The k-fold level sweep hands Geogram lifted sites whose last
+# bit decides borderline hidden/not-hidden outcomes, so without this flag the
+# native suite silently tests different arithmetic from the shipped binary (the
+# bundled-sphere k=4 input passed here and failed in WASM for exactly that reason).
+CXXFLAGS="-std=c++17 -O1 -g -ffp-contract=off -fsanitize=address,undefined -Wall -Wextra -DGEO_STATIC_LIBS -DTDD_SOURCE_DIR=\"$HERE\""
 
 # Tests that pin a GUDHI-side contract (the cubical bitmap's axis order) need
 # GUDHI's and Boost's headers. They are the only third-party headers reached

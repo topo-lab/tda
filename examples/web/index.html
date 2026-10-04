@@ -131,6 +131,10 @@
         50% { opacity: 0.5; }
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .loading { animation: none; }
+      }
+
       footer {
         text-align: center;
         margin-top: 3rem;

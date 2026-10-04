@@ -259,6 +259,9 @@ struct KFoldCoverData {
   std::size_t numExactSignFallbacks = 0;
   /// Interval anomalies; must be 0 for input in general position.
   std::size_t numIntervalAnomalies = 0;
+  /// True when the level sweep could not be certified (input cospherical to
+  /// within double precision) and the exact enumeration built the mosaic.
+  bool usedExactFallback = false;
   double squaredRadiusBound = 0.0;
 
   KFoldCoverData() noexcept = default;
@@ -337,6 +340,7 @@ KFoldCoverData computeKFoldCoverComplex(
   result.numClampedCells = complex.diagnostics.clamped_cells;
   result.numExactSignFallbacks = complex.diagnostics.exact_sign_fallbacks;
   result.numIntervalAnomalies = complex.diagnostics.interval_anomalies;
+  result.usedExactFallback = complex.diagnostics.used_exact_fallback;
   result.squaredRadiusBound = complex.diagnostics.squared_radius_bound;
   return result;
 }
@@ -1622,16 +1626,13 @@ std::vector<SimplexPair> getPersistentPairs(
     return std::vector<SimplexPair>();
   }
 
-  // Build simplex tree with simplex tracking
+  // Keep the tree alive while reading the exact reduction handles. Pairing
+  // simplex identities cannot be recovered from filtration values under ties.
   SimplexTree simplex_tree;
-
-  // Map to track simplex vertices -> filtration value
-  std::map<std::vector<int>, double> simplex_map;
 
   for (const auto& simplex : simplices) {
     std::vector<int> verts = simplex.vertices;
     std::sort(verts.begin(), verts.end());
-    simplex_map[verts] = simplex.filtration;
     simplex_tree.insert_simplex_and_subfaces(verts, simplex.filtration);
   }
 
@@ -1642,43 +1643,31 @@ std::vector<SimplexPair> getPersistentPairs(
   persistence.init_coefficients(coeff_field);
   persistence.compute_persistent_cohomology();
 
-  // Extract pairs with simplex information
+  // Extract the simplices used by GUDHI's reduction, including implicit faces
+  // inserted by insert_simplex_and_subfaces. Essential deaths use null_simplex.
   std::vector<SimplexPair> result;
-
-  for (int dim = 0; dim <= simplex_tree.dimension(); ++dim) {
-    auto intervals = persistence.intervals_in_dimension(dim);
-
-    for (const auto& interval : intervals) {
-      double birth = std::get<0>(interval);
-      double death = std::get<1>(interval);
-
-      // Find birth simplex (simplex with filtration = birth in dimension dim)
-      std::vector<int> birth_simplex;
-      std::vector<int> death_simplex;
-
-      // Search for simplices at birth/death times
-      // Note: This is approximate - GUDHI returns simplex handles, we return vertices
-      for (const auto& s : simplices) {
-        if (static_cast<int>(s.vertices.size()) - 1 == dim) {
-          if (std::abs(s.filtration - birth) < 1e-10) {
-            if (birth_simplex.empty()) {
-              birth_simplex = s.vertices;
-            }
-          }
-        }
-        if (!std::isinf(death) && static_cast<int>(s.vertices.size()) - 1 == dim + 1) {
-          if (std::abs(s.filtration - death) < 1e-10) {
-            if (death_simplex.empty()) {
-              death_simplex = s.vertices;
-            }
-          }
-        }
-      }
-
-      result.emplace_back(dim, std::move(birth_simplex), std::move(death_simplex), birth, death);
+  for (const auto& pair : persistence.get_persistent_pairs()) {
+    const auto birth_handle = std::get<0>(pair);
+    const auto death_handle = std::get<1>(pair);
+    const auto birth_range = simplex_tree.simplex_vertex_range(birth_handle);
+    std::vector<int> birth_simplex(birth_range.begin(), birth_range.end());
+    std::sort(birth_simplex.begin(), birth_simplex.end());
+    std::vector<int> death_simplex;
+    double death = std::numeric_limits<double>::infinity();
+    if (death_handle != simplex_tree.null_simplex()) {
+      const auto death_range = simplex_tree.simplex_vertex_range(death_handle);
+      death_simplex.assign(death_range.begin(), death_range.end());
+      std::sort(death_simplex.begin(), death_simplex.end());
+      death = simplex_tree.filtration(death_handle);
     }
+    result.emplace_back(simplex_tree.dimension(birth_handle), std::move(birth_simplex),
+                        std::move(death_simplex), simplex_tree.filtration(birth_handle), death);
   }
-
+  // Preserve the dimension-grouped return convention. Pair order within a
+  // dimension is an implementation detail, not a canonical pairing order.
+  std::stable_sort(result.begin(), result.end(), [](const SimplexPair& a, const SimplexPair& b) {
+    return a.dimension < b.dimension;
+  });
   return result;
 }
 
@@ -1850,10 +1839,15 @@ double computeBottleneckDistanceForDimension(
 /// @param pairs2 Second persistence diagram
 /// @param q Wasserstein exponent (1, 2, etc.)
 /// @return q-Wasserstein distance
-double computeWassersteinDistance(
+double computeWassersteinDistanceWithTolerance(
     const std::vector<PersistencePair>& pairs1,
     const std::vector<PersistencePair>& pairs2,
-    double q = 2.0) {
+    double q,
+    double relative_error) {
+
+  if (!(relative_error > 0.0 && relative_error <= 1.0 && std::isfinite(relative_error))) {
+    throw std::invalid_argument("Wasserstein relativeError must be finite and in (0, 1]");
+  }
 
   if (!(q >= 1.0)) {
     throw std::invalid_argument("Wasserstein exponent q must be at least 1");
@@ -1878,7 +1872,18 @@ double computeWassersteinDistance(
 
   hera::AuctionParams<double> params;
   params.wasserstein_power = q;
+  params.delta = relative_error;
+  params.max_num_phases = 1024;
+  params.tolerate_max_iter_exceeded = false;
   return hera::wasserstein_dist(diagram1, diagram2, params);
+}
+
+// Retain the three-argument Embind export for existing consumers.
+double computeWassersteinDistance(
+    const std::vector<PersistencePair>& pairs1,
+    const std::vector<PersistencePair>& pairs2,
+    double q = 2.0) {
+  return computeWassersteinDistanceWithTolerance(pairs1, pairs2, q, 0.01);
 }
 
 /// Compute q-Wasserstein distance using the retained greedy approximation.
@@ -1979,6 +1984,18 @@ double computeWassersteinDistanceForDimension(
   }
 
   return computeWassersteinDistance(filtered1, filtered2, q);
+}
+
+/// Hera distance with explicit tolerance after selecting one dimension.
+double computeWassersteinDistanceForDimensionWithTolerance(
+    const std::vector<PersistencePair>& pairs1,
+    const std::vector<PersistencePair>& pairs2,
+    int dimension, double q, double relative_error) {
+  std::vector<PersistencePair> filtered1;
+  std::vector<PersistencePair> filtered2;
+  for (const auto& p : pairs1) if (p.dimension == dimension) filtered1.push_back(p);
+  for (const auto& p : pairs2) if (p.dimension == dimension) filtered2.push_back(p);
+  return computeWassersteinDistanceWithTolerance(filtered1, filtered2, q, relative_error);
 }
 
 /// Compute greedy q-Wasserstein distance for a specific dimension.
@@ -2890,6 +2907,7 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
     .property("numClampedCells", &KFoldCoverData::numClampedCells)
     .property("numExactSignFallbacks", &KFoldCoverData::numExactSignFallbacks)
     .property("numIntervalAnomalies", &KFoldCoverData::numIntervalAnomalies)
+    .property("usedExactFallback", &KFoldCoverData::usedExactFallback)
     .property("squaredRadiusBound", &KFoldCoverData::squaredRadiusBound);
 
   // BoxFiltrationData - the box filtration plus its grown boxes
@@ -2993,6 +3011,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Wasserstein Distance
   function("computeWassersteinDistance", &computeWassersteinDistance);
   function("computeWassersteinDistanceForDimension", &computeWassersteinDistanceForDimension);
+  function("computeWassersteinDistanceWithTolerance", &computeWassersteinDistanceWithTolerance);
+  function("computeWassersteinDistanceForDimensionWithTolerance", &computeWassersteinDistanceForDimensionWithTolerance);
   function("computeWassersteinDistanceGreedy", &computeWassersteinDistanceGreedy);
   function("computeWassersteinDistanceForDimensionGreedy", &computeWassersteinDistanceForDimensionGreedy);
 

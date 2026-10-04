@@ -1,0 +1,93 @@
+# Numerical contracts and reference checks
+
+These contracts describe the current source and built package. Passing a finite
+corpus establishes agreement on those cases; it does not establish correctness
+for every input. Experimental status remains attached to the named APIs.
+
+## Persistence and pair identity
+
+`getPersistentPairs` reads the actual birth/death simplex handles from GUDHI's
+cohomology reduction. A death with infinite filtration has no death simplex.
+Returned vertices are sorted. Pairing can depend on the simplex ordering when
+filtrations tie; it does not identify a unique representative cycle. The test
+corpus compares full simplex identities, dimensions and lifetimes against
+`gudhi.SimplexTree.persistence_pairs()` on 72 cases over fields 2, 3 and 11,
+including ties, implicit faces, empty input and nearby filtration values.
+
+Ordinary simplex persistence, cubical top-cell persistence and 2D vertex
+lower-star persistence use different constructions. Alpha uses squared radii;
+Rips uses edge length; ellipsoid birth values use twice the intersection radius.
+Vertex cubical persistence and both zigzag backends use
+F2. General simplicial cohomology accepts its documented prime coefficient
+field. Compare constructions, units, coefficient fields, top-dimensional and
+essential bars explicitly when using another package.
+
+## Diagram distances
+
+Default Wasserstein uses Hera's auction solver with L-infinity ground metric.
+`computeWassersteinDistance(a, b, q, { relativeError })` and its dimension-filtered
+variant accept a finite tolerance in `(0, 1]`; the default is `0.01`. The result
+is the rooted q-distance, not its q-th power. Tests bound results between the
+independent exact SciPy assignment value and `(1 + relativeError)` times that
+value, with floating-point slack, at tolerances 0.01, 0.001 and 0.00001 on 24
+diagram pairs. The auction phase limit throws if it cannot meet its stopping
+rule. `q = Infinity` uses the bottleneck path. Essential bars require the
+documented compatible dimensions and counts.
+
+The explicitly named `*Greedy` methods are heuristic matching costs. They have
+no optimality guarantee and must not be used as an exact Wasserstein metric.
+
+## Experimental geometry and inverse persistence
+
+| API family | Current independent evidence | Boundary of the claim |
+|---|---|---|
+| Zigzag, default and Fast; index and filtered variants | 24 Dionysus 2.2.3 sequences with 80 operations each, including actual removal and reinsertion; all four entry points compare full intervals | F2, valid face/coface operations; this adds a deletion oracle to the older insert-only GUDHI fixture |
+| Ellipsoid Čech | Independent NumPy PCA; SciPy constrained minimax primal points and independently fitted dual certificates on all 336 simplices in six 2D/3D complexes; 90 edges also compare to Ellphi 0.1.2 | Numerical radii, ambient dimension 2/3 and shipped size limits; the nerve differs from the ellipsoid flag construction |
+| Ellipsoid flag | All 336 simplices in the same six complexes compare to exhaustive flag expansion of the fresh Ellphi pair births | Pairwise-intersection flag, not a nerve; PCA is compared by shape matrix because frame signs are nonunique |
+| Wing flag complex | GEOS/Shapely polygon intersections for 60 pairs, bisection births and exhaustive flag expansion for 224 simplices in four complexes | Supplied normals, 2D; these comparisons do not validate a normal estimator or a nerve lemma |
+| Fixed-k cover | 12 fresh cases, n=7/8, k=1/2/3, every simplex mapped to an independently computed rhomboidtiling cell and filtration | Unweighted 3D fixed-k slice; existing degeneracy and enumeration limits remain |
+| Volume-optimal merge tree | Fresh HomCloud 5.4.0 LP results for four fixtures; exhaustive F2 filling-chain minimization on 12 convex polygon triangulations; closure and invalid-input tests | Obayashi's codimension-one merge tree on convex triangulations; not general-dimensional LP optimization |
+
+The ellipsoid reference accepts a SciPy iterate only when its finite primal
+upper bound and independent dual lower bound close to the stated tolerance.
+Optimizer status alone is insufficient: ten solves reported non-success but
+had valid narrow certificates, and their count is printed. Squared radii
+derived from the reported births are compared using a 6e-6 relative allowance, reflecting
+the implementation's numerical enclosure and floating-point slack. Corrupted
+higher-simplex births and an empty verification payload must fail.
+
+Volume inputs now reject missing faces, reversed face filtration, or simplices
+above the ambient dimension; duplicate simplices use their earliest birth.
+Vertex indices alone cannot prove a geometric embedding is convex. The caller
+must satisfy that precondition. Ambient dimension must be an integer.
+
+## Reproduce against fresh references
+
+Normal `npm test` uses deterministic fixtures and requires built `dist/`.
+Fresh references are generated in temporary directories and do not overwrite
+those fixtures:
+
+```sh
+python -m pip install -r scripts/requirements-oracles.txt
+python scripts/check_python_oracles.py
+
+# Extended geometry, HomCloud (requires CBC), and external fixed-k reference:
+python -m pip install -r scripts/requirements-oracles-extended.txt
+python scripts/prepare_rhomboid_oracle.py --work-dir /tmp/new-rhomboid-oracle
+python scripts/check_python_oracles.py --extended --rhomboid /tmp/new-rhomboid-oracle/oracle
+```
+
+On Homebrew, pass `--prefix /opt/homebrew` to the reference build helper.
+HomCloud's source build needs CGAL/Boost/GMP/MPFR headers and libraries; its LP
+runner needs CBC on PATH. The helper pins rhomboidtiling commit
+`87d13fd2523be67d96d4da1ac708014fb84a446d`, applies upstream's documented modern
+CGAL aliases, and prints 17 significant digits. It changes no rhomboid algorithm
+and records compiler/CGAL provenance outside this checkout.
+
+The manual CI `oracle-check` job runs these fresh comparisons after downloading
+that run's built WASM. Local checks have passed; a remote run must be verified
+separately. GUDHI C++ headers remain 3.11.0, and the Python reference is 3.12.0.
+
+References: [GUDHI SimplexTree](https://gudhi.inria.fr/python/latest/simplex_tree_ref.html),
+[Dionysus API](https://www.mrzv.org/software/dionysus2/API.html),
+[rhomboidtiling](https://github.com/geoo89/rhomboidtiling).

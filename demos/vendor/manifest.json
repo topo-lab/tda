@@ -1,0 +1,27 @@
+[
+  {
+    "package": "chart.js",
+    "version": "4.5.1",
+    "file": "chart.umd.min.js",
+    "license": "MIT",
+    "sha256": "48444a82d4edcb5bec0f1965faacdde18d9c17db3063d042abada2f705c9f54a"
+  },
+  {
+    "package": "plotly.js-dist-min",
+    "version": "2.27.0",
+    "file": "plotly.min.js",
+    "license": "MIT",
+    "sha256": "7f4930eba8f8541dbec28dca5bd5f787f8eef1cde0369ac9657b70bed230b3e0",
+    "notices": {
+      "file": "plotly.min.js.LICENSE.txt",
+      "sha256": "49349c63dd1280d54b6c55d4573c672374bacc380ec192b4904852df083ace34",
+      "source": {
+        "package": "plotly.js",
+        "version": "2.27.0",
+        "tarball": "https://registry.npmjs.org/plotly.js/-/plotly.js-2.27.0.tgz",
+        "integrity": "sha512-48LjCf+A7MmgNTPBBomYdIcFaY/oWjIdRT7k+qmXz9opcMCAJiBrpbslWyfmR8HwmTxJRGdeyoWWlO8AHkvq5A==",
+        "member": "package/dist/plotly.min.js.LICENSE.txt"
+      }
+    }
+  }
+]

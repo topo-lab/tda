@@ -94,15 +94,16 @@ inline std::vector<OrderedSimplex> order_filtration(
     ordered.push_back(std::move(s));
   }
   std::sort(ordered.begin(), ordered.end(), filtration_less);
-  // Drop exact duplicate simplices (same vertices); keep earliest filtration.
+  // Keep the earliest occurrence, including duplicates at different values
+  // that are separated by other simplices in filtration order.
   {
-    std::vector<OrderedSimplex> uniq;
-    uniq.reserve(ordered.size());
+    std::map<std::vector<int>, OrderedSimplex> uniq;
     for (auto& s : ordered) {
-      if (!uniq.empty() && uniq.back().vertices == s.vertices) continue;
-      uniq.push_back(std::move(s));
+      if (uniq.find(s.vertices) == uniq.end()) uniq.emplace(s.vertices, s);
     }
-    ordered.swap(uniq);
+    ordered.clear();
+    for (auto& entry : uniq) ordered.push_back(std::move(entry.second));
+    std::sort(ordered.begin(), ordered.end(), filtration_less);
   }
   for (std::size_t i = 0; i < ordered.size(); ++i) {
     ordered[i].order_index = static_cast<int>(i) + 1;
@@ -209,6 +210,23 @@ compute_volume_optimal_cycles_merge_tree(
   const auto ordered = order_filtration(simplex_vertices, filtrations);
   if (ordered.empty()) {
     return {};
+  }
+
+  // These are necessary combinatorial preconditions. The caller still must
+  // provide a triangulation of a convex domain: vertex ids alone cannot
+  // certify a geometric embedding or convexity.
+  std::map<std::vector<int>, double> face_filtration;
+  for (const auto& s : ordered) {
+    if (s.dimension > ambient_dim) throw std::invalid_argument("volume_optimal_cycle: simplex dimension exceeds ambient_dim");
+    face_filtration[s.vertices] = s.filtration;
+  }
+  for (const auto& s : ordered) if (s.dimension > 0) {
+    for (const auto& face : facets_of(s.vertices)) {
+      const auto it = face_filtration.find(face);
+      if (it == face_filtration.end() || it->second > s.filtration) {
+        throw std::invalid_argument("volume_optimal_cycle: input must be face-closed with nondecreasing filtration");
+      }
+    }
   }
 
   // Collect n-simplices in filtration order.

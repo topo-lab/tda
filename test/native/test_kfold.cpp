@@ -16,6 +16,7 @@
 #include "../../src/geom/alpha_complex.hpp"
 #include "../../src/geom/kfold_cover.hpp"
 #include "../../src/geom/regular_triangulation.hpp"
+#include "kfold_bundled_sphere_fixture.hpp"
 #include "kfold_fixture.hpp"
 
 #include <algorithm>
@@ -343,6 +344,113 @@ TEST(kfold_rejects_coincident_and_cospherical_input) {
   CHECK(g1.diagnostics.hidden_level_vertices == 0);
   CHECK(g1.diagnostics.num_mosaic_vertices == 125);
   CHECK_THROWS(kfold_cover_complex_3d(grid, 2));
+}
+
+// The TDA Explorer's bundled sphere: 100 points on the unit sphere to within
+// ~1e-10, i.e. cospherical to double precision. At k >= 4 the level sweep's
+// lifted weighted Delaunay reports an order-4 site ({63,68,81,91}) as
+// redundant although no other site lies within 1e-2 of it, and the exact
+// brute-force oracle says that site is not a mosaic vertex. Before the fix the
+// outcome depended on the last bit of the lifted coordinates: a native arm64
+// build (FMA contraction) returned 4,010 simplices while the WASM build (no
+// FMA) threw "degenerate input ... first: {63,68,81,91}". run.sh now builds
+// with -ffp-contract=off so this test sees the WASM arithmetic.
+//
+// Oracle: kfold_cover_complex_3d_brute_force (exact in-sphere signs on the
+// input points, no lifting). The build must return exactly what it returns.
+TEST(kfold_bundled_sphere_agrees_with_exact_oracle) {
+  const std::vector<double> pts = kfold_bundled_sphere::points();
+  // k = 1..3: the sweep is decisive; counts recorded for this cloud.
+  const std::size_t want[4] = {0, 590, 1754, 2894};
+  for (int k = 1; k <= 3; ++k) {
+    const KFoldCoverComplex c = kfold_cover_complex_3d(pts, k, 0.25, 2);
+    CHECK(c.simplices.size() == want[k]);
+    CHECK(c.diagnostics.hidden_level_vertices == 0);
+    CHECK(!c.diagnostics.used_exact_fallback);
+  }
+  // k = 4, 5: compare the labelled complex, not just the count.
+  for (const int k : {4, 5}) {
+    const KFoldCoverComplex a = kfold_cover_complex_3d(pts, k, 0.25, 2);
+    const KFoldCoverComplex b = kfold_cover_complex_3d_brute_force(pts, k, 0.25, 2);
+    const Diff d = compare(labelled(a), labelled(b),
+                           std::numeric_limits<double>::infinity());
+    CHECK(d.only_a == 0);
+    CHECK(d.only_b == 0);
+    CHECK(d.max_rel < 1e-9);
+    CHECK(a.mosaic_vertices == b.mosaic_vertices);
+    CHECK(a.simplices.size() == b.simplices.size());
+    if (k == 4) CHECK(a.simplices.size() == 4010);
+    check_closed_and_monotone(a);
+    // The sweep was discarded and the exact path answered; the caller can see it.
+    CHECK(a.diagnostics.used_exact_fallback);
+    CHECK(a.diagnostics.hidden_level_vertices == 1);
+    CHECK(!b.diagnostics.used_exact_fallback);
+  }
+}
+
+// Above the exact path's size cap the sweep failure is reported, not guessed
+// at, and the message says what happened and why. (The cap is lowered through
+// the hook so the 100-point cloud reaches the branch.)
+TEST(kfold_refuses_when_sweep_fails_and_exact_fallback_is_too_large) {
+  const std::vector<double> pts = kfold_bundled_sphere::points();
+  int& cap = tdageom::detail_kfold::exact_fallback_max_points();
+  const int saved = cap;
+  cap = 50;
+  std::string message;
+  try {
+    (void)kfold_cover_complex_3d(pts, 4, 0.25, 2);
+  } catch (const std::exception& e) {
+    message = e.what();
+  }
+  cap = saved;
+  CHECK(message.find("cannot certify") != std::string::npos);
+  CHECK(message.find("{63,68,81,91}") != std::string::npos);
+  CHECK(message.find("limited to 50 points (got 100)") != std::string::npos);
+  // k = 3 never needed the fallback, so the cap is irrelevant there.
+  cap = 50;
+  const KFoldCoverComplex ok = kfold_cover_complex_3d(pts, 3, 0.25, 2);
+  cap = saved;
+  CHECK(ok.simplices.size() == 2894);
+}
+
+// An exactly degenerate input is still refused, now by the exact predicates
+// themselves, and the message names the cause instead of blaming "coinciding
+// sites" (the rectangle's other diagonal is not even among the sweep's sites).
+TEST(kfold_exact_degeneracy_is_detected_by_exact_signs) {
+  std::vector<double> rect = {-1, -0.5, 0, 1, -0.5, 0, 1, 0.5, 0, -1, 0.5, 0};
+  const std::vector<double> shell = random_points(16, 0x99ull, 2.0);
+  rect.insert(rect.end(), shell.begin(), shell.end());
+  std::string message;
+  try {
+    (void)kfold_cover_complex_3d(rect, 2);
+  } catch (const std::exception& e) {
+    message = e.what();
+  }
+  CHECK(message.find("degenerate input") != std::string::npos);
+  CHECK(message.find("exactly cospherical") != std::string::npos);
+  CHECK(message.find("redundant in the lifted weighted Delaunay") != std::string::npos);
+}
+
+// The degeneracy-checked enumeration is the SOS one with zero detection: on
+// general-position input it must find the same top rhomboids, and the sign
+// convention (side4_3d is the negation of in_sphere_3d) is pinned by that.
+TEST(kfold_checked_enumeration_equals_sos_enumeration_in_general_position) {
+  for (const int k : {1, 2, 3}) {
+    const std::vector<double> coords = random_points(22, 0x5eed0000ull + std::uint64_t(k));
+    int n = 0;
+    const std::vector<double> pts = tdageom::detail_kfold::prepare_points(coords, n);
+    bool degenerate = false;
+    const auto checked = tdageom::detail_kfold::discover_top_rhomboids_brute_force(
+        pts, n, k, &degenerate);
+    const auto sos = tdageom::detail_kfold::discover_top_rhomboids_brute_force(pts, n, k);
+    CHECK(!degenerate);
+    CHECK(checked.size() == sos.size());
+    bool same = checked.size() == sos.size();
+    for (std::size_t i = 0; same && i < checked.size(); ++i) {
+      same = checked[i].in == sos[i].in && checked[i].on == sos[i].on;
+    }
+    CHECK(same);
+  }
 }
 
 TEST(kfold_output_is_bit_reproducible) {

@@ -229,6 +229,11 @@ LINK_FLAGS=(
     -s EXPORT_NAME=createGudhiPersistentCohomologyModule
     -s ENVIRONMENT=web,worker,node
     -s ALLOW_MEMORY_GROWTH=1
+    # Without these helpers a C++ throw reaches JS as an opaque
+    # WebAssembly.Exception with no .message, so every wrapper error read
+    # "...computation failed: undefined". The TypeScript wrapper decodes it with
+    # getExceptionMessage and frees it with decrementExceptionRefcount.
+    -s EXPORT_EXCEPTION_HANDLING_HELPERS=1
     $DIAG_LINK_FLAGS
     -fwasm-exceptions
     -s USE_ES6_IMPORT_META=1

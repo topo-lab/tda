@@ -1,5 +1,3 @@
-import createModule from '../../dist/alpha_wasm.mjs';
-
 /**
  * Validates coordinates array
  * @param {number[]} coords - Flat array [x, y, z, weight, ...]
@@ -34,7 +32,9 @@ function updateOutput(message, isError = false) {
   const output = document.getElementById('out');
   if (output) {
     output.textContent = message;
-    output.style.color = isError ? '#dc2626' : '#059669';
+    output.classList.toggle('loading', message.startsWith('Loading') || message.startsWith('Computing'));
+    output.setAttribute('role', isError ? 'alert' : 'status');
+    output.style.color = isError ? '#fca5a5' : '#6ee7b7';
   }
 }
 
@@ -66,6 +66,8 @@ async function main() {
   try {
     updateOutput('Loading WASM module...', false);
 
+    // Imported inside the try so a failed fetch is reported in the output panel.
+    const { default: createModule } = await import('../../dist/persistent_cohomology.mjs');
     const Module = await createModule({
       locateFile: (p) => new URL(`../../dist/${p}`, import.meta.url).toString(),
       onRuntimeInitialized: () => {
@@ -123,5 +125,4 @@ async function main() {
 }
 
 main();
-
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { SimplexData } from '../alpha_wasm';
 
 interface Point3D {
@@ -6,6 +6,16 @@ interface Point3D {
   y: number;
   z: number;
   weight: number;
+}
+
+// Beyond 2x the extra pixels cost fill rate for no visible gain on a line drawing.
+const MAX_DPR = 2;
+
+interface CanvasView {
+  // CSS pixels: the space everything below is drawn in.
+  width: number;
+  height: number;
+  dpr: number;
 }
 
 interface AlphaComplexCanvasProps {
@@ -27,18 +37,86 @@ export function AlphaComplexCanvas({
 }: AlphaComplexCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [rotation, setRotation] = useState({ x: 0.5, y: 0.5 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [lastMouse, setLastMouse] = useState({ x: 0, y: 0 });
+  const [view, setView] = useState<CanvasView | null>(null);
+  const activeDrag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+
+  // Follow the canvas's CSS size and the device pixel ratio, so the backing store matches
+  // what is on screen rather than a fixed 800x600 bitmap scaled by CSS.
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const measure = () => {
+      const { width, height } = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      setView(prev =>
+        prev && prev.width === width && prev.height === height && prev.dpr === dpr
+          ? prev
+          : { width, height, dpr }
+      );
+    };
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(canvas);
+
+    // Moving to a screen with another pixel ratio changes no size, so watch the ratio as well.
+    let ratioQuery: MediaQueryList | null = null;
+    const onRatioChange = () => {
+      measure();
+      watchRatio();
+    };
+    const watchRatio = () => {
+      ratioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      ratioQuery.addEventListener('change', onRatioChange, { once: true });
+    };
+    watchRatio();
+
+    return () => {
+      observer.disconnect();
+      ratioQuery?.removeEventListener('change', onRatioChange);
+    };
+  }, []);
+
+  // Split and bound the simplices once per list; rotation redraws at pointer rate and
+  // must not rescan them for every triangle and edge.
+  const layers = useMemo(() => {
+    const vertices: SimplexData[] = [];
+    const edges: SimplexData[] = [];
+    const triangles: SimplexData[] = [];
+    let maxFiltration = -Infinity;
+    let maxEdgeFiltration = -Infinity;
+    for (const simplex of simplices) {
+      if (simplex.filtration > maxFiltration) maxFiltration = simplex.filtration;
+      if (simplex.vertices.length === 1) {
+        vertices.push(simplex);
+      } else if (simplex.vertices.length === 2) {
+        edges.push(simplex);
+        if (simplex.filtration > maxEdgeFiltration) maxEdgeFiltration = simplex.filtration;
+      } else if (simplex.vertices.length === 3) {
+        triangles.push(simplex);
+      }
+    }
+    return { vertices, edges, triangles, maxFiltration, maxEdgeFiltration };
+  }, [simplices]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !view) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const { width, height, dpr } = view;
+    // Resizing clears the bitmap, so only do it when the size changed.
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    // Draw in CSS pixels; the transform maps them onto the backing store.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Clear canvas
     ctx.fillStyle = '#0f172a';
@@ -52,6 +130,9 @@ export function AlphaComplexCanvas({
       return;
     }
 
+    // Fit every preset to a useful portion of the view, including on phones.
+    const sceneRadius = Math.max(2, ...points.map(p => Math.hypot(p.x, p.y, p.z)));
+    const cameraDistance = sceneRadius * 4;
     // Project 3D to 2D with rotation
     const project = (p: Point3D) => {
       // Apply rotation
@@ -61,16 +142,16 @@ export function AlphaComplexCanvas({
       const sinY = Math.sin(rotation.y);
 
       // Rotate around Y axis
-      let x = p.x * cosY - p.z * sinY;
-      let z = p.x * sinY + p.z * cosY;
-      let y = p.y;
+      const x = p.x * cosY - p.z * sinY;
+      const z = p.x * sinY + p.z * cosY;
+      const y = p.y;
 
       // Rotate around X axis
       const y2 = y * cosX - z * sinX;
       const z2 = y * sinX + z * cosX;
 
       // Perspective projection
-      const scale = 300 / (z2 + 10);
+      const scale = Math.min(width, height) * cameraDistance / (3 * sceneRadius * (z2 + cameraDistance));
       return {
         x: width / 2 + x * scale,
         y: height / 2 - y2 * scale,
@@ -82,8 +163,8 @@ export function AlphaComplexCanvas({
 
     // Draw triangles (2-simplices) first (background)
     if (showTriangles) {
-      simplices
-        .filter(s => s.vertices.length === 3 && s.filtration <= filtrationThreshold)
+      layers.triangles
+        .filter(s => s.filtration <= filtrationThreshold)
         .forEach(simplex => {
           const [i, j, k] = simplex.vertices;
           const p1 = projectedPoints[i];
@@ -95,8 +176,7 @@ export function AlphaComplexCanvas({
           void _avgZ; // Suppress unused variable warning
 
           // Opacity based on filtration value (normalized)
-          const maxFilt = Math.max(...simplices.map(s => s.filtration));
-          const opacity = 1 - (simplex.filtration / maxFilt) * 0.5;
+          const opacity = 1 - (simplex.filtration / layers.maxFiltration) * 0.5;
 
           ctx.fillStyle = `rgba(59, 130, 246, ${opacity * 0.3})`;
           ctx.strokeStyle = `rgba(59, 130, 246, ${opacity * 0.5})`;
@@ -114,16 +194,15 @@ export function AlphaComplexCanvas({
 
     // Draw edges (1-simplices)
     if (showEdges) {
-      simplices
-        .filter(s => s.vertices.length === 2 && s.filtration <= filtrationThreshold)
+      layers.edges
+        .filter(s => s.filtration <= filtrationThreshold)
         .forEach(simplex => {
           const [i, j] = simplex.vertices;
           const p1 = projectedPoints[i];
           const p2 = projectedPoints[j];
 
           // Color based on filtration
-          const maxFilt = Math.max(...simplices.filter(s => s.vertices.length === 2).map(s => s.filtration));
-          const t = simplex.filtration / maxFilt;
+          const t = simplex.filtration / layers.maxEdgeFiltration;
           const r = Math.floor(59 + (139 - 59) * t);
           const g = Math.floor(130 + (92 - 130) * t);
           const b = Math.floor(246 + (246 - 246) * t);
@@ -139,7 +218,11 @@ export function AlphaComplexCanvas({
 
     // Draw vertices (0-simplices) last (foreground)
     if (showVertices) {
+      const visibleVertices = new Set(layers.vertices
+        .filter(s => s.filtration <= filtrationThreshold)
+        .map(s => s.vertices[0]));
       projectedPoints.forEach((p, i) => {
+        if (!visibleVertices.has(i)) return;
         // Draw point shadow
         ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
         ctx.beginPath();
@@ -197,29 +280,30 @@ export function AlphaComplexCanvas({
     ctx.moveTo(origin.x, origin.y);
     ctx.lineTo(zAxis.x, zAxis.y);
     ctx.stroke();
-  }, [points, simplices, rotation, showVertices, showEdges, showTriangles, filtrationThreshold]);
+  }, [points, layers, rotation, showVertices, showEdges, showTriangles, filtrationThreshold, view]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    setLastMouse({ x: e.clientX, y: e.clientY });
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activeDrag.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    activeDrag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = activeDrag.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
 
-    const dx = e.clientX - lastMouse.x;
-    const dy = e.clientY - lastMouse.y;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    activeDrag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
 
     setRotation(prev => ({
       x: prev.x + dy * 0.01,
       y: prev.y + dx * 0.01
     }));
-
-    setLastMouse({ x: e.clientX, y: e.clientY });
   };
 
-  const handleMouseUp = () => {
-    setIsDragging(false);
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activeDrag.current?.pointerId === e.pointerId) activeDrag.current = null;
   };
 
   return (
@@ -227,11 +311,23 @@ export function AlphaComplexCanvas({
       ref={canvasRef}
       width={800}
       height={600}
-      className="border border-slate-600 rounded-lg cursor-grab active:cursor-grabbing"
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
+      className="alpha-canvas"
+      tabIndex={0}
+      role="img"
+      aria-label="Alpha complex. Drag or use arrow keys to rotate."
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onLostPointerCapture={handlePointerUp}
+      onKeyDown={(event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        setRotation(prev => ({
+          x: prev.x + (event.key === 'ArrowDown' ? 0.1 : event.key === 'ArrowUp' ? -0.1 : 0),
+          y: prev.y + (event.key === 'ArrowRight' ? 0.1 : event.key === 'ArrowLeft' ? -0.1 : 0),
+        }));
+      }}
     />
   );
 }
