@@ -38,7 +38,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIR = join(__dirname, 'fixtures', 'datasets');
@@ -184,21 +184,22 @@ describe('Ripser representative cycles', () => {
 
     test(`${label}: same diagram as computeRipsPersistence`, () => {
       const { points, dim } = load(testCase.file, testCase.subsample);
-      const plain = gudhi.computeRipsPersistence(
+      // computeRipsPersistence returns a Float64Array [dimension, birth, death] * m.
+      const plain = materialize(gudhi.computeRipsPersistence(
         points, dim, testCase.maxDim, testCase.threshold, 2
-      );
+      ));
       const withReps = gudhi.computeRipsPersistenceRipserWithRepresentatives(
         points, dim, testCase.maxDim, testCase.threshold, 2
       );
 
       const key = (p) => `${p.dimension}:${p.birth}:${p.death}`;
-      assert.equal(withReps.pairs.length, plain.pairs.length, 'pair count');
-      assert.deepEqual(withReps.pairs.map(key).sort(), plain.pairs.map(key).sort(), 'the same multiset of pairs');
+      assert.equal(withReps.pairs.length, plain.length, 'pair count');
+      assert.deepEqual(withReps.pairs.map(key).sort(), plain.map(key).sort(), 'the same multiset of pairs');
 
       // Every finite pair of a requested dimension gets exactly one
       // representative; essential bars get none.
       const finitePerDim = new Map();
-      for (const pair of plain.pairs) {
+      for (const pair of plain) {
         if (!Number.isFinite(pair.death)) continue;
         finitePerDim.set(pair.dimension, (finitePerDim.get(pair.dimension) ?? 0) + 1);
       }

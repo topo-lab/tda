@@ -10,7 +10,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 const SQUARE_2D = [0, 0, 1, 0, 1, 1, 0, 1];
 const THRESHOLD = 1.5;
@@ -58,10 +58,10 @@ test('computeRipsPersistence matches GUDHI H0/H1 on unit square, and Ripser', as
 
   const rips = gudhi.computeRipsPersistence(SQUARE_2D, 2, 1, THRESHOLD, 2);
   const complex = gudhi.computeRipsComplex(SQUARE_2D, 2, THRESHOLD, 2);
-  const gudhiPers = gudhi.computePersistence(complex.simplices, 2);
+  const gudhiPers = gudhi.computePersistence(complex, 2);
 
-  const ripsPairs = normalizePairs(rips.pairs);
-  const gudhiPairs = normalizePairs(gudhiPers.pairs.filter((p) => p.dimension <= 1));
+  const ripsPairs = normalizePairs(materialize(rips));
+  const gudhiPairs = normalizePairs(materialize(gudhiPers).filter((p) => p.dimension <= 1));
   assertPairsClose(ripsPairs, gudhiPairs, 'square H0/H1');
 
   const ripser = gudhi.computeRipsPersistenceRipserWithRepresentatives(SQUARE_2D, 2, 1, THRESHOLD, 2, []);
@@ -99,5 +99,5 @@ test('computeRipsPersistenceFromDistanceMatrix agrees with the points path', asy
     2
   );
 
-  assertPairsClose(normalizePairs(fromPoints.pairs), normalizePairs(fromMatrix.pairs), 'points vs matrix');
+  assertPairsClose(normalizePairs(materialize(fromPoints)), normalizePairs(materialize(fromMatrix)), 'points vs matrix');
 });

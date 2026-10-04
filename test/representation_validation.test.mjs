@@ -1,9 +1,9 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GudhiPersistentCohomology } from '../dist/index.js';
+import { GudhiPersistentCohomology, flatten } from '../dist/index.js';
 let engine;
 const diagram = [{dimension:1,birth:0,death:1}];
-const simplex = [{vertices:[0],filtration:0}];
+const simplex = flatten([{vertices:[0],filtration:0}]);
 before(async () => { engine = new GudhiPersistentCohomology(); await engine.initialize(); });
 after(() => engine.dispose());
 
@@ -26,7 +26,8 @@ test('essential-only image needs explicit finite bounds, then returns a zero ima
 test('Betti query rejects NaN and preserves infinite filtration endpoints', () => {
   assert.throws(() => engine.computeBettiNumbers(simplex, NaN), /NaN/i);
   assert.throws(() => engine.computeBettiCurve(simplex, [0,NaN]), /NaN/i);
-  assert.deepEqual(engine.computeBettiNumbers(simplex, Infinity).betti, [1]);
-  assert.deepEqual(engine.computeBettiNumbers(simplex, -Infinity).betti, []);
-  assert.deepEqual(engine.computeBettiCurve(simplex, [-Infinity,Infinity]), [[0],[1]]);
+  assert.deepEqual(Array.from(engine.computeBettiNumbers(simplex, Infinity)), [1]);
+  assert.deepEqual(Array.from(engine.computeBettiNumbers(simplex, -Infinity)), []);
+  // One curve per dimension (here only dimension 0), over the two grid values.
+  assert.deepEqual(engine.computeBettiCurve(simplex, [-Infinity,Infinity]).map(c => Array.from(c)), [[0, 1]]);
 });

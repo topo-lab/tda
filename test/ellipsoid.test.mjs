@@ -13,7 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatComplexStats } from '../dist/persistent_cohomology.js';
 
 /** Deterministic xorshift64 so the clouds are stable across runs. */
 function makeRng(seed) {
@@ -66,12 +66,13 @@ test('computeEllipsoidRipsComplex - builds a filtered complex on a noisy circle'
   }
 
   const result = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2);
+  const stats = flatComplexStats(result);
 
-  assert.strictEqual(result.vertices, n);
-  assert.strictEqual(result.dimensionCounts[0], n);
-  assert.ok(result.dimensionCounts[1] > 0, 'expected edges');
-  assert.ok(result.dimensionCounts[2] > 0, 'expected triangles');
-  for (const s of result.simplices) {
+  assert.strictEqual(stats.vertices, n);
+  assert.strictEqual(stats.dimensionCounts[0], n);
+  assert.ok(stats.dimensionCounts[1] > 0, 'expected edges');
+  assert.ok(stats.dimensionCounts[2] > 0, 'expected triangles');
+  for (const s of materialize(result)) {
     assert.ok(Number.isFinite(s.filtration));
     assert.ok(s.filtration >= 0);
   }
@@ -82,13 +83,13 @@ test('computeEllipsoidRipsComplex - output is a flag complex with max-of-edges f
   // and its filtration is the largest of those edge values.
   const gudhi = await instance();
   const points = randomCloud(22, 2, 0xF1A6);
-  const result = gudhi.computeEllipsoidRipsComplex(points, 2, 7, 2.5, 3, 1.4);
+  const result = materialize(gudhi.computeEllipsoidRipsComplex(points, 2, 7, 2.5, 3, 1.4));
 
   const filtration = new Map();
-  for (const s of result.simplices) filtration.set(key(s.vertices), s.filtration);
+  for (const s of result) filtration.set(key(s.vertices), s.filtration);
 
   let checkedEdges = 0;
-  for (const s of result.simplices) {
+  for (const s of result) {
     const vertices = [...s.vertices].sort((a, b) => a - b);
     if (vertices.length < 3) continue;
     let maxEdge = 0;
@@ -114,15 +115,15 @@ test('computeEllipsoidRipsComplex - isotropic limit reproduces the Rips filtrati
   const gudhi = await instance();
   for (const dim of [2, 3]) {
     const points = randomCloud(18, dim, 0x1507 + dim);
-    const ellipsoid = gudhi.computeEllipsoidRipsComplex(points, dim, 6, 1, 2);
-    const rips = gudhi.computeRipsComplex(points, dim, 1e9, 2);
+    const ellipsoid = materialize(gudhi.computeEllipsoidRipsComplex(points, dim, 6, 1, 2));
+    const rips = materialize(gudhi.computeRipsComplex(points, dim, 1e9, 2));
 
     const ripsFiltration = new Map();
-    for (const s of rips.simplices) ripsFiltration.set(key(s.vertices), s.filtration);
+    for (const s of rips) ripsFiltration.set(key(s.vertices), s.filtration);
 
-    assert.strictEqual(ellipsoid.simplices.length, rips.simplices.length,
+    assert.strictEqual(ellipsoid.length, rips.length,
       `dim ${dim}: simplex counts differ`);
-    for (const s of ellipsoid.simplices) {
+    for (const s of ellipsoid) {
       const want = ripsFiltration.get(key(s.vertices));
       assert.ok(want !== undefined, `dim ${dim}: ${s.vertices} missing from Rips`);
       assert.strictEqual(s.filtration, want,
@@ -140,7 +141,7 @@ test('computeEllipsoidRipsComplex - edges obey the Rips sandwich of Prop. 2.5', 
       const points = randomCloud(16, dim, 0x5A4D + dim);
       const result = gudhi.computeEllipsoidRipsComplex(points, dim, 6, q, 1);
       let edges = 0;
-      for (const s of result.simplices) {
+      for (const s of materialize(result)) {
         if (s.vertices.length !== 2) continue;
         const [i, j] = s.vertices;
         const dist = distance(points, dim, i, j);
@@ -161,9 +162,9 @@ test("computeEllipsoidRipsComplex - 'pca' axes mode is accepted and differs from
   const pca = gudhi.computeEllipsoidRipsComplex(points, 3, 8, 'pca', 1);
   const fixed = gudhi.computeEllipsoidRipsComplex(points, 3, 8, 2, 1);
 
-  assert.ok(pca.simplices.length > 0);
-  const pcaEdges = pca.simplices.filter((s) => s.vertices.length === 2);
-  const fixedEdges = fixed.simplices.filter((s) => s.vertices.length === 2);
+  assert.ok(pca.filtrations.length > 0);
+  const pcaEdges = materialize(pca).filter((s) => s.vertices.length === 2);
+  const fixedEdges = materialize(fixed).filter((s) => s.vertices.length === 2);
   assert.strictEqual(pcaEdges.length, fixedEdges.length);
 
   const pcaByKey = new Map(pcaEdges.map((s) => [key(s.vertices), s.filtration]));
@@ -178,18 +179,18 @@ test('computeEllipsoidRipsComplex - maxFiltration caps the emitted values', asyn
   const gudhi = await instance();
   const points = randomCloud(24, 2, 0xCA9);
   const cap = 0.9;
-  const capped = gudhi.computeEllipsoidRipsComplex(points, 2, 7, 2, 2, cap);
-  const full = gudhi.computeEllipsoidRipsComplex(points, 2, 7, 2, 2);
+  const capped = materialize(gudhi.computeEllipsoidRipsComplex(points, 2, 7, 2, 2, cap));
+  const full = materialize(gudhi.computeEllipsoidRipsComplex(points, 2, 7, 2, 2));
 
-  assert.ok(capped.simplices.length < full.simplices.length);
-  for (const s of capped.simplices) {
+  assert.ok(capped.length < full.length);
+  for (const s of capped) {
     assert.ok(s.filtration <= cap + 1e-12, `filtration ${s.filtration} exceeds cap`);
   }
 
   // Every simplex of the full complex under the cap must survive, with the same
   // value: the pruning bound is a rigorous lower bound on the birth.
-  const cappedKeys = new Set(capped.simplices.map((s) => key(s.vertices)));
-  for (const s of full.simplices) {
+  const cappedKeys = new Set(capped.map((s) => key(s.vertices)));
+  for (const s of full) {
     if (s.filtration <= cap) {
       assert.ok(cappedKeys.has(key(s.vertices)),
         `${s.vertices} at ${s.filtration} was pruned below the cap ${cap}`);
@@ -200,9 +201,9 @@ test('computeEllipsoidRipsComplex - maxFiltration caps the emitted values', asyn
 test('computeEllipsoidRipsComplex - maxSimplexDimension 0 yields vertices only', async () => {
   const gudhi = await instance();
   const points = randomCloud(10, 2, 0xD100);
-  const result = gudhi.computeEllipsoidRipsComplex(points, 2, 5, 2, 0);
-  assert.strictEqual(result.simplices.length, 10);
-  for (const s of result.simplices) {
+  const result = materialize(gudhi.computeEllipsoidRipsComplex(points, 2, 5, 2, 0));
+  assert.strictEqual(result.length, 10);
+  for (const s of result) {
     assert.strictEqual(s.vertices.length, 1);
     assert.strictEqual(s.filtration, 0);
   }
@@ -212,7 +213,7 @@ test('computeEllipsoidRipsComplex - duplicate points give a zero-filtration edge
   const gudhi = await instance();
   const points = [0, 0, 0, 0, 1, 0, 0, 1, 1, 1];
   const result = gudhi.computeEllipsoidRipsComplex(points, 2, 3, 2, 1);
-  const edge = result.simplices.find((s) => key(s.vertices) === '0,1');
+  const edge = materialize(result).find((s) => key(s.vertices) === '0,1');
   assert.ok(edge !== undefined);
   assert.strictEqual(edge.filtration, 0);
 });
@@ -220,12 +221,12 @@ test('computeEllipsoidRipsComplex - duplicate points give a zero-filtration edge
 test('computeEllipsoidRipsComplex - is deterministic across repeated calls', async () => {
   const gudhi = await instance();
   const points = randomCloud(18, 3, 0xDE7);
-  const a = gudhi.computeEllipsoidRipsComplex(points, 3, 7, 2, 2);
-  const b = gudhi.computeEllipsoidRipsComplex(points, 3, 7, 2, 2);
-  assert.strictEqual(a.simplices.length, b.simplices.length);
-  for (let i = 0; i < a.simplices.length; i++) {
-    assert.deepStrictEqual(a.simplices[i].vertices, b.simplices[i].vertices);
-    assert.strictEqual(a.simplices[i].filtration, b.simplices[i].filtration);
+  const a = materialize(gudhi.computeEllipsoidRipsComplex(points, 3, 7, 2, 2));
+  const b = materialize(gudhi.computeEllipsoidRipsComplex(points, 3, 7, 2, 2));
+  assert.strictEqual(a.length, b.length);
+  for (let i = 0; i < a.length; i++) {
+    assert.deepStrictEqual(a[i].vertices, b[i].vertices);
+    assert.strictEqual(a[i].filtration, b[i].filtration);
   }
 });
 
@@ -297,7 +298,7 @@ test('computeEllipsoidGeometry - matches the complex it is drawn alongside', asy
     assert.deepStrictEqual(g.semiAxes, [1, 1]);
   }
   const complex = gudhi.computeEllipsoidRipsComplex(points, 2, 5, 1, 1);
-  for (const s of complex.simplices) {
+  for (const s of materialize(complex)) {
     if (s.vertices.length !== 2) continue;
     const [i, j] = s.vertices;
     assert.strictEqual(s.filtration, distance(points, 2, i, j));
@@ -367,8 +368,8 @@ test('computeEllipsoidRipsComplex - feeds persistence', async () => {
     points.push(Math.cos(t) + 0.08 * rng(), Math.sin(t) + 0.08 * rng());
   }
   const complex = gudhi.computeEllipsoidRipsComplex(points, 2, 10, 3, 2);
-  const persistence = gudhi.computePersistence(complex.simplices, 2);
-  const loops = persistence.pairs
+  const persistence = gudhi.computePersistence(complex, 2);
+  const loops = materialize(persistence)
     .filter((p) => p.dimension === 1)
     .map((p) => (Number.isFinite(p.death) ? p.death - p.birth : Infinity))
     .sort((a, b) => b - a);

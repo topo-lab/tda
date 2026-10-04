@@ -35,9 +35,11 @@ const GROUPS = [
   {
     title: 'Simplicial complexes',
     blurb:
-      'Builders that return a filtered complex. Read the filtration convention ' +
-      'in each entry before comparing diagrams across builders: they do not all ' +
-      'use the same scale.',
+      'Builders that return a filtered complex, as typed arrays ' +
+      '(`{ vertices, offsets, filtrations }`; the Čech, ellipsoidal Čech and ' +
+      'witness builders still return `{ simplices }` objects). Read the ' +
+      'filtration convention in each entry before comparing diagrams across ' +
+      'builders: they do not all use the same scale.',
     methods: [
       'computeCechComplex',
       'computeEllipsoidRipsComplex',
@@ -52,8 +54,10 @@ const GROUPS = [
   {
     title: 'Persistent homology and persistence representations',
     blurb:
-      'Persistence of a complex you already built, and the vectorisations ' +
-      'built on top of a diagram.',
+      'Persistence of a complex you already hold as typed arrays (closed and ' +
+      'monotone; pairs come back as a Float64Array `[dimension, birth, death] * m`), ' +
+      'and the vectorisations built on top of a diagram (which take a ' +
+      'Float64Array of pairs or `PersistencePair[]`).',
     methods: [
       'computePersistence',
       'computeBettiNumbers',
@@ -65,10 +69,11 @@ const GROUPS = [
   {
     title: 'Rips',
     blurb:
-      '`computeRipsComplex*` build the complex (GUDHI `Rips_complex`, a ' +
-      'simplex tree). `computeRipsPersistence*` compute the diagram directly, ' +
-      'without a complex, with the Rust core linked into the module; the ' +
-      'values are GUDHI\'s. `computeRipsPersistenceRipserWithRepresentatives*` ' +
+      '`computeRipsComplex*` build the complex in the Rust core by clique ' +
+      'enumeration (GUDHI `Rips_complex` simplices and values, no simplex tree), ' +
+      'as typed arrays. `computeRipsPersistence*` compute the diagram directly, ' +
+      'without a complex, with the same core; the values are GUDHI\'s. ' +
+      '`computeRipsPersistenceRipserWithRepresentatives*` ' +
       '(vendored Ripser, double values) return the same pairs plus a ' +
       'representative cycle per finite pair.',
     methods: [
@@ -93,8 +98,9 @@ const GROUPS = [
     blurb:
       '`dimensions[0]` is the fastest-varying axis: `[width, height]` for a ' +
       'row-major image, `[width, height, depth]` for a row-major volume. ' +
-      'Persistence of 2D and 3D grids runs the Rust core; other dimensions run ' +
-      'GUDHI\'s bitmap complex.',
+      'The cells come from the Rust core as typed arrays in GUDHI\'s bitmap ' +
+      'order. Persistence of 2D and 3D grids runs the Rust core; other ' +
+      'dimensions run GUDHI\'s bitmap complex.',
     methods: [
       'computeCubicalComplex',
       'computeCubicalComplex2D',
@@ -147,43 +153,35 @@ const GROUPS = [
     ]
   },
   {
-    title: 'Typed-array results, fused build + persistence, and complex handles',
+    title: 'Fused build + persistence, and complex handles',
     blurb:
-      'The same complexes and pairs as the object methods above, bit for bit, ' +
-      'without crossing the JS/wasm boundary once per simplex. `compute*Flat` ' +
-      'returns the complex as typed arrays (`.flat`: `vertices` Int32Array, ' +
-      '`offsets` Uint32Array of length n + 1, `filtrations` Float64Array) and ' +
-      'builds `.simplices` objects only on first read. `compute*Pipeline` builds ' +
-      'the complex and its persistence in one call and copies the complex out ' +
-      'only with `{ withSimplices: true }`. `build*Handle` keeps the simplex tree ' +
-      'in wasm until `dispose()`; the wasm heap is invisible to the JS collector, ' +
-      'so dispose (or `using`) is the contract and the finalizer is only a net.',
+      'The same complexes and pairs as the builders and `computePersistence`. ' +
+      '`compute*Pipeline` builds the complex and its persistence in one call ' +
+      '(`{ pairs, complex, extras }`) and copies the complex out only with ' +
+      '`{ withSimplices: true }`. `build*Handle` keeps the complex in wasm ' +
+      'until `dispose()`; the wasm heap is invisible to the JS collector, so ' +
+      'dispose (or `using`) is the contract and the finalizer is only a net. ' +
+      'The Čech builders\' `*Flat` methods remain until their branch merges ' +
+      'them into the builders.',
     methods: [
-      'computeRipsComplexFlat',
       'computeRipsPipeline',
       'buildRipsComplexHandle',
-      'computeWeightedAlphaComplexFlat',
       'computeWeightedAlphaPipeline',
       'buildWeightedAlphaComplexHandle',
       'computeCechComplexFlat',
       'computeCechPipeline',
       'buildCechComplexHandle',
-      'computeEllipsoidRipsComplexFlat',
       'computeEllipsoidRipsPipeline',
       'buildEllipsoidRipsComplexHandle',
       'computeEllipsoidCechComplexFlat',
       'computeEllipsoidCechPipeline',
       'buildEllipsoidCechComplexHandle',
-      'computeWingComplexFlat',
       'computeWingPipeline',
       'buildWingComplexHandle',
-      'computeBoxFiltrationFlat',
       'computeBoxFiltrationPipeline',
       'buildBoxFiltrationHandle',
-      'computeKFoldCoverComplexFlat',
       'computeKFoldCoverPipeline',
       'buildKFoldCoverComplexHandle',
-      'computePersistenceFlat',
       'complexHandleCount'
     ]
   },
@@ -305,40 +303,33 @@ const NOT_TO_CLAIM = Symbol('what-not-to-claim');
 const HONESTY = [
   // Typed-array / fused / handle variants: the builder's own rows plus the ABI
   // row. Listed first because the lookup takes the first matching pattern.
-  ['computeWeightedAlphaComplexFlat', ['Alpha', 'Flat typed-array ABI']],
   ['computeWeightedAlphaPipeline', ['Alpha', 'Flat typed-array ABI']],
   ['buildWeightedAlphaComplexHandle', ['Alpha', 'Flat typed-array ABI']],
-  ['computeKFoldCoverComplexFlat', ['k-fold cover', 'Flat typed-array ABI']],
   ['computeKFoldCoverPipeline', ['k-fold cover', 'Flat typed-array ABI']],
   ['buildKFoldCoverComplexHandle', ['k-fold cover', 'Flat typed-array ABI']],
-  ['computeRipsComplexFlat', ['Rips', 'Flat typed-array ABI']],
   ['computeRipsPipeline', ['Rips', 'Flat typed-array ABI']],
   ['buildRipsComplexHandle', ['Rips', 'Flat typed-array ABI']],
   ['computeCechComplexFlat', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
   ['computeCechPipeline', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
   ['buildCechComplexHandle', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
-  ['computeEllipsoidRipsComplexFlat', ['Ellipsoid complex', 'Flat typed-array ABI']],
   ['computeEllipsoidRipsPipeline', ['Ellipsoid complex', 'Flat typed-array ABI']],
   ['buildEllipsoidRipsComplexHandle', ['Ellipsoid complex', 'Flat typed-array ABI']],
   ['computeEllipsoidCechComplexFlat', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
   ['computeEllipsoidCechPipeline', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
   ['buildEllipsoidCechComplexHandle', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
-  ['computeWingComplexFlat', ['Wing', 'Flat typed-array ABI']],
   ['computeWingPipeline', ['Wing', 'Flat typed-array ABI']],
   ['buildWingComplexHandle', ['Wing', 'Flat typed-array ABI']],
-  ['computeBoxFiltrationFlat', ['Box filtration', 'Box filtration: quantization', 'Flat typed-array ABI']],
   ['computeBoxFiltrationPipeline', ['Box filtration', 'Box filtration: quantization', 'Flat typed-array ABI']],
   ['buildBoxFiltrationHandle', ['Box filtration', 'Box filtration: quantization', 'Flat typed-array ABI']],
-  ['computePersistenceFlat', ['Flat typed-array ABI', 'Persistence of explicit complexes']],
-  ['computePersistence', ['Persistence of explicit complexes']],
-  ['computeBettiNumbers', ['Persistence of explicit complexes']],
-  ['computeBettiCurve', ['Persistence of explicit complexes']],
+  ['computePersistence', ['Persistence of explicit complexes', 'Flat typed-array ABI']],
+  ['computeBettiNumbers', ['Betti numbers and curves', 'Persistence of explicit complexes']],
+  ['computeBettiCurve', ['Betti numbers and curves', 'Persistence of explicit complexes']],
   ['complexHandleCount', ['Flat typed-array ABI']],
   ['computeCechComplex', ['Geometry provenance', 'Čech: filtration monotonicity']],
   ['computeWeightedAlphaComplex', ['Alpha', 'Alpha cutoff', 'Geometry provenance']],
   ['computeKFoldCoverComplex', ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses']],
-  ['computeRipsComplex', ['Rips']],
-  ['computeRipsComplexFromDistanceMatrix', ['Rips']],
+  ['computeRipsComplex', ['Rips', 'Emission order']],
+  ['computeRipsComplexFromDistanceMatrix', ['Rips', 'Emission order']],
   ['computeRipsPersistenceRipserWithRepresentatives*', ['Rips', 'Ripser representative cycles']],
   ['computeRipsPersistence*', ['Rips', 'Rust core', 'Rust core: limits']],
   ['computeEllipsoidRipsComplex', ['Ellipsoid complex', 'Ellipsoid solver', 'q = 1 equals Rips']],
@@ -349,7 +340,7 @@ const HONESTY = [
   ['computeBoxFiltration', ['Box filtration', 'Box filtration: quantization', 'Box filtration: what it accepts']],
   ['computeEuclideanWitnessComplex', ['Witness']],
   ['computeCubicalPersistence*', ['Cubical axis order', 'Rust core', 'Rust core: limits']],
-  ['computeCubical*', ['Cubical axis order']],
+  ['computeCubical*', ['Cubical cells', 'Cubical axis order']],
   ['computeZigzagPersistenceFast', ['Zigzag backends', 'Zigzag fast path: what it buys', 'Zigzag fast path: what it does not do']],
   ['computeFilteredZigzagPersistenceFast', ['Zigzag backends', 'Zigzag fast path: what it buys', 'Zigzag fast path: what it does not do']],
   ['computeZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],

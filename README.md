@@ -9,8 +9,8 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus origin
 | Feature | Status | Backend | Notes |
 |---------|--------|---------|-------|
 | **Alpha Complex** | Stable | `src/geom` + Geogram | Weighted/unweighted via Geogram regular (weighted Delaunay) triangulations; GUDHI's filtration algorithm reimplemented without CGAL |
-| **Persistent Cohomology** | Stable | GUDHI simplex tree + own reducer | Persistence of a simplex list or of any builder's complex: GUDHI's simplex tree and order, reduced by our own (co)homology reducer with clearing that returns GUDHI's pairs in GUDHI's order; coefficient fields up to 46337 |
-| **Cubical Complex** | Stable | GUDHI native + Rust core | Complexes of any dimension from GUDHI's bitmap; persistence of 2D and 3D grids (T-construction) from the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions from GUDHI. Same diagrams as GUDHI's bitmap |
+| **Persistent Cohomology** | Stable | Rust core + own reducer | Persistence of any explicit complex given as typed arrays — closed and monotone, validated and put in one documented order by the Rust core, no simplex tree — and of every builder's complex, reduced by our own (co)homology reducer with clearing: GUDHI's diagram, every value bit; coefficient fields up to 46337 |
+| **Cubical Complex** | Stable | Rust core + GUDHI native | Cells of complexes of any dimension from the Rust core: GUDHI's bitmap cells, values and order, as typed arrays, without building the bitmap. Persistence of 2D and 3D grids (T-construction) from the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions from GUDHI. Same diagrams as GUDHI's bitmap |
 | **Vertex Cubical Persistence** | Experimental | Rust core | 2D V-filtration (values on vertices, lower star) H₀/H₁ by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag Persistence** | Stable | GUDHI native + `src/geom` | Insertions and removals supported. Two backends: the default GUDHI `Zigzag_persistence`, and an opt-in FastZigzag conversion path (`*Fast`) that converts the zigzag to one ordinary filtration and reduces it over Z/2 — same input contract, same output, pinned bar-for-bar against the default on every fixture. See `docs/ZIGZAG_BACKEND.md`. The older GUDHI fixture is insert-only; 24 new Dionysus sequences compare actual removals and reinsertions across all four entry points. |
 | **Čech Complex** | Stable | `src/geom` | Welzl minimal-enclosing-ball computations |
@@ -21,9 +21,9 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus origin
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
 | **Bottleneck Distance** | Stable | Rust core | Exact bottleneck distance between persistence diagrams (augmenting paths over a k-d tree) |
-| **Rips Complex** | Experimental | GUDHI native + Rust core | `computeRipsComplex*` build GUDHI's `Rips_complex`. `computeRipsPersistence*` compute the diagram directly with the Rust core, no simplex tree, with GUDHI's values. `computeRipsPersistenceRipserWithRepresentatives*` (vendored Ripser) returns the same pairs plus a representative **cycle** (not a cocycle) per finite bar; essential bars have none. See `docs/RIPSER.md`, WASM_HONESTY.md |
+| **Rips Complex** | Experimental | Rust core | `computeRipsComplex*` build the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `computeRipsPersistence*` compute the diagram directly, no complex, with GUDHI's values. `computeRipsPersistenceRipserWithRepresentatives*` (vendored Ripser) returns the same pairs plus a representative **cycle** (not a cocycle) per finite bar; essential bars have none. See `docs/RIPSER.md`, WASM_HONESTY.md |
 | **Wasserstein Distance** | Experimental | Rust core | **Exact** q-Wasserstein optimal transport (network simplex on the diagonal-augmented transport problem, L-infinity ground metric), up to 2^24 transport arcs (about 4,095 points a side); explicit `*Greedy` fallback remains approximate |
-| **Betti Curves** | Experimental | Manual C++ | Counts features alive at each filtration value |
+| **Betti Numbers and Curves** | Experimental | Own reducer | One persistence computation per call; a curve is read off the sorted births and deaths at each grid value |
 | **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
 | **Persistence Images** | Experimental | Manual C++ | Gaussian kernel rendering onto 2D grid |
 | **Ripser representative cycles** | Experimental | Vendored Ripser | `computeRipsPersistenceRipserWithRepresentatives*` — drawable homology cycles for finite pairs only; four contractual gates in `test/ripser_representatives.test.mjs`. Not cocycles; not essential bars. See `docs/RIPSER.md` |
@@ -84,12 +84,12 @@ This compiles the C++ code to WebAssembly (measured 1,258 KiB on 2026-10-01, Ems
 
 ### Basic Example (weighted alpha — `src/geom` + Geogram, stable)
 
-Start here. Rips is GUDHI-native now but remains an experimental API, so this stable weighted-alpha path is still the recommended first example.
+Start here. The Rips builders are still an experimental API, so this stable weighted-alpha path is the recommended first example.
 
 Import from the extracted v0.1.0 dist tarball (the public package is not published yet).
 
 ```typescript
-import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from './dist/persistent_cohomology.js';
 
 const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
@@ -101,14 +101,59 @@ const points = [
   { x: 1, y: 1, z: 1, weight: 4 },
   { x: 2, y: 2, z: 2, weight: 1 },
 ];
-const complex = gudhi.computeWeightedAlphaComplex(points);
-const persistence = gudhi.computePersistence(complex.simplices);
+const complex = gudhi.computeWeightedAlphaComplex(points); // { vertices, offsets, filtrations }
+const pairs = gudhi.computePersistence(complex);            // Float64Array [dimension, birth, death] * m
 
-console.log('Persistence pairs:', persistence.pairs);
-console.log('Betti numbers:', gudhi.computeBettiNumbers(complex.simplices, -2.0));
+console.log('Persistence pairs:', materialize(pairs));      // [{ dimension, birth, death }, ...]
+console.log('Betti numbers:', gudhi.computeBettiNumbers(complex, -2.0)); // Uint32Array
 
 gudhi.dispose();
 ```
+
+### Results are typed arrays
+
+Every builder returns its complex as three typed arrays, every persistence
+method returns its pairs as one `Float64Array`, and the functions that take a
+complex take it in the same form. Nothing is converted to JavaScript objects
+unless you ask for it.
+
+```typescript
+interface FlatSimplices {
+  vertices: Int32Array;     // the vertex ids of every simplex, concatenated
+  offsets: Uint32Array;     // length n + 1: simplex i is vertices[offsets[i] .. offsets[i + 1])
+  filtrations: Float64Array; // the value of simplex i
+}
+// pairs: Float64Array [dimension, birth, death, dimension, birth, death, ...]
+// (death is Infinity for an essential class)
+```
+
+- `materialize(complex)` gives the `{ vertices, filtration }[]` list, and
+  `materialize(pairs)` the `{ dimension, birth, death }[]` list, only when you
+  need objects (for example `computeVolumeOptimalCycle` still takes a list).
+  `flatten(simplices)` turns a list back into a complex, and
+  `flatComplexStats(complex)` counts vertices and simplices per dimension.
+- **The simplex order.** Every complex comes in a filtration order: values
+  non-decreasing, every face before its cofaces, the vertices of a simplex in
+  decreasing order. The Rips builders and `computePersistence` use one
+  documented order: by value, then by dimension, then by colex order of the
+  vertex ids (largest vertex first, then the next largest; GUDHI's reverse
+  lexicographic order within a dimension). It depends on the complex only, so
+  `computePersistence` lists its pairs in the same order whatever order the
+  simplices or their vertices were given in. Weighted alpha and the builders
+  that still go through GUDHI's simplex tree (k-fold, ellipsoid, wing, box,
+  Čech, witness) keep GUDHI's order (value, then reverse lexicographic across
+  dimensions); cubical cells come in GUDHI's bitmap order (value, dimension,
+  bitmap position).
+- **Explicit complexes must be closed and monotone.** `computePersistence`,
+  `computeBettiNumbers` and `computeBettiCurve` take a complex in which every
+  face of every simplex is listed (its vertices included) and no face has a
+  larger value than a coface; no simplex may be listed twice or list a vertex
+  twice. Anything else is refused with a message naming the simplex. Earlier
+  versions read the list as GUDHI's `insert_simplex_and_subfaces` does, adding
+  missing faces and lowering a face to its smallest coface without a word.
+  Every builder's output is closed and monotone except the Čech builder's,
+  whose values can sit one ulp out of order: use `computeCechPipeline`, which
+  lowers them as before.
 
 See [numerical contracts and fresh oracle checks](docs/NUMERICAL_CONTRACTS.md)
 for exact simplex pairing, distance units and tolerances, experimental scopes,
@@ -176,10 +221,10 @@ npm run build:wasm
 
 ### Rips Complex and Persistence
 
-> **Experimental.** `computeRipsComplex` builds GUDHI's `Rips_complex`. For the diagram alone, `computeRipsPersistence(points, dimension, maxDim, threshold?, modulus?)` skips the complex: the Rust core computes the pairs of H0 to H`maxDim` with GUDHI's values (see "Rust Persistence Core" below).
+> **Experimental.** `computeRipsComplex` builds the complex GUDHI's `Rips_complex` builds — same simplices, every value bit — by clique enumeration in the Rust core, without a simplex tree. For the diagram alone, `computeRipsPersistence(points, dimension, maxDim, threshold?, modulus?)` skips the complex: the Rust core computes the pairs of H0 to H`maxDim` with GUDHI's values (see "Rust Persistence Core" below).
 
 ```typescript
-import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from './dist/persistent_cohomology.js';
 
 const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
@@ -192,20 +237,22 @@ const points = [
   1, 1
 ];
 
-// Compute Rips complex
+// Compute Rips complex (typed arrays; points may also be a Float64Array)
 const complex = gudhi.computeRipsComplex(
   points,
   2,          // dimension
   1.5,        // max edge length
   2           // max simplex dimension
 );
+console.log('Simplices:', complex.filtrations.length);
 
-// Compute persistent homology
-const persistence = gudhi.computePersistence(complex.simplices, 2);
+// Compute persistent homology: Float64Array [dimension, birth, death] * m
+const pairs = gudhi.computePersistence(complex, 2);
+const list = materialize(pairs);
 
-console.log('Found', persistence.pairs.length, 'persistence pairs');
-console.log('H0 pairs:', persistence.pairsByDimension[0] || 0);
-console.log('H1 pairs:', persistence.pairsByDimension[1] || 0);
+console.log('Found', list.length, 'persistence pairs');
+console.log('H0 pairs:', list.filter((p) => p.dimension === 0).length);
+console.log('H1 pairs:', list.filter((p) => p.dimension === 1).length);
 
 gudhi.dispose();
 ```
@@ -242,7 +289,7 @@ const ellipsoidComplex = gudhi.computeEllipsoidRipsComplex(
   0.5         // maxFiltration (optional) — pass one for anything but small clouds
 );
 
-console.log('Ellipsoid complex has', ellipsoidComplex.simplices.length, 'simplices');
+console.log('Ellipsoid complex has', ellipsoidComplex.filtrations.length, 'simplices');
 ```
 
 `axesMode` is either a ratio `q >= 1` (the leading `dimension - 1` semi-axes have length 1, the remaining normal one has length `1/q`) or the string `'pca'`, which takes the semi-axes from the normalized local singular values with a 1e-4 floor. The paper reports `'pca'` performing slightly worse than a fixed ratio (Appendix 8.1, Fig. 14); `k = 17`, `q = 2` are its best reported classification settings (§8.2).
@@ -309,7 +356,7 @@ const wingComplex = gudhi.computeWingComplex(
   2           // max simplex dimension
 );
 
-console.log('Wing complex has', wingComplex.simplices.length, 'simplices');
+console.log('Wing complex has', wingComplex.filtrations.length, 'simplices');
 ```
 
 For renderers, `computeWingGeometry` returns the wings themselves — the same normals the complex was built from, so the two can never disagree:
@@ -366,9 +413,9 @@ const kfold = gudhi.computeKFoldCoverComplex(
 
 console.log('mosaic vertices:', kfold.mosaicVertices.length);
 console.log('vertex 0 stands for points', kfold.mosaicVertices[0]);  // e.g. [3, 17, 42, 88]
-console.log('simplices:', kfold.simplices.length);
+console.log('simplices:', kfold.filtrations.length);
 
-const persistence = gudhi.computePersistence(kfold.simplices, 3, 2);
+const pairs = gudhi.computePersistence(kfold, 3); // over Z/3
 ```
 
 Limits worth knowing:
@@ -437,7 +484,7 @@ const box = gudhi.computeBoxFiltration(
 );
 
 console.log('steps:', box.numSteps, 'edges:', box.numEdges);
-const persistence = gudhi.computePersistence(box.simplices, 2);
+const pairs = gudhi.computePersistence(box, 2);
 ```
 
 **Filtration values are quantized to multiples of π.** This is the
@@ -501,20 +548,17 @@ console.log('Witness complex has', witnessComplex.simplices.length, 'simplices')
 ### Bottleneck and Wasserstein Distance
 
 ```typescript
-// Compute two persistence diagrams
-const diagram1 = gudhi.computePersistence(complex1.simplices);
-const diagram2 = gudhi.computePersistence(complex2.simplices);
+// Two persistence diagrams (Float64Array pairs; PersistencePair[] works too)
+const diagram1 = gudhi.computePersistence(complex1);
+const diagram2 = gudhi.computePersistence(complex2);
 
 // Bottleneck distance (L∞ metric)
-const bottleneck = gudhi.computeBottleneckDistance(
-  diagram1.pairs,
-  diagram2.pairs
-);
+const bottleneck = gudhi.computeBottleneckDistance(diagram1, diagram2);
 
 // Exact q-Wasserstein optimal transport (the bottleneck above is exact too)
 const wasserstein = gudhi.computeWassersteinDistance(
-  diagram1.pairs,
-  diagram2.pairs,
+  diagram1,
+  diagram2,
   2  // q parameter
 );
 
@@ -522,25 +566,22 @@ console.log('Bottleneck distance:', bottleneck);
 console.log('2-Wasserstein:', wasserstein);
 
 // Explicit legacy fallback: one-sided greedy approximation, not OT
-const wassersteinGreedy = gudhi.computeWassersteinDistanceGreedy(
-  diagram1.pairs,
-  diagram2.pairs,
-  2
-);
+const wassersteinGreedy = gudhi.computeWassersteinDistanceGreedy(diagram1, diagram2, 2);
 ```
 
 ### Betti Curves
 
-```typescript
-// Compute Betti numbers at specific filtration values
-const filtrationValues = [0, 0.5, 1.0, 1.5, 2.0];
-const bettiCurve = gudhi.computeBettiCurve(
-  complex.simplices,
-  filtrationValues
-);
+One persistence computation of the whole complex; each curve is then read
+off the sorted births and deaths, so the cost is O((pairs + grid) log pairs)
+on top of that. The grid may be in any order.
 
-// bettiCurve[i] = [β₀, β₁, β₂, ...] at filtration value i
-console.log('Betti numbers at t=1.0:', bettiCurve[2]);
+```typescript
+// Betti numbers at specific filtration values
+const filtrationValues = [0, 0.5, 1.0, 1.5, 2.0];
+const curves = gudhi.computeBettiCurve(complex, filtrationValues);
+
+// One Uint32Array per dimension: curves[d][i] = β_d at filtrationValues[i]
+console.log('β1 at t=1.0:', curves[1][2]);
 ```
 
 ### Persistence Landscapes
@@ -550,14 +591,14 @@ console.log('Betti numbers at t=1.0:', bettiCurve[2]);
 const evaluationPoints = Array.from({length: 100}, (_, i) => i * 0.1);
 
 const landscape1 = gudhi.computePersistenceLandscape(
-  persistence.pairs,
-  1,  // first landscape
+  pairs,  // Float64Array pairs or PersistencePair[]
+  1,      // first landscape
   evaluationPoints
 );
 
 const landscape2 = gudhi.computePersistenceLandscape(
-  persistence.pairs,
-  2,  // second landscape
+  pairs,
+  2,      // second landscape
   evaluationPoints
 );
 
@@ -570,7 +611,7 @@ console.log('Max λ₂(x):', Math.max(...landscape2));
 ```typescript
 // Convert persistence diagram to 2D image for ML
 const image = gudhi.computePersistenceImage(
-  persistence.pairs,
+  pairs,      // Float64Array pairs or PersistencePair[]
   [20, 20],   // 20x20 resolution
   'auto',     // automatic bounds from data
   0.1,        // Gaussian sigma
@@ -595,22 +636,30 @@ for (let y = 0; y < image.height; y++) {
 
 ### Cubical Complex (for Images)
 
-The existing GUDHI cubical methods below use a **top-dimensional-cell
-filtration (T-filtration)**: each input number belongs to a pixel/voxel.
+The cubical methods below use a **top-dimensional-cell filtration
+(T-filtration)**: each input number belongs to a pixel/voxel. The complex
+builders return every cell as typed arrays, in GUDHI's bitmap order (value,
+dimension, bitmap position): `{ shape, cells, dimensions, filtrations }`,
+where `cells[i]` is the cell's position in GUDHI's bitmap (axis i has
+`2 * shape[i] + 1` positions, axis 0 fastest; pixel `(p0, p1, ...)` is the
+cell at `(2 p0 + 1, 2 p1 + 1, ...)`), `dimensions[i]` its dimension and
+`filtrations[i]` its value (the smallest value of the pixels containing it).
+They are computed by the Rust core, without building GUDHI's bitmap.
 
 **Axis order.** Input arrays are row-major — x varies fastest, then y, then z.
 The explicit `dimensions` argument follows GUDHI's bitmap convention, where
 `dimensions[0]` is the **fastest-varying** axis: `[width, height]` for an
 image, `[width, height, depth]` for a volume. The `*2D` / `*3D` convenience
 methods take `(data, width, height[, depth])` and build that vector for you,
-and `CubicalComplexResult.dimensions` reports it in the same order. Passing
+and the result's `shape` reports it in the same order. Passing
 the reverse order does not transpose the picture; it reads the flat array with
 the wrong stride, which is a no-op only when the grid is square.
 
 ```typescript
-// 1D example (time series)
+// 1D example (time series): 11 cells, the first the vertex at value 0.5
 const timeSeries = [1.0, 2.5, 1.5, 3.0, 0.5];
 const cubical1D = gudhi.computeCubicalComplex([5], timeSeries);
+// cubical1D.cells, cubical1D.dimensions, cubical1D.filtrations: typed arrays
 
 // 2D example (grayscale image)
 const imageData = [
@@ -784,60 +833,52 @@ const one = gudhi.computeVolumeOptimalCycle(simplices, 3, 3, 4);
 encloses. `found` is `false` when the pair has no merge-tree answer, in which
 case the other fields are empty rather than wrong.
 
-### Typed-array results, fused build + persistence, and complex handles
+### Fused build + persistence, and complex handles
 
-The object methods above cross the JS/wasm boundary once per simplex on the way
-out, and `computePersistence` crosses it again once per simplex on the way back
-in. Every simplicial builder (Rips, Čech, weighted alpha, k-fold cover, both
-ellipsoid complexes, wing, box) also has three typed-array forms that return
-the same simplices and the same pairs, bit for bit:
+Every simplicial builder (Rips, Čech, weighted alpha, k-fold cover, both
+ellipsoid complexes, wing, box) also comes as a fused call and as a handle,
+returning the same complex and the same pairs as the builder followed by
+`computePersistence` (the same multiset of pairs; for Rips, which lists the
+documented order, the same Float64Array, order included):
 
 ```typescript
 const points = [0, 0, 1, 0, 0, 1, 1, 1]; // flat [x0, y0, x1, y1, ...]
 
 // One call: build the complex and its persistence; no simplex leaves wasm.
-const { persistence } = gudhi.computeRipsPipeline(points, 2, 2.0, 2);
-persistence.pairs;     // PersistencePair[], the same pairs computePersistence returns
-persistence.flatPairs; // Float64Array: [dimension, birth, death] per pair
+const { pairs } = gudhi.computeRipsPipeline(points, 2, 2.0, 2);
+// pairs: Float64Array [dimension, birth, death] * m, the pairs computePersistence
+// returns for computeRipsComplex(points, 2, 2.0, 2), in the same order
 
-// Ask for the complex as well. It comes back as typed arrays; Simplex objects
-// are only built if you read .simplices.
+// Ask for the complex as well, as typed arrays.
 const { complex } = gudhi.computeRipsPipeline(points, 2, 2.0, 2, 2, { withSimplices: true });
-const { vertices, offsets, filtrations } = complex!.flat;
+const { vertices, offsets, filtrations } = complex!;
 // simplex i: vertices.subarray(offsets[i], offsets[i + 1]), entered at filtrations[i]
-complex!.simplices; // Simplex[] in the order computeRipsComplex returns them
 
-// Complex only, no persistence:
-const rips = gudhi.computeRipsComplexFlat(points, 2, 2.0, 2);
-
-// Keep the simplex tree inside wasm and ask for things later.
+// Keep the complex inside wasm and ask for things later.
 const handle = gudhi.buildRipsComplexHandle(points, 2, 2.0, 2);
 try {
-  handle.persistence(2).pairs;
-  handle.simplices().flat; // copied out on demand
+  handle.persistence(2); // Float64Array
+  handle.simplices();    // { vertices, offsets, filtrations }, copied out on demand
 } finally {
   handle.dispose();
 }
 ```
 
-`computePersistenceFlat(complex.flat)` computes persistence of a complex you
-already hold as typed arrays, and `computeCubicalPersistenceFlat` /
-`computeCubicalPersistenceFromVertices2DFlat` return their pairs as one
-`Float64Array`.
+**Handles must be disposed.** A handle's complex lives in the wasm heap. The
+JavaScript collector does not see that memory, and wasm memory never shrinks,
+so call `dispose()` (idempotent), or declare the handle with `using` where
+your runtime supports explicit resource management. A `FinalizationRegistry`
+frees handles that were dropped without `dispose()`, but only if and when the
+collector runs; it is a safety net, not the contract. `complexHandleCount()`
+returns the number of complexes still held. A Rips handle keeps the clique
+enumeration and computes the order and the facets on its first
+`persistence()` or `simplices()`.
 
-**Handles must be disposed.** A handle's simplex tree lives in the wasm heap.
-The JavaScript collector does not see that memory, and wasm memory never
-shrinks, so call `dispose()` (idempotent), or declare the handle with `using`
-where your runtime supports explicit resource management. A
-`FinalizationRegistry` frees handles that were dropped without `dispose()`,
-but only if and when the collector runs; it is a safety net, not the contract.
-`complexHandleCount()` returns the number of trees still held.
-
-The fused and handle paths compute persistence on the builder's own simplex
-tree after lowering any face whose value exceeds a coface's, which is what
-`computePersistence` does to the emitted simplices; see
-[`WASM_HONESTY.md`](WASM_HONESTY.md) § Čech: filtration monotonicity for the
-one builder where that lowering changes anything.
+The fused and handle paths of the builders that use GUDHI's simplex tree
+compute persistence on the builder's own tree after lowering any face whose
+value exceeds a coface's; see [`WASM_HONESTY.md`](WASM_HONESTY.md) § Čech:
+filtration monotonicity for the one builder where that lowering changes
+anything (and for which `computePersistence` therefore refuses the complex).
 
 
 ### Rust Persistence Core
@@ -846,12 +887,13 @@ Rips persistence, cubical persistence of 2D and 3D grids and the exact diagram
 distances run a persistence core written in Rust (`rust/tda-core`), linked
 into the same WebAssembly module as everything else, so there is nothing
 extra to load or initialize and no second wasm memory. The class methods that
-use it return the usual `PersistenceResult`, plus the pairs as one
-`Float64Array` `[dim, birth, death, ...]` in `flatPairs`, and take plain
-arrays or `Float64Array`s.
+use it return the pairs as one `Float64Array` `[dim, birth, death, ...]`, and
+take plain arrays or `Float64Array`s. The same core builds Rips complexes,
+validates and orders explicit complexes for `computePersistence`, and builds
+the cells of cubical complexes.
 
 ```typescript
-import { GudhiPersistentCohomology } from 'tda-wasm';
+import { GudhiPersistentCohomology, materialize } from 'tda-wasm';
 
 const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
@@ -860,14 +902,14 @@ await gudhi.initialize();
 const square = new Float64Array([0, 0, 1, 0, 1, 1, 0, 1]);
 const rips = gudhi.computeRipsPersistence(square, 2, 1); // H0 and H1
 // death is Infinity for essential classes
-console.log(Array.from(rips.flatPairs)); // [0,0,1, 0,0,1, 0,0,1, 0,0,Infinity, 1,1,1.4142135623730951]
+console.log(Array.from(rips)); // [0,0,1, 0,0,1, 0,0,1, 0,0,Infinity, 1,1,1.4142135623730951]
 
 const ring = [100, 100, 100, 100, 100,
               100,   0,   0,   0, 100,
               100,   0, 100,   0, 100,
               100,   0,   0,   0, 100,
               100, 100, 100, 100, 100];
-const { pairs } = gudhi.computeCubicalPersistence2D(ring, 5, 5);
+const pairs = materialize(gudhi.computeCubicalPersistence2D(ring, 5, 5));
 console.log(pairs); // [{dimension: 0, birth: 0, death: Infinity}, {dimension: 1, birth: 0, death: 100}]
 ```
 
@@ -906,33 +948,46 @@ CubicalRipser on the same inputs:
 ### Core Types
 
 ```typescript
-// Persistence pair
+// A complex: what every builder returns and every complex-taking function takes
+interface FlatSimplices {
+  vertices: Int32Array;      // concatenated vertex ids, decreasing within a simplex
+  offsets: Uint32Array;      // n + 1 entries: simplex i is vertices[offsets[i] .. offsets[i + 1])
+  filtrations: Float64Array; // value of simplex i, non-decreasing
+}
+// Persistence pairs: Float64Array [dimension, birth, death] * m
+
+// Cubical complex cells, in GUDHI's bitmap order
+interface CubicalCells {
+  shape: number[];           // grid extents, fastest axis first
+  cells: Uint32Array;        // bitmap position of each cell
+  dimensions: Uint8Array;    // dimension of each cell
+  filtrations: Float64Array; // value of each cell
+}
+
+// Fused build + persistence
+interface PipelineResult<E> {
+  pairs: Float64Array;
+  complex: (FlatSimplices & E) | null; // with { withSimplices: true }
+  extras: E;                           // k-fold mosaic, box grid and diagnostics, ...
+}
+
+// The object forms materialize() builds
 interface PersistencePair {
   dimension: number;    // 0=components, 1=loops, 2=voids
   birth: number;        // When feature appears
   death: number;        // When feature disappears (Infinity for essential)
 }
-
-// Simplex
 interface Simplex {
-  vertices: number[];   // Vertex indices
+  vertices: number[];   // Vertex ids (decreasing)
   filtration: number;   // Filtration value
 }
 
-// Alpha complex result
+// Object result of the Čech, ellipsoidal Čech and witness builders
 interface AlphaComplexResult {
   simplices: Simplex[];
   vertices: number;
   dimension: number;
   dimensionCounts: Record<number, number>;
-}
-
-// Persistence result
-interface PersistenceResult {
-  pairs: PersistencePair[];
-  dimension: number;
-  pairsByDimension: Record<number, number>;
-  essentialCount: number;
 }
 
 // Zigzag persistence types
@@ -964,11 +1019,11 @@ interface FilteredZigzagBar {
 
 ### Methods of `GudhiPersistentCohomology`
 
-All 68 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
+All 61 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
 
 #### Simplicial complexes
 
-Builders that return a filtered complex. Read the filtration convention in each entry before comparing diagrams across builders: they do not all use the same scale.
+Builders that return a filtered complex, as typed arrays (`{ vertices, offsets, filtrations }`; the Čech, ellipsoidal Čech and witness builders still return `{ simplices }` objects). Read the filtration convention in each entry before comparing diagrams across builders: they do not all use the same scale.
 
 ##### `computeCechComplex(points, dimension, maxRadius, maxSimplexDimension?)`
 
@@ -992,7 +1047,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **�
 ##### `computeEllipsoidRipsComplex(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
 
 ```typescript
-computeEllipsoidRipsComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): AlphaComplexResult
+computeEllipsoidRipsComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): ComplexResult
 ```
 
 Compute the Rips-type ellipsoid complex from a point cloud (arXiv:2408.11450, Canova-Kališnik-Moser-Rieck-Žegarac).
@@ -1006,7 +1061,7 @@ Parameters:
 - `maxSimplexDimension: number` (optional, default `2`) — Maximum simplex dimension (default: 2)
 - `maxFiltration: number` (optional) — Optional cutoff on the filtration value, in the same Rips-comparable units as the output. Omit for no cutoff.
 
-Returns `AlphaComplexResult`
+Returns `ComplexResult` — The complex as typed arrays, in GUDHI's simplex-tree order.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ellipsoid solver**, **q = 1 equals Rips**
 
@@ -1053,7 +1108,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ell
 ##### `computeWingComplex(points2d, q, theta, normalsOrK, maxSimplexDimension?, maxEps?)`
 
 ```typescript
-computeWingComplex(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY): AlphaComplexResult
+computeWingComplex(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY): ComplexResult
 ```
 
 Compute the 2D curvature-adaptive wing complex (flag / Rips-type, not a nerve). First public implementation of Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026, doi:10.3934/math.2026034.
@@ -1067,7 +1122,7 @@ Parameters:
 - `maxSimplexDimension: number` (optional, default `3`) — Maximum simplex dimension (default: 3)
 - `maxEps: number` (optional, default `Number.POSITIVE_INFINITY`) — Omit edges with birth > maxEps (default: Infinity)
 
-Returns `AlphaComplexResult`
+Returns `ComplexResult` — The complex as typed arrays, in GUDHI's simplex-tree order.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
 
@@ -1108,7 +1163,7 @@ Parameters:
 - `maxSimplexDimension: number` (optional, default `3`) — Cap the emitted simplex dimension (default 3)
 - `includeBoxes: boolean` (optional, default `false`) — Also return every box at every step, for rendering the growth. Costs `(numSteps + 1) * numPoints` box records, so it is off by default.
 
-Returns `BoxFiltrationResult`
+Returns `BoxFiltrationResult` — The complex as typed arrays (GUDHI's simplex-tree order), with `numSteps`, `stepSize`, `alpha`, `maxBirthStep`, `numEdges`, `diagnostics` and (opt-in) `boxes` beside them.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Box filtration: what it accepts**
 
@@ -1134,88 +1189,88 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Witness**
 
 #### Persistent homology and persistence representations
 
-Persistence of a complex you already built, and the vectorisations built on top of a diagram.
+Persistence of a complex you already hold as typed arrays (closed and monotone; pairs come back as a Float64Array `[dimension, birth, death] * m`), and the vectorisations built on top of a diagram (which take a Float64Array of pairs or `PersistencePair[]`).
 
-##### `computePersistence(simplices, coeffField?)`
+##### `computePersistence(complex, coeffField?)`
 
 ```typescript
-computePersistence(simplices: Simplex[], coeffField: number = 2): PersistenceResult
+computePersistence(complex: ComplexLike, coeffField: number = 2): Float64Array
 ```
 
-Persistent homology of a filtered simplicial complex given as a simplex list.
+Persistent homology of a filtered simplicial complex given as typed arrays (`FlatSimplices`: what every builder returns, or `flatten()` of a `Simplex[]`).
 
 Parameters:
 
-- `simplices: Simplex[]`
+- `complex: ComplexLike` — The complex, `{ vertices, offsets, filtrations }`.
 - `coeffField: number` (optional, default `2`) — Prime coefficient field in [2, 46337] (default 2)
 
-Returns `PersistenceResult`
+Returns `Float64Array` — Pairs as a Float64Array `[dimension, birth, death] * m`.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**, **Flat typed-array ABI**
 
-##### `computeBettiNumbers(simplices, filtrationValue, coeffField?)`
+##### `computeBettiNumbers(complex, filtrationValue, coeffField?)`
 
 ```typescript
-computeBettiNumbers(simplices: Simplex[], filtrationValue: number, coeffField: number = 2): BettiNumbers
+computeBettiNumbers(complex: ComplexLike, filtrationValue: number, coeffField: number = 2): Uint32Array
 ```
 
-Compute Betti numbers at a specific filtration value
+Betti numbers of the subcomplex of the simplices valued `<= filtrationValue`: entry d is the number of d-dimensional classes alive there (born at or before the value, dying after it). One persistence computation, of that subcomplex (a prefix of the documented order). The complex is validated as by `computePersistence`.
 
 Parameters:
 
-- `simplices: Simplex[]`
+- `complex: ComplexLike`
 - `filtrationValue: number`
 - `coeffField: number` (optional, default `2`)
 
-Returns `BettiNumbers`
+Returns `Uint32Array` — A Uint32Array of length (top dimension of the subcomplex) + 1; empty when no simplex is valued `<= filtrationValue` (or the complex is empty).
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Betti numbers and curves**, **Persistence of explicit complexes**
 
-##### `computeBettiCurve(simplices, filtrationValues, coeffField?)`
+##### `computeBettiCurve(complex, filtrationValues, coeffField?)`
 
 ```typescript
-computeBettiCurve(simplices: Simplex[], filtrationValues: number[], coeffField: number = 2): number[][]
+computeBettiCurve(complex: ComplexLike, filtrationValues: number[] | Float64Array, coeffField: number = 2): Uint32Array[]
 ```
 
-Compute Betti curve - Betti numbers as a function of filtration value
+Betti curves: for every dimension d from 0 to the top dimension of the complex, the Betti number at each grid value t (the number of d-classes born at or before t and dying after it). One persistence computation of the whole complex, then each curve is read off the sorted births and deaths by binary search: O((pairs + grid) log pairs). The complex is validated as by `computePersistence`; the grid may be in any order.
 
 Parameters:
 
-- `simplices: Simplex[]` — - Simplicial complex simplices
-- `filtrationValues: number[]` — - Array of filtration values at which to compute Betti numbers
-- `coeffField: number` (optional, default `2`) — - Coefficient field (default: 2)
+- `complex: ComplexLike` — The complex, `{ vertices, offsets, filtrations }`.
+- `filtrationValues: number[] | Float64Array` — The grid (a plain array or a Float64Array; no NaN).
+- `coeffField: number` (optional, default `2`) — Prime coefficient field in [2, 46337] (default 2)
 
-Returns `number[][]` — Array of Betti number vectors, one per filtration value
+Returns `Uint32Array[]` — One Uint32Array per dimension, `curves[d][i]` the Betti number of dimension d at `filtrationValues[i]` (views on one buffer).
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Betti numbers and curves**, **Persistence of explicit complexes**
 
-##### `computePersistenceLandscape(pairs, level, evaluationPoints)`
+##### `computePersistenceLandscape(diagram, level, evaluationPoints)`
 
 ```typescript
-computePersistenceLandscape(pairs: PersistencePair[], level: number, evaluationPoints: number[]): number[]
+computePersistenceLandscape(diagram: Diagram, level: number, evaluationPoints: number[]): number[]
 ```
 
 Compute persistence landscape function values
 
 Parameters:
 
-- `pairs: PersistencePair[]` — - Persistence pairs
+- `diagram: Diagram` — - Persistence pairs: a Float64Array [dimension, birth, death] * m or PersistencePair[]
 - `level: number` — - Landscape level (1 = first/largest landscape, 2 = second, etc.)
 - `evaluationPoints: number[]` — - Points at which to evaluate the landscape function
 
 Returns `number[]` — Array of landscape function values at evaluation points
 
-##### `computePersistenceImage(pairs, resolution, bounds, sigma?, weightPower?)`
+##### `computePersistenceImage(diagram, resolution, bounds, sigma?, weightPower?)`
 
 ```typescript
-computePersistenceImage(pairs: PersistencePair[], resolution: number | [number, number], bounds: 'auto' | { birthMin: number; birthMax: number; persMin: number; persMax: number }, sigma: number = 0.1, weightPower: number = 1.0): { image: number[]; width: number; height: number; bounds: { birthMin: number; birthMax: number; persMin: number; persMax: number } }
+computePersistenceImage(diagram: Diagram, resolution: number | [number, number], bounds: 'auto' | { birthMin: number; birthMax: number; persMin: number; persMax: number }, sigma: number = 0.1, weightPower: number = 1.0): { image: number[]; width: number; height: number; bounds: { birthMin: number; birthMax: number; persMin: number; persMax: number } }
 ```
 
 Compute persistence image representation
 
 Parameters:
 
-- `pairs: PersistencePair[]` — - Persistence pairs
+- `diagram: Diagram` — - Persistence pairs: a Float64Array [dimension, birth, death] * m or PersistencePair[]
 - `resolution: number | [number, number]` — - Image resolution as [width, height] or single number for square
 - `bounds: 'auto' | { birthMin: number; birthMax: number; persMin: number; persMax: number }` — - Grid bounds as {birthMin, birthMax, persMin, persMax} or 'auto'
 - `sigma: number` (optional, default `0.1`) — - Gaussian kernel bandwidth (default: 0.1)
@@ -1225,50 +1280,50 @@ Returns `{ image: number[]; width: number; height: number; bounds: { birthMin: n
 
 #### Rips
 
-`computeRipsComplex*` build the complex (GUDHI `Rips_complex`, a simplex tree). `computeRipsPersistence*` compute the diagram directly, without a complex, with the Rust core linked into the module; the values are GUDHI's. `computeRipsPersistenceRipserWithRepresentatives*` (vendored Ripser, double values) return the same pairs plus a representative cycle per finite pair.
+`computeRipsComplex*` build the complex in the Rust core by clique enumeration (GUDHI `Rips_complex` simplices and values, no simplex tree), as typed arrays. `computeRipsPersistence*` compute the diagram directly, without a complex, with the same core; the values are GUDHI's. `computeRipsPersistenceRipserWithRepresentatives*` (vendored Ripser, double values) return the same pairs plus a representative cycle per finite pair.
 
 ##### `computeRipsComplex(points, dimension, maxEdgeLength, maxSimplexDimension?)`
 
 ```typescript
-computeRipsComplex(points: number[], dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3): AlphaComplexResult
+computeRipsComplex(points: number[] | Float64Array, dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3): ComplexResult
 ```
 
-Compute Rips complex from point cloud.
+The Vietoris–Rips complex of a point cloud, as typed arrays: every point a vertex at 0, every pair at distance `<= maxEdgeLength` an edge at that distance, every clique of up to `maxSimplexDimension + 1` points a simplex at its longest edge. Built by the Rust core (clique enumeration over a sorted neighbour graph, no simplex tree): GUDHI's `Rips_complex` simplices, value for value (distances in GUDHI's order, every bit), in the documented order (value, dimension, colex; see src/flat_abi.ts). Complexes above 2^25 simplices are refused ("input too large").
 
 Parameters:
 
-- `points: number[]` — Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
-- `dimension: number` — Spatial dimension (2 for 2D, 3 for 3D, etc.)
-- `maxEdgeLength: number` — Maximum distance for edges
-- `maxSimplexDimension: number` (optional, default `3`) — Maximum simplex dimension (default: 3)
+- `points: number[] | Float64Array` — Row-major coordinates, `dimension` per point (a plain array or a Float64Array).
+- `dimension: number` — Coordinates per point, a positive integer.
+- `maxEdgeLength: number` — Largest edge kept, `> 0` (`Infinity` keeps every pair).
+- `maxSimplexDimension: number` (optional, default `3`) — Largest simplex dimension, a non-negative integer (default 3).
 
-Returns `AlphaComplexResult`
+Returns `ComplexResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Emission order**
 
 ##### `computeRipsComplexFromDistanceMatrix(distanceMatrix, numPoints, maxEdgeLength, maxSimplexDimension?)`
 
 ```typescript
-computeRipsComplexFromDistanceMatrix(distanceMatrix: number[], numPoints: number, maxEdgeLength: number, maxSimplexDimension: number = 3): AlphaComplexResult
+computeRipsComplexFromDistanceMatrix(distanceMatrix: number[] | Float64Array, numPoints: number, maxEdgeLength: number, maxSimplexDimension: number = 3): ComplexResult
 ```
 
-Compute Rips complex from pre-computed distance matrix. Constructed by GUDHI `Rips_complex` in the WASM module.
+The Vietoris–Rips complex of a dense row-major `numPoints x numPoints` distance matrix, as typed arrays, by the Rust core. Only the strict lower triangle is read (`distanceMatrix[i * numPoints + j]`, `i > j`), as GUDHI's `Rips_complex` reads it; an entry `<= maxEdgeLength` is an edge at that value (an `Infinity` entry too, under an `Infinity` threshold, as in GUDHI). Entries must not be NaN or negative. Same order and limits as `computeRipsComplex`.
 
 Parameters:
 
-- `distanceMatrix: number[]` — Flattened distance matrix [d(0,0), d(0,1), ..., d(n-1,n-1)]
-- `numPoints: number` — Number of points
-- `maxEdgeLength: number` — Maximum distance for edges
-- `maxSimplexDimension: number` (optional, default `3`) — Maximum simplex dimension (default: 3)
+- `distanceMatrix: number[] | Float64Array` — Row-major distances (a plain array or a Float64Array).
+- `numPoints: number` — Number of points, a positive integer.
+- `maxEdgeLength: number` — Largest edge kept, `> 0` (`Infinity` keeps every pair).
+- `maxSimplexDimension: number` (optional, default `3`) — Largest simplex dimension, a non-negative integer (default 3).
 
-Returns `AlphaComplexResult`
+Returns `ComplexResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Emission order**
 
 ##### `computeRipsPersistence(points, dimension, maxDim, threshold?, modulus?)`
 
 ```typescript
-computeRipsPersistence(points: number[] | Float64Array, dimension: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2): PersistenceResult & { readonly flatPairs: Float64Array }
+computeRipsPersistence(points: number[] | Float64Array, dimension: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2): Float64Array
 ```
 
 Vietoris–Rips persistence of a point cloud: the pairs of H_0 to H_maxDim, computed by the Rust core inside this module, without building a simplex tree.
@@ -1281,14 +1336,14 @@ Parameters:
 - `threshold: number` (optional, default `Number.POSITIVE_INFINITY`) — Diameter cutoff, `>= 0`, or `Infinity` (default).
 - `modulus: number` (optional, default `2`) — Prime coefficient field, in [2, 46337] (default 2).
 
-Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
+Returns `Float64Array`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rust core**, **Rust core: limits**
 
 ##### `computeRipsPersistenceFromDistanceMatrix(distanceMatrix, numPoints, maxDim, threshold?, modulus?)`
 
 ```typescript
-computeRipsPersistenceFromDistanceMatrix(distanceMatrix: number[] | Float64Array, numPoints: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2): PersistenceResult & { readonly flatPairs: Float64Array }
+computeRipsPersistenceFromDistanceMatrix(distanceMatrix: number[] | Float64Array, numPoints: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2): Float64Array
 ```
 
 Vietoris–Rips persistence of a dense row-major `numPoints x numPoints` distance matrix, by the Rust core. Only the strict lower triangle is read (as GUDHI's `Rips_complex` reads it); `Infinity` entries are absent edges; distances must be non-negative. See `computeRipsPersistence` for `maxDim`, `threshold`, `modulus` and the result.
@@ -1301,7 +1356,7 @@ Parameters:
 - `threshold: number` (optional, default `Number.POSITIVE_INFINITY`)
 - `modulus: number` (optional, default `2`)
 
-Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
+Returns `Float64Array`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rust core**, **Rust core: limits**
 
@@ -1354,82 +1409,82 @@ Weighted alpha complex over the Geogram kernel. Filtration values are squared ra
 ##### `computeWeightedAlphaComplex(points, maxSquaredRadius?)`
 
 ```typescript
-computeWeightedAlphaComplex(points: Point3D[], maxSquaredRadius?: number): AlphaComplexResult
+computeWeightedAlphaComplex(points: Point3D[] | Float64Array, maxSquaredRadius?: number): ComplexResult
 ```
 
-Compute weighted alpha complex from 3D points with weights.
+The weighted alpha complex of 3D points with weights, as typed arrays.
 
 Parameters:
 
-- `points: Point3D[]` — Weighted 3D points.
+- `points: Point3D[] | Float64Array` — Weighted 3D points, as `Point3D[]` or as a Float64Array `[x, y, z, weight] * n` (read without a per-point copy).
 - `maxSquaredRadius: number` (optional) — Drop simplices born after this squared radius. Omit for no bound; a supplied value must be positive. The alpha filtration is monotone, so dropping simplices above the bound never requires dropping a simplex below it — the result is still a valid filtered complex, just truncated.
 
-Returns `AlphaComplexResult`
+Returns `ComplexResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha cutoff**, **Geometry provenance**
 
 #### Cubical complexes
 
-`dimensions[0]` is the fastest-varying axis: `[width, height]` for a row-major image, `[width, height, depth]` for a row-major volume. Persistence of 2D and 3D grids runs the Rust core; other dimensions run GUDHI's bitmap complex.
+`dimensions[0]` is the fastest-varying axis: `[width, height]` for a row-major image, `[width, height, depth]` for a row-major volume. The cells come from the Rust core as typed arrays in GUDHI's bitmap order. Persistence of 2D and 3D grids runs the Rust core; other dimensions run GUDHI's bitmap complex.
 
 ##### `computeCubicalComplex(dimensions, data)`
 
 ```typescript
-computeCubicalComplex(dimensions: number[], data: number[]): CubicalComplexResult
+computeCubicalComplex(dimensions: number[], data: number[] | Float64Array): CubicalCells
 ```
 
-Compute cubical complex from a multi-dimensional grid.
+Every cell of the cubical complex of a grid, T-construction (each value on a top-dimensional cell; every lower cell at the smallest value of the top cells containing it), as typed arrays, by the Rust core: GUDHI's `Bitmap_cubical_complex` cells, values and order (value, then dimension, then bitmap position), without building the bitmap complex.
 
 Parameters:
 
 - `dimensions: number[]` — - Grid extents, fastest-varying axis first (e.g. [width, height] for a row-major 2D image)
-- `data: number[]` — - Flat array of filtration values in row-major order
+- `data: number[] | Float64Array` — - Filtration values in row-major order (a plain array or a Float64Array)
 
-Returns `CubicalComplexResult` — CubicalComplexResult with cells and filtration values
+Returns `CubicalCells` — `{ shape, cells, dimensions, filtrations }`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical cells**, **Cubical axis order**
 
 ##### `computeCubicalComplex2D(imageData, width, height)`
 
 ```typescript
-computeCubicalComplex2D(imageData: number[], width: number, height: number): CubicalComplexResult
+computeCubicalComplex2D(imageData: number[] | Float64Array, width: number, height: number): CubicalCells
 ```
 
-Compute cubical complex from 2D image/grid data. Convenience method for images, heatmaps, etc.
+The cubical complex of a 2D image: `computeCubicalComplex([width, height], imageData)`.
 
 Parameters:
 
-- `imageData: number[]` — - Flat array of pixel/filtration values (row-major)
+- `imageData: number[] | Float64Array` — - Pixel values (row-major, x fastest), a plain array or a Float64Array
 - `width: number` — - Image width (columns)
 - `height: number` — - Image height (rows)
 
-Returns `CubicalComplexResult` — CubicalComplexResult
+Returns `CubicalCells`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical cells**, **Cubical axis order**
 
 ##### `computeCubicalComplex3D(volumeData, width, height, depth)`
 
 ```typescript
-computeCubicalComplex3D(volumeData: number[], width: number, height: number, depth: number): CubicalComplexResult
+computeCubicalComplex3D(volumeData: number[] | Float64Array, width: number, height: number, depth: number): CubicalCells
 ```
 
-Compute cubical complex from 3D volume data. Convenience method for medical imaging, voxel grids, etc.
+The cubical complex of a 3D volume: `computeCubicalComplex([width, height, depth], volumeData)`.
 
 Parameters:
 
-- `volumeData: number[]` — - Flat array of voxel values (row-major)
+- `volumeData: number[] | Float64Array` — - Voxel values (row-major, x fastest), a plain array or a Float64Array
 - `width: number` — - Volume width
 - `height: number` — - Volume height
 - `depth: number` — - Volume depth
 
-Returns `CubicalComplexResult` — CubicalComplexResult
+Returns `CubicalCells`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical cells**, **Cubical axis order**
 
 ##### `computeCubicalPersistence(dimensions, data, coeffField?)`
 
 ```typescript
-computeCubicalPersistence(dimensions: number[], data: number[] | Float64Array, coeffField: number = 2): PersistenceResult & { readonly flatPairs: Float64Array }
+computeCubicalPersistence(dimensions: number[], data: number[] | Float64Array, coeffField: number = 2): Float64Array
 ```
 
 Persistent homology of a grid, T-construction: each value sits on a top-dimensional cell (pixel, voxel) and every lower cell enters at the smallest value among its cofaces (GUDHI's `top_dimensional_cells`).
@@ -1440,14 +1495,14 @@ Parameters:
 - `data: number[] | Float64Array` — - Filtration values (row-major), a plain array or a Float64Array
 - `coeffField: number` (optional, default `2`) — - Prime coefficient field in [2, 46337] (default 2)
 
-Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
+Returns `Float64Array` — Pairs as a Float64Array `[dimension, birth, death] * m`.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**, **Rust core**, **Rust core: limits**
 
 ##### `computeCubicalPersistence2D(imageData, width, height)`
 
 ```typescript
-computeCubicalPersistence2D(imageData: number[] | Float64Array, width: number, height: number): PersistenceResult & { readonly flatPairs: Float64Array }
+computeCubicalPersistence2D(imageData: number[] | Float64Array, width: number, height: number): Float64Array
 ```
 
 Persistent homology of a 2D image, T-construction: `computeCubicalPersistence([width, height], imageData)`.
@@ -1458,14 +1513,14 @@ Parameters:
 - `width: number` — - Image width (columns; the fastest-varying axis)
 - `height: number` — - Image height (rows)
 
-Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
+Returns `Float64Array`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**, **Rust core**, **Rust core: limits**
 
 ##### `computeCubicalPersistenceFromVertices2D(vertexData, width, height)`
 
 ```typescript
-computeCubicalPersistenceFromVertices2D(vertexData: number[] | Float64Array, width: number, height: number): PersistenceResult & { readonly flatPairs: Float64Array }
+computeCubicalPersistenceFromVertices2D(vertexData: number[] | Float64Array, width: number, height: number): Float64Array
 ```
 
 Persistent homology of a 2D vertex lower star (V-construction): each value sits on a grid vertex and every cell enters at the largest value among its vertices. Computed by the Rust core (union-find on the primal grid for H0, on the planar dual for H1). Zero-length intervals are omitted; the diagram does not depend on the coefficient field.
@@ -1476,7 +1531,7 @@ Parameters:
 - `width: number` — Number of grid vertices per row
 - `height: number` — Number of grid vertices per column
 
-Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
+Returns `Float64Array`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**, **Rust core**, **Rust core: limits**
 
@@ -1555,14 +1610,14 @@ Exact order-k Delaunay nerve, 3D unweighted points only.
 ##### `computeKFoldCoverComplex(points, k, maxSquaredRadius?, maxSimplexDimension?)`
 
 ```typescript
-computeKFoldCoverComplex(points: number[], k: number, maxSquaredRadius?: number, maxSimplexDimension: number = 3): KFoldCoverResult
+computeKFoldCoverComplex(points: number[] | Float64Array, k: number, maxSquaredRadius?: number, maxSimplexDimension: number = 3): KFoldCoverResult
 ```
 
 Compute the k-fold cover (multicover) complex of a 3D point cloud: the order-k Delaunay mosaic filtered by the squared radius function.
 
 Parameters:
 
-- `points: number[]` — Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+- `points: number[] | Float64Array` — Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
 - `k: number` — Cover multiplicity, k >= 1 (needs at least k + 3 points)
 - `maxSquaredRadius: number` (optional) — Drop simplices born after this squared radius. Omit for no bound; a supplied value must be positive. Cost grows quickly with k, so bounding this is the usual way to keep a browser call cheap.
 - `maxSimplexDimension: number` (optional, default `3`) — Cap the emitted dimension (default 3, the mosaic's own dimension)
@@ -1618,15 +1673,15 @@ Exact distances, by the Rust core: the bottleneck distance (augmenting paths ove
 ##### `computeBottleneckDistance(pairs1, pairs2)`
 
 ```typescript
-computeBottleneckDistance(pairs1: PersistencePair[], pairs2: PersistencePair[]): number
+computeBottleneckDistance(pairs1: Diagram, pairs2: Diagram): number
 ```
 
 Bottleneck distance between two persistence diagrams: the smallest `r` such that the points can be matched with every matched pair within `r` in the L-infinity norm and every unmatched point within `r` of the diagonal. Exact (one of the candidate values, found by augmenting paths over a k-d tree), computed by the Rust core.
 
 Parameters:
 
-- `pairs1: PersistencePair[]`
-- `pairs2: PersistencePair[]`
+- `pairs1: Diagram`
+- `pairs2: Diagram`
 
 Returns `number`
 
@@ -1635,15 +1690,15 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 ##### `computeBottleneckDistanceForDimension(pairs1, pairs2, dimension)`
 
 ```typescript
-computeBottleneckDistanceForDimension(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number): number
+computeBottleneckDistanceForDimension(pairs1: Diagram, pairs2: Diagram, dimension: number): number
 ```
 
 Bottleneck distance between the pairs of one homology dimension of each diagram (pairs of other dimensions are checked, then ignored). See `computeBottleneckDistance`.
 
 Parameters:
 
-- `pairs1: PersistencePair[]`
-- `pairs2: PersistencePair[]`
+- `pairs1: Diagram`
+- `pairs2: Diagram`
 - `dimension: number`
 
 Returns `number`
@@ -1653,15 +1708,15 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 ##### `computeWassersteinDistance(pairs1, pairs2, q?)`
 
 ```typescript
-computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number
+computeWassersteinDistance(pairs1: Diagram, pairs2: Diagram, q: number = 2): number
 ```
 
 q-Wasserstein distance between two persistence diagrams, exact: `W_q` is the q-th root of the smallest total cost of a matching, where a matched pair costs its L-infinity distance to the power q and an unmatched point its L-infinity distance to the diagonal to the power q. Solved as a transport problem with the diagonal as one extra node on each side, by the network simplex of the Rust core; `q = Infinity` is the bottleneck distance.
 
 Parameters:
 
-- `pairs1: PersistencePair[]`
-- `pairs2: PersistencePair[]`
+- `pairs1: Diagram`
+- `pairs2: Diagram`
 - `q: number` (optional, default `2`) — Wasserstein exponent, at least 1 (default 2); `Infinity` for the bottleneck distance
 
 Returns `number`
@@ -1671,15 +1726,15 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**, **Wasserste
 ##### `computeWassersteinDistanceForDimension(pairs1, pairs2, dimension, q?)`
 
 ```typescript
-computeWassersteinDistanceForDimension(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, q: number = 2): number
+computeWassersteinDistanceForDimension(pairs1: Diagram, pairs2: Diagram, dimension: number, q: number = 2): number
 ```
 
 q-Wasserstein distance between the pairs of one homology dimension of each diagram (pairs of other dimensions are checked, then ignored). See `computeWassersteinDistance`.
 
 Parameters:
 
-- `pairs1: PersistencePair[]`
-- `pairs2: PersistencePair[]`
+- `pairs1: Diagram`
+- `pairs2: Diagram`
 - `dimension: number`
 - `q: number` (optional, default `2`)
 
@@ -1687,36 +1742,36 @@ Returns `number`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**, **Wasserstein: size limit**
 
-##### `computeWassersteinDistanceGreedy(pairs1, pairs2, q?)`
+##### `computeWassersteinDistanceGreedy(diagram1, diagram2, q?)`
 
 ```typescript
-computeWassersteinDistanceGreedy(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number
+computeWassersteinDistanceGreedy(diagram1: Diagram, diagram2: Diagram, q: number = 2): number
 ```
 
 Compute the retained greedy q-Wasserstein approximation. This is not optimal transport. For q = Infinity it delegates to exact bottleneck distance.
 
 Parameters:
 
-- `pairs1: PersistencePair[]`
-- `pairs2: PersistencePair[]`
+- `diagram1: Diagram`
+- `diagram2: Diagram`
 - `q: number` (optional, default `2`)
 
 Returns `number`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**
 
-##### `computeWassersteinDistanceForDimensionGreedy(pairs1, pairs2, dimension, q?)`
+##### `computeWassersteinDistanceForDimensionGreedy(diagram1, diagram2, dimension, q?)`
 
 ```typescript
-computeWassersteinDistanceForDimensionGreedy(pairs1: PersistencePair[], pairs2: PersistencePair[], dimension: number, q: number = 2): number
+computeWassersteinDistanceForDimensionGreedy(diagram1: Diagram, diagram2: Diagram, dimension: number, q: number = 2): number
 ```
 
 Compute the retained greedy q-Wasserstein approximation after filtering both diagrams to one homology dimension. This is not optimal transport.
 
 Parameters:
 
-- `pairs1: PersistencePair[]`
-- `pairs2: PersistencePair[]`
+- `diagram1: Diagram`
+- `diagram2: Diagram`
 - `dimension: number`
 - `q: number` (optional, default `2`)
 
@@ -1724,36 +1779,17 @@ Returns `number`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**
 
-#### Typed-array results, fused build + persistence, and complex handles
+#### Fused build + persistence, and complex handles
 
-The same complexes and pairs as the object methods above, bit for bit, without crossing the JS/wasm boundary once per simplex. `compute*Flat` returns the complex as typed arrays (`.flat`: `vertices` Int32Array, `offsets` Uint32Array of length n + 1, `filtrations` Float64Array) and builds `.simplices` objects only on first read. `compute*Pipeline` builds the complex and its persistence in one call and copies the complex out only with `{ withSimplices: true }`. `build*Handle` keeps the simplex tree in wasm until `dispose()`; the wasm heap is invisible to the JS collector, so dispose (or `using`) is the contract and the finalizer is only a net.
-
-##### `computeRipsComplexFlat(points, dimension, maxEdgeLength, maxSimplexDimension?)`
-
-```typescript
-computeRipsComplexFlat(points: number[] | Float64Array, dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3): LazyComplexResult
-```
-
-Same complex as `computeRipsComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
-
-Parameters:
-
-- `points: number[] | Float64Array`
-- `dimension: number`
-- `maxEdgeLength: number`
-- `maxSimplexDimension: number` (optional, default `3`)
-
-Returns `LazyComplexResult`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Flat typed-array ABI**
+The same complexes and pairs as the builders and `computePersistence`. `compute*Pipeline` builds the complex and its persistence in one call (`{ pairs, complex, extras }`) and copies the complex out only with `{ withSimplices: true }`. `build*Handle` keeps the complex in wasm until `dispose()`; the wasm heap is invisible to the JS collector, so dispose (or `using`) is the contract and the finalizer is only a net. The Čech builders' `*Flat` methods remain until their branch merges them into the builders.
 
 ##### `computeRipsPipeline(points, dimension, maxEdgeLength, maxSimplexDimension?, coeffField?, options?)`
 
 ```typescript
-computeRipsPipeline(points: number[] | Float64Array, dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+computeRipsPipeline(points: number[] | Float64Array, dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineResult
 ```
 
-`computeRipsComplex` + `computePersistence` in one wasm call, on the builder's own simplex tree. The complex is copied out only with `{ withSimplices: true }`.
+`computeRipsComplex` + `computePersistence` in one wasm call, on the builder's own complex: the same pairs, in the same order, without the complex crossing the boundary (it is copied out only with `{ withSimplices: true }`).
 
 Parameters:
 
@@ -1764,7 +1800,7 @@ Parameters:
 - `coeffField: number` (optional, default `2`)
 - `options: PipelineOptions` (optional, default `{}`)
 
-Returns `PipelineFlatResult`
+Returns `PipelineResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Flat typed-array ABI**
 
@@ -1774,7 +1810,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Flat typed-array
 buildRipsComplexHandle(points: number[] | Float64Array, dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3): ComplexHandle
 ```
 
-Build the `computeRipsComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done: the tree lives in the wasm heap, which the JS collector does not see.
+Build the `computeRipsComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done: the complex lives in the wasm heap, which the JS collector does not see. The documented order and the facets are computed on the first `persistence()` or `simplices()`.
 
 Parameters:
 
@@ -1787,53 +1823,36 @@ Returns `ComplexHandle`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Flat typed-array ABI**
 
-##### `computeWeightedAlphaComplexFlat(points, maxSquaredRadius?)`
-
-```typescript
-computeWeightedAlphaComplexFlat(points: Point3D[], maxSquaredRadius?: number): LazyComplexResult
-```
-
-Same complex as `computeWeightedAlphaComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
-
-Parameters:
-
-- `points: Point3D[]`
-- `maxSquaredRadius: number` (optional)
-
-Returns `LazyComplexResult`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Flat typed-array ABI**
-
 ##### `computeWeightedAlphaPipeline(points, maxSquaredRadius?, coeffField?, options?)`
 
 ```typescript
-computeWeightedAlphaPipeline(points: Point3D[], maxSquaredRadius?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+computeWeightedAlphaPipeline(points: Point3D[] | Float64Array, maxSquaredRadius?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineResult
 ```
 
-`computeWeightedAlphaComplex` + `computePersistence` in one wasm call, on the builder's own simplex tree. The complex is copied out only with `{ withSimplices: true }`.
+`computeWeightedAlphaComplex` + persistence in one wasm call, on the builder's own complex (the reducer runs in the builder's order, so the pairs are those of `computePersistence` on its output, possibly in another order). The complex is copied out only with `{ withSimplices: true }`.
 
 Parameters:
 
-- `points: Point3D[]`
+- `points: Point3D[] | Float64Array`
 - `maxSquaredRadius: number` (optional)
 - `coeffField: number` (optional, default `2`)
 - `options: PipelineOptions` (optional, default `{}`)
 
-Returns `PipelineFlatResult`
+Returns `PipelineResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Flat typed-array ABI**
 
 ##### `buildWeightedAlphaComplexHandle(points, maxSquaredRadius?)`
 
 ```typescript
-buildWeightedAlphaComplexHandle(points: Point3D[], maxSquaredRadius?: number): ComplexHandle
+buildWeightedAlphaComplexHandle(points: Point3D[] | Float64Array, maxSquaredRadius?: number): ComplexHandle
 ```
 
 Build the `computeWeightedAlphaComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
 
 Parameters:
 
-- `points: Point3D[]`
+- `points: Point3D[] | Float64Array`
 - `maxSquaredRadius: number` (optional)
 
 Returns `ComplexHandle`
@@ -1846,7 +1865,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Flat typed-arra
 computeCechComplexFlat(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): LazyComplexResult
 ```
 
-Same complex as `computeCechComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+Same complex as `computeCechComplex`, returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`).
 
 Parameters:
 
@@ -1865,7 +1884,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **�
 computeCechPipeline(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
 ```
 
-`computeCechComplex` + `computePersistence` in one wasm call. Same pairs as the two calls, including on the one-ulp facet/coface inversions this builder can emit (see WASM_HONESTY.md).
+`computeCechComplex` + persistence in one wasm call. Each face is lowered to its smallest coface first, so the one-ulp facet/coface inversions this builder can emit (which `computePersistence` refuses) are reduced as GUDHI's `insert_simplex_and_subfaces` reads them (see WASM_HONESTY.md).
 
 Parameters:
 
@@ -1899,31 +1918,10 @@ Returns `ComplexHandle`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
 
-##### `computeEllipsoidRipsComplexFlat(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
-
-```typescript
-computeEllipsoidRipsComplexFlat(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): LazyComplexResult
-```
-
-Same complex as `computeEllipsoidRipsComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
-
-Parameters:
-
-- `points: number[]`
-- `dimension: number`
-- `neighborhoodSize: number`
-- `axesMode: EllipsoidAxesMode`
-- `maxSimplexDimension: number` (optional, default `2`)
-- `maxFiltration: number` (optional)
-
-Returns `LazyComplexResult`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Flat typed-array ABI**
-
 ##### `computeEllipsoidRipsPipeline(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?, coeffField?, options?)`
 
 ```typescript
-computeEllipsoidRipsPipeline(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+computeEllipsoidRipsPipeline(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineResult
 ```
 
 `computeEllipsoidRipsComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`.
@@ -1939,7 +1937,7 @@ Parameters:
 - `coeffField: number` (optional, default `2`)
 - `options: PipelineOptions` (optional, default `{}`)
 
-Returns `PipelineFlatResult`
+Returns `PipelineResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Flat typed-array ABI**
 
@@ -1970,7 +1968,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Fla
 computeEllipsoidCechComplexFlat(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): LazyComplexResult
 ```
 
-Same complex as `computeEllipsoidCechComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+Same complex as `computeEllipsoidCechComplex`, returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`).
 
 Parameters:
 
@@ -2029,31 +2027,10 @@ Returns `ComplexHandle`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Flat typed-array ABI**
 
-##### `computeWingComplexFlat(points2d, q, theta, normalsOrK, maxSimplexDimension?, maxEps?)`
-
-```typescript
-computeWingComplexFlat(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY): LazyComplexResult
-```
-
-Same complex as `computeWingComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
-
-Parameters:
-
-- `points2d: number[]`
-- `q: number`
-- `theta: number`
-- `normalsOrK: number[] | number`
-- `maxSimplexDimension: number` (optional, default `3`)
-- `maxEps: number` (optional, default `Number.POSITIVE_INFINITY`)
-
-Returns `LazyComplexResult`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**, **Flat typed-array ABI**
-
 ##### `computeWingPipeline(points2d, q, theta, normalsOrK, maxSimplexDimension?, maxEps?, coeffField?, options?)`
 
 ```typescript
-computeWingPipeline(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+computeWingPipeline(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY, coeffField: number = 2, options: PipelineOptions = {}): PipelineResult
 ```
 
 `computeWingComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`.
@@ -2069,7 +2046,7 @@ Parameters:
 - `coeffField: number` (optional, default `2`)
 - `options: PipelineOptions` (optional, default `{}`)
 
-Returns `PipelineFlatResult`
+Returns `PipelineResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**, **Flat typed-array ABI**
 
@@ -2094,32 +2071,10 @@ Returns `ComplexHandle`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**, **Flat typed-array ABI**
 
-##### `computeBoxFiltrationFlat(points, dimension, stepSize, alpha, maxSteps?, maxSimplexDimension?, includeBoxes?)`
-
-```typescript
-computeBoxFiltrationFlat(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension: number = 3, includeBoxes: boolean = false): LazyComplexResult<BoxExtras>
-```
-
-Same complex as `computeBoxFiltration`, returned as typed arrays (`.flat`), with the same step, diagnostics and (opt-in) boxes; `.simplices` is built on first read.
-
-Parameters:
-
-- `points: number[]`
-- `dimension: number`
-- `stepSize: number`
-- `alpha: number`
-- `maxSteps: number` (optional)
-- `maxSimplexDimension: number` (optional, default `3`)
-- `includeBoxes: boolean` (optional, default `false`)
-
-Returns `LazyComplexResult<BoxExtras>`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Flat typed-array ABI**
-
 ##### `computeBoxFiltrationPipeline(points, dimension, stepSize, alpha, maxSteps?, maxSimplexDimension?, includeBoxes?, coeffField?, options?)`
 
 ```typescript
-computeBoxFiltrationPipeline(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension: number = 3, includeBoxes: boolean = false, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult<BoxExtras>
+computeBoxFiltrationPipeline(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension: number = 3, includeBoxes: boolean = false, coeffField: number = 2, options: PipelineOptions = {}): PipelineResult<BoxExtras>
 ```
 
 `computeBoxFiltration` + `computePersistence` in one wasm call. `extras` carries the step, diagnostics and (opt-in) boxes either way.
@@ -2136,7 +2091,7 @@ Parameters:
 - `coeffField: number` (optional, default `2`)
 - `options: PipelineOptions` (optional, default `{}`)
 
-Returns `PipelineFlatResult<BoxExtras>`
+Returns `PipelineResult<BoxExtras>`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Flat typed-array ABI**
 
@@ -2162,29 +2117,10 @@ Returns `ComplexHandle<BoxExtras>`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Flat typed-array ABI**
 
-##### `computeKFoldCoverComplexFlat(points, k, maxSquaredRadius?, maxSimplexDimension?)`
-
-```typescript
-computeKFoldCoverComplexFlat(points: number[] | Float64Array, k: number, maxSquaredRadius?: number, maxSimplexDimension: number = 3): LazyComplexResult<KFoldExtras>
-```
-
-Same complex as `computeKFoldCoverComplex`, returned as typed arrays (`.flat`), with the same `mosaicVertices` and `diagnostics`; `.simplices` is built on first read.
-
-Parameters:
-
-- `points: number[] | Float64Array`
-- `k: number`
-- `maxSquaredRadius: number` (optional)
-- `maxSimplexDimension: number` (optional, default `3`)
-
-Returns `LazyComplexResult<KFoldExtras>`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **Flat typed-array ABI**
-
 ##### `computeKFoldCoverPipeline(points, k, maxSquaredRadius?, maxSimplexDimension?, coeffField?, options?)`
 
 ```typescript
-computeKFoldCoverPipeline(points: number[] | Float64Array, k: number, maxSquaredRadius?: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult<KFoldExtras>
+computeKFoldCoverPipeline(points: number[] | Float64Array, k: number, maxSquaredRadius?: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineResult<KFoldExtras>
 ```
 
 `computeKFoldCoverComplex` + `computePersistence` in one wasm call. `extras` carries `mosaicVertices` and `diagnostics` either way.
@@ -2198,7 +2134,7 @@ Parameters:
 - `coeffField: number` (optional, default `2`)
 - `options: PipelineOptions` (optional, default `{}`)
 
-Returns `PipelineFlatResult<KFoldExtras>`
+Returns `PipelineResult<KFoldExtras>`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **Flat typed-array ABI**
 
@@ -2220,23 +2156,6 @@ Parameters:
 Returns `ComplexHandle<KFoldExtras>`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **Flat typed-array ABI**
-
-##### `computePersistenceFlat(complex, coeffField?)`
-
-```typescript
-computePersistenceFlat(complex: FlatSimplices | { readonly flat: FlatSimplices }, coeffField: number = 2): PersistenceResult & { readonly flatPairs: Float64Array }
-```
-
-Persistence of a complex held as flat arrays (a `.flat` from any flat result, or arrays you built). Same tree construction and same pairs as computePersistence on the equivalent Simplex[].
-
-Parameters:
-
-- `complex: FlatSimplices | { readonly flat: FlatSimplices }`
-- `coeffField: number` (optional, default `2`)
-
-Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Flat typed-array ABI**, **Persistence of explicit complexes**
 
 ##### `complexHandleCount()`
 
@@ -2441,11 +2360,10 @@ the smallest margin is against CubicalRipser on the large cubical inputs,
 1.9x by minimum (1024x1024 V-construction and 64^3 noise) and 1.8x by median
 (64^3 noise). Protocol, all libraries and notes:
 [`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md). The
-class methods that run the core now return pair objects as well as
-`flatPairs`, which these timings of the bare engine call did not include: on
+class methods that run the core return the same Float64Array of pairs; on
 2026-10-05 (another 1024x1024 image, other load) `computeCubicalPersistence2D`
 took 75.5 ms and the V-construction 69.8 ms (minimum,
-`benchmarks/engine_routing/`).
+`benchmarks/engine_routing/`, when those methods also built pair objects).
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
@@ -2597,24 +2515,25 @@ tda-wasm/
 ```typescript
 // Detect topological features in point clouds (Rips is experimental)
 const complex = gudhi.computeRipsComplex(pointCloud, 3, 1.0);
-const persistence = gudhi.computePersistence(complex.simplices);
+const pairs = gudhi.computePersistence(complex); // Float64Array [dimension, birth, death] * m
 
 // Count loops and voids
-const loops = persistence.pairsByDimension[1] || 0;
-const voids = persistence.pairsByDimension[2] || 0;
+const count = (d) => { let n = 0; for (let i = 0; i < pairs.length; i += 3) if (pairs[i] === d) n++; return n; };
+const loops = count(1);
+const voids = count(2);
 ```
 
 ### 2. Image Processing
 
 ```typescript
 // Analyze grayscale image topology
-const persistence = gudhi.computeCubicalPersistence2D(imageData, width, height);
+const pairs = gudhi.computeCubicalPersistence2D(imageData, width, height);
 
 // Count classes alive at each filtration value (intervals are [birth, death))
 const filtration = Array.from({length: 256}, (_, i) => i);
 const betti = filtration.map(value => {
   const byDimension = [];
-  for (const pair of persistence.pairs) {
+  for (const pair of materialize(pairs)) {
     if (pair.birth <= value && value < pair.death) {
       byDimension[pair.dimension] = (byDimension[pair.dimension] || 0) + 1;
     }
@@ -2628,7 +2547,7 @@ const betti = filtration.map(value => {
 ```typescript
 // Convert persistence diagram to fixed-size vector
 const image = gudhi.computePersistenceImage(
-  persistence.pairs,
+  pairs,     // the Float64Array (or materialize(pairs))
   [50, 50],  // 50x50 = 2500 features
   'auto',
   0.05
@@ -2642,14 +2561,11 @@ const features = image.image;  // length: 2500
 
 ```typescript
 // Compare two shapes via persistence diagrams
-const diagram1 = gudhi.computePersistence(complex1.simplices);
-const diagram2 = gudhi.computePersistence(complex2.simplices);
+const diagram1 = gudhi.computePersistence(complex1);
+const diagram2 = gudhi.computePersistence(complex2);
 
 // Bottleneck distance (stable metric)
-const similarity = gudhi.computeBottleneckDistance(
-  diagram1.pairs,
-  diagram2.pairs
-);
+const similarity = gudhi.computeBottleneckDistance(diagram1, diagram2);
 ```
 
 ## Contributing

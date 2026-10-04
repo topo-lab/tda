@@ -26,7 +26,7 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatten, flatComplexStats } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -52,8 +52,16 @@ function key(vertices) {
   return [...vertices].sort((a, b) => a - b).join(',');
 }
 
+/**
+ * The simplices of a builder result as objects: computeEllipsoidCechComplex
+ * still returns { simplices }, computeEllipsoidRipsComplex returns typed arrays.
+ */
+function simplicesOf(result) {
+  return result.simplices ?? materialize(result);
+}
+
 function valueMap(result) {
-  return new Map(result.simplices.map((s) => [key(s.vertices), s.filtration]));
+  return new Map(simplicesOf(result).map((s) => [key(s.vertices), s.filtration]));
 }
 
 let shared;
@@ -111,7 +119,7 @@ test('computeEllipsoidCechComplex - 1-skeleton is identical to the Rips-type one
       const nerve = gudhi.computeEllipsoidCechComplex(points, dim, 7, axes, 2);
       const flag = gudhi.computeEllipsoidRipsComplex(points, dim, 7, axes, 2);
       const flagEdges = new Map(
-        flag.simplices.filter((s) => s.vertices.length === 2)
+        materialize(flag).filter((s) => s.vertices.length === 2)
           .map((s) => [key(s.vertices), s.filtration]));
       const nerveEdges = nerve.simplices.filter((s) => s.vertices.length === 2);
       assert.strictEqual(nerveEdges.length, flagEdges.size,
@@ -147,13 +155,14 @@ test('computeEllipsoidCechComplex - is a subcomplex of the flag complex, never t
   // (40 / 104 / 135 / 139 by dimension) against flag 490 (40 / 104 / 153 / 193).
   // The 1-skeletons agree exactly and the difference is entirely in dimension
   // 2 and up, which is where the two definitions part company.
-  assert.ok(nerve.simplices.length < flag.simplices.length,
-    `expected strict containment, got nerve ${nerve.simplices.length} vs flag ${flag.simplices.length}`);
-  assert.strictEqual(nerve.dimensionCounts[1], flag.dimensionCounts[1]);
-  assert.ok(nerve.dimensionCounts[2] < flag.dimensionCounts[2],
-    `expected fewer nerve triangles: ${nerve.dimensionCounts[2]} vs ${flag.dimensionCounts[2]}`);
-  assert.ok(nerve.dimensionCounts[3] < flag.dimensionCounts[3],
-    `expected fewer nerve tetrahedra: ${nerve.dimensionCounts[3]} vs ${flag.dimensionCounts[3]}`);
+  const flagCounts = flatComplexStats(flag).dimensionCounts;
+  assert.ok(nerve.simplices.length < flag.filtrations.length,
+    `expected strict containment, got nerve ${nerve.simplices.length} vs flag ${flag.filtrations.length}`);
+  assert.strictEqual(nerve.dimensionCounts[1], flagCounts[1]);
+  assert.ok(nerve.dimensionCounts[2] < flagCounts[2],
+    `expected fewer nerve triangles: ${nerve.dimensionCounts[2]} vs ${flagCounts[2]}`);
+  assert.ok(nerve.dimensionCounts[3] < flagCounts[3],
+    `expected fewer nerve tetrahedra: ${nerve.dimensionCounts[3]} vs ${flagCounts[3]}`);
 });
 
 test('computeEllipsoidCechComplex - without a cutoff the two complexes differ only in their values', async () => {
@@ -166,8 +175,8 @@ test('computeEllipsoidCechComplex - without a cutoff the two complexes differ on
   const points = randomCloud(18, 2, 0x0FF);
   const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 7, 2, 2);
   const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 7, 2, 2);
-  assert.strictEqual(nerve.simplices.length, flag.simplices.length);
-  assert.deepStrictEqual(nerve.dimensionCounts, flag.dimensionCounts);
+  assert.strictEqual(nerve.simplices.length, flag.filtrations.length);
+  assert.deepStrictEqual(nerve.dimensionCounts, flatComplexStats(flag).dimensionCounts);
 
   const flagValues = valueMap(flag);
   let later = 0;
@@ -291,7 +300,9 @@ test('computeEllipsoidCechComplex - feeds persistence and outlives the flag comp
   // does not, and the difference is large.
   const gudhi = await instance();
   const { points } = await dataset('noisy_circle_2d');
-  const bars = (result) => gudhi.computePersistence(result.simplices, 2).pairs
+  // computePersistence takes a flat complex: flatten() the nerve's object
+  // list; the flag builder already returns typed arrays.
+  const bars = (result) => materialize(gudhi.computePersistence(result.simplices ? flatten(result.simplices) : result, 2))
     .filter((p) => p.dimension === 1 && Number.isFinite(p.death))
     .map((p) => ({ birth: p.birth, death: p.death, life: p.death - p.birth }))
     .sort((a, b) => b.life - a.life);

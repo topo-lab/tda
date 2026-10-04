@@ -13,7 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatComplexStats } from '../dist/persistent_cohomology.js';
 
 // GUDHI official example data from documentation
 const GUDHI_EXAMPLE_DATA = {
@@ -65,11 +65,9 @@ test('WASM validation against GUDHI official example', async () => {
   console.log('\nComputing weighted alpha complex...');
   const result = gudhi.computeWeightedAlphaComplex(GUDHI_EXAMPLE_DATA.points);
 
-  const simplices = result.simplices;
-  const dimensionCounts = result.dimensionCounts;
-  const maxDim = result.dimension;
+  const simplices = materialize(result);
+  const { dimensionCounts, dimension: maxDim, vertices: numVertices } = flatComplexStats(result);
   const totalSimplices = simplices.length;
-  const numVertices = result.vertices;
 
   console.log('\n' + '='.repeat(70));
   console.log('RESULTS');

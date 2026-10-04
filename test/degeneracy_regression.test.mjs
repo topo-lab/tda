@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 let shared;
 async function instance() {
@@ -36,7 +36,7 @@ test('box_filtration - duplicate points connect at filtration 0', async () => {
   );
   // Duplicate boxes always coincide — a well-defined pair.
   const map = new Map();
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const key = s.vertices.sort((a, b) => a - b).join(',');
     map.set(key, s.filtration);
   }
@@ -67,13 +67,13 @@ test('box_filtration - single point and empty cloud', async () => {
   const gudhi = await instance();
 
   const empty = gudhi.computeBoxFiltration([], 2, 0.5, 0.5, undefined, 2, true);
-  assert.strictEqual(empty.simplices.length, 0, 'empty cloud has no simplices');
+  assert.strictEqual(empty.filtrations.length, 0, 'empty cloud has no simplices');
   assert.strictEqual(empty.numSteps, 0);
 
   const single = gudhi.computeBoxFiltration(
     [1, 2, 3], 3, 0.5, 0.5, undefined, 2, true
   );
-  assert.strictEqual(single.simplices.length, 1);
+  assert.strictEqual(single.filtrations.length, 1);
   assert.strictEqual(single.numEdges, 0);
   assert.strictEqual(single.numSteps, 0);
 });
@@ -89,8 +89,10 @@ test('box_filtration - two calls on identical input are bit-identical', async ()
     0, 0, 0, 0.9, 0.2, 0.1, 0.3, 1.1, 0.4, 1.2, 1.0, 0.8,
     0.2, 0.4, 1.3, 1.4, 0.1, 1.1
   ];
-  const first = gudhi.computeBoxFiltration(points, 3, 0.2, 0.5, undefined, 3, true);
-  const second = gudhi.computeBoxFiltration(points, 3, 0.2, 0.5, undefined, 3, true);
+  const firstFlat = gudhi.computeBoxFiltration(points, 3, 0.2, 0.5, undefined, 3, true);
+  const secondFlat = gudhi.computeBoxFiltration(points, 3, 0.2, 0.5, undefined, 3, true);
+  const first = { simplices: materialize(firstFlat), diagnostics: firstFlat.diagnostics };
+  const second = { simplices: materialize(secondFlat), diagnostics: secondFlat.diagnostics };
 
   assert.strictEqual(first.simplices.length, second.simplices.length);
   for (let i = 0; i < first.simplices.length; i++) {
@@ -115,11 +117,11 @@ test('box_filtration - result order does not affect persistence diagram', async 
   const gudhi = await instance();
   const points = [0, 0, 0.7, 0.2, 2, 1.5, 1, -1];
   const result = gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, 5, 2);
-  const persistence = gudhi.computePersistence(result.simplices, 2);
+  const persistence = gudhi.computePersistence(result, 2);
 
   // Persistence pairs are the canonical representation; the array order of
   // the simplices themselves is not guaranteed stable.
-  const pairs = persistence.pairs.filter(
+  const pairs = materialize(persistence).filter(
     (p) => p.dimension === 1 && Number.isFinite(p.death)
   );
   assert.ok(pairs.length > 0 || pairs.length === 0); // structural check only

@@ -31,7 +31,7 @@ import {
   ladderIntervalName,
   clnCatalogue,
 } from '../dist/ladder.js';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 import {
   exampleXa,
   exampleXb,
@@ -244,14 +244,14 @@ test('CL(1)…CL(3) from data agree with the interval approximation on the same 
 /** Row diagram of a Rips filtration from computeRipsPersistence, in ladder indices (death exclusive). */
 function rowDiagram(gudhi, points, thresholds, q) {
   const flat = points.flat();
-  const res = gudhi.computeRipsPersistence(flat, 2, q, thresholds[thresholds.length - 1], 2);
+  const pairs = materialize(gudhi.computeRipsPersistence(flat, 2, q, thresholds[thresholds.length - 1], 2));
   const n = thresholds.length;
   const index = (value) => {
     const i = thresholds.findIndex((t) => value <= t);
     return i < 0 ? n + 1 : i + 1;
   };
   const counts = new Map();
-  for (const p of res.pairs) {
+  for (const p of pairs) {
     if (p.dimension !== q) continue;
     const b = index(p.birth);
     const d = Number.isFinite(p.death) ? index(p.death) : n + 1;

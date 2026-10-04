@@ -1,13 +1,13 @@
 /**
  * Core type definitions for tda-wasm.
  *
- * Shared across modules. Rips complexes reuse `AlphaComplexResult`; the
- * default Rips methods are backed by GUDHI `Rips_complex`;
- * `computeRipsPersistenceRipser*` is a separate Ripser persistence path.
- * q-Wasserstein lives on `GudhiPersistentCohomology`; default methods use
- * Hera optimal transport and explicit `*Greedy` methods retain the legacy
- * approximation.
+ * Shared across modules. The builders return typed arrays (`FlatSimplices`
+ * in flat_abi.ts); the object shapes here (`Simplex`, `AlphaComplexResult`)
+ * are what `materialize()` builds and what the Čech and witness builders
+ * still return.
  */
+
+import type { FlatSimplices } from './flat_abi.js';
 
 /**
  * 3D point with a separate weight for weighted alpha complexes.
@@ -31,18 +31,16 @@ export interface WeightedPoint3D extends Point3D {}
  * Simplex representation with vertices and filtration value
  */
 export interface Simplex {
-  /** Vertex indices into the input cloud, ascending. */
+  /** Vertex ids (the builders list them in decreasing order). */
   vertices: number[];
   /** The value at which this simplex enters the filtration. */
   filtration: number;
 }
 
 /**
- * Result from simplicial complex computation (alpha, Rips, Cech, cubical).
- * Default Rips methods use GUDHI Rips_complex; Ripser persistence is separate;
- * explicit Manual methods retain
- * the former simplex-tree expansion fallback.
- * Wrapper Wasserstein APIs are independent of this result type.
+ * Object result of the Čech, ellipsoidal Čech and witness builders
+ * (`computeCechComplex`, `computeEllipsoidCechComplex`,
+ * `computeEuclideanWitnessComplex`); every other builder returns typed arrays.
  */
 export interface AlphaComplexResult {
   /** Every simplex of the complex, in filtration order. */
@@ -213,13 +211,14 @@ export interface KFoldCoverDiagnostics {
 }
 
 /**
- * Result of `computeKFoldCoverComplex`.
+ * Result of `computeKFoldCoverComplex`: the complex as typed arrays, plus the
+ * mosaic and the diagnostics.
  *
- * Vertex ids in `simplices` index into `mosaicVertices`, NOT into the input
+ * Vertex ids in `vertices` index into `mosaicVertices`, NOT into the input
  * point array: a vertex of the order-k Delaunay mosaic stands for a k-subset
  * of the input, namely the k points that are nearest to its Voronoi domain.
  */
-export interface KFoldCoverResult extends AlphaComplexResult {
+export interface KFoldCoverResult extends FlatSimplices {
   /** mosaicVertices[i] is the sorted k-subset of input indices for vertex i. */
   mosaicVertices: number[][];
   diagnostics: KFoldCoverDiagnostics;
@@ -257,13 +256,14 @@ export interface BoxExtent {
 }
 
 /**
- * Result of `computeBoxFiltration`.
+ * Result of `computeBoxFiltration`: the complex as typed arrays, plus the
+ * grid, the diagnostics and (opt-in) the grown boxes.
  *
  * Vertex ids index into the input points directly: box `i` grew from point
  * `i`. Filtration values are exactly the grid `{0, stepSize, ..., numSteps *
  * stepSize}`.
  */
-export interface BoxFiltrationResult extends AlphaComplexResult {
+export interface BoxFiltrationResult extends FlatSimplices {
   /** m: the number of growth steps taken. */
   numSteps: number;
   /** π: the growth increment and the filtration grid spacing. */
@@ -395,18 +395,6 @@ export function coordinatesToPoints(coords: number[]): Point3D[] {
 // =============================================================================
 // CUBICAL COMPLEX TYPES
 // =============================================================================
-
-/**
- * Result from cubical complex computation
- */
-export interface CubicalComplexResult {
-  /** Cells with filtration values (cell_id as single-element vertex array) */
-  simplices: Simplex[];
-  /** Grid dimensions used */
-  dimensions: number[];
-  /** Total number of cells */
-  totalCells: number;
-}
 
 /**
  * Validates cubical complex input dimensions and data

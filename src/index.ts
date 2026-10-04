@@ -14,11 +14,13 @@ export {
 // Re-export types
 export * from './persistent_cohomology_types.js';
 export * from './types.js';
-// Flat typed-array ABI: lazy object layer, flat persistence
-// results, ComplexHandle, and the fused-call result/option types.
+// Typed-array forms, materialize()/flatten(), ComplexHandle, and the
+// fused-call result/option types.
 export * from './flat_abi.js';
 export type {
+  Diagram,
   PipelineOptions,
+  PipelineResult,
   PipelineFlatResult,
   KFoldExtras,
   BoxExtras

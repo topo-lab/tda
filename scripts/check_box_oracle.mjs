@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology } from '../dist/index.js';
+import { GudhiPersistentCohomology, materialize, flatComplexStats } from '../dist/index.js';
 const engine = new GudhiPersistentCohomology();
 await engine.initialize();
 const cases = [];
@@ -11,7 +11,11 @@ try {
   for (const dimension of [2,3]) for (const alpha of [0,0.3,0.5,0.7,1]) for (let trial=0; trial<4; trial++) {
     const points = Array.from({length:6*dimension}, () => Math.round(random()*16)/8);
     if (trial===0) points.splice(5*dimension, dimension, ...points.slice(0,dimension));
-    cases.push({result:engine.computeBoxFiltration(points,dimension,0.25,alpha,8,3,true), maxDimension:3});
+    const box = engine.computeBoxFiltration(points,dimension,0.25,alpha,8,3,true);
+    // The verifier reads the object form: the simplex list, the vertex count,
+    // the dimension and the extras.
+    const { vertices, offsets, filtrations, ...extras } = box;
+    cases.push({result:{...extras, ...flatComplexStats(box), simplices:materialize(box)}, maxDimension:3});
   }
 } finally { engine.dispose(); }
 const verifier = fileURLToPath(new URL('./verify_box_nerve.py', import.meta.url));

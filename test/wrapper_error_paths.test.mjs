@@ -5,6 +5,8 @@ import { createInsertOp } from '../dist/types.js';
 
 const point = { x: 0, y: 0, z: 0, weight: 0 };
 const simplex = { vertices: [0], filtration: 0 };
+// The functions that take a complex take it as typed arrays.
+const complex = { vertices: Int32Array.of(0), offsets: Uint32Array.of(0, 1), filtrations: Float64Array.of(0) };
 const pair = { dimension: 0, birth: 0, death: 1 };
 
 test('all direct WASM-backed methods reject use before initialization', () => {
@@ -24,15 +26,15 @@ test('all direct WASM-backed methods reject use before initialization', () => {
     () => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3),
     () => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5),
     () => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0),
-    () => gudhi.computePersistence([simplex]),
-    () => gudhi.computeBettiNumbers([simplex], 0),
+    () => gudhi.computePersistence(complex),
+    () => gudhi.computeBettiNumbers(complex, 0),
     () => gudhi.computeBottleneckDistance([], []),
     () => gudhi.computeBottleneckDistanceForDimension([], [], 0),
     () => gudhi.computeWassersteinDistance([], []),
     () => gudhi.computeWassersteinDistanceForDimension([], [], 0),
     () => gudhi.computeWassersteinDistanceGreedy([], []),
     () => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0),
-    () => gudhi.computeBettiCurve([simplex], [0]),
+    () => gudhi.computeBettiCurve(complex, [0]),
     () => gudhi.computePersistenceLandscape([pair], 1, [0]),
     () => gudhi.computePersistenceImage([pair], 1, 'auto'),
     () => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]),
@@ -100,36 +102,35 @@ function throwingModule() {
     VectorSimplexData: FakeVector,
     VectorPersistencePair: FakeVector,
     SimplexData: FakeSimplexData,
-    computeWeightedAlphaComplex3D: fail,
-    computeRipsComplex: fail,
-    computeRipsComplexFromDistanceMatrix: fail,
+    weightedAlphaComplexFlat: fail,
+    ripsComplexFlat: fail,
+    ripsComplexFromMatrixFlat: fail,
     ripsPersistenceFlat: fail,
     ripsPersistenceFromDistanceMatrixFlat: fail,
     computeCechComplex: fail,
-    computeKFoldCoverComplex: fail,
-    computeEllipsoidRipsComplex: fail,
+    kFoldCoverComplexFlat: fail,
+    ellipsoidRipsComplexFlat: fail,
     computeEllipsoidCechComplex: fail,
     computeEllipsoidGeometry: fail,
-    computeWingComplex: fail,
+    wingComplexFlat: fail,
     computeWingGeometry: fail,
-    computeBoxFiltration: fail,
+    boxFiltrationFlat: fail,
     computeEuclideanWitnessComplex: fail,
-    computePersistence: fail,
-    computeBettiNumbers: fail,
+    persistenceFlat: fail,
+    bettiNumbersFlat: fail,
+    bettiCurveFlat: fail,
     bottleneckDistanceFlat: fail,
     wassersteinDistanceFlat: fail,
     computeWassersteinDistanceGreedy: fail,
     computeWassersteinDistanceForDimensionGreedy: fail,
-    computeBettiCurve: fail,
     computePersistenceLandscape: fail,
     computePersistenceImage: fail,
     computeZigzagPersistenceFromFlat: fail,
     computeFilteredZigzagPersistenceFromFlat: fail,
-    computeCubicalComplex: fail,
-    computeCubicalComplex2D: fail,
-    computeCubicalComplex3D: fail,
+    cubicalComplexFlat: fail,
     cubicalPersistenceFlat: fail,
     cubicalVertexPersistenceFlat: fail,
+    computeVolumeOptimalCycle: fail,
   };
 }
 
@@ -154,15 +155,15 @@ test('wrapper catch paths add context and release temporary vectors', () => {
     [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: backend failed/],
     [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: backend failed/],
     [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
-    [() => gudhi.computePersistence([simplex]), /Persistence computation failed: backend failed/],
-    [() => gudhi.computeBettiNumbers([simplex], 0), /Betti numbers computation failed: backend failed/],
+    [() => gudhi.computePersistence(complex), /Persistence computation failed: backend failed/],
+    [() => gudhi.computeBettiNumbers(complex, 0), /Betti numbers computation failed: backend failed/],
     [() => gudhi.computeBottleneckDistance([], []), /Bottleneck distance computation failed: backend failed/],
     [() => gudhi.computeBottleneckDistanceForDimension([], [], 0), /Bottleneck distance computation failed: backend failed/],
     [() => gudhi.computeWassersteinDistance([], []), /Wasserstein distance computation failed: backend failed/],
     [() => gudhi.computeWassersteinDistanceForDimension([], [], 0), /Wasserstein distance computation failed: backend failed/],
     [() => gudhi.computeWassersteinDistanceGreedy([], []), /Greedy Wasserstein distance computation failed: backend failed/],
     [() => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0), /Greedy Wasserstein distance computation failed: backend failed/],
-    [() => gudhi.computeBettiCurve([simplex], [0]), /Betti curve computation failed: backend failed/],
+    [() => gudhi.computeBettiCurve(complex, [0]), /Betti curve computation failed: backend failed/],
     [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: backend failed/],
     [() => gudhi.computePersistenceImage([pair], 1, { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 }), /Persistence image computation failed: backend failed/],
     [() => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]), /Zigzag persistence computation failed: backend failed/],
@@ -177,27 +178,26 @@ test('wrapper catch paths add context and release temporary vectors', () => {
   assert.ok(FakeVector.instances.every(vector => vector.deleted), 'all allocated vectors should be deleted');
 });
 
-test('cubical wrappers release temporary vectors when the backend throws', () => {
+test('cubical wrappers pass typed arrays (no embind vector to leak) and keep the backend error', () => {
   const gudhi = new GudhiPersistentCohomology();
   gudhi.module = throwingModule();
   gudhi.initialized = true;
   FakeVector.instances = [];
 
   const calls = [
-    () => gudhi.computeCubicalComplex([1, 1], [0]),
-    () => gudhi.computeCubicalComplex2D([0], 1, 1),
-    () => gudhi.computeCubicalComplex3D([0], 1, 1, 1),
-    () => gudhi.computeCubicalPersistence([1, 1], [0]),
-    () => gudhi.computeCubicalPersistence2D([0], 1, 1),
-    () => gudhi.computeCubicalPersistenceFromVertices2D([0], 1, 1),
+    [() => gudhi.computeCubicalComplex([1, 1], [0]), /Cubical complex computation failed: backend failed/],
+    [() => gudhi.computeCubicalComplex2D([0], 1, 1), /Cubical complex computation failed: backend failed/],
+    [() => gudhi.computeCubicalComplex3D([0], 1, 1, 1), /Cubical complex computation failed: backend failed/],
+    [() => gudhi.computeCubicalPersistence([1, 1], [0]), /backend failed/],
+    [() => gudhi.computeCubicalPersistence2D([0], 1, 1), /backend failed/],
+    [() => gudhi.computeCubicalPersistenceFromVertices2D([0], 1, 1), /backend failed/],
   ];
 
-  for (const call of calls) {
-    assert.throws(call, /backend failed/);
+  for (const [call, expected] of calls) {
+    assert.throws(call, expected);
   }
 
-  assert.ok(FakeVector.instances.length > 0);
-  assert.ok(FakeVector.instances.every(vector => vector.deleted), 'all allocated vectors should be deleted');
+  assert.strictEqual(FakeVector.instances.length, 0, 'the cubical wrappers allocate no embind vector');
 });
 
 test('WASM allocation failures keep method context and do not mask the original error', () => {
@@ -219,20 +219,22 @@ test('WASM allocation failures keep method context and do not mask the original 
   gudhi.initialized = true;
 
   const cases = [
-    [() => gudhi.computeWeightedAlphaComplex([point]), /Alpha complex computation failed: WASM allocation failed/],
-    [() => gudhi.computeRipsComplex([0, 0, 1, 0], 2, 1), /Rips complex computation failed: WASM allocation failed/],
-    [() => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1), /Rips complex from distance matrix computation failed: WASM allocation failed/],
+    // The typed-array builders and the persistence of a complex allocate no
+    // embind vector: their failure is the backend's, with the same context.
+    [() => gudhi.computeWeightedAlphaComplex([point]), /Alpha complex computation failed: backend failed/],
+    [() => gudhi.computeRipsComplex([0, 0, 1, 0], 2, 1), /Rips complex computation failed: backend failed/],
+    [() => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1), /Rips complex from distance matrix computation failed: backend failed/],
     [() => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1), /Čech complex computation failed: WASM allocation failed/],
-    [() => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 1), /k-fold cover complex computation failed: WASM allocation failed/],
-    [() => gudhi.computeEllipsoidRipsComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoid complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 1), /k-fold cover complex computation failed: backend failed/],
+    [() => gudhi.computeEllipsoidRipsComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoid complex computation failed: backend failed/],
     [() => gudhi.computeEllipsoidCechComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoidal Čech complex computation failed: WASM allocation failed/],
     [() => gudhi.computeEllipsoidGeometry([0, 0, 1, 0], 2, 2, 1), /Ellipsoid geometry computation failed: WASM allocation failed/],
-    [() => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing complex computation failed: WASM allocation failed/],
+    [() => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing complex computation failed: backend failed/],
     [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: WASM allocation failed/],
-    [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: WASM allocation failed/],
+    [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: backend failed/],
     [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: WASM allocation failed/],
-    [() => gudhi.computePersistence([simplex]), /Persistence computation failed: WASM allocation failed/],
-    [() => gudhi.computeBettiNumbers([simplex], 0), /Betti numbers computation failed: WASM allocation failed/],
+    [() => gudhi.computePersistence(complex), /Persistence computation failed: backend failed/],
+    [() => gudhi.computeBettiNumbers(complex, 0), /Betti numbers computation failed: backend failed/],
     // The exact distances pass typed arrays and allocate no embind vector:
     // their failure is the backend's, with the same context.
     [() => gudhi.computeBottleneckDistance([], []), /Bottleneck distance computation failed: backend failed/],
@@ -241,7 +243,7 @@ test('WASM allocation failures keep method context and do not mask the original 
     [() => gudhi.computeWassersteinDistanceForDimension([], [], 0), /Wasserstein distance computation failed: backend failed/],
     [() => gudhi.computeWassersteinDistanceGreedy([], []), /Greedy Wasserstein distance computation failed: WASM allocation failed/],
     [() => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0), /Greedy Wasserstein distance computation failed: WASM allocation failed/],
-    [() => gudhi.computeBettiCurve([simplex], [0]), /Betti curve computation failed: WASM allocation failed/],
+    [() => gudhi.computeBettiCurve(complex, [0]), /Betti curve computation failed: backend failed/],
     [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: WASM allocation failed/],
     [() => gudhi.computePersistenceImage([pair], 1, { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 }), /Persistence image computation failed: WASM allocation failed/],
     [() => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]), /Zigzag persistence computation failed: WASM allocation failed/],
@@ -267,9 +269,11 @@ test('simplex-vector construction failure releases the partially built vector', 
   gudhi.initialized = true;
   FakeVector.instances = [];
 
+  // computePersistence takes typed arrays now; the volume-optimal cycles are
+  // the methods that still build an embind simplex vector.
   assert.throws(
-    () => gudhi.computePersistence([simplex]),
-    /Persistence computation failed: vector fill failed/
+    () => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1),
+    /Volume-optimal cycle computation failed: vector fill failed/
   );
 
   assert.ok(FakeVector.instances.every(vector => vector.deleted));

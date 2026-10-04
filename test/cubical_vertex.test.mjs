@@ -6,10 +6,11 @@
  */
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
+/** Sorted pair objects; persistence methods return a Float64Array [dimension, birth, death] * m. */
 function sortedPairs(pairs) {
-  return pairs
+  return (pairs instanceof Float64Array ? materialize(pairs) : pairs)
     .map(({ dimension, birth, death }) => ({ dimension, birth, death }))
     .sort((a, b) =>
       a.dimension - b.dimension || a.birth - b.birth || a.death - b.death
@@ -33,12 +34,15 @@ describe('computeCubicalPersistenceFromVertices2D', () => {
       0, 0, 0,
     ], 3, 3);
 
-    assert.deepStrictEqual(sortedPairs(result.pairs), [
+    assert.ok(result instanceof Float64Array, 'pairs come back as a Float64Array');
+    assert.deepStrictEqual(sortedPairs(result), [
       { dimension: 0, birth: 0, death: Infinity },
       { dimension: 1, birth: 0, death: 5 },
     ]);
-    assert.deepStrictEqual(result.pairsByDimension, { 0: 1, 1: 1 });
-    assert.strictEqual(result.essentialCount, 1);
+    // one pair per dimension, one essential (was result.pairsByDimension / essentialCount)
+    const list = materialize(result);
+    assert.deepStrictEqual(list.map((p) => p.dimension).sort(), [0, 1]);
+    assert.strictEqual(list.filter((p) => p.death === Infinity).length, 1);
   });
 
   test('axis adjacency does not connect diagonal vertices early', () => {
@@ -46,7 +50,7 @@ describe('computeCubicalPersistenceFromVertices2D', () => {
       0, 2,
       2, 1,
     ], 2, 2);
-    assert.deepStrictEqual(sortedPairs(result.pairs), [
+    assert.deepStrictEqual(sortedPairs(result), [
       { dimension: 0, birth: 0, death: Infinity },
       { dimension: 0, birth: 1, death: 2 },
     ]);
@@ -57,7 +61,7 @@ describe('computeCubicalPersistenceFromVertices2D', () => {
     values[6] = 3;
     values[8] = 5;
     const result = gudhi.computeCubicalPersistenceFromVertices2D(values, 5, 3);
-    assert.deepStrictEqual(sortedPairs(result.pairs), [
+    assert.deepStrictEqual(sortedPairs(result), [
       { dimension: 0, birth: 0, death: Infinity },
       { dimension: 1, birth: 0, death: 3 },
       { dimension: 1, birth: 0, death: 5 },
@@ -77,7 +81,7 @@ describe('computeCubicalPersistenceFromVertices2D', () => {
     const result = gudhi.computeCubicalPersistenceFromVertices2D(
       new Float64Array(12).fill(7), 4, 3
     );
-    assert.deepStrictEqual(result.pairs, [
+    assert.deepStrictEqual(materialize(result), [
       { dimension: 0, birth: 7, death: Infinity },
     ]);
   });

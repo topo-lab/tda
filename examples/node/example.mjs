@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiAlphaComplex, coordinatesToPoints } from '../../dist/index.js';
+import { GudhiAlphaComplex, coordinatesToPoints, materialize, flatComplexStats } from '../../dist/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,17 +33,19 @@ async function main() {
     const points = coordinatesToPoints(coords);
     const result = alphaComplex.computeWeightedAlphaComplex(points);
 
-    console.log(`\n✓ Computed ${result.simplices.length} simplices`);
-    console.log(`✓ Found ${result.vertices} vertices`);
-    console.log(`✓ Maximum dimension: ${result.dimension}\n`);
+    // The result is typed arrays: { vertices, offsets, filtrations }.
+    const stats = flatComplexStats(result);
+    console.log(`\n✓ Computed ${result.filtrations.length} simplices`);
+    console.log(`✓ Found ${stats.vertices} vertices`);
+    console.log(`✓ Maximum dimension: ${stats.dimension}\n`);
 
     console.log('Simplex count by dimension:');
-    for (const [dim, count] of Object.entries(result.dimensionCounts).sort()) {
+    for (const [dim, count] of Object.entries(stats.dimensionCounts).sort()) {
       console.log(`  ${dim}-simplices: ${count}`);
     }
 
     console.log('\nFirst 5 simplices:');
-    console.log(JSON.stringify(result.simplices.slice(0, 5), null, 2));
+    console.log(JSON.stringify(materialize(result).slice(0, 5), null, 2));
 
   } catch (err) {
     console.error('\n✗ Fatal error:', err.message);

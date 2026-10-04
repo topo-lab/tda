@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, flatten } from '../dist/persistent_cohomology.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const gudhi = new GudhiPersistentCohomology();
@@ -70,11 +70,11 @@ test('a dist built without the exception helpers says so instead of "undefined"'
 // Coefficient fields
 // ---------------------------------------------------------------------------
 
-const edge = [
+const edge = flatten([
   { vertices: [0], filtration: 0 },
   { vertices: [1], filtration: 0 },
   { vertices: [0, 1], filtration: 1 },
-];
+]);
 
 test('a non-prime or non-integer coefficient field is rejected with the reason', () => {
   for (const bad of [0, 1, 4, 6, 9, -3, 2.5, 2.9, NaN, Infinity, 46349 /* > 46337 */, '3']) {
@@ -107,7 +107,7 @@ test('a non-prime or non-integer coefficient field is rejected with the reason',
   }
   // valid primes still reach the engine
   for (const p of [2, 3, 5, 7]) {
-    assert.ok(gudhi.computePersistence(edge, p).pairs.length >= 1);
+    assert.ok(gudhi.computePersistence(edge, p).length >= 3, 'at least one [dimension, birth, death] pair');
   }
 });
 
@@ -131,8 +131,8 @@ test('weighted alpha: a missing or non-finite field is rejected, naming the poin
   );
   // the honest spelling of "unweighted" still works and is fully finite
   const ok = gudhi.computeWeightedAlphaComplex(tetra);
-  assert.strictEqual(ok.simplices.length, 15);
-  assert.ok(ok.simplices.every((s) => Number.isFinite(s.filtration)));
+  assert.strictEqual(ok.filtrations.length, 15);
+  assert.ok(ok.filtrations.every((f) => Number.isFinite(f)));
 });
 
 test('point-cloud builders reject NaN/Infinity coordinates instead of dropping the point', () => {
@@ -151,7 +151,7 @@ test('distance matrices reject NaN but keep Infinity as "no edge"', () => {
   assert.throws(() => gudhi.computeRipsComplexFromDistanceMatrix([0, NaN, NaN, 0], 2, 2), /distanceMatrix\[1\] must be a number and not NaN/);
   assert.throws(() => gudhi.computeRipsPersistenceFromDistanceMatrix([0, NaN, NaN, 0], 2, 1), /distanceMatrix\[1\]/);
   const disconnected = gudhi.computeRipsComplexFromDistanceMatrix([0, Infinity, Infinity, 0], 2, 5);
-  assert.strictEqual(disconnected.simplices.length, 2, 'two isolated vertices, no edge');
+  assert.strictEqual(disconnected.filtrations.length, 2, 'two isolated vertices, no edge');
 });
 
 // ---------------------------------------------------------------------------
@@ -168,10 +168,10 @@ test('k-fold cover of the bundled sphere matches the exact oracle at every k', (
   const want = { 1: [590, false], 2: [1754, false], 3: [2894, false], 4: [4010, true], 5: [4984, true] };
   for (const [k, [count, fallback]] of Object.entries(want)) {
     const r = gudhi.computeKFoldCoverComplex(pts, Number(k), 0.25, 2);
-    assert.strictEqual(r.simplices.length, count, `k=${k} simplex count`);
+    assert.strictEqual(r.filtrations.length, count, `k=${k} simplex count`);
     assert.strictEqual(r.diagnostics.usedExactFallback, fallback, `k=${k} usedExactFallback`);
     assert.strictEqual(r.diagnostics.intervalAnomalies, 0);
-    assert.ok(r.simplices.every((s) => Number.isFinite(s.filtration)));
+    assert.ok(r.filtrations.every((f) => Number.isFinite(f)));
   }
 });
 

@@ -33,7 +33,7 @@
  */
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, createInsertOp, createRemoveOp, materialize } from '../dist/persistent_cohomology.js';
 import { loadCloud, windowZigzag, updownZigzag, insertOnly } from './fixtures/zigzag_filtrations.mjs';
 
 // ---------------------------------------------------------------------------
@@ -177,12 +177,14 @@ describe('zigzag backends agree on the generated fixtures', () => {
     const k = label(c);
     if (!built.has(k)) {
       const cloud = loadCloud(c.file);
-      const complex = g.computeRipsComplex(cloud.pts, cloud.dim, c.r, 2);
+      // The builder returns typed arrays; the fixtures take { vertices, filtration }[].
+      const flat = g.computeRipsComplex(cloud.pts, cloud.dim, c.r, 2);
+      const simplices = materialize(flat);
       const zz =
-        c.shape === 'window' ? windowZigzag(complex.simplices, cloud.n, c.w)
-        : c.shape === 'updown' ? updownZigzag(complex.simplices, c.rLo, c.cycles)
-        : insertOnly(complex.simplices);
-      built.set(k, { ...zz, simplices: complex.simplices });
+        c.shape === 'window' ? windowZigzag(simplices, cloud.n, c.w)
+        : c.shape === 'updown' ? updownZigzag(simplices, c.rLo, c.cycles)
+        : insertOnly(simplices);
+      built.set(k, { ...zz, simplices, flat });
     }
     return built.get(k);
   };
@@ -244,8 +246,8 @@ describe('zigzag backends agree on the generated fixtures', () => {
 
     if (c.shape === 'insert') {
       test(`${label(c)}: equals computePersistence on the same filtration`, () => {
-        const { ops, simplices } = build(c);
-        const standard = g.computePersistence(simplices, 2).pairs
+        const { ops, flat } = build(c);
+        const standard = materialize(g.computePersistence(flat, 2))
           .map((p) => ({ d: p.dimension, b: p.birth, x: p.death === null || !Number.isFinite(p.death) ? Infinity : p.death }))
           .filter((p) => p.x !== p.b)
           .sort((p, q) => p.d - q.d || p.b - q.b || p.x - q.x);

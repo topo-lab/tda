@@ -81,6 +81,18 @@
  *      construction (ascending repair sweep), so that lowering is the
  *      identity and is not needed ................................... native
  *  F29 peak wasm memory must not grow ................................ benchmark
+ *
+ * Flat API (feat/flat-api): the legacy object method and its Flat twin are
+ * one method now. computeWeightedAlphaComplex returns the Flat arrays (same
+ * order: GUDHI's), so F18 and F19 check those arrays against the recording,
+ * flatComplexStats() against the recorded vertices/dimension/counts, and
+ * materialize() against the old objects; both recorded error messages (legacy
+ * and Flat, identical) are what the merged method says. Pipelines return
+ * { pairs, complex, extras } and Handle.persistence() a Float64Array. The
+ * live two-call check compares the diagram as a MULTISET: computePersistence
+ * now puts the complex in the documented order (value, dimension, colex) and
+ * lists its pairs in that order, while the pipeline reduces in the builder's
+ * (GUDHI's) order and keeps the recorded pair order.
  */
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -88,12 +100,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatComplexStats } from '../dist/persistent_cohomology.js';
 import { oracleCases, errorCases, nanValueCases, INVALID_FIELDS } from './fixtures/alpha_oracle/inputs.mjs';
 import {
-  complexDigest, simplicesToFlat, pairsToFlat, pairsDigest, dimensionCounts, hexBits,
+  complexDigest, simplicesToFlat, pairsDigest, dimensionCounts, hexBits,
   errorMessage, coordsOf,
 } from './fixtures/alpha_oracle/digest.mjs';
+import { multisetDigest } from './fixtures/engine_routing/digest.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = JSON.parse(readFileSync(join(here, 'fixtures', 'alpha_oracle', 'oracle.json'), 'utf8'));
@@ -170,8 +183,9 @@ describe('weighted alpha against the recorded oracle', () => {
       const row = (report.cases[c.name] = { n: c.points.length, maxSquaredRadius: r ?? null });
 
       if (rec.error) {
+        // legacy and Flat (one method now) recorded the same message
+        assert.equal(rec.error.flat, rec.error.legacy);
         assert.equal(errorMessage(module, () => g.computeWeightedAlphaComplex(c.points, r)), rec.error.legacy);
-        assert.equal(errorMessage(module, () => g.computeWeightedAlphaComplexFlat(c.points, r)), rec.error.flat);
         assert.equal(errorMessage(module, () => g.computeWeightedAlphaPipeline(c.points, r, 2)), rec.error.pipeline);
         assert.equal(errorMessage(module, () => g.buildWeightedAlphaComplexHandle(c.points, r).dispose()), rec.error.handle);
         assert.equal(g.complexHandleCount(), 0);
@@ -182,12 +196,13 @@ describe('weighted alpha against the recorded oracle', () => {
       if (rec.deterministic === false) {
         // F11: today's output moves between calls; pin what does not.
         const pipe = g.computeWeightedAlphaPipeline(c.points, r, 2, { withSimplices: true });
-        assert.deepEqual(dimensionCounts(pipe.complex.flat), rec.dimensionCounts);
-        assertFiltration(pipe.complex.flat, c.name);
+        assert.deepEqual(dimensionCounts(pipe.complex), rec.dimensionCounts);
+        assertFiltration(pipe.complex, c.name);
         for (const field of c.fields) {
           const p = g.computeWeightedAlphaPipeline(c.points, r, field, { withSimplices: true });
-          const twoCall = pairsToFlat(g.computePersistence(p.complex.simplices, field).pairs);
-          assert.equal(pairsDigest(p.persistence.flatPairs), pairsDigest(twoCall), `${c.name}: live Z/${field}`);
+          const twoCall = g.computePersistence(p.complex, field);
+          // same diagram; computePersistence lists it in the documented order
+          assert.equal(multisetDigest(p.pairs), multisetDigest(twoCall), `${c.name}: live Z/${field}`);
           report.checks++;
         }
         row.deterministic = false;
@@ -195,33 +210,33 @@ describe('weighted alpha against the recorded oracle', () => {
         return;
       }
 
-      // F18: legacy object method.
+      // F18, F19 (one method now): the typed arrays the Flat method returned,
+      // the legacy object's vertices/dimension/counts, and its objects.
       const legacy = g.computeWeightedAlphaComplex(c.points, r);
-      const digest = assertComplex(simplicesToFlat(legacy.simplices), rec.complex, `${c.name} legacy`);
-      assert.equal(legacy.vertices, rec.complex.vertices);
-      assert.equal(legacy.dimension, rec.complex.dimension);
-      assert.deepEqual(legacy.dimensionCounts, rec.complex.dimensionCounts);
+      const digest = assertComplex(legacy, rec.complex, `${c.name} legacy (typed arrays)`);
+      const stats = flatComplexStats(legacy);
+      assert.equal(stats.vertices, rec.complex.vertices);
+      assert.equal(stats.dimension, rec.complex.dimension);
+      assert.deepEqual(stats.dimensionCounts, rec.complex.dimensionCounts);
       row.complex = digest;
-
-      // F19: Flat, and its lazily built objects.
-      const flat = g.computeWeightedAlphaComplexFlat(c.points, r);
-      assertComplex(flat.flat, rec.complex, `${c.name} Flat`);
-      assertComplex(simplicesToFlat(flat.simplices), rec.complex, `${c.name} Flat .simplices`);
+      assertComplex(simplicesToFlat(materialize(legacy)), rec.complex, `${c.name} materialize()`);
+      // the same complex from Float64Array [x, y, z, weight] * n input
+      assertComplex(g.computeWeightedAlphaComplex(Float64Array.from(coordsOf(c.points)), r), rec.complex, `${c.name} Float64Array input`);
 
       // F21: Handle, every field, persistence asked twice.
       const handle = g.buildWeightedAlphaComplexHandle(c.points, r);
       try {
         assert.equal(handle.numSimplices, rec.complex.count);
-        assertComplex(handle.simplices().flat, rec.complex, `${c.name} Handle.simplices()`);
+        assertComplex(handle.simplices(), rec.complex, `${c.name} Handle.simplices()`);
         for (const [field, recPairs] of Object.entries(rec.pairs)) {
           if (recPairs.error) {
             assert.equal(errorMessage(module, () => handle.persistence(Number(field))), recPairs.error);
             continue;
           }
-          assertPairs(handle.persistence(Number(field)).flatPairs, recPairs, `${c.name} Handle Z/${field}`);
+          assertPairs(handle.persistence(Number(field)), recPairs, `${c.name} Handle Z/${field}`);
         }
         if (rec.pairs[2] && !rec.pairs[2].error) {
-          assertPairs(handle.persistence(2).flatPairs, rec.pairs[2], `${c.name} Handle Z/2 again`);
+          assertPairs(handle.persistence(2), rec.pairs[2], `${c.name} Handle Z/2 again`);
         }
       } finally {
         handle.dispose();
@@ -238,16 +253,18 @@ describe('weighted alpha against the recorded oracle', () => {
           continue;
         }
         const pipe = g.computeWeightedAlphaPipeline(c.points, r, f, { withSimplices: f === 2 });
-        row.pairs[field] = assertPairs(pipe.persistence.flatPairs, recPairs, `${c.name} Pipeline Z/${field}`);
+        row.pairs[field] = assertPairs(pipe.pairs, recPairs, `${c.name} Pipeline Z/${field}`);
         if (f === 2) {
-          assertComplex(pipe.complex.flat, rec.complex, `${c.name} Pipeline complex`);
+          assertComplex(pipe.complex, rec.complex, `${c.name} Pipeline complex`);
         } else {
           assert.equal(pipe.complex, null);
         }
-        // live: GUDHI's cohomology on the same complex, same build.
+        // live: the explicit-complex path on the same complex, same build. The
+        // pipeline's pairs are the recording's, in its order; computePersistence
+        // lists the same multiset in the documented order.
         if (f !== MAX_PRIME) {
-          const twoCall = pairsToFlat(g.computePersistence(legacy.simplices, f).pairs);
-          assert.equal(pairsDigest(twoCall), recPairs.sha256, `${c.name} two-call Z/${field}`);
+          const twoCall = g.computePersistence(legacy, f);
+          assert.equal(multisetDigest(twoCall), multisetDigest(pipe.pairs), `${c.name} two-call Z/${field}`);
           report.checks++;
         }
       }
@@ -257,7 +274,7 @@ describe('weighted alpha against the recorded oracle', () => {
   test('F6: an infinite bound and a non-positive raw bound both mean unbounded', () => {
     const c = oracleCases().find((x) => x.name === 'uniform_weighted_300');
     const rec = oracle.cases[c.name];
-    assertComplex(g.computeWeightedAlphaComplexFlat(c.points, Infinity).flat, rec.complex, 'Infinity bound');
+    assertComplex(g.computeWeightedAlphaComplex(c.points, Infinity), rec.complex, 'Infinity bound');
     for (const sentinel of [0, -5]) {
       assertComplex(module.weightedAlphaComplexFlat(coordsOf(c.points), sentinel), rec.complex, `raw bound ${sentinel}`);
       assertPairs(module.weightedAlphaPipeline(coordsOf(c.points), sentinel, 2, false).pairs, rec.pairs[2], `raw pipeline bound ${sentinel}`);
@@ -267,8 +284,9 @@ describe('weighted alpha against the recorded oracle', () => {
   test('F15, F9, F6: invalid input is refused on every path with the recorded message', () => {
     for (const e of errorCases()) {
       const rec = oracle.errors[e.name];
+      // legacy and Flat (one method now) recorded the same message
+      assert.equal(rec.flat, rec.legacy, `${e.name}: recorded legacy = Flat`);
       assert.equal(errorMessage(module, () => g.computeWeightedAlphaComplex(e.points, e.maxSquaredRadius)), rec.legacy, `${e.name} legacy`);
-      assert.equal(errorMessage(module, () => g.computeWeightedAlphaComplexFlat(e.points, e.maxSquaredRadius)), rec.flat, `${e.name} Flat`);
       assert.equal(errorMessage(module, () => g.computeWeightedAlphaPipeline(e.points, e.maxSquaredRadius, 2)), rec.pipeline, `${e.name} Pipeline`);
       assert.equal(errorMessage(module, () => g.buildWeightedAlphaComplexHandle(e.points, e.maxSquaredRadius).dispose()), rec.handle, `${e.name} Handle`);
     }
@@ -284,7 +302,7 @@ describe('weighted alpha against the recorded oracle', () => {
         if ('pipeline' in rec) {
           assert.equal(errorMessage(module, () => g.computeWeightedAlphaPipeline(valid, undefined, f)), rec.pipeline);
           assert.equal(errorMessage(module, () => handle.persistence(f)), rec.handle);
-          assert.equal(errorMessage(module, () => g.computePersistence(g.computeWeightedAlphaComplex(valid).simplices, f)), rec.twoCall);
+          assert.equal(errorMessage(module, () => g.computePersistence(g.computeWeightedAlphaComplex(valid), f)), rec.twoCall);
         }
         assert.equal(errorMessage(module, () => module.weightedAlphaPipeline(coordsOf(valid), 0, f, false)), rec.rawPipeline, `raw pipeline field ${field}`);
         assert.equal(errorMessage(module, () => module.complexHandlePersistence(handle.id, f)), rec.rawHandle, `raw handle field ${field}`);
@@ -311,7 +329,7 @@ describe('weighted alpha against the recorded oracle', () => {
     assert.equal(module.complexHandleFree(id), rec.rawFreeOfFreedHandle);
     assert.equal(withoutId(errorMessage(module, () => handles[1].persistence())), rec.persistenceAfterDispose);
     // the others still answer
-    assert.equal(pairsDigest(handles[0].persistence(2).flatPairs), oracle.cases.tetra_4_weighted.pairs[2].sha256);
+    assert.equal(pairsDigest(handles[0].persistence(2)), oracle.cases.tetra_4_weighted.pairs[2].sha256);
     handles[0].dispose();
     handles[2].dispose();
     assert.equal(g.complexHandleCount(), 0);
@@ -321,7 +339,6 @@ describe('weighted alpha against the recorded oracle', () => {
     for (const c of nanValueCases()) {
       const pattern = /^Alpha complex computation failed: .*NaN/;
       assert.match(errorMessage(module, () => g.computeWeightedAlphaComplex(c.points)), pattern);
-      assert.match(errorMessage(module, () => g.computeWeightedAlphaComplexFlat(c.points)), pattern);
       assert.match(errorMessage(module, () => g.computeWeightedAlphaPipeline(c.points)), pattern);
       assert.match(errorMessage(module, () => g.buildWeightedAlphaComplexHandle(c.points).dispose()), pattern);
       assert.equal(g.complexHandleCount(), 0);

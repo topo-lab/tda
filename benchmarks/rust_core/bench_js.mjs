@@ -115,7 +115,7 @@ for (const [key, name, thr, maxdim] of [
   const flat = load(name);
   const dim = MAN[name].shape[1];
   record(key, [
-    ['computeRipsPersistence (Rust core, wasm)', () => g.computeRipsPersistence(flat, dim, maxdim, thr, 2).flatPairs, flatSummary(maxdim)]
+    ['computeRipsPersistence (Rust core, wasm)', () => g.computeRipsPersistence(flat, dim, maxdim, thr, 2), flatSummary(maxdim)]
   ]);
 }
 
@@ -123,8 +123,8 @@ for (const name of ['cubical_256', 'cubical_1024']) {
   const flat = load(name);
   const [H, W] = MAN[name].shape;
   record(name, [
-    ['computeCubicalPersistence2D T (Rust core, wasm)', () => g.computeCubicalPersistence2D(flat, W, H).flatPairs, flatSummary(1)],
-    ['computeCubicalPersistenceFromVertices2D V (Rust core, wasm)', () => g.computeCubicalPersistenceFromVertices2D(flat, W, H).flatPairs, flatSummary(1)]
+    ['computeCubicalPersistence2D T (Rust core, wasm)', () => g.computeCubicalPersistence2D(flat, W, H), flatSummary(1)],
+    ['computeCubicalPersistenceFromVertices2D V (Rust core, wasm)', () => g.computeCubicalPersistenceFromVertices2D(flat, W, H), flatSummary(1)]
   ]);
 }
 
@@ -132,7 +132,7 @@ for (const name of ['volume_64_noise', 'volume_64_smooth']) {
   const flat = load(name);
   const [Dz, H, W] = MAN[name].shape;
   record(name, [
-    ['computeCubicalPersistence 3D T (Rust core, wasm)', () => g.computeCubicalPersistence([W, H, Dz], flat, 2).flatPairs, flatSummary(2)]
+    ['computeCubicalPersistence 3D T (Rust core, wasm)', () => g.computeCubicalPersistence([W, H, Dz], flat, 2), flatSummary(2)]
   ]);
 }
 g.dispose();

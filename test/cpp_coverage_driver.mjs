@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import {
   GudhiPersistentCohomology,
   createInsertOp,
-  createRemoveOp
+  createRemoveOp,
+  flatComplexStats,
+  materialize
 } from '../dist/persistent_cohomology.js';
 
 const outputPath = resolve(process.argv[2] ?? 'coverage/cpp/persistent_cohomology.profraw');
@@ -13,8 +15,11 @@ const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
 
 const simplexKey = (vertices) => [...vertices].sort((a, b) => a - b).join(',');
+// Builders return typed arrays; the Čech and witness builders still return
+// { simplices }.
+const simplicesOf = (result) => result.simplices ?? materialize(result);
 const simplexMap = (result) => new Map(
-  result.simplices.map((simplex) => [simplexKey(simplex.vertices), simplex.filtration])
+  simplicesOf(result).map((simplex) => [simplexKey(simplex.vertices), simplex.filtration])
 );
 const assertComplexClose = (actual, expected, scale = 1, tolerance = 1e-11) => {
   const actualByKey = simplexMap(actual);
@@ -46,7 +51,7 @@ const collinearAlpha = gudhi.computeWeightedAlphaComplex([
   { x: 6, y: 0, z: 0, weight: 0 }
 ]);
 assert.deepStrictEqual(
-  collinearAlpha.simplices
+  simplicesOf(collinearAlpha)
     .filter((simplex) => simplex.vertices.length === 2)
     .map((simplex) => simplex.filtration),
   [0.25, 1, 2.25]
@@ -58,9 +63,10 @@ const planarAlpha = gudhi.computeWeightedAlphaComplex([
   { x: 0, y: 1, z: 0, weight: 0 },
   { x: 0.2, y: 0.4, z: 0, weight: 0 }
 ]);
-assert.strictEqual(planarAlpha.dimension, 2);
+const planarStats = flatComplexStats(planarAlpha);
+assert.strictEqual(planarStats.dimension, 2);
 assert.strictEqual(
-  planarAlpha.dimensionCounts[0] - planarAlpha.dimensionCounts[1] + planarAlpha.dimensionCounts[2],
+  planarStats.dimensionCounts[0] - planarStats.dimensionCounts[1] + planarStats.dimensionCounts[2],
   1,
   'the planar alpha complex must have disk Euler characteristic'
 );
@@ -112,7 +118,7 @@ const genericAlpha = gudhi.computeWeightedAlphaComplex(genericWeighted);
 const kOne = gudhi.computeKFoldCoverComplex(generic3d, 1);
 const alphaByKey = simplexMap(genericAlpha);
 let comparableKOne = 0;
-for (const simplex of kOne.simplices) {
+for (const simplex of simplicesOf(kOne)) {
   const inputKey = simplexKey(
     simplex.vertices.map((vertex) => kOne.mosaicVertices[vertex][0])
   );
@@ -123,7 +129,7 @@ for (const simplex of kOne.simplices) {
   assert.ok(Math.abs(expected - simplex.filtration) / scale < 1e-9);
   comparableKOne++;
 }
-assert.ok(comparableKOne > genericAlpha.simplices.length * 0.9);
+assert.ok(comparableKOne > genericAlpha.filtrations.length * 0.9);
 const kTwo = gudhi.computeKFoldCoverComplex(generic3d, 2, undefined, 3);
 assert.ok(kTwo.diagnostics.octahedra > 0);
 assert.strictEqual(kTwo.diagnostics.intervalAnomalies, 0);
@@ -166,7 +172,7 @@ const boxStep = 0.25;
 const boxAlphaOne = gudhi.computeBoxFiltration(
   ellipsoidPoints2d, 2, boxStep, 1, undefined, 2, true
 );
-for (const simplex of boxAlphaOne.simplices) {
+for (const simplex of simplicesOf(boxAlphaOne)) {
   let expectedBirth = 0;
   for (let i = 0; i < simplex.vertices.length; i++) {
     for (let j = i + 1; j < simplex.vertices.length; j++) {
@@ -188,9 +194,9 @@ assert.strictEqual(boxAlphaOne.boxes.length, boxAlphaOne.numSteps + 1);
 const boxAlphaZero = gudhi.computeBoxFiltration(
   ellipsoidPoints2d, 2, boxStep, 0, undefined, 2
 );
-assert.ok(boxAlphaZero.simplices.every((simplex) => simplex.vertices.length === 1));
+assert.ok(simplicesOf(boxAlphaZero).every((simplex) => simplex.vertices.length === 1));
 const box3d = gudhi.computeBoxFiltration(generic3d.slice(0, 18), 3, 0.5, 0.5, 3, 2);
-assert.ok(box3d.simplices.every((simplex) =>
+assert.ok(simplicesOf(box3d).every((simplex) =>
   Math.abs(simplex.filtration / 0.5 - Math.round(simplex.filtration / 0.5)) < 1e-12
 ));
 const squareNormals = [0, 1, 1, 0, 0, -1, -1, 0];
@@ -200,8 +206,8 @@ gudhi.computeWingGeometry(square, 0, Math.PI / 2, squareNormals);
 gudhi.computeWingGeometry(square, 0.3, Math.PI / 4, 3);
 gudhi.computeEuclideanWitnessComplex([0, 0, 3, 0, 0, 4], 2, 3, 9.0, 2);
 
-const persistence = gudhi.computePersistence(alpha.simplices);
-gudhi.computeBettiNumbers(alpha.simplices, 0.5);
+const persistence = gudhi.computePersistence(alpha);
+gudhi.computeBettiNumbers(alpha, 0.5);
 gudhi.computeWeightedAlphaPipeline(alphaPoints, undefined, 2, { withSimplices: true });
 gudhi.computeRipsPipeline(square, 2, 1.5, 2, 2, { withSimplices: true });
 
@@ -227,7 +233,7 @@ gudhi.computeWassersteinDistanceGreedy(diagramA, diagramB, 1);
 gudhi.computeWassersteinDistanceGreedy(diagramA, diagramB, Infinity);
 gudhi.computeWassersteinDistanceForDimensionGreedy(diagramA, diagramB, 1, 2);
 
-gudhi.computeBettiCurve(alpha.simplices, [-1, 0, 0.5, 2]);
+gudhi.computeBettiCurve(alpha, [-1, 0, 0.5, 2]);
 gudhi.computePersistenceLandscape(diagramA, 1, [0, 0.5, 1, 1.5, 2]);
 gudhi.computePersistenceLandscape([{ dimension: 0, birth: 0, death: Infinity }], 2, [0, 1]);
 gudhi.computePersistenceImage(diagramA, 8, 'auto', 0.2, 1);
@@ -265,14 +271,9 @@ const makeDoubleVector = (values = []) => {
   for (const value of values) vector.push_back(value);
   return vector;
 };
-const makeUnsignedVector = (values = []) => {
-  const vector = new module.VectorUnsigned();
-  for (const value of values) vector.push_back(value);
-  return vector;
-};
-const vectorSimplices = gudhi.buildVectorSimplexData(alpha.simplices);
+const vectorSimplices = gudhi.buildVectorSimplexData(materialize(alpha));
 const vectorPairs = new module.VectorPersistencePair();
-for (const pair of persistence.pairs) {
+for (const pair of materialize(persistence)) {
   vectorPairs.push_back(pair);
 }
 
@@ -312,24 +313,24 @@ expectNativeError(() => module.computeWeightedAlphaComplex3D(negativeAlphaWeight
 const malformedPoints = makeDoubleVector([0, 0, 1]);
 const onePoint = makeDoubleVector([0, 0]);
 const validDistanceMatrix = makeDoubleVector(squareDistances);
-expectNativeError(() => module.computeRipsComplex(emptyDoubles, 0, 1, 2));
-expectNativeError(() => module.computeRipsComplex(emptyDoubles, 2, 1, 2));
-expectNativeError(() => module.computeRipsComplex(malformedPoints, 2, 1, 2));
-expectNativeError(() => module.computeRipsComplexFromDistanceMatrix(emptyDoubles, 1, 1, 2));
-expectNativeError(() => module.computeRipsComplexFromDistanceMatrix(emptyDoubles, 2, 1, 2));
-expectNativeError(() => module.computeRipsComplexFromDistanceMatrix(validDistanceMatrix, 4, 1, -1));
+expectNativeError(() => module.ripsComplexFlat(new Float64Array(0), 0, 1, 2));
+expectNativeError(() => module.ripsComplexFlat(new Float64Array(0), 2, 1, 2));
+expectNativeError(() => module.ripsComplexFlat(Float64Array.of(0, 0, 1), 2, 1, 2));
+expectNativeError(() => module.ripsComplexFromMatrixFlat(new Float64Array(0), 1, 1, 2));
+expectNativeError(() => module.ripsComplexFromMatrixFlat(new Float64Array(0), 2, 1, 2));
+expectNativeError(() => module.ripsComplexFromMatrixFlat(Float64Array.from(squareDistances), 4, 1, -1));
 expectNativeError(() => module.computeCechComplex(emptyDoubles, 0, 1, 2));
 expectNativeError(() => module.computeCechComplex(emptyDoubles, 2, 1, 2));
 expectNativeError(() => module.computeCechComplex(malformedPoints, 2, 1, 2));
 const kVec = makeDoubleVector([3]);
-expectNativeError(() => module.computeWingComplex(emptyDoubles, 0, Math.PI / 2, kVec, 2, Infinity));
-expectNativeError(() => module.computeWingComplex(malformedPoints, 0, Math.PI / 2, kVec, 2, Infinity));
-expectNativeError(() => module.computeWingComplex(onePoint, 0, Math.PI / 2, kVec, 2, Infinity));
-expectNativeError(() => module.computeWingComplex(onePoint, 0, Math.PI / 2, kVec, -1, Infinity));
+const kFlat = Float64Array.of(3);
+expectNativeError(() => module.wingComplexFlat(new Float64Array(0), 0, Math.PI / 2, kFlat, 2, Infinity));
+expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0, 1), 0, Math.PI / 2, kFlat, 2, Infinity));
+expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0), 0, Math.PI / 2, kFlat, 2, Infinity));
+expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0), 0, Math.PI / 2, kFlat, -1, Infinity));
 const nanPoints = makeDoubleVector([0, 0, Number.NaN, 0]);
-const infPoints = makeDoubleVector([0, 0, Infinity, 0]);
-expectNativeError(() => module.computeWingComplex(nanPoints, 0, Math.PI / 2, kVec, 2, Infinity));
-expectNativeError(() => module.computeWingComplex(infPoints, 0, Math.PI / 2, kVec, 2, Infinity));
+expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0, Number.NaN, 0), 0, Math.PI / 2, kFlat, 2, Infinity));
+expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0, Infinity, 0), 0, Math.PI / 2, kFlat, 2, Infinity));
 expectNativeError(() => module.computeWingGeometry(malformedPoints, 0, Math.PI / 2, kVec));
 expectNativeError(() => module.computeWingGeometry(onePoint, 0, Math.PI / 2, kVec));
 expectNativeError(() => module.computeWingGeometry(nanPoints, 0, Math.PI / 2, kVec));
@@ -340,15 +341,10 @@ expectNativeError(() => module.computeEuclideanWitnessComplex(onePoint, 2, 0, 1,
 expectNativeError(() => module.computeEuclideanWitnessComplex(onePoint, 2, 1, -1, 2));
 expectNativeError(() => module.computeEuclideanWitnessComplex(onePoint, 2, 1, 1, -1));
 
-const emptyDimensions = makeUnsignedVector();
-const oneDimension = makeUnsignedVector([1]);
-const zeroDimension = makeUnsignedVector([0]);
-const squareDimensions = makeUnsignedVector([2, 2]);
-const oneValue = makeDoubleVector([0]);
-expectNativeError(() => module.computeCubicalComplex(emptyDimensions, oneValue));
-expectNativeError(() => module.computeCubicalComplex(oneDimension, emptyDoubles));
-expectNativeError(() => module.computeCubicalComplex(zeroDimension, oneValue));
-expectNativeError(() => module.computeCubicalComplex(squareDimensions, oneValue));
+expectNativeError(() => module.cubicalComplexFlat([], Float64Array.of(0)));
+expectNativeError(() => module.cubicalComplexFlat([1], new Float64Array(0)));
+expectNativeError(() => module.cubicalComplexFlat([0], Float64Array.of(0)));
+expectNativeError(() => module.cubicalComplexFlat([2, 2], Float64Array.of(0)));
 // cubicalPersistenceFlat: 2D/3D go to the Rust core, other ranks to GUDHI.
 expectNativeError(() => module.cubicalPersistenceFlat([], [0], 2));
 expectNativeError(() => module.cubicalPersistenceFlat([1], [], 2));
@@ -358,19 +354,21 @@ expectNativeError(() => module.cubicalPersistenceFlat([2, 2, 2], [0], 2));
 expectNativeError(() => module.cubicalVertexPersistenceFlat([0], 2, 2));
 
 const emptySimplices = new module.VectorSimplexData();
-expectNativeError(() => module.computePersistence(emptySimplices, 2));
-const emptyBetti = module.computeBettiNumbers(emptySimplices, 0, 2);
+const noVertices = new Int32Array(0);
+expectNativeError(() => module.persistenceFlat(noVertices, Uint32Array.of(0), new Float64Array(0), 2));
+expectNativeError(() => module.persistenceFlat(Int32Array.of(0), Uint32Array.of(0, 1), Float64Array.of(Number.NaN), 2));
+expectNativeError(() => module.persistenceFlat(Int32Array.of(0, 1), Uint32Array.of(0, 2), Float64Array.of(0), 2));
+module.bettiNumbersFlat(noVertices, Uint32Array.of(0), new Float64Array(0), 0, 2);
 const emptyPersistentBetti = module.computePersistentBettiNumbers(emptySimplices, 0, 1, 2);
 const emptyPersistentPairs = module.getPersistentPairs(emptySimplices, 2);
-emptyBetti.delete();
 emptyPersistentBetti.delete();
 emptyPersistentPairs.delete();
 
 const evaluationPoints = makeDoubleVector([0, 0.5, 2]);
 const emptyEvaluationPoints = makeDoubleVector();
-module.computeBettiCurve(emptySimplices, evaluationPoints, 2);
-const secondVectorSimplices = gudhi.buildVectorSimplexData(alpha.simplices);
-module.computeBettiCurve(secondVectorSimplices, emptyEvaluationPoints, 2);
+expectNativeError(() => module.bettiCurveFlat(noVertices, Uint32Array.of(0), new Float64Array(0), Float64Array.of(0, 0.5, 2), 2));
+const secondVectorSimplices = gudhi.buildVectorSimplexData(materialize(alpha));
+module.bettiCurveFlat(alpha.vertices, alpha.offsets, alpha.filtrations, new Float64Array(0), 2);
 const emptyLandscape = module.computePersistenceLandscape(vectorPairs, 1, emptyEvaluationPoints);
 const invalidLevelLandscape = module.computePersistenceLandscape(vectorPairs, 0, evaluationPoints);
 const outsideEvaluationPoint = makeDoubleVector([-10]);
@@ -425,11 +423,6 @@ for (const handle of [
   malformedPoints,
   onePoint,
   validDistanceMatrix,
-  emptyDimensions,
-  oneDimension,
-  zeroDimension,
-  squareDimensions,
-  oneValue,
   emptySimplices,
   secondVectorSimplices,
   evaluationPoints,
