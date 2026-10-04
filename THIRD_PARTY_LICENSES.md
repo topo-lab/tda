@@ -5,6 +5,10 @@ The WebAssembly binary distributed with this package
 statically link the libraries below. The package source is licensed MIT (see
 LICENSE).
 
+A second binary, `dist/rs/tda_core_wasm_bg.wasm` with its loader
+`dist/rs/tda_core_wasm.js`, is compiled from the Rust crates in `rust/`; its
+third-party content is listed under "Rust core" below.
+
 CGAL is no longer used, in any path. The weighted (regular) triangulation comes
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, bottleneck-distance,
 farthest-point-subsampling, weak-witness, Rips-type-ellipsoid,
@@ -329,6 +333,28 @@ The licence texts and the reasoning are quoted in `docs/ZIGZAG_BACKEND.md` §2.
   (Edelsbrunner–Osang, SoCG 2018 and arXiv:2011.03617), not from its source.
   Only the generated numerical data is committed here, and data produced by a
   program is not a derivative work of that program.
+
+## Rust core (`dist/rs`)
+
+- **Own code:** `rust/tda-core` (Rips and cubical persistence) and
+  `rust/tda-core-wasm` (bindings), MIT, part of this package. `tda-core` has no
+  dependencies. Its algorithms are written from the papers cited in its
+  module docs (Bauer's Ripser paper, Boissonnat–Pritam and Glisse–Pritam for
+  edge collapse, union-find with Alexander duality for cubical complexes); no
+  code from GPL, LGPL, AGPL or academic-only implementations (PHAT,
+  CubicalRipser, giotto-ph, HomCloud, FZZ) was read or used. GUDHI, ripser.py
+  and CubicalRipser are used only as black-box test oracles.
+- **wasm-bindgen 0.2.128** — MIT OR Apache-2.0. Runtime support compiled into
+  the `.wasm` and the generated JavaScript loader `dist/rs/tda_core_wasm.js`.
+  Its runtime dependencies `cfg-if`, `once_cell` and `wasm-bindgen-shared` are
+  MIT OR Apache-2.0; the procedural-macro crates (`wasm-bindgen-macro*`,
+  `syn`, `quote`, `proc-macro2`, `unicode-ident`, `bumpalo`, `rustversion`)
+  run at build time only and are not in the binary. Exact versions are pinned
+  in `rust/Cargo.lock`. Source: https://github.com/wasm-bindgen/wasm-bindgen
+- **Rust standard library** (`core`, `alloc`, `std`) — MIT OR Apache-2.0,
+  linked into the `.wasm` by the Rust compiler (1.98.1).
+- **binaryen `wasm-opt`** (Apache-2.0) optimizes the binary at build time; no
+  binaryen code is embedded.
 
 ## Emscripten
 

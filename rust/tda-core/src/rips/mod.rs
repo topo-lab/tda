@@ -1,0 +1,404 @@
+//! Vietoris–Rips persistence.
+//!
+//! Pipeline:
+//!
+//! 1. Edges of length `<= min(threshold, enclosing radius)`, distances in
+//!    GUDHI's double-precision order (`graph.rs`), sorted by
+//!    (length, colex index). Past the enclosing radius every Rips complex is
+//!    a cone, so the cut changes no pair.
+//! 2. H0 by union-find over the sorted edges.
+//! 3. Optionally (dimension 2 and up by default) an edge collapse that
+//!    preserves the persistence diagram (`collapse.rs`).
+//! 4. Each dimension `d >= 1`: assemble the columns by a bitset sweep
+//!    (`sweep.rs`), then reduce them (`reduce.rs`); the pivots of dimension
+//!    `d` clear columns of dimension `d + 1`.
+
+mod adj;
+mod collapse;
+mod graph;
+mod reduce;
+mod simplex;
+mod sweep;
+
+use crate::field::{check_modulus, Field, Zp, Z2};
+use crate::{Error, Pair};
+use adj::{Adj, DenseAdj, SparseAdj, MAX_VERTS};
+use graph::Edges;
+use reduce::Ctx;
+use simplex::Binom;
+
+/// When to run the edge collapse before the dimensions `>= 1`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Collapse {
+    /// Collapse when `max_dim >= 2` (where it pays off; measured).
+    #[default]
+    Auto,
+    /// Never collapse.
+    Never,
+    /// Always collapse (for testing).
+    Always,
+}
+
+/// Options for [`rips_from_points`] and [`rips_from_distance_matrix`].
+#[derive(Clone, Copy, Debug)]
+pub struct RipsOptions {
+    /// Diameter cutoff: simplices with diameter `<= threshold` are kept.
+    /// `f64::INFINITY` means the enclosing radius (no pair is lost).
+    pub threshold: f64,
+    /// Largest homology dimension computed.
+    pub max_dim: usize,
+    /// Prime coefficient modulus in `[2, 251]`.
+    pub modulus: u32,
+    /// Edge collapse policy.
+    pub collapse: Collapse,
+}
+
+impl Default for RipsOptions {
+    fn default() -> Self {
+        RipsOptions {
+            threshold: f64::INFINITY,
+            max_dim: 1,
+            modulus: 2,
+            collapse: Collapse::Auto,
+        }
+    }
+}
+
+/// Largest supported `max_dim` (simplices of up to `MAX_VERTS` vertices).
+pub const MAX_DIM: usize = MAX_VERTS - 3;
+
+fn check_options(o: &RipsOptions) -> Result<(), Error> {
+    if o.threshold.is_nan() || o.threshold < 0.0 {
+        return Err(Error::InvalidInput(format!(
+            "threshold must be non-negative or +infinity, got {}",
+            o.threshold
+        )));
+    }
+    if o.max_dim > MAX_DIM {
+        return Err(Error::TooLarge(format!(
+            "max_dim {} exceeds the supported maximum {MAX_DIM}",
+            o.max_dim
+        )));
+    }
+    check_modulus(o.modulus)
+}
+
+/// Rips persistence of a point cloud (`points` row-major, `dim`
+/// coordinates per point). Returns the off-diagonal pairs of `H_0` to
+/// `H_max_dim`, essential classes with infinite death.
+pub fn rips_from_points(
+    points: &[f64],
+    dim: usize,
+    opts: &RipsOptions,
+) -> Result<Vec<Pair>, Error> {
+    check_options(opts)?;
+    graph::check_points(points, dim)?;
+    let (edges, _) = graph::edges_from_points(points, dim, opts.threshold);
+    run(edges, opts)
+}
+
+/// Rips persistence of a dense `n x n` distance matrix (row-major). Only
+/// the strict lower triangle is read; `+inf` entries are absent edges.
+pub fn rips_from_distance_matrix(
+    matrix: &[f64],
+    n: usize,
+    opts: &RipsOptions,
+) -> Result<Vec<Pair>, Error> {
+    check_options(opts)?;
+    graph::check_matrix(matrix, n)?;
+    let (edges, _) = graph::edges_from_matrix(matrix, n, opts.threshold);
+    run(edges, opts)
+}
+
+/// Union-find over the sorted edges. Appends the `H_0` pairs (all births are
+/// 0) and returns, per edge rank, whether the edge merged two components.
+fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
+    let n = e.n;
+    let mut parent: Vec<u32> = (0..n as u32).collect();
+    let mut size = vec![1u32; n];
+    let find = |parent: &mut Vec<u32>, mut x: u32| {
+        while parent[x as usize] != x {
+            let g = parent[parent[x as usize] as usize];
+            parent[x as usize] = g;
+            x = g;
+        }
+        x
+    };
+    let mut is_mst = vec![false; e.len()];
+    let mut components = n;
+    for (r, merged) in is_mst.iter_mut().enumerate() {
+        let a = find(&mut parent, e.u[r]);
+        let b = find(&mut parent, e.v[r]);
+        if a == b {
+            continue;
+        }
+        let (big, small) = if size[a as usize] >= size[b as usize] {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        parent[small as usize] = big;
+        size[big as usize] += size[small as usize];
+        *merged = true;
+        components -= 1;
+        if e.d[r] > 0.0 {
+            out.push(Pair {
+                dim: 0,
+                birth: 0.0,
+                death: e.d[r],
+            });
+        }
+    }
+    for _ in 0..components {
+        out.push(Pair {
+            dim: 0,
+            birth: 0.0,
+            death: f64::INFINITY,
+        });
+    }
+    is_mst
+}
+
+/// Dense rank matrix (O(n) per coboundary scan, O(1) lookups) when the graph
+/// is dense, i.e. at least 1/8 of all pairs are edges, and the matrix fits in
+/// 64 MiB; otherwise CSR lists (O(degree) scans).
+fn use_dense(e: &Edges) -> bool {
+    let n = e.n as u64;
+    let cells = n * n;
+    cells <= 16 << 20 && 16 * e.len() as u64 >= cells
+}
+
+fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
+    let mut out = Vec::new();
+    let is_mst = h0(&edges, &mut out);
+    if opts.max_dim == 0 || edges.len() == 0 {
+        return Ok(out);
+    }
+    let n = edges.n;
+    // Keys hold the max-edge rank in 32 bits and colex(S) in 32 bits; the
+    // largest S is that of a (max_dim + 1)-simplex: C(n, max_dim) values.
+    let binom = Binom::new(n, opts.max_dim + 2);
+    if edges.len() >= NONE_RANK as usize {
+        return Err(Error::TooLarge(format!("{} edges", edges.len())));
+    }
+    if binom.c(n as u32, opts.max_dim) > u64::from(u32::MAX) {
+        return Err(Error::TooLarge(format!(
+            "{n} points at max_dim {}: simplex keys exceed 64 bits",
+            opts.max_dim
+        )));
+    }
+    let mut higher_pairs = Vec::new();
+    // The collapse works on n x n bitsets; past `bitset_limit` it is skipped.
+    let can_collapse = n <= bitset_limit();
+    let collapse_now = can_collapse
+        && match opts.collapse {
+            Collapse::Always => true,
+            Collapse::Never => false,
+            Collapse::Auto => opts.max_dim >= 2,
+        };
+    if !collapse_now {
+        // H1 only (or collapse disabled): reduce the full filtration, but in
+        // Auto mode give up if one working column grows past
+        // max(2^20, 2m) entries. That happens on long-lived classes in dense
+        // filtrations (a noisy circle at the enclosing radius: 10^7
+        // entries, seconds), which the collapsed filtration handles in a
+        // fraction of the time; ordinary inputs stay far below the limit.
+        let limit = if opts.collapse == Collapse::Auto && can_collapse {
+            auto_limit(edges.len())
+        } else {
+            usize::MAX
+        };
+        if higher(&edges, &is_mst, &binom, opts, limit, &mut higher_pairs) {
+            out.append(&mut higher_pairs);
+            return Ok(out);
+        }
+        higher_pairs.clear();
+    }
+    let c = if use_dense(&edges) {
+        collapse::collapse(&edges, &DenseAdj::new(&edges))
+    } else {
+        collapse::collapse(&edges, &SparseAdj::new(&edges))
+    };
+    let mst = h0(&c, &mut Vec::new());
+    let done = higher(&c, &mst, &binom, opts, usize::MAX, &mut higher_pairs);
+    debug_assert!(done);
+    out.append(&mut higher_pairs);
+    Ok(out)
+}
+
+const NONE_RANK: u32 = adj::NONE;
+
+#[cfg(test)]
+thread_local! {
+    static LIMIT_OVERRIDE: core::cell::Cell<Option<usize>> = const { core::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+thread_local! {
+    static BITSET_OVERRIDE: core::cell::Cell<Option<usize>> = const { core::cell::Cell::new(None) };
+}
+
+/// Largest `n` for the `n x n` adjacency bitsets of the sweeps and the
+/// collapse (16384: 32 MiB per bitset). Larger inputs use list-based sweeps
+/// and no collapse.
+fn bitset_limit() -> usize {
+    #[cfg(test)]
+    if let Some(l) = BITSET_OVERRIDE.with(|c| c.get()) {
+        return l;
+    }
+    1 << 14
+}
+
+/// Heap-size limit for the uncollapsed H1 attempt in `Collapse::Auto`.
+fn auto_limit(m: usize) -> usize {
+    #[cfg(test)]
+    if let Some(l) = LIMIT_OVERRIDE.with(|c| c.get()) {
+        return l;
+    }
+    (2 * m).max(1 << 20)
+}
+
+/// Dimensions `1..=max_dim`. Returns false if a reduction hit `limit`.
+fn higher(
+    e: &Edges,
+    is_mst: &[bool],
+    binom: &Binom,
+    opts: &RipsOptions,
+    limit: usize,
+    out: &mut Vec<Pair>,
+) -> bool {
+    match (opts.modulus == 2, use_dense(e)) {
+        (true, true) => higher_with(&DenseAdj::new(e), e, is_mst, binom, opts, &Z2, limit, out),
+        (true, false) => higher_with(&SparseAdj::new(e), e, is_mst, binom, opts, &Z2, limit, out),
+        (false, dense) => {
+            let f = Zp::new(opts.modulus);
+            if dense {
+                higher_with(&DenseAdj::new(e), e, is_mst, binom, opts, &f, limit, out)
+            } else {
+                higher_with(&SparseAdj::new(e), e, is_mst, binom, opts, &f, limit, out)
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn higher_with<A: Adj, F: Field>(
+    adj: &A,
+    e: &Edges,
+    is_mst: &[bool],
+    binom: &Binom,
+    opts: &RipsOptions,
+    f: &F,
+    limit: usize,
+    out: &mut Vec<Pair>,
+) -> bool {
+    let bits = e.n <= bitset_limit();
+    let (lens_min, cols1) = if bits {
+        sweep::sweep_edges(e, is_mst)
+    } else {
+        sweep::sweep_edges_lists(e, adj, is_mst)
+    };
+    let ctx = Ctx {
+        adj,
+        e,
+        binom,
+        lens_min: &lens_min,
+    };
+    let Some(mut prev) = reduce::reduce(&ctx, f, 1, &cols1, limit, out) else {
+        return false;
+    };
+    for d in 2..=opts.max_dim {
+        let cols = if bits {
+            sweep::sweep_simplices(e, d, binom, &prev)
+        } else {
+            sweep::sweep_simplices_lists(e, adj, d, binom, &prev)
+        };
+        let Some(p) = reduce::reduce(&ctx, f, d, &cols, limit, out) else {
+            return false;
+        };
+        prev = p;
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The list-based sweeps (used past `bitset_limit`) against the bitset
+    /// sweeps, in every dimension up to 3, with ties and both fields.
+    #[test]
+    fn list_sweeps_match_bitset_sweeps() {
+        let mut s = 7u64;
+        let mut next = || {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (s >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for case in 0..200 {
+            let n = 4 + case % 30;
+            let dim = 1 + case % 4;
+            let lattice = case % 3 == 0;
+            let pts: Vec<f64> = (0..n * dim)
+                .map(|_| {
+                    if lattice {
+                        (next() * 4.0).floor()
+                    } else {
+                        next()
+                    }
+                })
+                .collect();
+            let opts = RipsOptions {
+                threshold: if case % 2 == 0 { f64::INFINITY } else { 0.8 },
+                max_dim: 1 + case % 3,
+                modulus: if case % 5 == 0 { 3 } else { 2 },
+                collapse: Collapse::Never,
+            };
+            let mut want = rips_from_points(&pts, dim, &opts).unwrap();
+            BITSET_OVERRIDE.with(|c| c.set(Some(0)));
+            let mut got = rips_from_points(&pts, dim, &opts).unwrap();
+            BITSET_OVERRIDE.with(|c| c.set(None));
+            crate::sort_pairs(&mut want);
+            crate::sort_pairs(&mut got);
+            assert_eq!(got, want, "case {case}");
+        }
+    }
+
+    /// Forces the Auto fallback (abort, collapse, redo) on every input and
+    /// checks it against the uncollapsed computation.
+    #[test]
+    fn auto_fallback_matches() {
+        let mut s = 42u64;
+        let mut next = || {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (s >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for case in 0..300 {
+            let n = 3 + case % 25;
+            let dim = 1 + case % 3;
+            let pts: Vec<f64> = (0..n * dim).map(|_| next()).collect();
+            for modulus in [2u32, 3] {
+                let base = RipsOptions {
+                    threshold: if case % 2 == 0 { f64::INFINITY } else { 0.6 },
+                    max_dim: 1,
+                    modulus,
+                    collapse: Collapse::Never,
+                };
+                let mut want = rips_from_points(&pts, dim, &base).unwrap();
+                LIMIT_OVERRIDE.with(|c| c.set(Some(case % 3)));
+                let auto = RipsOptions {
+                    collapse: Collapse::Auto,
+                    ..base
+                };
+                let mut got = rips_from_points(&pts, dim, &auto).unwrap();
+                LIMIT_OVERRIDE.with(|c| c.set(None));
+                crate::sort_pairs(&mut want);
+                crate::sort_pairs(&mut got);
+                assert_eq!(got, want, "case {case} p={modulus}");
+            }
+        }
+    }
+}

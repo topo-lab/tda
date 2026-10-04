@@ -124,6 +124,13 @@ npm run build
 # Build only WebAssembly module
 npm run build:wasm
 
+# Build only the Rust persistence core into dist/rs/ (needs cargo with the
+# wasm32-unknown-unknown target, wasm-bindgen-cli 0.2.128 and wasm-opt)
+npm run build:rust
+
+# Rust core: rustfmt check, clippy -D warnings, native tests
+npm run test:rust
+
 # Build only TypeScript
 npm run build:ts
 
@@ -834,6 +841,69 @@ tree after lowering any face whose value exceeds a coface's, which is what
 `computePersistence` does to the emitted simplices; see
 [`WASM_HONESTY.md`](WASM_HONESTY.md) § Čech: filtration monotonicity for the
 one builder where that lowering changes anything.
+
+
+### Rust Persistence Core (typed arrays)
+
+A second WebAssembly module, written in Rust (`rust/tda-core`) and built with
+wasm-bindgen, computes Vietoris–Rips and cubical persistence from typed
+arrays. It does not use the Emscripten module: initialize it once with
+`initRustCore()`, then call the functions synchronously. Its loader is
+imported by `initRustCore()` itself, so importing `tda-wasm` does not load it
+until then. Also importable as `tda-wasm/rust_core`.
+
+```typescript
+import {
+  initRustCore,
+  rustRipsPersistence,
+  rustCubicalPersistence2D,
+  flatPairsToPersistenceResult
+} from 'tda-wasm';
+
+await initRustCore();
+
+// 2D points, row-major: [x0, y0, x1, y1, ...]
+const square = new Float64Array([0, 0, 1, 0, 1, 1, 0, 1]);
+const flat = rustRipsPersistence(square, 2, { maxDim: 1 });
+// Float64Array [dim, birth, death, ...]; death is Infinity for essential classes
+console.log(Array.from(flat)); // [0,0,1, 0,0,1, 0,0,1, 0,0,Infinity, 1,1,1.4142135623730951]
+
+const ring = [100, 100, 100, 100, 100,
+              100,   0,   0,   0, 100,
+              100,   0, 100,   0, 100,
+              100,   0,   0,   0, 100,
+              100, 100, 100, 100, 100];
+const { pairs } = flatPairsToPersistenceResult(rustCubicalPersistence2D(ring, 5, 5));
+console.log(pairs); // [{dimension: 0, birth: 0, death: Infinity}, {dimension: 1, birth: 0, death: 100}]
+```
+
+| Function | Input | Diagram |
+|---|---|---|
+| `rustRipsPersistence(points, dimension, options?)` | row-major point cloud | H0 to H`maxDim` |
+| `rustRipsPersistenceFromDistanceMatrix(matrix, numPoints, options?)` | `n x n`, row-major; only the strict lower triangle is read; `Infinity` = no edge | H0 to H`maxDim` |
+| `rustCubicalPersistence2D(values, width, height, { construction })` | image, x fastest; `'T'` (values on pixels, default) or `'V'` (values on vertices) | H0, H1 |
+| `rustCubicalPersistence3D(values, width, height, depth, { modulus })` | volume, x fastest, then y, then z; T-construction; prime `modulus` (default 2) | H0, H1, H2 |
+
+Rips options: `threshold` is a diameter cutoff like GUDHI's `max_edge_length`
+(default `Infinity`, which cuts at the enclosing radius, past which every Rips
+complex is a cone, so no pair is lost); `maxDim` (default 1); `modulus`, a
+prime up to 251 (default 2); `collapse`: `'auto'` (default) runs an edge
+collapse before H2 and up, and for H1 only when the plain reduction blows up,
+`'never'` and `'always'` force it. The diagram does not depend on `collapse`.
+
+Diagrams are off-diagonal only and equal, value for value, to the engine's
+GUDHI paths: `rustRipsPersistence` to `computeRipsComplexPersistence`
+(dimensions `0..maxDim`, with `maxSimplexDimension = maxDim + 1`),
+`rustCubicalPersistence2D` to `computeCubicalPersistence2D`, and
+`rustCubicalPersistence3D` to `computeCubicalPersistence` at the same
+coefficient field (2D diagrams and H0, H2 of volumes are the same over every
+field, so only the 3D function takes a modulus; it changes H1 only).
+Rips distances are computed in double precision in GUDHI's order.
+`test/rust_core.test.mjs` checks this with `===` on the doubles, plus the
+vendored Ripser path (float32, through `Math.fround`) and committed GUDHI /
+ripser.py / CubicalRipser fixtures. Timings against GUDHI, ripser.py and
+CubicalRipser on the same inputs:
+[`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
 
 
 ## API Reference
@@ -2447,9 +2517,31 @@ above: the default WASM path is Hera's auction OT at a 0.01 relative-error
 tolerance while GUDHI uses POT's exact OT, so the two are not solving quite the
 same problem. Raw numbers are in the comparison report.
 
-The honest summary: tda-wasm is the only way to run this toolkit
-client-side in a browser; for batch computation on a machine you control,
-native GUDHI or ripser is faster.
+The honest summary for the class methods above: tda-wasm is the only way to
+run this toolkit client-side in a browser; for batch computation on a machine
+you control, native GUDHI or ripser is faster.
+
+The Rust persistence core (`rustRipsPersistence*`, `rustCubicalPersistence*`;
+see "Rust Persistence Core" above) is the exception for Rips and cubical
+persistence. Measured 2026-10-04 on the same inputs with the same
+parameters, in wasm against native Python, single-threaded, timing only each
+library's own call, minimum (median) milliseconds:
+
+| Case | Rust core (wasm) | Fastest native |
+|---|---:|---:|
+| Rips, 200 points, no threshold, H0-H1 | 0.76 (0.84) | 4.08 (4.55) GUDHI RipsPersistence |
+| Rips, 1000 points, threshold 0.15, H0-H1 | 3.08 (3.21) | 12.42 (14.25) GUDHI RipsPersistence |
+| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.45 (1.53) | 5.31 (5.61) GUDHI RipsPersistence |
+| Rips, 800-point circle, no threshold, H0-H1 | 151 (157) | 2,830 (2,976) GUDHI RipsPersistence |
+| Cubical 1024x1024, T-construction | 65 (67) | 132 (141) CubicalRipser `tcripser` |
+| Cubical 1024x1024, V-construction | 66 (67) | 126 (131) CubicalRipser `cripser` |
+| Cubical 64^3 noise, T-construction | 243 (264) | 471 (477) CubicalRipser `tcripser` |
+
+Every row's diagram matches. On these inputs no native library is faster;
+the smallest margin is against CubicalRipser on the large cubical inputs,
+1.9x by minimum (1024x1024 V-construction and 64^3 noise) and 1.8x by median
+(64^3 noise). Protocol, all libraries and notes:
+[`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
