@@ -4,6 +4,50 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Typed-array results, fused build + persistence, complex handles (2026-10-04)
+
+- Every simplicial builder (Rips, Čech, weighted alpha, k-fold cover,
+  ellipsoid-Rips, ellipsoid-Čech, wing, box) gains three forms:
+  `compute*Flat` returns the complex as typed arrays (`.flat`: `vertices`
+  Int32Array, `offsets` Uint32Array of length n + 1, `filtrations`
+  Float64Array) and builds `.simplices` objects only on first read;
+  `compute*Pipeline` builds the complex and its persistence in one wasm call
+  and copies the complex out only with `{ withSimplices: true }`;
+  `build*Handle` keeps the simplex tree in wasm (`persistence()`,
+  `simplices()`, `dispose()`). Also `computePersistenceFlat`,
+  `computeCubicalPersistenceFlat`, `computeCubicalPersistenceFromVertices2DFlat`
+  and `complexHandleCount`: 28 public methods in all. The object methods are
+  unchanged.
+- Same output, bit for bit: identical simplices (order, per-simplex vertex
+  order, values) and pairs against a build of the unmodified engine on 25
+  complexes of 16,497 to 1,442,227 simplices and 6 cubical grids (fields Z/2
+  and Z/3), and identical error messages on 123 invalid-input cases.
+- Why: the object ABI crosses the JS/wasm boundary once per simplex and per
+  vertex. One `buildFiltration`-style Rips build at 200 points (complete
+  2-skeleton) made 27,884,192 JS-to-wasm calls; the fused call makes one. At
+  that size the simplex tree takes 11 ms to build; timed phase by phase,
+  `computeRipsComplex` took 1,659 ms, of which 1,374 ms was converting
+  simplices into objects.
+- Measured, this build against the unmodified engine (Apple M2 Ultra, Node
+  24.4.0, 2 warmups + median of 7 runs, interleaved): Rips 2D n=200 complete:
+  complex 1,533 -> 247 ms, complex + persistence 4,745 -> 1,089 ms fused,
+  persistence of an existing complex 3,074 -> 1,393 ms from typed arrays and
+  878 ms from a handle; Rips 2D n=1000, r=0.1: complex + persistence 314 ->
+  60 ms; weighted alpha 3D n=10k: 1,317 -> 523 ms; Čech `sphere_3d`
+  (150 points, r <= 0.5): 430 -> 201 ms. Cubical persistence: 1.1-1.4x.
+- The fused and handle paths compute persistence on the builder's own simplex
+  tree after lowering any face valued above one of its cofaces, which is the
+  filtration `computePersistence` has always used (its rebuild with
+  `insert_simplex_and_subfaces` does the same). `computeCechComplex` emits such
+  faces at the one-ulp level; see WASM_HONESTY.md, "Čech: filtration
+  monotonicity".
+- Handles hold wasm memory until `dispose()` (or `using`). A
+  `FinalizationRegistry` frees a forgotten handle only when the collector runs,
+  and wasm memory never shrinks.
+- The legacy builders now share their construction with the new forms
+  (`extractSimplexData(build*Tree(...))`); their output is unchanged.
+- `persistent_cohomology.wasm`: 1,297,581 -> 1,322,540 bytes.
+
 ### Numerical validation (2026-10-04)
 
 - Exact GUDHI simplex handles replace filtration-value guesses in

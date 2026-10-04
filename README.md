@@ -780,6 +780,61 @@ const one = gudhi.computeVolumeOptimalCycle(simplices, 3, 3, 4);
 encloses. `found` is `false` when the pair has no merge-tree answer, in which
 case the other fields are empty rather than wrong.
 
+### Typed-array results, fused build + persistence, and complex handles
+
+The object methods above cross the JS/wasm boundary once per simplex on the way
+out, and `computePersistence` crosses it again once per simplex on the way back
+in. Every simplicial builder (Rips, Čech, weighted alpha, k-fold cover, both
+ellipsoid complexes, wing, box) also has three typed-array forms that return
+the same simplices and the same pairs, bit for bit:
+
+```typescript
+const points = [0, 0, 1, 0, 0, 1, 1, 1]; // flat [x0, y0, x1, y1, ...]
+
+// One call: build the complex and its persistence; no simplex leaves wasm.
+const { persistence } = gudhi.computeRipsPipeline(points, 2, 2.0, 2);
+persistence.pairs;     // PersistencePair[], the same pairs computePersistence returns
+persistence.flatPairs; // Float64Array: [dimension, birth, death] per pair
+
+// Ask for the complex as well. It comes back as typed arrays; Simplex objects
+// are only built if you read .simplices.
+const { complex } = gudhi.computeRipsPipeline(points, 2, 2.0, 2, 2, { withSimplices: true });
+const { vertices, offsets, filtrations } = complex!.flat;
+// simplex i: vertices.subarray(offsets[i], offsets[i + 1]), entered at filtrations[i]
+complex!.simplices; // Simplex[] in the order computeRipsComplex returns them
+
+// Complex only, no persistence:
+const rips = gudhi.computeRipsComplexFlat(points, 2, 2.0, 2);
+
+// Keep the simplex tree inside wasm and ask for things later.
+const handle = gudhi.buildRipsComplexHandle(points, 2, 2.0, 2);
+try {
+  handle.persistence(2).pairs;
+  handle.simplices().flat; // copied out on demand
+} finally {
+  handle.dispose();
+}
+```
+
+`computePersistenceFlat(complex.flat)` computes persistence of a complex you
+already hold as typed arrays, and `computeCubicalPersistenceFlat` /
+`computeCubicalPersistenceFromVertices2DFlat` return their pairs as one
+`Float64Array`.
+
+**Handles must be disposed.** A handle's simplex tree lives in the wasm heap.
+The JavaScript collector does not see that memory, and wasm memory never
+shrinks, so call `dispose()` (idempotent), or declare the handle with `using`
+where your runtime supports explicit resource management. A
+`FinalizationRegistry` frees handles that were dropped without `dispose()`,
+but only if and when the collector runs; it is a safety net, not the contract.
+`complexHandleCount()` returns the number of trees still held.
+
+The fused and handle paths compute persistence on the builder's own simplex
+tree after lowering any face whose value exceeds a coface's, which is what
+`computePersistence` does to the emitted simplices; see
+[`WASM_HONESTY.md`](WASM_HONESTY.md) § Čech: filtration monotonicity for the
+one builder where that lowering changes anything.
+
 
 ## API Reference
 
@@ -844,7 +899,7 @@ interface FilteredZigzagBar {
 
 ### Methods of `GudhiPersistentCohomology`
 
-All 46 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
+All 74 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
 
 #### Simplicial complexes
 
@@ -867,7 +922,7 @@ Parameters:
 
 Returns `AlphaComplexResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**
 
 ##### `computeEllipsoidRipsComplex(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
 
@@ -1678,6 +1733,568 @@ Returns `number`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**
 
+#### Typed-array results, fused build + persistence, and complex handles
+
+The same complexes and pairs as the object methods above, bit for bit, without crossing the JS/wasm boundary once per simplex. `compute*Flat` returns the complex as typed arrays (`.flat`: `vertices` Int32Array, `offsets` Uint32Array of length n + 1, `filtrations` Float64Array) and builds `.simplices` objects only on first read. `compute*Pipeline` builds the complex and its persistence in one call and copies the complex out only with `{ withSimplices: true }`. `build*Handle` keeps the simplex tree in wasm until `dispose()`; the wasm heap is invisible to the JS collector, so dispose (or `using`) is the contract and the finalizer is only a net.
+
+##### `computeRipsComplexFlat(points, dimension, maxEdgeLength, maxSimplexDimension?)`
+
+```typescript
+computeRipsComplexFlat(points: number[] | Float64Array, dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3): LazyComplexResult
+```
+
+Same complex as `computeRipsComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxEdgeLength: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+
+Returns `LazyComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Flat typed-array ABI**
+
+##### `computeRipsPipeline(points, dimension, maxEdgeLength, maxSimplexDimension?, coeffField?, options?)`
+
+```typescript
+computeRipsPipeline(points: number[] | Float64Array, dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+```
+
+`computeRipsComplex` + `computePersistence` in one wasm call, on the builder's own simplex tree. The complex is copied out only with `{ withSimplices: true }`.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxEdgeLength: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Flat typed-array ABI**
+
+##### `buildRipsComplexHandle(points, dimension, maxEdgeLength, maxSimplexDimension?)`
+
+```typescript
+buildRipsComplexHandle(points: number[] | Float64Array, dimension: number, maxEdgeLength: number, maxSimplexDimension: number = 3): ComplexHandle
+```
+
+Build the `computeRipsComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done: the tree lives in the wasm heap, which the JS collector does not see.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxEdgeLength: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+
+Returns `ComplexHandle`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Flat typed-array ABI**
+
+##### `computeWeightedAlphaComplexFlat(points, maxSquaredRadius?)`
+
+```typescript
+computeWeightedAlphaComplexFlat(points: Point3D[], maxSquaredRadius?: number): LazyComplexResult
+```
+
+Same complex as `computeWeightedAlphaComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+
+Parameters:
+
+- `points: Point3D[]`
+- `maxSquaredRadius: number` (optional)
+
+Returns `LazyComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Flat typed-array ABI**
+
+##### `computeWeightedAlphaPipeline(points, maxSquaredRadius?, coeffField?, options?)`
+
+```typescript
+computeWeightedAlphaPipeline(points: Point3D[], maxSquaredRadius?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+```
+
+`computeWeightedAlphaComplex` + `computePersistence` in one wasm call, on the builder's own simplex tree. The complex is copied out only with `{ withSimplices: true }`.
+
+Parameters:
+
+- `points: Point3D[]`
+- `maxSquaredRadius: number` (optional)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Flat typed-array ABI**
+
+##### `buildWeightedAlphaComplexHandle(points, maxSquaredRadius?)`
+
+```typescript
+buildWeightedAlphaComplexHandle(points: Point3D[], maxSquaredRadius?: number): ComplexHandle
+```
+
+Build the `computeWeightedAlphaComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+
+Parameters:
+
+- `points: Point3D[]`
+- `maxSquaredRadius: number` (optional)
+
+Returns `ComplexHandle`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Flat typed-array ABI**
+
+##### `computeCechComplexFlat(points, dimension, maxRadius, maxSimplexDimension?)`
+
+```typescript
+computeCechComplexFlat(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): LazyComplexResult
+```
+
+Same complex as `computeCechComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxRadius: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+
+Returns `LazyComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
+
+##### `computeCechPipeline(points, dimension, maxRadius, maxSimplexDimension?, coeffField?, options?)`
+
+```typescript
+computeCechPipeline(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+```
+
+`computeCechComplex` + `computePersistence` in one wasm call. Same pairs as the two calls, including on the one-ulp facet/coface inversions this builder can emit (see WASM_HONESTY.md).
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxRadius: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
+
+##### `buildCechComplexHandle(points, dimension, maxRadius, maxSimplexDimension?)`
+
+```typescript
+buildCechComplexHandle(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): ComplexHandle
+```
+
+Build the `computeCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `dimension: number`
+- `maxRadius: number`
+- `maxSimplexDimension: number` (optional, default `3`)
+
+Returns `ComplexHandle`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
+
+##### `computeEllipsoidRipsComplexFlat(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
+
+```typescript
+computeEllipsoidRipsComplexFlat(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): LazyComplexResult
+```
+
+Same complex as `computeEllipsoidRipsComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `neighborhoodSize: number`
+- `axesMode: EllipsoidAxesMode`
+- `maxSimplexDimension: number` (optional, default `2`)
+- `maxFiltration: number` (optional)
+
+Returns `LazyComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Flat typed-array ABI**
+
+##### `computeEllipsoidRipsPipeline(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?, coeffField?, options?)`
+
+```typescript
+computeEllipsoidRipsPipeline(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+```
+
+`computeEllipsoidRipsComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `neighborhoodSize: number`
+- `axesMode: EllipsoidAxesMode`
+- `maxSimplexDimension: number` (optional, default `2`)
+- `maxFiltration: number` (optional)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Flat typed-array ABI**
+
+##### `buildEllipsoidRipsComplexHandle(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
+
+```typescript
+buildEllipsoidRipsComplexHandle(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): ComplexHandle
+```
+
+Build the `computeEllipsoidRipsComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `neighborhoodSize: number`
+- `axesMode: EllipsoidAxesMode`
+- `maxSimplexDimension: number` (optional, default `2`)
+- `maxFiltration: number` (optional)
+
+Returns `ComplexHandle`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Flat typed-array ABI**
+
+##### `computeEllipsoidCechComplexFlat(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
+
+```typescript
+computeEllipsoidCechComplexFlat(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): LazyComplexResult
+```
+
+Same complex as `computeEllipsoidCechComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `neighborhoodSize: number`
+- `axesMode: EllipsoidAxesMode`
+- `maxSimplexDimension: number` (optional, default `2`)
+- `maxFiltration: number` (optional)
+
+Returns `LazyComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Flat typed-array ABI**
+
+##### `computeEllipsoidCechPipeline(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?, coeffField?, options?)`
+
+```typescript
+computeEllipsoidCechPipeline(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+```
+
+`computeEllipsoidCechComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `neighborhoodSize: number`
+- `axesMode: EllipsoidAxesMode`
+- `maxSimplexDimension: number` (optional, default `2`)
+- `maxFiltration: number` (optional)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Flat typed-array ABI**
+
+##### `buildEllipsoidCechComplexHandle(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
+
+```typescript
+buildEllipsoidCechComplexHandle(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): ComplexHandle
+```
+
+Build the `computeEllipsoidCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `neighborhoodSize: number`
+- `axesMode: EllipsoidAxesMode`
+- `maxSimplexDimension: number` (optional, default `2`)
+- `maxFiltration: number` (optional)
+
+Returns `ComplexHandle`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Flat typed-array ABI**
+
+##### `computeWingComplexFlat(points2d, q, theta, normalsOrK, maxSimplexDimension?, maxEps?)`
+
+```typescript
+computeWingComplexFlat(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY): LazyComplexResult
+```
+
+Same complex as `computeWingComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read.
+
+Parameters:
+
+- `points2d: number[]`
+- `q: number`
+- `theta: number`
+- `normalsOrK: number[] | number`
+- `maxSimplexDimension: number` (optional, default `3`)
+- `maxEps: number` (optional, default `Number.POSITIVE_INFINITY`)
+
+Returns `LazyComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**, **Flat typed-array ABI**
+
+##### `computeWingPipeline(points2d, q, theta, normalsOrK, maxSimplexDimension?, maxEps?, coeffField?, options?)`
+
+```typescript
+computeWingPipeline(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+```
+
+`computeWingComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`.
+
+Parameters:
+
+- `points2d: number[]`
+- `q: number`
+- `theta: number`
+- `normalsOrK: number[] | number`
+- `maxSimplexDimension: number` (optional, default `3`)
+- `maxEps: number` (optional, default `Number.POSITIVE_INFINITY`)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**, **Flat typed-array ABI**
+
+##### `buildWingComplexHandle(points2d, q, theta, normalsOrK, maxSimplexDimension?, maxEps?)`
+
+```typescript
+buildWingComplexHandle(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY): ComplexHandle
+```
+
+Build the `computeWingComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+
+Parameters:
+
+- `points2d: number[]`
+- `q: number`
+- `theta: number`
+- `normalsOrK: number[] | number`
+- `maxSimplexDimension: number` (optional, default `3`)
+- `maxEps: number` (optional, default `Number.POSITIVE_INFINITY`)
+
+Returns `ComplexHandle`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**, **Flat typed-array ABI**
+
+##### `computeBoxFiltrationFlat(points, dimension, stepSize, alpha, maxSteps?, maxSimplexDimension?, includeBoxes?)`
+
+```typescript
+computeBoxFiltrationFlat(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension: number = 3, includeBoxes: boolean = false): LazyComplexResult<BoxExtras>
+```
+
+Same complex as `computeBoxFiltration`, returned as typed arrays (`.flat`), with the same step, diagnostics and (opt-in) boxes; `.simplices` is built on first read.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `stepSize: number`
+- `alpha: number`
+- `maxSteps: number` (optional)
+- `maxSimplexDimension: number` (optional, default `3`)
+- `includeBoxes: boolean` (optional, default `false`)
+
+Returns `LazyComplexResult<BoxExtras>`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Flat typed-array ABI**
+
+##### `computeBoxFiltrationPipeline(points, dimension, stepSize, alpha, maxSteps?, maxSimplexDimension?, includeBoxes?, coeffField?, options?)`
+
+```typescript
+computeBoxFiltrationPipeline(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension: number = 3, includeBoxes: boolean = false, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult<BoxExtras>
+```
+
+`computeBoxFiltration` + `computePersistence` in one wasm call. `extras` carries the step, diagnostics and (opt-in) boxes either way.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `stepSize: number`
+- `alpha: number`
+- `maxSteps: number` (optional)
+- `maxSimplexDimension: number` (optional, default `3`)
+- `includeBoxes: boolean` (optional, default `false`)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult<BoxExtras>`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Flat typed-array ABI**
+
+##### `buildBoxFiltrationHandle(points, dimension, stepSize, alpha, maxSteps?, maxSimplexDimension?, includeBoxes?)`
+
+```typescript
+buildBoxFiltrationHandle(points: number[], dimension: number, stepSize: number, alpha: number, maxSteps?: number, maxSimplexDimension: number = 3, includeBoxes: boolean = false): ComplexHandle<BoxExtras>
+```
+
+Build the `computeBoxFiltration` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+
+Parameters:
+
+- `points: number[]`
+- `dimension: number`
+- `stepSize: number`
+- `alpha: number`
+- `maxSteps: number` (optional)
+- `maxSimplexDimension: number` (optional, default `3`)
+- `includeBoxes: boolean` (optional, default `false`)
+
+Returns `ComplexHandle<BoxExtras>`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Flat typed-array ABI**
+
+##### `computeKFoldCoverComplexFlat(points, k, maxSquaredRadius?, maxSimplexDimension?)`
+
+```typescript
+computeKFoldCoverComplexFlat(points: number[] | Float64Array, k: number, maxSquaredRadius?: number, maxSimplexDimension: number = 3): LazyComplexResult<KFoldExtras>
+```
+
+Same complex as `computeKFoldCoverComplex`, returned as typed arrays (`.flat`), with the same `mosaicVertices` and `diagnostics`; `.simplices` is built on first read.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `k: number`
+- `maxSquaredRadius: number` (optional)
+- `maxSimplexDimension: number` (optional, default `3`)
+
+Returns `LazyComplexResult<KFoldExtras>`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **Flat typed-array ABI**
+
+##### `computeKFoldCoverPipeline(points, k, maxSquaredRadius?, maxSimplexDimension?, coeffField?, options?)`
+
+```typescript
+computeKFoldCoverPipeline(points: number[] | Float64Array, k: number, maxSquaredRadius?: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult<KFoldExtras>
+```
+
+`computeKFoldCoverComplex` + `computePersistence` in one wasm call. `extras` carries `mosaicVertices` and `diagnostics` either way.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `k: number`
+- `maxSquaredRadius: number` (optional)
+- `maxSimplexDimension: number` (optional, default `3`)
+- `coeffField: number` (optional, default `2`)
+- `options: PipelineOptions` (optional, default `{}`)
+
+Returns `PipelineFlatResult<KFoldExtras>`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **Flat typed-array ABI**
+
+##### `buildKFoldCoverComplexHandle(points, k, maxSquaredRadius?, maxSimplexDimension?)`
+
+```typescript
+buildKFoldCoverComplexHandle(points: number[] | Float64Array, k: number, maxSquaredRadius?: number, maxSimplexDimension: number = 3): ComplexHandle<KFoldExtras>
+```
+
+Build the `computeKFoldCoverComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done.
+
+Parameters:
+
+- `points: number[] | Float64Array`
+- `k: number`
+- `maxSquaredRadius: number` (optional)
+- `maxSimplexDimension: number` (optional, default `3`)
+
+Returns `ComplexHandle<KFoldExtras>`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **Flat typed-array ABI**
+
+##### `computePersistenceFlat(complex, coeffField?)`
+
+```typescript
+computePersistenceFlat(complex: FlatSimplices | { readonly flat: FlatSimplices }, coeffField: number = 2): PersistenceResult & { readonly flatPairs: Float64Array }
+```
+
+Persistence of a complex held as flat arrays (a `.flat` from any flat result, or arrays you built). Same tree construction and same pairs as computePersistence on the equivalent Simplex[].
+
+Parameters:
+
+- `complex: FlatSimplices | { readonly flat: FlatSimplices }`
+- `coeffField: number` (optional, default `2`)
+
+Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Flat typed-array ABI**
+
+##### `computeCubicalPersistenceFlat(dimensions, data, coeffField?)`
+
+```typescript
+computeCubicalPersistenceFlat(dimensions: number[], data: number[] | Float64Array, coeffField: number = 2): PersistenceResult & { readonly flatPairs: Float64Array }
+```
+
+Same pairs as `computeCubicalPersistence`, with the grid copied in one bulk copy (a `Float64Array` is taken as is) and the pairs copied out as one `Float64Array` (`.flatPairs`).
+
+Parameters:
+
+- `dimensions: number[]`
+- `data: number[] | Float64Array`
+- `coeffField: number` (optional, default `2`)
+
+Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**
+
+##### `computeCubicalPersistenceFromVertices2DFlat(vertexData, width, height)`
+
+```typescript
+computeCubicalPersistenceFromVertices2DFlat(vertexData: number[] | Float64Array, width: number, height: number): PersistenceResult & { readonly flatPairs: Float64Array }
+```
+
+Same pairs as `computeCubicalPersistenceFromVertices2D`, copied out as one `Float64Array` (`.flatPairs`).
+
+Parameters:
+
+- `vertexData: number[] | Float64Array`
+- `width: number`
+- `height: number`
+
+Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**
+
+##### `complexHandleCount()`
+
+```typescript
+complexHandleCount(): number
+```
+
+Number of complex handles currently holding a simplex tree in this module's wasm heap. For leak checks: it should return to 0 once every handle is disposed.
+
+Returns `number`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Flat typed-array ABI**
+
 #### Lifecycle and utilities
 
 Module loading and teardown. Every other method throws until `initialize()` resolves.
@@ -1809,6 +2426,17 @@ Where tda-wasm stands (ratio = tda-wasm time / native time; **values > 1 mean td
 (Ratios at the largest benchmarked size; release build with SIMD, no
 assertions, native WASM exceptions.)
 
+The Rips construction ratio is the JS/wasm boundary, not the engine. At 200
+points (complete 2-skeleton, 1,333,500 simplices) the simplex tree takes 11 ms
+to build inside wasm; timed phase by phase, `computeRipsComplex` took 1,659 ms,
+1,374 ms of it converting the simplices into JS objects. The typed-array
+methods skip that conversion. In an interleaved comparison run,
+`computeRipsComplexFlat` took 247 ms against 1,533 ms for `computeRipsComplex`,
+and `computeRipsPipeline` (complex + persistence) 1,089 ms against 4,745 ms for
+`computeRipsComplex` + `computePersistence` (same machine, 2026-10-04, 2
+warmups + median of 7 runs; see "Typed-array results, fused build +
+persistence, and complex handles" above).
+
 Wasserstein is now benchmarked but is deliberately left out of the table
 above: the default WASM path is Hera's auction OT at a 0.01 relative-error
 tolerance while GUDHI uses POT's exact OT, so the two are not solving quite the
@@ -1920,6 +2548,8 @@ general position first.
 
 - Automatic cleanup via RAII in C++
 - Manual `.delete()` calls for Emscripten vectors in TypeScript
+- Typed-array results own no wasm memory: they are copies made when the call
+  returns. Complex handles (`build*Handle`) do, until `dispose()`
 - Smart bounds checking and validation
 - See `src/persistent_cohomology.ts` for memory management patterns
 

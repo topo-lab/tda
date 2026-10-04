@@ -30,6 +30,14 @@ import {
   RipserRepresentativesResult
 } from './persistent_cohomology_types.js';
 import {
+  ComplexHandle,
+  FlatSimplices,
+  HandleModule,
+  LazyComplexResult,
+  lazyComplexResult,
+  persistenceResultFromFlat
+} from './flat_abi.js';
+import {
   Point3D,
   Simplex,
   AlphaComplexResult,
@@ -589,14 +597,7 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
-      throw new Error(
-        `Max squared radius must be positive, got ${maxSquaredRadius}`
-      );
-    }
-
-    requireFinitePoints(points);
-    const coords = pointsToCoordinates(points);
+    const { coords, threshold } = this.alphaArgs(points, maxSquaredRadius);
 
     let vectorCoords: any = null;
     let simplicesVector: any = null;
@@ -607,15 +608,6 @@ export class GudhiPersistentCohomology {
         vectorCoords.push_back(coord);
       }
 
-      // A non-positive threshold is the C++ side's "no bound" sentinel, so an
-      // omitted (or infinite) cutoff goes through as 0 — the same convention
-      // computeKFoldCoverComplex and computeEllipsoidRipsComplex use. A
-      // non-positive cutoff from the caller was rejected above, so 0 here can
-      // only mean "omitted".
-      const threshold =
-        maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
-          ? maxSquaredRadius
-          : 0;
       simplicesVector = this.module.computeWeightedAlphaComplex3D(
         vectorCoords,
         threshold
@@ -697,30 +689,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
-    requireFiniteNumbers(points, 'points');
-
-    if (!Number.isInteger(k) || k < 1) {
-      throw new Error(`k must be a positive integer, got ${k}`);
-    }
-    if (points.length % 3 !== 0) {
-      throw new Error(
-        `Points array length (${points.length}) must be a multiple of 3 ` +
-        `(x, y, z per point). The k-fold cover complex takes unweighted ` +
-        `points; weighted multicover slices are not implemented.`
-      );
-    }
-    const numPoints = points.length / 3;
-    if (numPoints < k + 3) {
-      throw new Error(
-        `Need at least k + 3 points to build the order-k mosaic in 3D ` +
-        `(k=${k}, n=${numPoints})`
-      );
-    }
-    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
-      throw new Error(
-        `Max squared radius must be positive, got ${maxSquaredRadius}`
-      );
-    }
+    const threshold = this.kFoldArgs(points, k, maxSquaredRadius);
 
     let vectorPoints: any = null;
     let result: any = null;
@@ -733,14 +702,6 @@ export class GudhiPersistentCohomology {
         vectorPoints.push_back(coord);
       }
 
-      // A non-positive threshold is the C++ side's "no bound" sentinel, so an
-      // omitted (or infinite) cutoff goes through as 0 — the same convention
-      // computeEllipsoidRipsComplex uses. A non-positive cutoff from the caller
-      // was rejected above, so 0 here can only mean "omitted".
-      const threshold =
-        maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
-          ? maxSquaredRadius
-          : 0;
       result = (this.module as any).computeKFoldCoverComplex(
         vectorPoints,
         k,
@@ -821,23 +782,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
-    requireFiniteNumbers(points, 'points');
-
-    if (dimension <= 0) {
-      throw new Error(`Dimension must be positive, got ${dimension}`);
-    }
-
-    if (points.length % dimension !== 0) {
-      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
-    }
-
-    if (maxEdgeLength <= 0) {
-      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
-    }
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
-    }
+    this.ripsArgs(points, dimension, maxEdgeLength, maxSimplexDimension);
 
     let vectorPoints: any = null;
     let simplicesVector: any = null;
@@ -1127,25 +1072,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
-    requireFiniteNumbers(points, 'points');
-
-    // Check dimension first (matches C++ validation order)
-    if (dimension <= 0) {
-      throw new Error(`Dimension must be positive, got ${dimension}`);
-    }
-
-    if (points.length % dimension !== 0) {
-      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
-    }
-
-    const numPoints = points.length / dimension;
-    if (numPoints < 2) {
-      throw new Error(`Need at least 2 points for Čech complex, got ${numPoints}`);
-    }
-
-    if (maxRadius <= 0) {
-      throw new Error(`Max radius must be positive, got ${maxRadius}`);
-    }
+    this.cechArgs(points, dimension, maxRadius);
 
     let vectorPoints: any = null;
     let simplicesVector: any = null;
@@ -1228,24 +1155,9 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
-    requireFiniteNumbers(points, 'points');
-
-    const axesRatio = this.validateEllipsoidInput(
-      points,
-      dimension,
-      neighborhoodSize,
-      axesMode
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
     );
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(
-        `Max simplex dimension must be non-negative, got ${maxSimplexDimension}`
-      );
-    }
-
-    if (maxFiltration !== undefined && !(maxFiltration > 0)) {
-      throw new Error(`Max filtration must be positive, got ${maxFiltration}`);
-    }
 
     let vectorPoints: any = null;
     let simplicesVector: any = null;
@@ -1346,24 +1258,9 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
-    requireFiniteNumbers(points, 'points');
-
-    const axesRatio = this.validateEllipsoidInput(
-      points,
-      dimension,
-      neighborhoodSize,
-      axesMode
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
     );
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(
-        `Max simplex dimension must be non-negative, got ${maxSimplexDimension}`
-      );
-    }
-
-    if (maxFiltration !== undefined && !(maxFiltration > 0)) {
-      throw new Error(`Max filtration must be positive, got ${maxFiltration}`);
-    }
 
     let vectorPoints: any = null;
     let simplicesVector: any = null;
@@ -1560,13 +1457,9 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    const normalsFlat = this.validateWingInput(points2d, q, theta, normalsOrK);
-    if (maxSimplexDimension < 0) {
-      throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
-    }
-    if (!(maxEps > 0) && maxEps !== Number.POSITIVE_INFINITY) {
-      throw new Error(`maxEps must be positive, got ${maxEps}`);
-    }
+    const normalsFlat = this.wingComplexArgs(
+      points2d, q, theta, normalsOrK, maxSimplexDimension, maxEps
+    );
 
     let vectorPoints: any = null;
     let vectorNormals: any = null;
@@ -1826,34 +1719,7 @@ export class GudhiPersistentCohomology {
       throw new Error('Module not initialized. Call initialize() first.');
     }
 
-    if (dimension !== 2 && dimension !== 3) {
-      throw new Error(
-        `Box filtration supports dimension 2 and 3 only, got ${dimension}`
-      );
-    }
-    if (!Array.isArray(points) || points.length % dimension !== 0) {
-      throw new Error(
-        `Points array length (${points?.length}) must be a multiple of ` +
-        `dimension (${dimension})`
-      );
-    }
-    if (!points.every((c) => typeof c === 'number' && Number.isFinite(c))) {
-      throw new Error('All box filtration coordinates must be finite numbers');
-    }
-    if (!(stepSize > 0) || !Number.isFinite(stepSize)) {
-      throw new Error(`Step size must be a positive finite number, got ${stepSize}`);
-    }
-    if (!(alpha >= 0 && alpha <= 1)) {
-      throw new Error(`alpha must lie in [0, 1], got ${alpha}`);
-    }
-    if (maxSteps !== undefined && (!Number.isInteger(maxSteps) || maxSteps < 1)) {
-      throw new Error(`maxSteps must be a positive integer, got ${maxSteps}`);
-    }
-    if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0) {
-      throw new Error(
-        `maxSimplexDimension must be a non-negative integer, got ${maxSimplexDimension}`
-      );
-    }
+    this.boxArgs(points, dimension, stepSize, alpha, maxSteps, maxSimplexDimension);
 
     let vectorPoints: any = null;
     let result: any = null;
@@ -3721,6 +3587,716 @@ export class GudhiPersistentCohomology {
     }
   }
 
+  // ── Argument checks shared by the legacy and flat entry points ──────────
+  // Moved verbatim out of the legacy methods so both ABIs reject exactly the
+  // same input with exactly the same messages, in the same order.
+
+  private alphaArgs(
+    points: Point3D[],
+    maxSquaredRadius: number | undefined
+  ): { coords: number[]; threshold: number } {
+    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
+      throw new Error(
+        `Max squared radius must be positive, got ${maxSquaredRadius}`
+      );
+    }
+
+    requireFinitePoints(points);
+    const coords = pointsToCoordinates(points);
+    // A non-positive threshold is the C++ side's "no bound" sentinel, so an
+    // omitted (or infinite) cutoff goes through as 0 — the same convention
+    // computeKFoldCoverComplex and computeEllipsoidRipsComplex use. A
+    // non-positive cutoff from the caller was rejected above, so 0 here can
+    // only mean "omitted".
+    const threshold =
+      maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
+        ? maxSquaredRadius
+        : 0;
+    return { coords, threshold };
+  }
+
+  private kFoldArgs(
+    points: ArrayLike<number>,
+    k: number,
+    maxSquaredRadius: number | undefined
+  ): number {
+    requireFiniteNumbers(points, 'points');
+
+    if (!Number.isInteger(k) || k < 1) {
+      throw new Error(`k must be a positive integer, got ${k}`);
+    }
+    if (points.length % 3 !== 0) {
+      throw new Error(
+        `Points array length (${points.length}) must be a multiple of 3 ` +
+        `(x, y, z per point). The k-fold cover complex takes unweighted ` +
+        `points; weighted multicover slices are not implemented.`
+      );
+    }
+    const numPoints = points.length / 3;
+    if (numPoints < k + 3) {
+      throw new Error(
+        `Need at least k + 3 points to build the order-k mosaic in 3D ` +
+        `(k=${k}, n=${numPoints})`
+      );
+    }
+    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
+      throw new Error(
+        `Max squared radius must be positive, got ${maxSquaredRadius}`
+      );
+    }
+    // A non-positive threshold is the C++ side's "no bound" sentinel, so an
+    // omitted (or infinite) cutoff goes through as 0 — the same convention
+    // computeEllipsoidRipsComplex uses. A non-positive cutoff from the caller
+    // was rejected above, so 0 here can only mean "omitted".
+    return maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
+      ? maxSquaredRadius
+      : 0;
+  }
+
+  private ripsArgs(
+    points: ArrayLike<number>,
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number
+  ): void {
+    requireFiniteNumbers(points, 'points');
+
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    if (maxEdgeLength <= 0) {
+      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+    }
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
+    }
+  }
+
+  private cechArgs(points: ArrayLike<number>, dimension: number, maxRadius: number): void {
+    requireFiniteNumbers(points, 'points');
+
+    // Check dimension first (matches C++ validation order)
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    const numPoints = points.length / dimension;
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points for Čech complex, got ${numPoints}`);
+    }
+
+    if (maxRadius <= 0) {
+      throw new Error(`Max radius must be positive, got ${maxRadius}`);
+    }
+  }
+
+  private ellipsoidComplexArgs(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number,
+    maxFiltration: number | undefined
+  ): number {
+    requireFiniteNumbers(points, 'points');
+
+    const axesRatio = this.validateEllipsoidInput(
+      points,
+      dimension,
+      neighborhoodSize,
+      axesMode
+    );
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(
+        `Max simplex dimension must be non-negative, got ${maxSimplexDimension}`
+      );
+    }
+
+    if (maxFiltration !== undefined && !(maxFiltration > 0)) {
+      throw new Error(`Max filtration must be positive, got ${maxFiltration}`);
+    }
+    return axesRatio;
+  }
+
+  private wingComplexArgs(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number,
+    maxSimplexDimension: number,
+    maxEps: number
+  ): number[] {
+    const normalsFlat = this.validateWingInput(points2d, q, theta, normalsOrK);
+    if (maxSimplexDimension < 0) {
+      throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
+    }
+    if (!(maxEps > 0) && maxEps !== Number.POSITIVE_INFINITY) {
+      throw new Error(`maxEps must be positive, got ${maxEps}`);
+    }
+    return normalsFlat;
+  }
+
+  private boxArgs(
+    points: number[],
+    dimension: number,
+    stepSize: number,
+    alpha: number,
+    maxSteps: number | undefined,
+    maxSimplexDimension: number
+  ): void {
+    if (dimension !== 2 && dimension !== 3) {
+      throw new Error(
+        `Box filtration supports dimension 2 and 3 only, got ${dimension}`
+      );
+    }
+    if (!Array.isArray(points) || points.length % dimension !== 0) {
+      throw new Error(
+        `Points array length (${points?.length}) must be a multiple of ` +
+        `dimension (${dimension})`
+      );
+    }
+    if (!points.every((c) => typeof c === 'number' && Number.isFinite(c))) {
+      throw new Error('All box filtration coordinates must be finite numbers');
+    }
+    if (!(stepSize > 0) || !Number.isFinite(stepSize)) {
+      throw new Error(`Step size must be a positive finite number, got ${stepSize}`);
+    }
+    if (!(alpha >= 0 && alpha <= 1)) {
+      throw new Error(`alpha must lie in [0, 1], got ${alpha}`);
+    }
+    if (maxSteps !== undefined && (!Number.isInteger(maxSteps) || maxSteps < 1)) {
+      throw new Error(`maxSteps must be a positive integer, got ${maxSteps}`);
+    }
+    if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0) {
+      throw new Error(
+        `maxSimplexDimension must be a non-negative integer, got ${maxSimplexDimension}`
+      );
+    }
+  }
+
+  // ── Flat typed-array ABI ─────────────────────────────────────────────────
+  //
+  // Three shapes per builder, all on the same C++ build*Tree as the legacy
+  // method (same validation, same simplex order):
+  //   compute*Flat     one call; simplices come back as typed arrays, wrapped
+  //                    in the lazy object API (`.simplices` materializes on
+  //                    first read; `.flat` holds the arrays).
+  //   compute*Pipeline build + persistence in ONE wasm call on the builder's
+  //                    own tree. The complex leaves wasm only with
+  //                    { withSimplices: true }.
+  //   build*Handle     the tree stays in wasm; persistence()/simplices() on
+  //                    demand; dispose() frees it.
+
+  private flatModule(): any {
+    if (!this.isInitialized() || !this.module) {
+      throw new Error('Module not initialized. Call initialize() first.');
+    }
+    return this.module as any;
+  }
+
+  /** Run a flat call, mapping C++ errors to the legacy message prefixes. */
+  private callFlat<T>(prefix: string, run: () => T): T {
+    try {
+      return run();
+    } catch (error) {
+      const message = this.describeError(error);
+      if (message.startsWith(PERSISTENCE_STAGE_TAG)) {
+        throw new Error(
+          `Persistence computation failed: ${message.slice(PERSISTENCE_STAGE_TAG.length)}`
+        );
+      }
+      throw new Error(`${prefix}: ${message}`);
+    }
+  }
+
+  private runFlat<E extends object>(
+    entry: FlatEntry,
+    args: unknown[],
+    shape: (raw: any) => E
+  ): LazyComplexResult<E> {
+    const module = this.flatModule();
+    return this.callFlat(entry.prefix, () => {
+      const raw = module[entry.flat](...args);
+      return lazyComplexResult(flatOf(raw), shape(raw));
+    });
+  }
+
+  private runPipeline<E extends object>(
+    entry: FlatEntry,
+    args: unknown[],
+    shape: (raw: any) => E,
+    coeffField: number,
+    options: PipelineOptions
+  ): PipelineFlatResult<E> {
+    const module = this.flatModule();
+    if (!isValidCoefficientField(coeffField, MAX_GUDHI_COEFF_FIELD)) {
+      // Two-call order: the builder's own errors (C++ ones included) come
+      // first, then the field check computePersistence would have made.
+      this.runFlat(entry, args, shape);
+      validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    }
+    const withSimplices = options.withSimplices ?? false;
+    const built = this.callFlat(entry.prefix, () => {
+      const raw = module[entry.pipeline](...args, coeffField, withSimplices);
+      const extras = shape(raw);
+      const complex = withSimplices ? lazyComplexResult(flatOf(raw.simplices), extras) : null;
+      return { raw, extras, complex };
+    });
+    // Unprefixed, exactly like the legacy computePersistence's own check.
+    if (built.raw.empty) throw new Error('Cannot compute persistence from empty complex');
+    const persistence = this.callFlat('Persistence computation failed', () =>
+      persistenceResultFromFlat(built.raw.pairs)
+    );
+    return { complex: built.complex, extras: built.extras, persistence };
+  }
+
+  private runHandle<E extends object>(
+    entry: FlatEntry,
+    args: unknown[],
+    shape: (raw: any) => E
+  ): ComplexHandle<E> {
+    const module = this.flatModule();
+    return this.callFlat(entry.prefix, () => {
+      const raw = module[entry.handle](...args);
+      return new ComplexHandle<E>(
+        module as HandleModule,
+        { id: raw.id, numSimplices: raw.numSimplices, ...shape(raw) },
+        {
+          describe: (error) => this.describeError(error),
+          validateCoeffField: (coeffField) =>
+            validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD)
+        }
+      );
+    });
+  }
+
+  /** Same complex as `computeRipsComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read. */
+  computeRipsComplexFlat(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): LazyComplexResult {
+    this.flatModule();
+    this.ripsArgs(points, dimension, maxEdgeLength, maxSimplexDimension);
+    return this.runFlat(FLAT_ENTRIES.rips, [points, dimension, maxEdgeLength, maxSimplexDimension], noExtras);
+  }
+
+  /** `computeRipsComplex` + `computePersistence` in one wasm call, on the builder's own simplex tree. The complex is copied out only with `{ withSimplices: true }`. */
+  computeRipsPipeline(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineFlatResult {
+    this.flatModule();
+    this.ripsArgs(points, dimension, maxEdgeLength, maxSimplexDimension);
+    return this.runPipeline(
+      FLAT_ENTRIES.rips, [points, dimension, maxEdgeLength, maxSimplexDimension], noExtras,
+      coeffField, options
+    );
+  }
+
+  /** Build the `computeRipsComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done: the tree lives in the wasm heap, which the JS collector does not see. */
+  buildRipsComplexHandle(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): ComplexHandle {
+    this.flatModule();
+    this.ripsArgs(points, dimension, maxEdgeLength, maxSimplexDimension);
+    return this.runHandle(FLAT_ENTRIES.rips, [points, dimension, maxEdgeLength, maxSimplexDimension], noExtras);
+  }
+
+  /** Same complex as `computeWeightedAlphaComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read. */
+  computeWeightedAlphaComplexFlat(points: Point3D[], maxSquaredRadius?: number): LazyComplexResult {
+    this.flatModule();
+    const { coords, threshold } = this.alphaArgs(points, maxSquaredRadius);
+    return this.runFlat(FLAT_ENTRIES.alpha, [coords, threshold], noExtras);
+  }
+
+  /** `computeWeightedAlphaComplex` + `computePersistence` in one wasm call, on the builder's own simplex tree. The complex is copied out only with `{ withSimplices: true }`. */
+  computeWeightedAlphaPipeline(
+    points: Point3D[],
+    maxSquaredRadius?: number,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineFlatResult {
+    this.flatModule();
+    const { coords, threshold } = this.alphaArgs(points, maxSquaredRadius);
+    return this.runPipeline(FLAT_ENTRIES.alpha, [coords, threshold], noExtras, coeffField, options);
+  }
+
+  /** Build the `computeWeightedAlphaComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildWeightedAlphaComplexHandle(points: Point3D[], maxSquaredRadius?: number): ComplexHandle {
+    this.flatModule();
+    const { coords, threshold } = this.alphaArgs(points, maxSquaredRadius);
+    return this.runHandle(FLAT_ENTRIES.alpha, [coords, threshold], noExtras);
+  }
+
+  /** Same complex as `computeKFoldCoverComplex`, returned as typed arrays (`.flat`), with the same `mosaicVertices` and `diagnostics`; `.simplices` is built on first read. */
+  computeKFoldCoverComplexFlat(
+    points: number[] | Float64Array,
+    k: number,
+    maxSquaredRadius?: number,
+    maxSimplexDimension: number = 3
+  ): LazyComplexResult<KFoldExtras> {
+    this.flatModule();
+    const threshold = this.kFoldArgs(points, k, maxSquaredRadius);
+    return this.runFlat(FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras);
+  }
+
+  /** `computeKFoldCoverComplex` + `computePersistence` in one wasm call. `extras` carries `mosaicVertices` and `diagnostics` either way. */
+  computeKFoldCoverPipeline(
+    points: number[] | Float64Array,
+    k: number,
+    maxSquaredRadius?: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineFlatResult<KFoldExtras> {
+    this.flatModule();
+    const threshold = this.kFoldArgs(points, k, maxSquaredRadius);
+    return this.runPipeline(
+      FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras, coeffField, options
+    );
+  }
+
+  /** Build the `computeKFoldCoverComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildKFoldCoverComplexHandle(
+    points: number[] | Float64Array,
+    k: number,
+    maxSquaredRadius?: number,
+    maxSimplexDimension: number = 3
+  ): ComplexHandle<KFoldExtras> {
+    this.flatModule();
+    const threshold = this.kFoldArgs(points, k, maxSquaredRadius);
+    return this.runHandle(FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras);
+  }
+
+  /** Same complex as `computeCechComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read. */
+  computeCechComplexFlat(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): LazyComplexResult {
+    this.flatModule();
+    this.cechArgs(points, dimension, maxRadius);
+    return this.runFlat(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
+  }
+
+  /** `computeCechComplex` + `computePersistence` in one wasm call. Same pairs as the two calls, including on the one-ulp facet/coface inversions this builder can emit (see WASM_HONESTY.md). */
+  computeCechPipeline(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineFlatResult {
+    this.flatModule();
+    this.cechArgs(points, dimension, maxRadius);
+    return this.runPipeline(
+      FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras, coeffField, options
+    );
+  }
+
+  /** Build the `computeCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildCechComplexHandle(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): ComplexHandle {
+    this.flatModule();
+    this.cechArgs(points, dimension, maxRadius);
+    return this.runHandle(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
+  }
+
+  /** Same complex as `computeEllipsoidRipsComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read. */
+  computeEllipsoidRipsComplexFlat(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number
+  ): LazyComplexResult {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runFlat(FLAT_ENTRIES.ellipsoidRips, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
+  }
+
+  /** `computeEllipsoidRipsComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`. */
+  computeEllipsoidRipsPipeline(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineFlatResult {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runPipeline(FLAT_ENTRIES.ellipsoidRips, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras, coeffField, options);
+  }
+
+  /** Build the `computeEllipsoidRipsComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildEllipsoidRipsComplexHandle(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number
+  ): ComplexHandle {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runHandle(FLAT_ENTRIES.ellipsoidRips, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
+  }
+
+  /** Same complex as `computeEllipsoidCechComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read. */
+  computeEllipsoidCechComplexFlat(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number
+  ): LazyComplexResult {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runFlat(FLAT_ENTRIES.ellipsoidCech, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
+  }
+
+  /** `computeEllipsoidCechComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`. */
+  computeEllipsoidCechPipeline(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineFlatResult {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runPipeline(FLAT_ENTRIES.ellipsoidCech, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras, coeffField, options);
+  }
+
+  /** Build the `computeEllipsoidCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildEllipsoidCechComplexHandle(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number
+  ): ComplexHandle {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runHandle(FLAT_ENTRIES.ellipsoidCech, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
+  }
+
+  /** Same complex as `computeWingComplex`, returned as typed arrays (`.flat`); `.simplices` is built on first read. */
+  computeWingComplexFlat(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number,
+    maxSimplexDimension: number = 3,
+    maxEps: number = Number.POSITIVE_INFINITY
+  ): LazyComplexResult {
+    this.flatModule();
+    const normalsFlat = this.wingComplexArgs(points2d, q, theta, normalsOrK, maxSimplexDimension, maxEps);
+    return this.runFlat(FLAT_ENTRIES.wing, [points2d, q, theta, normalsFlat, maxSimplexDimension, maxEps], noExtras);
+  }
+
+  /** `computeWingComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`. */
+  computeWingPipeline(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number,
+    maxSimplexDimension: number = 3,
+    maxEps: number = Number.POSITIVE_INFINITY,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineFlatResult {
+    this.flatModule();
+    const normalsFlat = this.wingComplexArgs(points2d, q, theta, normalsOrK, maxSimplexDimension, maxEps);
+    return this.runPipeline(
+      FLAT_ENTRIES.wing, [points2d, q, theta, normalsFlat, maxSimplexDimension, maxEps], noExtras,
+      coeffField, options
+    );
+  }
+
+  /** Build the `computeWingComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildWingComplexHandle(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number,
+    maxSimplexDimension: number = 3,
+    maxEps: number = Number.POSITIVE_INFINITY
+  ): ComplexHandle {
+    this.flatModule();
+    const normalsFlat = this.wingComplexArgs(points2d, q, theta, normalsOrK, maxSimplexDimension, maxEps);
+    return this.runHandle(FLAT_ENTRIES.wing, [points2d, q, theta, normalsFlat, maxSimplexDimension, maxEps], noExtras);
+  }
+
+  /** Same complex as `computeBoxFiltration`, returned as typed arrays (`.flat`), with the same step, diagnostics and (opt-in) boxes; `.simplices` is built on first read. */
+  computeBoxFiltrationFlat(
+    points: number[],
+    dimension: number,
+    stepSize: number,
+    alpha: number,
+    maxSteps?: number,
+    maxSimplexDimension: number = 3,
+    includeBoxes: boolean = false
+  ): LazyComplexResult<BoxExtras> {
+    this.flatModule();
+    this.boxArgs(points, dimension, stepSize, alpha, maxSteps, maxSimplexDimension);
+    return this.runFlat(FLAT_ENTRIES.box, [
+      points, dimension, stepSize, alpha, maxSteps !== undefined ? maxSteps : 0,
+      maxSimplexDimension, includeBoxes
+    ], boxExtras(dimension, includeBoxes));
+  }
+
+  /** `computeBoxFiltration` + `computePersistence` in one wasm call. `extras` carries the step, diagnostics and (opt-in) boxes either way. */
+  computeBoxFiltrationPipeline(
+    points: number[],
+    dimension: number,
+    stepSize: number,
+    alpha: number,
+    maxSteps?: number,
+    maxSimplexDimension: number = 3,
+    includeBoxes: boolean = false,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineFlatResult<BoxExtras> {
+    this.flatModule();
+    this.boxArgs(points, dimension, stepSize, alpha, maxSteps, maxSimplexDimension);
+    return this.runPipeline(FLAT_ENTRIES.box, [
+      points, dimension, stepSize, alpha, maxSteps !== undefined ? maxSteps : 0,
+      maxSimplexDimension, includeBoxes
+    ], boxExtras(dimension, includeBoxes), coeffField, options);
+  }
+
+  /** Build the `computeBoxFiltration` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildBoxFiltrationHandle(
+    points: number[],
+    dimension: number,
+    stepSize: number,
+    alpha: number,
+    maxSteps?: number,
+    maxSimplexDimension: number = 3,
+    includeBoxes: boolean = false
+  ): ComplexHandle<BoxExtras> {
+    this.flatModule();
+    this.boxArgs(points, dimension, stepSize, alpha, maxSteps, maxSimplexDimension);
+    return this.runHandle(FLAT_ENTRIES.box, [
+      points, dimension, stepSize, alpha, maxSteps !== undefined ? maxSteps : 0,
+      maxSimplexDimension, includeBoxes
+    ], boxExtras(dimension, includeBoxes));
+  }
+
+  /**
+   * Persistence of a complex held as flat arrays (a `.flat` from any flat
+   * result, or arrays you built). Same tree construction and same pairs as
+   * computePersistence on the equivalent Simplex[].
+   */
+  computePersistenceFlat(
+    complex: FlatSimplices | { readonly flat: FlatSimplices },
+    coeffField: number = 2
+  ): PersistenceResult & { readonly flatPairs: Float64Array } {
+    const module = this.flatModule();
+    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    const flat: FlatSimplices = 'flat' in complex ? complex.flat : complex;
+    if (flat.filtrations.length === 0) {
+      throw new Error('Cannot compute persistence from empty complex');
+    }
+    return this.callFlat('Persistence computation failed', () =>
+      persistenceResultFromFlat(
+        module.persistenceFlat(flat.vertices, flat.offsets, flat.filtrations, coeffField)
+      )
+    );
+  }
+
+  /** Same pairs as `computeCubicalPersistence`, with the grid copied in one bulk copy (a `Float64Array` is taken as is) and the pairs copied out as one `Float64Array` (`.flatPairs`). */
+  computeCubicalPersistenceFlat(
+    dimensions: number[],
+    data: number[] | Float64Array,
+    coeffField: number = 2
+  ): PersistenceResult & { readonly flatPairs: Float64Array } {
+    const module = this.flatModule();
+    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    validateCubicalInput(dimensions, data);
+    // No error wrapping, like the legacy method.
+    return persistenceResultFromFlat(module.cubicalPersistenceFlat(dimensions, data, coeffField));
+  }
+
+  /** Same pairs as `computeCubicalPersistenceFromVertices2D`, copied out as one `Float64Array` (`.flatPairs`). */
+  computeCubicalPersistenceFromVertices2DFlat(
+    vertexData: number[] | Float64Array,
+    width: number,
+    height: number
+  ): PersistenceResult & { readonly flatPairs: Float64Array } {
+    const module = this.flatModule();
+    validateCubicalInput([width, height], vertexData);
+    const typedData = vertexData instanceof Float64Array
+      ? vertexData
+      : Float64Array.from(vertexData);
+    return persistenceResultFromFlat(module.cubicalVertexPersistenceFlat(typedData, width, height));
+  }
+
+  /** Number of complex handles currently holding a simplex tree in this module's wasm heap. For leak checks: it should return to 0 once every handle is disposed. */
+  complexHandleCount(): number {
+    return this.flatModule().complexHandleCount();
+  }
+
   /**
    * Clean up resources
    */
@@ -3728,6 +4304,139 @@ export class GudhiPersistentCohomology {
     this.module = null;
     this.initialized = false;
   }
+}
+
+// ── Flat ABI plumbing ──────────────────────────────────────────────────────
+
+/** Must match flatabi::kPersistenceStage in persistent_cohomology.cpp. */
+const PERSISTENCE_STAGE_TAG = '[persistence] ';
+
+interface FlatEntry {
+  flat: string;
+  pipeline: string;
+  handle: string;
+  /** The legacy method's error prefix. */
+  prefix: string;
+}
+
+const FLAT_ENTRIES = {
+  rips: { flat: 'ripsComplexFlat', pipeline: 'ripsPipeline', handle: 'ripsHandle', prefix: 'Rips complex computation failed' },
+  alpha: { flat: 'weightedAlphaComplexFlat', pipeline: 'weightedAlphaPipeline', handle: 'weightedAlphaHandle', prefix: 'Alpha complex computation failed' },
+  kfold: { flat: 'kFoldCoverComplexFlat', pipeline: 'kFoldCoverPipeline', handle: 'kFoldCoverHandle', prefix: 'k-fold cover complex computation failed' },
+  cech: { flat: 'cechComplexFlat', pipeline: 'cechPipeline', handle: 'cechHandle', prefix: 'Čech complex computation failed' },
+  ellipsoidRips: { flat: 'ellipsoidRipsComplexFlat', pipeline: 'ellipsoidRipsPipeline', handle: 'ellipsoidRipsHandle', prefix: 'Ellipsoid complex computation failed' },
+  ellipsoidCech: { flat: 'ellipsoidCechComplexFlat', pipeline: 'ellipsoidCechPipeline', handle: 'ellipsoidCechHandle', prefix: 'Ellipsoidal Čech complex computation failed' },
+  wing: { flat: 'wingComplexFlat', pipeline: 'wingPipeline', handle: 'wingHandle', prefix: 'Wing complex computation failed' },
+  box: { flat: 'boxFiltrationFlat', pipeline: 'boxFiltrationPipeline', handle: 'boxFiltrationHandle', prefix: 'Box filtration computation failed' }
+} satisfies Record<string, FlatEntry>;
+
+/** Options of the fused build + persistence calls. */
+export interface PipelineOptions {
+  /** Also copy the complex out (as typed arrays + lazy objects). Default false. */
+  withSimplices?: boolean;
+}
+
+/** Result of a fused build + persistence call. */
+export interface PipelineFlatResult<E extends object = object> {
+  /** Present only with { withSimplices: true }. */
+  complex: LazyComplexResult<E> | null;
+  /** Builder extras (mosaic, boxes, diagnostics), always present. */
+  extras: E;
+  persistence: PersistenceResult & { readonly flatPairs: Float64Array };
+}
+
+/** k-fold extras, in the legacy KFoldCoverResult shape. */
+export interface KFoldExtras {
+  mosaicVertices: number[][];
+  diagnostics: KFoldCoverResult['diagnostics'];
+}
+
+/** Box extras, in the legacy BoxFiltrationResult shape. */
+export interface BoxExtras {
+  numSteps: number;
+  stepSize: number;
+  alpha: number;
+  maxBirthStep: number;
+  numEdges: number;
+  boxes?: BoxExtent[][];
+  diagnostics: BoxFiltrationResult['diagnostics'];
+}
+
+function flatOf(raw: any): FlatSimplices {
+  return { vertices: raw.vertices, offsets: raw.offsets, filtrations: raw.filtrations };
+}
+
+function noExtras(): object {
+  return {};
+}
+
+function kFoldExtras(raw: any): KFoldExtras {
+  const flat: Int32Array = raw.mosaicVertices;
+  const width: number = raw.mosaicWidth;
+  const count: number = raw.mosaicCount;
+  const offsets: Uint32Array | undefined = raw.mosaicOffsets;
+  const mosaicVertices: number[][] = [];
+  for (let i = 0; i < count; i++) {
+    const a = offsets ? offsets[i]! : i * width;
+    const b = offsets ? offsets[i + 1]! : a + width;
+    const ids: number[] = [];
+    for (let j = a; j < b; j++) ids.push(flat[j]!);
+    mosaicVertices.push(ids);
+  }
+  return {
+    mosaicVertices,
+    diagnostics: {
+      mosaicCells: raw.numMosaicCells,
+      octahedra: raw.numOctahedra,
+      topRhomboids: raw.numTopRhomboids,
+      clampedCells: raw.numClampedCells,
+      exactSignFallbacks: raw.numExactSignFallbacks,
+      intervalAnomalies: raw.numIntervalAnomalies,
+      usedExactFallback: raw.usedExactFallback,
+      squaredRadiusBound: raw.squaredRadiusBound
+    }
+  };
+}
+
+function boxExtras(dimension: number, includeBoxes: boolean): (raw: any) => BoxExtras {
+  return (raw: any) => {
+    const numBoxes: number = raw.numBoxes;
+    const numSteps: number = raw.numSteps;
+    let boxes: BoxExtent[][] | undefined;
+    if (includeBoxes) {
+      const extents: Float64Array = raw.boxExtents;
+      boxes = [];
+      let at = 0;
+      for (let step = 0; step <= numSteps; step++) {
+        const perStep: BoxExtent[] = [];
+        for (let box = 0; box < numBoxes; box++) {
+          const lower: number[] = [];
+          const upper: number[] = [];
+          for (let d = 0; d < dimension; d++) lower.push(extents[at++]!);
+          for (let d = 0; d < dimension; d++) upper.push(extents[at++]!);
+          perStep.push({ lower, upper });
+        }
+        boxes.push(perStep);
+      }
+    }
+    return {
+      numSteps,
+      stepSize: raw.stepSize,
+      alpha: raw.alpha,
+      maxBirthStep: raw.maxBirthStep,
+      numEdges: raw.numEdges,
+      ...(boxes !== undefined ? { boxes } : {}),
+      diagnostics: {
+        expansions: raw.numExpansions,
+        descentSteps: raw.numDescentSteps,
+        iterationCapHits: raw.numIterationCapHits
+      }
+    };
+  };
+}
+
+function isValidCoefficientField(value: number, max: number): boolean {
+  return Number.isInteger(value) && value >= 2 && value <= max && isPrime(value);
 }
 
 // Default instance
@@ -3747,3 +4456,4 @@ export async function getDefaultInstance(options: ModuleOptions = {}): Promise<G
 // Export types
 export * from './persistent_cohomology_types.js';
 export * from './types.js';
+export * from './flat_abi.js';
