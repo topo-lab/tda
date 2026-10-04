@@ -118,7 +118,8 @@ Software – ICMS 2014, LNCS 8592, Springer.
 - **Algorithms transcribed (not linked), each citing its own GUDHI source
   header rather than an external paper:** the weak witness complex
   enumeration (`Witness_complex.h`, `Witness_complex/all_faces_in.h`,
-  `Active_witness/Active_witness.h`) and farthest-point subsampling
+  `Active_witness/Active_witness.h`, `Active_witness/Active_witness_iterator.h`)
+  and farthest-point subsampling
   (`choose_n_farthest_points.h`) are reimplemented in `src/geom/` without
   GUDHI's CGAL-dependent `Euclidean_witness_complex` wrapper; the alpha
   complex's filtration algorithm is likewise reimplemented in `src/geom/`

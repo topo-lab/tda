@@ -41,6 +41,7 @@ import {
   FlatSimplices,
   HandleModule,
   LazyComplexResult,
+  flatComplexStats,
   materialize
 } from './flat_abi.js';
 import {
@@ -105,15 +106,15 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeEllipsoidCechComplex',
   'computeEllipsoidGeometry',
   'computeWingGeometry',
-  'computeEuclideanWitnessComplex',
+  'euclideanWitnessComplexFlat',
   // Persistence
   'persistenceFlat',
   'bettiNumbersFlat',
   'bettiCurveFlat',
   'cubicalPersistenceFlat',
   'cubicalVertexPersistenceFlat',
-  'computeVolumeOptimalCycle',
-  'computeVolumeOptimalCyclesMergeTree',
+  'volumeOptimalCycleFlat',
+  'volumeOptimalCyclesFlat',
   // Distances
   'bottleneckDistanceFlat',
   'wassersteinDistanceFlat',
@@ -133,9 +134,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'VectorUnsigned',
   'VectorSimplexData',
   'VectorPersistencePair',
-  'SimplexData',
-  'VolumeOptimalCycleResult',
-  'VectorVolumeOptimalCycleResult'
+  'SimplexData'
 ];
 
 /**
@@ -467,61 +466,123 @@ function validateRepresentativeDims(dims: number[] | undefined, maxDim: number):
 }
 
 
-function readIntVector(vec: any): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < vec.size(); i++) out.push(vec.get(i));
-  return out;
+/** Vertex ids the volume-optimal-cycle engine takes (an `int`). */
+const MIN_VERTEX_ID = -2147483648;
+const MAX_VERTEX_ID = 2147483647;
+
+/**
+ * The witness builder's result as feat/witness-voc returns it: the object
+ * fields, `simplices` built from the typed arrays on first read, and the
+ * arrays themselves as the non-enumerable `flat`.
+ */
+function witnessObjectResult(flat: FlatSimplices): AlphaComplexResult & { readonly flat: FlatSimplices } {
+  const stats = flatComplexStats(flat);
+  let simplices: Simplex[] | undefined;
+  const result = {} as Record<string, unknown>;
+  // Same enumerable key order as the object form: simplices first.
+  Object.defineProperty(result, 'simplices', {
+    enumerable: true,
+    configurable: true,
+    get(): Simplex[] {
+      if (simplices === undefined) simplices = materialize(flat);
+      return simplices;
+    },
+    set(value: Simplex[]) {
+      Object.defineProperty(result, 'simplices', { value, writable: true, enumerable: true, configurable: true });
+    }
+  });
+  result.vertices = stats.vertices;
+  result.dimension = stats.dimension;
+  result.dimensionCounts = stats.dimensionCounts;
+  Object.defineProperty(result, 'flat', { value: flat, enumerable: false });
+  return result as unknown as AlphaComplexResult & { readonly flat: FlatSimplices };
 }
 
-function readVectorVectorInt(vec: any): number[][] {
-  const out: number[][] = [];
-  for (let i = 0; i < vec.size(); i++) {
-    const inner = vec.get(i);
-    try {
-      out.push(readIntVector(inner));
-    } finally {
-      if (inner && typeof inner.delete === 'function') inner.delete();
-    }
-  }
-  return out;
+/** What the volume-optimal-cycle methods take: a simplex list or its flat form. */
+export type VolumeOptimalCycleInput = Simplex[] | FlatSimplices | { readonly flat: FlatSimplices };
+
+function volumeOptimalCycleInputSize(complex: VolumeOptimalCycleInput): number {
+  if (Array.isArray(complex)) return complex.length;
+  const flat = 'flat' in complex ? complex.flat : complex;
+  return flat.filtrations.length;
 }
 
 /**
- * Convert an embind VolumeOptimalCycleResult to a plain JS object.
- * @param own When true (default), call delete() on the embind object.
+ * The complex as the three arrays the wasm side copies in one go. A simplex
+ * list is packed here: vertex ids must be integers that fit an `int` (embind
+ * used to truncate 1.5 to 1 and wrap 2^31 to -2^31); values are copied as
+ * they are, and the engine refuses non-finite ones. Flat arrays pass through;
+ * the engine checks their offsets.
  */
-function takeVolumeOptimalCycleResult(result: any, own: boolean = true): VolumeOptimalCycleResult {
-  let cycleVerticesVec: any = null;
-  let cycleSimplicesVec: any = null;
-  let volumeSimplicesVec: any = null;
-  try {
-    cycleVerticesVec = result.cycle_vertices;
-    cycleSimplicesVec = result.cycle_simplices;
-    volumeSimplicesVec = result.volume_simplices;
-    return {
-      dimension: result.dimension,
-      birth: result.birth,
-      death: result.death,
-      cycleVertices: readIntVector(cycleVerticesVec),
-      cycleSimplices: readVectorVectorInt(cycleSimplicesVec),
-      volumeSimplices: readVectorVectorInt(volumeSimplicesVec),
-      found: !!result.found,
-      method: String(result.method ?? ''),
-    };
-  } finally {
-    if (cycleVerticesVec && typeof cycleVerticesVec.delete === 'function') {
-      cycleVerticesVec.delete();
+function volumeOptimalCycleFlatInput(complex: VolumeOptimalCycleInput): FlatSimplices {
+  if (!Array.isArray(complex)) return 'flat' in complex ? complex.flat : complex;
+  const n = complex.length;
+  const offsets = new Uint32Array(n + 1);
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    const vertices = (complex[i] as Partial<Simplex> | undefined)?.vertices;
+    if (!Array.isArray(vertices)) {
+      throw validationError(`simplices[${i}].vertices must be an array of vertex ids`);
     }
-    if (cycleSimplicesVec && typeof cycleSimplicesVec.delete === 'function') {
-      cycleSimplicesVec.delete();
-    }
-    if (volumeSimplicesVec && typeof volumeSimplicesVec.delete === 'function') {
-      volumeSimplicesVec.delete();
-    }
-    if (own && result && typeof result.delete === 'function') {
-      result.delete();
-    }
+    total += vertices.length;
+    offsets[i + 1] = total;
   }
+  const vertices = new Int32Array(total);
+  const filtrations = new Float64Array(n);
+  let at = 0;
+  for (let i = 0; i < n; i++) {
+    const simplex = complex[i]!;
+    const ids = simplex.vertices;
+    for (let j = 0; j < ids.length; j++) {
+      const v = ids[j];
+      if (!Number.isInteger(v) || (v as number) < MIN_VERTEX_ID || (v as number) > MAX_VERTEX_ID) {
+        throw validationError(
+          `simplices[${i}].vertices[${j}] must be an integer in [${MIN_VERTEX_ID}, ${MAX_VERTEX_ID}], got ${String(v)}`
+        );
+      }
+      vertices[at++] = v as number;
+    }
+    filtrations[i] = simplex.filtration;
+  }
+  return { vertices, offsets, filtrations };
+}
+
+/** Rows of `width` ids from flat `values`, simplices [from, to). */
+function idRows(values: Int32Array, from: number, to: number, width: number): number[][] {
+  const out: number[][] = [];
+  for (let s = from; s < to; s++) {
+    const row: number[] = [];
+    for (let j = s * width; j < (s + 1) * width; j++) row.push(values[j]!);
+    out.push(row);
+  }
+  return out;
+}
+
+/** The typed-array batch of volumeOptimalCycle(s)Flat as result objects. */
+function volumeOptimalCycleResults(raw: any): VolumeOptimalCycleResult[] {
+  const count: number = raw.count;
+  const ambientDim: number = raw.ambientDim;
+  const births: Float64Array = raw.births;
+  const deaths: Float64Array = raw.deaths;
+  const found: Uint8Array = raw.found;
+  const volumeOffsets: Uint32Array = raw.volumeOffsets;
+  const boundaryOffsets: Uint32Array = raw.boundaryOffsets;
+  const vertexOffsets: Uint32Array = raw.cycleVertexOffsets;
+  const cycleVertices: Int32Array = raw.cycleVertices;
+  const out: VolumeOptimalCycleResult[] = [];
+  for (let r = 0; r < count; r++) {
+    out.push({
+      dimension: raw.dimension,
+      birth: births[r]!,
+      death: deaths[r]!,
+      cycleVertices: Array.from(cycleVertices.subarray(vertexOffsets[r]!, vertexOffsets[r + 1]!)),
+      cycleSimplices: idRows(raw.boundaryVertices, boundaryOffsets[r]!, boundaryOffsets[r + 1]!, ambientDim),
+      volumeSimplices: idRows(raw.volumeVertices, volumeOffsets[r]!, volumeOffsets[r + 1]!, ambientDim + 1),
+      found: found[r] === 1,
+      method: 'merge_tree'
+    });
+  }
+  return out;
 }
 
 /**
@@ -1521,28 +1582,30 @@ export class GudhiPersistentCohomology {
    * `Euclidean_witness_complex` semantics. The strong witness complex is not
    * wired up.
    *
+   * The complex comes back as typed arrays (`.flat`: vertices, offsets,
+   * filtrations, in GUDHI's filtration order); `.simplices` is built from them
+   * on first read.
+   *
    * Note: vertex ids in the returned simplices index into the internally
    * chosen landmark subset, in landmark-selection order -- not into the
    * original `points` array. When `numLandmarks === numPoints` every
    * point becomes a landmark, but the id-to-point mapping is still the
    * farthest-point selection order, not the input order.
    *
-   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...], a plain array or a Float64Array
    * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
    * @param numLandmarks Number of landmarks to sample via farthest-point sampling
    * @param maxAlphaSquare Maximum squared relaxation parameter (GUDHI's alpha^2)
    * @param maxSimplexDimension Maximum simplex dimension (default: 3)
    */
   computeEuclideanWitnessComplex(
-    points: number[],
+    points: number[] | Float64Array,
     dimension: number,
     numLandmarks: number,
     maxAlphaSquare: number,
     maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  ): AlphaComplexResult & { readonly flat: FlatSimplices } {
+    const module = this.flatModule();
     requireFiniteNumbers(points, 'points');
 
     // Check dimension first (matches C++ validation order)
@@ -1571,49 +1634,21 @@ export class GudhiPersistentCohomology {
       throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
     }
 
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = this.module.computeEuclideanWitnessComplex(
-        vectorPoints,
-        dimension,
-        numLandmarks,
-        maxAlphaSquare,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      // Analyze results
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Euclidean witness complex computation failed: ${message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+    // One call; the points go in as one bulk copy and the complex comes back
+    // as three typed arrays, so no embind handle is allocated.
+    return this.callFlat('Euclidean witness complex computation failed', () =>
+      witnessObjectResult(
+        flatOf(
+          module.euclideanWitnessComplexFlat(
+            points,
+            dimension,
+            numLandmarks,
+            maxAlphaSquare,
+            maxSimplexDimension
+          )
+        )
+      )
+    );
   }
 
   /**
@@ -2776,21 +2811,24 @@ export class GudhiPersistentCohomology {
    * complexes). Does not implement the general-q L1 LP or stable volumes.
    * Infinite-death pairs have no volume-optimal cycle and throw.
    *
-   * @param simplices Filtered simplices (vertices + filtration)
+   * The complex can be a `Simplex[]`, flat arrays (`FlatSimplices`) or a
+   * flat builder result (anything with `.flat`, e.g.
+   * `computeWeightedAlphaComplexFlat(points)`); it crosses into wasm as three
+   * typed arrays. Only the matching pair's volume is built.
+   *
+   * @param simplices Filtered simplices (vertices + filtration), or their flat form
    * @param ambientDim Ambient dimension n (homology dimension is n − 1)
    * @param birth Target birth filtration value
    * @param death Target death filtration value (must be finite)
    */
   computeVolumeOptimalCycle(
-    simplices: Simplex[],
+    simplices: VolumeOptimalCycleInput,
     ambientDim: number,
     birth: number,
     death: number
   ): VolumeOptimalCycleResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-    if (simplices.length === 0) {
+    const module = this.flatModule();
+    if (volumeOptimalCycleInputSize(simplices) === 0) {
       throw new Error('Cannot compute volume-optimal cycle from empty complex');
     }
     if (!Number.isInteger(ambientDim) || ambientDim < 1 || ambientDim > 2147483647) {
@@ -2801,67 +2839,36 @@ export class GudhiPersistentCohomology {
         'Volume-optimal cycles require finite birth and death (infinite-death pairs have no volume)'
       );
     }
-
-    let vectorSimplices: any = null;
-    let result: any = null;
-    try {
-      vectorSimplices = this.buildVectorSimplexData(simplices);
-      result = this.module.computeVolumeOptimalCycle(
-        vectorSimplices,
-        ambientDim | 0,
-        birth,
-        death
-      );
-      return takeVolumeOptimalCycleResult(result);
-    } catch (error) {
-      if (result && typeof result.delete === 'function') {
-        try { result.delete(); } catch (_) { /* ignore */ }
-      }
-      const message = this.describeError(error);
-      throw new Error(`Volume-optimal cycle computation failed: ${message}`);
-    } finally {
-      if (vectorSimplices) vectorSimplices.delete();
-    }
+    const flat = volumeOptimalCycleFlatInput(simplices);
+    return this.callFlat('Volume-optimal cycle computation failed', () =>
+      volumeOptimalCycleResults(
+        module.volumeOptimalCycleFlat(flat.vertices, flat.offsets, flat.filtrations, ambientDim, birth, death)
+      )[0]!
+    );
   }
 
   /**
    * Experimental: all finite (ambientDim − 1) volume-optimal cycles from the
-   * merge-tree (Obayashi 2018 Algorithm 3). See computeVolumeOptimalCycle.
+   * merge-tree (Obayashi 2018 Algorithm 3), sorted by (birth, death). Takes
+   * the same complex forms as computeVolumeOptimalCycle.
    */
   computeVolumeOptimalCyclesMergeTree(
-    simplices: Simplex[],
+    simplices: VolumeOptimalCycleInput,
     ambientDim: number
   ): VolumeOptimalCycleResult[] {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+    const module = this.flatModule();
     if (!Number.isInteger(ambientDim) || ambientDim < 1 || ambientDim > 2147483647) {
       throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
     }
-    if (simplices.length === 0) {
+    if (volumeOptimalCycleInputSize(simplices) === 0) {
       return [];
     }
-
-    let vectorSimplices: any = null;
-    let resultsVector: any = null;
-    try {
-      vectorSimplices = this.buildVectorSimplexData(simplices);
-      resultsVector = this.module.computeVolumeOptimalCyclesMergeTree(
-        vectorSimplices,
-        ambientDim | 0
-      );
-      const out: VolumeOptimalCycleResult[] = [];
-      for (let i = 0; i < resultsVector.size(); i++) {
-        out.push(takeVolumeOptimalCycleResult(resultsVector.get(i), /*own=*/false));
-      }
-      return out;
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Volume-optimal cycles (merge-tree) failed: ${message}`);
-    } finally {
-      if (vectorSimplices) vectorSimplices.delete();
-      if (resultsVector) resultsVector.delete();
-    }
+    const flat = volumeOptimalCycleFlatInput(simplices);
+    return this.callFlat('Volume-optimal cycles (merge-tree) failed', () =>
+      volumeOptimalCycleResults(
+        module.volumeOptimalCyclesFlat(flat.vertices, flat.offsets, flat.filtrations, ambientDim)
+      )
+    );
   }
 
   // ── Argument checks shared by the legacy and flat entry points ──────────
