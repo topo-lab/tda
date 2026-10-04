@@ -92,7 +92,6 @@ struct Assembler<'a> {
     bits: &'a Bits,
     binom: &'a Binom,
     prev: &'a PivotMap,
-    w: usize,
     r: u32,
     /// Candidate sets per recursion level.
     levels: Vec<Vec<u64>>,
@@ -199,14 +198,12 @@ pub(crate) fn sweep_simplices(e: &Edges, d: usize, binom: &Binom, prev: &PivotMa
                 bits: &bits,
                 binom,
                 prev,
-                w,
                 r: r as u32,
                 levels: core::mem::take(&mut levels),
                 chosen: core::mem::take(&mut chosen),
                 cols: core::mem::take(&mut cols),
                 sorted: core::mem::take(&mut sorted),
             };
-            let _ = asm.w;
             asm.rec(0, d - 1, w);
             levels = asm.levels;
             chosen = asm.chosen;

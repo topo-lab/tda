@@ -331,27 +331,17 @@ pub(crate) fn check_matrix(matrix: &[f64], n: usize) -> Result<(), Error> {
 /// Edges from the lower triangle of a distance matrix, cut at
 /// `min(threshold, enclosing radius)`. `+inf` entries are not edges.
 pub(crate) fn edges_from_matrix(matrix: &[f64], n: usize, threshold: f64) -> (Edges, f64) {
-    let at = |i: usize, j: usize| {
-        if i > j {
-            matrix[i * n + j]
-        } else {
-            matrix[j * n + i]
+    // Enclosing radius over the lower triangle; an absent (+inf) edge makes
+    // its row's maximum infinite, as it should (no cone through that row).
+    let mut row_max = vec![0.0f64; n];
+    for i in 1..n {
+        for j in 0..i {
+            let x = matrix[i * n + j];
+            row_max[i] = row_max[i].max(x);
+            row_max[j] = row_max[j].max(x);
         }
-    };
-    let mut radius = f64::INFINITY;
-    if n >= 2 {
-        let mut row_max = vec![0.0f64; n];
-        for i in 1..n {
-            for j in 0..i {
-                let x = at(i, j);
-                row_max[i] = row_max[i].max(x);
-                row_max[j] = row_max[j].max(x);
-            }
-        }
-        radius = row_max.iter().copied().fold(f64::INFINITY, f64::min);
-    } else {
-        radius = radius.min(0.0);
     }
+    let radius = row_max.iter().copied().fold(f64::INFINITY, f64::min);
     let cutoff = threshold.min(radius);
     let mut keys = Vec::new();
     let mut packed = Vec::new();
