@@ -18,8 +18,6 @@
  * coefficient field.
  */
 
-// @ts-ignore - generated at build time by scripts/build_rust.sh
-import initWasm, * as wasm from '../dist/rs/tda_core_wasm.js';
 import type { PersistencePair, PersistenceResult } from './persistent_cohomology_types.js';
 
 /**
@@ -41,21 +39,26 @@ interface WasmExports {
   coreVersion(): string;
 }
 
-const core = wasm as unknown as WasmExports;
-let ready = false;
+type Glue = WasmExports & { default: (arg?: unknown) => Promise<unknown> };
+
+let core: WasmExports | null = null;
 let loading: Promise<void> | null = null;
 
 /**
  * Loads the WebAssembly module. Idempotent; concurrent calls share one load.
  *
- * In Node the `.wasm` file is read from `dist/rs/` next to this module; in
- * a browser it is fetched relative to the generated glue unless `input`
- * says otherwise.
+ * The wasm-bindgen loader is imported here, on first use, so importing
+ * `tda-wasm` neither loads it nor needs `dist/rs/` unless the Rust core is
+ * used. In Node the `.wasm` file is read from `dist/rs/` next to this module;
+ * in a browser it is fetched relative to the loader unless `input` says
+ * otherwise.
  */
 export function initRustCore(input?: RustCoreInput): Promise<void> {
-  if (ready) return Promise.resolve();
+  if (core) return Promise.resolve();
   if (!loading) {
     loading = (async () => {
+      // @ts-ignore - generated at build time by scripts/build_rust.sh
+      const glue = (await import('../dist/rs/tda_core_wasm.js')) as Glue;
       let source: unknown = input;
       if (source === undefined && isNode()) {
         // A variable specifier keeps bundlers from resolving a Node built-in.
@@ -63,10 +66,8 @@ export function initRustCore(input?: RustCoreInput): Promise<void> {
         const { readFile } = await import(/* @vite-ignore */ fsModule);
         source = await readFile(new URL('../dist/rs/tda_core_wasm_bg.wasm', import.meta.url));
       }
-      await (initWasm as (arg?: unknown) => Promise<unknown>)(
-        source === undefined ? undefined : { module_or_path: source }
-      );
-      ready = true;
+      await glue.default(source === undefined ? undefined : { module_or_path: source });
+      core = glue;
     })();
     loading.catch(() => {
       loading = null;
@@ -77,13 +78,12 @@ export function initRustCore(input?: RustCoreInput): Promise<void> {
 
 /** True once {@link initRustCore} has resolved. */
 export function isRustCoreReady(): boolean {
-  return ready;
+  return core !== null;
 }
 
 /** Version of the Rust core crate. */
 export function rustCoreVersion(): string {
-  requireReady();
-  return core.coreVersion();
+  return requireCore().coreVersion();
 }
 
 /** Options for {@link rustRipsPersistence}. */
@@ -127,11 +127,11 @@ export function rustRipsPersistence(
   dimension: number,
   options: RustRipsOptions = {}
 ): Float64Array {
-  requireReady();
+  const c = requireCore();
   requirePositiveInteger(dimension, 'dimension');
   const o = ripsOptions(options);
   return call(() =>
-    core.ripsFromPoints(toF64(points), dimension, o.maxDim, o.threshold, o.modulus, o.collapse)
+    c.ripsFromPoints(toF64(points), dimension, o.maxDim, o.threshold, o.modulus, o.collapse)
   );
 }
 
@@ -145,11 +145,11 @@ export function rustRipsPersistenceFromDistanceMatrix(
   numPoints: number,
   options: RustRipsOptions = {}
 ): Float64Array {
-  requireReady();
+  const c = requireCore();
   requirePositiveInteger(numPoints, 'numPoints');
   const o = ripsOptions(options);
   return call(() =>
-    core.ripsFromDistanceMatrix(toF64(matrix), numPoints, o.maxDim, o.threshold, o.modulus, o.collapse)
+    c.ripsFromDistanceMatrix(toF64(matrix), numPoints, o.maxDim, o.threshold, o.modulus, o.collapse)
   );
 }
 
@@ -163,14 +163,14 @@ export function rustCubicalPersistence2D(
   height: number,
   options: RustCubical2DOptions = {}
 ): Float64Array {
-  requireReady();
+  const c = requireCore();
   requirePositiveInteger(width, 'width');
   requirePositiveInteger(height, 'height');
   const construction = options.construction ?? 'T';
   if (construction !== 'T' && construction !== 'V') {
     throw validationError(`construction must be 'T' or 'V', got ${String(construction)}`);
   }
-  return call(() => core.cubical2D(toF64(values), width, height, construction === 'T' ? 0 : 1));
+  return call(() => c.cubical2D(toF64(values), width, height, construction === 'T' ? 0 : 1));
 }
 
 /** Options for {@link rustCubicalPersistence3D}. */
@@ -194,7 +194,7 @@ export function rustCubicalPersistence3D(
   depth: number,
   options: RustCubical3DOptions = {}
 ): Float64Array {
-  requireReady();
+  const c = requireCore();
   requirePositiveInteger(width, 'width');
   requirePositiveInteger(height, 'height');
   requirePositiveInteger(depth, 'depth');
@@ -202,7 +202,7 @@ export function rustCubicalPersistence3D(
   if (!Number.isInteger(modulus) || modulus < 2 || modulus > 251) {
     throw validationError(`modulus must be a prime in [2, 251], got ${modulus}`);
   }
-  return call(() => core.cubical3D(toF64(values), width, height, depth, modulus));
+  return call(() => c.cubical3D(toF64(values), width, height, depth, modulus));
 }
 
 /**
@@ -232,10 +232,11 @@ function isNode(): boolean {
   return typeof process !== 'undefined' && typeof process.versions?.node === 'string';
 }
 
-function requireReady(): void {
-  if (!ready) {
+function requireCore(): WasmExports {
+  if (!core) {
     throw new Error('Rust core not initialized. Await initRustCore() first.');
   }
+  return core;
 }
 
 function validationError(message: string): Error {
