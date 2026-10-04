@@ -91,7 +91,9 @@
  *      vertex ids, a 6-simplex closure ................................ digests
  *  U5  every builder: complex, two-call, Pipeline and Handle per field; the
  *      Pipeline/Handle path lowers a face valued above a coface first (Čech
- *      emits 15-16 such one-ulp inversions per case here) ................ digests
+ *      emitted 15-16 such one-ulp inversions per case here) ................ digests
+ *      Since 2026-10-05 the Čech cases are checked differently: see
+ *      checkCechBuilder (value rule and Delaunay–Čech Pipeline/Handle).
  *  U6  Betti numbers and curves from the same diagrams ................. values
  *  U7  invalid fields refused with the same messages; malformed flat
  *      complexes refused with the same messages ......................... errors
@@ -119,7 +121,7 @@ import {
 import { oracleCases as alphaCases, errorCases as alphaErrorCases } from './fixtures/alpha_oracle/inputs.mjs';
 import {
   complexDigest, simplicesToFlat, pairsToFlat, errorMessage, diagramSummary, restrictByDim,
-  bitsOf, triples, multisetDigest,
+  bitsOf, triples, sortTriples, multisetDigest,
 } from './fixtures/engine_routing/digest.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -586,12 +588,55 @@ describe('routed engines against the recorded oracle', () => {
     alpha: { arity: 2, object: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
     witness: { arity: 5, object: 'computeEuclideanWitnessComplex' },
   };
+  /**
+   * Čech, changed on purpose after the recording (2026-10-05): a coface now
+   * takes the enclosing ball of ANY facet whose ball contains the opposite
+   * vertex (not only its expansion parent's), so a ball shared by a facet and
+   * a coface has one radius instead of two roundings of it; and the Pipeline
+   * and Handle compute on the Delaunay–Čech complex for points in dimension
+   * <= 3 (test/delaunay_cech.test.mjs). Checked against the recording: the
+   * same number of simplices, and the same H0 diagram (edges are valued as
+   * before). Checked instead of the rest: the Pipeline and Handle diagrams are
+   * the two-call diagram of the full Čech complex in every dimension below
+   * maxSimplexDimension, bit for bit, and have nothing at or above the point
+   * dimension.
+   */
+  function checkCechBuilder(c, rec, form, args) {
+    const complex = g[form.object](...args);
+    assert.equal(complex.simplices.length, rec.count, `${c.name}: simplices`);
+    const [, dim, , k] = args;
+    const below = (flat) => sortTriples(triples(flat).filter(([d]) => d < k));
+    for (const [field, want] of Object.entries(rec.fields)) {
+      const p = Number(field);
+      const twoCall = flatOf(g.computePersistence(complex.simplices, p));
+      assert.deepEqual(diagramSummary(twoCall).byDim['0'], want.twoCall.byDim['0'], `${c.name} Z/${p}: H0 as recorded`);
+      const pipe = g[form.pipeline](...args, p).persistence.flatPairs;
+      const handle = g[form.handle](...args);
+      let viaHandle;
+      try {
+        viaHandle = handle.persistence(p).flatPairs;
+      } finally {
+        handle.dispose();
+      }
+      for (const [what, pairs] of [['Pipeline', pipe], ['Handle', viaHandle]]) {
+        assert.deepEqual(below(pairs), below(twoCall), `${c.name} Z/${p}: ${what} below dimension ${k}`);
+        assert.ok(triples(pairs).every(([d]) => d < dim), `${c.name} Z/${p}: ${what} has a class in dimension >= ${dim}`);
+      }
+      report.checks += 5;
+    }
+  }
+
   for (const c of builderCases()) {
     test(`builder ${c.name}: complex, two calls, Pipeline, Handle`, () => {
       const rec = oracle.builders[c.name];
       const form = FORMS[c.builder];
       const args = [...c.args];
       while (args.length < form.arity) args.push(undefined);
+      if (c.builder === 'cech') {
+        checkCechBuilder(c, rec, form, args);
+        assert.equal(g.complexHandleCount(), 0);
+        return;
+      }
       const complex = g[form.object](...args);
       assert.equal(complexDigest(simplicesToFlat(complex.simplices)), rec.complex, `${c.name}: complex`);
       for (const [field, want] of Object.entries(rec.fields)) {

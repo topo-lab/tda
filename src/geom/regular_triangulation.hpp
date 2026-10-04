@@ -83,15 +83,101 @@ inline std::vector<int> morton_order(const std::vector<double>& lifted,
   return order;
 }
 
+// Merges sites whose rows of `lifted` (`stride` doubles per site, exactly as
+// they will be handed to Geogram) are identical. Returns, per site, the
+// smallest index of its class; `lifted` keeps one row per class, in index
+// order, and `kept` maps each kept row back to its site.
+//
+// WHY: Geogram's 3D point location can run away on repeated sites
+// (Delaunay3d::locate_inexact decrements its step budget past zero; measured
+// natively: 2 of 24 triangulations of 200 points plus 40 copies did not
+// finish in 60 s), and which copy survives follows its randomized insertion
+// order. Merging first gives Geogram distinct sites and makes the surviving
+// copy the first. Comparing the rows Geogram receives (after centering) also
+// merges two input points that centering rounds onto one site.
+inline std::vector<int> merge_repeated_sites(std::vector<double>& lifted, std::size_t n,
+                                             std::size_t stride, std::vector<int>& kept) {
+  std::vector<int> order(n);
+  for (std::size_t i = 0; i < n; ++i) order[i] = int(i);
+  const auto row = [&](int i) { return lifted.data() + std::size_t(i) * stride; };
+  std::sort(order.begin(), order.end(), [&](int a, int b) {
+    const double* x = row(a);
+    const double* y = row(b);
+    for (std::size_t d = 0; d < stride; ++d) {
+      if (x[d] != y[d]) return x[d] < y[d];
+    }
+    return a < b;
+  });
+  std::vector<int> representative(n);
+  for (std::size_t k = 0; k < n; ++k) {
+    const int i = order[k];
+    const bool repeat = k > 0 && std::equal(row(i), row(i) + stride, row(order[k - 1]));
+    representative[std::size_t(i)] = repeat ? representative[std::size_t(order[k - 1])] : i;
+  }
+  kept.clear();
+  std::vector<double> distinct;
+  distinct.reserve(lifted.size());
+  for (std::size_t i = 0; i < n; ++i) {
+    if (representative[i] != int(i)) continue;
+    kept.push_back(int(i));
+    distinct.insert(distinct.end(), row(int(i)), row(int(i)) + stride);
+  }
+  lifted.swap(distinct);
+  return representative;
+}
+
+// Deterministic spatial order of 2D sites ([u, v, h] per site in `lifted`):
+// Morton order on (u, v), 31 bits per axis, ties broken by index. The 2D
+// counterpart of morton_order() above, for the same reason: Geogram's BRIO
+// order and walk are randomized, and on cocircular input the triangulation
+// follows them (measured natively: 6 distinct triangulations of a 9x9 grid in
+// 30 calls, 27 of a 12x12 grid).
+inline std::vector<int> morton_order_2d(const std::vector<double>& lifted, std::size_t n) {
+  double lo[2] = {lifted[0], lifted[1]};
+  double hi[2] = {lifted[0], lifted[1]};
+  for (std::size_t i = 0; i < n; ++i) {
+    for (int d = 0; d < 2; ++d) {
+      lo[d] = std::min(lo[d], lifted[3 * i + std::size_t(d)]);
+      hi[d] = std::max(hi[d], lifted[3 * i + std::size_t(d)]);
+    }
+  }
+  // Spread 31 bits so bit i lands at position 2i.
+  const auto spread = [](std::uint64_t v) {
+    v &= 0x7fffffffull;
+    v = (v | (v << 16)) & 0x0000ffff0000ffffull;
+    v = (v | (v << 8)) & 0x00ff00ff00ff00ffull;
+    v = (v | (v << 4)) & 0x0f0f0f0f0f0f0f0full;
+    v = (v | (v << 2)) & 0x3333333333333333ull;
+    v = (v | (v << 1)) & 0x5555555555555555ull;
+    return v;
+  };
+  std::vector<std::pair<std::uint64_t, int>> keys(n);
+  for (std::size_t i = 0; i < n; ++i) {
+    std::uint64_t code = 0;
+    for (int d = 0; d < 2; ++d) {
+      const double span = hi[d] - lo[d];
+      const double t = span > 0 ? (lifted[3 * i + std::size_t(d)] - lo[d]) / span : 0.0;
+      code |= spread(std::uint64_t(t * 2147483647.0)) << unsigned(d);
+    }
+    keys[i] = {code, int(i)};
+  }
+  std::sort(keys.begin(), keys.end());
+  std::vector<int> order(n);
+  for (std::size_t i = 0; i < n; ++i) order[i] = keys[i].second;
+  return order;
+}
+
 // Shared body of the two 3D entry points. `require_non_negative_weights`
 // keeps the historical guard on the weighted-alpha path; the order-k mosaic
 // path (kfold_cover.hpp) needs the same triangulation for the non-positive
 // weights of Edelsbrunner–Osang's Algorithm 1, which are mathematically just
 // as valid — Geogram's BPOW lifting only needs W >= max(w).
 // `deterministic_order` is described at morton_order() above.
+// `merge_repeated` merges repeated sites first (merge_repeated_sites above);
+// the merged ones are reported hidden.
 inline RegularTriangulation3D regular_triangulation_3d_impl(
     const std::vector<double>& coords, bool require_non_negative_weights,
-    bool deterministic_order) {
+    bool deterministic_order, bool merge_repeated = false) {
   if (coords.size() % 4 != 0) {
     throw std::invalid_argument(
         "regular_triangulation_3d: coords must be [x,y,z,w] per point");
@@ -140,12 +226,24 @@ inline RegularTriangulation3D regular_triangulation_3d_impl(
     lifted[4 * i + 3] = std::sqrt(max_w - coords[4 * i + 3]);
   }
 
+  // Repeated sites: one row per class, `site[k]` the input index of row k.
+  std::size_t sites = n;
+  std::vector<int> site;
+  if (merge_repeated) {
+    merge_repeated_sites(lifted, n, 4, site);
+    sites = site.size();
+    if (sites < 4) {
+      for (std::size_t i = 0; i < n; ++i) result.is_hidden[i] = 1;
+      return result;
+    }
+  }
+
   // Insertion order: ours (deterministic) or Geogram's randomized BRIO.
   std::vector<int> order;
   if (deterministic_order) {
-    order = morton_order(lifted, n);
-    std::vector<double> permuted(4 * n);
-    for (std::size_t i = 0; i < n; ++i) {
+    order = morton_order(lifted, sites);
+    std::vector<double> permuted(4 * sites);
+    for (std::size_t i = 0; i < sites; ++i) {
       for (int d = 0; d < 4; ++d) {
         permuted[4 * i + std::size_t(d)] =
             lifted[4 * std::size_t(order[i]) + std::size_t(d)];
@@ -157,7 +255,7 @@ inline RegularTriangulation3D regular_triangulation_3d_impl(
 
   GEO::Delaunay_var delaunay = GEO::Delaunay::create(4, "BPOW");
   if (deterministic_order) delaunay->set_reorder(false);
-  delaunay->set_vertices(GEO::index_t(n), lifted.data());
+  delaunay->set_vertices(GEO::index_t(sites), lifted.data());
 
   std::vector<char> in_a_cell(n, 0);
   const GEO::index_t nb = delaunay->nb_cells();
@@ -166,11 +264,12 @@ inline RegularTriangulation3D regular_triangulation_3d_impl(
     std::array<int, 4> tet;
     for (GEO::index_t lv = 0; lv < 4; ++lv) {
       int v = int(delaunay->cell_vertex(c, lv));
-      if (v < 0 || std::size_t(v) >= n) {
+      if (v < 0 || std::size_t(v) >= sites) {
         throw std::runtime_error(
             "regular_triangulation_3d: unexpected vertex index from Geogram");
       }
       if (deterministic_order) v = order[std::size_t(v)];
+      if (merge_repeated) v = site[std::size_t(v)];
       tet[lv] = v;
       in_a_cell[std::size_t(v)] = 1;
     }
@@ -213,6 +312,15 @@ inline RegularTriangulation3D regular_triangulation_3d_real_weights(
                                                   deterministic_order);
 }
 
+// Unweighted Delaunay triangulation of [x, y, z, w] sites with all weights
+// equal (the Delaunay–Čech builder passes w = 0), as a pure function of the
+// input: Morton insertion order, Geogram's reorder off and its RNG reset (see
+// morton_order), repeated sites merged onto their first copy (see
+// merge_repeated_sites; the others are reported hidden).
+inline RegularTriangulation3D delaunay_triangulation_3d(const std::vector<double>& coords) {
+  return detail_rt::regular_triangulation_3d_impl(coords, true, true, true);
+}
+
 struct RegularTriangulation2D {
   // Each triangle as three indices into the input point array.
   std::vector<std::array<int, 3>> tris;
@@ -221,9 +329,14 @@ struct RegularTriangulation2D {
 
 // Weighted (regular) 2D triangulation via Geogram's "BPOW2d". Input: flat
 // [u, v, w] per point. Used by the lower-dimensional alpha path after
-// projecting a coplanar 3D cloud onto its affine hull.
+// projecting a coplanar 3D cloud onto its affine hull (with Geogram's own,
+// randomized order), and by the Delaunay–Čech builder on 2D and coplanar
+// input with `deterministic_order` (Morton order, reorder off, RNG reset; see
+// morton_order_2d) and `merge_repeated` (see merge_repeated_sites; the merged
+// sites are reported hidden).
 inline RegularTriangulation2D regular_triangulation_2d(
-    const std::vector<double>& coords) {
+    const std::vector<double>& coords, bool deterministic_order = false,
+    bool merge_repeated = false) {
   if (coords.size() % 3 != 0) {
     throw std::invalid_argument(
         "regular_triangulation_2d: coords must be [u,v,w] per point");
@@ -262,8 +375,32 @@ inline RegularTriangulation2D regular_triangulation_2d(
     lifted[3 * i + 2] = std::sqrt(max_w - coords[3 * i + 2]);
   }
 
+  std::size_t sites = n;
+  std::vector<int> site;
+  if (merge_repeated) {
+    detail_rt::merge_repeated_sites(lifted, n, 3, site);
+    sites = site.size();
+    if (sites < 3) {
+      for (std::size_t i = 0; i < n; ++i) result.is_hidden[i] = 1;
+      return result;
+    }
+  }
+  std::vector<int> order;
+  if (deterministic_order) {
+    order = detail_rt::morton_order_2d(lifted, sites);
+    std::vector<double> permuted(3 * sites);
+    for (std::size_t i = 0; i < sites; ++i) {
+      for (int d = 0; d < 3; ++d) {
+        permuted[3 * i + std::size_t(d)] = lifted[3 * std::size_t(order[i]) + std::size_t(d)];
+      }
+    }
+    lifted.swap(permuted);
+    GEO::Numeric::random_reset();
+  }
+
   GEO::Delaunay_var delaunay = GEO::Delaunay::create(3, "BPOW2d");
-  delaunay->set_vertices(GEO::index_t(n), lifted.data());
+  if (deterministic_order) delaunay->set_reorder(false);
+  delaunay->set_vertices(GEO::index_t(sites), lifted.data());
 
   std::vector<char> in_a_cell(n, 0);
   const GEO::index_t nb = delaunay->nb_cells();
@@ -271,11 +408,13 @@ inline RegularTriangulation2D regular_triangulation_2d(
   for (GEO::index_t c = 0; c < nb; ++c) {
     std::array<int, 3> tri;
     for (GEO::index_t lv = 0; lv < 3; ++lv) {
-      const int v = int(delaunay->cell_vertex(c, lv));
-      if (v < 0 || std::size_t(v) >= n) {
+      int v = int(delaunay->cell_vertex(c, lv));
+      if (v < 0 || std::size_t(v) >= sites) {
         throw std::runtime_error(
             "regular_triangulation_2d: unexpected vertex index from Geogram");
       }
+      if (deterministic_order) v = order[std::size_t(v)];
+      if (merge_repeated) v = site[std::size_t(v)];
       tri[lv] = v;
       in_a_cell[std::size_t(v)] = 1;
     }
