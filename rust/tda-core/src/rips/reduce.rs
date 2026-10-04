@@ -204,14 +204,17 @@ impl<A: Adj> Ctx<'_, A> {
 
 /// Reduces the coboundary columns of dimension `d`, appending the finite
 /// and essential pairs of `H_d` to `out`. Returns the non-apparent pivots
-/// (the `(d+1)`-simplices to clear in the next dimension).
+/// (the `(d+1)`-simplices to clear in the next dimension), or `None` if a
+/// working column outgrew `heap_limit` entries (the caller then collapses
+/// the filtration and starts again).
 pub(crate) fn reduce<A: Adj, F: Field>(
     ctx: &Ctx<'_, A>,
     f: &F,
     d: usize,
     columns: &[u64],
+    heap_limit: usize,
     out: &mut Vec<Pair>,
-) -> PivotMap {
+) -> Option<PivotMap> {
     let dim = d as u32;
     let mut pivots = PivotMap::with_capacity(columns.len());
     // Reduction matrix V, one slot per pivot: the simplices whose
@@ -268,6 +271,9 @@ pub(crate) fn reduce<A: Adj, F: Field>(
         });
         let mut piv = heap.pop_pivot(f);
         loop {
+            if heap.len() > heap_limit {
+                return None;
+            }
             let Some(p) = piv else {
                 out.push(Pair {
                     dim,
@@ -325,7 +331,7 @@ pub(crate) fn reduce<A: Adj, F: Field>(
             }
         }
     }
-    pivots
+    Some(pivots)
 }
 
 /// Sorts a V column by key and sums duplicate keys, dropping zeros.
