@@ -88,7 +88,7 @@ pub fn cubical_2d(
 }
 
 /// Sublevel persistence of a 3D volume, T-construction (x fastest, then y,
-/// then z).
+/// then z). H1 is over Z/2.
 #[wasm_bindgen(js_name = cubical3D)]
 pub fn cubical_3d(
     values: &[f64],

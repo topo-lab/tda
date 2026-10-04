@@ -1,0 +1,569 @@
+{
+ "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+ "python": "3.13.4",
+ "versions": {
+  "gudhi": "3.12.0",
+  "ripser": "0.6.15",
+  "cripser": "0.0.34",
+  "numpy": "2.1.3"
+ },
+ "results": {
+  "rips2d_200_complete": {
+   "GUDHI RipsPersistence": {
+    "first_ms": 11.917666997760534,
+    "result": {
+     "0": {
+      "finite": 199,
+      "essential": 1,
+      "total_persistence": 9.58790688087074
+     },
+     "1": {
+      "finite": 45,
+      "essential": 0,
+      "total_persistence": 1.1167705683444047
+     }
+    },
+    "min_ms": 6.194541929289699,
+    "median_ms": 7.298958953469992,
+    "runs": 9
+   },
+   "ripser.py": {
+    "first_ms": 9.706416982226074,
+    "result": {
+     "0": {
+      "finite": 199,
+      "essential": 1,
+      "total_persistence": 9.587906890257727
+     },
+     "1": {
+      "finite": 45,
+      "essential": 0,
+      "total_persistence": 1.1167705953121185
+     }
+    },
+    "min_ms": 7.479834021069109,
+    "median_ms": 8.537249988876283,
+    "runs": 9
+   },
+   "GUDHI RipsComplex + simplex tree": {
+    "first_ms": 659.960541059263,
+    "result": {
+     "0": {
+      "finite": 199,
+      "essential": 1,
+      "total_persistence": 9.58790688087074
+     },
+     "1": {
+      "finite": 45,
+      "essential": 0,
+      "total_persistence": 1.1167705683444045
+     }
+    },
+    "min_ms": 625.3291670000181,
+    "median_ms": 640.9931670641527,
+    "runs": 9
+   }
+  },
+  "rips2d_1000_t015": {
+   "GUDHI RipsPersistence": {
+    "first_ms": 17.500833957456052,
+    "result": {
+     "0": {
+      "finite": 999,
+      "essential": 1,
+      "total_persistence": 20.738642443740815
+     },
+     "1": {
+      "finite": 253,
+      "essential": 0,
+      "total_persistence": 2.5151151089991512
+     }
+    },
+    "min_ms": 14.860042021609843,
+    "median_ms": 16.714249970391393,
+    "runs": 9
+   },
+   "ripser.py": {
+    "first_ms": 29.393832897767425,
+    "result": {
+     "0": {
+      "finite": 999,
+      "essential": 1,
+      "total_persistence": 20.7386424720753
+     },
+     "1": {
+      "finite": 253,
+      "essential": 0,
+      "total_persistence": 2.515115116722882
+     }
+    },
+    "min_ms": 24.25991604104638,
+    "median_ms": 30.44474998023361,
+    "runs": 9
+   },
+   "GUDHI RipsComplex + simplex tree": {
+    "first_ms": 212.39237498957664,
+    "result": {
+     "0": {
+      "finite": 999,
+      "essential": 1,
+      "total_persistence": 20.738642443740815
+     },
+     "1": {
+      "finite": 253,
+      "essential": 0,
+      "total_persistence": 2.515115108999151
+     }
+    },
+    "min_ms": 193.97145800758153,
+    "median_ms": 208.0379999242723,
+    "runs": 9
+   }
+  },
+  "rips3d_sphere500_t05_H2": {
+   "GUDHI RipsPersistence": {
+    "first_ms": 8.000875008292496,
+    "result": {
+     "0": {
+      "finite": 499,
+      "essential": 1,
+      "total_persistence": 60.845484470897155
+     },
+     "1": {
+      "finite": 151,
+      "essential": 0,
+      "total_persistence": 7.799542460749841
+     },
+     "2": {
+      "finite": 1,
+      "essential": 1,
+      "total_persistence": 0.006542623221028665
+     }
+    },
+    "min_ms": 6.047792034223676,
+    "median_ms": 6.340416031889617,
+    "runs": 9
+   },
+   "ripser.py": {
+    "first_ms": 22.52224995754659,
+    "result": {
+     "0": {
+      "finite": 499,
+      "essential": 1,
+      "total_persistence": 60.845484427176416
+     },
+     "1": {
+      "finite": 151,
+      "essential": 0,
+      "total_persistence": 7.799542531371117
+     },
+     "2": {
+      "finite": 1,
+      "essential": 1,
+      "total_persistence": 0.006542623043060303
+     }
+    },
+    "min_ms": 22.628667065873742,
+    "median_ms": 24.932750035077333,
+    "runs": 9
+   },
+   "GUDHI RipsComplex + simplex tree": {
+    "first_ms": 98.08541601523757,
+    "result": {
+     "0": {
+      "finite": 499,
+      "essential": 1,
+      "total_persistence": 60.845484470897155
+     },
+     "1": {
+      "finite": 151,
+      "essential": 0,
+      "total_persistence": 7.799542460749839
+     },
+     "2": {
+      "finite": 1,
+      "essential": 1,
+      "total_persistence": 0.006542623221028665
+     }
+    },
+    "min_ms": 87.62741694226861,
+    "median_ms": 95.0604579411447,
+    "runs": 9
+   }
+  },
+  "rips2d_circle800_inf": {
+   "GUDHI RipsPersistence": {
+    "first_ms": 2620.6480839755386,
+    "result": {
+     "0": {
+      "finite": 799,
+      "essential": 1,
+      "total_persistence": 16.045309816828826
+     },
+     "1": {
+      "finite": 139,
+      "essential": 0,
+      "total_persistence": 2.424045854897401
+     }
+    },
+    "min_ms": 2546.4909999864176,
+    "median_ms": 2548.9377080230042,
+    "runs": 3
+   },
+   "ripser.py": {
+    "first_ms": 2841.9897080166265,
+    "result": {
+     "0": {
+      "finite": 799,
+      "essential": 1,
+      "total_persistence": 16.045309828361496
+     },
+     "1": {
+      "finite": 139,
+      "essential": 0,
+      "total_persistence": 2.424045803025365
+     }
+    },
+    "min_ms": 2690.91170898173,
+    "median_ms": 2739.9632500018924,
+    "runs": 3
+   }
+  },
+  "cubical_256": {
+   "GUDHI CubicalComplex (T)": {
+    "first_ms": 111.86533293221146,
+    "result": {
+     "0": {
+      "finite": 7342,
+      "essential": 1,
+      "total_persistence": 1417.4679514707782
+     },
+     "1": {
+      "finite": 12744,
+      "essential": 0,
+      "total_persistence": 3494.3209474332675
+     }
+    },
+    "min_ms": 99.65712507255375,
+    "median_ms": 109.01437501888722,
+    "runs": 9
+   },
+   "GUDHI CubicalComplex (V)": {
+    "first_ms": 155.87491693440825,
+    "result": {
+     "0": {
+      "finite": 13245,
+      "essential": 1,
+      "total_persistence": 3624.7986606399363
+     },
+     "1": {
+      "finite": 7130,
+      "essential": 0,
+      "total_persistence": 1371.7350208425032
+     }
+    },
+    "min_ms": 81.8279170198366,
+    "median_ms": 89.26620800048113,
+    "runs": 9
+   },
+   "CubicalRipser (V)": {
+    "first_ms": 39.86995806917548,
+    "result": {
+     "0": {
+      "finite": 13245,
+      "essential": 1,
+      "total_persistence": 3624.7986606399363
+     },
+     "1": {
+      "finite": 7130,
+      "essential": 0,
+      "total_persistence": 1371.7350208425023
+     }
+    },
+    "min_ms": 35.040374961681664,
+    "median_ms": 37.28070796933025,
+    "runs": 9
+   },
+   "CubicalRipser (top_dim=True; wrong output in 0.0.34)": {
+    "first_ms": 22.083291900344193,
+    "result": {
+     "0": {
+      "finite": 0,
+      "essential": 0,
+      "total_persistence": 0.0
+     },
+     "1": {
+      "finite": 7342,
+      "essential": 0,
+      "total_persistence": 1417.4679514707786
+     }
+    },
+    "min_ms": 19.76820803247392,
+    "median_ms": 21.635791985318065,
+    "runs": 9
+   }
+  },
+  "cubical_1024": {
+   "GUDHI CubicalComplex (T)": {
+    "first_ms": 1627.5636249920353,
+    "result": {
+     "0": {
+      "finite": 101097,
+      "essential": 1,
+      "total_persistence": 855.9373871570549
+     },
+     "1": {
+      "finite": 199120,
+      "essential": 0,
+      "total_persistence": 2483.4253713096464
+     }
+    },
+    "min_ms": 1618.8051670324057,
+    "median_ms": 1724.0602090023458,
+    "runs": 3
+   },
+   "GUDHI CubicalComplex (V)": {
+    "first_ms": 1435.775125049986,
+    "result": {
+     "0": {
+      "finite": 199777,
+      "essential": 1,
+      "total_persistence": 2506.579917104913
+     },
+     "1": {
+      "finite": 100634,
+      "essential": 0,
+      "total_persistence": 843.0543729878101
+     }
+    },
+    "min_ms": 1321.9075829256326,
+    "median_ms": 1429.0985420811921,
+    "runs": 3
+   },
+   "CubicalRipser (V)": {
+    "first_ms": 519.7951670270413,
+    "result": {
+     "0": {
+      "finite": 199777,
+      "essential": 1,
+      "total_persistence": 2506.579917104913
+     },
+     "1": {
+      "finite": 100634,
+      "essential": 0,
+      "total_persistence": 843.0543729878309
+     }
+    },
+    "min_ms": 502.6372920256108,
+    "median_ms": 514.7492079995573,
+    "runs": 9
+   },
+   "CubicalRipser (top_dim=True; wrong output in 0.0.34)": {
+    "first_ms": 334.9334169179201,
+    "result": {
+     "0": {
+      "finite": 0,
+      "essential": 0,
+      "total_persistence": 0.0
+     },
+     "1": {
+      "finite": 101097,
+      "essential": 0,
+      "total_persistence": 855.9373871570549
+     }
+    },
+    "min_ms": 309.3804579693824,
+    "median_ms": 314.7682499838993,
+    "runs": 9
+   }
+  },
+  "volume_64_noise": {
+   "GUDHI CubicalComplex (T)": {
+    "first_ms": 1359.8450840217993,
+    "result": {
+     "0": {
+      "finite": 10120,
+      "essential": 1,
+      "total_persistence": 631.1027802916442
+     },
+     "1": {
+      "finite": 47115,
+      "essential": 0,
+      "total_persistence": 9907.110054796593
+     },
+     "2": {
+      "finite": 34127,
+      "essential": 0,
+      "total_persistence": 6011.585210862266
+     }
+    },
+    "min_ms": 1369.2063339985907,
+    "median_ms": 1394.3455410189927,
+    "runs": 3
+   },
+   "GUDHI CubicalComplex (V)": {
+    "first_ms": 1121.9683750532568,
+    "result": {
+     "0": {
+      "finite": 38119,
+      "essential": 1,
+      "total_persistence": 7015.267027274449
+     },
+     "1": {
+      "finite": 47644,
+      "essential": 0,
+      "total_persistence": 9793.960444314203
+     },
+     "2": {
+      "finite": 8826,
+      "essential": 0,
+      "total_persistence": 500.65469020650204
+     }
+    },
+    "min_ms": 1108.6619579000399,
+    "median_ms": 1138.945750077255,
+    "runs": 3
+   },
+   "CubicalRipser (V)": {
+    "first_ms": 564.8923750268295,
+    "result": {
+     "0": {
+      "finite": 38119,
+      "essential": 1,
+      "total_persistence": 7015.267027274449
+     },
+     "1": {
+      "finite": 47644,
+      "essential": 0,
+      "total_persistence": 9793.960444314169
+     },
+     "2": {
+      "finite": 8826,
+      "essential": 0,
+      "total_persistence": 500.6546902065018
+     }
+    },
+    "min_ms": 546.2317089550197,
+    "median_ms": 559.1884580207989,
+    "runs": 9
+   },
+   "CubicalRipser (top_dim=True; wrong output in 0.0.34)": {
+    "first_ms": 133.60616692807525,
+    "result": {
+     "0": {
+      "finite": 0,
+      "essential": 0,
+      "total_persistence": 0.0
+     },
+     "1": {
+      "finite": 0,
+      "essential": 0,
+      "total_persistence": 0.0
+     },
+     "2": {
+      "finite": 10120,
+      "essential": 0,
+      "total_persistence": 631.1027802916442
+     }
+    },
+    "min_ms": 131.7183340433985,
+    "median_ms": 135.34608390182257,
+    "runs": 9
+   }
+  },
+  "volume_64_smooth": {
+   "GUDHI CubicalComplex (T)": {
+    "first_ms": 585.5498750461265,
+    "result": {
+     "0": {
+      "finite": 638,
+      "essential": 1,
+      "total_persistence": 2.032772561745386
+     },
+     "1": {
+      "finite": 3600,
+      "essential": 0,
+      "total_persistence": 7.093806853808874
+     },
+     "2": {
+      "finite": 2366,
+      "essential": 0,
+      "total_persistence": 4.7220843769790175
+     }
+    },
+    "min_ms": 570.2865410130471,
+    "median_ms": 594.0778340445831,
+    "runs": 9
+   },
+   "GUDHI CubicalComplex (V)": {
+    "first_ms": 462.072541937232,
+    "result": {
+     "0": {
+      "finite": 3921,
+      "essential": 1,
+      "total_persistence": 8.024069112600685
+     },
+     "1": {
+      "finite": 3281,
+      "essential": 0,
+      "total_persistence": 6.288020841927998
+     },
+     "2": {
+      "finite": 187,
+      "essential": 0,
+      "total_persistence": 1.2393777746110952
+     }
+    },
+    "min_ms": 409.1707500629127,
+    "median_ms": 463.45975005533546,
+    "runs": 9
+   },
+   "CubicalRipser (V)": {
+    "first_ms": 82.89537497330457,
+    "result": {
+     "0": {
+      "finite": 3921,
+      "essential": 1,
+      "total_persistence": 8.024069112600685
+     },
+     "1": {
+      "finite": 3281,
+      "essential": 0,
+      "total_persistence": 6.288020841927987
+     },
+     "2": {
+      "finite": 187,
+      "essential": 0,
+      "total_persistence": 1.239377774611095
+     }
+    },
+    "min_ms": 77.90729205589741,
+    "median_ms": 80.36004099994898,
+    "runs": 9
+   },
+   "CubicalRipser (top_dim=True; wrong output in 0.0.34)": {
+    "first_ms": 117.80570796690881,
+    "result": {
+     "0": {
+      "finite": 0,
+      "essential": 0,
+      "total_persistence": 0.0
+     },
+     "1": {
+      "finite": 0,
+      "essential": 0,
+      "total_persistence": 0.0
+     },
+     "2": {
+      "finite": 638,
+      "essential": 0,
+      "total_persistence": 2.032772561745386
+     }
+    },
+    "min_ms": 108.74904203228652,
+    "median_ms": 116.58550007268786,
+    "runs": 9
+   }
+  }
+ }
+}

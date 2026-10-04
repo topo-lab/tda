@@ -5,6 +5,30 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Rust persistence core** (`rust/tda-core`, `rust/tda-core-wasm`, shipped as
+  `dist/rs/` and wrapped by `src/rust_core.ts`, also importable as
+  `tda-wasm/rust_core`). A second, independent WebAssembly module built with
+  wasm-bindgen (`npm run build:rust`, `scripts/build_rust.sh`):
+  - `rustRipsPersistence` / `rustRipsPersistenceFromDistanceMatrix`:
+    Vietoris–Rips persistence, H0 by union-find, higher dimensions by
+    cohomology with clearing, implicit coboundaries and apparent/emergent
+    pairs over a filtration refined by edge rank, edge collapse before H2
+    and up (and for H1 when the plain reduction blows up), any prime field
+    up to 251. Distances are computed in double precision in GUDHI's order,
+    so diagrams are bit-identical to `computeRipsComplexPersistence`.
+  - `rustCubicalPersistence2D` (T- and V-construction) and
+    `rustCubicalPersistence3D` (T): union-find with Alexander duality, and
+    cohomology over Z/2 for H1 of volumes. Bit-identical to the GUDHI bitmap
+    path at its default field Z/2.
+  - `test/rust_core.test.mjs` checks exact equality against the GUDHI paths,
+    the vendored Ripser path (through `Math.fround`) and committed GUDHI
+    3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 fixtures
+    (`scripts/generate_rust_core_fixtures.py`); `cargo test` compares against
+    a brute-force boundary-matrix reduction on random inputs.
+  - Same-input timings against GUDHI and ripser.py in
+    `benchmarks/rust_core/RESULTS.md`.
+  - CI builds and tests the crates (Rust 1.98.1, wasm-bindgen-cli 0.2.128,
+    binaryen 132). `npm run build` now also needs those tools.
 - **Generated README API Reference.** `scripts/gen-api-reference.mjs` reads
   `src/persistent_cohomology.ts` with the TypeScript compiler API and emits the
   README's method reference: all **46** public methods of

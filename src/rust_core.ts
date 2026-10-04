@@ -173,7 +173,9 @@ export function rustCubicalPersistence2D(
 
 /**
  * Sublevel-set persistence of a 3D volume, T-construction (values on
- * voxels; x fastest, then y, then z). H0, H1 and H2.
+ * voxels; x fastest, then y, then z). H0, H1 and H2. H0 and H2 do not depend
+ * on the coefficient field; H1 is computed over Z/2 (GUDHI's default
+ * `coeffField`), which can differ from other fields on volumes.
  */
 export function rustCubicalPersistence3D(
   values: NumericArray,

@@ -13,9 +13,13 @@
 //! * 2D, **V-construction** (values on vertices, cells take the maximum of
 //!   their vertices, i.e. the lower-star filtration): the same with the
 //!   connectivities swapped, 4 for H0 and 8 for the dual.
-//! * 3D, T-construction: H0 with 26-connectivity, H2 by duality with
-//!   6-connectivity and an exterior node, H1 by persistent cohomology over
-//!   the cubical cells (`cells3d.rs`).
+//! * 3D, T-construction: H0 by union-find over the cells, H2 by duality
+//!   with 6-connectivity and an exterior node, H1 by persistent cohomology
+//!   over Z/2 on the cubical cells (`cells3d.rs`).
+//!
+//! Union-find and duality do not depend on the coefficient field, so the 2D
+//! diagrams and H0, H2 of volumes hold for every field; H1 of a volume is
+//! the Z/2 diagram.
 //!
 //! Pixels are totally ordered by (value, index), which refines the
 //! filtration; the elder rule uses that order. The diagram does not depend
