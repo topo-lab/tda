@@ -179,6 +179,30 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
     assert.deepStrictEqual(near.cycleVertices, [0, 1, 2]);
   });
 
+  test('zero-persistence (n-1) pair is not emitted', () => {
+    // Last edge and triangle share filtration 2: the only H1 pair has
+    // birth = death. The merge tree may walk through that link, but the
+    // API must not report it as a volume-optimal cycle (same guard as the
+    // sphere_3d diagram test below, on a hand-sized complex).
+    const triangle = [
+      { vertices: [0], filtration: 0 },
+      { vertices: [1], filtration: 0 },
+      { vertices: [2], filtration: 0 },
+      { vertices: [0, 1], filtration: 1 },
+      { vertices: [1, 2], filtration: 1 },
+      { vertices: [0, 2], filtration: 2 },
+      { vertices: [0, 1, 2], filtration: 2 },
+    ];
+    const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(triangle, 2);
+    assert.strictEqual(
+      cycles.length,
+      0,
+      `expected no positive-lifetime pair, got ${cycles.length}`
+    );
+    const miss = gudhi.computeVolumeOptimalCycle(triangle, 2, 2, 2);
+    assert.strictEqual(miss.found, false);
+  });
+
   test('error paths: empty single-query, bad ambientDim, non-finite death', () => {
     assert.throws(
       () => gudhi.computeVolumeOptimalCycle([], 2, 0, 1),

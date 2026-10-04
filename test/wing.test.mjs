@@ -54,20 +54,32 @@ test('computeWingComplex - unit-circle adjacent edges match Eq. 4.3', async () =
 
   const n = 5;
   const { points, normals } = unitCircle(n);
-  const q = 0;
-  const theta = Math.PI / 2;
-  const result = gudhi.computeWingComplex(points, q, theta, normals, 1);
-  const map = byKey(result);
+  // q=0, θ=π/2 is the tangent-tangent case (ε = r tan(φ/2)). The other two
+  // pin the q>0 closed form that native test_wing.cpp already checks: the
+  // WASM wrapper must emit the same analytic births, not a re-intersection.
+  const cases = [
+    { q: 0, theta: Math.PI / 2 },
+    { q: 0.2, theta: Math.PI / 3 },
+    { q: 1 / 3, theta: (19 * Math.PI) / 40 }
+  ];
 
-  const expected = circleClosedForm(1, (2 * Math.PI) / n, q, theta);
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const key = i < j ? `${i},${j}` : `${j},${i}`;
-    assert.ok(map.has(key), `missing adjacent edge ${key}`);
+  for (const { q, theta } of cases) {
+    const result = gudhi.computeWingComplex(points, q, theta, normals, 1);
+    const map = byKey(result);
+    const expected = circleClosedForm(1, (2 * Math.PI) / n, q, theta);
     assert.ok(
-      Math.abs(map.get(key) - expected) < 1e-9,
-      `edge ${key}: ${map.get(key)} vs closed form ${expected}`
+      Number.isFinite(expected) && expected > 0,
+      `Eq. 4.3 must be a positive finite birth at q=${q} theta=${theta}`
     );
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const key = i < j ? `${i},${j}` : `${j},${i}`;
+      assert.ok(map.has(key), `missing adjacent edge ${key} at q=${q}`);
+      assert.ok(
+        Math.abs(map.get(key) - expected) < 1e-9,
+        `edge ${key} q=${q} theta=${theta}: ${map.get(key)} vs closed form ${expected}`
+      );
+    }
   }
 
   gudhi.dispose();
@@ -77,20 +89,82 @@ test('computeWingComplex - flag filtration is max of pairwise births', async () 
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
-  const points = [1, 0, -0.5, Math.sqrt(3) / 2, -0.5, -Math.sqrt(3) / 2];
-  const normals = [1, 0, -0.5, Math.sqrt(3) / 2, -0.5, -Math.sqrt(3) / 2];
-  const result = gudhi.computeWingComplex(points, 0, Math.PI / 2, normals, 2);
-  const map = byKey(result);
+  const clouds = [
+    {
+      name: 'equilateral',
+      points: [1, 0, -0.5, Math.sqrt(3) / 2, -0.5, -Math.sqrt(3) / 2],
+      normals: [1, 0, -0.5, Math.sqrt(3) / 2, -0.5, -Math.sqrt(3) / 2]
+    },
+    { name: 'unit_circle_8', ...unitCircle(8) }
+  ];
 
-  const e01 = map.get('0,1');
-  const e02 = map.get('0,2');
-  const e12 = map.get('1,2');
-  assert.ok(Number.isFinite(e01) && Number.isFinite(e02) && Number.isFinite(e12));
-  assert.ok(map.has('0,1,2'), 'flag triangle must appear');
-  assert.ok(
-    Math.abs(map.get('0,1,2') - Math.max(e01, e02, e12)) < 1e-12,
-    `triangle filtration ${map.get('0,1,2')} != max of edges`
+  for (const cloud of clouds) {
+    const result = gudhi.computeWingComplex(cloud.points, 0, Math.PI / 2, cloud.normals, 2);
+    const map = byKey(result);
+    let higher = 0;
+    for (const [key, value] of map) {
+      const vertices = key.split(',').map(Number);
+      if (vertices.length < 3) continue;
+      let worstEdge = -Infinity;
+      for (let i = 0; i < vertices.length; i++) {
+        for (let j = i + 1; j < vertices.length; j++) {
+          const edge = map.get(`${vertices[i]},${vertices[j]}`);
+          assert.ok(
+            edge !== undefined,
+            `${cloud.name}: simplex ${key} is missing edge ${vertices[i]},${vertices[j]}`
+          );
+          worstEdge = Math.max(worstEdge, edge);
+        }
+      }
+      assert.ok(
+        Math.abs(value - worstEdge) < 1e-12,
+        `${cloud.name}: simplex ${key} born at ${value}, last edge at ${worstEdge}`
+      );
+      higher++;
+    }
+    assert.ok(higher > 0, `${cloud.name}: expected at least one flag triangle`);
+  }
+
+  gudhi.dispose();
+});
+
+test('computeWingComplex - scaling the cloud scales pair births linearly', async () => {
+  const gudhi = new GudhiPersistentCohomology();
+  await gudhi.initialize();
+
+  // Homothety about each sample (header of wing_complex.hpp): every defining
+  // vector scales with ε, so a global scale of the cloud must scale every
+  // finite birth by the same factor. Normals stay unit; they are directions.
+  const { points, normals } = unitCircle(10);
+  const q = 0.2;
+  const theta = Math.PI / 3;
+  const scale = 2;
+
+  const small = gudhi.computeWingComplex(points, q, theta, normals, 2);
+  const large = gudhi.computeWingComplex(points.map((v) => v * scale), q, theta, normals, 2);
+  const smallMap = byKey(small);
+  const largeMap = byKey(large);
+
+  assert.deepStrictEqual(
+    [...smallMap.keys()].sort(),
+    [...largeMap.keys()].sort(),
+    'a uniform scale must emit the same simplices'
   );
+
+  let compared = 0;
+  for (const [key, value] of smallMap) {
+    const largeValue = largeMap.get(key);
+    if (key.split(',').length < 2) {
+      assert.strictEqual(largeValue, value, `vertex ${key} filtration must be unchanged`);
+      continue;
+    }
+    assert.ok(
+      Math.abs(largeValue - scale * value) < 1e-9,
+      `scaled simplex ${key}: ${largeValue} vs ${scale}*${value}`
+    );
+    compared++;
+  }
+  assert.ok(compared >= 10, `expected many pairwise births, compared ${compared}`);
 
   gudhi.dispose();
 });
