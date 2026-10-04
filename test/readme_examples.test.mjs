@@ -1,5 +1,5 @@
 /**
- * The README's Representative Cycles and Volume-Optimal Cycles examples are
+ * The README's Representatives of Rips Bars and Volume-Optimal Cycles examples are
  * run here exactly as written, and the numbers printed in their comments are
  * asserted. If the engine's output moves, these fail rather than the README
  * quietly going wrong.
@@ -21,30 +21,33 @@ describe('README usage examples', () => {
 
   after(() => gudhi.dispose());
 
-  test('representative cycle example: the octagon loop', () => {
+  test('representative example: the octagon loop and its cocycle', () => {
     const points = [];
     for (let i = 0; i < 8; i++) {
       points.push(Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8));
     }
 
-    const result = gudhi.computeRipsPersistenceRipserWithRepresentatives(
+    const result = gudhi.computeRipsPersistenceWithRepresentatives(
       points,
       2,
       1,
       Number.POSITIVE_INFINITY,
       2,
-      [1]
+      { dimensions: [1] }
     );
 
+    assert.equal(result.kind, 'cycles');
     assert.equal(result.representatives.length, 1);
     const [loop] = result.representatives;
     assert.equal(loop.dimension, 1);
     assert.equal(loop.birth, 0.7653668647301798);
     assert.equal(loop.death, 1.8477590650225735);
     assert.deepEqual(loop.simplices, [
-      [0, 7], [2, 3], [4, 5], [6, 7], [0, 1], [1, 2], [3, 4], [5, 6]
+      [0, 1], [1, 2], [3, 4], [5, 6], [4, 5], [6, 7], [2, 3], [0, 7]
     ]);
     assert.deepEqual(loop.vertices, [0, 1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(loop.pairIndex, 8);
+    assert.deepEqual(result.pairs[loop.pairIndex], { dimension: 1, birth: loop.birth, death: loop.death });
 
     // The birth and death are the two chord lengths of a regular octagon on
     // the unit circle (in double, to the rounding of the input coordinates).
@@ -54,10 +57,16 @@ describe('README usage examples', () => {
     const key = (p) => `${p.dimension}:${p.birth}:${p.death}`;
     assert.deepEqual(result.pairs.map(key).sort(), gudhi.computeRipsPersistence(points, 2, 1).pairs.map(key).sort());
 
+    const { representatives: [cocycle] } = gudhi.computeRipsPersistenceWithRepresentatives(
+      points, 2, 1, Number.POSITIVE_INFINITY, 2, { kind: 'cocycles', dimensions: [1] }
+    );
+    assert.deepEqual(cocycle.simplices, [[0, 7], [0, 6], [1, 7]]);
+
     // The README prints these values verbatim.
     assert.ok(readme.includes('0.7653668647301798'));
     assert.ok(readme.includes('1.8477590650225735'));
-    assert.ok(readme.includes('[[0,7],[2,3],[4,5],[6,7],[0,1],[1,2],[3,4],[5,6]]'));
+    assert.ok(readme.includes('[[0,1],[1,2],[3,4],[5,6],[4,5],[6,7],[2,3],[0,7]]'));
+    assert.ok(readme.includes('[[0,7],[0,6],[1,7]]'));
   });
 
   test('volume-optimal cycle example: the hollow tetrahedron', () => {
@@ -99,10 +108,10 @@ describe('README usage examples', () => {
   });
 
   test('both examples are present in the README Usage Examples', () => {
-    assert.ok(readme.includes('### Representative Cycles (Ripser)'));
+    assert.ok(readme.includes('### Representatives of Rips Bars'));
     assert.ok(readme.includes('### Volume-Optimal Cycles'));
     assert.ok(
-      readme.indexOf('### Representative Cycles (Ripser)') < readme.indexOf('## API Reference')
+      readme.indexOf('### Representatives of Rips Bars') < readme.indexOf('## API Reference')
     );
   });
 });

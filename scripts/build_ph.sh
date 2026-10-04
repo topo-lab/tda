@@ -6,13 +6,12 @@ set -euo pipefail
 # - Weighted Alpha Complex (src/geom over the vendored Geogram Delaunay PSM)
 # - Persistent Cohomology (from GUDHI Persistent_cohomology)
 # - Simplex Tree operations
-# - Rips Complex (GUDHI) + Ripser persistence path
+# - Rips Complex (GUDHI); Rips persistence and its representatives in the Rust core
 
 readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly DIST_DIR="$ROOT_DIR/dist"
 readonly SRC_DIR="$ROOT_DIR/src"
 readonly SRC_FILE="$SRC_DIR/persistent_cohomology.cpp"
-readonly RIPSER_DIR="$ROOT_DIR/third_party/ripser"
 
 # Build configuration
 readonly BUILD_MODE="${BUILD_MODE:-release}"
@@ -210,10 +209,8 @@ log_info "Rust core: $(echo "$LIBC_MEMBERS" | grep -c . || true) compiler_builti
 COMPILE_FLAGS=(
     "$SRC_FILE"
     "$ROOT_DIR/third_party/geogram_delaunay/Delaunay_psm.cpp"
-    "$RIPSER_DIR/ripser.cpp"
     "$RUST_LIB"
     -DGEO_STATIC_LIBS
-    -DRIPSER_AS_LIB
     -std="$CXX_STANDARD"
     $OPT_LEVEL
     $SIMD_FLAGS
@@ -259,7 +256,6 @@ fi
 
 # Add include paths
 COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
-COMPILE_FLAGS+=(-I"$RIPSER_DIR")
 if [ -n "$BOOST_INCLUDE_DIR" ]; then
   COMPILE_FLAGS+=(-I"$BOOST_INCLUDE_DIR")
 fi
@@ -274,7 +270,6 @@ fi
 # expose paths such as /Users/name/... or /home/runner/work/... in the .wasm.
 COMPILE_FLAGS+=("-ffile-prefix-map=$ROOT_DIR=tda-wasm")
 COMPILE_FLAGS+=("-ffile-prefix-map=$GUDHI_INCLUDE_DIR=gudhi/include")
-COMPILE_FLAGS+=("-ffile-prefix-map=$RIPSER_DIR=ripser")
 if [ -n "$BOOST_INCLUDE_DIR" ]; then
   COMPILE_FLAGS+=("-ffile-prefix-map=$BOOST_INCLUDE_DIR=boost/include")
 fi
@@ -331,7 +326,7 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
   "emscripten": "$(em++ -dumpversion 2>/dev/null | head -n1)",
   "gudhi_version": "${GUDHI_VERSION:-3.11.0}",
   "rust": "$(rustc --version 2>/dev/null | head -n1)",
-  "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips, 2D/3D cubical persistence and diagram distances in rust/tda-core; Rips representative cycles via third_party/ripser"
+  "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips persistence and representatives, 2D/3D cubical persistence and diagram distances in rust/tda-core"
 }
 JSON
 else

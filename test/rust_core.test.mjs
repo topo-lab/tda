@@ -11,8 +11,10 @@
  *     maxSimplexDimension = maxDim + 1. Above maxDim the GUDHI complex reports
  *     classes that cannot die for want of higher simplices; those are not
  *     compared.
- *   - Rips vs the vendored Ripser (computeRipsPersistenceRipserWithRepresentatives,
- *     filtration values in double): the same diagram.
+ *   - Rips vs the representative path (computeRipsPersistenceWithRepresentatives:
+ *     the same engine on the uncollapsed filtration, where
+ *     computeRipsPersistence collapses edges at maxDim >= 2): the same
+ *     diagram. Until 2026-10-05 this side was the vendored Ripser.
  *   - GUDHI 3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 (tcripser for the
  *     T-construction, cripser for V) fixtures from
  *     scripts/generate_rust_core_fixtures.py; ripser.py stores float32, so it
@@ -94,7 +96,7 @@ const CLOUDS = [
   { file: 'dense_ring_sparse_ring_3d.json', maxDim: 1, thresholds: [0.3, 0.6] }
 ];
 
-describe('Rust core Rips against GUDHI and Ripser in the same build (exact)', () => {
+describe('Rust core Rips against GUDHI and the uncollapsed representative path in the same build (exact)', () => {
   let g;
   before(async () => {
     g = new GudhiPersistentCohomology();
@@ -114,8 +116,8 @@ describe('Rust core Rips against GUDHI and Ripser in the same build (exact)', ()
         const want = gudhiRips(pts, dim, threshold, c.maxDim, 2);
         assert.ok(want.some((q) => q[0] === c.maxDim), 'case should have top-dimension pairs');
         assertSameDiagram(rustRips(Float64Array.from(pts), dim, threshold, c.maxDim, 2), want, `${c.file} t=${threshold}`);
-        const ripser = g.computeRipsPersistenceRipserWithRepresentatives(pts, dim, c.maxDim, threshold, 2, []);
-        assertSameDiagram(fromPairs(ripser.pairs), want, `${c.file} t=${threshold} vs Ripser (double)`);
+        const reps = g.computeRipsPersistenceWithRepresentatives(pts, dim, c.maxDim, threshold, 2, { dimensions: [] });
+        assertSameDiagram(fromPairs(reps.pairs), want, `${c.file} t=${threshold} vs the representative path`);
       });
     }
   }

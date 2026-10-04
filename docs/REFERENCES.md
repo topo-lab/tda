@@ -33,20 +33,34 @@ the citation for each.
 Bauer, U. (2021). *Ripser: efficient computation of Vietoris–Rips persistence
 barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
 
-- **License:** MIT (`third_party/ripser/COPYING.txt`), plus an
-  enhancement-grant clause in `third_party/ripser/CONTRIBUTING.txt`.
-- **Pinned commits:** `01add51ff64aaf40889483260cc5c3b7d0f2a1e7` (master);
-  `f5452008659775f4d8d7b57b60e3b11349b9bb90` (`tight-representative-cycles`
-  branch, back-ported by hand — see `third_party/ripser/README.md`).
+- **Not vendored since 2026-10-05.** Until then a copy (MIT plus the
+  enhancement-grant clause of its `CONTRIBUTING.txt`; master
+  `01add51ff64aaf40889483260cc5c3b7d0f2a1e7` with the
+  `tight-representative-cycles` branch, `f5452008659775f4d8d7b57b60e3b11349b9bb90`,
+  back-ported by hand) computed the representative cycles of
+  `computeRipsPersistenceRipserWithRepresentatives*` (and, until the engine
+  routing earlier that day, the pairs-only `computeRipsPersistenceRipser*`).
 - **Source:** https://github.com/Ripser/ripser
-- **Used for:** `computeRipsPersistenceRipserWithRepresentatives*` —
-  representative cycles of Rips bars (filtration values in double in this
-  copy). Until 2026-10-05 also the pairs-only `computeRipsPersistenceRipser*`,
-  now replaced by `computeRipsPersistence*` (Rust core). See
-  [`docs/RIPSER.md`](./RIPSER.md). The paper's cohomology order (youngest
-  column first, clearing from below) is also what
+- **Used for:** the paper is what the Rust core's Rips persistence and its
+  representatives (`computeRipsPersistence*`,
+  `computeRipsPersistenceWithRepresentatives*`) are written from:
+  cohomology with clearing, implicit coboundaries, apparent and emergent
+  pairs; the cocycles are its reduction columns. The cycles' exhaustive
+  reduction is the idea of the `tight-representative-cycles` branch. See
+  [`docs/RIPS_REPRESENTATIVES.md`](./RIPS_REPRESENTATIVES.md). The paper's
+  cohomology order (youngest column first, clearing from below) is also what
   `persistence_diagram_cohomology` in `src/geom/twist_persistence.hpp` uses
   on explicit complexes (no Ripser code).
+
+### de Silva, V., Morozov, D., Vejdemo-Johansson, M. — duality
+
+de Silva, V., Morozov, D., Vejdemo-Johansson, M. (2011). *Dualities in
+persistent (co)homology*. Inverse Problems, 27(12), 124003.
+
+- **Used for:** the representative cycles of
+  `computeRipsPersistenceWithRepresentatives*`: homology and cohomology have
+  the same pairs, so the cohomology pass's death simplices are the only
+  boundary columns the cycle pass reduces.
 
 ### Boost
 

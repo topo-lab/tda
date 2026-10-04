@@ -98,13 +98,15 @@ test('a non-prime or non-integer coefficient field is rejected with the reason',
       (e) => e.name === 'ValidationError' && /modulus must be a prime integer in \[2, 46337\]/.test(e.message)
     );
   }
-  // The vendored Ripser (representative cycles) keeps its byte-sized field.
-  for (const bad of [4, 257]) {
+  // The representative methods take the same fields (the vendored Ripser
+  // they replaced kept a byte-sized field, [2, 251]).
+  for (const bad of [4, 9, 2.9, NaN, 46349]) {
     assert.throws(
-      () => gudhi.computeRipsPersistenceRipserWithRepresentatives([0, 0, 1, 0, 0, 1], 2, 1, Infinity, bad),
-      (e) => e.name === 'ValidationError' && /modulus must be a prime integer in \[2, 251\]/.test(e.message)
+      () => gudhi.computeRipsPersistenceWithRepresentatives([0, 0, 1, 0, 0, 1], 2, 1, Infinity, bad),
+      (e) => e.name === 'ValidationError' && /modulus must be a prime integer in \[2, 46337\]/.test(e.message)
     );
   }
+  assert.equal(gudhi.computeRipsPersistenceWithRepresentatives([0, 0, 1, 0, 0, 1], 2, 1, Infinity, 257).pairs.length, 3);
   // valid primes still reach the engine
   for (const p of [2, 3, 5, 7]) {
     assert.ok(gudhi.computePersistence(edge, p).pairs.length >= 1);
@@ -194,7 +196,9 @@ test('the npm tarball ships every third_party license file the notice file refer
   assert.ok(files.includes('LICENSE') && files.includes('THIRD_PARTY_LICENSES.md'));
   const notice = readFileSync(join(ROOT, 'THIRD_PARTY_LICENSES.md'), 'utf8');
   const referenced = [...new Set([...notice.matchAll(/third_party\/[\w./-]+/g)].map((m) => m[0]))];
-  assert.ok(referenced.length >= 3, 'the notice file should reference the vendored license files');
+  // Geogram's LICENSE is the one vendored licence file since the vendored
+  // Ripser was removed (2026-10-05).
+  assert.ok(referenced.includes('third_party/geogram_delaunay/LICENSE'), 'the notice file should reference the vendored license files');
   const missing = referenced.filter((p) => !files.includes(p));
   assert.deepStrictEqual(missing, [], `referenced but not packed: ${missing.join(', ')}`);
 });

@@ -1,7 +1,9 @@
 /**
  * Vietoris-Rips persistence (computeRipsPersistence*, the Rust core) vs the
- * GUDHI Rips complex + computePersistence, and the vendored Ripser
- * (representative-cycle path) on the same input.
+ * GUDHI Rips complex + computePersistence, and the representative path
+ * (computeRipsPersistenceWithRepresentatives, the Rust core on the
+ * uncollapsed filtration) on the same input. Until 2026-10-05 the third
+ * side was the vendored Ripser.
  *
  * maxDim = 1 uses implicit 2-cofacets for H1 deaths; the GUDHI complex needs
  * maxSimplexDimension >= 2 to materialize those triangles. All three compute
@@ -52,7 +54,7 @@ function assertPairsClose(actual, expected, label) {
   }
 }
 
-test('computeRipsPersistence matches GUDHI H0/H1 on unit square, and Ripser', async () => {
+test('computeRipsPersistence matches GUDHI H0/H1 on unit square, and the representative path', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
@@ -64,8 +66,8 @@ test('computeRipsPersistence matches GUDHI H0/H1 on unit square, and Ripser', as
   const gudhiPairs = normalizePairs(gudhiPers.pairs.filter((p) => p.dimension <= 1));
   assertPairsClose(ripsPairs, gudhiPairs, 'square H0/H1');
 
-  const ripser = gudhi.computeRipsPersistenceRipserWithRepresentatives(SQUARE_2D, 2, 1, THRESHOLD, 2, []);
-  assertPairsClose(normalizePairs(ripser.pairs), ripsPairs, 'square vs Ripser');
+  const reps = gudhi.computeRipsPersistenceWithRepresentatives(SQUARE_2D, 2, 1, THRESHOLD, 2, { dimensions: [] });
+  assertPairsClose(normalizePairs(reps.pairs), ripsPairs, 'square vs the representative path');
 });
 
 test('computeRipsPersistenceFromDistanceMatrix agrees with the points path', async () => {

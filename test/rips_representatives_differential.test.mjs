@@ -1,17 +1,21 @@
 /**
- * Differential check of the vendored Ripser (the representative-cycle path,
- * computeRipsPersistenceRipserWithRepresentatives*) against the engine's
- * GUDHI Rips complex, on the committed fixtures rather than on a four-point
- * square. (computeRipsPersistence, the Rust core, is checked against both in
- * test/rust_core.test.mjs and test/engine_routing.test.mjs.)
+ * Differential check of the representative path
+ * (computeRipsPersistenceWithRepresentatives*, the Rust core on the
+ * uncollapsed filtration) against the engine's GUDHI Rips complex, on the
+ * committed fixtures rather than on a four-point square. Until 2026-10-05
+ * this file checked the vendored Ripser that served representatives; the
+ * cases and conventions are the same. (computeRipsPersistence, the Rust
+ * core's default path, is checked against GUDHI in test/rust_core.test.mjs
+ * and test/engine_routing.test.mjs; the representatives themselves in
+ * test/rips_representatives.test.mjs.)
  *
- * The conventions compared here are the ones docs/RIPSER.md states, and each
- * one is a place the two paths could silently disagree:
+ * The conventions compared here are each a place the two paths could
+ * silently disagree:
  *   - a finite `threshold` is a DIAMETER cutoff on both sides;
- *   - Ripser's `maxDim = k` reduces against (k+1)-cofacets, so GUDHI needs
+ *   - `maxDim = k` reduces against (k+1)-cofacets, so GUDHI needs
  *     maxSimplexDimension >= k + 1 to show the same H_k deaths;
- *   - this copy of Ripser stores filtrations as double (value_t), so the
- *     values must be equal, not merely close;
+ *   - both compute filtration values in double, so the values must be
+ *     equal, not merely close;
  *   - only dimensions 0..maxDim are compared: at the (k+1)-cap GUDHI also
  *     reports H_(k+1) classes that cannot die for want of (k+2)-simplices,
  *     which are artifacts of the cap and not features;
@@ -62,7 +66,7 @@ const norm = (pairs, threshold, maxDim) =>
       // Both paths must agree on what "does not die" means below the cutoff.
       x: p.death === null || !Number.isFinite(p.death) || p.death > threshold ? Infinity : p.death,
     }))
-    // Ripser computes dimensions 0..maxDim. GUDHI, given the (maxDim + 1)-cap
+    // The Rust core computes dimensions 0..maxDim. GUDHI, given the (maxDim + 1)-cap
     // the docs require to see H_maxDim deaths, additionally reports H_(maxDim+1)
     // classes that can never die for want of (maxDim + 2)-simplices: artifacts
     // of the cap, not features. Compare the dimensions both paths claim.
@@ -79,7 +83,7 @@ const same = (a, b) =>
     ((p.x === Infinity && b[i].x === Infinity) || close(p.x, b[i].x))
   );
 
-describe('Ripser agrees with the GUDHI Rips path on the fixtures', () => {
+describe('The representative path agrees with the GUDHI Rips path on the fixtures', () => {
   let g;
   before(async () => {
     g = new GudhiPersistentCohomology();
@@ -93,15 +97,15 @@ describe('Ripser agrees with the GUDHI Rips path on the fixtures', () => {
         const { pts, dim } = load(c.file, c.subsample);
         const complex = g.computeRipsComplex(pts, dim, threshold, c.maxDim + 1);
         const gudhi = norm(g.computePersistence(complex.simplices, 2).pairs, threshold, c.maxDim);
-        const ripser = norm(
-          g.computeRipsPersistenceRipserWithRepresentatives(pts, dim, c.maxDim, threshold, 2, []).pairs,
+        const reps = norm(
+          g.computeRipsPersistenceWithRepresentatives(pts, dim, c.maxDim, threshold, 2, { dimensions: [] }).pairs,
           threshold,
           c.maxDim
         );
-        assert.strictEqual(ripser.length, gudhi.length,
-          `bar count: GUDHI ${gudhi.length}, Ripser ${ripser.length}`);
+        assert.strictEqual(reps.length, gudhi.length,
+          `bar count: GUDHI ${gudhi.length}, representative path ${reps.length}`);
         assert.ok(gudhi.length > 0, 'the case should produce bars at all');
-        assert.ok(same(gudhi, ripser), 'diagrams differ');
+        assert.ok(same(gudhi, reps), 'diagrams differ');
       });
     }
   }
@@ -120,9 +124,9 @@ describe('Ripser agrees with the GUDHI Rips path on the fixtures', () => {
         D[i * n + j] = Math.sqrt(s);
       }
     }
-    const fromPoints = norm(g.computeRipsPersistenceRipserWithRepresentatives(pts, dim, 1, 1.2, 2, []).pairs, 1.2, 1);
+    const fromPoints = norm(g.computeRipsPersistenceWithRepresentatives(pts, dim, 1, 1.2, 2, { dimensions: [] }).pairs, 1.2, 1);
     const fromMatrix = norm(
-      g.computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(D, n, 1, 1.2, 2, []).pairs, 1.2, 1
+      g.computeRipsPersistenceWithRepresentativesFromDistanceMatrix(D, n, 1, 1.2, 2, { dimensions: [] }).pairs, 1.2, 1
     );
     assert.ok(fromPoints.length > 0);
     assert.ok(same(fromPoints, fromMatrix));
