@@ -64,8 +64,6 @@
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
 
-#include "ripser_lib.hpp"
-
 //=============================================================================
 // RUST CORE (rust/tda-core through rust/tda-core-c, linked by build_ph.sh)
 //=============================================================================
@@ -140,6 +138,29 @@ TdaCubicalResult tda_cubical_cells(const std::uint32_t* shape, std::size_t ndim,
                                    std::size_t len);
 TdaCubicalView tda_cubical_view(const TdaCubical* cells);
 void tda_cubical_free(TdaCubical* cells);
+
+// Rips representatives (rust/tda-core/src/rips/reps.rs).
+struct TdaRepsResult {
+  double* pairs;
+  std::size_t pairs_len;
+  std::size_t pairs_cap;
+  std::uint32_t* index;
+  std::size_t index_len;
+  std::size_t index_cap;
+  std::int32_t* coefficients;
+  std::size_t coefficients_len;
+  std::size_t coefficients_cap;
+  char* error;
+  std::size_t error_len;
+  std::uint32_t status;
+};
+void tda_reps_result_free(TdaRepsResult* result);
+TdaRepsResult tda_rips_reps_points(const double* points, std::size_t len, std::uint32_t dim,
+                                   std::uint32_t max_dim, double threshold, std::uint32_t modulus,
+                                   std::uint32_t kind, std::uint32_t dims);
+TdaRepsResult tda_rips_reps_matrix(const double* matrix, std::size_t len, std::uint32_t n,
+                                   std::uint32_t max_dim, double threshold, std::uint32_t modulus,
+                                   std::uint32_t kind, std::uint32_t dims);
 }
 
 namespace rustcore {
@@ -167,6 +188,52 @@ class Result {
 
  private:
   TdaResult r_;
+};
+
+/// Owns a TdaRepsResult; throws std::invalid_argument with the Rust message
+/// on failure. toVal() copies it out as one JS object of typed arrays:
+///   pairs: Float64Array [dimension, birth, death] * m
+///   pairIndex: Uint32Array, simplexOffsets / vertexOffsets: Uint32Array
+///   (count + 1 each), vertices: Uint32Array, coefficients: Int32Array
+class RepsResult {
+ public:
+  explicit RepsResult(TdaRepsResult r) : r_(r) {
+    if (r_.status != 0) {
+      std::string message(r_.error, r_.error_len);
+      tda_reps_result_free(&r_);
+      throw std::invalid_argument(message);
+    }
+  }
+  ~RepsResult() { tda_reps_result_free(&r_); }
+  RepsResult(const RepsResult&) = delete;
+  RepsResult& operator=(const RepsResult&) = delete;
+
+  emscripten::val toVal() const {
+    using emscripten::val;
+    const std::size_t count = r_.index_len == 0 ? 0 : r_.index[0];
+    if (r_.index_len < 3 + 3 * count) throw std::logic_error("malformed representative output");
+    const std::uint32_t* pair = r_.index + 1;
+    const std::uint32_t* simplex_offsets = pair + count;
+    const std::uint32_t* vertex_offsets = simplex_offsets + count + 1;
+    const std::uint32_t* vertices = vertex_offsets + count + 1;
+    const std::size_t num_vertices = r_.index_len - (3 + 3 * count);
+    val out = val::object();
+    out.set("pairs", copy("Float64Array", r_.pairs, r_.pairs_len));
+    out.set("pairIndex", copy("Uint32Array", pair, count));
+    out.set("simplexOffsets", copy("Uint32Array", simplex_offsets, count + 1));
+    out.set("vertexOffsets", copy("Uint32Array", vertex_offsets, count + 1));
+    out.set("vertices", copy("Uint32Array", vertices, num_vertices));
+    out.set("coefficients", copy("Int32Array", r_.coefficients, r_.coefficients_len));
+    return out;
+  }
+
+ private:
+  template <typename T>
+  static emscripten::val copy(const char* type, const T* data, std::size_t len) {
+    if (len == 0) return emscripten::val::global(type).new_(0);
+    return emscripten::val(emscripten::typed_memory_view(len, data)).call<emscripten::val>("slice");
+  }
+  TdaRepsResult r_;
 };
 
 /// A JS array or typed array of numbers as doubles (one bulk copy).
@@ -2373,90 +2440,36 @@ emscripten::val computeFilteredZigzagPersistenceFastFromFlat(
 
 
 //=============================================================================
-// RIPSER REPRESENTATIVE CYCLES (vendored Ripser, no simplex tree)
+// RIPS PERSISTENCE WITH REPRESENTATIVES (Rust core)
 //=============================================================================
+// The pairs of ripsPersistenceFlat (computed on the uncollapsed filtration,
+// the same multiset) plus a representative per pair of the dimensions whose
+// bit is set in `dims_mask`: kind 0 = cycles (homology, finite pairs),
+// kind 1 = cocycles (cohomology, every pair). See rust/tda-core/src/rips/reps.rs
+// for what they are; RepsResult::toVal for the layout.
 
-//-----------------------------------------------------------------------------
-// Ripser representative CYCLES
-//
-// A representative COCYCLE is what Ripser's cohomology reduction produces
-// natively and nearly for free, but it is a function on simplices, not a loop
-// on the cloud. These entry points return the homology-side object: a chain of
-// simplices whose boundary is zero, every simplex of which is present at the
-// bar's birth. That costs a second matrix reduction — see docs/RIPSER.md.
-//-----------------------------------------------------------------------------
-
-namespace {
-
-emscripten::val ripserRepresentativesToVal(const tda_ripser::RepresentativesResult& result) {
-  using emscripten::val;
-
-  val pairs = val::array();
-  for (const auto& p : result.pairs) {
-    val pair_obj = val::object();
-    pair_obj.set("dimension", p.dimension);
-    pair_obj.set("birth", p.birth);
-    if (std::isinf(p.death)) {
-      pair_obj.set("death", val::global("Infinity"));
-    } else {
-      pair_obj.set("death", p.death);
-    }
-    pairs.call<void>("push", pair_obj);
-  }
-
-  val representatives = val::array();
-  for (const auto& rep : result.representatives) {
-    val simplices = val::array();
-    for (const auto& simplex : rep.simplices) {
-      val vertices = val::array();
-      for (int v : simplex) vertices.call<void>("push", v);
-      simplices.call<void>("push", vertices);
-    }
-    val coefficients = val::array();
-    for (int c : rep.coefficients) coefficients.call<void>("push", c);
-
-    val rep_obj = val::object();
-    rep_obj.set("dimension", rep.dimension);
-    rep_obj.set("birth", rep.birth);
-    rep_obj.set("death", rep.death);
-    rep_obj.set("simplices", simplices);
-    rep_obj.set("coefficients", coefficients);
-    representatives.call<void>("push", rep_obj);
-  }
-
-  val out = val::object();
-  out.set("pairs", pairs);
-  out.set("representatives", representatives);
-  return out;
+emscripten::val ripsRepresentativesFlat(const emscripten::val& points, int dimension, int max_dim,
+                                        double threshold, int modulus, int kind, int dims_mask) {
+  const std::vector<double> p = rustcore::doubles(points);
+  return rustcore::RepsResult(
+             tda_rips_reps_points(p.data(), p.size(), rustcore::u32(dimension, "dimension"),
+                                  rustcore::u32(max_dim, "maxDim"), threshold,
+                                  rustcore::u32(modulus, "modulus"), rustcore::u32(kind, "kind"),
+                                  rustcore::u32(dims_mask, "dims")))
+      .toVal();
 }
 
-}  // namespace
-
-/// Rips persistence via vendored Ripser (filtration values in double, so the
-/// pairs are those of ripsPersistenceFlat), plus a representative cycle for
-/// every finite pair whose dimension appears in `representative_dims`.
-/// Threshold: a diameter cutoff, +infinity for the enclosing radius; modulus:
-/// a prime in [2, 251] (Ripser keeps a coefficient in 16 bits).
-emscripten::val computeRipsPersistenceRipserWithRepresentatives(
-    const std::vector<double>& points,
-    int dimension,
-    int max_dim,
-    double threshold,
-    int modulus,
-    const std::vector<int>& representative_dims) {
-  return ripserRepresentativesToVal(tda_ripser::compute_rips_representatives_from_points(
-      points, dimension, max_dim, threshold, modulus, representative_dims));
-}
-
-emscripten::val computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(
-    const std::vector<double>& distance_matrix,
-    int num_points,
-    int max_dim,
-    double threshold,
-    int modulus,
-    const std::vector<int>& representative_dims) {
-  return ripserRepresentativesToVal(tda_ripser::compute_rips_representatives_from_distance_matrix(
-      distance_matrix, num_points, max_dim, threshold, modulus, representative_dims));
+emscripten::val ripsRepresentativesFromDistanceMatrixFlat(const emscripten::val& matrix,
+                                                          int num_points, int max_dim,
+                                                          double threshold, int modulus, int kind,
+                                                          int dims_mask) {
+  const std::vector<double> m = rustcore::doubles(matrix);
+  return rustcore::RepsResult(
+             tda_rips_reps_matrix(m.data(), m.size(), rustcore::u32(num_points, "numPoints"),
+                                  rustcore::u32(max_dim, "maxDim"), threshold,
+                                  rustcore::u32(modulus, "modulus"), rustcore::u32(kind, "kind"),
+                                  rustcore::u32(dims_mask, "dims")))
+      .toVal();
 }
 
 //=============================================================================
@@ -3353,11 +3366,10 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Alpha complex as embind objects, for the bundled demos (the class uses weightedAlphaComplexFlat)
   function("computeWeightedAlphaComplex3D", &computeWeightedAlphaComplex3D);
 
-  // Rips Complex (representative cycles; the complex itself is ripsComplexFlat)
-  function("computeRipsPersistenceRipserWithRepresentatives",
-           &computeRipsPersistenceRipserWithRepresentatives);
-  function("computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix",
-           &computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix);
+  // Rips persistence with representatives (cycles or cocycles; the Rust core;
+  // the complex itself is ripsComplexFlat)
+  function("ripsRepresentativesFlat", &ripsRepresentativesFlat);
+  function("ripsRepresentativesFromDistanceMatrixFlat", &ripsRepresentativesFromDistanceMatrixFlat);
 
   // Čech Complex
   function("computeCechComplex", &computeCechComplex);

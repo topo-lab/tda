@@ -308,7 +308,7 @@ reopen this without a written licence grant from the copyright holder in hand.
 use — is plain MIT with no CGAL dependency: the GUDHI package list entry reads
 "Zigzag Persistent Homology … Introduced in: GUDHI 3.11.0. Copyright: MIT",
 with none of the "(GPL v3)" marker that GUDHI applies to its CGAL-bound
-packages. Ripser is MIT and already vendored (`docs/RIPSER.md`). And Dionysus 2
+packages. Ripser is MIT and was then vendored (removed 2026-10-05, `docs/RIPS_REPRESENTATIVES.md`). And Dionysus 2
 is permissive — see the next section, because that turns out to be the
 interesting fact on this page.
 
@@ -584,7 +584,7 @@ In the index form both endpoints are integers. In the value form the endpoints
 are filtration values the caller supplied, copied through the backend without
 arithmetic, so they compare exactly as `double`s. A backend that stores
 filtration values in single precision — Ripser does, and a converted-filtration
-backend built on it would inherit that (`docs/RIPSER.md`, "Ripser stores
+backend built on it would inherit that (`docs/RIPS_REPRESENTATIVES.md`, history; "Ripser stores
 filtrations as `float`") — does not meet the contract as written. It has two
 honest options: return index-form bars only and let the harness map them to
 values, or the contract gets a documented tolerance and this paragraph gets
@@ -1030,8 +1030,8 @@ summary.
 | giotto-ph is AGPL-3.0 | https://raw.githubusercontent.com/giotto-ai/giotto-ph/main/LICENSE; README; `setup.py` |
 | Dionysus 2 is modified BSD | https://raw.githubusercontent.com/mrzv/dionysus/master/LICENSE.txt; `LEGAL.txt`; https://mrzv.org/software/dionysus2/ ("Modified BSD license") |
 | Dionysus 2 has the fast-zigzag / apex path | `include/dionysus/zigzag-cone.h`; https://mrzv.org/software/dionysus2/tutorial/fast-zigzag-apex.html; arXiv:2502.17704 |
-| Ripser is MIT | `third_party/ripser/COPYING.txt`; `docs/RIPSER.md` |
+| Ripser is MIT | `third_party/ripser/COPYING.txt` while it was vendored (removed 2026-10-05); `docs/RIPS_REPRESENTATIVES.md` |
 
 Related documents in this repository: `SPEC.md` (NFR-1, the permissive-linking
 rule), `THIRD_PARTY_LICENSES.md` (what is vendored and what is only ever run
-out of tree), `WASM_HONESTY.md`, `docs/RIPSER.md`.
+out of tree), `WASM_HONESTY.md`, `docs/RIPS_REPRESENTATIVES.md`.

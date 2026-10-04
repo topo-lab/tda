@@ -5,7 +5,10 @@
 //!   clearing, implicit coboundaries and apparent/emergent pairs (Bauer,
 //!   "Ripser", J. Appl. Comput. Topology 2021), over a filtration refined by
 //!   edge rank; optional edge collapse (Boissonnat–Pritam 2020,
-//!   Glisse–Pritam 2022) before the higher dimensions.
+//!   Glisse–Pritam 2022) before the higher dimensions. Representatives of
+//!   the pairs: cocycles (the cohomology reduction's columns) or cycles (a
+//!   homology reduction over the death simplices, de Silva–Morozov–
+//!   Vejdemo-Johansson 2011).
 //! * [`cubical`]: sublevel-set persistence of 2D images (T- and
 //!   V-construction) and 3D volumes (T-construction) by union-find, with
 //!   Alexander duality for the top dimension, and a cohomology reduction for

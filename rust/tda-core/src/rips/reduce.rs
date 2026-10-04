@@ -16,6 +16,67 @@ use crate::heap::{Entry, RadixHeap};
 use crate::pivots::PivotMap;
 use crate::Pair;
 
+/// What a reduction keeps besides the pairs, for the representatives of
+/// `reps.rs`: the reduction column of every reported pair (the cocycles) and
+/// the death simplex of every pair (the columns of the cycle pass). The
+/// plain diagram passes `Record::new(false, false, false)`: one test per
+/// pair.
+pub(crate) struct Record<E> {
+    /// Compact the working column and the reduction column once they grow
+    /// past an eighth of the heap limit, and give up (return `None`) when a
+    /// compacted one still holds more than half the limit or the stored
+    /// columns more than twice it: the representative path has no collapse
+    /// to fall back on, so it bounds its memory instead of running out.
+    pub compact: bool,
+    /// Keep the reduction column of every reported pair.
+    pub cocycles: bool,
+    /// Keep `(τ, σ, pair)` of every pair with a death simplex.
+    pub cycles: bool,
+    /// (position of the pair in `out`, start in `store`) per kept column.
+    pub items: Vec<(u32, u32)>,
+    pub store: Vec<Entry<E>>,
+    /// (τ, σ, position in `out` or `NONE` for a zero-length pair).
+    pub deaths: Vec<(u64, u64, u32)>,
+}
+
+impl<E: Copy> Record<E> {
+    pub fn new(compact: bool, cocycles: bool, cycles: bool) -> Self {
+        Record {
+            compact,
+            cocycles,
+            cycles,
+            items: Vec::new(),
+            store: Vec::new(),
+            deaths: Vec::new(),
+        }
+    }
+
+    #[inline(always)]
+    fn any(&self) -> bool {
+        self.cocycles || self.cycles
+    }
+
+    /// The column `sigma` reduced: paired with the pivot `tau` (`None`: an
+    /// essential class); `pushed` is the position of its pair in `out`
+    /// (`None`: a zero-length pair, not reported); `v` is the reduction
+    /// column, consolidated: `sigma` plus the later simplices whose
+    /// coboundaries were added, i.e. the cocycle.
+    fn pair(&mut self, sigma: u64, tau: Option<u64>, pushed: Option<usize>, v: &[Entry<E>]) {
+        if self.cocycles {
+            if let Some(i) = pushed {
+                self.items.push((i as u32, self.store.len() as u32));
+                self.store.extend_from_slice(v);
+            }
+        }
+        if self.cycles {
+            if let Some(t) = tau {
+                self.deaths
+                    .push((t, sigma, pushed.map_or(NONE, |i| i as u32)));
+            }
+        }
+    }
+}
+
 pub(crate) struct Ctx<'a, A: Adj> {
     pub adj: &'a A,
     pub e: &'a Edges,
@@ -196,10 +257,127 @@ impl<A: Adj> Ctx<'_, A> {
         Some((key(r, self.binom.colex(&s[1..k - 1])), below & 1 == 1))
     }
 
+    /// Calls `emit(facet key, sign is negative)` for every facet of the
+    /// `k`-simplex `t` (`k >= 2`): `t` without its `i`-th vertex (ascending),
+    /// with sign `(-1)^i`. A facet's key is that of its own max edge.
+    #[inline]
+    #[allow(clippy::needless_range_loop)] // a symmetric table filled by index pairs
+    pub fn boundary<G: FnMut(u64, bool)>(&self, t: u64, k: usize, mut emit: G) {
+        debug_assert!(k >= 2);
+        let mut v = [0u32; MAX_VERTS];
+        let nv = self.verts(t, k, &mut v);
+        if k == 2 {
+            let (a, b, c) = (v[0], v[1], v[2]);
+            emit(key(self.adj.rank(b, c), 0), false);
+            emit(key(self.adj.rank(a, c), 0), true);
+            emit(key(self.adj.rank(a, b), 0), false);
+            return;
+        }
+        let mut rk = [[0u32; MAX_VERTS]; MAX_VERTS];
+        for a in 0..nv {
+            for b in a + 1..nv {
+                let r = self.adj.rank(v[a], v[b]);
+                rk[a][b] = r;
+                rk[b][a] = r;
+            }
+        }
+        let mut s = [0u32; MAX_VERTS];
+        for i in 0..nv {
+            // The facet's max edge: the largest rank among its pairs.
+            let (mut best, mut ba, mut bb) = (0u32, usize::MAX, usize::MAX);
+            for a in 0..nv {
+                if a == i {
+                    continue;
+                }
+                for b in a + 1..nv {
+                    if b != i && (ba == usize::MAX || rk[a][b] > best) {
+                        best = rk[a][b];
+                        ba = a;
+                        bb = b;
+                    }
+                }
+            }
+            let mut ns = 0;
+            for (a, &x) in v[..nv].iter().enumerate() {
+                if a != i && a != ba && a != bb {
+                    s[ns] = x;
+                    ns += 1;
+                }
+            }
+            emit(key(best, self.binom.colex(&s[..ns])), i % 2 == 1);
+        }
+    }
+
+    /// If the `d`-simplex `s` (`d >= 1`) is the facet of a zero-persistence
+    /// apparent pair, returns the cofacet and whether `s` has sign `-1` in its
+    /// boundary. That cofacet is `s ∪ {x}` for the smallest `x` joined to all
+    /// of `s` below the rank of its max edge, provided `x` is below the
+    /// smallest vertex off that edge (see `sweep.rs`).
+    #[inline]
+    pub fn apparent_cofacet(&self, s: u64, d: usize) -> Option<(u64, bool)> {
+        let r = rank_of(s);
+        let (a, b) = (self.e.u[r as usize], self.e.v[r as usize]);
+        if d == 1 {
+            let x = self.lens_min[r as usize];
+            if x == NONE {
+                return None;
+            }
+            let below = (x > a) as u32 + (x > b) as u32;
+            return Some((key(r, u64::from(x)), below & 1 == 1));
+        }
+        let mut v = [0u32; MAX_VERTS];
+        let nv = self.verts(s, d, &mut v);
+        let mut rest = [0u32; MAX_VERTS];
+        let mut nr = 0;
+        for &x in &v[..nv] {
+            if x != a && x != b {
+                rest[nr] = x;
+                nr += 1;
+            }
+        }
+        let s1 = rest[0];
+        let mut found = None;
+        self.adj.for_common(&v[..nv], |x, ranks| {
+            if x >= s1 {
+                return false;
+            }
+            if ranks.iter().all(|&q| q < r) {
+                found = Some(x);
+                return false;
+            }
+            true
+        });
+        let x = found?;
+        // S ∪ {x} with x below all of S.
+        let mut t = [0u32; MAX_VERTS];
+        t[0] = x;
+        t[1..=nr].copy_from_slice(&rest[..nr]);
+        let below = v[..nv].iter().filter(|&&y| y < x).count();
+        Some((key(r, self.binom.colex(&t[..=nr])), below & 1 == 1))
+    }
+
     #[inline]
     fn diam(&self, k: u64) -> f64 {
         self.e.d[rank_of(k) as usize]
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static COMPACT_OVERRIDE: core::cell::Cell<Option<usize>> = const { core::cell::Cell::new(None) };
+}
+
+/// Size at which a working column starts being compacted
+/// (`Record::compact`): an eighth of the limit, so that columns which fit
+/// comfortably never pay for sorting (compaction is a memory bound, not a
+/// speedup: on the 1,000-point torus it cost a fifth of the time).
+#[inline]
+pub(crate) fn compact_from(limit: usize) -> usize {
+    #[cfg(test)]
+    if let Some(v) = COMPACT_OVERRIDE.with(|c| c.get()) {
+        return v;
+    }
+    (limit / 8).max(1 << 16)
 }
 
 /// Reduces the coboundary columns of dimension `d`, appending the finite
@@ -214,6 +392,7 @@ pub(crate) fn reduce<A: Adj, F: Field>(
     columns: &[u64],
     heap_limit: usize,
     out: &mut Vec<Pair>,
+    rec: &mut Record<F::E>,
 ) -> Option<PivotMap> {
     let dim = d as u32;
     let mut pivots = PivotMap::with_capacity(columns.len());
@@ -224,6 +403,7 @@ pub(crate) fn reduce<A: Adj, F: Field>(
     let mut piv_coef: Vec<F::E> = Vec::new();
 
     let mut heap: RadixHeap<F::E> = RadixHeap::new();
+    let mut scratch: Vec<Entry<F::E>> = Vec::new();
     let mut cof: Vec<Entry<F::E>> = Vec::new();
     let mut vcol: Vec<Entry<F::E>> = Vec::new();
 
@@ -237,6 +417,13 @@ pub(crate) fn reduce<A: Adj, F: Field>(
             })
         });
         let Some(&first) = cof.iter().min_by_key(|e| e.key) else {
+            if rec.any() {
+                let v = [Entry {
+                    key: sigma,
+                    c: f.one(),
+                }];
+                rec.pair(sigma, None, Some(out.len()), &v);
+            }
             out.push(Pair {
                 dim,
                 birth,
@@ -255,6 +442,15 @@ pub(crate) fn reduce<A: Adj, F: Field>(
             v_off.push(v_store.len() as u32);
             piv_coef.push(first.c);
             let death = ctx.diam(first.key);
+            if rec.any() {
+                let pushed = (death > birth).then_some(out.len());
+                rec.pair(
+                    sigma,
+                    Some(first.key),
+                    pushed,
+                    &v_store[v_store.len() - 1..],
+                );
+            }
             if death > birth {
                 out.push(Pair { dim, birth, death });
             }
@@ -269,12 +465,18 @@ pub(crate) fn reduce<A: Adj, F: Field>(
             key: sigma,
             c: f.one(),
         });
+        let start = compact_from(heap_limit);
+        let (mut heap_at, mut vcol_at) = (start, start);
         let mut piv = heap.pop_pivot(f);
         loop {
             if heap.len() > heap_limit {
                 return None;
             }
             let Some(p) = piv else {
+                if rec.any() {
+                    consolidate(f, &mut vcol);
+                    rec.pair(sigma, None, Some(out.len()), &vcol);
+                }
                 out.push(Pair {
                     dim,
                     birth,
@@ -301,6 +503,22 @@ pub(crate) fn reduce<A: Adj, F: Field>(
                             });
                         }
                     });
+                    // Past half the limit after compacting, give up: the
+                    // next compaction would come too soon to pay off.
+                    if rec.compact && heap.len() > heap_at.min(heap_limit) {
+                        heap.compact(f, &mut scratch);
+                        heap_at = start.max(2 * heap.len());
+                        if heap.len() > heap_limit / 2 {
+                            return None;
+                        }
+                    }
+                }
+                if rec.compact && vcol.len() > vcol_at.min(heap_limit) {
+                    consolidate(f, &mut vcol);
+                    vcol_at = start.max(2 * vcol.len());
+                    if vcol.len() > heap_limit / 2 {
+                        return None;
+                    }
                 }
                 piv = heap.pop_pivot(f);
             } else if let Some((facet, neg)) = ctx.apparent_facet(p.key, d + 1) {
@@ -323,9 +541,16 @@ pub(crate) fn reduce<A: Adj, F: Field>(
                 pivots.insert(p.key, slot);
                 consolidate(f, &mut vcol);
                 v_store.extend_from_slice(&vcol);
+                if rec.compact && v_store.len() > 2 * heap_limit {
+                    return None;
+                }
                 v_off.push(v_store.len() as u32);
                 piv_coef.push(p.c);
                 let death = ctx.diam(p.key);
+                if rec.any() {
+                    let pushed = (death > birth).then_some(out.len());
+                    rec.pair(sigma, Some(p.key), pushed, &vcol);
+                }
                 if death > birth {
                     out.push(Pair { dim, birth, death });
                 }
@@ -364,6 +589,3 @@ fn consolidate<F: Field>(f: &F, v: &mut Vec<Entry<F::E>>) {
     }
     v.truncate(w);
 }
-
-#[allow(dead_code)]
-const _: u32 = NONE;
