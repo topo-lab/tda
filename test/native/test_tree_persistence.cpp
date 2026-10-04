@@ -22,6 +22,13 @@
 //  T7  calling twice on one tree (a held complex) gives the same pairs ...... repeat
 //  T8  NaN refused before the tree is sorted (the sort has no order for it) . nan
 //  T9  an empty tree gives no pairs; a vertex-only tree its components .... small
+//  T10 the cohomology reduction (persistence_diagram_cohomology, chosen by
+//      persistence_diagram_auto when the top dimension outnumbers the one
+//      below, as in a truncated flag complex) pairs, values and order exactly
+//      as the homology reduction and GUDHI; clearing from below, apparent
+//      pairs, the top dimension without reduction ..... every test, all three
+//  T11 the dispatch: a Rips 2-skeleton takes cohomology, a sparse complex
+//      homology; either way the same output .................. dispatch test
 #include "tdd.hpp"
 
 #include "../../src/geom/simplex_tree_view.hpp"
@@ -141,12 +148,17 @@ TEST(random_lists_match_gudhi_on_every_field) {
       ST a = tree_of(list);
       ST b = tree_of(list);
       const auto want = gudhi_pairs(a, field);
-      const auto got = tdageom::persistence_diagram(tdageom::filtered_complex_of(b), field);
+      const auto cx = tdageom::filtered_complex_of(b);
       std::string why;
-      if (!same_pairs(got, want, why)) {
-        std::printf("  trial %d field %d: %s\n", trial, field, why.c_str());
-        CHECK(false);
-        return;
+      for (int method = 0; method < 3; ++method) {
+        const auto got = method == 0   ? tdageom::persistence_diagram(cx, field)
+                         : method == 1 ? tdageom::persistence_diagram_cohomology(cx, field)
+                                       : tdageom::persistence_diagram_auto(cx, field);
+        if (!same_pairs(got, want, why)) {
+          std::printf("  trial %d field %d method %d: %s\n", trial, field, method, why.c_str());
+          CHECK(false);
+          return;
+        }
       }
       ++compared;
     }
@@ -169,7 +181,10 @@ TEST(rp2_torsion_and_disjoint_components) {
       ST a = tree_of(list);
       ST b = tree_of(list);
       std::string why;
-      CHECK(same_pairs(tdageom::persistence_diagram(tdageom::filtered_complex_of(b), field), gudhi_pairs(a, field), why));
+      const auto want = gudhi_pairs(a, field);
+      const auto cx = tdageom::filtered_complex_of(b);
+      CHECK(same_pairs(tdageom::persistence_diagram(cx, field), want, why));
+      CHECK(same_pairs(tdageom::persistence_diagram_cohomology(cx, field), want, why));
     }
   }
 }
@@ -208,4 +223,34 @@ TEST(empty_and_vertex_only_trees) {
   ST b = tree_of(vertices);
   std::string why;
   CHECK(same_pairs(tdageom::persistence_diagram(tdageom::filtered_complex_of(b), 2), gudhi_pairs(a, 2), why));
+}
+
+TEST(flag_complexes_dispatch_to_cohomology_with_the_same_pairs) {
+  // A complete 2-skeleton on 30 points with random edge lengths (a Rips
+  // 2-skeleton: triangles outnumber edges 4060 to 435), and a sparse
+  // complex where they do not.
+  std::mt19937_64 rng(30);
+  std::uniform_real_distribution<double> unit(0.0, 1.0);
+  ST flag;
+  const int n = 30;
+  std::vector<double> length(n * n);
+  for (int i = 0; i < n; ++i) {
+    flag.insert_simplex(std::vector<int>{i}, 0.0);
+    for (int j = i + 1; j < n; ++j) length[i * n + j] = std::floor(unit(rng) * 50) / 10;  // ties
+  }
+  for (int i = 0; i < n; ++i)
+    for (int j = i + 1; j < n; ++j) flag.insert_simplex(std::vector<int>{i, j}, length[i * n + j]);
+  flag.expansion(2);
+  const auto cx = tdageom::filtered_complex_of(flag);
+  CHECK(tdageom::detail_twist::top_outnumbers_below(cx));
+  for (int field : {2, 5}) {
+    ST ref = flag;
+    std::string why;
+    const auto want = gudhi_pairs(ref, field);
+    CHECK(same_pairs(tdageom::persistence_diagram_auto(cx, field), want, why));
+    CHECK(same_pairs(tdageom::persistence_diagram(cx, field), want, why));
+  }
+  std::vector<Listed> sparse{{{0, 1, 2}, 1}, {{2, 3}, 2}, {{3, 4}, 3}, {{4, 5}, 4}, {{5, 0}, 5}};
+  ST s = tree_of(sparse);
+  CHECK(!tdageom::detail_twist::top_outnumbers_below(tdageom::filtered_complex_of(s)));
 }

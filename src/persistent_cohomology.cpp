@@ -1431,11 +1431,13 @@ std::vector<PersistencePair> gudhiCubicalPersistence(
 // PERSISTENT HOMOLOGY
 //=============================================================================
 
-/// Persistence of a simplex tree that is already built, by the twist reducer:
-/// the pairs GUDHI's Persistent_cohomology (persistence_dim_max = true,
-/// Field_Zp) lists for the same tree, in its order (intervals_in_dimension(0),
-/// ..., (top)), with its values and its coefficient-field checks and
-/// messages; see src/geom/twist_persistence.hpp. computePersistence and
+/// Persistence of a simplex tree that is already built, by the reducers of
+/// src/geom/twist_persistence.hpp (cohomology when the top dimension
+/// outnumbers the one below, as in a Rips or other flag skeleton; homology
+/// otherwise; the same output either way): the pairs GUDHI's
+/// Persistent_cohomology (persistence_dim_max = true, Field_Zp) lists for the
+/// same tree, in its order (intervals_in_dimension(0), ..., (top)), with its
+/// values and its coefficient-field checks and messages. computePersistence and
 /// persistenceFlat build the tree with insert_simplex_and_subfaces and call
 /// this; the fused and handle entry points call it on the builder's own tree,
 /// after lowering faces valued above a coface (flatabi::LowerToCofaceMinimum).
@@ -1443,7 +1445,7 @@ std::vector<PersistencePair> persistencePairsOfTree(
     SimplexTree& simplex_tree,
     int coeff_field) {
   const std::vector<tdageom::DiagramPair> pairs =
-      tdageom::persistence_diagram(tdageom::filtered_complex_of(simplex_tree), coeff_field);
+      tdageom::persistence_diagram_auto(tdageom::filtered_complex_of(simplex_tree), coeff_field);
   std::vector<PersistencePair> result;
   result.reserve(pairs.size());
   for (const auto& pair : pairs) result.emplace_back(pair.dimension, pair.birth, pair.death);

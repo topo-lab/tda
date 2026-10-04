@@ -415,10 +415,10 @@ describe('cubical T-construction axis order (3D)', () => {
 
 /**
  * The V-construction (`computeCubicalPersistenceFromVertices2D`) never went
- * through GUDHI's bitmap: it is the hand-written primal/planar-dual path in
- * src/geom/vertex_cubical_persistence.hpp, and it was already correct. These
- * diagrams were recorded from the build BEFORE the axis fix; a `null` death is
- * an essential class.
+ * through GUDHI's bitmap: it was the hand-written primal/planar-dual path in
+ * src/geom/vertex_cubical_persistence.hpp (the Rust core since 2026-10-05),
+ * and it was already correct. These diagrams were recorded from the build
+ * BEFORE the axis fix; a `null` death is an essential class.
  */
 const FROZEN_V_CONSTRUCTION = [
   { width: 11, height: 9, seed: 1, pairs: [[0,0,7],[0,0,8],[0,0,9],[0,0,null],[0,1,7],[0,1,8],[0,1,8],[0,2,5],[0,2,8],[0,2,9],[0,2,10],[0,2,10],[0,3,7],[0,3,8],[0,4,8],[0,5,7],[0,5,8],[0,6,9],[0,8,12],[1,10,14],[1,10,15],[1,10,16],[1,11,15],[1,11,16],[1,11,16]] },

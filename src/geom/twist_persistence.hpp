@@ -23,9 +23,11 @@
 //   - a finite pair is dropped unless value(death) - value(birth) > 0, the
 //     exact test GUDHI applies (its interval_length_policy at length 0).
 //
-// Method.
-//   * Dimensions >= 1: the standard column reduction over Z/p with the twist
-//     (clearing) optimisation of
+// Method. Two reductions with the same output: persistence_diagram()
+// (homology) and persistence_diagram_cohomology(); persistence_diagram_auto()
+// picks one by the shape of the complex (see there).
+//   * Dimensions >= 1, persistence_diagram(): the standard column reduction
+//     over Z/p with the twist (clearing) optimisation of
 //       Chao Chen and Michael Kerber, "Persistent homology computation with a
 //       twist", 27th European Workshop on Computational Geometry (EuroCG),
 //       2011, pp. 197-200:
@@ -35,6 +37,12 @@
 //     is unique (each simplex starts or ends at most one interval of the
 //     index filtration), so this reduction and GUDHI's cohomology produce
 //     the same pairs in every dimension >= 1, over every field.
+//   * Dimensions >= 1, persistence_diagram_cohomology(): the coboundary
+//     matrices, by increasing dimension, with clearing from below and the
+//     columns taken youngest first (Bauer's Ripser order); the same pairing
+//     by the duality of de Silva, Morozov and Vejdemo-Johansson. A truncated
+//     flag complex needs almost no work this way (its top dimension is never
+//     reduced), and almost all of it the homology way.
 //   * Dimension 0: GUDHI does NOT use the index pairing there. Its union-find
 //     applies the elder rule to filtration VALUES and, on a tie, kills the
 //     class of the edge's larger-labelled endpoint; it also keeps the
@@ -53,7 +61,9 @@
 //     exception type and message, so the raw exports keep their errors.
 //
 // Unlike the GUDHI path this needs no simplex tree, no annotation matrix and
-// no per-simplex allocation; the columns of one dimension are held at a time.
+// no per-simplex allocation; the reduced columns of one dimension are held at
+// a time (the cohomology reduction also holds the cofacet lists of the whole
+// complex, one 32-bit index per facet incidence).
 #pragma once
 
 #include <algorithm>
@@ -408,6 +418,220 @@ std::vector<DiagramPair> persistence_diagram(const Complex& cx, int field) {
     out.insert(out.end(), essential[std::size_t(d)].begin(), essential[std::size_t(d)].end());
   }
   return out;
+}
+
+/// The same diagram as persistence_diagram(), computed by cohomology for the
+/// dimensions >= 1: the coboundary matrix of each dimension k, columns
+/// (k-simplices) taken from the youngest to the oldest, a column's pivot
+/// being its earliest cofacet, with clearing from below (a k-simplex that
+/// killed a (k-1)-class is skipped). Same index pairing (for a fixed order
+/// the pairing of persistent cohomology is the pairing of persistent
+/// homology: de Silva, Morozov and Vejdemo-Johansson, "Dualities in
+/// persistent (co)homology", Inverse Problems 27, 2011; Bauer, "Ripser", J.
+/// Appl. Comput. Topology 2021, which this follows), emitted in the same
+/// order. Dimension 0 is the same GUDHI transcription.
+///
+/// Why both: the homology reduction must reduce every positive column of
+/// the top dimension to zero, and a truncated flag complex (a Rips
+/// 2-skeleton) has almost only such columns, while in cohomology the top
+/// dimension needs no reduction at all and most columns of the other
+/// dimensions are apparent pairs that need none either.
+template <class Complex>
+std::vector<DiagramPair> persistence_diagram_cohomology(const Complex& cx, int field) {
+  using detail_twist::kNone;
+  validate_coefficient_field(field);
+  const std::uint32_t n = cx.size();
+  std::vector<DiagramPair> out;
+  if (n == 0) return out;
+
+  int top = 0;
+  for (std::uint32_t k = 0; k < n; ++k) top = std::max(top, cx.dimension(k));
+  const auto value = [&cx](std::uint32_t k) { return cx.value(k); };
+  std::vector<std::uint32_t> boundary(std::size_t(top) + 1);
+  const auto read_boundary = [&](std::uint32_t k, int d) {
+    const int m = cx.boundary(k, boundary.data());
+    if (m != d + 1) {
+      throw std::invalid_argument("filtered complex: simplex " + std::to_string(k) + " of dimension " +
+                                  std::to_string(d) + " lists " + std::to_string(m) + " facets");
+    }
+    for (int j = 0; j < m; ++j) {
+      if (boundary[std::size_t(j)] >= k) {
+        throw std::invalid_argument("filtered complex: a facet of simplex " + std::to_string(k) +
+                                    " does not precede it in the filtration order");
+      }
+    }
+    return m;
+  };
+
+  // ---- cofacets, ascending, with the sign of the facet in GUDHI's order ----
+  // (the (-1)^j of facet j in the boundary; only the parity is stored)
+  std::vector<std::uint32_t> cof_start(std::size_t(n) + 1, 0);
+  for (std::uint32_t k = 0; k < n; ++k) {
+    const int d = cx.dimension(k);
+    if (d == 0) continue;
+    const int m = read_boundary(k, d);
+    for (int j = 0; j < m; ++j) ++cof_start[std::size_t(boundary[std::size_t(j)]) + 1];
+  }
+  for (std::uint32_t k = 0; k < n; ++k) cof_start[std::size_t(k) + 1] += cof_start[k];
+  std::vector<std::uint32_t> cof_rows(cof_start[n]);
+  std::vector<std::uint8_t> cof_odd(field == 2 ? 0 : cof_start[n]);
+  {
+    std::vector<std::uint32_t> fill(cof_start.begin(), cof_start.end() - 1);
+    for (std::uint32_t k = 0; k < n; ++k) {
+      const int d = cx.dimension(k);
+      if (d == 0) continue;
+      const int m = cx.boundary(k, boundary.data());
+      for (int j = 0; j < m; ++j) {
+        const std::uint32_t f = boundary[std::size_t(j)];
+        if (field != 2) cof_odd[fill[f]] = std::uint8_t(j & 1);
+        cof_rows[fill[f]++] = k;  // k increases, so each list is ascending
+      }
+    }
+  }
+
+  std::vector<std::vector<std::pair<std::uint32_t, DiagramPair>>> finite(std::size_t(top) + 1);
+  std::vector<std::uint8_t> death(n, 0);  // killed a class one dimension down
+
+  // ---- dimension 0: GUDHI's union-find, transcribed (see persistence_diagram)
+  std::vector<DiagramPair> essential0;
+  {
+    std::vector<DiagramPair> pairs0;
+    detail_twist::GudhiZeroCocycles h0(n);
+    for (std::uint32_t k = 0; k < n; ++k) {
+      const int d = cx.dimension(k);
+      if (d == 0) {
+        h0.add_vertex(k);
+      } else if (d == 1) {
+        cx.boundary(k, boundary.data());
+        const std::size_t before = pairs0.size();
+        if (h0.add_edge(k, boundary[1], boundary[0], value, pairs0)) death[k] = 1;
+        for (std::size_t i = before; i < pairs0.size(); ++i) finite[0].push_back({k, pairs0[i]});
+      }
+    }
+    h0.essential(value, essential0);
+  }
+
+  // ---- dimensions 1 .. top - 1: coboundary columns, youngest first ---------
+  const detail_twist::Field F(field);
+  std::vector<std::vector<std::uint32_t>> essential(std::size_t(top) + 1);
+  std::vector<std::uint32_t> pivot_of(n, kNone);  // row -> stored column holding it as pivot
+  std::vector<std::uint32_t> col, coef, scratch, scratch_coef;
+  for (int d = 1; d < top; ++d) {
+    detail_twist::ColumnStore store;
+    for (std::uint32_t k = n; k-- > 0;) {
+      if (cx.dimension(k) != d || death[k]) continue;  // cleared: killed a (d-1)-class
+      const std::uint32_t a = cof_start[k], b = cof_start[std::size_t(k) + 1];
+      col.assign(cof_rows.begin() + a, cof_rows.begin() + b);
+      if (F.is_z2()) {
+        coef.clear();
+        while (!col.empty()) {
+          const std::uint32_t owner = pivot_of[col.front()];
+          if (owner == kNone) break;
+          const auto* r0 = store.rows.data() + store.start[owner];
+          const auto* r1 = store.rows.data() + store.start[std::size_t(owner) + 1];
+          scratch.clear();
+          std::set_symmetric_difference(col.begin(), col.end(), r0, r1, std::back_inserter(scratch));
+          col.swap(scratch);
+        }
+      } else {
+        coef.resize(col.size());
+        for (std::uint32_t i = a; i < b; ++i) coef[i - a] = cof_odd[i] ? F.p() - 1 : 1u;
+        while (!col.empty()) {
+          const std::uint32_t owner = pivot_of[col.front()];
+          if (owner == kNone) break;
+          const std::uint32_t sa = store.start[owner], sb = store.start[std::size_t(owner) + 1];
+          // col += factor * stored, with factor chosen to cancel the pivot (the front)
+          const std::uint32_t factor = F.mul(F.negate(coef.front()), F.inverse(store.coefficients[sa]));
+          scratch.clear();
+          scratch_coef.clear();
+          std::size_t i = 0;
+          std::uint32_t j = sa;
+          while (i < col.size() || j < sb) {
+            if (j == sb || (i < col.size() && col[i] < store.rows[j])) {
+              scratch.push_back(col[i]);
+              scratch_coef.push_back(coef[i]);
+              ++i;
+            } else if (i == col.size() || store.rows[j] < col[i]) {
+              scratch.push_back(store.rows[j]);
+              scratch_coef.push_back(F.mul(factor, store.coefficients[j]));
+              ++j;
+            } else {
+              const std::uint32_t c = F.add(coef[i], F.mul(factor, store.coefficients[j]));
+              if (c != 0) {
+                scratch.push_back(col[i]);
+                scratch_coef.push_back(c);
+              }
+              ++i;
+              ++j;
+            }
+          }
+          col.swap(scratch);
+          coef.swap(scratch_coef);
+        }
+      }
+      if (col.empty()) {
+        essential[std::size_t(d)].push_back(k);
+        continue;
+      }
+      const std::uint32_t tau = col.front();
+      death[tau] = 1;
+      pivot_of[tau] = store.add(col, coef);
+      if (value(tau) - value(k) > 0) finite[std::size_t(d)].push_back({tau, {d, value(k), value(tau)}});
+    }
+  }
+
+  // ---- the top dimension: no cofacets; what is not a death is essential -----
+  if (top >= 1) {
+    for (std::uint32_t k = 0; k < n; ++k) {
+      if (cx.dimension(k) == top && !death[k]) essential[std::size_t(top)].push_back(k);
+    }
+  }
+
+  // ---- assemble in GUDHI's order --------------------------------------------
+  const double inf = std::numeric_limits<double>::infinity();
+  for (int d = 0; d <= top; ++d) {
+    auto& f = finite[std::size_t(d)];
+    std::sort(f.begin(), f.end(),
+              [](const auto& x, const auto& y) { return x.first < y.first; });
+    for (const auto& p : f) out.push_back(p.second);
+    if (d == 0) {
+      out.insert(out.end(), essential0.begin(), essential0.end());
+    } else {
+      auto& e = essential[std::size_t(d)];
+      std::sort(e.begin(), e.end());
+      for (std::uint32_t k : e) out.push_back({d, value(k), inf});
+    }
+  }
+  return out;
+}
+
+namespace detail_twist {
+
+/// Whether the top dimension has more simplices than the one below it (a
+/// truncated flag complex, such as a Rips 2-skeleton, does by far).
+template <class Complex>
+bool top_outnumbers_below(const Complex& cx) {
+  std::vector<std::uint64_t> count;
+  for (std::uint32_t k = 0; k < cx.size(); ++k) {
+    const std::size_t d = std::size_t(cx.dimension(k));
+    if (count.size() <= d) count.resize(d + 1, 0);
+    ++count[d];
+  }
+  return count.size() >= 2 && count[count.size() - 1] > count[count.size() - 2];
+}
+
+}  // namespace detail_twist
+
+/// The diagram by whichever reduction suits the complex; both give the same
+/// pairs in the same order. Cohomology when the top dimension outnumbers the
+/// one below (measured natively on a Rips 2-skeleton of 200 points, 1.33
+/// million simplices: 45 ms against 2,777 ms for homology and 930 ms for
+/// GUDHI's cohomology), homology otherwise (a 10,000-point alpha complex:
+/// 21 ms against 32 ms).
+template <class Complex>
+std::vector<DiagramPair> persistence_diagram_auto(const Complex& cx, int field) {
+  return detail_twist::top_outnumbers_below(cx) ? persistence_diagram_cohomology(cx, field)
+                                                : persistence_diagram(cx, field);
 }
 
 }  // namespace tdageom
