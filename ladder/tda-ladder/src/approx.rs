@@ -505,6 +505,35 @@ mod tests {
         );
     }
 
+    /// The order in which simplices are listed changes nothing: a shuffled
+    /// list (faces after cofaces, other orders inside each column) gives the
+    /// same results as the original.
+    #[test]
+    fn simplex_order_is_irrelevant() {
+        let mut rng = SplitMix64::new(909);
+        for _ in 0..30 {
+            let n = rng.range(2, 6) as u32;
+            let lf = random_ladder(&mut rng, n, 8, 0.6, 0.4);
+            let mut perm: Vec<usize> = (0..lf.len()).collect();
+            for i in (1..perm.len()).rev() {
+                perm.swap(i, rng.below(i as u64 + 1) as usize);
+            }
+            let simplices: Vec<Vec<u32>> = perm.iter().map(|&s| lf.vertices(s).to_vec()).collect();
+            let lower: Vec<u32> = perm.iter().map(|&s| lf.entry(s, 1)).collect();
+            let upper: Vec<u32> = perm.iter().map(|&s| lf.entry(s, 2)).collect();
+            let shuffled = LadderFiltration::from_simplices(n, &simplices, &lower, &upper).unwrap();
+            for p in [2u32, 3] {
+                let f = Field::new(p).unwrap();
+                for q in 0..=1u8 {
+                    assert_eq!(
+                        approximate(&lf, q, f).unwrap(),
+                        approximate(&shuffled, q, f).unwrap()
+                    );
+                }
+            }
+        }
+    }
+
     /// The two filtrations of [HNOX] Example 4.10 (Figure 14), columns
     /// r = 0, 1, √3, 2. In X_a the lower cycle ABC is the upper row's only
     /// H_1 class; in X_b it bounds the subdivided triangle ABC upstairs, and

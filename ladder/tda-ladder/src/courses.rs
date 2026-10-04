@@ -33,6 +33,11 @@ impl Buckets {
     pub(crate) fn new(lf: &LadderFiltration) -> Self {
         let n = lf.n() as usize;
         let mut by_entry = [vec![Vec::new(); n + 1], vec![Vec::new(); n + 1]];
+        // Within a column, by dimension (faces first), then by index. Walks
+        // insert column by column, so a difference X_v \ X_u is inserted in
+        // the order the filtration itself adds it (this, not the order inside
+        // a column, is what keeps the reductions short; measured in
+        // benchmarks/benchmark_ladder.mjs).
         let mut order: Vec<u32> = (0..lf.len() as u32).collect();
         order.sort_by_key(|&s| (lf.dim(s as usize), s));
         for &s in &order {
@@ -56,7 +61,7 @@ pub(crate) fn walk_ops(
     let n = lf.n();
     let mut ops: Vec<Op> = Vec::new();
     let mut checkpoints = Vec::with_capacity(path.len());
-    let mut by_dim: Vec<u32> = Vec::new();
+    let mut by_dim: Vec<u32> = Vec::new(); // scratch for removals
     for (k, &v) in path.iter().enumerate() {
         if v.col == 0 || v.col > n || !(v.row == 1 || v.row == 2) {
             return Err(LadderError::invalid(format!(
@@ -84,20 +89,18 @@ pub(crate) fn walk_ops(
                         }
                     }
                 } else {
-                    // X_v \ X_u, faces first.
-                    by_dim.clear();
+                    // X_v \ X_u in bucket order: column by column, faces
+                    // first within a column.
                     for c in 1..=v.col {
                         for &s in &buckets.by_entry[v.row as usize - 1][c as usize] {
                             if !lf.contains(u, s as usize) {
-                                by_dim.push(s);
+                                ops.push(Op::Insert(s));
                             }
                         }
                     }
-                    by_dim.sort_by_key(|&s| (lf.dim(s as usize), s));
-                    ops.extend(by_dim.iter().map(|&s| Op::Insert(s)));
                 }
             } else if v.leq(u) {
-                // X_u \ X_v, cofaces first.
+                // X_u \ X_v, collected in bucket order.
                 by_dim.clear();
                 if u.row == v.row {
                     for c in v.col + 1..=u.col {
@@ -112,10 +115,8 @@ pub(crate) fn walk_ops(
                         }
                     }
                 }
-                by_dim.sort_by_key(|&s| {
-                    (std::cmp::Reverse(lf.dim(s as usize)), std::cmp::Reverse(s))
-                });
-                ops.extend(by_dim.iter().map(|&s| Op::Remove(s)));
+                // The reverse of an insertion order removes cofaces first.
+                ops.extend(by_dim.iter().rev().map(|&s| Op::Remove(s)));
             } else {
                 return Err(LadderError::invalid(format!(
                     "consecutive vertices {u} and {v} of a walk are not comparable"
