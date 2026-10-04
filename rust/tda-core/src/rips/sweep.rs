@@ -20,7 +20,7 @@
 //! Apparent pairs have zero persistence (both simplices share the max
 //! edge), so they are skipped: neither simplex becomes a column.
 
-use super::adj::NONE;
+use super::adj::{Adj, NONE};
 use super::graph::Edges;
 use super::simplex::{key, Binom};
 use crate::pivots::PivotMap;
@@ -217,4 +217,130 @@ pub(crate) fn sweep_simplices(e: &Edges, d: usize, binom: &Binom, prev: &PivotMa
     }
     cols.sort_unstable_by(|x, y| y.cmp(x));
     cols
+}
+
+/// [`sweep_edges`] without the `n x n` bitsets, for large `n`: the lens of
+/// each edge comes from merging the endpoints' neighbour lists and keeping
+/// the vertices joined to both by edges of smaller rank.
+pub(crate) fn sweep_edges_lists<A: Adj>(
+    e: &Edges,
+    adj: &A,
+    is_mst: &[bool],
+) -> (Vec<u32>, Vec<u64>) {
+    let m = e.len();
+    let mut lens_min = vec![NONE; m];
+    let mut cols = Vec::new();
+    for r in 0..m {
+        let r32 = r as u32;
+        let mut lm = NONE;
+        adj.for_common2(e.u[r], e.v[r], |x, ra, rb| {
+            if ra < r32 && rb < r32 {
+                lm = x;
+                false
+            } else {
+                true
+            }
+        });
+        lens_min[r] = lm;
+        if lm == NONE && !is_mst[r] {
+            cols.push(key(r32, 0));
+        }
+    }
+    cols.reverse();
+    (lens_min, cols)
+}
+
+/// [`sweep_simplices`] without the `n x n` bitsets: candidate sets are
+/// sorted vertex lists, and "joined below rank r" is a rank lookup.
+pub(crate) fn sweep_simplices_lists<A: Adj>(
+    e: &Edges,
+    adj: &A,
+    d: usize,
+    binom: &Binom,
+    prev: &PivotMap,
+) -> Vec<u64> {
+    debug_assert!(d >= 2);
+    let mut st = ListAssembler {
+        adj,
+        binom,
+        prev,
+        r: 0,
+        levels: vec![Vec::new(); d - 1],
+        chosen: Vec::with_capacity(d),
+        sorted: Vec::with_capacity(d),
+        cols: Vec::new(),
+    };
+    for r in 0..e.len() {
+        let r32 = r as u32;
+        st.r = r32;
+        let lens = &mut st.levels[0];
+        lens.clear();
+        adj.for_common2(e.u[r], e.v[r], |x, ra, rb| {
+            if ra < r32 && rb < r32 {
+                lens.push(x);
+            }
+            true
+        });
+        if !st.levels[0].is_empty() {
+            st.rec(0, d - 1);
+        }
+    }
+    let mut cols = st.cols;
+    cols.sort_unstable_by(|x, y| y.cmp(x));
+    cols
+}
+
+struct ListAssembler<'a, A: Adj> {
+    adj: &'a A,
+    binom: &'a Binom,
+    prev: &'a PivotMap,
+    r: u32,
+    levels: Vec<Vec<u32>>,
+    chosen: Vec<u32>,
+    sorted: Vec<u32>,
+    cols: Vec<u64>,
+}
+
+impl<A: Adj> ListAssembler<'_, A> {
+    /// Same recursion as `Assembler::rec`, on sorted lists.
+    fn rec(&mut self, level: usize, need: usize) {
+        if need == 1 {
+            let x = &self.levels[level];
+            for (idx, &s1) in x.iter().enumerate() {
+                if idx == 0 {
+                    continue; // the apparent cofacet of σ \ {s1}: cleared
+                }
+                if x[..idx].iter().any(|&y| self.adj.rank(y, s1) < self.r) {
+                    continue; // apparent with a cofacet
+                }
+                self.sorted.clear();
+                self.sorted.push(s1);
+                self.sorted.extend(self.chosen.iter().rev());
+                let k = key(self.r, self.binom.colex(&self.sorted));
+                if !self.prev.contains(k) {
+                    self.cols.push(k);
+                }
+            }
+            return;
+        }
+        for i in 0..self.levels[level].len() {
+            let s = self.levels[level][i];
+            let (lo, hi) = self.levels.split_at_mut(level + 1);
+            let next = &mut hi[0];
+            next.clear();
+            for &y in &lo[level] {
+                if y >= s {
+                    break;
+                }
+                if self.adj.rank(y, s) < self.r {
+                    next.push(y);
+                }
+            }
+            if !next.is_empty() {
+                self.chosen.push(s);
+                self.rec(level + 1, need - 1);
+                self.chosen.pop();
+            }
+        }
+    }
 }
