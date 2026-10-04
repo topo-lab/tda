@@ -186,14 +186,16 @@ export interface GudhiPersistentCohomologyModule {
 
   // Euclidean Witness Complex (weak witness variant only; src/geom
   // transcription of GUDHI 3.11.0's Witness_complex enumeration, not a call
-  // into GUDHI's CGAL-dependent Euclidean_witness_complex)
-  computeEuclideanWitnessComplex(points: any, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension?: number): any;
+  // into GUDHI's CGAL-dependent Euclidean_witness_complex). Flat result:
+  // { vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array }.
+  euclideanWitnessComplexFlat(points: ArrayLike<number>, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension: number): any;
 
   // Persistent Cohomology (from GUDHI Persistent_cohomology)
   computePersistence(simplices: any, coeffField?: number): any;
-  // Volume-optimal cycles (experimental, merge-tree / Alexander duality)
-  computeVolumeOptimalCycle(simplices: any, ambientDim: number, birth: number, death: number): any;
-  computeVolumeOptimalCyclesMergeTree(simplices: any, ambientDim: number): any;
+  // Volume-optimal cycles (experimental, merge-tree / Alexander duality):
+  // flat simplices in, one object of typed arrays out (all results).
+  volumeOptimalCycleFlat(vertices: ArrayLike<number>, offsets: ArrayLike<number>, filtrations: ArrayLike<number>, ambientDim: number, birth: number, death: number): any;
+  volumeOptimalCyclesFlat(vertices: ArrayLike<number>, offsets: ArrayLike<number>, filtrations: ArrayLike<number>, ambientDim: number): any;
   filterByLifetime(pairs: any, minLifetime: number): any;
   getPersistencePairsByDimension(pairs: any, dimension: number): any;
   getEssentialPairs(pairs: any): any;

@@ -56,7 +56,22 @@ path compression.
 
 ### C++ (`src/geom/volume_optimal_cycle.hpp`, namespace `tdageom`)
 
+The engine takes the complex as flat arrays and returns every result as flat
+arrays (since 2026-10-05; the per-result functions below wrap it):
+
 ```cpp
+struct FlatComplexView {        // simplex i: vertices[offsets[i] .. offsets[i + 1])
+  const int* vertices; const std::uint32_t* offsets;
+  const double* filtrations; std::size_t count;
+};
+
+VolumeOptimalCycleBatch                      // results in (birth, death) order
+volume_optimal_cycles_merge_tree_flat(const FlatComplexView& complex, int ambient_dim);
+
+VolumeOptimalCycleBatch                      // one result: the match, or the target echoed
+volume_optimal_cycle_merge_tree_flat(const FlatComplexView& complex, int ambient_dim,
+                                     double birth, double death, double time_tol = 1e-9);
+
 std::vector<VolumeOptimalCycleResult>
 compute_volume_optimal_cycles_merge_tree(
     const std::vector<std::vector<int>>& simplex_vertices,
@@ -72,22 +87,42 @@ compute_volume_optimal_cycle_merge_tree(
     double time_tol = 1e-9);
 ```
 
+`VolumeOptimalCycleBatch` holds `birth`, `death`, `found` per result and CSR
+offsets into `volume_vertices` (ambient_dim + 1 per simplex),
+`boundary_vertices` (ambient_dim per simplex) and `cycle_vertices`;
+`result(r)` gives result r in the per-result form.
 `VolumeOptimalCycleResult` fields: `dimension`, `birth`, `death`,
 `cycle_vertices` (unique sorted — best for Explorer highlight),
 `cycle_simplices`, `volume_simplices`, `found`, `method` (`"merge_tree"`).
 
+Faces are found through a hash table per dimension keyed by the sorted vertex
+tuple, and the single-pair function builds only the chosen pair's volume. The
+results are those of the std::map implementation they replaced, field for
+field and in order (`test/native/test_volume_optimal_fast.cpp` against the
+frozen copy in `test/native/volume_optimal_reference.hpp`;
+`test/witness_voc.test.mjs` against a recording of the old build).
+
 ### WASM / TypeScript (`GudhiPersistentCohomology`)
 
 ```ts
+type VolumeOptimalCycleInput = Simplex[] | FlatSimplices | { readonly flat: FlatSimplices };
+
 computeVolumeOptimalCycle(
-  simplices: Simplex[], ambientDim: number,
+  simplices: VolumeOptimalCycleInput, ambientDim: number,
   birth: number, death: number
 ): VolumeOptimalCycleResult;
 
 computeVolumeOptimalCyclesMergeTree(
-  simplices: Simplex[], ambientDim: number
+  simplices: VolumeOptimalCycleInput, ambientDim: number
 ): VolumeOptimalCycleResult[];
 ```
+
+A typed-array builder result goes in as it is, for example
+`computeVolumeOptimalCyclesMergeTree(gudhi.computeWeightedAlphaComplexFlat(points), 3)`;
+a `Simplex[]` is packed into the same three arrays in JS (vertex ids must be
+integers that fit an `int`). The complex crosses into wasm as one copy per
+array, and the results come back as typed arrays that the wrapper shapes into
+`VolumeOptimalCycleResult` objects.
 
 Existing `computePersistence` is unchanged and still returns only
 `(dimension, birth, death)`. Birth/death **simplex handles** are available

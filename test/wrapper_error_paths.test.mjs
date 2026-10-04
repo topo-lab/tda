@@ -24,6 +24,8 @@ test('all direct WASM-backed methods reject use before initialization', () => {
     () => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3),
     () => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5),
     () => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0),
+    () => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1),
+    () => gudhi.computeVolumeOptimalCyclesMergeTree([simplex], 1),
     () => gudhi.computePersistence([simplex]),
     () => gudhi.computeBettiNumbers([simplex], 0),
     () => gudhi.computeBottleneckDistance([], []),
@@ -113,7 +115,9 @@ function throwingModule() {
     computeWingComplex: fail,
     computeWingGeometry: fail,
     computeBoxFiltration: fail,
-    computeEuclideanWitnessComplex: fail,
+    euclideanWitnessComplexFlat: fail,
+    volumeOptimalCycleFlat: fail,
+    volumeOptimalCyclesFlat: fail,
     computePersistence: fail,
     computeBettiNumbers: fail,
     bottleneckDistanceFlat: fail,
@@ -154,6 +158,8 @@ test('wrapper catch paths add context and release temporary vectors', () => {
     [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: backend failed/],
     [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: backend failed/],
     [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
+    [() => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1), /Volume-optimal cycle computation failed: backend failed/],
+    [() => gudhi.computeVolumeOptimalCyclesMergeTree([simplex], 1), /Volume-optimal cycles \(merge-tree\) failed: backend failed/],
     [() => gudhi.computePersistence([simplex]), /Persistence computation failed: backend failed/],
     [() => gudhi.computeBettiNumbers([simplex], 0), /Betti numbers computation failed: backend failed/],
     [() => gudhi.computeBottleneckDistance([], []), /Bottleneck distance computation failed: backend failed/],
@@ -230,7 +236,12 @@ test('WASM allocation failures keep method context and do not mask the original 
     [() => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing complex computation failed: WASM allocation failed/],
     [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: WASM allocation failed/],
     [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: WASM allocation failed/],
-    [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: WASM allocation failed/],
+    // The witness complex and the volume-optimal cycles pass typed arrays and
+    // allocate no embind vector: their failure is the backend's, with the same
+    // context.
+    [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
+    [() => gudhi.computeVolumeOptimalCycle([simplex], 1, 0, 1), /Volume-optimal cycle computation failed: backend failed/],
+    [() => gudhi.computeVolumeOptimalCyclesMergeTree([simplex], 1), /Volume-optimal cycles \(merge-tree\) failed: backend failed/],
     [() => gudhi.computePersistence([simplex]), /Persistence computation failed: WASM allocation failed/],
     [() => gudhi.computeBettiNumbers([simplex], 0), /Betti numbers computation failed: WASM allocation failed/],
     // The exact distances pass typed arrays and allocate no embind vector:

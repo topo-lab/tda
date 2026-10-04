@@ -199,6 +199,12 @@ gudhi.computeWingComplex(square, 0.3, Math.PI / 4, 3, 2);
 gudhi.computeWingGeometry(square, 0, Math.PI / 2, squareNormals);
 gudhi.computeWingGeometry(square, 0.3, Math.PI / 4, 3);
 gudhi.computeEuclideanWitnessComplex([0, 0, 3, 0, 0, 4], 2, 3, 9.0, 2);
+// Witness rows on the kd-tree (2D, more than 64 landmarks) and grown on demand.
+const witnessCloud = [];
+for (let i = 0; i < 160; i++) witnessCloud.push((i * 37) % 101 / 101, (i * 53) % 97 / 97);
+gudhi.computeEuclideanWitnessComplex(witnessCloud, 2, 80, 0.01, 3);
+gudhi.computeVolumeOptimalCyclesMergeTree(gudhi.computeWeightedAlphaComplexFlat(alphaPoints), 3);
+gudhi.computeVolumeOptimalCycle(alpha.simplices, 3, 0, 1);
 
 const persistence = gudhi.computePersistence(alpha.simplices);
 gudhi.computeBettiNumbers(alpha.simplices, 0.5);
@@ -333,12 +339,15 @@ expectNativeError(() => module.computeWingComplex(infPoints, 0, Math.PI / 2, kVe
 expectNativeError(() => module.computeWingGeometry(malformedPoints, 0, Math.PI / 2, kVec));
 expectNativeError(() => module.computeWingGeometry(onePoint, 0, Math.PI / 2, kVec));
 expectNativeError(() => module.computeWingGeometry(nanPoints, 0, Math.PI / 2, kVec));
-expectNativeError(() => module.computeEuclideanWitnessComplex(emptyDoubles, 0, 1, 1, 2));
-expectNativeError(() => module.computeEuclideanWitnessComplex(emptyDoubles, 2, 1, 1, 2));
-expectNativeError(() => module.computeEuclideanWitnessComplex(malformedPoints, 2, 1, 1, 2));
-expectNativeError(() => module.computeEuclideanWitnessComplex(onePoint, 2, 0, 1, 2));
-expectNativeError(() => module.computeEuclideanWitnessComplex(onePoint, 2, 1, -1, 2));
-expectNativeError(() => module.computeEuclideanWitnessComplex(onePoint, 2, 1, 1, -1));
+expectNativeError(() => module.euclideanWitnessComplexFlat([], 0, 1, 1, 2));
+expectNativeError(() => module.euclideanWitnessComplexFlat([], 2, 1, 1, 2));
+expectNativeError(() => module.euclideanWitnessComplexFlat([0, 0, 1], 2, 1, 1, 2));
+expectNativeError(() => module.euclideanWitnessComplexFlat([0, 0], 2, 0, 1, 2));
+expectNativeError(() => module.euclideanWitnessComplexFlat([0, 0], 2, 1, -1, 2));
+expectNativeError(() => module.euclideanWitnessComplexFlat([0, 0], 2, 1, 1, -1));
+expectNativeError(() => module.volumeOptimalCyclesFlat([0, 1], [0, 1], [0, 0], 1));
+expectNativeError(() => module.volumeOptimalCyclesFlat([0, 1], [0, 2, 1, 2], [0, 0, 0], 1));
+expectNativeError(() => module.volumeOptimalCycleFlat([], [0], [], 1, 0, 1));
 
 const emptyDimensions = makeUnsignedVector();
 const oneDimension = makeUnsignedVector([1]);
