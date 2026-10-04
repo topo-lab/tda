@@ -4,6 +4,73 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Rips representatives in the Rust core; the vendored Ripser removed (2026-10-05)
+
+Representatives of Rips bars are computed by the Rust core
+(`rust/tda-core/src/rips/reps.rs`), and the vendored Ripser that served them
+(`third_party/ripser/`, its build flags and the four Ripser files the package
+shipped) is gone. Backward compatibility was not kept: the methods are
+renamed and take an options object.
+
+| Before | After |
+|---|---|
+| `computeRipsPersistenceRipserWithRepresentatives(points: number[], dimension, maxDim, threshold?, modulus?, representativeDims?)` | `computeRipsPersistenceWithRepresentatives(points: number[] \| Float64Array, dimension, maxDim, threshold?, modulus?, { kind?, dimensions? })` |
+| `computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(distanceMatrix: number[], numPoints >= 2, ...)` | `computeRipsPersistenceWithRepresentativesFromDistanceMatrix(distanceMatrix: number[] \| Float64Array, numPoints >= 1, ..., { kind?, dimensions? })` |
+| 6th argument `representativeDims` | `options.dimensions` (same default `0..maxDim`, same "above maxDim ignored") |
+| cycles only | `options.kind`: `'cycles'` (default, finite pairs) or `'cocycles'` (every pair, essential ones included) |
+| `modulus` a prime in [2, 251] | a prime in [2, 46337], as `computeRipsPersistence` |
+| `RipserRepresentativeCycle { dimension, birth, death, simplices, coefficients, vertices }` | `RipsRepresentative { pairIndex, dimension, birth, death, simplices, coefficients, vertices }`; `pairs[pairIndex]` is its bar |
+| `RipserRepresentativesResult { pairs, dimension, pairsByDimension, essentialCount, representatives }` | `RipsRepresentativesResult`: the same fields plus `kind`; `representatives` materialized on first read; non-enumerable `flatPairs` and `flatRepresentatives` (`pairIndex`, `simplexOffsets`, `vertexOffsets`, `vertices`, `coefficients` typed arrays) |
+| representatives in Ripser's emission order; simplices in its order | representatives in pair order; simplices in filtration order |
+| H0 cycle: the roots of the two components the death edge joins | H0 cycle: the two ends of the death edge (its boundary) |
+| one point refused | accepted (one essential class; it has a cocycle) |
+| errors "Ripser representative cycles failed: ..." / "... from distance matrix failed: ..." | "Rips persistence with representatives failed: ..." / "Rips persistence with representatives from distance matrix failed: ..." |
+| validation "representativeDims must be an array of integers" / "representativeDims entries must be non-negative integers" | "dimensions must be an array of integers" / "dimensions entries must be non-negative integers"; also "kind must be 'cycles' or 'cocycles'", "options must be an object" |
+| module exports `computeRipsPersistenceRipserWithRepresentatives(FromDistanceMatrix)` (embind objects) | `ripsRepresentativesFlat`, `ripsRepresentativesFromDistanceMatrixFlat` (typed arrays) |
+| `docs/RIPSER.md`, `test/ripser*.test.mjs`, `benchmarks/benchmark_ripser_representatives.mjs` | `docs/RIPS_REPRESENTATIVES.md`, `test/rips_representatives*.test.mjs` + `test/rips_square.test.mjs`, `benchmarks/benchmark_rips_representatives.mjs` |
+
+- **Cocycles** are the cohomology reduction's own columns (what ripser.py's
+  `do_cocycles` returns). **Cycles** come from a homology reduction over the
+  boundary columns of the cohomology pass's death simplices, exhaustive past
+  the pivot like Ripser's `tight-representative-cycles` branch. Both run on
+  the uncollapsed filtration; `computeRipsPersistence`'s edge collapse would
+  change the complex they live in.
+- **Checked, oracle first.** `test/fixtures/rips_representatives/oracle.json`
+  was recorded from the Ripser build (3580c3c8) before any change: the
+  diagrams of 80 inputs, and the check of all 2,816 cycles that build
+  returned (every one passed). `test/rips_representatives.test.mjs` then
+  requires, on those inputs plus three in fields 257 and 46337: the recorded
+  diagrams every bit (79 inputs; the 80th, one point, the old method
+  refused) and `computeRipsPersistence`'s; and of every representative,
+  against the input (`check.mjs`): a cycle has zero boundary over Z/p, lives
+  at the birth, and is in Z(K_<b) + B(K_d) but not in Z(K_<b) + B(K_<d)
+  (linear algebra over Z/p, 590 bars); a cocycle has zero coboundary below
+  the death, a non-zero one at the death value, and lives in [birth, death];
+  per bar value the pairings <cocycle, cycle> form an invertible matrix.
+  ripser.py 0.6.15's cocycles (`ripser_py.json`) pass the same checker,
+  pair invertibly with our cycles, and 205 are cohomologous to ours at the
+  birth. `rust/tda-core/tests/rips_representatives.rs` repeats the checks
+  against the explicit complex of 1,240 random small inputs.
+- **Bounded memory.** Without the collapse a long-lived class in a dense
+  filtration can fill a working column with tens of millions of entries.
+  Working columns are compacted as they grow and bounded at 256 MiB; past it
+  cocycles are refused (`input too large`; the Rust allocator would have
+  aborted the module), and cycles are recomputed on the collapsed filtration
+  (its cycles are cycles of the Rips complex, of the same bars). A 2,000-point
+  noisy circle at the enclosing radius: cycles in 1.4 s, cocycles refused in
+  0.5 s; the Ripser path threw `std::bad_alloc` after 6.3 s.
+- **Faster than ripser.py with cocycles.** Same inputs and protocol as
+  `benchmarks/python_comparison` on `bench/python-comparison` (complete Rips,
+  H0-H1, H1 representatives; ratio = ripser.py `do_cocycles=True` / ours,
+  medians): 200-point torus 5.77 (cycles) / 6.25 (cocycles), its 200 x 200
+  matrix 5.46 / 5.95, 1,000 points 5.97 / 5.96, 1,000 x 1,000 matrix
+  5.64 / 5.69. The Ripser path was 0.78, 0.67, 0.70 and 0.73 in the same rows.
+  Against that path on the fixtures (`benchmarks/benchmark_rips_representatives.mjs`,
+  every dimension): 4.0x (60-point circle) to 22x (240-point rings, H0-H2);
+  the 150-point sphere at the enclosing radius, H0-H2, 269 -> 65 ms.
+- Module size: `persistent_cohomology.wasm` 1,588,901 -> 1,566,706 bytes
+  (gzip -9 571,178 -> 565,633; brotli 424,860 -> 421,038).
+
 ### Engine routing: timings, memory and module size (2026-10-05)
 
 Measured with `benchmarks/engine_routing/` (protocol, medians and every case

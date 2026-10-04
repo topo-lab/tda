@@ -21,12 +21,12 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus origin
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
 | **Bottleneck Distance** | Stable | Rust core | Exact bottleneck distance between persistence diagrams (augmenting paths over a k-d tree) |
-| **Rips Complex** | Experimental | GUDHI native + Rust core | `computeRipsComplex*` build GUDHI's `Rips_complex`. `computeRipsPersistence*` compute the diagram directly with the Rust core, no simplex tree, with GUDHI's values. `computeRipsPersistenceRipserWithRepresentatives*` (vendored Ripser) returns the same pairs plus a representative **cycle** (not a cocycle) per finite bar; essential bars have none. See `docs/RIPSER.md`, WASM_HONESTY.md |
+| **Rips Complex** | Experimental | GUDHI native + Rust core | `computeRipsComplex*` build GUDHI's `Rips_complex`. `computeRipsPersistence*` compute the diagram directly with the Rust core, no simplex tree, with GUDHI's values. `computeRipsPersistenceWithRepresentatives*` (Rust core) return the same pairs plus a representative per bar: a **cycle** (homology, finite bars) or a **cocycle** (cohomology, every bar). See `docs/RIPS_REPRESENTATIVES.md`, WASM_HONESTY.md |
 | **Wasserstein Distance** | Experimental | Rust core | **Exact** q-Wasserstein optimal transport (network simplex on the diagonal-augmented transport problem, L-infinity ground metric), up to 2^24 transport arcs (about 4,095 points a side); explicit `*Greedy` fallback remains approximate |
 | **Betti Curves** | Experimental | Manual C++ | Counts features alive at each filtration value |
 | **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
 | **Persistence Images** | Experimental | Manual C++ | Gaussian kernel rendering onto 2D grid |
-| **Ripser representative cycles** | Experimental | Vendored Ripser | `computeRipsPersistenceRipserWithRepresentatives*` — drawable homology cycles for finite pairs only; four contractual gates in `test/ripser_representatives.test.mjs`. Not cocycles; not essential bars. See `docs/RIPSER.md` |
+| **Rips representatives** | Experimental | Rust core | `computeRipsPersistenceWithRepresentatives*` — `{ kind: 'cycles' }` (default): drawable homology cycles for finite pairs; `{ kind: 'cocycles' }`: cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | `src/geom` | `computeVolumeOptimalCycle` / merge-tree path: Obayashi 2018 §5 for **(n−1)-homology** on convex triangulations in Rⁿ only. Clean-room (no HomCloud). Not general-q VOC; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `tda-wasm/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. See `docs/LADDER.md`. |
 | **Mapper** | Experimental | Pure TypeScript (`src/mapper/`) | Second instrument, **not** a filtration: `computeMapper` returns the 1-skeleton of the nerve of a clustered pull-back cover as `topolab.mapper.v1`. No persistence, no bars. Not in the wasm; no `initialize()`. Nerve depends on lens/cover/clusterer. See `docs/MAPPER_RECORD.md`, `docs/MAPPER_INSTRUMENT.md` |
@@ -38,7 +38,7 @@ This package is **not published to the public package registry** (pending founde
 Note on the packaged tarball: `package.json` ships `src/` alongside the built
 `dist/`, but that source is there for reference only — it cannot be compiled
 from the tarball. Building the WebAssembly module also needs the repository's
-`third_party/` directory (the vendored Geogram Delaunay PSM and Ripser) and the
+`third_party/` directory (the vendored Geogram Delaunay PSM) and the
 Rust crates in `rust/`, which are not included in the package. Build from a repository clone, not from the
 tarball.
 
@@ -691,13 +691,14 @@ const fast = gudhi.computeZigzagPersistenceFast(operations);
 const fastFiltered = gudhi.computeFilteredZigzagPersistenceFast(operations);
 ```
 
-### Representative Cycles (Ripser)
+### Representatives of Rips Bars
 
-`computeRipsPersistence` returns pairs. `computeRipsPersistenceRipserWithRepresentatives`
-(the vendored Ripser, filtration values in double) returns the same pairs plus,
-for every finite pair in the dimensions you ask for, the cycle the bar stands for — a chain you can draw, not a cocycle. The
-extra dimensions cost a second reduction, so pass only the ones you will use;
-`[]` costs nothing and returns the diagram alone.
+`computeRipsPersistence` returns pairs. `computeRipsPersistenceWithRepresentatives`
+(the Rust core) returns the same pairs plus a representative for every pair in
+the dimensions you ask for. The default, `{ kind: 'cycles' }`, is the cycle the
+bar stands for: a chain of simplices on the cloud, the thing to draw (finite
+bars only). `{ kind: 'cocycles' }` returns cocycles instead, for every bar, as
+ripser.py's `do_cocycles` does. `dimensions: []` returns the diagram alone.
 
 ```typescript
 import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
@@ -711,29 +712,39 @@ for (let i = 0; i < 8; i++) {
   points.push(Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8));
 }
 
-const result = gudhi.computeRipsPersistenceRipserWithRepresentatives(
+const result = gudhi.computeRipsPersistenceWithRepresentatives(
   points,
   2,                        // ambient dimension
   1,                        // maxDim: compute H0 and H1
   Number.POSITIVE_INFINITY, // threshold
   2,                        // modulus (Z/2)
-  [1]                       // representatives for H1 only
+  { dimensions: [1] }       // cycles (the default kind) for H1 only
 );
 
 const [loop] = result.representatives;
 console.log(loop.dimension);    // 1
 console.log(loop.birth);        // 0.7653668647301798  = 2 sin(pi/8), the side
 console.log(loop.death);        // 1.8477590650225735  = 2 sin(3 pi/8)
-console.log(loop.simplices);    // [[0,7],[2,3],[4,5],[6,7],[0,1],[1,2],[3,4],[5,6]]
+console.log(loop.simplices);    // [[0,1],[1,2],[3,4],[5,6],[4,5],[6,7],[2,3],[0,7]]
 console.log(loop.vertices);     // [0, 1, 2, 3, 4, 5, 6, 7]
+console.log(loop.pairIndex);    // 8: result.pairs[8] is the bar it stands for
+
+const { representatives: [cocycle] } = gudhi.computeRipsPersistenceWithRepresentatives(
+  points, 2, 1, Number.POSITIVE_INFINITY, 2, { kind: 'cocycles', dimensions: [1] }
+);
+console.log(cocycle.simplices); // [[0,7],[0,6],[1,7]]
 
 gudhi.dispose();
 ```
 
-The eight edges are the octagon itself. Every simplex of a representative has
-diameter at most its `birth`, and at least one attains it; the chain is a cycle
-over `Z/modulus`. It is not claimed to be the shortest such cycle — see
-`docs/RIPSER.md`.
+The eight edges are the octagon itself, in filtration order. Every simplex of
+a cycle has diameter at most its `birth`, at least one attains it, and the
+chain is a cycle over `Z/modulus` that becomes a boundary at `death`. The
+cocycle is the birth edge plus two of the chords: zero on the boundary of every
+triangle that enters before the death, so it is a cocycle until then.
+Representatives are not unique and these are not the shortest ones — see
+`docs/RIPS_REPRESENTATIVES.md`. The typed arrays behind them are in
+`result.flatRepresentatives`.
 
 ### Volume-Optimal Cycles
 
@@ -1225,7 +1236,7 @@ Returns `{ image: number[]; width: number; height: number; bounds: { birthMin: n
 
 #### Rips
 
-`computeRipsComplex*` build the complex (GUDHI `Rips_complex`, a simplex tree). `computeRipsPersistence*` compute the diagram directly, without a complex, with the Rust core linked into the module; the values are GUDHI's. `computeRipsPersistenceRipserWithRepresentatives*` (vendored Ripser, double values) return the same pairs plus a representative cycle per finite pair.
+`computeRipsComplex*` build the complex (GUDHI `Rips_complex`, a simplex tree). `computeRipsPersistence*` compute the diagram directly, without a complex, with the Rust core linked into the module; the values are GUDHI's. `computeRipsPersistenceWithRepresentatives*` (Rust core) return the same pairs plus a representative cycle (finite pairs) or cocycle (every pair) per pair.
 
 ##### `computeRipsComplex(points, dimension, maxEdgeLength, maxSimplexDimension?)`
 
@@ -1305,47 +1316,47 @@ Returns `PersistenceResult & { readonly flatPairs: Float64Array }`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rust core**, **Rust core: limits**
 
-##### `computeRipsPersistenceRipserWithRepresentatives(points, dimension, maxDim, threshold?, modulus?, representativeDims?)`
+##### `computeRipsPersistenceWithRepresentatives(points, dimension, maxDim, threshold?, modulus?, options?)`
 
 ```typescript
-computeRipsPersistenceRipserWithRepresentatives(points: number[], dimension: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2, representativeDims?: number[]): RipserRepresentativesResult
+computeRipsPersistenceWithRepresentatives(points: number[] | Float64Array, dimension: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2, options: RipsRepresentativesOptions = {}): RipsRepresentativesResult
 ```
 
-Vietoris-Rips persistence via Ripser, WITH a representative cycle for every finite pair in `representativeDims`.
+Vietoris–Rips persistence with a representative for every pair of the requested dimensions, computed by the Rust core inside this module.
 
 Parameters:
 
-- `points: number[]`
-- `dimension: number`
-- `maxDim: number`
-- `threshold: number` (optional, default `Number.POSITIVE_INFINITY`)
-- `modulus: number` (optional, default `2`)
-- `representativeDims: number[]` (optional) — Homology dimensions to produce cycles for. Defaults to every dimension 0..maxDim. Dimensions outside that range are ignored. Each requested dimension costs a second reduction, so ask only for the ones you will draw.
+- `points: number[] | Float64Array` — Row-major coordinates, `dimension` per point (a plain array or a Float64Array).
+- `dimension: number` — Coordinates per point.
+- `maxDim: number` — Largest homology dimension, an integer in [0, 9].
+- `threshold: number` (optional, default `Number.POSITIVE_INFINITY`) — Diameter cutoff, `>= 0`, or `Infinity` (default: the enclosing radius, no pair lost).
+- `modulus: number` (optional, default `2`) — Prime coefficient field, in [2, 46337] (default 2).
+- `options: RipsRepresentativesOptions` (optional, default `{}`) — `{ kind: 'cycles' | 'cocycles', dimensions?: number[] }`; `dimensions` defaults to `0..maxDim` and `[]` returns the diagram alone.
 
-Returns `RipserRepresentativesResult`
+Returns `RipsRepresentativesResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Ripser representative cycles**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representatives**
 
-##### `computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(distanceMatrix, numPoints, maxDim, threshold?, modulus?, representativeDims?)`
+##### `computeRipsPersistenceWithRepresentativesFromDistanceMatrix(distanceMatrix, numPoints, maxDim, threshold?, modulus?, options?)`
 
 ```typescript
-computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(distanceMatrix: number[], numPoints: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2, representativeDims?: number[]): RipserRepresentativesResult
+computeRipsPersistenceWithRepresentativesFromDistanceMatrix(distanceMatrix: number[] | Float64Array, numPoints: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2, options: RipsRepresentativesOptions = {}): RipsRepresentativesResult
 ```
 
-Ripser representative cycles from a dense row-major distance matrix. See `computeRipsPersistenceRipserWithRepresentatives`.
+`computeRipsPersistenceWithRepresentatives` for a dense row-major `numPoints x numPoints` distance matrix: only the strict lower triangle is read, `Infinity` entries are absent edges, distances must be non-negative (as `computeRipsPersistenceFromDistanceMatrix`).
 
 Parameters:
 
-- `distanceMatrix: number[]`
+- `distanceMatrix: number[] | Float64Array`
 - `numPoints: number`
 - `maxDim: number`
 - `threshold: number` (optional, default `Number.POSITIVE_INFINITY`)
 - `modulus: number` (optional, default `2`)
-- `representativeDims: number[]` (optional)
+- `options: RipsRepresentativesOptions` (optional, default `{}`)
 
-Returns `RipserRepresentativesResult`
+Returns `RipsRepresentativesResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Ripser representative cycles**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representatives**
 
 #### Alpha complexes
 
@@ -2474,12 +2485,12 @@ took 75.5 ms and the V-construction 69.8 ms (minimum,
 │   ├── Persistent Cohomology (GUDHI) │
 │   ├── Zigzag Persistence (GUDHI)    │
 │   ├── Rips Complex (GUDHI)          │
-│   ├── Rips cycles (vendored Ripser) │
 │   ├── Wasserstein fallback (greedy) │
 │   └── Representations (manual)      │
 ├─────────────────────────────────────┤
 │   Rust core (rust/tda-core, C ABI)  │
 │   ├── Rips persistence              │
+│   ├── Rips cycles and cocycles      │
 │   ├── Cubical persistence (2D, 3D)  │
 │   └── Bottleneck, Wasserstein (exact)│
 ├─────────────────────────────────────┤
@@ -2584,7 +2595,7 @@ tda-wasm/
 ├── examples/                           # Basic usage examples
 ├── scripts/                            # Build scripts
 │   └── build_ph.sh                     # Main persistent cohomology build
-├── third_party/                        # Vendored deps (Geogram, Ripser)
+├── third_party/                        # Vendored deps (Geogram)
 ├── rust/                               # Rust persistence core (linked into the wasm)
 ├── ladder/                             # Commutative-ladder engine (tda-wasm/ladder)
 └── alpha-complex-demo/                 # React demo app

@@ -12,19 +12,27 @@
 //! 4. Each dimension `d >= 1`: assemble the columns by a bitset sweep
 //!    (`sweep.rs`), then reduce them (`reduce.rs`); the pivots of dimension
 //!    `d` clear columns of dimension `d + 1`.
+//!
+//! With representatives (`reps.rs`), steps 2 and 4 run without the collapse
+//! and keep, per dimension, the reduction columns (cocycles) or the death
+//! simplices, whose boundary columns a second, homology-side reduction turns
+//! into cycles.
 
 mod adj;
 mod collapse;
 mod graph;
 mod reduce;
+mod reps;
 mod simplex;
 mod sweep;
+
+pub use reps::{RepresentativeKind, Representatives, RipsRepresentatives};
 
 use crate::field::{check_modulus, Field, Zp, Z2};
 use crate::{Error, Pair};
 use adj::{Adj, DenseAdj, SparseAdj, MAX_VERTS};
 use graph::Edges;
-use reduce::Ctx;
+use reduce::{Ctx, Record};
 use simplex::Binom;
 
 /// When to run the edge collapse before the dimensions `>= 1`.
@@ -108,6 +116,41 @@ pub fn rips_from_distance_matrix(
     graph::check_matrix(matrix, n)?;
     let (edges, _) = graph::edges_from_matrix(matrix, n, opts.threshold);
     run(edges, opts)
+}
+
+/// Rips persistence of a point cloud with representatives of the pairs of the
+/// dimensions in `dims` (dimensions above `max_dim` are ignored): cycles or
+/// cocycles, see [`RepresentativeKind`] and [`Representatives`]. Cycles are
+/// given for the finite pairs, cocycles for every pair. The pairs are the
+/// multiset [`rips_from_points`] returns. Computed on the uncollapsed
+/// filtration whatever `opts.collapse` says (an edge collapse changes the
+/// complex the representatives live in).
+pub fn rips_representatives_from_points(
+    points: &[f64],
+    dim: usize,
+    opts: &RipsOptions,
+    kind: RepresentativeKind,
+    dims: &[usize],
+) -> Result<RipsRepresentatives, Error> {
+    check_options(opts)?;
+    graph::check_points(points, dim)?;
+    let (edges, _) = graph::edges_from_points(points, dim, opts.threshold);
+    reps::run(edges, opts, kind, dims)
+}
+
+/// [`rips_representatives_from_points`] for a dense `n x n` distance matrix
+/// (strict lower triangle read, `+inf` = no edge).
+pub fn rips_representatives_from_distance_matrix(
+    matrix: &[f64],
+    n: usize,
+    opts: &RipsOptions,
+    kind: RepresentativeKind,
+    dims: &[usize],
+) -> Result<RipsRepresentatives, Error> {
+    check_options(opts)?;
+    graph::check_matrix(matrix, n)?;
+    let (edges, _) = graph::edges_from_matrix(matrix, n, opts.threshold);
+    reps::run(edges, opts, kind, dims)
 }
 
 /// Union-find over the sorted edges. Appends the `H_0` pairs (all births are
@@ -304,7 +347,15 @@ fn higher_with<A: Adj, F: Field>(
         binom,
         lens_min: &lens_min,
     };
-    let Some(mut prev) = reduce::reduce(&ctx, f, 1, &cols1, limit, out) else {
+    let Some(mut prev) = reduce::reduce(
+        &ctx,
+        f,
+        1,
+        &cols1,
+        limit,
+        out,
+        &mut Record::new(false, false, false),
+    ) else {
         return false;
     };
     for d in 2..=opts.max_dim {
@@ -313,7 +364,15 @@ fn higher_with<A: Adj, F: Field>(
         } else {
             sweep::sweep_simplices_lists(e, adj, d, binom, &prev)
         };
-        let Some(p) = reduce::reduce(&ctx, f, d, &cols, limit, out) else {
+        let Some(p) = reduce::reduce(
+            &ctx,
+            f,
+            d,
+            &cols,
+            limit,
+            out,
+            &mut Record::new(false, false, false),
+        ) else {
             return false;
         };
         prev = p;

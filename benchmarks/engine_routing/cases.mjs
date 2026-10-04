@@ -180,9 +180,14 @@ export function cases() {
     ['computeRipsComplexPersistence(pts, 2, Infinity, 2)', (g, p) => g.computeRipsComplexPersistence(p, 2, Infinity, 2, 2)],
     ['computeRipsPipeline(pts, 2, Infinity, 2, 2, { withSimplices: true })', (g, p) => g.computeRipsPipeline(p, 2, Infinity, 2, 2, { withSimplices: true })],
     (a, b) => multiset(flatOf(a.persistence)) === multiset(flatOf(b.persistence)) || 'diagram');
+  // The routing switched this method's Ripser to double (the recorded run);
+  // the same day it was replaced by computeRipsPersistenceWithRepresentatives
+  // (Rust core), which the after side calls on a tree past that change.
   add('ripser representatives n=200 H0-H1', () => cloud(200, 2, 2004),
     ['computeRipsPersistenceRipserWithRepresentatives(pts, 2, 1) (float)', (g, p) => g.computeRipsPersistenceRipserWithRepresentatives(p, 2, 1)],
-    ['computeRipsPersistenceRipserWithRepresentatives(pts, 2, 1) (double)', (g, p) => g.computeRipsPersistenceRipserWithRepresentatives(p, 2, 1)],
+    ['computeRipsPersistenceRipserWithRepresentatives(pts, 2, 1) (double)', (g, p) => (g.computeRipsPersistenceRipserWithRepresentatives
+      ? g.computeRipsPersistenceRipserWithRepresentatives(p, 2, 1)
+      : g.computeRipsPersistenceWithRepresentatives(p, 2, 1))],
     (a, b) => multiset(flatOf(a)) === multiset(fround32(b)) || 'diagram');
 
   // Cubical

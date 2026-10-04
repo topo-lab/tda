@@ -182,6 +182,40 @@ impl<E: Copy> RadixHeap<E> {
         true
     }
 
+    /// Sums the entries of equal keys and drops the keys whose total is
+    /// zero. The queue's contents (each key with its total coefficient) do
+    /// not change; its length does, which bounds the memory a working column
+    /// takes when most of its entries cancel. `scratch` is reused.
+    pub fn compact<F: Field<E = E>>(&mut self, f: &F, scratch: &mut Vec<Entry<E>>) {
+        scratch.clear();
+        for b in &mut self.buckets {
+            scratch.append(b);
+        }
+        scratch.sort_unstable_by_key(|e| e.key);
+        self.len = 0;
+        let mut i = 0;
+        while i < scratch.len() {
+            let key = scratch[i].key;
+            let mut c = scratch[i].c;
+            let mut j = i + 1;
+            while j < scratch.len() && scratch[j].key == key {
+                c = f.add(c, scratch[j].c);
+                j += 1;
+            }
+            let keep = if F::IS_Z2 {
+                (j - i) % 2 == 1
+            } else {
+                !f.is_zero(c)
+            };
+            if keep {
+                self.buckets[Self::bucket(self.last, key)].push(Entry { key, c });
+                self.len += 1;
+            }
+            i = j;
+        }
+        scratch.clear();
+    }
+
     /// Removes and returns the smallest key with a nonzero total
     /// coefficient; entries with that key are consumed.
     #[inline]
@@ -258,6 +292,46 @@ mod tests {
         assert_eq!(z.pop_pivot(&Z2).map(|e| e.key), Some(3));
         assert_eq!(z.pop_pivot(&Z2).map(|e| e.key), Some(9));
         assert_eq!(z.pop_pivot(&Z2), None);
+    }
+
+    /// Compacting between pops changes nothing a pop can see.
+    fn compact_case<F: Field>(f: &F, coef: impl Fn(u64) -> F::E) {
+        let mut s = 11u64;
+        let mut next = || {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            s >> 24
+        };
+        let mut a: RadixHeap<F::E> = RadixHeap::new();
+        let mut b: RadixHeap<F::E> = RadixHeap::new();
+        let mut scratch = Vec::new();
+        let mut last = 0u64;
+        for round in 0..3000 {
+            for _ in 0..(round % 11) {
+                let k = last + 1 + next() % 300;
+                let c = coef(next());
+                for _ in 0..1 + next() % 3 {
+                    a.push(Entry { key: k, c });
+                    b.push(Entry { key: k, c });
+                }
+            }
+            if round % 7 == 0 {
+                b.compact(f, &mut scratch);
+                assert!(b.len() <= a.len());
+            }
+            let (x, y) = (a.pop_pivot(f), b.pop_pivot(f));
+            assert_eq!(x, y, "round {round}");
+            if let Some(e) = x {
+                last = e.key;
+            }
+        }
+    }
+
+    #[test]
+    fn compact_keeps_the_contents() {
+        compact_case(&Zp::new(5), |r| 1 + (r % 4) as u32);
+        compact_case(&Z2, |_| ());
     }
 
     #[test]

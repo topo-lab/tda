@@ -7,7 +7,7 @@ specification and WASM honesty files at the repository root.
 
 | Document | Topic |
 |----------|--------|
-| [RIPSER.md](./RIPSER.md) | Ripser path: pairs, representative cycles, measured cost |
+| [RIPS_REPRESENTATIVES.md](./RIPS_REPRESENTATIVES.md) | Representative cycles and cocycles of Rips bars: what they are, what is checked, measured cost |
 | [VOLUME_OPTIMAL_CYCLE.md](./VOLUME_OPTIMAL_CYCLE.md) | Volume-optimal cycles (experimental MVP) |
 | [MJS_COVERAGE.md](./MJS_COVERAGE.md) | Map of `src/geom/` headers to WASM / native tests (not a coverage claim) |
 | [ZIGZAG_BACKEND.md](./ZIGZAG_BACKEND.md) | Zigzag backends: shipped GUDHI path, licence wall, FastZigzag spike |
