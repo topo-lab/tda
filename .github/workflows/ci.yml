@@ -21,6 +21,35 @@ jobs:
           node-version: 20
           cache: npm
 
+      # Rust persistence core (rust/): the toolchain matches the maintainer's
+      # (1.98.1) so clippy's lint set does not drift under -D warnings.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.1
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Rust core - fmt, clippy, tests (native)
+        working-directory: rust
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --release --locked
+
+      # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
+      # rust/Cargo.lock (0.2.128). apt's binaryen is too old for the externref
+      # table wasm-bindgen emits, so wasm-opt comes from the binaryen release.
+      - name: Install wasm-bindgen-cli 0.2.128 and binaryen 132
+        run: |
+          cargo install wasm-bindgen-cli --locked --version 0.2.128
+          curl --fail --show-error --location --retry 3 -o "$RUNNER_TEMP/binaryen.tar.gz" https://github.com/WebAssembly/binaryen/releases/download/version_132/binaryen-version_132-x86_64-linux.tar.gz
+          tar xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/binaryen-version_132/bin" >> "$GITHUB_PATH"
+
       # Boost only. Eigen is not needed: no translation unit includes an Eigen
       # header and none reaches the .wasm (see THIRD_PARTY_LICENSES.md).
       - name: Install Boost headers
@@ -63,6 +92,9 @@ jobs:
 
       - name: Build TypeScript wrapper
         run: npm run build:ts
+
+      - name: Build Rust core to WebAssembly (dist/rs)
+        run: npm run build:rust
 
       - name: Typecheck
         run: npm run typecheck

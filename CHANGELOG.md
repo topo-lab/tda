@@ -186,6 +186,35 @@ Pre-production audit of 2026-09-26; each item is pinned by
   and Ripser license and provenance files that the compiled binary embeds.
 
 ### Added
+- **Rust persistence core** (`rust/tda-core`, `rust/tda-core-wasm`, shipped as
+  `dist/rs/` and wrapped by `src/rust_core.ts`, also importable as
+  `tda-wasm/rust_core`). A second, independent WebAssembly module built with
+  wasm-bindgen (`npm run build:rust`, `scripts/build_rust.sh`):
+  - `rustRipsPersistence` / `rustRipsPersistenceFromDistanceMatrix`:
+    Vietoris–Rips persistence, H0 by union-find, higher dimensions by
+    cohomology with clearing, implicit coboundaries and apparent/emergent
+    pairs over a filtration refined by edge rank, edge collapse before H2
+    and up (and for H1 when the plain reduction blows up), any prime field
+    up to 251. Distances are computed in double precision in GUDHI's order,
+    so diagrams are bit-identical to `computeRipsComplexPersistence`.
+  - `rustCubicalPersistence2D` (T- and V-construction) and
+    `rustCubicalPersistence3D` (T, any prime field up to 251): union-find
+    with Alexander duality, and cohomology with oriented coboundaries for H1
+    of volumes. Bit-identical to the GUDHI bitmap path at the same field.
+  - `test/rust_core.test.mjs` checks exact equality against the GUDHI paths,
+    the vendored Ripser path (through `Math.fround`) and committed GUDHI
+    3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 fixtures
+    (`scripts/generate_rust_core_fixtures.py`); `cargo test` compares against
+    a brute-force boundary-matrix reduction on random inputs.
+  - Same-input timings against GUDHI, ripser.py and CubicalRipser
+    (`tcripser` for the T-construction, `cripser` for V) in
+    `benchmarks/rust_core/RESULTS.md`, timing only each library's own call.
+    On those inputs no native library is faster than the Rust core in wasm;
+    the smallest margin is against CubicalRipser on the large cubical inputs,
+    1.9x by minimum (1024x1024 V-construction and 64^3 noise) and 1.8x by
+    median (64^3 noise); against GUDHI RipsPersistence it is 3.7x to 19x.
+  - CI builds and tests the crates (Rust 1.98.1, wasm-bindgen-cli 0.2.128,
+    binaryen 132). `npm run build` now also needs those tools.
 - **Generated README API Reference.** `scripts/gen-api-reference.mjs` reads
   `src/persistent_cohomology.ts` with the TypeScript compiler API and emits the
   README's method reference: all **46** public methods of

@@ -1,0 +1,175 @@
+//! Coefficient fields Z/2 and Z/p.
+//!
+//! The reduction code is generic over [`Field`]; with [`Z2`] the element type
+//! is `()`, so heap entries are bare 64-bit keys and the cancellation of
+//! equal keys is a parity count.
+
+/// A prime field. `Z2` short-circuits all arithmetic.
+pub(crate) trait Field {
+    /// Field element. `()` for Z/2 (every stored entry is 1).
+    type E: Copy + PartialEq + core::fmt::Debug;
+    /// True for Z/2.
+    const IS_Z2: bool;
+    /// The multiplicative identity.
+    fn one(&self) -> Self::E;
+    /// `+1` or `-1`.
+    fn sign(&self, negative: bool) -> Self::E;
+    /// `a + b`.
+    fn add(&self, a: Self::E, b: Self::E) -> Self::E;
+    /// `a * b`.
+    fn mul(&self, a: Self::E, b: Self::E) -> Self::E;
+    /// `-a`.
+    fn neg(&self, a: Self::E) -> Self::E;
+    /// `a^-1` for `a != 0`.
+    fn inv(&self, a: Self::E) -> Self::E;
+    /// `a == 0`.
+    fn is_zero(&self, a: Self::E) -> bool;
+}
+
+/// The field with two elements.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Z2;
+
+impl Field for Z2 {
+    type E = ();
+    const IS_Z2: bool = true;
+    #[inline(always)]
+    fn one(&self) {}
+    #[inline(always)]
+    fn sign(&self, _negative: bool) {}
+    #[inline(always)]
+    fn add(&self, _a: (), _b: ()) {}
+    #[inline(always)]
+    fn mul(&self, _a: (), _b: ()) {}
+    #[inline(always)]
+    fn neg(&self, _a: ()) {}
+    #[inline(always)]
+    fn inv(&self, _a: ()) {}
+    #[inline(always)]
+    fn is_zero(&self, _a: ()) -> bool {
+        false
+    }
+}
+
+/// Z/p for an odd prime `p <= 251`, with a table of inverses.
+#[derive(Clone, Debug)]
+pub(crate) struct Zp {
+    p: u32,
+    inverse: Vec<u32>,
+}
+
+impl Zp {
+    /// `p` must be an odd prime below 256 (checked by the callers).
+    pub(crate) fn new(p: u32) -> Self {
+        let mut inverse = vec![0u32; p as usize];
+        for a in 1..p {
+            // a^(p-2) mod p by repeated squaring.
+            let (mut base, mut exp, mut acc) = (a, p - 2, 1u32);
+            while exp > 0 {
+                if exp & 1 == 1 {
+                    acc = acc * base % p;
+                }
+                base = base * base % p;
+                exp >>= 1;
+            }
+            inverse[a as usize] = acc;
+        }
+        Zp { p, inverse }
+    }
+}
+
+impl Field for Zp {
+    type E = u32;
+    const IS_Z2: bool = false;
+    #[inline(always)]
+    fn one(&self) -> u32 {
+        1
+    }
+    #[inline(always)]
+    fn sign(&self, negative: bool) -> u32 {
+        if negative {
+            self.p - 1
+        } else {
+            1
+        }
+    }
+    #[inline(always)]
+    fn add(&self, a: u32, b: u32) -> u32 {
+        let s = a + b;
+        if s >= self.p {
+            s - self.p
+        } else {
+            s
+        }
+    }
+    #[inline(always)]
+    fn mul(&self, a: u32, b: u32) -> u32 {
+        a * b % self.p
+    }
+    #[inline(always)]
+    fn neg(&self, a: u32) -> u32 {
+        if a == 0 {
+            0
+        } else {
+            self.p - a
+        }
+    }
+    #[inline(always)]
+    fn inv(&self, a: u32) -> u32 {
+        self.inverse[a as usize]
+    }
+    #[inline(always)]
+    fn is_zero(&self, a: u32) -> bool {
+        a == 0
+    }
+}
+
+/// Trial division; the moduli of interest are tiny.
+pub(crate) fn is_prime(p: u32) -> bool {
+    if p < 2 {
+        return false;
+    }
+    let mut d = 2;
+    while d * d <= p {
+        if p % d == 0 {
+            return false;
+        }
+        d += 1;
+    }
+    true
+}
+
+/// Validates a coefficient modulus: a prime in `[2, 251]`.
+pub(crate) fn check_modulus(p: u32) -> Result<(), crate::Error> {
+    if p > 251 || !is_prime(p) {
+        return Err(crate::Error::InvalidInput(format!(
+            "modulus must be a prime in [2, 251], got {p}"
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inverses_are_inverses() {
+        for p in [3u32, 5, 7, 11, 13, 251] {
+            let f = Zp::new(p);
+            for a in 1..p {
+                assert_eq!(f.mul(a, f.inv(a)), 1, "p={p} a={a}");
+            }
+            assert_eq!(f.add(f.sign(true), f.one()), 0);
+        }
+    }
+
+    #[test]
+    fn modulus_check() {
+        assert!(check_modulus(2).is_ok());
+        assert!(check_modulus(251).is_ok());
+        assert!(check_modulus(1).is_err());
+        assert!(check_modulus(4).is_err());
+        assert!(check_modulus(257).is_err());
+    }
+}
