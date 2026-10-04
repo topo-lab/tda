@@ -228,12 +228,15 @@ def _ripser(iid, data, p):
     import ripser
     md = p["maxDim"]
     cocycles = iid.endswith("cocycles")
+    # A threshold is passed only when the group has one: complete Rips passes
+    # none, so that every side cuts at the enclosing radius on its own.
+    kw = {"thresh": p["thr"]} if "thr" in p else {}
     if iid.startswith("ripser.points"):
         X = load(data["points"])
-        fn = lambda: ripser.ripser(X, maxdim=md, coeff=p["coeff"], do_cocycles=cocycles)
+        fn = lambda: ripser.ripser(X, maxdim=md, coeff=p["coeff"], do_cocycles=cocycles, **kw)
     else:
         D = load(data["dm"])
-        fn = lambda: ripser.ripser(D, maxdim=md, coeff=p["coeff"], distance_matrix=True, do_cocycles=cocycles)
+        fn = lambda: ripser.ripser(D, maxdim=md, coeff=p["coeff"], distance_matrix=True, do_cocycles=cocycles, **kw)
 
     def summarize(res, out):
         s = diagram_summary(out, iid, diagram_rows(res["dgms"]))
@@ -247,14 +250,15 @@ def _ripser(iid, data, p):
 def _gudhi_ripspers(iid, data, p):
     from gudhi.sklearn import RipsPersistence
     md = p["maxDim"]
+    kw = {"threshold": p["thr"]} if "thr" in p else {}
     if iid.endswith("points"):
         X = load(data["points"])
         fn = lambda: RipsPersistence(homology_dimensions=list(range(md + 1)), homology_coeff_field=p["coeff"],
-                                     n_jobs=1).fit_transform([X])
+                                     n_jobs=1, **kw).fit_transform([X])
     else:
         D = load(data["dm"])
         fn = lambda: RipsPersistence(homology_dimensions=list(range(md + 1)), input_type="full distance matrix",
-                                     homology_coeff_field=p["coeff"], n_jobs=1).fit_transform([D])
+                                     homology_coeff_field=p["coeff"], n_jobs=1, **kw).fit_transform([D])
     return fn, lambda res, out: diagram_summary(out, iid, diagram_rows(res[0]))
 
 
@@ -457,7 +461,8 @@ def _image(iid, data, p):
 
 @impl("gudhi.bottleneck", "hera.bottleneck", "persim.bottleneck",
       "gudhi.bottleneck.dim1", "hera.bottleneck.dim1", "persim.bottleneck.dim1",
-      "hera.wasserstein", "pot.wasserstein", "hera.wasserstein.dim1", "pot.wasserstein.dim1")
+      "hera.wasserstein", "pot.wasserstein", "hera.wasserstein.dim1", "pot.wasserstein.dim1",
+      "hera.wasserstein.tight", "hera.wasserstein.tight.dim1")
 def _distances(iid, data, p):
     import gudhi
     import gudhi.hera
@@ -476,6 +481,8 @@ def _distances(iid, data, p):
         fn = lambda: persim.bottleneck(A, B)
     elif base == "hera.wasserstein":
         fn = lambda: gudhi.hera.wasserstein_distance(A, B, order=p["q"], internal_p=np.inf, delta=p["delta"])
+    elif base == "hera.wasserstein.tight":
+        fn = lambda: gudhi.hera.wasserstein_distance(A, B, order=p["q"], internal_p=np.inf, delta=p["delta_tight"])
     elif base == "pot.wasserstein":
         import gudhi.wasserstein
         fn = lambda: gudhi.wasserstein.wasserstein_distance(A, B, order=p["q"], internal_p=np.inf)

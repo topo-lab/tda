@@ -14,7 +14,9 @@
  *
  * When a build renames, merges or removes methods, update this map (and the
  * matching ids in cases.py); js_worker.mjs, the Python side and the report do
- * not change. `publicFunctions` lists what the build exports, so a public
+ * not change. Entries for methods a build does not have are simply never set
+ * up: cases.plan() keeps only the pairs whose functions the build exports, so
+ * one adapter serves the feat/fast-alpha API and the engine-routing API. `publicFunctions` lists what the build exports, so a public
  * function that no row and no no-counterpart entry covers is reported as
  * NOT COVERED instead of being silently skipped.
  */
@@ -178,6 +180,43 @@ export const OURS = {
     },
     result: 'persistenceWithRepresentatives'
   },
+  computeRipsPersistence: {
+    prepare: (b, x, p) => {
+      const pts = arr(x.points);
+      return p.thr === undefined
+        ? () => C(b).computeRipsPersistence(pts, p.dim, p.maxDim)
+        : () => C(b).computeRipsPersistence(pts, p.dim, p.maxDim, p.thr, p.coeff);
+    },
+    result: 'persistence'
+  },
+  'computeRipsPersistence:typed': {
+    api: ['computeRipsPersistence'],
+    prepare: (b, x, p) => (p.thr === undefined
+      ? () => C(b).computeRipsPersistence(x.points, p.dim, p.maxDim)
+      : () => C(b).computeRipsPersistence(x.points, p.dim, p.maxDim, p.thr, p.coeff)),
+    result: 'persistence'
+  },
+  computeRipsPersistenceFromDistanceMatrix: {
+    prepare: (b, x, p) => { const dm = arr(x.dm); return () => C(b).computeRipsPersistenceFromDistanceMatrix(dm, p.n, p.maxDim); },
+    result: 'persistence'
+  },
+  'computeRipsPersistenceFromDistanceMatrix:typed': {
+    api: ['computeRipsPersistenceFromDistanceMatrix'],
+    prepare: (b, x, p) => () => C(b).computeRipsPersistenceFromDistanceMatrix(x.dm, p.n, p.maxDim),
+    result: 'persistence'
+  },
+  // The routed build's replacements for computeRipsComplexPersistence and
+  // computeAlphaComplexPersistence: the fused call with the complex copied out.
+  'computeRipsPipeline:withSimplices': {
+    api: ['computeRipsPipeline'],
+    prepare: (b, x, p) => () => C(b).computeRipsPipeline(x.points, p.dim, p.thr, p.maxSimplexDim, p.coeff, { withSimplices: true }),
+    result: 'pipelineWithSimplices'
+  },
+  'computeWeightedAlphaPipeline:withSimplices': {
+    api: ['computeWeightedAlphaPipeline'],
+    prepare: (b, x, p) => { const pts = point3D(x.points); return () => C(b).computeWeightedAlphaPipeline(pts, undefined, p.coeff, { withSimplices: true }); },
+    result: 'pipelineWithSimplices'
+  },
   rustRipsPersistence: {
     prepare: (b, x, p) => () => R(b).rustRipsPersistence(x.points, p.dim, { maxDim: p.maxDim, modulus: p.coeff }),
     result: 'flatPairs'
@@ -316,8 +355,27 @@ export const OURS = {
     prepare: (b, x, p) => { const v = arr(x.grid); return () => C(b).computeCubicalComplex3D(v, p.shape[2], p.shape[1], p.shape[0]); },
     result: 'cubicalCells'
   },
+  // No coefficient argument: the routed build dropped it, and Z/2 is the default of both builds.
   computeCubicalPersistence2D: {
-    prepare: (b, x, p) => { const v = arr(x.grid); return () => C(b).computeCubicalPersistence2D(v, p.shape[1], p.shape[0], p.coeff); },
+    prepare: (b, x, p) => { const v = arr(x.grid); return () => C(b).computeCubicalPersistence2D(v, p.shape[1], p.shape[0]); },
+    result: 'persistence'
+  },
+  // Engine-routing API: the merged methods take a Float64Array as well as a
+  // plain array; `:typed` times them on the Float64Array (what the removed
+  // *Flat methods and the Rust core took), the plain id on the plain array.
+  'computeCubicalPersistence2D:typed': {
+    api: ['computeCubicalPersistence2D'],
+    prepare: (b, x, p) => () => C(b).computeCubicalPersistence2D(x.grid, p.shape[1], p.shape[0]),
+    result: 'persistence'
+  },
+  'computeCubicalPersistence:typed': {
+    api: ['computeCubicalPersistence'],
+    prepare: (b, x, p) => { const dims = [...p.shape].reverse(); return () => C(b).computeCubicalPersistence(dims, x.grid, p.coeff); },
+    result: 'persistence'
+  },
+  'computeCubicalPersistenceFromVertices2D:typed': {
+    api: ['computeCubicalPersistenceFromVertices2D'],
+    prepare: (b, x, p) => () => C(b).computeCubicalPersistenceFromVertices2D(x.grid, p.shape[1], p.shape[0]),
     result: 'persistence'
   },
   computeCubicalPersistence: {

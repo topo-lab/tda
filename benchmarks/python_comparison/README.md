@@ -5,12 +5,19 @@ on the same input files, and checks that the two outputs agree. Results are in
 [RESULTS.md](RESULTS.md); the raw numbers, per-run times and every agreement
 detail are in `results/<label>.json`.
 
+Two runs are recorded:
+
+| run | build | results |
+|---|---|---|
+| `fast-alpha` | `feat/fast-alpha` 6ef3a905, plus the separate Rust core build (`feat/rust-core` aa3da51e) | `results/fast-alpha.json` (its report is RESULTS.md as of commit 3f97204f; `report.py results/fast-alpha.json` renders it again) |
+| `engine-routing` | `feat/engine-routing` 3580c3c8 (Rust core linked into the module, 68 public methods) | `results/engine-routing.json`, rendered in RESULTS.md with a column comparing every row with `fast-alpha` |
+
 ## Files
 
 | file | what it does |
 |---|---|
 | `gen_inputs.py` | Writes every input both sides read (`data/*.bin` + `data/manifest.json` with dtype, shape, sha256) and the parameters both sides share. Deterministic (numpy `default_rng(20261005)`). |
-| `cases.py` | The plan: groups (one input at one size), which of our functions is paired with which Python call, how outputs are compared, the Python call descriptions, and the functions with no counterpart and why. |
+| `cases.py` | The plan: groups (one input at one size), which of our functions is paired with which Python call, how outputs are compared, the Python call descriptions, and the functions with no counterpart and why. `plan(public)` keeps the pairs that apply to the build being measured (see below). |
 | `adapter.mjs` | **The only file that names tda-wasm API calls**: a map from implementation id to a `prepare` that converts inputs (outside the timer) and returns the closure to time. Also lists the build's public functions from its `.d.ts` files. |
 | `js_worker.mjs` | Our side: a persistent Node worker. Loads the build once, times closures from `adapter.mjs`, reads results for the agreement check. |
 | `py_worker.py` | Python side: a persistent worker with every Python call. |
@@ -32,14 +39,15 @@ $S/benchvenv/bin/python run_bench.py --label <label> \
     [--rust-core <tda-rust>/dist/rust_core.js] \
     [--ladder <tda-ladder>/dist/ladder/tda_ladder.js] \
     [--only '<regex on group ids>']
-$S/benchvenv/bin/python report.py results/<label>.json      # -> RESULTS.md
+$S/benchvenv/bin/python report.py results/<label>.json [--previous results/<earlier>.json]   # -> RESULTS.md
 ```
 
 `--dist` is the build under test; nothing else in the harness depends on which
 build it is. The k-fold rows need the `geoo89/rhomboidtiling` CLI (built by
 `scripts/prepare_rhomboid_oracle.py`); set `RHOMBOID_ORACLE` if it is not at
-`/private/tmp/topolab-rhomboid-provenance-20261004/oracle`. A full run (40 groups,
-both sizes) took 40 minutes on the M2 Ultra.
+`/private/tmp/topolab-rhomboid-provenance-20261004/oracle`. On the M2 Ultra a full
+run took 40 minutes on the fast-alpha build (40 groups) and 30 minutes on the
+engine-routing build (43 groups).
 
 ### Re-running on a build with renamed or merged methods
 
@@ -50,6 +58,37 @@ functions (class methods from `persistent_cohomology.d.ts`, Rust core exports
 from `rust_core.d.ts`) and `report.py` lists every public function that is
 neither timed nor in `cases.NO_COUNTERPART` as **NOT COVERED**, so a renamed
 method cannot drop out of the table silently.
+
+The plan is build-aware, so one harness measures both APIs: `cases.plan(public)`
+keeps a pair only if the build exports its function, and a pair tagged
+`api="old"` or `api="routed"` only on the feat/fast-alpha API or the
+engine-routing API (told apart by `computeRipsPersistence`). For the routing
+this meant:
+
+- new names: `computeRipsPersistence` and `computeRipsPersistenceFromDistanceMatrix`
+  replace the Ripser pairs-only methods and the Rust core functions;
+- methods that now take a plain array or a `Float64Array`
+  (`computeRipsPersistence*`, `computeCubicalPersistence`, `computeCubicalPersistence2D`,
+  `computeCubicalPersistenceFromVertices2D`) are timed both ways: the plain-array row
+  continues the earlier object-API row, the `(typed)` row the removed `*Flat` and
+  Rust core rows;
+- the removed `computeRipsComplexPersistence` and `computeAlphaComplexPersistence`
+  are replaced by `computeRipsPipeline` / `computeWeightedAlphaPipeline` with
+  `{ withSimplices: true }` (same Python counterparts), and the diagram-only
+  replacement `computeRipsPersistence(pts, d, k - 1, r)` gets its own group
+  (`rips_thr`: H0-H2 at the Rips-tree thresholds, against GUDHI's
+  `RipsPersistence`, ripser.py and GUDHI's simplex tree);
+- the exact Wasserstein solver is checked to 1e-12 against POT's exact solver and
+  timed against POT and against Hera at a 1e-6 bound; Hera at its default 1% is
+  kept as a reference row and not counted. The solver refuses more than 2^24
+  arcs (4,095 points a side), so the 5,000-pair rows fail on that build by
+  design and a 4,000-pair group (`wasserstein.L4000`) gives the largest size it
+  takes.
+
+`report.py --previous results/<earlier>.json` adds a column with the earlier
+run's ratios and marks every row whose comparison changed (renamed or replaced
+method, a different engine behind the same name, a different check) and every
+comparison the earlier run did not make.
 
 ## Protocol
 
