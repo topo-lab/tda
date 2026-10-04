@@ -150,6 +150,64 @@ digests of `test/alpha_oracle.test.mjs` unchanged); no object is built.
   `benchmarks/benchmark_wasm.mjs`, `benchmark_ellipsoid.mjs`,
   `benchmark_zigzag_memory.mjs` and `rust_core/bench_js.mjs`.
 
+**Measured** (`benchmarks/flat_api/RESULTS.md`, every row and the
+commands): the comparison harness of `bench/python-comparison` (db3889f9)
+with `benchmarks/flat_api/python_comparison.patch`, same inputs, bare calls,
+Python and wasm rounds alternating, both answers compared outside the timer;
+one run on the build before (3580c3c8) and one on this branch, Apple M2
+Ultra, Node v24.4.0, GUDHI 3.12.0, other agents' work running. Median
+milliseconds; in parentheses Python median / tda-wasm median of the same run
+(> 1 = tda-wasm faster). S / L: Rips of 200 / 2,000 torus points (59,660 /
+2,185,446 simplices, also the input of `computePersistence` and the Betti
+functions), cubical 64^2 / 512^2 and 16^3 / 64^3, alpha 300 / 100,000 points,
+k-fold 100 / 1,000 points, VOC 200 / 5,000 points.
+
+| Method | Size | Python median (before / after run) | Before: object form | Before: `*Flat` twin | After |
+|---|---|---:|---:|---:|---:|
+| `computeRipsComplex` | S | 16.7 / 17.1 | 70.5 (0.24x) | 10.3 (1.62x) | 2.32 (7.40x) |
+| `computeRipsComplex` | L | 1,218 / 961 | 3,677 (0.33x) | 732 (1.66x) | 88.4 (10.87x) |
+| `computeRipsComplexFromDistanceMatrix` | S | 15.8 / 16.6 | 72.9 (0.22x) |  | 2.24 (7.44x) |
+| `computeRipsComplexFromDistanceMatrix` | L | 1,234 / 993 | 3,483 (0.35x) |  | 99.0 (10.03x) |
+| `computeRipsPipeline` | S | 31.8 / 32.6 | 29.6 (1.07x) |  | 7.51 (4.34x) |
+| `computeRipsPipeline` | L | 2,684 / 1,987 | 2,010 (1.33x) |  | 312 (6.38x) |
+| `computeRipsPipeline(..., { withSimplices: true })` | S | 40.5 / 43.3 | 33.6 (1.21x) |  | 7.79 (5.55x) |
+| `computeRipsPipeline(..., { withSimplices: true })` | L | 3,094 / 2,583 | 2,316 (1.34x) |  | 349 (7.40x) |
+| `buildRipsComplexHandle` | S | 2.17 / 2.17 | 2.25 (0.96x) |  | 1.81 (1.19x) |
+| `buildRipsComplexHandle` | L | 80.4 / 74.4 | 83.8 (0.96x) |  | 56.9 (1.31x) |
+| `computePersistence` | S | 50.7 / 45.5 | 105 (0.48x) | 42.2 (1.20x) | 10.3 (4.43x) |
+| `computePersistence` | L | 3,173 / 3,114 | 5,054 (0.63x) | 2,822 (1.12x) | 454 (6.86x) |
+| `computeBettiNumbers` | S | 20.8 / 18.9 | 77.4 (0.27x) |  | 8.83 (2.14x) |
+| `computeBettiNumbers` | L | 1,249 / 1,195 | 3,433 (0.36x) |  | 391 (3.06x) |
+| `computeBettiCurve` | S | 103 / 95.0 | 99.6 (1.04x) |  | 10.2 (9.29x) |
+| `computeBettiCurve` | L | 5,889 / 5,318 | 6,227 (0.95x) |  | 456 (11.67x) |
+| `computeCubicalComplex2D` | S | 1.74 / 1.73 | 16.0 (0.11x) |  | 0.39 (4.43x) |
+| `computeCubicalComplex2D` | L | 70.8 / 67.2 | 1,150 (0.06x) |  | 22.4 (3.00x) |
+| `computeCubicalComplex` (3D) | S | 2.14 / 2.19 | 35.0 (0.06x) |  | 0.58 (3.74x) |
+| `computeCubicalComplex` (3D) | L | 103 / 108 | 2,417 (0.04x) |  | 36.8 (2.93x) |
+| `computeWeightedAlphaComplex` | S | 6.35 / 6.66 | 34.7 (0.18x) | 5.85 (1.08x) | 2.93 (2.27x) |
+| `computeWeightedAlphaComplex` | L | 5,523 / 5,416 | 4,278 (1.29x) | 1,489 (3.71x) | 1,437 (3.77x) |
+| `computeKFoldCoverComplex` | S | 554 / 557 | 147 (3.77x) | 99.2 (5.58x) | 97.7 (5.70x) |
+| `computeKFoldCoverComplex` | L | 8,054 / 7,875 | 2,018 (3.99x) | 1,458 (5.52x) | 1,394 (5.65x) |
+| `computeVolumeOptimalCycle` (alpha + VOC) | S | 19.7 / 18.5 | 22.4 (0.88x) |  | 15.8 (1.18x) |
+| `computeVolumeOptimalCycle` (alpha + VOC) | L | 1,017 / 968 | 790 (1.29x) |  | 600 (1.61x) |
+
+- Faster than the Python counterpart on every changed method: Rips builders
+  7.4x to 10.9x (the object form was 0.22x to 0.35x), Rips Pipeline 4.3x to
+  7.4x, `computePersistence` 4.4x and 6.9x, Betti numbers 2.1x and 3.1x,
+  Betti curve 9.3x and 11.7x, cubical cells 2.9x to 4.5x (against GUDHI's
+  `all_cells()`, which does not sort), weighted alpha 2.3x and 3.8x; the Rips
+  handle 1.2x and 1.3x against GUDHI's tree alone. The k-fold reference is
+  the `rhomboidtiling` C++ CLI and the VOC reference HomCloud's PH trees,
+  not GUDHI.
+- Run-to-run noise: methods this branch did not change moved 1% to 25% in
+  ratio between the two runs; the ratios compare two sides of one run.
+- Objects on request: `materialize()` of the 2,185,446-simplex complex takes
+  148 ms (min), of its 1,512,319 pairs 87 ms; `flatten()` back 56 ms.
+- Module size: `persistent_cohomology.wasm` 1,588,901 -> 1,662,717 bytes
+  (gzip -9 571,178 -> 597,300; brotli 424,860 -> 439,522): the Rust complex
+  engines are added and GUDHI's simplex tree stays for the other builders.
+  `dist/persistent_cohomology.js` 150,550 -> 136,031 bytes.
+
 **Migration (tda-viz-react, topo-camera, TDA Explorer).**
 
 | Old | New |

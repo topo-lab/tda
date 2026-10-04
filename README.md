@@ -2284,7 +2284,7 @@ machine (Apple M2 Ultra, macOS 26.5.2, Node v24.4.0) on bit-identical datasets,
 2 warmups + median of 5 runs. Full tables, methodology, and caveats:
 [`benchmarks/RESULTS_COMPARISON.md`](benchmarks/RESULTS_COMPARISON.md).
 
-Where tda-wasm stands (ratio = tda-wasm time / native time; **values > 1 mean tda-wasm is slower**). Rips construction is experimental and is listed only as a known gap — not a speed claim.
+Where tda-wasm stood (ratio = tda-wasm time / native time; **values > 1 mean tda-wasm is slower**). Rips construction is experimental and is listed only as a known gap — not a speed claim. The persistence, cubical, Betti-curve and Rips rows predate the 2026-10-05 flat API, which made those methods faster than GUDHI's Python on the same inputs; see the table after the next paragraphs.
 
 | Operation | vs native GUDHI |
 |---|---:|
@@ -2313,20 +2313,35 @@ and its persistence (CHANGELOG, "Weighted alpha: bulk builder and a direct
 reducer"). That entry has the measurements taken since, against GUDHI 3.12
 Python on 10,000 and 100,000 points; it does not re-run this table.
 
-The Rips construction ratio is the JS/wasm boundary, not the engine. At 200
-points (complete 2-skeleton, 1,333,500 simplices) the simplex tree takes 11 ms
-to build inside wasm; timed phase by phase, `computeRipsComplex` took 1,659 ms,
-1,374 ms of it converting the simplices into JS objects. The typed-array
-methods skip that conversion. In an interleaved comparison run,
-`computeRipsComplexFlat` took 247 ms against 1,533 ms for `computeRipsComplex`,
-and `computeRipsPipeline` (complex + persistence) 1,089 ms against 4,745 ms for
-`computeRipsComplex` + `computePersistence` (same machine, 2026-10-04, 2
-warmups + median of 7 runs; see "Typed-array results, fused build +
-persistence, and complex handles" above). Since the 2026-10-05 routing the
-pipeline reduces the tree with its own cohomology reducer: on another
-200-point cloud, 1,044 ms before and 689 ms after (minimum of 3 rounds,
-`benchmarks/engine_routing/`). Who needs the diagram and not the complex
-calls `computeRipsPersistence`: 0.94 ms for the same size of input.
+The Rips construction ratio in that table was the JS/wasm boundary, not the
+engine. At 200 points (complete 2-skeleton, 1,333,500 simplices) GUDHI's
+simplex tree took 11 ms to build inside wasm; timed phase by phase, the object
+form of `computeRipsComplex` took 1,659 ms, 1,374 ms of it converting the
+simplices into JS objects (2026-10-04). Since the flat API (2026-10-05)
+`computeRipsComplex` returns typed arrays, and the Rust core builds the Rips
+complex, the cubical cells and the order and facets of an explicit complex
+without a simplex tree. Against GUDHI 3.12 Python on the same inputs, median
+of one run with Python and wasm rounds alternating, both answers compared
+([`benchmarks/flat_api/RESULTS.md`](benchmarks/flat_api/RESULTS.md); the
+2,000-point noisy torus in R^3, edge <= 0.3, simplices up to dimension 3,
+2,185,446 simplices):
+
+| Operation | tda-wasm | GUDHI Python | Ratio |
+|---|---:|---:|---:|
+| `computeRipsComplex` | 88.4 ms | 961 ms (`RipsComplex` + `create_simplex_tree` + `list(get_filtration())`) | 10.9x faster |
+| `computeRipsComplexFromDistanceMatrix` (2,000 x 2,000) | 99.0 ms | 993 ms | 10.0x faster |
+| `computeRipsPipeline` (complex + H0-H3) | 312 ms | 1,987 ms | 6.4x faster |
+| `computePersistence` (that complex as input) | 454 ms | 3,114 ms (`SimplexTree.insert_batch` + `compute_persistence`) | 6.9x faster |
+| `computeBettiNumbers` (at the median value) | 391 ms | 1,195 ms | 3.1x faster |
+| `computeBettiCurve` (1,000 grid values) | 456 ms | 5,318 ms (`representations.BettiCurve`) | 11.7x faster |
+| `computeCubicalComplex2D` (512 x 512 image, all cells) | 22.4 ms | 67.2 ms (`all_cells()`, values in grid order, unsorted) | 3.0x faster |
+| `computeCubicalComplex` (64^3 volume, all cells) | 36.8 ms | 108 ms | 2.9x faster |
+
+On the smaller inputs (200 points, 59,660 simplices; 64 x 64 and 16^3 grids)
+the same methods are 2.1x (Betti numbers) to 9.3x (Betti curve) faster.
+Objects cost extra (`materialize()` of the
+2,185,446 simplices: 148 ms). Who needs the diagram and not the complex calls
+`computeRipsPersistence`: 10.5 ms for the 2,000-point cloud above, H0-H2.
 
 Wasserstein is deliberately left out of the table above: when it was measured
 the WASM path was Hera's auction OT at a 0.01 relative-error tolerance while
