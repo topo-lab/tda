@@ -304,21 +304,215 @@ fn axpy(field: Field, x: &[(u32, u32)], a: u32, y: &[(u32, u32)], out: &mut Vec<
     }
 }
 
-/// The zigzag barcode in homology dimension `q` (bars of other dimensions are
-/// not computed: only cells of dimension `≤ q + 1` are used, and only the
-/// cone columns of dimensions `q + 1` and `q + 2` are reduced).
-pub fn barcode<C: CellComplex>(
-    cx: &C,
-    ops: &[Op],
-    field: Field,
-    q: u8,
-) -> Result<Vec<Bar>, LadderError> {
-    let cone = Cone::build(cx, ops, q + 1)?;
-    if cone.m == 0 {
-        return Ok(Vec::new());
+impl Cone {
+    /// Cofaces of every copy: `(coface copy, index of the face in its list)`.
+    fn coface_lists(&self) -> (Vec<u32>, Vec<(u32, u32)>) {
+        let m = self.m as usize;
+        let mut count = vec![0u32; m + 1];
+        for &f in &self.faces {
+            count[f as usize + 1] += 1;
+        }
+        for k in 0..m {
+            count[k + 1] += count[k];
+        }
+        let mut fill = count.clone();
+        let mut out = vec![(0u32, 0u32); self.faces.len()];
+        for s in 0..m {
+            let (a, b) = (self.face_off[s] as usize, self.face_off[s + 1] as usize);
+            for (i, &f) in self.faces[a..b].iter().enumerate() {
+                out[fill[f as usize] as usize] = (s as u32, i as u32);
+                fill[f as usize] += 1;
+            }
+        }
+        (count, out)
     }
+
+    /// Signed coboundary of the cell at `pos`, as `(size − 1 − coface, coeff)`
+    /// sorted ascending (the anti-transposed indexing of the cohomology
+    /// reduction).
+    fn coboundary(
+        &self,
+        field: Field,
+        cof: &(Vec<u32>, Vec<(u32, u32)>),
+        pos: u32,
+        out: &mut Vec<(u32, u32)>,
+    ) {
+        out.clear();
+        let last = self.size() - 1;
+        if pos == 0 {
+            // the apex: −w·v for every vertex copy v
+            for (k, &d) in self.dim.iter().enumerate() {
+                if d == 0 {
+                    out.push((last - (1 + self.m + self.cone_rank[k]), field.neg(1)));
+                }
+            }
+        } else if pos <= self.m {
+            let c = (pos - 1) as usize;
+            let (a, b) = (cof.0[c] as usize, cof.0[c + 1] as usize);
+            for &(s, i) in &cof.1[a..b] {
+                out.push((last - (1 + s), field.sign(i as usize)));
+            }
+            out.push((last - (1 + self.m + self.cone_rank[c]), 1));
+        } else {
+            let c = self.cone_copy[(pos - 1 - self.m) as usize] as usize;
+            let (a, b) = (cof.0[c] as usize, cof.0[c + 1] as usize);
+            for &(s, i) in &cof.1[a..b] {
+                out.push((
+                    last - (1 + self.m + self.cone_rank[s as usize]),
+                    field.sign(i as usize + 1),
+                ));
+            }
+        }
+        out.sort_unstable_by_key(|e| e.0);
+    }
+}
+
+impl Cone {
+    /// [`Cone::coboundary`] without coefficients (GF(2)).
+    fn coboundary_indices(&self, cof: &(Vec<u32>, Vec<(u32, u32)>), pos: u32, out: &mut Vec<u32>) {
+        out.clear();
+        let last = self.size() - 1;
+        if pos == 0 {
+            for (k, &d) in self.dim.iter().enumerate() {
+                if d == 0 {
+                    out.push(last - (1 + self.m + self.cone_rank[k]));
+                }
+            }
+            out.sort_unstable();
+        } else if pos <= self.m {
+            let c = (pos - 1) as usize;
+            let (a, b) = (cof.0[c] as usize, cof.0[c + 1] as usize);
+            // The cone cell w·c is later than every copy, so it comes first in
+            // anti-transposed order; copies are listed by increasing index,
+            // i.e. decreasing anti-transposed index.
+            out.push(last - (1 + self.m + self.cone_rank[c]));
+            out.extend(cof.1[a..b].iter().rev().map(|&(s, _)| last - (1 + s)));
+        } else {
+            let c = self.cone_copy[(pos - 1 - self.m) as usize] as usize;
+            let (a, b) = (cof.0[c] as usize, cof.0[c + 1] as usize);
+            out.extend(
+                cof.1[a..b]
+                    .iter()
+                    .map(|&(s, _)| last - (1 + self.m + self.cone_rank[s as usize])),
+            );
+            out.sort_unstable();
+        }
+    }
+}
+
+/// `x ← x + y` over GF(2) for sorted index columns.
+fn xor_into(x: &[u32], y: &[u32], out: &mut Vec<u32>) {
+    out.clear();
+    out.reserve(x.len() + y.len());
+    let (mut i, mut j) = (0, 0);
+    while i < x.len() && j < y.len() {
+        match x[i].cmp(&y[j]) {
+            std::cmp::Ordering::Less => {
+                out.push(x[i]);
+                i += 1;
+            }
+            std::cmp::Ordering::Greater => {
+                out.push(y[j]);
+                j += 1;
+            }
+            std::cmp::Ordering::Equal => {
+                i += 1;
+                j += 1;
+            }
+        }
+    }
+    out.extend_from_slice(&x[i..]);
+    out.extend_from_slice(&y[j..]);
+}
+
+/// [`reduce_columns`] over GF(2): no coefficients; reduced columns live in
+/// one arena.
+fn reduce_columns_gf2(
+    order: &[u32],
+    column: &mut dyn FnMut(u32, &mut Vec<u32>),
+    pivot_of: &mut [u32],
+    skip: &mut [bool],
+    pairs: &mut Vec<(u32, u32)>,
+) {
+    let mut arena: Vec<u32> = Vec::new();
+    let mut span: Vec<(u32, u32)> = vec![(0, 0); pivot_of.len()];
+    let mut col = Vec::new();
+    let mut scratch = Vec::new();
+    for &j in order {
+        if skip[j as usize] {
+            continue;
+        }
+        column(j, &mut col);
+        while let Some(&low) = col.last() {
+            let k = pivot_of[low as usize];
+            if k == NONE {
+                break;
+            }
+            let (a, len) = span[k as usize];
+            xor_into(&col, &arena[a as usize..(a + len) as usize], &mut scratch);
+            std::mem::swap(&mut col, &mut scratch);
+        }
+        if let Some(&low) = col.last() {
+            pivot_of[low as usize] = j;
+            skip[low as usize] = true;
+            pairs.push((j, low));
+            span[j as usize] = (arena.len() as u32, col.len() as u32);
+            arena.extend_from_slice(&col);
+        }
+    }
+}
+
+/// Produces the column of a cell into a buffer.
+type ColumnFn<'a> = dyn FnMut(u32, &mut Vec<(u32, u32)>) + 'a;
+
+/// Reduce sparse columns left to right (`order`), skipping `skip`ped ones;
+/// returns `(column, pivot row)` pairs and marks pivot rows in `skip`.
+fn reduce_columns(
+    field: Field,
+    order: &[u32],
+    column: &mut ColumnFn<'_>,
+    pivot_of: &mut [u32],
+    skip: &mut [bool],
+    pairs: &mut Vec<(u32, u32)>,
+) {
+    let mut stored: Vec<Vec<(u32, u32)>> = vec![Vec::new(); pivot_of.len()];
+    let mut col = Vec::new();
+    let mut scratch = Vec::new();
+    for &j in order {
+        if skip[j as usize] {
+            continue;
+        }
+        column(j, &mut col);
+        while let Some(&(low, a)) = col.last() {
+            let k = pivot_of[low as usize];
+            if k == NONE {
+                break;
+            }
+            // stored columns have low coefficient 1
+            axpy(field, &col, field.neg(a), &stored[k as usize], &mut scratch);
+            std::mem::swap(&mut col, &mut scratch);
+        }
+        if let Some(&(low, a)) = col.last() {
+            if a != 1 {
+                let inv = field.inv(a);
+                for e in col.iter_mut() {
+                    e.1 = field.mul(e.1, inv);
+                }
+            }
+            pivot_of[low as usize] = j;
+            skip[low as usize] = true;
+            pairs.push((j, low));
+            stored[j as usize] = std::mem::take(&mut col);
+        }
+    }
+}
+
+/// Persistence pairs `(creator, destroyer)` of the cone filtration that
+/// involve cells of dimension `q` or `q + 1` as creators, by reducing the
+/// boundary matrix (homology, columns of dimension `q + 2` then `q + 1`, with
+/// clearing).
+fn pairs_by_homology(cone: &Cone, field: Field, q: u8) -> Vec<(u32, u32)> {
     let size = cone.size();
-    // Positions of the columns of cone dimension q+1 and q+2.
     let mut by_dim: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
     for pos in 1..size {
         let d = cone.dim_of(pos);
@@ -328,45 +522,108 @@ pub fn barcode<C: CellComplex>(
             by_dim[1].push(pos);
         }
     }
-    let mut pivot_of = vec![NONE; size as usize]; // row -> column
+    let mut pivot_of = vec![NONE; size as usize];
     let mut cleared = vec![false; size as usize];
-    let mut stored: Vec<Vec<(u32, u32)>> = vec![Vec::new(); size as usize];
-    let mut pairs: Vec<(u32, u32)> = Vec::new();
-    let mut col = Vec::new();
-    let mut scratch = Vec::new();
+    let mut raw = Vec::new();
     for block in [1usize, 0] {
-        for &j in &by_dim[block] {
-            if cleared[j as usize] {
-                continue;
-            }
-            cone.boundary(field, j, &mut col);
-            while let Some(&(low, a)) = col.last() {
-                let k = pivot_of[low as usize];
-                if k == NONE {
-                    break;
-                }
-                // stored[k] has low coefficient 1.
-                axpy(field, &col, field.neg(a), &stored[k as usize], &mut scratch);
-                std::mem::swap(&mut col, &mut scratch);
-            }
-            if let Some(&(low, a)) = col.last() {
-                if a != 1 {
-                    let inv = field.inv(a);
-                    for e in col.iter_mut() {
-                        e.1 = field.mul(e.1, inv);
-                    }
-                }
-                pivot_of[low as usize] = j;
-                cleared[low as usize] = true;
-                pairs.push((low, j));
-                stored[j as usize] = std::mem::take(&mut col);
-            }
-        }
-        // Column additions stay within a dimension.
-        for &j in &by_dim[block] {
-            stored[j as usize] = Vec::new();
+        reduce_columns(
+            field,
+            &by_dim[block],
+            &mut |j, out| cone.boundary(field, j, out),
+            &mut pivot_of,
+            &mut cleared,
+            &mut raw,
+        );
+    }
+    // (column = destroyer, low = creator)
+    raw.into_iter().map(|(j, low)| (low, j)).collect()
+}
+
+/// The same pairs by reducing the anti-transposed coboundary matrix
+/// (cohomology, columns of dimension `q` then `q + 1`, with clearing). The
+/// pairs are those of homology (de Silva, Morozov and Vejdemo-Johansson,
+/// "Dualities in persistent (co)homology", Inverse Problems 2011); in
+/// practice far fewer column additions are needed, as for Ripser.
+fn pairs_by_cohomology(cone: &Cone, field: Field, q: u8) -> Vec<(u32, u32)> {
+    let size = cone.size();
+    let last = size - 1;
+    let cof = cone.coface_lists();
+    // Columns in anti-transposed index r = last − pos, increasing r.
+    let mut by_dim: [Vec<u32>; 2] = [Vec::new(), Vec::new()];
+    for r in 0..size {
+        let pos = last - r;
+        let d = cone.dim_of(pos);
+        if d == q {
+            by_dim[0].push(r);
+        } else if d == q + 1 {
+            by_dim[1].push(r);
         }
     }
+    let mut pivot_of = vec![NONE; size as usize];
+    let mut cleared = vec![false; size as usize];
+    let mut raw = Vec::new();
+    for block in [0usize, 1] {
+        if field.p() == 2 {
+            reduce_columns_gf2(
+                &by_dim[block],
+                &mut |r, out| cone.coboundary_indices(&cof, last - r, out),
+                &mut pivot_of,
+                &mut cleared,
+                &mut raw,
+            );
+        } else {
+            reduce_columns(
+                field,
+                &by_dim[block],
+                &mut |r, out| cone.coboundary(field, &cof, last - r, out),
+                &mut pivot_of,
+                &mut cleared,
+                &mut raw,
+            );
+        }
+    }
+    // (column = creator, low = destroyer), back to positions
+    raw.into_iter()
+        .map(|(r, low)| (last - r, last - low))
+        .collect()
+}
+
+/// Which reduction [`barcode_with`] uses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reduction {
+    Homology,
+    Cohomology,
+}
+
+/// The zigzag barcode in homology dimension `q` (bars of other dimensions are
+/// not computed: only cells of dimension `≤ q + 1` are used, and only the
+/// pairs of the cone filtration that can carry a `q`-bar are found).
+pub fn barcode<C: CellComplex>(
+    cx: &C,
+    ops: &[Op],
+    field: Field,
+    q: u8,
+) -> Result<Vec<Bar>, LadderError> {
+    barcode_with(cx, ops, field, q, Reduction::Cohomology)
+}
+
+/// [`barcode`] with an explicit choice of reduction (both give the same
+/// pairs; the tests run both).
+pub fn barcode_with<C: CellComplex>(
+    cx: &C,
+    ops: &[Op],
+    field: Field,
+    q: u8,
+    reduction: Reduction,
+) -> Result<Vec<Bar>, LadderError> {
+    let cone = Cone::build(cx, ops, q + 1)?;
+    if cone.m == 0 {
+        return Ok(Vec::new());
+    }
+    let pairs = match reduction {
+        Reduction::Homology => pairs_by_homology(&cone, field, q),
+        Reduction::Cohomology => pairs_by_cohomology(&cone, field, q),
+    };
     let mut bars = Vec::new();
     for (i, j) in pairs {
         let (vi, vj) = (cone.value_of(i), cone.value_of(j));
@@ -508,7 +765,9 @@ mod tests {
             for p in [2u32, 3, 5] {
                 let f = Field::new(p).unwrap();
                 for q in 0..=2u8 {
-                    let bars = barcode(&lf, &ops, f, q).unwrap();
+                    let bars = barcode_with(&lf, &ops, f, q, Reduction::Homology).unwrap();
+                    let cobars = barcode_with(&lf, &ops, f, q, Reduction::Cohomology).unwrap();
+                    assert_eq!(bars, cobars, "homology and cohomology pairs differ");
                     assert!(bars.iter().all(|b| b.dim == q));
                     let hs: Vec<_> = states
                         .iter()

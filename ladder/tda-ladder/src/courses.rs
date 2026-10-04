@@ -127,6 +127,15 @@ pub(crate) fn walk_ops(
     Ok((ops, checkpoints))
 }
 
+/// The zigzag filtration of a walk through CL(n) (consecutive vertices
+/// comparable) and the checkpoint of each vertex: see [`walk_ops`].
+pub fn walk_zigzag(
+    lf: &LadderFiltration,
+    path: &[Vertex],
+) -> Result<(Vec<Op>, Vec<u32>), LadderError> {
+    walk_ops(lf, &Buckets::new(lf), path)
+}
+
 /// Check that `labels` is an alternating zigzag course on CL(n).
 pub fn check_course(n: u32, labels: &[Vertex]) -> Result<(), LadderError> {
     if labels.is_empty() {
