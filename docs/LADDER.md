@@ -210,6 +210,19 @@ a column later in the thinned cloud; the neck loop has no partner. The same
 cloud at 4 radii decomposes over CL(4) as `[1,1]_2 ⊕ [1,2]_2⊔[1,2]_1 ⊕
 [1,2]_2⊔[1,3]_1` (interval-decomposable).
 
+`node examples/ladder/realized_n1_cpd.mjs` — point clouds rarely produce
+non-interval summands, so this one builds a 349-simplex filtration whose H_1
+is the non-interval N1 of CL(4) and computes, from the filtration alone, the
+decomposition (N1 alone) and the diagram
+[`examples/ladder/cpd_realized_N1.json`](../examples/ladder/cpd_realized_N1.json):
+its coupling `(2,4) — (3,5)` has multiplicity −1 (Proposition 6.2) and an upper
+endpoint that is not an upper point (Remark 4.8). Each of the 21 non-interval
+bricks, realized this way, shows a negative coupling.
+
+Both records pass the Explorer's own `parseCpdRecord` (checked by transpiling
+`tda-explorer/src/ladders/records.ts` outside the Explorer) and can be served
+by `/cpd` in place of the invented `cpd_example.json`.
+
 ## Performance
 
 `node benchmarks/benchmark_ladder.mjs` (wasm) and
