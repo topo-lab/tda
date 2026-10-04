@@ -64,6 +64,16 @@ struct Tables {
     edge_faces: [[usize; 2]; 27],
     /// For a face local: its four edge locals.
     face_edges: [[usize; 4]; 27],
+    /// For an edge local: the three other voxels containing it
+    /// (neighbourhood positions).
+    edge_others: [[usize; 3]; 27],
+    /// For an edge local: its four cofaces, each as the two voxels sharing
+    /// the face (neighbourhood positions) and the face's local index in each.
+    edge_cof: [[[usize; 4]; 4]; 27],
+}
+
+fn sub(a: [i32; 3], b: [i32; 3]) -> [i32; 3] {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
 impl Tables {
@@ -75,6 +85,8 @@ impl Tables {
             edge_ends: [[0; 2]; 27],
             edge_faces: [[0; 2]; 27],
             face_edges: [[0; 4]; 27],
+            edge_others: [[0; 3]; 27],
+            edge_cof: [[[0; 4]; 4]; 27],
         };
         for o in 0..27 {
             let c = offs(o);
@@ -106,6 +118,23 @@ impl Tables {
                     }
                     f.sort_unstable();
                     t.edge_faces[o] = [f[0], f[1]];
+                    // Voxels around the edge: p, p + o_b e_b, p + o_c e_c, both.
+                    let (b, cc) = {
+                        let nz: Vec<usize> = (0..3).filter(|&x| c[x] != 0).collect();
+                        (nz[0], nz[1])
+                    };
+                    let mut vb = [0i32; 3];
+                    vb[b] = c[b];
+                    let mut vc = [0i32; 3];
+                    vc[cc] = c[cc];
+                    let mut vbc = [0i32; 3];
+                    vbc[b] = c[b];
+                    vbc[cc] = c[cc];
+                    let v0 = [0i32; 3];
+                    t.edge_others[o] = [local(vb), local(vc), local(vbc)];
+                    for (k, (x, y)) in [(v0, vc), (v0, vb), (vb, vbc), (vc, vbc)].into_iter().enumerate() {
+                        t.edge_cof[o][k] = [local(x), local(sub(y, x)), local(y), local(sub(x, y))];
+                    }
                 }
                 2 => {
                     let mut e = Vec::new();
@@ -128,15 +157,17 @@ impl Tables {
 }
 
 struct Grid<'a> {
-    vals: &'a [f64],
     order: &'a [u32],
     rank: &'a [u32],
-    w: usize,
-    h: usize,
-    d: usize,
-    w2: usize,
-    h2: usize,
+    /// Per padded voxel: mask of neighbourhood positions holding an earlier
+    /// voxel. Computed in one streaming pass in memory order, so the passes
+    /// in rank order (random memory order) read one word per voxel instead
+    /// of 26 scattered ranks.
+    early: Vec<u32>,
     nb: [isize; 27],
+    /// Offset from a voxel's padded index to the index of its corner vertex,
+    /// per vertex local.
+    voff: [isize; 27],
     t: Tables,
 }
 
@@ -146,105 +177,56 @@ fn key(rank: u32, dim: usize, local: usize) -> u64 {
 }
 
 impl Grid<'_> {
-    /// Mask of neighbourhood positions holding an earlier voxel than rank r.
     #[inline(always)]
-    fn earlier(&self, p: usize, r: u32) -> u32 {
-        let mut m = 0u32;
-        for j in 0..27 {
-            if j != 13 && self.rank[(p as isize + self.nb[j]) as usize] < r {
-                m |= 1 << j;
-            }
-        }
-        m
+    fn rank_at(&self, p: usize, j: usize) -> u32 {
+        self.rank[(p as isize + self.nb[j]) as usize]
     }
 
-    /// Unpadded voxel coordinates of padded index p.
+    /// Mask of neighbourhood positions holding an earlier voxel than p.
     #[inline(always)]
-    fn coords(&self, p: usize) -> [i64; 3] {
-        let x = p % self.w2;
-        let y = (p / self.w2) % self.h2;
-        let z = p / (self.w2 * self.h2);
-        [x as i64 - 1, y as i64 - 1, z as i64 - 1]
+    fn earlier(&self, p: usize) -> u32 {
+        self.early[p]
     }
 
+    /// Index of the vertex at local corner `o` of the voxel at padded index
+    /// `p`. Vertices live on a grid with the padded voxel grid's strides:
+    /// vertex `(x, y, z)` (each in `0..=extent`) is `(z * h2 + y) * w2 + x`,
+    /// and voxel `(x, y, z)` has padded index `((z+1) * h2 + y+1) * w2 + x+1`,
+    /// so a corner is a fixed offset from the voxel: no division needed.
     #[inline(always)]
-    fn padded(&self, v: [i64; 3]) -> usize {
-        (((v[2] + 1) as usize * self.h2) + (v[1] + 1) as usize) * self.w2 + (v[0] + 1) as usize
-    }
-
-    fn vertex_index(&self, v: [i64; 3], o: [i32; 3]) -> usize {
-        let x = (v[0] + i64::from(o[0] + 1) / 2) as usize;
-        let y = (v[1] + i64::from(o[1] + 1) / 2) as usize;
-        let z = (v[2] + i64::from(o[2] + 1) / 2) as usize;
-        (z * (self.h + 1) + y) * (self.w + 1) + x
-    }
-
-    /// Doubled coordinates of a cell given by key.
-    fn cell(&self, k: u64) -> [i64; 3] {
-        let r = (k >> 8) as usize;
-        let o = offs((k & 31) as usize);
-        let v = self.coords(self.order[r] as usize);
-        [
-            2 * v[0] + 1 + i64::from(o[0]),
-            2 * v[1] + 1 + i64::from(o[1]),
-            2 * v[2] + 1 + i64::from(o[2]),
-        ]
-    }
-
-    /// Key of the cell with doubled coordinates `c` (inside the grid).
-    fn key_of(&self, c: [i64; 3]) -> u64 {
-        // Containing voxels: odd axis -> one voxel, even axis -> two.
-        let mut best = (OUTSIDE, [0i64; 3]);
-        let lo = |x: i64| if x % 2 == 1 { (x - 1) / 2 } else { x / 2 - 1 };
-        let hi = |x: i64| if x % 2 == 1 { (x - 1) / 2 } else { x / 2 };
-        for z in lo(c[2])..=hi(c[2]) {
-            for y in lo(c[1])..=hi(c[1]) {
-                for x in lo(c[0])..=hi(c[0]) {
-                    let r = self.rank[self.padded([x, y, z])];
-                    if r < best.0 {
-                        best = (r, [x, y, z]);
-                    }
-                }
-            }
-        }
-        let v = best.1;
-        let o = [
-            (c[0] - 2 * v[0] - 1) as i32,
-            (c[1] - 2 * v[1] - 1) as i32,
-            (c[2] - 2 * v[2] - 1) as i32,
-        ];
-        let dim = (c[0] & 1) + (c[1] & 1) + (c[2] & 1);
-        key(best.0, dim as usize, local(o))
+    fn vertex_index(&self, p: usize, o: usize) -> usize {
+        (p as isize + self.voff[o]) as usize
     }
 
     /// Faces containing the edge with key `k` (up to four keys).
+    #[inline]
     fn coboundary(&self, k: u64, out: &mut [u64; 4]) -> usize {
-        let c = self.cell(k);
-        let ext = [2 * self.w as i64, 2 * self.h as i64, 2 * self.d as i64];
+        let r = (k >> 8) as u32;
+        let oe = (k & 31) as usize;
+        let p = self.order[r as usize] as usize;
         let mut n = 0;
-        for b in 0..3 {
-            if c[b] & 1 == 1 {
-                continue; // the edge's own direction
-            }
-            for s in [-1i64, 1] {
-                let mut f = c;
-                f[b] += s;
-                if f[b] > 0 && f[b] < ext[b] {
-                    out[n] = self.key_of(f);
-                    n += 1;
-                }
+        for f in &self.t.edge_cof[oe] {
+            let ra = if f[0] == 13 { r } else { self.rank_at(p, f[0]) };
+            let rb = self.rank_at(p, f[2]);
+            if ra < rb {
+                out[n] = key(ra, 2, f[1]);
+                n += 1;
+            } else if rb != OUTSIDE {
+                out[n] = key(rb, 2, f[3]);
+                n += 1;
             }
         }
         n
     }
 
     /// If face `k` is the apparent cofacet of its latest edge, that edge.
+    #[inline]
     fn apparent_edge(&self, k: u64) -> Option<u64> {
         let r = (k >> 8) as u32;
         let of = (k & 31) as usize;
         let p = self.order[r as usize] as usize;
-        let early = self.earlier(p, r);
-        let mut best = None;
+        let early = self.earlier(p);
+        let mut best: Option<usize> = None;
         for &oe in &self.t.face_edges[of] {
             if early & self.t.contain[oe] == 0 && best.is_none_or(|b| oe > b) {
                 best = Some(oe);
@@ -274,31 +256,49 @@ pub(super) fn h0_h1(
         let o = offs(j);
         *slot = (o[2] as isize * h2 as isize + o[1] as isize) * w2 as isize + o[0] as isize;
     }
+    let mut voff = [0isize; 27];
+    for (o, slot) in voff.iter_mut().enumerate() {
+        let c = offs(o);
+        let (dx, dy, dz) = ((c[0] + 1) / 2, (c[1] + 1) / 2, (c[2] + 1) / 2);
+        // corner (x+dx, y+dy, z+dz) minus voxel padded index (x+1, y+1, z+1)
+        *slot = ((dz as isize - 1) * h2 as isize + (dy as isize - 1)) * w2 as isize + (dx as isize - 1);
+    }
+    let mut early = vec![0u32; rank.len()];
+    for z in 1..=d {
+        for y in 1..=h {
+            let row = (z * h2 + y) * w2;
+            for p in row + 1..=row + w {
+                let r = rank[p];
+                let mut m = 0u32;
+                for (j, &o) in nb.iter().enumerate() {
+                    if rank[(p as isize + o) as usize] < r {
+                        m |= 1 << j;
+                    }
+                }
+                early[p] = m;
+            }
+        }
+    }
     let g = Grid {
-        vals,
         order,
         rank,
-        w,
-        h,
-        d,
-        w2,
-        h2,
+        early,
         nb,
+        voff,
         t: Tables::new(),
     };
     // ---- Pass 1: H0 over vertices and edges, and the H1 columns.
-    let nverts = (w + 1) * (h + 1) * (d + 1);
+    let nverts = w2 * h2 * (d + 2);
     let mut parent: Vec<u32> = vec![0; nverts];
     let mut birth: Vec<u32> = vec![0; nverts]; // rank of the owning voxel
     let mut cols: Vec<u64> = Vec::new();
     for (r, &p) in order.iter().enumerate() {
         let r = r as u32;
         let p = p as usize;
-        let early = g.earlier(p, r);
-        let v = g.coords(p);
+        let early = g.earlier(p);
         for &o in &g.t.verts {
             if early & g.t.contain[o] == 0 {
-                let i = g.vertex_index(v, offs(o));
+                let i = g.vertex_index(p, o);
                 parent[i] = i as u32;
                 birth[i] = r;
             }
@@ -308,8 +308,8 @@ pub(super) fn h0_h1(
                 continue;
             }
             let [e0, e1] = g.t.edge_ends[o];
-            let a = find(&mut parent, g.vertex_index(v, offs(e0)) as u32);
-            let b = find(&mut parent, g.vertex_index(v, offs(e1)) as u32);
+            let a = find(&mut parent, g.vertex_index(p, e0) as u32);
+            let b = find(&mut parent, g.vertex_index(p, e1) as u32);
             if a != b {
                 let (young, old) = if birth[a as usize] > birth[b as usize] {
                     (a, b)
@@ -347,20 +347,24 @@ pub(super) fn h0_h1(
             death: f64::INFINITY,
         });
     }
-    // ---- Pass 2: reduce the H1 columns, latest first.
+    drop(parent);
+    drop(birth);
+    // ---- Pass 2: reduce the H1 columns, latest first. Coboundaries are
+    // four faces, so reduced columns are stored explicitly (R, without the
+    // pivot) rather than re-enumerated from the reduction matrix.
     cols.reverse();
     let mut pivots = PivotMap::with_capacity(cols.len());
-    let mut v_off: Vec<u32> = vec![0];
-    let mut v_store: Vec<u64> = Vec::new();
+    let mut r_off: Vec<u32> = vec![0];
+    let mut r_store: Vec<u64> = Vec::new();
     let mut heap: MinHeap<()> = MinHeap::new();
-    let mut vcol: Vec<u64> = Vec::new();
     let mut cof = [0u64; 4];
     let value = |k: u64| vals[(k >> 8) as usize];
     for &e in &cols {
         let birth_v = value(e);
         let n = g.coboundary(e, &mut cof);
-        let first = cof[..n].iter().copied().min();
-        let Some(first) = first else {
+        let cof = &mut cof[..n];
+        cof.sort_unstable();
+        let Some(&first) = cof.first() else {
             out.push(Pair {
                 dim: 1,
                 birth: birth_v,
@@ -369,9 +373,9 @@ pub(super) fn h0_h1(
             continue;
         };
         if !pivots.contains(first) && g.apparent_edge(first).is_none() {
-            pivots.insert(first, (v_off.len() - 1) as u32);
-            v_store.push(e);
-            v_off.push(v_store.len() as u32);
+            pivots.insert(first, (r_off.len() - 1) as u32);
+            r_store.extend_from_slice(&cof[1..]);
+            r_off.push(r_store.len() as u32);
             if value(first) > birth_v {
                 out.push(Pair {
                     dim: 1,
@@ -382,11 +386,10 @@ pub(super) fn h0_h1(
             continue;
         }
         heap.clear();
-        for &k in &cof[..n] {
+        for &k in cof.iter() {
             heap.push(Entry { key: k, c: () });
         }
-        vcol.clear();
-        vcol.push(e);
+        let mut buf = [0u64; 4];
         loop {
             let Some(pk) = heap.pop_pivot(&Z2).map(|x| x.key) else {
                 out.push(Pair {
@@ -397,41 +400,23 @@ pub(super) fn h0_h1(
                 break;
             };
             if let Some(slot) = pivots.get(pk) {
-                let (s, t) = (v_off[slot as usize] as usize, v_off[slot as usize + 1] as usize);
-                for i in s..t {
-                    let ve = v_store[i];
-                    vcol.push(ve);
-                    let n = g.coboundary(ve, &mut cof);
-                    for &k in &cof[..n] {
-                        if k > pk {
-                            heap.push(Entry { key: k, c: () });
-                        }
-                    }
+                let (s, t) = (r_off[slot as usize] as usize, r_off[slot as usize + 1] as usize);
+                for &k in &r_store[s..t] {
+                    heap.push(Entry { key: k, c: () });
                 }
             } else if let Some(fe) = g.apparent_edge(pk) {
-                vcol.push(fe);
-                let n = g.coboundary(fe, &mut cof);
-                for &k in &cof[..n] {
+                let n = g.coboundary(fe, &mut buf);
+                for &k in &buf[..n] {
                     if k > pk {
                         heap.push(Entry { key: k, c: () });
                     }
                 }
             } else {
-                pivots.insert(pk, (v_off.len() - 1) as u32);
-                vcol.sort_unstable();
-                // Z/2: keep keys that occur an odd number of times.
-                let mut i = 0;
-                while i < vcol.len() {
-                    let mut j = i + 1;
-                    while j < vcol.len() && vcol[j] == vcol[i] {
-                        j += 1;
-                    }
-                    if (j - i) % 2 == 1 {
-                        v_store.push(vcol[i]);
-                    }
-                    i = j;
+                pivots.insert(pk, (r_off.len() - 1) as u32);
+                while let Some(x) = heap.pop_pivot(&Z2) {
+                    r_store.push(x.key);
                 }
-                v_off.push(v_store.len() as u32);
+                r_off.push(r_store.len() as u32);
                 if value(pk) > birth_v {
                     out.push(Pair {
                         dim: 1,
