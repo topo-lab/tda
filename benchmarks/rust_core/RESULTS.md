@@ -158,9 +158,11 @@ GUDHI RipsPersistence the margin is 3.7x to 19x.
    refinement, and a radix-heap reduction of the few remaining columns. H2
    and up run on the edge-collapsed filtration. For H1 alone the plain
    reduction is tried first and abandoned when one working column passes
-   max(2^20, 2m) entries. On the circle that happens 6.4 ms in (native);
-   the collapse then reduces 298,585 edges to 11,550, which takes most of
-   the remaining time (native total 117 ms, wasm 151 ms).
+   max(2^20, 2m) entries on low-dimensional data like this circle (128 MiB
+   on fatter data, since 2026-10-05; see the CHANGELOG). On the circle that
+   happens 6.4 ms in (native); the collapse then reduces 298,585 edges to
+   11,550, which takes most of the remaining time (native total 117 ms,
+   wasm 151 ms).
 5. **The weakest case** is 3D noise: the H1 cohomology reduction has a long
    tail (measured on a 128^3 noise volume: 1% of the columns account for two
    thirds of the entries pushed from stored columns), and the wasm build is
