@@ -5,6 +5,30 @@ All notable changes and fixes to this project are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Commutative ladders: `tda-wasm/ladder`.** A new Rust engine (`ladder/`:
+  crate `tda-ladder`, pure Rust, `forbid(unsafe_code)`, no runtime
+  dependencies; crate `tda-ladder-wasm`, wasm-bindgen 0.2.128), built by
+  `scripts/build_ladder.sh` into `dist/ladder/` and wrapped by
+  `src/ladder.ts`. From a ladder filtration (each simplex's entry column in
+  the lower and the upper row) it computes, over any GF(p): the exact
+  indecomposable decomposition of `H_q` on CL(4) — the multiplicities of all
+  76 indecomposables, 55 intervals and N1…N21 — from the 76 alternating
+  zigzag courses of the Explorer's `cl4_courses.json`; and on CL(n) the
+  source-sink interval approximation and its connected persistence diagram as
+  a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649,
+  Defs 3.16, 3.25, 4.5, 4.7). Everything is computed by zigzag persistence of
+  subcomplexes — FastZigzag (Dey–Hou) ported to Rust over GF(p) with signed
+  cones, reduced by cohomology with clearing — `n(n+1)/2` zigzags for all
+  intervals of CL(n), 76 for CL(4); the decomposition is solved exactly and
+  refused unless it is a non-negative integer vector. The record's 21 bricks
+  split over GF(2) (19) and GF(3) (7), so the engine uses representatives
+  certified to be bricks over every field. Oracles: dense homology
+  representations, Hom-dimension decompositions, filtrations realizing given
+  modules, Ripser row diagrams. See `docs/LADDER.md`; worked example
+  `examples/ladder/rips_thinning_cpd.mjs`; timings
+  `benchmarks/benchmark_ladder.mjs`. `npm run build` now also builds the
+  ladder engine (Rust stable, `wasm32-unknown-unknown`, wasm-bindgen-cli
+  0.2.128, optionally binaryen's wasm-opt); CI installs them.
 - **Generated README API Reference.** `scripts/gen-api-reference.mjs` reads
   `src/persistent_cohomology.ts` with the TypeScript compiler API and emits the
   README's method reference: all **46** public methods of
