@@ -3,22 +3,27 @@
     <venv>/bin/python benchmarks/ladder_commutazzio/compare.py [--quick]
 
 Starts both workers (cz_worker.py in the commutazzio venv, ours_worker.mjs in
-Node), asks each for
+Node) and, for every case in data/index.json, compares
   * the interval approximation δ on every interval of CL(n) and δ̃ on the
-    one-row intervals (commutazzio: CLInvariants.cPD_computation, GF(2) only;
-    ours: intervalApproximation at GF(2)), homology dimensions 0 and 1;
+    one-row intervals, H_0 and H_1 over GF(2) (commutazzio:
+    CLInvariants.cPD_computation, GF(2) only; ours: intervalApproximation);
+  * commutazzio's plot tables (`dots`, `lines`) with what our δ, δ̃ predict;
   * the CL(4) decomposition (commutazzio: total_decomposition_computation;
-    ours: decomposeCL4) at every prime in --primes; CL(n) cases with n < 4 are
-    given to commutazzio extended by zero to CL(4) (commutazzio raises
-    NotImplementedError for CL(3)),
-and writes results/compare.json plus a summary. Interval keys of commutazzio
-are converted after determining, from index condition (4.2), which of its two
-(b, d) pairs is the upper row.
+    ours: decomposeCL4) at every prime in --primes, and on the realized bricks
+    also at --extra-primes.
+commutazzio has no CL(3) courses (NotImplementedError in both computations)
+and decomposes only n = 4 (ValueError otherwise): there it is given the input
+extended by zero to CL(4), and the CL(4) answer is shifted back.
+commutazzio's interval keys are converted after determining, from index
+condition (4.2), which of its two (b, d) pairs is the upper row; its I_k
+labels are mapped to ours by decomposing the 55 realized interval modules.
+Writes results/compare.json and prints a summary.
 """
 
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -27,7 +32,7 @@ from collections import Counter, defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "../.."))
 DATA = os.path.join(HERE, "data")
-NODE = os.environ.get("NODE", "/Users/hina/.nvm/versions/node/v24.4.0/bin/node")
+NODE = os.environ.get("NODE") or shutil.which("node") or "node"
 WORK = os.environ.get("CZ_WORKDIR", os.path.join(HERE, ".work"))
 
 

@@ -6,12 +6,14 @@
 #
 #   benchmarks/ladder_commutazzio/install_commutazzio.sh <workdir>
 #
-# Needs: uv, Python 3.11 (commutazzio's README: "compatible with Python 3.11"),
+# Needs: uv with a Python 3.11 (`uv python install 3.11`; commutazzio's README:
+# "compatible with Python 3.11"),
 # Homebrew libomp and boost, Apple clang (Homebrew clang 17 could not link
 # against this machine's macOS SDK). Creates <workdir>/src/{commutazzio,fzzpy,cpes}
 # at the revisions compared and <workdir>/commutazzio-venv.
 set -euo pipefail
-W=$(cd "${1:?usage: install_commutazzio.sh <workdir>}" && pwd)
+mkdir -p "${1:?usage: install_commutazzio.sh <workdir>}"
+W=$(cd "$1" && pwd)
 PY311=${PY311:-$(uv python find 3.11)}
 V=$W/commutazzio-venv
 unset CONDA_PREFIX CONDA_DEFAULT_ENV PYTHONPATH VIRTUAL_ENV

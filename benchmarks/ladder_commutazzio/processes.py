@@ -8,9 +8,10 @@ each one's thread count, running-thread count and CPU time with libproc's
 proc_pidinfo(PROC_PIDTASKINFO). Reported per call: wall time (the worker's own
 timer), CPU time of the worker and of the processes that appeared during the
 call (last sample of each, so slightly low), the number of such processes, the
-most descendants alive at once, the most threads in one process, and the most
-threads running at once over the whole tree. Nothing here looks inside either
-library.
+most descendants alive at once, the most threads in one process, the most
+threads running at once over the whole tree, and the worker's CPU time in the
+second after the call returned (sampling stops 0.2 s after the call, so that
+second starts 0.2 s after it). Nothing here looks inside either library.
 """
 
 import argparse
@@ -131,8 +132,14 @@ def main():
                 s.join()
                 if not r.get("ok"):
                     raise RuntimeError(r.get("error"))
+                res = s.result()
+                # CPU the worker burns in the second after the call returned
+                # (idle as far as the protocol is concerned)
+                c0 = taskinfo(pids[engine])[0]
+                time.sleep(1.0)
+                idle = taskinfo(pids[engine])[0] - c0
                 row = {"engine": engine, "op": op, "case": case, "prime": prime, "call": k + 1,
-                       "wall_ms": round(r["ms"], 1), **s.result()}
+                       "wall_ms": round(r["ms"], 1), **res, "cpu_idle_next_1s_ms": round(idle, 1)}
                 rows.append(row)
                 print(json.dumps(row), flush=True)
     for w in workers.values():

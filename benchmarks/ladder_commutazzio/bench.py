@@ -20,14 +20,15 @@ Protocol, per case and per computation:
   * warmups: `--warmup` untimed calls per engine before the timed rounds;
   * alternated rounds: `--rounds` rounds, the engine that goes first alternates
     every round, both workers stay alive for the whole run, and the driver
-    waits `--settle` seconds before every call (commutazzio's BLAS threads keep
-    spinning ~0.2 s after a decomposition call; the pause keeps that out of
-    the other engine's timer);
+    waits `--settle` seconds before every call (after a decomposition call
+    commutazzio's worker keeps ~23 threads busy for about 0.2 s; the pause
+    keeps that out of the other engine's timer);
   * min and median over the rounds, plus the median CPU time of the call
     (process + reaped children; see processes.py for what commutazzio runs on).
 Ours is one single-threaded wasm instance. commutazzio is run as installed:
-cPD_computation starts ~16 Python processes per call (up to ~10 at once) and
-the decomposition runs in-process with a multi-threaded BLAS.
+cPD_computation starts 16-17 Python processes per call (up to 10 alive at
+once), and the decomposition runs in the worker process on up to 23 threads
+at once (processes.py).
 """
 
 import argparse
