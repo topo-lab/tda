@@ -98,8 +98,16 @@ fn brute_t(values: &[f64], dims: &[usize]) -> Vec<tda_core::Pair> {
 fn brute_v(values: &[f64], w: usize, h: usize) -> Vec<tda_core::Pair> {
     let ext = [2 * (w - 1), 2 * (h - 1)];
     let value = |c: &[usize]| {
-        let xs: Vec<usize> = if c[0] % 2 == 1 { vec![c[0] / 2, c[0] / 2 + 1] } else { vec![c[0] / 2] };
-        let ys: Vec<usize> = if c[1] % 2 == 1 { vec![c[1] / 2, c[1] / 2 + 1] } else { vec![c[1] / 2] };
+        let xs: Vec<usize> = if c[0] % 2 == 1 {
+            vec![c[0] / 2, c[0] / 2 + 1]
+        } else {
+            vec![c[0] / 2]
+        };
+        let ys: Vec<usize> = if c[1] % 2 == 1 {
+            vec![c[1] / 2, c[1] / 2 + 1]
+        } else {
+            vec![c[1] / 2]
+        };
         let mut m = f64::NEG_INFINITY;
         for &y in &ys {
             for &x in &xs {
@@ -115,8 +123,8 @@ fn image(rng: &mut Rng, n: usize) -> Vec<f64> {
     let mode = rng.below(4);
     (0..n)
         .map(|_| match mode {
-            0 => rng.below(3) as f64,           // heavy ties
-            1 => rng.below(16) as f64 - 8.0,    // ties, negative
+            0 => rng.below(3) as f64,        // heavy ties
+            1 => rng.below(16) as f64 - 8.0, // ties, negative
             _ => rng.f64() * 2.0 - 1.0,
         })
         .collect()
@@ -129,7 +137,11 @@ fn t_2d_matches_brute_force() {
         let (w, h) = (rng.range(1, 9), rng.range(1, 9));
         let img = image(&mut rng, w * h);
         let got = cubical_2d(&img, w, h, Construction::T).unwrap();
-        assert_same(got, brute_t(&img, &[w, h]), &format!("case {case} {w}x{h} {img:?}"));
+        assert_same(
+            got,
+            brute_t(&img, &[w, h]),
+            &format!("case {case} {w}x{h} {img:?}"),
+        );
     }
 }
 
@@ -140,7 +152,11 @@ fn v_2d_matches_brute_force() {
         let (w, h) = (rng.range(1, 9), rng.range(1, 9));
         let img = image(&mut rng, w * h);
         let got = cubical_2d(&img, w, h, Construction::V).unwrap();
-        assert_same(got, brute_v(&img, w, h), &format!("case {case} {w}x{h} {img:?}"));
+        assert_same(
+            got,
+            brute_v(&img, w, h),
+            &format!("case {case} {w}x{h} {img:?}"),
+        );
     }
 }
 
@@ -151,7 +167,11 @@ fn t_3d_matches_brute_force() {
         let (w, h, d) = (rng.range(1, 6), rng.range(1, 6), rng.range(1, 5));
         let vol = image(&mut rng, w * h * d);
         let got = cubical_3d(&vol, w, h, d).unwrap();
-        assert_same(got, brute_t(&vol, &[w, h, d]), &format!("case {case} {w}x{h}x{d} {vol:?}"));
+        assert_same(
+            got,
+            brute_t(&vol, &[w, h, d]),
+            &format!("case {case} {w}x{h}x{d} {vol:?}"),
+        );
     }
 }
 
@@ -162,16 +182,34 @@ fn t_3d_larger_volumes() {
         let (w, h, d) = (rng.range(5, 9), rng.range(5, 9), rng.range(4, 8));
         let vol = image(&mut rng, w * h * d);
         let got = cubical_3d(&vol, w, h, d).unwrap();
-        assert_same(got, brute_t(&vol, &[w, h, d]), &format!("case {case} {w}x{h}x{d}"));
+        assert_same(
+            got,
+            brute_t(&vol, &[w, h, d]),
+            &format!("case {case} {w}x{h}x{d}"),
+        );
     }
 }
 
 #[test]
 fn infinite_values_and_signed_zero() {
-    let img = [0.0, -0.0, f64::INFINITY, 1.0, f64::NEG_INFINITY, 0.5, -0.0, 2.0, 0.0];
+    let img = [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        1.0,
+        f64::NEG_INFINITY,
+        0.5,
+        -0.0,
+        2.0,
+        0.0,
+    ];
     for c in [Construction::T, Construction::V] {
         let got = cubical_2d(&img, 3, 3, c).unwrap();
-        let want = if c == Construction::T { brute_t(&img, &[3, 3]) } else { brute_v(&img, 3, 3) };
+        let want = if c == Construction::T {
+            brute_t(&img, &[3, 3])
+        } else {
+            brute_v(&img, 3, 3)
+        };
         assert_same(got, want, &format!("{c:?}"));
     }
     assert!(cubical_2d(&[f64::NAN], 1, 1, Construction::T).is_err());

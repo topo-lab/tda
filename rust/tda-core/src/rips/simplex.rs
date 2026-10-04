@@ -45,10 +45,7 @@ impl Binom {
     /// `sum_i C(s[i], i + 1)` for ascending `s`.
     #[inline]
     pub fn colex(&self, s: &[u32]) -> u64 {
-        s.iter()
-            .enumerate()
-            .map(|(i, &x)| self.c(x, i + 1))
-            .sum()
+        s.iter().enumerate().map(|(i, &x)| self.c(x, i + 1)).sum()
     }
 
     /// Inverse of [`colex`](Self::colex) for `k` elements below `n`.

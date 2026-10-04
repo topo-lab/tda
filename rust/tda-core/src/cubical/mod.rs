@@ -120,7 +120,11 @@ fn sort_padded(values: &[f64], dims: &[usize], padded: usize) -> Sorted {
     let (w2, h2) = (w + 2, h + 2);
     let mut i = 0usize;
     for z in 0..depth {
-        let zoff = if dims.len() == 3 { (z + 1) * w2 * h2 } else { 0 };
+        let zoff = if dims.len() == 3 {
+            (z + 1) * w2 * h2
+        } else {
+            0
+        };
         for y in 0..h {
             let row = zoff + (y + 1) * w2 + 1;
             for x in 0..w {

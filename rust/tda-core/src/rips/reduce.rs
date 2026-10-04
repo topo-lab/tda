@@ -10,10 +10,10 @@
 
 use super::adj::{Adj, MAX_VERTS, NONE};
 use super::graph::Edges;
-use crate::heap::{Entry, MinHeap};
-use crate::pivots::PivotMap;
 use super::simplex::{key, rank_of, Binom};
 use crate::field::Field;
+use crate::heap::{Entry, RadixHeap};
+use crate::pivots::PivotMap;
 use crate::Pair;
 
 pub(crate) struct Ctx<'a, A: Adj> {
@@ -223,7 +223,7 @@ pub(crate) fn reduce<A: Adj, F: Field>(
     let mut v_store: Vec<Entry<F::E>> = Vec::new();
     let mut piv_coef: Vec<F::E> = Vec::new();
 
-    let mut heap: MinHeap<F::E> = MinHeap::new();
+    let mut heap: RadixHeap<F::E> = RadixHeap::new();
     let mut cof: Vec<Entry<F::E>> = Vec::new();
     let mut vcol: Vec<Entry<F::E>> = Vec::new();
 
@@ -285,9 +285,11 @@ pub(crate) fn reduce<A: Adj, F: Field>(
             if let Some(slot) = pivots.get(p.key) {
                 // Add the stored column with pivot p, scaled to cancel p.
                 let factor = f.neg(f.mul(p.c, f.inv(piv_coef[slot as usize])));
-                let (s, t) = (v_off[slot as usize] as usize, v_off[slot as usize + 1] as usize);
-                for i in s..t {
-                    let ve = v_store[i];
+                let (s, t) = (
+                    v_off[slot as usize] as usize,
+                    v_off[slot as usize + 1] as usize,
+                );
+                for &ve in &v_store[s..t] {
                     let c = f.mul(factor, ve.c);
                     vcol.push(Entry { key: ve.key, c });
                     // Entries at or below p cancel in total: skip them.

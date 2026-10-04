@@ -20,10 +20,10 @@
 //! Apparent pairs have zero persistence (both simplices share the max
 //! edge), so they are skipped: neither simplex becomes a column.
 
-use super::graph::Edges;
-use crate::pivots::PivotMap;
-use super::simplex::{key, Binom};
 use super::adj::NONE;
+use super::graph::Edges;
+use super::simplex::{key, Binom};
+use crate::pivots::PivotMap;
 
 /// Adjacency bitsets grown edge by edge.
 pub(crate) struct Bits {

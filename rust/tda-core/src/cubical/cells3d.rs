@@ -27,16 +27,20 @@
 //! the diagram for every field.
 
 use super::OUTSIDE;
+use crate::field::Z2;
 use crate::heap::{Entry, MinHeap};
 use crate::pivots::PivotMap;
-use crate::field::Z2;
 use crate::Pair;
 
 /// Position `j` in a voxel's 3x3x3 neighbourhood / closure:
 /// `j = (oz + 1) * 9 + (oy + 1) * 3 + (ox + 1)`, offsets in {-1, 0, 1}.
 #[inline(always)]
 fn offs(j: usize) -> [i32; 3] {
-    [(j % 3) as i32 - 1, ((j / 3) % 3) as i32 - 1, (j / 9) as i32 - 1]
+    [
+        (j % 3) as i32 - 1,
+        ((j / 3) % 3) as i32 - 1,
+        (j / 9) as i32 - 1,
+    ]
 }
 
 #[inline(always)]
@@ -132,7 +136,10 @@ impl Tables {
                     vbc[cc] = c[cc];
                     let v0 = [0i32; 3];
                     t.edge_others[o] = [local(vb), local(vc), local(vbc)];
-                    for (k, (x, y)) in [(v0, vc), (v0, vb), (vb, vbc), (vc, vbc)].into_iter().enumerate() {
+                    for (k, (x, y)) in [(v0, vc), (v0, vb), (vb, vbc), (vc, vbc)]
+                        .into_iter()
+                        .enumerate()
+                    {
                         t.edge_cof[o][k] = [local(x), local(sub(y, x)), local(y), local(sub(x, y))];
                     }
                 }
@@ -261,7 +268,8 @@ pub(super) fn h0_h1(
         let c = offs(o);
         let (dx, dy, dz) = ((c[0] + 1) / 2, (c[1] + 1) / 2, (c[2] + 1) / 2);
         // corner (x+dx, y+dy, z+dz) minus voxel padded index (x+1, y+1, z+1)
-        *slot = ((dz as isize - 1) * h2 as isize + (dy as isize - 1)) * w2 as isize + (dx as isize - 1);
+        *slot =
+            ((dz as isize - 1) * h2 as isize + (dy as isize - 1)) * w2 as isize + (dx as isize - 1);
     }
     let mut early = vec![0u32; rank.len()];
     for z in 1..=d {
@@ -400,7 +408,10 @@ pub(super) fn h0_h1(
                 break;
             };
             if let Some(slot) = pivots.get(pk) {
-                let (s, t) = (r_off[slot as usize] as usize, r_off[slot as usize + 1] as usize);
+                let (s, t) = (
+                    r_off[slot as usize] as usize,
+                    r_off[slot as usize + 1] as usize,
+                );
                 for &k in &r_store[s..t] {
                     heap.push(Entry { key: k, c: () });
                 }
