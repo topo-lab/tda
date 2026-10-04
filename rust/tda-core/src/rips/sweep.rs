@@ -51,6 +51,12 @@ impl Bits {
         self.b[a as usize * self.w + (b as usize >> 6)] |= 1u64 << (b & 63);
         self.b[b as usize * self.w + (a as usize >> 6)] |= 1u64 << (a & 63);
     }
+
+    #[inline(always)]
+    pub fn remove_edge(&mut self, a: u32, b: u32) {
+        self.b[a as usize * self.w + (b as usize >> 6)] &= !(1u64 << (b & 63));
+        self.b[b as usize * self.w + (a as usize >> 6)] &= !(1u64 << (a & 63));
+    }
 }
 
 /// Dimension 1: for every edge, the smallest vertex of its lens (`NONE` if

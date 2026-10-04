@@ -188,7 +188,11 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
         Collapse::Auto => opts.max_dim >= 2,
     };
     let (edges, is_mst) = if collapse {
-        let c = collapse::collapse(&edges);
+        let c = if use_dense(&edges) {
+            collapse::collapse(&edges, &DenseAdj::new(&edges))
+        } else {
+            collapse::collapse(&edges, &SparseAdj::new(&edges))
+        };
         let mut scratch = Vec::new();
         let mst = h0(&c, &mut scratch);
         (c, mst)
