@@ -168,7 +168,41 @@ if ! RUSTFLAGS="$RUST_FEATURES --remap-path-prefix=$ROOT_DIR=tda-wasm --remap-pa
     log_error "Rust core build failed"
     exit 1
 fi
-readonly RUST_LIB="$RUST_DIR/target/$RUST_TARGET/release/libtda_core_c.a"
+readonly RUST_LIB_BUILT="$RUST_DIR/target/$RUST_TARGET/release/libtda_core_c.a"
+
+# The staticlib bundles Rust's compiler_builtins, which carries weak copies of
+# libc and libm functions (memcpy, memmove, memset, memcmp, bcmp, strlen,
+# floor, sqrt, fma, fmod, ...). wasm-ld reaches this archive before
+# emscripten's system libraries, so those copies would serve the whole
+# module, the C++ included: compiler_builtins' memcpy in place of
+# emscripten's (measured in wasm: 1 MiB copies 27% slower, small copies
+# alike) and libm entry points (floor, fmod, sqrt, fma, cbrt, ...) from
+# another implementation. The members that define them are
+# deleted from the copy that is linked, so Rust and C++ both call
+# emscripten's libc and libm, as the C++ did before the Rust core was linked.
+# The compiler support routines (__multi3, __udivti3, ...) stay.
+readonly RUST_LIB="$RUST_DIR/target/$RUST_TARGET/release/libtda_core_c.linked.a"
+LLVM_ROOT="$(em-config LLVM_ROOT)"
+cp "$RUST_LIB_BUILT" "$RUST_LIB"
+libc_members() {
+    "$LLVM_ROOT/llvm-nm" --defined-only --print-file-name "$RUST_LIB" 2>/dev/null |
+        awk -v lib="$RUST_LIB:" 'index($0, lib) == 1 {
+            rest = substr($0, length(lib) + 1)
+            member = substr(rest, 1, index(rest, ": ") - 1)
+            n = split(rest, f, " ")
+            if (member ~ /^compiler_builtins-/ && f[n - 1] ~ /^[TW]$/ && f[n] !~ /^(_R|_ZN|__|anon[.])/) print member
+        }' | sort -u
+}
+LIBC_MEMBERS="$(libc_members)"
+if [ -n "$LIBC_MEMBERS" ]; then
+    # shellcheck disable=SC2086 # one member name per word
+    "$LLVM_ROOT/llvm-ar" d "$RUST_LIB" $LIBC_MEMBERS
+fi
+if [ -n "$(libc_members)" ]; then
+    log_error "libc/libm definitions remain in $RUST_LIB"
+    exit 1
+fi
+log_info "Rust core: $(echo "$LIBC_MEMBERS" | grep -c . || true) compiler_builtins members with libc/libm symbols left to emscripten"
 
 # Compiler flags. -fwasm-exceptions = native WASM exception handling:
 # keeps C++ throw -> JS error semantics (the wrapper depends on them) at a
@@ -297,7 +331,7 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
   "emscripten": "$(em++ -dumpversion 2>/dev/null | head -n1)",
   "gudhi_version": "${GUDHI_VERSION:-3.11.0}",
   "rust": "$(rustc --version 2>/dev/null | head -n1)",
-  "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips persistence also via third_party/ripser"
+  "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips, 2D/3D cubical persistence and diagram distances in rust/tda-core; Rips representative cycles via third_party/ripser"
 }
 JSON
 else

@@ -4,6 +4,76 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Engine routing: timings, memory and module size (2026-10-05)
+
+Measured with `benchmarks/engine_routing/` (protocol, medians and every case
+in its `RESULTS.md`): each routed method on the build before the routing
+(`8651b51c`) and on the routed build, same inputs, one Node process, rounds
+alternating between the builds, after checking that both return the same
+answer. Minimum milliseconds; Apple M2 Ultra, Node v24.4.0, other work
+running.
+
+| Method (before -> after) | Input | Before | After |
+|---|---|---:|---:|
+| `computeRipsComplexPersistence` -> `computeRipsPersistence` | 200 points in 2D, complete, H0-H1 | 5,196 | 0.94 |
+| same | 1,000 points, threshold 0.1 | 333.3 | 2.01 |
+| same | 400-point sphere, threshold 0.5, H0-H2 | 372.4 | 1.07 |
+| `computeRipsComplexPersistence` -> `computeRipsPipeline(..., { withSimplices: true })` | 200 points, complete 2-skeleton | 4,813 | 659.3 |
+| `computeRipsPersistenceRipser` -> `computeRipsPersistence` | 200 / 1,000 points / 400-point sphere | 6.58 / 14.0 / 19.3 | 0.79 / 2.00 / 1.02 |
+| `computeRipsPersistenceRipserFromDistanceMatrix` -> `computeRipsPersistenceFromDistanceMatrix` | 300 x 300 | 22.7 | 2.57 |
+| `computeRipsComplexManual` / `...FromDistanceMatrixManual` -> `computeRipsComplex` / `...FromDistanceMatrix` | 100 points, k = 2 | 188.9 / 184.3 | 186.5 / 185.9 |
+| `computeRipsPersistenceRipserWithRepresentatives` (float -> double) | 200 points | 8.72 | 8.74 |
+| `computeCubicalPersistence2D` (T) | 256^2 / 1024^2 | 78.9 / 2,179 | 4.15 / 75.5 |
+| `computeCubicalPersistenceFromVertices2D` (V) | 256^2 / 1024^2 | 17.4 / 362.1 | 4.17 / 69.8 |
+| `computeCubicalPersistence`, 3D | 64^3 over Z/2 / Z/3 | 1,242 / 1,405 | 197.5 / 238.0 |
+| `computeCubicalPersistenceFlat` -> `computeCubicalPersistence` | 1024^2 | 2,287 | 83.3 |
+| `computeCubicalPersistenceFromVertices2DFlat` -> `computeCubicalPersistenceFromVertices2D` | 1024^2 | 313.0 | 70.4 |
+| `computeBottleneckDistance` | 200 / 1,000 / 2,000 points a side | 12.8 / 486.3 / 1,989 | 0.35 / 9.67 / 29.5 |
+| `computeWassersteinDistance`, q = 1 (Hera 1% -> exact) | 200 / 1,000 / 2,000 | 8.86 / 95.2 / 326.4 | 0.84 / 25.3 / 117.2 |
+| `computeWassersteinDistance`, q = 2 (Hera 1% -> exact) | 200 / 1,000 / 2,000 | 26.5 / 315.2 / 1,119 | 0.87 / 27.0 / 122.6 |
+| `computeWassersteinDistanceGreedy`, q = Infinity | 1,000 | 474.8 | 10.1 |
+| `computeAlphaComplexPersistence` -> `computeWeightedAlphaPipeline(..., { withSimplices: true })` | 10,000 points in 3D | 1,015 | 131.3 |
+| `computePersistence`, Z/2 / Z/46337 | Rips 2-skeleton of 100 points, 166,750 simplices | 290.0 / 1,012 | 258.4 / 259.9 |
+| `computePersistenceFlat` | same | 115.9 | 81.9 |
+| `computeBettiCurve` (8 values) / `computeBettiNumbers` | same | 264.3 / 158.3 | 238.8 / 163.3 |
+| `buildRipsComplexHandle(...).persistence()` (persistence only) | 200 points, complete 2-skeleton | 900.7 | 441.7 |
+| `computeRipsPipeline` | same | 1,044 | 688.9 |
+| `computeCechPipeline` | 150-point sphere, r <= 0.5, k = 3 | 234.1 | 216.5 |
+| `computeEllipsoidRipsPipeline` / `computeEllipsoidCechPipeline` | circle, 300 / 120 points | 57.8 / 16.7 | 42.9 / 16.1 |
+| `computeWingPipeline` / `computeBoxFiltrationPipeline` / `computeKFoldCoverPipeline` | circle 200 / circle 100 / 40 points | 85.2 / 116.9 / 10.6 | 67.1 / 99.3 / 10.3 |
+
+- Slower after the routing: `computeBettiNumbers`, by 3% in this run and
+  -2% to +11% over six pairs of single-instance processes; it reduces only
+  the subcomplex at the value (3 ms in either build), and the simplex
+  validation added in this release is a pass over the whole list (2 ms for
+  166,750 simplices). The `*Manual` replacements, the representative-cycle
+  method and the k-fold pipeline are within 1% either way.
+- Peak wasm memory (fresh process per call; both builds start at 16.2-16.3
+  MiB): lower or unchanged everywhere except the exact Wasserstein distance,
+  which holds the dense transport problem: 35 MiB at 1,000 points a side and
+  138 MiB at 2,000, where Hera stayed in the initial 16 MiB. Lower, for
+  example: Rips through GUDHI at 200 points 470 -> 16 MiB, the Rips pipeline
+  and handle at 200 points 434 -> 212 MiB, cubical 1024^2 T 208 -> 49 MiB,
+  3D 64^3 89 -> 45 MiB (Z/2) and 76 MiB (Z/3), bottleneck at 2,000 points
+  111 -> 16 MiB, `computePersistence` 70 -> 41 MiB.
+- Module size: `persistent_cohomology.wasm` 1,366,224 -> 1,588,901 bytes
+  (gzip -9 481,888 -> 571,178; brotli 352,019 -> 424,860). The separate Rust
+  module it absorbs (`dist/rs`, 215,312 bytes of wasm and 9,234 of JS) is
+  gone, so the wasm a page loads grows by 7,365 bytes (gzip 8,504, brotli
+  8,268) when it used both.
+- The build links the Rust core without its copies of libc and libm: Rust's
+  `compiler_builtins` carries weak `memcpy`, `memmove`, `memset`, `memcmp`,
+  `bcmp`, `strlen` and libm functions (`floor`, `fmod`, `sqrt`, `fma`,
+  `cbrt`, ...), which wasm-ld found before emscripten's system libraries, so
+  the C++ of the module called them too since the Rust core was linked
+  (measured in wasm: 1 MiB copies 27% slower than emscripten's `memcpy`,
+  small copies alike). No value changed: a link trace shows that the libm
+  functions the module calls are `floor`, `sqrt`, `fabs` (inside libc's own
+  `pow`, `hypot` and argument reduction) and `fmax` (Rust core), exact in
+  either implementation. `scripts/build_ph.sh` now deletes those 79 members
+  from the archive it links; C++ and Rust both use emscripten's libc and
+  libm.
+
 ### Persistence of explicit complexes through the twist reducer (2026-10-05)
 
 - `computePersistence`, `computePersistenceFlat`, `computeBettiNumbers`,

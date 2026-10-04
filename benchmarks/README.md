@@ -12,7 +12,7 @@ native Python GUDHI.
 | 3 | Cubical complex (2D image) | 10x10, 20x20, 50x50, 100x100 pixels | |
 | 4 | Persistent homology | 10, 50, 100, 200 points | timing excludes Rips construction |
 | 5 | Bottleneck distance | 10, 50, 100, 200, 500 pairs | exact |
-| 6 | Wasserstein distance (q=2) | 10, 50, 100, 200, 500 pairs | WASM uses Hera auction-based optimal transport (relative error 0.01); Python GUDHI uses POT exact optimal transport |
+| 6 | Wasserstein distance (q=2) | 10, 50, 100, 200, 500 pairs | exact on both sides since 2026-10-05 (WASM: network simplex of the Rust core; Python GUDHI: POT). Builds before that used Hera's auction at a 0.01 relative error |
 | 7 | Betti curve | 10, 50, 100, 200 points | 5 filtration values |
 | 8 | Persistence landscape | 10, 50, 100, 200, 500 pairs | 100 evaluation points |
 | 9 | Persistence image | 10, 50, 100, 200, 500 pairs | 20x20 resolution |
@@ -100,19 +100,22 @@ the result JSON's `metadata.build`.
 
 See [RESULTS.md](RESULTS.md) for measured numbers and
 [RESULTS_COMPARISON.md](RESULTS_COMPARISON.md) for the cross-package tables.
+[engine_routing/RESULTS.md](engine_routing/RESULTS.md) has the before/after
+timings and peak memory of every method the 2026-10-05 engine routing
+changed (`node benchmarks/engine_routing/bench.mjs <before-dist> <after-dist>`).
 [RESULTS_ELLIPSOID.md](RESULTS_ELLIPSOID.md) covers the ellipsoid complex,
 including baselines against the paper's own reference implementation.
 
 ## Caveats
 
-- WASM build is single-threaded. Alpha/Čech/bottleneck geometry comes from
-  `src/geom` over the vendored Geogram Delaunay PSM: triangulation
-  combinatorics use Geogram's exact predicates, filtration values are double
-  precision. No CGAL.
-- Wasserstein in WASM is Hera's auction-based optimal transport at its
-  default 0.01 relative-error tolerance, not exact optimal transport. The
-  former greedy matching is still reachable through the explicitly named
-  `*Greedy` methods and is much faster and much less accurate.
+- WASM build is single-threaded. Alpha/Čech geometry comes from `src/geom`
+  over the vendored Geogram Delaunay PSM: triangulation combinatorics use
+  Geogram's exact predicates, filtration values are double precision. No
+  CGAL. Rips and 2D/3D cubical persistence and the diagram distances come
+  from the Rust core (`rust/tda-core`), linked into the same module.
+- Wasserstein in WASM is exact since 2026-10-05 (before: Hera's auction at a
+  0.01 relative error). The greedy matching is still reachable through the
+  explicitly named `*Greedy` methods and is faster and much less accurate.
 - The Rips benchmark's maxEdgeLength=2.0 produces a complete complex on
   unit-square data, so cost scales as C(n,3); this stresses raw simplex
   throughput rather than realistic sparse complexes.

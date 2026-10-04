@@ -359,10 +359,10 @@ class WasmBenchmark {
                   `distance = ${result.distance.toFixed(6)}`);
     }
 
-    // Wasserstein Distance. The default path is Hera's auction-based optimal
-    // transport (relative error 0.01), not the former greedy matching; Python
-    // GUDHI uses POT's exact optimal transport.
-    console.log('\n6. Wasserstein Distance (q=2, Hera optimal transport)');
+    // Wasserstein Distance. Exact since 2026-10-05 (network simplex of the
+    // Rust core; Hera's auction at a 0.01 relative error before), as is
+    // Python GUDHI's (POT's exact optimal transport).
+    console.log('\n6. Wasserstein Distance (q=2, exact)');
     console.log('-'.repeat(70));
     for (const n of [10, 50, 100, 200, 500]) {
       const result = this.benchmarkWasserstein(n, 2);
