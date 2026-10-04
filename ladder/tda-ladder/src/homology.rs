@@ -16,11 +16,12 @@ use crate::ladder::Vertex;
 use crate::linalg::Mat;
 use crate::repr::Module;
 
-struct VertexHomology {
-    /// Index (into the filtration) of every q-simplex of X_v, ascending.
+/// `H_q` of one subcomplex, with the data needed to map into it.
+pub(crate) struct VertexHomology {
+    /// Index (into the filtration) of every q-simplex of the subcomplex, ascending.
     q_simplices: Vec<usize>,
     /// Columns: a basis of H_q as cycles in q-chain coordinates.
-    basis: Mat,
+    pub(crate) basis: Mat,
     /// `[basis | boundary basis]`, full column rank.
     frame: Mat,
 }
@@ -43,9 +44,19 @@ fn boundary_matrix(lf: &LadderFiltration, field: Field, rows: &[usize], cols: &[
 }
 
 fn vertex_homology(lf: &LadderFiltration, field: Field, q: u8, v: Vertex) -> VertexHomology {
+    subcomplex_homology(lf, field, q, &|s| lf.contains(v, s))
+}
+
+/// `H_q` of the subcomplex `{s : member(s)}` (which must be closed).
+pub(crate) fn subcomplex_homology(
+    lf: &LadderFiltration,
+    field: Field,
+    q: u8,
+    member: &dyn Fn(usize) -> bool,
+) -> VertexHomology {
     let at = |d: u8| -> Vec<usize> {
         (0..lf.len())
-            .filter(|&s| lf.dim(s) == d && lf.contains(v, s))
+            .filter(|&s| lf.dim(s) == d && member(s))
             .collect()
     };
     let cq = at(q);
@@ -77,8 +88,8 @@ fn vertex_homology(lf: &LadderFiltration, field: Field, q: u8, v: Vertex) -> Ver
     }
 }
 
-/// The matrix of `H_q(X_u) → H_q(X_v)` induced by inclusion (`u ≤ v`).
-fn induced(field: Field, hu: &VertexHomology, hv: &VertexHomology) -> Mat {
+/// The matrix of `H_q(X_u) → H_q(X_v)` induced by inclusion (`X_u ⊆ X_v`).
+pub(crate) fn induced(field: Field, hu: &VertexHomology, hv: &VertexHomology) -> Mat {
     let beta_u = hu.basis.cols();
     let beta_v = hv.basis.cols();
     if beta_u == 0 || beta_v == 0 {

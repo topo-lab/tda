@@ -526,16 +526,44 @@ mod tests {
         }
     }
 
-    pub(crate) fn random_bases(rng: &mut SplitMix64, f: Field, dims: &[usize]) -> Vec<Mat> {
-        dims.iter()
-            .map(|&d| loop {
-                let data: Vec<u32> = (0..d * d).map(|_| rng.below(f.p() as u64) as u32).collect();
-                let m = Mat::from_data(d, d, data);
-                if m.rank(f) == d {
-                    break m;
+    fn random_bases(rng: &mut SplitMix64, f: Field, dims: &[usize]) -> Vec<Mat> {
+        tests_support::random_bases(rng, f, dims)
+    }
+
+    /// End to end from data: a filtration realizing a known direct sum of
+    /// indecomposables (`models::realize_module`) decomposes, by 76 zigzag
+    /// computations, back to exactly that sum — every one of the 76 alone,
+    /// and random sums, over several fields.
+    #[test]
+    fn realized_filtrations_decompose_exactly() {
+        use crate::models::realize_module;
+        let mut rng = SplitMix64::new(76);
+        for p in [2u32, 3, 5, 32749] {
+            let f = Field::new(p).unwrap();
+            for k in 0..COUNT {
+                let mut mult = vec![0u64; COUNT];
+                mult[k] = 1;
+                let lf = realize_module(&module_from_multiplicities(f, &mult)).unwrap();
+                let d = decompose(&lf, 1, f).unwrap();
+                assert_eq!(d.multiplicities, mult, "p={p} {}", names()[k]);
+            }
+            for _ in 0..6 {
+                let mut mult = vec![0u64; COUNT];
+                for _ in 0..rng.range(2, 6) {
+                    mult[rng.below(COUNT as u64) as usize] += 1;
                 }
-            })
-            .collect()
+                let lf = realize_module(&module_from_multiplicities(f, &mult)).unwrap();
+                let d = decompose(&lf, 1, f).unwrap();
+                assert_eq!(d.multiplicities, mult, "p={p}");
+                // H_0 of the realization is the base vertex's class at every
+                // vertex: the full interval [1,4]_2 ⊔ [1,4]_1.
+                let d0 = decompose(&lf, 0, f).unwrap();
+                let mut want0 = vec![0u64; COUNT];
+                want0[crate::ladder::IntervalIndex::new(N).index(&Interval::two_row(1, 4, 1, 4))] =
+                    1;
+                assert_eq!(d0.multiplicities, want0);
+            }
+        }
     }
 
     #[test]
@@ -583,5 +611,26 @@ mod tests {
             }
         }
         eprintln!("non-interval-decomposable cases seen: {non_interval_seen}");
+    }
+}
+
+/// Helpers shared by the tests of several modules.
+#[cfg(test)]
+pub(crate) mod tests_support {
+    use crate::field::Field;
+    use crate::linalg::Mat;
+    use crate::rng::SplitMix64;
+
+    /// A uniformly random invertible matrix of each size.
+    pub(crate) fn random_bases(rng: &mut SplitMix64, f: Field, dims: &[usize]) -> Vec<Mat> {
+        dims.iter()
+            .map(|&d| loop {
+                let data: Vec<u32> = (0..d * d).map(|_| rng.below(f.p() as u64) as u32).collect();
+                let m = Mat::from_data(d, d, data);
+                if m.rank(f) == d {
+                    break m;
+                }
+            })
+            .collect()
     }
 }
