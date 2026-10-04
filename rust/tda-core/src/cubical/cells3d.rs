@@ -22,9 +22,10 @@
 //!
 //! **Reduction.** The remaining positive edges are reduced over Z/2 in
 //! decreasing order with implicit coboundaries (four faces per edge), a
-//! pivot map, and the reduction matrix stored as edge lists, as in
-//! `rips/reduce.rs`. Cubical complexes in R^3 have no torsion, so Z/2 gives
-//! the diagram for every field.
+//! pivot map, and each reduced column stored explicitly. H1 of a volume can
+//! depend on the field (a Möbius band's boundary loop is twice its core:
+//! it dies over Z/2, not over Z/3); this computes the Z/2 diagram, GUDHI's
+//! default `coeff_field`.
 
 use super::OUTSIDE;
 use crate::field::Z2;

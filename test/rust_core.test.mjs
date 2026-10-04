@@ -248,6 +248,22 @@ describe('Rust core vs the engine paths (exact)', () => {
     }
   });
 
+  test('cubical diagrams do not depend on the field where documented (GUDHI Z/3)', () => {
+    // 2D: union-find and duality are field-free, so GUDHI over Z/3 agrees.
+    for (const { w, h, kind, v } of images().slice(0, 9)) {
+      const want = fromPairs(g.computeCubicalPersistence2D(Array.from(v), w, h, 3).pairs);
+      assertSameDiagram(unflat(rustCubicalPersistence2D(v, w, h)), want, `T Z/3 ${w}x${h} ${kind}`);
+    }
+    // 3D: H0 and H2 agree over Z/3; H1 is documented as the Z/2 diagram.
+    const rnd = lcg(9);
+    for (const [w, h, d] of [[6, 5, 4], [8, 8, 8]]) {
+      const v = Float64Array.from({ length: w * h * d }, () => rnd());
+      const want = fromPairs(g.computeCubicalPersistence([w, h, d], Array.from(v), 3).pairs).filter((q) => q[0] !== 1);
+      const got = unflat(rustCubicalPersistence3D(v, w, h, d)).filter((q) => q[0] !== 1);
+      assertSameDiagram(got, want, `3D Z/3 H0/H2 ${w}x${h}x${d}`);
+    }
+  });
+
   test('cubical 3D vs computeCubicalPersistence (GUDHI)', () => {
     const rnd = lcg(5);
     for (const [w, h, d] of [[6, 5, 4], [9, 9, 9], [1, 7, 5], [12, 3, 8]]) {
@@ -338,6 +354,20 @@ describe('Rust core input validation and result shape', () => {
     assert.equal(result.essentialCount, 1);
     assert.deepEqual(result.pairsByDimension, { 0: 1, 2: 1 });
     assert.equal(result.dimension, 2);
+  });
+
+  test('README example prints what the README says', () => {
+    const square = new Float64Array([0, 0, 1, 0, 1, 1, 0, 1]);
+    assert.deepEqual(
+      Array.from(rustRipsPersistence(square, 2, { maxDim: 1 })),
+      [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, Infinity, 1, 1, 1.4142135623730951]
+    );
+    const ring = [100, 100, 100, 100, 100, 100, 0, 0, 0, 100, 100, 0, 100, 0, 100, 100, 0, 0, 0, 100, 100, 100, 100, 100, 100];
+    const { pairs } = flatPairsToPersistenceResult(rustCubicalPersistence2D(ring, 5, 5));
+    assert.deepEqual(pairs, [
+      { dimension: 0, birth: 0, death: Infinity },
+      { dimension: 1, birth: 0, death: 100 }
+    ]);
   });
 
   test('a single point and a pair of points', () => {

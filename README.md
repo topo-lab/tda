@@ -120,6 +120,13 @@ npm run build
 # Build only WebAssembly module
 npm run build:wasm
 
+# Build only the Rust persistence core into dist/rs/ (needs cargo with the
+# wasm32-unknown-unknown target, wasm-bindgen-cli 0.2.128 and wasm-opt)
+npm run build:rust
+
+# Rust core: rustfmt check, clippy -D warnings, native tests
+npm run test:rust
+
 # Build only TypeScript
 npm run build:ts
 
@@ -775,6 +782,67 @@ const one = gudhi.computeVolumeOptimalCycle(simplices, 3, 3, 4);
 `cycleSimplices` is the boundary you draw; `volumeSimplices` is what it
 encloses. `found` is `false` when the pair has no merge-tree answer, in which
 case the other fields are empty rather than wrong.
+
+
+### Rust Persistence Core (typed arrays)
+
+A second WebAssembly module, written in Rust (`rust/tda-core`) and built with
+wasm-bindgen, computes Vietoris–Rips and cubical persistence from typed
+arrays. It does not use the Emscripten module: initialize it once with
+`initRustCore()`, then call the functions synchronously. Also importable as
+`tda-wasm/rust_core`.
+
+```typescript
+import {
+  initRustCore,
+  rustRipsPersistence,
+  rustCubicalPersistence2D,
+  flatPairsToPersistenceResult
+} from 'tda-wasm';
+
+await initRustCore();
+
+// 2D points, row-major: [x0, y0, x1, y1, ...]
+const square = new Float64Array([0, 0, 1, 0, 1, 1, 0, 1]);
+const flat = rustRipsPersistence(square, 2, { maxDim: 1 });
+// Float64Array [dim, birth, death, ...]; death is Infinity for essential classes
+console.log(Array.from(flat)); // [0,0,1, 0,0,1, 0,0,1, 0,0,Infinity, 1,1,1.4142135623730951]
+
+const ring = [100, 100, 100, 100, 100,
+              100,   0,   0,   0, 100,
+              100,   0, 100,   0, 100,
+              100,   0,   0,   0, 100,
+              100, 100, 100, 100, 100];
+const { pairs } = flatPairsToPersistenceResult(rustCubicalPersistence2D(ring, 5, 5));
+console.log(pairs); // [{dimension: 0, birth: 0, death: Infinity}, {dimension: 1, birth: 0, death: 100}]
+```
+
+| Function | Input | Diagram |
+|---|---|---|
+| `rustRipsPersistence(points, dimension, options?)` | row-major point cloud | H0 to H`maxDim` |
+| `rustRipsPersistenceFromDistanceMatrix(matrix, numPoints, options?)` | `n x n`, row-major; only the strict lower triangle is read; `Infinity` = no edge | H0 to H`maxDim` |
+| `rustCubicalPersistence2D(values, width, height, { construction })` | image, x fastest; `'T'` (values on pixels, default) or `'V'` (values on vertices) | H0, H1 |
+| `rustCubicalPersistence3D(values, width, height, depth)` | volume, x fastest, then y, then z; T-construction | H0, H1 (over Z/2), H2 |
+
+Rips options: `threshold` is a diameter cutoff like GUDHI's `max_edge_length`
+(default `Infinity`, which cuts at the enclosing radius, past which every Rips
+complex is a cone, so no pair is lost); `maxDim` (default 1); `modulus`, a
+prime up to 251 (default 2); `collapse`: `'auto'` (default) runs an edge
+collapse before H2 and up, and for H1 only when the plain reduction blows up,
+`'never'` and `'always'` force it. The diagram does not depend on `collapse`.
+
+Diagrams are off-diagonal only and equal, value for value, to the engine's
+GUDHI paths: `rustRipsPersistence` to `computeRipsComplexPersistence`
+(dimensions `0..maxDim`, with `maxSimplexDimension = maxDim + 1`),
+`rustCubicalPersistence2D` to `computeCubicalPersistence2D`, and
+`rustCubicalPersistence3D` to `computeCubicalPersistence` with the default
+field Z/2 (the cubical functions take no modulus: 2D diagrams and H0, H2 of
+volumes are the same over every field, H1 of a volume is the Z/2 one).
+Rips distances are computed in double precision in GUDHI's order.
+`test/rust_core.test.mjs` checks this with `===` on the doubles, plus the
+vendored Ripser path (float32, through `Math.fround`) and committed GUDHI /
+ripser.py / CubicalRipser fixtures. Timings against GUDHI and ripser.py on the same inputs:
+[`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
 
 
 ## API Reference
@@ -1808,9 +1876,28 @@ above: the default WASM path is Hera's auction OT at a 0.01 relative-error
 tolerance while GUDHI uses POT's exact OT, so the two are not solving quite the
 same problem. Raw numbers are in the comparison report.
 
-The honest summary: tda-wasm is the only way to run this toolkit
-client-side in a browser; for batch computation on a machine you control,
-native GUDHI or ripser is faster.
+The honest summary for the class methods above: tda-wasm is the only way to
+run this toolkit client-side in a browser; for batch computation on a machine
+you control, native GUDHI or ripser is faster.
+
+The Rust persistence core (`rustRipsPersistence*`, `rustCubicalPersistence*`;
+see "Rust Persistence Core" above) is the exception for Rips and cubical
+persistence. Measured 2026-10-04 on the same inputs, in wasm against native
+Python, minimum times, single-threaded:
+
+| Case | Rust core (wasm) | Fastest correct native |
+|---|---:|---:|
+| Rips, 200 points, complete, H0-H1 | 0.74 ms | 6.19 ms (GUDHI RipsPersistence) |
+| Rips, 1000 points, threshold 0.15, H0-H1 | 3.07 ms | 14.86 ms (GUDHI RipsPersistence) |
+| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.40 ms | 6.05 ms (GUDHI RipsPersistence) |
+| Rips, 800-point circle, no threshold, H0-H1 | 165 ms | 2,546 ms (GUDHI RipsPersistence) |
+| Cubical 1024x1024, T-construction | 70 ms | 1,619 ms (GUDHI CubicalComplex) |
+| Cubical 1024x1024, V-construction | 68 ms | 503 ms (CubicalRipser) |
+| Cubical 64^3 noise, T-construction | 242 ms | 1,369 ms (GUDHI CubicalComplex) |
+
+Every row's diagram matches. Protocol, all libraries, and notes (including
+why CubicalRipser's `top_dim` mode is not counted):
+[`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
