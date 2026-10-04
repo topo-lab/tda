@@ -4,6 +4,70 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Rips H1: the edge collapse only where it pays (2026-10-05)
+
+At `maxDim` 1, `computeRipsPersistence*` reduce the uncollapsed filtration
+and fall back to the edge-collapsed one when one working column outgrows a
+budget. That budget was `max(2^20, 2m)` heap entries (m edges) on every
+input. On the benchmark torus (1,000 points, no threshold) it ran out 12 ms
+into a reduction that would have finished in about 100 ms (native), and the
+collapse and collapsed reduction that replaced it took 205 ms by themselves:
+the collapse keeps 11% of that torus's 404,484 edges (52% of a 10D cloud's)
+at a high cost per edge, so the fallback threw away a run that needed no
+help and paid more for the second one. The collapse pays where the data is
+low-dimensional at large scale: on a noisy circle it keeps 11,550 of 298,585
+edges, and the uncollapsed reduction runs to seconds.
+
+The budget now depends on that shape, read in O(1) off the sorted edge
+lengths (`rust/tda-core/src/rips/mod.rs`, `auto_limit`). If the number of
+pairs within distance r grows at least like r^2.2 between the 5% and 25%
+quantiles (`q25 / q05 <= 2.078`, a large-scale correlation-dimension
+estimate of 2.2 or more), the uncollapsed run may grow its working column to
+128 MiB (2^24 heap entries over Z/2, 2^23 over Z/p) before the collapse takes
+over; otherwise the old budget stays. Measured estimates: noisy circles and
+thin annuli 1.0-1.6, squares and spheres 1.8-2.1, tori with a thin tube (at
+most a quarter of the ring radius) 1.9-2.2, where the collapse wins; fatter
+tori and Klein bottles 2.2-2.4, cubes 2.6, 10D clouds 6.6.
+
+The diagrams do not change, every bit: the policy only picks which of two
+exact computations runs. `cargo test` checks both against brute force; the
+before/after runs below compared the sorted diagrams of the two builds bit
+for bit on 41 point clouds (native and wasm) and on the benchmark torus's
+distance matrices; the routing oracle passes.
+
+Complete Rips (no threshold), H0-H1 unless noted, before -> after; medians
+of alternated runs on a shared machine (21 rounds for these rows):
+
+| Input | wasm (`computeRipsPersistence`) | native (`tda-core`) |
+|---|---|---|
+| 2D uniform, 200 points | 0.8 -> 0.8 ms | 0.6 -> 0.6 ms |
+| 2D uniform, 1,000 points, threshold 0.15 | 3.2 -> 3.3 | 2.4 -> 2.4 |
+| sphere, 500 points, threshold 0.5, H0-H2 | 1.6 -> 1.5 | 1.2 -> 1.2 |
+| noisy circle, 800 points | 169 -> 169 | 115 -> 114 |
+| torus (R 1, r 0.4), 200 points | 1.9 -> 1.9 | 1.3 -> 1.2 |
+| torus, 1,000 points | 314 -> 138 | 236 -> 101 |
+| the same as a 1,000 x 1,000 matrix (`...FromDistanceMatrix`, 7 rounds) | 320 -> 144 | |
+| 10D uniform cloud, 300 points | 3.8 -> 3.7 | 2.8 -> 2.8 |
+| 10D uniform cloud, 1,000 points | 840 -> 100 | 653 -> 78 |
+| 10D uniform cloud, 150 points, H0-H2 | 8.2 -> 8.3 | 6.1 -> 6.1 |
+
+A wider sweep (3 to 7 rounds, wasm) finds where the choice loses: on fat tori
+whose uncollapsed reduction is about as slow as the collapse, or outgrows
+128 MiB and is then abandoned later than before. Torus with r = 0.3 and
+1,000 points +17%; r = 0.4 with 600 points +19%; r = 0.4 and 0.3 with 1,500
+points +20% and +37%; a Klein bottle of 1,000 points in R^4 +22%; the
+2,000-point benchmark torus without threshold +4%. It wins on tori with
+r = 0.35 to 0.6 (-23% to -83%), a noisier torus (-38%), a noisy circle in
+R^10 (-20%) and the 10D cloud of 2,000 points (4,546 -> 314 ms). Thin tori,
+cylinders, annuli, figure-eights, spheres, squares, cubes and 4D or 6D clouds
+take the same path as before. Memory: process RSS after one call (wasm)
+grows from 96 to 184 MiB on the 1,000-point torus and reaches about 400 MiB
+at most in the sweep (the Klein bottle, the 1,500-point torus), where the
+old policy stayed under 170 MiB; the radix heap's buckets hold two to three
+times the entries the budget counts. A 64 MiB budget would halve that and
+still fix the benchmark torus (5.5 M entries at most), but costs +58% on the
+r = 0.3 torus and +29% on the Klein bottle (native).
+
 ### Rips representatives in the Rust core; the vendored Ripser removed (2026-10-05)
 
 Representatives of Rips bars are computed by the Rust core
