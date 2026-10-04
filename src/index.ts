@@ -34,6 +34,7 @@ export type {
   RustCoreInput,
   RustRipsOptions,
   RustCubical2DOptions,
+  RustCubical3DOptions,
   NumericArray
 } from './rust_core.js';
 

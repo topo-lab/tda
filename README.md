@@ -822,7 +822,7 @@ console.log(pairs); // [{dimension: 0, birth: 0, death: Infinity}, {dimension: 1
 | `rustRipsPersistence(points, dimension, options?)` | row-major point cloud | H0 to H`maxDim` |
 | `rustRipsPersistenceFromDistanceMatrix(matrix, numPoints, options?)` | `n x n`, row-major; only the strict lower triangle is read; `Infinity` = no edge | H0 to H`maxDim` |
 | `rustCubicalPersistence2D(values, width, height, { construction })` | image, x fastest; `'T'` (values on pixels, default) or `'V'` (values on vertices) | H0, H1 |
-| `rustCubicalPersistence3D(values, width, height, depth)` | volume, x fastest, then y, then z; T-construction | H0, H1 (over Z/2), H2 |
+| `rustCubicalPersistence3D(values, width, height, depth, { modulus })` | volume, x fastest, then y, then z; T-construction; prime `modulus` (default 2) | H0, H1, H2 |
 
 Rips options: `threshold` is a diameter cutoff like GUDHI's `max_edge_length`
 (default `Infinity`, which cuts at the enclosing radius, past which every Rips
@@ -835,9 +835,9 @@ Diagrams are off-diagonal only and equal, value for value, to the engine's
 GUDHI paths: `rustRipsPersistence` to `computeRipsComplexPersistence`
 (dimensions `0..maxDim`, with `maxSimplexDimension = maxDim + 1`),
 `rustCubicalPersistence2D` to `computeCubicalPersistence2D`, and
-`rustCubicalPersistence3D` to `computeCubicalPersistence` with the default
-field Z/2 (the cubical functions take no modulus: 2D diagrams and H0, H2 of
-volumes are the same over every field, H1 of a volume is the Z/2 one).
+`rustCubicalPersistence3D` to `computeCubicalPersistence` at the same
+coefficient field (2D diagrams and H0, H2 of volumes are the same over every
+field, so only the 3D function takes a modulus; it changes H1 only).
 Rips distances are computed in double precision in GUDHI's order.
 `test/rust_core.test.mjs` checks this with `===` on the doubles, plus the
 vendored Ripser path (float32, through `Math.fround`) and committed GUDHI /

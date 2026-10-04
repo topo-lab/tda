@@ -20,15 +20,14 @@
 //! its latest facet iff `e` has the largest local index among that face's
 //! edges owned by `p`. Both tests are local to `p`.
 //!
-//! **Reduction.** The remaining positive edges are reduced over Z/2 in
-//! decreasing order with implicit coboundaries (four faces per edge), a
-//! pivot map, and each reduced column stored explicitly. H1 of a volume can
-//! depend on the field (a Möbius band's boundary loop is twice its core:
-//! it dies over Z/2, not over Z/3); this computes the Z/2 diagram, GUDHI's
-//! default `coeff_field`.
+//! **Reduction.** The remaining positive edges are reduced over Z/p in
+//! decreasing order with implicit oriented coboundaries (four faces per
+//! edge), a pivot map, and each reduced column stored explicitly. Unlike H0
+//! and H2, H1 of a volume can depend on the field (a loop winding twice
+//! around a solid torus is twice its core: zero over Z/2, not over Z/3).
 
 use super::OUTSIDE;
-use crate::field::Z2;
+use crate::field::{Field, Zp, Z2};
 use crate::heap::{Entry, MinHeap};
 use crate::pivots::PivotMap;
 use crate::Pair;
@@ -75,6 +74,11 @@ struct Tables {
     /// For an edge local: its four cofaces, each as the two voxels sharing
     /// the face (neighbourhood positions) and the face's local index in each.
     edge_cof: [[[usize; 4]; 4]; 27],
+    /// For an edge local and each of its cofaces: whether the edge has
+    /// coefficient -1 in the face's boundary (cubical orientation: the lower
+    /// face along the j-th extended axis has sign (-1)^(j-1), the upper face
+    /// the opposite).
+    edge_cof_neg: [[bool; 4]; 27],
 }
 
 fn sub(a: [i32; 3], b: [i32; 3]) -> [i32; 3] {
@@ -92,6 +96,7 @@ impl Tables {
             face_edges: [[0; 4]; 27],
             edge_others: [[0; 3]; 27],
             edge_cof: [[[0; 4]; 4]; 27],
+            edge_cof_neg: [[false; 4]; 27],
         };
         for o in 0..27 {
             let c = offs(o);
@@ -142,6 +147,18 @@ impl Tables {
                         .enumerate()
                     {
                         t.edge_cof[o][k] = [local(x), local(sub(y, x)), local(y), local(sub(x, y))];
+                        // Face position in doubled coordinates relative to
+                        // the voxel centre: the midpoint of the two voxel
+                        // centres (2x and 2y). It extends along the edge's
+                        // axis a and along one more axis f, where it sits
+                        // one step above (edge = lower face) or below it.
+                        let face = [x[0] + y[0], x[1] + y[1], x[2] + y[2]];
+                        let f = (0..3)
+                            .find(|&ax| ax != a && (face[ax] - c[ax]).abs() == 1)
+                            .expect("the face extends along one more axis");
+                        let lower = face[f] - c[f] == 1;
+                        let first = f < a; // f is the face's first extended axis
+                        t.edge_cof_neg[o][k] = lower != first;
                     }
                 }
                 2 => {
@@ -206,21 +223,22 @@ impl Grid<'_> {
         (p as isize + self.voff[o]) as usize
     }
 
-    /// Faces containing the edge with key `k` (up to four keys).
+    /// Faces containing the edge with key `k` (up to four keys), each with
+    /// whether the edge has sign -1 in that face's boundary.
     #[inline]
-    fn coboundary(&self, k: u64, out: &mut [u64; 4]) -> usize {
+    fn coboundary(&self, k: u64, out: &mut [(u64, bool); 4]) -> usize {
         let r = (k >> 8) as u32;
         let oe = (k & 31) as usize;
         let p = self.order[r as usize] as usize;
         let mut n = 0;
-        for f in &self.t.edge_cof[oe] {
+        for (f, &neg) in self.t.edge_cof[oe].iter().zip(&self.t.edge_cof_neg[oe]) {
             let ra = if f[0] == 13 { r } else { self.rank_at(p, f[0]) };
             let rb = self.rank_at(p, f[2]);
             if ra < rb {
-                out[n] = key(ra, 2, f[1]);
+                out[n] = (key(ra, 2, f[1]), neg);
                 n += 1;
             } else if rb != OUTSIDE {
-                out[n] = key(rb, 2, f[3]);
+                out[n] = (key(rb, 2, f[3]), neg);
                 n += 1;
             }
         }
@@ -255,6 +273,7 @@ pub(super) fn h0_h1(
     order: &[u32],
     rank: &[u32],
     dims: [usize; 3],
+    modulus: u32,
     out: &mut Vec<Pair>,
 ) {
     let [w, h, d] = dims;
@@ -358,21 +377,36 @@ pub(super) fn h0_h1(
     }
     drop(parent);
     drop(birth);
-    // ---- Pass 2: reduce the H1 columns, latest first. Coboundaries are
-    // four faces, so reduced columns are stored explicitly (R, without the
-    // pivot) rather than re-enumerated from the reduction matrix.
+    // ---- Pass 2: reduce the H1 columns, latest first.
     cols.reverse();
+    if modulus == 2 {
+        reduce_h1(&g, &Z2, &cols, vals, out);
+    } else {
+        reduce_h1(&g, &Zp::new(modulus), &cols, vals, out);
+    }
+}
+
+/// Cohomology reduction of the H1 columns (edges, latest first). Coboundaries
+/// are four faces, so each reduced column is stored explicitly (without its
+/// pivot) rather than re-enumerated from the reduction matrix.
+fn reduce_h1<F: Field>(g: &Grid<'_>, f: &F, cols: &[u64], vals: &[f64], out: &mut Vec<Pair>) {
     let mut pivots = PivotMap::with_capacity(cols.len());
     let mut r_off: Vec<u32> = vec![0];
-    let mut r_store: Vec<u64> = Vec::new();
-    let mut heap: MinHeap<()> = MinHeap::new();
-    let mut cof = [0u64; 4];
+    let mut r_store: Vec<Entry<F::E>> = Vec::new();
+    let mut piv_coef: Vec<F::E> = Vec::new();
+    let mut heap: MinHeap<F::E> = MinHeap::new();
+    let mut raw = [(0u64, false); 4];
+    let mut cof: Vec<Entry<F::E>> = Vec::with_capacity(4);
     let value = |k: u64| vals[(k >> 8) as usize];
-    for &e in &cols {
+    for &e in cols {
         let birth_v = value(e);
-        let n = g.coboundary(e, &mut cof);
-        let cof = &mut cof[..n];
-        cof.sort_unstable();
+        let n = g.coboundary(e, &mut raw);
+        cof.clear();
+        cof.extend(raw[..n].iter().map(|&(k, neg)| Entry {
+            key: k,
+            c: f.sign(neg),
+        }));
+        cof.sort_unstable_by_key(|x| x.key);
         let Some(&first) = cof.first() else {
             out.push(Pair {
                 dim: 1,
@@ -381,26 +415,26 @@ pub(super) fn h0_h1(
             });
             continue;
         };
-        if !pivots.contains(first) && g.apparent_edge(first).is_none() {
-            pivots.insert(first, (r_off.len() - 1) as u32);
+        if !pivots.contains(first.key) && g.apparent_edge(first.key).is_none() {
+            pivots.insert(first.key, piv_coef.len() as u32);
+            piv_coef.push(first.c);
             r_store.extend_from_slice(&cof[1..]);
             r_off.push(r_store.len() as u32);
-            if value(first) > birth_v {
+            if value(first.key) > birth_v {
                 out.push(Pair {
                     dim: 1,
                     birth: birth_v,
-                    death: value(first),
+                    death: value(first.key),
                 });
             }
             continue;
         }
         heap.clear();
-        for &k in cof.iter() {
-            heap.push(Entry { key: k, c: () });
+        for &x in &cof {
+            heap.push(x);
         }
-        let mut buf = [0u64; 4];
         loop {
-            let Some(pk) = heap.pop_pivot(&Z2).map(|x| x.key) else {
+            let Some(p) = heap.pop_pivot(f) else {
                 out.push(Pair {
                     dim: 1,
                     birth: birth_v,
@@ -408,32 +442,46 @@ pub(super) fn h0_h1(
                 });
                 break;
             };
-            if let Some(slot) = pivots.get(pk) {
+            if let Some(slot) = pivots.get(p.key) {
+                let factor = f.neg(f.mul(p.c, f.inv(piv_coef[slot as usize])));
                 let (s, t) = (
                     r_off[slot as usize] as usize,
                     r_off[slot as usize + 1] as usize,
                 );
-                for &k in &r_store[s..t] {
-                    heap.push(Entry { key: k, c: () });
+                for x in &r_store[s..t] {
+                    heap.push(Entry {
+                        key: x.key,
+                        c: f.mul(factor, x.c),
+                    });
                 }
-            } else if let Some(fe) = g.apparent_edge(pk) {
-                let n = g.coboundary(fe, &mut buf);
-                for &k in &buf[..n] {
-                    if k > pk {
-                        heap.push(Entry { key: k, c: () });
+            } else if let Some(fe) = g.apparent_edge(p.key) {
+                let n = g.coboundary(fe, &mut raw);
+                let neg = raw[..n]
+                    .iter()
+                    .find(|x| x.0 == p.key)
+                    .expect("the apparent face is a coface")
+                    .1;
+                let factor = f.neg(f.mul(p.c, f.inv(f.sign(neg))));
+                for &(k, ng) in &raw[..n] {
+                    if k > p.key {
+                        heap.push(Entry {
+                            key: k,
+                            c: f.mul(factor, f.sign(ng)),
+                        });
                     }
                 }
             } else {
-                pivots.insert(pk, (r_off.len() - 1) as u32);
-                while let Some(x) = heap.pop_pivot(&Z2) {
-                    r_store.push(x.key);
+                pivots.insert(p.key, piv_coef.len() as u32);
+                piv_coef.push(p.c);
+                while let Some(x) = heap.pop_pivot(f) {
+                    r_store.push(x);
                 }
                 r_off.push(r_store.len() as u32);
-                if value(pk) > birth_v {
+                if value(p.key) > birth_v {
                     out.push(Pair {
                         dim: 1,
                         birth: birth_v,
-                        death: value(pk),
+                        death: value(p.key),
                     });
                 }
                 break;
@@ -452,5 +500,89 @@ fn find(parent: &mut [u32], mut x: u32) -> u32 {
         let g = parent[p as usize];
         parent[x as usize] = g;
         x = g;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every edge's coboundary from the tables equals the faces containing
+    /// it and their signs computed from absolute doubled coordinates
+    /// (lower face along the j-th extended axis: (-1)^(j-1); upper: minus).
+    #[test]
+    fn coboundary_signs_match_geometry() {
+        let (w, h, d) = (3usize, 4usize, 3usize);
+        let n = w * h * d;
+        // Distinct values in a scrambled order, so owners vary.
+        let values: Vec<f64> = (0..n).map(|i| ((i * 7919) % n) as f64).collect();
+        let s = super::super::sort_padded_for_tests(&values, &[w, h, d]);
+        let (w2, h2) = (w + 2, h + 2);
+        let mut nb = [0isize; 27];
+        for (j, slot) in nb.iter_mut().enumerate() {
+            let o = offs(j);
+            *slot = (o[2] as isize * h2 as isize + o[1] as isize) * w2 as isize + o[0] as isize;
+        }
+        let early: Vec<u32> = (0..s.rank.len())
+            .map(|p| {
+                if s.rank[p] == OUTSIDE {
+                    return 0;
+                }
+                nb.iter()
+                    .enumerate()
+                    .filter(|&(_, &o)| s.rank[(p as isize + o) as usize] < s.rank[p])
+                    .fold(0u32, |m, (j, _)| m | 1 << j)
+            })
+            .collect();
+        let g = Grid {
+            order: &s.order,
+            rank: &s.rank,
+            early,
+            nb,
+            voff: [0; 27],
+            t: Tables::new(),
+        };
+        let coords = |p: usize| {
+            let x = p % w2;
+            let y = (p / w2) % h2;
+            let z = p / (w2 * h2);
+            [x as i64 - 1, y as i64 - 1, z as i64 - 1]
+        };
+        let doubled = |k: u64| {
+            let r = (k >> 8) as usize;
+            let o = offs((k & 31) as usize);
+            let v = coords(s.order[r] as usize);
+            [
+                2 * v[0] + 1 + i64::from(o[0]),
+                2 * v[1] + 1 + i64::from(o[1]),
+                2 * v[2] + 1 + i64::from(o[2]),
+            ]
+        };
+        let mut checked = 0;
+        for (r, &p) in s.order.iter().enumerate() {
+            let early = g.earlier(p as usize);
+            for &o in &g.t.edges {
+                if early & g.t.contain[o] != 0 {
+                    continue;
+                }
+                let ek = key(r as u32, 1, o);
+                let e = doubled(ek);
+                let mut out = [(0u64, false); 4];
+                let m = g.coboundary(ek, &mut out);
+                for &(fk, neg) in &out[..m] {
+                    let f = doubled(fk);
+                    let diff: Vec<usize> = (0..3).filter(|&a| f[a] != e[a]).collect();
+                    assert_eq!(diff.len(), 1, "face must differ from the edge on one axis");
+                    let x = diff[0];
+                    let lower = f[x] - e[x] == 1;
+                    let ext: Vec<usize> = (0..3).filter(|&a| f[a] % 2 == 1).collect();
+                    let j = ext.iter().position(|&a| a == x).unwrap();
+                    let coef = if lower { 1 } else { -1 } * if j == 0 { 1 } else { -1 };
+                    assert_eq!(neg, coef < 0, "edge {e:?} face {f:?}");
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 50);
     }
 }

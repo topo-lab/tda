@@ -17,9 +17,9 @@ All notable changes and fixes to this project are documented in this file.
     up to 251. Distances are computed in double precision in GUDHI's order,
     so diagrams are bit-identical to `computeRipsComplexPersistence`.
   - `rustCubicalPersistence2D` (T- and V-construction) and
-    `rustCubicalPersistence3D` (T): union-find with Alexander duality, and
-    cohomology over Z/2 for H1 of volumes. Bit-identical to the GUDHI bitmap
-    path at its default field Z/2.
+    `rustCubicalPersistence3D` (T, any prime field up to 251): union-find
+    with Alexander duality, and cohomology with oriented coboundaries for H1
+    of volumes. Bit-identical to the GUDHI bitmap path at the same field.
   - `test/rust_core.test.mjs` checks exact equality against the GUDHI paths,
     the vendored Ripser path (through `Math.fround`) and committed GUDHI
     3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 fixtures

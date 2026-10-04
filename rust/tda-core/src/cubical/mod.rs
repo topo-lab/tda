@@ -15,11 +15,11 @@
 //!   connectivities swapped, 4 for H0 and 8 for the dual.
 //! * 3D, T-construction: H0 by union-find over the cells, H2 by duality
 //!   with 6-connectivity and an exterior node, H1 by persistent cohomology
-//!   over Z/2 on the cubical cells (`cells3d.rs`).
+//!   over Z/p on the cubical cells (`cells3d.rs`).
 //!
 //! Union-find and duality do not depend on the coefficient field, so the 2D
-//! diagrams and H0, H2 of volumes hold for every field; H1 of a volume is
-//! the Z/2 diagram.
+//! diagrams and H0, H2 of volumes hold for every field; H1 of a volume can
+//! depend on it and takes a modulus.
 //!
 //! Pixels are totally ordered by (value, index), which refines the
 //! filtration; the elder rule uses that order. The diagram does not depend
@@ -78,10 +78,10 @@ fn find(parent: &mut [u32], mut x: u32) -> u32 {
 
 /// Sorted values and padded cell indices, plus the rank of each padded cell
 /// (`OUTSIDE` on the padding).
-struct Sorted {
-    vals: Vec<f64>,
-    order: Vec<u32>,
-    rank: Vec<u32>,
+pub(super) struct Sorted {
+    pub(super) vals: Vec<f64>,
+    pub(super) order: Vec<u32>,
+    pub(super) rank: Vec<u32>,
 }
 
 fn validate(values: &[f64], dims: &[usize]) -> Result<usize, Error> {
@@ -145,6 +145,12 @@ fn sort_padded(values: &[f64], dims: &[usize], padded: usize) -> Sorted {
     }
     let vals = keys.into_iter().map(from_total_key).collect();
     Sorted { vals, order, rank }
+}
+
+#[cfg(test)]
+pub(super) fn sort_padded_for_tests(values: &[f64], dims: &[usize]) -> Sorted {
+    let padded = validate(values, dims).expect("valid");
+    sort_padded(values, dims, padded)
 }
 
 /// Union-find in decreasing order over the complement, with the padding as
@@ -380,18 +386,29 @@ fn offsets_3d(w2: isize, h2: isize, all: bool) -> Vec<isize> {
 }
 
 /// Persistence of a 3D volume, T-construction (values on voxels, x
-/// fastest, then y, then z). Returns the off-diagonal H0, H1 and H2 pairs.
+/// fastest, then y, then z), with coefficients in Z/`modulus` (a prime up to
+/// 251; only H1 can depend on it). Returns the off-diagonal H0, H1 and H2
+/// pairs.
 pub fn cubical_3d(
     values: &[f64],
     width: usize,
     height: usize,
     depth: usize,
+    modulus: u32,
 ) -> Result<Vec<Pair>, Error> {
+    crate::field::check_modulus(modulus)?;
     let padded = validate(values, &[width, height, depth])?;
     let s = sort_padded(values, &[width, height, depth], padded);
     let (w2, h2) = ((width + 2) as isize, (height + 2) as isize);
     let mut out = Vec::new();
-    cells3d::h0_h1(&s.vals, &s.order, &s.rank, [width, height, depth], &mut out);
+    cells3d::h0_h1(
+        &s.vals,
+        &s.order,
+        &s.rank,
+        [width, height, depth],
+        modulus,
+        &mut out,
+    );
     sweep_down(&s, &offsets_3d(w2, h2, false), 2, &mut out);
     Ok(out)
 }
