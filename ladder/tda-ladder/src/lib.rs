@@ -4,10 +4,10 @@
 //! simplex carries the column at which it enters the lower row and the column
 //! at which it enters the upper row — and computes, over GF(p):
 //!
-//! - for CL(4), the exact indecomposable decomposition of `H_q`: the
-//!   multiplicity of each of the 76 indecomposables (55 intervals, 21
-//!   non-intervals), from the ranks of 76 alternating zigzag courses
-//!   ([`cl4`]);
+//! - for CL(n), `n ≤ 4`, the exact indecomposable decomposition of `H_q`: on
+//!   CL(4) the multiplicity of each of the 76 indecomposables (55 intervals,
+//!   21 non-intervals), from the ranks of 76 alternating zigzag courses; CL(1)
+//!   to CL(3) by extension by zero into CL(4) ([`cl4`]);
 //! - for CL(n), the source-sink interval approximation and its connected
 //!   persistence diagram ([`approx`]).
 //!

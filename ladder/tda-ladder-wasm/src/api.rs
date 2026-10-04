@@ -87,8 +87,11 @@ pub fn interval_approximation(
     })
 }
 
-/// The exact CL(4) decomposition: 76 course ranks and 76 multiplicities.
+/// The exact decomposition of `H_q` on CL(n), `n ≤ 4` (CL(1)…CL(3) by
+/// extension by zero into CL(4)): 76 course ranks and 76 multiplicities, both
+/// indexed as on CL(4).
 pub fn cl4_decompose(
+    n: u32,
     offsets: &[u32],
     vertices: &[u32],
     lower: &[u32],
@@ -96,7 +99,12 @@ pub fn cl4_decompose(
     q: u32,
     p: u32,
 ) -> Result<(Vec<u32>, Vec<u32>), LadderError> {
-    let lf = filtration(cl4::N, offsets, vertices, lower, upper)?;
+    if n == 0 || n > cl4::N {
+        return Err(LadderError::InvalidInput(format!(
+            "the exact decomposition is for CL(n) with n ≤ 4 (CL(1)…CL(3) embed in CL(4)); got n = {n}"
+        )));
+    }
+    let lf = filtration(n, offsets, vertices, lower, upper)?;
     let d = cl4::decompose(&lf, dim_arg(q)?, Field::new(p)?)?;
     let ranks = d
         .course_ranks
@@ -109,6 +117,36 @@ pub fn cl4_decompose(
         .map(|&x| count(x, "multiplicity"))
         .collect::<Result<_, _>>()?;
     Ok((ranks, mult))
+}
+
+/// The indecomposables of CL(n), `n ≤ 4`, through their extension by zero:
+/// for each, its CL(4) index, its CL(n) name (newline-separated) and its CL(n)
+/// dimension vector (`2n` entries, index `(row−1)·n + col−1`).
+pub struct ClnCatalogue {
+    pub cl4_indices: Vec<u32>,
+    pub names: String,
+    pub dimension_vectors: Vec<u32>,
+}
+
+pub fn cln_catalogue(n: u32) -> Result<ClnCatalogue, LadderError> {
+    if n == 0 || n > cl4::N {
+        return Err(LadderError::InvalidInput(format!(
+            "CL({n}) does not embed in CL(4)"
+        )));
+    }
+    let cat = cl4::cln_catalogue(n);
+    Ok(ClnCatalogue {
+        cl4_indices: cat.iter().map(|x| x.cl4_index as u32).collect(),
+        names: cat
+            .iter()
+            .map(|x| x.name.as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
+        dimension_vectors: cat
+            .iter()
+            .flat_map(|x| x.dims.iter().map(|&d| d as u32))
+            .collect(),
+    })
 }
 
 /// The course function (4.1) along `labels` (`column, row` pairs).
@@ -265,7 +303,7 @@ mod tests {
             .find(|&k| a.intervals[4 * k..4 * k + 4] == [3, 3, 3, 3])
             .unwrap();
         assert_eq!(a.delta[k], 1);
-        let (ranks, mult) = cl4_decompose(&offsets, &verts, &lower, &upper, 1, 2).unwrap();
+        let (ranks, mult) = cl4_decompose(4, &offsets, &verts, &lower, &upper, 1, 2).unwrap();
         assert_eq!(ranks.len(), 76);
         assert_eq!(mult[k], 1);
         assert_eq!(mult.iter().sum::<u32>(), 1);
@@ -275,6 +313,25 @@ mod tests {
         assert!(course_function(4, &offsets, &verts, &lower, &upper, &[3, 2, 3, 1], 1, 2).is_err());
         let cat = cl4_catalogue();
         assert_eq!(cat.names.lines().count(), 76);
+        // CL(1): a hollow triangle in both rows is H_1 = [1,1]_2 ⊔ [1,1]_1.
+        let (_, m1) = cl4_decompose(
+            1,
+            &[0, 1, 2, 3, 5, 7, 9],
+            &[0, 1, 2, 0, 1, 1, 2, 0, 2],
+            &[1; 6],
+            &[1; 6],
+            1,
+            3,
+        )
+        .unwrap();
+        let c1 = cln_catalogue(1).unwrap();
+        assert_eq!(
+            c1.names.lines().collect::<Vec<_>>(),
+            ["[1,1]_1", "[1,1]_2", "[1,1]_2 ⊔ [1,1]_1"]
+        );
+        assert_eq!(m1.iter().sum::<u32>(), 1);
+        assert_eq!(m1[c1.cl4_indices[2] as usize], 1);
+        assert!(cl4_decompose(5, &offsets, &verts, &lower, &upper, 1, 2).is_err());
         assert_eq!(cat.course_offsets.len(), 77);
     }
 }

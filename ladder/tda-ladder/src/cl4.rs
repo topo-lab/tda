@@ -1,4 +1,5 @@
-//! Exact indecomposable decomposition of CL(4) modules.
+//! Exact indecomposable decomposition of CL(4) modules — and of CL(1), CL(2),
+//! CL(3) modules through their extension by zero into CL(4).
 //!
 //! CL(4) is representation-finite (Escolar and Hiraoka, arXiv:1404.7588,
 //! Theorem 3; [HNOX] Theorem 2.22): its indecomposables are the 55 interval
@@ -26,6 +27,11 @@
 //! working field and checked invertible before use. The column order of `A`
 //! — and of every multiplicity vector here — is the 55 intervals in
 //! [`crate::ladder::intervals`] order, then N1 … N21.
+//!
+//! CL(1), CL(2) and CL(3) need no algorithm of their own: they embed in CL(4)
+//! by extension by zero (see [`padding`] for why this is exact), so
+//! [`decompose`] and [`decompose_module`] accept any `n ≤ 4` and report the
+//! summands on CL(n) ([`Decomposition::summands`], [`cln_catalogue`]).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -204,26 +210,187 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
     Ok(a)
 }
 
-/// The decomposition of a CL(4) module.
+// ---------------------------------------------------------------------------
+// CL(1) … CL(3) inside CL(4)
+// ---------------------------------------------------------------------------
+
+/// The number of padded columns when CL(n) is placed in CL(4): `4 − n`.
+///
+/// CL(n), `n ≤ 4`, is the full subquiver of CL(4) on the columns
+/// `4 − n + 1 ..= 4`, and it is convex: every path of CL(4) between two of its
+/// vertices stays inside. Extension by zero `E` sends a CL(n) module `M` to
+/// the CL(4) module that is `M` on those columns and `0` on columns
+/// `1 ..= 4 − n`, with the maps of `M` inside and zero maps out of the zero
+/// spaces; every square that meets column `4 − n` has a zero corner, so `E(M)`
+/// satisfies the commutativity relations. `E` is exact and **fully
+/// faithful**: a morphism `E(M) → E(N)` is zero on the padded columns, and on
+/// the others it is exactly a morphism `M → N`, because the arrows leaving
+/// the padded columns start at zero spaces and impose no condition. So
+/// `End E(M) ≅ End M` — `E` preserves indecomposability and isomorphism
+/// classes — and `E(⊕ L^{d(L)}) = ⊕ E(L)^{d(L)}`. By Krull–Schmidt (2.1) the
+/// CL(4) decomposition of `E(M)` is therefore made of the `E(L)` alone: every
+/// CL(4) indecomposable whose support meets the padded columns has
+/// multiplicity 0 (checked: [`check_extension_by_zero`]), and the others,
+/// restricted to the last `n` columns, are the indecomposables of CL(n) with
+/// the same multiplicities. On a filtration `E` is a shift of every entry
+/// column by `4 − n` ([`LadderFiltration::extended_by_zero`]): the padded
+/// columns hold the empty complex, whose homology is 0. Under this embedding
+/// CL(3)'s two non-intervals are N1 and N9 ([HNOX] Remark 6.1).
+pub fn padding(n: u32) -> u32 {
+    assert!((1..=N).contains(&n), "CL({n}) is not a ladder inside CL(4)");
+    N - n
+}
+
+/// An indecomposable of CL(n), `n ≤ 4`, seen through its extension by zero.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClnIndecomposable {
+    /// Index of the extension among the 76 CL(4) indecomposables.
+    pub cl4_index: usize,
+    /// The CL(4) name of the extension (`[b,d]_r`, … or `N1` … `N21`).
+    pub cl4_name: String,
+    /// The name on CL(n): an interval in CL(n) columns; a non-interval keeps
+    /// its CL(4) name when `n = 4` and is otherwise named by its CL(n)
+    /// dimension vector as `N[upper row/lower row]`, e.g. `N[121/011]` (the
+    /// papers give the non-intervals of CL(3) no names).
+    pub name: String,
+    /// The interval in CL(n) coordinates, or `None` for a non-interval.
+    pub interval: Option<Interval>,
+    /// Dimension vector on CL(n), index `(row − 1)·n + column − 1`.
+    pub dims: Vec<usize>,
+}
+
+/// The CL(n) indecomposable whose extension by zero is CL(4) indecomposable
+/// `k`, or `None` when the support of `k` meets the padded columns.
+pub fn cln_indecomposable(k: usize, n: u32) -> Option<ClnIndecomposable> {
+    let off = padding(n);
+    let d4 = dimension_vector(k);
+    let padded = (1..=off).any(|c| (1..=2u8).any(|r| d4[Vertex::new(c, r).index(N)] != 0));
+    if padded {
+        return None;
+    }
+    let dims: Vec<usize> = (1..=2u8)
+        .flat_map(|r| (off + 1..=N).map(move |c| Vertex::new(c, r)))
+        .map(|v| d4[v.index(N)])
+        .collect();
+    let cl4_name = names()[k].clone();
+    if k < INTERVALS {
+        let iv = intervals(N)[k];
+        let shift = |span: Option<(u32, u32)>| span.map(|(b, d)| (b - off, d - off));
+        let interval = Interval {
+            upper: shift(iv.upper),
+            lower: shift(iv.lower),
+        };
+        Some(ClnIndecomposable {
+            cl4_index: k,
+            cl4_name,
+            name: interval.to_string(),
+            interval: Some(interval),
+            dims,
+        })
+    } else {
+        let name = if n == N {
+            cl4_name.clone()
+        } else {
+            let row = |r: u8| -> String {
+                (1..=n)
+                    .map(|c| dims[Vertex::new(c, r).index(n)].to_string())
+                    .collect()
+            };
+            format!("N[{}/{}]", row(2), row(1))
+        };
+        Some(ClnIndecomposable {
+            cl4_index: k,
+            cl4_name,
+            name,
+            interval: None,
+            dims,
+        })
+    }
+}
+
+/// The indecomposables of CL(n), `n ≤ 4`, in CL(4) column order: 3, 11, 29
+/// and 76 of them for n = 1, 2, 3, 4.
+pub fn cln_catalogue(n: u32) -> Vec<ClnIndecomposable> {
+    (0..COUNT)
+        .filter_map(|k| cln_indecomposable(k, n))
+        .collect()
+}
+
+/// Refuse a CL(4) multiplicity vector that puts a summand on the padded
+/// columns of an extension by zero from CL(n). By [`padding`] this cannot
+/// happen; if it does, the engine has a bug, and it says so.
+pub fn check_extension_by_zero(n: u32, multiplicities: &[u64]) -> Result<(), LadderError> {
+    let off = padding(n);
+    for (k, &m) in multiplicities.iter().enumerate() {
+        if m > 0 && cln_indecomposable(k, n).is_none() {
+            return Err(LadderError::inconsistent(format!(
+                "CL({n}) embedded in CL(4) by extension by zero: the decomposition gives {} \
+                 multiplicity {m}, but its support meets the padded columns 1..={off}, which hold \
+                 zero spaces; extension by zero is fully faithful, so this cannot happen and \
+                 indicates a bug in the engine",
+                names()[k]
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// The decomposition of a CL(n) module, `n ≤ 4`, computed on CL(4).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Decomposition {
-    /// The 76 course ranks `f_c(M)`, in record order.
+    /// The length of the ladder the input lives on (1 ..= 4).
+    pub n: u32,
+    /// The 76 course ranks `f_c` of the module (extended by zero to CL(4)
+    /// when `n < 4`), in record order.
     pub course_ranks: Vec<u64>,
-    /// The multiplicity of each indecomposable, in column order.
+    /// The multiplicity of each CL(4) indecomposable, in column order. When
+    /// `n < 4` only those of [`cln_catalogue`] can be non-zero.
     pub multiplicities: Vec<u64>,
 }
 
 impl Decomposition {
-    /// Whether `M` is interval-decomposable (no N_k summand).
+    fn new(n: u32, course_ranks: Vec<u64>, multiplicities: Vec<u64>) -> Result<Self, LadderError> {
+        check_extension_by_zero(n, &multiplicities)?;
+        Ok(Decomposition {
+            n,
+            course_ranks,
+            multiplicities,
+        })
+    }
+
+    /// Whether `M` is interval-decomposable (no non-interval summand).
     pub fn is_interval_decomposable(&self) -> bool {
         self.multiplicities[INTERVALS..].iter().all(|&m| m == 0)
     }
 
-    /// The dimension vector `Σ d(L) dimv(L)`.
-    pub fn dimension_vector(&self) -> [usize; 8] {
-        let mut d = [0usize; 8];
-        for (k, &m) in self.multiplicities.iter().enumerate() {
-            for (x, y) in d.iter_mut().zip(dimension_vector(k)) {
+    /// The summands with non-zero multiplicity, on CL(n).
+    pub fn summands(&self) -> Vec<(ClnIndecomposable, u64)> {
+        self.multiplicities
+            .iter()
+            .enumerate()
+            .filter(|&(_, &m)| m > 0)
+            .map(|(k, &m)| {
+                let ind = cln_indecomposable(k, self.n)
+                    .expect("checked when the decomposition was built");
+                (ind, m)
+            })
+            .collect()
+    }
+
+    /// The multiplicities in [`cln_catalogue`]`(n)` order.
+    pub fn cln_multiplicities(&self) -> Vec<u64> {
+        cln_catalogue(self.n)
+            .iter()
+            .map(|ind| self.multiplicities[ind.cl4_index])
+            .collect()
+    }
+
+    /// The dimension vector `Σ d(L) dimv(L)` on CL(n), index
+    /// `(row − 1)·n + column − 1`.
+    pub fn dimension_vector(&self) -> Vec<usize> {
+        let mut d = vec![0usize; 2 * self.n as usize];
+        for (ind, m) in self.summands() {
+            for (x, y) in d.iter_mut().zip(&ind.dims) {
                 *x += m as usize * y;
             }
         }
@@ -257,43 +424,56 @@ pub fn solve_course_ranks(field: Field, ranks: &[u64]) -> Result<Vec<u64>, Ladde
     Ok(d.into_iter().map(|x| x as u64).collect())
 }
 
-/// The decomposition of `H_q(X)` for a CL(4) ladder filtration, from 76
-/// zigzag persistence computations.
+/// The decomposition of `H_q(X)` for a ladder filtration on CL(n), `n ≤ 4`,
+/// from 76 zigzag persistence computations. For `n < 4` the filtration is
+/// first extended by zero to CL(4) (an exact embedding, see [`padding`]).
 pub fn decompose(lf: &LadderFiltration, q: u8, field: Field) -> Result<Decomposition, LadderError> {
-    if lf.n() != N {
+    let n = lf.n();
+    if n > N {
         return Err(LadderError::invalid(format!(
-            "the exact decomposition is for CL(4); this filtration has length {}",
-            lf.n()
+            "the exact decomposition is for CL(n) with n ≤ 4 (CL(1)…CL(3) embed in CL(4)); \
+             this filtration has length {n}"
         )));
     }
-    let lf = lf.truncated(q + 1);
-    let buckets = Buckets::new(&lf);
+    let extended;
+    let lf4 = if n < N {
+        extended = lf.extended_by_zero(N);
+        &extended
+    } else {
+        lf
+    };
+    let lf4 = lf4.truncated(q + 1);
+    let buckets = Buckets::new(&lf4);
     let mut ranks = Vec::with_capacity(COUNT);
     for labels in courses() {
-        ranks.push(course_rank_prepared(&lf, &buckets, &labels, q, field)?);
+        ranks.push(course_rank_prepared(&lf4, &buckets, &labels, q, field)?);
     }
     let multiplicities = solve_course_ranks(field, &ranks)?;
-    Ok(Decomposition {
-        course_ranks: ranks,
-        multiplicities,
-    })
+    Decomposition::new(n, ranks, multiplicities)
 }
 
-/// The decomposition of an explicit CL(4) module, with course ranks by dense
-/// linear algebra.
+/// The decomposition of an explicit CL(n) module, `n ≤ 4`, with course ranks
+/// by dense linear algebra (on its extension by zero when `n < 4`).
 pub fn decompose_module(m: &Module, field: Field) -> Result<Decomposition, LadderError> {
-    if m.n() != N {
-        return Err(LadderError::invalid("the exact decomposition is for CL(4)"));
+    let n = m.n();
+    if n > N {
+        return Err(LadderError::invalid(
+            "the exact decomposition is for CL(n) with n ≤ 4",
+        ));
     }
+    let extended;
+    let m4 = if n < N {
+        extended = m.embed(N, padding(n));
+        &extended
+    } else {
+        m
+    };
     let ranks: Vec<u64> = courses()
         .iter()
-        .map(|labels| m.tour_rank(field, labels) as u64)
+        .map(|labels| m4.tour_rank(field, labels) as u64)
         .collect();
     let multiplicities = solve_course_ranks(field, &ranks)?;
-    Ok(Decomposition {
-        course_ranks: ranks,
-        multiplicities,
-    })
+    Decomposition::new(n, ranks, multiplicities)
 }
 
 /// An independent decomposition that uses no course at all: by Auslander's
@@ -638,6 +818,192 @@ mod tests {
             .chain(&by_type[3])
             .collect();
         assert_eq!(rank_of(&a4), 29);
+    }
+
+    /// The CL(n) modules of the catalogue: CL(4) indecomposables supported
+    /// on the last n columns, restricted to them.
+    fn cln_modules(field: Field, n: u32) -> Vec<(ClnIndecomposable, Module)> {
+        let mods = indecomposables(field);
+        cln_catalogue(n)
+            .into_iter()
+            .map(|ind| {
+                let m = mods[ind.cl4_index].columns(padding(n) + 1, N);
+                (ind, m)
+            })
+            .collect()
+    }
+
+    /// CL(n) as `n` grows: 3, 11, 29 and 76 indecomposables; the intervals of
+    /// CL(n) are exactly the shifted CL(4) intervals on the last n columns;
+    /// CL(1) and CL(2) have no non-interval, CL(3) has two — N1 and N9 under
+    /// this embedding, with the dimension vectors of [HNOX] Remark 6.1 — and
+    /// every restriction is a brick (fully faithful embedding).
+    #[test]
+    fn cln_catalogue_counts_and_remark_6_1() {
+        for (n, count) in [(1u32, 3usize), (2, 11), (3, 29), (4, 76)] {
+            let cat = cln_catalogue(n);
+            assert_eq!(cat.len(), count, "CL({n})");
+            let mut ivs: Vec<Interval> = cat.iter().filter_map(|x| x.interval).collect();
+            ivs.sort();
+            let mut want = intervals(n);
+            want.sort();
+            assert_eq!(ivs, want, "CL({n}) intervals");
+            for x in cat.iter().filter(|x| x.interval.is_some()) {
+                assert_eq!(x.name, x.interval.unwrap().to_string());
+            }
+            for p in [2u32, 3, 32749] {
+                let f = Field::new(p).unwrap();
+                for (ind, m) in cln_modules(f, n) {
+                    assert_eq!(m.dims(), &ind.dims[..]);
+                    assert!(m.is_commutative(f));
+                    assert_eq!(end_dim(f, &m), 1, "CL({n}) {} over GF({p})", ind.name);
+                    assert_eq!(m.embed(N, padding(n)), indecomposables(f)[ind.cl4_index]);
+                }
+            }
+        }
+        let non: Vec<(String, String, Vec<usize>)> = cln_catalogue(3)
+            .into_iter()
+            .filter(|x| x.interval.is_none())
+            .map(|x| (x.cl4_name, x.name, x.dims))
+            .collect();
+        assert_eq!(
+            non,
+            vec![
+                (
+                    "N1".to_string(),
+                    "N[121/011]".to_string(),
+                    vec![0, 1, 1, 1, 2, 1]
+                ),
+                (
+                    "N9".to_string(),
+                    "N[110/121]".to_string(),
+                    vec![1, 2, 1, 1, 1, 0]
+                ),
+            ]
+        );
+        assert!(cln_catalogue(2).iter().all(|x| x.interval.is_some()));
+        assert_eq!(cln_catalogue(4)[60].name, "N6");
+    }
+
+    fn assert_theorem_3_24(lf: &LadderFiltration, q: u8, f: Field, d: &Decomposition) {
+        // For an interval-decomposable module the interval approximation is
+        // the multiplicity function (Theorem 3.24), on the same CL(n).
+        let n = lf.n();
+        let idx = crate::ladder::IntervalIndex::new(n);
+        let mut want = vec![0i64; idx.len()];
+        for (ind, m) in d.summands() {
+            want[idx.index(&ind.interval.expect("interval-decomposable"))] += m as i64;
+        }
+        let a = crate::approx::approximate(lf, q, f).unwrap();
+        assert_eq!(a.delta, want, "Theorem 3.24 on CL({n})");
+    }
+
+    /// CL(1) … CL(3) from data: the zigzag decomposition of the extension by
+    /// zero equals the Hom-dimension decomposition and the dense course
+    /// decomposition of the explicit homology module, the summands' CL(n)
+    /// dimension vectors add up to it, and interval-decomposable results agree
+    /// with the interval approximation computed on CL(n) itself.
+    #[test]
+    fn cln_random_filtrations_match_oracles() {
+        let mut rng = SplitMix64::new(1234);
+        let large = 2_147_483_647u32;
+        for n in 1..=3u32 {
+            for trial in 0..24 {
+                let lf = if trial % 2 == 0 {
+                    random_ladder(&mut rng, n, 7, 0.6, 0.4)
+                } else {
+                    clique_ladder(&mut rng, 7, n, 2)
+                };
+                for p in [2u32, 3, large] {
+                    let f = Field::new(p).unwrap();
+                    for q in 0..=1u8 {
+                        let zz = decompose(&lf, q, f).unwrap();
+                        assert_eq!(zz.n, n);
+                        let h = homology_module(&lf, q, f).unwrap();
+                        assert_eq!(
+                            zz,
+                            decompose_module(&h, f).unwrap(),
+                            "CL({n}) trial {trial} p={p}"
+                        );
+                        let hom = decompose_module_by_hom(&h.embed(N, padding(n)), f).unwrap();
+                        assert_eq!(zz.multiplicities, hom, "CL({n}) trial {trial} p={p} q={q}");
+                        assert_eq!(zz.dimension_vector(), h.dims().to_vec());
+                        if zz.is_interval_decomposable() {
+                            assert_theorem_3_24(&lf, q, f, &zz);
+                        } else {
+                            assert_eq!(n, 3, "CL(1) and CL(2) are interval-decomposable");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Constructed direct sums of CL(n) indecomposables, realized as
+    /// filtrations (`models::realize_module`), decompose back exactly from
+    /// data over GF(2), GF(3) and GF(2^31 − 1): every indecomposable alone and
+    /// random sums, named in CL(n) coordinates.
+    #[test]
+    fn cln_realized_sums_decompose_exactly() {
+        use crate::models::realize_module;
+        let mut rng = SplitMix64::new(77);
+        for p in [2u32, 3, 2_147_483_647] {
+            let f = Field::new(p).unwrap();
+            for n in 1..=3u32 {
+                let mods = cln_modules(f, n);
+                let mut cases: Vec<Vec<usize>> = (0..mods.len()).map(|i| vec![i]).collect();
+                for _ in 0..6 {
+                    cases.push(
+                        (0..rng.range(2, 5))
+                            .map(|_| rng.below(mods.len() as u64) as usize)
+                            .collect(),
+                    );
+                }
+                for case in cases {
+                    let mut m = Module::zero(n);
+                    let mut want = vec![0u64; COUNT];
+                    for &i in &case {
+                        m = m.direct_sum(&mods[i].1);
+                        want[mods[i].0.cl4_index] += 1;
+                    }
+                    let lf = realize_module(&m).unwrap();
+                    assert_eq!(lf.n(), n);
+                    let d = decompose(&lf, 1, f).unwrap();
+                    assert_eq!(d.multiplicities, want, "CL({n}) over GF({p}): {case:?}");
+                    for (ind, mult) in d.summands() {
+                        assert_eq!(
+                            mult,
+                            case.iter().filter(|&&i| mods[i].0 == ind).count() as u64
+                        );
+                    }
+                    if d.is_interval_decomposable() {
+                        assert_theorem_3_24(&lf, 1, f, &d);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The support check refuses a summand on the padded columns.
+    #[test]
+    fn extension_by_zero_check_refuses_padded_summands() {
+        let mut mult = vec![0u64; COUNT];
+        // [1,1]_1 lives on column 1, which is padding for CL(3).
+        mult[0] = 1;
+        let err = check_extension_by_zero(3, &mult).unwrap_err();
+        assert!(err.to_string().contains("padded columns 1..=1"), "{err}");
+        assert!(check_extension_by_zero(4, &mult).is_ok());
+        let n1 = names().iter().position(|x| x == "N1").unwrap();
+        let mut ok = vec![0u64; COUNT];
+        ok[n1] = 2;
+        assert!(check_extension_by_zero(3, &ok).is_ok());
+        assert!(check_extension_by_zero(2, &ok).is_err());
+        // A CL(5) filtration is refused.
+        let lf5 = random_ladder(&mut SplitMix64::new(1), 5, 4, 0.5, 0.3);
+        assert!(decompose(&lf5, 1, Field::gf2())
+            .unwrap_err()
+            .to_string()
+            .contains("n ≤ 4"));
     }
 
     #[test]
