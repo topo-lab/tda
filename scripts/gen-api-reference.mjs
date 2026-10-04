@@ -142,6 +142,49 @@ const GROUPS = [
     ]
   },
   {
+    title: 'Typed-array results, fused build + persistence, and complex handles',
+    blurb:
+      'The same complexes and pairs as the object methods above, bit for bit, ' +
+      'without crossing the JS/wasm boundary once per simplex. `compute*Flat` ' +
+      'returns the complex as typed arrays (`.flat`: `vertices` Int32Array, ' +
+      '`offsets` Uint32Array of length n + 1, `filtrations` Float64Array) and ' +
+      'builds `.simplices` objects only on first read. `compute*Pipeline` builds ' +
+      'the complex and its persistence in one call and copies the complex out ' +
+      'only with `{ withSimplices: true }`. `build*Handle` keeps the simplex tree ' +
+      'in wasm until `dispose()`; the wasm heap is invisible to the JS collector, ' +
+      'so dispose (or `using`) is the contract and the finalizer is only a net.',
+    methods: [
+      'computeRipsComplexFlat',
+      'computeRipsPipeline',
+      'buildRipsComplexHandle',
+      'computeWeightedAlphaComplexFlat',
+      'computeWeightedAlphaPipeline',
+      'buildWeightedAlphaComplexHandle',
+      'computeCechComplexFlat',
+      'computeCechPipeline',
+      'buildCechComplexHandle',
+      'computeEllipsoidRipsComplexFlat',
+      'computeEllipsoidRipsPipeline',
+      'buildEllipsoidRipsComplexHandle',
+      'computeEllipsoidCechComplexFlat',
+      'computeEllipsoidCechPipeline',
+      'buildEllipsoidCechComplexHandle',
+      'computeWingComplexFlat',
+      'computeWingPipeline',
+      'buildWingComplexHandle',
+      'computeBoxFiltrationFlat',
+      'computeBoxFiltrationPipeline',
+      'buildBoxFiltrationHandle',
+      'computeKFoldCoverComplexFlat',
+      'computeKFoldCoverPipeline',
+      'buildKFoldCoverComplexHandle',
+      'computePersistenceFlat',
+      'computeCubicalPersistenceFlat',
+      'computeCubicalPersistenceFromVertices2DFlat',
+      'complexHandleCount'
+    ]
+  },
+  {
     title: 'Lifecycle and utilities',
     blurb: 'Module loading and teardown. Every other method throws until `initialize()` resolves.',
     methods: ['initialize', 'isInitialized', 'dispose']
@@ -257,6 +300,35 @@ function extractMethods() {
 const NOT_TO_CLAIM = Symbol('what-not-to-claim');
 
 const HONESTY = [
+  // Typed-array / fused / handle variants: the builder's own rows plus the ABI
+  // row. Listed first because the lookup takes the first matching pattern.
+  ['computeWeightedAlphaComplexFlat', ['Alpha', 'Flat typed-array ABI']],
+  ['computeWeightedAlphaPipeline', ['Alpha', 'Flat typed-array ABI']],
+  ['buildWeightedAlphaComplexHandle', ['Alpha', 'Flat typed-array ABI']],
+  ['computeKFoldCoverComplexFlat', ['k-fold cover', 'Flat typed-array ABI']],
+  ['computeKFoldCoverPipeline', ['k-fold cover', 'Flat typed-array ABI']],
+  ['buildKFoldCoverComplexHandle', ['k-fold cover', 'Flat typed-array ABI']],
+  ['computeRipsComplexFlat', ['Rips', 'Flat typed-array ABI']],
+  ['computeRipsPipeline', ['Rips', 'Flat typed-array ABI']],
+  ['buildRipsComplexHandle', ['Rips', 'Flat typed-array ABI']],
+  ['computeCechComplexFlat', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['computeCechPipeline', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['buildCechComplexHandle', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['computeEllipsoidRipsComplexFlat', ['Ellipsoid complex', 'Flat typed-array ABI']],
+  ['computeEllipsoidRipsPipeline', ['Ellipsoid complex', 'Flat typed-array ABI']],
+  ['buildEllipsoidRipsComplexHandle', ['Ellipsoid complex', 'Flat typed-array ABI']],
+  ['computeEllipsoidCechComplexFlat', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
+  ['computeEllipsoidCechPipeline', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
+  ['buildEllipsoidCechComplexHandle', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
+  ['computeWingComplexFlat', ['Wing', 'Flat typed-array ABI']],
+  ['computeWingPipeline', ['Wing', 'Flat typed-array ABI']],
+  ['buildWingComplexHandle', ['Wing', 'Flat typed-array ABI']],
+  ['computeBoxFiltrationFlat', ['Box filtration', 'Box filtration: quantization', 'Flat typed-array ABI']],
+  ['computeBoxFiltrationPipeline', ['Box filtration', 'Box filtration: quantization', 'Flat typed-array ABI']],
+  ['buildBoxFiltrationHandle', ['Box filtration', 'Box filtration: quantization', 'Flat typed-array ABI']],
+  ['computePersistenceFlat', ['Flat typed-array ABI']],
+  ['complexHandleCount', ['Flat typed-array ABI']],
+  ['computeCechComplex', ['Geometry provenance', 'Čech: filtration monotonicity']],
   ['computeWeightedAlphaComplex', ['Alpha', 'Alpha cutoff', 'Geometry provenance']],
   ['computeAlphaComplexPersistence', ['Alpha']],
   ['computeKFoldCoverComplex', ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses']],
@@ -267,7 +339,6 @@ const HONESTY = [
   ['computeRipsComplexPersistence', ['Rips']],
   ['computeRipsPersistenceRipserWithRepresentatives*', ['Rips', 'Ripser representative cycles']],
   ['computeRipsPersistenceRipser*', ['Rips']],
-  ['computeCechComplex', ['Geometry provenance']],
   ['computeEllipsoidRipsComplex', ['Ellipsoid complex', 'Ellipsoid solver', 'q = 1 equals Rips']],
   ['computeEllipsoidCechComplex', ['Ellipsoidal \u010cech complex', 'Ellipsoidal \u010cech solver', 'Ellipsoidal \u010cech: filtration monotonicity']],
   ['computeEllipsoidGeometry', ['Ellipsoid complex', 'Ellipsoid oracles']],

@@ -20,8 +20,10 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include <utility>
 
@@ -159,6 +161,28 @@ void fillSimplexTree(SimplexTree& simplex_tree, SimplexRange simplices) {
   }
 }
 
+/// One extraction for every builder: build*Tree() constructs the simplex
+/// tree, the object entry points are extractSimplexData(build*Tree(...)), and
+/// the typed-array entry points read the same tree (see FLAT TYPED-ARRAY ABI).
+std::vector<SimplexData> extractSimplexData(const SimplexTree& simplex_tree) {
+  std::vector<SimplexData> result;
+  result.reserve(simplex_tree.num_simplices());
+
+  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
+    std::vector<int> vertices;
+    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
+    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
+
+    for (const auto vertex : vertex_range) {
+      vertices.push_back(static_cast<int>(vertex));
+    }
+
+    result.emplace_back(std::move(vertices), simplex_tree.filtration(f_simplex));
+  }
+
+  return result;
+}
+
 }  // namespace
 
 namespace {
@@ -176,9 +200,9 @@ namespace {
 ///        complex) is asking for nothing, so the TypeScript wrapper rejects a
 ///        non-positive cutoff outright and sends the sentinel only for an
 ///        omitted argument.
-std::vector<SimplexData> computeWeightedAlphaComplex3D(
+SimplexTree buildWeightedAlphaTree3D(
     const std::vector<double>& coords,
-    double max_squared_radius = 0.0) {
+    double max_squared_radius) {
 
   if (coords.size() % kCoordsPerPoint3D != 0) {
     throw std::invalid_argument(
@@ -212,25 +236,13 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
   SimplexTree simplex_tree;
   fillSimplexTree(simplex_tree,
                   tdageom::weighted_alpha_complex_3d(coords, threshold));
+  return simplex_tree;
+}
 
-  // Extract simplices
-  std::vector<SimplexData> result;
-  result.reserve(simplex_tree.num_simplices());
-
-  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
-    std::vector<int> vertices;
-    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
-    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
-
-    for (const auto vertex : vertex_range) {
-      vertices.push_back(static_cast<int>(vertex));
-    }
-
-    const double filtration_value = simplex_tree.filtration(f_simplex);
-    result.emplace_back(std::move(vertices), filtration_value);
-  }
-
-  return result;
+std::vector<SimplexData> computeWeightedAlphaComplex3D(
+    const std::vector<double>& coords,
+    double max_squared_radius = 0.0) {
+  return extractSimplexData(buildWeightedAlphaTree3D(coords, max_squared_radius));
 }
 
 //=============================================================================
@@ -290,7 +302,15 @@ struct KFoldCoverData {
 ///        non-positive cutoff outright and sends the sentinel only for an
 ///        omitted argument.
 /// @param max_simplex_dim Cap the emitted simplex dimension (mosaic is 3D).
-KFoldCoverData computeKFoldCoverComplex(
+/// The k-fold simplex tree plus the mosaic/diagnostics the
+/// legacy KFoldCoverData carries. `complex.simplices` is dropped once the tree
+/// holds them.
+struct KFoldTree {
+  SimplexTree tree;
+  tdageom::KFoldCoverComplex complex;
+};
+
+KFoldTree buildKFoldTree(
     const std::vector<double>& points,
     int k,
     double max_squared_radius,
@@ -312,26 +332,29 @@ KFoldCoverData computeKFoldCoverComplex(
                                ? max_squared_radius
                                : std::numeric_limits<double>::infinity();
 
-  const tdageom::KFoldCoverComplex complex =
+  KFoldTree built;
+  built.complex =
       tdageom::kfold_cover_complex_3d(points, k, threshold, max_simplex_dim);
 
   // Route through the simplex tree so the emitted order matches every other
   // complex in this module (faces before cofaces, GUDHI filtration order).
-  SimplexTree simplex_tree;
-  fillSimplexTree(simplex_tree, complex.simplices);
+  fillSimplexTree(built.tree, built.complex.simplices);
+  built.complex.simplices.clear();
+  built.complex.simplices.shrink_to_fit();
+  return built;
+}
+
+KFoldCoverData computeKFoldCoverComplex(
+    const std::vector<double>& points,
+    int k,
+    double max_squared_radius,
+    int max_simplex_dim) {
+  const KFoldTree built =
+      buildKFoldTree(points, k, max_squared_radius, max_simplex_dim);
+  const tdageom::KFoldCoverComplex& complex = built.complex;
 
   KFoldCoverData result;
-  result.simplices.reserve(simplex_tree.num_simplices());
-  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
-    std::vector<int> vertices;
-    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
-    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
-    for (const auto vertex : vertex_range) {
-      vertices.push_back(static_cast<int>(vertex));
-    }
-    result.simplices.emplace_back(std::move(vertices),
-                                  simplex_tree.filtration(f_simplex));
-  }
+  result.simplices = extractSimplexData(built.tree);
 
   result.mosaicVertices = complex.mosaic_vertices;
   result.numMosaicCells = complex.diagnostics.num_mosaic_cells;
@@ -373,25 +396,6 @@ void validateRipsDistanceMatrix(
         std::to_string(distance_matrix.size()) + " but expected " +
         std::to_string(expected_size));
   }
-}
-
-std::vector<SimplexData> extractSimplexData(const SimplexTree& simplex_tree) {
-  std::vector<SimplexData> result;
-  result.reserve(simplex_tree.num_simplices());
-
-  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
-    std::vector<int> vertices;
-    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
-    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
-
-    for (const auto vertex : vertex_range) {
-      vertices.push_back(static_cast<int>(vertex));
-    }
-
-    result.emplace_back(std::move(vertices), simplex_tree.filtration(f_simplex));
-  }
-
-  return result;
 }
 
 }  // namespace
@@ -443,11 +447,11 @@ std::vector<SimplexData> computeRipsComplexFromDistanceMatrixManual(
 /// Compute a GUDHI-native Rips complex from a flattened row-major distance
 /// matrix. The full matrix is converted to the random-access matrix shape
 /// expected by Gudhi::rips_complex::Rips_complex.
-std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
+SimplexTree buildRipsTreeFromDistanceMatrix(
     const std::vector<double>& distance_matrix,
     int num_points,
     double max_edge_length,
-    int max_simplex_dimension = 3) {
+    int max_simplex_dimension) {
   validateRipsDistanceMatrix(distance_matrix, num_points, max_simplex_dimension);
 
   std::vector<std::vector<double>> matrix(
@@ -473,7 +477,16 @@ std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
     simplex_tree.prune_above_dimension(0);
   }
 
-  return extractSimplexData(simplex_tree);
+  return simplex_tree;
+}
+
+std::vector<SimplexData> computeRipsComplexFromDistanceMatrix(
+    const std::vector<double>& distance_matrix,
+    int num_points,
+    double max_edge_length,
+    int max_simplex_dimension = 3) {
+  return extractSimplexData(buildRipsTreeFromDistanceMatrix(
+      distance_matrix, num_points, max_edge_length, max_simplex_dimension));
 }
 
 /// Compute Euclidean distance between two points
@@ -534,18 +547,27 @@ std::vector<double> computeRipsDistanceMatrix(
 
 /// Compute a GUDHI-native Rips complex from a point cloud.
 /// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
+SimplexTree buildRipsTree(
+    const std::vector<double>& points,
+    int dimension,
+    double max_edge_length,
+    int max_simplex_dimension) {
+  const auto distance_matrix = computeRipsDistanceMatrix(points, dimension);
+
+  return buildRipsTreeFromDistanceMatrix(
+      distance_matrix,
+      static_cast<int>(points.size() / static_cast<std::size_t>(dimension)),
+      max_edge_length,
+      max_simplex_dimension);
+}
+
 std::vector<SimplexData> computeRipsComplex(
     const std::vector<double>& points,
     int dimension,
     double max_edge_length,
     int max_simplex_dimension = 3) {
-  const auto distance_matrix = computeRipsDistanceMatrix(points, dimension);
-
-  return computeRipsComplexFromDistanceMatrix(
-      distance_matrix,
-      static_cast<int>(points.size() / static_cast<std::size_t>(dimension)),
-      max_edge_length,
-      max_simplex_dimension);
+  return extractSimplexData(
+      buildRipsTree(points, dimension, max_edge_length, max_simplex_dimension));
 }
 
 /// Compute a Rips complex from a point cloud using the retained manual
@@ -571,11 +593,11 @@ std::vector<SimplexData> computeRipsComplexManual(
 /// Compute Čech complex from point cloud
 /// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
 /// Uses minimal enclosing ball (MEB) radius for filtration (exact geometry)
-std::vector<SimplexData> computeCechComplex(
+SimplexTree buildCechTree(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
-    int max_simplex_dimension = 3) {
+    int max_simplex_dimension) {
 
   if (dimension <= 0) {
     throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
@@ -600,25 +622,16 @@ std::vector<SimplexData> computeCechComplex(
   fillSimplexTree(simplex_tree,
                   tdageom::cech_complex(points, dimension, max_radius,
                                         max_simplex_dimension));
+  return simplex_tree;
+}
 
-  // Extract simplices
-  std::vector<SimplexData> result;
-  result.reserve(simplex_tree.num_simplices());
-
-  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
-    std::vector<int> vertices;
-    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
-    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
-
-    for (const auto vertex : vertex_range) {
-      vertices.push_back(static_cast<int>(vertex));
-    }
-
-    const double filtration_value = simplex_tree.filtration(f_simplex);
-    result.emplace_back(std::move(vertices), filtration_value);
-  }
-
-  return result;
+std::vector<SimplexData> computeCechComplex(
+    const std::vector<double>& points,
+    int dimension,
+    double max_radius,
+    int max_simplex_dimension = 3) {
+  return extractSimplexData(
+      buildCechTree(points, dimension, max_radius, max_simplex_dimension));
 }
 
 //=============================================================================
@@ -705,13 +718,13 @@ tdageom::EllipsoidOptions makeEllipsoidOptions(
 /// @param max_filtration Cutoff on the emitted filtration value (the
 ///        Rips-comparable 2 * radius scale, same units as a Rips edge length).
 ///        Non-positive means no cutoff.
-std::vector<SimplexData> computeEllipsoidRipsComplex(
+SimplexTree buildEllipsoidRipsTree(
     const std::vector<double>& points,
     int dimension,
     int neighborhood_size,
     double axes_ratio,
-    int max_simplex_dimension = 2,
-    double max_filtration = 0.0) {
+    int max_simplex_dimension,
+    double max_filtration) {
 
   const tdageom::EllipsoidOptions options = makeEllipsoidOptions(
       points, dimension, neighborhood_size, axes_ratio, max_filtration);
@@ -738,7 +751,19 @@ std::vector<SimplexData> computeEllipsoidRipsComplex(
     simplex_tree.expansion(max_simplex_dimension);
   }
 
-  return extractSimplexData(simplex_tree);
+  return simplex_tree;
+}
+
+std::vector<SimplexData> computeEllipsoidRipsComplex(
+    const std::vector<double>& points,
+    int dimension,
+    int neighborhood_size,
+    double axes_ratio,
+    int max_simplex_dimension = 2,
+    double max_filtration = 0.0) {
+  return extractSimplexData(buildEllipsoidRipsTree(
+      points, dimension, neighborhood_size, axes_ratio, max_simplex_dimension,
+      max_filtration));
 }
 
 //=============================================================================
@@ -772,13 +797,13 @@ std::vector<SimplexData> computeEllipsoidRipsComplex(
 ///        computeEllipsoidRipsComplex). Non-positive means no cutoff. Note that
 ///        computeCechComplex, the Euclidean MEB-based builder, emits the RADIUS
 ///        instead, so comparing the two means dividing this one by two.
-std::vector<SimplexData> computeEllipsoidCechComplex(
+SimplexTree buildEllipsoidCechTree(
     const std::vector<double>& points,
     int dimension,
     int neighborhood_size,
     double axes_ratio,
-    int max_simplex_dimension = 2,
-    double max_filtration = 0.0) {
+    int max_simplex_dimension,
+    double max_filtration) {
 
   tdageom::EllipsoidCechOptions options;
   options.fit = makeEllipsoidOptions(points, dimension, neighborhood_size,
@@ -797,7 +822,19 @@ std::vector<SimplexData> computeEllipsoidCechComplex(
   // complex in this module (faces before cofaces, GUDHI filtration order).
   SimplexTree simplex_tree;
   fillSimplexTree(simplex_tree, complex.simplices);
-  return extractSimplexData(simplex_tree);
+  return simplex_tree;
+}
+
+std::vector<SimplexData> computeEllipsoidCechComplex(
+    const std::vector<double>& points,
+    int dimension,
+    int neighborhood_size,
+    double axes_ratio,
+    int max_simplex_dimension = 2,
+    double max_filtration = 0.0) {
+  return extractSimplexData(buildEllipsoidCechTree(
+      points, dimension, neighborhood_size, axes_ratio, max_simplex_dimension,
+      max_filtration));
 }
 
 /// Fitted ellipsoid geometry, for renderers that want to draw the ellipsoids
@@ -845,13 +882,13 @@ std::vector<double> computeEllipsoidGeometry(
 /// `normals_or_k` is either a single integer k >= 2 (estimate normals by
 /// osculating-circle fit on k nearest neighbours) or a flat 2n array of
 /// supplied unit normals (exact-sampling / fixture mode).
-std::vector<SimplexData> computeWingComplex(
+SimplexTree buildWingTree(
     const std::vector<double>& points2d,
     double q,
     double theta,
     const std::vector<double>& normals_or_k,
-    int max_simplex_dimension = 3,
-    double max_eps = std::numeric_limits<double>::infinity()) {
+    int max_simplex_dimension,
+    double max_eps) {
   if (points2d.size() % 2 != 0) {
     throw std::invalid_argument(
         "Wing complex is 2D only: points2d length must be even, got " +
@@ -897,7 +934,18 @@ std::vector<SimplexData> computeWingComplex(
     }
     simplex_tree.expansion(max_simplex_dimension);
   }
-  return extractSimplexData(simplex_tree);
+  return simplex_tree;
+}
+
+std::vector<SimplexData> computeWingComplex(
+    const std::vector<double>& points2d,
+    double q,
+    double theta,
+    const std::vector<double>& normals_or_k,
+    int max_simplex_dimension = 3,
+    double max_eps = std::numeric_limits<double>::infinity()) {
+  return extractSimplexData(buildWingTree(points2d, q, theta, normals_or_k,
+                                          max_simplex_dimension, max_eps));
 }
 
 /// The wings the wing complex was built from, for renderers that want to draw
@@ -1037,6 +1085,32 @@ struct BoxFiltrationData {
 /// @param max_simplex_dim Cap the emitted simplex dimension.
 /// @param include_box_extents Copy out the grown boxes at every step. Costs
 ///        (m + 1) * n * 2 * dimension doubles, so it is opt-in.
+/// The box simplex tree plus the grown boxes and diagnostics.
+/// `filtration.simplices` is dropped once the tree holds them.
+struct BoxTree {
+  SimplexTree tree;
+  tdageom::BoxFiltrationResult filtration;
+};
+
+BoxTree buildBoxTree(
+    const std::vector<double>& points,
+    int dimension,
+    double step_size,
+    double alpha,
+    int max_steps,
+    int max_simplex_dim) {
+  BoxTree built;
+  built.filtration = tdageom::box_filtration(
+      points, dimension, step_size, alpha, max_steps, max_simplex_dim);
+
+  // Route through the simplex tree so the emitted order matches every other
+  // complex in this module (faces before cofaces, GUDHI filtration order).
+  fillSimplexTree(built.tree, built.filtration.simplices);
+  built.filtration.simplices.clear();
+  built.filtration.simplices.shrink_to_fit();
+  return built;
+}
+
 BoxFiltrationData computeBoxFiltration(
     const std::vector<double>& points,
     int dimension,
@@ -1045,27 +1119,12 @@ BoxFiltrationData computeBoxFiltration(
     int max_steps,
     int max_simplex_dim,
     bool include_box_extents) {
-
-  const tdageom::BoxFiltrationResult filtration = tdageom::box_filtration(
-      points, dimension, step_size, alpha, max_steps, max_simplex_dim);
-
-  // Route through the simplex tree so the emitted order matches every other
-  // complex in this module (faces before cofaces, GUDHI filtration order).
-  SimplexTree simplex_tree;
-  fillSimplexTree(simplex_tree, filtration.simplices);
+  const BoxTree built = buildBoxTree(points, dimension, step_size, alpha,
+                                     max_steps, max_simplex_dim);
+  const tdageom::BoxFiltrationResult& filtration = built.filtration;
 
   BoxFiltrationData result;
-  result.simplices.reserve(simplex_tree.num_simplices());
-  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
-    std::vector<int> vertices;
-    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
-    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
-    for (const auto vertex : vertex_range) {
-      vertices.push_back(static_cast<int>(vertex));
-    }
-    result.simplices.emplace_back(std::move(vertices),
-                                  simplex_tree.filtration(f_simplex));
-  }
+  result.simplices = extractSimplexData(built.tree);
 
   if (include_box_extents) result.boxExtents = filtration.box_extents;
   result.dimension = filtration.dimension;
@@ -1370,22 +1429,12 @@ std::vector<PersistencePair> computeCubicalPersistenceFromVertices2D(
 // PERSISTENT HOMOLOGY
 //=============================================================================
 
-/// Compute persistence from simplicial complex
-std::vector<PersistencePair> computePersistence(
-    const std::vector<SimplexData>& simplices,
-    int coeff_field = 2) {
-
-  if (simplices.empty()) {
-    throw std::invalid_argument("Cannot compute persistence from empty complex");
-  }
-
-  // Build simplex tree from simplices
-  SimplexTree simplex_tree;
-
-  for (const auto& simplex : simplices) {
-    simplex_tree.insert_simplex_and_subfaces(simplex.vertices, simplex.filtration);
-  }
-
+/// Persistence of a simplex tree that is already built. The
+/// legacy computePersistence rebuilds the tree from SimplexData and calls
+/// this; the fused and handle entry points call it on the builder's own tree.
+std::vector<PersistencePair> persistencePairsOfTree(
+    SimplexTree& simplex_tree,
+    int coeff_field) {
   // Compute persistence
   // persistence_dim_max=true: without it GUDHI skips homology in the
   // complex's top dimension (issues #2, #3)
@@ -1408,6 +1457,25 @@ std::vector<PersistencePair> computePersistence(
   }
 
   return result;
+}
+
+/// Compute persistence from simplicial complex
+std::vector<PersistencePair> computePersistence(
+    const std::vector<SimplexData>& simplices,
+    int coeff_field = 2) {
+
+  if (simplices.empty()) {
+    throw std::invalid_argument("Cannot compute persistence from empty complex");
+  }
+
+  // Build simplex tree from simplices
+  SimplexTree simplex_tree;
+
+  for (const auto& simplex : simplices) {
+    simplex_tree.insert_simplex_and_subfaces(simplex.vertices, simplex.filtration);
+  }
+
+  return persistencePairsOfTree(simplex_tree, coeff_field);
 }
 
 /// Filter persistence pairs by minimum lifetime
@@ -2851,6 +2919,492 @@ emscripten::val computeRipsPersistenceRipserWithRepresentativesFromDistanceMatri
       distance_matrix, num_points, max_dim, threshold, modulus, representative_dims));
 }
 
+//=============================================================================
+// FLAT TYPED-ARRAY ABI
+//=============================================================================
+// Inputs: one JS array or Float64Array per argument, copied once into a
+// std::vector by emscripten::convertJSArrayToNumberVector (a single bulk
+// TypedArray.prototype.set; measured as fast as malloc + HEAPF64.set, with no
+// manual free).
+// Outputs: one plain JS object per call whose arrays are produced by
+// typed_memory_view(...).slice(), i.e. one bulk copy out of the wasm heap:
+//   simplices: { vertices: Int32Array (concatenated, GUDHI vertex order),
+//                offsets: Uint32Array (n + 1, CSR),
+//                filtrations: Float64Array (n) }
+//   pairs:     Float64Array [dimension, birth, death] * m
+// Fused (*Pipeline): build + persistence in one call on the builder's own
+// simplex tree; the complex leaves wasm only when with_simplices is true.
+// Handles (*Handle + complexHandle*): the simplex tree stays in wasm under an
+// integer id until complexHandleFree(id).
+
+namespace flatabi {
+
+using emscripten::val;
+
+/// Marks an exception thrown by the persistence stage of a fused or handle
+/// call, so the wrapper can report it under the same prefix the two-call path
+/// uses ("Persistence computation failed: ...").
+constexpr const char* kPersistenceStage = "[persistence] ";
+
+template <typename T>
+val copyOut(const std::vector<T>& v) {
+  return val(emscripten::typed_memory_view(v.size(), v.data())).call<val>("slice");
+}
+
+std::vector<double> doublesIn(const val& array) {
+  return emscripten::convertJSArrayToNumberVector<double>(array);
+}
+
+/// The simplex tree in filtration order, same order and same per-simplex
+/// vertex order as extractSimplexData, as three typed arrays.
+val simplicesOf(const SimplexTree& simplex_tree) {
+  const auto& range = simplex_tree.filtration_simplex_range();
+  std::size_t total_vertices = 0;
+  for (const auto& f_simplex : range) {
+    total_vertices += static_cast<std::size_t>(simplex_tree.dimension(f_simplex) + 1);
+  }
+  std::vector<std::int32_t> vertices;
+  std::vector<std::uint32_t> offsets;
+  std::vector<double> filtrations;
+  vertices.reserve(total_vertices);
+  offsets.reserve(range.size() + 1);
+  filtrations.reserve(range.size());
+  offsets.push_back(0);
+  for (const auto& f_simplex : range) {
+    for (const auto vertex : simplex_tree.simplex_vertex_range(f_simplex)) {
+      vertices.push_back(static_cast<std::int32_t>(vertex));
+    }
+    offsets.push_back(static_cast<std::uint32_t>(vertices.size()));
+    filtrations.push_back(simplex_tree.filtration(f_simplex));
+  }
+  val out = val::object();
+  out.set("vertices", copyOut(vertices));
+  out.set("offsets", copyOut(offsets));
+  out.set("filtrations", copyOut(filtrations));
+  return out;
+}
+
+val pairsOf(const std::vector<PersistencePair>& pairs) {
+  std::vector<double> flat;
+  flat.reserve(pairs.size() * 3);
+  for (const auto& pair : pairs) {
+    flat.push_back(static_cast<double>(pair.dimension));
+    flat.push_back(pair.birth);
+    flat.push_back(pair.death);
+  }
+  return copyOut(flat);
+}
+
+/// The legacy two-call path rebuilds the tree from the emitted list with
+/// insert_simplex_and_subfaces in filtration order, which LOWERS any face
+/// whose value exceeds one of its cofaces' (it never raises one): the
+/// persistence it reports is that of f'(t) = min over cofaces-or-self of f.
+/// Builders whose values come from separate per-simplex geometry (Čech MEB
+/// radii) emit 1-ulp violations, so the fused/handle paths apply the same
+/// lowering to the builder's own tree, top dimension down, and restore the raw
+/// values afterwards so a handle's simplices() still match the builder output.
+class LowerToCofaceMinimum {
+ public:
+  explicit LowerToCofaceMinimum(SimplexTree& simplex_tree) : tree_(simplex_tree) {
+    const int top = tree_.dimension();
+    if (top < 1) return;
+    std::vector<std::vector<SimplexTree::Simplex_handle>> by_dimension(
+        static_cast<std::size_t>(top) + 1);
+    for (auto sh : tree_.complex_simplex_range()) {
+      by_dimension[static_cast<std::size_t>(tree_.dimension(sh))].push_back(sh);
+    }
+    for (int d = top; d >= 1; --d) {
+      for (auto sh : by_dimension[static_cast<std::size_t>(d)]) {
+        const double value = tree_.filtration(sh);
+        for (auto facet : tree_.boundary_simplex_range(sh)) {
+          const double facet_value = tree_.filtration(facet);
+          if (facet_value > value) {
+            changed_.emplace_back(facet, facet_value);
+            tree_.assign_filtration(facet, value);
+          }
+        }
+      }
+    }
+    if (!changed_.empty()) tree_.clear_filtration();
+  }
+  ~LowerToCofaceMinimum() {
+    if (changed_.empty()) return;
+    // Restore in reverse so a face lowered twice gets its original value back.
+    for (auto it = changed_.rbegin(); it != changed_.rend(); ++it) {
+      tree_.assign_filtration(it->first, it->second);
+    }
+    tree_.clear_filtration();
+  }
+  LowerToCofaceMinimum(const LowerToCofaceMinimum&) = delete;
+  LowerToCofaceMinimum& operator=(const LowerToCofaceMinimum&) = delete;
+
+ private:
+  SimplexTree& tree_;
+  std::vector<std::pair<SimplexTree::Simplex_handle, double>> changed_;
+};
+
+val pairsOfTree(SimplexTree& simplex_tree, int coeff_field) {
+  try {
+    const LowerToCofaceMinimum lowered(simplex_tree);
+    return pairsOf(persistencePairsOfTree(simplex_tree, coeff_field));
+  } catch (const std::exception& error) {
+    throw std::runtime_error(std::string(kPersistenceStage) + error.what());
+  }
+}
+
+// ---- per-builder extras ---------------------------------------------------
+
+SimplexTree& treeOf(SimplexTree& tree) { return tree; }
+SimplexTree& treeOf(KFoldTree& built) { return built.tree; }
+SimplexTree& treeOf(BoxTree& built) { return built.tree; }
+
+void addExtras(val&, const SimplexTree&, bool) {}
+
+void addExtras(val& out, const KFoldTree& built, bool) {
+  const auto& subsets = built.complex.mosaic_vertices;
+  // Fixed width when every subset has the same size (always k in practice),
+  // CSR offsets otherwise.
+  const std::size_t width = subsets.empty() ? 0 : subsets.front().size();
+  bool uniform = true;
+  std::size_t total = 0;
+  for (const auto& subset : subsets) {
+    uniform = uniform && subset.size() == width;
+    total += subset.size();
+  }
+  std::vector<std::int32_t> flat;
+  flat.reserve(total);
+  std::vector<std::uint32_t> offsets;
+  if (!uniform) offsets.reserve(subsets.size() + 1);
+  if (!uniform) offsets.push_back(0);
+  for (const auto& subset : subsets) {
+    flat.insert(flat.end(), subset.begin(), subset.end());
+    if (!uniform) offsets.push_back(static_cast<std::uint32_t>(flat.size()));
+  }
+  out.set("mosaicVertices", copyOut(flat));
+  out.set("mosaicWidth", uniform ? static_cast<int>(width) : 0);
+  if (!uniform) out.set("mosaicOffsets", copyOut(offsets));
+  out.set("mosaicCount", static_cast<double>(subsets.size()));
+  const auto& d = built.complex.diagnostics;
+  out.set("numMosaicCells", static_cast<double>(d.num_mosaic_cells));
+  out.set("numOctahedra", static_cast<double>(d.num_octahedra));
+  out.set("numTopRhomboids", static_cast<double>(d.num_top_rhomboids));
+  out.set("numClampedCells", static_cast<double>(d.clamped_cells));
+  out.set("numExactSignFallbacks", static_cast<double>(d.exact_sign_fallbacks));
+  out.set("numIntervalAnomalies", static_cast<double>(d.interval_anomalies));
+  out.set("usedExactFallback", d.used_exact_fallback);
+  out.set("squaredRadiusBound", d.squared_radius_bound);
+}
+
+void addExtras(val& out, const BoxTree& built, bool include_box_extents) {
+  const auto& f = built.filtration;
+  if (include_box_extents) out.set("boxExtents", copyOut(f.box_extents));
+  out.set("dimension", f.dimension);
+  out.set("numBoxes", f.num_boxes);
+  out.set("numSteps", f.num_steps);
+  out.set("stepSize", f.step_size);
+  out.set("alpha", f.alpha);
+  out.set("maxBirthStep", f.max_birth_step);
+  out.set("numEdges", static_cast<double>(f.num_edges));
+  out.set("numExpansions", static_cast<double>(f.num_expansions));
+  out.set("numDescentSteps", static_cast<double>(f.num_descent_steps));
+  out.set("numIterationCapHits", static_cast<double>(f.num_iteration_cap_hits));
+}
+
+// ---- the three result shapes ----------------------------------------------
+
+template <typename Built>
+val flatResult(Built built, bool extra_flag = false) {
+  val out = simplicesOf(treeOf(built));
+  addExtras(out, built, extra_flag);
+  return out;
+}
+
+template <typename Built>
+val pipelineResult(Built built, int coeff_field, bool with_simplices,
+                   bool extra_flag = false) {
+  val out = val::object();
+  addExtras(out, built, extra_flag);
+  SimplexTree& simplex_tree = treeOf(built);
+  if (with_simplices) out.set("simplices", simplicesOf(simplex_tree));
+  if (simplex_tree.num_simplices() == 0) {
+    out.set("empty", true);
+    return out;
+  }
+  out.set("pairs", pairsOfTree(simplex_tree, coeff_field));
+  return out;
+}
+
+std::unordered_map<int, std::unique_ptr<SimplexTree>>& handleRegistry() {
+  static std::unordered_map<int, std::unique_ptr<SimplexTree>> registry;
+  return registry;
+}
+int g_next_handle = 1;
+
+SimplexTree& heldTree(int id) {
+  auto& registry = handleRegistry();
+  const auto it = registry.find(id);
+  if (it == registry.end()) {
+    throw std::invalid_argument("complex handle " + std::to_string(id) +
+                                " is unknown or has been freed");
+  }
+  return *it->second;
+}
+
+template <typename Built>
+val handleResult(Built built, bool extra_flag = false) {
+  val out = val::object();
+  addExtras(out, built, extra_flag);
+  SimplexTree& simplex_tree = treeOf(built);
+  const double num_simplices = static_cast<double>(simplex_tree.num_simplices());
+  const int id = g_next_handle++;
+  handleRegistry().emplace(id, std::make_unique<SimplexTree>(std::move(simplex_tree)));
+  out.set("id", id);
+  out.set("numSimplices", num_simplices);
+  return out;
+}
+
+}  // namespace flatabi
+
+// ---- builders: flat / pipeline / handle -----------------------------------
+// Same validation and same tree construction as the legacy entry points (they
+// share build*Tree); only the input copy and the result shape differ.
+
+emscripten::val ripsComplexFlat(const emscripten::val& points, int dimension,
+                                double max_edge_length, int max_simplex_dimension) {
+  return flatabi::flatResult(buildRipsTree(flatabi::doublesIn(points), dimension,
+                                           max_edge_length, max_simplex_dimension));
+}
+emscripten::val ripsPipeline(const emscripten::val& points, int dimension,
+                             double max_edge_length, int max_simplex_dimension,
+                             int coeff_field, bool with_simplices) {
+  return flatabi::pipelineResult(
+      buildRipsTree(flatabi::doublesIn(points), dimension, max_edge_length,
+                    max_simplex_dimension),
+      coeff_field, with_simplices);
+}
+emscripten::val ripsHandle(const emscripten::val& points, int dimension,
+                           double max_edge_length, int max_simplex_dimension) {
+  return flatabi::handleResult(buildRipsTree(flatabi::doublesIn(points), dimension,
+                                             max_edge_length, max_simplex_dimension));
+}
+emscripten::val weightedAlphaComplexFlat(const emscripten::val& coords,
+                                         double max_squared_radius) {
+  return flatabi::flatResult(
+      buildWeightedAlphaTree3D(flatabi::doublesIn(coords), max_squared_radius));
+}
+emscripten::val weightedAlphaPipeline(const emscripten::val& coords,
+                                      double max_squared_radius, int coeff_field,
+                                      bool with_simplices) {
+  return flatabi::pipelineResult(
+      buildWeightedAlphaTree3D(flatabi::doublesIn(coords), max_squared_radius),
+      coeff_field, with_simplices);
+}
+emscripten::val weightedAlphaHandle(const emscripten::val& coords,
+                                    double max_squared_radius) {
+  return flatabi::handleResult(
+      buildWeightedAlphaTree3D(flatabi::doublesIn(coords), max_squared_radius));
+}
+
+emscripten::val kFoldCoverComplexFlat(const emscripten::val& points, int k,
+                                      double max_squared_radius, int max_simplex_dim) {
+  return flatabi::flatResult(buildKFoldTree(flatabi::doublesIn(points), k,
+                                            max_squared_radius, max_simplex_dim));
+}
+emscripten::val kFoldCoverPipeline(const emscripten::val& points, int k,
+                                   double max_squared_radius, int max_simplex_dim,
+                                   int coeff_field, bool with_simplices) {
+  return flatabi::pipelineResult(
+      buildKFoldTree(flatabi::doublesIn(points), k, max_squared_radius, max_simplex_dim),
+      coeff_field, with_simplices);
+}
+emscripten::val kFoldCoverHandle(const emscripten::val& points, int k,
+                                 double max_squared_radius, int max_simplex_dim) {
+  return flatabi::handleResult(buildKFoldTree(flatabi::doublesIn(points), k,
+                                              max_squared_radius, max_simplex_dim));
+}
+
+emscripten::val cechComplexFlat(const emscripten::val& points, int dimension,
+                                double max_radius, int max_simplex_dimension) {
+  return flatabi::flatResult(buildCechTree(flatabi::doublesIn(points), dimension,
+                                           max_radius, max_simplex_dimension));
+}
+emscripten::val cechPipeline(const emscripten::val& points, int dimension,
+                             double max_radius, int max_simplex_dimension,
+                             int coeff_field, bool with_simplices) {
+  return flatabi::pipelineResult(
+      buildCechTree(flatabi::doublesIn(points), dimension, max_radius,
+                    max_simplex_dimension),
+      coeff_field, with_simplices);
+}
+emscripten::val cechHandle(const emscripten::val& points, int dimension,
+                           double max_radius, int max_simplex_dimension) {
+  return flatabi::handleResult(buildCechTree(flatabi::doublesIn(points), dimension,
+                                             max_radius, max_simplex_dimension));
+}
+
+emscripten::val ellipsoidRipsComplexFlat(const emscripten::val& points, int dimension,
+                                         int neighborhood_size, double axes_ratio,
+                                         int max_simplex_dimension, double max_filtration) {
+  return flatabi::flatResult(buildEllipsoidRipsTree(
+      flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
+      max_simplex_dimension, max_filtration));
+}
+emscripten::val ellipsoidRipsPipeline(const emscripten::val& points, int dimension,
+                                      int neighborhood_size, double axes_ratio,
+                                      int max_simplex_dimension, double max_filtration,
+                                      int coeff_field, bool with_simplices) {
+  return flatabi::pipelineResult(
+      buildEllipsoidRipsTree(flatabi::doublesIn(points), dimension, neighborhood_size,
+                             axes_ratio, max_simplex_dimension, max_filtration),
+      coeff_field, with_simplices);
+}
+emscripten::val ellipsoidRipsHandle(const emscripten::val& points, int dimension,
+                                    int neighborhood_size, double axes_ratio,
+                                    int max_simplex_dimension, double max_filtration) {
+  return flatabi::handleResult(buildEllipsoidRipsTree(
+      flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
+      max_simplex_dimension, max_filtration));
+}
+
+emscripten::val ellipsoidCechComplexFlat(const emscripten::val& points, int dimension,
+                                         int neighborhood_size, double axes_ratio,
+                                         int max_simplex_dimension, double max_filtration) {
+  return flatabi::flatResult(buildEllipsoidCechTree(
+      flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
+      max_simplex_dimension, max_filtration));
+}
+emscripten::val ellipsoidCechPipeline(const emscripten::val& points, int dimension,
+                                      int neighborhood_size, double axes_ratio,
+                                      int max_simplex_dimension, double max_filtration,
+                                      int coeff_field, bool with_simplices) {
+  return flatabi::pipelineResult(
+      buildEllipsoidCechTree(flatabi::doublesIn(points), dimension, neighborhood_size,
+                             axes_ratio, max_simplex_dimension, max_filtration),
+      coeff_field, with_simplices);
+}
+emscripten::val ellipsoidCechHandle(const emscripten::val& points, int dimension,
+                                    int neighborhood_size, double axes_ratio,
+                                    int max_simplex_dimension, double max_filtration) {
+  return flatabi::handleResult(buildEllipsoidCechTree(
+      flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
+      max_simplex_dimension, max_filtration));
+}
+
+emscripten::val wingComplexFlat(const emscripten::val& points2d, double q, double theta,
+                                const emscripten::val& normals_or_k,
+                                int max_simplex_dimension, double max_eps) {
+  return flatabi::flatResult(buildWingTree(flatabi::doublesIn(points2d), q, theta,
+                                           flatabi::doublesIn(normals_or_k),
+                                           max_simplex_dimension, max_eps));
+}
+emscripten::val wingPipeline(const emscripten::val& points2d, double q, double theta,
+                             const emscripten::val& normals_or_k,
+                             int max_simplex_dimension, double max_eps,
+                             int coeff_field, bool with_simplices) {
+  return flatabi::pipelineResult(
+      buildWingTree(flatabi::doublesIn(points2d), q, theta,
+                    flatabi::doublesIn(normals_or_k), max_simplex_dimension, max_eps),
+      coeff_field, with_simplices);
+}
+emscripten::val wingHandle(const emscripten::val& points2d, double q, double theta,
+                           const emscripten::val& normals_or_k,
+                           int max_simplex_dimension, double max_eps) {
+  return flatabi::handleResult(buildWingTree(flatabi::doublesIn(points2d), q, theta,
+                                             flatabi::doublesIn(normals_or_k),
+                                             max_simplex_dimension, max_eps));
+}
+
+emscripten::val boxFiltrationFlat(const emscripten::val& points, int dimension,
+                                  double step_size, double alpha, int max_steps,
+                                  int max_simplex_dim, bool include_box_extents) {
+  return flatabi::flatResult(
+      buildBoxTree(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
+                   max_simplex_dim),
+      include_box_extents);
+}
+emscripten::val boxFiltrationPipeline(const emscripten::val& points, int dimension,
+                                      double step_size, double alpha, int max_steps,
+                                      int max_simplex_dim, bool include_box_extents,
+                                      int coeff_field, bool with_simplices) {
+  return flatabi::pipelineResult(
+      buildBoxTree(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
+                   max_simplex_dim),
+      coeff_field, with_simplices, include_box_extents);
+}
+emscripten::val boxFiltrationHandle(const emscripten::val& points, int dimension,
+                                    double step_size, double alpha, int max_steps,
+                                    int max_simplex_dim, bool include_box_extents) {
+  return flatabi::handleResult(
+      buildBoxTree(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
+                   max_simplex_dim),
+      include_box_extents);
+}
+
+// ---- handles ---------------------------------------------------------------
+
+emscripten::val complexHandleSimplices(int id) {
+  return flatabi::simplicesOf(flatabi::heldTree(id));
+}
+emscripten::val complexHandlePersistence(int id, int coeff_field) {
+  SimplexTree& simplex_tree = flatabi::heldTree(id);
+  emscripten::val out = emscripten::val::object();
+  if (simplex_tree.num_simplices() == 0) {
+    out.set("empty", true);
+    return out;
+  }
+  out.set("pairs", flatabi::pairsOfTree(simplex_tree, coeff_field));
+  return out;
+}
+bool complexHandleFree(int id) { return flatabi::handleRegistry().erase(id) > 0; }
+int complexHandleCount() { return static_cast<int>(flatabi::handleRegistry().size()); }
+
+// ---- persistence on flat input ---------------------------------------------
+
+/// Persistence of a complex the caller holds as flat typed arrays (the same
+/// layout the flat builders return). Same tree construction as
+/// computePersistence: insert_simplex_and_subfaces in the given order.
+emscripten::val persistenceFlat(const emscripten::val& vertices_in,
+                                const emscripten::val& offsets_in,
+                                const emscripten::val& filtrations_in,
+                                int coeff_field) {
+  const auto vertices = emscripten::convertJSArrayToNumberVector<int>(vertices_in);
+  const auto offsets = emscripten::convertJSArrayToNumberVector<unsigned>(offsets_in);
+  const auto filtrations = flatabi::doublesIn(filtrations_in);
+  if (offsets.size() != filtrations.size() + 1 || offsets.front() != 0 ||
+      offsets.back() != vertices.size()) {
+    throw std::invalid_argument(
+        "flat simplices: offsets must have length n + 1, start at 0 and end at "
+        "vertices.length");
+  }
+  if (filtrations.empty()) {
+    throw std::invalid_argument("Cannot compute persistence from empty complex");
+  }
+  SimplexTree simplex_tree;
+  for (std::size_t i = 0; i < filtrations.size(); ++i) {
+    if (offsets[i + 1] < offsets[i]) {
+      throw std::invalid_argument("flat simplices: offsets must be non-decreasing");
+    }
+    simplex_tree.insert_simplex_and_subfaces(
+        std::span<const int>(vertices.data() + offsets[i], offsets[i + 1] - offsets[i]),
+        filtrations[i]);
+  }
+  return flatabi::pairsOf(persistencePairsOfTree(simplex_tree, coeff_field));
+}
+
+emscripten::val cubicalPersistenceFlat(const emscripten::val& dimensions_in,
+                                       const emscripten::val& values_in,
+                                       int coeff_field) {
+  return flatabi::pairsOf(computeCubicalPersistence(
+      emscripten::convertJSArrayToNumberVector<unsigned>(dimensions_in),
+      flatabi::doublesIn(values_in), coeff_field));
+}
+
+emscripten::val cubicalVertexPersistenceFlat(const emscripten::val& values_in,
+                                             unsigned width, unsigned height) {
+  return flatabi::pairsOf(
+      computeCubicalPersistenceFromVertices2D(values_in, width, height));
+}
+
 } // namespace gudhi_wasm
 
 //=============================================================================
@@ -3053,4 +3607,37 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
            &computeFilteredZigzagPersistenceFastFromFlat);
   function("createInsertOperation", &createInsertOperation);
   function("createRemoveOperation", &createRemoveOperation);
+
+  // Flat typed-array ABI
+  function("ripsComplexFlat", &ripsComplexFlat);
+  function("ripsPipeline", &ripsPipeline);
+  function("ripsHandle", &ripsHandle);
+  function("weightedAlphaComplexFlat", &weightedAlphaComplexFlat);
+  function("weightedAlphaPipeline", &weightedAlphaPipeline);
+  function("weightedAlphaHandle", &weightedAlphaHandle);
+  function("kFoldCoverComplexFlat", &kFoldCoverComplexFlat);
+  function("kFoldCoverPipeline", &kFoldCoverPipeline);
+  function("kFoldCoverHandle", &kFoldCoverHandle);
+  function("cechComplexFlat", &cechComplexFlat);
+  function("cechPipeline", &cechPipeline);
+  function("cechHandle", &cechHandle);
+  function("ellipsoidRipsComplexFlat", &ellipsoidRipsComplexFlat);
+  function("ellipsoidRipsPipeline", &ellipsoidRipsPipeline);
+  function("ellipsoidRipsHandle", &ellipsoidRipsHandle);
+  function("ellipsoidCechComplexFlat", &ellipsoidCechComplexFlat);
+  function("ellipsoidCechPipeline", &ellipsoidCechPipeline);
+  function("ellipsoidCechHandle", &ellipsoidCechHandle);
+  function("wingComplexFlat", &wingComplexFlat);
+  function("wingPipeline", &wingPipeline);
+  function("wingHandle", &wingHandle);
+  function("boxFiltrationFlat", &boxFiltrationFlat);
+  function("boxFiltrationPipeline", &boxFiltrationPipeline);
+  function("boxFiltrationHandle", &boxFiltrationHandle);
+  function("complexHandleSimplices", &complexHandleSimplices);
+  function("complexHandlePersistence", &complexHandlePersistence);
+  function("complexHandleFree", &complexHandleFree);
+  function("complexHandleCount", &complexHandleCount);
+  function("persistenceFlat", &persistenceFlat);
+  function("cubicalPersistenceFlat", &cubicalPersistenceFlat);
+  function("cubicalVertexPersistenceFlat", &cubicalVertexPersistenceFlat);
 }

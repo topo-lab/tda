@@ -14,6 +14,15 @@ export {
 // Re-export types
 export * from './persistent_cohomology_types.js';
 export * from './types.js';
+// Flat typed-array ABI: lazy object layer, flat persistence
+// results, ComplexHandle, and the fused-call result/option types.
+export * from './flat_abi.js';
+export type {
+  PipelineOptions,
+  PipelineFlatResult,
+  KFoldExtras,
+  BoxExtras
+} from './persistent_cohomology.js';
 
 // Mapper instrument (pure TypeScript, no WASM; also importable as 'tda-wasm/mapper')
 export * from './mapper/index.js';
