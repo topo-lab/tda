@@ -1888,13 +1888,13 @@ Python, minimum times, single-threaded:
 
 | Case | Rust core (wasm) | Fastest correct native |
 |---|---:|---:|
-| Rips, 200 points, complete, H0-H1 | 0.74 ms | 6.19 ms (GUDHI RipsPersistence) |
-| Rips, 1000 points, threshold 0.15, H0-H1 | 3.07 ms | 14.86 ms (GUDHI RipsPersistence) |
-| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.40 ms | 6.05 ms (GUDHI RipsPersistence) |
-| Rips, 800-point circle, no threshold, H0-H1 | 165 ms | 2,546 ms (GUDHI RipsPersistence) |
-| Cubical 1024x1024, T-construction | 70 ms | 1,619 ms (GUDHI CubicalComplex) |
-| Cubical 1024x1024, V-construction | 68 ms | 503 ms (CubicalRipser) |
-| Cubical 64^3 noise, T-construction | 242 ms | 1,369 ms (GUDHI CubicalComplex) |
+| Rips, 200 points, complete, H0-H1 | 0.75 ms | 6.81 ms (GUDHI RipsPersistence) |
+| Rips, 1000 points, threshold 0.15, H0-H1 | 3.04 ms | 14.73 ms (GUDHI RipsPersistence) |
+| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.43 ms | 5.86 ms (GUDHI RipsPersistence) |
+| Rips, 800-point circle, no threshold, H0-H1 | 151 ms | 2,832 ms (GUDHI RipsPersistence) |
+| Cubical 1024x1024, T-construction | 72 ms | 1,652 ms (GUDHI CubicalComplex) |
+| Cubical 1024x1024, V-construction | 69 ms | 512 ms (CubicalRipser) |
+| Cubical 64^3 noise, T-construction | 235 ms | 1,405 ms (GUDHI CubicalComplex) |
 
 Every row's diagram matches. Protocol, all libraries, and notes (including
 why CubicalRipser's `top_dim` mode is not counted):

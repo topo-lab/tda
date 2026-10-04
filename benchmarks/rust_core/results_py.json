@@ -10,7 +10,7 @@
  "results": {
   "rips2d_200_complete": {
    "GUDHI RipsPersistence": {
-    "first_ms": 11.917666997760534,
+    "first_ms": 10.468041989952326,
     "result": {
      "0": {
       "finite": 199,
@@ -23,12 +23,12 @@
       "total_persistence": 1.1167705683444047
      }
     },
-    "min_ms": 6.194541929289699,
-    "median_ms": 7.298958953469992,
+    "min_ms": 6.808709003962576,
+    "median_ms": 7.246959023177624,
     "runs": 9
    },
    "ripser.py": {
-    "first_ms": 9.706416982226074,
+    "first_ms": 10.572416009381413,
     "result": {
      "0": {
       "finite": 199,
@@ -41,12 +41,12 @@
       "total_persistence": 1.1167705953121185
      }
     },
-    "min_ms": 7.479834021069109,
-    "median_ms": 8.537249988876283,
+    "min_ms": 8.453916059806943,
+    "median_ms": 8.997500059194863,
     "runs": 9
    },
    "GUDHI RipsComplex + simplex tree": {
-    "first_ms": 659.960541059263,
+    "first_ms": 728.1570830382407,
     "result": {
      "0": {
       "finite": 199,
@@ -59,14 +59,14 @@
       "total_persistence": 1.1167705683444045
      }
     },
-    "min_ms": 625.3291670000181,
-    "median_ms": 640.9931670641527,
+    "min_ms": 659.1321669984609,
+    "median_ms": 699.0601250436157,
     "runs": 9
    }
   },
   "rips2d_1000_t015": {
    "GUDHI RipsPersistence": {
-    "first_ms": 17.500833957456052,
+    "first_ms": 18.450042000040412,
     "result": {
      "0": {
       "finite": 999,
@@ -79,12 +79,12 @@
       "total_persistence": 2.5151151089991512
      }
     },
-    "min_ms": 14.860042021609843,
-    "median_ms": 16.714249970391393,
+    "min_ms": 14.725165907293558,
+    "median_ms": 16.23400009702891,
     "runs": 9
    },
    "ripser.py": {
-    "first_ms": 29.393832897767425,
+    "first_ms": 30.899208039045334,
     "result": {
      "0": {
       "finite": 999,
@@ -97,12 +97,12 @@
       "total_persistence": 2.515115116722882
      }
     },
-    "min_ms": 24.25991604104638,
-    "median_ms": 30.44474998023361,
+    "min_ms": 28.557125013321638,
+    "median_ms": 31.93887509405613,
     "runs": 9
    },
    "GUDHI RipsComplex + simplex tree": {
-    "first_ms": 212.39237498957664,
+    "first_ms": 227.88758401293308,
     "result": {
      "0": {
       "finite": 999,
@@ -115,14 +115,14 @@
       "total_persistence": 2.515115108999151
      }
     },
-    "min_ms": 193.97145800758153,
-    "median_ms": 208.0379999242723,
+    "min_ms": 220.87916696909815,
+    "median_ms": 234.46549999061972,
     "runs": 9
    }
   },
   "rips3d_sphere500_t05_H2": {
    "GUDHI RipsPersistence": {
-    "first_ms": 8.000875008292496,
+    "first_ms": 8.627082919701934,
     "result": {
      "0": {
       "finite": 499,
@@ -140,12 +140,12 @@
       "total_persistence": 0.006542623221028665
      }
     },
-    "min_ms": 6.047792034223676,
-    "median_ms": 6.340416031889617,
+    "min_ms": 5.861417041160166,
+    "median_ms": 6.781375035643578,
     "runs": 9
    },
    "ripser.py": {
-    "first_ms": 22.52224995754659,
+    "first_ms": 23.66483397781849,
     "result": {
      "0": {
       "finite": 499,
@@ -163,12 +163,12 @@
       "total_persistence": 0.006542623043060303
      }
     },
-    "min_ms": 22.628667065873742,
-    "median_ms": 24.932750035077333,
+    "min_ms": 22.532708942890167,
+    "median_ms": 24.994667037390172,
     "runs": 9
    },
    "GUDHI RipsComplex + simplex tree": {
-    "first_ms": 98.08541601523757,
+    "first_ms": 102.43454191368073,
     "result": {
      "0": {
       "finite": 499,
@@ -186,14 +186,14 @@
       "total_persistence": 0.006542623221028665
      }
     },
-    "min_ms": 87.62741694226861,
-    "median_ms": 95.0604579411447,
+    "min_ms": 98.15320803318173,
+    "median_ms": 102.60683402884752,
     "runs": 9
    }
   },
   "rips2d_circle800_inf": {
    "GUDHI RipsPersistence": {
-    "first_ms": 2620.6480839755386,
+    "first_ms": 3036.875875084661,
     "result": {
      "0": {
       "finite": 799,
@@ -206,12 +206,12 @@
       "total_persistence": 2.424045854897401
      }
     },
-    "min_ms": 2546.4909999864176,
-    "median_ms": 2548.9377080230042,
+    "min_ms": 2831.7944169975817,
+    "median_ms": 3038.3845838950947,
     "runs": 3
    },
    "ripser.py": {
-    "first_ms": 2841.9897080166265,
+    "first_ms": 3168.4831669554114,
     "result": {
      "0": {
       "finite": 799,
@@ -224,14 +224,14 @@
       "total_persistence": 2.424045803025365
      }
     },
-    "min_ms": 2690.91170898173,
-    "median_ms": 2739.9632500018924,
+    "min_ms": 3067.911875084974,
+    "median_ms": 3132.828584057279,
     "runs": 3
    }
   },
   "cubical_256": {
    "GUDHI CubicalComplex (T)": {
-    "first_ms": 111.86533293221146,
+    "first_ms": 112.79358400497586,
     "result": {
      "0": {
       "finite": 7342,
@@ -244,12 +244,12 @@
       "total_persistence": 3494.3209474332675
      }
     },
-    "min_ms": 99.65712507255375,
-    "median_ms": 109.01437501888722,
+    "min_ms": 108.28216699883342,
+    "median_ms": 129.39966598059982,
     "runs": 9
    },
    "GUDHI CubicalComplex (V)": {
-    "first_ms": 155.87491693440825,
+    "first_ms": 152.33895904384553,
     "result": {
      "0": {
       "finite": 13245,
@@ -262,12 +262,12 @@
       "total_persistence": 1371.7350208425032
      }
     },
-    "min_ms": 81.8279170198366,
-    "median_ms": 89.26620800048113,
+    "min_ms": 89.9404170922935,
+    "median_ms": 109.62341690901667,
     "runs": 9
    },
    "CubicalRipser (V)": {
-    "first_ms": 39.86995806917548,
+    "first_ms": 38.732332992367446,
     "result": {
      "0": {
       "finite": 13245,
@@ -280,12 +280,12 @@
       "total_persistence": 1371.7350208425023
      }
     },
-    "min_ms": 35.040374961681664,
-    "median_ms": 37.28070796933025,
+    "min_ms": 36.08837502542883,
+    "median_ms": 38.67887507658452,
     "runs": 9
    },
    "CubicalRipser (top_dim=True; wrong output in 0.0.34)": {
-    "first_ms": 22.083291900344193,
+    "first_ms": 20.166290923953056,
     "result": {
      "0": {
       "finite": 0,
@@ -298,14 +298,14 @@
       "total_persistence": 1417.4679514707786
      }
     },
-    "min_ms": 19.76820803247392,
-    "median_ms": 21.635791985318065,
+    "min_ms": 20.39583306759596,
+    "median_ms": 23.72666704468429,
     "runs": 9
    }
   },
   "cubical_1024": {
    "GUDHI CubicalComplex (T)": {
-    "first_ms": 1627.5636249920353,
+    "first_ms": 1850.117375026457,
     "result": {
      "0": {
       "finite": 101097,
@@ -318,12 +318,12 @@
       "total_persistence": 2483.4253713096464
      }
     },
-    "min_ms": 1618.8051670324057,
-    "median_ms": 1724.0602090023458,
+    "min_ms": 1652.4486670969054,
+    "median_ms": 1786.377958022058,
     "runs": 3
    },
    "GUDHI CubicalComplex (V)": {
-    "first_ms": 1435.775125049986,
+    "first_ms": 1527.831291896291,
     "result": {
      "0": {
       "finite": 199777,
@@ -336,12 +336,12 @@
       "total_persistence": 843.0543729878101
      }
     },
-    "min_ms": 1321.9075829256326,
-    "median_ms": 1429.0985420811921,
+    "min_ms": 1438.6930409818888,
+    "median_ms": 1478.0972079606727,
     "runs": 3
    },
    "CubicalRipser (V)": {
-    "first_ms": 519.7951670270413,
+    "first_ms": 535.8065830077976,
     "result": {
      "0": {
       "finite": 199777,
@@ -354,12 +354,12 @@
       "total_persistence": 843.0543729878309
      }
     },
-    "min_ms": 502.6372920256108,
-    "median_ms": 514.7492079995573,
+    "min_ms": 512.4932499602437,
+    "median_ms": 518.2968750596046,
     "runs": 9
    },
    "CubicalRipser (top_dim=True; wrong output in 0.0.34)": {
-    "first_ms": 334.9334169179201,
+    "first_ms": 325.6112089147791,
     "result": {
      "0": {
       "finite": 0,
@@ -372,14 +372,14 @@
       "total_persistence": 855.9373871570549
      }
     },
-    "min_ms": 309.3804579693824,
-    "median_ms": 314.7682499838993,
+    "min_ms": 311.65645900182426,
+    "median_ms": 316.8565829982981,
     "runs": 9
    }
   },
   "volume_64_noise": {
    "GUDHI CubicalComplex (T)": {
-    "first_ms": 1359.8450840217993,
+    "first_ms": 1402.0342079456896,
     "result": {
      "0": {
       "finite": 10120,
@@ -397,12 +397,12 @@
       "total_persistence": 6011.585210862266
      }
     },
-    "min_ms": 1369.2063339985907,
-    "median_ms": 1394.3455410189927,
+    "min_ms": 1404.7504590125754,
+    "median_ms": 1406.4802919747308,
     "runs": 3
    },
    "GUDHI CubicalComplex (V)": {
-    "first_ms": 1121.9683750532568,
+    "first_ms": 1120.297290966846,
     "result": {
      "0": {
       "finite": 38119,
@@ -420,12 +420,12 @@
       "total_persistence": 500.65469020650204
      }
     },
-    "min_ms": 1108.6619579000399,
-    "median_ms": 1138.945750077255,
+    "min_ms": 1115.5234170146286,
+    "median_ms": 1126.7117080278695,
     "runs": 3
    },
    "CubicalRipser (V)": {
-    "first_ms": 564.8923750268295,
+    "first_ms": 565.5238750623539,
     "result": {
      "0": {
       "finite": 38119,
@@ -443,12 +443,12 @@
       "total_persistence": 500.6546902065018
      }
     },
-    "min_ms": 546.2317089550197,
-    "median_ms": 559.1884580207989,
+    "min_ms": 549.0780420368537,
+    "median_ms": 558.3792499965057,
     "runs": 9
    },
    "CubicalRipser (top_dim=True; wrong output in 0.0.34)": {
-    "first_ms": 133.60616692807525,
+    "first_ms": 142.67904195003211,
     "result": {
      "0": {
       "finite": 0,
@@ -466,14 +466,14 @@
       "total_persistence": 631.1027802916442
      }
     },
-    "min_ms": 131.7183340433985,
-    "median_ms": 135.34608390182257,
+    "min_ms": 130.5084580089897,
+    "median_ms": 132.01074989046901,
     "runs": 9
    }
   },
   "volume_64_smooth": {
    "GUDHI CubicalComplex (T)": {
-    "first_ms": 585.5498750461265,
+    "first_ms": 563.3337500039488,
     "result": {
      "0": {
       "finite": 638,
@@ -491,12 +491,12 @@
       "total_persistence": 4.7220843769790175
      }
     },
-    "min_ms": 570.2865410130471,
-    "median_ms": 594.0778340445831,
+    "min_ms": 564.1044160583988,
+    "median_ms": 588.0890419939533,
     "runs": 9
    },
    "GUDHI CubicalComplex (V)": {
-    "first_ms": 462.072541937232,
+    "first_ms": 445.2902920311317,
     "result": {
      "0": {
       "finite": 3921,
@@ -514,12 +514,12 @@
       "total_persistence": 1.2393777746110952
      }
     },
-    "min_ms": 409.1707500629127,
-    "median_ms": 463.45975005533546,
+    "min_ms": 413.7829579412937,
+    "median_ms": 469.68545799609274,
     "runs": 9
    },
    "CubicalRipser (V)": {
-    "first_ms": 82.89537497330457,
+    "first_ms": 79.90025007165968,
     "result": {
      "0": {
       "finite": 3921,
@@ -537,12 +537,12 @@
       "total_persistence": 1.239377774611095
      }
     },
-    "min_ms": 77.90729205589741,
-    "median_ms": 80.36004099994898,
+    "min_ms": 70.55345794651657,
+    "median_ms": 79.10966698545963,
     "runs": 9
    },
    "CubicalRipser (top_dim=True; wrong output in 0.0.34)": {
-    "first_ms": 117.80570796690881,
+    "first_ms": 118.7365420628339,
     "result": {
      "0": {
       "finite": 0,
@@ -560,8 +560,8 @@
       "total_persistence": 2.032772561745386
      }
     },
-    "min_ms": 108.74904203228652,
-    "median_ms": 116.58550007268786,
+    "min_ms": 116.80025001987815,
+    "median_ms": 119.45129197556525,
     "runs": 9
    }
   }
