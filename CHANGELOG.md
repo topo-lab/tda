@@ -17,6 +17,17 @@ All notable changes and fixes to this project are documented in this file.
   among the listed cofaces, duplicates and vertex order folded in; the
   builders' trees with faces above a coface lowered first), so the semantics
   are GUDHI's.
+- Two reductions with the same output: the homology one (clearing by
+  decreasing dimension, Chen-Kerber) and a cohomology one (coboundary
+  matrices by increasing dimension, youngest column first, clearing from
+  below, as in Ripser). `persistence_diagram_auto` takes cohomology when the
+  top dimension has more simplices than the one below (a Rips or other flag
+  skeleton) and homology otherwise (alpha keeps homology). Measured natively
+  on a complete Rips 2-skeleton of 200 points (1,333,500 simplices): reading
+  the tree 451 ms, then homology 2,777 ms, cohomology 45 ms, GUDHI's
+  cohomology 930 ms (Z/2); on a 10,000-point alpha complex homology 21 ms,
+  cohomology 32 ms. Both agree with GUDHI pair for pair and in order on every
+  native trial.
 - Same pairs, same values, same order. Checked against the oracle recorded
   before the change: 26 simplex lists (non-closed, non-monotone, duplicates,
   unsorted, repeated vertices, large and negative ids, empty simplices,

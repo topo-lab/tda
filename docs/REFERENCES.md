@@ -43,7 +43,10 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
   representative cycles of Rips bars (filtration values in double in this
   copy). Until 2026-10-05 also the pairs-only `computeRipsPersistenceRipser*`,
   now replaced by `computeRipsPersistence*` (Rust core). See
-  [`docs/RIPSER.md`](./RIPSER.md).
+  [`docs/RIPSER.md`](./RIPSER.md). The paper's cohomology order (youngest
+  column first, clearing from below) is also what
+  `persistence_diagram_cohomology` in `src/geom/twist_persistence.hpp` uses
+  on explicit complexes (no Ripser code).
 
 ### Boost
 
@@ -172,7 +175,9 @@ EuroCG 2011.
 
 - **Feature:** Zigzag Persistence, FastZigzag backend (`computeZigzagPersistenceFast`
   / `computeFilteredZigzagPersistenceFast`). The "twist" (clearing)
-  optimization is used in `Reducer` in `src/geom/zigzag_fast.hpp`.
+  optimization is used in `Reducer` in `src/geom/zigzag_fast.hpp`, and in
+  the homology reduction of `src/geom/twist_persistence.hpp` (persistence of
+  alpha complexes, simplex lists and every builder's complex).
 - *(reference incomplete in source: cited only as "Chen and Kerber,
   'Persistent homology computation with a twist,' EuroCG 2011" —
   `src/geom/zigzag_fast.hpp:361` — no given names or identifier.)*
@@ -214,6 +219,9 @@ persistent (co)homology*. Inverse Problems 27(12), 124003.
 - **Feature:** the commutative-ladder zigzag engine finds the persistence
   pairs of the cone filtration by reducing the anti-transposed coboundary
   matrix (the pairs equal those of homology); `ladder/tda-ladder/src/zigzag.rs`.
+  The same duality lets `persistence_diagram_cohomology` in
+  `src/geom/twist_persistence.hpp` return the homology reduction's pairs
+  (used for flag skeletons).
 
 ### Escolar, E. G., & Hiraoka, Y. (2016) — Persistence modules on commutative ladders of finite type
 
@@ -298,14 +306,14 @@ Le Breton. *Fast Cubical Persistent Homology on 2D and 3D Images via
 Union-Find, Pruning, and Lookup Tables*.
 [arXiv:2606.04801](https://arxiv.org/abs/2606.04801).
 
-- **Feature:** Vertex Cubical Persistence (2D V-filtration).
-  `src/geom/vertex_cubical_persistence.hpp`, following the primal/planar-dual
-  union-find observation of §§3.1 and 4.1. Does not use the authors' source
-  code or generated lookup-table artifacts; only the 2D V-filtration is
-  implemented (no 3D, no lookup-table optimization).
-- *(reference incomplete in source: only the surname "Le Breton" is given —
-  `src/geom/vertex_cubical_persistence.hpp:5`, `README.md` — no given name or
-  venue beyond the arXiv identifier.)*
+- **Feature:** Vertex Cubical Persistence (2D V-filtration), following the
+  primal/planar-dual union-find observation of §§3.1 and 4.1: until
+  2026-10-05 `src/geom/vertex_cubical_persistence.hpp`, since then the Rust
+  core (`rust/tda-core/src/cubical`, which applies the same union-find with
+  Alexander duality to the T-construction and to 3D volumes). Does not use the
+  authors' source code or generated lookup-table artifacts.
+- *(reference incomplete in source: only the surname "Le Breton" is given,
+  no given name or venue beyond the arXiv identifier.)*
 
 ### Obayashi, I. (2018) — Volume Optimal Cycle
 
