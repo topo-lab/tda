@@ -9,6 +9,7 @@ specification and WASM honesty files at the repository root.
 |----------|--------|
 | [RIPSER.md](./RIPSER.md) | Ripser path: pairs, representative cycles, measured cost |
 | [VOLUME_OPTIMAL_CYCLE.md](./VOLUME_OPTIMAL_CYCLE.md) | Volume-optimal cycles (experimental MVP) |
+| [MJS_COVERAGE.md](./MJS_COVERAGE.md) | Map of `src/geom/` headers to WASM / native tests (not a coverage claim) |
 | [ZIGZAG_BACKEND.md](./ZIGZAG_BACKEND.md) | Zigzag backends: shipped GUDHI path, licence wall, FastZigzag spike |
 | [MAPPER_INSTRUMENT.md](./MAPPER_INSTRUMENT.md) | Mapper instrument: product framing and clean-room algorithm outline |
 | [MAPPER_RECORD.md](./MAPPER_RECORD.md) | `topolab.mapper.v1` record shape and M1/M2 decisions |
