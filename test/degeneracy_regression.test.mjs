@@ -3,8 +3,9 @@
  *
  * Based on WASM_HONESTY.md facts:
  *  - Box filtration: deterministic, bit-identical on all input (no Geogram random order).
- *  - Alpha / other Delaunay-backed paths: not reproducible on exactly cospherical
- *    input (randomized insertion order from std::random_device). This is a known
+ *  - Alpha / other Delaunay-backed paths: not reproducible on exact duplicate
+ *    points or on cocircular input on the 2D path (randomized insertion order
+ *    from std::random_device; see the Reproducibility row). This is a known
  *    limitation, not a bug; these tests document it rather than hiding it.
  *  - Emission order: not guaranteed stable; results must be treated as sets.
  */

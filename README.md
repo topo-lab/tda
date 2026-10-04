@@ -2416,7 +2416,7 @@ Where tda-wasm stands (ratio = tda-wasm time / native time; **values > 1 mean td
 |---|---:|
 | Persistence image (20×20, 500 pairs) | **0.45x (faster)** |
 | Persistence landscape (500 pairs) | ~1.2x (slower) |
-| Alpha complex construction (3D, 500 pts) | ~1.6x (slower) |
+| Alpha complex construction (3D, 500 pts; before the 2026-10-05 alpha rewrite, not re-measured) | ~1.6x (slower) |
 | Persistence computation (PH on a Rips 2-skeleton; PH is GUDHI native) | ~3.3x (slower) |
 | Cubical complex + persistence (100×100) | ~4.1x (slower) |
 | Betti curve (200 pts) | ~4.6x (slower) |
@@ -2425,6 +2425,11 @@ Where tda-wasm stands (ratio = tda-wasm time / native time; **values > 1 mean td
 
 (Ratios at the largest benchmarked size; release build with SIMD, no
 assertions, native WASM exceptions.)
+
+The alpha row predates the 2026-10-05 rewrite of the weighted alpha builder
+and its persistence (CHANGELOG, "Weighted alpha: bulk builder and a direct
+reducer"). That entry has the measurements taken since, against GUDHI 3.12
+Python on 10,000 and 100,000 points; it does not re-run this table.
 
 The Rips construction ratio is the JS/wasm boundary, not the engine. At 200
 points (complete 2-skeleton, 1,333,500 simplices) the simplex tree takes 11 ms
