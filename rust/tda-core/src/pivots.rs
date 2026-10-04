@@ -31,10 +31,6 @@ impl PivotMap {
         }
     }
 
-    pub fn len(&self) -> usize {
-        self.len
-    }
-
     #[inline]
     pub fn get(&self, k: u64) -> Option<u32> {
         let mask = self.keys.len() - 1;
@@ -93,11 +89,6 @@ impl PivotMap {
             }
         }
     }
-
-    /// All keys, in no particular order.
-    pub fn keys(&self) -> impl Iterator<Item = u64> + '_ {
-        self.keys.iter().copied().filter(|&k| k != EMPTY)
-    }
 }
 
 #[cfg(test)]
@@ -110,11 +101,10 @@ mod tests {
         for i in 0..10_000u64 {
             m.insert(i * 0x1_0000_0001, i as u32);
         }
-        assert_eq!(m.len(), 10_000);
+        assert_eq!(m.len, 10_000);
         for i in 0..10_000u64 {
             assert_eq!(m.get(i * 0x1_0000_0001), Some(i as u32));
         }
         assert_eq!(m.get(3), None);
-        assert_eq!(m.keys().count(), 10_000);
     }
 }

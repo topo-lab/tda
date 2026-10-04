@@ -30,13 +30,19 @@
       "import": "./dist/mapper/index.js",
       "default": "./dist/mapper/index.js"
     },
+    "./rust_core": {
+      "types": "./dist/rust_core.d.ts",
+      "import": "./dist/rust_core.js",
+      "default": "./dist/rust_core.js"
+    },
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },
   "type": "module",
   "scripts": {
-    "build": "npm run build:ts && npm run build:wasm",
+    "build": "npm run build:ts && npm run build:wasm && npm run build:rust",
     "build:wasm": "chmod +x scripts/build_ph.sh && scripts/build_ph.sh",
+    "build:rust": "scripts/build_rust.sh",
     "build:ts": "tsc",
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
@@ -61,7 +67,8 @@
     "typecheck": "tsc --noEmit",
     "docs": "typedoc",
     "docs:api": "node scripts/gen-api-reference.mjs",
-    "docs:api:check": "node scripts/gen-api-reference.mjs --check"
+    "docs:api:check": "node scripts/gen-api-reference.mjs --check",
+    "test:rust": "cd rust && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --release"
   },
   "keywords": [
     "gudhi",

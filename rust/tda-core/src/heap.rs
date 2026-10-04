@@ -221,7 +221,9 @@ mod tests {
     fn radix_matches_binary() {
         let mut s = 3u64;
         let mut next = || {
-            s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             s >> 20
         };
         let f = Zp::new(3);
@@ -232,7 +234,10 @@ mod tests {
             for _ in 0..(round % 7) {
                 let k = last + 1 + next() % 1000;
                 let c = (next() % 3) as u32;
-                let e = Entry { key: k, c: if c == 0 { 1 } else { c } };
+                let e = Entry {
+                    key: k,
+                    c: if c == 0 { 1 } else { c },
+                };
                 a.push(e);
                 b.push(e);
                 if next() % 3 == 0 {

@@ -86,7 +86,11 @@ fn check_options(o: &RipsOptions) -> Result<(), Error> {
 /// Rips persistence of a point cloud (`points` row-major, `dim`
 /// coordinates per point). Returns the off-diagonal pairs of `H_0` to
 /// `H_max_dim`, essential classes with infinite death.
-pub fn rips_from_points(points: &[f64], dim: usize, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
+pub fn rips_from_points(
+    points: &[f64],
+    dim: usize,
+    opts: &RipsOptions,
+) -> Result<Vec<Pair>, Error> {
     check_options(opts)?;
     graph::check_points(points, dim)?;
     let (edges, _) = graph::edges_from_points(points, dim, opts.threshold);
@@ -122,7 +126,7 @@ fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
     };
     let mut is_mst = vec![false; e.len()];
     let mut components = n;
-    for r in 0..e.len() {
+    for (r, merged) in is_mst.iter_mut().enumerate() {
         let a = find(&mut parent, e.u[r]);
         let b = find(&mut parent, e.v[r]);
         if a == b {
@@ -135,7 +139,7 @@ fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
         };
         parent[small as usize] = big;
         size[big as usize] += size[small as usize];
-        is_mst[r] = true;
+        *merged = true;
         components -= 1;
         if e.d[r] > 0.0 {
             out.push(Pair {

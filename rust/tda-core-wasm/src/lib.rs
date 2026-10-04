@@ -13,7 +13,9 @@ fn collapse_policy(code: u32) -> Result<Collapse, JsError> {
         0 => Ok(Collapse::Auto),
         1 => Ok(Collapse::Never),
         2 => Ok(Collapse::Always),
-        _ => Err(JsError::new("collapse must be 0 (auto), 1 (never) or 2 (always)")),
+        _ => Err(JsError::new(
+            "collapse must be 0 (auto), 1 (never) or 2 (always)",
+        )),
     }
 }
 
@@ -57,7 +59,9 @@ pub fn rips_from_distance_matrix(
     collapse: u32,
 ) -> Result<Vec<f64>, JsError> {
     let o = opts(threshold, max_dim, modulus, collapse)?;
-    flat(tda_core::rips::rips_from_distance_matrix(matrix, n as usize, &o))
+    flat(tda_core::rips::rips_from_distance_matrix(
+        matrix, n as usize, &o,
+    ))
 }
 
 /// Sublevel persistence of a 2D image (row-major, x fastest).
@@ -86,7 +90,12 @@ pub fn cubical_2d(
 /// Sublevel persistence of a 3D volume, T-construction (x fastest, then y,
 /// then z).
 #[wasm_bindgen(js_name = cubical3D)]
-pub fn cubical_3d(values: &[f64], width: u32, height: u32, depth: u32) -> Result<Vec<f64>, JsError> {
+pub fn cubical_3d(
+    values: &[f64],
+    width: u32,
+    height: u32,
+    depth: u32,
+) -> Result<Vec<f64>, JsError> {
     flat(tda_core::cubical::cubical_3d(
         values,
         width as usize,

@@ -24,7 +24,8 @@ fn check_points(rng: &mut Rng, case: usize) {
     let pts = cloud(rng, n, dim, quantized);
     let max_dim = rng.range(0, 3);
     let modulus = [2u32, 2, 3, 5, 7][rng.range(0, 4)];
-    let dist = |i: usize, j: usize| euclid(&pts[i * dim..(i + 1) * dim], &pts[j * dim..(j + 1) * dim]);
+    let dist =
+        |i: usize, j: usize| euclid(&pts[i * dim..(i + 1) * dim], &pts[j * dim..(j + 1) * dim]);
     let threshold = match rng.below(4) {
         0 => f64::INFINITY,
         1 if n >= 2 => {
@@ -80,7 +81,11 @@ fn rips_distance_matrix_matches_brute_force() {
                 m[j * n + i] = v;
             }
         }
-        let threshold = if rng.below(2) == 0 { f64::INFINITY } else { rng.f64() * 5.0 };
+        let threshold = if rng.below(2) == 0 {
+            f64::INFINITY
+        } else {
+            rng.f64() * 5.0
+        };
         let mm = m.clone();
         let dist = move |i: usize, j: usize| mm[j * n + i];
         let want = brute_rips(n, &dist, threshold, max_dim as u32, i64::from(modulus));
@@ -113,7 +118,11 @@ fn larger_clouds_match_brute_force() {
         let modulus = if case % 3 == 0 { 3 } else { 2 };
         let dist =
             |i: usize, j: usize| euclid(&pts[i * dim..(i + 1) * dim], &pts[j * dim..(j + 1) * dim]);
-        let threshold = if case % 2 == 0 { f64::INFINITY } else { 0.5 + rng.f64() };
+        let threshold = if case % 2 == 0 {
+            f64::INFINITY
+        } else {
+            0.5 + rng.f64()
+        };
         let want = brute_rips(n, &dist, threshold, max_dim, modulus);
         for collapse in [Collapse::Never, Collapse::Always] {
             let opts = RipsOptions {
@@ -123,7 +132,11 @@ fn larger_clouds_match_brute_force() {
                 collapse,
             };
             let got = rips_from_points(&pts, dim, &opts).unwrap();
-            assert_same(got, want.clone(), &format!("case {case} n={n} {collapse:?}"));
+            assert_same(
+                got,
+                want.clone(),
+                &format!("case {case} n={n} {collapse:?}"),
+            );
         }
     }
 }
@@ -166,14 +179,20 @@ fn projective_plane_torsion() {
     }
     assert_eq!(faces.len(), 31);
     let n = faces.len();
-    let subset = |a: &Vec<usize>, b: &Vec<usize>| a.len() < b.len() && a.iter().all(|x| b.contains(x));
+    let subset =
+        |a: &Vec<usize>, b: &Vec<usize>| a.len() < b.len() && a.iter().all(|x| b.contains(x));
     let mut m = vec![f64::INFINITY; n * n];
     for i in 0..n {
         m[i * n + i] = 0.0;
         for j in 0..n {
             if subset(&faces[i], &faces[j]) || subset(&faces[j], &faces[i]) {
-                let (lo, hi) = if faces[i].len() < faces[j].len() { (i, j) } else { (j, i) };
-                m[i * n + j] = (faces[lo].len() + 3 * faces[hi].len()) as f64 + 0.5 * ((lo + hi) % 3) as f64;
+                let (lo, hi) = if faces[i].len() < faces[j].len() {
+                    (i, j)
+                } else {
+                    (j, i)
+                };
+                m[i * n + j] =
+                    (faces[lo].len() + 3 * faces[hi].len()) as f64 + 0.5 * ((lo + hi) % 3) as f64;
             }
         }
     }
@@ -183,8 +202,16 @@ fn projective_plane_torsion() {
             let dist = move |i: usize, j: usize| mm[j * n + i];
             let want = brute_rips(n, &dist, f64::INFINITY, max_dim as u32, i64::from(p));
             if max_dim >= 2 {
-                let ess = |d: u32| want.iter().filter(|q| q.dim == d && q.death.is_infinite()).count();
-                assert_eq!((ess(1), ess(2)), if p == 2 { (1, 1) } else { (0, 0) }, "p={p}");
+                let ess = |d: u32| {
+                    want.iter()
+                        .filter(|q| q.dim == d && q.death.is_infinite())
+                        .count()
+                };
+                assert_eq!(
+                    (ess(1), ess(2)),
+                    if p == 2 { (1, 1) } else { (0, 0) },
+                    "p={p}"
+                );
             }
             for collapse in [Collapse::Never, Collapse::Always] {
                 let opts = RipsOptions {

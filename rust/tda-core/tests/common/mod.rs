@@ -1,6 +1,7 @@
 //! Test helpers: a seeded RNG and brute-force persistence by explicit
 //! boundary-matrix reduction (the standard column algorithm over Z/p).
-#![allow(dead_code)]
+//! Index loops mirror the matrix notation on purpose.
+#![allow(dead_code, clippy::needless_range_loop)]
 
 use tda_core::Pair;
 
@@ -79,8 +80,7 @@ pub fn reduce_cells(cells: &[Cell], p: i64, max_dim: u32) -> Vec<Pair> {
     let mut paired = vec![false; n];
     let mut out = Vec::new();
     for j in 0..n {
-        loop {
-            let Some(&(low, c)) = cols[j].last() else { break };
+        while let Some(&(low, c)) = cols[j].last() {
             match low_owner[low] {
                 None => {
                     low_owner[low] = Some(j);
@@ -192,7 +192,7 @@ pub fn brute_rips(
                     let mut m = *val;
                     for &y in s {
                         let e = d[y][x];
-                        if !(e <= threshold) || !e.is_finite() {
+                        if e > threshold || !e.is_finite() {
                             ok = false;
                             break;
                         }
