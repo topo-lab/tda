@@ -17,9 +17,13 @@ Conventions, so the Node test can compare exactly:
 * GUDHI diagrams are exact doubles (JSON numbers round-trip). ripser.py
   works in float32; the test compares it against Math.fround of the engine.
 * Essential classes have death null.
-* CubicalRipser 0.0.34's `top_dim=True` mode mislabels and drops pairs (on a
-  5x5 ring it returns nothing), so it is used for the V-construction only,
-  where it agrees with GUDHI's `CubicalComplex(vertices=...)`.
+* CubicalRipser 0.0.34 is used through its two modules: `tcripser.computePH`
+  for the T-construction and `cripser.computePH` for the V-construction.
+  Observed with 0.0.34: `cripser.computePH` on the one-row image
+  [[0, 2, 1, 3, 0.5]] returns only (0, inf), where GUDHI's
+  `CubicalComplex(vertices=...)` also gives (0.5, 3) and (1, 2); so the
+  one-row fixture has no `cripser` V oracle (`tcripser` agrees with GUDHI on
+  it).
 """
 import json
 import pathlib
@@ -29,6 +33,7 @@ import numpy as np
 import gudhi
 import ripser
 import cripser
+import tcripser
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "test" / "fixtures" / "rust_core" / "oracles.json"
 rng = np.random.default_rng(20261004)
@@ -108,8 +113,8 @@ def gudhi_cubical(img, vertices=False):
     return pairs_list(pairs)
 
 
-def cripser_v(img):
-    ph = cripser.computePH(img, maxdim=img.ndim - 1)
+def cubicalripser(module, img):
+    ph = module.computePH(img, maxdim=img.ndim - 1)
     pairs = []
     for row in ph:
         d, b, e = int(row[0]), float(row[1]), float(row[2])
@@ -129,11 +134,12 @@ def cubical_case(name, img, with_v=True, with_cripser=True):
         "extents": [int(s) for s in img.shape[::-1]],
         "values": [float(v) for v in img.ravel()],
         "gudhiT": gudhi_cubical(img),
+        "tcripserT": cubicalripser(tcripser, img),
     }
     if with_v:
         case["gudhiV"] = gudhi_cubical(img, vertices=True)
     if with_v and with_cripser:
-        case["cripserV"] = cripser_v(img)
+        case["cripserV"] = cubicalripser(cripser, img)
     return case
 
 
@@ -169,8 +175,15 @@ for _ in range(6):
     cx, cy, s, amp = rng.random() * 32, rng.random() * 24, 2 + rng.random() * 5, rng.random() * 2 - 1
     smooth += amp * np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * s * s))
 cases.append(cubical_case("smooth 32x24 field", smooth))
-# CubicalRipser 0.0.34 returns one pair for a one-row image; GUDHI is used alone.
+# cripser 0.0.34 (V) returns only the essential pair on one-row images (see
+# the docstring), so this case has no cripser V oracle.
 cases.append(cubical_case("1x17 strip", rng.random((1, 17)), with_cripser=False))
+# The observed cripser V output on a one-row image is kept as a record, not
+# used as an oracle.
+row = np.array([[0, 2, 1, 3, 0.5]])
+row_case = cubical_case("one-row image [[0, 2, 1, 3, 0.5]]", row, with_cripser=False)
+row_case["cripserV_observed"] = cubicalripser(cripser, row)
+cases.append(row_case)
 cases.append(cubical_case("random 5x4x3 volume", rng.random((3, 4, 5))))
 cases.append(cubical_case("quantized 6x6x5 volume (ties)", np.floor(rng.random((5, 6, 6)) * 3)))
 

@@ -26,6 +26,7 @@ import numpy as np
 import gudhi
 import ripser
 import cripser
+import tcripser
 from gudhi.sklearn import RipsPersistence
 
 D = pathlib.Path(__file__).resolve().parent / "data"
@@ -68,8 +69,10 @@ def gudhi_cub(img, vertices=False):
     return summary([(d, b, e) for d in range(k) for b, e in cc.persistence_intervals_in_dimension(d)], k - 1)
 
 
-def cripser_run(img, top_dim):
-    ph = cripser.computePH(img, maxdim=img.ndim - 1, top_dim=top_dim)
+def cubicalripser(module, img):
+    # cripser.computePH: V-construction (values on vertices).
+    # tcripser.computePH: T-construction (values on top cells).
+    ph = module.computePH(img, maxdim=img.ndim - 1)
     return summary([(int(r[0]), r[1], r[2] if r[2] < 1e300 else np.inf) for r in ph], img.ndim - 1)
 
 
@@ -101,7 +104,7 @@ def interleaved(variants):
 
 CASES = []
 for key, name, thr, maxdim in [
-    ("rips2d_200_complete", "rips2d_200", 2.0, 1),
+    ("rips2d_200_inf", "rips2d_200", np.inf, 1),
     ("rips2d_1000_t015", "rips2d_1000", 0.15, 1),
     ("rips3d_sphere500_t05_H2", "sphere3d_500", 0.5, 2),
     ("rips2d_circle800_inf", "circle2d_800", np.inf, 1),
@@ -119,8 +122,8 @@ for key, name in [("cubical_256", "cubical_256"), ("cubical_1024", "cubical_1024
         return [
             ("GUDHI CubicalComplex (T)", lambda: gudhi_cub(img)),
             ("GUDHI CubicalComplex (V)", lambda: gudhi_cub(img, vertices=True)),
-            ("CubicalRipser (V)", lambda: cripser_run(img, False)),
-            ("CubicalRipser (top_dim=True; wrong output in 0.0.34)", lambda: cripser_run(img, True)),
+            ("CubicalRipser T (tcripser)", lambda: cubicalripser(tcripser, img)),
+            ("CubicalRipser V (cripser)", lambda: cubicalripser(cripser, img)),
         ]
     CASES.append((key, mk))
 

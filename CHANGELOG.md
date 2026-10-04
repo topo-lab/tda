@@ -25,7 +25,8 @@ All notable changes and fixes to this project are documented in this file.
     3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 fixtures
     (`scripts/generate_rust_core_fixtures.py`); `cargo test` compares against
     a brute-force boundary-matrix reduction on random inputs.
-  - Same-input timings against GUDHI and ripser.py in
+  - Same-input timings against GUDHI, ripser.py and CubicalRipser
+    (`tcripser` for the T-construction, `cripser` for V) in
     `benchmarks/rust_core/RESULTS.md`.
   - CI builds and tests the crates (Rust 1.98.1, wasm-bindgen-cli 0.2.128,
     binaryen 132). `npm run build` now also needs those tools.

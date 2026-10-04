@@ -101,7 +101,7 @@ function record(key, variants) {
 }
 
 for (const [key, name, thr, maxdim, withGudhi] of [
-  ['rips2d_200_complete', 'rips2d_200', 2.0, 1, true],
+  ['rips2d_200_inf', 'rips2d_200', Infinity, 1, true],
   ['rips2d_1000_t015', 'rips2d_1000', 0.15, 1, true],
   ['rips3d_sphere500_t05_H2', 'sphere3d_500', 0.5, 2, true],
   ['rips2d_circle800_inf', 'circle2d_800', Infinity, 1, false]
