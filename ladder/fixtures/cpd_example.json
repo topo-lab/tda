@@ -1,0 +1,139 @@
+{
+  "schema": "topoLab.cpd.v1",
+  "title": "A connected persistence diagram on CL(6), invented as an example",
+  "synthetic": true,
+  "provenance": "Synthetic example data: the multiplicities were invented by scripts/gen-cpd-example.mjs, not measured. No point cloud was filtered and no homology was computed to produce them.",
+  "generator": "scripts/gen-cpd-example.mjs",
+  "todo": "TODO: replace with public/ladders/cpd_silica_thinning.json — the connected persistence diagram at homology dimension 1 of the constant-thinning CL(n) filtration of the silica point cloud (arXiv:2310.03649 §6.2.1), exported from a real run.",
+  "citation": "Hiraoka, Nakashima, Obayashi, Xu, \"Refinement of Interval Approximations for Fully Commutative Quivers\", arXiv:2310.03649: Definition 4.7 (connected persistence diagram), Remark 4.8 (an endpoint need not be a point of either diagram), Remark 4.9 (the source-sink assignment), §4.2 and §6.2.1 (the layered presentation), Proposition 6.2 (a negative multiplicity witnesses a non-interval summand), (4.2) (the index condition on two-row intervals).",
+  "ladder": {
+    "length": 6,
+    "orientation": "equi-oriented CL(6): arrows point right along each row and up from row 1 to row 2",
+    "rows": {
+      "1": "the lower row — read here as the thinned point cloud (§5.2, §6.2.1)",
+      "2": "the upper row — read here as the original point cloud"
+    }
+  },
+  "homologyDimension": 1,
+  "essentialAssignment": "source-sink ξss (Example 3.14, Remark 4.9)",
+  "death": {
+    "convention": "exclusive",
+    "note": "A point (b, d) records the interval [b, d−1]: the class is present at every ladder index from b through d−1 and absent at d. Deaths therefore run to n+1 = 7 for a class alive at the last index."
+  },
+  "lifetime": "death − birth, in ladder indices: the number of indices at which the class is present.",
+  "multiplicity": "A non-zero integer, and it may be negative. A negative multiplicity is not a drawing error: by Proposition 6.2 it witnesses a summand of the module that is not an interval. Negative elements are drawn dashed, as in Figure 12.",
+  "upper": [
+    {
+      "id": "u1",
+      "birth": 2,
+      "death": 6,
+      "multiplicity": 2,
+      "note": "the ring of the original cloud"
+    },
+    {
+      "id": "u2",
+      "birth": 3,
+      "death": 5,
+      "multiplicity": 1,
+      "note": null
+    },
+    {
+      "id": "u3",
+      "birth": 1,
+      "death": 7,
+      "multiplicity": 1,
+      "note": "alive at every index of the ladder"
+    },
+    {
+      "id": "u4",
+      "birth": 4,
+      "death": 5,
+      "multiplicity": 1,
+      "note": "one index long, and coupled to nothing"
+    }
+  ],
+  "lower": [
+    {
+      "id": "l1",
+      "birth": 3,
+      "death": 6,
+      "multiplicity": 2,
+      "note": "the same ring after thinning, born later"
+    },
+    {
+      "id": "l2",
+      "birth": 5,
+      "death": 7,
+      "multiplicity": 1,
+      "note": null
+    },
+    {
+      "id": "l3",
+      "birth": 1,
+      "death": 7,
+      "multiplicity": 1,
+      "note": "alive at every index of the ladder"
+    },
+    {
+      "id": "l4",
+      "birth": 2,
+      "death": 4,
+      "multiplicity": 1,
+      "note": "a class of the thinned cloud alone"
+    }
+  ],
+  "couplings": [
+    {
+      "id": "k1",
+      "upper": {
+        "birth": 2,
+        "death": 6
+      },
+      "lower": {
+        "birth": 3,
+        "death": 6
+      },
+      "multiplicity": 2,
+      "note": "the ring survives the thinning with its birth delayed by one index"
+    },
+    {
+      "id": "k2",
+      "upper": {
+        "birth": 1,
+        "death": 7
+      },
+      "lower": {
+        "birth": 1,
+        "death": 7
+      },
+      "multiplicity": 1,
+      "note": "the same class in both rows, coupled along the whole ladder"
+    },
+    {
+      "id": "k3",
+      "upper": {
+        "birth": 2,
+        "death": 6
+      },
+      "lower": {
+        "birth": 5,
+        "death": 7
+      },
+      "multiplicity": -1,
+      "note": "negative: by Proposition 6.2 the module has a summand that is not an interval"
+    },
+    {
+      "id": "k4",
+      "upper": {
+        "birth": 3,
+        "death": 5
+      },
+      "lower": {
+        "birth": 4,
+        "death": 6
+      },
+      "multiplicity": 1,
+      "note": "its lower endpoint is at no point of the lower diagram, which Remark 4.8 allows"
+    }
+  ]
+}

@@ -188,6 +188,42 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
   ordinary filtration and reduces it over Z/2. No FastZigzag/FZZ source code
   was used (its own repository is not redistributable — see
   `THIRD_PARTY_LICENSES.md`); implemented from the CC BY 4.0 paper text only.
+- **Feature:** the zigzag engine of the commutative-ladder module,
+  `ladder/tda-ladder/src/zigzag.rs`: the same conversion ported from
+  `src/geom/zigzag_fast.hpp` to Rust and extended to GF(p) by signed cone
+  boundaries, reduced by persistent cohomology with clearing.
+
+### Dey, T. K., Kim, W., & Mémoli, F. (2022) — Generalized rank invariants via zigzag persistence
+
+Dey, T. K., Kim, W., & Mémoli, F. (2022). *Computing Generalized Rank
+Invariants for 2-Parameter Persistence Modules via Zigzag Persistence and Its
+Applications*. SoCG 2022. [arXiv:2111.15058](https://arxiv.org/abs/2111.15058).
+
+- **Feature:** commutative ladders (`ladder/`, `docs/LADDER.md`): the
+  multiplicity of the full interval of a zigzag module is the rank of its
+  limit-to-colimit map (Def 2.5, Thm 2.6, after Chambers–Letscher), the fact
+  every course function rests on; `repr::zigzag_rank` computes it densely for
+  the oracles.
+
+### de Silva, V., Morozov, D., & Vejdemo-Johansson, M. (2011) — Dualities in persistent (co)homology
+
+de Silva, V., Morozov, D., & Vejdemo-Johansson, M. (2011). *Dualities in
+persistent (co)homology*. Inverse Problems 27(12), 124003.
+[arXiv:1107.5665](https://arxiv.org/abs/1107.5665).
+
+- **Feature:** the commutative-ladder zigzag engine finds the persistence
+  pairs of the cone filtration by reducing the anti-transposed coboundary
+  matrix (the pairs equal those of homology); `ladder/tda-ladder/src/zigzag.rs`.
+
+### Escolar, E. G., & Hiraoka, Y. (2016) — Persistence modules on commutative ladders of finite type
+
+Escolar, E. G., & Hiraoka, Y. (2016). *Persistence Modules on Commutative
+Ladders of Finite Type*. Discrete & Computational Geometry 55, 100–157.
+[arXiv:1404.7588](https://arxiv.org/abs/1404.7588).
+
+- **Feature:** commutative ladders: CL(n) is representation-finite for
+  `n ≤ 4` (Thm 3) with 76 indecomposables for CL(4) (Fig 17, the AR quiver);
+  `ladder/tda-ladder/src/cl4.rs`.
 
 ### Edelsbrunner, H., & Osang, G. (2018) — The Multi-cover Persistence of Euclidean Balls
 
@@ -239,6 +275,22 @@ non-homogeneous ellipsoids in R^d*.
   `README.md`, `WASM_HONESTY.md`, `src/geom/ellipsoid_cech.hpp`,
   `src/geom/ellipsoid_complex.hpp` — no given names or venue beyond the
   arXiv identifier.)*
+
+### Hiraoka, Y., Nakashima, K., Obayashi, I., & Xu, C. (2023) — Refinement of Interval Approximations for Fully Commutative Quivers
+
+Hiraoka, Y., Nakashima, K., Obayashi, I., & Xu, C. (2023). *Refinement of
+Interval Approximations for Fully Commutative Quivers*.
+[arXiv:2310.03649](https://arxiv.org/abs/2310.03649) (v2). CC BY 4.0.
+
+- **Feature:** commutative ladders, `tda-wasm/ladder` (`ladder/`,
+  `src/ladder.ts`, `docs/LADDER.md`): intervals (4.2), essential vertices
+  (Def 3.3), the source-sink assignment (Ex 3.14, Ex 4.3), compressed
+  multiplicities (Def 3.16), the interval approximation and its Möbius
+  inversion (Def 3.25, Rem 3.26), δ̃ and the connected persistence diagram
+  (Defs 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3
+  Alg 3), the thinning and clique models (§5.2, §5.3.1). Implemented from the
+  paper; its authors' code (commutazzio, RuCPD — GPL-3, depending on FZZ) was
+  not read, installed or run.
 
 ### Le Breton — Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables
 

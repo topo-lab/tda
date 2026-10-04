@@ -304,6 +304,35 @@ GPL-3.0-or-later, GPL-3.0-or-later (and it submodules FZZ), and AGPL-3.0
 respectively. SPEC.md NFR-1 forbids a copyleft dependency in the WASM build.
 The licence texts and the reasoning are quoted in `docs/ZIGZAG_BACKEND.md` §2.
 
+## Rust crates linked into `dist/ladder/tda_ladder_bg.wasm`
+
+The commutative-ladder engine (`ladder/`) is this package's own code (MIT).
+Its core crate `tda-ladder` has no dependencies. The wasm surface
+`tda-ladder-wasm` links, through wasm-bindgen 0.2.128 (versions pinned in
+`ladder/Cargo.lock`):
+
+- **wasm-bindgen** 0.2.128, **wasm-bindgen-shared** 0.2.128 — MIT OR
+  Apache-2.0. https://github.com/wasm-bindgen/wasm-bindgen. The generated
+  JavaScript glue `dist/ladder/tda_ladder.js` and `.d.ts` are its output.
+- **once_cell** 1.21.4, **cfg-if** 1.0.5 — MIT OR Apache-2.0.
+- **The Rust standard library** (`core`, `alloc`, `std`) — MIT OR Apache-2.0.
+
+Build-time only (proc macros, not in the `.wasm`): wasm-bindgen-macro,
+wasm-bindgen-macro-support, syn, quote, proc-macro2, unicode-ident, bumpalo,
+rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
+
+## Not vendored: commutative ladder reference implementations
+
+- **commutazzio** (github.com/CommutativeGrid/commutazzio) — GPL-3.0, and it
+  calls FZZ/fzzpy.
+- **RuCPD** (bitbucket tda-homcloud/rucpd) — GPL-3.0-or-later, submodules FZZ.
+- **FZZ / fzzpy** — academic research use only (see above).
+
+None of them was read, installed or run for `ladder/`; the engine is written
+from arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and
+arXiv:2204.11080, and its oracles are this package's own (dense linear
+algebra, Hom dimensions, Ripser for the row diagrams).
+
 ## Boost
 
 - **License:** Boost Software License 1.0 (BSL-1.0)
