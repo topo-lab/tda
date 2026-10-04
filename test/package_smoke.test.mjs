@@ -37,6 +37,10 @@ test('packed package imports by name and runs its bundled WASM', () => {
       'dist/index.d.ts',
       'dist/persistent_cohomology.js',
       'dist/persistent_cohomology.wasm',
+      'dist/rust_core.js',
+      'dist/rust_core.d.ts',
+      'dist/rs/tda_core_wasm.js',
+      'dist/rs/tda_core_wasm_bg.wasm',
     ]) {
       assert.ok(packagedPaths.has(required), `${required} must be present in npm pack output`);
     }
@@ -73,6 +77,12 @@ test('packed package imports by name and runs its bundled WASM', () => {
       );
       if (!vertexLoop) throw new Error('packaged WASM did not expose vertex cubical persistence');
       gudhi.dispose();
+      const { initRustCore, rustCubicalPersistence2D } = await import('tda-wasm/rust_core');
+      await initRustCore();
+      const rustRing = Array.from(rustCubicalPersistence2D(image, 5, 5));
+      if (rustRing.join() !== [0, 0, Infinity, 1, 0, 100].join()) {
+        throw new Error('packaged Rust core did not recover the expected H1 interval');
+      }
       console.log('package smoke ok');
     `;
     const smokeOutput = execFileSync(
@@ -108,13 +118,15 @@ test('packed package imports by name and runs its bundled WASM', () => {
       { cwd: fixture, encoding: 'utf8' }
     );
 
-    const wasm = readFileSync(join(nodeModules, 'tda-wasm/dist/persistent_cohomology.wasm'));
-    for (const privatePathMarker of ['/Users/', '/home/runner/work/', '\\Users\\']) {
-      assert.strictEqual(
-        wasm.includes(Buffer.from(privatePathMarker)),
-        false,
-        `packaged WASM must not contain local path marker ${privatePathMarker}`
-      );
+    for (const binary of ['persistent_cohomology.wasm', 'rs/tda_core_wasm_bg.wasm']) {
+      const wasm = readFileSync(join(nodeModules, 'tda-wasm/dist', binary));
+      for (const privatePathMarker of ['/Users/', '/home/runner/work/', '\\Users\\']) {
+        assert.strictEqual(
+          wasm.includes(Buffer.from(privatePathMarker)),
+          false,
+          `packaged ${binary} must not contain local path marker ${privatePathMarker}`
+        );
+      }
     }
 
     const buildInfo = JSON.parse(readFileSync(
