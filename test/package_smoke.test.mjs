@@ -37,6 +37,11 @@ test('packed package imports by name and runs its bundled WASM', () => {
       'dist/index.d.ts',
       'dist/persistent_cohomology.js',
       'dist/persistent_cohomology.wasm',
+      'dist/ladder.js',
+      'dist/ladder.d.ts',
+      'dist/ladder/tda_ladder.js',
+      'dist/ladder/tda_ladder.d.ts',
+      'dist/ladder/tda_ladder_bg.wasm',
     ]) {
       assert.ok(packagedPaths.has(required), `${required} must be present in npm pack output`);
     }
@@ -73,6 +78,23 @@ test('packed package imports by name and runs its bundled WASM', () => {
       );
       if (!vertexLoop) throw new Error('packaged WASM did not expose vertex cubical persistence');
       gudhi.dispose();
+
+      const ladder = await import('tda-wasm/ladder');
+      await ladder.initLadder();
+      // A hollow triangle in both rows, filled at column 2 in the upper row
+      // only: one H_1 class, coupled across the rows.
+      const hollow = {
+        n: 2,
+        simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]],
+        lower: [1, 1, 1, 1, 1, 1, 0],
+        upper: [1, 1, 1, 1, 1, 1, 2],
+      };
+      const approx = ladder.intervalApproximation(hollow, { dimension: 1 });
+      const record = ladder.connectedPersistenceDiagram(approx, { title: 'smoke', provenance: 'package smoke test' });
+      const c = record.couplings[0];
+      if (record.couplings.length !== 1 || c.upper.death !== 2 || c.lower.death !== 3 || record.upper[0].death !== 2 || record.lower[0].death !== 3) {
+        throw new Error('packaged ladder engine did not compute the expected diagram: ' + JSON.stringify(record));
+      }
       console.log('package smoke ok');
     `;
     const smokeOutput = execFileSync(
@@ -89,11 +111,16 @@ test('packed package imports by name and runs its bundled WASM', () => {
         type PersistenceResult,
       } from 'tda-wasm';
       import type { Simplex } from 'tda-wasm/types';
+      import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from 'tda-wasm/ladder';
 
       const gudhi = new GudhiPersistentCohomology();
       const simplices: Simplex[] = [{ vertices: [0], filtration: 0 }];
       const result: PersistenceResult = gudhi.computePersistence(simplices);
       console.log(result.pairs);
+      const f: LadderFiltration = { n: 1, simplices: [[0]], lower: [1], upper: [1] };
+      const delta: Int32Array = intervalApproximation(f, { dimension: 0 }).delta;
+      const schema: CpdRecordV1['schema'] = 'topoLab.cpd.v1';
+      console.log(delta, schema);
     `);
     execFileSync(
       resolve(packageRoot, 'node_modules/typescript/bin/tsc'),
@@ -108,13 +135,15 @@ test('packed package imports by name and runs its bundled WASM', () => {
       { cwd: fixture, encoding: 'utf8' }
     );
 
-    const wasm = readFileSync(join(nodeModules, 'tda-wasm/dist/persistent_cohomology.wasm'));
-    for (const privatePathMarker of ['/Users/', '/home/runner/work/', '\\Users\\']) {
-      assert.strictEqual(
-        wasm.includes(Buffer.from(privatePathMarker)),
-        false,
-        `packaged WASM must not contain local path marker ${privatePathMarker}`
-      );
+    for (const wasmPath of ['tda-wasm/dist/persistent_cohomology.wasm', 'tda-wasm/dist/ladder/tda_ladder_bg.wasm']) {
+      const wasm = readFileSync(join(nodeModules, wasmPath));
+      for (const privatePathMarker of ['/Users/', '/home/runner/work/', '\\Users\\']) {
+        assert.strictEqual(
+          wasm.includes(Buffer.from(privatePathMarker)),
+          false,
+          `packaged ${wasmPath} must not contain local path marker ${privatePathMarker}`
+        );
+      }
     }
 
     const buildInfo = JSON.parse(readFileSync(
