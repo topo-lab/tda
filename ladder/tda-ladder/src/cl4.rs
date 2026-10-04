@@ -566,6 +566,80 @@ mod tests {
         }
     }
 
+    /// [HNOX] Example 4.1 on CL(3) (29 indecomposables; the two non-intervals
+    /// are N13 and N21 of CL(4) with column 4 dropped, Remark 6.1): adding
+    /// all A3 courses (`f_{x,y,z}`: `x → y ← z`, and `g_{x,y,z}`:
+    /// `x ← y → z`, in alternating form `y → x ← y → z`, Example 4.3) brings
+    /// the rank to 26, and the three A4 courses of the paper's footnote bring
+    /// it to 29 — both as stated. For A1 and A2 alone the paper states 16; we
+    /// get 18, which is forced: the 18 functions `f_x`, `f_{x,y}` are
+    /// `J ↦ [B ≤ J]` on interval modules for the 18 distinct rectangles
+    /// `B = Conv{x, y}`, and evaluated on `V_B` they form a unitriangular
+    /// matrix. (The CL(4) record has the analogous 8 + 22 = 30 at full rank.)
+    #[test]
+    fn example_4_1_cl3_ranks() {
+        let f = Field::new(32749).unwrap();
+        let ind4 = indecomposables(f);
+        let names4 = names();
+        let drop_col4 = |m: &Module| -> Module {
+            assert!((1..=2u8).all(|r| m.dim(Vertex::new(4, r)) == 0));
+            let dims: Vec<usize> = (1..=2u8)
+                .flat_map(|r| (1..=3u32).map(move |c| (c, r)))
+                .map(|(c, r)| m.dim(Vertex::new(c, r)))
+                .collect();
+            let horizontal = [1u8, 2].map(|r| {
+                (1..3)
+                    .map(|c| m.horizontal(r, c).clone())
+                    .collect::<Vec<_>>()
+            });
+            let vertical = (1..=3).map(|c| m.vertical(c).clone()).collect();
+            Module::new(3, dims, horizontal, vertical).unwrap()
+        };
+        let mut mods: Vec<Module> = intervals(3)
+            .iter()
+            .map(|iv| Module::interval(3, iv))
+            .collect();
+        for name in ["N13", "N21"] {
+            let k = names4.iter().position(|x| x == name).unwrap();
+            mods.push(drop_col4(&ind4[k]));
+        }
+        assert_eq!(mods.len(), 29);
+        for m in &mods {
+            assert_eq!(end_dim(f, m), 1);
+        }
+        let by_type = enumerate_courses(3, 4);
+        let rank_of = |courses: &[&Vec<Vertex>]| -> usize {
+            let rows: Vec<u32> = courses
+                .iter()
+                .flat_map(|c| mods.iter().map(|m| m.tour_rank(f, c) as u32))
+                .collect();
+            Mat::from_data(courses.len(), mods.len(), rows).rank(f)
+        };
+        let a12: Vec<&Vec<Vertex>> = by_type[0].iter().chain(&by_type[1]).collect();
+        assert_eq!((a12.len(), rank_of(&a12)), (18, 18));
+        // g_{x,y,z} = the A4 courses y → x ← y → z (first label repeated third).
+        let g: Vec<&Vec<Vertex>> = by_type[3].iter().filter(|c| c[0] == c[2]).collect();
+        let a3: Vec<&Vec<Vertex>> = a12.iter().copied().chain(&by_type[2]).chain(g).collect();
+        assert_eq!(rank_of(&a3), 26);
+        // Footnote 2: (12,22,21,31), (11,31,21,22), (21,22,12,32), vertices
+        // written column then row.
+        let v = |c: u32, r: u8| Vertex::new(c, r);
+        let footnote = [
+            vec![v(1, 2), v(2, 2), v(2, 1), v(3, 1)],
+            vec![v(1, 1), v(3, 1), v(2, 1), v(2, 2)],
+            vec![v(2, 1), v(2, 2), v(1, 2), v(3, 2)],
+        ];
+        let a3_plus: Vec<&Vec<Vertex>> = a3.iter().copied().chain(&footnote).collect();
+        assert_eq!(rank_of(&a3_plus), 29);
+        let a4: Vec<&Vec<Vertex>> = a12
+            .iter()
+            .copied()
+            .chain(&by_type[2])
+            .chain(&by_type[3])
+            .collect();
+        assert_eq!(rank_of(&a4), 29);
+    }
+
     #[test]
     fn hom_matrix_is_invertible() {
         let f = Field::new(3).unwrap();
