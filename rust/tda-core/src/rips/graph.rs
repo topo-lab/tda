@@ -189,17 +189,115 @@ pub(crate) fn edges_from_points(points: &[f64], dim: usize, threshold: f64) -> (
     };
     let mut keys = Vec::new();
     let mut packed = Vec::new();
-    for u in 1..n {
-        let pu = point(points, dim, u);
-        for v in 0..u {
-            let d = euclidean(point(points, dim, v), pu);
-            if d <= cutoff {
-                keys.push(f64_key(d));
-                packed.push(((u as u64) << 32) | v as u64);
+    let mut push = |u: usize, v: usize| {
+        // v < u: the point with the smaller index is GUDHI's first operand.
+        let d = euclidean(point(points, dim, v), point(points, dim, u));
+        if d <= cutoff {
+            keys.push(f64_key(d));
+            packed.push(((u as u64) << 32) | v as u64);
+        }
+    };
+    if !grid_pairs(points, dim, n, cutoff, &mut push) {
+        for u in 1..n {
+            for v in 0..u {
+                push(u, v);
             }
         }
     }
     (finish(n, keys, packed), cutoff)
+}
+
+/// Calls `f(u, v)` (`v < u`) for every pair of points in the same or
+/// adjacent cells of a uniform grid with cells no smaller than `cutoff`, a
+/// superset of the pairs within `cutoff` (the caller still tests the exact
+/// distance). Cells are `cutoff * (1 + 1e-9)` or coarser, so a pair within
+/// `cutoff` differs by at most one cell per axis despite rounding in the
+/// cell computation. Returns false (and does nothing) when a grid would not
+/// help: more than 3 dimensions, or fewer than 3 cells along every axis.
+fn grid_pairs(
+    points: &[f64],
+    dim: usize,
+    n: usize,
+    cutoff: f64,
+    f: &mut impl FnMut(usize, usize),
+) -> bool {
+    if dim > 3 || n < 64 || !cutoff.is_finite() || cutoff <= 0.0 {
+        return false;
+    }
+    let mut lo = [0.0f64; 3];
+    let mut ext = [0.0f64; 3];
+    for k in 0..dim {
+        let (mut a, mut b) = (f64::INFINITY, f64::NEG_INFINITY);
+        for i in 0..n {
+            let x = points[i * dim + k];
+            a = a.min(x);
+            b = b.max(x);
+        }
+        lo[k] = a;
+        ext[k] = b - a;
+    }
+    // At most ~4n cells: coarsen if the cutoff is tiny.
+    let max_ext = ext[..dim].iter().copied().fold(0.0, f64::max);
+    let per_axis = ((4 * n) as f64).powf(1.0 / dim as f64).ceil().max(1.0);
+    let cell = (cutoff * (1.0 + 1e-9)).max(max_ext / per_axis);
+    let mut nc = [1usize; 3];
+    for k in 0..dim {
+        nc[k] = (ext[k] / cell) as usize + 1;
+    }
+    if nc[..dim].iter().all(|&c| c < 3) {
+        return false;
+    }
+    let cell_of = |i: usize| {
+        let mut c = [0usize; 3];
+        for k in 0..dim {
+            c[k] = (((points[i * dim + k] - lo[k]) / cell) as usize).min(nc[k] - 1);
+        }
+        c
+    };
+    let lin = |c: [usize; 3]| (c[2] * nc[1] + c[1]) * nc[0] + c[0];
+    let ncells = nc[0] * nc[1] * nc[2];
+    // Counting sort of the points by cell.
+    let mut start = vec![0u32; ncells + 1];
+    let cells: Vec<[usize; 3]> = (0..n).map(cell_of).collect();
+    for c in &cells {
+        start[lin(*c) + 1] += 1;
+    }
+    for i in 0..ncells {
+        start[i + 1] += start[i];
+    }
+    let mut fill = start.clone();
+    let mut members = vec![0u32; n];
+    for (i, c) in cells.iter().enumerate() {
+        let l = lin(*c);
+        members[fill[l] as usize] = i as u32;
+        fill[l] += 1;
+    }
+    let range = |k: usize, c: usize| {
+        if k < dim {
+            (c.saturating_sub(1), (c + 1).min(nc[k] - 1))
+        } else {
+            (0, 0)
+        }
+    };
+    for u in 0..n {
+        let c = cells[u];
+        let (x0, x1) = range(0, c[0]);
+        let (y0, y1) = range(1, c[1]);
+        let (z0, z1) = range(2, c[2]);
+        for z in z0..=z1 {
+            for y in y0..=y1 {
+                for x in x0..=x1 {
+                    let l = lin([x, y, z]);
+                    for &v in &members[start[l] as usize..start[l + 1] as usize] {
+                        if (v as usize) < u {
+                            f(u, v as usize);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    true
 }
 
 /// Validates a dense `n x n` distance matrix. Only the strict lower triangle

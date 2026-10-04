@@ -159,11 +159,13 @@ fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
     is_mst
 }
 
-/// Dense rank matrix when it is small (`<= 16 MiB`) or the graph is dense.
+/// Dense rank matrix (O(n) per coboundary scan, O(1) lookups) when the graph
+/// is dense, i.e. at least 1/8 of all pairs are edges, and the matrix fits in
+/// 64 MiB; otherwise CSR lists (O(degree) scans).
 fn use_dense(e: &Edges) -> bool {
     let n = e.n as u64;
     let cells = n * n;
-    cells <= 4 << 20 || (cells <= 16 << 20 && 8 * e.len() as u64 >= cells)
+    cells <= 16 << 20 && 16 * e.len() as u64 >= cells
 }
 
 fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
