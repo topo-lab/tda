@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Render RESULTS.md from a results/<label>.json written by run_bench.py.
 
-    python report.py results/<label>.json [--out RESULTS.md]
+    python report.py results/<label>.json [--out RESULTS.md] [--previous results/<earlier>.json]
+
+With --previous, every row also shows the earlier run's ratios and is marked
+CHANGED where the comparison itself changed (a renamed or replaced function, a
+different check, a different engine behind the same name) and NEW where the
+earlier run had no such comparison.
 
 Everything numeric comes from the JSON. The only hand-written content is
 INVESTIGATIONS below: what was found when a disagreement was investigated. A
@@ -23,6 +28,7 @@ sys.path.insert(0, str(HERE))
 import cases  # noqa: E402
 
 FASTER, SLOWER = 1.1, 1 / 1.1
+SIZE_ORDER = ["S", "L", "L4000"]
 
 # ---------------------------------------------------------------------------
 # hand-written: what investigating each disagreement found. An entry covers the
@@ -43,8 +49,10 @@ INVESTIGATIONS = [
             "one has 5 shorter than the count threshold (1e-12 of the largest finite value, 1.3e-15) where 'safe' "
             "has 4: its fifth-shortest pair is 1.37e-15 long, the exact one 1.30e-15. So this row flags an "
             "inaccuracy of GUDHI's 'safe' mode on this input (its values are up to 3.6e-9 off exact, see the next "
-            "entry), not of ours. The complex half of the `computeAlphaComplexPersistence` row is the value "
-            "difference explained in the next entry. (A first version of this check used "
+            "entry), not of ours. The complex half of the rows that also return the complex "
+            "(`computeAlphaComplexPersistence` before the routing, `computeWeightedAlphaPipeline` with "
+            "`withSimplices` after it) is the value difference explained in the next entry. (A first version of "
+            "this check used "
             "`SimplexTree.persistence()`, which recomputes over Z/11 with `persistence_dim_max=False`, and showed a "
             "spurious 3.9e-7 gap on one H1 pair for every implementation; the script now reads "
             "`persistence_intervals_in_dimension` after an explicit Z/2 computation.)")
@@ -52,7 +60,8 @@ INVESTIGATIONS = [
     {
         "match": [("alpha.", "computeWeightedAlphaComplex", "gudhi.alpha."),
                   ("alpha.", "buildWeightedAlphaComplexHandle", "gudhi.alpha."),
-                  ("alpha.", "computeAlphaComplexPersistence", "gudhi.alpha.")],
+                  ("alpha.", "computeAlphaComplexPersistence", "gudhi.alpha."),
+                  ("alpha.", "computeWeightedAlphaPipeline:withSimplices", "gudhi.alpha.")],
         "title": "Alpha complex: filtration values of near-degenerate hull simplices (same simplices, same diagram)",
         "text": (
             "Every simplex is the same (matched by vertex set) and the diagrams agree with GUDHI's exact one (previous "
@@ -84,6 +93,60 @@ INVESTIGATIONS = [
             "unaffected.")
     },
 ]
+
+
+# Engine-routing API -> feat/fast-alpha: which earlier row a routed row continues.
+PREDECESSORS = {
+    "computeRipsPersistence": ["computeRipsPersistenceRipser"],
+    "computeRipsPersistence:typed": ["rustRipsPersistence"],
+    "computeRipsPersistenceFromDistanceMatrix": ["computeRipsPersistenceRipserFromDistanceMatrix"],
+    "computeRipsPersistenceFromDistanceMatrix:typed": ["rustRipsPersistenceFromDistanceMatrix"],
+    "computeCubicalPersistence:typed": ["computeCubicalPersistenceFlat", "rustCubicalPersistence3D"],
+    "computeCubicalPersistence2D:typed": ["rustCubicalPersistence2D:T"],
+    "computeCubicalPersistenceFromVertices2D:typed": ["computeCubicalPersistenceFromVertices2DFlat", "rustCubicalPersistence2D:V"],
+    "computeRipsPipeline:withSimplices": ["computeRipsComplexPersistence"],
+    "computeWeightedAlphaPipeline:withSimplices": ["computeAlphaComplexPersistence"],
+}
+REPLACED = {
+    "computeRipsPersistenceRipser": "replaces `computeRipsPersistenceRipser` (vendored Ripser, float32); Rust core, doubles",
+    "rustRipsPersistence": "replaces `rustRipsPersistence` (the separate Rust core build)",
+    "computeRipsPersistenceRipserFromDistanceMatrix": "replaces `computeRipsPersistenceRipserFromDistanceMatrix` (float32); Rust core, doubles",
+    "rustRipsPersistenceFromDistanceMatrix": "replaces `rustRipsPersistenceFromDistanceMatrix` (the separate Rust core build)",
+    "computeCubicalPersistenceFlat": "replaces `computeCubicalPersistenceFlat` (GUDHI bitmap) and `rustCubicalPersistence3D`; Rust core",
+    "rustCubicalPersistence2D:T": "replaces `rustCubicalPersistence2D` (T); Rust core inside the module",
+    "computeCubicalPersistenceFromVertices2DFlat": "replaces `computeCubicalPersistenceFromVertices2DFlat` and `rustCubicalPersistence2D` (V); Rust core",
+    "computeRipsComplexPersistence": "replaces the removed `computeRipsComplexPersistence`",
+    "computeAlphaComplexPersistence": "replaces the removed `computeAlphaComplexPersistence`",
+}
+# Same name, different engine behind it on the engine-routing build (commits b722f349, 35100070, 6ac9bb7f).
+ENGINE_NOTES = {
+    "computeRipsPersistence": "Rust core",
+    "computeCubicalPersistence": "now the Rust core (was GUDHI's bitmap)",
+    "computeCubicalPersistence2D": "now the Rust core (was GUDHI's bitmap)",
+    "computeCubicalPersistenceFromVertices2D": "now the Rust core (was a C++ union-find)",
+    "computeBottleneckDistance": "now the Rust core (k-d tree; was an O(n^2.5 log n) C++ search)",
+    "computeBottleneckDistanceForDimension": "now the Rust core (k-d tree)",
+    "computeWassersteinDistance": "now exact (Rust network simplex; was Hera at 1%), so the like-for-like check is 1e-12 against POT",
+    "computeWassersteinDistanceForDimension": "now exact (Rust network simplex; was Hera at 1%)",
+    "computePersistence": "now the twist reducer (was GUDHI's Persistent_cohomology)",
+    "computePersistenceFlat": "now the twist reducer",
+    "computeBettiNumbers": "now the twist reducer",
+    "computeBettiCurve": "now the twist reducer",
+    "computeRipsPipeline": "persistence now by the twist reducer (cohomology for flag skeletons)",
+    "computeCechPipeline": "persistence now by the twist reducer",
+    "computeKFoldCoverPipeline": "persistence now by the twist reducer",
+}
+
+
+def pretty(iid):
+    """`name` or `name` (variant) for an implementation id such as computeRipsPersistence:typed."""
+    name, _, variant = iid.partition(":")
+    return f"`{name}`" + (f" ({variant})" if variant else "")
+
+
+TOL_NAMES = {"hera": "both within Hera's 1% of POT's exact value", "within1pc": "Hera within 1% of ours",
+             "f64": "1e-12", "f32": "1e-6 (float32)", "tight": "Hera within 1e-6 of ours", "exact": "exact",
+             "gap": "gap to the exact value", "grid": "half a grid step", "approx": "convention"}
 
 
 def fmt_ms(x):
@@ -121,6 +184,8 @@ def gen_api_groups(dist):
 def short_agreement(p, cmp):
     d = p.get("detail") or ""
     agree = p.get("agree")
+    if d.startswith("no result"):
+        return "no result (see Losses and failures)"
     tag = {True: "same", False: "DIFFERS", None: "n/c"}[agree]
     if agree is None and "different complexes" in d:
         m = re.search(r"([\d,]+) simplices per dim .*? vs ([\d,]+) per dim", d)
@@ -151,9 +216,10 @@ def short_agreement(p, cmp):
             return f"{tag}: {m.group(1)} cells, rel. dev {dev.group(1)}" + (f", {dev.group(3)} over 1e-12" if dev.group(3) else "")
         return f"{tag}: {d[:120]}"
     if cmp == "scalar":
-        m = re.search(r"rel\. dev\. ([^ )]+)", d)
+        m = re.search(r"rel\. dev\. ([0-9.e+-]+)", d)
         if m:
-            return f"{tag} (rel. dev {m.group(1)})"
+            b = re.search(r"bound (1e-\d+)", d)
+            return f"{tag} (rel. dev {m.group(1)}" + (f", bound {b.group(1)}" if b else "") + ")"
         m = re.findall(r"\(([+-][\d.e+-]+) vs exact\)|Python [\d.]+ \(([+-][\d.e+-]+)\)", d)
         m2 = re.search(r"ours [\d.]+ \(([+-][\d.e+-]+) vs exact\), Python [\d.]+ \(([+-][\d.e+-]+)\)", d)
         if m2:
@@ -213,21 +279,78 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("results")
     ap.add_argument("--out", default=str(HERE / "RESULTS.md"))
+    ap.add_argument("--previous", help="an earlier results JSON to mark changes against")
     args = ap.parse_args()
     R = json.loads(pathlib.Path(args.results).read_text())
     meta = R["meta"]
     groups = {g["id"]: g for g in R["groups"]}
-    plan = {g["id"]: g for g in cases.GROUPS}
+    build_plan = cases.plan(R["public"])
+    plan = {g["id"]: g for g in build_plan}
 
     # rows: (our function, python impl) -> {size: (group, pair, impl records)}
     rows = collections.OrderedDict()
-    for g in cases.GROUPS:
+    for g in build_plan:
         rec = groups.get(g["id"])
         if not rec:
             continue
         for p, pp in zip(rec["pairs"], g["pairs"]):
-            key = (p["ours"], p["py"])
+            key = (p["ours"], p["py"], g["id"].split(".")[0])
             rows.setdefault(key, {})[g["size"]] = (g, p, pp, rec)
+
+    # ---- the previous run, if given: (our id, python id) -> {size: (ratio_median, pair plan, record pair)}
+    prev, prev_meta = {}, None
+    if args.previous:
+        P_ = json.loads(pathlib.Path(args.previous).read_text())
+        prev_meta = P_["meta"]
+        prev_groups = {g["id"]: g for g in P_["groups"]}
+        for g in cases.plan(P_["public"]):
+            rec = prev_groups.get(g["id"])
+            if not rec:
+                continue
+            for p, pp in zip(rec["pairs"], g["pairs"]):
+                prev.setdefault((p["ours"], p["py"], g["id"].split(".")[0]), {})[g["size"]] = (p.get("ratio_median"), pp, p)
+    routed_now = cases.is_routed(R["public"])
+
+    def previous_cell(o, pyid, fam, sizes):
+        """Earlier ratios for this row, and CHANGED / NEW when the comparison itself changed."""
+        if not args.previous:
+            return ""
+        cands = [o] + PREDECESSORS.get(o, [])
+        hit = next((c for c in cands if (c, pyid, fam) in prev), None)
+        if hit is None:
+            why = REPLACED.get(PREDECESSORS.get(o, [None])[0], "") if o in PREDECESSORS else ""
+            return "NEW" + (f": {why}" if why else ": no such comparison in the earlier run")
+        old = prev[(hit, pyid, fam)]
+        parts = []
+        for size in SIZE_ORDER:
+            if size in old and old[size][0] is not None:
+                parts.append(f"{size} {fmt_ratio(old[size][0])}")
+        reasons = []
+        if hit != o:
+            reasons.append(REPLACED.get(hit, f"continues `{hit}`"))
+        base = o.split(":")[0]
+        if routed_now and not cases.is_routed(P_["public"]) and base in ENGINE_NOTES and hit == o:
+            reasons.append(ENGINE_NOTES[base])
+        any_size = next(iter(sizes.values()))
+        pp_now = any_size[2]
+        pp_old = next(iter(old.values()))[1]
+        if (pp_now["cmp"], pp_now["tol"]) != (pp_old["cmp"], pp_old["tol"]) and hit == o:
+            reasons.append(f"check changed: {TOL_NAMES.get(pp_old['tol'], pp_old['tol'])} -> "
+                           f"{TOL_NAMES.get(pp_now['tol'], pp_now['tol'])}")
+        moved = []
+        for size, (g, p, pp, rec) in sizes.items():
+            r_now = p.get("ratio_median")
+            r_old = old.get(size, (None,))[0]
+            if r_now and r_old:
+                k = r_now / r_old
+                if k >= 1.25 or k <= 0.8:
+                    moved.append(f"{size} x{k:.2f}")
+        cell = " / ".join(parts) or "-"
+        if reasons:
+            cell = "**CHANGED**: " + "; ".join(reasons) + ". Was " + cell
+        if moved:
+            cell += " (ratio moved " + ", ".join(moved) + ")"
+        return cell
 
     api_groups, api_src = gen_api_groups(meta["dist"])
     public = R.get("public", {})
@@ -239,9 +362,9 @@ def main():
         for m in methods:
             family_of[m] = title
     covered = collections.defaultdict(list)
-    for (o, pyid) in rows:
+    for (o, pyid, _fam) in rows:
         covered[o.split(":")[0]].append(pyid)
-    for g in cases.GROUPS:
+    for g in build_plan:
         for o in g["ours"]:
             covered.setdefault(o.split(":")[0], covered.get(o.split(":")[0], []))
 
@@ -272,29 +395,35 @@ def main():
     # Cech complex against GUDHI's Delaunay-Cech complex, greedy Wasserstein
     # against Hera, and the k-fold cover against a native C++ CLI.
     def like_for_like(pp):
-        return pp.get("same_complex", True) and pp["cmp"] != "kfold" and pp["tol"] != "gap"
+        return pp.get("same_complex", True) and pp["cmp"] != "kfold" and pp["tol"] != "gap" and pp.get("like", True)
 
     tally = collections.Counter()
     apart = collections.Counter()
-    per_fn = collections.defaultdict(dict)  # fn -> size -> (ours median, fastest Python median, its id)
+    failures = []  # (group, pair, which side, error)
+    per_fn = collections.defaultdict(dict)  # (fn, input family) -> size -> (ours median, fastest Python median, its id)
     disagreements = []
     for key, sizes in rows.items():
         for size, (g, p, pp, rec) in sizes.items():
             r = p.get("ratio_median")
-            if p.get("agree") is False:
+            for side, iid in (("ours", p["ours"]), ("py", p["py"])):
+                e = rec["impls"].get(f"{side}:{iid}", {}).get("error")
+                if e and (g["id"], side, iid) not in {(x[0]["id"], x[2], x[3]) for x in failures}:
+                    failures.append((g, p, side, iid, e))
+            if p.get("agree") is False and p.get("ratio_median") is not None:
                 disagreements.append((g, p, pp))
             if r is None:
                 continue
             if not like_for_like(pp):
                 apart["Cech builders vs Delaunay-Cech" if not pp.get("same_complex", True) else
-                      "k-fold cover vs rhomboidtiling (native)" if pp["cmp"] == "kfold" else "greedy vs Hera"] += 1
+                      "k-fold cover vs rhomboidtiling (native)" if pp["cmp"] == "kfold" else
+                      "greedy vs Hera" if pp["tol"] == "gap" else "exact Wasserstein vs Hera at 1%"] += 1
                 continue
             tally["faster" if r >= FASTER else "slower" if r <= SLOWER else "tie"] += 1
             ours_med = rec["impls"][f"ours:{p['ours']}"]["stats"]["median"]
             py_med = rec["impls"][f"py:{p['py']}"]["stats"]["median"]
-            cur = per_fn[key[0]].get(size)
+            cur = per_fn[(key[0], key[2])].get(size)
             if cur is None or py_med < cur[1]:
-                per_fn[key[0]][size] = (ours_med, py_med, p["py"])
+                per_fn[(key[0], key[2])][size] = (ours_med, py_med, p["py"])
     gaps = []  # like-for-like (ratio, our fn, python id, size)
     for key, sizes in rows.items():
         for size, (g, p, pp, rec) in sizes.items():
@@ -381,20 +510,42 @@ def main():
       f"(Python median / ours median >= {FASTER}) in **{tally['faster']}**, slower (<= {SLOWER:.2f}) in "
       f"**{tally['slower']}**, within 10% in **{tally['tie']}**. Timed for reference but not counted: "
       + ", ".join(f"{k} ({v})" for k, v in apart.items()) + ".")
-    fastest = lambda fns: ", ".join(f"`{f}`" for f in sorted(fns)) or "none"
-    w(f"- Against the fastest like-for-like Python counterpart at each size: ours faster at both sizes for "
-      f"{len(fn_class['faster'])} functions ({fastest(fn_class['faster'])}); slower at both sizes for "
+    fam_count = collections.Counter(f for f, _ in per_fn)
+    label_fn = lambda f, fm: pretty(f) + (f" [{fm}]" if fam_count[f] > 1 else "")
+    fastest = lambda fns: ", ".join(label_fn(f, fm) for f, fm in sorted(fns)) or "none"
+    w(f"- Against the fastest like-for-like Python counterpart at each size: ours faster at every measured size for "
+      f"{len(fn_class['faster'])} functions ({fastest(fn_class['faster'])}); slower at every measured size for "
       f"{len(fn_class['slower'])} ({fastest(fn_class['slower'])}); mixed for {len(fn_class['mixed'])} "
       f"({fastest(fn_class['mixed'])}).")
     gaps.sort()
-    fmt_gap = lambda r, o, py, size, short: f"`{o}` vs {py} at {size} ({short}): x{fmt_ratio(r)}"
+    fmt_gap = lambda r, o, py, size, short: f"{pretty(o)} vs {py} at {size} ({short}): x{fmt_ratio(r)}"
     w("- Largest gaps (median ratio): ours slowest against " + "; ".join(fmt_gap(*x) for x in gaps[:6])
       + ". Ours fastest against " + "; ".join(fmt_gap(*x) for x in gaps[::-1][:6]) + ".")
+    if failures:
+        w(f"- Failed calls: {len(failures)}, listed under Losses and failures.")
     w(f"- Disagreements: {len(disagreements)} (function x counterpart x size), each investigated below.")
     nc = [f for f in cls + rust if f in cases.NO_COUNTERPART]
     notcov = [f for f in cls + rust if f not in covered and f not in cases.NO_COUNTERPART]
     w(f"- No Python counterpart: {len(nc)} public functions (listed below). Not covered by this harness: "
       f"{len(notcov)}" + (f" - **{', '.join(notcov)}**" if notcov else "") + ".")
+    w("")
+    w("## Losses and failures")
+    w("")
+    losses = sorted((x for x in gaps if x[0] <= SLOWER), key=lambda x: x[0])
+    w(f"Every like-for-like comparison in which ours is slower (Python median / ours median <= {SLOWER:.2f}), "
+      f"slowest first ({len(losses)}):")
+    w("")
+    for r, o, py, size, short in losses:
+        rec = groups[[g for g in build_plan if g["size"] == size and any(pp["ours"] == o and pp["py"] == py for pp in g["pairs"])][0]["id"]]
+        om, pm = rec["impls"][f"ours:{o}"]["stats"]["median"], rec["impls"][f"py:{py}"]["stats"]["median"]
+        w(f"- {pretty(o)} vs {py}, {size} ({short}): x{fmt_ratio(r)} ({fmt_ms(om)} ms against {fmt_ms(pm)} ms)")
+    if failures:
+        w("")
+        w("Calls that did not return a result:")
+        w("")
+        for g, p, side, iid, e in failures:
+            w(f"- {'ours' if side == 'ours' else 'Python'} {pretty(iid) if side == 'ours' else iid}, {g['size']} "
+              f"({g['short']}): {e.splitlines()[0][:300]}")
     w("")
     w("## Results")
     w("")
@@ -403,19 +554,27 @@ def main():
       "**agreement** compares the outputs of the last measured run (`same` within the stated tolerance; `n/c` = not "
       "comparable by design, see the note; `DIFFERS` = see Disagreements).")
     w("")
-    w("| function | Python counterpart | sizes | ours min / median | Python min / median | ratio | agreement |")
-    w("|---|---|---|---:|---:|---:|---|")
+    if args.previous:
+        w(f"**previous run** gives the median ratios of run `{prev_meta['label']}` "
+          f"({git_info(prev_meta.get('dist_git'), prev_meta['dist'])}) for the same comparison; **CHANGED** marks a "
+          "row whose comparison is not the same as before (a renamed or replaced method, another engine behind the same "
+          "name, another check), **NEW** a comparison the earlier run did not make, and *ratio moved* a change of the "
+          "median ratio by 25% or more at a size.")
+        w("")
+        w("| function | Python counterpart | sizes | ours min / median | Python min / median | ratio | agreement | previous run |")
+        w("|---|---|---|---:|---:|---:|---|---|")
+    else:
+        w("| function | Python counterpart | sizes | ours min / median | Python min / median | ratio | agreement |")
+        w("|---|---|---|---:|---:|---:|---|")
     notes_seen = collections.OrderedDict()
     for t, items in by_family.items():
         if not items:
             continue
-        w(f"| **{t}** | | | | | | |")
-        for (o, pyid), sizes in items:
+        w(f"| **{t}** | | | | | | |" + (" |" if args.previous else ""))
+        for (o, pyid, fam_id), sizes in items:
             cells = {k: [] for k in ("sizes", "ours", "py", "ratio", "agree")}
             note_ids = []
-            for size in ("S", "L"):
-                if size not in sizes:
-                    continue
+            for size in sorted(sizes, key=lambda z: SIZE_ORDER.index(z) if z in SIZE_ORDER else 99):
                 g, p, pp, rec = sizes[size]
                 ro, rp = rec["impls"][f"ours:{o}"], rec["impls"][f"py:{pyid}"]
                 so, sp = ro.get("stats") or {}, rp.get("stats") or {}
@@ -431,10 +590,11 @@ def main():
                     nid = notes_seen.setdefault(pp["note"], len(notes_seen) + 1)
                     if nid not in note_ids:
                         note_ids.append(nid)
-            fn = f"`{o.split(':')[0]}`" + (f" ({o.split(':')[1]})" if ":" in o else "")
+            fn = pretty(o)
             pyc = cases.PY.get(pyid, pyid) + "".join(f" [{n}]" for n in note_ids)
             j = lambda k: "<br>".join(x.replace("|", "\\|") for x in cells[k])
-            w(f"| {fn} | {pyc} | {j('sizes')} | {j('ours')} | {j('py')} | {j('ratio')} | {j('agree')} |")
+            extra = f" {previous_cell(o, pyid, fam_id, sizes)} |" if args.previous else ""
+            w(f"| {fn} | {pyc} | {j('sizes')} | {j('ours')} | {j('py')} | {j('ratio')} | {j('agree')} |{extra}")
     w("")
     w("Notes:")
     w("")

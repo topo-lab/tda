@@ -231,6 +231,10 @@ def compare_scalar(sa, sb, tol, ref=None):
         ok = abs(ea) <= 0.01 + 1e-12 and abs(eb) <= 0.01 + 1e-12
         return ok, f"ours {a:.10g} ({ea:+.2e} vs exact), Python {b:.10g} ({eb:+.2e}); Hera guarantee 1e-2"
     dev = abs(a - b) / max(abs(a), abs(b), 1e-300)
+    if tol == "tight":  # Python's solver allowed a 1e-6 relative error
+        return dev <= 1e-6 + 1e-12, f"ours {a:.12g}, Python {b:.12g} (rel. dev. {dev:.1e}; bound 1e-6)"
+    if tol == "within1pc":  # Python's solver allowed a 1% relative error, ours is exact
+        return dev <= 0.01 + 1e-12, f"ours {a:.12g}, Python {b:.12g} (rel. dev. {dev:.1e}; bound 1e-2)"
     return dev <= max(REL[tol], 1e-12), f"ours {a:.12g}, Python {b:.12g} (rel. dev. {dev:.1e})"
 
 
@@ -499,7 +503,8 @@ def main():
         result["meta"]["rust_core_git"] = git_state(pathlib.Path(args.rust_core).resolve().parent)
     if args.ladder:
         result["meta"]["ladder_git"] = git_state(pathlib.Path(args.ladder).resolve().parent)
-    groups = [g for g in cases.GROUPS if not args.only or re.search(args.only, g["id"])]
+    groups = [g for g in cases.plan(public) if not args.only or re.search(args.only, g["id"])]
+    result["meta"]["api"] = "engine-routing" if cases.is_routed(public) else "fast-alpha"
     log(f"{len(groups)} groups; dist {args.dist}; load {os.getloadavg()}")
     for g in groups:
         t0 = time.time()

@@ -133,6 +133,9 @@ const READERS = {
   complexFlat: (impl, r) => fromFlat(impl, r.flat),
   handle: (impl, h) => { try { return fromFlat(impl, h.simplices().flat); } finally { h.dispose(); } },
   pipeline: (impl, r) => flatDiagram(impl, r.persistence.flatPairs),
+  pipelineWithSimplices: (impl, r) => ({
+    kind: 'complex+diagram', complex: fromFlat(impl, r.complex.flat), diagram: flatDiagram(impl, r.persistence.flatPairs)
+  }),
   complexAndPersistence: (impl, r) => ({
     kind: 'complex+diagram', complex: fromObjects(impl, r.complex.simplices), diagram: diagramRows(impl, r.persistence.pairs)
   }),

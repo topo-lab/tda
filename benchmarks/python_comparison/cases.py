@@ -6,8 +6,13 @@ orchestrator interleaves them round by round. `pairs` says which Python call is
 the counterpart of which of our functions and how their outputs are compared.
 
 Implementation ids on our side are the keys of adapter.mjs OURS; on the Python
-side the keys of py_worker.py IMPLS. A routed build that renames methods needs
-only adapter.mjs and the `ours` ids below updated.
+side the keys of py_worker.py IMPLS. A build that renames methods needs only
+adapter.mjs and the `ours` ids below updated.
+
+The plan is build-aware: `plan(public)` keeps the pairs whose function the
+measured build exports, and a pair tagged api="old" or api="routed" only for
+the feat/fast-alpha API or the engine-routing API (detected by
+`computeRipsPersistence`). Untagged pairs apply to both.
 """
 import json
 import math
@@ -25,11 +30,11 @@ PY = {
     "gudhi.rips.persistence": "GUDHI `RipsComplex(...).create_simplex_tree(3)` + `compute_persistence(homology_coeff_field=2, persistence_dim_max=True)` + `persistence_intervals_in_dimension(0..3)`",
     "gudhi.rips.filtration+persistence": "GUDHI `RipsComplex(...).create_simplex_tree(3)` + `list(get_filtration())` + `compute_persistence(2, persistence_dim_max=True)` + intervals",
     "gudhi.rips_dm.filtration": "GUDHI `RipsComplex(distance_matrix=D, max_edge_length=t).create_simplex_tree(3)` + `list(get_filtration())`",
-    "ripser.points": "ripser.py `ripser(X, maxdim=1, coeff=2)` (no threshold)",
+    "ripser.points": "ripser.py `ripser(X, maxdim, coeff=2)`, threshold only where the group has one",
     "ripser.points.cocycles": "ripser.py `ripser(X, maxdim=1, coeff=2, do_cocycles=True)` (no threshold; cocycles, not cycles)",
     "ripser.dm": "ripser.py `ripser(D, maxdim=1, coeff=2, distance_matrix=True)` (no threshold)",
     "ripser.dm.cocycles": "ripser.py `ripser(D, maxdim=1, coeff=2, distance_matrix=True, do_cocycles=True)`",
-    "gudhi.ripspers.points": "GUDHI `sklearn.RipsPersistence(homology_dimensions=[0,1], homology_coeff_field=2, n_jobs=1).fit_transform([X])` (no threshold)",
+    "gudhi.ripspers.points": "GUDHI `sklearn.RipsPersistence(homology_dimensions=[0..maxdim], homology_coeff_field=2, n_jobs=1).fit_transform([X])`, threshold only where the group has one",
     "gudhi.ripspers.dm": "GUDHI `sklearn.RipsPersistence([0,1], input_type='full distance matrix', homology_coeff_field=2, n_jobs=1)` (no threshold)",
     "rhomboid.fslices": "native reference, not Python: `geoo89/rhomboidtiling` CLI `oracle in.txt out.txt 3 k fslices` (C++/CGAL; wall time of the process, text output included)",
     "gudhi.dcech.filtration": "GUDHI `DelaunayCechComplex(points, precision='fast').create_simplex_tree(max_alpha_square=r^2, output_squared_values=False)` + `list(get_filtration())`",
@@ -49,7 +54,9 @@ PY = {
     "gudhi.bottleneck.dim1": "GUDHI `bottleneck_distance(A1, B1)` on the H1 pairs",
     "hera.bottleneck.dim1": "GUDHI `hera.bottleneck_distance(A1, B1, delta=0)` on the H1 pairs",
     "persim.bottleneck.dim1": "persim `bottleneck(A1, B1)` on the H1 pairs",
-    "hera.wasserstein": "GUDHI `hera.wasserstein_distance(A, B, order=2, internal_p=inf, delta=0.01)` (same Hera solver and tolerance as ours)",
+    "hera.wasserstein": "GUDHI `hera.wasserstein_distance(A, B, order=2, internal_p=inf, delta=0.01)` (Hera's default 1% bound)",
+    "hera.wasserstein.tight": "GUDHI `hera.wasserstein_distance(A, B, order=2, internal_p=inf, delta=1e-6)` (Hera at a 1e-6 relative bound)",
+    "hera.wasserstein.tight.dim1": "GUDHI `hera.wasserstein_distance(A1, B1, order=2, internal_p=inf, delta=1e-6)` on the H1 pairs",
     "pot.wasserstein": "GUDHI `wasserstein.wasserstein_distance(A, B, order=2, internal_p=inf)` (POT, exact)",
     "hera.wasserstein.dim1": "GUDHI `hera.wasserstein_distance(A1, B1, order=2, internal_p=inf, delta=0.01)` on the H1 pairs",
     "pot.wasserstein.dim1": "GUDHI `wasserstein.wasserstein_distance(A1, B1, order=2, internal_p=inf)` (POT, exact) on the H1 pairs",
@@ -71,6 +78,8 @@ for prec in ("fast", "safe"):
 
 
 def pair(ours, py, cmp, tol="f64", **kw):
+    """kw: note, dims, ref, map, py_scale, same_complex=False (different complexes by design),
+    like=False (timed for reference, not counted as like-for-like), api="old"|"routed"."""
     return {"ours": ours, "py": py, "cmp": cmp, "tol": tol, **kw}
 
 
@@ -88,8 +97,13 @@ def G(gid, family, size, label, data, params, pairs, ours_only=(), py_data=None)
             "params": params, "ours": ours, "py": pys, "pairs": pairs, "ours_only": list(ours_only)}
 
 
-GROUPS = []
+GROUPS_ALL = []
+GROUPS = GROUPS_ALL  # the full, unfiltered plan; use plan(public) for a given build
 DIFF_COMPLEX = "Delaunay-Cech is a different (Delaunay-restricted) complex with the same diagram; diagrams compared in the Pipeline row"
+
+REPLACES_RCP = "routed API: `computeRipsPipeline(..., {withSimplices: true})` replaces the removed `computeRipsComplexPersistence`"
+REPLACES_ACP = "routed API: `computeWeightedAlphaPipeline(pts, undefined, 2, {withSimplices: true})` replaces the removed `computeAlphaComplexPersistence`"
+TYPED = "routed API: the same method given a Float64Array (it takes a plain array or a Float64Array; the plain-array row is the other one)"
 
 # --- Rips, GUDHI simplex-tree builders -------------------------------------------
 for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
@@ -98,17 +112,19 @@ for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
                     f"{n}-point noisy torus in R^3, edge length <= {thr}, simplices up to dim 3",
                     {"points": f"torus3d_{n}"}, prm, [
                         pair("computeRipsComplex", "gudhi.rips.filtration", "complex"),
-                        pair("computeRipsComplexManual", "gudhi.rips.filtration", "complex"),
+                        pair("computeRipsComplexManual", "gudhi.rips.filtration", "complex", api="old"),
                         pair("computeRipsComplexFlat", "gudhi.rips.filtration", "complex"),
                         pair("buildRipsComplexHandle", "gudhi.rips.tree", "complex"),
                         pair("computeRipsPipeline", "gudhi.rips.persistence", "diagram"),
-                        pair("computeRipsComplexPersistence", "gudhi.rips.filtration+persistence", "complex+diagram"),
+                        pair("computeRipsComplexPersistence", "gudhi.rips.filtration+persistence", "complex+diagram", api="old"),
+                        pair("computeRipsPipeline:withSimplices", "gudhi.rips.filtration+persistence", "complex+diagram",
+                             api="routed", note=REPLACES_RCP),
                     ]))
     GROUPS.append(G(f"rips_tree_dm.{size}", "Rips and Ripser", size,
                     f"{n}x{n} distance matrix of the same torus, edge length <= {thr}, dim <= 3",
                     {"dm": f"dm_torus3d_{n}"}, {**prm, "n": n}, [
                         pair("computeRipsComplexFromDistanceMatrix", "gudhi.rips_dm.filtration", "complex"),
-                        pair("computeRipsComplexFromDistanceMatrixManual", "gudhi.rips_dm.filtration", "complex"),
+                        pair("computeRipsComplexFromDistanceMatrixManual", "gudhi.rips_dm.filtration", "complex", api="old"),
                     ]))
 
 # --- complete Rips persistence (Ripser path, Rust core): no threshold anywhere -----
@@ -119,6 +135,10 @@ for size, n in (("S", 200), ("L", 1000)):
                     {"points": f"torus3d_{n}"}, prm, [
                         pair("computeRipsPersistenceRipser", "ripser.points", "diagram", "f32"),
                         pair("computeRipsPersistenceRipser", "gudhi.ripspers.points", "diagram", "f32"),
+                        pair("computeRipsPersistence", "ripser.points", "diagram", "f32", api="routed"),
+                        pair("computeRipsPersistence", "gudhi.ripspers.points", "diagram", "f64", api="routed"),
+                        pair("computeRipsPersistence:typed", "ripser.points", "diagram", "f32", api="routed", note=TYPED),
+                        pair("computeRipsPersistence:typed", "gudhi.ripspers.points", "diagram", "f64", api="routed", note=TYPED),
                         pair("computeRipsPersistenceRipserWithRepresentatives", "ripser.points.cocycles", "diagram", "f32",
                              note="ours returns cycles (homology), ripser.py cocycles (cohomology)"),
                         pair("rustRipsPersistence", "ripser.points", "diagram", "f32"),
@@ -129,11 +149,31 @@ for size, n in (("S", 200), ("L", 1000)):
                     {"dm": f"dm_torus3d_{n}"}, prm, [
                         pair("computeRipsPersistenceRipserFromDistanceMatrix", "ripser.dm", "diagram", "f32"),
                         pair("computeRipsPersistenceRipserFromDistanceMatrix", "gudhi.ripspers.dm", "diagram", "f32"),
+                        pair("computeRipsPersistenceFromDistanceMatrix", "ripser.dm", "diagram", "f32", api="routed"),
+                        pair("computeRipsPersistenceFromDistanceMatrix", "gudhi.ripspers.dm", "diagram", "f64", api="routed"),
+                        pair("computeRipsPersistenceFromDistanceMatrix:typed", "ripser.dm", "diagram", "f32", api="routed", note=TYPED),
+                        pair("computeRipsPersistenceFromDistanceMatrix:typed", "gudhi.ripspers.dm", "diagram", "f64", api="routed", note=TYPED),
                         pair("computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix", "ripser.dm.cocycles", "diagram", "f32",
                              note="ours returns cycles (homology), ripser.py cocycles (cohomology)"),
                         pair("rustRipsPersistenceFromDistanceMatrix", "ripser.dm", "diagram", "f32"),
                         pair("rustRipsPersistenceFromDistanceMatrix", "gudhi.ripspers.dm", "diagram", "f64"),
                     ]))
+
+# --- Rips persistence with a threshold, H0-H2 (routed API: computeRipsPersistence(pts, d, k - 1, r)
+# replaces the diagram of computeRipsComplexPersistence(pts, d, r, k)) ------------------------------
+for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
+    prm = {"dim": 3, "maxDim": 2, "thr": thr, "maxSimplexDim": 3, "coeff": 2}
+    tree = "GUDHI's simplex tree also reports H3 (never-dying classes of the truncated complex); H0-H2 compared"
+    prs = []
+    for ours in ("computeRipsPersistence", "computeRipsPersistence:typed"):
+        extra = {"note": TYPED} if ours.endswith("typed") else {}
+        prs += [
+            pair(ours, "gudhi.ripspers.points", "diagram", "f64", api="routed", **extra),
+            pair(ours, "ripser.points", "diagram", "f32", api="routed", **extra),
+            pair(ours, "gudhi.rips.persistence", "diagram", "f64", dims=[0, 1, 2], api="routed", note=tree),
+        ]
+    GROUPS.append(G(f"rips_thr.{size}", "Rips and Ripser", size,
+                    f"{n}-point noisy torus in R^3, edge length <= {thr}, H0-H2", {"points": f"torus3d_{n}"}, prm, prs))
 
 # --- alpha ----------------------------------------------------------------------------
 for size, n in (("S", 300), ("L", 100000)):
@@ -144,7 +184,9 @@ for size, n in (("S", 300), ("L", 100000)):
             pair("computeWeightedAlphaComplexFlat", f"gudhi.alpha.{prec}.filtration", "complex"),
             pair("buildWeightedAlphaComplexHandle", f"gudhi.alpha.{prec}.tree", "complex"),
             pair("computeWeightedAlphaPipeline", f"gudhi.alpha.{prec}.persistence", "diagram"),
-            pair("computeAlphaComplexPersistence", f"gudhi.alpha.{prec}.filtration+persistence", "complex+diagram"),
+            pair("computeAlphaComplexPersistence", f"gudhi.alpha.{prec}.filtration+persistence", "complex+diagram", api="old"),
+            pair("computeWeightedAlphaPipeline:withSimplices", f"gudhi.alpha.{prec}.filtration+persistence", "complex+diagram",
+                 api="routed", note=REPLACES_ACP),
         ]
     GROUPS.append(G(f"alpha.{size}", "Alpha complexes", size, f"{n} uniform points in [0,1]^3 (weights 0 / unweighted)",
                     {"points": f"cube3d_{n}"}, {"coeff": 2}, prs))
@@ -205,6 +247,28 @@ for size, n in (("S", 200), ("L", 10000)):
                              note="persim integrates the Gaussian over each pixel; ours samples it at the pixel centre"),
                     ]))
 
+def wasserstein_pairs(greedy):
+    """feat/fast-alpha: ours is Hera at 1%, like GUDHI's hera call. Engine routing: ours is exact, so
+    POT's exact solver and Hera at 1e-6 are the like-for-like counterparts; Hera at 1% is kept for
+    reference (a coarser precision class), not counted."""
+    hera1 = "Hera at its default 1% bound, a coarser precision class than the exact solver; timed for reference, not counted"
+    out = []
+    for f, sfx in (("computeWassersteinDistance", ""), ("computeWassersteinDistanceForDimension", ".dim1")):
+        out += [
+            pair(f, f"hera.wasserstein{sfx}", "scalar", "hera", ref=f"pot.wasserstein{sfx}", api="old"),
+            pair(f, f"pot.wasserstein{sfx}", "scalar", "hera", ref=f"pot.wasserstein{sfx}", api="old"),
+            pair(f, f"pot.wasserstein{sfx}", "scalar", "f64", api="routed"),
+            pair(f, f"hera.wasserstein.tight{sfx}", "scalar", "tight", api="routed"),
+            pair(f, f"hera.wasserstein{sfx}", "scalar", "within1pc", api="routed", like=False, note=hera1),
+        ]
+    out += [
+        pair("computeWassersteinDistanceGreedy", "hera.wasserstein", "scalar", "gap", ref="pot.wasserstein", note=greedy),
+        pair("computeWassersteinDistanceForDimensionGreedy", "hera.wasserstein.dim1", "scalar", "gap",
+             ref="pot.wasserstein.dim1", note=greedy),
+    ]
+    return out
+
+
 # --- distances --------------------------------------------------------------------------------
 for size, n in (("S", 200), ("L", 5000)):
     data = {"a": f"dgm_dist_{size}_a", "b": f"dgm_dist_{size}_b"}
@@ -224,17 +288,18 @@ for size, n in (("S", 200), ("L", 5000)):
     greedy = "greedy is a different, one-sided algorithm (not optimal transport); the gap to the exact distance is shown"
     GROUPS.append(G(f"wasserstein.{size}", "Distances between diagrams", size,
                     f"two {n}-pair diagrams, q = 2, L-infinity ground metric, all pairs / H1 only",
-                    data, {"dimension": 1, "q": 2, "delta": 0.01}, [
-                        pair("computeWassersteinDistance", "hera.wasserstein", "scalar", "hera", ref="pot.wasserstein"),
-                        pair("computeWassersteinDistance", "pot.wasserstein", "scalar", "hera", ref="pot.wasserstein"),
-                        pair("computeWassersteinDistanceForDimension", "hera.wasserstein.dim1", "scalar", "hera", ref="pot.wasserstein.dim1"),
-                        pair("computeWassersteinDistanceForDimension", "pot.wasserstein.dim1", "scalar", "hera", ref="pot.wasserstein.dim1"),
-                        pair("computeWassersteinDistanceGreedy", "hera.wasserstein", "scalar", "gap", ref="pot.wasserstein", note=greedy),
-                        pair("computeWassersteinDistanceForDimensionGreedy", "hera.wasserstein.dim1", "scalar", "gap",
-                             ref="pot.wasserstein.dim1", note=greedy),
-                    ]))
+                    data, {"dimension": 1, "q": 2, "delta": 0.01, "delta_tight": 1e-6}, wasserstein_pairs(greedy)))
+
 
 CRIPSER = "CubicalRipser starts a second thread internally (std::thread in its binary), out of reach of the thread variables; see the thread check under Run"
+
+# The exact solver of the routed build refuses more than 2^24 arcs (4,095 points a side), so the
+# 5,000-pair rows above fail there by design; this is the largest round size it takes.
+GROUPS.append(G("wasserstein.L4000", "Distances between diagrams", "L4000",
+                "two 4,000-pair diagrams, q = 2, L-infinity ground metric, all pairs / H1 only",
+                {"a": "dgm_dist_L4000_a", "b": "dgm_dist_L4000_b"},
+                {"dimension": 1, "q": 2, "delta": 0.01, "delta_tight": 1e-6},
+                wasserstein_pairs("greedy is a different, one-sided algorithm (not optimal transport); the gap to the exact distance is shown")))
 
 # --- cubical ------------------------------------------------------------------------------------
 for size, s2, s3 in (("S", 64, 16), ("L", 512, 64)):
@@ -255,6 +320,8 @@ for size, s2, s3 in (("S", 64, 16), ("L", 1024, 128)):
                     {"grid": f"img2d_{s2}"}, {"shape": [s2, s2], "coeff": 2}, [
                         pair("computeCubicalPersistence2D", "gudhi.cubical.T", "diagram", "exact"),
                         pair("computeCubicalPersistence2D", "tcripser.T", "diagram", "exact", note=CRIPSER),
+                        pair("computeCubicalPersistence2D:typed", "gudhi.cubical.T", "diagram", "exact", api="routed", note=TYPED),
+                        pair("computeCubicalPersistence2D:typed", "tcripser.T", "diagram", "exact", api="routed", note=TYPED),
                         pair("rustCubicalPersistence2D:T", "gudhi.cubical.T", "diagram", "exact"),
                         pair("rustCubicalPersistence2D:T", "tcripser.T", "diagram", "exact", note=CRIPSER),
                     ]))
@@ -262,6 +329,8 @@ for size, s2, s3 in (("S", 64, 16), ("L", 1024, 128)):
                     {"grid": f"img2d_{s2}"}, {"shape": [s2, s2], "coeff": 2}, [
                         pair("computeCubicalPersistenceFromVertices2D", "gudhi.cubical.V", "diagram", "exact"),
                         pair("computeCubicalPersistenceFromVertices2D", "cripser.V", "diagram", "exact", note=CRIPSER),
+                        pair("computeCubicalPersistenceFromVertices2D:typed", "gudhi.cubical.V", "diagram", "exact", api="routed", note=TYPED),
+                        pair("computeCubicalPersistenceFromVertices2D:typed", "cripser.V", "diagram", "exact", api="routed", note=TYPED),
                         pair("computeCubicalPersistenceFromVertices2DFlat", "gudhi.cubical.V", "diagram", "exact"),
                         pair("computeCubicalPersistenceFromVertices2DFlat", "cripser.V", "diagram", "exact", note=CRIPSER),
                         pair("rustCubicalPersistence2D:V", "gudhi.cubical.V", "diagram", "exact"),
@@ -271,6 +340,8 @@ for size, s2, s3 in (("S", 64, 16), ("L", 1024, 128)):
                     {"grid": f"vol3d_{s3}"}, {"shape": [s3, s3, s3], "coeff": 2}, [
                         pair("computeCubicalPersistence", "gudhi.cubical.T", "diagram", "exact"),
                         pair("computeCubicalPersistence", "tcripser.T", "diagram", "exact", note=CRIPSER),
+                        pair("computeCubicalPersistence:typed", "gudhi.cubical.T", "diagram", "exact", api="routed", note=TYPED),
+                        pair("computeCubicalPersistence:typed", "tcripser.T", "diagram", "exact", api="routed", note=TYPED),
                         pair("computeCubicalPersistenceFlat", "gudhi.cubical.T", "diagram", "exact"),
                         pair("computeCubicalPersistenceFlat", "tcripser.T", "diagram", "exact", note=CRIPSER),
                         pair("rustCubicalPersistence3D", "gudhi.cubical.T", "diagram", "exact"),
@@ -352,6 +423,30 @@ NO_COUNTERPART = {
 
 
 # ---------------------------------------------------------------------------
+# the plan for one build
+# ---------------------------------------------------------------------------
+def is_routed(public):
+    return "computeRipsPersistence" in set((public or {}).get("classMethods", []))
+
+
+def plan(public):
+    """The groups and pairs that apply to the build whose public functions are `public`
+    (the `public` reply of js_worker.mjs, also stored in every results JSON)."""
+    have = set(public.get("classMethods", [])) | set(public.get("rustCore", []))
+    api = "routed" if is_routed(public) else "old"
+    out = []
+    for g in GROUPS_ALL:
+        pairs = [p for p in g["pairs"] if p.get("api") in (None, api) and p["ours"].split(":")[0] in have]
+        ours_only = [o for o in g["ours_only"] if o.split(":")[0] in have]
+        if not pairs:
+            continue
+        h = G(g["id"], g["family"], g["size"], g["label"], g["data"], g["params"], pairs, ours_only, g["py_data"])
+        h["short"] = g["short"]
+        out.append(h)
+    return out
+
+
+# ---------------------------------------------------------------------------
 # short size labels for the table
 # ---------------------------------------------------------------------------
 def _shape(name):
@@ -361,9 +456,10 @@ def _shape(name):
 def _short(g):
     fam = g["id"].split(".")[0]
     d, p = g["data"], g["params"]
-    if fam in ("rips_tree", "ripser", "alpha", "cech", "witness", "kfold", "voc"):
+    if fam in ("rips_tree", "ripser", "rips_thr", "alpha", "cech", "witness", "kfold", "voc"):
         n = _shape(d["points"])[0]
-        extra = {"rips_tree": f", r <= {p.get('thr')}", "ripser": ", complete, H0-H1", "cech": f", r <= {p.get('maxRadius')}",
+        extra = {"rips_tree": f", r <= {p.get('thr')}", "ripser": ", complete, H0-H1", "rips_thr": f", r <= {p.get('thr')}, H0-H2",
+                 "cech": f", r <= {p.get('maxRadius')}",
                  "witness": f", {p.get('landmarks')} landmarks", "kfold": f", k = {p.get('k')}"}.get(fam, "")
         return f"{n:,} pts{extra}"
     if fam in ("rips_tree_dm", "ripser_dm"):

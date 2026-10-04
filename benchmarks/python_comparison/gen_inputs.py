@@ -214,6 +214,12 @@ for n in (200, 5000):
     P[f"voc_{n}"] = {"birth": float(h2[i, 0]), "death": float(h2[i, 1]), "num_h2_pairs": int(len(h2)),
                      "source": "GUDHI AlphaComplex(precision='exact') of cube3d_%d, most persistent H2 pair" % n}
 
+# --- added for the engine-routing run (drawn last, so every array above is unchanged) ---
+# The exact Wasserstein solver of the routed build refuses more than 2^24 arcs,
+# i.e. diagrams above 4,095 points a side; 4,000 is the largest round size it takes.
+save("dgm_dist_L4000_a", diagram(rng, 4000))
+save("dgm_dist_L4000_b", diagram(rng, 4000))
+
 (OUT / "manifest.json").write_text(json.dumps(MAN, indent=1))
 print("wrote", len(MAN["datasets"]), "arrays to", OUT)
 for k, v in P.items():
