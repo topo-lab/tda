@@ -135,10 +135,7 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
             // rank < k is a bitset operation; only the rest needs lookups.
             cand.copy_from_slice(&cbits);
             let mut found = None;
-            loop {
-                let Some(ci) = cand.iter().position(|&z| z != 0) else {
-                    break;
-                };
+            while let Some(ci) = cand.iter().position(|&z| z != 0) {
                 let c = (ci * 64) as u32 + cand[ci].trailing_zeros();
                 let crow = now.row(c);
                 let mut witness = None;
