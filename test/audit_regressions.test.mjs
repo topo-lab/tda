@@ -83,7 +83,7 @@ test('a non-prime or non-integer coefficient field is rejected with the reason',
       () => gudhi.computeBettiNumbers(edge, 1, bad),
       () => gudhi.computeBettiCurve(edge, [1], bad),
       () => gudhi.computeCubicalPersistence([2, 2], [0, 1, 1, 2], bad),
-      () => gudhi.computeCubicalPersistence2D([0, 1, 1, 2], 2, 2, bad),
+      () => gudhi.computeCubicalPersistence([2, 2, 2], [0, 1, 1, 2, 3, 1, 0, 2], bad),
     ]) {
       assert.throws(
         call,
@@ -92,9 +92,16 @@ test('a non-prime or non-integer coefficient field is rejected with the reason',
       );
     }
   }
-  for (const bad of [4, 9, 2.9, NaN, 257]) {
+  for (const bad of [4, 9, 2.9, NaN, 46349]) {
     assert.throws(
-      () => gudhi.computeRipsPersistenceRipser([0, 0, 1, 0, 0, 1], 2, 1, Infinity, bad),
+      () => gudhi.computeRipsPersistence([0, 0, 1, 0, 0, 1], 2, 1, Infinity, bad),
+      (e) => e.name === 'ValidationError' && /modulus must be a prime integer in \[2, 46337\]/.test(e.message)
+    );
+  }
+  // The vendored Ripser (representative cycles) keeps its byte-sized field.
+  for (const bad of [4, 257]) {
+    assert.throws(
+      () => gudhi.computeRipsPersistenceRipserWithRepresentatives([0, 0, 1, 0, 0, 1], 2, 1, Infinity, bad),
       (e) => e.name === 'ValidationError' && /modulus must be a prime integer in \[2, 251\]/.test(e.message)
     );
   }
@@ -134,16 +141,15 @@ test('point-cloud builders reject NaN/Infinity coordinates instead of dropping t
   const msg = /points\[9\] must be a finite number/;
   assert.throws(() => gudhi.computeRipsComplex(nan3, 3, 2), msg);
   assert.throws(() => gudhi.computeRipsComplex(inf3, 3, 2), /points\[9\] must be a finite number, got Infinity/);
-  assert.throws(() => gudhi.computeRipsComplexManual(nan3, 3, 2), msg);
   assert.throws(() => gudhi.computeCechComplex(nan3, 3, 2), msg);
   assert.throws(() => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0], 1), /points\[12\]/);
   assert.throws(() => gudhi.computeEuclideanWitnessComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0, 2, 2, 2], 3, 3, 4), /points\[12\]/);
-  assert.throws(() => gudhi.computeRipsPersistenceRipser(nan3, 3, 1), msg);
+  assert.throws(() => gudhi.computeRipsPersistence(nan3, 3, 1), msg);
 });
 
 test('distance matrices reject NaN but keep Infinity as "no edge"', () => {
   assert.throws(() => gudhi.computeRipsComplexFromDistanceMatrix([0, NaN, NaN, 0], 2, 2), /distanceMatrix\[1\] must be a number and not NaN/);
-  assert.throws(() => gudhi.computeRipsPersistenceRipserFromDistanceMatrix([0, NaN, NaN, 0], 2, 1), /distanceMatrix\[1\]/);
+  assert.throws(() => gudhi.computeRipsPersistenceFromDistanceMatrix([0, NaN, NaN, 0], 2, 1), /distanceMatrix\[1\]/);
   const disconnected = gudhi.computeRipsComplexFromDistanceMatrix([0, Infinity, Infinity, 0], 2, 5);
   assert.strictEqual(disconnected.simplices.length, 2, 'two isolated vertices, no edge');
 });

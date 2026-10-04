@@ -50,9 +50,9 @@ jobs:
           cargo test --workspace --release --locked
 
       # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
-      # rust/Cargo.lock and ladder/Cargo.lock (0.2.128). apt's binaryen is too
-      # old for the externref table wasm-bindgen emits, so wasm-opt comes from
-      # the binaryen release (the maintainer toolchain is version 132).
+      # ladder/Cargo.lock (0.2.128). apt's binaryen is too old for the
+      # externref table wasm-bindgen emits, so wasm-opt comes from the binaryen
+      # release (the maintainer toolchain is version 132).
       - name: Install wasm-bindgen-cli 0.2.128 and binaryen 132
         run: |
           cargo install wasm-bindgen-cli --locked --version 0.2.128
@@ -106,9 +106,6 @@ jobs:
 
       - name: Build TypeScript wrapper
         run: npm run build:ts
-
-      - name: Build Rust core to WebAssembly (dist/rs)
-        run: npm run build:rust
 
       - name: Typecheck
         run: npm run typecheck

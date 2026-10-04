@@ -1,5 +1,12 @@
 # Rust core: same-input timings against GUDHI, ripser.py and CubicalRipser
 
+> **2026-10-05:** the Rust core is now linked into the main module and the
+> class methods run it (`computeRipsPersistence*`, cubical persistence of 2D
+> and 3D grids); the separate wasm-bindgen module (`dist/rs`, `rust_core.ts`)
+> measured below and the engine variants it was compared with are gone.
+> `bench_js.mjs` now times the class methods. The numbers below are the
+> 2026-10-04 run, kept as measured; the routed timings are in CHANGELOG.md.
+
 Measured 2026-10-04 on an Apple M2 Ultra (16 performance cores), macOS
 26.6.2, with other work running (load average 7.3 to 11 during the run;
 every benchmark is single-threaded). wasm side: Node v24.4.0 (V8), the Rust

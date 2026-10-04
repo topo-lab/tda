@@ -37,10 +37,6 @@ test('packed package imports by name and runs its bundled WASM', () => {
       'dist/index.d.ts',
       'dist/persistent_cohomology.js',
       'dist/persistent_cohomology.wasm',
-      'dist/rust_core.js',
-      'dist/rust_core.d.ts',
-      'dist/rs/tda_core_wasm.js',
-      'dist/rs/tda_core_wasm_bg.wasm',
       'dist/ladder.js',
       'dist/ladder.d.ts',
       'dist/ladder/tda_ladder.js',
@@ -81,13 +77,15 @@ test('packed package imports by name and runs its bundled WASM', () => {
         pair.dimension === 1 && pair.birth === 0 && pair.death === 5
       );
       if (!vertexLoop) throw new Error('packaged WASM did not expose vertex cubical persistence');
-      gudhi.dispose();
-      const { initRustCore, rustCubicalPersistence2D } = await import('tda-wasm/rust_core');
-      await initRustCore();
-      const rustRing = Array.from(rustCubicalPersistence2D(image, 5, 5));
-      if (rustRing.join() !== [0, 0, Infinity, 1, 0, 100].join()) {
-        throw new Error('packaged Rust core did not recover the expected H1 interval');
+      // The Rust core is linked into the same module: Rips and an exact distance.
+      const square = gudhi.computeRipsPersistence([0, 0, 1, 0, 1, 1, 0, 1], 2, 1);
+      if (square.pairs.length !== 5 || square.pairs[4].death !== Math.SQRT2) {
+        throw new Error('packaged WASM did not compute the Rips diagram of the square: ' + JSON.stringify(square.pairs));
       }
+      if (gudhi.computeWassersteinDistance([{ dimension: 1, birth: 0, death: 1 }], [], 2) !== 0.5) {
+        throw new Error('packaged WASM did not compute the exact Wasserstein distance');
+      }
+      gudhi.dispose();
 
       const ladder = await import('tda-wasm/ladder');
       await ladder.initLadder();
@@ -145,7 +143,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       { cwd: fixture, encoding: 'utf8' }
     );
 
-    for (const wasmPath of ['tda-wasm/dist/persistent_cohomology.wasm', 'tda-wasm/dist/rs/tda_core_wasm_bg.wasm', 'tda-wasm/dist/ladder/tda_ladder_bg.wasm']) {
+    for (const wasmPath of ['tda-wasm/dist/persistent_cohomology.wasm', 'tda-wasm/dist/ladder/tda_ladder_bg.wasm']) {
       const wasm = readFileSync(join(nodeModules, wasmPath));
       for (const privatePathMarker of ['/Users/', '/home/runner/work/', '\\Users\\']) {
         assert.strictEqual(

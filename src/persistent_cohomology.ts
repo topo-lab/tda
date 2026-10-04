@@ -8,11 +8,11 @@
  * optimal-transport Wasserstein, and manual C++ fallbacks/representations.
  * Not a complete GUDHI port.
  *
- * Rips uses GUDHI `Rips_complex`; explicit `*Manual` methods retain the former
- * simplex-tree expansion for differential testing and fallback use.
- * `computeRipsPersistenceRipser*` is a separate Ripser-backed persistence path
- * that does not materialize a simplex tree. Explicit `*Greedy` methods retain
- * the former Wasserstein approximation.
+ * The Rips complex (`computeRipsComplex*`) is GUDHI's `Rips_complex`; Rips
+ * persistence (`computeRipsPersistence*`) and cubical persistence of 2D and 3D
+ * grids run the Rust core (rust/tda-core), linked into the same WASM module.
+ * Representative cycles on Rips come from the vendored Ripser. Explicit
+ * `*Greedy` methods retain the former Wasserstein approximation.
  */
 
 // @ts-ignore - WASM module generated at build time
@@ -20,7 +20,6 @@ import createModule from '../dist/persistent_cohomology.mjs';
 import {
   GudhiPersistentCohomologyModule,
   PersistencePair,
-  WassersteinOptions,
   PersistenceResult,
   BettiNumbers,
   createPersistenceDiagram,
@@ -72,10 +71,8 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeKFoldCoverComplex',
   'computeRipsComplex',
   'computeRipsComplexFromDistanceMatrix',
-  'computeRipsComplexManual',
-  'computeRipsComplexFromDistanceMatrixManual',
-  'computeRipsPersistenceRipser',
-  'computeRipsPersistenceRipserFromDistanceMatrix',
+  'ripsPersistenceFlat',
+  'ripsPersistenceFromDistanceMatrixFlat',
   'computeRipsPersistenceRipserWithRepresentatives',
   'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix',
   'computeCechComplex',
@@ -92,16 +89,13 @@ const REQUIRED_MODULE_EXPORTS = [
   // Persistence
   'computePersistence',
   'computeBettiNumbers',
-  'computeCubicalPersistence',
-  'computeCubicalPersistence2D',
-  'computeCubicalPersistenceFromVertices2D',
+  'cubicalPersistenceFlat',
+  'cubicalVertexPersistenceFlat',
   'computeVolumeOptimalCycle',
   'computeVolumeOptimalCyclesMergeTree',
   // Distances
-  'computeBottleneckDistance',
-  'computeBottleneckDistanceForDimension',
-  'computeWassersteinDistance',
-  'computeWassersteinDistanceForDimension',
+  'bottleneckDistanceFlat',
+  'wassersteinDistanceFlat',
   'computeWassersteinDistanceGreedy',
   'computeWassersteinDistanceForDimensionGreedy',
   // Representations
@@ -224,17 +218,74 @@ function requireFinitePoints(points: Point3D[]): void {
   }
 }
 
+function validationError(message: string): ValidationError {
+  return Object.assign(new Error(message), { name: 'ValidationError' }) as ValidationError;
+}
+
+/** A plain number array or a Float64Array (the inputs the typed-array paths take). */
+function isNumberArray(values: unknown): values is number[] | Float64Array {
+  return Array.isArray(values) || values instanceof Float64Array;
+}
+
+/** Largest `maxDim` of the Rips engine (rust/tda-core, rips::MAX_DIM). */
+const MAX_RIPS_DIMENSION = 9;
+
+/** maxDim, threshold and modulus of the Rips persistence methods. */
+function validateRipsDegree(maxDim: number, threshold: number, modulus: number): void {
+  if (!Number.isInteger(maxDim) || maxDim < 0) {
+    throw validationError('maxDim must be a non-negative integer');
+  }
+  if (maxDim > MAX_RIPS_DIMENSION) {
+    throw validationError(
+      `maxDim must be an integer in [0, ${MAX_RIPS_DIMENSION}] (the limit of the Rips engine), got ${maxDim}`
+    );
+  }
+  if (!(threshold >= 0)) {
+    throw validationError('threshold must be non-negative or Infinity');
+  }
+  validateCoefficientField(modulus, 'modulus', MAX_GUDHI_COEFF_FIELD);
+}
+
 function validateWassersteinExponent(q: number): void {
   if (!(q >= 1)) {
     throw new Error(`Wasserstein exponent q must be at least 1, got ${q}`);
   }
 }
 
-function validateWassersteinOptions(options: WassersteinOptions): void {
-  const error = options?.relativeError;
-  if (options === null || (error !== undefined && !(Number.isFinite(error) && error > 0 && error <= 1))) {
-    throw new Error('Wasserstein relativeError must be finite and in (0, 1]');
+/**
+ * The (birth, death) points of a diagram as one flat Float64Array, after
+ * checking every pair (whatever its dimension): a persistence pair needs
+ * birth <= death, no NaN, a birth below +Infinity and a death above
+ * -Infinity. With `dimension`, only that dimension's points are returned.
+ */
+function diagramPoints(pairs: PersistencePair[], name: string, dimension?: number): Float64Array {
+  if (!Array.isArray(pairs)) {
+    throw validationError(`${name} must be an array of persistence pairs`);
   }
+  let count = 0;
+  for (let i = 0; i < pairs.length; i++) {
+    const pair = pairs[i];
+    const birth = pair?.birth;
+    const death = pair?.death;
+    if (
+      typeof birth !== 'number' || typeof death !== 'number' ||
+      !(birth <= death) || birth === Infinity || death === -Infinity
+    ) {
+      throw validationError(
+        `${name}[${i}] is not a persistence pair: birth ${String(birth)}, death ${String(death)} ` +
+        '(need birth <= death, no NaN, birth < Infinity and death > -Infinity)'
+      );
+    }
+    if (dimension === undefined || pair!.dimension === dimension) count++;
+  }
+  const out = new Float64Array(2 * count);
+  let at = 0;
+  for (const pair of pairs) {
+    if (dimension !== undefined && pair.dimension !== dimension) continue;
+    out[at++] = pair.birth;
+    out[at++] = pair.death;
+  }
+  return out;
 }
 
 function validateRepresentationPairs(pairs: PersistencePair[]): void {
@@ -247,35 +298,6 @@ function validateRepresentationPairs(pairs: PersistencePair[]): void {
     }
   }
 }
-
-function takePersistenceResult(pairsVector: any): PersistenceResult {
-  try {
-    const pairs: PersistencePair[] = [];
-    for (let i = 0; i < pairsVector.size(); i++) {
-      const pair = pairsVector.get(i);
-      pairs.push({
-        dimension: pair.dimension,
-        birth: pair.birth,
-        death: pair.death
-      });
-    }
-
-    const pairsByDimension: Record<number, number> = {};
-    let essentialCount = 0;
-    for (const pair of pairs) {
-      pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-      if (pair.death === Infinity) essentialCount++;
-    }
-    const dimension = pairs.reduce(
-      (max, pair) => pair.dimension > max ? pair.dimension : max,
-      0
-    );
-    return { pairs, dimension, pairsByDimension, essentialCount };
-  } finally {
-    pairsVector.delete();
-  }
-}
-
 
 /**
  * Shape the `{ pairs, representatives }` object the Ripser representative
@@ -829,78 +851,6 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute Rips complex from a point cloud with the retained manual
-   * simplex-tree expansion fallback.
-   */
-  computeRipsComplexManual(
-    points: number[],
-    dimension: number,
-    maxEdgeLength: number,
-    maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-    requireFiniteNumbers(points, 'points');
-
-    if (dimension <= 0) {
-      throw new Error(`Dimension must be positive, got ${dimension}`);
-    }
-
-    if (points.length % dimension !== 0) {
-      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
-    }
-
-    if (maxEdgeLength <= 0) {
-      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
-    }
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
-    }
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = this.module.computeRipsComplexManual(
-        vectorPoints,
-        dimension,
-        maxEdgeLength,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Manual Rips complex computation failed: ${message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
-  }
-
-  /**
    * Compute Rips complex from pre-computed distance matrix.
    * Constructed by GUDHI `Rips_complex` in the WASM module.
    * @param distanceMatrix Flattened distance matrix [d(0,0), d(0,1), ..., d(n-1,n-1)]
@@ -975,80 +925,6 @@ export class GudhiPersistentCohomology {
     } catch (error) {
       const message = this.describeError(error);
       throw new Error(`Rips complex from distance matrix computation failed: ${message}`);
-    } finally {
-      if (vectorDistances) vectorDistances.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
-  }
-
-  /**
-   * Compute Rips complex from a distance matrix with the retained manual
-   * simplex-tree expansion fallback.
-   */
-  computeRipsComplexFromDistanceMatrixManual(
-    distanceMatrix: number[],
-    numPoints: number,
-    maxEdgeLength: number,
-    maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-    requireNoNaN(distanceMatrix, 'distanceMatrix');
-
-    if (distanceMatrix.length !== numPoints * numPoints) {
-      throw new Error(
-        `Distance matrix size (${distanceMatrix.length}) must equal numPoints^2 (${numPoints * numPoints})`
-      );
-    }
-
-    if (numPoints < 2) {
-      throw new Error(`Need at least 2 points, got ${numPoints}`);
-    }
-
-    if (maxEdgeLength <= 0) {
-      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
-    }
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
-    }
-
-    let vectorDistances: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorDistances = new (this.module as any).VectorDouble();
-      for (const dist of distanceMatrix) {
-        vectorDistances.push_back(dist);
-      }
-
-      simplicesVector = this.module.computeRipsComplexFromDistanceMatrixManual(
-        vectorDistances,
-        numPoints,
-        maxEdgeLength,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Manual Rips complex from distance matrix computation failed: ${message}`);
     } finally {
       if (vectorDistances) vectorDistances.delete();
       if (simplicesVector) simplicesVector.delete();
@@ -2012,207 +1888,84 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute bottleneck distance between two persistence diagrams
-   * @param pairs1 First persistence diagram (array of persistence pairs)
-   * @param pairs2 Second persistence diagram (array of persistence pairs)
-   * @param epsilon Approximation parameter (0 for exact, >0 for approximation)
-   * @returns Bottleneck distance between the two diagrams
+   * Bottleneck distance between two persistence diagrams: the smallest `r`
+   * such that the points can be matched with every matched pair within `r`
+   * in the L-infinity norm and every unmatched point within `r` of the
+   * diagonal. Exact (one of the candidate values, found by augmenting paths
+   * over a k-d tree), computed by the Rust core.
+   *
+   * Every pair of both diagrams takes part, whatever its dimension; use
+   * `computeBottleneckDistanceForDimension` for one dimension. Essential pairs
+   * (death `Infinity`) are matched only with each other, by sorted birth; if
+   * their numbers differ the distance is `Infinity`. Pairs with death below
+   * birth, NaN, a birth of `Infinity` or a death of `-Infinity` are refused.
    */
-  computeBottleneckDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], epsilon: number = 0): number {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    let vectorPairs1: any = null;
-    let vectorPairs2: any = null;
-
-    try {
-      // Convert to Emscripten vectors
-      vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      vectorPairs2 = new (this.module as any).VectorPersistencePair();
-
-      // PersistencePair is a value_object, push plain objects
-      for (const pair of pairs1) {
-        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      for (const pair of pairs2) {
-        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      return this.module.computeBottleneckDistance(vectorPairs1, vectorPairs2, epsilon);
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Bottleneck distance computation failed: ${message}`);
-    } finally {
-      if (vectorPairs1) vectorPairs1.delete();
-      if (vectorPairs2) vectorPairs2.delete();
-    }
+  computeBottleneckDistance(pairs1: PersistencePair[], pairs2: PersistencePair[]): number {
+    const module = this.flatModule();
+    const a = diagramPoints(pairs1, 'pairs1');
+    const b = diagramPoints(pairs2, 'pairs2');
+    return this.callFlat('Bottleneck distance computation failed', () => module.bottleneckDistanceFlat(a, b));
   }
 
   /**
-   * Compute bottleneck distance for a specific dimension only
-   * @param pairs1 First persistence diagram
-   * @param pairs2 Second persistence diagram
-   * @param dimension Only compare features in this dimension
-   * @param epsilon Approximation parameter (0 for exact, >0 for approximation)
-   * @returns Bottleneck distance for the specified dimension
+   * Bottleneck distance between the pairs of one homology dimension of each
+   * diagram (pairs of other dimensions are checked, then ignored). See
+   * `computeBottleneckDistance`.
    */
   computeBottleneckDistanceForDimension(
     pairs1: PersistencePair[],
     pairs2: PersistencePair[],
-    dimension: number,
-    epsilon: number = 0
+    dimension: number
   ): number {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    let vectorPairs1: any = null;
-    let vectorPairs2: any = null;
-
-    try {
-      // Convert to Emscripten vectors
-      vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      vectorPairs2 = new (this.module as any).VectorPersistencePair();
-
-      // PersistencePair is a value_object, push plain objects
-      for (const pair of pairs1) {
-        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      for (const pair of pairs2) {
-        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      return this.module.computeBottleneckDistanceForDimension(
-        vectorPairs1,
-        vectorPairs2,
-        dimension,
-        epsilon
-      );
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Bottleneck distance computation failed: ${message}`);
-    } finally {
-      if (vectorPairs1) vectorPairs1.delete();
-      if (vectorPairs2) vectorPairs2.delete();
-    }
+    const module = this.flatModule();
+    const a = diagramPoints(pairs1, 'pairs1', dimension);
+    const b = diagramPoints(pairs2, 'pairs2', dimension);
+    return this.callFlat('Bottleneck distance computation failed', () => module.bottleneckDistanceFlat(a, b));
   }
 
   /**
-   * Compute q-Wasserstein distance between two persistence diagrams.
+   * q-Wasserstein distance between two persistence diagrams, exact: `W_q` is
+   * the q-th root of the smallest total cost of a matching, where a matched
+   * pair costs its L-infinity distance to the power q and an unmatched point
+   * its L-infinity distance to the diagonal to the power q. Solved as a
+   * transport problem with the diagonal as one extra node on each side, by
+   * the network simplex of the Rust core; `q = Infinity` is the bottleneck
+   * distance.
    *
-   * Uses Hera's f64 auction with L-infinity ground cost. Returns W_q (the
-   * qth root of matching cost). The relative distance bound defaults to 1%.
-   * A tighter positive relativeError costs more iterations; failure to meet
-   * it within 1024 auction phases throws instead of returning an unchecked result.
-   * For q = Infinity this delegates to bottleneck (`src/geom`, exact).
+   * Every pair of both diagrams takes part, whatever its dimension; use
+   * `computeWassersteinDistanceForDimension` for one dimension. Essential
+   * pairs are matched only with each other, in sorted order of birth (optimal
+   * for q >= 1); if their numbers differ the distance is `Infinity`. The dense
+   * transport problem has (n + 1)(m + 1) arcs for n and m finite points; above
+   * 2^24 arcs (about n = m = 4095, 533 MiB) the call is refused with an
+   * error, and the bottleneck distance or the greedy approximation remain.
    *
-   * @param pairs1 First persistence diagram
-   * @param pairs2 Second persistence diagram
-   * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
-   * @returns q-Wasserstein optimal-transport distance
+   * @param q Wasserstein exponent, at least 1 (default 2); `Infinity` for the bottleneck distance
    */
-  computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2, options: WassersteinOptions = {}): number {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number {
+    const module = this.flatModule();
     validateWassersteinExponent(q);
-    validateWassersteinOptions(options);
-
-    let vectorPairs1: any = null;
-    let vectorPairs2: any = null;
-
-    try {
-      // Convert to Emscripten vectors
-      vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      vectorPairs2 = new (this.module as any).VectorPersistencePair();
-
-      // PersistencePair is a value_object, push plain objects
-      for (const pair of pairs1) {
-        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      for (const pair of pairs2) {
-        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      return options.relativeError === undefined
-        ? this.module.computeWassersteinDistance(vectorPairs1, vectorPairs2, q)
-        : this.module.computeWassersteinDistanceWithTolerance(vectorPairs1, vectorPairs2, q, options.relativeError);
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Wasserstein distance computation failed: ${message}`);
-    } finally {
-      if (vectorPairs1) vectorPairs1.delete();
-      if (vectorPairs2) vectorPairs2.delete();
-    }
+    const a = diagramPoints(pairs1, 'pairs1');
+    const b = diagramPoints(pairs2, 'pairs2');
+    return this.callFlat('Wasserstein distance computation failed', () => module.wassersteinDistanceFlat(a, b, q));
   }
 
   /**
-   * Compute q-Wasserstein distance for a specific dimension only.
-   * Uses Hera's optimal-transport implementation.
-   * @param pairs1 First persistence diagram
-   * @param pairs2 Second persistence diagram
-   * @param dimension Only compare features in this dimension
-   * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
-   * @returns q-Wasserstein optimal-transport distance for the specified dimension
+   * q-Wasserstein distance between the pairs of one homology dimension of
+   * each diagram (pairs of other dimensions are checked, then ignored). See
+   * `computeWassersteinDistance`.
    */
   computeWassersteinDistanceForDimension(
     pairs1: PersistencePair[],
     pairs2: PersistencePair[],
     dimension: number,
-    q: number = 2,
-    options: WassersteinOptions = {}
+    q: number = 2
   ): number {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+    const module = this.flatModule();
     validateWassersteinExponent(q);
-    validateWassersteinOptions(options);
-
-    let vectorPairs1: any = null;
-    let vectorPairs2: any = null;
-
-    try {
-      // Convert to Emscripten vectors
-      vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      vectorPairs2 = new (this.module as any).VectorPersistencePair();
-
-      // PersistencePair is a value_object, push plain objects
-      for (const pair of pairs1) {
-        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      for (const pair of pairs2) {
-        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      if (options.relativeError !== undefined) {
-        return this.module.computeWassersteinDistanceForDimensionWithTolerance(
-          vectorPairs1, vectorPairs2, dimension, q, options.relativeError
-        );
-      }
-      return this.module.computeWassersteinDistanceForDimension(
-        vectorPairs1,
-        vectorPairs2,
-        dimension,
-        q
-      );
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Wasserstein distance computation failed: ${message}`);
-    } finally {
-      if (vectorPairs1) vectorPairs1.delete();
-      if (vectorPairs2) vectorPairs2.delete();
-    }
+    const a = diagramPoints(pairs1, 'pairs1', dimension);
+    const b = diagramPoints(pairs2, 'pairs2', dimension);
+    return this.callFlat('Wasserstein distance computation failed', () => module.wassersteinDistanceFlat(a, b, q));
   }
 
   /**
@@ -2230,6 +1983,8 @@ export class GudhiPersistentCohomology {
     }
 
     validateWassersteinExponent(q);
+    diagramPoints(pairs1, 'pairs1');
+    diagramPoints(pairs2, 'pairs2');
 
     let vectorPairs1: any = null;
     let vectorPairs2: any = null;
@@ -2271,6 +2026,8 @@ export class GudhiPersistentCohomology {
     }
 
     validateWassersteinExponent(q);
+    diagramPoints(pairs1, 'pairs1');
+    diagramPoints(pairs2, 'pairs2');
 
     let vectorPairs1: any = null;
     let vectorPairs2: any = null;
@@ -2303,165 +2060,84 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Complete TDA pipeline: compute alpha complex + persistent homology
-   */
-  computeAlphaComplexPersistence(points: Point3D[], coeffField: number = 2): {
-    complex: AlphaComplexResult;
-    persistence: PersistenceResult;
-    diagram: PersistenceDiagram;
-  } {
-    const complex = this.computeWeightedAlphaComplex(points);
-    const persistence = this.computePersistence(complex.simplices, coeffField);
-    const diagram = createPersistenceDiagram(persistence.pairs);
-
-    return {
-      complex,
-      persistence,
-      diagram
-    };
-  }
-
-  /**
-   * Complete TDA pipeline: compute Rips complex + persistent homology.
+   * Vietoris–Rips persistence of a point cloud: the pairs of H_0 to H_maxDim,
+   * computed by the Rust core inside this module, without building a simplex
+   * tree.
    *
-   * Rips construction and persistence are both GUDHI native.
-   */
-  computeRipsComplexPersistence(
-    points: number[],
-    dimension: number,
-    maxEdgeLength: number,
-    maxSimplexDimension: number = 3,
-    coeffField: number = 2
-  ): {
-    complex: AlphaComplexResult;
-    persistence: PersistenceResult;
-    diagram: PersistenceDiagram;
-  } {
-    const complex = this.computeRipsComplex(points, dimension, maxEdgeLength, maxSimplexDimension);
-    const persistence = this.computePersistence(complex.simplices, coeffField);
-    const diagram = createPersistenceDiagram(persistence.pairs);
-
-    return {
-      complex,
-      persistence,
-      diagram
-    };
-  }
-
-  /**
-   * Vietoris-Rips persistence via vendored Ripser (implicit cofacets).
+   * Simplices of diameter `<= threshold` are kept (GUDHI's `max_edge_length`).
+   * Omit `threshold` (or pass `Infinity`) for the whole filtration: it is cut
+   * at the enclosing radius, past which every Rips complex is a cone, so no
+   * pair is lost. Distances are computed in double precision in GUDHI's order,
+   * so the diagram is GUDHI's (`computeRipsComplex(points, dimension,
+   * threshold, maxDim + 1)` + `computePersistence`) on dimensions 0 to
+   * `maxDim`, value for value; the classes GUDHI's truncated complex reports
+   * in dimension `maxDim + 1` (cycles that cannot die for want of higher
+   * simplices) are not reported. Pairs are grouped by dimension, in the
+   * engine's order within a dimension; essential classes have death
+   * `Infinity`.
    *
-   * Does not build a GUDHI simplex tree. Existing `computeRipsComplex` /
-   * `computePersistence` paths are unchanged. `threshold` is a diameter
-   * cutoff; omit or pass `Infinity` for Ripser's enclosing-radius default.
-   * `modulus` must be a prime in [2, 251] (default 2).
-   *
-   * Note: Ripser's `maxDim = k` still uses (k+1)-cofacets internally, so H_k
-   * deaths can appear without materializing those simplices. Matching the
-   * GUDHI path for H1 therefore needs GUDHI `maxSimplexDimension >= 2`.
+   * @param points Row-major coordinates, `dimension` per point (a plain array
+   *   or a Float64Array, which is read without a copy on the JS side).
+   * @param dimension Coordinates per point.
+   * @param maxDim Largest homology dimension, an integer in [0, 9].
+   * @param threshold Diameter cutoff, `>= 0`, or `Infinity` (default).
+   * @param modulus Prime coefficient field, in [2, 46337] (default 2).
    */
-  computeRipsPersistenceRipser(
-    points: number[],
+  computeRipsPersistence(
+    points: number[] | Float64Array,
     dimension: number,
     maxDim: number,
     threshold: number = Number.POSITIVE_INFINITY,
     modulus: number = 2
-  ): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  ): PersistenceResult & { readonly flatPairs: Float64Array } {
+    const module = this.flatModule();
     requireFiniteNumbers(points, 'points');
-
-    if (!Array.isArray(points) || points.length === 0) {
-      throw Object.assign(new Error('points must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
+    if (!isNumberArray(points) || points.length === 0) {
+      throw validationError('points must be a non-empty number array');
     }
     if (!Number.isInteger(dimension) || dimension <= 0) {
-      throw Object.assign(new Error('dimension must be a positive integer'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('dimension must be a positive integer');
     }
     if (points.length % dimension !== 0) {
-      throw Object.assign(new Error('points length must be a multiple of dimension'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('points length must be a multiple of dimension');
     }
-    if (!Number.isInteger(maxDim) || maxDim < 0) {
-      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!(threshold >= 0)) {
-      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
-    }
-    validateCoefficientField(modulus, 'modulus', MAX_RIPSER_MODULUS);
-
-    const pointsVector = new (this.module as any).VectorDouble();
-    try {
-      for (const value of points) {
-        pointsVector.push_back(value);
-      }
-      const pairsVector = this.module.computeRipsPersistenceRipser(
-        pointsVector,
-        dimension,
-        maxDim,
-        threshold,
-        modulus
-      );
-      return takePersistenceResult(pairsVector);
-    } catch (error: any) {
-      throw new Error(`Ripser Rips persistence failed: ${this.describeError(error)}`);
-    } finally {
-      pointsVector.delete();
-    }
+    validateRipsDegree(maxDim, threshold, modulus);
+    return this.callFlat('Rips persistence failed', () =>
+      persistenceResultFromFlat(module.ripsPersistenceFlat(points, dimension, maxDim, threshold, modulus))
+    );
   }
 
   /**
-   * Ripser Rips persistence from a dense row-major distance matrix.
-   * See `computeRipsPersistenceRipser` for threshold / modulus semantics.
+   * Vietoris–Rips persistence of a dense row-major `numPoints x numPoints`
+   * distance matrix, by the Rust core. Only the strict lower triangle is read
+   * (as GUDHI's `Rips_complex` reads it); `Infinity` entries are absent
+   * edges; distances must be non-negative. See `computeRipsPersistence` for
+   * `maxDim`, `threshold`, `modulus` and the result.
    */
-  computeRipsPersistenceRipserFromDistanceMatrix(
-    distanceMatrix: number[],
+  computeRipsPersistenceFromDistanceMatrix(
+    distanceMatrix: number[] | Float64Array,
     numPoints: number,
     maxDim: number,
     threshold: number = Number.POSITIVE_INFINITY,
     modulus: number = 2
-  ): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  ): PersistenceResult & { readonly flatPairs: Float64Array } {
+    const module = this.flatModule();
     requireNoNaN(distanceMatrix, 'distanceMatrix');
-
-    if (!Array.isArray(distanceMatrix) || distanceMatrix.length === 0) {
-      throw Object.assign(new Error('distanceMatrix must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
+    if (!isNumberArray(distanceMatrix) || distanceMatrix.length === 0) {
+      throw validationError('distanceMatrix must be a non-empty number array');
     }
-    if (!Number.isInteger(numPoints) || numPoints < 2) {
-      throw Object.assign(new Error('numPoints must be an integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    if (!Number.isInteger(numPoints) || numPoints < 1) {
+      throw validationError('numPoints must be a positive integer');
     }
     if (distanceMatrix.length !== numPoints * numPoints) {
-      throw Object.assign(new Error('distanceMatrix length must equal numPoints^2'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('distanceMatrix length must equal numPoints^2');
     }
-    if (!Number.isInteger(maxDim) || maxDim < 0) {
-      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!(threshold >= 0)) {
-      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
-    }
-    validateCoefficientField(modulus, 'modulus', MAX_RIPSER_MODULUS);
-
-    const matrixVector = new (this.module as any).VectorDouble();
-    try {
-      for (const value of distanceMatrix) {
-        matrixVector.push_back(value);
-      }
-      const pairsVector = this.module.computeRipsPersistenceRipserFromDistanceMatrix(
-        matrixVector,
-        numPoints,
-        maxDim,
-        threshold,
-        modulus
-      );
-      return takePersistenceResult(pairsVector);
-    } catch (error: any) {
-      throw new Error(
-        `Ripser Rips persistence from distance matrix failed: ${this.describeError(error)}`
-      );
-    } finally {
-      matrixVector.delete();
-    }
+    validateRipsDegree(maxDim, threshold, modulus);
+    return this.callFlat('Rips persistence from distance matrix failed', () =>
+      persistenceResultFromFlat(
+        module.ripsPersistenceFromDistanceMatrixFlat(distanceMatrix, numPoints, maxDim, threshold, modulus)
+      )
+    );
   }
 
   /**
@@ -2477,9 +2153,11 @@ export class GudhiPersistentCohomology {
    * Cycles need a second, homology-side reduction, which is what this call
    * pays for; see docs/RIPSER.md for the measured overhead.
    *
-   * Pairs, filtration, `threshold` and `modulus` are exactly
-   * `computeRipsPersistenceRipser`'s — the returned `pairs` are the same
-   * diagram. Essential (infinite) bars get no representative.
+   * Computed by the vendored Ripser (double filtration values), so the
+   * returned `pairs` are `computeRipsPersistence`'s diagram, value for value
+   * (the order within a dimension may differ). `threshold` as there;
+   * `modulus` is a prime in [2, 251]. Essential (infinite) bars get no
+   * representative.
    *
    * @param representativeDims Homology dimensions to produce cycles for.
    *   Defaults to every dimension 0..maxDim. Dimensions outside that range
@@ -3307,161 +2985,72 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute persistent homology directly on a cubical complex.
-   * Unlike computePersistence (which requires simplicial input), this works
-   * natively on grid/image data.
+   * Persistent homology of a grid, T-construction: each value sits on a
+   * top-dimensional cell (pixel, voxel) and every lower cell enters at the
+   * smallest value among its cofaces (GUDHI's `top_dimensional_cells`).
    *
    * `dimensions[0]` is the fastest-varying axis of `data`: [width, height] for
-   * a row-major image, [width, height, depth] for a row-major volume.
+   * a row-major image, [width, height, depth] for a row-major volume. 2D and 3D
+   * grids run the Rust core (union-find with Alexander duality; H1 of volumes
+   * by a cohomology reduction over Z/coeffField); other dimensions run GUDHI's
+   * bitmap complex. The diagram is GUDHI's in every case; within a dimension
+   * the pairs are in the engine's order. In 2D the field does not change the
+   * diagram.
    *
    * @param dimensions - Grid extents, fastest-varying axis first
-   * @param data - Flat array of filtration values (row-major)
-   * @param coeffField - Coefficient field (default: 2 for Z/2Z)
-   * @returns PersistenceResult
+   * @param data - Filtration values (row-major), a plain array or a Float64Array
+   * @param coeffField - Prime coefficient field in [2, 46337] (default 2)
    *
    * @example
    * ```typescript
    * const result = gudhi.computeCubicalPersistence([5, 5], imagePixels);
-   * console.log(result.pairs); // [{dimension: 0, birth: 0, death: 100}, ...]
+   * console.log(result.pairs); // [{dimension: 0, birth: 0, death: Infinity}, ...]
    * ```
    */
-  computeCubicalPersistence(dimensions: number[], data: number[], coeffField: number = 2): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  computeCubicalPersistence(
+    dimensions: number[],
+    data: number[] | Float64Array,
+    coeffField: number = 2
+  ): PersistenceResult & { readonly flatPairs: Float64Array } {
+    const module = this.flatModule();
     validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
-
     validateCubicalInput(dimensions, data);
-
-    const vectorDims = new (this.module as any).VectorUnsigned();
-    const vectorData = new (this.module as any).VectorDouble();
-
-    try {
-      for (const d of dimensions) {
-        vectorDims.push_back(d);
-      }
-      for (const v of data) {
-        vectorData.push_back(v);
-      }
-
-      const pairsVector = this.module.computeCubicalPersistence(vectorDims, vectorData, coeffField);
-
-      const pairs: PersistencePair[] = [];
-      for (let i = 0; i < pairsVector.size(); i++) {
-        const pair = pairsVector.get(i);
-        pairs.push({
-          dimension: pair.dimension,
-          birth: pair.birth,
-          death: pair.death
-        });
-      }
-
-      pairsVector.delete();
-
-      // Analyze results
-      const pairsByDimension: Record<number, number> = {};
-      let essentialCount = 0;
-
-      pairs.forEach(pair => {
-        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-        if (pair.death === Infinity) {
-          essentialCount++;
-        }
-      });
-
-      // reduce, not Math.max(...spread): spreading overflows the call stack
-      // once diagrams reach ~100k+ pairs
-      const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
-
-      return {
-        pairs,
-        dimension,
-        pairsByDimension,
-        essentialCount
-      };
-    } finally {
-      vectorDims.delete();
-      vectorData.delete();
-    }
+    return this.callFlat('Cubical persistence failed', () =>
+      persistenceResultFromFlat(module.cubicalPersistenceFlat(dimensions, data, coeffField))
+    );
   }
 
   /**
-   * Compute persistent homology on a 2D image/grid.
-   * Convenience method that combines cubical complex construction with persistence.
+   * Persistent homology of a 2D image, T-construction: `computeCubicalPersistence([width, height], imageData)`.
    *
    * `imageData` is row-major (x fastest). Each of the `width * height` values
-   * is the filtration value of a top-dimensional pixel; lower cells enter at
-   * the minimum over their cofaces (T-construction). For values attached to
-   * grid vertices instead, use `computeCubicalPersistenceFromVertices2D`.
+   * is the filtration value of a pixel; lower cells enter at the minimum over
+   * their cofaces. A 2D diagram does not depend on the coefficient field, so
+   * there is none to choose. For values attached to grid vertices instead,
+   * use `computeCubicalPersistenceFromVertices2D`.
    *
-   * @param imageData - Flat array of pixel/filtration values (row-major)
+   * @param imageData - Pixel values (row-major), a plain array or a Float64Array
    * @param width - Image width (columns; the fastest-varying axis)
    * @param height - Image height (rows)
-   * @param coeffField - Coefficient field (default: 2)
-   * @returns PersistenceResult
    */
-  computeCubicalPersistence2D(imageData: number[], width: number, height: number, coeffField: number = 2): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
-
+  computeCubicalPersistence2D(
+    imageData: number[] | Float64Array,
+    width: number,
+    height: number
+  ): PersistenceResult & { readonly flatPairs: Float64Array } {
+    const module = this.flatModule();
     validateCubicalInput([width, height], imageData);
-
-    const vectorData = new (this.module as any).VectorDouble();
-
-    try {
-      for (const v of imageData) {
-        vectorData.push_back(v);
-      }
-
-      const pairsVector = this.module.computeCubicalPersistence2D(vectorData, width, height, coeffField);
-
-      const pairs: PersistencePair[] = [];
-      for (let i = 0; i < pairsVector.size(); i++) {
-        const pair = pairsVector.get(i);
-        pairs.push({
-          dimension: pair.dimension,
-          birth: pair.birth,
-          death: pair.death
-        });
-      }
-
-      pairsVector.delete();
-
-      const pairsByDimension: Record<number, number> = {};
-      let essentialCount = 0;
-
-      pairs.forEach(pair => {
-        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-        if (pair.death === Infinity) {
-          essentialCount++;
-        }
-      });
-
-      // reduce, not Math.max(...spread): spreading overflows the call stack
-      // once diagrams reach ~100k+ pairs
-      const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
-
-      return {
-        pairs,
-        dimension,
-        pairsByDimension,
-        essentialCount
-      };
-    } finally {
-      vectorData.delete();
-    }
+    return this.callFlat('Cubical persistence failed', () =>
+      persistenceResultFromFlat(module.cubicalPersistenceFlat([width, height], imageData, 2))
+    );
   }
 
   /**
-   * Compute ordinary persistence of a 2D vertex lower-star (V-filtration).
-   *
-   * This differs from `computeCubicalPersistence2D`: here each input value is
-   * attached to a grid vertex and every cell enters at the maximum value of
-   * its incident vertices. The implementation is an original C++17
-   * primal/planar-dual union-find algorithm over F_2. Zero-length intervals
-   * are omitted.
+   * Persistent homology of a 2D vertex lower star (V-construction): each
+   * value sits on a grid vertex and every cell enters at the largest value
+   * among its vertices. Computed by the Rust core (union-find on the primal
+   * grid for H0, on the planar dual for H1). Zero-length intervals are
+   * omitted; the diagram does not depend on the coefficient field.
    *
    * @param vertexData Row-major vertex values, with `width * height` entries
    * @param width Number of grid vertices per row
@@ -3471,21 +3060,12 @@ export class GudhiPersistentCohomology {
     vertexData: number[] | Float64Array,
     width: number,
     height: number
-  ): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  ): PersistenceResult & { readonly flatPairs: Float64Array } {
+    const module = this.flatModule();
     validateCubicalInput([width, height], vertexData);
-    const typedData = vertexData instanceof Float64Array
-      ? vertexData
-      : Float64Array.from(vertexData);
-    const pairsVector = this.module.computeCubicalPersistenceFromVertices2D(
-      typedData,
-      width,
-      height
+    return this.callFlat('Cubical persistence failed', () =>
+      persistenceResultFromFlat(module.cubicalVertexPersistenceFlat(vertexData, width, height))
     );
-    return takePersistenceResult(pairsVector);
   }
 
 
@@ -4263,33 +3843,6 @@ export class GudhiPersistentCohomology {
         module.persistenceFlat(flat.vertices, flat.offsets, flat.filtrations, coeffField)
       )
     );
-  }
-
-  /** Same pairs as `computeCubicalPersistence`, with the grid copied in one bulk copy (a `Float64Array` is taken as is) and the pairs copied out as one `Float64Array` (`.flatPairs`). */
-  computeCubicalPersistenceFlat(
-    dimensions: number[],
-    data: number[] | Float64Array,
-    coeffField: number = 2
-  ): PersistenceResult & { readonly flatPairs: Float64Array } {
-    const module = this.flatModule();
-    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
-    validateCubicalInput(dimensions, data);
-    // No error wrapping, like the legacy method.
-    return persistenceResultFromFlat(module.cubicalPersistenceFlat(dimensions, data, coeffField));
-  }
-
-  /** Same pairs as `computeCubicalPersistenceFromVertices2D`, copied out as one `Float64Array` (`.flatPairs`). */
-  computeCubicalPersistenceFromVertices2DFlat(
-    vertexData: number[] | Float64Array,
-    width: number,
-    height: number
-  ): PersistenceResult & { readonly flatPairs: Float64Array } {
-    const module = this.flatModule();
-    validateCubicalInput([width, height], vertexData);
-    const typedData = vertexData instanceof Float64Array
-      ? vertexData
-      : Float64Array.from(vertexData);
-    return persistenceResultFromFlat(module.cubicalVertexPersistenceFlat(typedData, width, height));
   }
 
   /** Number of complex handles currently holding a simplex tree in this module's wasm heap. For leak checks: it should return to 0 once every handle is disposed. */

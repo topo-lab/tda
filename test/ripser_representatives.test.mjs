@@ -9,8 +9,9 @@
  *   - the chain is a Z/2 cycle: every (d-1)-face of it is shared by an even
  *     number of its d-simplices (for H1 that is "every vertex has even
  *     degree");
- *   - every simplex of it exists at the bar's birth: diameter <= birth to
- *     single precision, since Ripser stores filtration values as float32;
+ *   - every simplex of it exists at the bar's birth: diameter <= birth (the
+ *     vendored Ripser stores filtration values as double, computed in the
+ *     same order as below, so the comparison is exact up to TOL = 0);
  *   - the birth is tight for this chain: some simplex has diameter exactly
  *     the birth, AND the part of the chain strictly below the birth is no
  *     longer a cycle. That is the honest form of "removing the longest edge
@@ -18,9 +19,9 @@
  *     connected, but it is no longer a cycle, so the class is not there
  *     before the birth;
  *   - the diagram is unchanged: the pairs that come back with
- *     representatives are bit-for-bit the pairs the pairs-only entry point
- *     returns, and every finite pair in a requested dimension gets exactly
- *     one representative.
+ *     representatives are bit for bit computeRipsPersistence's (the Rust
+ *     core), as a multiset, and every finite pair in a requested dimension
+ *     gets exactly one representative.
  *
  * Then the geometry, which is the point of the feature: the noisy circle's
  * one long H1 bar has to go around the circle (winding number +-1 about the
@@ -42,9 +43,10 @@ import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIR = join(__dirname, 'fixtures', 'datasets');
 
-// Ripser stores filtration values as float32; the JS side recomputes edge
-// lengths in float64. Everything compared here is a length in [0, 2].
-const TOL = 1e-5;
+// The vendored Ripser stores filtration values as double, and distance()
+// below computes an edge length in the same order (sum of squared coordinate
+// differences, then sqrt), so lengths compare exactly.
+const TOL = 0;
 
 const CASES = [
   { file: 'noisy_circle_2d.json', maxDim: 1, threshold: Number.POSITIVE_INFINITY },
@@ -180,19 +182,18 @@ describe('Ripser representative cycles', () => {
       `${testCase.file} maxDim=${testCase.maxDim} threshold=${testCase.threshold}` +
       (testCase.subsample ? ` n=${testCase.subsample}` : '');
 
-    test(`${label}: same diagram as the pairs-only path`, () => {
+    test(`${label}: same diagram as computeRipsPersistence`, () => {
       const { points, dim } = load(testCase.file, testCase.subsample);
-      const plain = gudhi.computeRipsPersistenceRipser(
+      const plain = gudhi.computeRipsPersistence(
         points, dim, testCase.maxDim, testCase.threshold, 2
       );
       const withReps = gudhi.computeRipsPersistenceRipserWithRepresentatives(
         points, dim, testCase.maxDim, testCase.threshold, 2
       );
 
+      const key = (p) => `${p.dimension}:${p.birth}:${p.death}`;
       assert.equal(withReps.pairs.length, plain.pairs.length, 'pair count');
-      for (let i = 0; i < plain.pairs.length; i++) {
-        assert.deepEqual(withReps.pairs[i], plain.pairs[i], `pair ${i}`);
-      }
+      assert.deepEqual(withReps.pairs.map(key).sort(), plain.pairs.map(key).sort(), 'the same multiset of pairs');
 
       // Every finite pair of a requested dimension gets exactly one
       // representative; essential bars get none.

@@ -17,22 +17,28 @@ including ties, implicit faces, empty input and nearby filtration values.
 Ordinary simplex persistence, cubical top-cell persistence and 2D vertex
 lower-star persistence use different constructions. Alpha uses squared radii;
 Rips uses edge length; ellipsoid birth values use twice the intersection radius.
-Vertex cubical persistence and both zigzag backends use
-F2. General simplicial cohomology accepts its documented prime coefficient
+Both zigzag backends use F2; 2D cubical persistence (T and V) does not depend
+on the field. General simplicial cohomology accepts its documented prime coefficient
 field. Compare constructions, units, coefficient fields, top-dimensional and
 essential bars explicitly when using another package.
 
 ## Diagram distances
 
-Default Wasserstein uses Hera's auction solver with L-infinity ground metric.
-`computeWassersteinDistance(a, b, q, { relativeError })` and its dimension-filtered
-variant accept a finite tolerance in `(0, 1]`; the default is `0.01`. The result
-is the rooted q-distance, not its q-th power. Tests bound results between the
-independent exact SciPy assignment value and `(1 + relativeError)` times that
-value, with floating-point slack, at tolerances 0.01, 0.001 and 0.00001 on 24
-diagram pairs. The auction phase limit throws if it cannot meet its stopping
-rule. `q = Infinity` uses the bottleneck path. Essential bars require the
-documented compatible dimensions and counts.
+Wasserstein is exact since 2026-10-05: `computeWassersteinDistance(a, b, q)` and
+its dimension-filtered variant solve the transport problem with the diagonal as
+one extra node on each side (L-infinity ground metric) by the network simplex
+of the Rust core; Hera's auction and its `relativeError` option are gone. The
+result is the rooted q-distance, not its q-th power. Tests compare it with the
+independent exact SciPy assignment value at 1e-12 relative on 24 diagram pairs,
+with GUDHI 3.12 + POT's exact solver on ot-wasm's fixture, and with a brute
+force over partial matchings; the values Hera returned before were above the
+exact ones by up to 3.7e-4 relatively at its default bound (measured on the
+routing oracle, `test/engine_routing.test.mjs`). Above 2^24 transport arcs
+(about 4,095 points a side) the call is refused. `q = Infinity` uses the
+bottleneck path. Essential bars require the documented compatible dimensions
+and counts. Pairs that are not persistence pairs (NaN, death below birth, a
+birth of +Infinity, a death of -Infinity) are refused by every distance
+method.
 
 The explicitly named `*Greedy` methods are heuristic matching costs. They have
 no optimality guarantee and must not be used as an exact Wasserstein metric.

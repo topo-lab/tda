@@ -47,7 +47,7 @@ pub struct RipsOptions {
     pub threshold: f64,
     /// Largest homology dimension computed.
     pub max_dim: usize,
-    /// Prime coefficient modulus in `[2, 251]`.
+    /// Prime coefficient modulus in `[2, 46337]` ([`crate::MAX_MODULUS`]).
     pub modulus: u32,
     /// Edge collapse policy.
     pub collapse: Collapse,

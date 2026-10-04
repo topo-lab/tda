@@ -228,3 +228,22 @@ fn infinite_values_and_signed_zero() {
     assert!(cubical_2d(&[], 0, 1, Construction::T).is_err());
     assert!(cubical_3d(&[1.0], 1, 1, 1, 4).is_err());
 }
+
+/// H1 of volumes over coefficient fields past 251, up to 46337 (see
+/// rips_brute.rs, large_prime_fields_match_brute_force, for the failure list).
+#[test]
+fn t_3d_large_prime_fields() {
+    let mut rng = Rng(46338);
+    for case in 0..300 {
+        let (w, h, d) = (rng.range(1, 6), rng.range(1, 6), rng.range(1, 5));
+        let vol = image(&mut rng, w * h * d);
+        let p = [257u32, 1009, 46337][case % 3];
+        let got = cubical_3d(&vol, w, h, d, p).unwrap();
+        assert_same(
+            got,
+            brute_t_mod(&vol, &[w, h, d], i64::from(p)),
+            &format!("case {case} {w}x{h}x{d} p={p} {vol:?}"),
+        );
+    }
+    assert!(cubical_3d(&[1.0], 1, 1, 1, 46349).is_err());
+}

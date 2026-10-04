@@ -39,9 +39,10 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
   `f5452008659775f4d8d7b57b60e3b11349b9bb90` (`tight-representative-cycles`
   branch, back-ported by hand — see `third_party/ripser/README.md`).
 - **Source:** https://github.com/Ripser/ripser
-- **Used for:** `computeRipsPersistenceRipser*` and
-  `computeRipsPersistenceRipserWithRepresentatives*` — a second Rips
-  persistence backend alongside the GUDHI construction path. See
+- **Used for:** `computeRipsPersistenceRipserWithRepresentatives*` —
+  representative cycles of Rips bars (filtration values in double in this
+  copy). Until 2026-10-05 also the pairs-only `computeRipsPersistenceRipser*`,
+  now replaced by `computeRipsPersistence*` (Rust core). See
   [`docs/RIPSER.md`](./RIPSER.md).
 
 ### Boost
@@ -78,14 +79,13 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
 Kerber, M., Morozov, D., & Nigmetov, A. (2017). *Geometry Helps to Compare
 Persistence Diagrams*. ACM Journal of Experimental Algorithmics, 22, 1.4.
 
-- **License:** Hera as a whole is GPL-3.0; the common, bottleneck, and
-  Wasserstein components vendored here carry an additional BSD-3-Clause
-  grant (`third_party/hera/HERA-LICENSE.txt`).
-- **Pinned commit:** `afeff7fd1a0e16e371060dbda03bd6cec230ecd0`
-- **Source:** https://github.com/anigmetov/hera (components:
-  `include/hera/{common,bottleneck,wasserstein}*`)
-- **Used for:** `computeWassersteinDistance*` (auction-based q-Wasserstein).
-  Hera's GPL-only `matching` code and PHAT are explicitly **not** vendored.
+- **Status:** no longer vendored or compiled (removed 2026-10-05). Until then
+  its BSD-3-Clause components (`afeff7fd1a0e16e371060dbda03bd6cec230ecd0`)
+  computed `computeWassersteinDistance*` by an auction with a relative error
+  bound. The exact Wasserstein and bottleneck distances that replaced it are
+  ported from ot-wasm (`rust/tda-core/src/diagram`); the bottleneck search
+  follows this paper's §3 (candidate values, augmenting paths over a k-d
+  tree). Hera's values remain a test oracle only (ot-wasm's fixture).
 
 ### Lévy, B. — Geogram (Delaunay PSM)
 

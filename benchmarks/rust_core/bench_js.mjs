@@ -1,8 +1,14 @@
 #!/usr/bin/env node
 /**
  * wasm side of the same-input comparison (Node, V8). Requires `npm run build`
- * (dist/persistent_cohomology.* for the engine paths, dist/rs for the Rust
- * core) and `python benchmarks/rust_core/gen_inputs.py`.
+ * (dist/persistent_cohomology.*, which links the Rust core) and
+ * `python benchmarks/rust_core/gen_inputs.py`.
+ *
+ * Since the engine routing (2026-10-05) the class methods ARE the Rust core:
+ * computeRipsPersistence, computeCubicalPersistence2D (T),
+ * computeCubicalPersistenceFromVertices2D (V) and computeCubicalPersistence
+ * (3D). The GUDHI, vendored-Ripser and C++ union-find variants this script
+ * timed before (RESULTS.md) no longer exist in the package.
  *
  *   node benchmarks/rust_core/bench_js.mjs [case-regex]
  *
@@ -22,12 +28,6 @@ import { performance } from 'node:perf_hooks';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GudhiPersistentCohomology } from '../../dist/persistent_cohomology.js';
-import {
-  initRustCore,
-  rustRipsPersistence,
-  rustCubicalPersistence2D,
-  rustCubicalPersistence3D
-} from '../../dist/index.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const D = join(HERE, 'data');
@@ -38,7 +38,6 @@ const load = (n) => {
 };
 const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
 
-await initRustCore();
 const g = new GudhiPersistentCohomology();
 await g.initialize();
 
@@ -56,7 +55,6 @@ function summary(triples, maxdim) {
   return out;
 }
 const unflat = (f) => { const o = []; for (let i = 0; i < f.length; i += 3) o.push([f[i], f[i + 1], f[i + 2]]); return o; };
-const fromPairs = (pairs) => pairs.map((p) => [p.dimension, p.birth, p.death]);
 
 function interleaved(variants) {
   // variants: [label, call, summarize]; only call() is timed.
@@ -107,46 +105,34 @@ function record(key, variants) {
 }
 
 const flatSummary = (maxdim) => (f) => summary(unflat(f), maxdim);
-const objSummary = (maxdim) => (r) => summary(fromPairs(r.pairs ?? r.persistence.pairs), maxdim);
 
-for (const [key, name, thr, maxdim, withGudhi] of [
-  ['rips2d_200_inf', 'rips2d_200', Infinity, 1, true],
-  ['rips2d_1000_t015', 'rips2d_1000', 0.15, 1, true],
-  ['rips3d_sphere500_t05_H2', 'sphere3d_500', 0.5, 2, true],
-  ['rips2d_circle800_inf', 'circle2d_800', Infinity, 1, false]
+for (const [key, name, thr, maxdim] of [
+  ['rips2d_200_inf', 'rips2d_200', Infinity, 1],
+  ['rips2d_1000_t015', 'rips2d_1000', 0.15, 1],
+  ['rips3d_sphere500_t05_H2', 'sphere3d_500', 0.5, 2],
+  ['rips2d_circle800_inf', 'circle2d_800', Infinity, 1]
 ]) {
   const flat = load(name);
-  const arr = Array.from(flat);
   const dim = MAN[name].shape[1];
-  const v = [
-    ['Rust core (wasm)', () => rustRipsPersistence(flat, dim, { threshold: thr, maxDim: maxdim }), flatSummary(maxdim)],
-    ['engine: vendored Ripser (wasm, float32)', () => g.computeRipsPersistenceRipser(arr, dim, maxdim, thr, 2), objSummary(maxdim)]
-  ];
-  if (withGudhi) {
-    v.push(['engine: GUDHI Rips + persistence (wasm)', () => g.computeRipsComplexPersistence(arr, dim, thr, maxdim + 1, 2), objSummary(maxdim)]);
-  }
-  record(key, v);
+  record(key, [
+    ['computeRipsPersistence (Rust core, wasm)', () => g.computeRipsPersistence(flat, dim, maxdim, thr, 2).flatPairs, flatSummary(maxdim)]
+  ]);
 }
 
 for (const name of ['cubical_256', 'cubical_1024']) {
   const flat = load(name);
-  const arr = Array.from(flat);
   const [H, W] = MAN[name].shape;
   record(name, [
-    ['Rust core T (wasm)', () => rustCubicalPersistence2D(flat, W, H), flatSummary(1)],
-    ['Rust core V (wasm)', () => rustCubicalPersistence2D(flat, W, H, { construction: 'V' }), flatSummary(1)],
-    ['engine: GUDHI cubical T (wasm)', () => g.computeCubicalPersistence2D(arr, W, H, 2), objSummary(1)],
-    ['engine: C++ union-find V (wasm)', () => g.computeCubicalPersistenceFromVertices2D(flat, W, H), objSummary(1)]
+    ['computeCubicalPersistence2D T (Rust core, wasm)', () => g.computeCubicalPersistence2D(flat, W, H).flatPairs, flatSummary(1)],
+    ['computeCubicalPersistenceFromVertices2D V (Rust core, wasm)', () => g.computeCubicalPersistenceFromVertices2D(flat, W, H).flatPairs, flatSummary(1)]
   ]);
 }
 
 for (const name of ['volume_64_noise', 'volume_64_smooth']) {
   const flat = load(name);
-  const arr = Array.from(flat);
   const [Dz, H, W] = MAN[name].shape;
   record(name, [
-    ['Rust core T (wasm)', () => rustCubicalPersistence3D(flat, W, H, Dz), flatSummary(2)],
-    ['engine: GUDHI cubical T (wasm)', () => g.computeCubicalPersistence([W, H, Dz], arr, 2), objSummary(2)]
+    ['computeCubicalPersistence 3D T (Rust core, wasm)', () => g.computeCubicalPersistence([W, H, Dz], flat, 2).flatPairs, flatSummary(2)]
   ]);
 }
 g.dispose();

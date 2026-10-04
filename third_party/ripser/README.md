@@ -34,6 +34,20 @@ Lean Vietoris–Rips persistence barcode engine by Ulrich Bauer.
    CLI only constructs one `ripser` instance per process; the statics
    keep references into that instance and dangle across library calls.
 
+## Local delta (double filtration values, 2026-10-05)
+
+- `typedef float value_t;` is `typedef double value_t;`, so the filtration
+  values (diameters, thresholds, the enclosing radius) are the doubles GUDHI
+  and the Rust core compute, and the pairs of the representative-cycle entry
+  points equal `computeRipsPersistence`'s. Ripser's README offers this switch;
+  nothing else depends on the type's width (a `diameter_entry_t` is 16 bytes
+  either way).
+- The pairs-only library entry points (`run_ripser`,
+  `compute_rips_persistence_from_points`,
+  `compute_rips_persistence_from_distance_matrix`) were removed: Rips
+  persistence runs the Rust core. The representative-cycle entry points are
+  the only users of this file.
+
 ## Local delta (representative cycles)
 
 Back-ported from the `tight-representative-cycles` branch

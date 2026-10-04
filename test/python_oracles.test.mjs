@@ -40,20 +40,17 @@ function vectorValues(vector) {
 }
 
 fixtures.rips.forEach((c, i) => test(`Python Rips, persistence, Betti and Ripser #${i}`, () => {
-  for (const name of ['computeRipsComplex', 'computeRipsComplexManual']) {
-    const result = engine[name](c.points, c.dimension, c.threshold, 3);
-    complex(result.simplices, c.simplices, name);
-    pairs(engine.computePersistence(result.simplices, c.field).pairs, c.pairs, name);
-  }
-  for (const name of ['computeRipsComplexFromDistanceMatrix', 'computeRipsComplexFromDistanceMatrixManual']) {
-    complex(engine[name](c.matrix, c.points.length / c.dimension, c.threshold, 3).simplices, c.simplices, name);
-  }
+  const result = engine.computeRipsComplex(c.points, c.dimension, c.threshold, 3);
+  complex(result.simplices, c.simplices, 'computeRipsComplex');
+  pairs(engine.computePersistence(result.simplices, c.field).pairs, c.pairs, 'computeRipsComplex');
+  complex(engine.computeRipsComplexFromDistanceMatrix(c.matrix, c.points.length / c.dimension, c.threshold, 3).simplices, c.simplices, 'computeRipsComplexFromDistanceMatrix');
   const expected = c.pairs.filter(p => p.dimension <= 2);
-  // Vendored Ripser stores filtration values in float32. This bound is chosen
-  // for that representation; GUDHI/our f64 builders keep the tighter bound.
-  pairs(engine.computeRipsPersistenceRipser(c.points, c.dimension, 2, c.threshold, c.field).pairs, expected, 'Ripser points', 2e-7);
-  pairs(engine.computeRipsPersistenceRipserFromDistanceMatrix(c.matrix, c.points.length / c.dimension, 2, c.threshold, c.field).pairs, expected, 'Ripser matrix', 2e-7);
-  pairs(engine.computeRipsComplexPersistence(c.points, c.dimension, c.threshold, 3, c.field).persistence.pairs, c.pairs, 'convenience');
+  // Rips persistence (the Rust core) and the vendored Ripser both compute in
+  // double; GUDHI's Python build is the oracle.
+  pairs(engine.computeRipsPersistence(c.points, c.dimension, 2, c.threshold, c.field).pairs, expected, 'Rips persistence points');
+  pairs(engine.computeRipsPersistenceFromDistanceMatrix(c.matrix, c.points.length / c.dimension, 2, c.threshold, c.field).pairs, expected, 'Rips persistence matrix');
+  if (c.field <= 251) pairs(engine.computeRipsPersistenceRipserWithRepresentatives(c.points, c.dimension, 2, c.threshold, c.field, []).pairs, expected, 'Ripser points');
+  pairs(engine.computeRipsPipeline(c.points, c.dimension, c.threshold, 3, c.field).persistence.pairs, c.pairs, 'pipeline');
   assert.deepEqual(engine.computeBettiCurve(c.simplices, c.levels, c.field), c.betti);
   c.levels.forEach((t, j) => {
     const actual = engine.computeBettiNumbers(c.simplices, t, c.field).betti;
@@ -74,7 +71,7 @@ fixtures.alpha.forEach((c, i) => test(`Python weighted alpha #${i}`, () => {
   const result = engine.computeWeightedAlphaComplex(points);
   complex(result.simplices, c.simplices, 'weighted alpha');
   pairs(engine.computePersistence(result.simplices).pairs, c.pairs, 'weighted alpha');
-  if (c.weights.every(w => w === 0)) pairs(engine.computeAlphaComplexPersistence(points).persistence.pairs, c.pairs, 'alpha convenience');
+  if (c.weights.every(w => w === 0)) pairs(engine.computeWeightedAlphaPipeline(points).persistence.pairs, c.pairs, 'alpha pipeline');
 }));
 
 fixtures.cubical_top.forEach((c, i) => test(`Python cubical top cells and axis layout #${i}`, () => {
@@ -84,7 +81,7 @@ fixtures.cubical_top.forEach((c, i) => test(`Python cubical top cells and axis l
   const [width,height,depth] = c.dimensions;
   const specialized = depth === undefined ? engine.computeCubicalComplex2D(c.data, width, height) : engine.computeCubicalComplex3D(c.data, width, height, depth);
   assert.deepEqual(specialized, result);
-  if (depth === undefined) pairs(engine.computeCubicalPersistence2D(c.data, width, height, c.field).pairs, c.pairs, '2D persistence');
+  if (depth === undefined) pairs(engine.computeCubicalPersistence2D(c.data, width, height).pairs, c.pairs, '2D persistence');
 }));
 fixtures.cubical_vertex.forEach((c, i) => test(`Python cubical vertices, ties and degenerate axes #${i}`, () => {
   for (const input of [c.data, Float64Array.from(c.data)]) pairs(engine.computeCubicalPersistenceFromVertices2D(input, c.width, c.height).pairs, c.pairs, 'vertex persistence');
@@ -123,12 +120,8 @@ fixtures.distances.forEach((c, i) => test(`Python GUDHI bottleneck and independe
       const distance = d === null ? engine.computeWassersteinDistance(a,b,q) : engine.computeWassersteinDistanceForDimension(a,b,d,q);
       const oracle = expected.wasserstein[j] === null ? Infinity : expected.wasserstein[j];
       if (oracle === Infinity) assert.equal(distance, Infinity);
-      else {
-        // Hera's public default is a 1% relative-error auction. Compare to an
-        // independent exact LP within that advertised bound, not a fake exact
-        // tolerance. The returned cost cannot beat the exact optimum.
-        assert.ok(distance >= oracle - 1e-10 && distance <= 1.01 * oracle + 1e-10, `q=${q}: ${distance} vs exact ${oracle}`);
-      }
+      // Exact (network simplex) against an independent exact LP.
+      else close(distance, oracle, `q=${q}: exact Wasserstein`, 1e-12);
     });
   }
 }));

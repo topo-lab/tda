@@ -31,38 +31,18 @@ struct RepresentativeCycle {
 
 /// Whole diagram plus representatives for the requested dimensions.
 struct RepresentativesResult {
-  /// Same pairs, in the same order, as the pairs-only entry points.
+  /// The whole diagram, in Ripser's order.
   std::vector<PersistencePair> pairs;
   /// Finite pairs of the requested dimensions only.
   std::vector<RepresentativeCycle> representatives;
 };
 
-/// Vietoris–Rips persistence from a flat row-major point cloud
-/// `[x0,y0,..., x1,y1,...]`. Does not materialize a simplex tree.
-///
-/// @param max_dim Homology dimension upper bound (Ripser `--dim`).
-/// @param threshold Diameter threshold; `+infinity` selects Ripser's
-///        enclosing-radius default.
-/// @param modulus Prime field characteristic in [2, 251] (requires
-///        USE_COEFFICIENTS in the Ripser TU).
-std::vector<PersistencePair> compute_rips_persistence_from_points(
-    const std::vector<double>& points,
-    int dimension,
-    int max_dim,
-    double threshold,
-    int modulus);
-
-/// Same as above from a dense `num_points * num_points` distance matrix
-/// (row-major, zeros on the diagonal). Only the lower triangle is consumed.
-std::vector<PersistencePair> compute_rips_persistence_from_distance_matrix(
-    const std::vector<double>& distance_matrix,
-    int num_points,
-    int max_dim,
-    double threshold,
-    int modulus);
-
-/// As `compute_rips_persistence_from_points`, plus representative cycles for
+/// Vietoris–Rips persistence of a flat row-major point cloud
+/// `[x0,y0,..., x1,y1,...]` (no simplex tree), plus representative cycles for
 /// every finite pair whose dimension is listed in `representative_dims`.
+/// `threshold` is a diameter cutoff (+infinity: Ripser's enclosing radius),
+/// `modulus` a prime in [2, 251]. Filtration values are doubles (value_t is
+/// double in this copy).
 /// Dimensions outside [0, max_dim] are ignored. Costs a second, homology-side
 /// matrix reduction per requested dimension — see docs/RIPSER.md.
 RepresentativesResult compute_rips_representatives_from_points(

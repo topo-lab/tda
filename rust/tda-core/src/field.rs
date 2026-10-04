@@ -51,7 +51,9 @@ impl Field for Z2 {
     }
 }
 
-/// Z/p for an odd prime `p <= 251`, with a table of inverses.
+/// Z/p for an odd prime `p <= MAX_MODULUS`, with a table of inverses.
+/// Elements are `u32` below `p`; a product of two is below `(p - 1)^2 < 2^32`,
+/// so `mul` never overflows.
 #[derive(Clone, Debug)]
 pub(crate) struct Zp {
     p: u32,
@@ -59,7 +61,7 @@ pub(crate) struct Zp {
 }
 
 impl Zp {
-    /// `p` must be an odd prime below 256 (checked by the callers).
+    /// `p` must be an odd prime `<= MAX_MODULUS` (checked by the callers).
     pub(crate) fn new(p: u32) -> Self {
         let mut inverse = vec![0u32; p as usize];
         for a in 1..p {
@@ -139,11 +141,16 @@ pub(crate) fn is_prime(p: u32) -> bool {
     true
 }
 
-/// Validates a coefficient modulus: a prime in `[2, 251]`.
+/// Largest coefficient modulus: GUDHI's limit (the largest prime `p` with
+/// `(p - 1) * p` inside an `i32`, `Field_Zp::init`), so every field GUDHI's
+/// cohomology takes is taken here too.
+pub const MAX_MODULUS: u32 = 46337;
+
+/// Validates a coefficient modulus: a prime in `[2, MAX_MODULUS]`.
 pub(crate) fn check_modulus(p: u32) -> Result<(), crate::Error> {
-    if p > 251 || !is_prime(p) {
+    if p > MAX_MODULUS || !is_prime(p) {
         return Err(crate::Error::InvalidInput(format!(
-            "modulus must be a prime in [2, 251], got {p}"
+            "modulus must be a prime in [2, {MAX_MODULUS}], got {p}"
         )));
     }
     Ok(())
@@ -155,7 +162,7 @@ mod tests {
 
     #[test]
     fn inverses_are_inverses() {
-        for p in [3u32, 5, 7, 11, 13, 251] {
+        for p in [3u32, 5, 7, 11, 13, 251, 257, 46337] {
             let f = Zp::new(p);
             for a in 1..p {
                 assert_eq!(f.mul(a, f.inv(a)), 1, "p={p} a={a}");
@@ -168,8 +175,16 @@ mod tests {
     fn modulus_check() {
         assert!(check_modulus(2).is_ok());
         assert!(check_modulus(251).is_ok());
+        assert!(check_modulus(257).is_ok());
+        assert!(check_modulus(46337).is_ok());
+        assert!(check_modulus(0).is_err());
         assert!(check_modulus(1).is_err());
         assert!(check_modulus(4).is_err());
-        assert!(check_modulus(257).is_err());
+        assert!(check_modulus(46341).is_err()); // 211^2
+        assert!(check_modulus(46349).is_err()); // prime, past the limit
+        assert_eq!(
+            check_modulus(46349).unwrap_err().to_string(),
+            "invalid input: modulus must be a prime in [2, 46337], got 46349"
+        );
     }
 }

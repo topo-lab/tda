@@ -33,7 +33,6 @@
 // (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic), and the box
 // filtration (a nerve, by the Helly property of boxes).
 #include "geom/alpha_complex.hpp"
-#include "geom/bottleneck.hpp"
 #include "geom/box_filtration.hpp"
 #include "geom/cech_complex.hpp"
 #include "geom/ellipsoid_cech.hpp"
@@ -42,7 +41,6 @@
 #include "geom/twist_persistence.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
-#include "geom/vertex_cubical_persistence.hpp"
 #include "geom/volume_optimal_cycle.hpp"
 #include "geom/zigzag_fast.hpp"
 
@@ -54,8 +52,6 @@
 #include <gudhi/Bitmap_cubical_complex_base.h>
 #include <gudhi/Rips_complex.h>
 
-// Hera optimal-transport Wasserstein (vendored, BSD-3 subset).
-#include <hera/wasserstein.h>
 
 // Force std::unordered_map instead of boost::unordered_flat_map for Emscripten compatibility
 // boost::unordered_flat_map has memory issues with Emscripten's memmove implementation
@@ -94,6 +90,9 @@ TdaResult tda_cubical_2d(const double* values, std::size_t len, std::uint32_t wi
                          std::uint32_t height, std::uint32_t construction);
 TdaResult tda_cubical_3d(const double* values, std::size_t len, std::uint32_t width,
                          std::uint32_t height, std::uint32_t depth, std::uint32_t modulus);
+TdaResult tda_bottleneck(const double* a, std::size_t a_len, const double* b, std::size_t b_len);
+TdaResult tda_wasserstein(const double* a, std::size_t a_len, const double* b, std::size_t b_len,
+                          double order, double internal_p);
 }
 
 namespace rustcore {
@@ -510,50 +509,6 @@ void validateRipsDistanceMatrix(
 
 }  // namespace
 
-/// Compute Rips complex from a distance matrix using the retained manual
-/// simplex-tree expansion fallback.
-/// Distance matrix should be flattened row-major: [d(0,0), d(0,1), ..., d(n-1,n-1)]
-std::vector<SimplexData> computeRipsComplexFromDistanceMatrixManual(
-    const std::vector<double>& distance_matrix,
-    int num_points,
-    double max_edge_length,
-    int max_simplex_dimension = 3) {
-  validateRipsDistanceMatrix(distance_matrix, num_points, max_simplex_dimension);
-
-  SimplexTree simplex_tree;
-
-  // Step 1: Insert all vertices (0-simplices) with filtration 0
-  for (int i = 0; i < num_points; ++i) {
-    simplex_tree.insert_simplex({static_cast<SimplexTree::Vertex_handle>(i)}, 0.0);
-  }
-
-  // Steps 2 and 3 only apply when simplices above dimension 0 are requested.
-  // Issue #4 regression: max_simplex_dimension == 0 means vertices only —
-  // edges used to be inserted unconditionally, so 0 behaved like 1.
-  if (max_simplex_dimension >= 1) {
-    // Step 2: Insert edges (1-simplices) with filtration = distance
-    // Only insert edges with distance <= max_edge_length
-    for (int i = 0; i < num_points; ++i) {
-      for (int j = i + 1; j < num_points; ++j) {
-        const double dist = distance_matrix[i * num_points + j];
-
-        if (dist <= max_edge_length) {
-          simplex_tree.insert_simplex(
-              {static_cast<SimplexTree::Vertex_handle>(i),
-               static_cast<SimplexTree::Vertex_handle>(j)},
-              dist);
-        }
-      }
-    }
-
-    // Step 3: Expand to higher-dimensional simplices
-    // This creates all k-simplices from (k-1)-cliques
-    simplex_tree.expansion(max_simplex_dimension);
-  }
-
-  return extractSimplexData(simplex_tree);
-}
-
 /// Compute a GUDHI-native Rips complex from a flattened row-major distance
 /// matrix. The full matrix is converted to the random-access matrix shape
 /// expected by Gudhi::rips_complex::Rips_complex.
@@ -678,22 +633,6 @@ std::vector<SimplexData> computeRipsComplex(
     int max_simplex_dimension = 3) {
   return extractSimplexData(
       buildRipsTree(points, dimension, max_edge_length, max_simplex_dimension));
-}
-
-/// Compute a Rips complex from a point cloud using the retained manual
-/// simplex-tree expansion fallback.
-std::vector<SimplexData> computeRipsComplexManual(
-    const std::vector<double>& points,
-    int dimension,
-    double max_edge_length,
-    int max_simplex_dimension = 3) {
-  const auto distance_matrix = computeRipsDistanceMatrix(points, dimension);
-
-  return computeRipsComplexFromDistanceMatrixManual(
-      distance_matrix,
-      static_cast<int>(points.size() / static_cast<std::size_t>(dimension)),
-      max_edge_length,
-      max_simplex_dimension);
 }
 
 //=============================================================================
@@ -1437,15 +1376,16 @@ std::vector<SimplexData> computeCubicalComplex3D(
   return computeCubicalComplex(dimensions, volume_data);
 }
 
-/// Compute persistent homology directly on a cubical complex
-/// This avoids the simplex tree conversion which doesn't work for cubical cells
+/// Persistence of a cubical complex of any dimension by GUDHI's
+/// Bitmap_cubical_complex and Persistent_cohomology. cubicalPersistenceFlat
+/// uses it for grids that are neither 2D nor 3D; those go to the Rust core.
 /// AXIS ORDER: dimensions[0] is the fastest-varying axis of filtration_values
 /// (see computeCubicalComplex above for the GUDHI citation), so a row-major
 /// image is {width, height}.
-std::vector<PersistencePair> computeCubicalPersistence(
+std::vector<PersistencePair> gudhiCubicalPersistence(
     const std::vector<unsigned>& dimensions,
     const std::vector<double>& filtration_values,
-    int coeff_field = 2) {
+    int coeff_field) {
 
   if (dimensions.empty()) {
     throw std::invalid_argument("Dimensions vector cannot be empty");
@@ -1468,10 +1408,8 @@ std::vector<PersistencePair> computeCubicalPersistence(
         ") does not match dimensions (expected " + std::to_string(expected_size) + ")");
   }
 
-  // Create cubical complex
   Cubical_complex cubical_complex(dimensions, filtration_values);
 
-  // Compute persistence directly on cubical complex
   using Cubical_persistence = Gudhi::persistent_cohomology::Persistent_cohomology<
       Cubical_complex, Gudhi::persistent_cohomology::Field_Zp>;
 
@@ -1479,58 +1417,11 @@ std::vector<PersistencePair> computeCubicalPersistence(
   persistence.init_coefficients(coeff_field);
   persistence.compute_persistent_cohomology();
 
-  // Extract persistence pairs
   std::vector<PersistencePair> result;
-
   for (int dim = 0; dim <= static_cast<int>(dimensions.size()); ++dim) {
-    auto intervals = persistence.intervals_in_dimension(dim);
-
-    for (const auto& interval : intervals) {
-      double birth = std::get<0>(interval);
-      double death = std::get<1>(interval);
-
-      result.emplace_back(dim, birth, death);
+    for (const auto& interval : persistence.intervals_in_dimension(dim)) {
+      result.emplace_back(dim, std::get<0>(interval), std::get<1>(interval));
     }
-  }
-
-  return result;
-}
-
-/// Compute persistent homology on a 2D cubical complex (image)
-std::vector<PersistencePair> computeCubicalPersistence2D(
-    const std::vector<double>& image_data,
-    unsigned width,
-    unsigned height,
-    int coeff_field = 2) {
-
-  // Row-major image (x fastest) and sizes[0] is the fastest-varying axis, so
-  // width comes first. Passing {height, width} does not transpose the picture,
-  // it reads the flat array with the wrong stride and scrambles it whenever
-  // width != height. See gudhi/Bitmap_cubical_complex_base.h:564-576
-  // (set_up_containers: multipliers[0] == 1) and lines 325-338
-  // (Top_dimensional_cells_iterator::operator++ advances counter[0] first).
-  std::vector<unsigned> dimensions = {width, height};
-  return computeCubicalPersistence(dimensions, image_data, coeff_field);
-}
-
-/// Compute ordinary cubical persistence for a 2D vertex lower-star
-/// (V-filtration). Unlike computeCubicalPersistence2D, the width*height values
-/// belong to grid vertices, not top-dimensional pixels. This original C++17
-/// path is F2-only and uses primal/planar-dual union-find rather than GUDHI.
-std::vector<PersistencePair> computeCubicalPersistenceFromVertices2D(
-    const emscripten::val& image_data,
-    unsigned width,
-    unsigned height) {
-  const std::vector<double> values =
-      emscripten::convertJSArrayToNumberVector<double>(image_data);
-  const auto native_pairs = tdageom::compute_vertex_cubical_persistence_2d(
-      values, static_cast<std::size_t>(height),
-      static_cast<std::size_t>(width));
-
-  std::vector<PersistencePair> result;
-  result.reserve(native_pairs.size());
-  for (const auto& pair : native_pairs) {
-    result.emplace_back(pair.dimension, pair.birth, pair.death);
   }
   return result;
 }
@@ -1939,129 +1830,54 @@ std::vector<VolumeOptimalCycleResult> computeVolumeOptimalCyclesMergeTree(
 }
 
 //=============================================================================
-// BOTTLENECK DISTANCE
+// DIAGRAM DISTANCES (Rust core, rust/tda-core/src/diagram: exact)
 //=============================================================================
+// Diagrams cross as flat [birth, death, ...] Float64Arrays; the TypeScript
+// wrapper validates the pairs (with their indices) and selects a dimension
+// before the call. The Rust side checks them again.
 
-/// Compute bottleneck distance between two persistence diagrams.
-/// Uses tdageom::bottleneck_distance (src/geom/bottleneck.hpp), the exact
-/// permissive implementation. GUDHI's Bottleneck.h is not compiled in: it
-/// depends on CGAL's GPL Kd_tree.
-/// @param pairs1 First persistence diagram (vector of persistence pairs)
-/// @param pairs2 Second persistence diagram (vector of persistence pairs)
-/// @param epsilon Approximation parameter (0 for exact, >0 for approximation)
-/// @return Bottleneck distance between the two diagrams
-double computeBottleneckDistance(
-    const std::vector<PersistencePair>& pairs1,
-    const std::vector<PersistencePair>& pairs2,
-    double epsilon = 0.0) {
+namespace {
 
-  // Convert PersistencePair vectors to the (birth, death) pair container
-  // tdageom::bottleneck_distance expects.
-  std::vector<std::pair<double, double>> diagram1;
-  std::vector<std::pair<double, double>> diagram2;
-
-  diagram1.reserve(pairs1.size());
-  for (const auto& p : pairs1) {
-    diagram1.emplace_back(p.birth, p.death);
+std::vector<double> flatDiagram(const std::vector<PersistencePair>& pairs) {
+  std::vector<double> out;
+  out.reserve(2 * pairs.size());
+  for (const auto& p : pairs) {
+    out.push_back(p.birth);
+    out.push_back(p.death);
   }
-
-  diagram2.reserve(pairs2.size());
-  for (const auto& p : pairs2) {
-    diagram2.emplace_back(p.birth, p.death);
-  }
-
-  // Exact bottleneck distance (permissive geometry module; exact results
-  // satisfy any requested approximation epsilon).
-  (void)epsilon;
-  return tdageom::bottleneck_distance(diagram1, diagram2);
+  return out;
 }
 
-/// Compute bottleneck distance for a specific dimension only
-/// @param pairs1 First persistence diagram
-/// @param pairs2 Second persistence diagram
-/// @param dimension Only compare features in this dimension
-/// @param epsilon Approximation parameter
-/// @return Bottleneck distance for the specified dimension
-double computeBottleneckDistanceForDimension(
-    const std::vector<PersistencePair>& pairs1,
-    const std::vector<PersistencePair>& pairs2,
-    int dimension,
-    double epsilon = 0.0) {
-
-  // Filter pairs by dimension
-  std::vector<PersistencePair> filtered1;
-  std::vector<PersistencePair> filtered2;
-
-  for (const auto& p : pairs1) {
-    if (p.dimension == dimension) {
-      filtered1.push_back(p);
-    }
-  }
-
-  for (const auto& p : pairs2) {
-    if (p.dimension == dimension) {
-      filtered2.push_back(p);
-    }
-  }
-
-  return computeBottleneckDistance(filtered1, filtered2, epsilon);
+double rustBottleneck(const std::vector<double>& a, const std::vector<double>& b) {
+  const rustcore::Result r(tda_bottleneck(a.data(), a.size(), b.data(), b.size()));
+  return r.data()[0];
 }
 
-//=============================================================================
-// WASSERSTEIN DISTANCE
-//=============================================================================
-
-/// Compute q-Wasserstein distance between two persistence diagrams using Hera.
-/// For q=infinity, delegates to bottleneck distance.
-/// @param pairs1 First persistence diagram
-/// @param pairs2 Second persistence diagram
-/// @param q Wasserstein exponent (1, 2, etc.)
-/// @return q-Wasserstein distance
-double computeWassersteinDistanceWithTolerance(
-    const std::vector<PersistencePair>& pairs1,
-    const std::vector<PersistencePair>& pairs2,
-    double q,
-    double relative_error) {
-
-  if (!(relative_error > 0.0 && relative_error <= 1.0 && std::isfinite(relative_error))) {
-    throw std::invalid_argument("Wasserstein relativeError must be finite and in (0, 1]");
-  }
-
-  if (!(q >= 1.0)) {
-    throw std::invalid_argument("Wasserstein exponent q must be at least 1");
-  }
-
-  if (std::isinf(q)) {
-    return computeBottleneckDistance(pairs1, pairs2, 0.0);
-  }
-
-  std::vector<std::pair<double, double>> diagram1;
-  std::vector<std::pair<double, double>> diagram2;
-
-  diagram1.reserve(pairs1.size());
-  for (const auto& p : pairs1) {
-    diagram1.emplace_back(p.birth, p.death);
-  }
-
-  diagram2.reserve(pairs2.size());
-  for (const auto& p : pairs2) {
-    diagram2.emplace_back(p.birth, p.death);
-  }
-
-  hera::AuctionParams<double> params;
-  params.wasserstein_power = q;
-  params.delta = relative_error;
-  params.max_num_phases = 1024;
-  params.tolerate_max_iter_exceeded = false;
-  return hera::wasserstein_dist(diagram1, diagram2, params);
+double rustBottleneck(const std::vector<PersistencePair>& pairs1,
+                      const std::vector<PersistencePair>& pairs2) {
+  return rustBottleneck(flatDiagram(pairs1), flatDiagram(pairs2));
 }
 
-// Retain the three-argument Embind export for existing consumers.
-double computeWassersteinDistance(
-    const std::vector<PersistencePair>& pairs1,
-    const std::vector<PersistencePair>& pairs2,
-    double q = 2.0) {
-  return computeWassersteinDistanceWithTolerance(pairs1, pairs2, q, 0.01);
+}  // namespace
+
+/// Exact bottleneck distance (L-infinity ground metric). Essential points
+/// match only their own kind, by sorted finite coordinate; different counts
+/// give +infinity.
+double bottleneckDistanceFlat(const emscripten::val& diagram1, const emscripten::val& diagram2) {
+  return rustBottleneck(rustcore::doubles(diagram1), rustcore::doubles(diagram2));
+}
+
+/// Exact q-Wasserstein distance W_q (L-infinity ground metric, as Hera's and
+/// GUDHI's default), by the network simplex on the diagonal-augmented
+/// transport problem; q = +infinity is the bottleneck distance.
+double wassersteinDistanceFlat(const emscripten::val& diagram1, const emscripten::val& diagram2,
+                               double q) {
+  const std::vector<double> a = rustcore::doubles(diagram1);
+  const std::vector<double> b = rustcore::doubles(diagram2);
+  if (std::isinf(q) && q > 0) return rustBottleneck(a, b);
+  const rustcore::Result r(tda_wasserstein(a.data(), a.size(), b.data(), b.size(), q,
+                                           std::numeric_limits<double>::infinity()));
+  return r.data()[0];
 }
 
 /// Compute q-Wasserstein distance using the retained greedy approximation.
@@ -2076,7 +1892,7 @@ double computeWassersteinDistanceGreedy(
   }
 
   if (std::isinf(q)) {
-    return computeBottleneckDistance(pairs1, pairs2, 0.0);
+    return rustBottleneck(pairs1, pairs2);
   }
 
   std::vector<std::pair<double, double>> diagram1;
@@ -2136,44 +1952,6 @@ double computeWassersteinDistanceGreedy(
   }
 
   return std::pow(total_cost, 1.0 / q);
-}
-
-/// Compute Hera q-Wasserstein distance for a specific dimension.
-double computeWassersteinDistanceForDimension(
-    const std::vector<PersistencePair>& pairs1,
-    const std::vector<PersistencePair>& pairs2,
-    int dimension,
-    double q = 2.0) {
-
-  // Filter by dimension
-  std::vector<PersistencePair> filtered1;
-  std::vector<PersistencePair> filtered2;
-
-  for (const auto& p : pairs1) {
-    if (p.dimension == dimension) {
-      filtered1.push_back(p);
-    }
-  }
-
-  for (const auto& p : pairs2) {
-    if (p.dimension == dimension) {
-      filtered2.push_back(p);
-    }
-  }
-
-  return computeWassersteinDistance(filtered1, filtered2, q);
-}
-
-/// Hera distance with explicit tolerance after selecting one dimension.
-double computeWassersteinDistanceForDimensionWithTolerance(
-    const std::vector<PersistencePair>& pairs1,
-    const std::vector<PersistencePair>& pairs2,
-    int dimension, double q, double relative_error) {
-  std::vector<PersistencePair> filtered1;
-  std::vector<PersistencePair> filtered2;
-  for (const auto& p : pairs1) if (p.dimension == dimension) filtered1.push_back(p);
-  for (const auto& p : pairs2) if (p.dimension == dimension) filtered2.push_back(p);
-  return computeWassersteinDistanceWithTolerance(filtered1, filtered2, q, relative_error);
 }
 
 /// Compute greedy q-Wasserstein distance for a specific dimension.
@@ -2909,43 +2687,8 @@ emscripten::val computeFilteredZigzagPersistenceFastFromFlat(
 
 
 //=============================================================================
-// RIPSER VIETORIS–RIPS PERSISTENCE (no simplex tree)
+// RIPSER REPRESENTATIVE CYCLES (vendored Ripser, no simplex tree)
 //=============================================================================
-
-/// Rips persistence via vendored Ripser. Implicit cofacets — does not build a
-/// GUDHI simplex tree. Threshold is a diameter cutoff; +infinity selects
-/// Ripser's enclosing-radius default. modulus must be a prime in [2, 251].
-std::vector<PersistencePair> computeRipsPersistenceRipser(
-    const std::vector<double>& points,
-    int dimension,
-    int max_dim,
-    double threshold = std::numeric_limits<double>::infinity(),
-    int modulus = 2) {
-  const auto pairs = tda_ripser::compute_rips_persistence_from_points(
-      points, dimension, max_dim, threshold, modulus);
-  std::vector<PersistencePair> out;
-  out.reserve(pairs.size());
-  for (const auto& p : pairs) {
-    out.emplace_back(p.dimension, p.birth, p.death);
-  }
-  return out;
-}
-
-std::vector<PersistencePair> computeRipsPersistenceRipserFromDistanceMatrix(
-    const std::vector<double>& distance_matrix,
-    int num_points,
-    int max_dim,
-    double threshold = std::numeric_limits<double>::infinity(),
-    int modulus = 2) {
-  const auto pairs = tda_ripser::compute_rips_persistence_from_distance_matrix(
-      distance_matrix, num_points, max_dim, threshold, modulus);
-  std::vector<PersistencePair> out;
-  out.reserve(pairs.size());
-  for (const auto& p : pairs) {
-    out.emplace_back(p.dimension, p.birth, p.death);
-  }
-  return out;
-}
 
 //-----------------------------------------------------------------------------
 // Ripser representative CYCLES
@@ -3003,10 +2746,11 @@ emscripten::val ripserRepresentativesToVal(const tda_ripser::RepresentativesResu
 
 }  // namespace
 
-/// Rips persistence via vendored Ripser, plus a representative cycle for every
-/// finite pair whose dimension appears in `representative_dims`. Same
-/// filtration, same pairs, same threshold/modulus semantics as
-/// `computeRipsPersistenceRipser`.
+/// Rips persistence via vendored Ripser (filtration values in double, so the
+/// pairs are those of ripsPersistenceFlat), plus a representative cycle for
+/// every finite pair whose dimension appears in `representative_dims`.
+/// Threshold: a diameter cutoff, +infinity for the enclosing radius; modulus:
+/// a prime in [2, 251] (Ripser keeps a coefficient in 16 bits).
 emscripten::val computeRipsPersistenceRipserWithRepresentatives(
     const std::vector<double>& points,
     int dimension,
@@ -3579,26 +3323,48 @@ emscripten::val persistenceFlat(const emscripten::val& vertices_in,
   return flatabi::pairsOf(persistencePairsOfTree(simplex_tree, coeff_field));
 }
 
+/// Sublevel-set persistence of a grid, T-construction (values on the
+/// top-dimensional cells; dimensions[0] is the fastest-varying axis). 2D and
+/// 3D grids go to the Rust core (union-find with Alexander duality; H1 of
+/// volumes over Z/coeff_field), every other dimension to GUDHI's bitmap.
+/// Same multiset of pairs as GUDHI's bitmap on every grid; the order is the
+/// engine's own.
 emscripten::val cubicalPersistenceFlat(const emscripten::val& dimensions_in,
                                        const emscripten::val& values_in,
                                        int coeff_field) {
-  return flatabi::pairsOf(computeCubicalPersistence(
-      emscripten::convertJSArrayToNumberVector<unsigned>(dimensions_in),
-      flatabi::doublesIn(values_in), coeff_field));
+  const auto dims = emscripten::convertJSArrayToNumberVector<unsigned>(dimensions_in);
+  const auto values = flatabi::doublesIn(values_in);
+  if (dims.size() == 2) {
+    return rustcore::Result(tda_cubical_2d(values.data(), values.size(), dims[0], dims[1], 0))
+        .toFloat64Array();
+  }
+  if (dims.size() == 3) {
+    return rustcore::Result(tda_cubical_3d(values.data(), values.size(), dims[0], dims[1], dims[2],
+                                           rustcore::u32(coeff_field, "coeffField")))
+        .toFloat64Array();
+  }
+  return flatabi::pairsOf(gudhiCubicalPersistence(dims, values, coeff_field));
 }
 
+/// Sublevel-set persistence of a 2D vertex lower star (V-construction: the
+/// width * height values sit on grid vertices, a cell enters at the largest
+/// of its vertices), by the Rust core.
 emscripten::val cubicalVertexPersistenceFlat(const emscripten::val& values_in,
                                              unsigned width, unsigned height) {
-  return flatabi::pairsOf(
-      computeCubicalPersistenceFromVertices2D(values_in, width, height));
+  const auto values = flatabi::doublesIn(values_in);
+  return rustcore::Result(tda_cubical_2d(values.data(), values.size(), width, height, 1))
+      .toFloat64Array();
 }
 
-// ---- Rust core: persistence on typed arrays ---------------------------------
-// Pairs come back as one Float64Array [dimension, birth, death] * m, in the
-// engines' own order. The Rust side validates its input again; its errors
-// read "invalid input: ..." or "input too large: ...".
+// ---- Vietoris-Rips persistence (Rust core) ---------------------------------
+// Pairs of H_0 .. H_max_dim as one Float64Array [dimension, birth, death] * m,
+// in the engine's order. Simplices of diameter <= threshold; +infinity means
+// the enclosing radius (no pair is lost). Distances are computed in double in
+// GUDHI's order, so the values are GUDHI's, bit for bit. The Rust side
+// validates its input again; its errors read "invalid input: ..." or "input
+// too large: ...".
 
-emscripten::val rustRipsPersistence(const emscripten::val& points, int dimension, int max_dim,
+emscripten::val ripsPersistenceFlat(const emscripten::val& points, int dimension, int max_dim,
                                     double threshold, int modulus) {
   const std::vector<double> p = rustcore::doubles(points);
   return rustcore::Result(tda_rips_points(p.data(), p.size(), rustcore::u32(dimension, "dimension"),
@@ -3607,30 +3373,15 @@ emscripten::val rustRipsPersistence(const emscripten::val& points, int dimension
       .toFloat64Array();
 }
 
-emscripten::val rustRipsPersistenceFromDistanceMatrix(const emscripten::val& matrix,
+/// From a dense row-major distance matrix: the strict lower triangle is read
+/// (as GUDHI's Rips_complex reads it), +infinity entries are absent edges.
+emscripten::val ripsPersistenceFromDistanceMatrixFlat(const emscripten::val& matrix,
                                                       int num_points, int max_dim,
                                                       double threshold, int modulus) {
   const std::vector<double> m = rustcore::doubles(matrix);
   return rustcore::Result(tda_rips_matrix(m.data(), m.size(), rustcore::u32(num_points, "numPoints"),
                                           rustcore::u32(max_dim, "maxDim"), threshold,
                                           rustcore::u32(modulus, "modulus")))
-      .toFloat64Array();
-}
-
-/// construction: 0 = T (values on pixels), 1 = V (values on vertices).
-emscripten::val rustCubicalPersistence2D(const emscripten::val& values, unsigned width,
-                                         unsigned height, int construction) {
-  const std::vector<double> v = rustcore::doubles(values);
-  return rustcore::Result(tda_cubical_2d(v.data(), v.size(), width, height,
-                                         rustcore::u32(construction, "construction")))
-      .toFloat64Array();
-}
-
-emscripten::val rustCubicalPersistence3D(const emscripten::val& values, unsigned width,
-                                         unsigned height, unsigned depth, int modulus) {
-  const std::vector<double> v = rustcore::doubles(values);
-  return rustcore::Result(tda_cubical_3d(v.data(), v.size(), width, height, depth,
-                                         rustcore::u32(modulus, "modulus")))
       .toFloat64Array();
 }
 
@@ -3733,11 +3484,6 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   // Rips Complex
   function("computeRipsComplex", &computeRipsComplex);
   function("computeRipsComplexFromDistanceMatrix", &computeRipsComplexFromDistanceMatrix);
-  function("computeRipsComplexManual", &computeRipsComplexManual);
-  function("computeRipsComplexFromDistanceMatrixManual", &computeRipsComplexFromDistanceMatrixManual);
-  function("computeRipsPersistenceRipser", &computeRipsPersistenceRipser);
-  function("computeRipsPersistenceRipserFromDistanceMatrix",
-           &computeRipsPersistenceRipserFromDistanceMatrix);
   function("computeRipsPersistenceRipserWithRepresentatives",
            &computeRipsPersistenceRipserWithRepresentatives);
   function("computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix",
@@ -3766,10 +3512,6 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeCubicalComplex", &computeCubicalComplex);
   function("computeCubicalComplex2D", &computeCubicalComplex2D);
   function("computeCubicalComplex3D", &computeCubicalComplex3D);
-  function("computeCubicalPersistence", &computeCubicalPersistence);
-  function("computeCubicalPersistence2D", &computeCubicalPersistence2D);
-  function("computeCubicalPersistenceFromVertices2D",
-           &computeCubicalPersistenceFromVertices2D);
 
   // Persistent Homology
   function("computePersistence", &computePersistence);
@@ -3787,15 +3529,9 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("computeVolumeOptimalCyclesMergeTree",
            &computeVolumeOptimalCyclesMergeTree);
 
-  // Bottleneck Distance
-  function("computeBottleneckDistance", &computeBottleneckDistance);
-  function("computeBottleneckDistanceForDimension", &computeBottleneckDistanceForDimension);
-
-  // Wasserstein Distance
-  function("computeWassersteinDistance", &computeWassersteinDistance);
-  function("computeWassersteinDistanceForDimension", &computeWassersteinDistanceForDimension);
-  function("computeWassersteinDistanceWithTolerance", &computeWassersteinDistanceWithTolerance);
-  function("computeWassersteinDistanceForDimensionWithTolerance", &computeWassersteinDistanceForDimensionWithTolerance);
+  // Diagram distances (Rust core, exact) and the retained greedy approximation
+  function("bottleneckDistanceFlat", &bottleneckDistanceFlat);
+  function("wassersteinDistanceFlat", &wassersteinDistanceFlat);
   function("computeWassersteinDistanceGreedy", &computeWassersteinDistanceGreedy);
   function("computeWassersteinDistanceForDimensionGreedy", &computeWassersteinDistanceForDimensionGreedy);
 
@@ -3870,9 +3606,6 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("cubicalPersistenceFlat", &cubicalPersistenceFlat);
   function("cubicalVertexPersistenceFlat", &cubicalVertexPersistenceFlat);
 
-  // Rust core (rust/tda-core-c), linked into this module
-  function("rustRipsPersistence", &rustRipsPersistence);
-  function("rustRipsPersistenceFromDistanceMatrix", &rustRipsPersistenceFromDistanceMatrix);
-  function("rustCubicalPersistence2D", &rustCubicalPersistence2D);
-  function("rustCubicalPersistence3D", &rustCubicalPersistence3D);
+  function("ripsPersistenceFlat", &ripsPersistenceFlat);
+  function("ripsPersistenceFromDistanceMatrixFlat", &ripsPersistenceFromDistanceMatrixFlat);
 }

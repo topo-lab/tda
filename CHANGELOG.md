@@ -4,6 +4,105 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Engine routing: one module, the Rust core behind the class methods, exact diagram distances (2026-10-05)
+
+- **One wasm module.** The Rust persistence core (`rust/tda-core`) is linked
+  into `dist/persistent_cohomology.wasm` through a thin C-ABI static library,
+  `rust/tda-core-c` (built for `wasm32-unknown-emscripten` by
+  `scripts/build_ph.sh`, `panic = "abort"`, `+simd128`; the only unsafe Rust).
+  It shares the module's one linear memory and malloc, so Rips, cubical and
+  distance computations need no second wasm memory. The separate wasm-bindgen
+  module and its TypeScript API (`dist/rs/`, `src/rust_core.ts`,
+  `tda-wasm/rust_core`, `initRustCore`, `rustRipsPersistence*`,
+  `rustCubicalPersistence2D/3D`, `flatPairsToPersistenceResult`,
+  `npm run build:rust`) are removed: the class methods cover them. Building the
+  wasm now needs cargo and the `wasm32-unknown-emscripten` Rust target.
+- **Routed methods** (the diagrams were recorded from the unmodified engine
+  first, `test/fixtures/engine_routing/oracle.json`, and every routed result is
+  compared with that recording in `test/engine_routing.test.mjs`):
+  - `computeRipsPersistence(points, dimension, maxDim, threshold?, modulus?)`
+    and `computeRipsPersistenceFromDistanceMatrix(...)`, new, Rust core. Same
+    multiset of pairs, every value bit, as GUDHI's `Rips_complex` +
+    persistence on dimensions 0..maxDim (18 point clouds, 6 distance matrices,
+    finite, infinite and tiny thresholds, fields 2 to 46337). They replace
+    `computeRipsComplexPersistence` and `computeRipsPersistenceRipser*`.
+  - `computeCubicalPersistence` on 2D and 3D grids, `computeCubicalPersistence2D`
+    and `computeCubicalPersistenceFromVertices2D`: Rust core, GUDHI's (T) and the
+    former C++ union-find's (V) multiset of pairs on 27 grids (11 images T,
+    8 volumes, 8 images V), fields 2 to 46337;
+    1D and 4D grids stay on GUDHI with the same pairs in the same order.
+  - `computeBottleneckDistance(ForDimension)`: an exact solver ported from
+    ot-wasm, with the same value bits as the C++ solver it replaces on every
+    oracle case, and within 1e-9 of the CGAL-backed GUDHI values that pinned
+    that solver (moved from the native suite to
+    `test/fixtures/diagram_distances/cgal_bottleneck.json`).
+  - `computeWassersteinDistance(ForDimension)`: exact, ported from ot-wasm
+    (network simplex on the diagonal-augmented transport problem), instead of
+    Hera's auction. Checked against GUDHI 3.12 + POT's exact solver (ot-wasm's
+    fixture, `test/fixtures/diagram_distances/persistence.json`, 1e-12
+    relative), SciPy's assignment solver (1e-12) and a brute force.
+  - `computeWeightedAlphaPipeline(points, undefined, p, { withSimplices: true })`
+    returns the complex and the pairs (order included) that the removed
+    `computeAlphaComplexPersistence` returned, on 16 alpha cases, fields 2 and 3.
+- **Behaviour changes** (measured on the oracle):
+  - Wasserstein values: Hera at its default 1% bound was above the exact value
+    by up to 2.1e-4 relatively at q = 1, 4.2e-5 at q = 2, 3.7e-4 at q = 3 (it
+    returned the exact value in 39 of 52, 43 of 52 and 37 of 46 comparisons);
+    at Hera's 1e-6 bound the two agree to 4.3e-16. The exact solver refuses
+    diagrams whose dense transport problem exceeds 2^24 arcs (about 4,095
+    points a side, 533 MiB), which Hera approximated.
+  - Rips persistence values are doubles: the float32 values of the removed
+    Ripser methods differ from them by at most 4.4e-8 (5.8e-8 relatively) over
+    7,700 pairs. The vendored Ripser that remains (representative cycles) was
+    switched to double too, so its pairs equal `computeRipsPersistence`'s; the
+    README octagon's representative lists the same edges in another order.
+  - `computeRipsPersistence` reports H_0..H_maxDim only; the removed
+    `computeRipsComplexPersistence(..., k)` also reported the never-dying
+    H_k classes of the truncated k-skeleton (`computeRipsPipeline` still does).
+  - Pair order within a dimension, for the routed Rips and cubical methods, is
+    the Rust core's instead of GUDHI's.
+  - Rips: one point and a 1 x 1 matrix are accepted (one essential class); a
+    threshold of 0 is accepted; negative distances are refused (they were
+    accepted); coefficient fields go up to 46337 (were 251 on the Ripser path;
+    the Rust field was widened, with brute-force checks at 257, 1009 and
+    46337); `maxDim` above 9 is refused.
+  - Distances: pairs that are not persistence pairs (NaN, death below birth, a
+    birth of +Infinity, a death of -Infinity) are refused on every distance
+    method, greedy included, naming the pair. The old engine returned numbers
+    for them (bottleneck 0.5 for a NaN birth) or aborted inside Hera.
+  - Error messages of the routed methods: the Rips methods keep the removed
+    Ripser methods' texts (the field message now says [2, 46337]); the
+    distance and cubical methods keep theirs; Rust-side errors arrive as
+    "Rips persistence failed: invalid input: ..." and similar.
+- **Two defects of ot-wasm's solver (d7a97ba) fixed in the port**, found by
+  this oracle; they remain in ot-wasm. Its pricing tolerance was 1e-12 of the
+  largest cost of any arc, so a far pair that is never priced could make it
+  huge: two diagrams with one pair 10^6 apart gave W_3 = 1.562 for a true
+  1.005 (q = 1 and 2 happened to pass). It also ignored improvements below
+  that tolerance, so W_3(X, X) was 1.4e-4 on a 300-point diagram. Here the
+  tolerance is scaled by the largest priced cost, and a final pass from
+  recomputed potentials enters every arc whose reduced cost is negative beyond
+  its own rounding; W_q(X, X) = 0 for q up to 7 and the brute force agrees on
+  diagrams with far outliers (`rust/tda-core/tests/diagram_distances.rs`).
+  Measured natively it costs 10% (q = 1, 2) to 30% (q = 3).
+- **Removed**, with their replacements: `computeRipsComplexManual`,
+  `computeRipsComplexFromDistanceMatrixManual` (same complex as
+  `computeRipsComplex*` on symmetric input, recorded); `computeRipsComplexPersistence`;
+  `computeRipsPersistenceRipser*`; `computeAlphaComplexPersistence`;
+  `computeCubicalPersistenceFlat` and `computeCubicalPersistenceFromVertices2DFlat`
+  (their object twins now return `flatPairs`); the `epsilon` parameter of the
+  bottleneck methods (it was ignored); the `options` / `relativeError`
+  parameter of the Wasserstein methods and the `WassersteinOptions` type; the
+  `coeffField` parameter of `computeCubicalPersistence2D` (a 2D diagram does not
+  depend on it). Raw module exports removed with them: the Manual Rips
+  builders, `computeRipsPersistenceRipser*`, `computeCubicalPersistence*`
+  (object-returning), `computeBottleneckDistance*`, `computeWassersteinDistance*`
+  except the greedy ones; added `ripsPersistenceFlat`,
+  `ripsPersistenceFromDistanceMatrixFlat`, `bottleneckDistanceFlat`,
+  `wassersteinDistanceFlat`. Hera (`third_party/hera`), `src/geom/bottleneck.hpp`
+  and `src/geom/vertex_cubical_persistence.hpp` are deleted, with their native
+  tests (12 of 270).
+
 ### Weighted alpha: bulk builder and a direct reducer (2026-10-05)
 
 - `src/geom/alpha_complex.hpp` keeps each dimension of the weighted alpha

@@ -152,69 +152,13 @@ test('computeRipsComplex - max dimension limit', async (t) => {
   gudhi.dispose();
 });
 
-test('GUDHI-native and manual point-cloud Rips paths agree', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
-  for (const [threshold, maxDimension] of [[0.5, 0], [1.0, 1], [1.5, 3]]) {
-    const nativeResult = gudhi.computeRipsComplex(
-      SQUARE_POINTS_2D,
-      DIMENSION,
-      threshold,
-      maxDimension
-    );
-    const manualResult = gudhi.computeRipsComplexManual(
-      SQUARE_POINTS_2D,
-      DIMENSION,
-      threshold,
-      maxDimension
-    );
-
-    assert.deepStrictEqual(normalizedSimplices(nativeResult), normalizedSimplices(manualResult));
-    assert.deepStrictEqual(nativeResult.dimensionCounts, manualResult.dimensionCounts);
-  }
-
-  gudhi.dispose();
-});
-
-test('GUDHI-native and manual distance-matrix Rips paths agree', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-  const distanceMatrix = [
-    0, 1, Math.sqrt(2), 1,
-    1, 0, 1, Math.sqrt(2),
-    Math.sqrt(2), 1, 0, 1,
-    1, Math.sqrt(2), 1, 0
-  ];
-
-  for (const maxDimension of [0, 1, 2, 3]) {
-    const nativeResult = gudhi.computeRipsComplexFromDistanceMatrix(
-      distanceMatrix,
-      4,
-      1.5,
-      maxDimension
-    );
-    const manualResult = gudhi.computeRipsComplexFromDistanceMatrixManual(
-      distanceMatrix,
-      4,
-      1.5,
-      maxDimension
-    );
-
-    assert.deepStrictEqual(normalizedSimplices(nativeResult), normalizedSimplices(manualResult));
-    assert.deepStrictEqual(nativeResult.dimensionCounts, manualResult.dimensionCounts);
-  }
-
-  gudhi.dispose();
-});
-
-test('native and manual point-cloud Rips paths enforce the same validation', async () => {
+test('the point-cloud Rips complex validates its input', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
   for (const method of [
     gudhi.computeRipsComplex.bind(gudhi),
-    gudhi.computeRipsComplexManual.bind(gudhi)
+    gudhi.computeRipsComplexFlat.bind(gudhi)
   ]) {
     assert.throws(() => method([0, 0, 1, 1], 0, 1), /Dimension must be positive/);
     assert.throws(() => method([0, 0, 1], 2, 1), /multiple of dimension/);
@@ -228,13 +172,12 @@ test('native and manual point-cloud Rips paths enforce the same validation', asy
   gudhi.dispose();
 });
 
-test('native and manual distance-matrix Rips paths enforce the same validation', async () => {
+test('the distance-matrix Rips complex validates its input', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
   for (const method of [
-    gudhi.computeRipsComplexFromDistanceMatrix.bind(gudhi),
-    gudhi.computeRipsComplexFromDistanceMatrixManual.bind(gudhi)
+    gudhi.computeRipsComplexFromDistanceMatrix.bind(gudhi)
   ]) {
     assert.throws(() => method([0, 1, 1], 2, 1), /must equal numPoints\^2/);
     assert.throws(() => method([0], 1, 1), /at least 2 points/);
@@ -248,31 +191,24 @@ test('native and manual distance-matrix Rips paths enforce the same validation',
   gudhi.dispose();
 });
 
-test('computeRipsComplexPersistence - complete pipeline', async (t) => {
+test('computeRipsPipeline and computeRipsPersistence - complete pipeline', async (t) => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
-  const result = gudhi.computeRipsComplexPersistence(
-    SQUARE_POINTS_2D,
-    DIMENSION,
-    1.0,
-    2
-  );
-
-  // Validate complex
+  // The complex and its persistence in one call.
+  const result = gudhi.computeRipsPipeline(SQUARE_POINTS_2D, DIMENSION, 1.0, 2, 2, { withSimplices: true });
   assert.ok(result.complex.simplices.length > 0, 'Should compute complex');
-
-  // Validate persistence
   assert.ok(result.persistence.pairs.length > 0, 'Should compute persistence');
 
-  // Expected persistence at threshold 1.0
+  // Expected persistence at threshold 1.0 (no triangle exists there yet)
   const expectedPersistence = RIPS_DATA.thresholds['1.0'].persistence;
   assert.strictEqual(result.persistence.pairs.length, expectedPersistence.length,
     'Should match ground truth persistence pair count');
 
-  // Validate diagram
-  assert.ok(result.diagram.pairs.length > 0, 'Should create diagram');
-  assert.ok(result.diagram.byDimension.size > 0, 'Should group by dimension');
+  // The diagram alone, without a complex: the same pairs.
+  const rips = gudhi.computeRipsPersistence(SQUARE_POINTS_2D, DIMENSION, 1, 1.0);
+  const key = (p) => `${p.dimension}:${p.birth}:${p.death}`;
+  assert.deepStrictEqual(rips.pairs.map(key).sort(), result.persistence.pairs.map(key).sort());
 
   gudhi.dispose();
 });

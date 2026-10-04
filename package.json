@@ -1,7 +1,7 @@
 {
   "name": "tda-wasm",
   "version": "0.2.0",
-  "description": "WebAssembly TDA toolkit: selected GUDHI algorithms, Hera optimal-transport Wasserstein, explicit manual/greedy fallbacks, and persistence representations. Not published to the public package registry.",
+  "description": "WebAssembly TDA toolkit: selected GUDHI algorithms, a Rust persistence core (Rips, cubical, exact diagram distances), and persistence representations. Not published to the public package registry.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -30,11 +30,6 @@
       "import": "./dist/mapper/index.js",
       "default": "./dist/mapper/index.js"
     },
-    "./rust_core": {
-      "types": "./dist/rust_core.d.ts",
-      "import": "./dist/rust_core.js",
-      "default": "./dist/rust_core.js"
-    },
     "./ladder": {
       "types": "./dist/ladder.d.ts",
       "import": "./dist/ladder.js",
@@ -45,15 +40,14 @@
   },
   "type": "module",
   "scripts": {
-    "build": "npm run build:ts && npm run build:wasm && npm run build:ladder && npm run build:rust",
+    "build": "npm run build:ts && npm run build:wasm && npm run build:ladder",
     "build:wasm": "chmod +x scripts/build_ph.sh && scripts/build_ph.sh",
-    "build:rust": "scripts/build_rust.sh",
     "build:ts": "tsc",
     "build:ladder": "bash scripts/build_ladder.sh",
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
     "prepublishOnly": "npm run build && npm run typecheck && npm test",
-    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md LICENSE THIRD_PARTY_LICENSES.md third_party/geogram_delaunay/LICENSE third_party/hera/HERA-LICENSE.txt third_party/ripser/COPYING.txt third_party/ripser/CONTRIBUTING.txt third_party/ripser/README.md third_party/ripser/RIPSER-COMMIT.txt",
+    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md LICENSE THIRD_PARTY_LICENSES.md third_party/geogram_delaunay/LICENSE third_party/ripser/COPYING.txt third_party/ripser/CONTRIBUTING.txt third_party/ripser/README.md third_party/ripser/RIPSER-COMMIT.txt",
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
@@ -143,7 +137,6 @@
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
     "third_party/geogram_delaunay/LICENSE",
-    "third_party/hera/HERA-LICENSE.txt",
     "third_party/ripser/COPYING.txt",
     "third_party/ripser/CONTRIBUTING.txt",
     "third_party/ripser/README.md",

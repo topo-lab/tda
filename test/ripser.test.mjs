@@ -1,9 +1,11 @@
 /**
- * Ripser-backed Vietoris-Rips persistence vs existing GUDHI Rips path.
+ * Vietoris-Rips persistence (computeRipsPersistence*, the Rust core) vs the
+ * GUDHI Rips complex + computePersistence, and the vendored Ripser
+ * (representative-cycle path) on the same input.
  *
- * Ripser maxDim=1 uses implicit 2-cofacets for H1 deaths; GUDHI needs
- * maxSimplexDimension>=2 to materialize those triangles. Compare H0/H1
- * pairs up to float/order tolerance.
+ * maxDim = 1 uses implicit 2-cofacets for H1 deaths; the GUDHI complex needs
+ * maxSimplexDimension >= 2 to materialize those triangles. All three compute
+ * distances in double in the same order, so the pairs are compared exactly.
  */
 
 import { test } from 'node:test';
@@ -12,7 +14,7 @@ import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
 
 const SQUARE_2D = [0, 0, 1, 0, 1, 1, 0, 1];
 const THRESHOLD = 1.5;
-const TOL = 1e-5;
+const TOL = 0;
 
 function normalizePairs(pairs) {
   return pairs
@@ -50,25 +52,27 @@ function assertPairsClose(actual, expected, label) {
   }
 }
 
-test('computeRipsPersistenceRipser matches GUDHI H0/H1 on unit square', async () => {
+test('computeRipsPersistence matches GUDHI H0/H1 on unit square, and Ripser', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
-  const ripser = gudhi.computeRipsPersistenceRipser(SQUARE_2D, 2, 1, THRESHOLD, 2);
+  const rips = gudhi.computeRipsPersistence(SQUARE_2D, 2, 1, THRESHOLD, 2);
   const complex = gudhi.computeRipsComplex(SQUARE_2D, 2, THRESHOLD, 2);
   const gudhiPers = gudhi.computePersistence(complex.simplices, 2);
 
-  const ripserPairs = normalizePairs(ripser.pairs.filter((p) => p.dimension <= 1));
+  const ripsPairs = normalizePairs(rips.pairs);
   const gudhiPairs = normalizePairs(gudhiPers.pairs.filter((p) => p.dimension <= 1));
+  assertPairsClose(ripsPairs, gudhiPairs, 'square H0/H1');
 
-  assertPairsClose(ripserPairs, gudhiPairs, 'square H0/H1');
+  const ripser = gudhi.computeRipsPersistenceRipserWithRepresentatives(SQUARE_2D, 2, 1, THRESHOLD, 2, []);
+  assertPairsClose(normalizePairs(ripser.pairs), ripsPairs, 'square vs Ripser');
 });
 
-test('computeRipsPersistenceRipserFromDistanceMatrix agrees with points path', async () => {
+test('computeRipsPersistenceFromDistanceMatrix agrees with the points path', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await gudhi.initialize();
 
-  const fromPoints = gudhi.computeRipsPersistenceRipser(SQUARE_2D, 2, 1, THRESHOLD, 2);
+  const fromPoints = gudhi.computeRipsPersistence(SQUARE_2D, 2, 1, THRESHOLD, 2);
 
   // Dense 4x4 Euclidean distance matrix for the unit square.
   const n = 4;
@@ -87,7 +91,7 @@ test('computeRipsPersistenceRipserFromDistanceMatrix agrees with points path', a
     }
   }
 
-  const fromMatrix = gudhi.computeRipsPersistenceRipserFromDistanceMatrix(
+  const fromMatrix = gudhi.computeRipsPersistenceFromDistanceMatrix(
     matrix,
     n,
     1,

@@ -97,7 +97,7 @@ test('GUDHI example - Circle point cloud (torus)', async (t) => {
   // Use threshold = 0.65 to capture the loop
   // Distance between consecutive points: 2*sin(π/20) ≈ 0.31
   // Need larger threshold to complete the loop
-  const result = gudhi.computeRipsComplexPersistence(points, 2, 0.65, 2);
+  const result = gudhi.computeRipsPipeline(points, 2, 0.65, 2, 2, { withSimplices: true });
 
   console.log(`Simplices: ${result.complex.simplices.length}`);
   console.log(`Persistence pairs: ${result.persistence.pairs.length}`);

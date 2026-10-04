@@ -134,10 +134,11 @@ for (const c of CASES) {
   let ripser = null;
   if (c.shape === 'insert') {
     std = timed(() => g.computePersistence(complex.simplices, 2));
-    // Ripser reduces H0 and H1 against 2-cofacets without materializing the
-    // complex and reports no zero-length pairs: a different amount of work,
-    // shown as the fastest standard-persistence path we have on these points.
-    ripser = timed(() => g.computeRipsPersistenceRipser(cloud.pts, cloud.dim, 1, c.r, 2));
+    // Rips persistence (the Rust core; Ripser before 2026-10-05) reduces H0
+    // and H1 against 2-cofacets without materializing the complex and reports
+    // no zero-length pairs: a different amount of work, shown as the fastest
+    // standard-persistence path we have on these points.
+    ripser = timed(() => g.computeRipsPersistence(cloud.pts, cloud.dim, 1, c.r, 2));
   }
   // Emscripten exports neither HEAPU8 nor wasmMemory from this build, so the
   // WASM memory is read through Node's ArrayBuffer accounting instead.

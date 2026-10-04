@@ -39,22 +39,25 @@ describe('README usage examples', () => {
     assert.equal(result.representatives.length, 1);
     const [loop] = result.representatives;
     assert.equal(loop.dimension, 1);
-    assert.equal(loop.birth, 0.7653668522834778);
-    assert.equal(loop.death, 1.8477590084075928);
+    assert.equal(loop.birth, 0.7653668647301798);
+    assert.equal(loop.death, 1.8477590650225735);
     assert.deepEqual(loop.simplices, [
-      [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [0, 7], [6, 7]
+      [0, 7], [2, 3], [4, 5], [6, 7], [0, 1], [1, 2], [3, 4], [5, 6]
     ]);
     assert.deepEqual(loop.vertices, [0, 1, 2, 3, 4, 5, 6, 7]);
 
     // The birth and death are the two chord lengths of a regular octagon on
-    // the unit circle, to float32 (Ripser's filtration precision).
-    assert.ok(Math.abs(loop.birth - 2 * Math.sin(Math.PI / 8)) < 1e-7);
-    assert.ok(Math.abs(loop.death - 2 * Math.sin((3 * Math.PI) / 8)) < 1e-7);
+    // the unit circle (in double, to the rounding of the input coordinates).
+    assert.ok(Math.abs(loop.birth - 2 * Math.sin(Math.PI / 8)) < 1e-15);
+    assert.ok(Math.abs(loop.death - 2 * Math.sin((3 * Math.PI) / 8)) < 1e-15);
+    // The same pairs as computeRipsPersistence.
+    const key = (p) => `${p.dimension}:${p.birth}:${p.death}`;
+    assert.deepEqual(result.pairs.map(key).sort(), gudhi.computeRipsPersistence(points, 2, 1).pairs.map(key).sort());
 
     // The README prints these values verbatim.
-    assert.ok(readme.includes('0.7653668522834778'));
-    assert.ok(readme.includes('1.8477590084075928'));
-    assert.ok(readme.includes('[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[0,7],[6,7]]'));
+    assert.ok(readme.includes('0.7653668647301798'));
+    assert.ok(readme.includes('1.8477590650225735'));
+    assert.ok(readme.includes('[[0,7],[2,3],[4,5],[6,7],[0,1],[1,2],[3,4],[5,6]]'));
   });
 
   test('volume-optimal cycle example: the hollow tetrahedron', () => {

@@ -2,15 +2,13 @@
 
 The WebAssembly binary distributed with this package
 (`dist/persistent_cohomology.wasm`) is compiled from C++ sources that
-statically link the libraries below. The package source is licensed MIT (see
-LICENSE).
-
-A second binary, `dist/rs/tda_core_wasm_bg.wasm` with its loader
-`dist/rs/tda_core_wasm.js`, is compiled from the Rust crates in `rust/`; its
-third-party content is listed under "Rust core" below.
+statically link the libraries below, and from the Rust crates in `rust/`
+(this package's own code; see "Rust core" below), which are linked into the
+same binary. The package source is licensed MIT (see LICENSE). The optional
+commutative-ladder engine is a second binary, `dist/ladder/`.
 
 CGAL is no longer used, in any path. The weighted (regular) triangulation comes
-from the Geogram Delaunay PSM; the min-enclosing-ball, Čech, bottleneck-distance,
+from the Geogram Delaunay PSM; the min-enclosing-ball, Čech,
 farthest-point-subsampling, weak-witness, Rips-type-ellipsoid,
 ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are original
 code in `src/geom/` (MIT, part of this package). The wing complex is a first
@@ -65,23 +63,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Hera
-
-- **License:** BSD-3-Clause for the selectively vendored components listed
-  below. Hera as a whole is GPL-3, but its own `license.txt` grants these
-  components an additional BSD-3-Clause license.
-- **Pinned commit:** `afeff7fd1a0e16e371060dbda03bd6cec230ecd0`
-- **License record:** `third_party/hera/HERA-LICENSE.txt`
-- **Components vendored:**
-  - common: `include/hera/common.h`, `include/hera/common/`,
-    `include/hera/dnn/`
-  - bottleneck: `include/hera/bottleneck.h`, `include/hera/bottleneck/`
-  - Wasserstein: `include/hera/wasserstein.h`,
-    `include/hera/wasserstein_pure_geom.hpp`, `include/hera/wasserstein/`
-- **Components used:** Wasserstein auction solver and its common/DNN support.
-- **Explicit exclusion:** Hera's GPL-only `matching` code and PHAT are not
-  vendored or compiled. The bundled Catch2 test dependency is also excluded.
-
 ## Geogram (Delaunay PSM)
 
 - **License:** BSD-3-Clause
@@ -100,8 +81,7 @@ SOFTWARE.
   clause in `third_party/ripser/CONTRIBUTING.txt` (also inlined in the
   `ripser.cpp` header). Publishing library-embed enhancements without a
   separate written license grants Ulrich Bauer a perpetual non-exclusive
-  license to those enhancements — the same style of clause already accepted
-  for the vendored Hera components.
+  license to those enhancements.
 - **Upstream:** https://github.com/Ripser/ripser
 - **Pinned commit:** `01add51ff64aaf40889483260cc5c3b7d0f2a1e7`
   (`third_party/ripser/RIPSER-COMMIT.txt`)
@@ -121,11 +101,10 @@ SOFTWARE.
   `-DRIPSER_AS_LIB` and `USE_COEFFICIENTS` (no `main`, pairs and
   representative cycles collected instead of printed). Robin-hood hashmap
   submodule is **not** vendored.
-- **Entry points:** `computeRipsPersistenceRipser` /
-  `computeRipsPersistenceRipserFromDistanceMatrix` /
-  `computeRipsPersistenceRipserWithRepresentatives` /
-  `computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix`. Does
-  not replace the GUDHI `Rips_complex` construction path.
+- **Entry points:** `computeRipsPersistenceRipserWithRepresentatives` /
+  `computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix` only
+  (representative cycles); Rips persistence itself runs the Rust core.
+  Filtration values are `double` in this copy (`value_t`, a local change).
 - **Local delta:** documented in `third_party/ripser/README.md` and
   `docs/RIPSER.md`.
 
@@ -153,7 +132,7 @@ licence position is the reason, and recording that is the point.
   root-find over the conic pencil with closed-form recovery of the tangency
   radius — and over 120 random 2D/3D pairs it agrees with our independent
   derivation to **5e-15**, i.e. machine precision. Its licence is compatible and
-  it is commit-pinnable like Geogram and Hera.
+  it is commit-pinnable like Geogram.
 - **Decision: do not vendor.** The reasons are integration cost, not quality:
   1. It is one function of what this builder needs. The ellipsoid fitting, the
      candidate pruning, the certified enclosure, the degenerate-input policy and
@@ -242,7 +221,7 @@ complex, the box filtration and the volume-optimal cycles.
   National Laboratory (subject to receipt of any required approvals from the
   U.S. Dept. of Energy). All rights reserved.", the three standard BSD
   conditions, and a *voluntary* enhancements grant-back paragraph of the same
-  shape already accepted here for Hera and Ripser. `LEGAL.txt` adds the
+  shape already accepted here for Ripser. `LEGAL.txt` adds the
   standard US Department of Energy government-purpose notice. Commercially
   usable, MIT-compatible, and not a close call.
 - **Repository:** https://github.com/mrzv/dionysus
@@ -363,27 +342,23 @@ algebra, Hom dimensions, Ripser for the row diagrams).
   Only the generated numerical data is committed here, and data produced by a
   program is not a derivative work of that program.
 
-## Rust core (`dist/rs`)
+## Rust core (linked into `dist/persistent_cohomology.wasm`)
 
-- **Own code:** `rust/tda-core` (Rips and cubical persistence) and
-  `rust/tda-core-wasm` (bindings), MIT, part of this package. `tda-core` has no
-  dependencies. Its algorithms are written from the papers cited in its
-  module docs (Bauer's Ripser paper, Boissonnat–Pritam and Glisse–Pritam for
-  edge collapse, union-find with Alexander duality for cubical complexes); no
-  code from GPL, LGPL, AGPL or academic-only implementations (PHAT,
-  CubicalRipser, giotto-ph, HomCloud, FZZ) was read or used. GUDHI, ripser.py
-  and CubicalRipser are used only as black-box test oracles.
-- **wasm-bindgen 0.2.128** — MIT OR Apache-2.0. Runtime support compiled into
-  the `.wasm` and the generated JavaScript loader `dist/rs/tda_core_wasm.js`.
-  Its runtime dependencies `cfg-if`, `once_cell` and `wasm-bindgen-shared` are
-  MIT OR Apache-2.0; the procedural-macro crates (`wasm-bindgen-macro*`,
-  `syn`, `quote`, `proc-macro2`, `unicode-ident`, `bumpalo`, `rustversion`)
-  run at build time only and are not in the binary. Exact versions are pinned
-  in `rust/Cargo.lock`. Source: https://github.com/wasm-bindgen/wasm-bindgen
-- **Rust standard library** (`core`, `alloc`, `std`) — MIT OR Apache-2.0,
-  linked into the `.wasm` by the Rust compiler (1.98.1).
-- **binaryen `wasm-opt`** (Apache-2.0) optimizes the binary at build time; no
-  binaryen code is embedded.
+- **Own code:** `rust/tda-core` (Rips and cubical persistence, exact diagram
+  distances) and `rust/tda-core-c` (its C ABI for the Emscripten module), MIT,
+  part of this package. Neither has runtime dependencies (`tda-core` uses
+  `serde_json` in its tests only). The algorithms are written from the papers
+  cited in the module docs (Bauer's Ripser paper, Boissonnat–Pritam and
+  Glisse–Pritam for edge collapse, union-find with Alexander duality for
+  cubical complexes, the network simplex and Kerber–Morozov–Nigmetov for the
+  diagram distances); the diagram distances are ported from ot-wasm
+  (Topolab's own, MIT). No code from GPL, LGPL, AGPL or academic-only
+  implementations (PHAT, CubicalRipser, giotto-ph, HomCloud, FZZ) was read or
+  used. GUDHI, POT, Hera, ripser.py and CubicalRipser are used only as
+  black-box test oracles.
+- **Rust standard library** (`core`, `alloc`, `std`, for
+  `wasm32-unknown-emscripten`) — MIT OR Apache-2.0, linked into the `.wasm` by
+  the Rust compiler (1.98.1).
 
 ## Emscripten
 

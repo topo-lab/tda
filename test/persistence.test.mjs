@@ -9,7 +9,7 @@
 
 import { describe, test, before } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, createPersistenceDiagram } from '../dist/persistent_cohomology.js';
 
 // GUDHI official 5-point weighted alpha complex example
 const FIVE_POINTS = [
@@ -174,35 +174,37 @@ describe('Alpha complex persistence pipeline', () => {
     await gudhi.initialize();
   });
 
-  test('computeAlphaComplexPersistence - complete pipeline', () => {
-    const result = gudhi.computeAlphaComplexPersistence(FIVE_POINTS);
+  test('computeWeightedAlphaPipeline with simplices - complete pipeline', () => {
+    const result = gudhi.computeWeightedAlphaPipeline(FIVE_POINTS, undefined, 2, { withSimplices: true });
+    const diagram = createPersistenceDiagram(result.persistence.pairs);
 
     assert.ok(result.complex, 'Should return complex');
     assert.ok(result.persistence, 'Should return persistence');
-    assert.ok(result.diagram, 'Should return diagram');
 
     assert.strictEqual(result.complex.vertices, 5, 'Should have 5 vertices');
     assert.ok(result.persistence.pairs.length > 0, 'Should have persistence pairs');
-    assert.ok(result.diagram.pairs.length > 0, 'Diagram should have pairs');
-    assert.ok(result.diagram.byDimension instanceof Map, 'byDimension should be a Map');
-    assert.ok(Array.isArray(result.diagram.essential), 'essential should be an array');
+    assert.ok(result.persistence.flatPairs instanceof Float64Array);
+    assert.ok(diagram.pairs.length > 0, 'Diagram should have pairs');
+    assert.ok(diagram.byDimension instanceof Map, 'byDimension should be a Map');
+    assert.ok(Array.isArray(diagram.essential), 'essential should be an array');
   });
 
-  test('computeAlphaComplexPersistence - diagram groups match persistence', () => {
-    const result = gudhi.computeAlphaComplexPersistence(FIVE_POINTS);
+  test('computeWeightedAlphaPipeline - diagram groups match persistence', () => {
+    const result = gudhi.computeWeightedAlphaPipeline(FIVE_POINTS);
+    const diagram = createPersistenceDiagram(result.persistence.pairs);
 
     // Diagram pairs should equal persistence pairs
-    assert.strictEqual(result.diagram.pairs.length, result.persistence.pairs.length);
+    assert.strictEqual(diagram.pairs.length, result.persistence.pairs.length);
 
     // Essential pairs should match
     assert.strictEqual(
-      result.diagram.essential.length,
+      diagram.essential.length,
       result.persistence.essentialCount
     );
 
     // byDimension should cover all pairs
     let total = 0;
-    for (const [, pairs] of result.diagram.byDimension) {
+    for (const [, pairs] of diagram.byDimension) {
       total += pairs.length;
     }
     assert.strictEqual(total, result.persistence.pairs.length);

@@ -78,7 +78,10 @@ template <class Key> using hash = std::hash<Key>;
 
 #endif
 
-typedef float value_t;
+// LOCAL (tda-wasm): double instead of upstream's float, so the filtration
+// values (and the pairs) are the same doubles the Rust Rips engine and GUDHI
+// compute; the representative-cycle path is the only user of this copy.
+typedef double value_t;
 typedef int64_t index_t;
 typedef uint16_t coefficient_t;
 
@@ -1668,36 +1671,7 @@ value_t enclosing_radius_of(const compressed_lower_distance_matrix& dist) {
   return enclosing_radius;
 }
 
-std::vector<PersistencePair> run_ripser(compressed_lower_distance_matrix dist,
-                                        int max_dim,
-                                        value_t threshold,
-                                        coefficient_t modulus) {
-  if (max_dim < 0) {
-    throw std::invalid_argument("maxDim must be non-negative");
-  }
-  const index_t dim_max = static_cast<index_t>(max_dim);
-  const float ratio = 1.0f;
-
-  std::vector<ripser_lib_detail::OutputPair> collected;
-  ripser_lib_detail::g_pairs = &collected;
-
-  value_t effective = threshold;
-  if (threshold == std::numeric_limits<value_t>::max()) {
-    effective = enclosing_radius_of(dist);
-    ripser<compressed_lower_distance_matrix> rips(std::move(dist), dim_max, effective, ratio,
-                                                  modulus);
-    rips.compute_barcodes();
-  } else {
-    sparse_distance_matrix sparse(std::move(dist), threshold);
-    ripser<sparse_distance_matrix> rips(std::move(sparse), dim_max, threshold, ratio, modulus);
-    rips.compute_barcodes();
-  }
-
-  ripser_lib_detail::g_pairs = nullptr;
-  return to_pairs(collected);
-}
-
-// LOCAL: representative cycles. Same run as run_ripser(), plus the
+// LOCAL: representative cycles. A Ripser run, plus the
 // homology-side pass for each requested dimension.
 RepresentativesResult run_ripser_with_representatives(compressed_lower_distance_matrix dist,
                                                       int max_dim,
@@ -1794,30 +1768,6 @@ std::vector<double> dense_distance_matrix_from_points(const std::vector<double>&
 }
 
 }  // namespace
-
-std::vector<PersistencePair> compute_rips_persistence_from_distance_matrix(
-    const std::vector<double>& distance_matrix,
-    int num_points,
-    int max_dim,
-    double threshold,
-    int modulus) {
-  const coefficient_t m = require_prime_modulus(modulus);
-  const value_t thr = resolve_threshold(threshold);
-  return run_ripser(lower_from_dense(distance_matrix, num_points), max_dim, thr, m);
-}
-
-std::vector<PersistencePair> compute_rips_persistence_from_points(
-    const std::vector<double>& points,
-    int dimension,
-    int max_dim,
-    double threshold,
-    int modulus) {
-  const std::vector<double> distance_matrix =
-      dense_distance_matrix_from_points(points, dimension);
-  const int num_points = static_cast<int>(points.size() / static_cast<size_t>(dimension));
-  return compute_rips_persistence_from_distance_matrix(distance_matrix, num_points, max_dim,
-                                                       threshold, modulus);
-}
 
 RepresentativesResult compute_rips_representatives_from_distance_matrix(
     const std::vector<double>& distance_matrix,

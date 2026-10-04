@@ -1,3 +1,12 @@
+/**
+ * Exact Wasserstein distances (rust/tda-core/src/diagram, network simplex on
+ * the diagonal-augmented transport problem) against exact SciPy values
+ * (scripts/generate_python_oracles.py: linear_sum_assignment on the
+ * diagonal-augmented cost matrix), all dimensions and per dimension, q = 1,
+ * 2, 3; q = Infinity is the bottleneck distance. Until 2026-10-05 these
+ * methods ran Hera's auction with a relative error bound (default 1%), and
+ * this file checked that bound.
+ */
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,31 +19,18 @@ after(() => engine.dispose());
 const decode = a => a.map(p=>({...p,death:p.death===null?Infinity:p.death}));
 
 fixture.distances.forEach((c,i) => {
-  for (const relativeError of [.01, .001, .00001]) test(`Hera relative distance bound ${relativeError} vs exact SciPy #${i}`, () => {
+  test(`exact Wasserstein vs exact SciPy #${i}`, () => {
     const a = decode(c.a), b = decode(c.b);
     for (const expected of c.expected) {
       for (const [j,q] of [1,2,3].entries()) {
         const actual = expected.dimension===null
-          ? engine.computeWassersteinDistance(a,b,q,{relativeError})
-          : engine.computeWassersteinDistanceForDimension(a,b,expected.dimension,q,{relativeError});
+          ? engine.computeWassersteinDistance(a,b,q)
+          : engine.computeWassersteinDistanceForDimension(a,b,expected.dimension,q);
         const exact = expected.wasserstein[j]===null?Infinity:expected.wasserstein[j];
         if (exact===Infinity) assert.equal(actual,exact);
-        else assert.ok(actual>=exact-1e-10 && actual<=(1+relativeError)*exact+1e-10, `${actual} vs ${exact}, q=${q}`);
+        else assert.ok(Math.abs(actual-exact) <= 1e-12*Math.max(1,exact), `${actual} vs ${exact}, q=${q}`);
       }
     }
-    assert.equal(engine.computeWassersteinDistance(a,b,Infinity,{relativeError}),engine.computeBottleneckDistance(a,b));
+    assert.equal(engine.computeWassersteinDistance(a,b,Infinity),engine.computeBottleneckDistance(a,b));
   });
-});
-
-test('Hera rejects invalid tolerance in JS and low-level WASM', () => {
-  const a = new engine.module.VectorPersistencePair();
-  try {
-    for (const relativeError of [0,-1,2,NaN,Infinity,-Infinity]) {
-      assert.throws(()=>engine.computeWassersteinDistance([],[],2,{relativeError}),/relativeError/);
-      assert.throws(()=>engine.computeWassersteinDistanceForDimension([],[],1,2,{relativeError}),/relativeError/);
-      // C++ exceptions arrive as numeric exception pointers at the Embind boundary.
-      assert.throws(()=>engine.module.computeWassersteinDistanceWithTolerance(a,a,2,relativeError));
-      assert.throws(()=>engine.module.computeWassersteinDistanceForDimensionWithTolerance(a,a,1,2,relativeError));
-    }
-  } finally { a.delete(); }
 });
