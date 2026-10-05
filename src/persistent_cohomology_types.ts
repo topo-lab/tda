@@ -284,6 +284,8 @@ export interface GudhiPersistentCohomologyModule {
 
   // Persistence Representations
   computePersistenceLandscape(pairs: any, level: number, evaluationPoints: any): any;
+  /** The landscape kernel (src/geom/landscape.hpp): pairs [birth, death] * n, finite, birth < death. */
+  persistenceLandscapeFlat(tentPairs: Float64Array, level: number, points: ArrayLike<number>): Float64Array;
   computePersistenceImage(
     pairs: any,
     resolutionX: number,

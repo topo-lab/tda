@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { hexBits } from '../alpha_oracle/digest.mjs';
 
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -147,7 +147,23 @@ export function landscapeErrorCases() {
   add('bad point and bad pair', [[0, 1, 0]], 1, [NaN]);
   add('bad pair and no points', [[0, 1, 0]], 1, []);
   add('bad level and bad flat length', [0, 0], 0, [0.5], 'rawFlat');
+  // inputs outside the declared types, refused the way they were
+  add('a null pair', [null], 1, [0.5], 'raw');
+  add('a hole in the pair array', [{ dimension: 0, birth: 0, death: 1 }, , { dimension: 0, birth: 0, death: 1 }], 1, [0.5], 'raw'); // eslint-disable-line no-sparse-arrays
+  add('points a number', ok, 1, 0.5);
+  add('points an array-like object', ok, 1, { length: 1, 0: 0.5 });
+  add('points null', ok, 1, null);
+  add('points a string', ok, 1, '0.5');
+  add('points with a hole', ok, 1, [0.5, , 0.25]); // eslint-disable-line no-sparse-arrays
   return cases;
+}
+
+/**
+ * Calls of the module's own vector export (VectorPersistencePair in, VectorDouble
+ * out), which the wrapper used until 2026-10-05: its values are recorded too.
+ */
+export function rawExportCases() {
+  return landscapeCases().filter((c) => c.form === 'objects' && c.diagram.length <= 300 && c.points.length <= 128).slice(0, 40);
 }
 
 /** The arguments of a case as the method takes them (the diagram in the case's form). */
@@ -173,3 +189,22 @@ export function summary(values) {
   return out;
 }
 
+
+/** The module's vector export on a case (objects form): values as a plain array; vectors freed. */
+export function rawExport(module, c) {
+  const pairs = new module.VectorPersistencePair();
+  const points = new module.VectorDouble();
+  let out = null;
+  try {
+    for (const [dimension, birth, death] of c.diagram) pairs.push_back({ dimension, birth, death });
+    for (const x of c.points) points.push_back(x);
+    out = module.computePersistenceLandscape(pairs, c.level, points);
+    const values = [];
+    for (let i = 0; i < out.size(); i++) values.push(out.get(i));
+    return values;
+  } finally {
+    pairs.delete();
+    points.delete();
+    if (out) out.delete();
+  }
+}

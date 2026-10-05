@@ -12,12 +12,13 @@
 // Per case: the result's length, whether it is a plain Array, and every value
 // as its 64 bits (hex) when there are at most 128 values, else the sha256 of
 // the values as little-endian doubles plus the bits of the first and last 8.
-// Per refused call: the message.
+// Per refused call: the message. And the module's own vector export
+// (computePersistenceLandscape on a VectorPersistencePair), for 40 cases.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { GENERATOR_VERSION, landscapeCases, landscapeErrorCases, argumentsOf, summary } from './inputs.mjs';
+import { GENERATOR_VERSION, landscapeCases, landscapeErrorCases, rawExportCases, argumentsOf, summary, rawExport } from './inputs.mjs';
 import { errorMessage } from '../alpha_oracle/digest.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,7 @@ const errors = landscapeErrorCases().map((c) => ({
   name: c.name,
   message: errorMessage(g.module, () => g.computePersistenceLandscape(argumentsOf(c), c.level, c.points)),
 }));
+const raw = rawExportCases().map((c) => ({ name: c.name, ...summary(rawExport(g.module, c)) }));
 const fresh = new api.GudhiPersistentCohomology();
 const notInitialized = errorMessage(null, () => fresh.computePersistenceLandscape([{ dimension: 0, birth: 0, death: 1 }], 1, [0.5]));
 for (const e of errors) if (e.message === null) throw new Error(`error case "${e.name}" did not throw on ${builtFrom}`);
@@ -43,6 +45,7 @@ writeFileSync(join(here, 'oracle.json'), JSON.stringify({
   wasmSha256: createHash('sha256').update(wasm).digest('hex'),
   cases,
   errors,
+  raw,
   notInitialized,
 }, null, 1) + '\n');
 console.error(`recorded ${cases.length} cases and ${errors.length} refusals from ${distDir}`);
