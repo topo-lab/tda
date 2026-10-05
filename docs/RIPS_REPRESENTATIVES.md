@@ -18,31 +18,39 @@ gudhi.computeRipsPersistenceWithRepresentatives(
   threshold?,      // diameter cutoff; Infinity (default) = enclosing radius
   modulus?,        // prime in [2, 46337], default 2
   options?         // { kind?: 'cycles' | 'cocycles', dimensions?: number[] }
-): RipsRepresentativesResult
+): RipsRepresentatives
 
 gudhi.computeRipsPersistenceWithRepresentativesFromDistanceMatrix(
   distanceMatrix, numPoints, maxDim, threshold?, modulus?, options?
-): RipsRepresentativesResult
+): RipsRepresentatives
+
+materialize(result)        // RipsRepresentative[]
+materialize(result.pairs)  // PersistencePair[]
 ```
 
 - `kind: 'cycles'` (default): one representative per **finite** pair.
   `kind: 'cocycles'`: one per pair, essential pairs included.
 - `dimensions`: default `0..maxDim`; dimensions above `maxDim` are ignored;
   `[]` returns the diagram alone.
-- The result is `computeRipsPersistence`'s result (`pairs`, `dimension`,
-  `pairsByDimension`, `essentialCount`, non-enumerable `flatPairs`) plus
-  `kind`, `representatives` (objects, materialized on first read) and the
-  non-enumerable `flatRepresentatives` (the typed arrays the engine returned).
-- A representative is `{ pairIndex, dimension, birth, death, simplices,
-  coefficients, vertices }`: `pairs[pairIndex]` is its bar; `simplices` are
-  vertex lists, ascending (a simplex is oriented by that order), in filtration
+- The result is typed arrays, `RipsRepresentatives`: `kind`; `pairs`,
+  `computeRipsPersistence`'s diagram as a Float64Array `[dimension, birth,
+  death] * m`; and the representatives: representative `i` stands for pair
+  `pairIndex[i]` (increasing in `i`; the pair is `pairs[3 p .. 3 p + 2]`), its
+  simplices are `simplexOffsets[i] .. simplexOffsets[i+1]` (with
+  `coefficients` at the same positions) and its vertex ids, `dimension + 1`
+  per simplex, are `vertices[vertexOffsets[i] .. vertexOffsets[i+1]]`
+  (`vertices` an Int32Array of point indices).
+- `materialize(result)` builds the objects: a representative is `{ pairIndex,
+  dimension, birth, death, simplices, coefficients, vertices }`;
+  `materialize(result.pairs)[pairIndex]` is its bar; `simplices` are vertex
+  lists, ascending (a simplex is oriented by that order), in filtration
   order; `coefficients` are in `(-modulus/2, modulus/2]` (all 1 over Z/2);
   `vertices` are the distinct vertices touched.
-- `flatRepresentatives`: representative `i` stands for `pairs[pairIndex[i]]`
-  (increasing in `i`); its simplices are `simplexOffsets[i] ..
-  simplexOffsets[i+1]` (with `coefficients` at the same positions) and its
-  vertex ids, `dimension + 1` per simplex, are `vertices[vertexOffsets[i] ..
-  vertexOffsets[i+1]]`.
+- Until the integration of the flat API (integrate/engine-2026-10) the result
+  was an object: the pairs as `PersistencePair[]` with `dimension`,
+  `pairsByDimension`, `essentialCount`, `representatives` materialized on
+  first read, and the typed arrays as the non-enumerable `flatPairs` and
+  `flatRepresentatives`.
 
 The pairs are `computeRipsPersistence`'s, as a multiset, every value bit (the
 order within a dimension may differ). Distances are computed in double in
@@ -225,9 +233,16 @@ ripser.py / ours:
 | 1,000 x 1,000 matrix | 803.91 / 833.52 | 141.20 / 147.87 | 5.64 | 141.56 / 146.55 | 5.69 |
 
 The removed Ripser path measured 0.78 / 0.67 / 0.70 / 0.73 in the same rows
-(ripser.py faster). Materializing every representative object inside the
-timer costs about 0.1 ms at 200 points and at most 2 ms at 1,000 (rows
-`:objects` of the harness, two runs).
+(ripser.py faster). On feat/rust-representatives, rows `:objects` that
+materialized every representative object inside the timer added about 0.1 ms
+at 200 points and at most 2 ms at 1,000 (two runs). The committed harness
+has no such rows.
+
+The integrated build (integrate/engine-2026-10) was measured with the
+committed harness: `benchmarks/python_comparison/RESULTS.md`, run
+`integrated`, 2026-10-05, load 8 to 23. In the same four rows, the ratios
+were 5.95 / 5.65 / 6.12 / 5.93 for cycles and 6.48 / 6.49 / 5.96 / 5.96 for
+cocycles.
 
 ## History
 

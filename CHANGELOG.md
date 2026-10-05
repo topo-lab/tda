@@ -4,6 +4,232 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Integration: the 2026-10 engine branches on one typed-array API (2026-10-05)
+
+`integrate/engine-2026-10` is `feat/flat-api` (c26ae146) with `feat/delaunay-cech`
+(7862e2ac), `feat/witness-voc` (4d0b1438), `feat/rust-representatives` (9031250e,
+then 007b8ef4), `bench/python-comparison` (db3889f9) and `bench/ladder-commutazzio`
+(5413b13d) merged into it, one merge commit each. The sections below this one
+describe each branch as it was written before the merge. Where their migration
+notes disagree with the table in this section, this section is right: the shapes
+they give for the Čech, witness, volume-optimal-cycle and representative methods
+were intermediate.
+
+**One API.** The methods the flat API left to other branches follow its
+conventions now. Typed arrays are the result, each X and its `XFlat` twin are one
+method, and `materialize()` builds objects on request.
+
+- `computeCechComplex`, `computeDelaunayCechComplex` and `computeEllipsoidCechComplex`
+  return `{ vertices, offsets, filtrations }`. Their `*Flat` twins are merged into
+  them: 62 public methods.
+- `computeEuclideanWitnessComplex` returns the typed arrays themselves. Before, it
+  returned them in `.flat`, with a lazy `.simplices`.
+- `computeVolumeOptimalCycle` and `computeVolumeOptimalCyclesMergeTree` take a
+  complex as typed arrays, the same way `computePersistence` does. A `Simplex[]`
+  goes through `flatten()`. They return `VolumeOptimalCycles`: births, deaths,
+  found, and CSR volume, boundary and cycle-vertex arrays. `materialize()` gives
+  the `VolumeOptimalCycleResult[]`.
+- `computeRipsPersistenceWithRepresentatives(+FromDistanceMatrix)` return
+  `RipsRepresentatives`: kind, pairs (Float64Array), pairIndex, simplexOffsets,
+  vertexOffsets, vertices and coefficients. `vertices` is an Int32Array of the same
+  point indices; it was a Uint32Array, and every other vertex array of the API is
+  an Int32Array. `materialize(result)` gives the representatives,
+  `materialize(result.pairs)` the pairs.
+- Nothing returns the object types any more, so these are removed:
+  `AlphaComplexResult`, `PersistenceResult`, `FlatRipsRepresentatives`,
+  `RipsRepresentativesResult` (now `RipsRepresentatives`), `VolumeOptimalCycleInput`,
+  and the flat API's deprecated aliases `LazyComplexResult` and
+  `PipelineFlatResult`. The raw exports `computeCechComplex`,
+  `computeDelaunayCechComplex` and `computeEllipsoidCechComplex` (embind vectors)
+  are removed too. `computeWeightedAlphaComplex3D` stays for the bundled demos.
+
+**Nothing regressed.**
+
+- Every oracle passes on the merged build:
+  - `test/engine_routing.test.mjs`: 119 tests, 1,893 checks.
+  - `test/alpha_oracle.test.mjs`: 48 tests, 755 digests.
+  - `test/flat_api.test.mjs`: 142 tests, 5.99 million simplices, 249 diagrams.
+  - `test/delaunay_cech.test.mjs`: 29 tests, 3,408 checks.
+  - `test/witness_voc.test.mjs`: 61 tests, 592 checks.
+  - `test/rips_representatives.test.mjs`: 97 tests; 2,816 cycles and 2,915
+    cocycles checked against the input.
+  - `test/ladder.test.mjs`: 11 tests.
+  - The native `src/geom` suite against its CGAL-recorded fixtures: 288 tests in
+    22 binaries.
+- The API step changed shapes only. `benchmarks/integration/compare_api_step.mjs`
+  runs the build before it (0e5d872c) and the build after it on 341 inputs.
+  1,489 arrays (2.87 million values) are equal bit for bit, every object of the old
+  result is deep-equal to `materialize()` of the new one, and 27 refusals have the
+  same message.
+- Where an oracle test asserted an old shape, its calls were moved and its expected
+  values were not touched. Two semantic conflicts needed more than a call change:
+  - The flat API's oracle pins the old Čech value bits, which feat/delaunay-cech
+    changed on purpose (one radius per shared ball). The Čech cases are checked
+    the way feat/delaunay-cech checks the same recording: counts and H0 as
+    recorded, and the Pipeline / Handle against the full complex's diagram below
+    `maxSimplexDimension`.
+  - `test/python_oracles.test.mjs` had swapped `computePersistence` of the Čech
+    complex for `computeCechPipeline`. Since feat/delaunay-cech, the Pipeline
+    computes on the Delaunay–Čech complex, so the test now closes the full complex
+    the way `insert_simplex_and_subfaces` did instead.
+- Gates on the final state, all passing:
+  - `test/native/run.sh`: 288 tests in 22 binaries.
+  - `npm ci`, `npm run build`, `build:ts`, `typecheck`, and `npm test` (1,431
+    tests).
+  - `docs:api:check`: 62 methods.
+  - `rust/`: fmt, clippy -D warnings, 76 tests.
+  - `npm run test:ladder:rust`: 57 tests.
+- The module is 1,699,409 bytes (1,700,987 before the API step).
+
+**Against Python.** `benchmarks/python_comparison` was re-run on this build: run
+`integrated`, in `results/integrated.json`. Its `RESULTS.md` has a column for the
+previous run, `engine-routing` (3580c3c8). The input files are the same byte for
+byte, and the protocol is unchanged.
+
+- 176 like-for-like comparisons: ours is faster in 170, slower in 2 and within
+  10% in 4. `engine-routing` made 148: 115 faster, 27 slower, 6 within 10%.
+- Of the 27 earlier losses, 26 are wins now. The other is `computeCechPipeline`
+  at 200 points, within 10% now (x1.07; it was x0.03).
+- The two losses are `buildCechComplexHandle` and
+  `buildDelaunayCechComplexHandle` against GUDHI's
+  `DelaunayCechComplex(...).create_simplex_tree(...)` at 200 points: x0.78 and
+  x0.81 (2.65 and 2.58 ms against 2.08 ms). Both hold the Delaunay–Čech complex,
+  so both count as like-for-like now. Before, `buildCechComplexHandle` held the
+  full Čech complex and was timed for reference only.
+- Within 10%: the same two handles at 2,000 points (x0.99 and x1.00), and
+  `computeCechPipeline` and `computeDelaunayCechPipeline` at 200 points (x1.07
+  and x1.10).
+- Timed but not counted: `computeCechComplex` (the full Čech complex) against
+  GUDHI's Delaunay–Čech complex, x0.02 to x0.09. These are different complexes:
+  53,606 against 3,239 simplices at 200 points.
+- One call fails by design: the exact Wasserstein distance at 5,000 pairs a
+  side needs more than 2^24 arcs.
+- All 23 disagreements fall under the three entries investigated before: alpha
+  values of near-degenerate hull simplices, GUDHI 'safe' at 100,000 points, and
+  the k-fold vertex radii.
+
+**Migration from `main` (0.2.0, 5bb0cd0c).** Every method that was removed or
+renamed, and every result shape that changed. The objects are what `materialize()`
+returns.
+
+| `main` | now |
+|---|---|
+| `computeRipsComplex(points, d, r, k)`, `computeRipsComplexFromDistanceMatrix(D, n, r, k)`, `computeWeightedAlphaComplex(points)`, `computeCechComplex(points, d, r, k)`, `computeEllipsoidRipsComplex(...)`, `computeEllipsoidCechComplex(...)`, `computeWingComplex(...)`, `computeEuclideanWitnessComplex(...)` returning `{ simplices, vertices, dimension, dimensionCounts }` (`AlphaComplexResult`) | the same call returns `{ vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array }` (`ComplexResult`; simplex i is `vertices[offsets[i] .. offsets[i + 1])`, ids decreasing). `materialize(complex)` gives the `Simplex[]`, `flatComplexStats(complex)` gives `{ vertices, dimension, dimensionCounts }`. The point arguments take a plain array or a Float64Array (Rips, Čech, Delaunay–Čech, witness, k-fold); `computeWeightedAlphaComplex` takes `Point3D[]` or a Float64Array `[x, y, z, weight] * n` |
+| `computeKFoldCoverComplex(...)`, `computeBoxFiltration(...)` (`KFoldCoverResult`, `BoxFiltrationResult` with `simplices`) | the typed arrays plus the same extras as plain fields (k-fold `mosaicVertices`, `diagnostics`; box `numSteps`, `stepSize`, `alpha`, `maxBirthStep`, `numEdges`, `diagnostics`, opt-in `boxes`) |
+| `computeRipsComplexManual`, `computeRipsComplexFromDistanceMatrixManual` | `computeRipsComplex`, `computeRipsComplexFromDistanceMatrix` (the same complex on a symmetric matrix; the Manual pair read the upper triangle) |
+| `computeRipsComplexPersistence(points, d, r, k, p)` → `{ complex, persistence }` | `computeRipsPipeline(points, d, r, k, p, { withSimplices: true })` → `{ pairs, complex, extras }`, or `computeRipsPersistence(points, d, k - 1, r, p)` for the diagram alone (without the never-dying H_k classes of the truncated complex) |
+| `computeAlphaComplexPersistence(points, p)` | `computeWeightedAlphaPipeline(points, undefined, p, { withSimplices: true })` |
+| `computeRipsPersistenceRipser(points, d, maxDim, threshold?, modulus?)`, `computeRipsPersistenceRipserFromDistanceMatrix(...)` (vendored Ripser, float32) | `computeRipsPersistence(...)`, `computeRipsPersistenceFromDistanceMatrix(...)`: the Rust core, doubles, a Float64Array |
+| `computeRipsPersistenceRipserWithRepresentatives(points, d, maxDim, threshold, modulus, representativeDims)` and `...FromDistanceMatrix` → `{ pairs, representatives: RipserRepresentativeCycle[] }` | `computeRipsPersistenceWithRepresentatives(points, d, maxDim, threshold, modulus, { kind: 'cycles', dimensions: representativeDims })` and `...FromDistanceMatrix` (1 point / a 1 x 1 matrix accepted; modulus up to 46337) → `RipsRepresentatives`. `materialize(result)` gives `RipsRepresentative[]` (the old fields plus `pairIndex`; representatives in pair order, simplices in filtration order, an H0 cycle is the death edge's two ends) and `materialize(result.pairs)` the pairs. `{ kind: 'cocycles' }` returns cocycles, essential pairs included |
+| `computePersistence(simplices: Simplex[], p)` → `{ pairs, dimension, pairsByDimension, essentialCount }` (`PersistenceResult`) | `computePersistence(complex, p)` → Float64Array `[dimension, birth, death] * m`. The complex is a builder's result as it comes, or `flatten(simplices)`. It must be closed (every face listed) and monotone (no face above a coface); otherwise it is refused, where `insert_simplex_and_subfaces` used to fill and lower it silently. For a full Čech complex with one-ulp inversions, use `computeCechPipeline`. Pair order: per dimension, finite pairs by death simplex, then the essential ones |
+| `computeBettiNumbers(simplices, t, p)` → `{ filtration, betti }` (`BettiNumbers`) | `computeBettiNumbers(complex, t, p)` → Uint32Array |
+| `computeBettiCurve(simplices, grid, p)` → `number[][]`, one vector per grid value | `computeBettiCurve(complex, grid, p)` → `Uint32Array[]`, one curve per dimension (`[d][i]`) |
+| `computeCubicalPersistence(dims, data, p)`, `computeCubicalPersistence2D(img, w, h, p)`, `computeCubicalPersistenceFromVertices2D(...)` → `PersistenceResult` | → Float64Array. `computeCubicalPersistence2D` has no field argument (its diagram does not depend on the field); 2D and 3D grids run the Rust core |
+| `computeCubicalComplex(dims, data)`, `...2D`, `...3D` → `{ simplices, dimensions, totalCells, ... }` (`CubicalComplexResult`) | → `{ shape, cells: Uint32Array, dimensions: Uint8Array, filtrations: Float64Array }` (`CubicalCells`). `shape` is the old `dimensions` (the grid extents); `dimensions[i]` is now cell i's dimension; `cells[i]` is the old `simplices[i].vertices[0]` |
+| `computeBottleneckDistance(a, b, epsilon?)`, `...ForDimension(a, b, d, epsilon?)` | `computeBottleneckDistance(a, b)`, `...ForDimension(a, b, d)`: exact (Rust core), no `epsilon` |
+| `computeWassersteinDistance(a, b, q)`, `...ForDimension` (Hera, 1%) | the same calls, exact (network simplex). They refuse more than 2^24 arcs (4,095 points a side); `*Greedy` is unchanged |
+| distances, `computePersistenceLandscape`, `computePersistenceImage` take `PersistencePair[]` | they also take a Float64Array of pairs |
+| `computeVolumeOptimalCycle(simplices: Simplex[], n, b, d)` → `VolumeOptimalCycleResult` | `computeVolumeOptimalCycle(complex, n, b, d)` → `VolumeOptimalCycles` (one result); `materialize(result)[0]` is the old object. The complex is a builder's result as it comes (`computeWeightedAlphaComplex(points)`) or `flatten(simplices)` |
+| `computeVolumeOptimalCyclesMergeTree(simplices, n)` → `VolumeOptimalCycleResult[]` | `computeVolumeOptimalCyclesMergeTree(complex, n)` → `VolumeOptimalCycles`; `materialize(result)` is the old array |
+| types `AlphaComplexResult`, `PersistenceResult`, `BettiNumbers`, `CubicalComplexResult`, `RipserRepresentativeCycle`, `RipserRepresentativesResult` | `ComplexResult` / `FlatSimplices` (+ `flatComplexStats`), a Float64Array of pairs (`PersistencePair[]` from `materialize`), `Uint32Array`, `CubicalCells`, `RipsRepresentative`, `RipsRepresentatives` |
+| raw module exports `computeRipsComplex`, `computeRipsComplexFromDistanceMatrix`, the two `...Manual`, `computeKFoldCoverComplex`, `computeEllipsoidRipsComplex`, `computeEllipsoidCechComplex`, `computeWingComplex`, `computeBoxFiltration`, `computeCechComplex`, `computeEuclideanWitnessComplex`, `computeCubicalComplex(2D/3D)`, `computeCubicalPersistence(2D, FromVertices2D)`, `computePersistence`, `computeBettiNumbers`, `computeBettiCurve`, `computeBottleneckDistance(ForDimension)`, `computeWassersteinDistance(ForDimension)`, `computeVolumeOptimalCycle(s)`, the four `computeRipsPersistenceRipser*`, and the embind classes `VolumeOptimalCycleResult`, `KFoldCoverData`, `BoxFiltrationData` | `ripsComplexFlat`, `ripsComplexFromMatrixFlat`, `kFoldCoverComplexFlat`, `ellipsoidRipsComplexFlat`, `ellipsoidCechComplexFlat`, `wingComplexFlat`, `boxFiltrationFlat`, `cechComplexFlat`, `delaunayCechComplexFlat`, `euclideanWitnessComplexFlat`, `cubicalComplexFlat`, `cubicalPersistenceFlat`, `cubicalVertexPersistenceFlat`, `persistenceFlat`, `bettiNumbersFlat`, `bettiCurveFlat`, `bottleneckDistanceFlat`, `wassersteinDistanceFlat`, `volumeOptimalCycleFlat`, `volumeOptimalCyclesFlat`, `ripsPersistenceFlat`, `ripsPersistenceFromDistanceMatrixFlat`, `ripsRepresentativesFlat`, `ripsRepresentativesFromDistanceMatrixFlat`, and the `*Pipeline` / `*Handle` exports (typed arrays in and out). `computeWeightedAlphaComplex3D` is unchanged |
+| unreleased only (`feat/flat-abi` to `feat/engine-routing`): `computeRipsComplexFlat`, `computeWeightedAlphaComplexFlat`, `computeKFoldCoverComplexFlat`, `computeEllipsoidRipsComplexFlat`, `computeEllipsoidCechComplexFlat`, `computeWingComplexFlat`, `computeBoxFiltrationFlat`, `computeCechComplexFlat`, `computeDelaunayCechComplexFlat`, `computePersistenceFlat`, `computeCubicalPersistenceFlat`, `computeCubicalPersistenceFromVertices2DFlat`; `.flat`, `.flatPairs`, `.flatRepresentatives`; Pipelines returning `{ complex, extras, persistence }` | the method without `Flat` (its arrays are the result); the result itself; `.pairs`; the result itself; Pipelines return `{ pairs, complex, extras }` and `ComplexHandle.persistence()` returns a Float64Array |
+
+New since `main`, with no predecessor:
+- `computeDelaunayCechComplex` and the `*Pipeline` / `build*Handle` forms of every
+  simplicial builder (`complexHandleCount` for leak checks).
+- `materialize`, `flatten`, `flatComplexStats` and `simplexVertices`.
+- `computeCechPipeline` / `buildCechComplexHandle` compute on the Delaunay–Čech
+  complex for points in dimension 1 to 3. The diagram is the Čech diagram below
+  `maxSimplexDimension`, without the truncation classes.
+
+**What each consumer has to change.** From a survey of their working trees on
+2026-10-05.
+
+- **tda-viz-react** (`fix/animation-quality-2026-10`, `file:../tda-wasm`):
+  - `src/compute/TdaEngine.ts`:
+    - The eight builder calls return typed arrays.
+    - `computePersistence(simplices)` becomes `computePersistence(complex)`, then
+      `materialize()` where `PersistencePair[]` is needed.
+    - `computeBettiNumbers` returns a Uint32Array.
+    - `computeCubicalPersistence*` return a Float64Array.
+    - `computePipeline` reads `pairs` and `complex` instead of `persistence` and
+      `complex.simplices`.
+    - The type imports `BettiNumbers` and `PersistenceResult` no longer exist.
+  - `src/compute/rips.worker.ts` can post the three typed arrays and the
+    Float64Array as transferables.
+  - `src/types/engine.ts` re-exports `AlphaComplexResult`, `BettiNumbers` and
+    `PersistenceResult` as its public API, and the TDA Explorer imports through
+    it. Define them locally or move to the typed forms. The same goes for
+    `filterRealHomology` in `src/state/honesty.ts`.
+  - `src/engine/buildFiltration.ts` reads `.simplices` and `.dimension` of every
+    builder (`materialize`, `flatComplexStats`), and the box and k-fold extras,
+    which are unchanged fields.
+  - The fixture script `scripts/generate-fixtures.mjs` and the five site scripts
+    need the same changes. `site/scripts/generate-hero3d-data.mjs` calls the
+    removed `computeAlphaComplexPersistence`; use `computeWeightedAlphaPipeline(...,
+    { withSimplices: true })`.
+  - The test side needs the new shapes too:
+    - `__mocks__/tda-wasm.ts`, which uses the old shapes throughout.
+    - The inline mock in `rips.worker.test.ts`. Its `persistenceCalls` assertion
+      expects an Array argument.
+    - The hand-built persistence objects in three tests.
+    - `pipeline.integration.test.ts`, which reads `pairsByDimension` and
+      `betti.betti`.
+  - The built `dist/assets/rips.worker-*.js` bundles an old wrapper (it still has
+    `computeRipsComplexPersistence`), and Storybook embeds an old `.wasm`. Rebuild
+    both.
+  - Branch `feat/fused-build` calls the Pipelines with `{ withSimplices: true }`
+    and reads `.complex.flat` and `.persistence.flatPairs`. Those become
+    `.complex` and `.pairs`. It also calls `computeCubicalPersistenceFlat` and
+    `computeCubicalPersistenceFromVertices2DFlat`, which are removed: call the
+    methods without `Flat`.
+- **topo-camera** (`main`; vendored tda-wasm in `vendor/tda-wasm`, tda-wasm
+  cbc5b5d6 of 2026-08-27):
+  - Its one call, `computeRipsComplexPersistence(points, dim, maxEdge,
+    min(maxH + 1, 3), 2)` in `src/services/tda/tdaWorker.ts`, is removed. It
+    becomes `materialize(gudhi.computeRipsPersistence(points, dim, Math.min(maxH, 2),
+    maxEdge, 2))`, which gives the `{ dimension, birth, death }` pairs that
+    `result.persistence.pairs` held. It also leaves out the never-dying top
+    classes of the truncated complex.
+  - Re-vendor with `npm run vendor:tda-wasm`. It packs whatever branch
+    `../tda-wasm` has checked out.
+  - `ARCHITECTURE.md`, `PROJECT.md` and `CODEX_TASKS.md` quote the old call.
+- **topoScope `scripts/export-experience-package.mjs`** (`restart/v1`; imports
+  `../../tda-wasm/dist/persistent_cohomology.js`):
+  - Representatives:
+    - The two `computeRipsPersistenceRipserWithRepresentatives*` calls (`..., 2,
+      threshold, 2, [1, 2]`) become `computeRipsPersistenceWithRepresentatives*(...,
+      2, threshold, 2, { kind: 'cycles', dimensions: [1, 2] })`.
+    - `rips.representatives` becomes `materialize(rips)`: the same `dimension`,
+      `birth`, `death` and `simplices`, now in pair order with simplices in
+      filtration order.
+    - `rips.pairs` becomes `materialize(rips.pairs)`.
+  - The alpha path:
+    - `computePersistence(alpha.simplices, 2)` becomes `computePersistence(alpha,
+      2)` (a Float64Array).
+    - `computeVolumeOptimalCyclesMergeTree(alpha.simplices, 3)` becomes
+      `materialize(computeVolumeOptimalCyclesMergeTree(alpha, 3))`.
+    - `alpha.simplices.filter(...)` becomes `materialize(alpha).filter(...)`.
+  - `scripts/lib/periodic-alpha.mjs`:
+    - It reads `complex.simplices`; use `materialize(complex)`.
+    - It hands its own `Simplex[]` to `computePersistence`. Use
+      `computePersistence(flatten(list), 2)`. The list must be closed and
+      monotone or it is refused, and the quotient code does not check closure.
+  - The same goes for `scripts/export-scalar-package.mjs` (`result.pairs` of
+    `computeCubicalPersistence`) and `scripts/test/periodic-alpha.test.mjs`.
+  - The producer evidence hashes the dist, so the recorded wasm and wrapper hashes
+    change with the rebuild.
+- **TDA Explorer** (`fix/animation-quality-2026-10`):
+  - It reaches tda-wasm only through tda-viz-react, so it needs the rebuilt
+    tda-viz-react, including its worker bundle.
+  - It also needs `npm run copy:wasm`: `public/wasm/persistent_cohomology.wasm`
+    is from 2026-10-01. The new binary (about 1.70 MB) is under
+    `vite.standalone.ts`'s 2,000,000-byte limit.
+  - `src/instrument/pairs.ts` builds a `PersistenceResult`-shaped object by hand
+    for tda-viz-react's `filterRealHomology`. Once tda-viz-react defines that
+    type itself, or drops it, `pairs.ts` follows.
+
 ### Typed arrays as the primary API; Rips, cubical and explicit complexes without GUDHI's simplex tree (2026-10-05)
 
 Breaking, by decision (no backward compatibility for this release): result
@@ -208,7 +434,10 @@ k-fold 100 / 1,000 points, VOC 200 / 5,000 points.
   engines are added and GUDHI's simplex tree stays for the other builders.
   `dist/persistent_cohomology.js` 150,550 -> 136,031 bytes.
 
-**Migration (tda-viz-react, topo-camera, TDA Explorer).**
+**Migration (tda-viz-react, topo-camera, TDA Explorer).** Superseded by the
+integration's table at the top of this section (the Čech, witness,
+volume-optimal-cycle and representative rows below describe shapes the
+integration replaced).
 
 | Old | New |
 |---|---|
@@ -437,7 +666,9 @@ object list.
   values +0 and -0 keeps the one listed first (the old code kept whichever
   `std::sort` placed first). The C++ witness builder refuses non-finite
   coordinates (the wrapper always did).
-- **Migration**:
+- **Migration** (superseded by the integration's table at the top of this
+  section: the witness now returns the typed arrays themselves and the
+  volume-optimal-cycle methods take and return typed arrays):
   - `computeEuclideanWitnessComplex(...)` returns `LazyComplexResult`. Code
     that reads `.simplices`, `.vertices`, `.dimension` or `.dimensionCounts`
     keeps working; JSON, spread and structured clone see the same enumerable
@@ -531,7 +762,11 @@ Representatives of Rips bars are computed by the Rust core
 (`rust/tda-core/src/rips/reps.rs`), and the vendored Ripser that served them
 (`third_party/ripser/`, its build flags and the four Ripser files the package
 shipped) is gone. Backward compatibility was not kept: the methods are
-renamed and take an options object.
+renamed and take an options object. (The result shape in the table below,
+`RipsRepresentativesResult` with lazy `representatives` and non-enumerable
+typed arrays, was replaced by the integration: the methods return
+`RipsRepresentatives`, typed arrays, and `materialize()` gives the objects;
+see the integration's table at the top of this section.)
 
 | Before | After |
 |---|---|
