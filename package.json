@@ -1,7 +1,7 @@
 {
   "name": "tda-wasm",
   "version": "0.2.0",
-  "description": "WebAssembly TDA toolkit: selected GUDHI algorithms, a Rust persistence core (Rips, cubical, exact diagram distances), and persistence representations. Not published to the public package registry.",
+  "description": "WebAssembly TDA toolkit: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology (a C++ reducer and a Rust core), zigzag persistence, exact diagram distances and persistence representations. No GUDHI, Boost or CGAL code in the module. Not published to the public package registry.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -75,13 +75,12 @@
     "test:rust": "cd rust && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --release"
   },
   "keywords": [
-    "gudhi",
     "topological-data-analysis",
     "tda",
     "persistent-homology",
     "persistence-diagrams",
     "alpha-complex",
-    "gudhi-rips",
+    "vietoris-rips",
     "cech-complex",
     "ellipsoid-cech-complex",
     "wing-complex",

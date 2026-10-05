@@ -300,7 +300,7 @@ test('initialize wraps malformed WASM binary failures', async () => {
   const gudhi = new GudhiPersistentCohomology();
   await assert.rejects(
     gudhi.initialize({ wasmBinary: new Uint8Array([0]) }),
-    /Failed to initialize GUDHI Comprehensive module/
+    /Failed to initialize the tda-wasm module/
   );
 });
 

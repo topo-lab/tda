@@ -164,8 +164,19 @@ test('packed package imports by name and runs its bundled WASM', () => {
       join(nodeModules, 'tda-wasm/dist/build_info.json'),
       'utf8'
     ));
-    assert.strictEqual(buildInfo.gudhi_version, '3.11.0');
+    // No GUDHI in the package since 2026-10-05: not in the build record, not
+    // in the module (no GUDHI or Boost name or header path in the binary),
+    // and no shipped source includes a GUDHI or Boost header.
+    assert.strictEqual('gudhi_version' in buildInfo, false);
     assert.strictEqual('gudhi_include_dir' in buildInfo, false);
+    assert.match(buildInfo.sources, /no GUDHI, Boost, Eigen or CGAL/);
+    const packagedWasm = readFileSync(join(nodeModules, 'tda-wasm/dist/persistent_cohomology.wasm')).toString('latin1');
+    assert.doesNotMatch(packagedWasm, /gudhi|boost/i, 'the packaged module names neither GUDHI nor Boost');
+    for (const path of packagedPaths) {
+      if (!/\.(c|cc|cpp|h|hh|hpp)$/.test(path)) continue;
+      const text = readFileSync(join(nodeModules, 'tda-wasm', path), 'utf8');
+      assert.doesNotMatch(text, /#\s*include\s*[<"](gudhi|boost)\//, `${path} includes a GUDHI or Boost header`);
+    }
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

@@ -22,11 +22,13 @@ CXX="${CXX:-clang++}"
 # bundled-sphere k=4 input passed here and failed in WASM for exactly that reason).
 CXXFLAGS="-std=c++17 -O1 -g -ffp-contract=off -fsanitize=address,undefined -Wall -Wextra -DGEO_STATIC_LIBS -DTDD_SOURCE_DIR=\"$HERE\""
 
-# Tests that pin a GUDHI-side contract (the cubical bitmap's axis order) need
-# GUDHI's and Boost's headers. They are the only third-party headers reached
-# from this suite; -isystem keeps their warnings out of -Wall -Wextra. If they
-# are not installed those tests are skipped loudly rather than failing the run,
-# because src/geom itself never needs them.
+# Three tests use GUDHI as a development-time oracle (test_tree_persistence,
+# test_alpha_persistence, test_cubical_axes: the reducer and the cubical axis
+# order against GUDHI's own code) and need GUDHI's and Boost's headers. They
+# are the only third-party headers reached from this suite; -isystem keeps
+# their warnings out of -Wall -Wextra. If they are not installed those tests
+# are skipped loudly rather than failing the run: nothing in src/ or in the
+# module needs them.
 GUDHI_INC=""
 for cand in "${GUDHI_INCLUDE_DIR:-}" /usr/local/include /opt/homebrew/include /usr/include; do
   [ -n "$cand" ] && [ -d "$cand/gudhi" ] && { GUDHI_INC="$cand"; break; }
