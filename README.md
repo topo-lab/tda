@@ -24,7 +24,7 @@ Topological data analysis in WebAssembly for the browser and Node.js: **selected
 | **Rips Complex** | Experimental | Rust core | `computeRipsComplex*` build the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `computeRipsPersistence*` compute the diagram directly, no complex, with GUDHI's values. `computeRipsPersistenceWithRepresentatives*` (Rust core) return the same pairs plus a representative per bar: a **cycle** (homology, finite bars) or a **cocycle** (cohomology, every bar). See `docs/RIPS_REPRESENTATIVES.md`, WASM_HONESTY.md |
 | **Wasserstein Distance** | Experimental | Rust core | **Exact** q-Wasserstein optimal transport (network simplex on the diagonal-augmented transport problem, L-infinity ground metric), up to 2^24 transport arcs (about 4,095 points a side); explicit `*Greedy` fallback remains approximate |
 | **Betti Numbers and Curves** | Experimental | Own reducer | One persistence computation per call; a curve is read off the sorted births and deaths at each grid value |
-| **Persistence Landscapes** | Experimental | Manual C++ | Triangle-formula landscape function evaluation |
+| **Persistence Landscapes** | Experimental | `src/geom` | The k-th landscape sampled at the points you give (not the exact piecewise-linear function): each pair's tent laid on its run of the sorted points, the k largest kept per point (selected in one sweep above k = 16); one typed-array call. The values of the definition, bit for bit |
 | **Persistence Images** | Experimental | Manual C++ | Gaussian kernel rendering onto 2D grid |
 | **Rips representatives** | Experimental | Rust core | `computeRipsPersistenceWithRepresentatives*` — `{ kind: 'cycles' }` (default): drawable homology cycles for finite pairs; `{ kind: 'cocycles' }`: cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | `src/geom` | `computeVolumeOptimalCycle` / merge-tree path: Obayashi 2018 §5 for **(n−1)-homology** on convex triangulations in Rⁿ only. Clean-room (no HomCloud). Not general-q VOC; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
@@ -2370,29 +2370,52 @@ npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp 
 
 ### WASM Module Size
 
-- **Measured release size (2026-10-05, without GUDHI):** 1,577,501 bytes (gzip -9: 563,065; brotli -q 11: 420,366) with Emscripten 4.0.15 and Rust 1.98.1 (assertions and stack instrumentation are debug-only). The build it replaced, with GUDHI's simplex tree, persistent cohomology, bitmap cubical complex and zigzag compiled in (integrate/engine-2026-10 at 33d94e62, same toolchain), was 1,699,409 bytes (gzip -9: 609,918; brotli -q 11: 447,471). The Rust core was a separate 215,312-byte module (`dist/rs`) until earlier on 2026-10-05; the build before that change was 1,366,224 bytes plus that module. On 2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message helpers, without which every C++ error reaches JS with no message.
+- **Measured release size (2026-10-05, without GUDHI):** 1,577,501 bytes (gzip -9: 563,065; brotli -q 11: 420,366) with Emscripten 4.0.15 and Rust 1.98.1 (assertions and stack instrumentation are debug-only). With the landscape kernel and the size-specialized ball and power-sphere code of feat/sweep-and-landscape: 1,596,231 bytes (gzip -9: 569,077; brotli -q 11: 423,994). The build it replaced, with GUDHI's simplex tree, persistent cohomology, bitmap cubical complex and zigzag compiled in (integrate/engine-2026-10 at 33d94e62, same toolchain), was 1,699,409 bytes (gzip -9: 609,918; brotli -q 11: 447,471). The Rust core was a separate 215,312-byte module (`dist/rs`) until earlier on 2026-10-05; the build before that change was 1,366,224 bytes plus that module. On 2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message helpers, without which every C++ error reaches JS with no message.
 - Contains this package's C++ (`src/`, `src/geom`), the vendored Geogram Delaunay PSM and the Rust core (`rust/`): the builders in the Features table, the persistence reducer, zigzag, the Rust core (complexes, Rips and 2D/3D cubical persistence, exact diagram distances), and the manual C++ implementations (the greedy Wasserstein fallback, representations). No GUDHI, Boost, Eigen or CGAL code
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets
 
 ### Performance
 
+**Every size (2026-10-05).** S and L are two points; the size sweep
+([`benchmarks/python_comparison/SWEEP.md`](benchmarks/python_comparison/SWEEP.md))
+runs every function that has a Python counterpart at 6 to 9 sizes, from tiny
+inputs (10 points, 10 pairs, 8x8 images, 27 zigzag operations), where the fixed
+cost of a call decides, to the L inputs or beyond, with the same inputs and
+protocol (calls under 25 ms timed in batches on both sides). On the build
+without GUDHI it found 26 of 676 like-for-like comparisons slower, all on small
+inputs: below crossovers (interpolated) of 15 to 61 points for the weighted
+alpha builders and 41 to 84 for the Delaunay–Čech builders, with the Čech
+handle and Pipeline. After rewriting `computePersistenceLandscape` and removing
+the builders' fixed costs (same outputs, bit for bit): ours is faster in all
+676, the smallest ratios being the Čech and Delaunay–Čech handles at 10 points
+(x1.14, x1.16 against GUDHI's `DelaunayCechComplex(...).create_simplex_tree`),
+the Rips handle at 2,000 points (x1.26) and the alpha handle, Betti numbers and
+3D cubical persistence on the smallest inputs (x1.29). In the S/L runs
+([`RESULTS.md`](benchmarks/python_comparison/RESULTS.md), run
+`sweep-and-landscape`): 172 of 172 like-for-like comparisons faster, the
+landscape x2.11 at S and x41.9 at L, the smallest ratio the Rips handle at 200
+points (x1.18).
+
 **Without GUDHI (2026-10-05).** The build without GUDHI against its Python
-counterparts ([`benchmarks/python_comparison/RESULTS.md`](benchmarks/python_comparison/RESULTS.md),
-run `no-gudhi`, every public function that has one, same inputs and protocol
-as the run before): of 172 like-for-like comparisons, ours is faster in 171
-and slower in 1 (`computePersistenceLandscape` at 200 pairs, x0.86; that code
-did not change, and the build before, timed in the same session, is as slow
-there). The run before (`integrated`) had 170 faster, 2 slower and 4 within
-10%; its two losses, `buildCechComplexHandle` and
-`buildDelaunayCechComplexHandle` at 200 points against GUDHI's
-`DelaunayCechComplex(...).create_simplex_tree` (x0.78, x0.81), are x1.28 and
-x1.27 now. The functions that harness cannot time, before against after in
-one process ([`benchmarks/no_gudhi/RESULTS.md`](benchmarks/no_gudhi/RESULTS.md):
-the ellipsoid, wing and box builders, cubical grids of 1, 4 and 5 axes, the
-4D Čech complex, the raw pair exports): 37 cases, none slower by more than
-10%, outputs equal; zigzag persistence 3.5x to 16.6x faster than GUDHI's
-engine on 19 filtrations ([`docs/ZIGZAG_BACKEND.md`](docs/ZIGZAG_BACKEND.md) §6).
+counterparts (run `no-gudhi` of
+[`benchmarks/python_comparison`](benchmarks/python_comparison/README.md),
+`results/no-gudhi.json`, whose ratios RESULTS.md now shows beside run
+`sweep-and-landscape`; every public function that has one, same inputs and
+protocol as the run before): of 172 like-for-like comparisons, ours is faster
+in 171 and slower in 1 (`computePersistenceLandscape` at 200 pairs, x0.86; that
+code did not change then, and the build before, timed in the same session, is
+as slow there; it was rewritten since, paragraph above). The run before
+(`integrated`) had 170 faster, 2 slower and 4 within 10%; its two losses,
+`buildCechComplexHandle` and `buildDelaunayCechComplexHandle` at 200 points
+against GUDHI's `DelaunayCechComplex(...).create_simplex_tree` (x0.78, x0.81),
+are x1.28 and x1.27 in that run. The functions that harness cannot time, before
+against after in one process
+([`benchmarks/no_gudhi/RESULTS.md`](benchmarks/no_gudhi/RESULTS.md): the
+ellipsoid, wing and box builders, cubical grids of 1, 4 and 5 axes, the 4D Čech
+complex, the raw pair exports): 37 cases, none slower by more than 10%, outputs
+equal; zigzag persistence 3.5x to 16.6x faster than GUDHI's engine on 19
+filtrations ([`docs/ZIGZAG_BACKEND.md`](docs/ZIGZAG_BACKEND.md) §6).
 
 Measured 2026-08-28 against native packages — GUDHI 3.12.0 (Python/C++) and
 ripser.py 0.6.15 — with all three run back to back in one session on the same
@@ -2405,7 +2428,7 @@ Where tda-wasm stood (ratio = tda-wasm time / native time; **values > 1 mean tda
 | Operation | vs native GUDHI |
 |---|---:|
 | Persistence image (20×20, 500 pairs) | **0.45x (faster)** |
-| Persistence landscape (500 pairs) | ~1.2x (slower) |
+| Persistence landscape (500 pairs; the code before the 2026-10-05 rewrite) | ~1.2x (slower) |
 | Alpha complex construction (3D, 500 pts; before the 2026-10-05 alpha rewrite, not re-measured) | ~1.6x (slower) |
 | Persistence computation (PH on a Rips 2-skeleton; PH was GUDHI's then) | ~3.3x (slower) |
 | Cubical complex + persistence (100×100; GUDHI's then) | ~4.1x (slower) |
