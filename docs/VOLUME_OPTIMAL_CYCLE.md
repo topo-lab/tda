@@ -105,27 +105,35 @@ frozen copy in `test/native/volume_optimal_reference.hpp`;
 ### WASM / TypeScript (`GudhiPersistentCohomology`)
 
 ```ts
-type VolumeOptimalCycleInput = Simplex[] | FlatSimplices | { readonly flat: FlatSimplices };
-
 computeVolumeOptimalCycle(
-  simplices: VolumeOptimalCycleInput, ambientDim: number,
+  complex: ComplexLike, ambientDim: number,
   birth: number, death: number
-): VolumeOptimalCycleResult;
+): VolumeOptimalCycles;          // one result: the pair, or the target with found[0] = 0
 
 computeVolumeOptimalCyclesMergeTree(
-  simplices: VolumeOptimalCycleInput, ambientDim: number
-): VolumeOptimalCycleResult[];
+  complex: ComplexLike, ambientDim: number
+): VolumeOptimalCycles;          // every finite pair, by (birth, death)
+
+materialize(cycles): VolumeOptimalCycleResult[];
 ```
 
-A typed-array builder result goes in as it is, for example
-`computeVolumeOptimalCyclesMergeTree(gudhi.computeWeightedAlphaComplexFlat(points), 3)`;
-a `Simplex[]` is packed into the same three arrays in JS (vertex ids must be
-integers that fit an `int`). The complex crosses into wasm as one copy per
-array, and the results come back as typed arrays that the wrapper shapes into
-`VolumeOptimalCycleResult` objects.
+The complex is typed arrays, `{ vertices, offsets, filtrations }`: a builder's
+result goes in as it is, for example
+`computeVolumeOptimalCyclesMergeTree(gudhi.computeWeightedAlphaComplex(points), 3)`,
+and `flatten()` turns a `Simplex[]` into one (vertex ids must be integers that
+fit an `int`). The complex crosses into wasm as one copy per array, and the
+results come back as typed arrays, `VolumeOptimalCycles`: `dimension` (n − 1),
+`births`, `deaths`, `found`, and per result `r` the volume n-simplices in rows
+`volumeOffsets[r] .. volumeOffsets[r + 1]` of `volumeVertices` (n + 1 ids a
+row), the boundary (n−1)-simplices in rows `boundaryOffsets[r] ..
+boundaryOffsets[r + 1]` of `boundaryVertices` (n ids a row), and the cycle's
+distinct vertices `cycleVertices[cycleVertexOffsets[r] ..
+cycleVertexOffsets[r + 1]]`. `materialize()` shapes them into
+`VolumeOptimalCycleResult` objects. (Until the integration of the flat API the
+methods also took a `Simplex[]` or anything with `.flat` and returned the
+objects.)
 
-Existing `computePersistence` is unchanged and still returns only
-`(dimension, birth, death)`. Birth/death **simplex handles** are available
+`computePersistence` returns only `(dimension, birth, death)` (a Float64Array). Birth/death **simplex handles** are available
 separately via the existing `getPersistentPairs` binding when needed; the
 merge-tree path does not require them because Algorithm 3 recovers pairs from
 the filtration alone.
