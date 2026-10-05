@@ -7,14 +7,17 @@ on the same input files, and checks that the two outputs agree. Results are in
 or beyond; see [Size sweeps](#size-sweeps)); the raw numbers, per-run times and
 every agreement detail are in `results/<label>.json`.
 
-Four runs are recorded:
+Five S/L runs and two size sweeps are recorded:
 
 | run | build | results |
 |---|---|---|
 | `fast-alpha` | `feat/fast-alpha` 6ef3a905, plus the separate Rust core build (`feat/rust-core` aa3da51e) | `results/fast-alpha.json` (its report is RESULTS.md as of commit 3f97204f; `report.py results/fast-alpha.json` renders it again) |
 | `engine-routing` | `feat/engine-routing` 3580c3c8 (Rust core linked into the module, 68 public methods) | `results/engine-routing.json` (its report is RESULTS.md as of commit db3889f9, with a column comparing every row with `fast-alpha`) |
 | `integrated` | `integrate/engine-2026-10` (feat/flat-api, feat/delaunay-cech, feat/witness-voc and feat/rust-representatives merged; one typed-array API, 62 public methods) | `results/integrated.json` (its report is RESULTS.md as of commit 31c807f9, with a column comparing every row with `engine-routing`) |
-| `no-gudhi` | `feat/no-gudhi` (GUDHI and Boost out of the module; 60 public methods: the zigzag `*Fast` twins folded in) | `results/no-gudhi.json`, rendered in RESULTS.md with a column comparing every row with `integrated`. The functions this harness cannot time against Python are compared before / after in `benchmarks/no_gudhi/RESULTS.md` |
+| `no-gudhi` | `feat/no-gudhi` (GUDHI and Boost out of the module; 60 public methods: the zigzag `*Fast` twins folded in) | `results/no-gudhi.json` (its report is RESULTS.md as of commit b880a127, with a column comparing every row with `integrated`). The functions this harness cannot time against Python are compared before / after in `benchmarks/no_gudhi/RESULTS.md` |
+| `sweep-b880a127` | `feat/no-gudhi` at b880a127, every family at 6 to 9 sizes ([Size sweeps](#size-sweeps)) | `results/sweep-b880a127.json` (its report is SWEEP.md as of commit d7252b96) |
+| `sweep` | `feat/sweep-and-landscape` (the landscape rewritten; the alpha and Delaunay–Čech builders' small-input costs) | `results/sweep.json`, rendered in SWEEP.md with the ratios of `sweep-b880a127` beside it |
+| `sweep-and-landscape` | the same build, S and L | `results/sweep-and-landscape.json`, rendered in RESULTS.md with a column comparing every row with `no-gudhi` |
 
 ## Files
 

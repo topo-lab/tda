@@ -4,6 +4,125 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Size sweeps against Python; persistence landscapes and the builders' small-input costs (2026-10-05, feat/sweep-and-landscape)
+
+**Size sweeps.** The Python comparison (`benchmarks/python_comparison`) timed
+every function at two sizes, S and L. `run_bench.py --plan sweep` runs every
+family at 6 to 9 roughly log-spaced sizes, from tiny inputs (10 points, 10
+pairs, 8x8 images, 4^3 volumes, 27 zigzag operations), where the fixed cost of
+a call dominates, to L or beyond (162 groups): the same generators, seed and
+protocol, the S and L inputs as points of each sweep, scale parameters on the
+power law through their S and L values, calls under 25 ms timed in batches on
+both sides, 5 rounds over 1 s and 3 over 3 s, a 10 s cap per call.
+`sweep_report.py` renders SWEEP.md: per function a table of size, ours, every
+counterpart and the ratios, the crossover where a ratio crosses 1, and every
+(function, size) not faster. The S/L report (RESULTS.md) is kept.
+
+**What the first sweep found (b880a127).** On b880a127
+(`results/sweep-b880a127.json`; its report is SWEEP.md as of d7252b96): 676
+like-for-like comparisons (function x counterpart x size), ours faster in 650
+and slower in 26, all on small inputs: every weighted alpha form at 10 points
+against GUDHI 'fast' and 'safe' (x0.17 to x0.59) and the handle and the complex
+at 30 (x0.71, x0.99); the Delaunay–Čech builders, with the Čech handle and
+Pipeline, at 10 and 20 points (x0.14 to x0.60) and the handles at 50 (x0.74,
+x0.78). The landscape's S/L loss (one call after a full garbage collection) did
+not show in batches (x1.28 to x2.45 over its sweep). Two calls refused at 2,000
+points of complete Rips (the cocycle representatives' 256 MiB working-column
+bound), where ripser.py takes 8 s; they still do.
+
+**Persistence landscapes.** `computePersistenceLandscape` was the one S/L loss
+of b880a127 (x0.86 against GUDHI at 200 pairs and 100 points;
+`benchmarks/landscape/RESULTS.md` has the profile). At 10 to 200 pairs most of
+a call was the boundary: one embind `push_back` per pair object and per grid
+point, the result read back one element at a time; from 1,000 pairs on, the C++
+loop, which at every grid point collected every pair's tent into a fresh vector
+and sorted it (O(g (n + m log m)); 39.9 ms of 41.7 ms at 10,000 pairs and 1,000
+points). The kernel is now `src/geom/landscape.hpp`, written from the
+definition (lambda_k(t) = the k-th largest of max(0, min(t - b, d - t))): the
+points sorted once (only when they are not ascending), each pair's tent laid on
+its run of points (two binary searches), the k largest tents per point kept in
+two arrays (k <= 2) or a descending buffer (k <= 16), and above that one sweep
+of the points with an active list and `std::nth_element`. The wrapper validates
+as before (same messages, same precedence, the same refusal of non-iterable
+points), keeps the pairs that carry a tent in one Float64Array (flat pairs read
+in place) and makes one call, `persistenceLandscapeFlat` (new module export,
+added to `REQUIRED_MODULE_EXPORTS`); the module's vector export
+`computePersistenceLandscape` runs the same kernel. The values are the old ones
+bit for bit: each is one tent `min(fl(t - b), fl(d - t))`, and the
+`(d - b) / 2` term the old loop also took into the minimum never decided one
+(rounding is monotone and halving exact). The kernel alone, 10,000 pairs x
+1,000 points, level 2: 46.4 -> 1.39 ms in wasm (26.9 -> 1.35 ms natively). The
+same algorithm as plain TypeScript was measured too and not shipped: with no
+boundary, its path without the checks was 13 to 21% faster than the whole call
+up to 200 pairs (about what the checks cost), 1.2x to 1.5x slower from 1,000
+pairs on, and slower on the first calls of a process, before V8 optimizes it
+(120 to 155 us against 100 to 135 us at 200 pairs; the S/L protocol times those
+calls). Tests: `test/landscape.test.mjs` against a recording of b880a127 (167
+calls in both diagram forms, levels 1 to 2^31 - 1, ties, unsorted and repeated
+points, overflow, subnormal gaps, signed zeros; 47 refusals; 40 calls of the
+vector export), `test/native/test_landscape.cpp` against the point-by-point
+definition (ASan/UBSan). `test/wrapper_error_paths.test.mjs`: the landscape
+allocates no embind vector any more, so with a failing module its error is the
+backend's.
+
+**Weighted alpha and Delaunay–Čech on small inputs.** The sweep found the
+weighted alpha builders slower than GUDHI on small inputs, crossing over at 15
+to 61 points (about 30 for the complex against GUDHI 'fast', 61 for the
+handle), and the Delaunay–Čech builders (with the Čech handle and Pipeline,
+which hold the same complex for points in dimension 1 to 3) at 41 to 84 points.
+Profiled in wasm with function names:
+
+- The filtration order's radix sort (`alpha_complex.hpp`) ran 16-bit passes at
+  every call, zeroing and prefix-summing a 65,536-entry table per pass: about
+  0.1 ms per call whatever the size, most of a 10-point call. Now insertion
+  sort up to 64 keys, a sort of (key, position) up to 384, 8-bit passes below
+  2^16 keys and 16-bit passes above, on the digits that vary; every branch is
+  the stable sort by key, so the permutation is the same
+  (`test/native/test_radix_order.cpp`, run on the old sort first).
+- The Čech ball and the power sphere of a simplex (`spheres_nd.hpp`,
+  `spheres.hpp`): the small linear solve specialized by size, with the pivot
+  rows swapped in place of a permutation array (moving values, never changing
+  one), the circumsphere by its number of points, Welzl's recursion unrolled up
+  to 4 points, the alpha sweep's power spheres on a stack array instead of a
+  vector per call: the same operations in the same order (`test_cech.cpp`
+  compares the small and generic balls bit for bit;
+  `test/native/test_power_sphere_fast.cpp` holds the former `power_sphere` and
+  compares 60,000 cases). The vertices of a ball's simplex are put in
+  coordinate order by insertion sort for up to 8 (a total order, so the same
+  order).
+- Geogram, two patches in the random-number helpers
+  (`third_party/geogram_delaunay/README.md`): the BRIO shuffle of the alpha
+  path seeds one engine per thread once instead of a `std::random_device` (a
+  call out to JS crypto under Emscripten) and a fresh `mt19937` per call;
+  `random_reset()` copies a pristine engine state instead of seeding one.
+  Neither changes what a triangulation is.
+- Handles: a handle of the weighted alpha, Delaunay–Čech or Čech complex puts
+  its simplices in filtration order on first use (`simplices()` or
+  `persistence()`), as a simplex tree sorts its filtration only when asked;
+  `numSimplices` and the order's refusals (a NaN value, more than 2^32 - 1
+  simplices) come at build time with the same messages
+  (`filtration_order_size`).
+
+The same simplices, value bits and orders: `test/sweep_sizes.test.mjs` against
+a recording of b880a127 (19 alpha and 15 Delaunay–Čech inputs, every form,
+orders included), and the alpha, Delaunay–Čech, no-GUDHI and flat-API oracles.
+The module grew from 1,577,501 to 1,596,231 bytes (gzip -9: 563,065 to
+569,077): the landscape kernel and the size-specialized ball and power-sphere
+code.
+
+**After.** `results/sweep.json` (SWEEP.md, with the ratios of b880a127 beside
+them): ours faster in all 676 comparisons, none within 10%. The smallest
+ratios: the Čech and Delaunay–Čech handles at 10 points against GUDHI's simplex
+tree (x1.14, x1.16), the Rips handle at 2,000 points (x1.26), the alpha handle
+at 10 points, `computeBettiNumbers` at 10 and 3D cubical persistence against
+tcripser at 4^3 (x1.29); median x5.4 (was x5.1). In the S/L runs
+(`results/sweep-and-landscape.json`, RESULTS.md, with a column for run
+`no-gudhi`): faster in 172 of 172 like-for-like comparisons (was 171), none
+within 10%; `computePersistenceLandscape` x2.11 at S (was x0.86) and x41.9 at L
+(was x1.84), the Čech and Delaunay–Čech handles x1.45 to x1.56 (were x1.27 to
+x1.41); the smallest ratio is the Rips handle at S (x1.18, code unchanged). The
+exact Wasserstein distance still refuses the 5,000-pair diagrams (2^24 arcs).
+
 ### No GUDHI in the module (2026-10-05, feat/no-gudhi)
 
 GUDHI, and the Boost headers it brings, are out of everything compiled into the
