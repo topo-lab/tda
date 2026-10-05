@@ -57,11 +57,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 function summarize(result) {
   const byKey = new Map();
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const key = [...s.vertices].sort((a, b) => a - b).join(',');
     byKey.set(key, s.filtration);
   }
@@ -92,7 +92,7 @@ test('computeEuclideanWitnessComplex - hand-verified right triangle, below edge 
   assert.strictEqual(byKey.has('1,2'), false, 'edge {1,2} needs alpha^2 >= 9');
   assert.strictEqual(byKey.has('0,1,2'), false, 'triangle needs edge {1,2}');
 
-  assert.strictEqual(result.simplices.length, 5, '3 vertices + 2 edges only');
+  assert.strictEqual(materialize(result).length, 5, '3 vertices + 2 edges only');
 
   gudhi.dispose();
 });
@@ -108,7 +108,7 @@ test('computeEuclideanWitnessComplex - hand-verified right triangle, at/above ed
 
     assert.strictEqual(byKey.get('1,2'), 9, `edge {1,2} filtration at alpha^2=${alpha2}`);
     assert.strictEqual(byKey.get('0,1,2'), 9, `triangle filtration at alpha^2=${alpha2}`);
-    assert.strictEqual(result.simplices.length, 7, '3 vertices + 3 edges + 1 triangle');
+    assert.strictEqual(materialize(result).length, 7, '3 vertices + 3 edges + 1 triangle');
 
     gudhi.dispose();
   }
@@ -126,7 +126,7 @@ test('computeEuclideanWitnessComplex - maxSimplexDimension caps output dimension
 
   assert.strictEqual(byKey.has('0,1,2'), false, 'triangle suppressed by maxSimplexDimension=1');
   assert.strictEqual(byKey.get('1,2'), 9, 'edges still present up to the cap');
-  assert.strictEqual(result.simplices.length, 6, '3 vertices + 3 edges, no triangle');
+  assert.strictEqual(materialize(result).length, 6, '3 vertices + 3 edges, no triangle');
 
   gudhi.dispose();
 });
@@ -141,13 +141,13 @@ test('computeEuclideanWitnessComplex - full complex on a unit square with genero
   const result = gudhi.computeEuclideanWitnessComplex(points, 2, 4, 4.0, 3);
 
   const counts = { 0: 0, 1: 0, 2: 0, 3: 0 };
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const dim = s.vertices.length - 1;
     counts[dim] = (counts[dim] || 0) + 1;
   }
 
   // 4 landmarks -> 2^4 - 1 = 15 non-empty subsets when fully relaxed.
-  assert.strictEqual(result.simplices.length, 15);
+  assert.strictEqual(materialize(result).length, 15);
   assert.strictEqual(counts[0], 4, '4 vertices');
   assert.strictEqual(counts[1], 6, '6 edges (complete graph K4)');
   assert.strictEqual(counts[2], 4, '4 triangles');
@@ -190,7 +190,7 @@ test('computeEuclideanWitnessComplex - numLandmarks clamped to point count', asy
     summarize(exact),
     'numLandmarks > numPoints should clamp to numPoints, matching GUDHI choose_n_farthest_points'
   );
-  assert.strictEqual(requestedTooMany.simplices.length, 3, '2 vertices + 1 edge, no phantom landmarks');
+  assert.strictEqual(materialize(requestedTooMany).length, 3, '2 vertices + 1 edge, no phantom landmarks');
 
   gudhi.dispose();
 });

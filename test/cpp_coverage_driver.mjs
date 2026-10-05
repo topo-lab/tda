@@ -153,7 +153,7 @@ const anisotropicCech = gudhi.computeEllipsoidCechComplex(
   generic3d, 3, 4, 'pca', 2, 2
 );
 const anisotropicRipsByKey = simplexMap(anisotropicRips);
-for (const simplex of anisotropicCech.simplices) {
+for (const simplex of simplicesOf(anisotropicCech)) {
   const key = simplexKey(simplex.vertices);
   assert.ok(anisotropicRipsByKey.has(key), `ellipsoid nerve escaped flag complex at ${key}`);
   assert.ok(simplex.filtration + 1e-11 >= anisotropicRipsByKey.get(key));
@@ -210,7 +210,7 @@ const witnessCloud = [];
 for (let i = 0; i < 160; i++) witnessCloud.push((i * 37) % 101 / 101, (i * 53) % 97 / 97);
 gudhi.computeEuclideanWitnessComplex(witnessCloud, 2, 80, 0.01, 3);
 gudhi.computeVolumeOptimalCyclesMergeTree(gudhi.computeWeightedAlphaComplex(alphaPoints), 3);
-gudhi.computeVolumeOptimalCycle(simplicesOf(alpha), 3, 0, 1);
+gudhi.computeVolumeOptimalCycle(alpha, 3, 0, 1);
 
 const persistence = gudhi.computePersistence(alpha);
 gudhi.computeBettiNumbers(alpha, 0.5);
@@ -325,9 +325,9 @@ expectNativeError(() => module.ripsComplexFlat(Float64Array.of(0, 0, 1), 2, 1, 2
 expectNativeError(() => module.ripsComplexFromMatrixFlat(new Float64Array(0), 1, 1, 2));
 expectNativeError(() => module.ripsComplexFromMatrixFlat(new Float64Array(0), 2, 1, 2));
 expectNativeError(() => module.ripsComplexFromMatrixFlat(Float64Array.from(squareDistances), 4, 1, -1));
-expectNativeError(() => module.computeCechComplex(emptyDoubles, 0, 1, 2));
-expectNativeError(() => module.computeCechComplex(emptyDoubles, 2, 1, 2));
-expectNativeError(() => module.computeCechComplex(malformedPoints, 2, 1, 2));
+expectNativeError(() => module.cechComplexFlat(new Float64Array(0), 0, 1, 2));
+expectNativeError(() => module.cechComplexFlat(new Float64Array(0), 2, 1, 2));
+expectNativeError(() => module.cechComplexFlat(Float64Array.of(0, 0, 1), 2, 1, 2));
 const kVec = makeDoubleVector([3]);
 const kFlat = Float64Array.of(3);
 expectNativeError(() => module.wingComplexFlat(new Float64Array(0), 0, Math.PI / 2, kFlat, 2, Infinity));

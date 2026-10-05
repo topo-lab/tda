@@ -580,14 +580,14 @@ describe('flat API against the recorded object API', () => {
   // ---- Builders: complex, two calls, Pipeline, Handle ------------------------------------------
   const FORMS = {
     rips: { arity: 4, build: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle', documentedOrder: true },
-    cech: { arity: 4, build: 'computeCechComplexFlat', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
+    cech: { arity: 4, build: 'computeCechComplex', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
     ellipsoidRips: { arity: 6, build: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
-    ellipsoidCech: { arity: 6, build: 'computeEllipsoidCechComplexFlat', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
+    ellipsoidCech: { arity: 6, build: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
     wing: { arity: 6, build: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
     box: { arity: 7, build: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle' },
     kfold: { arity: 4, build: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle' },
     alpha: { arity: 2, build: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
-    witness: { arity: 5, build: 'computeEuclideanWitnessComplex', objects: true },
+    witness: { arity: 5, build: 'computeEuclideanWitnessComplex' },
   };
   /**
    * Čech, changed on purpose after the recording by feat/delaunay-cech
@@ -654,7 +654,8 @@ describe('flat API against the recorded object API', () => {
         return;
       }
       const built = g[form.build](...args);
-      const flat = form.objects ? flatten(built.simplices) : built;
+      // Every builder returns typed arrays (the witness builder since the integration).
+      const flat = built;
       assertTypedComplex(flat, c.name);
       assertSameComplexSet(flat, rec, c.name);
       if (form.documentedOrder) assertDocumentedOrder(flat, c.name);
@@ -731,6 +732,8 @@ describe('flat API against the recorded object API', () => {
     for (const name of [
       'computeRipsComplexFlat', 'computeWeightedAlphaComplexFlat', 'computeKFoldCoverComplexFlat',
       'computeEllipsoidRipsComplexFlat', 'computeWingComplexFlat', 'computeBoxFiltrationFlat', 'computePersistenceFlat',
+      // merged by the integration (the Čech builders were another branch's)
+      'computeCechComplexFlat', 'computeDelaunayCechComplexFlat', 'computeEllipsoidCechComplexFlat',
     ]) {
       assert.equal(typeof g[name], 'undefined', `${name} is gone`);
     }

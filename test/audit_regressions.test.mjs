@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology, flatten } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, flatten, materialize } from '../dist/persistent_cohomology.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const gudhi = new GudhiPersistentCohomology();
@@ -106,7 +106,7 @@ test('a non-prime or non-integer coefficient field is rejected with the reason',
       (e) => e.name === 'ValidationError' && /modulus must be a prime integer in \[2, 46337\]/.test(e.message)
     );
   }
-  assert.equal(gudhi.computeRipsPersistenceWithRepresentatives([0, 0, 1, 0, 0, 1], 2, 1, Infinity, 257).pairs.length, 3);
+  assert.equal(materialize(gudhi.computeRipsPersistenceWithRepresentatives([0, 0, 1, 0, 0, 1], 2, 1, Infinity, 257).pairs).length, 3);
   // valid primes still reach the engine
   for (const p of [2, 3, 5, 7]) {
     assert.ok(gudhi.computePersistence(edge, p).length >= 3, 'at least one [dimension, birth, death] pair');

@@ -50,7 +50,7 @@ fixtures.rips.forEach((c, i) => test(`Python Rips, persistence and Betti #${i}`,
   // double; GUDHI's Python build is the oracle.
   pairs(materialize(engine.computeRipsPersistence(c.points, c.dimension, 2, c.threshold, c.field)), expected, 'Rips persistence points');
   pairs(materialize(engine.computeRipsPersistenceFromDistanceMatrix(c.matrix, c.points.length / c.dimension, 2, c.threshold, c.field)), expected, 'Rips persistence matrix');
-  pairs(engine.computeRipsPersistenceWithRepresentatives(c.points, c.dimension, 2, c.threshold, c.field, { dimensions: [] }).pairs, expected, 'Rips persistence with representatives');
+  pairs(materialize(engine.computeRipsPersistenceWithRepresentatives(c.points, c.dimension, 2, c.threshold, c.field, { dimensions: [] }).pairs), expected, 'Rips persistence with representatives');
   pairs(materialize(engine.computeRipsPipeline(c.points, c.dimension, c.threshold, 3, c.field).pairs), c.pairs, 'pipeline');
   // The oracle's own complex (GUDHI's get_filtration: closed and monotone), as typed arrays.
   const oracleComplex = flatten(c.simplices);
@@ -93,7 +93,7 @@ fixtures.cubical_vertex.forEach((c, i) => test(`Python cubical vertices, ties an
 }));
 fixtures.cech.forEach((c, i) => test(`Python exhaustive enclosing-ball Cech #${i}`, () => {
   const result = engine.computeCechComplex(c.points, c.dimension, 100, 2);
-  complex(result.simplices, c.simplices, 'Cech radii');
+  complex(materialize(result), c.simplices, 'Cech radii');
   // Independent floating ball solves can split an exact zero-length interval
   // by roundoff. Only this geometric comparison ignores lifetimes <= 1e-10.
   const positive = a => a.filter(p => p.death === null || p.death - p.birth > 1e-10);
@@ -103,12 +103,12 @@ fixtures.cech.forEach((c, i) => test(`Python exhaustive enclosing-ball Cech #${i
   // as not monotone. computeCechPipeline is no stand-in since it computes on
   // the Delaunay–Čech complex (points in dimension 1 to 3), which lacks the
   // classes this 2-skeleton's truncation creates.
-  pairs(positive(materialize(engine.computePersistence(closeLikeGudhi(result.simplices)))), positive(c.pairs), 'Cech persistence');
+  pairs(positive(materialize(engine.computePersistence(closeLikeGudhi(materialize(result))))), positive(c.pairs), 'Cech persistence');
 }));
 fixtures.witness.forEach((c, i) => test(`Python Euclidean weak witness #${i}`, () => {
   const result = engine.computeEuclideanWitnessComplex(c.points, c.dimension, c.landmarks, 0.8, 2);
-  complex(result.simplices, c.simplices, 'witness');
-  pairs(materialize(engine.computePersistence(flatten(result.simplices))), c.pairs, 'witness persistence');
+  complex(materialize(result), c.simplices, 'witness');
+  pairs(materialize(engine.computePersistence(result)), c.pairs, 'witness persistence');
 }));
 fixtures.representations.forEach((c, i) => test(`Python GUDHI landscapes and images with explicit conventions #${i}`, () => {
   const diagram = c.diagram.map(([birth,death]) => ({dimension:1,birth,death}));

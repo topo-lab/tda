@@ -1,10 +1,8 @@
 /**
  * Core type definitions for tda-wasm.
  *
- * Shared across modules. The builders return typed arrays (`FlatSimplices`
- * in flat_abi.ts); the object shapes here (`Simplex`, `AlphaComplexResult`)
- * are what `materialize()` builds and what the Čech and witness builders
- * still return.
+ * Shared across modules. Every builder returns typed arrays (`FlatSimplices`
+ * in flat_abi.ts); `Simplex` is the object shape `materialize()` builds.
  */
 
 import type { FlatSimplices } from './flat_abi.js';
@@ -35,23 +33,6 @@ export interface Simplex {
   vertices: number[];
   /** The value at which this simplex enters the filtration. */
   filtration: number;
-}
-
-/**
- * Object result of the Čech, Delaunay–Čech, ellipsoidal Čech and witness
- * builders (`computeCechComplex`, `computeDelaunayCechComplex`,
- * `computeEllipsoidCechComplex`, `computeEuclideanWitnessComplex`); every
- * other builder returns typed arrays.
- */
-export interface AlphaComplexResult {
-  /** Every simplex of the complex, in filtration order. */
-  simplices: Simplex[];
-  /** Number of 0-simplices. */
-  vertices: number;
-  /** Highest simplex dimension present. */
-  dimension: number;
-  /** Number of simplices per dimension, keyed by dimension. */
-  dimensionCounts: Record<number, number>;
 }
 
 /**

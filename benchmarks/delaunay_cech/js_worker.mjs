@@ -26,14 +26,22 @@ const data = {};
 
 const MAX_SIMPLEX_DIM = 3;
 const FIELD = 2;
+// Both API generations: the base build (3580c3c8) has computeCechComplexFlat
+// (`.flat`) and Pipelines returning `.persistence.flatPairs`; since the
+// integration of the flat API computeCechComplex returns the typed arrays and
+// a Pipeline returns `{ pairs }`.
+const fullCech = (g, x, r) =>
+  g.computeCechComplexFlat ? g.computeCechComplexFlat(x, 3, r, MAX_SIMPLEX_DIM) : g.computeCechComplex(x, 3, r, MAX_SIMPLEX_DIM);
+const pipelinePairs = (result) => (result.pairs instanceof Float64Array ? result.pairs : result.persistence.flatPairs);
+const complexOf = (result) => result.flat ?? result;
 const CALLS = {
   computeCechPipeline: (g, x, r) => g.computeCechPipeline(x, 3, r, MAX_SIMPLEX_DIM, FIELD),
-  computeCechComplexFlat: (g, x, r) => g.computeCechComplexFlat(x, 3, r, MAX_SIMPLEX_DIM),
+  computeCechComplexFlat: fullCech,
 };
 const summarize = (method, result) =>
   method === 'computeCechPipeline'
-    ? { pairs: Array.from(result.persistence.flatPairs) }
-    : { simplices: result.flat.filtrations.length };
+    ? { pairs: Array.from(pipelinePairs(result)) }
+    : { simplices: complexOf(result).filtrations.length };
 
 function reply(obj) {
   process.stdout.write(JSON.stringify(obj) + '\n');
@@ -61,11 +69,14 @@ for await (const line of rl) {
       const cpu = process.cpuUsage(cpu0);
       reply({ ok: true, ms: t1 - t0, cpu_ms: (cpu.user + cpu.system) / 1000, ...(req.summary ? summarize(method, result) : {}) });
     } else if (req.cmd === 'fullCechDiagram') {
-      // Oracle, untimed: computeCechComplexFlat + computePersistenceFlat on
-      // the build under test (the full Čech complex and its diagram).
+      // Oracle, untimed: the full Čech complex and its two-call diagram on
+      // the build under test (computePersistenceFlat before the flat API;
+      // computePersistence after, which takes the arrays and needs them
+      // monotone: these tori in general position are, see WASM_HONESTY.md).
       const g = engines.new;
-      const flat = g.computeCechComplexFlat(data[req.data], 3, req.r, MAX_SIMPLEX_DIM);
-      reply({ ok: true, pairs: Array.from(g.computePersistenceFlat(flat, FIELD).flatPairs) });
+      const flat = complexOf(fullCech(g, data[req.data], req.r));
+      const pairs = g.computePersistenceFlat ? g.computePersistenceFlat(flat, FIELD).flatPairs : g.computePersistence(flat, FIELD);
+      reply({ ok: true, pairs: Array.from(pairs) });
     } else if (req.cmd === 'quit') {
       reply({ ok: true });
       break;

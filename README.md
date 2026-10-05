@@ -127,11 +127,12 @@ interface FlatSimplices {
 // (death is Infinity for an essential class)
 ```
 
-- `materialize(complex)` gives the `{ vertices, filtration }[]` list, and
-  `materialize(pairs)` the `{ dimension, birth, death }[]` list, only when you
-  need objects (for example `computeVolumeOptimalCycle` still takes a list).
-  `flatten(simplices)` turns a list back into a complex, and
-  `flatComplexStats(complex)` counts vertices and simplices per dimension.
+- `materialize(complex)` gives the `{ vertices, filtration }[]` list,
+  `materialize(pairs)` the `{ dimension, birth, death }[]` list, and
+  `materialize()` of a volume-optimal-cycle or Rips-representatives result
+  its objects, only when you need objects. `flatten(simplices)` turns a list
+  back into a complex (the form every function that takes a complex wants),
+  and `flatComplexStats(complex)` counts vertices and simplices per dimension.
 - **The simplex order.** Every complex comes in a filtration order: values
   non-decreasing, every face before its cofaces, the vertices of a simplex in
   decreasing order. The Rips builders and `computePersistence` use one
@@ -268,7 +269,7 @@ const cechComplex = gudhi.computeCechComplex(
   2           // max simplex dimension
 );
 
-console.log('Čech complex has', cechComplex.simplices.length, 'simplices');
+console.log('Čech complex has', cechComplex.filtrations.length, 'simplices');
 ```
 
 `computeCechComplex` is the full Čech complex: every vertex set whose
@@ -281,7 +282,7 @@ valued by the same enclosing-ball radii, whose diagram is the Čech diagram
 the call takes 29 ms instead of 4.9 s (`benchmarks/delaunay_cech/RESULTS.md`):
 
 ```typescript
-const { persistence } = gudhi.computeCechPipeline(points, 3, 0.15, 3);
+const { pairs } = gudhi.computeCechPipeline(points, 3, 0.15, 3);
 // the same diagram as computeCechComplex + computePersistence in every
 // dimension below maxSimplexDimension (3 here), value bits included
 
@@ -294,8 +295,8 @@ classes only the truncation creates (cycles the missing simplices would fill);
 dimensions at or above the dimension of the points, where the Čech diagram is
 empty. Since 2026-10-05 `computeCechPipeline({ withSimplices: true })` and
 `buildCechComplexHandle(...).simplices()` return the Delaunay–Čech complex for
-points in dimension 1 to 3; for the full complex call `computeCechComplex` or
-`computeCechComplexFlat`. Repeated points keep their first copy. Degenerate
+points in dimension 1 to 3; for the full complex call `computeCechComplex`.
+Repeated points keep their first copy. Degenerate
 input (lattices, cospherical, collinear, coplanar and repeated points) is
 handled by the triangulation's symbolic perturbation rather than a fallback;
 what that guarantees is in [WASM_HONESTY.md](WASM_HONESTY.md), row
@@ -572,13 +573,12 @@ const witnessComplex = gudhi.computeEuclideanWitnessComplex(
   2           // max simplex dimension
 );
 
-console.log('Witness complex has', witnessComplex.simplices.length, 'simplices');
-
-// The result is typed arrays first: simplex i is
-// flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]), entered at
-// flat.filtrations[i], in GUDHI's filtration order. `.simplices` above is
-// built from them on first read.
-const { vertices, offsets, filtrations } = witnessComplex.flat;
+// Typed arrays, like every builder: simplex i is
+// vertices.subarray(offsets[i], offsets[i + 1]), entered at filtrations[i],
+// in GUDHI's filtration order.
+const { vertices, offsets, filtrations } = witnessComplex;
+console.log('Witness complex has', filtrations.length, 'simplices');
+const simplices = materialize(witnessComplex); // { vertices, filtration }[] on request
 ```
 
 `points` may be a plain array or a `Float64Array`. Nearest landmarks come from
@@ -791,7 +791,7 @@ bars only). `{ kind: 'cocycles' }` returns cocycles instead, for every bar, as
 ripser.py's `do_cocycles` does. `dimensions: []` returns the diagram alone.
 
 ```typescript
-import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from './dist/persistent_cohomology.js';
 
 const gudhi = new GudhiPersistentCohomology();
 await gudhi.initialize();
@@ -811,17 +811,19 @@ const result = gudhi.computeRipsPersistenceWithRepresentatives(
   { dimensions: [1] }       // cycles (the default kind) for H1 only
 );
 
-const [loop] = result.representatives;
+// The pairs and the representatives come back as typed arrays (result.pairs
+// is [dimension, birth, death] * m); materialize() builds the objects.
+const [loop] = materialize(result);
 console.log(loop.dimension);    // 1
 console.log(loop.birth);        // 0.7653668647301798  = 2 sin(pi/8), the side
 console.log(loop.death);        // 1.8477590650225735  = 2 sin(3 pi/8)
 console.log(loop.simplices);    // [[0,1],[1,2],[3,4],[5,6],[4,5],[6,7],[2,3],[0,7]]
 console.log(loop.vertices);     // [0, 1, 2, 3, 4, 5, 6, 7]
-console.log(loop.pairIndex);    // 8: result.pairs[8] is the bar it stands for
+console.log(loop.pairIndex);    // 8: materialize(result.pairs)[8] is the bar it stands for
 
-const { representatives: [cocycle] } = gudhi.computeRipsPersistenceWithRepresentatives(
+const [cocycle] = materialize(gudhi.computeRipsPersistenceWithRepresentatives(
   points, 2, 1, Number.POSITIVE_INFINITY, 2, { kind: 'cocycles', dimensions: [1] }
-);
+));
 console.log(cocycle.simplices); // [[0,7],[0,6],[1,7]]
 
 gudhi.dispose();
@@ -833,8 +835,11 @@ chain is a cycle over `Z/modulus` that becomes a boundary at `death`. The
 cocycle is the birth edge plus two of the chords: zero on the boundary of every
 triangle that enters before the death, so it is a cocycle until then.
 Representatives are not unique and these are not the shortest ones — see
-`docs/RIPS_REPRESENTATIVES.md`. The typed arrays behind them are in
-`result.flatRepresentatives`.
+`docs/RIPS_REPRESENTATIVES.md`. The result itself is typed arrays
+(`RipsRepresentatives`): representative i stands for pair `pairIndex[i]`, its
+simplices are `simplexOffsets[i] .. simplexOffsets[i + 1]` (coefficients at
+the same positions of `coefficients`), and their vertex ids
+`vertices[vertexOffsets[i] .. vertexOffsets[i + 1]]`.
 
 ### Volume-Optimal Cycles
 
@@ -848,6 +853,8 @@ the smallest volume, and that volume as a list of top-dimensional simplices.
 `computeVolumeOptimalCyclesMergeTree` for every finite pair at once.
 
 ```typescript
+import { flatten, materialize } from './dist/persistent_cohomology.js';
+
 // A hollow tetrahedron: the last triangle closes the shell at 3, the solid
 // fills it at 4, so H2 has one bar (3, 4).
 const simplices = [
@@ -868,7 +875,10 @@ const simplices = [
   { vertices: [0, 1, 2, 3], filtration: 4 }
 ];
 
-const [shell] = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 3);
+// The complex goes in as typed arrays (flatten() a list) and the cycles come
+// back as typed arrays (VolumeOptimalCycles); materialize() builds the objects.
+const complex = flatten(simplices);
+const [shell] = materialize(gudhi.computeVolumeOptimalCyclesMergeTree(complex, 3));
 console.log(shell.found);            // true
 console.log(shell.method);           // 'merge_tree'
 console.log(shell.dimension);        // 2
@@ -878,16 +888,15 @@ console.log(shell.cycleSimplices);   // [[0,1,2],[0,1,3],[0,2,3],[1,2,3]]
 console.log(shell.volumeSimplices);  // [[0,1,2,3]]
 
 // The same answer for one pair you already have from computePersistence:
-const one = gudhi.computeVolumeOptimalCycle(simplices, 3, 3, 4);
+const [one] = materialize(gudhi.computeVolumeOptimalCycle(complex, 3, 3, 4));
 ```
 
 `cycleSimplices` is the boundary you draw; `volumeSimplices` is what it
 encloses. `found` is `false` when the pair has no merge-tree answer, in which
 case the other fields are empty rather than wrong.
 
-The complex can also be given as typed arrays: a builder's result as it
-comes, or your own `{ vertices, offsets, filtrations }`. Points in, cycles
-out, without a `Simplex` object in between:
+A builder's result goes in as it comes. Points in, cycles out, without a
+`Simplex` object in between:
 
 ```typescript
 // A regular tetrahedron: its four faces close a cavity at squared radius 1/3,
@@ -899,9 +908,11 @@ const points3d = [
   { x: 0.5, y: Math.sqrt(3) / 6, z: Math.sqrt(2 / 3), weight: 0 }
 ];
 const alpha = gudhi.computeWeightedAlphaComplex(points3d);
-const [cavity] = gudhi.computeVolumeOptimalCyclesMergeTree(alpha, 3);
-console.log(cavity.birth, cavity.death);  // 0.3333333333333333 0.375
-console.log(cavity.volumeSimplices);      // [[0,1,2,3]]
+const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(alpha, 3);
+console.log(cycles.births, cycles.deaths); // Float64Array [0.3333333333333333] Float64Array [0.375]
+console.log(cycles.volumeVertices);        // Int32Array [0, 1, 2, 3]: one row of n + 1 = 4 ids
+const [cavity] = materialize(cycles);
+console.log(cavity.volumeSimplices);       // [[0,1,2,3]]
 ```
 
 ### Fused build + persistence, and complex handles
@@ -947,9 +958,6 @@ returns the number of complexes still held. A Rips handle keeps the clique
 enumeration and computes the order and the facets on its first
 `persistence()` or `simplices()`.
 
-`computeEuclideanWitnessComplex` returns its complex as typed arrays too (in
-`.flat`, with `.simplices` built on first read), and the volume-optimal-cycle
-methods take a complex as typed arrays.
 
 The fused and handle paths of the builders that use GUDHI's simplex tree
 compute persistence on the builder's own tree after lowering any face whose
@@ -1053,6 +1061,32 @@ interface PipelineResult<E> {
   extras: E;                           // k-fold mosaic, box grid and diagnostics, ...
 }
 
+// Volume-optimal cycles: result r is the pair (births[r], deaths[r])
+interface VolumeOptimalCycles {
+  dimension: number;               // homology dimension, ambientDim - 1
+  method: string;                  // 'merge_tree'
+  births: Float64Array;
+  deaths: Float64Array;
+  found: Uint8Array;               // 0: no merge-tree answer, empty lists
+  volumeOffsets: Uint32Array;      // rows of volumeVertices (n + 1 ids each) per result
+  volumeVertices: Int32Array;
+  boundaryOffsets: Uint32Array;    // rows of boundaryVertices (n ids each) per result
+  boundaryVertices: Int32Array;
+  cycleVertexOffsets: Uint32Array; // the cycle's distinct vertices per result
+  cycleVertices: Int32Array;
+}
+
+// Rips representatives: representative i stands for pair pairIndex[i]
+interface RipsRepresentatives {
+  kind: 'cycles' | 'cocycles';
+  pairs: Float64Array;             // [dimension, birth, death] * m
+  pairIndex: Uint32Array;
+  simplexOffsets: Uint32Array;     // simplices of representative i (and their coefficients)
+  vertexOffsets: Uint32Array;      // their vertex ids, dimension + 1 per simplex
+  vertices: Int32Array;
+  coefficients: Int32Array;        // in (-modulus/2, modulus/2]
+}
+
 // The object forms materialize() builds
 interface PersistencePair {
   dimension: number;    // 0=components, 1=loops, 2=voids
@@ -1064,13 +1098,11 @@ interface Simplex {
   filtration: number;   // Filtration value
 }
 
-// Object result of the Čech, ellipsoidal Čech and witness builders
-interface AlphaComplexResult {
-  simplices: Simplex[];
-  vertices: number;
-  dimension: number;
-  dimensionCounts: Record<number, number>;
-}
+// materialize() of VolumeOptimalCycles / RipsRepresentatives:
+// VolumeOptimalCycleResult { dimension, birth, death, cycleVertices,
+//   cycleSimplices, volumeSimplices, found, method } and
+// RipsRepresentative { pairIndex, dimension, birth, death, simplices,
+//   coefficients, vertices }
 
 // Zigzag persistence types
 interface ZigzagOperation {
@@ -1101,38 +1133,38 @@ interface FilteredZigzagBar {
 
 ### Methods of `GudhiPersistentCohomology`
 
-All 65 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
+All 62 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
 
 #### Simplicial complexes
 
-Builders that return a filtered complex, as typed arrays (`{ vertices, offsets, filtrations }`; the Čech, ellipsoidal Čech and witness builders still return `{ simplices }` objects). Read the filtration convention in each entry before comparing diagrams across builders: they do not all use the same scale.
+Builders that return a filtered complex as typed arrays (`{ vertices, offsets, filtrations }`, plus the builder's extras; `materialize()` gives the `Simplex[]`, `flatComplexStats()` the counts). Read the filtration convention in each entry before comparing diagrams across builders: they do not all use the same scale.
 
 ##### `computeCechComplex(points, dimension, maxRadius, maxSimplexDimension?)`
 
 ```typescript
-computeCechComplex(points: number[], dimension: number, maxRadius: number, maxSimplexDimension: number = 3): AlphaComplexResult
+computeCechComplex(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): ComplexResult
 ```
 
-Compute Čech complex from point cloud. Uses the minimal enclosing ball (MEB) radius for filtration (exact geometry).
+The Čech complex of a point cloud, as typed arrays: every vertex set whose minimal enclosing ball (MEB) has radius `<= maxRadius`, up to `maxSimplexDimension`, valued by that radius (exact geometry; a radius, not squared), in GUDHI's simplex-tree order.
 
 Parameters:
 
-- `points: number[]` — Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+- `points: number[] | Float64Array` — Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...] (a plain array or a Float64Array)
 - `dimension: number` — Spatial dimension (2 for 2D, 3 for 3D, etc.)
 - `maxRadius: number` — Maximum MEB radius threshold
 - `maxSimplexDimension: number` (optional, default `3`) — Maximum simplex dimension (default: 3)
 
-Returns `AlphaComplexResult`
+Returns `ComplexResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
 
 ##### `computeDelaunayCechComplex(points, dimension, maxRadius, maxSimplexDimension?)`
 
 ```typescript
-computeDelaunayCechComplex(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): AlphaComplexResult
+computeDelaunayCechComplex(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): ComplexResult
 ```
 
-Compute the Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices — for a simplex of both complexes, the radius `computeCechComplex` gives it, bit for bit. Its persistence diagram is the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), from a far smaller complex; `computeCechPipeline` and `buildCechComplexHandle` use it.
+The Delaunay–Čech complex of points in dimension 1, 2 or 3, as typed arrays (GUDHI's filtration order): every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices — for a simplex of both complexes, the radius `computeCechComplex` gives it, bit for bit. Its persistence diagram is the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), from a far smaller complex; `computeCechPipeline` and `buildCechComplexHandle` use it.
 
 Parameters:
 
@@ -1141,9 +1173,9 @@ Parameters:
 - `maxRadius: number` — Largest enclosing-ball radius kept (a radius, not squared; `Infinity` keeps the whole triangulation)
 - `maxSimplexDimension: number` (optional, default `3`) — Largest simplex dimension kept (default: 3; the triangulation has none above `dimension`)
 
-Returns `AlphaComplexResult`
+Returns `ComplexResult`
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**, **Flat typed-array ABI**
 
 ##### `computeEllipsoidRipsComplex(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
 
@@ -1169,7 +1201,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ell
 ##### `computeEllipsoidCechComplex(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
 
 ```typescript
-computeEllipsoidCechComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): AlphaComplexResult
+computeEllipsoidCechComplex(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): ComplexResult
 ```
 
 Compute the ellipsoidal Čech complex — a **true nerve** — from a point cloud (arXiv:2606.01548, Giunti-Hill-Ye).
@@ -1183,9 +1215,9 @@ Parameters:
 - `maxSimplexDimension: number` (optional, default `2`) — Maximum simplex dimension (default: 2)
 - `maxFiltration: number` (optional) — Optional cutoff on the filtration value, in the same Rips-comparable units as the output. Omit for no cutoff.
 
-Returns `AlphaComplexResult`
+Returns `ComplexResult` — The complex as typed arrays, in GUDHI's simplex-tree order.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Ellipsoidal Čech solver**, **Ellipsoidal Čech: filtration monotonicity**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Ellipsoidal Čech solver**, **Ellipsoidal Čech: filtration monotonicity**, **Flat typed-array ABI**
 
 ##### `computeEllipsoidGeometry(points, dimension, neighborhoodSize, axesMode)`
 
@@ -1271,7 +1303,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box fi
 ##### `computeEuclideanWitnessComplex(points, dimension, numLandmarks, maxAlphaSquare, maxSimplexDimension?)`
 
 ```typescript
-computeEuclideanWitnessComplex(points: number[] | Float64Array, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension: number = 3): AlphaComplexResult & { readonly flat: FlatSimplices }
+computeEuclideanWitnessComplex(points: number[] | Float64Array, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension: number = 3): ComplexResult
 ```
 
 Compute the Euclidean (weak) witness complex from a point cloud. Landmarks are chosen from the points by deterministic farthest-point sampling (not random); the same input always produces the same landmark set and complex.
@@ -1284,7 +1316,7 @@ Parameters:
 - `maxAlphaSquare: number` — Maximum squared relaxation parameter (GUDHI's alpha^2)
 - `maxSimplexDimension: number` (optional, default `3`) — Maximum simplex dimension (default: 3)
 
-Returns `AlphaComplexResult & { readonly flat: FlatSimplices }`
+Returns `ComplexResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Witness**, **Flat typed-array ABI**
 
@@ -1381,7 +1413,7 @@ Returns `{ image: number[]; width: number; height: number; bounds: { birthMin: n
 
 #### Rips
 
-`computeRipsComplex*` build the complex in the Rust core by clique enumeration (GUDHI `Rips_complex` simplices and values, no simplex tree), as typed arrays. `computeRipsPersistence*` compute the diagram directly, without a complex, with the same core; the values are GUDHI's. `computeRipsPersistenceWithRepresentatives*` (Rust core) return the same pairs plus a representative cycle (finite pairs) or cocycle (every pair) per pair.
+`computeRipsComplex*` build the complex in the Rust core by clique enumeration (GUDHI `Rips_complex` simplices and values, no simplex tree), as typed arrays. `computeRipsPersistence*` compute the diagram directly, without a complex, with the same core; the values are GUDHI's. `computeRipsPersistenceWithRepresentatives*` (Rust core) return the same pairs plus a representative cycle (finite pairs) or cocycle (every pair) per pair, as typed arrays (`RipsRepresentatives`; `materialize()` gives the objects).
 
 ##### `computeRipsComplex(points, dimension, maxEdgeLength, maxSimplexDimension?)`
 
@@ -1464,7 +1496,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rust core**, **R
 ##### `computeRipsPersistenceWithRepresentatives(points, dimension, maxDim, threshold?, modulus?, options?)`
 
 ```typescript
-computeRipsPersistenceWithRepresentatives(points: number[] | Float64Array, dimension: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2, options: RipsRepresentativesOptions = {}): RipsRepresentativesResult
+computeRipsPersistenceWithRepresentatives(points: number[] | Float64Array, dimension: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2, options: RipsRepresentativesOptions = {}): RipsRepresentatives
 ```
 
 Vietoris–Rips persistence with a representative for every pair of the requested dimensions, computed by the Rust core inside this module.
@@ -1478,14 +1510,14 @@ Parameters:
 - `modulus: number` (optional, default `2`) — Prime coefficient field, in [2, 46337] (default 2).
 - `options: RipsRepresentativesOptions` (optional, default `{}`) — `{ kind: 'cycles' | 'cocycles', dimensions?: number[] }`; `dimensions` defaults to `0..maxDim` and `[]` returns the diagram alone.
 
-Returns `RipsRepresentativesResult`
+Returns `RipsRepresentatives` — `RipsRepresentatives`: the pairs as a Float64Array `[dimension, birth, death] * m` and the representatives as typed arrays (`materialize(result)` gives the `RipsRepresentative[]`, `materialize(result.pairs)` the pairs).
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representatives**
 
 ##### `computeRipsPersistenceWithRepresentativesFromDistanceMatrix(distanceMatrix, numPoints, maxDim, threshold?, modulus?, options?)`
 
 ```typescript
-computeRipsPersistenceWithRepresentativesFromDistanceMatrix(distanceMatrix: number[] | Float64Array, numPoints: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2, options: RipsRepresentativesOptions = {}): RipsRepresentativesResult
+computeRipsPersistenceWithRepresentativesFromDistanceMatrix(distanceMatrix: number[] | Float64Array, numPoints: number, maxDim: number, threshold: number = Number.POSITIVE_INFINITY, modulus: number = 2, options: RipsRepresentativesOptions = {}): RipsRepresentatives
 ```
 
 `computeRipsPersistenceWithRepresentatives` for a dense row-major `numPoints x numPoints` distance matrix: only the strict lower triangle is read, `Infinity` entries are absent edges, distances must be non-negative (as `computeRipsPersistenceFromDistanceMatrix`).
@@ -1499,7 +1531,7 @@ Parameters:
 - `modulus: number` (optional, default `2`)
 - `options: RipsRepresentativesOptions` (optional, default `{}`)
 
-Returns `RipsRepresentativesResult`
+Returns `RipsRepresentatives`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representatives**
 
@@ -1729,41 +1761,41 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **k-fold c
 
 #### Volume-optimal cycles
 
-Inverse persistent homology: given a pair, the cycle that bounds the smallest volume. Merge-tree path only — (n-1)-homology on convex triangulations in R^n.
+Inverse persistent homology: given a pair, the cycle that bounds the smallest volume. Merge-tree path only — (n-1)-homology on convex triangulations in R^n. The complex goes in as typed arrays (as a builder returns it; `flatten()` a `Simplex[]`) and the cycles come back as typed arrays (`VolumeOptimalCycles`; `materialize()` gives the objects).
 
-##### `computeVolumeOptimalCycle(simplices, ambientDim, birth, death)`
+##### `computeVolumeOptimalCycle(complex, ambientDim, birth, death)`
 
 ```typescript
-computeVolumeOptimalCycle(simplices: VolumeOptimalCycleInput, ambientDim: number, birth: number, death: number): VolumeOptimalCycleResult
+computeVolumeOptimalCycle(complex: ComplexLike, ambientDim: number, birth: number, death: number): VolumeOptimalCycles
 ```
 
 Experimental: volume-optimal cycle for one finite (ambientDim − 1) persistence pair via the merge-tree / Alexander-duality path (Obayashi 2018 §5, arXiv:1712.05103). Clean-room MIT implementation — no HomCloud code.
 
 Parameters:
 
-- `simplices: VolumeOptimalCycleInput` — Filtered simplices (vertices + filtration), or their flat form
+- `complex: ComplexLike` — The complex, `{ vertices, offsets, filtrations }`
 - `ambientDim: number` — Ambient dimension n (homology dimension is n − 1)
 - `birth: number` — Target birth filtration value
 - `death: number` — Target death filtration value (must be finite)
 
-Returns `VolumeOptimalCycleResult`
+Returns `VolumeOptimalCycles` — One result as `VolumeOptimalCycles` typed arrays: the pair's cycle, or the target echoed with `found[0] === 0` (`materialize(result)[0]` is the `VolumeOptimalCycleResult`).
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Volume-optimal cycles**
 
-##### `computeVolumeOptimalCyclesMergeTree(simplices, ambientDim)`
+##### `computeVolumeOptimalCyclesMergeTree(complex, ambientDim)`
 
 ```typescript
-computeVolumeOptimalCyclesMergeTree(simplices: VolumeOptimalCycleInput, ambientDim: number): VolumeOptimalCycleResult[]
+computeVolumeOptimalCyclesMergeTree(complex: ComplexLike, ambientDim: number): VolumeOptimalCycles
 ```
 
-Experimental: all finite (ambientDim − 1) volume-optimal cycles from the merge-tree (Obayashi 2018 Algorithm 3), sorted by (birth, death). Takes the same complex forms as computeVolumeOptimalCycle.
+Experimental: all finite (ambientDim − 1) volume-optimal cycles from the merge-tree (Obayashi 2018 Algorithm 3), sorted by (birth, death), as `VolumeOptimalCycles` typed arrays (`materialize()` gives the `VolumeOptimalCycleResult[]`). Takes the complex as computeVolumeOptimalCycle does; an empty complex has no cycle.
 
 Parameters:
 
-- `simplices: VolumeOptimalCycleInput`
+- `complex: ComplexLike`
 - `ambientDim: number`
 
-Returns `VolumeOptimalCycleResult[]`
+Returns `VolumeOptimalCycles`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Volume-optimal cycles**
 
@@ -1882,7 +1914,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**
 
 #### Fused build + persistence, and complex handles
 
-The same complexes and pairs as the builders and `computePersistence` (one exception: for points in dimension 1 to 3 `computeCechPipeline` and `buildCechComplexHandle` hold the Delaunay–Čech complex, whose diagram is the Čech diagram). `compute*Pipeline` builds the complex and its persistence in one call (`{ pairs, complex, extras }`) and copies the complex out only with `{ withSimplices: true }`. `build*Handle` keeps the complex in wasm until `dispose()`; the wasm heap is invisible to the JS collector, so dispose (or `using`) is the contract and the finalizer is only a net. The Čech builders' `*Flat` methods remain until their branch merges them into the builders.
+The same complexes and pairs as the builders and `computePersistence` (one exception: for points in dimension 1 to 3 `computeCechPipeline` and `buildCechComplexHandle` hold the Delaunay–Čech complex, whose diagram is the Čech diagram). `compute*Pipeline` builds the complex and its persistence in one call (`{ pairs, complex, extras }`) and copies the complex out only with `{ withSimplices: true }`. `build*Handle` keeps the complex in wasm until `dispose()`; the wasm heap is invisible to the JS collector, so dispose (or `using`) is the contract and the finalizer is only a net.
 
 ##### `computeRipsPipeline(points, dimension, maxEdgeLength, maxSimplexDimension?, coeffField?, options?)`
 
@@ -1960,29 +1992,10 @@ Returns `ComplexHandle`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Flat typed-array ABI**
 
-##### `computeCechComplexFlat(points, dimension, maxRadius, maxSimplexDimension?)`
-
-```typescript
-computeCechComplexFlat(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): LazyComplexResult
-```
-
-Same complex as `computeCechComplex` (the full Čech complex), returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`).
-
-Parameters:
-
-- `points: number[] | Float64Array`
-- `dimension: number`
-- `maxRadius: number`
-- `maxSimplexDimension: number` (optional, default `3`)
-
-Returns `LazyComplexResult`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
-
 ##### `computeCechPipeline(points, dimension, maxRadius, maxSimplexDimension?, coeffField?, options?)`
 
 ```typescript
-computeCechPipeline(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+computeCechPipeline(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3, coeffField: number = 2, options: PipelineOptions = {}): PipelineResult
 ```
 
 Persistence of the Čech complex in one wasm call. For points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the Čech diagram (`computeDelaunayCechPipeline`; `{ withSimplices: true }` returns that complex); above dimension 3 on the full Čech complex (`computeCechComplex`), each face lowered to its smallest coface first, so the one-ulp facet/coface inversions that builder can emit (which `computePersistence` refuses) are reduced as GUDHI's `insert_simplex_and_subfaces` reads them (see WASM_HONESTY.md).
@@ -1996,7 +2009,7 @@ Parameters:
 - `coeffField: number` (optional, default `2`)
 - `options: PipelineOptions` (optional, default `{}`)
 
-Returns `PipelineFlatResult`
+Returns `PipelineResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
 
@@ -2018,25 +2031,6 @@ Parameters:
 Returns `ComplexHandle`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**, **Čech: filtration monotonicity**, **Flat typed-array ABI**
-
-##### `computeDelaunayCechComplexFlat(points, dimension, maxRadius, maxSimplexDimension?)`
-
-```typescript
-computeDelaunayCechComplexFlat(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): ComplexResult
-```
-
-Same complex as `computeDelaunayCechComplex`, returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`).
-
-Parameters:
-
-- `points: number[] | Float64Array`
-- `dimension: number`
-- `maxRadius: number`
-- `maxSimplexDimension: number` (optional, default `3`)
-
-Returns `ComplexResult`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Flat typed-array ABI**
 
 ##### `computeDelaunayCechPipeline(points, dimension, maxRadius, maxSimplexDimension?, coeffField?, options?)`
 
@@ -2122,31 +2116,10 @@ Returns `ComplexHandle`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Flat typed-array ABI**
 
-##### `computeEllipsoidCechComplexFlat(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?)`
-
-```typescript
-computeEllipsoidCechComplexFlat(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number): LazyComplexResult
-```
-
-Same complex as `computeEllipsoidCechComplex`, returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`).
-
-Parameters:
-
-- `points: number[]`
-- `dimension: number`
-- `neighborhoodSize: number`
-- `axesMode: EllipsoidAxesMode`
-- `maxSimplexDimension: number` (optional, default `2`)
-- `maxFiltration: number` (optional)
-
-Returns `LazyComplexResult`
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Flat typed-array ABI**
-
 ##### `computeEllipsoidCechPipeline(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension?, maxFiltration?, coeffField?, options?)`
 
 ```typescript
-computeEllipsoidCechPipeline(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineFlatResult
+computeEllipsoidCechPipeline(points: number[], dimension: number, neighborhoodSize: number, axesMode: EllipsoidAxesMode, maxSimplexDimension: number = 2, maxFiltration?: number, coeffField: number = 2, options: PipelineOptions = {}): PipelineResult
 ```
 
 `computeEllipsoidCechComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`.
@@ -2162,7 +2135,7 @@ Parameters:
 - `coeffField: number` (optional, default `2`)
 - `options: PipelineOptions` (optional, default `{}`)
 
-Returns `PipelineFlatResult`
+Returns `PipelineResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Flat typed-array ABI**
 

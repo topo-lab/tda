@@ -94,8 +94,10 @@ function buildBarcode(pairs, dims, displayMax) {
 /**
  * The list with every face lowered to the smallest value among its cofaces.
  * computePersistence takes monotone complexes only, and the Čech builders can
- * emit a face one ulp above a coface; this is the lowering computeCechPipeline
- * applies (and the old computePersistence applied to every list).
+ * emit a face one ulp above a coface where the input's ties are not exact in
+ * double precision; this is the lowering computeCechPipeline applies to the
+ * full Čech complex (points in dimension 4 and up; below, it computes on the
+ * Delaunay–Čech complex) and the old computePersistence applied to every list.
  */
 function lowerToCofaceMinimum(simplices) {
   const key = (vs) => [...vs].sort((a, b) => a - b).join(',');

@@ -100,7 +100,7 @@ describe('The representative path agrees with the GUDHI Rips path on the fixture
         const complex = g.computeRipsComplex(pts, dim, threshold, c.maxDim + 1);
         const gudhi = norm(materialize(g.computePersistence(complex, 2)), threshold, c.maxDim);
         const reps = norm(
-          g.computeRipsPersistenceWithRepresentatives(pts, dim, c.maxDim, threshold, 2, { dimensions: [] }).pairs,
+          materialize(g.computeRipsPersistenceWithRepresentatives(pts, dim, c.maxDim, threshold, 2, { dimensions: [] }).pairs),
           threshold,
           c.maxDim
         );
@@ -126,9 +126,9 @@ describe('The representative path agrees with the GUDHI Rips path on the fixture
         D[i * n + j] = Math.sqrt(s);
       }
     }
-    const fromPoints = norm(g.computeRipsPersistenceWithRepresentatives(pts, dim, 1, 1.2, 2, { dimensions: [] }).pairs, 1.2, 1);
+    const fromPoints = norm(materialize(g.computeRipsPersistenceWithRepresentatives(pts, dim, 1, 1.2, 2, { dimensions: [] }).pairs), 1.2, 1);
     const fromMatrix = norm(
-      g.computeRipsPersistenceWithRepresentativesFromDistanceMatrix(D, n, 1, 1.2, 2, { dimensions: [] }).pairs, 1.2, 1
+      materialize(g.computeRipsPersistenceWithRepresentativesFromDistanceMatrix(D, n, 1, 1.2, 2, { dimensions: [] }).pairs), 1.2, 1
     );
     assert.ok(fromPoints.length > 0);
     assert.ok(same(fromPoints, fromMatrix));

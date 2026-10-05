@@ -2,11 +2,14 @@
  * The typed-array forms every builder and persistence method returns, and the
  * helpers around them.
  *
- *   FlatSimplices  { vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array }
- *                  CSR layout: simplex i is vertices[offsets[i] .. offsets[i + 1]),
- *                  its vertex ids in decreasing order, entered at filtrations[i].
- *   CubicalCells   { shape, cells: Uint32Array, dimensions: Uint8Array, filtrations: Float64Array }
- *   pairs          Float64Array [dimension, birth, death] * m
+ *   FlatSimplices        { vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array }
+ *                        CSR layout: simplex i is vertices[offsets[i] .. offsets[i + 1]),
+ *                        its vertex ids in decreasing order, entered at filtrations[i].
+ *   CubicalCells         { shape, cells: Uint32Array, dimensions: Uint8Array, filtrations: Float64Array }
+ *   pairs                Float64Array [dimension, birth, death] * m
+ *   VolumeOptimalCycles  the volume-optimal cycles, CSR per result (persistent_cohomology_types.ts)
+ *   RipsRepresentatives  the pairs and their representatives, CSR per representative
+ *                        (persistent_cohomology_types.ts)
  *
  * The simplex order. Every builder lists its simplices in a filtration order
  * (values non-decreasing, every face before its cofaces). The Rips builders
@@ -20,16 +23,23 @@
  *      dimension).
  * It depends on the complex only, not on how its simplices were listed, so
  * the pairs of `computePersistence` come out in the same order for any
- * listing of the same complex. Weighted alpha and the builders that still go
- * through GUDHI's simplex tree (k-fold, ellipsoid, wing, box, Čech, witness)
- * list GUDHI's order (value, then reverse lexicographic across dimensions),
- * also a filtration order. Cubical cells come in GUDHI's bitmap order (value,
- * dimension, bitmap position).
+ * listing of the same complex. Weighted alpha, Delaunay–Čech and the
+ * builders that still go through GUDHI's simplex tree (k-fold, ellipsoid,
+ * wing, box, Čech, witness) list GUDHI's order (value, then reverse
+ * lexicographic across dimensions), also a filtration order. Cubical cells
+ * come in GUDHI's bitmap order (value, dimension, bitmap position).
  *
- * Objects (`Simplex[]`, `PersistencePair[]`) are built only on request, by
- * `materialize()`; `flatten()` turns a `Simplex[]` back into a complex.
+ * Objects (`Simplex[]`, `PersistencePair[]`, `VolumeOptimalCycleResult[]`,
+ * `RipsRepresentative[]`) are built only on request, by `materialize()`;
+ * `flatten()` turns a `Simplex[]` back into a complex.
  */
-import type { PersistencePair } from './persistent_cohomology_types.js';
+import type {
+  PersistencePair,
+  RipsRepresentative,
+  RipsRepresentatives,
+  VolumeOptimalCycleResult,
+  VolumeOptimalCycles
+} from './persistent_cohomology_types.js';
 import type { Simplex } from './types.js';
 
 /** A filtered simplicial complex as three typed arrays (CSR). */
@@ -54,13 +64,6 @@ export interface ComplexLike {
 
 /** A builder's result: the complex, plus whatever the builder reports beside it. */
 export type ComplexResult<Extra extends object = object> = FlatSimplices & Extra;
-
-/**
- * @deprecated The name the Čech builders' `*Flat` methods still declare (they
- * belong to another branch); it is now plain `ComplexResult`, typed arrays
- * only, with no lazy `.simplices`.
- */
-export type LazyComplexResult<Extra extends object = object> = ComplexResult<Extra>;
 
 /**
  * Every cell of a T-construction cubical complex, in GUDHI's bitmap order
@@ -101,14 +104,86 @@ export function simplexVertices(flat: FlatSimplices, i: number): number[] {
   }
 }
 
+/** Rows of `width` ids from flat `values`, rows [from, to). */
+function idRows(values: Int32Array, from: number, to: number, width: number): number[][] {
+  const out: number[][] = [];
+  for (let s = from; s < to; s++) {
+    const row: number[] = [];
+    for (let j = s * width; j < (s + 1) * width; j++) row.push(values[j]!);
+    out.push(row);
+  }
+  return out;
+}
+
+/** Volume-optimal cycles as result objects, in the arrays' order. */
+function materializeCycles(cycles: VolumeOptimalCycles): VolumeOptimalCycleResult[] {
+  const { dimension, births, deaths, found, method } = cycles;
+  // Volume rows are (dimension + 2)-simplices of the ambient dimension n =
+  // dimension + 1, boundary rows its (dimension + 1)-vertex facets.
+  const ambientDim = dimension + 1;
+  const out: VolumeOptimalCycleResult[] = [];
+  for (let r = 0; r < births.length; r++) {
+    out.push({
+      dimension,
+      birth: births[r]!,
+      death: deaths[r]!,
+      cycleVertices: Array.from(cycles.cycleVertices.subarray(cycles.cycleVertexOffsets[r]!, cycles.cycleVertexOffsets[r + 1]!)),
+      cycleSimplices: idRows(cycles.boundaryVertices, cycles.boundaryOffsets[r]!, cycles.boundaryOffsets[r + 1]!, ambientDim),
+      volumeSimplices: idRows(cycles.volumeVertices, cycles.volumeOffsets[r]!, cycles.volumeOffsets[r + 1]!, ambientDim + 1),
+      found: found[r] === 1,
+      method
+    });
+  }
+  return out;
+}
+
+/** Rips representatives as objects, in pair order. */
+function materializeRepresentatives(result: RipsRepresentatives): RipsRepresentative[] {
+  const { pairs, pairIndex, simplexOffsets, vertexOffsets, vertices, coefficients } = result;
+  const out: RipsRepresentative[] = [];
+  for (let i = 0; i < pairIndex.length; i++) {
+    const p = pairIndex[i]!;
+    const dimension = pairs[3 * p]!;
+    const size = dimension + 1;
+    const simplices: number[][] = [];
+    const coefs: number[] = [];
+    let at = vertexOffsets[i]!;
+    for (let s = simplexOffsets[i]!; s < simplexOffsets[i + 1]!; s++) {
+      const simplex: number[] = [];
+      for (let k = 0; k < size; k++) simplex.push(vertices[at++]!);
+      simplices.push(simplex);
+      coefs.push(coefficients[s]!);
+    }
+    const touched = Array.from(new Set(vertices.subarray(vertexOffsets[i]!, vertexOffsets[i + 1]!)));
+    touched.sort((a, b) => a - b);
+    out.push({
+      pairIndex: p,
+      dimension,
+      birth: pairs[3 * p + 1]!,
+      death: pairs[3 * p + 2]!,
+      simplices,
+      coefficients: coefs,
+      vertices: touched
+    });
+  }
+  return out;
+}
+
 /**
  * Objects from typed arrays, built only when asked for: a complex as
- * `{ vertices, filtration }[]` (same order, same vertex order), or pairs as
- * `{ dimension, birth, death }[]`.
+ * `{ vertices, filtration }[]` (same order, same vertex order); pairs as
+ * `{ dimension, birth, death }[]`; volume-optimal cycles as
+ * `VolumeOptimalCycleResult[]`; Rips representatives as
+ * `RipsRepresentative[]` (in pair order; `materialize(result.pairs)` gives
+ * their pairs).
  */
 export function materialize(complex: FlatSimplices): Simplex[];
 export function materialize(pairs: Float64Array): PersistencePair[];
-export function materialize(input: FlatSimplices | Float64Array): Simplex[] | PersistencePair[] {
+export function materialize(cycles: VolumeOptimalCycles): VolumeOptimalCycleResult[];
+export function materialize(representatives: RipsRepresentatives): RipsRepresentative[];
+export function materialize(
+  input: FlatSimplices | Float64Array | VolumeOptimalCycles | RipsRepresentatives
+): Simplex[] | PersistencePair[] | VolumeOptimalCycleResult[] | RipsRepresentative[] {
   if (input instanceof Float64Array) {
     const pairs: PersistencePair[] = [];
     for (let i = 0; i + 2 < input.length; i += 3) {
@@ -116,6 +191,8 @@ export function materialize(input: FlatSimplices | Float64Array): Simplex[] | Pe
     }
     return pairs;
   }
+  if ('pairIndex' in input) return materializeRepresentatives(input);
+  if ('births' in input) return materializeCycles(input);
   const n = input.filtrations.length;
   const out: Simplex[] = [];
   for (let i = 0; i < n; i++) {
@@ -127,8 +204,8 @@ export function materialize(input: FlatSimplices | Float64Array): Simplex[] | Pe
 /**
  * A `{ vertices, filtration }[]` list as a flat complex (same order, vertex
  * lists as given): the inverse of `materialize()` on a complex, for feeding
- * object lists (the Čech and witness builders' `.simplices`, hand-written
- * lists) to the functions that take a complex. Vertex ids must be integers
+ * object lists (hand-written ones, or ones kept from `materialize()`) to the
+ * functions that take a complex. Vertex ids must be integers
  * that fit 32 bits and values numbers; anything else is refused here rather
  * than truncated by the Int32Array.
  */

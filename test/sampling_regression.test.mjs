@@ -12,7 +12,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 let shared;
 async function instance() {
@@ -28,8 +28,8 @@ test('sampling - deterministic farthest-point sampling produces stable output', 
   const gudhi = await instance();
   const points = [0, 0, 1, 0, 0.5, Math.sqrt(3) / 2];
   const result = gudhi.computeEuclideanWitnessComplex(points, 2, 3, 0.25, 2);
-  assert.ok(result.simplices.length > 0);
-  assert.ok(result.simplices.some((s) => s.vertices.length > 1));
+  assert.ok(materialize(result).length > 0);
+  assert.ok(materialize(result).some((s) => s.vertices.length > 1));
   gudhi.dispose();
 });
 
@@ -38,11 +38,11 @@ test('sampling - repeated call with same input produces identical landmarks', as
   const points = [0, 0, 1, 0, 0.5, Math.sqrt(3) / 2];
   const first = gudhi.computeEuclideanWitnessComplex(points, 2, 3, 0.25, 2);
   const second = gudhi.computeEuclideanWitnessComplex(points, 2, 3, 0.25, 2);
-  assert.strictEqual(first.simplices.length, second.simplices.length);
-  for (let i = 0; i < first.simplices.length; i++) {
+  assert.strictEqual(materialize(first).length, materialize(second).length);
+  for (let i = 0; i < materialize(first).length; i++) {
     assert.deepStrictEqual(
-      first.simplices[i].vertices.sort((a, b) => a - b),
-      second.simplices[i].vertices.sort((a, b) => a - b)
+      materialize(first)[i].vertices.sort((a, b) => a - b),
+      materialize(second)[i].vertices.sort((a, b) => a - b)
     );
   }
   gudhi.dispose();

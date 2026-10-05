@@ -61,6 +61,18 @@ function readBuildInfo() {
   }
 }
 
+/**
+ * Finite pairs of a computeRipsPersistence result: a Float64Array
+ * [dimension, birth, death] * m since the flat API, `{ pairs }` before (an
+ * older build passed with --dist).
+ */
+function finitePairs(result) {
+  if (!(result instanceof Float64Array)) return result.pairs.filter((pair) => Number.isFinite(pair.death)).length;
+  let n = 0;
+  for (let i = 2; i < result.length; i += 3) if (Number.isFinite(result[i])) n++;
+  return n;
+}
+
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
@@ -106,7 +118,7 @@ for (const testCase of CASES) {
   const cocycles = timed(reps({ kind: 'cocycles' }));
   const cocyclesH1 = timed(reps({ kind: 'cocycles', dimensions: [1] }));
 
-  const finite = pairsRun.result.pairs.filter((pair) => Number.isFinite(pair.death)).length;
+  const finite = finitePairs(pairsRun.result);
   const row = {
     fixture: testCase.file,
     n,

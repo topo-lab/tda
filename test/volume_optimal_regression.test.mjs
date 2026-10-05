@@ -22,6 +22,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GudhiPersistentCohomology, materialize, flatten } from '../dist/persistent_cohomology.js';
 
+// Since the integration of the flat API the volume-optimal-cycle methods take
+// the complex as typed arrays and return typed arrays (VolumeOptimalCycles);
+// these checks were written for Simplex[] in and objects out, so the calls go
+// through flatten() and materialize(). Expected values are unchanged.
+const asComplex = (simplices) => (Array.isArray(simplices) ? flatten(simplices) : simplices);
+const mergeTree = (g, simplices, ambientDim) =>
+  materialize(g.computeVolumeOptimalCyclesMergeTree(asComplex(simplices), ambientDim));
+const singleCycle = (g, simplices, ambientDim, birth, death) =>
+  materialize(g.computeVolumeOptimalCycle(asComplex(simplices), ambientDim, birth, death))[0];
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 let shared;
@@ -42,7 +52,7 @@ async function instance() {
 test('volume_optimal_cycle - rejects non-positive ambient dimension (merge tree)', async () => {
   const gudhi = await instance();
   assert.throws(
-    () => gudhi.computeVolumeOptimalCyclesMergeTree(
+    () => mergeTree(gudhi, 
       [{ vertices: [0], filtration: 0 }], 0
     ),
     /ambientDim/i
@@ -53,7 +63,7 @@ test('volume_optimal_cycle - rejects non-positive ambient dimension (merge tree)
 test('volume_optimal_cycle - single simplex with no pair returns empty array', async () => {
   const gudhi = await instance();
   assert.deepStrictEqual(
-    gudhi.computeVolumeOptimalCyclesMergeTree(
+    mergeTree(gudhi, 
       [{ vertices: [0], filtration: 0 }], 2
     ),
     []
@@ -77,7 +87,7 @@ test('volume_optimal_cycle - zero-persistence pair does NOT emit a cycle', async
     { vertices: [0, 2], filtration: 2 },
     { vertices: [0, 1, 2], filtration: 2 },
   ];
-  const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(triangle, 2);
+  const cycles = mergeTree(gudhi, triangle, 2);
   // No positive-lifetime pair exists here (the only H1 pair has birth=death=2),
   // so the result must be empty.
   assert.strictEqual(cycles.length, 0,
@@ -88,7 +98,7 @@ test('volume_optimal_cycle - zero-persistence pair does NOT emit a cycle', async
 test('volume_optimal_cycle - non-finite death is rejected', async () => {
   const gudhi = await instance();
   assert.throws(
-    () => gudhi.computeVolumeOptimalCycle(
+    () => singleCycle(gudhi, 
       [{ vertices: [0], filtration: 0 }], 2, 0, Number.POSITIVE_INFINITY
     ),
     /finite|infinite/i
@@ -99,7 +109,7 @@ test('volume_optimal_cycle - non-finite death is rejected', async () => {
 test('volume_optimal_cycle - empty single-query throws', async () => {
   const gudhi = await instance();
   assert.throws(
-    () => gudhi.computeVolumeOptimalCycle([], 2, 0, 1),
+    () => singleCycle(gudhi, [], 2, 0, 1),
     /empty/i
   );
   gudhi.dispose();
@@ -125,7 +135,7 @@ test('volume_optimal_cycle - fixture pair count matches WASM output', async () =
     const simplices = fix.filtration.simplices || fix.filtration.simplices || fix.simplices;
     assert.ok(simplices && simplices.length > 0, `fixture ${file} has simplices`);
 
-    const ours = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, fix.ambient_dim || 2);
+    const ours = mergeTree(gudhi, simplices, fix.ambient_dim || 2);
     const found = ours.filter((r) => r.found);
     assert.strictEqual(
       found.length,
@@ -178,7 +188,7 @@ test('volume_optimal_cycle - alpha complex finite pairs agree with persistence',
 
   const persistence = materialize(gudhi.computePersistence(flatten(simplices), 2))
     .filter((p) => p.dimension === 2 && p.death !== null && p.death > p.birth);
-  const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 3);
+  const cycles = mergeTree(gudhi, simplices, 3);
 
   assert.strictEqual(
     cycles.filter((c) => c.found && c.dimension === 2).length,

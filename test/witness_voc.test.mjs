@@ -6,16 +6,19 @@
  * inputs.mjs).
  *
  * What changed, and what "the same" means here:
- *   computeEuclideanWitnessComplex  returns typed arrays (`.flat`, lazy
- *       `.simplices`) instead of embind objects; nearest landmarks come from
+ *   computeEuclideanWitnessComplex  returns typed arrays (since the flat
+ *       API, merged: the arrays themselves; `materialize()` gives the
+ *       objects, `flatComplexStats()` the statistics) instead of embind objects; nearest landmarks come from
  *       the kd-tree (dims 2, 3) or a partial selection (other dims), only as
  *       far as the enumeration reads them; simplices live in a hash map
  *       instead of std::map<std::vector<int>, double>. The same set of
  *       simplices with the same value bits, and in fact the same list: same
  *       order, same vertex order within each simplex, same statistics.
- *   computeVolumeOptimalCycle(s)(MergeTree)  take Simplex[], flat arrays or a
- *       flat builder result; the complex crosses into wasm as three typed
- *       arrays and the cycles come back as typed arrays; the merge tree runs
+ *   computeVolumeOptimalCycle(s)(MergeTree)  take flat arrays or a flat
+ *       builder result (since the flat API a Simplex[] goes through
+ *       flatten()); the complex crosses into wasm as three typed arrays and
+ *       the cycles come back as typed arrays (`VolumeOptimalCycles`;
+ *       `materialize()` gives the result objects); the merge tree runs
  *       on hash maps and flat arrays instead of std::map<std::vector<int>>.
  *       The same results: every field, every value bit, the same order of
  *       results, of volume simplices and of boundary simplices.
@@ -48,8 +51,9 @@
  *  W9  the typed-array result in another order than the old object list
  *      (GUDHI filtration order, vertex order inside a simplex) ......... ordered
  *      digests, every case
- *  W10 lazy `.simplices`, `vertices`, `dimension`, `dimensionCounts` differ from
- *      the eager ones ..................................... compared with the oracle
+ *  W10 the objects and statistics differ from the eager ones (lazy `.simplices`,
+ *      `vertices`, `dimension`, `dimensionCounts`; since the flat API
+ *      `materialize()` and `flatComplexStats()`) ......... compared with the oracle
  *  W11 Float64Array and number[] input differ ................... ordered digests
  *  W12 refusals: dimension <= 0, length not a multiple, no point, numLandmarks
  *      < 1, maxAlphaSquare < 0, maxSimplexDimension < 0, NaN/Infinity
@@ -100,7 +104,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatten, flatComplexStats } from '../dist/persistent_cohomology.js';
 import { witnessCases, witnessErrorCases, vocCases, vocErrorCases } from './fixtures/witness_voc/inputs.mjs';
 import {
   complexDigest, simplicesToFlat, setDigest, fullComplex, errorMessage, vocSummary, vocRecord,
@@ -141,18 +145,19 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       const rec = oracle.witness[c.name];
       assert.ok(rec, `no oracle entry for ${c.name}`);
       const { value: r, ms: took } = ms(() => g.computeEuclideanWitnessComplex(...c.args));
-      assert.equal(setDigest(r.flat), rec.set, `${c.name}: set of (vertices, value bits)`);
-      assert.equal(complexDigest(r.flat), rec.ordered, `${c.name}: typed arrays in the old order`);
-      assert.equal(r.flat.filtrations.length, rec.count);
-      assert.equal(r.vertices, rec.vertices);
-      assert.equal(r.dimension, rec.dimension);
-      assert.deepEqual(r.dimensionCounts, rec.dimensionCounts);
-      assert.equal(complexDigest(simplicesToFlat(r.simplices)), rec.ordered, `${c.name}: lazy .simplices is the old list`);
-      if (rec.full) assert.deepEqual(fullComplex(r.flat), rec.full);
+      assert.equal(setDigest(r), rec.set, `${c.name}: set of (vertices, value bits)`);
+      assert.equal(complexDigest(r), rec.ordered, `${c.name}: typed arrays in the old order`);
+      assert.equal(r.filtrations.length, rec.count);
+      const stats = flatComplexStats(r);
+      assert.equal(stats.vertices, rec.vertices);
+      assert.equal(stats.dimension, rec.dimension);
+      assert.deepEqual(stats.dimensionCounts, rec.dimensionCounts);
+      assert.equal(complexDigest(simplicesToFlat(materialize(r))), rec.ordered, `${c.name}: materialize() is the old list`);
+      if (rec.full) assert.deepEqual(fullComplex(r), rec.full);
       report.checks += rec.full ? 7 : 6;
       if (c.typed) {
         const typed = g.computeEuclideanWitnessComplex(Float64Array.from(c.args[0]), ...c.args.slice(1));
-        assert.equal(complexDigest(typed.flat), rec.ordered, `${c.name}: Float64Array input`);
+        assert.equal(complexDigest(typed), rec.ordered, `${c.name}: Float64Array input`);
         report.checks++;
       }
       report.witness[c.name] = { count: rec.count, set: rec.set, ordered: rec.ordered, beforeMs: rec.recordMs, afterMs: took };
@@ -183,7 +188,8 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       // The input in its three forms (V9).
       let forms;
       if (c.simplices) {
-        forms = { objects: c.simplices, flat: simplicesToFlat(c.simplices) };
+        // A Simplex[] goes in through flatten() since the flat API.
+        forms = { objects: flatten(c.simplices), flat: simplicesToFlat(c.simplices) };
         assert.equal(complexDigest(forms.flat), rec.inputDigest, `${c.name}: input`);
       } else {
         // computeWeightedAlphaComplex returns the arrays the removed
@@ -193,13 +199,13 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
           `${c.name}: the alpha complex itself changed (an alpha-builder change, not a volume-optimal-cycle one)`);
         const { vertices, offsets, filtrations } = built;
         forms = { builderResult: built, flat: { vertices, offsets, filtrations } };
-        if (!c.large) forms.objects = materialize(built);
+        if (!c.large) forms.objects = flatten(materialize(built));
       }
       const timings = {};
       for (const [form, complex] of Object.entries(forms)) {
         const { value: all, ms: took } = ms(() => g.computeVolumeOptimalCyclesMergeTree(complex, c.ambientDim));
         timings[form] = took;
-        const summary = vocSummary(all, { full: Boolean(rec.all.results) });
+        const summary = vocSummary(materialize(all), { full: Boolean(rec.all.results) });
         assert.equal(summary.count, rec.all.count, `${c.name} (${form}): result count`);
         assert.equal(summary.set, rec.all.set, `${c.name} (${form}): results as sets`);
         assert.equal(summary.ordered, rec.all.ordered, `${c.name} (${form}): results in order`);
@@ -207,7 +213,8 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
         for (const q of rec.single) {
           const [birth, death] = q.query.map(fromBits);
           const one = g.computeVolumeOptimalCycle(complex, c.ambientDim, birth, death);
-          assert.deepEqual(vocRecord(one), q.result, `${c.name} (${form}): single pair ${birth}, ${death}`);
+          assert.equal(one.births.length, 1, `${c.name} (${form}): one result`);
+          assert.deepEqual(vocRecord(materialize(one)[0]), q.result, `${c.name} (${form}): single pair ${birth}, ${death}`);
         }
         report.checks += 3 + rec.single.length;
       }
@@ -224,10 +231,10 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       const want = oracle.vocErrors[c.name];
       const [birth, death] = c.single ?? [0, 1];
       if (want.all !== null) {
-        assert.equal(errorMessage(module, () => g.computeVolumeOptimalCyclesMergeTree(c.simplices, c.ambientDim)), want.all, `${c.name}: all`);
+        assert.equal(errorMessage(module, () => g.computeVolumeOptimalCyclesMergeTree(flatten(c.simplices), c.ambientDim)), want.all, `${c.name}: all`);
         report.checks++;
       }
-      assert.equal(errorMessage(module, () => g.computeVolumeOptimalCycle(c.simplices, c.ambientDim, birth, death)), want.single, `${c.name}: single`);
+      assert.equal(errorMessage(module, () => g.computeVolumeOptimalCycle(flatten(c.simplices), c.ambientDim, birth, death)), want.single, `${c.name}: single`);
       // The flat form of the same input is refused the same way.
       if (c.simplices.length > 0) {
         const flat = simplicesToFlat(c.simplices);
@@ -249,15 +256,18 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       [edge([NaN, 1]), 'simplices[2].vertices[0] must be an integer in [-2147483648, 2147483647], got NaN'],
       [[{ vertices: 'ab', filtration: 1 }], 'simplices[0].vertices must be an array of vertex ids'],
     ];
+    // Since the flat API a Simplex[] goes in through flatten(), which refuses
+    // these ids with the same messages; the methods refuse a Simplex[] itself.
     for (const [simplices, message] of cases) {
-      assert.equal(errorMessage(module, () => g.computeVolumeOptimalCyclesMergeTree(simplices, 1)), message);
-      assert.equal(errorMessage(module, () => g.computeVolumeOptimalCycle(simplices, 1, 0, 1)), message);
-      report.checks += 2;
+      assert.equal(errorMessage(module, () => g.computeVolumeOptimalCyclesMergeTree(flatten(simplices), 1)), message);
+      assert.equal(errorMessage(module, () => g.computeVolumeOptimalCycle(flatten(simplices), 1, 0, 1)), message);
+      assert.match(errorMessage(module, () => g.computeVolumeOptimalCyclesMergeTree(simplices, 1)), /use flatten\(\)/);
+      report.checks += 3;
     }
     // -1 and other negative ids are ordinary vertex ids here (no simplex tree):
     // two vertices born at 0 and joined at 1 are one H0 pair, as with ids 0, 1.
     const negative = [{ vertices: [-1], filtration: 0 }, { vertices: [-2], filtration: 0 }, { vertices: [-2, -1], filtration: 1 }];
-    const [only] = g.computeVolumeOptimalCyclesMergeTree(negative, 1);
+    const [only] = materialize(g.computeVolumeOptimalCyclesMergeTree(flatten(negative), 1));
     assert.deepEqual([only.birth, only.death, only.volumeSimplices, only.cycleSimplices], [0, 1, [[-2, -1]], [[-2], [-1]]]);
   });
 
@@ -274,7 +284,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       `${prefix}volume_optimal_cycle: filtration values must be finite`);
     assert.equal(errorMessage(module, () => g.computeVolumeOptimalCycle({ vertices: new Int32Array(0), offsets: Uint32Array.of(0), filtrations: new Float64Array(0) }, 1, 0, 1)),
       'Cannot compute volume-optimal cycle from empty complex');
-    assert.deepEqual(g.computeVolumeOptimalCyclesMergeTree({ vertices: new Int32Array(0), offsets: Uint32Array.of(0), filtrations: new Float64Array(0) }, 1), []);
+    assert.deepEqual(materialize(g.computeVolumeOptimalCyclesMergeTree({ vertices: new Int32Array(0), offsets: Uint32Array.of(0), filtrations: new Float64Array(0) }, 1)), []);
     report.checks += 6;
   });
 });

@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 test('computeCechComplex - 2D triangle example', async () => {
   console.log('\n' + '='.repeat(70));
@@ -43,12 +43,12 @@ test('computeCechComplex - 2D triangle example', async () => {
   console.log('\n' + '-'.repeat(70));
   console.log('Results:');
   console.log('-'.repeat(70));
-  console.log('Total simplices:', result.simplices.length);
+  console.log('Total simplices:', materialize(result).length);
 
   // Count by dimension
   const counts = { 0: 0, 1: 0, 2: 0 };
 
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const dim = s.vertices.length - 1;
     if (dim in counts) counts[dim]++;
   }
@@ -58,7 +58,7 @@ test('computeCechComplex - 2D triangle example', async () => {
   console.log('2-simplices (triangles):', counts[2]);
 
   console.log('\nAll simplices:');
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const vertStr = s.vertices.join(' ').padEnd(10);
     console.log(`  (${vertStr}) -> [${s.filtration.toFixed(6)}]`);
   }
@@ -66,7 +66,7 @@ test('computeCechComplex - 2D triangle example', async () => {
   console.log('='.repeat(70) + '\n');
 
   // Assertions
-  assert.ok(result.simplices.length >= 3, 'Should have at least 3 vertices');
+  assert.ok(materialize(result).length >= 3, 'Should have at least 3 vertices');
   assert.strictEqual(counts[0], 3, 'Should have 3 vertices');
 
   // With max_radius = 2.0, should have edges (distance = 2)
@@ -110,12 +110,12 @@ test('computeCechComplex - 3D tetrahedron', async () => {
   console.log('\n' + '-'.repeat(70));
   console.log('Results:');
   console.log('-'.repeat(70));
-  console.log('Total simplices:', result.simplices.length);
+  console.log('Total simplices:', materialize(result).length);
 
   // Count by dimension
   const counts = { 0: 0, 1: 0, 2: 0, 3: 0 };
 
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const dim = s.vertices.length - 1;
     if (dim in counts) counts[dim]++;
   }
@@ -126,8 +126,8 @@ test('computeCechComplex - 3D tetrahedron', async () => {
   console.log('3-simplices (tetrahedra):', counts[3]);
 
   console.log('\nFirst 10 simplices:');
-  for (let i = 0; i < Math.min(10, result.simplices.length); i++) {
-    const s = result.simplices[i];
+  for (let i = 0; i < Math.min(10, materialize(result).length); i++) {
+    const s = materialize(result)[i];
     const vertStr = s.vertices.join(' ').padEnd(12);
     console.log(`  (${vertStr}) -> [${s.filtration.toFixed(6)}]`);
   }
