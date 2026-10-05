@@ -118,6 +118,63 @@ REPLACED = {
     "computeRipsComplexPersistence": "replaces the removed `computeRipsComplexPersistence`",
     "computeAlphaComplexPersistence": "replaces the removed `computeAlphaComplexPersistence`",
 }
+# Engine-routing API -> integrated typed-array API (integrate/engine-2026-10): the `:typed` rows continue
+# the removed *Flat twins, the Rust representatives the vendored Ripser's.
+PREDECESSORS.update({
+    "computeRipsComplex:typed": ["computeRipsComplexFlat"],
+    "computeWeightedAlphaComplex:typed": ["computeWeightedAlphaComplexFlat"],
+    "computeCechComplex:typed": ["computeCechComplexFlat"],
+    "computeKFoldCoverComplex:typed": ["computeKFoldCoverComplexFlat"],
+    "computeRipsPersistenceWithRepresentatives": ["computeRipsPersistenceRipserWithRepresentatives"],
+    "computeRipsPersistenceWithRepresentativesFromDistanceMatrix": ["computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix"],
+})
+REPLACED.update({
+    "computeRipsComplexFlat": "continues the removed `computeRipsComplexFlat` (its arrays are the method's result now; Rust flag builder)",
+    "computeWeightedAlphaComplexFlat": "continues the removed `computeWeightedAlphaComplexFlat` (its arrays are the method's result now)",
+    "computeCechComplexFlat": "continues the removed `computeCechComplexFlat` (merged into `computeCechComplex`)",
+    "computeKFoldCoverComplexFlat": "continues the removed `computeKFoldCoverComplexFlat` (merged into `computeKFoldCoverComplex`)",
+    "computeRipsPersistenceRipserWithRepresentatives": "replaces `computeRipsPersistenceRipserWithRepresentatives` (vendored Ripser); Rust core, cycles",
+    "computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix":
+        "replaces `computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix` (vendored Ripser); Rust core, cycles",
+})
+
+
+def is_flat(public):
+    """The typed-array API (feat/flat-api and the integration): Rips persistence present, computePersistenceFlat gone."""
+    have = set((public or {}).get("classMethods", []))
+    return "computeRipsPersistence" in have and "computePersistenceFlat" not in have
+
+
+# Same name, different call or engine on the integrated typed-array API than on the engine-routing build
+# (feat/flat-api, feat/delaunay-cech, feat/witness-voc, feat/rust-representatives, merged).
+FLAT_NOTES = {
+    "computeRipsComplex": "typed arrays out, Rust flag builder (no simplex tree); was objects",
+    "computeRipsComplexFromDistanceMatrix": "typed arrays out, Rust flag builder; was objects",
+    "computeWeightedAlphaComplex": "typed arrays out (the removed Flat twin's); was objects",
+    "computeKFoldCoverComplex": "typed arrays out; was objects",
+    "computeCechComplex": "typed arrays out (its Flat twin merged); was objects; one radius per shared ball (feat/delaunay-cech)",
+    "computeEuclideanWitnessComplex": "typed arrays out, kd-tree nearest landmarks and hash tables (feat/witness-voc); was objects",
+    "computePersistence": "a typed-array complex in (closed, monotone; Rust validation and order); was a Simplex[] read by GUDHI's tree",
+    "computeBettiNumbers": "a typed-array complex in, one persistence computation; was a Simplex[]",
+    "computeBettiCurve": "a typed-array complex in, one persistence computation and binary search; was a Simplex[]",
+    "computeCubicalComplex": "the Rust core's cells as typed arrays; was GUDHI's bitmap, objects",
+    "computeCubicalComplex2D": "the Rust core's cells as typed arrays; was GUDHI's bitmap, objects",
+    "computeCubicalComplex3D": "the Rust core's cells as typed arrays; was GUDHI's bitmap, objects",
+    "computeCubicalPersistence": "returns the Float64Array (was a persistence object)",
+    "computeCubicalPersistence2D": "returns the Float64Array (was a persistence object)",
+    "computeCubicalPersistenceFromVertices2D": "returns the Float64Array (was a persistence object)",
+    "computeRipsPersistence": "returns the Float64Array; H1 collapse budget by the data's shape (feat/rust-representatives 007b8ef4)",
+    "computeRipsPersistenceFromDistanceMatrix": "returns the Float64Array; H1 collapse budget by the data's shape",
+    "computeRipsPipeline": "the Rust flag complex fed to the reducer, no simplex tree; returns { pairs, complex, extras }",
+    "buildRipsComplexHandle": "holds the Rust flag complex (no simplex tree)",
+    "computeWeightedAlphaPipeline": "returns { pairs, complex, extras } (was { complex, extras, persistence })",
+    "computeKFoldCoverPipeline": "returns { pairs, complex, extras } (was { complex, extras, persistence })",
+    "computeCechPipeline": "computes on the Delaunay-Cech complex for points in dimension 1 to 3 (feat/delaunay-cech)",
+    "buildCechComplexHandle": "holds the Delaunay-Cech complex (feat/delaunay-cech): the same complex as GUDHI's, counted like-for-like now",
+    "computeVolumeOptimalCyclesMergeTree": "typed arrays in and out, hash-table merge tree (feat/witness-voc); the alpha complex goes in as it comes",
+    "computeVolumeOptimalCycle": "typed arrays in and out, hash-table merge tree (feat/witness-voc); the alpha complex goes in as it comes",
+}
+
 # Same name, different engine behind it on the engine-routing build (commits b722f349, 35100070, 6ac9bb7f).
 ENGINE_NOTES = {
     "computeRipsPersistence": "Rust core",
@@ -307,7 +364,14 @@ def main():
             rec = prev_groups.get(g["id"])
             if not rec:
                 continue
-            for p, pp in zip(rec["pairs"], g["pairs"]):
+            # Match the recorded pairs to the plan by (ours, python) rather than by
+            # position: today's cases.py may add rows the earlier run did not make
+            # (the integrated run's `:typed` rows apply to the earlier build too).
+            plan_pairs = {(pp["ours"], pp["py"]): pp for pp in g["pairs"]}
+            for p in rec["pairs"]:
+                pp = plan_pairs.get((p["ours"], p["py"]))
+                if pp is None:
+                    continue
                 prev.setdefault((p["ours"], p["py"], g["id"].split(".")[0]), {})[g["size"]] = (p.get("ratio_median"), pp, p)
     routed_now = cases.is_routed(R["public"])
 
@@ -331,6 +395,8 @@ def main():
         base = o.split(":")[0]
         if routed_now and not cases.is_routed(P_["public"]) and base in ENGINE_NOTES and hit == o:
             reasons.append(ENGINE_NOTES[base])
+        if is_flat(R["public"]) and not is_flat(P_["public"]) and base in FLAT_NOTES and hit == o:
+            reasons.append(FLAT_NOTES[base])
         any_size = next(iter(sizes.values()))
         pp_now = any_size[2]
         pp_old = next(iter(old.values()))[1]

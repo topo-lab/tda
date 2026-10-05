@@ -128,32 +128,59 @@ const sortedSimplices = (list) => list.map((s) => [...s].sort((a, b) => a - b)).
   return a.length - b.length;
 });
 
+// Readers accept both API generations: the object API of 3580c3c8 and the
+// flat API (typed arrays as results; local change for the flat-API branch).
+const flatOfResult = (r) => r.flat ?? (r.offsets ? r : flatOfObjects(r.simplices));
+const pairsOfResult = (r) => (r instanceof Float64Array ? r : r.flatPairs ?? r.pairs);
+const diagramOf = (impl, r) => {
+  const p = pairsOfResult(r);
+  return p instanceof Float64Array ? flatDiagram(impl, p) : diagramRows(impl, p);
+};
 const READERS = {
-  complexObjects: (impl, r) => fromObjects(impl, r.simplices),
-  complexFlat: (impl, r) => fromFlat(impl, r.flat),
-  handle: (impl, h) => { try { return fromFlat(impl, h.simplices().flat); } finally { h.dispose(); } },
-  pipeline: (impl, r) => flatDiagram(impl, r.persistence.flatPairs),
+  complexObjects: (impl, r) => (r.simplices ? fromObjects(impl, r.simplices) : fromFlat(impl, flatOfResult(r))),
+  complexFlat: (impl, r) => fromFlat(impl, flatOfResult(r)),
+  handle: (impl, h) => { try { return fromFlat(impl, flatOfResult(h.simplices())); } finally { h.dispose(); } },
+  pipeline: (impl, r) => flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs),
   pipelineWithSimplices: (impl, r) => ({
-    kind: 'complex+diagram', complex: fromFlat(impl, r.complex.flat), diagram: flatDiagram(impl, r.persistence.flatPairs)
+    kind: 'complex+diagram', complex: fromFlat(impl, flatOfResult(r.complex)), diagram: flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs)
   }),
   complexAndPersistence: (impl, r) => ({
     kind: 'complex+diagram', complex: fromObjects(impl, r.complex.simplices), diagram: diagramRows(impl, r.persistence.pairs)
   }),
-  persistence: (impl, r) => diagramRows(impl, r.pairs),
+  persistence: (impl, r) => diagramOf(impl, r),
   persistenceWithRepresentatives: (impl, r) => {
-    const s = diagramRows(impl, r.pairs);
     const byDim = [];
+    if (r.pairs instanceof Float64Array) {
+      // Integrated API (RipsRepresentatives): representative i stands for pair pairIndex[i].
+      const s = flatDiagram(impl, r.pairs);
+      for (const p of r.pairIndex) { const d = r.pairs[3 * p]; byDim[d] = (byDim[d] ?? 0) + 1; }
+      s.representatives = Array.from(byDim, (v) => v ?? 0);
+      return s;
+    }
+    const s = diagramRows(impl, r.pairs);
     for (const rep of r.representatives) byDim[rep.dimension] = (byDim[rep.dimension] ?? 0) + 1;
     s.representatives = Array.from(byDim, (v) => v ?? 0);
     return s;
   },
   flatPairs: (impl, f) => flatDiagram(impl, f),
-  betti: (impl, r) => ({ kind: 'ints', values: r.betti }),
-  matrix: (impl, m) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(m.flat()), m[0]?.length ?? 1) }),
+  betti: (impl, r) => ({ kind: 'ints', values: r.betti ?? Array.from(r) }),
+  // Old: one Betti vector per grid value; flat API: one Uint32Array curve per
+  // dimension. Both are written as grid x dimensions rows.
+  matrix: (impl, m) => {
+    if (m.length > 0 && ArrayBuffer.isView(m[0])) {
+      const dims = m.length, g = m[0].length;
+      const rows = new Float64Array(g * dims);
+      for (let d = 0; d < dims; d++) for (let i = 0; i < g; i++) rows[i * dims + d] = m[d][i];
+      return { kind: 'array', ...writeRows(impl, 'array', rows, dims) };
+    }
+    return { kind: 'array', ...writeRows(impl, 'array', Float64Array.from(m.flat()), m[0]?.length ?? 1) };
+  },
   vector: (impl, v) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(v), 1) }),
   image: (impl, r) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(r.image), r.width) }),
   scalar: (impl, v) => ({ kind: 'scalar', value: v }),
-  cubicalCells: (impl, r) => complexRows(impl, r.simplices.length, () => 0, () => null, (i) => r.simplices[i].filtration),
+  cubicalCells: (impl, r) => (r.simplices
+    ? complexRows(impl, r.simplices.length, () => 0, () => null, (i) => r.simplices[i].filtration)
+    : complexRows(impl, r.filtrations.length, () => 0, () => null, (i) => r.filtrations[i])),
   zigzagIndex: (impl, r) => {
     const rows = new Float64Array(3 * r.bars.length);
     r.bars.forEach((b, i) => { rows[3 * i] = b.dimension; rows[3 * i + 1] = b.birth_index; rows[3 * i + 2] = b.death_index < 0 ? Infinity : b.death_index; });
@@ -164,11 +191,12 @@ const READERS = {
     r.bars.forEach((b, i) => { rows[3 * i] = b.dimension; rows[3 * i + 1] = b.birth_value; rows[3 * i + 2] = b.death_value; });
     return { kind: 'bars', ...writeRows(impl, 'bars', rows, 3) };
   },
-  kfold: (impl, r) => kfoldSummary(impl, r.flat ?? flatOfObjects(r.simplices), r.mosaicVertices, r.diagnostics),
-  kfoldHandle: (impl, h) => { try { const s = h.simplices(); return kfoldSummary(impl, s.flat, h.extras.mosaicVertices, h.extras.diagnostics); } finally { h.dispose(); } },
-  kfoldPipeline: (impl, r) => ({ ...kfoldSummary(impl, null, r.extras.mosaicVertices, r.extras.diagnostics), diagram: flatDiagram(impl, r.persistence.flatPairs) }),
+  kfold: (impl, r) => kfoldSummary(impl, flatOfResult(r), r.mosaicVertices, r.diagnostics),
+  kfoldHandle: (impl, h) => { try { const s = h.simplices(); return kfoldSummary(impl, flatOfResult(s), h.extras.mosaicVertices, h.extras.diagnostics); } finally { h.dispose(); } },
+  kfoldPipeline: (impl, r) => ({ ...kfoldSummary(impl, null, r.extras.mosaicVertices, r.extras.diagnostics), diagram: flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs) }),
   voc: (impl, res) => {
-    const list = Array.isArray(res) ? res : [res];
+    // Integrated API: VolumeOptimalCycles (typed arrays); materialize() gives the result objects.
+    const list = res && res.births ? build.mod.materialize(res) : Array.isArray(res) ? res : [res];
     const cycles = list.filter((c) => c.found !== false).map((c) => ({
       birth: c.birth, death: c.death, volume: sortedSimplices(c.volumeSimplices), boundary: sortedSimplices(c.cycleSimplices)
     }));
