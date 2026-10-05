@@ -658,18 +658,24 @@ def handle(req):
             STATE["fns"][spec["id"]] = factory(spec["id"], spec.get("data", {}), spec.get("params", {}))
         return {"setup_ms": (time.perf_counter() - t0) * 1e3}
     if cmd == "run":
+        # `reps` > 1 (the size sweeps): the callable runs reps times back to back and
+        # the reply is the time per call; rebinding `res` frees the previous result
+        # inside the timer, as the Node worker releases its previous result.
         fn, _ = STATE["fns"][req["impl"]]
+        reps = int(req.get("reps", 1))
         STATE["kept"].pop(req["impl"], None)
         gc.collect()
         c0 = time.process_time()
         t0 = time.perf_counter()
         res = fn()
+        for _ in range(reps - 1):
+            res = fn()
         t1 = time.perf_counter()
         c1 = time.process_time()
         if req.get("keep"):
             STATE["kept"][req["impl"]] = res
         del res
-        return {"ms": (t1 - t0) * 1e3, "cpu_ms": (c1 - c0) * 1e3}
+        return {"ms": (t1 - t0) * 1e3 / reps, "cpu_ms": (c1 - c0) * 1e3 / reps, "reps": reps}
     if cmd == "summarize":
         _, summarize = STATE["fns"][req["impl"]]
         res = STATE["kept"].pop(req["impl"])
