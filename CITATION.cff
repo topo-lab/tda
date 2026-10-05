@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below. For the algorithms it implements and the software it vendors, see docs/REFERENCES.md."
 type: software
 title: "tda-wasm"
-abstract: "An unofficial WebAssembly port of selected GUDHI TDA algorithms (plus a few manual C++ paths) for the browser and Node.js."
+abstract: "Topological data analysis in WebAssembly for the browser and Node.js: selected algorithms in the package's own C++ and Rust core, checked against GUDHI and other reference libraries in its tests."
 version: "0.2.0"
 date-released: 2026-09-17
 license: MIT
@@ -23,21 +23,7 @@ references:
     end: "423"
     year: 2021
     url: "https://github.com/Ripser/ripser"
-    notes: "Vendored (MIT plus an enhancement-grant clause); pinned commits 01add51ff64aaf40889483260cc5c3b7d0f2a1e7 (master) and f5452008659775f4d8d7b57b60e3b11349b9bb90 (tight-representative-cycles branch)."
-  - type: software
-    title: "Boost C++ Libraries"
-    authors:
-      - name: "Boost contributors"
-    license: "BSL-1.0"
-    url: "https://www.boost.org/"
-    notes: "Header-only utilities pulled in via GUDHI."
-  - type: software
-    title: "Eigen"
-    authors:
-      - name: "Eigen contributors"
-    license: "MPL-2.0"
-    url: "https://eigen.tuxfamily.org/"
-    notes: "Include path only; no Eigen header is compiled into the shipped .wasm."
+    notes: "The Rust core's Rips persistence is written from this paper. Ripser itself was vendored until 2026-10-05 (MIT plus an enhancement-grant clause; pinned commits 01add51ff64aaf40889483260cc5c3b7d0f2a1e7 and f5452008659775f4d8d7b57b60e3b11349b9bb90) and is no longer shipped."
   - type: software
     title: "Emscripten"
     authors:
@@ -59,7 +45,7 @@ references:
     volume: 22
     year: 2017
     url: "https://github.com/anigmetov/hera"
-    notes: "Hera; vendored components (common, bottleneck, Wasserstein) under BSD-3-Clause; pinned commit afeff7fd1a0e16e371060dbda03bd6cec230ecd0. Hera as a whole is GPL-3.0; only the BSD-licensed components are vendored."
+    notes: "The bottleneck distance of the Rust core follows this paper (ported from ot-wasm). Hera's BSD-3-Clause components were vendored until 2026-10-05 (pinned commit afeff7fd1a0e16e371060dbda03bd6cec230ecd0) and are no longer shipped."
   - type: software
     title: "Geogram (Delaunay PSM)"
     authors:
@@ -84,4 +70,4 @@ references:
       name: "Springer"
     year: 2014
     url: "https://gudhi.inria.fr/"
-    notes: "GUDHI 3.11.0, MIT. Simplex tree, Persistent cohomology, Rips complex, Bitmap cubical complex and Zigzag persistence components are compiled into this package; the alpha complex filtration algorithm, the weak witness complex enumeration and farthest-point subsampling are reimplemented from GUDHI's own headers, without CGAL."
+    notes: "MIT. A development-time test oracle (Python 3.12.0, C++ headers 3.11.0); no GUDHI code is compiled into this package since 2026-10-05. Until then its simplex tree, persistent cohomology, bitmap cubical complex and zigzag persistence were, and the weak witness enumeration, farthest-point subsampling, dimension-0 union-find and cubical lower-star propagation were transcribed from its headers; they are now written from their definitions."

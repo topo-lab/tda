@@ -4,6 +4,177 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### No GUDHI in the module (2026-10-05, feat/no-gudhi)
+
+GUDHI, and the Boost headers it brings, are out of everything compiled into the
+npm package. GUDHI stays where it is useful: Python gudhi 3.12 and the GUDHI
+3.11 C++ headers as development-time oracles in tests, fixture generators and
+benchmarks, none of them shipped. The main class keeps its name,
+`GudhiPersistentCohomology`.
+
+**What GUDHI served, and what replaced it.** The inventory of
+integrate/engine-2026-10 (33d94e62), every GUDHI or Boost use it compiled:
+
+| GUDHI / Boost piece | served | now |
+|---|---|---|
+| `Simplex_tree` | the k-fold, Rips-type ellipsoid, ellipsoidal Čech, wing, box, full Čech and witness complexes (built, ordered, fed to the reducer through `simplex_tree_view.hpp`, held by handles); the closure of the raw exports' simplex lists (`insert_simplex_and_subfaces`) | ellipsoid-Rips, wing and box: the Rust core's flag builder from their edges (`rust/tda-core/src/complex/flag.rs`); k-fold, ellipsoidal Čech, full Čech, witness: the Rust core's explicit-complex path, keeping a builder's own facet/coface inversions (`Monotonicity::Keep`) and lowering them for persistence (`Complex::lowered`); a handle holds a Rust complex or the alpha / Delaunay–Čech arrays; the raw exports close their list themselves (`closeSimplexList`), as `insert_simplex_and_subfaces` did |
+| `Persistent_cohomology` | `getPersistentPairs`, `computePersistentBettiNumbers(+Number)`; cubical grids neither 2D nor 3D | the reducer of `src/geom/twist_persistence.hpp`, which now reports the cells of each pair and takes any cell complex; cubical grids of 1 or 4 to 16 axes run it on the Rust core's cells with the cubical boundary (`CubicalCellsView`) |
+| `Bitmap_cubical_complex` | the same N-D cubical grids | the Rust core's cells (`cubical_cells`, already behind `computeCubicalComplex*`) |
+| `Zigzag_persistence`, `Filtered_zigzag_persistence_with_storage` (and a `BOOST_VERSION` override) | `computeZigzagPersistence`, `computeFilteredZigzagPersistence` | the FastZigzag conversion (`src/geom/zigzag_fast.hpp`, the former opt-in `*Fast` path), now reduced by persistent cohomology; the `*Fast` twins are folded in |
+| Boost (through GUDHI's headers) | everything above | nothing |
+| transcriptions in `src/geom` and `rust/` | the weak witness enumeration (`Witness_complex.h`, `all_faces_in.h`, `Active_witness*.h`), farthest-point sampling (`choose_n_farthest_points.h`), the dimension-0 union-find and its pair order (`Persistent_cohomology.h`), the enclosing-ball value rule (`MEB_filtration.h`), the cubical lower-star propagation for the sign of a zero (`Bitmap_cubical_complex_base.h`) | written from their definitions: de Silva–Carlsson 2004 with Boissonnat–Guibas–Oudot 2009, Gonzalez 1985, Edelsbrunner–Harer (the elder rule), the definition of the smallest enclosing ball with Welzl's lemma (same arithmetic, the same values), and the IEEE total-order minimum |
+| build and CI | `GUDHI_INCLUDE_DIR` / `BOOST_INCLUDE_DIR` / `EIGEN_INCLUDE_DIR` detection, header staging and `-I`, `apt install libboost-dev`, the GUDHI 3.11.0 tarball, `gudhi_version` in `build_info.json`, GUDHI's licence text | gone; `scripts/build_ph.sh` lists every header the preprocessor reaches (`em++ -M`: 1,009 paths, all in Emscripten's sysroot, Clang's builtins, `src/geom` and Geogram) and stops on any under `gudhi/` or `boost/`; `test/package_smoke.test.mjs` checks the packed `.wasm` and sources |
+
+Conventions kept for compatibility are not code and stay: the bitmap numbering
+of cubical cells, the simplex-tree order of weighted alpha and Delaunay–Čech,
+the coefficient-field limit 46337 and the messages of `Field_Zp`, and Rips
+distances in GUDHI's operand order.
+
+**What the package contains.** `dist/` (`persistent_cohomology.wasm` and its
+loader, the compiled wrapper, types and Mapper, `build_info.json`, the separate
+ladder engine `dist/ladder/`), `src/` (the TypeScript sources,
+`src/persistent_cohomology.cpp` and `src/geom/`, which include only the C++
+standard library, emscripten's `bind.h` / `val.h`, each other and Geogram),
+README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_LICENSES.md,
+`docs/NUMERICAL_CONTRACTS.md` and Geogram's LICENSE. The wasm module is compiled
+from `src/` (MIT), `third_party/geogram_delaunay` (BSD-3) and the Rust core
+(`rust/`, MIT, no runtime crates). The one repository file derived from GUDHI
+code, the frozen witness reference `test/native/witness_reference.hpp`, is
+test-only and carries GUDHI's MIT notice itself.
+
+**Migration.**
+
+| before | now |
+|---|---|
+| `computeZigzagPersistenceFast(ops)`, `computeFilteredZigzagPersistenceFast(ops)` | `computeZigzagPersistence(ops)`, `computeFilteredZigzagPersistence(ops)`: the same barcodes (60 public methods, was 62) |
+| raw `computeZigzagPersistenceFastFromFlat`, `computeFilteredZigzagPersistenceFastFromFlat` | removed |
+| raw `computeZigzagPersistenceFromFlat(VectorDouble)`, `computeFilteredZigzagPersistenceFromFlat(VectorDouble)` → embind vector of bars | take the records as an array or `Float64Array`, return one `Float64Array` `[dimension, birth, death] * m` |
+| zigzag input that is not a zigzag of cell complexes gave a diagram rather than an error (a boundary id never inserted was skipped, and a removed cell's id kept its mapping, so a coface could name a face no longer present) | refused with a message naming the operation: a face not in the complex, a cell inserted twice or removed while absent, a cell removed while a coface is present, a vertex with faces, an edge without two faces, a face listed twice or of the wrong dimension, a negative dimension |
+| filtered zigzag values assumed monotone, not checked | values that are not monotone (some steps up, some down) or NaN are refused; non-increasing values still give swapped endpoints |
+| zigzag bars in GUDHI's order | the same bars in the engine's order (compare them as sets) |
+| `computeKFoldCoverComplex`, `computeEllipsoidRipsComplex`, `computeEllipsoidCechComplex`, `computeWingComplex`, `computeBoxFiltration`, `computeCechComplex`, `computeEuclideanWitnessComplex` (and, where they have them, their Pipelines' `complex` and Handles' `simplices()`) in the simplex-tree order | the same simplices and value bits in the documented order (value with -0 = +0, dimension, colex of the decreasing vertex lists), as the Rips builders and `computePersistence` |
+| pairs of dimension 0 in the order of GUDHI's union-find (essential classes in an `unordered_map`'s order) | every dimension in the documented order: finite pairs by death simplex, then essential classes by birth simplex; the multiset of pairs is unchanged |
+| `getPersistentPairs`: GUDHI's pairing | the pairing of the documented index filtration (the elder rule in dimension 0): the same diagram; on tied values the pair can name another, equally valued simplex (12 of the 144 listings of `test/fixtures/python_pairs.json`, cases 12 and 13 in every field) |
+| `getPersistentPairs`, `computePersistentBettiNumbers(+Number)` | the same values; a NaN value and a simplex of more than 24 vertices are refused (the closure lists every face) |
+| `computeCubicalPersistence` on 1D or 4D+ grids: GUDHI's bitmap, any number of axes | the same diagrams in the documented order; more than 16 axes refused (3^17 cells at the least) |
+| a cubical cell whose smallest top cells carry both -0 and +0: the sign GUDHI's propagation left (the first such coface it visited) | -0 (the minimum in the IEEE total order, as the 2D/3D engines order pixels); `computeCubicalComplex*` and N-D persistence, on grids holding both signs of zero only |
+| witness landmarks: on an exact tie, GUDHI's slot order | the smallest index (the greedy permutation); the same landmarks without exact ties; on grids and repeated points the complex can differ (8 of 42 recorded cases, 6 of them the same points in another order) |
+| refusal of an explicit complex that is not closed: "... (list every face; GUDHI's insert_simplex_and_subfaces added missing faces, this does not)" | "... (list every face: missing faces are not added)" |
+| initialization failure: "Failed to initialize GUDHI Comprehensive module: ..." | "Failed to initialize the tda-wasm module: ..." |
+| the Emscripten factory `createGudhiPersistentCohomologyModule` (`dist/persistent_cohomology.mjs`) | `createTdaWasmModule` |
+| `dist/build_info.json` `gudhi_version` | no such field; `sources` names what the module is built from |
+| build: GUDHI headers required, Boost and Eigen detected | none needed; `GUDHI_INCLUDE_DIR`, `BOOST_INCLUDE_DIR`, `EIGEN_INCLUDE_DIR` are ignored |
+| `src/geom/simplex_tree_view.hpp` (shipped in `src/`) | removed |
+
+**Checked.** Before anything changed, `test/fixtures/no_gudhi/oracle.json` was
+recorded from the integration build (wasm sha256 d377975a44ce) through the
+public API: 48 builder cases (complex sets with value bits, extras, two-call /
+Pipeline / Handle diagrams per field 2, 3, 5, 11, 46337, handle life cycles,
+refusals), 9 explicit complexes, 35 simplex lists for the raw exports, 17
+cubical grids of 1 to 6 axes, 9 zigzags and their refusals.
+`test/no_gudhi.test.mjs` (129 tests, 2,160 checks) compares this build with it;
+every difference above is checked against an independent reference rather than
+waved through: the recording read with -0 as +0 where an input holds both signs
+(5 diagrams), the definition's witness complex by brute force and the plain
+column reduction's diagrams where the landmarks part (`witness_grid_ties`), the
+plain column reduction for every raw pairing (150 of 150 are the recorded
+GUDHI pairing there). The suites that pinned GUDHI's orders compare what is
+meant to stay: `engine_routing` (re-sorted complexes, multisets),
+`alpha_oracle` (multiset digests added from the integration build),
+`flat_api` (every cubical value bit against the definition, the two
+signed-zero grids against the recording with -0 read as +0), `witness_voc`
+(40 cases against a brute force of the definition; the 8 tie cases against the
+definition on both landmark rules), `exact_simplex_pairs`,
+`delaunay_cech`, `rips_representatives`, `ladder`. Natively, the GUDHI-oracle
+tests (`test_tree_persistence.cpp`, `test_alpha_persistence.cpp`,
+`test_cubical_axes.cpp`) still run where GUDHI is installed, and
+`test_sampling.cpp`, `test_witness*.cpp` and `test_zigzag_fast.cpp` check the
+rewrites.
+
+No GUDHI or Boost header is reachable from the wasm build: the build runs with
+no include directory but the sources', lists every header the two translation
+units reach (`em++ -M`: 1,009 paths, 969 in Emscripten's sysroot, 21 Clang
+builtins, the 17 of `src/geom` and Geogram's, spelled two ways) and stops on a
+`gudhi/` or `boost/` one (a probe including `<boost/version.hpp>` fails to
+compile without `-I`, and is caught with it). The new binary holds no `gudhi`
+or `boost` string in any case (the integration build held 72 `gudhi_wasm`
+names, 12 `Gudhi` symbols, 27 Boost names and 4 `gudhi/include` paths). The
+module is 1,577,501 bytes (1,699,409 before; gzip -9 563,065
+against 609,918).
+
+**Zigzag.** The 19 filtrations of `benchmarks/benchmark_zigzag.mjs` (up to
+589,528 operations), timed through the public methods on the build before and
+after (`benchmarks/no_gudhi/`, `docs/ZIGZAG_BACKEND.md` §6): faster than
+GUDHI's engine on every case, 3.5x to 16.6x (filtered) and 5.4x to 16.6x
+(index), 7.2 s to 0.79 s on the largest; faster than the removed `*Fast` path
+on every case (1.2x to 86x), including the sliding windows where it was up to
+5.8x slower than GUDHI. The same 76 barcodes. The cohomology reduction is what
+removed that regression (the experiment §5.7 of that document had named).
+
+**Čech and Delaunay–Čech handles.** The two losses of the integrated run,
+`buildCechComplexHandle` and `buildDelaunayCechComplexHandle` at 200 points
+against GUDHI's `DelaunayCechComplex(...).create_simplex_tree` (x0.78, x0.81),
+never involved GUDHI's tree: most of their time was the enclosing-ball code,
+whose every Welzl step allocated vectors. `src/geom/spheres_nd.hpp` now runs the
+same algorithm on the stack for dimensions 1 to 3 (`min_enclosing_ball_small`,
+operation for operation, so every value is the same bit for bit; compared on
+34,406 point sets and supports in `test/native/test_cech.cpp`, the rare
+branches included). The handle at 200 points takes 1.49 ms instead of 2.33; the
+module grows by 14,089 bytes (1,577,501 bytes).
+
+**Against Python.** `benchmarks/python_comparison` was re-run on this build: run
+`no-gudhi`, in `results/no-gudhi.json`; `RESULTS.md` has a column for the
+previous run, `integrated`. Same input files, same protocol.
+
+- 172 like-for-like comparisons (176 before: the four `*Fast` zigzag rows are
+  gone with the methods): ours is faster in 171, slower in 1, within 10% in 0.
+  `integrated` had 170 faster, 2 slower, 4 within 10%.
+- The two losses of `integrated` are wins: `buildCechComplexHandle` x1.28 and
+  `buildDelaunayCechComplexHandle` x1.27 at 200 points (x0.78, x0.81 before),
+  x1.40 and x1.41 at 2,000.
+- The one loss is `computePersistenceLandscape` at 200 pairs against GUDHI's
+  `Landscape`: x0.86 (0.336 against 0.288 ms). The landscape code did not
+  change; re-run back to back, the build before takes 0.36 to 0.51 ms there
+  and this one 0.38 to 0.40, against GUDHI's 0.27 to 0.28 (`integrated` showed
+  x1.22 because GUDHI's side ran under load then).
+- Our own medians against `integrated`: 139 implementations x sizes compared,
+  none more than 10% slower except the Rips-persistence group at 2,000 points
+  (141 to 162 ms, 13%). That group ran during a load spike (load 6.6 to 13.6)
+  that slowed the Python side by 33%; re-run twice on each build back to back,
+  137.5 / 137.7 ms before and 136.8 / 137.4 ms after. The Rust core's Rips code
+  did not change.
+- Zigzag against Dionysus 2: x243 and x439 (index), x264 and x444 (filtered);
+  before, x27 and x52 (index), x27 and x54 (filtered).
+- Failed by design, as before: the exact Wasserstein distance at 5,000 pairs a
+  side (more than 2^24 arcs). All 23 disagreements fall under the three
+  entries investigated before.
+
+**Without a Python case.** The functions this harness cannot time, before
+against after in one Node process, runs alternating (`benchmarks/no_gudhi/`,
+`RESULTS.md`): the ellipsoid (Rips-type and Čech), wing and box complexes,
+Pipelines and Handles, cubical grids of 1, 4 and 5 axes, the 4D Čech complex,
+`getPersistentPairs` and `computePersistentBettiNumbers`. 37 cases; the outputs
+are equal (complex sets with value bits, diagram multisets with value bits,
+handle sizes); none is slower by more than 10%. The complexes are 1.07x to
+1.77x faster, the pipelines 1.14x to 2.01x (the reducer on the Rust complex
+instead of the tree), N-D cubical persistence 2.0x to 5.3x, the raw exports
+1.2x to 1.6x. The handles time the build alone: the box handles are 1.17x and
+1.52x faster (the flag builder), the others build the same complex in about the
+same time, 0.96x to 1.09x; the three closest, re-run four more times, gave
+0.97x to 1.05x.
+
+**Gates on the final state, all passing:**
+
+- `test/native/run.sh`: 292 tests in 22 binaries, the three GUDHI-oracle
+  binaries included (run here, where GUDHI 3.11.0's headers are installed).
+- `npm ci` (`CYPRESS_INSTALL_BINARY=0`), `npm run build` (the header check
+  included), `build:ts`, `typecheck`, `npm test`: 1,562 tests in 62 suites.
+- `docs:api:check`: 60 methods.
+- `rust/`: fmt, clippy `-D warnings`, 82 tests. `npm run test:ladder:rust`: 57
+  tests.
+- The module: 1,577,501 bytes, sha256 3e15272b4a5d (the build every
+  measurement above used).
+
 ### Integration: the 2026-10 engine branches on one typed-array API (2026-10-05)
 
 `integrate/engine-2026-10` is `feat/flat-api` (c26ae146) with `feat/delaunay-cech`

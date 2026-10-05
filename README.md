@@ -1,8 +1,8 @@
 # tda-wasm
 
-An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus original C++ and a Rust persistence core, linked into the same module) for the browser and Node.js. This is **not** a complete GUDHI port and does not include all GUDHI TDA algorithms — see the Features table for what is actually compiled.
+Topological data analysis in WebAssembly for the browser and Node.js: **selected** algorithms in this package's own C++ (`src/geom`, with the vendored Geogram triangulator) and its Rust persistence core, linked into one module. See the Features table for what is compiled. No GUDHI code is in the module (since 2026-10-05); GUDHI, like ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the tests compare against.
 
-> **Note:** This is an independent, unofficial WebAssembly build. GUDHI is a project of [Inria](https://gudhi.inria.fr/); this package is not affiliated with or endorsed by the GUDHI team. Licensed **MIT** (see [License](#license)).
+> **Note:** This package is independent of GUDHI, a project of [Inria](https://gudhi.inria.fr/), and is not affiliated with or endorsed by the GUDHI team. The main class keeps its historical name, `GudhiPersistentCohomology`. Licensed **MIT** (see [License](#license)).
 
 ## Features
 
@@ -10,16 +10,16 @@ An unofficial WebAssembly port of **selected** GUDHI TDA algorithms (plus origin
 |---------|--------|---------|-------|
 | **Alpha Complex** | Stable | `src/geom` + Geogram | Weighted/unweighted via Geogram regular (weighted Delaunay) triangulations; GUDHI's filtration algorithm reimplemented without CGAL |
 | **Persistent Cohomology** | Stable | Rust core + own reducer | Persistence of any explicit complex given as typed arrays — closed and monotone, validated and put in one documented order by the Rust core, no simplex tree — and of every builder's complex, reduced by our own (co)homology reducer with clearing: GUDHI's diagram, every value bit; coefficient fields up to 46337 |
-| **Cubical Complex** | Stable | Rust core + GUDHI native | Cells of complexes of any dimension from the Rust core: GUDHI's bitmap cells, values and order, as typed arrays, without building the bitmap. Persistence of 2D and 3D grids (T-construction) from the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions from GUDHI. Same diagrams as GUDHI's bitmap |
+| **Cubical Complex** | Stable | Rust core + own reducer | Cells of complexes of any dimension (up to 16 axes) from the Rust core: GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) from the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by our own reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex Cubical Persistence** | Experimental | Rust core | 2D V-filtration (values on vertices, lower star) H₀/H₁ by union-find on the primal grid and its planar dual. No 3D |
-| **Zigzag Persistence** | Stable | GUDHI native + `src/geom` | Insertions and removals supported. Two backends: the default GUDHI `Zigzag_persistence`, and an opt-in FastZigzag conversion path (`*Fast`) that converts the zigzag to one ordinary filtration and reduces it over Z/2 — same input contract, same output, pinned bar-for-bar against the default on every fixture. See `docs/ZIGZAG_BACKEND.md`. The older GUDHI fixture is insert-only; 24 new Dionysus sequences compare actual removals and reinsertions across all four entry points. |
+| **Zigzag Persistence** | Stable | `src/geom` | Insertions and removals supported. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by our persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; in the filtered method, values that are not monotone or are NaN) is refused with a message. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
 | **Čech Complex** | Stable | `src/geom` | Full Čech complex in any dimension, radii from Welzl minimal enclosing balls. Its persistence (`computeCechPipeline`, `buildCechComplexHandle`) for points in dimension 1 to 3 is computed on the **Delaunay–Čech complex** (`computeDelaunayCechComplex*`): the same diagram (Bauer–Edelsbrunner 2017; checked bit for bit against the full complex) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15 |
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. The nerve over the same ellipsoids is the separate builder below |
 | **Ellipsoidal Čech Complex** | Experimental | `src/geom` | **True nerve (ellipsoidal Čech).** Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies — this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D/3D only |
 | **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `computeWingGeometry` returns the wings themselves — including the normals the builder estimated — so a renderer never re-estimates them. 3D is open research and is not implemented. |
 | **Box Filtration** | Experimental | `src/geom` | 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. First public implementation of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859) (the authors' repo is deleted). Bar endpoints are multiples of the step size π — a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
-| **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* witness complex only, matching GUDHI `Euclidean_witness_complex` semantics; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index), not random |
+| **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck Distance** | Stable | Rust core | Exact bottleneck distance between persistence diagrams (augmenting paths over a k-d tree) |
 | **Rips Complex** | Experimental | Rust core | `computeRipsComplex*` build the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `computeRipsPersistence*` compute the diagram directly, no complex, with GUDHI's values. `computeRipsPersistenceWithRepresentatives*` (Rust core) return the same pairs plus a representative per bar: a **cycle** (homology, finite bars) or a **cocycle** (cohomology, every bar). See `docs/RIPS_REPRESENTATIVES.md`, WASM_HONESTY.md |
 | **Wasserstein Distance** | Experimental | Rust core | **Exact** q-Wasserstein optimal transport (network simplex on the diagonal-augmented transport problem, L-infinity ground metric), up to 2^24 transport arcs (about 4,095 points a side); explicit `*Greedy` fallback remains approximate |
@@ -62,12 +62,14 @@ import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
 
 **Prerequisites:**
 - Emscripten SDK 3.1.6+ (`source emsdk_env.sh`)
-- GUDHI headers (set `GUDHI_INCLUDE_DIR` if not in default paths)
-- Boost and Eigen headers (auto-detected; override with `BOOST_INCLUDE_DIR` / `EIGEN_INCLUDE_DIR`)
+- Rust with the `wasm32-unknown-emscripten` target (`rustup target add wasm32-unknown-emscripten`); the Rust core is linked into the module
 - Node.js 18+ (CI tests Node 20 only)
 
-CGAL is **not** required. Geogram is vendored in `third_party/geogram_delaunay`
-and compiled as part of the build.
+No GUDHI, Boost, Eigen or CGAL headers are needed, and the build stops if the
+preprocessor reaches a `gudhi/` or `boost/` header. Geogram is vendored in
+`third_party/geogram_delaunay` and compiled as part of the build. (GUDHI's
+Python package and C++ headers are used by some tests and fixture generators
+only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).)
 
 **Build:**
 
@@ -136,15 +138,16 @@ interface FlatSimplices {
 - **The simplex order.** Every complex comes in a filtration order: values
   non-decreasing, every face before its cofaces, the vertices of a simplex in
   decreasing order. The Rips builders and `computePersistence` use one
-  documented order: by value, then by dimension, then by colex order of the
-  vertex ids (largest vertex first, then the next largest; GUDHI's reverse
-  lexicographic order within a dimension). It depends on the complex only, so
-  `computePersistence` lists its pairs in the same order whatever order the
-  simplices or their vertices were given in. Weighted alpha and the builders
-  that still go through GUDHI's simplex tree (k-fold, ellipsoid, wing, box,
-  Čech, witness) keep GUDHI's order (value, then reverse lexicographic across
-  dimensions); cubical cells come in GUDHI's bitmap order (value, dimension,
-  bitmap position).
+  documented order: by value (-0 equal to +0), then by dimension, then by
+  colex order of the vertex ids (largest vertex first, then the next largest;
+  GUDHI's reverse lexicographic order within a dimension). It depends on the
+  complex only, so `computePersistence` lists its pairs in the same order
+  whatever order the simplices or their vertices were given in. Since
+  2026-10-05 the k-fold, ellipsoid, wing, box, full Čech and witness builders
+  use it too; weighted alpha and Delaunay–Čech keep the simplex-tree order
+  (value, then reverse lexicographic across dimensions); cubical cells come in
+  bitmap order (value, dimension, bitmap position). Pairs come per dimension:
+  finite pairs by death simplex, then essential classes by birth simplex.
 - **Explicit complexes must be closed and monotone.** `computePersistence`,
   `computeBettiNumbers` and `computeBettiCurve` take a complex in which every
   face of every simplex is listed (its vertices included) and no face has a
@@ -211,11 +214,6 @@ BUILD_MODE=debug npm run build:wasm
 
 # Size-optimized build
 BUILD_MODE=size npm run build:wasm
-
-# Custom include directories
-GUDHI_INCLUDE_DIR=/path/to/gudhi \
-EIGEN_INCLUDE_DIR=/path/to/eigen3 \
-npm run build:wasm
 ```
 
 ## Usage Examples
@@ -561,7 +559,7 @@ Other limits worth knowing:
 
 ### Euclidean Witness Complex
 
-*Weak* witness complex only (GUDHI `Euclidean_witness_complex`); strong witness complex is not implemented. Landmarks are chosen from the input points via GUDHI's deterministic farthest-point sampling (`choose_n_farthest_points`, fixed starting index) — not `pick_n_random_points`, so the same input always produces the same landmark set. Vertex ids in the result index into the internally chosen landmark subset (in farthest-point selection order), not into the original `points` array.
+*Weak* (relaxed) witness complex only, written from the definitions (de Silva and Carlsson 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; they are stated at the top of `src/geom/witness_complex.hpp`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index) — not random, so the same input always produces the same landmark set. GUDHI's `choose_n_farthest_points`, used until 2026-10-05, broke exact ties by its own slot order, so grids and repeated points can get other landmarks than they did. Vertex ids in the result index into the internally chosen landmark subset (in farthest-point selection order), not into the original `points` array.
 
 ```typescript
 // numLandmarks landmarks are sampled from points via farthest-point sampling
@@ -575,7 +573,7 @@ const witnessComplex = gudhi.computeEuclideanWitnessComplex(
 
 // Typed arrays, like every builder: simplex i is
 // vertices.subarray(offsets[i], offsets[i + 1]), entered at filtrations[i],
-// in GUDHI's filtration order.
+// in the documented order (value, dimension, colex).
 const { vertices, offsets, filtrations } = witnessComplex;
 console.log('Witness complex has', filtrations.length, 'simplices');
 const simplices = materialize(witnessComplex); // { vertices, filtration }[] on request
@@ -584,7 +582,7 @@ const simplices = materialize(witnessComplex); // { vertices, filtration }[] on 
 `points` may be a plain array or a `Float64Array`. Nearest landmarks come from
 the kd-tree in `src/geom/kdtree.hpp` (2D and 3D, more than 64 landmarks) or a
 scan of all landmarks (otherwise), computed only as far as the enumeration
-reads them, as GUDHI's lazy nearest-landmark lists are.
+reads them.
 
 ### Bottleneck and Wasserstein Distance
 
@@ -679,13 +677,15 @@ for (let y = 0; y < image.height; y++) {
 
 The cubical methods below use a **top-dimensional-cell filtration
 (T-filtration)**: each input number belongs to a pixel/voxel. The complex
-builders return every cell as typed arrays, in GUDHI's bitmap order (value,
+builders return every cell as typed arrays, in bitmap order (value,
 dimension, bitmap position): `{ shape, cells, dimensions, filtrations }`,
-where `cells[i]` is the cell's position in GUDHI's bitmap (axis i has
-`2 * shape[i] + 1` positions, axis 0 fastest; pixel `(p0, p1, ...)` is the
-cell at `(2 p0 + 1, 2 p1 + 1, ...)`), `dimensions[i]` its dimension and
-`filtrations[i]` its value (the smallest value of the pixels containing it).
-They are computed by the Rust core, without building GUDHI's bitmap.
+where `cells[i]` is the cell's position in the bitmap, numbered as GUDHI's
+`Bitmap_cubical_complex` numbers it (axis i has `2 * shape[i] + 1` positions,
+axis 0 fastest; pixel `(p0, p1, ...)` is the cell at `(2 p0 + 1, 2 p1 + 1,
+...)`), `dimensions[i]` its dimension and `filtrations[i]` its value (the
+smallest value of the pixels containing it; -0 when those pixels carry both
+-0 and +0, the minimum in the IEEE total order). They are computed by the
+Rust core, without building a bitmap.
 
 **Axis order.** Input arrays are row-major — x varies fastest, then y, then z.
 The explicit `dimensions` argument follows GUDHI's bitmap convention, where
@@ -745,9 +745,7 @@ paper's 3D algorithm or its lookup-table optimizations.
 
 ### Zigzag Persistence
 
-Zigzag persistence allows insert and remove operations. The recorded JSON ground truth is an insert-only SimplexTree subset, not a full zigzag-with-deletions benchmark.
-
-The JSON ground-truth fixture (`test/ground_truth.json` → `zigzag_persistence`) is **insert-only** — a growing triangle with no deletions (standard persistence through the zigzag API). True insert-then-remove coverage is in the GUDHI C++ documentation example tests, not that JSON fixture.
+Zigzag persistence allows insert and remove operations. The JSON ground-truth fixture (`test/ground_truth.json` → `zigzag_persistence`) is **insert-only** — a growing triangle with no deletions (standard persistence through the zigzag API). True insert-then-remove coverage: GUDHI's C++ documentation examples (`test/zigzag_ground_truth.test.mjs`), 24 Dionysus 2 sequences (`test/python_zigzag.test.mjs`), and the barcodes the GUDHI engine gave before it was removed (`test/no_gudhi.test.mjs`).
 
 ```typescript
 import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from './dist/persistent_cohomology.js';
@@ -957,14 +955,15 @@ enumeration and computes the order and the facets on its first
 `persistence()` or `simplices()`.
 
 
-The fused and handle paths of the builders that use GUDHI's simplex tree
-compute persistence on the builder's own tree after lowering any face whose
-value exceeds a coface's; see [`WASM_HONESTY.md`](WASM_HONESTY.md) § Čech:
-filtration monotonicity for the builder where that lowering can change
-anything (the full Čech complex, on input whose ties double precision cannot
-represent exactly; `computePersistence` refuses such a complex). Weighted
-alpha and Delaunay–Čech emit exactly monotone values and are held as the
-builder's arrays rather than a simplex tree.
+The fused and handle paths of the k-fold, ellipsoid, wing, box and full Čech
+builders compute persistence on the builder's complex, held by the Rust core,
+after lowering any face whose value exceeds a coface's; see
+[`WASM_HONESTY.md`](WASM_HONESTY.md) § Čech: filtration monotonicity for the
+builder where that lowering can change anything (the full Čech complex, on
+input whose ties double precision cannot represent exactly;
+`computePersistence` refuses such a complex). Weighted alpha and
+Delaunay–Čech emit exactly monotone values and are held as the builder's
+arrays.
 
 
 ### Rust Persistence Core
@@ -1025,8 +1024,8 @@ field; the field changes H1 of volumes only). Rips distances are computed in
 double precision in GUDHI's order. Within a dimension the pairs come in the
 engine's order, not GUDHI's. `test/engine_routing.test.mjs` checks all of this
 against an oracle recorded from the unmodified engine, and
-`test/rust_core.test.mjs` against GUDHI in the same build and committed GUDHI
-/ ripser.py / CubicalRipser fixtures. Timings against GUDHI, ripser.py and
+`test/rust_core.test.mjs` against the explicit-complex path in the same build
+and committed GUDHI / ripser.py / CubicalRipser fixtures. Timings against GUDHI, ripser.py and
 CubicalRipser on the same inputs:
 [`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
 
@@ -1556,7 +1555,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha cutoff**,
 
 #### Cubical complexes
 
-`dimensions[0]` is the fastest-varying axis: `[width, height]` for a row-major image, `[width, height, depth]` for a row-major volume. The cells come from the Rust core as typed arrays in GUDHI's bitmap order. Persistence of 2D and 3D grids runs the Rust core; other dimensions run GUDHI's bitmap complex.
+`dimensions[0]` is the fastest-varying axis: `[width, height]` for a row-major image, `[width, height, depth]` for a row-major volume. The cells come from the Rust core as typed arrays in bitmap order (GUDHI's numbering). Persistence of 2D and 3D grids runs the Rust core; other dimensions run the package's reducer on the Rust core's cells.
 
 ##### `computeCubicalComplex(dimensions, data)`
 
@@ -1564,7 +1563,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha cutoff**,
 computeCubicalComplex(dimensions: number[], data: number[] | Float64Array): CubicalCells
 ```
 
-Every cell of the cubical complex of a grid, T-construction (each value on a top-dimensional cell; every lower cell at the smallest value of the top cells containing it), as typed arrays, by the Rust core: the cells, values and order (value, then dimension, then bitmap position) of GUDHI's `Bitmap_cubical_complex`, which uses the same numbering.
+Every cell of the cubical complex of a grid, T-construction (each value on a top-dimensional cell; every lower cell at the smallest value of the top cells containing it, smallest in the IEEE total order, so -0 where those carry both -0 and +0), as typed arrays, by the Rust core, in bitmap order (value with -0 equal to +0, then dimension, then bitmap position): the cells, values and order of GUDHI's `Bitmap_cubical_complex`, which uses the same numbering, except that GUDHI could leave +0 on such a cell.
 
 Parameters:
 
@@ -1684,7 +1683,7 @@ Parameters:
 
 Returns `ZigzagPersistenceResult` — ZigzagPersistenceResult with bars indexed by operation number
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag backends**, **Zigzag JSON**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag engine**, **Zigzag JSON**
 
 ##### `computeFilteredZigzagPersistence(operations)`
 
@@ -1700,7 +1699,7 @@ Parameters:
 
 Returns `FilteredZigzagPersistenceResult` — FilteredZigzagPersistenceResult with bars indexed by filtration value
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag backends**, **Zigzag JSON**
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag engine**, **Zigzag JSON**
 
 #### k-fold cover (multicover)
 
@@ -2371,12 +2370,29 @@ npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp 
 
 ### WASM Module Size
 
-- **Measured release size (2026-10-05):** 1,588,901 bytes (gzip -9: 571,178; brotli -q 11: 424,860) with Emscripten 4.0.15 and Rust 1.98.1 (assertions and stack instrumentation are debug-only). It includes the Rust core, which until 2026-10-05 was a separate 215,312-byte module (`dist/rs`); the build before that change was 1,366,224 bytes plus that module. On 2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message helpers, without which every C++ error reaches JS with no message.
-- Includes the GUDHI-native paths in the Features table, the Rust core (Rips and 2D/3D cubical persistence, exact diagram distances), and manual C++ implementations (the greedy Wasserstein fallback, plus representations) — not all of GUDHI
+- **Measured release size (2026-10-05, without GUDHI):** 1,577,501 bytes (gzip -9: 563,065; brotli -q 11: 420,366) with Emscripten 4.0.15 and Rust 1.98.1 (assertions and stack instrumentation are debug-only). The build it replaced, with GUDHI's simplex tree, persistent cohomology, bitmap cubical complex and zigzag compiled in (integrate/engine-2026-10 at 33d94e62, same toolchain), was 1,699,409 bytes (gzip -9: 609,918; brotli -q 11: 447,471). The Rust core was a separate 215,312-byte module (`dist/rs`) until earlier on 2026-10-05; the build before that change was 1,366,224 bytes plus that module. On 2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message helpers, without which every C++ error reaches JS with no message.
+- Contains this package's C++ (`src/`, `src/geom`), the vendored Geogram Delaunay PSM and the Rust core (`rust/`): the builders in the Features table, the persistence reducer, zigzag, the Rust core (complexes, Rips and 2D/3D cubical persistence, exact diagram distances), and the manual C++ implementations (the greedy Wasserstein fallback, representations). No GUDHI, Boost, Eigen or CGAL code
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets
 
 ### Performance
+
+**Without GUDHI (2026-10-05).** The build without GUDHI against its Python
+counterparts ([`benchmarks/python_comparison/RESULTS.md`](benchmarks/python_comparison/RESULTS.md),
+run `no-gudhi`, every public function that has one, same inputs and protocol
+as the run before): of 172 like-for-like comparisons, ours is faster in 171
+and slower in 1 (`computePersistenceLandscape` at 200 pairs, x0.86; that code
+did not change, and the build before, timed in the same session, is as slow
+there). The run before (`integrated`) had 170 faster, 2 slower and 4 within
+10%; its two losses, `buildCechComplexHandle` and
+`buildDelaunayCechComplexHandle` at 200 points against GUDHI's
+`DelaunayCechComplex(...).create_simplex_tree` (x0.78, x0.81), are x1.28 and
+x1.27 now. The functions that harness cannot time, before against after in
+one process ([`benchmarks/no_gudhi/RESULTS.md`](benchmarks/no_gudhi/RESULTS.md):
+the ellipsoid, wing and box builders, cubical grids of 1, 4 and 5 axes, the
+4D Čech complex, the raw pair exports): 37 cases, none slower by more than
+10%, outputs equal; zigzag persistence 3.5x to 16.6x faster than GUDHI's
+engine on 19 filtrations ([`docs/ZIGZAG_BACKEND.md`](docs/ZIGZAG_BACKEND.md) §6).
 
 Measured 2026-08-28 against native packages — GUDHI 3.12.0 (Python/C++) and
 ripser.py 0.6.15 — with all three run back to back in one session on the same
@@ -2504,16 +2520,18 @@ took 75.5 ms and the V-construction 69.8 ms (minimum,
 │   ├── Box Filtration (src/geom)    │
 │   ├── k-Fold Cover (src/geom)      │
 │   ├── Witness Complex (src/geom)    │
-│   ├── Cubical Complex (GUDHI)       │
-│   ├── Persistent Cohomology (GUDHI) │
-│   ├── Zigzag Persistence (GUDHI)    │
-│   ├── Rips Complex (GUDHI)          │
+│   ├── Persistence reducer (src/geom)│
+│   ├── Zigzag, FastZigzag (src/geom) │
 │   ├── Wasserstein fallback (greedy) │
 │   └── Representations (manual)      │
 ├─────────────────────────────────────┤
 │   Rust core (rust/tda-core, C ABI)  │
-│   ├── Rips persistence              │
+│   ├── Rips complex and persistence  │
 │   ├── Rips cycles and cocycles      │
+│   ├── Explicit complexes (validate, │
+│   │   order, lower)                 │
+│   ├── Flag complexes from edges     │
+│   ├── Cubical cells (any dimension) │
 │   ├── Cubical persistence (2D, 3D)  │
 │   └── Bottleneck, Wasserstein (exact)│
 ├─────────────────────────────────────┤
@@ -2689,7 +2707,7 @@ const similarity = gudhi.computeBottleneckDistance(diagram1, diagram2);
 
 Contributions welcome! Areas of interest:
 
-- Additional GUDHI algorithms
+- Additional TDA algorithms
 - Performance optimizations
 - Visualization tools
 - Documentation improvements
@@ -2697,14 +2715,14 @@ Contributions welcome! Areas of interest:
 
 ## References
 
-- [GUDHI Library](https://gudhi.inria.fr/) - Original C++ library
+- [GUDHI Library](https://gudhi.inria.fr/) - The reference C++/Python TDA library; a test oracle here
 - [Emscripten](https://emscripten.org/) - C++ to WebAssembly compiler
 - [Geogram](https://github.com/BrunoLevy/geogram) - Delaunay triangulation (PSM)
 - [Persistent Homology](https://en.wikipedia.org/wiki/Persistent_homology) - Theory background
 
 ## References and citation
 
-For full provenance — the papers behind each algorithm in `src/geom`, the licenses and canonical citations of GUDHI, Geogram, Hera and Ripser, and the oracles used only in tests — see [docs/REFERENCES.md](docs/REFERENCES.md). To cite this software itself, use [CITATION.cff](CITATION.cff) (also readable via GitHub's "Cite this repository" button). Citations for the original research this package implements belong to the papers listed there, not to this package.
+For full provenance — the papers behind each algorithm in `src/geom` and the Rust core, the licenses and canonical citations of Geogram, Hera and Ripser, and the oracles used only in tests (GUDHI among them) — see [docs/REFERENCES.md](docs/REFERENCES.md). To cite this software itself, use [CITATION.cff](CITATION.cff) (also readable via GitHub's "Cite this repository" button). Citations for the original research this package implements belong to the papers listed there, not to this package.
 
 ## License
 
@@ -2716,5 +2734,11 @@ weighted triangulation now comes from the BSD-licensed Geogram Delaunay PSM,
 and the remaining geometry (min enclosing balls, alpha filtration values,
 Čech complex, 2D wing complex, bottleneck distance, farthest-point
 subsampling and the weak witness complex) is original MIT code in `src/geom/`. No CGAL header is
-included or compiled. Full attribution for all bundled libraries is in
+included or compiled. Since 2026-10-05 no GUDHI code is either: the simplex
+tree, persistent cohomology, bitmap cubical complex and zigzag persistence
+GUDHI provided are replaced by this package's C++ and Rust core, and the
+pieces once transcribed from GUDHI (the weak witness enumeration, farthest-point
+sampling, the dimension-0 union-find, the enclosing-ball value rule, the
+cubical lower-star propagation) are rewritten from their definitions. Full
+attribution for all bundled libraries is in
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
