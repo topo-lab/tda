@@ -51,6 +51,7 @@ import type {
   VolumeOptimalCycles
 } from './persistent_cohomology_types.js';
 import type { Simplex } from './types.js';
+import { ensureDisposeKeys } from './dispose_keys.js';
 
 /** A filtered simplicial complex as three typed arrays (CSR). */
 export interface FlatSimplices {
@@ -362,6 +363,7 @@ export class ComplexHandle<Extra extends object = object> {
     this.validateCoeffField = hooks.validateCoeffField;
     handleFinalizer?.register(this, { module, id }, this);
     handleFinalizerStats.registered++;
+    ensureDisposeKeys(ComplexHandle.prototype, disposeThisHandle);
   }
 
   get disposed(): boolean {
@@ -405,13 +407,13 @@ export class ComplexHandle<Extra extends object = object> {
   }
 }
 
-// `using handle = gudhi.buildRipsComplexHandle(...)` where explicit resource
-// management is available (Symbol.dispose exists from Node 20 / TS 5.2 lib).
-const disposeSymbol = (Symbol as unknown as { dispose?: symbol }).dispose;
-if (disposeSymbol) {
-  Object.defineProperty(ComplexHandle.prototype, disposeSymbol, {
-    value: function (this: ComplexHandle) {
-      this.dispose();
-    }
-  });
+// `using handle = gudhi.buildRipsComplexHandle(...)` in every engine: the
+// method sits under Symbol.for("Symbol.dispose"), where esbuild (Vite) and
+// Babel output looks when the engine has no Symbol.dispose (released Safari),
+// and under Symbol.dispose when the engine or a polyfill defines one; the
+// constructor re-checks, so a polyfill that runs after this module loads
+// still works. See src/dispose_keys.ts.
+function disposeThisHandle(this: ComplexHandle): void {
+  this.dispose();
 }
+ensureDisposeKeys(ComplexHandle.prototype, disposeThisHandle);
