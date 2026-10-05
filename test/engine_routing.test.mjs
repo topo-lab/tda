@@ -137,6 +137,15 @@
  *   - computeRipsPersistence and the cubical persistence methods return a
  *     Float64Array; the pairs compared are the same.
  *
+ * No GUDHI in the module (2026-10-05, test/no_gudhi.test.mjs): the k-fold,
+ * ellipsoid, wing, box and witness complexes are built by the Rust core (the
+ * flag builder from edges, or the explicit path) in the documented order, like
+ * the Rips complex, so U5 compares them as it compares the Rips complex:
+ * re-sorted into GUDHI's order, byte for byte the recorded stream, and their
+ * Pipeline / Handle pairs as multisets. Dimension 0 is the elder rule with the
+ * documented pair order (src/geom/twist_persistence.hpp); the weighted alpha
+ * rows, whose complex keeps its order, still match their ordered digests.
+ *
  * Each run writes a report (path printed at the end) with what it compared
  * and the measured value differences (float32 vs double, Hera vs exact).
  */
@@ -701,13 +710,13 @@ describe('routed engines against the recorded oracle', () => {
   const FORMS = {
     rips: { arity: 4, object: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle', documentedOrder: true },
     cech: { arity: 4, object: 'computeCechComplex', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
-    ellipsoidRips: { arity: 6, object: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
-    ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
-    wing: { arity: 6, object: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
-    box: { arity: 7, object: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle' },
-    kfold: { arity: 4, object: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle' },
+    ellipsoidRips: { arity: 6, object: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle', documentedOrder: true },
+    ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle', documentedOrder: true },
+    wing: { arity: 6, object: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle', documentedOrder: true },
+    box: { arity: 7, object: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle', documentedOrder: true },
+    kfold: { arity: 4, object: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle', documentedOrder: true },
     alpha: { arity: 2, object: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
-    witness: { arity: 5, object: 'computeEuclideanWitnessComplex' },
+    witness: { arity: 5, object: 'computeEuclideanWitnessComplex', documentedOrder: true },
   };
   /**
    * Čech, changed on purpose after the recording (2026-10-05): a coface now
@@ -768,8 +777,8 @@ describe('routed engines against the recorded oracle', () => {
       // Every builder returns typed arrays (the Čech, ellipsoidal Čech and
       // witness builders since the integration of the flat API).
       const flat = g[form.object](...args);
-      // In GUDHI's order the complex is byte for byte the recorded one; the
-      // builders that still use the simplex tree (or the alpha order) list it so.
+      // In GUDHI's order the complex is byte for byte the recorded one; weighted
+      // alpha still lists it so (every other builder: the documented order).
       assert.equal(complexDigest(gudhiOrder(flat)), rec.complex, `${c.name}: complex (in GUDHI's order)`);
       if (!form.documentedOrder) assert.equal(complexDigest(flat), rec.complex, `${c.name}: complex, order included`);
       for (const [field, want] of Object.entries(rec.fields)) {
@@ -777,8 +786,8 @@ describe('routed engines against the recorded oracle', () => {
         assert.equal(diagramSummary(g.computePersistence(flat, p)).multiset, want.twoCall.multiset, `${c.name} Z/${p}: two calls`);
         report.checks++;
         if (!form.pipeline) continue;
-        // The Rips Pipeline and Handle run in the documented order (multiset);
-        // the others in their builder's order (order included).
+        // Pipelines and Handles of complexes in the documented order: multiset;
+        // weighted alpha in its builder's order (order included).
         const digest = form.documentedOrder ? 'multiset' : 'ordered';
         const pipe = g[form.pipeline](...args, p);
         assert.equal(diagramSummary(pipe.pairs)[digest], want.pipeline[digest], `${c.name} Z/${p}: Pipeline`);

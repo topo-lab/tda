@@ -24,6 +24,7 @@
 #include <random>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -46,20 +47,47 @@ std::vector<tdageom::DiagramPair> gudhi_pairs(ST& st, int field) {
   return out;
 }
 
+// The same diagram: in dimensions >= 1 the same pairs in the same order,
+// every bit (the reducer and GUDHI pair the same index filtration and list
+// those pairs alike); in dimension 0 the same multiset, -0 read as +0. Since
+// 2026-10-05 dimension 0 is the elder rule in the reducer's documented order
+// (finite pairs by death edge, essential classes by birth vertex), not
+// GUDHI's union-find order, and on a tie between -0 and +0 the older of two
+// equal values can be the other zero.
 bool same_pairs(const std::vector<tdageom::DiagramPair>& a,
                 const std::vector<tdageom::DiagramPair>& b, std::string& why) {
   if (a.size() != b.size()) {
     why = "pair counts " + std::to_string(a.size()) + " vs " + std::to_string(b.size());
     return false;
   }
-  for (std::size_t i = 0; i < a.size(); ++i) {
-    if (a[i].dimension != b[i].dimension ||
-        std::memcmp(&a[i].birth, &b[i].birth, sizeof(double)) != 0 ||
-        std::memcmp(&a[i].death, &b[i].death, sizeof(double)) != 0) {
-      why = "pair " + std::to_string(i) + ": (" + std::to_string(a[i].dimension) + ", " +
-            std::to_string(a[i].birth) + ", " + std::to_string(a[i].death) + ") vs (" +
-            std::to_string(b[i].dimension) + ", " + std::to_string(b[i].birth) + ", " +
-            std::to_string(b[i].death) + ")";
+  const auto zero = [](double x) { return x == 0 ? 0.0 : x; };
+  std::vector<std::pair<double, double>> h0a, h0b;
+  std::vector<tdageom::DiagramPair> ra, rb;
+  for (const auto& p : a) {
+    if (p.dimension == 0) h0a.push_back({zero(p.birth), zero(p.death)});
+    else ra.push_back(p);
+  }
+  for (const auto& p : b) {
+    if (p.dimension == 0) h0b.push_back({zero(p.birth), zero(p.death)});
+    else rb.push_back(p);
+  }
+  std::sort(h0a.begin(), h0a.end());
+  std::sort(h0b.begin(), h0b.end());
+  if (h0a != h0b) {
+    why = "H0 multisets differ (" + std::to_string(h0a.size()) + " vs " + std::to_string(h0b.size()) + " pairs)";
+    return false;
+  }
+  if (ra.size() != rb.size()) {
+    why = "pair counts above dimension 0: " + std::to_string(ra.size()) + " vs " + std::to_string(rb.size());
+    return false;
+  }
+  for (std::size_t i = 0; i < ra.size(); ++i) {
+    if (ra[i].dimension != rb[i].dimension || std::memcmp(&ra[i].birth, &rb[i].birth, sizeof(double)) != 0 ||
+        std::memcmp(&ra[i].death, &rb[i].death, sizeof(double)) != 0) {
+      why = "pair " + std::to_string(i) + " above dimension 0: (" + std::to_string(ra[i].dimension) + ", " +
+            std::to_string(ra[i].birth) + ", " + std::to_string(ra[i].death) + ") vs (" +
+            std::to_string(rb[i].dimension) + ", " + std::to_string(rb[i].birth) + ", " +
+            std::to_string(rb[i].death) + ")";
       return false;
     }
   }

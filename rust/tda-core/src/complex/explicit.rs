@@ -12,11 +12,16 @@
 //! * no value is NaN (`+inf`, `-inf` and `-0` are fine);
 //! * closed: every face of every simplex is listed (checking the facets of
 //!   every simplex is enough), its vertices included;
-//! * monotone: no face has a larger value than a coface.
+//! * monotone: no face has a larger value than a coface
+//!   ([`Monotonicity::Require`], what [`Complex::from_flat`] asks of a
+//!   caller's complex). A builder's own complex may carry a face one ulp
+//!   above a coface where its values come from separate arithmetic per
+//!   simplex (the full Čech complex); [`Monotonicity::Keep`] accepts such a
+//!   face and keeps its value, and [`Complex::lowered`] gives the copy that
+//!   persistence reads.
 //!
-//! This replaces GUDHI's `insert_simplex_and_subfaces`, which added missing
-//! faces, lowered a face to its smallest coface, merged repeated simplices
-//! and vertices and skipped empty simplices, all without a word.
+//! Nothing missing is added, nothing is lowered and nothing repeated is
+//! merged without a word.
 //!
 //! Method: vertex ids are mapped to ordinals in increasing id order (so colex
 //! order on ordinals is colex order on ids); each simplex's ordinals are
@@ -28,7 +33,7 @@
 
 use super::{
     alloc, find_facets, radix_sort_fallible, too_many, with_capacity, Block, Complex, FacetError,
-    MAX_DIMENSION, MAX_SIMPLICES,
+    Monotonicity, MAX_DIMENSION, MAX_SIMPLICES,
 };
 use crate::Error;
 
@@ -136,6 +141,20 @@ impl Complex {
     /// required). Facets are computed here, so a complex that comes back is
     /// ready for persistence.
     pub fn from_flat(vertices: &[i32], offsets: &[u32], values: &[f64]) -> Result<Complex, Error> {
+        Complex::from_flat_with(vertices, offsets, values, Monotonicity::Require)
+    }
+
+    /// [`Complex::from_flat`] with the monotonicity requirement chosen:
+    /// [`Monotonicity::Keep`] accepts a face valued above a coface and keeps
+    /// both values (the complex is then ordered by them, so such a coface
+    /// comes before its face; [`Complex::lowered`] gives the copy to reduce).
+    /// Everything else is checked as by `from_flat`.
+    pub fn from_flat_with(
+        vertices: &[i32],
+        offsets: &[u32],
+        values: &[f64],
+        monotonicity: Monotonicity,
+    ) -> Result<Complex, Error> {
         let n = values.len();
         if offsets.len() != n + 1 || offsets[0] != 0 || offsets[n] as usize != vertices.len() {
             return Err(invalid(format!(
@@ -329,6 +348,9 @@ impl Complex {
             };
             let w = upper.width;
             for i in 0..upper.len() {
+                if monotonicity == Monotonicity::Keep {
+                    break;
+                }
                 let v = upper.values[i];
                 for j in 0..w {
                     let f = facets[i * w + j] as usize;

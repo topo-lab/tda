@@ -93,6 +93,18 @@
  * now puts the complex in the documented order (value, dimension, colex) and
  * lists its pairs in that order, while the pipeline reduces in the builder's
  * (GUDHI's) order and keeps the recorded pair order.
+ *
+ * No GUDHI in the module (2026-10-05, test/no_gudhi.test.mjs): the reducer's
+ * dimension-0 pass is the elder rule, written from its definition, and lists
+ * its pairs in the documented order (finite pairs by death edge, then the
+ * essential classes by birth vertex) instead of GUDHI's union-find order (F24:
+ * roots in vertex order, then GUDHI's unordered_map). The pipeline still
+ * reduces in the builder's order, so a diagram whose dimension-0 classes moved
+ * (a cutoff leaving several components) is compared as a MULTISET: every
+ * recorded diagram now carries one (`multiset`, added by add_multisets.mjs
+ * from the integration build at 33d94e62, whose ordered digests are the
+ * recording), and the pairs must be in the documented order. A diagram whose
+ * order did not move still matches its ordered digest; the report counts both.
  */
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -139,8 +151,37 @@ function assertPairs(flatPairs, recorded, what) {
   report.checks++;
   if (recorded.error) assert.fail(`${what}: recorded an error (${recorded.error}), got pairs`);
   const got = pairsDigest(flatPairs);
-  if (got === recorded.sha256) return got;
-  assert.fail(`${what}: diagram differs from the recording (${flatPairs.length / 3} pairs, recorded ${recorded.count})`);
+  if (got === recorded.sha256) {
+    report.sameOrder = (report.sameOrder ?? 0) + 1;
+    return got;
+  }
+  if (multisetDigest(flatPairs) !== recorded.multiset) {
+    assert.fail(`${what}: diagram differs from the recording (${flatPairs.length / 3} pairs, recorded ${recorded.count})`);
+  }
+  assertDocumentedPairOrder(flatPairs, what);
+  report.reordered = (report.reordered ?? 0) + 1;
+  return got;
+}
+
+/** Per dimension: finite pairs (deaths non-decreasing), then essential (births non-decreasing). */
+function assertDocumentedPairOrder(flatPairs, what) {
+  let dim = -1, essential = false, last = -Infinity;
+  for (let i = 0; i < flatPairs.length; i += 3) {
+    const [d, b, e] = [flatPairs[i], flatPairs[i + 1], flatPairs[i + 2]];
+    if (d !== dim) {
+      assert.ok(d > dim, `${what}: dimensions not ascending`);
+      dim = d; essential = false; last = -Infinity;
+    }
+    if (e === Infinity) {
+      if (!essential) { essential = true; last = -Infinity; }
+      assert.ok(!(b < last), `${what}: essential H${d} births out of order`);
+      last = b;
+    } else {
+      assert.ok(!essential, `${what}: a finite H${d} pair after an essential one`);
+      assert.ok(!(e < last), `${what}: finite H${d} deaths out of order`);
+      last = e;
+    }
+  }
 }
 
 /** Closed under faces and exactly monotone (a face never above its coface). */
@@ -329,7 +370,7 @@ describe('weighted alpha against the recorded oracle', () => {
     assert.equal(module.complexHandleFree(id), rec.rawFreeOfFreedHandle);
     assert.equal(withoutId(errorMessage(module, () => handles[1].persistence())), rec.persistenceAfterDispose);
     // the others still answer
-    assert.equal(pairsDigest(handles[0].persistence(2)), oracle.cases.tetra_4_weighted.pairs[2].sha256);
+    assertPairs(handles[0].persistence(2), oracle.cases.tetra_4_weighted.pairs[2], 'tetra_4_weighted Handle after another was freed');
     handles[0].dispose();
     handles[2].dispose();
     assert.equal(g.complexHandleCount(), 0);

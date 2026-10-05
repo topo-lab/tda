@@ -72,6 +72,36 @@ export function setDigest(flat) {
     .digest('hex');
 }
 
+/**
+ * The simplex-tree order the builders on GUDHI's simplex tree emitted until
+ * 2026-10-05 (value, -0 equal to +0, then reverse lexicographic order of the
+ * decreasing vertex lists, a proper prefix first), as flat CSR arrays with
+ * decreasing vertex lists: a complex in any order re-sorted into it compares
+ * byte for byte with a recording made in it.
+ */
+export function simplexTreeOrder(flat) {
+  const rows = [];
+  for (let i = 0; i + 1 < flat.offsets.length; i++) {
+    const ids = Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1])).sort((a, b) => b - a);
+    rows.push({ ids, value: flat.filtrations[i] });
+  }
+  rows.sort((a, b) => {
+    if (a.value < b.value) return -1;
+    if (a.value > b.value) return 1;
+    const m = Math.min(a.ids.length, b.ids.length);
+    for (let j = 0; j < m; j++) if (a.ids[j] !== b.ids[j]) return a.ids[j] - b.ids[j];
+    return a.ids.length - b.ids.length;
+  });
+  const offsets = new Uint32Array(rows.length + 1);
+  let total = 0;
+  rows.forEach((r, i) => { total += r.ids.length; offsets[i + 1] = total; });
+  const vertices = new Int32Array(total);
+  const filtrations = new Float64Array(rows.length);
+  let at = 0;
+  rows.forEach((r, i) => { vertices.set(r.ids, at); at += r.ids.length; filtrations[i] = r.value; });
+  return { vertices, offsets, filtrations };
+}
+
 /** Simplex count per dimension of flat CSR arrays. */
 export function countsByDimension(flat) {
   const counts = {};

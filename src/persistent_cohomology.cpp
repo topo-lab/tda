@@ -20,7 +20,7 @@
 #include <limits>
 #include <map>
 #include <memory>
-#include <span>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -39,20 +39,16 @@
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
-#include "geom/simplex_tree_view.hpp"
 #include "geom/twist_persistence.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
 #include "geom/volume_optimal_cycle.hpp"
 #include "geom/zigzag_fast.hpp"
 
-// GUDHI includes (MIT-licensed, CGAL-free subset)
-#include <gudhi/Simplex_tree.h>
-#include <gudhi/Persistent_cohomology.h>
-#include <gudhi/Bitmap_cubical_complex.h>
-#include <gudhi/Bitmap_cubical_complex_base.h>
-
-
+// GUDHI's zigzag persistence (the last GUDHI component here; the FastZigzag
+// path replaces it next). Boost's version header first, so the override below
+// takes.
+#include <boost/version.hpp>
 // Force std::unordered_map instead of boost::unordered_flat_map for Emscripten compatibility
 // boost::unordered_flat_map has memory issues with Emscripten's memmove implementation
 #ifdef BOOST_VERSION
@@ -113,9 +109,13 @@ TdaComplexResult tda_complex_flag_points(const double* points, std::size_t len, 
                                          double threshold, std::uint32_t max_dim);
 TdaComplexResult tda_complex_flag_matrix(const double* matrix, std::size_t len, std::uint32_t n,
                                          double threshold, std::uint32_t max_dim);
+TdaComplexResult tda_complex_flag_edges(std::uint32_t n, const std::uint32_t* u, const std::uint32_t* v,
+                                        const double* w, std::size_t m, std::uint32_t max_dim);
 TdaComplexResult tda_complex_from_flat(const std::int32_t* vertices, std::size_t vertices_len,
                                        const std::uint32_t* offsets, std::size_t offsets_len,
-                                       const double* values, std::size_t values_len);
+                                       const double* values, std::size_t values_len,
+                                       std::uint32_t keep_inversions);
+TdaComplexResult tda_complex_lowered(TdaComplex* complex);
 TdaResult tda_complex_prepare(TdaComplex* complex, std::uint32_t vertices, std::uint32_t facets);
 TdaComplexView tda_complex_view(const TdaComplex* complex);
 std::size_t tda_complex_len(const TdaComplex* complex);
@@ -284,9 +284,62 @@ class Complex {
   }
   TdaComplexView view() const { return tda_complex_view(c_); }
 
+  /// The copy with every face lowered to the smallest value of its cofaces
+  /// (rust/tda-core/src/complex/mod.rs, Complex::lowered), or nothing when no
+  /// face is valued above a coface: persistence then reads this complex.
+  std::optional<Complex> lowered();
+
  private:
   TdaComplex* c_ = nullptr;
 };
+
+inline std::optional<Complex> Complex::lowered() {
+  const TdaComplexResult r = tda_complex_lowered(c_);
+  if (r.status != 0) throwRustError(r.error, r.error_len);
+  if (r.complex == nullptr) return std::nullopt;
+  return Complex(r);
+}
+
+/// A builder's simplices as CSR arrays (vertex ids in any order within a
+/// simplex, simplices in any order), for the Rust core's explicit complex.
+struct SimplexList {
+  std::vector<std::int32_t> vertices;
+  std::vector<std::uint32_t> offsets{0};
+  std::vector<double> values;
+
+  void reserve(std::size_t simplices, std::size_t total_vertices) {
+    vertices.reserve(total_vertices);
+    offsets.reserve(simplices + 1);
+    values.reserve(simplices);
+  }
+  template <class It>
+  void add(It first, It last, double value) {
+    for (; first != last; ++first) vertices.push_back(static_cast<std::int32_t>(*first));
+    if (vertices.size() >= std::numeric_limits<std::uint32_t>::max()) {
+      throw std::length_error("the complex has more than 2^32 - 1 vertex entries");
+    }
+    offsets.push_back(static_cast<std::uint32_t>(vertices.size()));
+    values.push_back(value);
+  }
+  std::size_t size() const { return values.size(); }
+};
+
+/// A builder's complex in the documented order (closed by construction;
+/// facet/coface inversions, which only the full Čech builder's rounding can
+/// produce, are kept as built: Complex::lowered gives the copy to reduce).
+inline Complex builderComplex(const SimplexList& list) {
+  return Complex(tda_complex_from_flat(list.vertices.data(), list.vertices.size(), list.offsets.data(),
+                                       list.offsets.size(), list.values.data(), list.values.size(), 1));
+}
+
+/// The flag complex of `n` vertices at 0 and the edges (u[k], v[k]) at w[k]
+/// (a repeated edge at its smallest value), up to dimension max_dim: every
+/// clique a simplex at the largest value of its edges.
+inline Complex flagComplex(std::uint32_t n, const std::vector<std::uint32_t>& u,
+                           const std::vector<std::uint32_t>& v, const std::vector<double>& w,
+                           std::uint32_t max_dim) {
+  return Complex(tda_complex_flag_edges(n, u.data(), v.data(), w.data(), w.size(), max_dim));
+}
 
 /// The simplices `0 .. size - 1` of a prepared complex (a prefix in the
 /// documented order is a subcomplex), as twist_persistence.hpp reads a
@@ -390,33 +443,22 @@ std::vector<unsigned char> getCoverageProfile() {
 #endif
 
 //=============================================================================
-// TYPE ALIASES
+// ALPHA COMPLEX
 //=============================================================================
-
-using SimplexTree = Gudhi::Simplex_tree<>;
-using Persistence = Gudhi::persistent_cohomology::Persistent_cohomology<SimplexTree,
-                     Gudhi::persistent_cohomology::Field_Zp>;
-
-//=============================================================================
-// ALPHA COMPLEX (already implemented, keeping for completeness)
-//=============================================================================
-
 
 namespace {
 
-/// Insert tdageom simplices into a simplex tree (faces before cofaces) so the
-/// extraction below yields GUDHI's canonical filtration order.
+/// The simplices of a builder's own list ({vertices, filtration} records),
+/// for the Rust core's explicit complex.
 template <typename SimplexRange>
-void fillSimplexTree(SimplexTree& simplex_tree, SimplexRange simplices) {
-  std::sort(simplices.begin(), simplices.end(),
-            [](const auto& a, const auto& b) {
-              return a.vertices.size() < b.vertices.size();
-            });
-  for (const auto& s : simplices) {
-    simplex_tree.insert_simplex(s.vertices, s.filtration);
-  }
+rustcore::SimplexList simplexListOf(const SimplexRange& simplices) {
+  std::size_t total = 0;
+  for (const auto& s : simplices) total += s.vertices.size();
+  rustcore::SimplexList list;
+  list.reserve(simplices.size(), total);
+  for (const auto& s : simplices) list.add(s.vertices.begin(), s.vertices.end(), s.filtration);
+  return list;
 }
-
 
 }  // namespace
 
@@ -428,20 +470,20 @@ namespace {
 
 /// A complex in the bulk layout of src/geom/alpha_complex.hpp: the builder's
 /// arrays and, over the simplices kept (at or below the cutoff, up to the
-/// dimension cap), the order GUDHI's simplex tree lists them in. The weighted
-/// alpha complex and the Delaunay–Čech complex (src/geom/delaunay_cech.hpp)
-/// are held this way: their flat, fused and handle forms all read it; none
-/// builds a simplex tree, and persistence runs the reducer in
-/// src/geom/twist_persistence.hpp, which lists the same pairs as GUDHI's
-/// cohomology on that tree does. Both builders emit exactly monotone values
-/// (an ascending repair sweep), so the cutoff keeps the complex closed.
+/// dimension cap), the simplex-tree order (value, then reverse lexicographic
+/// order of the decreasing vertex lists; alpha_complex.hpp,
+/// gudhi_filtration_order). The weighted alpha complex and the Delaunay–Čech
+/// complex (src/geom/delaunay_cech.hpp) are held this way: their flat, fused
+/// and handle forms all read it, and persistence runs the reducer of
+/// src/geom/twist_persistence.hpp in that order. Both builders emit exactly
+/// monotone values (an ascending repair sweep), so the cutoff keeps the
+/// complex closed.
 struct BulkComplex {
   tdageom::AlphaFiltration filtration;
   tdageom::AlphaFiltrationOrder order;
 
   std::size_t size() const { return order.order.size(); }
-  /// Simplex r: its dimension, and its vertices in the order GUDHI's
-  /// simplex_vertex_range gives them (decreasing).
+  /// Simplex r: its dimension, and its vertices in decreasing order.
   int dimension(std::size_t r) const {
     int d = 0;
     std::size_t i = 0;
@@ -557,14 +599,15 @@ std::vector<SimplexData> computeWeightedAlphaComplex3D(
 ///        non-positive cutoff outright and sends the sentinel only for an
 ///        omitted argument.
 /// @param max_simplex_dim Cap the emitted simplex dimension (mosaic is 3D).
-/// The k-fold simplex tree plus the mosaic and the diagnostics.
-/// `complex.simplices` is dropped once the tree holds them.
-struct KFoldTree {
-  SimplexTree tree;
-  tdageom::KFoldCoverComplex complex;
+/// The k-fold complex (the Rust core's explicit complex, in the documented
+/// order) plus the mosaic and the diagnostics. `info.simplices` is dropped
+/// once the complex holds them.
+struct KFoldBuilt {
+  rustcore::Complex complex;
+  tdageom::KFoldCoverComplex info;
 };
 
-KFoldTree buildKFoldTree(
+KFoldBuilt buildKFold(
     const std::vector<double>& points,
     int k,
     double max_squared_radius,
@@ -586,16 +629,12 @@ KFoldTree buildKFoldTree(
                                ? max_squared_radius
                                : std::numeric_limits<double>::infinity();
 
-  KFoldTree built;
-  built.complex =
+  tdageom::KFoldCoverComplex info =
       tdageom::kfold_cover_complex_3d(points, k, threshold, max_simplex_dim);
-
-  // Route through the simplex tree so the emitted order matches every other
-  // complex in this module (faces before cofaces, GUDHI filtration order).
-  fillSimplexTree(built.tree, built.complex.simplices);
-  built.complex.simplices.clear();
-  built.complex.simplices.shrink_to_fit();
-  return built;
+  rustcore::Complex complex = rustcore::builderComplex(simplexListOf(info.simplices));
+  info.simplices.clear();
+  info.simplices.shrink_to_fit();
+  return {std::move(complex), std::move(info)};
 }
 
 //=============================================================================
@@ -631,23 +670,21 @@ void validateCechPoints(const std::vector<double>& points, int dimension) {
   }
 }
 
-/// Compute Čech complex from point cloud
-/// Points should be flattened: [x0, y0, z0, x1, y1, z1, ...]
-/// Uses minimal enclosing ball (MEB) radius for filtration (exact geometry)
-SimplexTree buildCechTree(
+/// The full Čech complex of a point cloud (src/geom/cech_complex.hpp: every
+/// vertex set whose smallest enclosing ball has radius <= max_radius, valued
+/// by that radius), in the documented order. Points are flattened:
+/// [x0, y0, z0, x1, y1, z1, ...]. Where the input's ties are not exact in
+/// double precision a face can come out one ulp above a coface; it is kept
+/// as built (the Pipeline and Handle lower it before reducing).
+rustcore::Complex buildCech(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
     int max_simplex_dimension) {
 
   validateCechPoints(points, dimension);
-
-  // Construct the Čech complex (permissive geometry module).
-  SimplexTree simplex_tree;
-  fillSimplexTree(simplex_tree,
-                  tdageom::cech_complex(points, dimension, max_radius,
-                                        max_simplex_dimension));
-  return simplex_tree;
+  return rustcore::builderComplex(simplexListOf(
+      tdageom::cech_complex(points, dimension, max_radius, max_simplex_dimension)));
 }
 
 
@@ -727,9 +764,9 @@ BulkComplex buildCechAsDelaunayCech(
 // nerve variant and rejects it as too expensive — that construction is a
 // separate future builder, not this one.
 //
-// Implemented in src/geom/ellipsoid_complex.hpp, not in GUDHI: GUDHI has no
-// ellipsoid complex. Only the flag expansion is GUDHI's, via the same
-// Simplex_tree insert + expansion() path the Rips builder uses.
+// Implemented in src/geom/ellipsoid_complex.hpp (the ellipsoids and the edge
+// births); the flag expansion is the Rust core's clique enumeration
+// (rust/tda-core/src/complex/flag.rs), as for the Rips complex.
 //
 // Filtration values are 2 * (birth radius), the Rips-comparable scale, so the
 // isotropic limit axes_ratio = 1 reproduces the Rips edge length exactly. The
@@ -801,7 +838,7 @@ tdageom::EllipsoidOptions makeEllipsoidOptions(
 /// @param max_filtration Cutoff on the emitted filtration value (the
 ///        Rips-comparable 2 * radius scale, same units as a Rips edge length).
 ///        Non-positive means no cutoff.
-SimplexTree buildEllipsoidRipsTree(
+rustcore::Complex buildEllipsoidRips(
     const std::vector<double>& points,
     int dimension,
     int neighborhood_size,
@@ -811,30 +848,28 @@ SimplexTree buildEllipsoidRipsTree(
 
   const tdageom::EllipsoidOptions options = makeEllipsoidOptions(
       points, dimension, neighborhood_size, axes_ratio, max_filtration);
-  const int num_points =
-      static_cast<int>(points.size() / static_cast<std::size_t>(dimension));
+  const auto num_points =
+      static_cast<std::uint32_t>(points.size() / static_cast<std::size_t>(dimension));
 
-  SimplexTree simplex_tree;
-  for (int i = 0; i < num_points; ++i) {
-    simplex_tree.insert_simplex({static_cast<SimplexTree::Vertex_handle>(i)}, 0.0);
-  }
-
-  // Same pipeline shape as the Rips builder: a monotone edge stream, then
-  // GUDHI's flag expansion. Nothing above dimension 0 is requested when
-  // max_simplex_dimension is 0 (issue #4 semantics).
+  // The vertices at 0, the edges at their birth (2 * radius), and every
+  // clique up to max_simplex_dimension at its largest edge. Nothing above
+  // dimension 0 is requested when max_simplex_dimension is 0 or below.
+  std::vector<std::uint32_t> u, v;
+  std::vector<double> w;
   if (max_simplex_dimension >= 1) {
     const auto stream =
         tdageom::ellipsoid_rips_edges(points, dimension, options);
+    u.reserve(stream.edges.size());
+    v.reserve(stream.edges.size());
+    w.reserve(stream.edges.size());
     for (const auto& edge : stream.edges) {
-      simplex_tree.insert_simplex(
-          {static_cast<SimplexTree::Vertex_handle>(edge.u),
-           static_cast<SimplexTree::Vertex_handle>(edge.v)},
-          edge.filtration);
+      u.push_back(static_cast<std::uint32_t>(edge.u));
+      v.push_back(static_cast<std::uint32_t>(edge.v));
+      w.push_back(edge.filtration);
     }
-    simplex_tree.expansion(max_simplex_dimension);
   }
-
-  return simplex_tree;
+  return rustcore::flagComplex(num_points, u, v, w,
+                               static_cast<std::uint32_t>(std::max(max_simplex_dimension, 0)));
 }
 
 //=============================================================================
@@ -848,10 +883,10 @@ SimplexTree buildEllipsoidRipsTree(
 // convex, the cover is good at every radius, and the nerve lemma applies: this
 // output IS a nerve and may be labelled one.
 //
-// Unlike the flag path there is no GUDHI expansion() here: membership is decided
+// Unlike the flag path there is no flag expansion here: membership is decided
 // per simplex by the minimal intersection radius, so the builder enumerates
-// clique candidates itself (the nerve is a subcomplex of the flag complex) and
-// GUDHI is used only to put the result in canonical filtration order.
+// clique candidates itself (the nerve is a subcomplex of the flag complex);
+// the Rust core's explicit complex puts the result in the documented order.
 
 /// Compute the ellipsoidal Cech complex (the nerve) from a point cloud.
 /// Points should be flattened: [x0, y0, x1, y1, ...] (or with z in 3D).
@@ -868,7 +903,7 @@ SimplexTree buildEllipsoidRipsTree(
 ///        computeEllipsoidRipsComplex). Non-positive means no cutoff. Note that
 ///        computeCechComplex, the Euclidean MEB-based builder, emits the RADIUS
 ///        instead, so comparing the two means dividing this one by two.
-SimplexTree buildEllipsoidCechTree(
+rustcore::Complex buildEllipsoidCech(
     const std::vector<double>& points,
     int dimension,
     int neighborhood_size,
@@ -888,12 +923,7 @@ SimplexTree buildEllipsoidCechTree(
 
   const tdageom::EllipsoidCechResult complex =
       tdageom::ellipsoid_cech_complex(points, dimension, options);
-
-  // Route through the simplex tree so the emitted order matches every other
-  // complex in this module (faces before cofaces, GUDHI filtration order).
-  SimplexTree simplex_tree;
-  fillSimplexTree(simplex_tree, complex.simplices);
-  return simplex_tree;
+  return rustcore::builderComplex(simplexListOf(complex.simplices));
 }
 
 
@@ -932,17 +962,16 @@ std::vector<double> computeEllipsoidGeometry(
 //=============================================================================
 // WING COMPLEX (2D, flag / Rips-type)
 //=============================================================================
-// Pairwise analytic births from src/geom/wing_complex.hpp, then the same
-// Simplex_tree insertion + expansion() pipeline as the manual Rips path.
-// 2D only; the complex is the flag complex of the edge-weight function
-// (Eq. 3.5 / 3.8), not a nerve.
+// Pairwise analytic births from src/geom/wing_complex.hpp, then the Rust
+// core's flag expansion, as for the Rips complex. 2D only; the complex is the
+// flag complex of the edge-weight function (Eq. 3.5 / 3.8), not a nerve.
 
 /// Compute the (q,θ)-wing complex of a 2D point cloud.
 /// `points2d` is a flat [x0,y0,x1,y1,...] cloud.
 /// `normals_or_k` is either a single integer k >= 2 (estimate normals by
 /// osculating-circle fit on k nearest neighbours) or a flat 2n array of
 /// supplied unit normals (exact-sampling / fixture mode).
-SimplexTree buildWingTree(
+rustcore::Complex buildWing(
     const std::vector<double>& points2d,
     double q,
     double theta,
@@ -980,21 +1009,20 @@ SimplexTree buildWingTree(
   const auto edges =
       tdageom::wing_edge_births(verts, q, theta, max_eps);
 
-  SimplexTree simplex_tree;
-  for (int i = 0; i < num_points; ++i) {
-    simplex_tree.insert_simplex({static_cast<SimplexTree::Vertex_handle>(i)},
-                                0.0);
-  }
+  std::vector<std::uint32_t> u, v;
+  std::vector<double> w;
   if (max_simplex_dimension >= 1) {
+    u.reserve(edges.size());
+    v.reserve(edges.size());
+    w.reserve(edges.size());
     for (const auto& e : edges) {
-      simplex_tree.insert_simplex(
-          {static_cast<SimplexTree::Vertex_handle>(e.i),
-           static_cast<SimplexTree::Vertex_handle>(e.j)},
-          e.birth);
+      u.push_back(static_cast<std::uint32_t>(e.i));
+      v.push_back(static_cast<std::uint32_t>(e.j));
+      w.push_back(e.birth);
     }
-    simplex_tree.expansion(max_simplex_dimension);
   }
-  return simplex_tree;
+  return rustcore::flagComplex(static_cast<std::uint32_t>(num_points), u, v, w,
+                               static_cast<std::uint32_t>(max_simplex_dimension));
 }
 
 /// The wings the wing complex was built from, for renderers that want to draw
@@ -1099,30 +1127,37 @@ std::vector<double> computeWingGeometry(
 /// @param max_simplex_dim Cap the emitted simplex dimension.
 /// @param include_box_extents Copy out the grown boxes at every step. Costs
 ///        (m + 1) * n * 2 * dimension doubles, so it is opt-in.
-/// The box simplex tree plus the grown boxes and diagnostics.
-/// `filtration.simplices` is dropped once the tree holds them.
-struct BoxTree {
-  SimplexTree tree;
-  tdageom::BoxFiltrationResult filtration;
+/// The box complex (the flag complex of the box-intersection graph, by the
+/// Rust core's clique enumeration; by Helly it is the nerve) plus the grown
+/// boxes and diagnostics. box_filtration() is asked for the 1-skeleton only;
+/// `info.simplices` (vertices and edges) is dropped once the edges are read.
+struct BoxBuilt {
+  rustcore::Complex complex;
+  tdageom::BoxFiltrationResult info;
 };
 
-BoxTree buildBoxTree(
+BoxBuilt buildBox(
     const std::vector<double>& points,
     int dimension,
     double step_size,
     double alpha,
     int max_steps,
     int max_simplex_dim) {
-  BoxTree built;
-  built.filtration = tdageom::box_filtration(
-      points, dimension, step_size, alpha, max_steps, max_simplex_dim);
-
-  // Route through the simplex tree so the emitted order matches every other
-  // complex in this module (faces before cofaces, GUDHI filtration order).
-  fillSimplexTree(built.tree, built.filtration.simplices);
-  built.filtration.simplices.clear();
-  built.filtration.simplices.shrink_to_fit();
-  return built;
+  tdageom::BoxFiltrationResult info = tdageom::box_filtration(
+      points, dimension, step_size, alpha, max_steps, std::min(max_simplex_dim, 1));
+  std::vector<std::uint32_t> u, v;
+  std::vector<double> w;
+  for (const auto& s : info.simplices) {
+    if (s.vertices.size() != 2) continue;
+    u.push_back(static_cast<std::uint32_t>(s.vertices[0]));
+    v.push_back(static_cast<std::uint32_t>(s.vertices[1]));
+    w.push_back(s.filtration);
+  }
+  info.simplices.clear();
+  info.simplices.shrink_to_fit();
+  rustcore::Complex complex = rustcore::flagComplex(static_cast<std::uint32_t>(info.num_boxes), u, v, w,
+                                                    static_cast<std::uint32_t>(max_simplex_dim));
+  return {std::move(complex), std::move(info)};
 }
 
 //=============================================================================
@@ -1137,7 +1172,7 @@ BoxTree buildBoxTree(
 // simplex of witness w as soon as l is among w's k nearest landmarks within
 // the alpha relaxation. The strong witness complex is not wired up.
 
-/// The Euclidean (weak) witness complex of a point cloud, in a simplex tree.
+/// The Euclidean (weak) witness complex of a point cloud, in the documented order.
 /// Points should be flattened: [x0, y0, z0, ..., x1, y1, z1, ...]
 /// @param points Flattened witness point coordinates (row-major).
 /// @param dimension Ambient dimension of each point.
@@ -1147,7 +1182,7 @@ BoxTree buildBoxTree(
 /// @param max_alpha_square Maximal squared relaxation parameter (GUDHI's
 ///        alpha^2, not a Euclidean radius).
 /// @param max_simplex_dimension Maximal dimension of simplices to construct.
-SimplexTree buildWitnessTree(
+rustcore::Complex buildWitness(
     const std::vector<double>& points,
     int dimension,
     int num_landmarks,
@@ -1194,38 +1229,107 @@ SimplexTree buildWitnessTree(
   const tdageom::WitnessComplex complex = tdageom::euclidean_weak_witness_complex_by_dimension(
       points, dimension, num_landmarks, max_alpha_square, max_simplex_dimension);
 
-  // Dimension by dimension, so every face is in the tree before its cofaces
-  // (the complex is closed under faces). The tree orders the simplices as
-  // GUDHI's filtration_simplex_range does, whatever the insertion order.
-  SimplexTree simplex_tree;
+  rustcore::SimplexList list;
+  {
+    std::size_t count = 0, total = 0;
+    for (std::size_t k = 0; k < complex.values.size(); ++k) {
+      count += complex.values[k].size();
+      total += complex.vertices[k].size();
+    }
+    list.reserve(count, total);
+  }
   for (std::size_t k = 0; k < complex.values.size(); ++k) {
     const std::size_t width = k + 1;
     const int* vertices = complex.vertices[k].data();
     for (std::size_t r = 0; r < complex.values[k].size(); ++r) {
-      simplex_tree.insert_simplex(std::span<const int>(vertices + r * width, width),
-                                  complex.values[k][r]);
+      list.add(vertices + r * width, vertices + (r + 1) * width, complex.values[k][r]);
     }
   }
-  return simplex_tree;
+  return rustcore::builderComplex(list);
 }
 
 //=============================================================================
 // CUBICAL COMPLEX
 //=============================================================================
 
-using Cubical_complex = Gudhi::cubical_complex::Bitmap_cubical_complex<Gudhi::cubical_complex::Bitmap_cubical_complex_base<double>>;
-
 // The cells of a cubical complex come from the Rust core
-// (rust/tda-core/src/complex/cubical.rs, cubicalComplexFlat below); GUDHI's
-// bitmap remains for the persistence of grids that are neither 2D nor 3D.
+// (rust/tda-core/src/complex/cubical.rs, cubicalComplexFlat below): every cell
+// of the T-construction, valued by its smallest containing pixel, in the order
+// (value, dimension, bitmap position). 2D and 3D grids have their own engines
+// in the Rust core; every other number of axes is reduced here.
 
-/// Persistence of a cubical complex of any dimension by GUDHI's
-/// Bitmap_cubical_complex and Persistent_cohomology. cubicalPersistenceFlat
-/// uses it for grids that are neither 2D nor 3D; those go to the Rust core.
-/// AXIS ORDER: dimensions[0] is the fastest-varying axis of filtration_values
-/// (see computeCubicalComplex above for the GUDHI citation), so a row-major
-/// image is {width, height}.
-std::vector<PersistencePair> gudhiCubicalPersistence(
+namespace {
+
+/// The cells of a cubical complex as the reducer of
+/// src/geom/twist_persistence.hpp reads a filtered cell complex. A cell's
+/// facets are its two faces across each axis along which it is open (an odd
+/// bitmap coordinate). The cubical boundary is
+///   d(Q) = sum over the open axes a_0 < a_1 < ... of (-1)^i (Q_i^+ - Q_i^-),
+/// Q_i^+ and Q_i^- the faces at the upper and the lower end of axis a_i
+/// (Kaczynski, Mischaikow and Mrozek, "Computational Homology", Springer 2004,
+/// section 2.2), so listing Q_i^+, Q_i^- for even i and Q_i^-, Q_i^+ for odd i
+/// gives the reducer's alternating signs (facet j carries (-1)^j).
+class CubicalCellsView {
+ public:
+  CubicalCellsView(const TdaCubicalView& v, const std::vector<unsigned>& extents)
+      : v_(v), rank_(), mult_(extents.size()) {
+    std::size_t total = 1;
+    for (std::size_t a = 0; a < extents.size(); ++a) {
+      mult_[a] = static_cast<std::uint32_t>(total);
+      total *= 2 * std::size_t(extents[a]) + 1;
+    }
+    rank_.assign(total, 0);
+    for (std::size_t k = 0; k < v_.len; ++k) rank_[v_.cells[k]] = static_cast<std::uint32_t>(k);
+  }
+
+  std::uint32_t size() const { return static_cast<std::uint32_t>(v_.len); }
+  int dimension(std::uint32_t k) const { return v_.dims[k]; }
+  double value(std::uint32_t k) const { return v_.values[k]; }
+  int max_boundary_size() const { return 2 * static_cast<int>(mult_.size()); }
+
+  int boundary(std::uint32_t k, std::uint32_t* out) const {
+    const std::uint32_t cell = v_.cells[k];
+    int m = 0;
+    int open = 0;
+    // Bitmap coordinates, axis 0 fastest: coordinate a is (cell / mult[a]) % (2 n_a + 1),
+    // read here from the last axis down.
+    std::uint32_t rest = cell;
+    std::uint32_t coordinate_odd = 0;  // bit a set when axis a is open
+    for (std::size_t a = mult_.size(); a-- > 0;) {
+      const std::uint32_t c = rest / mult_[a];
+      rest %= mult_[a];
+      if (c % 2 == 1) coordinate_odd |= 1u << a;
+    }
+    for (std::size_t a = 0; a < mult_.size(); ++a) {
+      if (!(coordinate_odd & (1u << a))) continue;
+      const std::uint32_t upper = rank_[cell + mult_[a]];
+      const std::uint32_t lower = rank_[cell - mult_[a]];
+      if (open % 2 == 0) {
+        out[m++] = upper;
+        out[m++] = lower;
+      } else {
+        out[m++] = lower;
+        out[m++] = upper;
+      }
+      ++open;
+    }
+    return m;
+  }
+
+ private:
+  TdaCubicalView v_;
+  std::vector<std::uint32_t> rank_;  // bitmap position -> position in the order
+  std::vector<std::uint32_t> mult_;  // bitmap stride of each axis
+};
+
+}  // namespace
+
+/// Persistence of a cubical complex of any dimension, T-construction (one
+/// value per top-dimensional cell; dimensions[0] is the fastest-varying axis
+/// of filtration_values, so a row-major image is {width, height}): the cells
+/// of the Rust core, reduced over Z/coeff_field by src/geom/twist_persistence.hpp.
+/// cubicalPersistenceFlat uses it for grids that are neither 2D nor 3D.
+std::vector<PersistencePair> cubicalPersistenceAnyDimension(
     const std::vector<unsigned>& dimensions,
     const std::vector<double>& filtration_values,
     int coeff_field) {
@@ -1250,50 +1354,26 @@ std::vector<PersistencePair> gudhiCubicalPersistence(
         "Filtration values size (" + std::to_string(filtration_values.size()) +
         ") does not match dimensions (expected " + std::to_string(expected_size) + ")");
   }
-
-  Cubical_complex cubical_complex(dimensions, filtration_values);
-
-  using Cubical_persistence = Gudhi::persistent_cohomology::Persistent_cohomology<
-      Cubical_complex, Gudhi::persistent_cohomology::Field_Zp>;
-
-  Cubical_persistence persistence(cubical_complex);
-  persistence.init_coefficients(coeff_field);
-  persistence.compute_persistent_cohomology();
-
-  std::vector<PersistencePair> result;
-  for (int dim = 0; dim <= static_cast<int>(dimensions.size()); ++dim) {
-    for (const auto& interval : persistence.intervals_in_dimension(dim)) {
-      result.emplace_back(dim, std::get<0>(interval), std::get<1>(interval));
-    }
+  if (dimensions.size() > 16) {
+    throw std::invalid_argument("A cubical grid can have at most 16 axes, got " +
+                                std::to_string(dimensions.size()));
   }
+  tdageom::validate_coefficient_field(coeff_field);
+
+  const std::vector<std::uint32_t> shape(dimensions.begin(), dimensions.end());
+  const rustcore::Cubical cubical(
+      tda_cubical_cells(shape.data(), shape.size(), filtration_values.data(), filtration_values.size()));
+  const CubicalCellsView view(cubical.view(), dimensions);
+  const std::vector<tdageom::DiagramPair> pairs = tdageom::persistence_diagram_auto(view, coeff_field);
+  std::vector<PersistencePair> result;
+  result.reserve(pairs.size());
+  for (const auto& pair : pairs) result.emplace_back(pair.dimension, pair.birth, pair.death);
   return result;
 }
 
 //=============================================================================
 // PERSISTENT HOMOLOGY
 //=============================================================================
-
-/// Persistence of a simplex tree that is already built, by the reducers of
-/// src/geom/twist_persistence.hpp (cohomology when the top dimension
-/// outnumbers the one below, as in a Rips or other flag skeleton; homology
-/// otherwise; the same output either way): the pairs GUDHI's
-/// Persistent_cohomology (persistence_dim_max = true, Field_Zp) lists for the
-/// same tree, in its order (intervals_in_dimension(0), ..., (top)), with its
-/// values and its coefficient-field checks and messages. The fused and handle
-/// entry points of the tree-based builders call it on the builder's own tree,
-/// after lowering faces valued above a coface (flatabi::LowerToCofaceMinimum).
-/// computePersistence (persistenceFlat) and the Rips paths reduce a
-/// rustcore::Complex instead (flatabi::pairsOf).
-std::vector<PersistencePair> persistencePairsOfTree(
-    SimplexTree& simplex_tree,
-    int coeff_field) {
-  const std::vector<tdageom::DiagramPair> pairs =
-      tdageom::persistence_diagram_auto(tdageom::filtered_complex_of(simplex_tree), coeff_field);
-  std::vector<PersistencePair> result;
-  result.reserve(pairs.size());
-  for (const auto& pair : pairs) result.emplace_back(pair.dimension, pair.birth, pair.death);
-  return result;
-}
 
 /// Filter persistence pairs by minimum lifetime
 std::vector<PersistencePair> filterByLifetime(
@@ -1342,8 +1422,95 @@ std::vector<PersistencePair> getEssentialPairs(
   return result;
 }
 
-/// Compute persistent Betti numbers within filtration bounds
-/// Returns Betti numbers for features alive in [birth_filtration, death_filtration]
+namespace {
+
+/// Hash of a vertex list (the closure below keys faces by them).
+struct VertexListHash {
+  std::size_t operator()(const std::vector<int>& ids) const {
+    std::uint64_t h = 0x9e3779b97f4a7c15ull ^ ids.size();
+    for (const int v : ids) {
+      h ^= static_cast<std::uint32_t>(v);
+      h *= 0xbf58476d1ce4e5b9ull;
+      h ^= h >> 31;
+    }
+    return static_cast<std::size_t>(h);
+  }
+};
+
+/// The complex a list of simplices spans when each listed simplex brings all
+/// its faces: a face is valued at the smallest value among the listed
+/// simplices that contain it (its own listing included; on equal values the
+/// first listing's bits), a vertex listed twice in a simplex counts once,
+/// and an empty simplex is ignored. Monotone and closed by construction, so
+/// the Rust core accepts it as it is. This is how the raw exports
+/// getPersistentPairs and computePersistentBettiNumbers have always read
+/// their input (GUDHI's insert_simplex_and_subfaces did the same).
+rustcore::SimplexList closeSimplexList(const std::vector<SimplexData>& simplices) {
+  rustcore::SimplexList out;
+  std::unordered_map<std::vector<int>, std::size_t, VertexListHash> index;
+  std::vector<int> ids, face;
+  for (std::size_t i = 0; i < simplices.size(); ++i) {
+    const double value = simplices[i].filtration;
+    ids = simplices[i].vertices;
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    if (ids.empty()) continue;
+    if (std::isnan(value)) {
+      throw std::invalid_argument("the value of simplex " + std::to_string(i) + " is NaN");
+    }
+    if (ids.size() > 24) {
+      throw std::invalid_argument("simplex " + std::to_string(i) + " has " + std::to_string(ids.size()) +
+                                  " vertices; its 2^" + std::to_string(ids.size()) +
+                                  " - 1 faces are too many to list");
+    }
+    const std::uint32_t count = 1u << ids.size();
+    for (std::uint32_t mask = 1; mask < count; ++mask) {
+      face.clear();
+      for (std::size_t j = 0; j < ids.size(); ++j) {
+        if (mask & (1u << j)) face.push_back(ids[j]);
+      }
+      const auto [it, inserted] = index.try_emplace(face, out.size());
+      if (inserted) {
+        out.add(face.begin(), face.end(), value);
+      } else if (value < out.values[it->second]) {
+        out.values[it->second] = value;
+      }
+    }
+  }
+  return out;
+}
+
+/// The closed complex of a simplex list (closeSimplexList), in the documented
+/// order with its vertex lists and facets, and its diagram over Z/coeff_field
+/// with the cells of each pair.
+struct ListDiagram {
+  std::optional<rustcore::Complex> complex;
+  std::vector<tdageom::DiagramPair> pairs;
+  int top = -1;
+};
+
+ListDiagram diagramOfSimplexList(const std::vector<SimplexData>& simplices, int coeff_field) {
+  ListDiagram out;
+  const rustcore::SimplexList list = closeSimplexList(simplices);
+  tdageom::validate_coefficient_field(coeff_field);
+  if (list.size() == 0) return out;
+  out.complex.emplace(tda_complex_from_flat(list.vertices.data(), list.vertices.size(), list.offsets.data(),
+                                            list.offsets.size(), list.values.data(), list.values.size(), 0));
+  out.complex->prepare(true, true);
+  const TdaComplexView v = out.complex->view();
+  for (std::size_t k = 0; k < v.len; ++k) out.top = std::max(out.top, static_cast<int>(v.dims[k]));
+  out.pairs = tdageom::persistence_diagram_auto(rustcore::ComplexPrefix{v, static_cast<std::uint32_t>(v.len)},
+                                                coeff_field);
+  return out;
+}
+
+}  // namespace
+
+/// Persistent Betti numbers of the complex a simplex list spans (each
+/// listed simplex brings its faces; see closeSimplexList): for every
+/// dimension d from 0 to the complex's top dimension, the number of
+/// d-classes born at or before birth_filtration and dying after
+/// death_filtration (or never). Empty for an empty list.
 std::vector<int> computePersistentBettiNumbers(
     const std::vector<SimplexData>& simplices,
     double birth_filtration,
@@ -1353,43 +1520,13 @@ std::vector<int> computePersistentBettiNumbers(
   if (simplices.empty()) {
     return std::vector<int>();
   }
-
-  // Build simplex tree
-  SimplexTree simplex_tree;
-
-  for (const auto& simplex : simplices) {
-    simplex_tree.insert_simplex_and_subfaces(simplex.vertices, simplex.filtration);
-  }
-
-  // Compute persistence
-  // persistence_dim_max=true: without it GUDHI skips homology in the
-  // complex's top dimension (issues #2, #3)
-  Persistence persistence(simplex_tree, true);
-  persistence.init_coefficients(coeff_field);
-  persistence.compute_persistent_cohomology();
-
-  // Get persistent Betti numbers
-  std::vector<int> persistent_betti;
-
-  for (int dim = 0; dim <= simplex_tree.dimension(); ++dim) {
-    int betti = 0;
-    auto intervals = persistence.intervals_in_dimension(dim);
-
-    for (const auto& interval : intervals) {
-      double birth = std::get<0>(interval);
-      double death = std::get<1>(interval);
-
-      // Feature is alive in [birth_filtration, death_filtration] if:
-      // birth <= birth_filtration AND (death > death_filtration OR death is infinite)
-      if (birth <= birth_filtration &&
-          (std::isinf(death) || death > death_filtration)) {
-        betti++;
-      }
+  const ListDiagram d = diagramOfSimplexList(simplices, coeff_field);
+  std::vector<int> persistent_betti(static_cast<std::size_t>(d.top + 1), 0);
+  for (const auto& pair : d.pairs) {
+    if (pair.birth <= birth_filtration && (std::isinf(pair.death) || pair.death > death_filtration)) {
+      ++persistent_betti[static_cast<std::size_t>(pair.dimension)];
     }
-
-    persistent_betti.push_back(betti);
   }
-
   return persistent_betti;
 }
 
@@ -1452,8 +1589,14 @@ struct SimplexPair {
   ~SimplexPair() = default;
 };
 
-/// Get persistence pairs with simplex information
-/// Returns birth/death simplices for each persistent feature
+/// The persistence pairs of the complex a simplex list spans (each listed
+/// simplex brings its faces; see closeSimplexList) with the simplices that
+/// create and destroy each class: the pairing of the documented index
+/// filtration (src/geom/twist_persistence.hpp; dimension 0 by the elder
+/// rule), pairs of length zero left out. Vertex lists ascending; an
+/// essential class has an empty death simplex and death +infinity. Grouped
+/// by dimension; within a dimension the finite pairs by death simplex, then
+/// the essential classes by birth simplex.
 std::vector<SimplexPair> getPersistentPairs(
     const std::vector<SimplexData>& simplices,
     int coeff_field = 2) {
@@ -1461,49 +1604,22 @@ std::vector<SimplexPair> getPersistentPairs(
   if (simplices.empty()) {
     return std::vector<SimplexPair>();
   }
-
-  // Keep the tree alive while reading the exact reduction handles. Pairing
-  // simplex identities cannot be recovered from filtration values under ties.
-  SimplexTree simplex_tree;
-
-  for (const auto& simplex : simplices) {
-    std::vector<int> verts = simplex.vertices;
-    std::sort(verts.begin(), verts.end());
-    simplex_tree.insert_simplex_and_subfaces(verts, simplex.filtration);
-  }
-
-  // Compute persistence
-  // persistence_dim_max=true: without it GUDHI skips homology in the
-  // complex's top dimension (issues #2, #3)
-  Persistence persistence(simplex_tree, true);
-  persistence.init_coefficients(coeff_field);
-  persistence.compute_persistent_cohomology();
-
-  // Extract the simplices used by GUDHI's reduction, including implicit faces
-  // inserted by insert_simplex_and_subfaces. Essential deaths use null_simplex.
+  const ListDiagram d = diagramOfSimplexList(simplices, coeff_field);
   std::vector<SimplexPair> result;
-  for (const auto& pair : persistence.get_persistent_pairs()) {
-    const auto birth_handle = std::get<0>(pair);
-    const auto death_handle = std::get<1>(pair);
-    const auto birth_range = simplex_tree.simplex_vertex_range(birth_handle);
-    std::vector<int> birth_simplex(birth_range.begin(), birth_range.end());
-    std::sort(birth_simplex.begin(), birth_simplex.end());
+  if (!d.complex) return result;
+  const TdaComplexView v = d.complex->view();
+  const auto vertices_of = [&v](std::uint32_t k) {
+    std::vector<int> ids(v.vertices + v.offsets[k], v.vertices + v.offsets[std::size_t(k) + 1]);
+    std::sort(ids.begin(), ids.end());
+    return ids;
+  };
+  result.reserve(d.pairs.size());
+  for (const auto& pair : d.pairs) {
     std::vector<int> death_simplex;
-    double death = std::numeric_limits<double>::infinity();
-    if (death_handle != simplex_tree.null_simplex()) {
-      const auto death_range = simplex_tree.simplex_vertex_range(death_handle);
-      death_simplex.assign(death_range.begin(), death_range.end());
-      std::sort(death_simplex.begin(), death_simplex.end());
-      death = simplex_tree.filtration(death_handle);
-    }
-    result.emplace_back(simplex_tree.dimension(birth_handle), std::move(birth_simplex),
-                        std::move(death_simplex), simplex_tree.filtration(birth_handle), death);
+    if (pair.death_simplex != tdageom::kNoSimplex) death_simplex = vertices_of(pair.death_simplex);
+    result.emplace_back(pair.dimension, vertices_of(pair.birth_simplex), std::move(death_simplex), pair.birth,
+                        pair.death);
   }
-  // Preserve the dimension-grouped return convention. Pair order within a
-  // dimension is an implementation detail, not a canonical pairing order.
-  std::stable_sort(result.begin(), result.end(), [](const SimplexPair& a, const SimplexPair& b) {
-    return a.dimension < b.dimension;
-  });
   return result;
 }
 
@@ -2443,10 +2559,13 @@ emscripten::val ripsRepresentativesFromDistanceMatrixFlat(const emscripten::val&
 //   pairs:     Float64Array [dimension, birth, death] * m
 //   cells:     { cells: Uint32Array, dimensions: Uint8Array,
 //                filtrations: Float64Array } (cubical)
-// Rips complexes (points or matrix) and explicit complexes are built by the
-// Rust core (rust/tda-core/src/complex) without a simplex tree, in the
-// documented order (value, dimension, colex); the other builders still go
-// through GUDHI's simplex tree (its order: value, then reverse lexicographic).
+// Every simplicial complex is held without a simplex tree: the Rips, Rips-type
+// ellipsoid, wing and box complexes by the Rust core's flag builder, the
+// k-fold, full Čech, ellipsoidal Čech and witness complexes and the explicit
+// ones by its explicit path (rust/tda-core/src/complex), all in the
+// documented order (value, dimension, colex); weighted alpha and Delaunay–Čech
+// by their bulk builders, in the simplex-tree order (value, then reverse
+// lexicographic).
 // Fused (*Pipeline): build + persistence in one call on the builder's own
 // complex; the complex leaves wasm only when with_simplices is true.
 // Handles (*Handle + complexHandle*): the complex stays in wasm under an
@@ -2470,36 +2589,6 @@ std::vector<double> doublesIn(const val& array) {
   return emscripten::convertJSArrayToNumberVector<double>(array);
 }
 
-/// The simplex tree in GUDHI's filtration order (filtration_simplex_range,
-/// each simplex's vertices as simplex_vertex_range lists them, decreasing), as
-/// three typed arrays.
-val simplicesOf(const SimplexTree& simplex_tree) {
-  const auto& range = simplex_tree.filtration_simplex_range();
-  std::size_t total_vertices = 0;
-  for (const auto& f_simplex : range) {
-    total_vertices += static_cast<std::size_t>(simplex_tree.dimension(f_simplex) + 1);
-  }
-  std::vector<std::int32_t> vertices;
-  std::vector<std::uint32_t> offsets;
-  std::vector<double> filtrations;
-  vertices.reserve(total_vertices);
-  offsets.reserve(range.size() + 1);
-  filtrations.reserve(range.size());
-  offsets.push_back(0);
-  for (const auto& f_simplex : range) {
-    for (const auto vertex : simplex_tree.simplex_vertex_range(f_simplex)) {
-      vertices.push_back(static_cast<std::int32_t>(vertex));
-    }
-    offsets.push_back(static_cast<std::uint32_t>(vertices.size()));
-    filtrations.push_back(simplex_tree.filtration(f_simplex));
-  }
-  val out = val::object();
-  out.set("vertices", copyOut(vertices));
-  out.set("offsets", copyOut(offsets));
-  out.set("filtrations", copyOut(filtrations));
-  return out;
-}
-
 val pairsOf(const std::vector<PersistencePair>& pairs) {
   std::vector<double> flat;
   flat.reserve(pairs.size() * 3);
@@ -2509,64 +2598,6 @@ val pairsOf(const std::vector<PersistencePair>& pairs) {
     flat.push_back(pair.death);
   }
   return copyOut(flat);
-}
-
-/// The two-call path before the flat API rebuilt the tree from the emitted
-/// list with insert_simplex_and_subfaces, which LOWERS any face whose value
-/// exceeds one of its cofaces' (it never raises one): the persistence it
-/// reported was that of f'(t) = min over cofaces-or-self of f (computePersistence
-/// now refuses such a list).
-/// Builders whose values come from separate per-simplex geometry (Čech MEB
-/// radii) emit 1-ulp violations, so the fused/handle paths apply the same
-/// lowering to the builder's own tree, top dimension down, and restore the raw
-/// values afterwards so a handle's simplices() still match the builder output.
-class LowerToCofaceMinimum {
- public:
-  explicit LowerToCofaceMinimum(SimplexTree& simplex_tree) : tree_(simplex_tree) {
-    const int top = tree_.dimension();
-    if (top < 1) return;
-    std::vector<std::vector<SimplexTree::Simplex_handle>> by_dimension(
-        static_cast<std::size_t>(top) + 1);
-    for (auto sh : tree_.complex_simplex_range()) {
-      by_dimension[static_cast<std::size_t>(tree_.dimension(sh))].push_back(sh);
-    }
-    for (int d = top; d >= 1; --d) {
-      for (auto sh : by_dimension[static_cast<std::size_t>(d)]) {
-        const double value = tree_.filtration(sh);
-        for (auto facet : tree_.boundary_simplex_range(sh)) {
-          const double facet_value = tree_.filtration(facet);
-          if (facet_value > value) {
-            changed_.emplace_back(facet, facet_value);
-            tree_.assign_filtration(facet, value);
-          }
-        }
-      }
-    }
-    if (!changed_.empty()) tree_.clear_filtration();
-  }
-  ~LowerToCofaceMinimum() {
-    if (changed_.empty()) return;
-    // Restore in reverse so a face lowered twice gets its original value back.
-    for (auto it = changed_.rbegin(); it != changed_.rend(); ++it) {
-      tree_.assign_filtration(it->first, it->second);
-    }
-    tree_.clear_filtration();
-  }
-  LowerToCofaceMinimum(const LowerToCofaceMinimum&) = delete;
-  LowerToCofaceMinimum& operator=(const LowerToCofaceMinimum&) = delete;
-
- private:
-  SimplexTree& tree_;
-  std::vector<std::pair<SimplexTree::Simplex_handle, double>> changed_;
-};
-
-val pairsOfTree(SimplexTree& simplex_tree, int coeff_field) {
-  try {
-    const LowerToCofaceMinimum lowered(simplex_tree);
-    return pairsOf(persistencePairsOfTree(simplex_tree, coeff_field));
-  } catch (const std::exception& error) {
-    throw std::runtime_error(std::string(kPersistenceStage) + error.what());
-  }
 }
 
 /// A bulk complex (weighted alpha, Delaunay–Čech) in GUDHI's filtration
@@ -2655,16 +2686,34 @@ val pairsOf(rustcore::Complex& complex, int coeff_field) {
   }
 }
 
+/// Persistence of a builder's complex, after lowering every face valued above
+/// one of its cofaces to the smallest such value (rustcore::Complex::lowered;
+/// only the full Čech complex's rounding can produce such a face, where the
+/// input's ties are not exact in double precision). The persistence of the
+/// lowered complex is that of the smallest filtration keeping each simplex no
+/// later than its cofaces, which is how the two-call path read such a list
+/// before 2026-10-05 (insert_simplex_and_subfaces lowered the face). Flag and
+/// validated explicit complexes have no such face and are reduced as they are.
+val pairsOfBuilder(rustcore::Complex& complex, int coeff_field) {
+  std::optional<rustcore::Complex> low;
+  try {
+    low = complex.lowered();
+  } catch (const std::exception& error) {
+    throw std::runtime_error(std::string(kPersistenceStage) + error.what());
+  }
+  return pairsOf(low ? *low : complex, coeff_field);
+}
+
 // ---- per-builder extras ---------------------------------------------------
 
-SimplexTree& treeOf(SimplexTree& tree) { return tree; }
-SimplexTree& treeOf(KFoldTree& built) { return built.tree; }
-SimplexTree& treeOf(BoxTree& built) { return built.tree; }
+rustcore::Complex& complexOf(rustcore::Complex& complex) { return complex; }
+rustcore::Complex& complexOf(KFoldBuilt& built) { return built.complex; }
+rustcore::Complex& complexOf(BoxBuilt& built) { return built.complex; }
 
-void addExtras(val&, const SimplexTree&, bool) {}
+void addExtras(val&, const rustcore::Complex&, bool) {}
 
-void addExtras(val& out, const KFoldTree& built, bool) {
-  const auto& subsets = built.complex.mosaic_vertices;
+void addExtras(val& out, const KFoldBuilt& built, bool) {
+  const auto& subsets = built.info.mosaic_vertices;
   // Fixed width when every subset has the same size (always k in practice),
   // CSR offsets otherwise.
   const std::size_t width = subsets.empty() ? 0 : subsets.front().size();
@@ -2687,7 +2736,7 @@ void addExtras(val& out, const KFoldTree& built, bool) {
   out.set("mosaicWidth", uniform ? static_cast<int>(width) : 0);
   if (!uniform) out.set("mosaicOffsets", copyOut(offsets));
   out.set("mosaicCount", static_cast<double>(subsets.size()));
-  const auto& d = built.complex.diagnostics;
+  const auto& d = built.info.diagnostics;
   out.set("numMosaicCells", static_cast<double>(d.num_mosaic_cells));
   out.set("numOctahedra", static_cast<double>(d.num_octahedra));
   out.set("numTopRhomboids", static_cast<double>(d.num_top_rhomboids));
@@ -2698,8 +2747,8 @@ void addExtras(val& out, const KFoldTree& built, bool) {
   out.set("squaredRadiusBound", d.squared_radius_bound);
 }
 
-void addExtras(val& out, const BoxTree& built, bool include_box_extents) {
-  const auto& f = built.filtration;
+void addExtras(val& out, const BoxBuilt& built, bool include_box_extents) {
+  const auto& f = built.info;
   if (include_box_extents) out.set("boxExtents", copyOut(f.box_extents));
   out.set("dimension", f.dimension);
   out.set("numBoxes", f.num_boxes);
@@ -2717,7 +2766,7 @@ void addExtras(val& out, const BoxTree& built, bool include_box_extents) {
 
 template <typename Built>
 val flatResult(Built built, bool extra_flag = false) {
-  val out = simplicesOf(treeOf(built));
+  val out = simplicesOf(complexOf(built));
   addExtras(out, built, extra_flag);
   return out;
 }
@@ -2727,20 +2776,19 @@ val pipelineResult(Built built, int coeff_field, bool with_simplices,
                    bool extra_flag = false) {
   val out = val::object();
   addExtras(out, built, extra_flag);
-  SimplexTree& simplex_tree = treeOf(built);
-  if (with_simplices) out.set("simplices", simplicesOf(simplex_tree));
-  if (simplex_tree.num_simplices() == 0) {
+  rustcore::Complex& complex = complexOf(built);
+  if (with_simplices) out.set("simplices", simplicesOf(complex));
+  if (complex.size() == 0) {
     out.set("empty", true);
     return out;
   }
-  out.set("pairs", pairsOfTree(simplex_tree, coeff_field));
+  out.set("pairs", pairsOfBuilder(complex, coeff_field));
   return out;
 }
 
-/// What a handle keeps in the wasm heap: the builder's simplex tree, the bulk
-/// complex and its order (weighted alpha, Delaunay–Čech), or a Rust complex
-/// (Rips).
-using HeldComplex = std::variant<SimplexTree, BulkComplex, rustcore::Complex>;
+/// What a handle keeps in the wasm heap: a Rust complex (every builder but
+/// two), or the bulk complex and its order (weighted alpha, Delaunay–Čech).
+using HeldComplex = std::variant<BulkComplex, rustcore::Complex>;
 
 std::unordered_map<int, std::unique_ptr<HeldComplex>>& handleRegistry() {
   static std::unordered_map<int, std::unique_ptr<HeldComplex>> registry;
@@ -2788,19 +2836,19 @@ template <typename Built>
 val handleResult(Built built, bool extra_flag = false) {
   val out = val::object();
   addExtras(out, built, extra_flag);
-  SimplexTree& simplex_tree = treeOf(built);
-  const double num_simplices = static_cast<double>(simplex_tree.num_simplices());
+  rustcore::Complex& complex = complexOf(built);
+  const double num_simplices = static_cast<double>(complex.size());
   return registerHandle(
-      out, std::make_unique<HeldComplex>(std::in_place_type<SimplexTree>, std::move(simplex_tree)),
+      out, std::make_unique<HeldComplex>(std::in_place_type<rustcore::Complex>, std::move(complex)),
       num_simplices);
 }
 
 }  // namespace flatabi
 
 // ---- builders: flat / pipeline / handle -----------------------------------
-// The three forms of a builder share its build*Tree / build* function, so
-// they validate the same way and hold the same complex; only the input copy
-// and the result shape differ.
+// The three forms of a builder share its build* function, so they validate
+// the same way and hold the same complex; only the input copy and the result
+// shape differ.
 
 namespace {
 
@@ -2820,29 +2868,10 @@ rustcore::Complex ripsFromMatrix(const emscripten::val& matrix, int num_points,
       rustcore::u32(max_simplex_dimension, "maxSimplexDimension")));
 }
 
-emscripten::val ripsPipelineOf(rustcore::Complex complex, int coeff_field, bool with_simplices) {
-  emscripten::val out = emscripten::val::object();
-  if (with_simplices) out.set("simplices", flatabi::simplicesOf(complex));
-  if (complex.size() == 0) {
-    out.set("empty", true);
-    return out;
-  }
-  out.set("pairs", flatabi::pairsOf(complex, coeff_field));
-  return out;
-}
-
-emscripten::val ripsHandleOf(rustcore::Complex complex) {
-  const double num_simplices = static_cast<double>(complex.size());
-  return flatabi::registerHandle(
-      emscripten::val::object(),
-      std::make_unique<flatabi::HeldComplex>(std::in_place_type<rustcore::Complex>, std::move(complex)),
-      num_simplices);
-}
-
 }  // namespace
 
-/// The Vietoris-Rips complex of a point cloud (rust/tda-core/src/complex/flag.rs):
-/// GUDHI's simplices and value bits, in the documented order.
+/// The Vietoris-Rips complex of a point cloud (rust/tda-core/src/complex/flag.rs),
+/// in the documented order.
 emscripten::val ripsComplexFlat(const emscripten::val& points, int dimension,
                                 double max_edge_length, int max_simplex_dimension) {
   rustcore::Complex complex = ripsFromPoints(points, dimension, max_edge_length, max_simplex_dimension);
@@ -2851,12 +2880,12 @@ emscripten::val ripsComplexFlat(const emscripten::val& points, int dimension,
 emscripten::val ripsPipeline(const emscripten::val& points, int dimension,
                              double max_edge_length, int max_simplex_dimension,
                              int coeff_field, bool with_simplices) {
-  return ripsPipelineOf(ripsFromPoints(points, dimension, max_edge_length, max_simplex_dimension),
-                        coeff_field, with_simplices);
+  return flatabi::pipelineResult(ripsFromPoints(points, dimension, max_edge_length, max_simplex_dimension),
+                                 coeff_field, with_simplices);
 }
 emscripten::val ripsHandle(const emscripten::val& points, int dimension,
                            double max_edge_length, int max_simplex_dimension) {
-  return ripsHandleOf(ripsFromPoints(points, dimension, max_edge_length, max_simplex_dimension));
+  return flatabi::handleResult(ripsFromPoints(points, dimension, max_edge_length, max_simplex_dimension));
 }
 /// The Vietoris-Rips complex of a dense distance matrix (strict lower triangle).
 emscripten::val ripsComplexFromMatrixFlat(const emscripten::val& matrix, int num_points,
@@ -2887,26 +2916,26 @@ emscripten::val weightedAlphaHandle(const emscripten::val& coords,
 
 emscripten::val kFoldCoverComplexFlat(const emscripten::val& points, int k,
                                       double max_squared_radius, int max_simplex_dim) {
-  return flatabi::flatResult(buildKFoldTree(flatabi::doublesIn(points), k,
-                                            max_squared_radius, max_simplex_dim));
+  return flatabi::flatResult(buildKFold(flatabi::doublesIn(points), k,
+                                        max_squared_radius, max_simplex_dim));
 }
 emscripten::val kFoldCoverPipeline(const emscripten::val& points, int k,
                                    double max_squared_radius, int max_simplex_dim,
                                    int coeff_field, bool with_simplices) {
   return flatabi::pipelineResult(
-      buildKFoldTree(flatabi::doublesIn(points), k, max_squared_radius, max_simplex_dim),
+      buildKFold(flatabi::doublesIn(points), k, max_squared_radius, max_simplex_dim),
       coeff_field, with_simplices);
 }
 emscripten::val kFoldCoverHandle(const emscripten::val& points, int k,
                                  double max_squared_radius, int max_simplex_dim) {
-  return flatabi::handleResult(buildKFoldTree(flatabi::doublesIn(points), k,
-                                              max_squared_radius, max_simplex_dim));
+  return flatabi::handleResult(buildKFold(flatabi::doublesIn(points), k,
+                                          max_squared_radius, max_simplex_dim));
 }
 
 emscripten::val cechComplexFlat(const emscripten::val& points, int dimension,
                                 double max_radius, int max_simplex_dimension) {
-  return flatabi::flatResult(buildCechTree(flatabi::doublesIn(points), dimension,
-                                           max_radius, max_simplex_dimension));
+  return flatabi::flatResult(buildCech(flatabi::doublesIn(points), dimension,
+                                       max_radius, max_simplex_dimension));
 }
 // The Čech Pipeline and Handle: the Delaunay–Čech complex for points in
 // dimension 1 to 3 (same diagram, a far smaller complex), the full Čech
@@ -2921,7 +2950,7 @@ emscripten::val cechPipeline(const emscripten::val& points, int dimension,
         coeff_field, with_simplices);
   }
   return flatabi::pipelineResult(
-      buildCechTree(pts, dimension, max_radius, max_simplex_dimension), coeff_field,
+      buildCech(pts, dimension, max_radius, max_simplex_dimension), coeff_field,
       with_simplices);
 }
 emscripten::val cechHandle(const emscripten::val& points, int dimension,
@@ -2931,7 +2960,7 @@ emscripten::val cechHandle(const emscripten::val& points, int dimension,
     return flatabi::bulkHandleResult(
         buildCechAsDelaunayCech(pts, dimension, max_radius, max_simplex_dimension));
   }
-  return flatabi::handleResult(buildCechTree(pts, dimension, max_radius, max_simplex_dimension));
+  return flatabi::handleResult(buildCech(pts, dimension, max_radius, max_simplex_dimension));
 }
 
 emscripten::val delaunayCechComplexFlat(const emscripten::val& points, int dimension,
@@ -2956,7 +2985,7 @@ emscripten::val delaunayCechHandle(const emscripten::val& points, int dimension,
 emscripten::val ellipsoidRipsComplexFlat(const emscripten::val& points, int dimension,
                                          int neighborhood_size, double axes_ratio,
                                          int max_simplex_dimension, double max_filtration) {
-  return flatabi::flatResult(buildEllipsoidRipsTree(
+  return flatabi::flatResult(buildEllipsoidRips(
       flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
       max_simplex_dimension, max_filtration));
 }
@@ -2965,14 +2994,14 @@ emscripten::val ellipsoidRipsPipeline(const emscripten::val& points, int dimensi
                                       int max_simplex_dimension, double max_filtration,
                                       int coeff_field, bool with_simplices) {
   return flatabi::pipelineResult(
-      buildEllipsoidRipsTree(flatabi::doublesIn(points), dimension, neighborhood_size,
+      buildEllipsoidRips(flatabi::doublesIn(points), dimension, neighborhood_size,
                              axes_ratio, max_simplex_dimension, max_filtration),
       coeff_field, with_simplices);
 }
 emscripten::val ellipsoidRipsHandle(const emscripten::val& points, int dimension,
                                     int neighborhood_size, double axes_ratio,
                                     int max_simplex_dimension, double max_filtration) {
-  return flatabi::handleResult(buildEllipsoidRipsTree(
+  return flatabi::handleResult(buildEllipsoidRips(
       flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
       max_simplex_dimension, max_filtration));
 }
@@ -2980,7 +3009,7 @@ emscripten::val ellipsoidRipsHandle(const emscripten::val& points, int dimension
 emscripten::val ellipsoidCechComplexFlat(const emscripten::val& points, int dimension,
                                          int neighborhood_size, double axes_ratio,
                                          int max_simplex_dimension, double max_filtration) {
-  return flatabi::flatResult(buildEllipsoidCechTree(
+  return flatabi::flatResult(buildEllipsoidCech(
       flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
       max_simplex_dimension, max_filtration));
 }
@@ -2989,14 +3018,14 @@ emscripten::val ellipsoidCechPipeline(const emscripten::val& points, int dimensi
                                       int max_simplex_dimension, double max_filtration,
                                       int coeff_field, bool with_simplices) {
   return flatabi::pipelineResult(
-      buildEllipsoidCechTree(flatabi::doublesIn(points), dimension, neighborhood_size,
+      buildEllipsoidCech(flatabi::doublesIn(points), dimension, neighborhood_size,
                              axes_ratio, max_simplex_dimension, max_filtration),
       coeff_field, with_simplices);
 }
 emscripten::val ellipsoidCechHandle(const emscripten::val& points, int dimension,
                                     int neighborhood_size, double axes_ratio,
                                     int max_simplex_dimension, double max_filtration) {
-  return flatabi::handleResult(buildEllipsoidCechTree(
+  return flatabi::handleResult(buildEllipsoidCech(
       flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
       max_simplex_dimension, max_filtration));
 }
@@ -3004,33 +3033,33 @@ emscripten::val ellipsoidCechHandle(const emscripten::val& points, int dimension
 emscripten::val wingComplexFlat(const emscripten::val& points2d, double q, double theta,
                                 const emscripten::val& normals_or_k,
                                 int max_simplex_dimension, double max_eps) {
-  return flatabi::flatResult(buildWingTree(flatabi::doublesIn(points2d), q, theta,
-                                           flatabi::doublesIn(normals_or_k),
-                                           max_simplex_dimension, max_eps));
+  return flatabi::flatResult(buildWing(flatabi::doublesIn(points2d), q, theta,
+                                       flatabi::doublesIn(normals_or_k),
+                                       max_simplex_dimension, max_eps));
 }
 emscripten::val wingPipeline(const emscripten::val& points2d, double q, double theta,
                              const emscripten::val& normals_or_k,
                              int max_simplex_dimension, double max_eps,
                              int coeff_field, bool with_simplices) {
   return flatabi::pipelineResult(
-      buildWingTree(flatabi::doublesIn(points2d), q, theta,
-                    flatabi::doublesIn(normals_or_k), max_simplex_dimension, max_eps),
+      buildWing(flatabi::doublesIn(points2d), q, theta,
+                flatabi::doublesIn(normals_or_k), max_simplex_dimension, max_eps),
       coeff_field, with_simplices);
 }
 emscripten::val wingHandle(const emscripten::val& points2d, double q, double theta,
                            const emscripten::val& normals_or_k,
                            int max_simplex_dimension, double max_eps) {
-  return flatabi::handleResult(buildWingTree(flatabi::doublesIn(points2d), q, theta,
-                                             flatabi::doublesIn(normals_or_k),
-                                             max_simplex_dimension, max_eps));
+  return flatabi::handleResult(buildWing(flatabi::doublesIn(points2d), q, theta,
+                                         flatabi::doublesIn(normals_or_k),
+                                         max_simplex_dimension, max_eps));
 }
 
 emscripten::val boxFiltrationFlat(const emscripten::val& points, int dimension,
                                   double step_size, double alpha, int max_steps,
                                   int max_simplex_dim, bool include_box_extents) {
   return flatabi::flatResult(
-      buildBoxTree(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
-                   max_simplex_dim),
+      buildBox(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
+               max_simplex_dim),
       include_box_extents);
 }
 emscripten::val boxFiltrationPipeline(const emscripten::val& points, int dimension,
@@ -3038,16 +3067,16 @@ emscripten::val boxFiltrationPipeline(const emscripten::val& points, int dimensi
                                       int max_simplex_dim, bool include_box_extents,
                                       int coeff_field, bool with_simplices) {
   return flatabi::pipelineResult(
-      buildBoxTree(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
-                   max_simplex_dim),
+      buildBox(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
+               max_simplex_dim),
       coeff_field, with_simplices, include_box_extents);
 }
 emscripten::val boxFiltrationHandle(const emscripten::val& points, int dimension,
                                     double step_size, double alpha, int max_steps,
                                     int max_simplex_dim, bool include_box_extents) {
   return flatabi::handleResult(
-      buildBoxTree(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
-                   max_simplex_dim),
+      buildBox(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
+               max_simplex_dim),
       include_box_extents);
 }
 
@@ -3055,9 +3084,9 @@ emscripten::val boxFiltrationHandle(const emscripten::val& points, int dimension
 emscripten::val euclideanWitnessComplexFlat(const emscripten::val& points, int dimension,
                                             int num_landmarks, double max_alpha_square,
                                             int max_simplex_dimension) {
-  return flatabi::flatResult(buildWitnessTree(flatabi::doublesIn(points), dimension,
-                                              num_landmarks, max_alpha_square,
-                                              max_simplex_dimension));
+  return flatabi::flatResult(buildWitness(flatabi::doublesIn(points), dimension,
+                                          num_landmarks, max_alpha_square,
+                                          max_simplex_dimension));
 }
 
 // ---- handles ---------------------------------------------------------------
@@ -3069,20 +3098,12 @@ emscripten::val complexHandleSimplices(int id) {
 emscripten::val complexHandlePersistence(int id, int coeff_field) {
   flatabi::HeldComplex& complex = flatabi::held(id);
   emscripten::val out = emscripten::val::object();
-  if (auto* simplex_tree = std::get_if<SimplexTree>(&complex)) {
-    if (simplex_tree->num_simplices() == 0) {
-      out.set("empty", true);
-      return out;
-    }
-    out.set("pairs", flatabi::pairsOfTree(*simplex_tree, coeff_field));
-    return out;
-  }
   if (auto* rust = std::get_if<rustcore::Complex>(&complex)) {
     if (rust->size() == 0) {
       out.set("empty", true);
       return out;
     }
-    out.set("pairs", flatabi::pairsOf(*rust, coeff_field));
+    out.set("pairs", flatabi::pairsOfBuilder(*rust, coeff_field));
     return out;
   }
   const BulkComplex& bulk = std::get<BulkComplex>(complex);
@@ -3111,7 +3132,7 @@ rustcore::Complex explicitComplex(const emscripten::val& vertices_in,
   const auto filtrations = flatabi::doublesIn(filtrations_in);
   return rustcore::Complex(tda_complex_from_flat(vertices.data(), vertices.size(), offsets.data(),
                                                  offsets.size(), filtrations.data(),
-                                                 filtrations.size()));
+                                                 filtrations.size(), 0));
 }
 
 }  // namespace
@@ -3197,8 +3218,8 @@ emscripten::val bettiCurveFlat(const emscripten::val& vertices_in,
 }
 
 /// Every cell of the T-construction cubical complex (values on the top
-/// cells, dimensions[0] the fastest axis), by the Rust core: GUDHI's cells,
-/// values and order (value, dimension, bitmap position).
+/// cells, dimensions[0] the fastest axis), by the Rust core, in the order
+/// (value, dimension, bitmap position).
 emscripten::val cubicalComplexFlat(const emscripten::val& dimensions_in,
                                    const emscripten::val& values_in) {
   const auto dims = emscripten::convertJSArrayToNumberVector<std::uint32_t>(dimensions_in);
@@ -3215,9 +3236,8 @@ emscripten::val cubicalComplexFlat(const emscripten::val& dimensions_in,
 /// Sublevel-set persistence of a grid, T-construction (values on the
 /// top-dimensional cells; dimensions[0] is the fastest-varying axis). 2D and
 /// 3D grids go to the Rust core (union-find with Alexander duality; H1 of
-/// volumes over Z/coeff_field), every other dimension to GUDHI's bitmap.
-/// Same multiset of pairs as GUDHI's bitmap on every grid; the order is the
-/// engine's own.
+/// volumes over Z/coeff_field), every other number of axes to the reducer of
+/// src/geom/twist_persistence.hpp over the Rust core's cells.
 emscripten::val cubicalPersistenceFlat(const emscripten::val& dimensions_in,
                                        const emscripten::val& values_in,
                                        int coeff_field) {
@@ -3232,7 +3252,7 @@ emscripten::val cubicalPersistenceFlat(const emscripten::val& dimensions_in,
                                            rustcore::u32(coeff_field, "coeffField")))
         .toFloat64Array();
   }
-  return flatabi::pairsOf(gudhiCubicalPersistence(dims, values, coeff_field));
+  return flatabi::pairsOf(cubicalPersistenceAnyDimension(dims, values, coeff_field));
 }
 
 /// Sublevel-set persistence of a 2D vertex lower star (V-construction: the

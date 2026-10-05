@@ -677,9 +677,12 @@ pub unsafe extern "C" fn tda_complex_flag_edges(
     ))
 }
 
-/// An explicit complex from CSR arrays, validated (closed, monotone, no
-/// repeated simplex or vertex) and ordered, facets computed. See
-/// [`tda_core::complex::Complex::from_flat`].
+/// An explicit complex from CSR arrays, validated (closed, no repeated
+/// simplex or vertex, and monotone unless `keep_inversions` is non-zero) and
+/// ordered, facets computed. See
+/// [`tda_core::complex::Complex::from_flat_with`]: `keep_inversions = 0` is
+/// [`tda_core::complex::Monotonicity::Require`] (a caller's complex), any
+/// other value [`tda_core::complex::Monotonicity::Keep`] (a builder's own).
 ///
 /// # Safety
 /// Each `(pointer, length)` pair as for [`slice_of`].
@@ -691,6 +694,7 @@ pub unsafe extern "C" fn tda_complex_from_flat(
     offsets_len: usize,
     values: *const f64,
     values_len: usize,
+    keep_inversions: u32,
 ) -> TdaComplexResult {
     // SAFETY: forwarded caller contract.
     let (vertices, offsets, values) = unsafe {
@@ -700,9 +704,41 @@ pub unsafe extern "C" fn tda_complex_from_flat(
             slice_of(values, values_len),
         )
     };
-    complex_result(tda_core::complex::Complex::from_flat(
-        vertices, offsets, values,
+    let monotonicity = if keep_inversions == 0 {
+        tda_core::complex::Monotonicity::Require
+    } else {
+        tda_core::complex::Monotonicity::Keep
+    };
+    complex_result(tda_core::complex::Complex::from_flat_with(
+        vertices,
+        offsets,
+        values,
+        monotonicity,
     ))
+}
+
+/// The copy of a complex with every face lowered to its smallest coface
+/// (see [`tda_core::complex::Complex::lowered`]), for persistence. When no
+/// face is valued above a coface the result has a null `complex` and status
+/// [`STATUS_OK`]: read the complex itself. The original is left as it was
+/// (its facets are computed if they were not).
+///
+/// # Safety
+/// `complex` must be a live complex returned by this library.
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_lowered(complex: *mut TdaComplex) -> TdaComplexResult {
+    // SAFETY: the caller passes a live, exclusively used complex.
+    let c = unsafe { &mut (*complex).0 };
+    match c.lowered() {
+        Ok(Some(low)) => complex_result(Ok(low)),
+        Ok(None) => TdaComplexResult {
+            complex: core::ptr::null_mut(),
+            error: core::ptr::null_mut(),
+            error_len: 0,
+            status: STATUS_OK,
+        },
+        Err(e) => complex_result(Err(e)),
+    }
 }
 
 /// Computes the documented order and, when the flags are non-zero, the
@@ -1114,6 +1150,7 @@ mod tests {
                 oo.len(),
                 ff.as_ptr(),
                 ff.len(),
+                0,
             )
         };
         assert_eq!(r.status, STATUS_INVALID_INPUT);
@@ -1123,6 +1160,43 @@ mod tests {
         assert!(String::from_utf8_lossy(text).contains("not closed"));
         // SAFETY: the error came from this library.
         unsafe { tda_error_free(r.error, r.error_len) };
+    }
+
+    #[test]
+    fn inversions_kept_and_lowered_through_the_c_abi() {
+        // A vertex at 2 under an edge at 1: refused by default, kept on request.
+        let (vv, oo, ff) = ([0i32, 1, 0, 1], [0u32, 1, 2, 4], [2.0, 0.0, 1.0]);
+        // SAFETY: the arrays outlive the calls; every complex and error is freed.
+        unsafe {
+            let r = tda_complex_from_flat(vv.as_ptr(), 4, oo.as_ptr(), 4, ff.as_ptr(), 3, 0);
+            assert_eq!(r.status, STATUS_INVALID_INPUT);
+            let text = core::slice::from_raw_parts(r.error, r.error_len);
+            assert!(String::from_utf8_lossy(text).contains("not monotone"));
+            tda_error_free(r.error, r.error_len);
+            let r = tda_complex_from_flat(vv.as_ptr(), 4, oo.as_ptr(), 4, ff.as_ptr(), 3, 1);
+            assert_eq!(r.status, STATUS_OK);
+            let low = tda_complex_lowered(r.complex);
+            assert_eq!(low.status, STATUS_OK);
+            assert!(!low.complex.is_null());
+            let mut p = tda_complex_prepare(low.complex, 1, 1);
+            tda_result_free(&mut p);
+            let v = tda_complex_view(low.complex);
+            let values = core::slice::from_raw_parts(v.values, v.len);
+            assert_eq!(values, &[0.0, 1.0, 1.0]);
+            tda_complex_free(low.complex);
+            // monotone: nothing to lower
+            let again = tda_complex_lowered(r.complex);
+            assert_eq!(again.status, STATUS_OK);
+            assert!(!again.complex.is_null());
+            tda_complex_free(again.complex);
+            tda_complex_free(r.complex);
+            let pts = [0.0, 0.0, 1.0, 0.0];
+            let flag = tda_complex_flag_points(pts.as_ptr(), 4, 2, 2.0, 1);
+            let none = tda_complex_lowered(flag.complex);
+            assert_eq!(none.status, STATUS_OK);
+            assert!(none.complex.is_null());
+            tda_complex_free(flag.complex);
+        }
     }
 
     #[test]

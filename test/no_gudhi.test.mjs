@@ -34,7 +34,17 @@
  * birth, death) with every value bit; their order is now documented (per
  * dimension, finite pairs by death simplex, then essential classes by birth
  * simplex, dimension 0 included). Zigzag barcodes are compared as sorted lists.
- * Refusals keep their messages.
+ * Refusals keep their messages. Two differences are expected and checked as
+ * such, nothing else:
+ *   - computePersistence's refusal of a full Čech complex with an inversion
+ *     names the simplices by their position in the list it was given, and
+ *     that list (the builder's output) is in the documented order now: the
+ *     same message with other positions (normalizeIndices).
+ *   - a class born at a zero whose component holds both -0 and +0: the elder
+ *     rule takes the older of two equal values by filtration order, GUDHI's
+ *     union-find by the edge's endpoint labels, so the birth can carry the
+ *     other sign of zero. Accepted only where the input holds both signs of
+ *     zero, and the diagrams must then agree with -0 read as +0.
  *
  * FAILURE LIST, written before the code. "how" names the check.
  * Builders without the simplex tree
@@ -104,6 +114,7 @@ import {
 import { diagramSummary, bitsOf, errorMessage, triples } from './fixtures/engine_routing/digest.mjs';
 import { setDigest, setListing, countsByDimension, closureAndMonotonicity, closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 import { createHash } from 'node:crypto';
+import { referencePairing } from './fixtures/no_gudhi/pairing.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = JSON.parse(readFileSync(join(here, 'fixtures', 'no_gudhi', 'oracle.json'), 'utf8'));
@@ -140,8 +151,32 @@ function attempt(run) {
   return error === null ? { value } : { error };
 }
 
-/** A diagram (flat pairs) against a recorded summary: same multiset, every bit. */
-function assertDiagram(flatPairs, recorded, what) {
+/** Every -0 read as +0 (pairs flat). */
+function positiveZeros(flatPairs) {
+  return Float64Array.from(flatPairs, (x) => (x === 0 ? 0 : x));
+}
+
+/** Whether an input holds both -0 and +0. */
+function bothZeros(values) {
+  let neg = false, pos = false;
+  for (const x of values) {
+    if (x === 0) {
+      if (Object.is(x, -0)) neg = true;
+      else pos = true;
+    }
+  }
+  return neg && pos;
+}
+
+/** Positions of simplices in a message, which follow the order of the list given. */
+const normalizeIndices = (message) => message?.replace(/simplex \d+/g, 'simplex #');
+
+/**
+ * A diagram (flat pairs) against a recorded summary: same multiset, every
+ * bit; with `signedZeroInput` the input holds both -0 and +0, and a birth or
+ * death at a zero may carry the other sign (see the top of this file).
+ */
+function assertDiagram(flatPairs, recorded, what, { signedZeroInput = false } = {}) {
   report.checks++;
   assert.ok(recorded && !recorded.error, `${what}: the recording holds an error (${recorded?.error}), got pairs`);
   const got = diagramSummary(flatPairs, { full: true });
@@ -149,6 +184,14 @@ function assertDiagram(flatPairs, recorded, what) {
     assert.equal(got.count, recorded.count, what);
     assert.deepEqual(got.byDim, recorded.byDim, what);
     return;
+  }
+  if (signedZeroInput && recorded.pairs) {
+    const want = recorded.pairs.map(([d, b, e]) => [d, b === '8000000000000000' ? '0000000000000000' : b, e === '8000000000000000' ? '0000000000000000' : e].join(':')).sort();
+    const have = diagramSummary(positiveZeros(flatPairs), { full: true }).pairs.map((p) => p.join(':')).sort();
+    if (JSON.stringify(want) === JSON.stringify(have)) {
+      report.signedZeroTies = (report.signedZeroTies ?? 0) + 1;
+      return;
+    }
   }
   let detail = `${got.count} pairs, recorded ${recorded.count}`;
   for (const d of new Set([...Object.keys(got.byDim), ...Object.keys(recorded.byDim)])) {
@@ -166,15 +209,16 @@ function assertDiagram(flatPairs, recorded, what) {
 }
 
 /** The same error, or the same diagram. */
-function assertDiagramOrError(run, recorded, what) {
+function assertDiagramOrError(run, recorded, what, { signedZeroInput = false, positionsMoved = false } = {}) {
   const r = attempt(run);
   if (recorded.error !== undefined) {
     report.checks++;
-    assert.equal(r.error, recorded.error, `${what}: refusal`);
+    if (positionsMoved) assert.equal(normalizeIndices(r.error), normalizeIndices(recorded.error), `${what}: refusal`);
+    else assert.equal(r.error, recorded.error, `${what}: refusal`);
     return null;
   }
   assert.equal(r.error, undefined, `${what}: unexpected refusal ${r.error}`);
-  assertDiagram(r.value, recorded, what);
+  assertDiagram(r.value, recorded, what, { signedZeroInput });
   return r.value;
 }
 
@@ -321,7 +365,8 @@ describe('builders without the simplex tree (B1-B9)', () => {
       assert.deepEqual(extras, rec.extras, `${c.name}: extras`);
       // B4: the two-call diagram (or its refusal: a complex with inversions).
       for (const p of c.fields) {
-        const pairs = assertDiagramOrError(() => g.computePersistence(complex, p), rec.twoCall[p], `${c.name} two-call Z/${p}`);
+        const pairs = assertDiagramOrError(() => g.computePersistence(complex, p), rec.twoCall[p], `${c.name} two-call Z/${p}`,
+          { positionsMoved: TREE_FAMILIES.has(c.builder) });
         if (pairs) assertPairOrder(pairs, `${c.name} two-call Z/${p}`);
       }
       if (!fam.pipeline) return;
@@ -429,7 +474,8 @@ describe('explicit complexes: dimension 0 by the elder rule (R1-R4)', () => {
       const rec = oracle.explicit[c.name];
       const flat = flatten(c.simplices);
       for (const p of c.fields) {
-        const pairs = assertDiagramOrError(() => g.computePersistence(flat, p), rec.persistence[p], `${c.name} Z/${p}`);
+        const pairs = assertDiagramOrError(() => g.computePersistence(flat, p), rec.persistence[p], `${c.name} Z/${p}`,
+          { signedZeroInput: bothZeros(c.simplices.map((s) => s.filtration)) });
         if (pairs) assertPairOrder(pairs, `${c.name} Z/${p}`);
       }
       for (const p of [2, 3]) {
@@ -449,74 +495,6 @@ describe('explicit complexes: dimension 0 by the elder rule (R1-R4)', () => {
 // ---------------------------------------------------------------------------
 // X1-X4: raw exports
 // ---------------------------------------------------------------------------
-
-/** a^-1 mod p (p prime, a != 0). */
-function inverse(a, p) {
-  let [r0, r1, s0, s1] = [p, a % p, 0, 1];
-  while (r1 !== 0) {
-    const q = Math.floor(r0 / r1);
-    [r0, r1] = [r1, r0 - q * r1];
-    [s0, s1] = [s1, s0 - q * s1];
-  }
-  return ((s0 % p) + p) % p;
-}
-
-/**
- * The persistence pairing of the documented index filtration of a closed
- * complex, by the plain column reduction (no clearing, no twist, no
- * cohomology, no union-find): simplices sorted by (value, dimension, colex of
- * the decreasing vertex lists), boundary of a simplex with the sign (-1)^j on
- * the facet omitting its j-th largest vertex. Pairs of positive length only;
- * essential classes with an empty death simplex.
- */
-function referencePairing(flat, p) {
-  const n = flat.filtrations.length;
-  const simplices = [];
-  for (let i = 0; i < n; i++) {
-    const ids = Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1])).sort((a, b) => b - a);
-    simplices.push({ ids, value: flat.filtrations[i] });
-  }
-  const colex = (a, b) => {
-    for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) return a[j] - b[j];
-    return 0;
-  };
-  simplices.sort((a, b) => (a.value < b.value ? -1 : a.value > b.value ? 1 : a.ids.length - b.ids.length || colex(a.ids, b.ids)));
-  const index = new Map(simplices.map((s, i) => [s.ids.join(','), i]));
-  const lowOwner = new Map();
-  const columns = [];
-  const pairs = [];
-  const killed = new Set();
-  for (let k = 0; k < n; k++) {
-    const ids = simplices[k].ids;
-    let col = new Map();
-    if (ids.length > 1) {
-      for (let j = 0; j < ids.length; j++) {
-        const face = ids.filter((_, t) => t !== j).join(',');
-        col.set(index.get(face), j % 2 === 0 ? 1 : p - 1);
-      }
-    }
-    const low = () => (col.size === 0 ? -1 : Math.max(...col.keys()));
-    for (let l = low(); l >= 0 && lowOwner.has(l); l = low()) {
-      const other = columns[lowOwner.get(l)];
-      const factor = ((p - col.get(l)) * inverse(other.get(l), p)) % p;
-      for (const [row, v] of other) {
-        const x = ((col.get(row) ?? 0) + factor * v) % p;
-        if (x === 0) col.delete(row); else col.set(row, x);
-      }
-    }
-    columns.push(col);
-    const l = low();
-    if (l >= 0) {
-      lowOwner.set(l, k);
-      killed.add(l);
-      if (simplices[k].value - simplices[l].value > 0) pairs.push({ dimension: simplices[l].ids.length - 1, birth: simplices[l].ids.slice().sort((a, b) => a - b), death: ids.slice().sort((a, b) => a - b) });
-    }
-  }
-  for (let k = 0; k < n; k++) {
-    if (columns[k].size === 0 && !killed.has(k)) pairs.push({ dimension: simplices[k].ids.length - 1, birth: simplices[k].ids.slice().sort((a, b) => a - b), death: [] });
-  }
-  return pairs;
-}
 
 function simplexPairsOf(vector) {
   const out = [];
@@ -561,7 +539,8 @@ describe('raw exports by the reducer (X1-X4)', () => {
           // X1: the diagram is the recorded one, every bit.
           const flat = new Float64Array(3 * got.length);
           got.forEach((q, i) => { flat[3 * i] = q.dimension; flat[3 * i + 1] = q.birthTime; flat[3 * i + 2] = q.deathTime; });
-          assertDiagram(flat, rec.diagram[p], `${c.name} getPersistentPairs Z/${p}`);
+          assertDiagram(flat, rec.diagram[p], `${c.name} getPersistentPairs Z/${p}`,
+            { signedZeroInput: bothZeros(c.simplices.map((s) => s.filtration)) });
           // X2: the pairing is THE pairing of the documented index filtration.
           const want = referencePairing(closed, p).map((q) => `${q.dimension}|${q.birth.join(',')}|${q.death.join(',')}`).sort();
           const have = got.map((q) => `${q.dimension}|${q.birth_simplex.join(',')}|${q.death_simplex.join(',')}`).sort();
@@ -629,7 +608,8 @@ describe('cubical persistence of any dimension (C1-C3)', () => {
     test(`${c.name} (${c.dims.join('x')}): the recorded multiset, every field`, () => {
       const rec = oracle.cubical[c.name];
       for (const p of c.fields) {
-        const pairs = assertDiagramOrError(() => g.computeCubicalPersistence(c.dims, c.data, p), rec.fields[p], `${c.name} Z/${p}`);
+        const pairs = assertDiagramOrError(() => g.computeCubicalPersistence(c.dims, c.data, p), rec.fields[p], `${c.name} Z/${p}`,
+          { signedZeroInput: bothZeros(c.data) });
         if (pairs) {
           const typed = g.computeCubicalPersistence(c.dims, Float64Array.from(c.data), p);
           assert.deepEqual(Array.from(typed), Array.from(pairs), `${c.name}: typed input`);

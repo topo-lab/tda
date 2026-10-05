@@ -8,7 +8,9 @@
 //!   and a simplex at the maximum of its edges.
 //! * [`Complex::from_flat`]: an explicit complex given as CSR arrays,
 //!   validated (closed, monotone, no repeated simplex or vertex) and put in
-//!   the order below (`explicit.rs`).
+//!   the order below (`explicit.rs`); [`Complex::from_flat_with`] can keep a
+//!   builder's face/coface inversions, and [`Complex::lowered`] gives the
+//!   copy with each face lowered to its smallest coface, for persistence.
 //! * [`cubical_cells`]: every cell of a T-construction cubical complex in
 //!   GUDHI's bitmap order (`cubical.rs`).
 //!
@@ -55,6 +57,17 @@ pub const MAX_SIMPLICES: usize = 1 << 25;
 pub const MAX_DIMENSION: usize = 254;
 
 const NONE: u32 = u32::MAX;
+
+/// Whether an explicit complex must be monotone (no face valued above one of
+/// its cofaces); see [`Complex::from_flat_with`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Monotonicity {
+    /// Refuse a face valued above a coface, naming both (a caller's complex).
+    Require,
+    /// Accept it and keep both values (a builder's own complex, whose values
+    /// come from separate arithmetic per simplex).
+    Keep,
+}
 
 /// The simplices of one dimension in colex order.
 #[derive(Clone, Debug, Default)]
@@ -298,6 +311,58 @@ impl Complex {
             self.canon.as_mut().unwrap().vertices = Some(v);
         }
         Ok(())
+    }
+
+    /// The copy that persistence reads when a face is valued above one of
+    /// its cofaces: every face lowered to the smallest value among its
+    /// cofaces, taken from the top dimension down (so a vertex under an edge
+    /// under a triangle takes the triangle's value), the copy in the
+    /// documented order of the lowered values. `None` when no face is valued
+    /// above a coface (`-0` and `+0` are equal), which is always the case for
+    /// a flag complex (a simplex at the largest value of its edges) and for a
+    /// complex accepted with [`Monotonicity::Require`]. The persistence of
+    /// the lowered copy is that of the sublevel sets of the function
+    /// `min(f(face), f(coface) for every coface)`, the smallest filtration
+    /// that keeps each simplex no later than any of its cofaces. Computes the
+    /// facets of `self` if it has none; `self` is otherwise unchanged.
+    pub fn lowered(&mut self) -> Result<Option<Complex>, Error> {
+        if self.table.is_some() {
+            return Ok(None);
+        }
+        self.compute_local_facets()?;
+        let mut inverted = false;
+        'blocks: for d in 1..self.blocks.len() {
+            let (lower, upper) = (&self.blocks[d - 1], &self.blocks[d]);
+            let w = upper.width;
+            for i in 0..upper.len() {
+                let v = upper.values[i];
+                for &f in &upper.facets[i * w..(i + 1) * w] {
+                    if lower.values[f as usize] > v {
+                        inverted = true;
+                        break 'blocks;
+                    }
+                }
+            }
+        }
+        if !inverted {
+            return Ok(None);
+        }
+        let mut blocks = self.blocks.clone();
+        for d in (1..blocks.len()).rev() {
+            let (lo, hi) = blocks.split_at_mut(d);
+            let (lower, upper) = (&mut lo[d - 1], &hi[0]);
+            let w = upper.width;
+            for i in 0..upper.len() {
+                let v = upper.values[i];
+                for &f in &upper.facets[i * w..(i + 1) * w] {
+                    let fv = &mut lower.values[f as usize];
+                    if *fv > v {
+                        *fv = v;
+                    }
+                }
+            }
+        }
+        Ok(Some(Complex::from_blocks(self.ids.clone(), None, blocks)))
     }
 
     fn canon(&self) -> &Canon {
