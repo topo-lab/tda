@@ -1,0 +1,734 @@
+{
+ "metadata": {
+  "date": "2026-10-05T04:20:15.712Z",
+  "node": "v24.4.0",
+  "cpu": "Apple M2 Ultra",
+  "platform": "darwin 25.6.0",
+  "load_average": [
+   3.90478515625,
+   4.2041015625,
+   4.8203125
+  ],
+  "runs": 9,
+  "warmup": 2,
+  "before": {
+   "dir": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/nog/base/dist",
+   "wasm_bytes": 1699409,
+   "build": {
+    "date": "2026-10-05T01:26:06Z",
+    "build_mode": "release",
+    "cxx_standard": "c++20",
+    "emscripten": "4.0.15",
+    "gudhi_version": "3.11.0",
+    "rust": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips persistence and representatives, 2D/3D cubical persistence and diagram distances in rust/tda-core"
+   }
+  },
+  "after": {
+   "dir": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt13/tda-wasm/dist",
+   "wasm_bytes": 1577501,
+   "build": {
+    "date": "2026-10-05T03:41:15Z",
+    "build_mode": "release",
+    "cxx_standard": "c++20",
+    "emscripten": "4.0.15",
+    "rust": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "sources": "src/ (C++, incl. src/geom) + third_party/geogram_delaunay + rust/ (tda-core via tda-core-c); no GUDHI, Boost, Eigen or CGAL"
+   }
+  }
+ },
+ "rows": [
+  {
+   "function": "computeEllipsoidRipsComplex",
+   "size": "S: circle 400, k 8, axes 2, dim 2",
+   "before": {
+    "median_ms": 13.935457999999926,
+    "min_ms": 13.692165999999986
+   },
+   "after": {
+    "median_ms": 9.057416000000046,
+    "min_ms": 8.883082999999942
+   },
+   "output": {
+    "simplices": 68968,
+    "set": "6bbad0d9a201c60a6f5a12b2cb4a01c1dca1adb5e589dbd823c5534387de9c02"
+   },
+   "same": true,
+   "speedup_median": 1.5385688368514656,
+   "speedup_min": 1.5413754436382139
+  },
+  {
+   "function": "computeEllipsoidRipsComplex",
+   "size": "L: torus 1000, k 10, axes 2, dim 3",
+   "before": {
+    "median_ms": 30.663958000000093,
+    "min_ms": 30.429000000000087
+   },
+   "after": {
+    "median_ms": 22.730332999999973,
+    "min_ms": 22.65062500000022
+   },
+   "output": {
+    "simplices": 60209,
+    "set": "92c46999f69b63522d4da3871d01151ca1812a49c503072e20e392d87f5e6f3a"
+   },
+   "same": true,
+   "speedup_median": 1.3490325020755363,
+   "speedup_min": 1.3434066388896462
+  },
+  {
+   "function": "computeEllipsoidRipsPipeline",
+   "size": "S",
+   "before": {
+    "median_ms": 27.861832999999933,
+    "min_ms": 27.42162499999995
+   },
+   "after": {
+    "median_ms": 13.857542000000194,
+    "min_ms": 13.67554199999995
+   },
+   "output": {
+    "pairs": 55021,
+    "multiset": "a5d6a3dbf82063bbe8fc984978534be5d529b2925e52f3d290c7cf66ddd46807"
+   },
+   "same": true,
+   "speedup_median": 2.010589828989841,
+   "speedup_min": 2.0051581867833868
+  },
+  {
+   "function": "computeEllipsoidRipsPipeline",
+   "size": "L",
+   "before": {
+    "median_ms": 47.534541999999874,
+    "min_ms": 47.04091699999981
+   },
+   "after": {
+    "median_ms": 28.029958999999963,
+    "min_ms": 27.845708000000286
+   },
+   "output": {
+    "pairs": 21678,
+    "multiset": "cbc65b3a86ff49fe64dbc238ffa5875f250fffa5748058f35f44f715b67758a3"
+   },
+   "same": true,
+   "speedup_median": 1.6958477177936628,
+   "speedup_min": 1.6893417470297154
+  },
+  {
+   "function": "buildEllipsoidRipsComplexHandle",
+   "size": "S",
+   "before": {
+    "median_ms": 8.86324999999988,
+    "min_ms": 8.396624999999858
+   },
+   "after": {
+    "median_ms": 8.68545899999981,
+    "min_ms": 8.445416999999907
+   },
+   "output": {
+    "simplices": 68968
+   },
+   "same": true,
+   "speedup_median": 1.0204699601943978,
+   "speedup_min": 0.9942226653817036
+  },
+  {
+   "function": "buildEllipsoidRipsComplexHandle",
+   "size": "L",
+   "before": {
+    "median_ms": 24.534708000000137,
+    "min_ms": 24.137874999999894
+   },
+   "after": {
+    "median_ms": 23.471459000000323,
+    "min_ms": 22.74370799999997
+   },
+   "output": {
+    "simplices": 60209
+   },
+   "same": true,
+   "speedup_median": 1.0452996552110287,
+   "speedup_min": 1.0612990194914536
+  },
+  {
+   "function": "computeEllipsoidCechComplex",
+   "size": "S: circle 400, k 8, axes 2, dim 2",
+   "before": {
+    "median_ms": 109.91758300000038,
+    "min_ms": 108.77066600000035
+   },
+   "after": {
+    "median_ms": 101.75370899999962,
+    "min_ms": 100.84600000000046
+   },
+   "output": {
+    "simplices": 68958,
+    "set": "30c2817c403d83a43a8818e74b867527a640e2388c7f162eba3ed8a91444c992"
+   },
+   "same": true,
+   "speedup_median": 1.0802317092932778,
+   "speedup_min": 1.0785818574856698
+  },
+  {
+   "function": "computeEllipsoidCechComplex",
+   "size": "L: torus 300, k 10, axes 2, dim 3",
+   "before": {
+    "median_ms": 6.124584000000141,
+    "min_ms": 5.940458000000035
+   },
+   "after": {
+    "median_ms": 5.686249999999745,
+    "min_ms": 5.518292000000656
+   },
+   "output": {
+    "simplices": 2603,
+    "set": "50f854e6477643e67064e4d321d0d4cef94da5f4a37abd6b617478b6adf0a850"
+   },
+   "same": true,
+   "speedup_median": 1.0770866564080748,
+   "speedup_min": 1.0765030194124068
+  },
+  {
+   "function": "computeEllipsoidCechPipeline",
+   "size": "S",
+   "before": {
+    "median_ms": 124.68687500000124,
+    "min_ms": 123.66616600000089
+   },
+   "after": {
+    "median_ms": 105.73991699999988,
+    "min_ms": 103.9883749999999
+   },
+   "output": {
+    "pairs": 61729,
+    "multiset": "457232b6c6425d5daa68a8685a5c2758ed28f10be0a0e432ed6731d72eea0acd"
+   },
+   "same": true,
+   "speedup_median": 1.1791845363374116,
+   "speedup_min": 1.189230680833324
+  },
+  {
+   "function": "computeEllipsoidCechPipeline",
+   "size": "L",
+   "before": {
+    "median_ms": 6.698083000001134,
+    "min_ms": 6.5353330000016285
+   },
+   "after": {
+    "median_ms": 5.869332999998733,
+    "min_ms": 5.74383300000045
+   },
+   "output": {
+    "pairs": 1058,
+    "multiset": "0c3228cee3eb007ba39d73a80c59da19423f242cf1aa62056a8b87829d5db03d"
+   },
+   "same": true,
+   "speedup_median": 1.1412000307364705,
+   "speedup_min": 1.1377999673738977
+  },
+  {
+   "function": "buildEllipsoidCechComplexHandle",
+   "size": "S",
+   "before": {
+    "median_ms": 105.57979200000045,
+    "min_ms": 103.4814580000002
+   },
+   "after": {
+    "median_ms": 100.867083000001,
+    "min_ms": 99.29570799999965
+   },
+   "output": {
+    "simplices": 68958
+   },
+   "same": true,
+   "speedup_median": 1.046721971725894,
+   "speedup_min": 1.0421543899963992
+  },
+  {
+   "function": "buildEllipsoidCechComplexHandle",
+   "size": "L",
+   "before": {
+    "median_ms": 6.276625000000422,
+    "min_ms": 5.752790999998979
+   },
+   "after": {
+    "median_ms": 5.75512499999968,
+    "min_ms": 5.496917000000394
+   },
+   "output": {
+    "simplices": 2603
+   },
+   "same": true,
+   "speedup_median": 1.0906148867315255,
+   "speedup_min": 1.0465486380817768
+  },
+  {
+   "function": "computeWingComplex",
+   "size": "S: circle 400, k 6, dim 2",
+   "before": {
+    "median_ms": 124.7146249999987,
+    "min_ms": 123.04395900000054
+   },
+   "after": {
+    "median_ms": 105.5068339999998,
+    "min_ms": 104.85941700000149
+   },
+   "output": {
+    "simplices": 229871,
+    "set": "375ae2a1647e643fbef3d41cc61c9ae92a3f2c3fa1533ce9ca13324afe1a02f9"
+   },
+   "same": true,
+   "speedup_median": 1.1820525768027401,
+   "speedup_min": 1.1734183015722737
+  },
+  {
+   "function": "computeWingComplex",
+   "size": "L: circle 1000, k 6, dim 3",
+   "before": {
+    "median_ms": 632.6061669999981,
+    "min_ms": 627.1065420000014
+   },
+   "after": {
+    "median_ms": 592.1272079999981,
+    "min_ms": 588.1467909999992
+   },
+   "output": {
+    "simplices": 277166,
+    "set": "9e6823a85f46acc7741204accaeb2ffc6e1c2c23c36fd59be1d99eaabfa09bb2"
+   },
+   "same": true,
+   "speedup_median": 1.0683619304316787,
+   "speedup_min": 1.066241543091242
+  },
+  {
+   "function": "computeWingPipeline",
+   "size": "S",
+   "before": {
+    "median_ms": 177.3452499999985,
+    "min_ms": 176.55595800000083
+   },
+   "after": {
+    "median_ms": 125.09458399999858,
+    "min_ms": 123.61899999999878
+   },
+   "output": {
+    "pairs": 203619,
+    "multiset": "f239f40de881383a08bd2e946de6988cffe1c3c1dcaddd518cbbefe42588c639"
+   },
+   "same": true,
+   "speedup_median": 1.4176892742215004,
+   "speedup_min": 1.4282267127221753
+  },
+  {
+   "function": "computeWingPipeline",
+   "size": "L",
+   "before": {
+    "median_ms": 721.8969579999975,
+    "min_ms": 709.3023749999993
+   },
+   "after": {
+    "median_ms": 621.5596670000014,
+    "min_ms": 611.315582999996
+   },
+   "output": {
+    "pairs": 150168,
+    "multiset": "8f93c880bf419d5783d7e0425f1611c5c4a94c56e1b5f3d4cade59ed8acef07c"
+   },
+   "same": true,
+   "speedup_median": 1.1614282527118929,
+   "speedup_min": 1.1602883923212604
+  },
+  {
+   "function": "buildWingComplexHandle",
+   "size": "S",
+   "before": {
+    "median_ms": 102.96229099999618,
+    "min_ms": 102.56541600000492
+   },
+   "after": {
+    "median_ms": 103.69837499999994,
+    "min_ms": 102.52520899999945
+   },
+   "output": {
+    "simplices": 229871
+   },
+   "same": true,
+   "speedup_median": 0.9929016824033765,
+   "speedup_min": 1.0003921669645703
+  },
+  {
+   "function": "buildWingComplexHandle",
+   "size": "L",
+   "before": {
+    "median_ms": 600.8287080000009,
+    "min_ms": 591.6580830000021
+   },
+   "after": {
+    "median_ms": 593.8101249999963,
+    "min_ms": 588.997292
+   },
+   "output": {
+    "simplices": 277166
+   },
+   "same": true,
+   "speedup_median": 1.011819574480992,
+   "speedup_min": 1.0045174927561502
+  },
+  {
+   "function": "computeBoxFiltration",
+   "size": "S: circle 400, step 0.01, alpha 0.5, dim 2",
+   "before": {
+    "median_ms": 248.93479200000002,
+    "min_ms": 244.76129099998798
+   },
+   "after": {
+    "median_ms": 140.6878330000036,
+    "min_ms": 138.86966699999175
+   },
+   "output": {
+    "simplices": 344353,
+    "set": "3957ac513e944ac10c67e230b7b26e7e320b54f584c5289e60d1e905ba6dbd0f"
+   },
+   "same": true,
+   "speedup_median": 1.7694123698670776,
+   "speedup_min": 1.762525224461023
+  },
+  {
+   "function": "computeBoxFiltration",
+   "size": "L: torus 1000, step 0.02, alpha 0.5, dim 3",
+   "before": {
+    "median_ms": 393.02912500000093,
+    "min_ms": 387.90208300000813
+   },
+   "after": {
+    "median_ms": 311.0769999999902,
+    "min_ms": 307.68154199999117
+   },
+   "output": {
+    "simplices": 170997,
+    "set": "0d71b89a59d491bec92f4a21f1e0f7d58eb261210276443907556aa13b314140"
+   },
+   "same": true,
+   "speedup_median": 1.2634464296621521,
+   "speedup_min": 1.260725880657538
+  },
+  {
+   "function": "computeBoxFiltrationPipeline",
+   "size": "S",
+   "before": {
+    "median_ms": 330.59012500000244,
+    "min_ms": 319.66987500000687
+   },
+   "after": {
+    "median_ms": 173.12433299999975,
+    "min_ms": 171.63775000000896
+   },
+   "output": {
+    "pairs": 312074,
+    "multiset": "2793f0726255cdcb32e25c8e74e5aca3cc1d16be4e80f0b3bf3eef8aaec01c96"
+   },
+   "same": true,
+   "speedup_median": 1.909553205325579,
+   "speedup_min": 1.8624683381132074
+  },
+  {
+   "function": "computeBoxFiltrationPipeline",
+   "size": "L",
+   "before": {
+    "median_ms": 441.971790999989,
+    "min_ms": 432.7398339999927
+   },
+   "after": {
+    "median_ms": 321.6536250000063,
+    "min_ms": 318.5488340000011
+   },
+   "output": {
+    "pairs": 95959,
+    "multiset": "c7756a2e494aee987b21f11a39b45b9e7a75b0115e638c307c734a47dbd8ed78"
+   },
+   "same": true,
+   "speedup_median": 1.3740612778729926,
+   "speedup_min": 1.3584725097439574
+  },
+  {
+   "function": "buildBoxFiltrationHandle",
+   "size": "S",
+   "before": {
+    "median_ms": 209.64574999999604,
+    "min_ms": 204.43370799999684
+   },
+   "after": {
+    "median_ms": 137.5789999999979,
+    "min_ms": 136.08299999999872
+   },
+   "output": {
+    "simplices": 344353
+   },
+   "same": true,
+   "speedup_median": 1.5238208592881126,
+   "speedup_min": 1.5022722015240608
+  },
+  {
+   "function": "buildBoxFiltrationHandle",
+   "size": "L",
+   "before": {
+    "median_ms": 361.8549170000042,
+    "min_ms": 355.5247500000114
+   },
+   "after": {
+    "median_ms": 308.46362500000396,
+    "min_ms": 305.63579200000095
+   },
+   "output": {
+    "simplices": 170997
+   },
+   "same": true,
+   "speedup_median": 1.173087805733981,
+   "speedup_min": 1.1632300905386446
+  },
+  {
+   "function": "computeCechComplex",
+   "size": "S: 60 points in [0,1]^4, r 0.35, dim 3",
+   "before": {
+    "median_ms": 14.05350000000908,
+    "min_ms": 13.409749999991618
+   },
+   "after": {
+    "median_ms": 13.137374999991152,
+    "min_ms": 12.992167000003974
+   },
+   "output": {
+    "simplices": 11658,
+    "set": "803d896584a07f0cafa9ae3367ed2e22769cd42333f5f4e631a20ea6594f09ec"
+   },
+   "same": true,
+   "speedup_median": 1.0697342505651657,
+   "speedup_min": 1.0321411355001453
+  },
+  {
+   "function": "computeCechComplex",
+   "size": "L: 120 points in [0,1]^4, r 0.3, dim 3",
+   "before": {
+    "median_ms": 68.14429100000416,
+    "min_ms": 64.09637500000827
+   },
+   "after": {
+    "median_ms": 61.060167000003275,
+    "min_ms": 59.73883299999579
+   },
+   "output": {
+    "simplices": 55347,
+    "set": "03ad21b423b6e26b6a56f318a9d3297515af567827a4e59621d41117dc34a5e3"
+   },
+   "same": true,
+   "speedup_median": 1.1160187459035364,
+   "speedup_min": 1.0729432059714454
+  },
+  {
+   "function": "computeCechPipeline",
+   "size": "S (4D)",
+   "before": {
+    "median_ms": 17.27104099999997,
+    "min_ms": 16.8681660000002
+   },
+   "after": {
+    "median_ms": 13.894291999997222,
+    "min_ms": 13.770541999998386
+   },
+   "output": {
+    "pairs": 5800,
+    "multiset": "8398c1f54239ff2da3f70ce74f3ce160e7369585537258fc90bb497896220f3b"
+   },
+   "same": true,
+   "speedup_median": 1.2430313829595219,
+   "speedup_min": 1.2249456847814835
+  },
+  {
+   "function": "computeCechPipeline",
+   "size": "L (4D)",
+   "before": {
+    "median_ms": 86.59408299998904,
+    "min_ms": 79.49137499999779
+   },
+   "after": {
+    "median_ms": 63.651874999995925,
+    "min_ms": 63.01654100000451
+   },
+   "output": {
+    "pairs": 33208,
+    "multiset": "7c64f9dd9f12d6b586a5dbe18ebd748ce07164c05ebbc638b20d6a2dbbbd3d4d"
+   },
+   "same": true,
+   "speedup_median": 1.360432555992963,
+   "speedup_min": 1.2614366599396831
+  },
+  {
+   "function": "buildCechComplexHandle",
+   "size": "S (4D)",
+   "before": {
+    "median_ms": 12.476915999999619,
+    "min_ms": 12.212791000012658
+   },
+   "after": {
+    "median_ms": 12.958624999999302,
+    "min_ms": 12.659291000003577
+   },
+   "output": {
+    "simplices": 11658
+   },
+   "same": true,
+   "speedup_median": 0.9628271518004643,
+   "speedup_min": 0.964729462337915
+  },
+  {
+   "function": "buildCechComplexHandle",
+   "size": "L (4D)",
+   "before": {
+    "median_ms": 61.87425000000803,
+    "min_ms": 59.59816700000374
+   },
+   "after": {
+    "median_ms": 58.65504100000544,
+    "min_ms": 58.057124999992084
+   },
+   "output": {
+    "simplices": 55347
+   },
+   "same": true,
+   "speedup_median": 1.054883756709032,
+   "speedup_min": 1.0265435465502617
+  },
+  {
+   "function": "computeCubicalPersistence",
+   "size": "1D: 100,000 values",
+   "before": {
+    "median_ms": 47.853791000001365,
+    "min_ms": 47.395332999993116
+   },
+   "after": {
+    "median_ms": 23.465958000000683,
+    "min_ms": 22.78812499999185
+   },
+   "output": {
+    "pairs": 33306,
+    "multiset": "e92bf09ce305f23447d3a67743110e83e4c9a83d32caabf23dded59306cf8205"
+   },
+   "same": true,
+   "speedup_median": 2.039285632404182,
+   "speedup_min": 2.0798259181047176
+  },
+  {
+   "function": "computeCubicalPersistence",
+   "size": "4D: 12^4",
+   "before": {
+    "median_ms": 187.11104100001103,
+    "min_ms": 176.97979199999827
+   },
+   "after": {
+    "median_ms": 38.959499999997206,
+    "min_ms": 37.130749999996624
+   },
+   "output": {
+    "pairs": 6679,
+    "multiset": "80c4858993767e185698f8f782d3048587afe88a6f5a43dd260266e48f550380"
+   },
+   "same": true,
+   "speedup_median": 4.802706425904451,
+   "speedup_min": 4.7663942150377885
+  },
+  {
+   "function": "computeCubicalPersistence",
+   "size": "4D: 20^4",
+   "before": {
+    "median_ms": 2121.0285830000066,
+    "min_ms": 1966.9632500000007
+   },
+   "after": {
+    "median_ms": 651.780208000011,
+    "min_ms": 616.710665999999
+   },
+   "output": {
+    "pairs": 61575,
+    "multiset": "9cba67942c9ca3e3be5c302469aed2c0a0fc5b23681bd1b2c1e2ab63adb6ec59"
+   },
+   "same": true,
+   "speedup_median": 3.25420833122317,
+   "speedup_min": 3.1894425675459352
+  },
+  {
+   "function": "computeCubicalPersistence",
+   "size": "5D: 7^5",
+   "before": {
+    "median_ms": 384.7122920000111,
+    "min_ms": 375.5728750000126
+   },
+   "after": {
+    "median_ms": 72.93554099998437,
+    "min_ms": 70.84225000001607
+   },
+   "output": {
+    "pairs": 4539,
+    "multiset": "fdb4a13fb89c38936cf2901715481e08ecabc3e7a501b3890eeec5147b0cf3a5"
+   },
+   "same": true,
+   "speedup_median": 5.274688947602288,
+   "speedup_min": 5.301537924048536
+  },
+  {
+   "function": "computeCubicalPersistence",
+   "size": "4D: 12^4, Z/3",
+   "before": {
+    "median_ms": 184.74916599999415,
+    "min_ms": 176.27837500002352
+   },
+   "after": {
+    "median_ms": 55.66137499999604,
+    "min_ms": 54.51616699999431
+   },
+   "output": {
+    "pairs": 6679,
+    "multiset": "80c4858993767e185698f8f782d3048587afe88a6f5a43dd260266e48f550380"
+   },
+   "same": true,
+   "speedup_median": 3.319162812632769,
+   "speedup_min": 3.233506401872346
+  },
+  {
+   "function": "getPersistentPairs (raw)",
+   "size": "Rips of 200 torus points, r 0.5, dim 2",
+   "before": {
+    "median_ms": 7.16783300001407,
+    "min_ms": 6.366207999992184
+   },
+   "after": {
+    "median_ms": 6.077334000001429,
+    "min_ms": 4.654291999991983
+   },
+   "output": {
+    "pairs": 2515,
+    "multiset": "bb2e4c65700ef6a4"
+   },
+   "same": true,
+   "speedup_median": 1.179437068953654,
+   "speedup_min": 1.3678144817736295
+  },
+  {
+   "function": "computePersistentBettiNumbers (raw)",
+   "size": "Rips of 200 torus points, r 0.5, dim 2",
+   "before": {
+    "median_ms": 2.489625000016531,
+    "min_ms": 2.411999999982072
+   },
+   "after": {
+    "median_ms": 1.5805419999815058,
+    "min_ms": 1.5496249999850988
+   },
+   "output": {
+    "betti": "1,14,2267"
+   },
+   "same": true,
+   "speedup_median": 1.5751716816419068,
+   "speedup_min": 1.5565056061984452
+  }
+ ]
+}
