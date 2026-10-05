@@ -128,6 +128,7 @@ function throwingModule() {
     computeWassersteinDistanceGreedy: fail,
     computeWassersteinDistanceForDimensionGreedy: fail,
     computePersistenceLandscape: fail,
+    persistenceLandscapeFlat: fail,
     computePersistenceImage: fail,
     computeZigzagPersistenceFromFlat: fail,
     computeFilteredZigzagPersistenceFromFlat: fail,
@@ -254,7 +255,9 @@ test('WASM allocation failures keep method context and do not mask the original 
     [() => gudhi.computeWassersteinDistanceGreedy([], []), /Greedy Wasserstein distance computation failed: WASM allocation failed/],
     [() => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0), /Greedy Wasserstein distance computation failed: WASM allocation failed/],
     [() => gudhi.computeBettiCurve(complex, [0]), /Betti curve computation failed: backend failed/],
-    [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: WASM allocation failed/],
+    // The landscape passes one Float64Array of pairs since 2026-10-05
+    // (persistenceLandscapeFlat): no embind vector, the backend's failure.
+    [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: backend failed/],
     [() => gudhi.computePersistenceImage([pair], 1, { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 }), /Persistence image computation failed: WASM allocation failed/],
     // Zigzag passes one Float64Array of records since the zigzag methods were
     // folded (2026-10-05): no embind vector, the backend's failure.

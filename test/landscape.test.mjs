@@ -46,6 +46,9 @@
  *  L12 the caller's arrays reordered or written (the engine sorts the grid)
  *      ............................................. checked live below
  *  L13 the result not a plain number[] of the grid's length ..... isArray, length
+ *  L14 the module's own vector export (computePersistenceLandscape on a
+ *      VectorPersistencePair, which the wrapper called before) diverging from
+ *      its recorded values, or leaking its vectors ....... rawExportCases
  *
  * Writes a report (cases, refusals, digests) to
  * $TDA_WASM_LANDSCAPE_REPORT or <tmpdir>/tda-wasm-landscape-report.json.
@@ -56,7 +59,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
-import { GENERATOR_VERSION, landscapeCases, landscapeErrorCases, argumentsOf, summary } from './fixtures/landscape/inputs.mjs';
+import {
+  GENERATOR_VERSION, landscapeCases, landscapeErrorCases, rawExportCases, argumentsOf, summary, rawExport,
+} from './fixtures/landscape/inputs.mjs';
 import { errorMessage } from './fixtures/alpha_oracle/digest.mjs';
 
 const oracle = JSON.parse(readFileSync(new URL('./fixtures/landscape/oracle.json', import.meta.url), 'utf8'));
@@ -78,6 +83,7 @@ describe('the oracle and the generators describe the same cases', () => {
     assert.equal(oracle.generator, GENERATOR_VERSION);
     assert.deepEqual(oracle.cases.map((c) => c.name), landscapeCases().map((c) => c.name));
     assert.deepEqual(oracle.errors.map((c) => c.name), landscapeErrorCases().map((c) => c.name));
+    assert.deepEqual(oracle.raw.map((c) => c.name), rawExportCases().map((c) => c.name));
   });
 });
 
@@ -113,6 +119,20 @@ describe('refusals (L10, L11)', () => {
       oracle.notInitialized);
     report.checks++;
   });
+});
+
+describe("the module's vector export (L14)", () => {
+  const cases = rawExportCases();
+  for (let i = 0; i < cases.length; i++) {
+    const c = cases[i];
+    test(c.name, () => {
+      const got = summary(rawExport(g.module, c));
+      const { name, ...want } = oracle.raw[i];
+      assert.equal(name, c.name);
+      assert.deepEqual(got, want);
+      report.checks++;
+    });
+  }
 });
 
 describe("the caller's arrays are left as they were (L12)", () => {

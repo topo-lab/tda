@@ -1386,9 +1386,9 @@ Parameters:
 
 - `diagram: Diagram` — - Persistence pairs: a Float64Array [dimension, birth, death] * m or PersistencePair[]
 - `level: number` — - Landscape level (1 = first/largest landscape, 2 = second, etc.)
-- `evaluationPoints: number[]` — - Points at which to evaluate the landscape function
+- `evaluationPoints: number[]` — - Points at which to evaluate the landscape function (finite, any order; not modified)
 
-Returns `number[]` — Array of landscape function values at evaluation points
+Returns `number[]` — Array of landscape function values at evaluation points, in their order
 
 ##### `computePersistenceImage(diagram, resolution, bounds, sigma?, weightPower?)`
 

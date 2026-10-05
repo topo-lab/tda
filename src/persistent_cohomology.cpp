@@ -37,6 +37,7 @@
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
+#include "geom/landscape.hpp"
 #include "geom/twist_persistence.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
@@ -1861,7 +1862,10 @@ double computeWassersteinDistanceForDimensionGreedy(
 //=============================================================================
 
 /// Compute persistence landscape values at specified points
-/// Returns landscape function values for a given level
+/// Returns landscape function values for a given level: at every point t, the
+/// level-th largest of min(t - birth, death - t) over the finite pairs with
+/// birth < t < death (0 when there are fewer). The kernel is
+/// src/geom/landscape.hpp; the TypeScript wrapper calls persistenceLandscapeFlat.
 /// @param pairs Persistence pairs
 /// @param level Landscape level (1 = first landscape, 2 = second, etc.)
 /// @param evaluation_points Points at which to evaluate the landscape
@@ -1874,50 +1878,31 @@ std::vector<double> computePersistenceLandscape(
   if (pairs.empty() || evaluation_points.empty() || level < 1) {
     return std::vector<double>(evaluation_points.size(), 0.0);
   }
-
-  std::vector<double> result;
-  result.reserve(evaluation_points.size());
-
-  // For each evaluation point, compute the landscape value
-  for (double x : evaluation_points) {
-    std::vector<double> lambda_values;
-    lambda_values.reserve(pairs.size());
-
-    // Compute landscape value for each persistence pair
-    for (const auto& p : pairs) {
-      double birth = p.birth;
-      double death = p.death;
-
-      // Skip infinite death (essential features)
-      if (std::isinf(death)) {
-        continue;
-      }
-
-      // Landscape function for interval [birth, death] is:
-      // λ(x) = min(x - birth, death - x, (death - birth)/2)
-      // which is non-zero only for birth < x < death
-
-      if (x > birth && x < death) {
-        double val = std::min({x - birth, death - x, (death - birth) / 2.0});
-        lambda_values.push_back(val);
-      }
-    }
-
-    // Sort in descending order and take the k-th value
-    if (lambda_values.empty()) {
-      result.push_back(0.0);
-    } else {
-      std::sort(lambda_values.begin(), lambda_values.end(), std::greater<double>());
-
-      if (static_cast<size_t>(level) <= lambda_values.size()) {
-        result.push_back(lambda_values[level - 1]);
-      } else {
-        result.push_back(0.0);
-      }
+  std::vector<double> bd;
+  bd.reserve(2 * pairs.size());
+  for (const auto& p : pairs) {
+    if (p.birth < p.death && !std::isinf(p.death)) {
+      bd.push_back(p.birth);
+      bd.push_back(p.death);
     }
   }
+  return tdageom::persistence_landscape(bd.data(), bd.size() / 2, static_cast<std::size_t>(level),
+                                        evaluation_points.data(), evaluation_points.size());
+}
 
-  return result;
+/// Landscape values from typed arrays: `tent_pairs` is [birth, death] * n with
+/// every pair finite and birth < death (the wrapper filters and validates),
+/// `points` the evaluation points (finite, any order). Returns a Float64Array
+/// of the level-th landscape at every point, in the points' order.
+emscripten::val persistenceLandscapeFlat(const emscripten::val& tent_pairs, int level, const emscripten::val& points) {
+  const std::vector<double> bd = emscripten::convertJSArrayToNumberVector<double>(tent_pairs);
+  const std::vector<double> xs = emscripten::convertJSArrayToNumberVector<double>(points);
+  if (level < 1 || bd.size() % 2 != 0) {
+    throw std::invalid_argument("persistenceLandscapeFlat: level must be >= 1 and pairs [birth, death] * n");
+  }
+  const std::vector<double> out =
+      tdageom::persistence_landscape(bd.data(), bd.size() / 2, static_cast<std::size_t>(level), xs.data(), xs.size());
+  return emscripten::val(emscripten::typed_memory_view(out.size(), out.data())).call<emscripten::val>("slice");
 }
 
 /// Compute persistence image representation
@@ -3139,6 +3124,7 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
 
   // Persistence Representations
   function("computePersistenceLandscape", &computePersistenceLandscape);
+  function("persistenceLandscapeFlat", &persistenceLandscapeFlat);
   function("computePersistenceImage", &computePersistenceImage);
 
   // Zigzag Persistence Data Structures

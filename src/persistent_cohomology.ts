@@ -131,6 +131,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeWassersteinDistanceForDimensionGreedy',
   // Representations
   'computePersistenceLandscape',
+  'persistenceLandscapeFlat',
   'computePersistenceImage',
   // Zigzag persistence
   'computeZigzagPersistenceFromFlat',
@@ -355,18 +356,27 @@ export type Diagram = Float64Array | PersistencePair[];
  * a multiple of 3.
  */
 function pairList(pairs: Diagram, name: string): PersistencePair[] {
+  return requireDiagramShape(pairs, name) ? materialize(pairs as Float64Array) : (pairs as PersistencePair[]);
+}
+
+/**
+ * The shape check of `pairList` without materializing: true for flat pairs
+ * (a Float64Array whose length is a multiple of 3), false for an array of
+ * pairs; anything else is refused with pairList's messages.
+ */
+function requireDiagramShape(pairs: Diagram, name: string): boolean {
   if (pairs instanceof Float64Array) {
     if (pairs.length % 3 !== 0) {
       throw validationError(
         `${name} must be a Float64Array of [dimension, birth, death] triples (length a multiple of 3), got length ${pairs.length}`
       );
     }
-    return materialize(pairs);
+    return true;
   }
   if (!Array.isArray(pairs)) {
     throw validationError(`${name} must be a Float64Array of [dimension, birth, death] triples or an array of persistence pairs`);
   }
-  return pairs;
+  return false;
 }
 
 /**
@@ -401,6 +411,59 @@ function diagramPoints(diagram: Diagram, name: string, dimension?: number): Floa
     out[at++] = pair.death;
   }
   return out;
+}
+
+/**
+ * The pairs of a diagram that can carry a tent, [birth, death] * n: finite
+ * death and birth < death (essential and zero-length pairs carry none),
+ * after the checks of validateRepresentationPairs on every pair, in the same
+ * order and with the same message, in one pass. Flat pairs are read in place
+ * (never materialized).
+ */
+function tentPairs(diagram: Diagram, flat: boolean): { bd: Float64Array; n: number } {
+  if (flat) {
+    const t = diagram as Float64Array;
+    const m = t.length / 3;
+    const bd = new Float64Array(2 * m);
+    let n = 0;
+    for (let index = 0; index < m; index++) {
+      const dimension = t[3 * index]!;
+      const birth = t[3 * index + 1]!;
+      const death = t[3 * index + 2]!;
+      if (!Number.isInteger(dimension) || dimension < 0 || !Number.isFinite(birth) ||
+          !(Number.isFinite(death) || death === Infinity) || death < birth) {
+        throw new Error(`Persistence pair ${index} must have a non-negative integer dimension, finite birth, and death >= birth (or Infinity)`);
+      }
+      if (birth < death && death !== Infinity) {
+        bd[2 * n] = birth;
+        bd[2 * n + 1] = death;
+        n++;
+      }
+    }
+    return { bd, n };
+  }
+  // validateRepresentationPairs, pair by pair, with the extraction in the same pass
+  // (a hole in the array fails on `.dimension` as it did there)
+  const pairs = diagram as PersistencePair[];
+  const bd = new Float64Array(2 * pairs.length);
+  let n = 0;
+  for (let index = 0; index < pairs.length; index++) {
+    const pair = pairs[index]!;
+    if (!Number.isInteger(pair.dimension) || pair.dimension < 0 ||
+        !Number.isFinite(pair.birth) ||
+        !(Number.isFinite(pair.death) || pair.death === Infinity) ||
+        pair.death < pair.birth) {
+      throw new Error(`Persistence pair ${index} must have a non-negative integer dimension, finite birth, and death >= birth (or Infinity)`);
+    }
+    const birth = pair.birth;
+    const death = pair.death;
+    if (birth < death && death !== Infinity) {
+      bd[2 * n] = birth;
+      bd[2 * n + 1] = death;
+      n++;
+    }
+  }
+  return { bd, n };
 }
 
 function validateRepresentationPairs(pairs: PersistencePair[]): void {
@@ -1854,77 +1917,51 @@ export class GudhiPersistentCohomology {
    *
    * Persistence landscapes are functional representations of persistence diagrams.
    * The k-th landscape function is formed by taking the k-th largest value among
-   * all "tent functions" at each point.
+   * all "tent functions" at each point: `lambda_k(t)` is the k-th largest of
+   * `max(0, min(t - birth, death - t))` over the finite pairs, counted with
+   * multiplicity (0 when fewer than k pairs hold t strictly inside their
+   * interval). Essential pairs and the dimension play no part.
+   *
+   * The pairs cross into the module once, as one Float64Array of the pairs
+   * that carry a tent (src/geom/landscape.hpp): the evaluation points are
+   * sorted once (when they are not in ascending order already), each pair's
+   * tent is laid on the run of points inside its interval, found by binary
+   * search, and every point keeps its k largest tents (levels up to 16;
+   * higher levels select the k-th largest during one sweep of the points).
+   * Every value is one tent evaluated as `min(t - birth, death - t)`, so the
+   * result does not depend on how the work is ordered.
    *
    * @param diagram - Persistence pairs: a Float64Array [dimension, birth, death] * m or PersistencePair[]
    * @param level - Landscape level (1 = first/largest landscape, 2 = second, etc.)
-   * @param evaluationPoints - Points at which to evaluate the landscape function
-   * @returns Array of landscape function values at evaluation points
+   * @param evaluationPoints - Points at which to evaluate the landscape function (finite, any order; not modified)
+   * @returns Array of landscape function values at evaluation points, in their order
    */
   computePersistenceLandscape(
     diagram: Diagram,
     level: number,
     evaluationPoints: number[]
   ): number[] {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-    const pairs = pairList(diagram, 'pairs');
+    const module = this.flatModule();
+    const flat = requireDiagramShape(diagram, 'pairs');
 
     if (!Number.isSafeInteger(level) || level < 1 || level > 2147483647) {
       throw new Error(`Landscape level must be at least 1 (levels are 1-indexed; 1 is the first/largest landscape), got ${level}`);
     }
     requireFiniteNumbers(evaluationPoints, 'evaluationPoints');
-    validateRepresentationPairs(pairs);
+    const { bd, n } = tentPairs(diagram, flat);
 
     if (evaluationPoints.length === 0) {
       throw new Error('Must provide at least one evaluation point');
     }
-
-    let vectorPairs: any = null;
-    let vectorEvalPoints: any = null;
-    let resultVector: any = null;
-
-    try {
-      // Convert pairs to WASM vector
-      vectorPairs = new (this.module as any).VectorPersistencePair();
-      for (const pair of pairs) {
-        vectorPairs.push_back({
-          dimension: pair.dimension,
-          birth: pair.birth,
-          death: pair.death
-        });
-      }
-
-      // Convert evaluation points to WASM vector
-      vectorEvalPoints = new (this.module as any).VectorDouble();
-      for (const x of evaluationPoints) {
-        vectorEvalPoints.push_back(x);
-      }
-
-      // Compute landscape
-      resultVector = this.module.computePersistenceLandscape(
-        vectorPairs,
-        level,
-        vectorEvalPoints
-      );
-
-      // Convert result back to JavaScript
-      const result: number[] = [];
-      for (let i = 0; i < resultVector.size(); i++) {
-        result.push(resultVector.get(i));
-      }
-
-      return result;
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Persistence landscape computation failed: ${message}`);
-    } finally {
-      if (vectorPairs) vectorPairs.delete();
-      if (vectorEvalPoints) vectorEvalPoints.delete();
-      if (resultVector) resultVector.delete();
+    // The points were read with for...of before: an array-like that is not
+    // iterable is still refused, with the message that loop gave.
+    if (typeof (evaluationPoints as unknown as Iterable<number>)[Symbol.iterator] !== 'function') {
+      throw new Error('Persistence landscape computation failed: evaluationPoints is not iterable');
     }
+    const values: Float64Array = this.callFlat('Persistence landscape computation failed', () =>
+      module.persistenceLandscapeFlat(bd.subarray(0, 2 * n), level, evaluationPoints)
+    );
+    return Array.from(values);
   }
 
   /**
