@@ -95,6 +95,13 @@
  *      in wrapper_error_paths.test.mjs; handle count here
  *  V14 the 5,000-point alpha complex (7,407 cycles) ............... result digest
  *
+ * No GUDHI in the module (2026-10-05, test/no_gudhi.test.mjs): the witness
+ * complex no longer goes through GUDHI's simplex tree; the Rust core puts it in
+ * the documented order (value, dimension, colex). W9 and W11 therefore compare
+ * the typed arrays re-sorted into the recorded (simplex-tree) order, byte for
+ * byte, and check the documented order itself; `materialize()` lists the same
+ * objects in the new order.
+ *
  * Each run writes a report (path printed at the end) with every case, its
  * counts and digests and what was compared.
  */
@@ -109,6 +116,25 @@ import { witnessCases, witnessErrorCases, vocCases, vocErrorCases } from './fixt
 import {
   complexDigest, simplicesToFlat, setDigest, fullComplex, errorMessage, vocSummary, vocRecord,
 } from './fixtures/witness_voc/digest.mjs';
+import { simplexTreeOrder } from './fixtures/flat_api/digest.mjs';
+
+/** The documented order: value (-0 = +0), then dimension, then colex of the decreasing vertex lists. */
+function assertDocumentedOrder(flat, what) {
+  const row = (i) => flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]);
+  for (let i = 1; i + 1 < flat.offsets.length; i++) {
+    const a = flat.filtrations[i - 1], b = flat.filtrations[i];
+    if (a < b) continue;
+    assert.ok(a === b, `${what}: values out of order at simplex ${i}`);
+    const x = row(i - 1), y = row(i);
+    if (x.length !== y.length) {
+      assert.ok(x.length < y.length, `${what}: dimension out of order at simplex ${i}`);
+      continue;
+    }
+    let c = 0;
+    for (let j = 0; j < x.length && c === 0; j++) c = x[j] - y[j];
+    assert.ok(c < 0, `${what}: colex order broken at simplex ${i}`);
+  }
+}
 
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = JSON.parse(readFileSync(join(here, 'fixtures', 'witness_voc', 'oracle.json'), 'utf8'));
@@ -146,18 +172,19 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       assert.ok(rec, `no oracle entry for ${c.name}`);
       const { value: r, ms: took } = ms(() => g.computeEuclideanWitnessComplex(...c.args));
       assert.equal(setDigest(r), rec.set, `${c.name}: set of (vertices, value bits)`);
-      assert.equal(complexDigest(r), rec.ordered, `${c.name}: typed arrays in the old order`);
+      assert.equal(complexDigest(simplexTreeOrder(r)), rec.ordered, `${c.name}: typed arrays, re-sorted into the recorded order`);
+      assertDocumentedOrder(r, c.name);
       assert.equal(r.filtrations.length, rec.count);
       const stats = flatComplexStats(r);
       assert.equal(stats.vertices, rec.vertices);
       assert.equal(stats.dimension, rec.dimension);
       assert.deepEqual(stats.dimensionCounts, rec.dimensionCounts);
-      assert.equal(complexDigest(simplicesToFlat(materialize(r))), rec.ordered, `${c.name}: materialize() is the old list`);
-      if (rec.full) assert.deepEqual(fullComplex(r), rec.full);
+      assert.equal(complexDigest(simplexTreeOrder(simplicesToFlat(materialize(r)))), rec.ordered, `${c.name}: materialize() is the old list, re-sorted`);
+      if (rec.full) assert.deepEqual(fullComplex(simplexTreeOrder(r)), rec.full);
       report.checks += rec.full ? 7 : 6;
       if (c.typed) {
         const typed = g.computeEuclideanWitnessComplex(Float64Array.from(c.args[0]), ...c.args.slice(1));
-        assert.equal(complexDigest(typed), rec.ordered, `${c.name}: Float64Array input`);
+        assert.equal(complexDigest(typed), complexDigest(r), `${c.name}: Float64Array input`);
         report.checks++;
       }
       report.witness[c.name] = { count: rec.count, set: rec.set, ordered: rec.ordered, beforeMs: rec.recordMs, afterMs: took };

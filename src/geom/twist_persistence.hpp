@@ -1,68 +1,74 @@
-// Persistence of an explicit filtered simplicial complex by boundary-matrix
-// reduction, with output identical to GUDHI's Persistent_cohomology.
+// Persistence of an explicit filtered cell complex by boundary-matrix
+// reduction, over the prime field Z/p.
 //
-// Input: any type that lists simplices in filtration order 0..size()-1 and
-// gives, per simplex k, dimension(k), value(k) and boundary(k, out): the
-// indices of its facets in GUDHI's boundary order (facet j omits the j-th
-// LARGEST vertex; for an edge {a < b} that is [a, b]). Every facet must come
-// before its coface; anything else is refused. `FilteredComplex` below is the
-// plain explicit form; src/geom/alpha_complex.hpp has a view over the alpha
-// builder's own arrays. Nothing here is alpha-specific.
+// Input: any type that lists cells in filtration order 0..size()-1 and gives,
+// per cell k, dimension(k), value(k) and boundary(k, out): the indices of its
+// facets. Every facet must come before its coface; anything else is refused.
+// A simplicial complex lists the d + 1 facets of a d-simplex, facet j being
+// the one that omits the j-th LARGEST vertex (for an edge {a < b} that is
+// [a, b]); the boundary is then sum_j (-1)^j facet_j. A view that also has
+// `max_boundary_size()` is a general cell complex (cubical cells, a
+// FastZigzag cone): any number of facets per cell of dimension >= 2, exactly
+// two vertices per edge, and its facets listed so that the same alternating
+// signs give a boundary operator (boundary of boundary zero). `FilteredComplex`
+// below is the plain explicit form; src/geom/alpha_complex.hpp has a view
+// over the alpha builder's own arrays, src/persistent_cohomology.cpp views of
+// the Rust core's complexes and cubical cells. Nothing here is specific to
+// one builder.
 //
-// Output: the pairs the wasm module has always returned for a simplex tree
-// (persistencePairsOfTree in src/persistent_cohomology.cpp): GUDHI's
-// Persistent_cohomology with persistence_dim_max = true, listed by
-// intervals_in_dimension(0), ..., intervals_in_dimension(top). Same pairs,
-// same order, same values. Specifically:
-//   - finite pairs of dimension d, in the order of their death simplex;
-//   - then the essential classes of dimension d (death +infinity): for
-//     d >= 1 in the order of their birth simplex (GUDHI keeps them in a
-//     std::map keyed by it); for d = 0 the union-find roots in vertex order,
-//     then the entries of GUDHI's std::unordered_map of 0-cocycles in that
-//     map's own iteration order;
-//   - a finite pair is dropped unless value(death) - value(birth) > 0, the
-//     exact test GUDHI applies (its interval_length_policy at length 0).
+// Output: the persistence diagram as pairs (dimension, birth, death) with the
+// cells that create and destroy each class (indices into the input order;
+// death_simplex = kNoSimplex for an essential class), in the DOCUMENTED ORDER:
+// by dimension; within a dimension the finite pairs in the order of their
+// death cell, then the essential classes (death +infinity) in the order of
+// their birth cell. A finite pair is kept only if value(death) - value(birth)
+// > 0: a pair of length zero is a point on the diagonal, not a class.
 //
-// Method. Two reductions with the same output: persistence_diagram()
-// (homology) and persistence_diagram_cohomology(); persistence_diagram_auto()
-// picks one by the shape of the complex (see there).
+// The pairs are those of the index filtration (the cells in the input order,
+// one at a time). For a fixed order that pairing is unique: each cell either
+// creates a class or destroys one, and which class it destroys is determined
+// (Edelsbrunner, Letscher and Zomorodian, "Topological persistence and
+// simplification", Discrete Comput. Geom. 28, 2002; Zomorodian and Carlsson,
+// "Computing persistent homology", Discrete Comput. Geom. 33, 2005, for an
+// arbitrary field). The diagram of the value filtration is that pairing read
+// through value(), with the pairs of length zero left out; it does not depend
+// on how ties among equal values are ordered, the pairing itself does.
+//
+// Method.
+//   * Dimension 0: the elder rule (Edelsbrunner and Harer, "Computational
+//     Topology: An Introduction", AMS 2010, section VII.1), by union-find
+//     over the vertices. A vertex creates a component. An edge whose
+//     endpoints are in different components merges them, and the YOUNGER of
+//     the two dies: the one whose oldest vertex comes later in the filtration
+//     order; its class is the pair (that oldest vertex, the edge). The merged
+//     component keeps the older oldest vertex. An edge whose endpoints are
+//     already connected creates a 1-cycle and closes no class here. This is
+//     the index pairing in dimension 0 (the column of a negative edge reduces
+//     to the younger of the two oldest vertices), computed in near-linear
+//     time. The components left at the end are the essential classes of
+//     dimension 0, born at their oldest vertices.
 //   * Dimensions >= 1, persistence_diagram(): the standard column reduction
-//     over Z/p with the twist (clearing) optimisation of
+//     with the twist (clearing) optimisation of
 //       Chao Chen and Michael Kerber, "Persistent homology computation with a
 //       twist", 27th European Workshop on Computational Geometry (EuroCG),
 //       2011, pp. 197-200:
-//     columns are reduced by decreasing dimension, and a column whose simplex
-//     is already the pivot of a reduced column one dimension up is zero and
-//     is skipped. For a fixed order of the simplices the persistence pairing
-//     is unique (each simplex starts or ends at most one interval of the
-//     index filtration), so this reduction and GUDHI's cohomology produce
-//     the same pairs in every dimension >= 1, over every field.
+//     columns are reduced by decreasing dimension, and a column whose cell is
+//     already the pivot of a reduced column one dimension up is zero and is
+//     skipped.
 //   * Dimensions >= 1, persistence_diagram_cohomology(): the coboundary
 //     matrices, by increasing dimension, with clearing from below and the
 //     columns taken youngest first (Bauer's Ripser order); the same pairing
 //     by the duality of de Silva, Morozov and Vejdemo-Johansson. A truncated
 //     flag complex needs almost no work this way (its top dimension is never
 //     reduced), and almost all of it the homology way.
-//   * Dimension 0: GUDHI does NOT use the index pairing there. Its union-find
-//     applies the elder rule to filtration VALUES and, on a tie, kills the
-//     class of the edge's larger-labelled endpoint; it also keeps the
-//     creators of merged components in a std::unordered_map, whose iteration
-//     order is the order of the essential H0 bars. To list the same bars in
-//     the same order, update_cohomology_groups_edge and the essential-H0 loop
-//     of compute_persistent_cohomology are transcribed from
-//       GUDHI 3.11.0, include/gudhi/Persistent_cohomology.h (MIT),
-//     operation for operation, including the union by rank of
-//       Boost 1.92, boost/pending/detail/disjoint_sets.hpp (link_sets),
-//     on a std::unordered_map<std::uint32_t, std::uint32_t> driven through the
-//     same sequence of find / erase / operator[] calls, so that its iteration
-//     order is the one GUDHI's map has in the same binary.
-//   * The coefficient field is checked exactly as GUDHI's Field_Zp::init
-//     checks it (include/gudhi/Persistent_cohomology/Field_Zp.h), same
-//     exception type and message, so the raw exports keep their errors.
+//   persistence_diagram_auto() picks between the last two by the shape of the
+//   complex; all three give the same pairs in the same order.
+//   * The coefficient field must be a prime p with (p - 1) * p inside a
+//     32-bit int (p <= 46337); validate_coefficient_field() says which check
+//     failed.
 //
-// Unlike the GUDHI path this needs no simplex tree, no annotation matrix and
-// no per-simplex allocation; the reduced columns of one dimension are held at
-// a time (the cohomology reduction also holds the cofacet lists of the whole
+// No per-cell allocation; the reduced columns of one dimension are held at a
+// time (the cohomology reduction also holds the cofacet lists of the whole
 // complex, one 32-bit index per facet incidence).
 #pragma once
 
@@ -73,24 +79,32 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
-#include <unordered_map>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace tdageom {
 
+/// The death cell of an essential class.
+constexpr std::uint32_t kNoSimplex = std::numeric_limits<std::uint32_t>::max();
+
 struct DiagramPair {
   int dimension = 0;
   double birth = 0;
   double death = 0;
+  /// The cells that create and destroy the class, as indices in the input
+  /// order; death_simplex is kNoSimplex for an essential class.
+  std::uint32_t birth_simplex = kNoSimplex;
+  std::uint32_t death_simplex = kNoSimplex;
 };
 
-/// An explicit filtered complex: simplex k is the k-th in filtration order.
+/// An explicit filtered complex: cell k is the k-th in filtration order.
 struct FilteredComplex {
   std::vector<std::uint8_t> dimensions;
   std::vector<double> values;
   /// Size size() + 1; the facets of k are facets[facet_offsets[k] ..
-  /// facet_offsets[k + 1]), as simplex indices, in GUDHI's boundary order.
+  /// facet_offsets[k + 1]), as cell indices, facet j omitting the j-th
+  /// largest vertex.
   std::vector<std::uint32_t> facet_offsets;
   std::vector<std::uint32_t> facets;
 
@@ -104,7 +118,9 @@ struct FilteredComplex {
   }
 };
 
-/// The checks of GUDHI's Field_Zp::init, in its order and with its messages.
+/// A coefficient field Z/p needs p prime; the reducers keep (p - 1) * p
+/// inside a 32-bit int, so p <= 46337 (the largest such prime). Throws
+/// std::invalid_argument saying which check failed.
 inline void validate_coefficient_field(int p) {
   if (p > 46337) {
     throw std::invalid_argument("Maximum homology_coeff_field allowed value is 46337");
@@ -119,91 +135,118 @@ namespace detail_twist {
 
 constexpr std::uint32_t kNone = std::numeric_limits<std::uint32_t>::max();
 
-/// GUDHI's 0-dimensional persistence: transcription of
-/// Persistent_cohomology::update_cohomology_groups_edge and of the
-/// essential-H0 loop of compute_persistent_cohomology (GUDHI 3.11.0,
-/// include/gudhi/Persistent_cohomology.h, MIT). Keys are filtration indices,
-/// as GUDHI's are. The disjoint sets hold vertex keys only (GUDHI's never
-/// link a vertex key with anything else), indexed here by vertex ordinal.
-class GudhiZeroCocycles {
- public:
-  explicit GudhiZeroCocycles(std::uint32_t num_simplices) : ordinal_(num_simplices, kNone) {}
+/// Whether a view is a general cell complex (it says how long a boundary can
+/// be) rather than a simplicial one (d + 1 facets per d-simplex).
+template <class C, class = void>
+struct is_cell_complex : std::false_type {};
+template <class C>
+struct is_cell_complex<C, std::void_t<decltype(std::declval<const C&>().max_boundary_size())>>
+    : std::true_type {};
 
-  void add_vertex(std::uint32_t key) {
-    ordinal_[key] = std::uint32_t(parent_.size());
-    parent_.push_back(std::uint32_t(parent_.size()));
-    rank_.push_back(0);
-    key_of_.push_back(key);
-    vertices_.push_back(key);
+/// Reads boundaries and checks them: the facet count (d + 1 for a simplex;
+/// two vertices for an edge and at least one facet otherwise for a general
+/// cell) and that every facet precedes its coface.
+template <class Complex>
+class BoundaryReader {
+ public:
+  BoundaryReader(const Complex& cx, int top) : cx_(cx) {
+    if constexpr (is_cell_complex<Complex>::value) {
+      buffer_.resize(std::max<std::size_t>(std::size_t(cx.max_boundary_size()), 2));
+    } else {
+      buffer_.resize(std::size_t(top) + 1);
+    }
   }
 
-  /// One edge, `v` its smaller-labelled endpoint and `u` its larger (GUDHI's
-  /// Simplex_tree::endpoints(sigma) returns (u, v) in that sense). Returns
-  /// true if the edge merged two components (a negative edge); a finite H0
-  /// pair, if any, is appended to `pairs`.
+  /// The facets of cell k (dimension d >= 1), checked; returns their number.
+  int read(std::uint32_t k, int d) {
+    const int m = cx_.boundary(k, buffer_.data());
+    bool count_ok;
+    if constexpr (is_cell_complex<Complex>::value) {
+      count_ok = d == 1 ? m == 2 : m >= 1;
+    } else {
+      count_ok = m == d + 1;
+    }
+    if (!count_ok) {
+      throw std::invalid_argument("filtered complex: cell " + std::to_string(k) + " of dimension " +
+                                  std::to_string(d) + " lists " + std::to_string(m) + " facets");
+    }
+    for (int j = 0; j < m; ++j) {
+      if (buffer_[std::size_t(j)] >= k) {
+        throw std::invalid_argument("filtered complex: a facet of cell " + std::to_string(k) +
+                                    " does not precede it in the filtration order");
+      }
+    }
+    return m;
+  }
+  /// The facets of cell k without the checks (read() has seen it before).
+  int reread(std::uint32_t k) { return cx_.boundary(k, buffer_.data()); }
+  const std::uint32_t* data() const { return buffer_.data(); }
+  std::uint32_t operator[](int j) const { return buffer_[std::size_t(j)]; }
+
+ private:
+  const Complex& cx_;
+  std::vector<std::uint32_t> buffer_;
+};
+
+/// Dimension 0 by the elder rule (see the top of this file): union-find over
+/// the vertices, each component remembering its oldest vertex (the smallest
+/// filtration index among its vertices).
+class ElderRule {
+ public:
+  explicit ElderRule(std::uint32_t num_cells) : slot_of_(num_cells, kNone) {}
+
+  /// Vertex k (a cell index) creates a component.
+  void add_vertex(std::uint32_t k) {
+    slot_of_[k] = std::uint32_t(parent_.size());
+    parent_.push_back(std::uint32_t(parent_.size()));
+    size_.push_back(1);
+    oldest_.push_back(k);
+    vertices_.push_back(k);
+  }
+
+  /// Edge k between the vertices a and b. Returns true if it merged two
+  /// components (it destroys a class: a pair (oldest vertex of the younger
+  /// component, k) is appended to `pairs` unless its length is zero), false
+  /// if a and b were already connected (it creates a 1-cycle).
   template <class ValueOf>
-  bool add_edge(std::uint32_t sigma, std::uint32_t u, std::uint32_t v, const ValueOf& value,
+  bool add_edge(std::uint32_t k, std::uint32_t a, std::uint32_t b, const ValueOf& value,
                 std::vector<DiagramPair>& pairs) {
-    const std::uint32_t ku = key_of_[find(slot(u))];
-    const std::uint32_t kv = key_of_[find(slot(v))];
-    if (ku == kv) return false;  // same component: GUDHI creates a 1-cocycle
-    link(ku, kv);
-    std::uint32_t idx_coc_u, idx_coc_v;
-    auto map_it_u = zero_cocycles_.find(ku);
-    if (map_it_u == zero_cocycles_.end()) {
-      idx_coc_u = ku;
-    } else {
-      idx_coc_u = map_it_u->second;
-    }
-    auto map_it_v = zero_cocycles_.find(kv);
-    if (map_it_v == zero_cocycles_.end()) {
-      idx_coc_v = kv;
-    } else {
-      idx_coc_v = map_it_v->second;
-    }
-    if (value(idx_coc_u) < value(idx_coc_v)) {  // kill [idx_coc_v], the younger
-      if (value(sigma) - value(idx_coc_v) > 0) pairs.push_back({0, value(idx_coc_v), value(sigma)});
-      if (kv != idx_coc_v) zero_cocycles_.erase(map_it_v);
-      if (kv == key_of_[find(slot(kv))]) {
-        if (ku != idx_coc_u) zero_cocycles_.erase(map_it_u);
-        zero_cocycles_[kv] = idx_coc_u;
-      }
-    } else {  // kill [idx_coc_u]
-      if (value(sigma) - value(idx_coc_u) > 0) pairs.push_back({0, value(idx_coc_u), value(sigma)});
-      if (ku != idx_coc_u) zero_cocycles_.erase(map_it_u);
-      if (ku == key_of_[find(slot(ku))]) {
-        if (kv != idx_coc_v) zero_cocycles_.erase(map_it_v);
-        zero_cocycles_[ku] = idx_coc_v;
-      }
-    }
+    std::uint32_t ra = find(slot(a, k));
+    std::uint32_t rb = find(slot(b, k));
+    if (ra == rb) return false;
+    // The younger component dies: its oldest vertex is the later one.
+    if (oldest_[ra] > oldest_[rb]) std::swap(ra, rb);  // now ra is the elder
+    const std::uint32_t born = oldest_[rb];
+    if (value(k) - value(born) > 0) pairs.push_back({0, value(born), value(k), born, k});
+    // Union by size; the root that stays takes the elder's oldest vertex.
+    if (size_[ra] < size_[rb]) std::swap(ra, rb);
+    parent_[rb] = ra;
+    size_[ra] += size_[rb];
+    oldest_[ra] = std::min(oldest_[ra], oldest_[rb]);
     return true;
   }
 
-  /// The infinite H0 bars, in GUDHI's order.
+  /// One essential class per component left, born at its oldest vertex, in
+  /// the order of those vertices.
   template <class ValueOf>
-  void essential(const ValueOf& value, std::vector<DiagramPair>& out) const {
+  void essential(const ValueOf& value, std::vector<DiagramPair>& out) {
     const double inf = std::numeric_limits<double>::infinity();
-    for (const std::uint32_t key : vertices_) {
-      const std::uint32_t s = ordinal_[key];
-      if (parent_[s] == s && zero_cocycles_.find(key) == zero_cocycles_.end()) {
-        out.push_back({0, value(key), inf});
-      }
+    for (const std::uint32_t k : vertices_) {
+      if (oldest_[find(slot_of_[k])] == k) out.push_back({0, value(k), inf, k, kNoSimplex});
     }
-    for (const auto& zero_idx : zero_cocycles_) out.push_back({0, value(zero_idx.second), inf});
   }
 
  private:
-  std::uint32_t slot(std::uint32_t key) const {
-    const std::uint32_t s = ordinal_[key];
+  std::uint32_t slot(std::uint32_t vertex, std::uint32_t edge) const {
+    const std::uint32_t s = slot_of_[vertex];
     if (s == kNone) {
-      throw std::invalid_argument("filtered complex: an edge lists simplex " + std::to_string(key) +
-                                  ", which is not a vertex, as a facet");
+      throw std::invalid_argument("filtered complex: edge " + std::to_string(edge) + " lists cell " +
+                                  std::to_string(vertex) + ", which is not a vertex, as a facet");
     }
     return s;
   }
 
-  // Path halving; the roots, which are all the transcription depends on, are
-  // the same under any compression.
+  // Path halving.
   std::uint32_t find(std::uint32_t s) {
     while (parent_[s] != s) {
       parent_[s] = parent_[parent_[s]];
@@ -212,24 +255,11 @@ class GudhiZeroCocycles {
     return s;
   }
 
-  // boost::detail::link_sets(p, rank, i, j) on two roots.
-  void link(std::uint32_t key_i, std::uint32_t key_j) {
-    const std::uint32_t i = slot(key_i), j = slot(key_j);
-    if (i == j) return;
-    if (rank_[i] > rank_[j]) {
-      parent_[j] = i;
-    } else {
-      parent_[i] = j;
-      if (rank_[i] == rank_[j]) ++rank_[j];
-    }
-  }
-
-  std::vector<std::uint32_t> ordinal_;  // key -> slot, kNone for non-vertices
+  std::vector<std::uint32_t> slot_of_;  // cell index -> slot, kNone for non-vertices
   std::vector<std::uint32_t> parent_;
-  std::vector<int> rank_;
-  std::vector<std::uint32_t> key_of_;
-  std::vector<std::uint32_t> vertices_;
-  std::unordered_map<std::uint32_t, std::uint32_t> zero_cocycles_;
+  std::vector<std::uint32_t> size_;
+  std::vector<std::uint32_t> oldest_;   // per root: the oldest vertex's cell index
+  std::vector<std::uint32_t> vertices_; // the vertices, in filtration order
 };
 
 /// Coefficients mod p: Z/2 needs none; otherwise an inverse table.
@@ -275,10 +305,46 @@ struct ColumnStore {
   }
 };
 
+/// col += factor * (stored column `owner`), where factor cancels the entry
+/// of col at row `pivot_at` (the last entry for homology, the first for
+/// cohomology). Both columns are sorted ascending.
+inline void add_scaled(const Field& F, std::vector<std::uint32_t>& col, std::vector<std::uint32_t>& coef,
+                       const ColumnStore& store, std::uint32_t owner, std::uint32_t col_pivot_coef,
+                       std::uint32_t stored_pivot_coef, std::vector<std::uint32_t>& scratch,
+                       std::vector<std::uint32_t>& scratch_coef) {
+  const std::uint32_t a = store.start[owner], b = store.start[std::size_t(owner) + 1];
+  const std::uint32_t factor = F.mul(F.negate(col_pivot_coef), F.inverse(stored_pivot_coef));
+  scratch.clear();
+  scratch_coef.clear();
+  std::size_t i = 0;
+  std::uint32_t j = a;
+  while (i < col.size() || j < b) {
+    if (j == b || (i < col.size() && col[i] < store.rows[j])) {
+      scratch.push_back(col[i]);
+      scratch_coef.push_back(coef[i]);
+      ++i;
+    } else if (i == col.size() || store.rows[j] < col[i]) {
+      scratch.push_back(store.rows[j]);
+      scratch_coef.push_back(F.mul(factor, store.coefficients[j]));
+      ++j;
+    } else {
+      const std::uint32_t c = F.add(coef[i], F.mul(factor, store.coefficients[j]));
+      if (c != 0) {
+        scratch.push_back(col[i]);
+        scratch_coef.push_back(c);
+      }
+      ++i;
+      ++j;
+    }
+  }
+  col.swap(scratch);
+  coef.swap(scratch_coef);
+}
+
 }  // namespace detail_twist
 
-/// The persistence diagram of `cx` over Z/`field`, as GUDHI's
-/// Persistent_cohomology lists it (see the top of this file).
+/// The persistence diagram of `cx` over Z/`field`, by homology with the
+/// twist (see the top of this file for the output and its order).
 template <class Complex>
 std::vector<DiagramPair> persistence_diagram(const Complex& cx, int field) {
   using detail_twist::kNone;
@@ -290,38 +356,23 @@ std::vector<DiagramPair> persistence_diagram(const Complex& cx, int field) {
   int top = 0;
   for (std::uint32_t k = 0; k < n; ++k) top = std::max(top, cx.dimension(k));
   const auto value = [&cx](std::uint32_t k) { return cx.value(k); };
-  std::vector<std::uint32_t> boundary(std::size_t(top) + 1);
-  const auto read_boundary = [&](std::uint32_t k, int d) {
-    const int m = cx.boundary(k, boundary.data());
-    if (m != d + 1) {
-      throw std::invalid_argument("filtered complex: simplex " + std::to_string(k) + " of dimension " +
-                                  std::to_string(d) + " lists " + std::to_string(m) + " facets");
-    }
-    for (int j = 0; j < m; ++j) {
-      if (boundary[std::size_t(j)] >= k) {
-        throw std::invalid_argument("filtered complex: a facet of simplex " + std::to_string(k) +
-                                    " does not precede it in the filtration order");
-      }
-    }
-    return m;
-  };
+  detail_twist::BoundaryReader<Complex> boundary(cx, top);
 
   std::vector<std::vector<DiagramPair>> finite(std::size_t(top) + 1);
   std::vector<std::uint8_t> positive(n, 0);
 
-  // ---- dimension 0 (and the sign of every edge) -------------------------
+  // ---- dimension 0 (and the sign of every edge): the elder rule ----------
   std::vector<DiagramPair> essential0;
   {
-    detail_twist::GudhiZeroCocycles h0(n);
+    detail_twist::ElderRule h0(n);
     for (std::uint32_t k = 0; k < n; ++k) {
       const int d = cx.dimension(k);
       if (d == 0) {
         h0.add_vertex(k);
         positive[k] = 1;
       } else if (d == 1) {
-        read_boundary(k, 1);
-        // boundary order [smaller label, larger label] = [v, u]
-        if (!h0.add_edge(k, boundary[1], boundary[0], value, finite[0])) positive[k] = 1;
+        boundary.read(k, 1);
+        if (!h0.add_edge(k, boundary[0], boundary[1], value, finite[0])) positive[k] = 1;
       }
     }
     h0.essential(value, essential0);
@@ -337,8 +388,8 @@ std::vector<DiagramPair> persistence_diagram(const Complex& cx, int field) {
     for (std::uint32_t k = 0; k < n; ++k) {
       if (cx.dimension(k) != d) continue;
       if (pivot_of[k] != kNone) continue;  // cleared: positive, paired one dimension up
-      const int m = read_boundary(k, d);
-      col.assign(boundary.begin(), boundary.begin() + m);
+      const int m = boundary.read(k, d);
+      col.assign(boundary.data(), boundary.data() + m);
       if (F.is_z2()) {
         std::sort(col.begin(), col.end());
         while (!col.empty()) {
@@ -352,7 +403,7 @@ std::vector<DiagramPair> persistence_diagram(const Complex& cx, int field) {
         }
         coef.clear();
       } else {
-        // facet j of the GUDHI order carries (-1)^j
+        // facet j carries (-1)^j
         entries.clear();
         for (int j = 0; j < m; ++j) entries.push_back({col[std::size_t(j)], (j % 2 == 0) ? 1u : F.p() - 1});
         std::sort(entries.begin(), entries.end());
@@ -365,34 +416,9 @@ std::vector<DiagramPair> persistence_diagram(const Complex& cx, int field) {
         while (!col.empty()) {
           const std::uint32_t owner = pivot_of[col.back()];
           if (owner == kNone) break;
-          const std::uint32_t a = store.start[owner], b = store.start[std::size_t(owner) + 1];
-          // col += factor * stored, with factor chosen to cancel the pivot
-          const std::uint32_t factor = F.mul(F.negate(coef.back()), F.inverse(store.coefficients[b - 1]));
-          scratch.clear();
-          scratch_coef.clear();
-          std::size_t i = 0;
-          std::uint32_t j = a;
-          while (i < col.size() || j < b) {
-            if (j == b || (i < col.size() && col[i] < store.rows[j])) {
-              scratch.push_back(col[i]);
-              scratch_coef.push_back(coef[i]);
-              ++i;
-            } else if (i == col.size() || store.rows[j] < col[i]) {
-              scratch.push_back(store.rows[j]);
-              scratch_coef.push_back(F.mul(factor, store.coefficients[j]));
-              ++j;
-            } else {
-              const std::uint32_t c = F.add(coef[i], F.mul(factor, store.coefficients[j]));
-              if (c != 0) {
-                scratch.push_back(col[i]);
-                scratch_coef.push_back(c);
-              }
-              ++i;
-              ++j;
-            }
-          }
-          col.swap(scratch);
-          coef.swap(scratch_coef);
+          const std::uint32_t last = store.start[std::size_t(owner) + 1] - 1;
+          detail_twist::add_scaled(F, col, coef, store, owner, coef.back(), store.coefficients[last],
+                                   scratch, scratch_coef);
         }
       }
       if (col.empty()) {
@@ -401,16 +427,20 @@ std::vector<DiagramPair> persistence_diagram(const Complex& cx, int field) {
       }
       const std::uint32_t low = col.back();
       pivot_of[low] = store.add(col, coef);
-      if (value(k) - value(low) > 0) finite[std::size_t(d) - 1].push_back({d - 1, value(low), value(k)});
+      if (value(k) - value(low) > 0) {
+        finite[std::size_t(d) - 1].push_back({d - 1, value(low), value(k), low, k});
+      }
     }
   }
 
-  // ---- assemble in GUDHI's order ----------------------------------------
+  // ---- assemble in the documented order ------------------------------------
   const double inf = std::numeric_limits<double>::infinity();
   std::vector<std::vector<DiagramPair>> essential(std::size_t(top) + 1);
   for (std::uint32_t k = 0; k < n; ++k) {
     const int d = cx.dimension(k);
-    if (d >= 1 && positive[k] && pivot_of[k] == kNone) essential[std::size_t(d)].push_back({d, value(k), inf});
+    if (d >= 1 && positive[k] && pivot_of[k] == kNone) {
+      essential[std::size_t(d)].push_back({d, value(k), inf, k, kNoSimplex});
+    }
   }
   essential[0] = std::move(essential0);
   for (int d = 0; d <= top; ++d) {
@@ -422,14 +452,14 @@ std::vector<DiagramPair> persistence_diagram(const Complex& cx, int field) {
 
 /// The same diagram as persistence_diagram(), computed by cohomology for the
 /// dimensions >= 1: the coboundary matrix of each dimension k, columns
-/// (k-simplices) taken from the youngest to the oldest, a column's pivot
-/// being its earliest cofacet, with clearing from below (a k-simplex that
-/// killed a (k-1)-class is skipped). Same index pairing (for a fixed order
-/// the pairing of persistent cohomology is the pairing of persistent
-/// homology: de Silva, Morozov and Vejdemo-Johansson, "Dualities in
-/// persistent (co)homology", Inverse Problems 27, 2011; Bauer, "Ripser", J.
-/// Appl. Comput. Topology 2021, which this follows), emitted in the same
-/// order. Dimension 0 is the same GUDHI transcription.
+/// (k-cells) taken from the youngest to the oldest, a column's pivot being
+/// its earliest cofacet, with clearing from below (a k-cell that killed a
+/// (k-1)-class is skipped). Same index pairing (for a fixed order the pairing
+/// of persistent cohomology is the pairing of persistent homology: de Silva,
+/// Morozov and Vejdemo-Johansson, "Dualities in persistent (co)homology",
+/// Inverse Problems 27, 2011; Bauer, "Ripser", J. Appl. Comput. Topology
+/// 2021, which this follows), emitted in the same order. Dimension 0 is the
+/// same elder rule.
 ///
 /// Why both: the homology reduction must reduce every positive column of
 /// the top dimension to zero, and a truncated flag complex (a Rips
@@ -447,30 +477,16 @@ std::vector<DiagramPair> persistence_diagram_cohomology(const Complex& cx, int f
   int top = 0;
   for (std::uint32_t k = 0; k < n; ++k) top = std::max(top, cx.dimension(k));
   const auto value = [&cx](std::uint32_t k) { return cx.value(k); };
-  std::vector<std::uint32_t> boundary(std::size_t(top) + 1);
-  const auto read_boundary = [&](std::uint32_t k, int d) {
-    const int m = cx.boundary(k, boundary.data());
-    if (m != d + 1) {
-      throw std::invalid_argument("filtered complex: simplex " + std::to_string(k) + " of dimension " +
-                                  std::to_string(d) + " lists " + std::to_string(m) + " facets");
-    }
-    for (int j = 0; j < m; ++j) {
-      if (boundary[std::size_t(j)] >= k) {
-        throw std::invalid_argument("filtered complex: a facet of simplex " + std::to_string(k) +
-                                    " does not precede it in the filtration order");
-      }
-    }
-    return m;
-  };
+  detail_twist::BoundaryReader<Complex> boundary(cx, top);
 
-  // ---- cofacets, ascending, with the sign of the facet in GUDHI's order ----
+  // ---- cofacets, ascending, with the sign of the facet ----------------------
   // (the (-1)^j of facet j in the boundary; only the parity is stored)
   std::vector<std::uint32_t> cof_start(std::size_t(n) + 1, 0);
   for (std::uint32_t k = 0; k < n; ++k) {
     const int d = cx.dimension(k);
     if (d == 0) continue;
-    const int m = read_boundary(k, d);
-    for (int j = 0; j < m; ++j) ++cof_start[std::size_t(boundary[std::size_t(j)]) + 1];
+    const int m = boundary.read(k, d);
+    for (int j = 0; j < m; ++j) ++cof_start[std::size_t(boundary[j]) + 1];
   }
   for (std::uint32_t k = 0; k < n; ++k) cof_start[std::size_t(k) + 1] += cof_start[k];
   std::vector<std::uint32_t> cof_rows(cof_start[n]);
@@ -480,32 +496,29 @@ std::vector<DiagramPair> persistence_diagram_cohomology(const Complex& cx, int f
     for (std::uint32_t k = 0; k < n; ++k) {
       const int d = cx.dimension(k);
       if (d == 0) continue;
-      const int m = cx.boundary(k, boundary.data());
+      const int m = boundary.reread(k);
       for (int j = 0; j < m; ++j) {
-        const std::uint32_t f = boundary[std::size_t(j)];
+        const std::uint32_t f = boundary[j];
         if (field != 2) cof_odd[fill[f]] = std::uint8_t(j & 1);
         cof_rows[fill[f]++] = k;  // k increases, so each list is ascending
       }
     }
   }
 
-  std::vector<std::vector<std::pair<std::uint32_t, DiagramPair>>> finite(std::size_t(top) + 1);
+  std::vector<std::vector<DiagramPair>> finite(std::size_t(top) + 1);
   std::vector<std::uint8_t> death(n, 0);  // killed a class one dimension down
 
-  // ---- dimension 0: GUDHI's union-find, transcribed (see persistence_diagram)
+  // ---- dimension 0: the elder rule -------------------------------------------
   std::vector<DiagramPair> essential0;
   {
-    std::vector<DiagramPair> pairs0;
-    detail_twist::GudhiZeroCocycles h0(n);
+    detail_twist::ElderRule h0(n);
     for (std::uint32_t k = 0; k < n; ++k) {
       const int d = cx.dimension(k);
       if (d == 0) {
         h0.add_vertex(k);
       } else if (d == 1) {
-        cx.boundary(k, boundary.data());
-        const std::size_t before = pairs0.size();
-        if (h0.add_edge(k, boundary[1], boundary[0], value, pairs0)) death[k] = 1;
-        for (std::size_t i = before; i < pairs0.size(); ++i) finite[0].push_back({k, pairs0[i]});
+        boundary.reread(k);
+        if (h0.add_edge(k, boundary[0], boundary[1], value, finite[0])) death[k] = 1;
       }
     }
     h0.essential(value, essential0);
@@ -539,34 +552,8 @@ std::vector<DiagramPair> persistence_diagram_cohomology(const Complex& cx, int f
         while (!col.empty()) {
           const std::uint32_t owner = pivot_of[col.front()];
           if (owner == kNone) break;
-          const std::uint32_t sa = store.start[owner], sb = store.start[std::size_t(owner) + 1];
-          // col += factor * stored, with factor chosen to cancel the pivot (the front)
-          const std::uint32_t factor = F.mul(F.negate(coef.front()), F.inverse(store.coefficients[sa]));
-          scratch.clear();
-          scratch_coef.clear();
-          std::size_t i = 0;
-          std::uint32_t j = sa;
-          while (i < col.size() || j < sb) {
-            if (j == sb || (i < col.size() && col[i] < store.rows[j])) {
-              scratch.push_back(col[i]);
-              scratch_coef.push_back(coef[i]);
-              ++i;
-            } else if (i == col.size() || store.rows[j] < col[i]) {
-              scratch.push_back(store.rows[j]);
-              scratch_coef.push_back(F.mul(factor, store.coefficients[j]));
-              ++j;
-            } else {
-              const std::uint32_t c = F.add(coef[i], F.mul(factor, store.coefficients[j]));
-              if (c != 0) {
-                scratch.push_back(col[i]);
-                scratch_coef.push_back(c);
-              }
-              ++i;
-              ++j;
-            }
-          }
-          col.swap(scratch);
-          coef.swap(scratch_coef);
+          detail_twist::add_scaled(F, col, coef, store, owner, coef.front(),
+                                   store.coefficients[store.start[owner]], scratch, scratch_coef);
         }
       }
       if (col.empty()) {
@@ -576,7 +563,7 @@ std::vector<DiagramPair> persistence_diagram_cohomology(const Complex& cx, int f
       const std::uint32_t tau = col.front();
       death[tau] = 1;
       pivot_of[tau] = store.add(col, coef);
-      if (value(tau) - value(k) > 0) finite[std::size_t(d)].push_back({tau, {d, value(k), value(tau)}});
+      if (value(tau) - value(k) > 0) finite[std::size_t(d)].push_back({d, value(k), value(tau), k, tau});
     }
   }
 
@@ -587,19 +574,21 @@ std::vector<DiagramPair> persistence_diagram_cohomology(const Complex& cx, int f
     }
   }
 
-  // ---- assemble in GUDHI's order --------------------------------------------
+  // ---- assemble in the documented order -------------------------------------
   const double inf = std::numeric_limits<double>::infinity();
   for (int d = 0; d <= top; ++d) {
     auto& f = finite[std::size_t(d)];
-    std::sort(f.begin(), f.end(),
-              [](const auto& x, const auto& y) { return x.first < y.first; });
-    for (const auto& p : f) out.push_back(p.second);
+    if (d >= 1) {
+      std::sort(f.begin(), f.end(),
+                [](const DiagramPair& x, const DiagramPair& y) { return x.death_simplex < y.death_simplex; });
+    }
+    out.insert(out.end(), f.begin(), f.end());
     if (d == 0) {
       out.insert(out.end(), essential0.begin(), essential0.end());
     } else {
       auto& e = essential[std::size_t(d)];
       std::sort(e.begin(), e.end());
-      for (std::uint32_t k : e) out.push_back({d, value(k), inf});
+      for (std::uint32_t k : e) out.push_back({d, value(k), inf, k, kNoSimplex});
     }
   }
   return out;
@@ -607,7 +596,7 @@ std::vector<DiagramPair> persistence_diagram_cohomology(const Complex& cx, int f
 
 namespace detail_twist {
 
-/// Whether the top dimension has more simplices than the one below it (a
+/// Whether the top dimension has more cells than the one below it (a
 /// truncated flag complex, such as a Rips 2-skeleton, does by far).
 template <class Complex>
 bool top_outnumbers_below(const Complex& cx) {
@@ -625,9 +614,8 @@ bool top_outnumbers_below(const Complex& cx) {
 /// The diagram by whichever reduction suits the complex; both give the same
 /// pairs in the same order. Cohomology when the top dimension outnumbers the
 /// one below (measured natively on a Rips 2-skeleton of 200 points, 1.33
-/// million simplices: 45 ms against 2,777 ms for homology and 930 ms for
-/// GUDHI's cohomology), homology otherwise (a 10,000-point alpha complex:
-/// 21 ms against 32 ms).
+/// million simplices: 45 ms against 2,777 ms for homology), homology
+/// otherwise (a 10,000-point alpha complex: 21 ms against 32 ms).
 template <class Complex>
 std::vector<DiagramPair> persistence_diagram_auto(const Complex& cx, int field) {
   return detail_twist::top_outnumbers_below(cx) ? persistence_diagram_cohomology(cx, field)

@@ -1,9 +1,13 @@
-// Persistence of an arbitrary simplex tree by the twist reducer
-// (src/geom/simplex_tree_view.hpp over src/geom/twist_persistence.hpp)
-// against GUDHI's own Persistent_cohomology on the same tree: the code that
-// computePersistence, persistenceFlat, the Betti functions and every
-// builder's Pipeline / Handle ran before 2026-10-05. Needs GUDHI and Boost
-// headers (run.sh finds them).
+// The reducer of src/geom/twist_persistence.hpp against GUDHI's
+// Persistent_cohomology on the same simplex trees: GUDHI as a development-time
+// oracle only (the module links no GUDHI since 2026-10-05; this test is skipped
+// where GUDHI's and Boost's headers are not installed, as in CI). The tree is
+// read in its own filtration order by filtered_complex_of below (the adapter
+// the module used while builders still went through GUDHI's tree), so both
+// sides pair the same index filtration: the same pairs above dimension 0, in
+// the same order; dimension 0 as a multiset (see same_pairs). Every output is
+// also checked against a plain column reduction of the same index filtration,
+// simplex identities included (reference_pairs), which pins the elder rule.
 //
 // FAILURE LIST, written before the adapter:
 //  T1  a facet listed in another order than GUDHI's boundary order, so the
@@ -31,7 +35,6 @@
 //      homology; either way the same output .................. dispatch test
 #include "tdd.hpp"
 
-#include "../../src/geom/simplex_tree_view.hpp"
 #include "../../src/geom/twist_persistence.hpp"
 
 #include <gudhi/Persistent_cohomology.h>
@@ -46,9 +49,104 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
+
+// A simplex tree as the reducer reads a filtered complex: GUDHI's filtration
+// order (filtration_simplex_range), keys = positions in it, facets in GUDHI's
+// boundary order (facet j omits the j-th largest vertex), as keys. NaN is
+// refused before the tree sorts (with it the sort has no order).
+template <class SimplexTree>
+tdageom::FilteredComplex filtered_complex_of(SimplexTree& simplex_tree) {
+  for (auto sh : simplex_tree.complex_simplex_range()) {
+    if (std::isnan(simplex_tree.filtration(sh))) throw std::invalid_argument("a filtration value is NaN");
+  }
+  const auto& range = simplex_tree.filtration_simplex_range();
+  tdageom::FilteredComplex cx;
+  std::uint32_t key = 0;
+  for (auto sh : range) simplex_tree.assign_key(sh, key++);
+  cx.facet_offsets.push_back(0);
+  for (auto sh : range) {
+    const int d = simplex_tree.dimension(sh);
+    cx.dimensions.push_back(static_cast<std::uint8_t>(d));
+    cx.values.push_back(simplex_tree.filtration(sh));
+    if (d > 0) {
+      for (auto facet : simplex_tree.boundary_simplex_range(sh)) {
+        cx.facets.push_back(static_cast<std::uint32_t>(simplex_tree.key(facet)));
+      }
+    }
+    cx.facet_offsets.push_back(static_cast<std::uint32_t>(cx.facets.size()));
+  }
+  return cx;
+}
+
+// The pairing of the index filtration by the plain column reduction over
+// Z/p (no clearing, no twist, no union-find), as (birth, death) cell indices
+// with death = kNoSimplex for an essential class; pairs of length zero left
+// out, as the reducer leaves them out.
+std::vector<std::pair<std::uint32_t, std::uint32_t>> reference_pairs(const tdageom::FilteredComplex& cx,
+                                                                    std::uint32_t p) {
+  const std::uint32_t n = cx.size();
+  std::vector<std::vector<std::pair<std::uint32_t, std::uint32_t>>> col(n);  // (row, coefficient), rows ascending
+  std::vector<std::uint32_t> owner(n, tdageom::kNoSimplex);
+  std::vector<char> killed(n, 0);
+  const auto inv = [p](std::uint32_t a) {
+    std::uint64_t r = 1, b = a, e = p - 2;
+    while (e) {
+      if (e & 1) r = r * b % p;
+      b = b * b % p;
+      e >>= 1;
+    }
+    return static_cast<std::uint32_t>(r);
+  };
+  std::vector<std::pair<std::uint32_t, std::uint32_t>> out;
+  for (std::uint32_t k = 0; k < n; ++k) {
+    std::vector<std::uint32_t> f(cx.facets.begin() + cx.facet_offsets[k], cx.facets.begin() + cx.facet_offsets[k + 1]);
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> c;
+    for (std::size_t j = 0; j < f.size(); ++j) c.push_back({f[j], j % 2 == 0 ? 1u : p - 1});
+    std::sort(c.begin(), c.end());
+    while (!c.empty() && owner[c.back().first] != tdageom::kNoSimplex) {
+      const auto& o = col[owner[c.back().first]];
+      const std::uint32_t factor = static_cast<std::uint32_t>(std::uint64_t(p - c.back().second) * inv(o.back().second) % p);
+      std::vector<std::pair<std::uint32_t, std::uint32_t>> m;
+      std::size_t i = 0, j = 0;
+      while (i < c.size() || j < o.size()) {
+        if (j == o.size() || (i < c.size() && c[i].first < o[j].first)) m.push_back(c[i++]);
+        else if (i == c.size() || o[j].first < c[i].first) {
+          m.push_back({o[j].first, static_cast<std::uint32_t>(std::uint64_t(factor) * o[j].second % p)});
+          ++j;
+        } else {
+          const std::uint32_t v = static_cast<std::uint32_t>((c[i].second + std::uint64_t(factor) * o[j].second) % p);
+          if (v != 0) m.push_back({c[i].first, v});
+          ++i;
+          ++j;
+        }
+      }
+      c.swap(m);
+    }
+    if (!c.empty()) {
+      owner[c.back().first] = k;
+      killed[c.back().first] = 1;
+      if (cx.value(k) - cx.value(c.back().first) > 0) out.push_back({c.back().first, k});
+    }
+    col[k] = std::move(c);
+  }
+  for (std::uint32_t k = 0; k < n; ++k) {
+    if (col[k].empty() && !killed[k]) out.push_back({k, tdageom::kNoSimplex});
+  }
+  std::sort(out.begin(), out.end());
+  return out;
+}
+
+bool same_pairing(const std::vector<tdageom::DiagramPair>& got, const tdageom::FilteredComplex& cx,
+                  std::uint32_t p) {
+  std::vector<std::pair<std::uint32_t, std::uint32_t>> ours;
+  for (const auto& q : got) ours.push_back({q.birth_simplex, q.death_simplex});
+  std::sort(ours.begin(), ours.end());
+  return ours == reference_pairs(cx, p);
+}
 
 using ST = Gudhi::Simplex_tree<>;
 using PCoh = Gudhi::persistent_cohomology::Persistent_cohomology<
@@ -67,19 +165,47 @@ std::vector<tdageom::DiagramPair> gudhi_pairs(ST& st, int field) {
   return out;
 }
 
+// The same diagram: in dimensions >= 1 the same pairs in the same order,
+// every bit (the reducer and GUDHI pair the same index filtration and list
+// those pairs alike); in dimension 0 the same multiset, -0 read as +0. Since
+// 2026-10-05 dimension 0 is the elder rule in the reducer's documented order
+// (finite pairs by death edge, essential classes by birth vertex), not
+// GUDHI's union-find order, and on a tie between -0 and +0 the older of two
+// equal values can be the other zero.
 bool same_pairs(const std::vector<tdageom::DiagramPair>& a,
                 const std::vector<tdageom::DiagramPair>& b, std::string& why) {
   if (a.size() != b.size()) {
     why = "pair counts " + std::to_string(a.size()) + " vs " + std::to_string(b.size());
     return false;
   }
-  for (std::size_t i = 0; i < a.size(); ++i) {
-    if (a[i].dimension != b[i].dimension || std::memcmp(&a[i].birth, &b[i].birth, sizeof(double)) != 0 ||
-        std::memcmp(&a[i].death, &b[i].death, sizeof(double)) != 0) {
-      why = "pair " + std::to_string(i) + ": (" + std::to_string(a[i].dimension) + ", " +
-            std::to_string(a[i].birth) + ", " + std::to_string(a[i].death) + ") vs (" +
-            std::to_string(b[i].dimension) + ", " + std::to_string(b[i].birth) + ", " +
-            std::to_string(b[i].death) + ")";
+  const auto zero = [](double x) { return x == 0 ? 0.0 : x; };
+  std::vector<std::pair<double, double>> h0a, h0b;
+  std::vector<tdageom::DiagramPair> ra, rb;
+  for (const auto& p : a) {
+    if (p.dimension == 0) h0a.push_back({zero(p.birth), zero(p.death)});
+    else ra.push_back(p);
+  }
+  for (const auto& p : b) {
+    if (p.dimension == 0) h0b.push_back({zero(p.birth), zero(p.death)});
+    else rb.push_back(p);
+  }
+  std::sort(h0a.begin(), h0a.end());
+  std::sort(h0b.begin(), h0b.end());
+  if (h0a != h0b) {
+    why = "H0 multisets differ (" + std::to_string(h0a.size()) + " vs " + std::to_string(h0b.size()) + " pairs)";
+    return false;
+  }
+  if (ra.size() != rb.size()) {
+    why = "pair counts above dimension 0: " + std::to_string(ra.size()) + " vs " + std::to_string(rb.size());
+    return false;
+  }
+  for (std::size_t i = 0; i < ra.size(); ++i) {
+    if (ra[i].dimension != rb[i].dimension || std::memcmp(&ra[i].birth, &rb[i].birth, sizeof(double)) != 0 ||
+        std::memcmp(&ra[i].death, &rb[i].death, sizeof(double)) != 0) {
+      why = "pair " + std::to_string(i) + " above dimension 0: (" + std::to_string(ra[i].dimension) + ", " +
+            std::to_string(ra[i].birth) + ", " + std::to_string(ra[i].death) + ") vs (" +
+            std::to_string(rb[i].dimension) + ", " + std::to_string(rb[i].birth) + ", " +
+            std::to_string(rb[i].death) + ")";
       return false;
     }
   }
@@ -148,7 +274,7 @@ TEST(random_lists_match_gudhi_on_every_field) {
       ST a = tree_of(list);
       ST b = tree_of(list);
       const auto want = gudhi_pairs(a, field);
-      const auto cx = tdageom::filtered_complex_of(b);
+      const auto cx = filtered_complex_of(b);
       std::string why;
       for (int method = 0; method < 3; ++method) {
         const auto got = method == 0   ? tdageom::persistence_diagram(cx, field)
@@ -156,6 +282,11 @@ TEST(random_lists_match_gudhi_on_every_field) {
                                        : tdageom::persistence_diagram_auto(cx, field);
         if (!same_pairs(got, want, why)) {
           std::printf("  trial %d field %d method %d: %s\n", trial, field, method, why.c_str());
+          CHECK(false);
+          return;
+        }
+        if (field != 46337 && !same_pairing(got, cx, static_cast<std::uint32_t>(field))) {
+          std::printf("  trial %d field %d method %d: not the pairing of the index filtration\n", trial, field, method);
           CHECK(false);
           return;
         }
@@ -182,7 +313,7 @@ TEST(rp2_torsion_and_disjoint_components) {
       ST b = tree_of(list);
       std::string why;
       const auto want = gudhi_pairs(a, field);
-      const auto cx = tdageom::filtered_complex_of(b);
+      const auto cx = filtered_complex_of(b);
       CHECK(same_pairs(tdageom::persistence_diagram(cx, field), want, why));
       CHECK(same_pairs(tdageom::persistence_diagram_cohomology(cx, field), want, why));
     }
@@ -193,8 +324,8 @@ TEST(a_held_tree_gives_the_same_pairs_twice) {
   std::mt19937_64 rng(7);
   std::vector<int> labels{0, 1, 2, 3, 4, 5, 6, 7};
   ST st = tree_of(random_list(rng, labels, 40, 4, true));
-  const auto first = tdageom::persistence_diagram(tdageom::filtered_complex_of(st), 3);
-  const auto second = tdageom::persistence_diagram(tdageom::filtered_complex_of(st), 3);
+  const auto first = tdageom::persistence_diagram(filtered_complex_of(st), 3);
+  const auto second = tdageom::persistence_diagram(filtered_complex_of(st), 3);
   std::string why;
   CHECK(same_pairs(first, second, why));
   std::mt19937_64 again(7);
@@ -208,7 +339,7 @@ TEST(nan_is_refused_before_the_sort) {
   st.insert_simplex_and_subfaces(std::vector<int>{2}, std::numeric_limits<double>::quiet_NaN());
   bool threw = false;
   try {
-    (void)tdageom::filtered_complex_of(st);
+    (void)filtered_complex_of(st);
   } catch (const std::invalid_argument& e) {
     threw = std::string(e.what()) == "a filtration value is NaN";
   }
@@ -217,12 +348,12 @@ TEST(nan_is_refused_before_the_sort) {
 
 TEST(empty_and_vertex_only_trees) {
   ST empty;
-  CHECK(tdageom::persistence_diagram(tdageom::filtered_complex_of(empty), 2).empty());
+  CHECK(tdageom::persistence_diagram(filtered_complex_of(empty), 2).empty());
   std::vector<Listed> vertices{{{3}, 0.5}, {{1}, 0.25}, {{7}, 0.25}};
   ST a = tree_of(vertices);
   ST b = tree_of(vertices);
   std::string why;
-  CHECK(same_pairs(tdageom::persistence_diagram(tdageom::filtered_complex_of(b), 2), gudhi_pairs(a, 2), why));
+  CHECK(same_pairs(tdageom::persistence_diagram(filtered_complex_of(b), 2), gudhi_pairs(a, 2), why));
 }
 
 TEST(flag_complexes_dispatch_to_cohomology_with_the_same_pairs) {
@@ -241,7 +372,7 @@ TEST(flag_complexes_dispatch_to_cohomology_with_the_same_pairs) {
   for (int i = 0; i < n; ++i)
     for (int j = i + 1; j < n; ++j) flag.insert_simplex(std::vector<int>{i, j}, length[i * n + j]);
   flag.expansion(2);
-  const auto cx = tdageom::filtered_complex_of(flag);
+  const auto cx = filtered_complex_of(flag);
   CHECK(tdageom::detail_twist::top_outnumbers_below(cx));
   for (int field : {2, 5}) {
     ST ref = flag;
@@ -252,5 +383,5 @@ TEST(flag_complexes_dispatch_to_cohomology_with_the_same_pairs) {
   }
   std::vector<Listed> sparse{{{0, 1, 2}, 1}, {{2, 3}, 2}, {{3, 4}, 3}, {{4, 5}, 4}, {{5, 0}, 5}};
   ST s = tree_of(sparse);
-  CHECK(!tdageom::detail_twist::top_outnumbers_below(tdageom::filtered_complex_of(s)));
+  CHECK(!tdageom::detail_twist::top_outnumbers_below(filtered_complex_of(s)));
 }

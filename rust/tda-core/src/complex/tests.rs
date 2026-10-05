@@ -410,6 +410,141 @@ fn explicit_refusals_name_the_problem() {
     check_order_and_facets(&mut c);
 }
 
+// ---------------------------------------------------------------------------
+// Builder complexes (Monotonicity::Keep) and the lowered copy for persistence.
+// Failure list, written before the code:
+//   K1 Keep refuses a non-monotone complex, or changes a value of one
+//   K2 Keep stops refusing what Require refuses for other reasons (missing
+//      face, repeated simplex or vertex, empty simplex, NaN, bad offsets)
+//   K3 Keep orders differently from Require on a monotone complex
+//   L1 lowered() copies a complex that is already monotone (explicit or flag)
+//   L2 a face not lowered to the smallest of its cofaces, or not
+//      transitively (a vertex under an edge under a triangle)
+//   L3 -0 under +0 (equal values) taken for an inversion
+//   L4 the lowered copy not in the documented order or without facets
+//   L5 the original complex changed by lowering
+// ---------------------------------------------------------------------------
+
+fn keep(v: &[i32], o: &[u32], f: &[f64]) -> Result<Complex, Error> {
+    Complex::from_flat_with(v, o, f, Monotonicity::Keep)
+}
+
+#[test]
+fn keep_accepts_inversions_and_keeps_the_values() {
+    // K1: vertex 1 at 2.0 above its edge at 1.0; a triangle below an edge.
+    let v = [0, 1, 2, 0, 1, 1, 2, 0, 2, 0, 1, 2];
+    let o = [0u32, 1, 2, 3, 5, 7, 9, 12];
+    let f = [0.0, 2.0, 0.0, 1.0, 3.0, 1.0, 2.5];
+    assert!(Complex::from_flat(&v, &o, &f).is_err());
+    let mut c = keep(&v, &o, &f).unwrap();
+    c.prepare(true, false).unwrap();
+    let mut want: Vec<(Vec<i32>, u64)> = (0..f.len())
+        .map(|k| {
+            let mut ids = v[o[k] as usize..o[k + 1] as usize].to_vec();
+            ids.sort_unstable();
+            (ids, f[k].to_bits())
+        })
+        .collect();
+    want.sort();
+    assert_eq!(as_set(&c), want);
+    // ordered by value, then dimension, then colex, as built
+    assert!(c.values().windows(2).all(|w| w[0] <= w[1]));
+}
+
+#[test]
+fn keep_refuses_what_is_not_a_complex() {
+    // K2
+    for (v, o, f, needle) in [
+        (
+            vec![0, 1, 2, 0, 1, 2],
+            vec![0u32, 1, 2, 3, 6],
+            vec![0.0, 0.0, 0.0, 1.0],
+            "not closed",
+        ),
+        (
+            vec![0, 1, 0, 1, 1, 0],
+            vec![0, 1, 2, 4, 6],
+            vec![0.0, 0.0, 1.0, 1.0],
+            "same simplex",
+        ),
+        (
+            vec![0, 1, 0, 0, 1],
+            vec![0, 1, 2, 5],
+            vec![0.0, 0.0, 1.0],
+            "twice",
+        ),
+        (vec![0], vec![0, 0, 1], vec![0.0, 0.0], "empty"),
+        (vec![0, 1], vec![0, 1, 2], vec![0.0, f64::NAN], "NaN"),
+        (vec![0, 1], vec![0, 1], vec![0.0, 0.0], "offsets"),
+    ] {
+        match keep(&v, &o, &f) {
+            Ok(_) => panic!("Keep accepted {v:?} (expected {needle:?})"),
+            Err(e) => assert!(e.to_string().contains(needle), "{e} (expected {needle:?})"),
+        }
+    }
+}
+
+#[test]
+fn keep_orders_a_monotone_complex_as_require_does() {
+    // K3
+    let mut s = 11u64;
+    for trial in 0..10 {
+        let pts: Vec<f64> = (0..24).map(|_| uniform(&mut s)).collect();
+        let mut c = Complex::flag_from_points(&pts, 2, 0.6, 3).unwrap();
+        c.prepare(true, true).unwrap();
+        let (v, o, f) = scrambled(&c, 7 + trial);
+        let mut a = Complex::from_flat(&v, &o, &f).unwrap();
+        let mut b = keep(&v, &o, &f).unwrap();
+        a.prepare(true, true).unwrap();
+        b.prepare(true, true).unwrap();
+        assert_eq!(a.vertices(), b.vertices());
+        assert_eq!(a.facets(), b.facets());
+        assert_eq!(a.values(), b.values());
+        // L1: nothing to lower
+        assert!(b.lowered().unwrap().is_none());
+        let mut flag = c.clone();
+        assert!(flag.lowered().unwrap().is_none());
+    }
+}
+
+#[test]
+fn lowered_takes_the_smallest_coface_transitively() {
+    // L2: triangle {0,1,2} at 1; edge {0,1} at 3 (above the triangle), its
+    // vertex 0 at 4 (above the edge); edge {1,2} at 0.5; vertex 3 alone at 9.
+    let v = [0, 1, 2, 3, 0, 1, 1, 2, 0, 2, 0, 1, 2];
+    let o = [0u32, 1, 2, 3, 4, 6, 8, 10, 13];
+    let f = [4.0, 0.0, 0.0, 9.0, 3.0, 0.5, 1.0, 1.0];
+    let mut c = keep(&v, &o, &f).unwrap();
+    c.prepare(true, false).unwrap();
+    let before = as_set(&c);
+    let mut low = c.lowered().unwrap().expect("inversions to lower");
+    check_order_and_facets(&mut low); // L4
+    let set = as_set(&low);
+    let value_of = |ids: &[i32]| {
+        set.iter()
+            .find(|(s, _)| s.as_slice() == ids)
+            .map(|(_, b)| f64::from_bits(*b))
+            .unwrap()
+    };
+    assert_eq!(value_of(&[0, 1, 2]), 1.0);
+    assert_eq!(value_of(&[0, 1]), 1.0);
+    assert_eq!(value_of(&[0, 2]), 1.0);
+    assert_eq!(value_of(&[0]), 1.0); // its own 4.0, under {0,1} lowered to 1.0 and {0,2} at 1.0
+    assert_eq!(value_of(&[1, 2]), 0.5);
+    assert_eq!(value_of(&[1]), 0.0);
+    assert_eq!(value_of(&[3]), 9.0);
+    // L5: the original is untouched
+    c.prepare(true, false).unwrap();
+    assert_eq!(as_set(&c), before);
+}
+
+#[test]
+fn signed_zero_is_not_an_inversion() {
+    // L3: vertices at +0 under an edge at -0
+    let mut c = keep(&[0, 1, 0, 1], &[0, 1, 2, 4], &[0.0, 0.0, -0.0]).unwrap();
+    assert!(c.lowered().unwrap().is_none());
+}
+
 /// Direct cubical cells: the minimum over the pixels containing each cell,
 /// first such pixel in index order, sorted by (value, dimension, position).
 fn brute_cells(shape: &[usize], values: &[f64]) -> CubicalCells {
