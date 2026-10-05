@@ -468,8 +468,23 @@ namespace {
 struct BulkComplex {
   tdageom::AlphaFiltration filtration;
   tdageom::AlphaFiltrationOrder order;
+  /// A handle's complex (bulkHandleResult) is ordered on first use, as a
+  /// simplex tree sorts its filtration only when one is asked for: `deferred`
+  /// until then, with the cutoff, the dimension cap and the number of
+  /// simplices the order will hold (counted, with the order's checks, when
+  /// the complex was built; filtration_order_size).
+  bool deferred = false;
+  double cutoff = std::numeric_limits<double>::infinity();
+  int max_dimension = 3;
+  std::size_t kept = 0;
 
-  std::size_t size() const { return order.order.size(); }
+  /// Builds the order of a deferred complex (no-op otherwise).
+  void ensure_order() {
+    if (!deferred) return;
+    order = tdageom::reverse_lex_filtration_order(filtration, cutoff, max_dimension);
+    deferred = false;
+  }
+  std::size_t size() const { return deferred ? kept : order.order.size(); }
   /// Simplex r: its dimension, and its vertices in decreasing order.
   int dimension(std::size_t r) const {
     int d = 0;
@@ -499,7 +514,8 @@ struct BulkComplex {
 ///        omitted argument.
 BulkComplex buildWeightedAlpha3D(
     const std::vector<double>& coords,
-    double max_squared_radius) {
+    double max_squared_radius,
+    bool defer_order = false) {
 
   if (coords.size() % kCoordsPerPoint3D != 0) {
     throw std::invalid_argument(
@@ -535,6 +551,12 @@ BulkComplex buildWeightedAlpha3D(
   // weak order (undefined behaviour).
   BulkComplex built;
   built.filtration = tdageom::weighted_alpha_filtration_3d(coords);
+  if (defer_order) {
+    built.kept = tdageom::filtration_order_size(built.filtration, threshold);
+    built.deferred = true;
+    built.cutoff = threshold;
+    return built;
+  }
   built.order = tdageom::reverse_lex_filtration_order(built.filtration, threshold);
   return built;
 }
@@ -691,7 +713,8 @@ BulkComplex buildDelaunayCech(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
-    int max_simplex_dimension) {
+    int max_simplex_dimension,
+    bool defer_order = false) {
   if (dimension <= 0) {
     throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
   }
@@ -718,6 +741,13 @@ BulkComplex buildDelaunayCech(
   }
   BulkComplex built;
   built.filtration = tdageom::delaunay_cech_filtration(points, dimension).filtration;
+  if (defer_order) {
+    built.kept = tdageom::delaunay_cech_order_size(built.filtration, max_radius, max_simplex_dimension);
+    built.deferred = true;
+    built.cutoff = max_radius;
+    built.max_dimension = max_simplex_dimension;
+    return built;
+  }
   built.order = tdageom::delaunay_cech_order(built.filtration, max_radius, max_simplex_dimension);
   return built;
 }
@@ -730,7 +760,8 @@ BulkComplex buildCechAsDelaunayCech(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
-    int max_simplex_dimension) {
+    int max_simplex_dimension,
+    bool defer_order = false) {
   validateCechPoints(points, dimension);
   if (max_radius <= 0) {
     throw std::invalid_argument("cech_complex: max_radius must be positive");
@@ -738,7 +769,7 @@ BulkComplex buildCechAsDelaunayCech(
   if (max_simplex_dimension < 0) {
     throw std::invalid_argument("cech_complex: max_simplex_dimension must be non-negative");
   }
-  return buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension);
+  return buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension, defer_order);
 }
 
 //=============================================================================
@@ -2657,7 +2688,7 @@ emscripten::val weightedAlphaPipeline(const emscripten::val& coords,
 emscripten::val weightedAlphaHandle(const emscripten::val& coords,
                                     double max_squared_radius) {
   return flatabi::bulkHandleResult(
-      buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius));
+      buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius, /*defer_order=*/true));
 }
 
 emscripten::val kFoldCoverComplexFlat(const emscripten::val& points, int k,
@@ -2704,7 +2735,7 @@ emscripten::val cechHandle(const emscripten::val& points, int dimension,
   std::vector<double> pts = flatabi::doublesIn(points);
   if (dimension >= 1 && dimension <= 3) {
     return flatabi::bulkHandleResult(
-        buildCechAsDelaunayCech(pts, dimension, max_radius, max_simplex_dimension));
+        buildCechAsDelaunayCech(pts, dimension, max_radius, max_simplex_dimension, /*defer_order=*/true));
   }
   return flatabi::handleResult(buildCech(pts, dimension, max_radius, max_simplex_dimension));
 }
@@ -2725,7 +2756,8 @@ emscripten::val delaunayCechPipeline(const emscripten::val& points, int dimensio
 emscripten::val delaunayCechHandle(const emscripten::val& points, int dimension,
                                    double max_radius, int max_simplex_dimension) {
   return flatabi::bulkHandleResult(buildDelaunayCech(flatabi::doublesIn(points), dimension,
-                                                     max_radius, max_simplex_dimension));
+                                                     max_radius, max_simplex_dimension,
+                                                     /*defer_order=*/true));
 }
 
 emscripten::val ellipsoidRipsComplexFlat(const emscripten::val& points, int dimension,
@@ -2838,8 +2870,9 @@ emscripten::val euclideanWitnessComplexFlat(const emscripten::val& points, int d
 // ---- handles ---------------------------------------------------------------
 
 emscripten::val complexHandleSimplices(int id) {
-  return std::visit([](auto& complex) { return flatabi::simplicesOf(complex); },
-                    flatabi::held(id));
+  flatabi::HeldComplex& complex = flatabi::held(id);
+  if (auto* bulk = std::get_if<BulkComplex>(&complex)) bulk->ensure_order();
+  return std::visit([](auto& c) { return flatabi::simplicesOf(c); }, complex);
 }
 emscripten::val complexHandlePersistence(int id, int coeff_field) {
   flatabi::HeldComplex& complex = flatabi::held(id);
@@ -2852,11 +2885,12 @@ emscripten::val complexHandlePersistence(int id, int coeff_field) {
     out.set("pairs", flatabi::pairsOfBuilder(*rust, coeff_field));
     return out;
   }
-  const BulkComplex& bulk = std::get<BulkComplex>(complex);
+  BulkComplex& bulk = std::get<BulkComplex>(complex);
   if (bulk.size() == 0) {
     out.set("empty", true);
     return out;
   }
+  bulk.ensure_order();
   out.set("pairs", flatabi::pairsOf(bulk, coeff_field));
   return out;
 }

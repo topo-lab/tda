@@ -264,6 +264,14 @@ inline AlphaFiltrationOrder delaunay_cech_order(const AlphaFiltration& f, double
   return reverse_lex_filtration_order(f, max_radius, max_simplex_dimension);
 }
 
+/// The number of simplices delaunay_cech_order() holds, after its checks,
+/// without ordering them (filtration_order_size).
+inline std::size_t delaunay_cech_order_size(const AlphaFiltration& f, double max_radius,
+                                            int max_simplex_dimension) {
+  detail_dcech::validate_cutoff(max_radius, max_simplex_dimension);
+  return filtration_order_size(f, max_radius, max_simplex_dimension);
+}
+
 /// The Delaunay–Čech complex as a list (each dimension in lexicographic
 /// order, vertices ascending), for comparison with cech_complex().
 inline std::vector<Simplex> delaunay_cech_complex(const std::vector<double>& points, int dim,

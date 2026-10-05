@@ -127,14 +127,30 @@ double simplex_ball(const std::vector<double>& points, int dim, const int* s, in
   }
   // Rule (2): every vertex is on the boundary; the ball of the points.
   scratch.ids.assign(s, s + m);
-  std::sort(scratch.ids.begin(), scratch.ids.end(), [&](int a, int b) {
+  const auto before = [&](int a, int b) {
     const double* pa = point(a);
     const double* pb = point(b);
     for (int d = 0; d < dim; ++d) {
       if (pa[d] != pb[d]) return pa[d] < pb[d];
     }
     return a < b;
-  });
+  };
+  // `before` is a total order (ties go to the smaller id), so the sorted
+  // order is unique: insertion sort for the few vertices of a simplex of
+  // dimension <= 7, std::sort beyond.
+  if (m <= 8) {
+    for (int i = 1; i < m; ++i) {
+      const int v = scratch.ids[std::size_t(i)];
+      int j = i;
+      while (j > 0 && before(v, scratch.ids[std::size_t(j - 1)])) {
+        scratch.ids[std::size_t(j)] = scratch.ids[std::size_t(j - 1)];
+        --j;
+      }
+      scratch.ids[std::size_t(j)] = v;
+    }
+  } else {
+    std::sort(scratch.ids.begin(), scratch.ids.end(), before);
+  }
   scratch.points.clear();
   for (const int v : scratch.ids) scratch.points.insert(scratch.points.end(), point(v), point(v) + dim);
   // Dimensions 1 to 3: the same ball without allocating (spheres_nd.hpp).

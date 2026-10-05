@@ -75,6 +75,10 @@ below.
 - **Components used:** `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
   ("BPOW" / "BPOW2d") weighted regular triangulations and the bundled robust
   predicates, backing the weighted alpha complex.
+- **Local modifications:** two, in the random-number helpers
+  (`GEO::random_shuffle` seeds one engine per thread once;
+  `GEO::Numeric::random_reset()` copies a pristine engine state), marked
+  `tda-wasm patch` and listed in `third_party/geogram_delaunay/README.md`.
 
 
 ## Ripser — no longer vendored (removed 2026-10-05)

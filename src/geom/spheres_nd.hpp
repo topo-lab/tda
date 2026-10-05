@@ -203,48 +203,77 @@ inline bool contains(const Ball<D>& b, const double* p) {
   return d2 <= b.r2 + 1e-10 * (d2 + std::fabs(b.r2));
 }
 
-// detail_nd::solve on a k x k system, k <= D.
-template <int D>
-inline int solve(double (&A)[D][D], double (&b)[D], const double (&col_scale)[D], double (&x)[D], int k,
-                 double tol_factor = 1e-12) {
-  int perm[D];
-  for (int i = 0; i < k; ++i) perm[i] = i;
-  for (int col = 0; col < k; ++col) {
+// detail_nd::solve on a K x K system, K <= D, for one K: the same
+// eliminations in the same order, with the pivot rows swapped in place of a
+// permutation array (moving values, never changing one), so the system can
+// stay in registers. A and b are left in the swapped order; no caller reads
+// them afterwards (circumsphere refills them before a second solve).
+template <int D, int K>
+inline int solve_k(double (&A)[D][D], double (&b)[D], const double (&col_scale)[D], double (&x)[D],
+                   double tol_factor) {
+  for (int col = 0; col < K; ++col) {
     int piv = col;
-    for (int r = col + 1; r < k; ++r) {
-      if (std::fabs(A[perm[r]][col]) > std::fabs(A[perm[piv]][col])) piv = r;
+    for (int r = col + 1; r < K; ++r) {
+      if (std::fabs(A[r][col]) > std::fabs(A[piv][col])) piv = r;
     }
-    std::swap(perm[col], perm[piv]);
-    const double p = A[perm[col]][col];
+    if (piv != col) {
+      for (int c = 0; c < K; ++c) std::swap(A[col][c], A[piv][c]);
+      std::swap(b[col], b[piv]);
+    }
+    const double p = A[col][col];
     if (std::fabs(p) <= tol_factor * (col_scale[col] > 0 ? col_scale[col] : 1.0)) {
       return col;
     }
-    for (int r = col + 1; r < k; ++r) {
-      const double f = A[perm[r]][col] / p;
-      for (int c = col; c < k; ++c) A[perm[r]][c] -= f * A[perm[col]][c];
-      b[perm[r]] -= f * b[perm[col]];
+    for (int r = col + 1; r < K; ++r) {
+      const double f = A[r][col] / p;
+      for (int c = col; c < K; ++c) A[r][c] -= f * A[col][c];
+      b[r] -= f * b[col];
     }
   }
-  for (int i = 0; i < k; ++i) x[i] = 0.0;
-  for (int col = k - 1; col >= 0; --col) {
-    double s = b[perm[col]];
-    for (int c = col + 1; c < k; ++c) s -= A[perm[col]][c] * x[c];
-    x[col] = s / A[perm[col]][col];
+  for (int i = 0; i < K; ++i) x[i] = 0.0;
+  for (int col = K - 1; col >= 0; --col) {
+    double s = b[col];
+    for (int c = col + 1; c < K; ++c) s -= A[col][c] * x[c];
+    x[col] = s / A[col][col];
   }
   return -1;
 }
 
-// detail_nd::circumsphere on `count` (1 to D + 1) support points.
+// detail_nd::solve on a k x k system, k <= D.
 template <int D>
-inline Ball<D> circumsphere(const double* const* support, int count) {
-  const int k = count - 1;
+inline int solve(double (&A)[D][D], double (&b)[D], const double (&col_scale)[D], double (&x)[D], int k,
+                 double tol_factor = 1e-12) {
+  switch (k) {
+    case 1:
+      return solve_k<D, 1>(A, b, col_scale, x, tol_factor);
+    case 2:
+      if constexpr (D >= 2) return solve_k<D, 2>(A, b, col_scale, x, tol_factor);
+      break;
+    case 3:
+      if constexpr (D >= 3) return solve_k<D, 3>(A, b, col_scale, x, tol_factor);
+      break;
+    default:
+      break;
+  }
+  return -1;  // k = 0 (nothing to solve); k > D does not occur
+}
+
+template <int D>
+inline Ball<D> circumsphere(const double* const* support, int count);
+
+// detail_nd::circumsphere on COUNT (1 to D + 1) support points; the number
+// of points a template argument, so the loops below have fixed bounds.
+template <int D, int COUNT>
+inline Ball<D> circumsphere_n(const double* const* support) {
+  const int count = COUNT;
+  constexpr int k = COUNT - 1;
   const double* p0 = support[0];
-  Ball<D> ball;
-  if (k == 0) {
+  if constexpr (k == 0) {
+    Ball<D> ball;
     for (int d = 0; d < D; ++d) ball.center[d] = p0[d];
     ball.r2 = 0.0;
     return ball;
-  }
+  } else {
   double v[D][D];
   for (int i = 0; i < k; ++i) {
     for (int d = 0; d < D; ++d) v[i][d] = support[i + 1][d] - p0[d];
@@ -291,6 +320,27 @@ inline Ball<D> circumsphere(const double* const* support, int count) {
     return make_ball();
   }
   return s;
+  }
+}
+
+// detail_nd::circumsphere on `count` (1 to D + 1) support points.
+template <int D>
+inline Ball<D> circumsphere(const double* const* support, int count) {
+  switch (count) {
+    case 1:
+      return circumsphere_n<D, 1>(support);
+    case 2:
+      return circumsphere_n<D, 2>(support);
+    case 3:
+      if constexpr (D >= 2) return circumsphere_n<D, 3>(support);
+      break;
+    case 4:
+      if constexpr (D >= 3) return circumsphere_n<D, 4>(support);
+      break;
+    default:
+      break;
+  }
+  throw std::invalid_argument("circumsphere: 1 to D + 1 support points");
 }
 
 // detail_nd::ball_of_support.
@@ -325,10 +375,42 @@ inline Ball<D> ball_of_support(const double* const* support, int count) {
   return ball;
 }
 
+// detail_nd::welzl on the first N points, N a template argument (the
+// recursion below, unrolled by the compiler: the same calls in the same
+// order).
+template <int D, int N>
+inline Ball<D> welzl_n(const double* const* pts, const double** support, int& count) {
+  if constexpr (N == 0) {
+    return ball_of_support<D>(support, count);
+  } else {
+    if (count == D + 1) return ball_of_support<D>(support, count);
+    const Ball<D> ball = welzl_n<D, N - 1>(pts, support, count);
+    if (contains<D>(ball, pts[N - 1])) return ball;
+    support[count++] = pts[N - 1];
+    const Ball<D> with_pt = welzl_n<D, N - 1>(pts, support, count);
+    --count;
+    return with_pt;
+  }
+}
+
 // detail_nd::welzl.
 template <int D>
 inline Ball<D> welzl(const double* const* pts, std::size_t n, const double** support, int& count) {
-  if (n == 0 || count == D + 1) {
+  switch (n) {
+    case 0:
+      return welzl_n<D, 0>(pts, support, count);
+    case 1:
+      return welzl_n<D, 1>(pts, support, count);
+    case 2:
+      return welzl_n<D, 2>(pts, support, count);
+    case 3:
+      return welzl_n<D, 3>(pts, support, count);
+    case 4:
+      return welzl_n<D, 4>(pts, support, count);
+    default:
+      break;
+  }
+  if (count == D + 1) {
     return ball_of_support<D>(support, count);
   }
   const Ball<D> ball = welzl<D>(pts, n - 1, support, count);
