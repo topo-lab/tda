@@ -137,9 +137,12 @@ double simplex_ball(const std::vector<double>& points, int dim, const int* s, in
   });
   scratch.points.clear();
   for (const int v : scratch.ids) scratch.points.insert(scratch.points.end(), point(v), point(v) + dim);
-  const BallNd ball = min_enclosing_ball_nd(scratch.points, dim);
-  std::copy(ball.center.begin(), ball.center.end(), center);
-  r2 = ball.r2;
+  // Dimensions 1 to 3: the same ball without allocating (spheres_nd.hpp).
+  if (!min_enclosing_ball_small(scratch.points.data(), std::size_t(m), dim, center, r2)) {
+    const BallNd ball = min_enclosing_ball_nd(scratch.points, dim);
+    std::copy(ball.center.begin(), ball.center.end(), center);
+    r2 = ball.r2;
+  }
   return std::sqrt(std::max(r2, 0.0));
 }
 

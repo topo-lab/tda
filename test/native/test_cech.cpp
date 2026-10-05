@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <map>
 #include <vector>
 
@@ -154,6 +156,149 @@ TEST(cech_matches_cgal_oracle) {
     }
     CHECK(bad == 0);
   }
+}
+
+// min_enclosing_ball_small (dimensions 1 to 3, no allocation) is the generic
+// code operation for operation: every center coordinate and r2 bit for bit,
+// on random clouds and on the inputs that take its rare branches (repeated
+// and collinear / coplanar points, which send circumsphere through the
+// dropped-point test and ball_of_support through the subset search),
+// cospherical lattices, far-from-origin and tiny clouds, 1 to 16 points.
+TEST(meb_small_is_the_generic_ball_bit_for_bit) {
+  std::uint64_t state = 20261005ull;
+  const auto uniform = [&] {
+    state ^= state << 13; state ^= state >> 7; state ^= state << 17;
+    return static_cast<double>(state >> 11) / 9007199254740992.0;
+  };
+  const auto bits = [](double x) {
+    std::uint64_t u;
+    std::memcpy(&u, &x, sizeof u);
+    return u;
+  };
+  int compared = 0, mismatches = 0;
+  const auto check = [&](const std::vector<double>& pts, int dim) {
+    const std::size_t n = pts.size() / std::size_t(dim);
+    double center[3] = {0, 0, 0};
+    double r2 = 0;
+    CHECK(tdageom::min_enclosing_ball_small(pts.data(), n, dim, center, r2));
+    const BallNd want = min_enclosing_ball_nd(pts, dim);
+    bool same = bits(r2) == bits(want.r2);
+    for (int d = 0; d < dim; ++d) same = same && bits(center[d]) == bits(want.center[std::size_t(d)]);
+    if (!same && mismatches++ < 3) {
+      std::printf("  dim %d, %zu points: r2 %.17g vs %.17g\n", dim, n, r2, want.r2);
+    }
+    ++compared;
+  };
+  for (int dim = 1; dim <= 3; ++dim) {
+    for (std::size_t n = 1; n <= 16; ++n) {
+      for (int trial = 0; trial < 300; ++trial) {
+        std::vector<double> pts(n * std::size_t(dim));
+        const int kind = trial % 6;
+        const double scale = kind == 4 ? 1e-9 : 1.0;
+        const double offset = kind == 3 ? 1e6 : 0.0;
+        for (std::size_t i = 0; i < n; ++i) {
+          for (int d = 0; d < dim; ++d) {
+            double x = uniform();
+            if (kind == 1) x = std::floor(4 * x) / 4;  // lattice: cospherical, repeated
+            pts[i * std::size_t(dim) + std::size_t(d)] = offset + scale * x;
+          }
+          if (kind == 2 && dim >= 2) {  // on a line (2D) or a plane (3D) through 0
+            const std::size_t at = i * std::size_t(dim);
+            pts[at + std::size_t(dim) - 1] = 0.5 * pts[at];
+          }
+          if (kind == 5 && i > 0 && uniform() < 0.4) {  // a repeat of an earlier point
+            const std::size_t from = std::size_t(uniform() * double(i));
+            for (int d = 0; d < dim; ++d) pts[i * std::size_t(dim) + std::size_t(d)] = pts[from * std::size_t(dim) + std::size_t(d)];
+          }
+        }
+        check(pts, dim);
+      }
+    }
+    // Exact degeneracies: all points equal; two points; three collinear.
+    check(std::vector<double>(std::size_t(dim) * 5, 0.25), dim);
+  }
+  check({0, 0, 1, 0, 2, 0}, 2);
+  check({0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3}, 3);
+  check({0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0}, 3);  // four coplanar, cocircular
+  CHECK(mismatches == 0);
+  CHECK(compared == 3 * 16 * 300 + 3 + 3);
+  double c[4];
+  double r2;
+  CHECK(!tdageom::min_enclosing_ball_small(std::vector<double>(8, 0.0).data(), 2, 4, c, r2));  // 4-D: generic
+  CHECK(!tdageom::min_enclosing_ball_small(std::vector<double>(17 * 3, 0.0).data(), 17, 3, c, r2));
+}
+
+// The same on degenerate supports handed to ball_of_support directly, which
+// is where the rare branches live: a repeated point, collinear and coplanar
+// supports, nearly collinear ones (1e-13 off the line). On these 20,000
+// supports the generic code takes the dropped-point test about 10,000 times,
+// the second (tolerance 0) solve about 7,000 times and the subset search
+// about 1,800 times (counted once, by instrumenting a copy of the header).
+TEST(meb_small_support_branches_bit_for_bit) {
+  std::uint64_t state = 99ull;
+  const auto uniform = [&] {
+    state ^= state << 13; state ^= state >> 7; state ^= state << 17;
+    return static_cast<double>(state >> 11) / 9007199254740992.0;
+  };
+  const auto bits = [](double x) {
+    std::uint64_t u;
+    std::memcpy(&u, &x, sizeof u);
+    return u;
+  };
+  int mismatches = 0;
+  for (int trial = 0; trial < 20000; ++trial) {
+    const int dim = 1 + trial % 3;
+    const int count = 1 + (trial / 3) % (dim + 1);
+    std::vector<double> pts(std::size_t(count * dim));
+    const int kind = (trial / 12) % 5;
+    for (auto& x : pts) x = uniform();
+    const auto at = [&](int i, int d) -> double& { return pts[std::size_t(i * dim + d)]; };
+    if (kind == 1 && count >= 2) {  // a repeat of point 0
+      const int j = 1 + int(uniform() * (count - 1));
+      for (int d = 0; d < dim; ++d) at(j, d) = at(0, d);
+    }
+    if (kind == 2 && count >= 3) {  // collinear
+      for (int i = 2; i < count; ++i) {
+        const double t = uniform() * 3 - 1;
+        for (int d = 0; d < dim; ++d) at(i, d) = at(0, d) + t * (at(1, d) - at(0, d));
+      }
+    }
+    if (kind == 3 && count >= 4 && dim == 3) {  // coplanar
+      for (int i = 3; i < count; ++i) {
+        const double a = uniform(), b = uniform();
+        for (int d = 0; d < 3; ++d) at(i, d) = at(0, d) + a * (at(1, d) - at(0, d)) + b * (at(2, d) - at(0, d));
+      }
+    }
+    if (kind == 4 && count >= 3) {  // nearly collinear
+      for (int i = 2; i < count; ++i) {
+        const double t = uniform();
+        for (int d = 0; d < dim; ++d) at(i, d) = at(0, d) + t * (at(1, d) - at(0, d)) + 1e-13 * uniform();
+      }
+    }
+    std::vector<const double*> support(static_cast<std::size_t>(count));
+    const double* ptrs[4];
+    for (int i = 0; i < count; ++i) ptrs[i] = support[std::size_t(i)] = pts.data() + i * dim;
+    const BallNd want = tdageom::detail_nd::ball_of_support(support, dim);
+    double center[3] = {0, 0, 0};
+    double r2 = 0;
+    if (dim == 1) {
+      const auto b = tdageom::detail_nd_small::ball_of_support<1>(ptrs, count);
+      std::copy(b.center, b.center + 1, center);
+      r2 = b.r2;
+    } else if (dim == 2) {
+      const auto b = tdageom::detail_nd_small::ball_of_support<2>(ptrs, count);
+      std::copy(b.center, b.center + 2, center);
+      r2 = b.r2;
+    } else {
+      const auto b = tdageom::detail_nd_small::ball_of_support<3>(ptrs, count);
+      std::copy(b.center, b.center + 3, center);
+      r2 = b.r2;
+    }
+    bool same = bits(r2) == bits(want.r2);
+    for (int d = 0; d < dim; ++d) same = same && bits(center[d]) == bits(want.center[std::size_t(d)]);
+    if (!same) ++mismatches;
+  }
+  CHECK(mismatches == 0);
 }
 
 TEST(mebnd_two_close_points_not_swallowed) {
