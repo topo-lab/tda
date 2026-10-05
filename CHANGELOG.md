@@ -4,6 +4,25 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: `using` on complex handles in engines without Symbol.dispose (2026-10-06)
+
+A `ComplexHandle` carried its dispose method only under `Symbol.dispose`, and
+only when the engine defined it as this module loaded. Released Safari and
+Safari on iOS have no Symbol.dispose (MDN compatibility data, 2026-10), and
+code that esbuild (so Vite) or Babel compiles from `using` looks the method up
+under `Symbol.for("Symbol.dispose")` there: `using handle = ...` threw "Object
+not disposable" and the complex stayed in wasm memory until the finalizer ran,
+if it ran. A Symbol.dispose that an app polyfills after importing this package
+(as the TypeScript documentation's `Symbol.dispose ??= Symbol(...)` in an
+entry module does) was not honoured either. Handles now carry the method under
+`Symbol.for("Symbol.dispose")` always and under Symbol.dispose whenever one
+exists when the handle is created (`src/dispose_keys.ts`). Verified with
+esbuild 0.28's own output for a Safari 18 target (before: "Object not
+disposable", one live handle; after: freed); `test/dispose_symbol.test.mjs`
+runs TypeScript's emitted `using` code and esbuild's lookup against stand-ins
+for an engine without Symbol.dispose and with a late polyfill (4 of 5 cases
+fail before the fix).
+
 ### Size sweeps against Python; persistence landscapes and the builders' small-input costs (2026-10-05, feat/sweep-and-landscape)
 
 **Size sweeps.** The Python comparison (`benchmarks/python_comparison`) timed
