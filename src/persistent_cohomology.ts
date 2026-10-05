@@ -10,19 +10,21 @@
  * object forms on request (see src/flat_abi.ts, which also documents the
  * simplex order).
  *
- * Engines: the Rust core (rust/tda-core, linked into the same WASM module)
- * builds Rips complexes (clique enumeration, no simplex tree), validates and
- * orders explicit complexes, builds cubical cells, and computes Rips and 2D/3D
- * cubical persistence, the representative cycles and cocycles of Rips bars
- * (`computeRipsPersistenceWithRepresentatives*`) and the exact diagram
- * distances; explicit complexes are reduced by src/geom/twist_persistence.hpp;
- * the permissive `src/geom` module over the vendored Geogram Delaunay PSM
- * builds weighted alpha, Čech, Delaunay–Čech, Euclidean weak witness and the
- * flag-type ellipsoid and wing complexes; GUDHI's simplex tree still orders
- * the k-fold, ellipsoid, wing, box, Čech and witness complexes; zigzag is
- * GUDHI's.
- * Explicit `*Greedy` methods retain the former Wasserstein approximation. Not
- * a complete GUDHI port.
+ * Engines, all in this package (no GUDHI, Boost, Eigen or CGAL in the
+ * module): the Rust core (rust/tda-core, linked into the same WASM module)
+ * builds flag complexes (Rips, and the Rips-type ellipsoid, wing and box
+ * complexes from their edges) by clique enumeration, validates and orders
+ * explicit complexes (the k-fold, Čech, ellipsoidal Čech and witness
+ * complexes, and the caller's), builds cubical cells, and computes Rips and
+ * 2D/3D cubical persistence, the representative cycles and cocycles of Rips
+ * bars (`computeRipsPersistenceWithRepresentatives*`) and the exact diagram
+ * distances; every other complex (cubical grids of any dimension included) is
+ * reduced by src/geom/twist_persistence.hpp; zigzag persistence is the
+ * FastZigzag conversion (src/geom/zigzag_fast.hpp); the `src/geom` module
+ * over the vendored Geogram Delaunay PSM builds weighted alpha, Čech,
+ * Delaunay–Čech, Euclidean weak witness, k-fold, ellipsoid, wing and box
+ * geometry. Explicit `*Greedy` methods retain the former Wasserstein
+ * approximation.
  */
 
 // @ts-ignore - WASM module generated at build time
@@ -154,10 +156,10 @@ const WING_NORMAL_SOURCES: WingNormalSource[] = [
 ];
 
 /**
- * Largest prime GUDHI's Field_Zp accepts: (p - 1) * p must fit an int
- * (Field_Zp::init throws above 46337).
+ * Largest coefficient field: the reducers keep (p - 1) * p inside a 32-bit
+ * int, and 46337 is the largest prime with that property (GUDHI's limit too).
  */
-const MAX_GUDHI_COEFF_FIELD = 46337;
+const MAX_COEFF_FIELD = 46337;
 function isPrime(n: number): boolean {
   if (n < 2) return false;
   for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
@@ -335,7 +337,7 @@ function validateRipsDegree(maxDim: number, threshold: number, modulus: number):
   if (!(threshold >= 0)) {
     throw validationError('threshold must be non-negative or Infinity');
   }
-  validateCoefficientField(modulus, 'modulus', MAX_GUDHI_COEFF_FIELD);
+  validateCoefficientField(modulus, 'modulus', MAX_COEFF_FIELD);
 }
 
 function validateWassersteinExponent(q: number): void {
@@ -474,7 +476,8 @@ function cyclesOf(raw: any): VolumeOptimalCycles {
 }
 
 /**
- * Main class for GUDHI Persistent Cohomology operations using WebAssembly
+ * The tda-wasm engine: every builder and persistence method of the package,
+ * on one WebAssembly module. (The class keeps its historical name.)
  */
 export class GudhiPersistentCohomology {
   private module: GudhiPersistentCohomologyModule | null = null;
@@ -523,7 +526,7 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Initialize the GUDHI Persistent Cohomology WebAssembly module
+   * Load and initialize the WebAssembly module
    */
   async initialize(options: ModuleOptions = {}): Promise<void> {
     if (this.initialized) {
@@ -569,7 +572,7 @@ export class GudhiPersistentCohomology {
       this.initialized = true;
     } catch (error) {
       const message = this.describeError(error);
-      throw new Error(`Failed to initialize GUDHI Comprehensive module: ${message}`);
+      throw new Error(`Failed to initialize the tda-wasm module: ${message}`);
     }
   }
 
@@ -628,7 +631,7 @@ export class GudhiPersistentCohomology {
    * input can emit a long tail of astronomically large values right up to the
    * final tetrahedra that close the complex — genuine filtration values, but
    * usually far past anything a caller wants to display or persist over.
-   * Simplices are in GUDHI's simplex-tree order (value, then reverse
+   * Simplices are in the simplex-tree order (value, then reverse
    * lexicographic), a filtration order; see src/flat_abi.ts.
    *
    * @param points Weighted 3D points, as `Point3D[]` or as a Float64Array
@@ -663,8 +666,8 @@ export class GudhiPersistentCohomology {
    *
    * Vertex ids index into `mosaicVertices`, not into `points`: a mosaic vertex
    * stands for a k-subset of the input. Returned as typed arrays, with
-   * `mosaicVertices` and `diagnostics` beside them; simplices in GUDHI's
-   * simplex-tree order.
+   * `mosaicVertices` and `diagnostics` beside them; simplices in the
+   * documented order (value, dimension, colex; see src/flat_abi.ts).
    *
    * Unweighted points only. The level-by-level construction is proven for
    * unweighted points (Edelsbrunner and Osang, arXiv:2011.03617, Theorem 5)
@@ -767,7 +770,7 @@ export class GudhiPersistentCohomology {
    * The Čech complex of a point cloud, as typed arrays: every vertex set
    * whose minimal enclosing ball (MEB) has radius `<= maxRadius`, up to
    * `maxSimplexDimension`, valued by that radius (exact geometry; a radius,
-   * not squared), in GUDHI's simplex-tree order.
+   * not squared), in the documented order (value, dimension, colex).
    *
    * This is the full Čech complex, which grows combinatorially. For its
    * persistence on points in dimension 1 to 3 use `computeCechPipeline` (or
@@ -794,7 +797,7 @@ export class GudhiPersistentCohomology {
 
   /**
    * The Delaunay–Čech complex of points in dimension 1, 2 or 3, as typed
-   * arrays (GUDHI's filtration order): every face of the Delaunay
+   * arrays (the simplex-tree order: value, then reverse lexicographic): every face of the Delaunay
    * triangulation, valued by the radius of the smallest ball enclosing its
    * vertices — for a simplex of both complexes, the radius
    * `computeCechComplex` gives it, bit for bit. Its persistence diagram is
@@ -850,7 +853,7 @@ export class GudhiPersistentCohomology {
    * @param maxSimplexDimension Maximum simplex dimension (default: 2)
    * @param maxFiltration Optional cutoff on the filtration value, in the same
    *        Rips-comparable units as the output. Omit for no cutoff.
-   * @returns The complex as typed arrays, in GUDHI's simplex-tree order.
+   * @returns The complex as typed arrays, in the documented order (value, dimension, colex).
    */
   computeEllipsoidRipsComplex(
     points: number[],
@@ -912,7 +915,7 @@ export class GudhiPersistentCohomology {
    * @param maxSimplexDimension Maximum simplex dimension (default: 2)
    * @param maxFiltration Optional cutoff on the filtration value, in the same
    *        Rips-comparable units as the output. Omit for no cutoff.
-   * @returns The complex as typed arrays, in GUDHI's simplex-tree order.
+   * @returns The complex as typed arrays, in the documented order (value, dimension, colex).
    */
   computeEllipsoidCechComplex(
     points: number[],
@@ -1057,7 +1060,7 @@ export class GudhiPersistentCohomology {
    * 11(1):785–809, 2026, doi:10.3934/math.2026034.
    *
    * Pair births are analytic (homothety 2×2 solves); the 1-skeleton is
-   * inserted into GUDHI's Simplex_tree and expanded to a flag complex.
+   * expanded to a flag complex by the Rust core's clique enumeration.
    *
    * @param points2d Flat [x0, y0, x1, y1, ...] cloud (2D only)
    * @param q Spine half-length / wing-length in [0, 1]
@@ -1067,7 +1070,7 @@ export class GudhiPersistentCohomology {
    *        (exact-sampling / fixture mode)
    * @param maxSimplexDimension Maximum simplex dimension (default: 3)
    * @param maxEps Omit edges with birth > maxEps (default: Infinity)
-   * @returns The complex as typed arrays, in GUDHI's simplex-tree order.
+   * @returns The complex as typed arrays, in the documented order (value, dimension, colex).
    */
   computeWingComplex(
     points2d: number[],
@@ -1278,7 +1281,7 @@ export class GudhiPersistentCohomology {
    * @param includeBoxes Also return every box at every step, for rendering the
    *        growth. Costs `(numSteps + 1) * numPoints` box records, so it is
    *        off by default.
-   * @returns The complex as typed arrays (GUDHI's simplex-tree order), with
+   * @returns The complex as typed arrays (the documented order), with
    *        `numSteps`, `stepSize`, `alpha`, `maxBirthStep`, `numEdges`,
    *        `diagnostics` and (opt-in) `boxes` beside them.
    */
@@ -1308,13 +1311,17 @@ export class GudhiPersistentCohomology {
    * sampling (not random); the same input always produces the same landmark
    * set and complex.
    *
-   * Only the *weak* witness variant is implemented, matching GUDHI's
-   * `Euclidean_witness_complex` semantics. The strong witness complex is not
-   * wired up.
+   * The relaxed weak witness complex (de Silva and Carlsson 2004, relaxed as
+   * by Boissonnat, Guibas and Oudot 2009, on squared distances): a set of
+   * landmarks is a simplex at the smallest `a <= maxAlphaSquare` at which it
+   * and its faces are a-witnessed, a witness w a-witnessing it when its
+   * squared distance to the farthest of them is at most a more than its
+   * squared distance to the nearest other landmark (src/geom/witness_complex.hpp
+   * has the enumeration). The strong witness complex is not implemented.
    *
    * The complex comes back as typed arrays `{ vertices, offsets,
-   * filtrations }` in GUDHI's filtration order (`materialize()` gives the
-   * `Simplex[]`).
+   * filtrations }` in the documented order (value, dimension, colex;
+   * `materialize()` gives the `Simplex[]`).
    *
    * Note: vertex ids in the returned simplices index into the internally
    * chosen landmark subset, in landmark-selection order -- not into the
@@ -1325,7 +1332,7 @@ export class GudhiPersistentCohomology {
    * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...], a plain array or a Float64Array
    * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
    * @param numLandmarks Number of landmarks to sample via farthest-point sampling
-   * @param maxAlphaSquare Maximum squared relaxation parameter (GUDHI's alpha^2)
+   * @param maxAlphaSquare Maximum squared relaxation (a squared length, the a above)
    * @param maxSimplexDimension Maximum simplex dimension (default: 3)
    */
   computeEuclideanWitnessComplex(
@@ -1396,12 +1403,14 @@ export class GudhiPersistentCohomology {
    *
    * The Rust core puts the simplices in the documented order (value,
    * dimension, colex; see src/flat_abi.ts) and the reducer of
-   * src/geom/twist_persistence.hpp computes the pairs over Z/coeffField: the
-   * diagram GUDHI's `Persistent_cohomology` gives for the complex
-   * (`persistence_dim_max`), zero-length pairs dropped. Pairs are grouped by
-   * dimension; within a dimension the finite pairs come by death simplex,
-   * then the essential classes (death `Infinity`). The order depends on the
-   * complex only, not on how it was listed.
+   * src/geom/twist_persistence.hpp computes the pairs over Z/coeffField (in
+   * every dimension, the top one included), zero-length pairs dropped; the
+   * same diagram as GUDHI's `Persistent_cohomology` with
+   * `persistence_dim_max` (checked against it as a test oracle). Pairs are
+   * grouped by dimension; within a dimension the finite pairs come by death
+   * simplex, then the essential classes (death `Infinity`) by birth simplex,
+   * dimension 0 included (its pairs by the elder rule). The order depends on
+   * the complex only, not on how it was listed.
    *
    * @param complex The complex, `{ vertices, offsets, filtrations }`.
    * @param coeffField Prime coefficient field in [2, 46337] (default 2)
@@ -1409,7 +1418,7 @@ export class GudhiPersistentCohomology {
    */
   computePersistence(complex: ComplexLike, coeffField: number = 2): Float64Array {
     const module = this.flatModule();
-    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
     const flat = flatInput(complex, 'complex');
     if (flat.filtrations.length === 0) {
       throw new Error('Cannot compute persistence from empty complex');
@@ -1431,7 +1440,7 @@ export class GudhiPersistentCohomology {
    */
   computeBettiNumbers(complex: ComplexLike, filtrationValue: number, coeffField: number = 2): Uint32Array {
     const module = this.flatModule();
-    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
     requireNoNaN([filtrationValue], 'filtrationValue');
     const flat = flatInput(complex, 'complex');
     if (flat.filtrations.length === 0) return new Uint32Array(0);
@@ -1822,7 +1831,7 @@ export class GudhiPersistentCohomology {
     coeffField: number = 2
   ): Uint32Array[] {
     const module = this.flatModule();
-    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
     requireNoNaN(filtrationValues, 'filtrationValues');
     const flat = flatInput(complex, 'complex');
     if (flat.filtrations.length === 0) {
@@ -2187,9 +2196,9 @@ export class GudhiPersistentCohomology {
   /**
    * Every cell of the cubical complex of a grid, T-construction (each value
    * on a top-dimensional cell; every lower cell at the smallest value of the
-   * top cells containing it), as typed arrays, by the Rust core: GUDHI's
-   * `Bitmap_cubical_complex` cells, values and order (value, then dimension,
-   * then bitmap position), without building the bitmap complex.
+   * top cells containing it), as typed arrays, by the Rust core: the cells,
+   * values and order (value, then dimension, then bitmap position) of GUDHI's
+   * `Bitmap_cubical_complex`, which uses the same numbering.
    *
    * `dimensions[0]` is the FASTEST-VARYING axis of `data`, so a row-major
    * image (x fastest) is `[width, height]` and a row-major volume is
@@ -2260,15 +2269,17 @@ export class GudhiPersistentCohomology {
   /**
    * Persistent homology of a grid, T-construction: each value sits on a
    * top-dimensional cell (pixel, voxel) and every lower cell enters at the
-   * smallest value among its cofaces (GUDHI's `top_dimensional_cells`).
+   * smallest value among its cofaces (what GUDHI calls `top_dimensional_cells`).
    *
    * `dimensions[0]` is the fastest-varying axis of `data`: [width, height] for
    * a row-major image, [width, height, depth] for a row-major volume. 2D and 3D
    * grids run the Rust core (union-find with Alexander duality; H1 of volumes
-   * by a cohomology reduction over Z/coeffField); other dimensions run GUDHI's
-   * bitmap complex. The diagram is GUDHI's in every case; within a dimension
-   * the pairs are in the engine's order. In 2D the field does not change the
-   * diagram.
+   * by a cohomology reduction over Z/coeffField); any other number of axes runs
+   * the reducer of src/geom/twist_persistence.hpp over the Rust core's cells
+   * (the cubical boundary with its signs, over Z/coeffField). The diagram is
+   * GUDHI's bitmap complex's in every case (its test oracle); within a
+   * dimension the pairs are in the engine's order. In 2D the field does not
+   * change the diagram.
    *
    * @param dimensions - Grid extents, fastest-varying axis first
    * @param data - Filtration values (row-major), a plain array or a Float64Array
@@ -2288,7 +2299,7 @@ export class GudhiPersistentCohomology {
     coeffField: number = 2
   ): Float64Array {
     const module = this.flatModule();
-    validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+    validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
     validateCubicalInput(dimensions, data);
     return this.callFlat('Cubical persistence failed', () =>
       module.cubicalPersistenceFlat(dimensions, data, coeffField)
@@ -2726,11 +2737,11 @@ export class GudhiPersistentCohomology {
     options: PipelineOptions
   ): PipelineResult<E> {
     const module = this.flatModule();
-    if (!isValidCoefficientField(coeffField, MAX_GUDHI_COEFF_FIELD)) {
+    if (!isValidCoefficientField(coeffField, MAX_COEFF_FIELD)) {
       // Two-call order: the builder's own errors (C++ ones included) come
       // first, then the field check computePersistence would have made.
       this.runFlat(entry, args, shape);
-      validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD);
+      validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
     }
     const withSimplices = options.withSimplices ?? false;
     const built = this.callFlat(entry.prefix, () => {
@@ -2758,7 +2769,7 @@ export class GudhiPersistentCohomology {
         {
           describe: (error) => this.describeError(error),
           validateCoeffField: (coeffField) =>
-            validateCoefficientField(coeffField, 'coeffField', MAX_GUDHI_COEFF_FIELD)
+            validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD)
         }
       );
     });

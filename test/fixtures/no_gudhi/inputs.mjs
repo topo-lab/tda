@@ -258,7 +258,7 @@ export function explicitComplexCases() {
   // younger of two components on a tie in the edge value.
   {
     const s = [S([0], 0.5), S([1], 0), S([2], 0.5), S([3], 0.25), S([4], 0), S([5], 1)];
-    s.push(S([0, 1], 1), S([2, 3], 1), S([1, 2], 1), S([3, 4], 2), S([4, 5], 2), S([0, 5], 3));
+    s.push(S([0, 1], 1), S([2, 3], 1), S([1, 2], 1), S([3, 4], 2), S([4, 5], 2), S([0, 5], 3), S([1, 5], 3));
     s.push(S([0, 1, 5], 3));
     add('elder_rule_ties', s);
   }

@@ -12,22 +12,32 @@
  *                        (persistent_cohomology_types.ts)
  *
  * The simplex order. Every builder lists its simplices in a filtration order
- * (values non-decreasing, every face before its cofaces). The Rips builders
- * (`computeRipsComplex`, `computeRipsComplexFromDistanceMatrix`) and the
- * persistence functions, which re-order whatever they are given, use one
+ * (values non-decreasing, every face before its cofaces). The builders and
+ * the persistence functions, which re-order whatever they are given, use one
  * documented order:
  *   1. by filtration value (-0 equal to +0);
  *   2. then by dimension;
  *   3. then by colex order of the vertex ids: largest vertex first, then the
- *      next largest, and so on (GUDHI's reverse lexicographic order within one
+ *      next largest, and so on (reverse lexicographic order within one
  *      dimension).
  * It depends on the complex only, not on how its simplices were listed, so
  * the pairs of `computePersistence` come out in the same order for any
- * listing of the same complex. Weighted alpha, Delaunay–Čech and the
- * builders that still go through GUDHI's simplex tree (k-fold, ellipsoid,
- * wing, box, Čech, witness) list GUDHI's order (value, then reverse
- * lexicographic across dimensions), also a filtration order. Cubical cells
- * come in GUDHI's bitmap order (value, dimension, bitmap position).
+ * listing of the same complex. Every builder but two uses it (Rips,
+ * Rips-type ellipsoid, wing and box through the Rust core's flag builder;
+ * k-fold, Čech, ellipsoidal Čech and witness through its explicit path; since
+ * 2026-10-05 for all but Rips). Weighted alpha and Delaunay–Čech list the
+ * simplex-tree order instead (value, then reverse lexicographic across
+ * dimensions), also a filtration order. The full Čech complex can carry a
+ * face one ulp above a coface where the input's ties are not exact in double
+ * precision (WASM_HONESTY.md); it is listed by its values as built, so such
+ * a coface comes before its face. Cubical cells come in the bitmap order
+ * (value, dimension, bitmap position).
+ *
+ * The pair order. Pairs are grouped by dimension; within a dimension the
+ * finite pairs come in the order of their death simplex, then the essential
+ * classes (death `Infinity`) in the order of their birth simplex, in the
+ * order the complex was reduced in (for a Pipeline or a Handle, the
+ * builder's; for `computePersistence`, the documented order).
  *
  * Objects (`Simplex[]`, `PersistencePair[]`, `VolumeOptimalCycleResult[]`,
  * `RipsRepresentative[]`) are built only on request, by `materialize()`;

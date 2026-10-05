@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build GUDHI Persistent Cohomology WebAssembly Module
-# This builds persistent homology computation features:
-# - Weighted Alpha Complex (src/geom over the vendored Geogram Delaunay PSM)
-# - Persistent Cohomology (from GUDHI Persistent_cohomology)
-# - Simplex Tree operations
-# - Rips Complex (GUDHI); Rips persistence and its representatives in the Rust core
+# Build the tda-wasm WebAssembly module (dist/persistent_cohomology.{mjs,wasm})
+# from three sources, and nothing else:
+# - src/persistent_cohomology.cpp and the headers of src/geom (this package:
+#   alpha, Čech, Delaunay–Čech, witness, ellipsoid, wing, box, k-fold, the
+#   persistence reducer, zigzag, volume-optimal cycles);
+# - third_party/geogram_delaunay (BSD-3, the Delaunay triangulations);
+# - rust/ (this package: complexes, Rips and cubical persistence,
+#   representatives, diagram distances), linked as a static library.
+# No GUDHI, Boost, Eigen or CGAL header is on the include path, and the build
+# stops if the preprocessor reaches any gudhi/ or boost/ header.
 
 readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly DIST_DIR="$ROOT_DIR/dist"
@@ -51,58 +55,6 @@ if [ ! -f "$SRC_FILE" ]; then
 fi
 
 mkdir -p "$DIST_DIR"
-
-# Create temporary include directory for build if headers are in /usr/include
-TEMP_INCLUDE_DIR="$ROOT_DIR/.build_temp/include"
-USE_TEMP_INCLUDE=false
-
-# Provide the GUDHI include path via env var if not in a default location
-GUDHI_INCLUDE_DIR_ORIG=${GUDHI_INCLUDE_DIR:-/usr/local/include}
-EIGEN_INCLUDE_DIR=${EIGEN_INCLUDE_DIR:-""}
-
-# Check if we need to use temp directory (headers in /usr/include cause conflicts with Emscripten)
-if [ -d "/usr/include/gudhi" ] && [ ! -d "/usr/local/include/gudhi" ]; then
-  log_warn "GUDHI headers found in /usr/include - will copy to temp directory to avoid Emscripten conflicts"
-  USE_TEMP_INCLUDE=true
-  mkdir -p "$TEMP_INCLUDE_DIR"
-  cp -r /usr/include/gudhi "$TEMP_INCLUDE_DIR/"
-  cp -r /usr/include/boost "$TEMP_INCLUDE_DIR/" 2>/dev/null || true
-  GUDHI_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
-else
-  GUDHI_INCLUDE_DIR="$GUDHI_INCLUDE_DIR_ORIG"
-fi
-
-# Auto-detect GUDHI include paths
-if [ ! -d "$GUDHI_INCLUDE_DIR/gudhi" ]; then
-  if [ -d "/usr/local/include/gudhi" ]; then
-    GUDHI_INCLUDE_DIR="/usr/local/include"
-    log_info "Auto-detected GUDHI at: $GUDHI_INCLUDE_DIR"
-  fi
-fi
-
-# Auto-detect Eigen3 include paths
-if [ -z "$EIGEN_INCLUDE_DIR" ]; then
-  if [ -d "/opt/homebrew/include/eigen3" ]; then
-    EIGEN_INCLUDE_DIR="/opt/homebrew/include/eigen3"
-  elif [ -d "/usr/local/include/eigen3" ]; then
-    EIGEN_INCLUDE_DIR="/usr/local/include/eigen3"
-  elif [ -d "/usr/include/eigen3" ]; then
-    EIGEN_INCLUDE_DIR="/usr/include/eigen3"
-  fi
-fi
-
-# Validate GUDHI headers
-if [ ! -d "$GUDHI_INCLUDE_DIR/gudhi" ]; then
-    log_error "GUDHI headers not found at: $GUDHI_INCLUDE_DIR/gudhi"
-    log_error "Set GUDHI_INCLUDE_DIR environment variable or install GUDHI"
-    exit 1
-fi
-
-log_info "Using GUDHI headers: $GUDHI_INCLUDE_DIR"
-
-if [ -n "$EIGEN_INCLUDE_DIR" ]; then
-  log_info "Using Eigen3 headers: $EIGEN_INCLUDE_DIR"
-fi
 
 # Set optimization level and diagnostics based on build mode.
 # Release/size builds: no assertions or stack instrumentation (they sit in
@@ -227,62 +179,34 @@ if [ "$BUILD_MODE" = "coverage" ]; then
     COMPILE_FLAGS+=(-DTDA_WASM_COVERAGE=1 -fprofile-instr-generate -fcoverage-mapping)
 fi
 
-# Auto-detect Boost headers (header-only, used by GUDHI)
-BOOST_INCLUDE_DIR=${BOOST_INCLUDE_DIR:-""}
-if [ -z "$BOOST_INCLUDE_DIR" ]; then
-  for cand in /opt/homebrew/include /usr/local/include /usr/include; do
-    if [ -d "$cand/boost" ]; then BOOST_INCLUDE_DIR="$cand"; break; fi
-  done
-fi
-
-# Emscripten sysroot guard. Passing -I/usr/include to em++ puts the host libc
-# headers ahead of the Emscripten sysroot, and the build dies in stdint.h on a
-# missing bits/libc-header-start.h. That is what broke CI run 32740401696:
-# ubuntu's libboost-dev installs to /usr/include/boost, so the Boost
-# auto-detection above picked /usr/include. Anything that only exists there is
-# staged into the build temp dir instead.
-if [ "$GUDHI_INCLUDE_DIR" = "/usr/include" ]; then
-  log_warn "GUDHI headers resolved to /usr/include - staging to temp directory"
-  mkdir -p "$TEMP_INCLUDE_DIR"
-  cp -r /usr/include/gudhi "$TEMP_INCLUDE_DIR/"
-  GUDHI_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
-fi
-if [ "$BOOST_INCLUDE_DIR" = "/usr/include" ]; then
-  log_warn "Boost headers resolved to /usr/include - staging to temp directory"
-  mkdir -p "$TEMP_INCLUDE_DIR"
-  cp -r /usr/include/boost "$TEMP_INCLUDE_DIR/"
-  BOOST_INCLUDE_DIR="$TEMP_INCLUDE_DIR"
-fi
-
-# Add include paths
-COMPILE_FLAGS+=(-I"$GUDHI_INCLUDE_DIR")
-if [ -n "$BOOST_INCLUDE_DIR" ]; then
-  COMPILE_FLAGS+=(-I"$BOOST_INCLUDE_DIR")
-fi
-
-# Add Eigen3 include path if detected
-if [ -n "$EIGEN_INCLUDE_DIR" ]; then
-  COMPILE_FLAGS+=(-I"$EIGEN_INCLUDE_DIR")
-fi
-
-# Keep maintainer and CI checkout paths out of the distributed binary. Several
-# upstream assertion/error strings use __FILE__, so release builds otherwise
-# expose paths such as /Users/name/... or /home/runner/work/... in the .wasm.
+# Keep maintainer and CI checkout paths out of the distributed binary.
+# Assertion and error strings that use __FILE__ would otherwise expose paths
+# such as /Users/name/... or /home/runner/work/... in the .wasm.
 COMPILE_FLAGS+=("-ffile-prefix-map=$ROOT_DIR=tda-wasm")
-COMPILE_FLAGS+=("-ffile-prefix-map=$GUDHI_INCLUDE_DIR=gudhi/include")
-if [ -n "$BOOST_INCLUDE_DIR" ]; then
-  COMPILE_FLAGS+=("-ffile-prefix-map=$BOOST_INCLUDE_DIR=boost/include")
+
+# The module reaches no GUDHI and no Boost header: list every header the
+# preprocessor opens for the two C++ translation units (em++ -M, the same
+# flags as the build) and stop if one is under a gudhi/ or boost/ directory.
+DEPENDENCIES="$(em++ -M -std="$CXX_STANDARD" -DGEO_STATIC_LIBS "$SRC_FILE" \
+    "$ROOT_DIR/third_party/geogram_delaunay/Delaunay_psm.cpp" 2>&1)" || {
+    log_error "Dependency listing failed:"
+    echo "$DEPENDENCIES" >&2
+    exit 1
+}
+FORBIDDEN="$(echo "$DEPENDENCIES" | tr ' ' '\n' | grep -E '(^|/)(gudhi|boost)/' || true)"
+if [ -n "$FORBIDDEN" ]; then
+    log_error "The module reaches GUDHI or Boost headers:"
+    echo "$FORBIDDEN" >&2
+    exit 1
 fi
-if [ -n "$EIGEN_INCLUDE_DIR" ]; then
-  COMPILE_FLAGS+=("-ffile-prefix-map=$EIGEN_INCLUDE_DIR=eigen/include")
-fi
+log_info "Headers reached: $(echo "$DEPENDENCIES" | tr ' ' '\n' | grep -c -E '\.(h|hpp|hh)$' || true), none under gudhi/ or boost/"
 
 # Emscripten linker flags
 LINK_FLAGS=(
     -s WASM=1
     -s MODULARIZE=1
     -s EXPORT_ES6=1
-    -s EXPORT_NAME=createGudhiPersistentCohomologyModule
+    -s EXPORT_NAME=createTdaWasmModule
     -s ENVIRONMENT=web,worker,node
     -s ALLOW_MEMORY_GROWTH=1
     # Without these helpers a C++ throw reaches JS as an opaque
@@ -300,8 +224,8 @@ LINK_FLAGS=(
     -o "$DIST_DIR/persistent_cohomology.mjs"
 )
 
-log_info "Compiling GUDHI Persistent Cohomology module with $CXX_STANDARD standard..."
-log_info "Features: Alpha Complex (Geogram, CGAL-free), Persistent Homology"
+log_info "Compiling the tda-wasm module with $CXX_STANDARD standard..."
+log_info "Sources: src/ (C++), third_party/geogram_delaunay, rust/ (static library)"
 
 # Build with error handling
 if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
@@ -324,9 +248,8 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
   "build_mode": "$BUILD_MODE",
   "cxx_standard": "$CXX_STANDARD",
   "emscripten": "$(em++ -dumpversion 2>/dev/null | head -n1)",
-  "gudhi_version": "${GUDHI_VERSION:-3.11.0}",
   "rust": "$(rustc --version 2>/dev/null | head -n1)",
-  "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips persistence and representatives, 2D/3D cubical persistence and diagram distances in rust/tda-core"
+  "sources": "src/ (C++, incl. src/geom) + third_party/geogram_delaunay + rust/ (tda-core via tda-core-c); no GUDHI, Boost, Eigen or CGAL"
 }
 JSON
 else

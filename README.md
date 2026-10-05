@@ -1143,7 +1143,7 @@ Builders that return a filtered complex as typed arrays (`{ vertices, offsets, f
 computeCechComplex(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): ComplexResult
 ```
 
-The Čech complex of a point cloud, as typed arrays: every vertex set whose minimal enclosing ball (MEB) has radius `<= maxRadius`, up to `maxSimplexDimension`, valued by that radius (exact geometry; a radius, not squared), in GUDHI's simplex-tree order.
+The Čech complex of a point cloud, as typed arrays: every vertex set whose minimal enclosing ball (MEB) has radius `<= maxRadius`, up to `maxSimplexDimension`, valued by that radius (exact geometry; a radius, not squared), in the documented order (value, dimension, colex).
 
 Parameters:
 
@@ -1162,7 +1162,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **�
 computeDelaunayCechComplex(points: number[] | Float64Array, dimension: number, maxRadius: number, maxSimplexDimension: number = 3): ComplexResult
 ```
 
-The Delaunay–Čech complex of points in dimension 1, 2 or 3, as typed arrays (GUDHI's filtration order): every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices — for a simplex of both complexes, the radius `computeCechComplex` gives it, bit for bit. Its persistence diagram is the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), from a far smaller complex; `computeCechPipeline` and `buildCechComplexHandle` use it.
+The Delaunay–Čech complex of points in dimension 1, 2 or 3, as typed arrays (the simplex-tree order: value, then reverse lexicographic): every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices — for a simplex of both complexes, the radius `computeCechComplex` gives it, bit for bit. Its persistence diagram is the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), from a far smaller complex; `computeCechPipeline` and `buildCechComplexHandle` use it.
 
 Parameters:
 
@@ -1192,7 +1192,7 @@ Parameters:
 - `maxSimplexDimension: number` (optional, default `2`) — Maximum simplex dimension (default: 2)
 - `maxFiltration: number` (optional) — Optional cutoff on the filtration value, in the same Rips-comparable units as the output. Omit for no cutoff.
 
-Returns `ComplexResult` — The complex as typed arrays, in GUDHI's simplex-tree order.
+Returns `ComplexResult` — The complex as typed arrays, in the documented order (value, dimension, colex).
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ellipsoid solver**, **q = 1 equals Rips**
 
@@ -1213,7 +1213,7 @@ Parameters:
 - `maxSimplexDimension: number` (optional, default `2`) — Maximum simplex dimension (default: 2)
 - `maxFiltration: number` (optional) — Optional cutoff on the filtration value, in the same Rips-comparable units as the output. Omit for no cutoff.
 
-Returns `ComplexResult` — The complex as typed arrays, in GUDHI's simplex-tree order.
+Returns `ComplexResult` — The complex as typed arrays, in the documented order (value, dimension, colex).
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Ellipsoidal Čech solver**, **Ellipsoidal Čech: filtration monotonicity**, **Flat typed-array ABI**
 
@@ -1253,7 +1253,7 @@ Parameters:
 - `maxSimplexDimension: number` (optional, default `3`) — Maximum simplex dimension (default: 3)
 - `maxEps: number` (optional, default `Number.POSITIVE_INFINITY`) — Omit edges with birth > maxEps (default: Infinity)
 
-Returns `ComplexResult` — The complex as typed arrays, in GUDHI's simplex-tree order.
+Returns `ComplexResult` — The complex as typed arrays, in the documented order (value, dimension, colex).
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
 
@@ -1294,7 +1294,7 @@ Parameters:
 - `maxSimplexDimension: number` (optional, default `3`) — Cap the emitted simplex dimension (default 3)
 - `includeBoxes: boolean` (optional, default `false`) — Also return every box at every step, for rendering the growth. Costs `(numSteps + 1) * numPoints` box records, so it is off by default.
 
-Returns `BoxFiltrationResult` — The complex as typed arrays (GUDHI's simplex-tree order), with `numSteps`, `stepSize`, `alpha`, `maxBirthStep`, `numEdges`, `diagnostics` and (opt-in) `boxes` beside them.
+Returns `BoxFiltrationResult` — The complex as typed arrays (the documented order), with `numSteps`, `stepSize`, `alpha`, `maxBirthStep`, `numEdges`, `diagnostics` and (opt-in) `boxes` beside them.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Box filtration: what it accepts**
 
@@ -1311,7 +1311,7 @@ Parameters:
 - `points: number[] | Float64Array` — Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...], a plain array or a Float64Array
 - `dimension: number` — Spatial dimension (2 for 2D, 3 for 3D, etc.)
 - `numLandmarks: number` — Number of landmarks to sample via farthest-point sampling
-- `maxAlphaSquare: number` — Maximum squared relaxation parameter (GUDHI's alpha^2)
+- `maxAlphaSquare: number` — Maximum squared relaxation (a squared length, the a above)
 - `maxSimplexDimension: number` (optional, default `3`) — Maximum simplex dimension (default: 3)
 
 Returns `ComplexResult`
@@ -1564,7 +1564,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha cutoff**,
 computeCubicalComplex(dimensions: number[], data: number[] | Float64Array): CubicalCells
 ```
 
-Every cell of the cubical complex of a grid, T-construction (each value on a top-dimensional cell; every lower cell at the smallest value of the top cells containing it), as typed arrays, by the Rust core: GUDHI's `Bitmap_cubical_complex` cells, values and order (value, then dimension, then bitmap position), without building the bitmap complex.
+Every cell of the cubical complex of a grid, T-construction (each value on a top-dimensional cell; every lower cell at the smallest value of the top cells containing it), as typed arrays, by the Rust core: the cells, values and order (value, then dimension, then bitmap position) of GUDHI's `Bitmap_cubical_complex`, which uses the same numbering.
 
 Parameters:
 
@@ -1618,7 +1618,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical cells**, **Cubical
 computeCubicalPersistence(dimensions: number[], data: number[] | Float64Array, coeffField: number = 2): Float64Array
 ```
 
-Persistent homology of a grid, T-construction: each value sits on a top-dimensional cell (pixel, voxel) and every lower cell enters at the smallest value among its cofaces (GUDHI's `top_dimensional_cells`).
+Persistent homology of a grid, T-construction: each value sits on a top-dimensional cell (pixel, voxel) and every lower cell enters at the smallest value among its cofaces (what GUDHI calls `top_dimensional_cells`).
 
 Parameters:
 
@@ -2278,7 +2278,7 @@ Module loading and teardown. Every other method throws until `initialize()` reso
 async initialize(options: ModuleOptions = {}): Promise<void>
 ```
 
-Initialize the GUDHI Persistent Cohomology WebAssembly module
+Load and initialize the WebAssembly module
 
 Parameters:
 

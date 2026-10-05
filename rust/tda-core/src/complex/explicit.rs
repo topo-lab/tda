@@ -21,7 +21,8 @@
 //!   persistence reads.
 //!
 //! Nothing missing is added, nothing is lowered and nothing repeated is
-//! merged without a word.
+//! merged without a word (GUDHI's `insert_simplex_and_subfaces`, which this
+//! replaced in 2026-10, did all three).
 //!
 //! Method: vertex ids are mapped to ordinals in increasing id order (so colex
 //! order on ordinals is colex order on ids); each simplex's ordinals are
@@ -338,8 +339,7 @@ impl Complex {
                         .collect();
                     return Err(invalid(format!(
                         "the complex is not closed: simplex {} {} has the face {}, which is not in \
-                         the complex (list every face; GUDHI's insert_simplex_and_subfaces added \
-                         missing faces, this does not)",
+                         the complex (list every face: missing faces are not added)",
                         inputs[d][i],
                         input_ids(vertices, offsets, inputs[d][i] as usize),
                         fmt_ids(&face)

@@ -1,13 +1,11 @@
 /**
- * Comprehensive GUDHI WebAssembly Module
- *
- * This file provides a complete TDA pipeline in WebAssembly:
- * - Alpha Complex (weighted/unweighted)
- * - Rips Complex
- * - Persistent Homology
- * - Bottleneck/Wasserstein Distance
- * - Persistence Representations
- * - Zigzag Persistence
+ * The tda-wasm WebAssembly module: embind entry points over this package's
+ * own engines. Builders and the persistence reducer live in src/geom (over
+ * the vendored Geogram Delaunay PSM), the Rust core (rust/, linked in as a
+ * static library) builds flag, explicit and cubical complexes and computes
+ * Rips and 2D/3D cubical persistence, representatives and diagram distances.
+ * No GUDHI, Boost, Eigen or CGAL code is compiled in (scripts/build_ph.sh
+ * checks the headers the preprocessor reaches).
  *
  * Compiled with Emscripten to run in browsers and Node.js
  */
@@ -365,7 +363,7 @@ class Cubical {
 
 }  // namespace rustcore
 
-namespace gudhi_wasm {
+namespace tda_wasm {
 
 #ifdef TDA_WASM_COVERAGE
 extern "C" std::uint64_t __llvm_profile_get_size_for_buffer(void);
@@ -541,7 +539,7 @@ BulkComplex buildWeightedAlpha3D(
 }
 
 /// A bulk complex as an embind vector of {vertices, filtration} (for
-/// computeWeightedAlphaComplex3D): GUDHI's filtration order, each simplex's
+/// computeWeightedAlphaComplex3D): the simplex-tree order, each simplex's
 /// vertices in decreasing order.
 std::vector<SimplexData> simplexDataOf(const BulkComplex& built) {
   std::vector<SimplexData> result;
@@ -684,7 +682,7 @@ rustcore::Complex buildCech(
 /// Delaunay triangulation valued by the radius of the smallest ball enclosing
 /// its vertices (the value rule of computeCechComplex, so a simplex of both
 /// complexes has the same value bit for bit), the simplices of dimension <=
-/// max_simplex_dimension valued <= max_radius, in GUDHI's filtration order.
+/// max_simplex_dimension valued <= max_radius, in the simplex-tree order.
 /// Its persistence is that of the Čech complex (Bauer and Edelsbrunner,
 /// Trans. AMS 2017); the Čech Pipeline and Handle use it for points in
 /// dimension 1 to 3. Repeated points keep their first copy.
@@ -1151,14 +1149,11 @@ BoxBuilt buildBox(
 //=============================================================================
 // EUCLIDEAN WITNESS COMPLEX
 //=============================================================================
-// (Weak) witness complex, CGAL-free: src/geom/witness_complex.hpp transcribes
-// GUDHI's Witness_complex enumeration and src/geom/sampling.hpp its
-// farthest-point subsampling, both onto flat coordinates. Landmark selection
-// uses a fixed starting index, so it is deterministic for a given input rather
-// than random.
-// This is the *weak* witness variant only: a landmark l is in the witnessing
-// simplex of witness w as soon as l is among w's k nearest landmarks within
-// the alpha relaxation. The strong witness complex is not wired up.
+// The relaxed weak witness complex (src/geom/witness_complex.hpp, written from
+// the definitions) over landmarks chosen by farthest-point sampling
+// (src/geom/sampling.hpp) with a fixed starting index, so it is deterministic
+// for a given input rather than random. The strong witness complex is not
+// implemented.
 
 /// The Euclidean (weak) witness complex of a point cloud, in the documented order.
 /// Points should be flattened: [x0, y0, z0, ..., x1, y1, z1, ...]
@@ -1167,8 +1162,8 @@ BoxBuilt buildBox(
 /// @param num_landmarks Number of landmarks to sample from the witnesses via
 ///        deterministic farthest-point sampling. Clamped to the number of
 ///        witnesses if larger.
-/// @param max_alpha_square Maximal squared relaxation parameter (GUDHI's
-///        alpha^2, not a Euclidean radius).
+/// @param max_alpha_square Maximal squared relaxation (a squared length, not
+///        a Euclidean radius).
 /// @param max_simplex_dimension Maximal dimension of simplices to construct.
 rustcore::Complex buildWitness(
     const std::vector<double>& points,
@@ -2366,7 +2361,7 @@ val pairsOf(const std::vector<PersistencePair>& pairs) {
   return copyOut(flat);
 }
 
-/// A bulk complex (weighted alpha, Delaunay–Čech) in GUDHI's filtration
+/// A bulk complex (weighted alpha, Delaunay–Čech) in the simplex-tree
 /// order, same layout as simplicesOf.
 val simplicesOf(const BulkComplex& built) {
   const std::size_t n = built.size();
@@ -3060,16 +3055,16 @@ emscripten::val ripsPersistenceFromDistanceMatrixFlat(const emscripten::val& mat
       .toFloat64Array();
 }
 
-} // namespace gudhi_wasm
+} // namespace tda_wasm
 
 //=============================================================================
 // EMSCRIPTEN BINDINGS
 //=============================================================================
 
 
-EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
+EMSCRIPTEN_BINDINGS(tda_wasm_module) {
   using namespace emscripten;
-  using namespace gudhi_wasm;
+  using namespace tda_wasm;
 
   // SimplexData - use class_ to expose constructor
   class_<SimplexData>("SimplexData")
