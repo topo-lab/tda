@@ -353,6 +353,7 @@ void sort_unique_rows(std::size_t count, int width, std::size_t n, const RowOf& 
   };
   index_of.assign(count, 0);
   unique.clear();
+  unique.reserve(count * std::size_t(width));
   std::uint32_t distinct = 0;
   for (std::size_t a = 0; a < n; ++a) {
     const auto first = rows.begin() + std::ptrdiff_t(start[a]);
@@ -419,6 +420,7 @@ inline void faces_from_cells(std::size_t n, const AlphaCells& tri, AlphaFiltrati
     const std::vector<int>& edges = f.simplices[1];
     for (const int v : edges) present[std::size_t(v)] = 1;
     std::vector<std::uint32_t> vertex_index(n, 0);
+    f.simplices[0].reserve(n);
     for (std::size_t v = 0; v < n; ++v) {
       if (!present[v]) continue;
       vertex_index[v] = std::uint32_t(f.simplices[0].size());
@@ -458,13 +460,11 @@ inline AlphaFiltration filtration_from_cells(const std::vector<double>& coords,
     const double dz = wp.p[2] - s.center[2];
     return dx * dx + dy * dy + dz * dz - s.r2 - wp.w;
   };
-  std::vector<WeightedPoint> wps_buf;
-  wps_buf.reserve(4);
   const auto sphere_of = [&](int d, std::size_t i) {
     const int* s = &f.simplices[d][i * (std::size_t(d) + 1)];
-    wps_buf.clear();
-    for (int j = 0; j <= d; ++j) wps_buf.push_back(wpoint(s[j]));
-    return power_sphere(wps_buf);
+    WeightedPoint wps[4];
+    for (int j = 0; j <= d; ++j) wps[j] = wpoint(s[j]);
+    return power_sphere(wps, std::size_t(d) + 1);
   };
 
   constexpr double kUnassigned = std::numeric_limits<double>::quiet_NaN();
@@ -620,26 +620,73 @@ inline std::uint64_t order_key(double v) {
   return (u >> 63) ? ~u : (u | (std::uint64_t(1) << 63));
 }
 
-/// Stable LSD radix sort of (keys, ids) by key, 16 bits per pass, skipping a
-/// pass whose digit is the same for every key.
+/// Stable sort of (keys, ids) by key: insertion sort up to 64 keys, a
+/// comparison sort of (key, position) up to 384, else an LSD radix sort, 8
+/// bits per pass below 2^16 keys and 16 bits above, on the digits that vary
+/// (one counting pass for all of them). Every branch is a stable sort by key,
+/// so they all give the same permutation. (Until 2026-10-05 every call ran
+/// 16-bit passes, zeroing and summing a 65,536-entry table per pass: about
+/// 0.1 ms per call whatever the size, which dominated the alpha and
+/// Delaunay–Čech builders on small inputs.)
 inline void radix_sort_by_key(std::vector<std::uint64_t>& keys, std::vector<std::uint32_t>& ids) {
   const std::size_t n = keys.size();
   if (n < 2) return;
+  if (n <= 64) {
+    for (std::size_t i = 1; i < n; ++i) {
+      const std::uint64_t k = keys[i];
+      const std::uint32_t id = ids[i];
+      std::size_t j = i;
+      while (j > 0 && keys[j - 1] > k) {
+        keys[j] = keys[j - 1];
+        ids[j] = ids[j - 1];
+        --j;
+      }
+      keys[j] = k;
+      ids[j] = id;
+    }
+    return;
+  }
+  if (n <= 384) {
+    // (key, position) is a total order: sorting by it is the stable sort by key.
+    std::vector<std::pair<std::uint64_t, std::uint32_t>> rows(n);
+    for (std::size_t i = 0; i < n; ++i) rows[i] = {keys[i], std::uint32_t(i)};
+    std::sort(rows.begin(), rows.end());
+    std::vector<std::uint32_t> ids2(n);
+    for (std::size_t i = 0; i < n; ++i) {
+      keys[i] = rows[i].first;
+      ids2[i] = ids[rows[i].second];
+    }
+    ids.swap(ids2);
+    return;
+  }
+  std::uint64_t varying = 0;
+  for (const std::uint64_t k : keys) varying |= k ^ keys[0];
+  if (varying == 0) return;
+  const int bits = n < (std::size_t(1) << 16) ? 8 : 16;
+  const std::size_t radix = std::size_t(1) << bits;
+  const std::uint64_t mask = radix - 1;
+  int shifts[8];
+  int passes = 0;
+  for (int s = 0; s < 64; s += bits) {
+    if ((varying >> s) & mask) shifts[passes++] = s;
+  }
+  std::vector<std::uint32_t> count(std::size_t(passes) * radix, 0u);
+  for (const std::uint64_t k : keys) {
+    for (int p = 0; p < passes; ++p) ++count[std::size_t(p) * radix + ((k >> shifts[p]) & mask)];
+  }
   std::vector<std::uint64_t> keys2(n);
   std::vector<std::uint32_t> ids2(n);
-  std::vector<std::uint32_t> count(1 << 16);
-  for (int shift = 0; shift < 64; shift += 16) {
-    std::fill(count.begin(), count.end(), 0u);
-    for (const std::uint64_t k : keys) ++count[(k >> shift) & 0xFFFF];
-    if (count[(keys[0] >> shift) & 0xFFFF] == n) continue;
+  for (int p = 0; p < passes; ++p) {
+    std::uint32_t* c = &count[std::size_t(p) * radix];
     std::uint32_t sum = 0;
-    for (auto& c : count) {
-      const std::uint32_t t = c;
-      c = sum;
+    for (std::size_t b = 0; b < radix; ++b) {
+      const std::uint32_t t = c[b];
+      c[b] = sum;
       sum += t;
     }
+    const int shift = shifts[p];
     for (std::size_t r = 0; r < n; ++r) {
-      const std::uint32_t at = count[(keys[r] >> shift) & 0xFFFF]++;
+      const std::uint32_t at = c[(keys[r] >> shift) & mask]++;
       keys2[at] = keys[r];
       ids2[at] = ids[r];
     }
@@ -734,6 +781,43 @@ inline AlphaFiltrationOrder reverse_lex_filtration_order(
   o.rank.assign(std::size_t(total), AlphaFiltrationOrder::kAbsent);
   for (std::size_t r = 0; r < o.order.size(); ++r) o.rank[o.order[r]] = std::uint32_t(r);
   return o;
+}
+
+/// The number of simplices reverse_lex_filtration_order(f, max_squared_radius,
+/// max_dimension) holds, after the same checks with the same errors (too many
+/// simplices to index, a NaN value among those it would order), without
+/// ordering them: for a handle, which sorts its complex on first use.
+inline std::size_t filtration_order_size(
+    const AlphaFiltration& f,
+    double max_squared_radius = std::numeric_limits<double>::infinity(),
+    int max_dimension = 3) {
+  std::uint64_t total = 0;
+  for (int d = 0; d < 4; ++d) {
+    total += f.count(d);
+    if (total >= AlphaFiltrationOrder::kAbsent) {
+      throw std::length_error("weighted alpha complex: too many simplices to index in 32 bits");
+    }
+  }
+  std::size_t kept = 0;
+  std::size_t nan_count = 0;
+  for (int d = 0; d <= std::min(f.dimension, max_dimension); ++d) {
+    for (std::size_t i = 0; i < f.count(d); ++i) {
+      const double v = f.values[d][i];
+      if (v > max_squared_radius) continue;
+      if (std::isnan(v)) {
+        ++nan_count;
+        continue;
+      }
+      ++kept;
+    }
+  }
+  if (nan_count > 0) {
+    throw std::domain_error(
+        "weighted alpha complex: " + std::to_string(nan_count) +
+        " filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared "
+        "coordinates beyond the range of a double), so the complex has no filtration order");
+  }
+  return kept;
 }
 
 /// The ordered alpha complex as the reducer in twist_persistence.hpp reads a
