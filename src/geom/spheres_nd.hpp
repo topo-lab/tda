@@ -3,9 +3,11 @@
 // accepts any ambient dimension.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace tdageom {
@@ -165,6 +167,216 @@ inline BallNd welzl(const std::vector<const double*>& pts, std::size_t n,
 }
 
 }  // namespace detail_nd
+
+namespace detail_nd_small {
+
+// The code above for a fixed dimension D <= 3 and at most kMaxPoints points,
+// on the stack: no allocation. It is the same algorithm in the same order,
+// operation for operation (the same partial pivoting, the same dropped-point
+// test, the same subset search and the same Welzl recursion), so its balls
+// are the generic code's bit for bit (test/native/test_cech.cpp compares
+// them on degenerate and random input). The Čech and Delaunay–Čech builders
+// call it for every simplex whose ball no facet provides, where the generic
+// code's vector temporaries were most of the cost.
+
+constexpr std::size_t kMaxPoints = 16;
+
+template <int D>
+struct Ball {
+  double center[D];
+  double r2 = 0;
+};
+
+template <int D>
+inline double dist2(const double* a, const double* b) {
+  double s = 0;
+  for (int d = 0; d < D; ++d) {
+    const double diff = a[d] - b[d];
+    s += diff * diff;
+  }
+  return s;
+}
+
+template <int D>
+inline bool contains(const Ball<D>& b, const double* p) {
+  const double d2 = dist2<D>(p, b.center);
+  return d2 <= b.r2 + 1e-10 * (d2 + std::fabs(b.r2));
+}
+
+// detail_nd::solve on a k x k system, k <= D.
+template <int D>
+inline int solve(double (&A)[D][D], double (&b)[D], const double (&col_scale)[D], double (&x)[D], int k,
+                 double tol_factor = 1e-12) {
+  int perm[D];
+  for (int i = 0; i < k; ++i) perm[i] = i;
+  for (int col = 0; col < k; ++col) {
+    int piv = col;
+    for (int r = col + 1; r < k; ++r) {
+      if (std::fabs(A[perm[r]][col]) > std::fabs(A[perm[piv]][col])) piv = r;
+    }
+    std::swap(perm[col], perm[piv]);
+    const double p = A[perm[col]][col];
+    if (std::fabs(p) <= tol_factor * (col_scale[col] > 0 ? col_scale[col] : 1.0)) {
+      return col;
+    }
+    for (int r = col + 1; r < k; ++r) {
+      const double f = A[perm[r]][col] / p;
+      for (int c = col; c < k; ++c) A[perm[r]][c] -= f * A[perm[col]][c];
+      b[perm[r]] -= f * b[perm[col]];
+    }
+  }
+  for (int i = 0; i < k; ++i) x[i] = 0.0;
+  for (int col = k - 1; col >= 0; --col) {
+    double s = b[perm[col]];
+    for (int c = col + 1; c < k; ++c) s -= A[perm[col]][c] * x[c];
+    x[col] = s / A[perm[col]][col];
+  }
+  return -1;
+}
+
+// detail_nd::circumsphere on `count` (1 to D + 1) support points.
+template <int D>
+inline Ball<D> circumsphere(const double* const* support, int count) {
+  const int k = count - 1;
+  const double* p0 = support[0];
+  Ball<D> ball;
+  if (k == 0) {
+    for (int d = 0; d < D; ++d) ball.center[d] = p0[d];
+    ball.r2 = 0.0;
+    return ball;
+  }
+  double v[D][D];
+  for (int i = 0; i < k; ++i) {
+    for (int d = 0; d < D; ++d) v[i][d] = support[i + 1][d] - p0[d];
+  }
+  double A[D][D], b[D], lambda[D], col_scale[D];
+  const auto fill = [&] {
+    for (int i = 0; i < k; ++i) {
+      for (int j = 0; j < k; ++j) {
+        double dot = 0;
+        for (int d = 0; d < D; ++d) dot += v[i][d] * v[j][d];
+        A[i][j] = 2.0 * dot;
+      }
+      b[i] = A[i][i] / 2.0;
+      col_scale[i] = A[i][i];
+    }
+  };
+  const auto make_ball = [&] {
+    Ball<D> out;
+    for (int d = 0; d < D; ++d) out.center[d] = p0[d];
+    for (int i = 0; i < k; ++i) {
+      for (int d = 0; d < D; ++d) out.center[d] += lambda[i] * v[i][d];
+    }
+    out.r2 = dist2<D>(out.center, p0);
+    return out;
+  };
+
+  fill();
+  const int bad_col = solve<D>(A, b, col_scale, lambda, k);
+  if (bad_col < 0) return make_ball();
+
+  const double* reduced[D + 1];
+  int reduced_count = 0;
+  for (int i = 0; i < count; ++i) {
+    if (i != bad_col + 1) reduced[reduced_count++] = support[i];
+  }
+  const Ball<D> s = circumsphere<D>(reduced, reduced_count);
+  const double residual = dist2<D>(support[bad_col + 1], s.center) - s.r2;
+  double scale = std::fabs(s.r2);
+  for (int i = 0; i < k; ++i) scale = std::max(scale, col_scale[i]);
+  if (std::fabs(residual) <= 1e-6 * (scale > 0 ? scale : 1.0)) return s;
+
+  fill();
+  if (solve<D>(A, b, col_scale, lambda, k, /*tol_factor=*/0.0) < 0) {
+    return make_ball();
+  }
+  return s;
+}
+
+// detail_nd::ball_of_support.
+template <int D>
+inline Ball<D> ball_of_support(const double* const* support, int count) {
+  if (count == 0) {
+    Ball<D> empty;
+    for (int d = 0; d < D; ++d) empty.center[d] = 0.0;
+    empty.r2 = -1.0;
+    return empty;
+  }
+  Ball<D> ball = circumsphere<D>(support, count);
+  bool ok = true;
+  for (int i = 0; i < count; ++i) ok = ok && contains<D>(ball, support[i]);
+  if (!ok && count > 1) {
+    bool found = false;
+    for (unsigned mask = 1; mask < (1u << count); ++mask) {
+      const double* sub[D + 1];
+      int sub_count = 0;
+      for (int i = 0; i < count; ++i) {
+        if (mask & (1u << i)) sub[sub_count++] = support[i];
+      }
+      const Ball<D> cand = circumsphere<D>(sub, sub_count);
+      bool cand_ok = true;
+      for (int i = 0; i < count; ++i) cand_ok = cand_ok && contains<D>(cand, support[i]);
+      if (cand_ok && (!found || cand.r2 < ball.r2)) {
+        ball = cand;
+        found = true;
+      }
+    }
+  }
+  return ball;
+}
+
+// detail_nd::welzl.
+template <int D>
+inline Ball<D> welzl(const double* const* pts, std::size_t n, const double** support, int& count) {
+  if (n == 0 || count == D + 1) {
+    return ball_of_support<D>(support, count);
+  }
+  const Ball<D> ball = welzl<D>(pts, n - 1, support, count);
+  if (contains<D>(ball, pts[n - 1])) return ball;
+  support[count++] = pts[n - 1];
+  const Ball<D> with_pt = welzl<D>(pts, n - 1, support, count);
+  --count;
+  return with_pt;
+}
+
+template <int D>
+inline void min_enclosing_ball(const double* pts, std::size_t n, double* center, double& r2) {
+  double local[kMaxPoints * D];
+  const double* ptrs[kMaxPoints];
+  for (std::size_t i = 0; i < n; ++i) {
+    for (int d = 0; d < D; ++d) local[i * D + std::size_t(d)] = pts[i * D + std::size_t(d)] - pts[d];
+    ptrs[i] = local + i * D;
+  }
+  const double* support[D + 1];
+  int count = 0;
+  Ball<D> ball = welzl<D>(ptrs, n, support, count);
+  for (int d = 0; d < D; ++d) center[d] = ball.center[d] + pts[d];
+  r2 = ball.r2;
+}
+
+}  // namespace detail_nd_small
+
+/// min_enclosing_ball_nd for 1 to kMaxPoints points in dimension 1, 2 or 3,
+/// without allocating, bit for bit the same ball (center written to `center`,
+/// `dim` values). Returns false, writing nothing, for any other size, so the
+/// caller falls back to min_enclosing_ball_nd.
+inline bool min_enclosing_ball_small(const double* pts, std::size_t n, int dim, double* center,
+                                     double& r2) {
+  if (n == 0 || n > detail_nd_small::kMaxPoints) return false;
+  switch (dim) {
+    case 1:
+      detail_nd_small::min_enclosing_ball<1>(pts, n, center, r2);
+      return true;
+    case 2:
+      detail_nd_small::min_enclosing_ball<2>(pts, n, center, r2);
+      return true;
+    case 3:
+      detail_nd_small::min_enclosing_ball<3>(pts, n, center, r2);
+      return true;
+    default:
+      return false;
+  }
+}
 
 // Smallest enclosing ball of points in R^dim; `pts` is flat row-major.
 // Intended for the small per-simplex point sets of Čech filtrations.
