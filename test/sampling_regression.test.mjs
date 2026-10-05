@@ -1,10 +1,10 @@
 /**
  * Sampling regression (WASM) — deterministic farthest-point sampling.
  *
- * src/geom/sampling.hpp (GUDHI transcription, MIT) uses deterministic
- * farthest-point sampling with a fixed starting index (0) and no random
- * element. This fixture pins that determinism and validates the output
- * structure through the WASM wrapper.
+ * src/geom/sampling.hpp uses deterministic farthest-point sampling (the
+ * greedy permutation, an exact tie to the smallest index) with a fixed
+ * starting index (0) and no random element. This fixture pins that
+ * determinism and validates the output structure through the WASM wrapper.
  *
  * The native ASan/UBSan harness (`test/native/test_sampling.cpp`) covers
  * numerical correctness; this `.mjs` file covers the WASM integration layer.

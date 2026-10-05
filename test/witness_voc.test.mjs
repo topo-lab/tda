@@ -102,6 +102,24 @@
  * byte, and check the documented order itself; `materialize()` lists the same
  * objects in the new order.
  *
+ * Landmarks by the definition (2026-10-05): the farthest-point sampling is
+ * the greedy permutation with an exact tie going to the smallest index
+ * (src/geom/sampling.hpp); the recording was made with GUDHI's rule, which
+ * broke a tie by a slot order of its own. Where the two rules part (exact
+ * ties: the grids, the doubled clouds, identical points; the rules are
+ * recomputed here, test/fixtures/witness_voc/reference.mjs), the case is
+ * checked in two steps instead of against the recording directly: the
+ * recording is the definition's complex (a brute force over landmark sets,
+ * the same file) on the landmarks the old rule picks, and the engine's
+ * complex is the definition's complex on the landmarks the new rule picks;
+ * where both rules pick the same points in another order, the counts and
+ * statistics are the recorded ones as well. Every other case is compared
+ * with the recording as before, and every case small enough for the brute
+ * force is also compared with the definition directly (W15).
+ *  W15 the enumeration is not the definition (relaxation, first skipped
+ *      position, facets present, smallest value over witnesses) ... set
+ *      digests against the brute force
+ *
  * Each run writes a report (path printed at the end) with every case, its
  * counts and digests and what was compared.
  */
@@ -117,6 +135,35 @@ import {
   complexDigest, simplicesToFlat, setDigest, fullComplex, errorMessage, vocSummary, vocRecord,
 } from './fixtures/witness_voc/digest.mjs';
 import { simplexTreeOrder } from './fixtures/flat_api/digest.mjs';
+import { farthestPointLandmarks, slotOrderLandmarks, witnessComplex, samePoints } from './fixtures/witness_voc/reference.mjs';
+
+/** Arguments the engine accepts (finite coordinates, a whole number of points, a landmark, a relaxation that is not negative). */
+function acceptable([points, dim, numLandmarks, maxAlphaSquare]) {
+  return dim > 0 && points.length > 0 && points.length % dim === 0 && numLandmarks >= 1 &&
+    !(maxAlphaSquare < 0) && Array.from(points).every(Number.isFinite);
+}
+
+/** Where the landmark rules part: both landmark lists, and whether they are the same points. */
+function partedLandmarks(args) {
+  if (!acceptable(args)) return null;
+  const [points, dim, numLandmarks] = args;
+  const ours = farthestPointLandmarks(points, dim, numLandmarks);
+  const recorded = slotOrderLandmarks(points, dim, numLandmarks);
+  if (ours.every((l, i) => l === recorded[i])) return null;
+  return { ours, recorded, samePoints: samePoints(points, dim, ours, recorded) };
+}
+
+/** Brute-force cost of the definition: landmark sets x witnesses x landmarks. */
+function bruteForceCost([points, dim, numLandmarks, , maxSimplexDimension]) {
+  const n = points.length / dim;
+  const L = Math.min(numLandmarks, n);
+  let sets = 0;
+  for (let k = 0, c = 1; k <= Math.min(maxSimplexDimension, L - 1); k++) {
+    c = (c * (L - k)) / (k + 1);
+    sets += c;
+  }
+  return sets * n * (L + maxSimplexDimension + 1);
+}
 
 /** The documented order: value (-0 = +0), then dimension, then colex of the decreasing vertex lists. */
 function assertDocumentedOrder(flat, what) {
@@ -171,6 +218,35 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       const rec = oracle.witness[c.name];
       assert.ok(rec, `no oracle entry for ${c.name}`);
       const { value: r, ms: took } = ms(() => g.computeEuclideanWitnessComplex(...c.args));
+      const parted = partedLandmarks(c.args);
+      if (parted) {
+        // The landmark rules part on an exact tie (see the top of this file).
+        const [points, dim, , a, maxDim] = c.args;
+        const old = simplicesToFlat(witnessComplex(points, dim, parted.recorded, a, maxDim));
+        assert.equal(setDigest(old), rec.set, `${c.name}: the recording is the definition on the old rule's landmarks`);
+        const want = simplicesToFlat(witnessComplex(points, dim, parted.ours, a, maxDim));
+        assert.equal(setDigest(r), setDigest(want), `${c.name}: the definition on the new rule's landmarks`);
+        assertDocumentedOrder(r, c.name);
+        const stats = flatComplexStats(r);
+        assert.deepEqual(stats, flatComplexStats(want), `${c.name}: statistics`);
+        if (parted.samePoints) {
+          assert.equal(r.filtrations.length, rec.count);
+          assert.equal(stats.vertices, rec.vertices);
+          assert.equal(stats.dimension, rec.dimension);
+          assert.deepEqual(stats.dimensionCounts, rec.dimensionCounts);
+        }
+        if (c.typed) {
+          const typed = g.computeEuclideanWitnessComplex(Float64Array.from(points), ...c.args.slice(1));
+          assert.equal(complexDigest(typed), complexDigest(r), `${c.name}: Float64Array input`);
+        }
+        report.checks += parted.samePoints ? 6 : 4;
+        report.witness[c.name] = {
+          landmarks: parted.samePoints ? 'tie: same points, other order' : 'tie: other points',
+          count: r.filtrations.length, recordedCount: rec.count, set: setDigest(r), recordedSet: rec.set,
+          beforeMs: rec.recordMs, afterMs: took,
+        };
+        return;
+      }
       assert.equal(setDigest(r), rec.set, `${c.name}: set of (vertices, value bits)`);
       assert.equal(complexDigest(simplexTreeOrder(r)), rec.ordered, `${c.name}: typed arrays, re-sorted into the recorded order`);
       assertDocumentedOrder(r, c.name);
@@ -190,6 +266,20 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       report.witness[c.name] = { count: rec.count, set: rec.set, ordered: rec.ordered, beforeMs: rec.recordMs, afterMs: took };
     });
   }
+
+  test('witness complexes are the definition (W15: brute force over landmark sets)', () => {
+    let compared = 0;
+    for (const c of witnessCases()) {
+      if (!acceptable(c.args) || bruteForceCost(c.args) > 1e9) continue;
+      const [points, dim, numLandmarks, a, maxDim] = c.args;
+      const want = simplicesToFlat(witnessComplex(points, dim, farthestPointLandmarks(points, dim, numLandmarks), a, maxDim));
+      assert.equal(setDigest(g.computeEuclideanWitnessComplex(...c.args)), setDigest(want), `${c.name}: the definition`);
+      compared++;
+    }
+    report.definitionCompared = compared;
+    report.checks += compared;
+    assert.ok(compared >= 35, `${compared} cases compared with the definition`);
+  });
 
   test('witness refusals keep their messages (W12)', () => {
     for (const c of witnessErrorCases()) {

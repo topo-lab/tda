@@ -1,6 +1,11 @@
 // Bit-identity of the witness builder (src/geom/witness_complex.hpp, kd-tree
 // / partial-selection nearest landmarks, hash-map simplex store) against the
-// builder it replaced, frozen in witness_reference.hpp.
+// builder it replaced, frozen in witness_reference.hpp. Since 2026-10-05 the
+// farthest-point sampling breaks an exact tie by the smallest index (the
+// reference broke it by GUDHI's slot order), so the builders are compared on
+// the same landmarks, ours, which test_sampling.cpp checks against the
+// definition; on clouds without exact ties the two samplers agree, landmark for
+// landmark.
 //
 // The failure list these tests answer is written out at the top of
 // test/witness_voc.test.mjs (W1-W14); the items checked here are named per
@@ -87,10 +92,12 @@ std::vector<tdageom::WitnessSimplex> canonical(
   return canonical(std::move(s));
 }
 
-// Same set of simplices, every value bit equal. Prints the first difference.
+// Same set of simplices, every value bit equal, the reference enumeration
+// run on our landmarks. Prints the first difference.
 bool same_complex(const Case& c) {
-  const auto want = canonical(witness_reference::euclidean_weak_witness_complex(
-      c.points, c.dim, c.landmarks, c.alpha2, c.max_dim));
+  const auto landmarks = tdageom::choose_n_farthest_points(c.points, c.dim, std::size_t(c.landmarks), 0);
+  const auto want = canonical(witness_reference::weak_witness_complex_from_table(
+      witness_reference::nearest_landmark_table(c.points, c.dim, landmarks), c.alpha2, c.max_dim));
   const auto got = canonical(tdageom::euclidean_weak_witness_complex(
       c.points, c.dim, c.landmarks, c.alpha2, c.max_dim));
   if (got.size() != want.size()) {
@@ -109,14 +116,12 @@ bool same_complex(const Case& c) {
 
 }  // namespace
 
-// W8: farthest-point sampling, landmark for landmark (ties, duplicates, every
-// point a landmark, other dimensions).
-TEST(fps_matches_reference_landmark_for_landmark) {
+// W8: farthest-point sampling, landmark for landmark, on clouds without exact
+// ties (the definition, ties included, is test_sampling.cpp's).
+TEST(fps_matches_reference_landmark_for_landmark_without_ties) {
   std::vector<std::pair<std::vector<double>, int>> clouds = {
       {cloud(300, 3, 1), 3},  {cloud(500, 2, 2), 2},     {cloud(80, 1, 3), 1},
-      {cloud(120, 4, 4), 4},  {cloud(60, 7, 5), 7},      {grid(7, 2), 2},
-      {grid(4, 3), 3},        {doubled(cloud(40, 3, 6), 3), 3},
-      {std::vector<double>(60, 1.5), 3},  // 20 identical points
+      {cloud(120, 4, 4), 4},  {cloud(60, 7, 5), 7},
       {cloud(200, 3, 7, 1, 1e6), 3},
   };
   for (const auto& [pts, dim] : clouds) {
@@ -129,6 +134,14 @@ TEST(fps_matches_reference_landmark_for_landmark) {
       }
     }
   }
+  // With exact ties (a grid, repeated points) the two rules may part.
+  int parted = 0;
+  for (const auto& [pts, dim] : std::vector<std::pair<std::vector<double>, int>>{
+           {grid(7, 2), 2}, {grid(4, 3), 3}, {doubled(cloud(40, 3, 6), 3), 3}}) {
+    const std::size_t n = pts.size() / std::size_t(dim);
+    if (witness_reference::choose_n_farthest_points(pts, dim, n, 0) != tdageom::choose_n_farthest_points(pts, dim, n, 0)) ++parted;
+  }
+  CHECK(parted >= 1);
 }
 
 // W1, W2, W3: the lazily materialized rows are prefixes of the full sorted

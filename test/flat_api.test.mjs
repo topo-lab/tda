@@ -12,7 +12,15 @@
  *       order is the documented one (value, dimension, colex), not GUDHI's.
  *   computeCubicalComplex(2D/3D)  a cell builder in the Rust core instead of
  *       GUDHI's bitmap. Same cells, same values, same order (GUDHI's bitmap
- *       order is the documented one); typed arrays instead of objects.
+ *       order is the documented one); typed arrays instead of objects. Since
+ *       2026-10-05 (no GUDHI in the module) a cell whose smallest top cells
+ *       carry both -0 and +0 is at -0 (the minimum in the IEEE total order),
+ *       not at the sign GUDHI's propagation order left on it: on an input
+ *       with both signs of zero the cells, order and numbers are compared
+ *       with the recording with -0 read as +0 (`orderedPositiveZeros`, added
+ *       by add_positive_zeros.mjs from the recorded build), and every value
+ *       bit, signs included, with the definition; on every other input the
+ *       recording is compared bit for bit as before, and the definition too.
  *   computePersistence, computeBettiNumbers, computeBettiCurve  a flat
  *       complex in, validated (closed, monotone) and ordered by the Rust core,
  *       reduced by src/geom/twist_persistence.hpp: no simplex tree. Same
@@ -411,8 +419,38 @@ describe('flat API against the recorded object API', () => {
       assert.ok(cc.cells instanceof Uint32Array && cc.dimensions instanceof Uint8Array && cc.filtrations instanceof Float64Array);
       assert.deepEqual(cc.shape, c.dims);
       assert.equal(cc.cells.length, rec.count);
-      if (rec.listing) assert.deepEqual(Array.from(cc.cells, (id, i) => `${id}:${bitsOf(cc.filtrations[i])}`), rec.listing);
-      assert.equal(cellsDigest(cc.cells, cc.filtrations), rec.ordered, `${c.name}: cells, values or order differ from GUDHI's bitmap`);
+      // Every value bit against the definition: the smallest value, in the
+      // IEEE total order, of the top cells containing the cell.
+      const definitionValue = (id) => {
+        let best;
+        const visit = (axis, rest, pixel, stride) => {
+          if (axis === c.dims.length) {
+            const v = c.data[pixel];
+            if (best === undefined || v < best || (v === best && Object.is(v, -0))) best = v;
+            return;
+          }
+          const e = 2 * c.dims[axis] + 1;
+          const x = rest % e;
+          const next = Math.floor(rest / e);
+          const options = x % 2 === 1 ? [(x - 1) / 2] : [x / 2 - 1, x / 2];
+          for (const q of options) if (q >= 0 && q < c.dims[axis]) visit(axis + 1, next, pixel + q * stride, stride * c.dims[axis]);
+        };
+        visit(0, id, 0, 1);
+        return best;
+      };
+      for (let i = 0; i < cc.cells.length; i++) {
+        const want = definitionValue(cc.cells[i]);
+        if (!Object.is(cc.filtrations[i], want)) assert.fail(`${c.name}: cell ${cc.cells[i]} at ${Object.is(cc.filtrations[i], -0) ? '-0' : cc.filtrations[i]}, the definition gives ${Object.is(want, -0) ? '-0' : want}`);
+      }
+      const data = Array.from(c.data);
+      if (data.some((x) => Object.is(x, -0)) && data.some((x) => Object.is(x, 0))) {
+        assert.ok(rec.orderedPositiveZeros, `${c.name}: no sign-free recording`);
+        assert.equal(cellsDigest(cc.cells, Float64Array.from(cc.filtrations, (x) => (x === 0 ? 0 : x))), rec.orderedPositiveZeros,
+          `${c.name}: cells, numbers or order differ from GUDHI's bitmap (-0 read as +0)`);
+      } else {
+        if (rec.listing) assert.deepEqual(Array.from(cc.cells, (id, i) => `${id}:${bitsOf(cc.filtrations[i])}`), rec.listing);
+        assert.equal(cellsDigest(cc.cells, cc.filtrations), rec.ordered, `${c.name}: cells, values or order differ from GUDHI's bitmap`);
+      }
       // C2: the dimension of a cell is the number of odd coordinates of its bitmap position.
       const extents = c.dims.map((s) => 2 * s + 1);
       for (let i = 0; i < cc.cells.length; i++) {

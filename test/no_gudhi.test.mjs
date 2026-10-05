@@ -34,17 +34,29 @@
  * birth, death) with every value bit; their order is now documented (per
  * dimension, finite pairs by death simplex, then essential classes by birth
  * simplex, dimension 0 included). Zigzag barcodes are compared as sorted lists.
- * Refusals keep their messages. Two differences are expected and checked as
- * such, nothing else:
+ * Refusals keep their messages. Three differences are expected and checked
+ * as such, nothing else:
  *   - computePersistence's refusal of a full Čech complex with an inversion
  *     names the simplices by their position in the list it was given, and
  *     that list (the builder's output) is in the documented order now: the
  *     same message with other positions (normalizeIndices).
- *   - a class born at a zero whose component holds both -0 and +0: the elder
- *     rule takes the older of two equal values by filtration order, GUDHI's
- *     union-find by the edge's endpoint labels, so the birth can carry the
- *     other sign of zero. Accepted only where the input holds both signs of
- *     zero, and the diagrams must then agree with -0 read as +0.
+ *   - a birth or death at a zero where the input holds both -0 and +0: the
+ *     elder rule takes the older of two equal values by filtration order,
+ *     GUDHI's union-find by the edge's endpoint labels, and a cubical cell
+ *     whose smallest top cells carry both signs is now at -0 (the IEEE
+ *     total-order minimum, rust/tda-core/src/complex/cubical.rs) where
+ *     GUDHI's propagation order could leave +0, so such a value can carry
+ *     the other sign of zero. Accepted only where the input holds both signs
+ *     of zero, and the diagrams must then agree with -0 read as +0.
+ *   - a witness complex whose farthest-point sampling meets an exact tie
+ *     (witness_grid_ties): the landmarks are now the greedy permutation with
+ *     a tie going to the smallest index (src/geom/sampling.hpp, from the
+ *     definition), the recorded build broke it by GUDHI's slot order, so
+ *     other landmarks. Checked instead: the recording is the definition's
+ *     complex on the old rule's landmarks, the engine's complex is the
+ *     definition's complex on the new rule's landmarks (brute force,
+ *     test/fixtures/witness_voc/reference.mjs), and its diagrams are those of
+ *     the plain column reduction of that complex (pairing.mjs), every field.
  *
  * FAILURE LIST, written before the code. "how" names the check.
  * Builders without the simplex tree
@@ -119,6 +131,7 @@ import { diagramSummary, bitsOf, errorMessage, triples } from './fixtures/engine
 import { setDigest, setListing, countsByDimension, closureAndMonotonicity, closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 import { createHash } from 'node:crypto';
 import { referencePairing } from './fixtures/no_gudhi/pairing.mjs';
+import { farthestPointLandmarks, slotOrderLandmarks, witnessComplex } from './fixtures/witness_voc/reference.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = JSON.parse(readFileSync(join(here, 'fixtures', 'no_gudhi', 'oracle.json'), 'utf8'));
@@ -170,6 +183,49 @@ function bothZeros(values) {
     }
   }
   return neg && pos;
+}
+
+/** The diagram (flat pairs) of the plain column reduction of a complex. */
+function referenceDiagram(flat, p) {
+  const value = new Map();
+  for (let i = 0; i + 1 < flat.offsets.length; i++) {
+    value.set(Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1])).sort((a, b) => a - b).join(','), flat.filtrations[i]);
+  }
+  const out = [];
+  for (const q of referencePairing(flat, p)) {
+    out.push(q.dimension, value.get(q.birth.join(',')), q.death.length ? value.get(q.death.join(',')) : Infinity);
+  }
+  return Float64Array.from(out);
+}
+
+/**
+ * The record of a witness case to compare with, when the farthest-point
+ * rules part on a tie (see the top of this file); the recording otherwise.
+ */
+function witnessRecord(c, rec) {
+  const [points, dim, numLandmarks, a, maxDim] = c.args;
+  const ours = farthestPointLandmarks(points, dim, numLandmarks);
+  const old = slotOrderLandmarks(points, dim, numLandmarks);
+  if (ours.every((l, i) => l === old[i])) return rec;
+  const flatOf = (list) => {
+    const vertices = [], offsets = [0], filtrations = [];
+    for (const s of list) {
+      vertices.push(...s.vertices);
+      offsets.push(vertices.length);
+      filtrations.push(s.filtration);
+    }
+    return { vertices: Int32Array.from(vertices), offsets: Uint32Array.from(offsets), filtrations: Float64Array.from(filtrations) };
+  };
+  assert.equal(setDigest(flatOf(witnessComplex(points, dim, old, a, maxDim))), rec.complex.set,
+    `${c.name}: the recording is the definition on the old rule's landmarks`);
+  const want = flatOf(witnessComplex(points, dim, ours, a, maxDim));
+  const cm = closureAndMonotonicity(want);
+  report.witnessTies = [...(report.witnessTies ?? []), c.name];
+  return {
+    ...rec,
+    complex: { set: setDigest(want), count: want.filtrations.length, byDim: countsByDimension(want), listing: setListing(want), missingFacets: cm.missing, inversions: cm.inversions },
+    twoCall: Object.fromEntries(c.fields.map((p) => [p, diagramSummary(referenceDiagram(want, p), { full: true })])),
+  };
 }
 
 /** Positions of simplices in a message, which follow the order of the list given. */
@@ -344,7 +400,7 @@ describe('builders without the simplex tree (B1-B9)', () => {
     test(`${c.name}: complex, two-call, Pipeline and Handle reproduce the recording`, () => {
       const fam = FAMILIES[c.builder];
       const args = padded(fam, c.args);
-      const rec = oracle.builders[c.name];
+      const rec = c.builder === 'witness' ? witnessRecord(c, oracle.builders[c.name]) : oracle.builders[c.name];
       const flat = attempt(() => g[fam.flat](...args));
       if (rec.complexError !== undefined) {
         assert.equal(flat.error, rec.complexError, 'complex refusal');
