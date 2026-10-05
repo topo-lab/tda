@@ -5,13 +5,14 @@ on the same input files, and checks that the two outputs agree. Results are in
 [RESULTS.md](RESULTS.md); the raw numbers, per-run times and every agreement
 detail are in `results/<label>.json`.
 
-Three runs are recorded:
+Four runs are recorded:
 
 | run | build | results |
 |---|---|---|
 | `fast-alpha` | `feat/fast-alpha` 6ef3a905, plus the separate Rust core build (`feat/rust-core` aa3da51e) | `results/fast-alpha.json` (its report is RESULTS.md as of commit 3f97204f; `report.py results/fast-alpha.json` renders it again) |
 | `engine-routing` | `feat/engine-routing` 3580c3c8 (Rust core linked into the module, 68 public methods) | `results/engine-routing.json` (its report is RESULTS.md as of commit db3889f9, with a column comparing every row with `fast-alpha`) |
-| `integrated` | `integrate/engine-2026-10` (feat/flat-api, feat/delaunay-cech, feat/witness-voc and feat/rust-representatives merged; one typed-array API, 62 public methods) | `results/integrated.json`, rendered in RESULTS.md with a column comparing every row with `engine-routing` |
+| `integrated` | `integrate/engine-2026-10` (feat/flat-api, feat/delaunay-cech, feat/witness-voc and feat/rust-representatives merged; one typed-array API, 62 public methods) | `results/integrated.json` (its report is RESULTS.md as of commit 31c807f9, with a column comparing every row with `engine-routing`) |
+| `no-gudhi` | `feat/no-gudhi` (GUDHI and Boost out of the module; 60 public methods: the zigzag `*Fast` twins folded in) | `results/no-gudhi.json`, rendered in RESULTS.md with a column comparing every row with `integrated`. The functions this harness cannot time against Python are compared before / after in `benchmarks/no_gudhi/RESULTS.md` |
 
 ## Files
 

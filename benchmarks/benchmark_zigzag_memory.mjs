@@ -1,5 +1,5 @@
 /**
- * Peak-memory probe for the two zigzag backends, one case per process.
+ * Peak-memory probe for the zigzag engine, one case per process.
  *
  * `benchmarks/benchmark_zigzag.mjs`'s `heap_mb` column carries no signal: this
  * build exports neither `HEAPU8` nor `wasmMemory`, and Node's `arrayBuffers`
@@ -8,22 +8,32 @@
  * the process, which is what docs/ZIGZAG_BACKEND.md records.
  *
  * Usage:
- *   node --expose-gc benchmarks/benchmark_zigzag_memory.mjs <case> <backend>
- *     case    = a case index into CASES below
- *     backend = gudhi | fast
+ *   node --expose-gc benchmarks/benchmark_zigzag_memory.mjs <case> [dist]
+ *     case = a case index into CASES below
+ *     dist = the build to load (default ../dist). Until 2026-10-05 there were
+ *            two backends, GUDHI's and the `*Fast` conversion, and a third
+ *            argument chose one; a build from before that date can still be
+ *            measured through `dist`, its GUDHI backend being the one
+ *            `computeFilteredZigzagPersistence` ran.
  *
  * It prints one JSON line. Run each combination in its own process; a second
  * measurement in the same process is meaningless because the WASM linear
  * memory never shrinks.
  */
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { loadCloud, noisyCircle, windowZigzag, updownZigzag, insertOnly } from '../test/fixtures/zigzag_filtrations.mjs';
+
+const dist = process.argv[3] ? resolve(process.argv[3]) : null;
+const { GudhiPersistentCohomology, materialize } = await import(
+  dist ? pathToFileURL(`${dist}/persistent_cohomology.js`).href : '../dist/persistent_cohomology.js'
+);
 
 const fixture = (file) => ({ name: file.replace('.json', ''), cloud: () => loadCloud(file) });
 const circle = (n) => ({ name: `circle n=${n}`, cloud: () => noisyCircle(n, 42) });
 
 // The three cases docs/ZIGZAG_BACKEND.md measured RSS for, plus the largest
-// window case, so the two backends are compared on the same rows.
+// window case.
 export const CASES = [
   { src: circle(1600), shape: 'window', r: 0.08, w: 160 },
   { src: circle(800), shape: 'window', r: 0.1, w: 80 },
@@ -33,7 +43,6 @@ export const CASES = [
 ];
 
 const caseIndex = Number(process.argv[2] ?? 0);
-const backend = process.argv[3] ?? 'gudhi';
 const c = CASES[caseIndex];
 if (!c) throw new Error(`no case ${caseIndex}`);
 
@@ -49,9 +58,7 @@ const zz =
 if (global.gc) global.gc();
 const before = process.memoryUsage().rss;
 const t0 = performance.now();
-const result = backend === 'fast'
-  ? g.computeFilteredZigzagPersistenceFast(zz.ops)
-  : g.computeFilteredZigzagPersistence(zz.ops);
+const result = g.computeFilteredZigzagPersistence(zz.ops);
 const ms = performance.now() - t0;
 const after = process.memoryUsage().rss;
 
@@ -60,7 +67,7 @@ const label = `${c.src.name} r=${c.r}` +
 console.log(JSON.stringify({
   case: label,
   shape: c.shape,
-  backend,
+  build: dist ?? 'dist',
   ops: zz.ops.length,
   simplices: complex.simplices.length,
   bars: result.bars.length,
