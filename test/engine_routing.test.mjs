@@ -700,14 +700,14 @@ describe('routed engines against the recorded oracle', () => {
 
   const FORMS = {
     rips: { arity: 4, object: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle', documentedOrder: true },
-    cech: { arity: 4, object: 'computeCechComplexFlat', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
+    cech: { arity: 4, object: 'computeCechComplex', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
     ellipsoidRips: { arity: 6, object: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
-    ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplexFlat', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
+    ellipsoidCech: { arity: 6, object: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
     wing: { arity: 6, object: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
     box: { arity: 7, object: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle' },
     kfold: { arity: 4, object: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle' },
     alpha: { arity: 2, object: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
-    witness: { arity: 5, object: 'computeEuclideanWitnessComplex', objects: true },
+    witness: { arity: 5, object: 'computeEuclideanWitnessComplex' },
   };
   /**
    * Čech, changed on purpose after the recording (2026-10-05): a coface now
@@ -765,9 +765,9 @@ describe('routed engines against the recorded oracle', () => {
         assert.equal(g.complexHandleCount(), 0);
         return;
       }
-      const built = g[form.object](...args);
-      // Typed arrays from every builder but the witness one (still objects).
-      const flat = form.objects ? flatten(built.simplices) : built;
+      // Every builder returns typed arrays (the Čech, ellipsoidal Čech and
+      // witness builders since the integration of the flat API).
+      const flat = g[form.object](...args);
       // In GUDHI's order the complex is byte for byte the recorded one; the
       // builders that still use the simplex tree (or the alpha order) list it so.
       assert.equal(complexDigest(gudhiOrder(flat)), rec.complex, `${c.name}: complex (in GUDHI's order)`);

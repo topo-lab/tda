@@ -39,24 +39,6 @@ export interface PersistenceDiagram {
 }
 
 //=============================================================================
-// ANALYSIS RESULTS
-//=============================================================================
-
-/** What every persistence entry point returns. */
-export interface PersistenceResult {
-  /** Every pair, in emission order. */
-  pairs: PersistencePair[];
-  /** Highest homology dimension present in `pairs`. */
-  dimension: number;
-  /** Number of pairs per homology dimension, keyed by dimension. */
-  pairsByDimension: Record<number, number>;
-  /** How many pairs have infinite lifetime. */
-  essentialCount: number;
-}
-
-
-
-//=============================================================================
 // RIPS REPRESENTATIVES
 //=============================================================================
 
@@ -87,7 +69,8 @@ export interface RipsRepresentativesOptions {
 }
 
 /**
- * The representative of one pair: a cycle or a cocycle (see
+ * The representative of one pair as an object (what `materialize()` builds
+ * from `RipsRepresentatives`): a cycle or a cocycle (see
  * `RipsRepresentativeKind`), as simplices and Z/modulus coefficients.
  *
  * Checked of every representative (test/rips_representatives.test.mjs,
@@ -124,39 +107,78 @@ export interface RipsRepresentative {
 }
 
 /**
- * The representatives as the engine returns them: representative `i` stands
- * for `pairs[pairIndex[i]]` (increasing in `i`); its simplices are
- * `simplexOffsets[i] .. simplexOffsets[i + 1]`, with coefficients at the same
- * positions of `coefficients` and vertex ids, `dimension + 1` per simplex, in
+ * What `computeRipsPersistenceWithRepresentatives*` return: the diagram and
+ * the representatives as typed arrays. `materialize(result)` builds the
+ * `RipsRepresentative[]`, `materialize(result.pairs)` the pairs.
+ *
+ * Representative `i` stands for pair `pairIndex[i]` (increasing in `i`; one
+ * per pair of the requested dimensions, finite pairs only for cycles); its
+ * simplices are `simplexOffsets[i] .. simplexOffsets[i + 1]`, with their
+ * coefficients at the same positions of `coefficients` and their vertex ids,
+ * `dimension + 1` per simplex, ascending within a simplex, in
  * `vertices[vertexOffsets[i] .. vertexOffsets[i + 1]]`.
  */
-export interface FlatRipsRepresentatives {
-  pairIndex: Uint32Array;
-  simplexOffsets: Uint32Array;
-  vertexOffsets: Uint32Array;
-  vertices: Uint32Array;
-  coefficients: Int32Array;
-}
-
-export interface RipsRepresentativesResult extends PersistenceResult {
+export interface RipsRepresentatives {
   /** The kind of representative returned. */
   kind: RipsRepresentativeKind;
-  /**
-   * One per pair of the requested dimensions (cycles: finite pairs only), in
-   * pair order. Materialized from `flatRepresentatives` on first read.
-   */
-  representatives: RipsRepresentative[];
-  /** The pairs as `[dimension, birth, death] * m` (non-enumerable). */
-  readonly flatPairs: Float64Array;
-  /** The representatives as typed arrays (non-enumerable). */
-  readonly flatRepresentatives: FlatRipsRepresentatives;
+  /** The pairs, `[dimension, birth, death] * m`: `computeRipsPersistence`'s diagram (the same multiset, every value bit). */
+  pairs: Float64Array;
+  /** Index of each representative's pair (a pair is `pairs[3 p .. 3 p + 2]`). */
+  pairIndex: Uint32Array;
+  /** Length count + 1: the simplices of representative i. */
+  simplexOffsets: Uint32Array;
+  /** Length count + 1: the vertex ids of representative i. */
+  vertexOffsets: Uint32Array;
+  /** Vertex ids (indices into the input), `dimension + 1` per simplex. */
+  vertices: Int32Array;
+  /** Field coefficient of each simplex, in (-modulus/2, modulus/2]; always 1 when `modulus` is 2. */
+  coefficients: Int32Array;
 }
 
 //=============================================================================
 // VOLUME-OPTIMAL CYCLES (experimental)
 //=============================================================================
 
-/** Experimental inverse-PH result (Obayashi 2018 merge-tree path). */
+/**
+ * What `computeVolumeOptimalCycle` (one result) and
+ * `computeVolumeOptimalCyclesMergeTree` (every finite pair, sorted by birth,
+ * then death) return, as typed arrays; `materialize()` builds the
+ * `VolumeOptimalCycleResult[]`.
+ *
+ * Result `r` is the pair `(births[r], deaths[r])` in homology dimension
+ * `dimension` (the ambient dimension n is `dimension + 1`). Its volume is
+ * the n-simplices in rows `volumeOffsets[r] .. volumeOffsets[r + 1]` of
+ * `volumeVertices` (n + 1 vertex ids a row), its boundary (the cycle) the
+ * (n-1)-simplices in rows `boundaryOffsets[r] .. boundaryOffsets[r + 1]` of
+ * `boundaryVertices` (n ids a row), and the cycle's distinct vertices
+ * `cycleVertices[cycleVertexOffsets[r] .. cycleVertexOffsets[r + 1]]`
+ * (sorted). `found[r]` is 0 when the merge tree has no answer for the pair;
+ * its lists are then empty.
+ */
+export interface VolumeOptimalCycles {
+  /** Homology dimension of every result: the ambient dimension minus one. */
+  dimension: number;
+  /** How the cycles were found; always `'merge_tree'` (the shipped path). */
+  method: string;
+  births: Float64Array;
+  deaths: Float64Array;
+  found: Uint8Array;
+  /** Length count + 1, in rows (simplices). */
+  volumeOffsets: Uint32Array;
+  volumeVertices: Int32Array;
+  /** Length count + 1, in rows (simplices). */
+  boundaryOffsets: Uint32Array;
+  boundaryVertices: Int32Array;
+  /** Length count + 1. */
+  cycleVertexOffsets: Uint32Array;
+  cycleVertices: Int32Array;
+}
+
+/**
+ * One volume-optimal cycle as an object (what `materialize()` builds from
+ * `VolumeOptimalCycles`); experimental inverse-PH result (Obayashi 2018
+ * merge-tree path).
+ */
 export interface VolumeOptimalCycleResult {
   dimension: number;
   birth: number;
@@ -176,10 +198,8 @@ export interface VolumeOptimalCycleResult {
 // MODULE INTERFACE
 //=============================================================================
 
-/** What `ripsRepresentativesFlat` returns: the pairs and the flat representatives. */
-export interface RawRipsRepresentatives extends FlatRipsRepresentatives {
-  pairs: Float64Array;
-}
+/** What `ripsRepresentativesFlat` returns: the result without its kind. */
+export type RawRipsRepresentatives = Omit<RipsRepresentatives, 'kind'>;
 
 export interface GudhiPersistentCohomologyModule {
   // Emscripten exception-handling helpers (-s EXPORT_EXCEPTION_HANDLING_HELPERS=1).
@@ -206,11 +226,11 @@ export interface GudhiPersistentCohomologyModule {
   ripsRepresentativesFromDistanceMatrixFlat(distanceMatrix: ArrayLike<number>, numPoints: number, maxDim: number, threshold: number, modulus: number, kind: number, dimsMask: number): RawRipsRepresentatives;
 
   // Čech Complex (src/geom; minimal-enclosing-ball filtration, not GUDHI's
-  // Cech_complex header)
-  computeCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
+  // Cech_complex header): typed arrays
+  cechComplexFlat(points: ArrayLike<number>, dimension: number, maxRadius: number, maxSimplexDimension: number): any;
   // Delaunay–Čech Complex (src/geom; the Delaunay faces with the same radii;
-  // points in dimension 1 to 3)
-  computeDelaunayCechComplex(points: any, dimension: number, maxRadius: number, maxSimplexDimension?: number): any;
+  // points in dimension 1 to 3): typed arrays
+  delaunayCechComplexFlat(points: ArrayLike<number>, dimension: number, maxRadius: number, maxSimplexDimension: number): any;
 
   // Ellipsoid complexes (src/geom). The Rips-type one is a FLAG complex
   // (arXiv:2408.11450); the Čech one is a TRUE NERVE (arXiv:2606.01548). Both
@@ -218,7 +238,7 @@ export interface GudhiPersistentCohomologyModule {
   // comparable with each other and with Rips edge lengths — but NOT with
   // computeCechComplex above, which emits the radius itself.
   ellipsoidRipsComplexFlat(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension: number, maxFiltration: number): any;
-  computeEllipsoidCechComplex(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension?: number, maxFiltration?: number): any;
+  ellipsoidCechComplexFlat(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension: number, maxFiltration: number): any;
   computeEllipsoidGeometry(points: any, dimension: number, neighborhoodSize: number, axesRatio: number): any;
 
   // Wing Complex (src/geom; 2D flag / Rips-type, first public implementation
@@ -246,7 +266,8 @@ export interface GudhiPersistentCohomologyModule {
   bettiNumbersFlat(vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array, value: number, coeffField: number): Uint32Array;
   bettiCurveFlat(vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array, grid: ArrayLike<number>, coeffField: number): Uint32Array;
   // Volume-optimal cycles (experimental, merge-tree / Alexander duality):
-  // flat simplices in, one object of typed arrays out (all results).
+  // flat simplices in, one object of typed arrays out (all results):
+  // VolumeOptimalCycles without `method`, plus ambientDim and count.
   volumeOptimalCycleFlat(vertices: ArrayLike<number>, offsets: ArrayLike<number>, filtrations: ArrayLike<number>, ambientDim: number, birth: number, death: number): any;
   volumeOptimalCyclesFlat(vertices: ArrayLike<number>, offsets: ArrayLike<number>, filtrations: ArrayLike<number>, ambientDim: number): any;
   filterByLifetime(pairs: any, minLifetime: number): any;

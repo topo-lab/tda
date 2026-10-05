@@ -3,7 +3,9 @@
  *
  * Typed arrays are the primary form: every builder returns its complex as
  * flat arrays (`FlatSimplices`, or `CubicalCells`), every persistence method
- * returns its pairs as a `Float64Array` [dimension, birth, death] * m, and the
+ * returns its pairs as a `Float64Array` [dimension, birth, death] * m, the
+ * volume-optimal cycles and the Rips representatives come back as typed
+ * arrays too (`VolumeOptimalCycles`, `RipsRepresentatives`), and the
  * functions that take a complex take it flat. `materialize()` builds the
  * object forms on request (see src/flat_abi.ts, which also documents the
  * simplex order).
@@ -17,7 +19,8 @@
  * the permissive `src/geom` module over the vendored Geogram Delaunay PSM
  * builds weighted alpha, Čech, Delaunay–Čech, Euclidean weak witness and the
  * flag-type ellipsoid and wing complexes; GUDHI's simplex tree still orders
- * the k-fold, ellipsoid, wing, box and Čech complexes; zigzag is GUDHI's.
+ * the k-fold, ellipsoid, wing, box, Čech and witness complexes; zigzag is
+ * GUDHI's.
  * Explicit `*Greedy` methods retain the former Wasserstein approximation. Not
  * a complete GUDHI port.
  */
@@ -27,16 +30,13 @@ import createModule from '../dist/persistent_cohomology.mjs';
 import {
   GudhiPersistentCohomologyModule,
   PersistencePair,
-  PersistenceResult,
   createPersistenceDiagram,
   PersistenceDiagram,
-  VolumeOptimalCycleResult,
-  FlatRipsRepresentatives,
   RawRipsRepresentatives,
-  RipsRepresentative,
   RipsRepresentativeKind,
+  RipsRepresentatives,
   RipsRepresentativesOptions,
-  RipsRepresentativesResult
+  VolumeOptimalCycles
 } from './persistent_cohomology_types.js';
 import {
   ComplexHandle,
@@ -45,14 +45,11 @@ import {
   CubicalCells,
   FlatSimplices,
   HandleModule,
-  LazyComplexResult,
-  flatComplexStats,
   materialize
 } from './flat_abi.js';
 import {
   Point3D,
   Simplex,
-  AlphaComplexResult,
   KFoldCoverResult,
   BoxExtent,
   BoxFiltrationResult,
@@ -94,6 +91,15 @@ const REQUIRED_MODULE_EXPORTS = [
   'wingComplexFlat',
   'wingPipeline',
   'wingHandle',
+  'cechComplexFlat',
+  'cechPipeline',
+  'cechHandle',
+  'delaunayCechComplexFlat',
+  'delaunayCechPipeline',
+  'delaunayCechHandle',
+  'ellipsoidCechComplexFlat',
+  'ellipsoidCechPipeline',
+  'ellipsoidCechHandle',
   'boxFiltrationFlat',
   'boxFiltrationPipeline',
   'boxFiltrationHandle',
@@ -106,9 +112,6 @@ const REQUIRED_MODULE_EXPORTS = [
   'ripsPersistenceFromDistanceMatrixFlat',
   'ripsRepresentativesFlat',
   'ripsRepresentativesFromDistanceMatrixFlat',
-  'computeCechComplex',
-  'computeDelaunayCechComplex',
-  'computeEllipsoidCechComplex',
   'computeEllipsoidGeometry',
   'computeWingGeometry',
   'euclideanWitnessComplexFlat',
@@ -443,218 +446,34 @@ function representativeRequest(
   return { kind, mask };
 }
 
-/** Every representative as an object (the `representatives` getter). */
-function materializeRepresentatives(
-  pairs: PersistencePair[],
-  flat: FlatRipsRepresentatives
-): RipsRepresentative[] {
-  const { pairIndex, simplexOffsets, vertexOffsets, vertices, coefficients } = flat;
-  const out: RipsRepresentative[] = [];
-  for (let i = 0; i < pairIndex.length; i++) {
-    const pair = pairs[pairIndex[i]!]!;
-    const size = pair.dimension + 1;
-    const simplices: number[][] = [];
-    const coefs: number[] = [];
-    let at = vertexOffsets[i]!;
-    for (let s = simplexOffsets[i]!; s < simplexOffsets[i + 1]!; s++) {
-      const simplex: number[] = [];
-      for (let k = 0; k < size; k++) simplex.push(vertices[at++]!);
-      simplices.push(simplex);
-      coefs.push(coefficients[s]!);
-    }
-    const touched = Array.from(new Set(vertices.subarray(vertexOffsets[i]!, vertexOffsets[i + 1]!)));
-    touched.sort((a, b) => a - b);
-    out.push({
-      pairIndex: pairIndex[i]!,
-      dimension: pair.dimension,
-      birth: pair.birth,
-      death: pair.death,
-      simplices,
-      coefficients: coefs,
-      vertices: touched
-    });
-  }
-  return out;
-}
-
-/**
- * The `PersistenceResult` object over flat pairs, with the pairs themselves
- * as the non-enumerable `flatPairs` (what feat/rust-representatives builds its
- * result on).
- */
-function persistenceResultFromFlat(
-  flatPairs: Float64Array
-): PersistenceResult & { readonly flatPairs: Float64Array } {
-  const pairs = materialize(flatPairs);
-  const pairsByDimension: Record<number, number> = {};
-  let essentialCount = 0;
-  for (const pair of pairs) {
-    pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-    if (pair.death === Infinity) essentialCount++;
-  }
-  const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
-  const result = { pairs, dimension, pairsByDimension, essentialCount };
-  Object.defineProperty(result, 'flatPairs', { value: flatPairs, enumerable: false });
-  return result as PersistenceResult & { readonly flatPairs: Float64Array };
-}
-
-/**
- * The result object over the engine's typed arrays: the persistence result
- * of `persistenceResultFromFlat`, `kind`, and `representatives` materialized
- * on first read; `flatPairs` and `flatRepresentatives` are non-enumerable,
- * so JSON and spread see plain data.
- */
-function representativesResult(raw: RawRipsRepresentatives, kind: RipsRepresentativeKind): RipsRepresentativesResult {
-  const result = persistenceResultFromFlat(raw.pairs) as unknown as Record<string, unknown>;
-  const flat: FlatRipsRepresentatives = {
+/** The engine's representatives with their kind: the result of `computeRipsPersistenceWithRepresentatives*`. */
+function representativesOf(raw: RawRipsRepresentatives, kind: RipsRepresentativeKind): RipsRepresentatives {
+  return {
+    kind,
+    pairs: raw.pairs,
     pairIndex: raw.pairIndex,
     simplexOffsets: raw.simplexOffsets,
     vertexOffsets: raw.vertexOffsets,
     vertices: raw.vertices,
     coefficients: raw.coefficients
   };
-  result.kind = kind;
-  let representatives: RipsRepresentative[] | undefined;
-  Object.defineProperty(result, 'representatives', {
-    enumerable: true,
-    configurable: true,
-    get(): RipsRepresentative[] {
-      if (representatives === undefined) {
-        representatives = materializeRepresentatives(result.pairs as PersistencePair[], flat);
-      }
-      return representatives;
-    },
-    set(value: RipsRepresentative[]) {
-      Object.defineProperty(result, 'representatives', {
-        value,
-        writable: true,
-        enumerable: true,
-        configurable: true
-      });
-    }
-  });
-  Object.defineProperty(result, 'flatRepresentatives', { value: flat, enumerable: false });
-  return result as unknown as RipsRepresentativesResult;
 }
 
-
-/** Vertex ids the volume-optimal-cycle engine takes (an `int`). */
-const MIN_VERTEX_ID = -2147483648;
-const MAX_VERTEX_ID = 2147483647;
-
-/**
- * The witness builder's result as feat/witness-voc returns it: the object
- * fields, `simplices` built from the typed arrays on first read, and the
- * arrays themselves as the non-enumerable `flat`.
- */
-function witnessObjectResult(flat: FlatSimplices): AlphaComplexResult & { readonly flat: FlatSimplices } {
-  const stats = flatComplexStats(flat);
-  let simplices: Simplex[] | undefined;
-  const result = {} as Record<string, unknown>;
-  // Same enumerable key order as the object form: simplices first.
-  Object.defineProperty(result, 'simplices', {
-    enumerable: true,
-    configurable: true,
-    get(): Simplex[] {
-      if (simplices === undefined) simplices = materialize(flat);
-      return simplices;
-    },
-    set(value: Simplex[]) {
-      Object.defineProperty(result, 'simplices', { value, writable: true, enumerable: true, configurable: true });
-    }
-  });
-  result.vertices = stats.vertices;
-  result.dimension = stats.dimension;
-  result.dimensionCounts = stats.dimensionCounts;
-  Object.defineProperty(result, 'flat', { value: flat, enumerable: false });
-  return result as unknown as AlphaComplexResult & { readonly flat: FlatSimplices };
-}
-
-/** What the volume-optimal-cycle methods take: a simplex list or its flat form. */
-export type VolumeOptimalCycleInput = Simplex[] | FlatSimplices | { readonly flat: FlatSimplices };
-
-function volumeOptimalCycleInputSize(complex: VolumeOptimalCycleInput): number {
-  if (Array.isArray(complex)) return complex.length;
-  const flat = 'flat' in complex ? complex.flat : complex;
-  return flat.filtrations.length;
-}
-
-/**
- * The complex as the three arrays the wasm side copies in one go. A simplex
- * list is packed here: vertex ids must be integers that fit an `int` (embind
- * used to truncate 1.5 to 1 and wrap 2^31 to -2^31); values are copied as
- * they are, and the engine refuses non-finite ones. Flat arrays pass through;
- * the engine checks their offsets.
- */
-function volumeOptimalCycleFlatInput(complex: VolumeOptimalCycleInput): FlatSimplices {
-  if (!Array.isArray(complex)) return 'flat' in complex ? complex.flat : complex;
-  const n = complex.length;
-  const offsets = new Uint32Array(n + 1);
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    const vertices = (complex[i] as Partial<Simplex> | undefined)?.vertices;
-    if (!Array.isArray(vertices)) {
-      throw validationError(`simplices[${i}].vertices must be an array of vertex ids`);
-    }
-    total += vertices.length;
-    offsets[i + 1] = total;
-  }
-  const vertices = new Int32Array(total);
-  const filtrations = new Float64Array(n);
-  let at = 0;
-  for (let i = 0; i < n; i++) {
-    const simplex = complex[i]!;
-    const ids = simplex.vertices;
-    for (let j = 0; j < ids.length; j++) {
-      const v = ids[j];
-      if (!Number.isInteger(v) || (v as number) < MIN_VERTEX_ID || (v as number) > MAX_VERTEX_ID) {
-        throw validationError(
-          `simplices[${i}].vertices[${j}] must be an integer in [${MIN_VERTEX_ID}, ${MAX_VERTEX_ID}], got ${String(v)}`
-        );
-      }
-      vertices[at++] = v as number;
-    }
-    filtrations[i] = simplex.filtration;
-  }
-  return { vertices, offsets, filtrations };
-}
-
-/** Rows of `width` ids from flat `values`, simplices [from, to). */
-function idRows(values: Int32Array, from: number, to: number, width: number): number[][] {
-  const out: number[][] = [];
-  for (let s = from; s < to; s++) {
-    const row: number[] = [];
-    for (let j = s * width; j < (s + 1) * width; j++) row.push(values[j]!);
-    out.push(row);
-  }
-  return out;
-}
-
-/** The typed-array batch of volumeOptimalCycle(s)Flat as result objects. */
-function volumeOptimalCycleResults(raw: any): VolumeOptimalCycleResult[] {
-  const count: number = raw.count;
-  const ambientDim: number = raw.ambientDim;
-  const births: Float64Array = raw.births;
-  const deaths: Float64Array = raw.deaths;
-  const found: Uint8Array = raw.found;
-  const volumeOffsets: Uint32Array = raw.volumeOffsets;
-  const boundaryOffsets: Uint32Array = raw.boundaryOffsets;
-  const vertexOffsets: Uint32Array = raw.cycleVertexOffsets;
-  const cycleVertices: Int32Array = raw.cycleVertices;
-  const out: VolumeOptimalCycleResult[] = [];
-  for (let r = 0; r < count; r++) {
-    out.push({
-      dimension: raw.dimension,
-      birth: births[r]!,
-      death: deaths[r]!,
-      cycleVertices: Array.from(cycleVertices.subarray(vertexOffsets[r]!, vertexOffsets[r + 1]!)),
-      cycleSimplices: idRows(raw.boundaryVertices, boundaryOffsets[r]!, boundaryOffsets[r + 1]!, ambientDim),
-      volumeSimplices: idRows(raw.volumeVertices, volumeOffsets[r]!, volumeOffsets[r + 1]!, ambientDim + 1),
-      found: found[r] === 1,
-      method: 'merge_tree'
-    });
-  }
-  return out;
+/** The typed-array batch of volumeOptimalCycle(s)Flat as the result type. */
+function cyclesOf(raw: any): VolumeOptimalCycles {
+  return {
+    dimension: raw.dimension,
+    method: 'merge_tree',
+    births: raw.births,
+    deaths: raw.deaths,
+    found: raw.found,
+    volumeOffsets: raw.volumeOffsets,
+    volumeVertices: raw.volumeVertices,
+    boundaryOffsets: raw.boundaryOffsets,
+    boundaryVertices: raw.boundaryVertices,
+    cycleVertexOffsets: raw.cycleVertexOffsets,
+    cycleVertices: raw.cycleVertices
+  };
 }
 
 /**
@@ -806,42 +625,6 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Convert an Emscripten VectorSimplexData into plain JS Simplex objects.
-   *
-   * SimplexData is an embind class binding, so vector.get(i) returns an owned
-   * handle to a C++ copy, and reading its `vertices` property copies the
-   * underlying std::vector<int> into another owned handle. Both must be
-   * deleted after use or the WASM heap leaks (two C++ objects per simplex
-   * per call). Does NOT delete the vector itself; the caller owns it.
-   */
-  private convertVectorSimplexData(simplicesVector: any): Simplex[] {
-    const simplices: Simplex[] = [];
-    const size = simplicesVector.size();
-    for (let i = 0; i < size; i++) {
-      const simplexData = simplicesVector.get(i);
-      try {
-        const verticesVector = simplexData.vertices;
-        try {
-          const vertices: number[] = [];
-          const numVertices = verticesVector.size();
-          for (let j = 0; j < numVertices; j++) {
-            vertices.push(verticesVector.get(j));
-          }
-          simplices.push({
-            vertices,
-            filtration: simplexData.filtration
-          });
-        } finally {
-          verticesVector.delete();
-        }
-      } finally {
-        simplexData.delete();
-      }
-    }
-    return simplices;
-  }
-
-  /**
    * The weighted alpha complex of 3D points with weights, as typed arrays.
    *
    * Filtration values are SQUARED radii. Without a cutoff, near-degenerate
@@ -984,78 +767,39 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Compute Čech complex from point cloud. Uses the minimal enclosing ball
-   * (MEB) radius for filtration (exact geometry).
+   * The Čech complex of a point cloud, as typed arrays: every vertex set
+   * whose minimal enclosing ball (MEB) has radius `<= maxRadius`, up to
+   * `maxSimplexDimension`, valued by that radius (exact geometry; a radius,
+   * not squared), in GUDHI's simplex-tree order.
    *
-   * This is the full Čech complex: every vertex set whose enclosing ball is
-   * within `maxRadius`, up to `maxSimplexDimension`, which grows
-   * combinatorially. For its persistence on points in dimension 1 to 3 use
-   * `computeCechPipeline` (or `computeDelaunayCechComplex`): the same diagram
-   * from the Delaunay–Čech complex, a far smaller one.
-   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * This is the full Čech complex, which grows combinatorially. For its
+   * persistence on points in dimension 1 to 3 use `computeCechPipeline` (or
+   * `computeDelaunayCechComplex`): the same diagram from the Delaunay–Čech
+   * complex, a far smaller one. Where the input's ties are not exact in
+   * double precision a face can come out one ulp above a coface, which
+   * `computePersistence` refuses (WASM_HONESTY.md, row "Čech: filtration
+   * monotonicity").
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...] (a plain array or a Float64Array)
    * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
    * @param maxRadius Maximum MEB radius threshold
    * @param maxSimplexDimension Maximum simplex dimension (default: 3)
    */
   computeCechComplex(
-    points: number[],
+    points: number[] | Float64Array,
     dimension: number,
     maxRadius: number,
     maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  ): ComplexResult {
+    this.flatModule();
     this.cechArgs(points, dimension, maxRadius);
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = this.module.computeCechComplex(
-        vectorPoints,
-        dimension,
-        maxRadius,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      // Analyze results
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Čech complex computation failed: ${message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+    return this.runFlat(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
   }
 
   /**
-   * Compute the Delaunay–Čech complex of points in dimension 1, 2 or 3: every
-   * face of the Delaunay triangulation, valued by the radius of the smallest
-   * ball enclosing its vertices — for a simplex of both complexes, the radius
+   * The Delaunay–Čech complex of points in dimension 1, 2 or 3, as typed
+   * arrays (GUDHI's filtration order): every face of the Delaunay
+   * triangulation, valued by the radius of the smallest ball enclosing its
+   * vertices — for a simplex of both complexes, the radius
    * `computeCechComplex` gives it, bit for bit. Its persistence diagram is
    * the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), from a far
    * smaller complex; `computeCechPipeline` and `buildCechComplexHandle` use
@@ -1078,50 +822,10 @@ export class GudhiPersistentCohomology {
     dimension: number,
     maxRadius: number,
     maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  ): ComplexResult {
+    this.flatModule();
     this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (let i = 0; i < points.length; i++) {
-        vectorPoints.push_back(points[i]);
-      }
-
-      simplicesVector = this.module.computeDelaunayCechComplex(
-        vectorPoints,
-        dimension,
-        maxRadius,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Delaunay–Čech complex computation failed: ${message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+    return this.runFlat(FLAT_ENTRIES.delaunayCech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
   }
 
   /**
@@ -1211,6 +915,7 @@ export class GudhiPersistentCohomology {
    * @param maxSimplexDimension Maximum simplex dimension (default: 2)
    * @param maxFiltration Optional cutoff on the filtration value, in the same
    *        Rips-comparable units as the output. Omit for no cutoff.
+   * @returns The complex as typed arrays, in GUDHI's simplex-tree order.
    */
   computeEllipsoidCechComplex(
     points: number[],
@@ -1219,58 +924,14 @@ export class GudhiPersistentCohomology {
     axesMode: EllipsoidAxesMode,
     maxSimplexDimension: number = 2,
     maxFiltration?: number
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  ): ComplexResult {
+    this.flatModule();
     const axesRatio = this.ellipsoidComplexArgs(
       points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
     );
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = (this.module as any).computeEllipsoidCechComplex(
-        vectorPoints,
-        dimension,
-        neighborhoodSize,
-        axesRatio,
-        maxSimplexDimension,
-        maxFiltration ?? 0
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(
-        `Ellipsoidal Čech complex computation failed: ${message}`
-      );
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+    return this.runFlat(FLAT_ENTRIES.ellipsoidCech, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
   }
 
   /**
@@ -1654,9 +1315,9 @@ export class GudhiPersistentCohomology {
    * `Euclidean_witness_complex` semantics. The strong witness complex is not
    * wired up.
    *
-   * The complex comes back as typed arrays (`.flat`: vertices, offsets,
-   * filtrations, in GUDHI's filtration order); `.simplices` is built from them
-   * on first read.
+   * The complex comes back as typed arrays `{ vertices, offsets,
+   * filtrations }` in GUDHI's filtration order (`materialize()` gives the
+   * `Simplex[]`).
    *
    * Note: vertex ids in the returned simplices index into the internally
    * chosen landmark subset, in landmark-selection order -- not into the
@@ -1676,7 +1337,7 @@ export class GudhiPersistentCohomology {
     numLandmarks: number,
     maxAlphaSquare: number,
     maxSimplexDimension: number = 3
-  ): AlphaComplexResult & { readonly flat: FlatSimplices } {
+  ): ComplexResult {
     const module = this.flatModule();
     requireFiniteNumbers(points, 'points');
 
@@ -1709,15 +1370,13 @@ export class GudhiPersistentCohomology {
     // One call; the points go in as one bulk copy and the complex comes back
     // as three typed arrays, so no embind handle is allocated.
     return this.callFlat('Euclidean witness complex computation failed', () =>
-      witnessObjectResult(
-        flatOf(
-          module.euclideanWitnessComplexFlat(
-            points,
-            dimension,
-            numLandmarks,
-            maxAlphaSquare,
-            maxSimplexDimension
-          )
+      flatOf(
+        module.euclideanWitnessComplexFlat(
+          points,
+          dimension,
+          numLandmarks,
+          maxAlphaSquare,
+          maxSimplexDimension
         )
       )
     );
@@ -2074,6 +1733,10 @@ export class GudhiPersistentCohomology {
    * @param modulus Prime coefficient field, in [2, 46337] (default 2).
    * @param options `{ kind: 'cycles' | 'cocycles', dimensions?: number[] }`;
    *   `dimensions` defaults to `0..maxDim` and `[]` returns the diagram alone.
+   * @returns `RipsRepresentatives`: the pairs as a Float64Array
+   *   `[dimension, birth, death] * m` and the representatives as typed
+   *   arrays (`materialize(result)` gives the `RipsRepresentative[]`,
+   *   `materialize(result.pairs)` the pairs).
    */
   computeRipsPersistenceWithRepresentatives(
     points: number[] | Float64Array,
@@ -2082,7 +1745,7 @@ export class GudhiPersistentCohomology {
     threshold: number = Number.POSITIVE_INFINITY,
     modulus: number = 2,
     options: RipsRepresentativesOptions = {}
-  ): RipsRepresentativesResult {
+  ): RipsRepresentatives {
     const module = this.flatModule();
     requireFiniteNumbers(points, 'points');
     if (!isNumberArray(points) || points.length === 0) {
@@ -2097,7 +1760,7 @@ export class GudhiPersistentCohomology {
     validateRipsDegree(maxDim, threshold, modulus);
     const { kind, mask } = representativeRequest(options, maxDim);
     return this.callFlat('Rips persistence with representatives failed', () =>
-      representativesResult(
+      representativesOf(
         module.ripsRepresentativesFlat(points, dimension, maxDim, threshold, modulus, kind === 'cocycles' ? 1 : 0, mask),
         kind
       )
@@ -2117,7 +1780,7 @@ export class GudhiPersistentCohomology {
     threshold: number = Number.POSITIVE_INFINITY,
     modulus: number = 2,
     options: RipsRepresentativesOptions = {}
-  ): RipsRepresentativesResult {
+  ): RipsRepresentatives {
     const module = this.flatModule();
     requireNoNaN(distanceMatrix, 'distanceMatrix');
     if (!isNumberArray(distanceMatrix) || distanceMatrix.length === 0) {
@@ -2132,7 +1795,7 @@ export class GudhiPersistentCohomology {
     validateRipsDegree(maxDim, threshold, modulus);
     const { kind, mask } = representativeRequest(options, maxDim);
     return this.callFlat('Rips persistence with representatives from distance matrix failed', () =>
-      representativesResult(
+      representativesOf(
         module.ripsRepresentativesFromDistanceMatrixFlat(
           distanceMatrix, numPoints, maxDim, threshold, modulus, kind === 'cocycles' ? 1 : 0, mask
         ),
@@ -2841,24 +2504,30 @@ export class GudhiPersistentCohomology {
    * complexes). Does not implement the general-q L1 LP or stable volumes.
    * Infinite-death pairs have no volume-optimal cycle and throw.
    *
-   * The complex can be a `Simplex[]`, flat arrays (`FlatSimplices`) or a
-   * flat builder result (anything with `.flat`, e.g.
-   * `computeWeightedAlphaComplexFlat(points)`); it crosses into wasm as three
-   * typed arrays. Only the matching pair's volume is built.
+   * The complex is typed arrays, as the builders return them (e.g.
+   * `computeWeightedAlphaComplex(points)` as it comes), or the same three
+   * arrays as number arrays; `flatten()` turns a `Simplex[]` into one. The
+   * engine orders and checks it itself (face-closed, values non-decreasing
+   * from face to coface, the first listing of a repeated vertex set kept).
+   * Only the matching pair's volume is built.
    *
-   * @param simplices Filtered simplices (vertices + filtration), or their flat form
+   * @param complex The complex, `{ vertices, offsets, filtrations }`
    * @param ambientDim Ambient dimension n (homology dimension is n − 1)
    * @param birth Target birth filtration value
    * @param death Target death filtration value (must be finite)
+   * @returns One result as `VolumeOptimalCycles` typed arrays: the pair's
+   *   cycle, or the target echoed with `found[0] === 0`
+   *   (`materialize(result)[0]` is the `VolumeOptimalCycleResult`).
    */
   computeVolumeOptimalCycle(
-    simplices: VolumeOptimalCycleInput,
+    complex: ComplexLike,
     ambientDim: number,
     birth: number,
     death: number
-  ): VolumeOptimalCycleResult {
+  ): VolumeOptimalCycles {
     const module = this.flatModule();
-    if (volumeOptimalCycleInputSize(simplices) === 0) {
+    const flat = flatInput(complex, 'complex');
+    if (flat.filtrations.length === 0) {
       throw new Error('Cannot compute volume-optimal cycle from empty complex');
     }
     if (!Number.isInteger(ambientDim) || ambientDim < 1 || ambientDim > 2147483647) {
@@ -2869,35 +2538,44 @@ export class GudhiPersistentCohomology {
         'Volume-optimal cycles require finite birth and death (infinite-death pairs have no volume)'
       );
     }
-    const flat = volumeOptimalCycleFlatInput(simplices);
     return this.callFlat('Volume-optimal cycle computation failed', () =>
-      volumeOptimalCycleResults(
-        module.volumeOptimalCycleFlat(flat.vertices, flat.offsets, flat.filtrations, ambientDim, birth, death)
-      )[0]!
+      cyclesOf(module.volumeOptimalCycleFlat(flat.vertices, flat.offsets, flat.filtrations, ambientDim, birth, death))
     );
   }
 
   /**
    * Experimental: all finite (ambientDim − 1) volume-optimal cycles from the
-   * merge-tree (Obayashi 2018 Algorithm 3), sorted by (birth, death). Takes
-   * the same complex forms as computeVolumeOptimalCycle.
+   * merge-tree (Obayashi 2018 Algorithm 3), sorted by (birth, death), as
+   * `VolumeOptimalCycles` typed arrays (`materialize()` gives the
+   * `VolumeOptimalCycleResult[]`). Takes the complex as
+   * computeVolumeOptimalCycle does; an empty complex has no cycle.
    */
   computeVolumeOptimalCyclesMergeTree(
-    simplices: VolumeOptimalCycleInput,
+    complex: ComplexLike,
     ambientDim: number
-  ): VolumeOptimalCycleResult[] {
+  ): VolumeOptimalCycles {
     const module = this.flatModule();
     if (!Number.isInteger(ambientDim) || ambientDim < 1 || ambientDim > 2147483647) {
       throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
     }
-    if (volumeOptimalCycleInputSize(simplices) === 0) {
-      return [];
+    const flat = flatInput(complex, 'complex');
+    if (flat.filtrations.length === 0) {
+      return {
+        dimension: ambientDim - 1,
+        method: 'merge_tree',
+        births: new Float64Array(0),
+        deaths: new Float64Array(0),
+        found: new Uint8Array(0),
+        volumeOffsets: Uint32Array.of(0),
+        volumeVertices: new Int32Array(0),
+        boundaryOffsets: Uint32Array.of(0),
+        boundaryVertices: new Int32Array(0),
+        cycleVertexOffsets: Uint32Array.of(0),
+        cycleVertices: new Int32Array(0)
+      };
     }
-    const flat = volumeOptimalCycleFlatInput(simplices);
     return this.callFlat('Volume-optimal cycles (merge-tree) failed', () =>
-      volumeOptimalCycleResults(
-        module.volumeOptimalCyclesFlat(flat.vertices, flat.offsets, flat.filtrations, ambientDim)
-      )
+      cyclesOf(module.volumeOptimalCyclesFlat(flat.vertices, flat.offsets, flat.filtrations, ambientDim))
     );
   }
 
@@ -3317,18 +2995,6 @@ export class GudhiPersistentCohomology {
     return this.runHandle(FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras);
   }
 
-  /** Same complex as `computeCechComplex` (the full Čech complex), returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`). */
-  computeCechComplexFlat(
-    points: number[] | Float64Array,
-    dimension: number,
-    maxRadius: number,
-    maxSimplexDimension: number = 3
-  ): LazyComplexResult {
-    this.flatModule();
-    this.cechArgs(points, dimension, maxRadius);
-    return this.runFlat(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
-  }
-
   /**
    * Persistence of the Čech complex in one wasm call. For points in dimension
    * 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the
@@ -3355,7 +3021,7 @@ export class GudhiPersistentCohomology {
     maxSimplexDimension: number = 3,
     coeffField: number = 2,
     options: PipelineOptions = {}
-  ): PipelineFlatResult {
+  ): PipelineResult {
     this.flatModule();
     this.cechArgs(points, dimension, maxRadius);
     return this.runPipeline(
@@ -3373,18 +3039,6 @@ export class GudhiPersistentCohomology {
     this.flatModule();
     this.cechArgs(points, dimension, maxRadius);
     return this.runHandle(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
-  }
-
-  /** Same complex as `computeDelaunayCechComplex`, returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`). */
-  computeDelaunayCechComplexFlat(
-    points: number[] | Float64Array,
-    dimension: number,
-    maxRadius: number,
-    maxSimplexDimension: number = 3
-  ): ComplexResult {
-    this.flatModule();
-    this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
-    return this.runFlat(FLAT_ENTRIES.delaunayCech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
   }
 
   /** `computeDelaunayCechComplex` + `computePersistence` in one wasm call: the Čech diagram of points in dimension 1 to 3. The complex is copied out only with `{ withSimplices: true }`. */
@@ -3454,24 +3108,6 @@ export class GudhiPersistentCohomology {
     ], noExtras);
   }
 
-  /** Same complex as `computeEllipsoidCechComplex`, returned as typed arrays `{ vertices, offsets, filtrations }` (`materialize()` gives the `Simplex[]`). */
-  computeEllipsoidCechComplexFlat(
-    points: number[],
-    dimension: number,
-    neighborhoodSize: number,
-    axesMode: EllipsoidAxesMode,
-    maxSimplexDimension: number = 2,
-    maxFiltration?: number
-  ): LazyComplexResult {
-    this.flatModule();
-    const axesRatio = this.ellipsoidComplexArgs(
-      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
-    );
-    return this.runFlat(FLAT_ENTRIES.ellipsoidCech, [
-      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
-    ], noExtras);
-  }
-
   /** `computeEllipsoidCechComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`. */
   computeEllipsoidCechPipeline(
     points: number[],
@@ -3482,7 +3118,7 @@ export class GudhiPersistentCohomology {
     maxFiltration?: number,
     coeffField: number = 2,
     options: PipelineOptions = {}
-  ): PipelineFlatResult {
+  ): PipelineResult {
     this.flatModule();
     const axesRatio = this.ellipsoidComplexArgs(
       points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
@@ -3635,12 +3271,6 @@ export interface PipelineResult<E extends object = object> {
   /** Builder extras (mosaic, boxes, diagnostics), always present. */
   extras: E;
 }
-
-/**
- * @deprecated The name the Čech builders' Pipeline methods still declare
- * (they belong to another branch); it is `PipelineResult`.
- */
-export type PipelineFlatResult<E extends object = object> = PipelineResult<E>;
 
 /** k-fold extras: the k-subset of the input each mosaic vertex stands for, and the diagnostics. */
 export interface KFoldExtras {

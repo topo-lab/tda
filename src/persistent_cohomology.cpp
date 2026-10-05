@@ -194,7 +194,9 @@ class Result {
 /// on failure. toVal() copies it out as one JS object of typed arrays:
 ///   pairs: Float64Array [dimension, birth, death] * m
 ///   pairIndex: Uint32Array, simplexOffsets / vertexOffsets: Uint32Array
-///   (count + 1 each), vertices: Uint32Array, coefficients: Int32Array
+///   (count + 1 each), vertices: Int32Array (point indices, below 2^31, the
+///   Rust u32 ids read as int32 like every vertex array of the API),
+///   coefficients: Int32Array
 class RepsResult {
  public:
   explicit RepsResult(TdaRepsResult r) : r_(r) {
@@ -222,7 +224,7 @@ class RepsResult {
     out.set("pairIndex", copy("Uint32Array", pair, count));
     out.set("simplexOffsets", copy("Uint32Array", simplex_offsets, count + 1));
     out.set("vertexOffsets", copy("Uint32Array", vertex_offsets, count + 1));
-    out.set("vertices", copy("Uint32Array", vertices, num_vertices));
+    out.set("vertices", copy("Int32Array", reinterpret_cast<const std::int32_t*>(vertices), num_vertices));
     out.set("coefficients", copy("Int32Array", r_.coefficients, r_.coefficients_len));
     return out;
   }
@@ -415,27 +417,6 @@ void fillSimplexTree(SimplexTree& simplex_tree, SimplexRange simplices) {
   }
 }
 
-/// One extraction for every builder: build*Tree() constructs the simplex
-/// tree, the object entry points are extractSimplexData(build*Tree(...)), and
-/// the typed-array entry points read the same tree (see FLAT TYPED-ARRAY ABI).
-std::vector<SimplexData> extractSimplexData(const SimplexTree& simplex_tree) {
-  std::vector<SimplexData> result;
-  result.reserve(simplex_tree.num_simplices());
-
-  for (const auto& f_simplex : simplex_tree.filtration_simplex_range()) {
-    std::vector<int> vertices;
-    const auto vertex_range = simplex_tree.simplex_vertex_range(f_simplex);
-    vertices.reserve(std::distance(vertex_range.begin(), vertex_range.end()));
-
-    for (const auto vertex : vertex_range) {
-      vertices.push_back(static_cast<int>(vertex));
-    }
-
-    result.emplace_back(std::move(vertices), simplex_tree.filtration(f_simplex));
-  }
-
-  return result;
-}
 
 }  // namespace
 
@@ -449,8 +430,8 @@ namespace {
 /// arrays and, over the simplices kept (at or below the cutoff, up to the
 /// dimension cap), the order GUDHI's simplex tree lists them in. The weighted
 /// alpha complex and the Delaunay–Čech complex (src/geom/delaunay_cech.hpp)
-/// are held this way: their object, flat, fused and handle forms all read
-/// it; none builds a simplex tree, and persistence runs the reducer in
+/// are held this way: their flat, fused and handle forms all read it; none
+/// builds a simplex tree, and persistence runs the reducer in
 /// src/geom/twist_persistence.hpp, which lists the same pairs as GUDHI's
 /// cohomology on that tree does. Both builders emit exactly monotone values
 /// (an ascending repair sweep), so the cutoff keeps the complex closed.
@@ -529,8 +510,9 @@ BulkComplex buildWeightedAlpha3D(
   return built;
 }
 
-/// A bulk complex as the object entry points return it: GUDHI's filtration
-/// order, each simplex's vertices in decreasing order.
+/// A bulk complex as an embind vector of {vertices, filtration} (for
+/// computeWeightedAlphaComplex3D): GUDHI's filtration order, each simplex's
+/// vertices in decreasing order.
 std::vector<SimplexData> simplexDataOf(const BulkComplex& built) {
   std::vector<SimplexData> result;
   result.reserve(built.size());
@@ -668,14 +650,6 @@ SimplexTree buildCechTree(
   return simplex_tree;
 }
 
-std::vector<SimplexData> computeCechComplex(
-    const std::vector<double>& points,
-    int dimension,
-    double max_radius,
-    int max_simplex_dimension = 3) {
-  return extractSimplexData(
-      buildCechTree(points, dimension, max_radius, max_simplex_dimension));
-}
 
 //=============================================================================
 // DELAUNAY–ČECH COMPLEX (points in dimension 1, 2 or 3)
@@ -724,13 +698,6 @@ BulkComplex buildDelaunayCech(
   return built;
 }
 
-std::vector<SimplexData> computeDelaunayCechComplex(
-    const std::vector<double>& points,
-    int dimension,
-    double max_radius,
-    int max_simplex_dimension = 3) {
-  return simplexDataOf(buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension));
-}
 
 /// The Čech Pipeline and Handle on points in dimension 1 to 3: the Čech
 /// entry points' own checks and messages first, then the Delaunay–Čech
@@ -929,17 +896,6 @@ SimplexTree buildEllipsoidCechTree(
   return simplex_tree;
 }
 
-std::vector<SimplexData> computeEllipsoidCechComplex(
-    const std::vector<double>& points,
-    int dimension,
-    int neighborhood_size,
-    double axes_ratio,
-    int max_simplex_dimension = 2,
-    double max_filtration = 0.0) {
-  return extractSimplexData(buildEllipsoidCechTree(
-      points, dimension, neighborhood_size, axes_ratio, max_simplex_dimension,
-      max_filtration));
-}
 
 /// Fitted ellipsoid geometry, for renderers that want to draw the ellipsoids
 /// rather than the complex. Returns a flat array with one record per input
@@ -2514,8 +2470,9 @@ std::vector<double> doublesIn(const val& array) {
   return emscripten::convertJSArrayToNumberVector<double>(array);
 }
 
-/// The simplex tree in filtration order, same order and same per-simplex
-/// vertex order as extractSimplexData, as three typed arrays.
+/// The simplex tree in GUDHI's filtration order (filtration_simplex_range,
+/// each simplex's vertices as simplex_vertex_range lists them, decreasing), as
+/// three typed arrays.
 val simplicesOf(const SimplexTree& simplex_tree) {
   const auto& range = simplex_tree.filtration_simplex_range();
   std::size_t total_vertices = 0;
@@ -2841,8 +2798,9 @@ val handleResult(Built built, bool extra_flag = false) {
 }  // namespace flatabi
 
 // ---- builders: flat / pipeline / handle -----------------------------------
-// Same validation and same tree construction as the legacy entry points (they
-// share build*Tree); only the input copy and the result shape differ.
+// The three forms of a builder share its build*Tree / build* function, so
+// they validate the same way and hold the same complex; only the input copy
+// and the result shape differ.
 
 namespace {
 
@@ -2906,8 +2864,9 @@ emscripten::val ripsComplexFromMatrixFlat(const emscripten::val& matrix, int num
   rustcore::Complex complex = ripsFromMatrix(matrix, num_points, max_edge_length, max_simplex_dimension);
   return flatabi::simplicesOf(complex);
 }
-// Weighted alpha: same validation and same complex as the legacy entry
-// point (buildWeightedAlpha3D), same result shapes as the tree builders.
+// Weighted alpha: one builder (buildWeightedAlpha3D) for the flat, fused and
+// handle forms and for computeWeightedAlphaComplex3D, same result shapes as
+// the tree builders.
 emscripten::val weightedAlphaComplexFlat(const emscripten::val& coords,
                                          double max_squared_radius) {
   return flatabi::simplicesOf(
@@ -3092,8 +3051,7 @@ emscripten::val boxFiltrationHandle(const emscripten::val& points, int dimension
       include_box_extents);
 }
 
-// Euclidean witness complex: flat result only (typed arrays are its primary
-// form; there is no object form any more).
+// Euclidean witness complex: the typed arrays are its only form.
 emscripten::val euclideanWitnessComplexFlat(const emscripten::val& points, int dimension,
                                             int num_landmarks, double max_alpha_square,
                                             int max_simplex_dimension) {
@@ -3371,16 +3329,8 @@ EMSCRIPTEN_BINDINGS(gudhi_comprehensive_module) {
   function("ripsRepresentativesFlat", &ripsRepresentativesFlat);
   function("ripsRepresentativesFromDistanceMatrixFlat", &ripsRepresentativesFromDistanceMatrixFlat);
 
-  // Čech Complex
-  function("computeCechComplex", &computeCechComplex);
-  // Delaunay–Čech Complex (points in dimension 1 to 3; the Čech diagram)
-  function("computeDelaunayCechComplex", &computeDelaunayCechComplex);
-
   // Ellipsoid geometry (the ellipsoids both ellipsoid complexes fit)
   function("computeEllipsoidGeometry", &computeEllipsoidGeometry);
-  // Ellipsoidal Čech Complex (a TRUE NERVE: ellipsoids are convex, so the cover
-  // is good and the nerve lemma applies at every radius)
-  function("computeEllipsoidCechComplex", &computeEllipsoidCechComplex);
   // Wing geometry (the wings computeWingComplex builds)
   function("computeWingGeometry", &computeWingGeometry);
 

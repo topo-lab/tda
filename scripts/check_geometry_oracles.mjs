@@ -9,7 +9,7 @@ const cases=[];
 try {
   for(const dimension of [2,3]) for(const mode of [1,3,'pca']) {
     const points=Array.from({length:6*dimension},()=>rnd()*2-1);
-    cases.push({kind:'ellipsoid',k:5,mode,geometry:engine.computeEllipsoidGeometry(points,dimension,5,mode),simplices:engine.computeEllipsoidCechComplex(points,dimension,5,mode,3,100).simplices,rips_simplices:materialize(engine.computeEllipsoidRipsComplex(points,dimension,5,mode,3,100))});
+    cases.push({kind:'ellipsoid',k:5,mode,geometry:engine.computeEllipsoidGeometry(points,dimension,5,mode),simplices:materialize(engine.computeEllipsoidCechComplex(points,dimension,5,mode,3,100)),rips_simplices:materialize(engine.computeEllipsoidRipsComplex(points,dimension,5,mode,3,100))});
   }
   for(const q of [.3,.8]) for(const theta of [.4,.8]) {
     const points=Array.from({length:12},()=>rnd()*2-1), normals=Array.from({length:6},()=>{const a=rnd()*2*Math.PI;return [Math.cos(a),Math.sin(a)];}).flat();

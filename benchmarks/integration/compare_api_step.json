@@ -1,0 +1,15 @@
+{
+ "base": "dist of 0e5d872c",
+ "next": "dist of the API step",
+ "checks": {
+  "cech": 91,
+  "delaunayCech": 81,
+  "ellipsoidCech": 12,
+  "witness": 8,
+  "voc": 75,
+  "representatives": 74
+ },
+ "arraysCompared": 1489,
+ "valuesCompared": 2873921,
+ "refusals": 27
+}

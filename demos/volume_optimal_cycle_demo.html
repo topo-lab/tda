@@ -153,7 +153,7 @@
   </div>
 
   <script type="module">
-    import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+    import { GudhiPersistentCohomology, flatten, materialize } from '../dist/persistent_cohomology.js';
 
     const PRESETS = {
       triangle: {
@@ -386,10 +386,11 @@
         await ensureInit();
         currentPreset = presetSelect.value;
         const preset = PRESETS[currentPreset];
-        cycles = gudhi.computeVolumeOptimalCyclesMergeTree(
-          preset.simplices,
+        // typed arrays in (flatten) and out (materialize gives the objects)
+        cycles = materialize(gudhi.computeVolumeOptimalCyclesMergeTree(
+          flatten(preset.simplices),
           preset.ambientDim
-        );
+        ));
         fillPairSelect(cycles);
         statusEl.textContent = `OK — ${cycles.length} finite volume-optimal cycle(s).`;
         statusEl.className = 'status ok';

@@ -35,11 +35,11 @@ const GROUPS = [
   {
     title: 'Simplicial complexes',
     blurb:
-      'Builders that return a filtered complex, as typed arrays ' +
-      '(`{ vertices, offsets, filtrations }`; the Čech, ellipsoidal Čech and ' +
-      'witness builders still return `{ simplices }` objects). Read the ' +
-      'filtration convention in each entry before comparing diagrams across ' +
-      'builders: they do not all use the same scale.',
+      'Builders that return a filtered complex as typed arrays ' +
+      '(`{ vertices, offsets, filtrations }`, plus the builder\'s extras; ' +
+      '`materialize()` gives the `Simplex[]`, `flatComplexStats()` the counts). ' +
+      'Read the filtration convention in each entry before comparing diagrams ' +
+      'across builders: they do not all use the same scale.',
     methods: [
       'computeCechComplex',
       'computeDelaunayCechComplex',
@@ -76,7 +76,8 @@ const GROUPS = [
       'without a complex, with the same core; the values are GUDHI\'s. ' +
       '`computeRipsPersistenceWithRepresentatives*` (Rust core) return the same ' +
       'pairs plus a representative cycle (finite pairs) or cocycle (every pair) ' +
-      'per pair.',
+      'per pair, as typed arrays (`RipsRepresentatives`; `materialize()` gives ' +
+      'the objects).',
     methods: [
       'computeRipsComplex',
       'computeRipsComplexFromDistanceMatrix',
@@ -134,7 +135,9 @@ const GROUPS = [
     blurb:
       'Inverse persistent homology: given a pair, the cycle that bounds the ' +
       'smallest volume. Merge-tree path only — (n-1)-homology on convex ' +
-      'triangulations in R^n.',
+      'triangulations in R^n. The complex goes in as typed arrays (as a builder ' +
+      'returns it; `flatten()` a `Simplex[]`) and the cycles come back as typed ' +
+      'arrays (`VolumeOptimalCycles`; `materialize()` gives the objects).',
     methods: ['computeVolumeOptimalCycle', 'computeVolumeOptimalCyclesMergeTree']
   },
   {
@@ -164,23 +167,18 @@ const GROUPS = [
       '(`{ pairs, complex, extras }`) and copies the complex out only with ' +
       '`{ withSimplices: true }`. `build*Handle` keeps the complex in wasm ' +
       'until `dispose()`; the wasm heap is invisible to the JS collector, so ' +
-      'dispose (or `using`) is the contract and the finalizer is only a net. ' +
-      'The Čech builders\' `*Flat` methods remain until their branch merges ' +
-      'them into the builders.',
+      'dispose (or `using`) is the contract and the finalizer is only a net.',
     methods: [
       'computeRipsPipeline',
       'buildRipsComplexHandle',
       'computeWeightedAlphaPipeline',
       'buildWeightedAlphaComplexHandle',
-      'computeCechComplexFlat',
       'computeCechPipeline',
       'buildCechComplexHandle',
-      'computeDelaunayCechComplexFlat',
       'computeDelaunayCechPipeline',
       'buildDelaunayCechComplexHandle',
       'computeEllipsoidRipsPipeline',
       'buildEllipsoidRipsComplexHandle',
-      'computeEllipsoidCechComplexFlat',
       'computeEllipsoidCechPipeline',
       'buildEllipsoidCechComplexHandle',
       'computeWingPipeline',
@@ -316,15 +314,12 @@ const HONESTY = [
   ['buildKFoldCoverComplexHandle', ['k-fold cover', 'Flat typed-array ABI']],
   ['computeRipsPipeline', ['Rips', 'Flat typed-array ABI']],
   ['buildRipsComplexHandle', ['Rips', 'Flat typed-array ABI']],
-  ['computeCechComplexFlat', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
   ['computeCechPipeline', ['Delaunay–Čech', 'Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
   ['buildCechComplexHandle', ['Delaunay–Čech', 'Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
-  ['computeDelaunayCechComplexFlat', ['Delaunay–Čech', 'Flat typed-array ABI']],
   ['computeDelaunayCechPipeline', ['Delaunay–Čech', 'Flat typed-array ABI']],
   ['buildDelaunayCechComplexHandle', ['Delaunay–Čech', 'Flat typed-array ABI']],
   ['computeEllipsoidRipsPipeline', ['Ellipsoid complex', 'Flat typed-array ABI']],
   ['buildEllipsoidRipsComplexHandle', ['Ellipsoid complex', 'Flat typed-array ABI']],
-  ['computeEllipsoidCechComplexFlat', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
   ['computeEllipsoidCechPipeline', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
   ['buildEllipsoidCechComplexHandle', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
   ['computeWingPipeline', ['Wing', 'Flat typed-array ABI']],
@@ -335,8 +330,8 @@ const HONESTY = [
   ['computeBettiNumbers', ['Betti numbers and curves', 'Persistence of explicit complexes']],
   ['computeBettiCurve', ['Betti numbers and curves', 'Persistence of explicit complexes']],
   ['complexHandleCount', ['Flat typed-array ABI']],
-  ['computeCechComplex', ['Geometry provenance', 'Čech: filtration monotonicity']],
-  ['computeDelaunayCechComplex', ['Delaunay–Čech', 'Geometry provenance']],
+  ['computeCechComplex', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['computeDelaunayCechComplex', ['Delaunay–Čech', 'Geometry provenance', 'Flat typed-array ABI']],
   ['computeWeightedAlphaComplex', ['Alpha', 'Alpha cutoff', 'Geometry provenance']],
   ['computeKFoldCoverComplex', ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses']],
   ['computeRipsComplex', ['Rips', 'Emission order']],
@@ -344,7 +339,7 @@ const HONESTY = [
   ['computeRipsPersistenceWithRepresentatives*', ['Rips', 'Rips representatives']],
   ['computeRipsPersistence*', ['Rips', 'Rust core', 'Rust core: limits']],
   ['computeEllipsoidRipsComplex', ['Ellipsoid complex', 'Ellipsoid solver', 'q = 1 equals Rips']],
-  ['computeEllipsoidCechComplex', ['Ellipsoidal \u010cech complex', 'Ellipsoidal \u010cech solver', 'Ellipsoidal \u010cech: filtration monotonicity']],
+  ['computeEllipsoidCechComplex', ['Ellipsoidal \u010cech complex', 'Ellipsoidal \u010cech solver', 'Ellipsoidal \u010cech: filtration monotonicity', 'Flat typed-array ABI']],
   ['computeEllipsoidGeometry', ['Ellipsoid complex', 'Ellipsoid oracles']],
   ['computeWingComplex', ['Wing']],
   ['computeWingGeometry', ['Wing']],

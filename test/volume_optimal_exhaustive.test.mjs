@@ -1,22 +1,32 @@
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GudhiPersistentCohomology, materialize, flatten } from '../dist/index.js';
+
+// Since the integration of the flat API the volume-optimal-cycle methods take
+// the complex as typed arrays and return typed arrays (VolumeOptimalCycles);
+// these checks were written for Simplex[] in and objects out, so the calls go
+// through flatten() and materialize(). Expected values are unchanged.
+const asComplex = (simplices) => (Array.isArray(simplices) ? flatten(simplices) : simplices);
+const mergeTree = (g, simplices, ambientDim) =>
+  materialize(g.computeVolumeOptimalCyclesMergeTree(asComplex(simplices), ambientDim));
+const singleCycle = (g, simplices, ambientDim, birth, death) =>
+  materialize(g.computeVolumeOptimalCycle(asComplex(simplices), ambientDim, birth, death))[0];
 let engine;
 before(async()=>{engine=new GudhiPersistentCohomology();await engine.initialize();});
 after(()=>engine.dispose());
 const key=s=>[...s].sort((a,b)=>a-b).join(',');
 test('volume scope rejects fractional ambient dimensions and incomplete filtrations',()=>{
   const input=[{vertices:[0],filtration:0},{vertices:[1],filtration:0},{vertices:[0,1],filtration:1}];
-  for(const ambient of [1.5,NaN,Infinity,2**31]) for(const complex of [input,[]]) assert.throws(()=>engine.computeVolumeOptimalCyclesMergeTree(complex,ambient),/positive integer/);
-  assert.deepEqual(engine.computeVolumeOptimalCyclesMergeTree([],2),[]);
-  assert.throws(()=>engine.computeVolumeOptimalCyclesMergeTree([{vertices:[0,1,2],filtration:1}],2),/face-closed/);
-  assert.throws(()=>engine.computeVolumeOptimalCyclesMergeTree(input,0),/positive integer/);
-  assert.throws(()=>engine.computeVolumeOptimalCyclesMergeTree([...input,{vertices:[0,1,2],filtration:2}],1),/exceeds/);
+  for(const ambient of [1.5,NaN,Infinity,2**31]) for(const complex of [input,[]]) assert.throws(()=>mergeTree(engine, complex,ambient),/positive integer/);
+  assert.deepEqual(mergeTree(engine, [],2),[]);
+  assert.throws(()=>mergeTree(engine, [{vertices:[0,1,2],filtration:1}],2),/face-closed/);
+  assert.throws(()=>mergeTree(engine, input,0),/positive integer/);
+  assert.throws(()=>mergeTree(engine, [...input,{vertices:[0,1,2],filtration:2}],1),/exceeds/);
   const descending=[{vertices:[0],filtration:2},{vertices:[1],filtration:0},{vertices:[0,1],filtration:1}];
-  assert.throws(()=>engine.computeVolumeOptimalCyclesMergeTree(descending,1),/nondecreasing/);
+  assert.throws(()=>mergeTree(engine, descending,1),/nondecreasing/);
   // Same vertex set at a later filtration must not create a second dual node.
   const duplicate=[...input,{vertices:[0,1],filtration:2},{vertices:[2],filtration:.5}];
-  assert.deepEqual(engine.computeVolumeOptimalCyclesMergeTree(duplicate,1),engine.computeVolumeOptimalCyclesMergeTree([...input,{vertices:[2],filtration:.5}],1));
+  assert.deepEqual(mergeTree(engine, duplicate,1),mergeTree(engine, [...input,{vertices:[2],filtration:.5}],1));
 });
 function boundary(cells) {
   const out=new Set();
@@ -35,7 +45,7 @@ for(let trial=0;trial<12;trial++) test(`merge-tree volume optimality vs exhausti
   // by rotating their order. Unique H1 endpoints remove pairing ambiguities.
   simplices.filter(s=>s.vertices.length===2).forEach((s,i)=>s.filtration=1+((i+trial)%edges.length)/edges.length);
   const filtration=new Map(simplices.map(s=>[key(s.vertices),s.filtration]));
-  const actual=engine.computeVolumeOptimalCyclesMergeTree(simplices,2);
+  const actual=mergeTree(engine, simplices,2);
   const pairs=materialize(engine.computePersistence(flatten(simplices))).filter(p=>p.dimension===1 && Number.isFinite(p.death));
   assert.equal(actual.length,pairs.length);
   for(const p of pairs) {

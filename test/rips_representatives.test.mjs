@@ -65,7 +65,8 @@
  *  F27 checker blind spots: a broken cycle, the cycle of another bar, a cocycle
  *      missing a simplex or claiming a later death must all be caught ....... checker
  *  F28 JSON / spread of the result showing the typed arrays, or the lazy
- *      representatives not materializing once ................................ shape
+ *      representatives not materializing once (since the flat API: the result
+ *      is the kind and typed arrays, the objects come from materialize()) ...... shape
  *  F29 dimensions = [] costing the representative work or changing pairs ...... options
  *  F30 memory: a long-lived class in a dense filtration (a 2,000-point noisy
  *      circle at the enclosing radius) aborting the module instead of a
@@ -103,12 +104,23 @@ function assertSameDiagram(actual, expected, label) {
   }
 }
 
+/**
+ * A result as the checks below read it. Since the flat API (merged) the
+ * methods return `RipsRepresentatives`, typed arrays only: `materialize()`
+ * gives the pairs and the representatives as the objects these checks were
+ * written for, and the typed arrays are what `flatPairs` and
+ * `flatRepresentatives` were.
+ */
+function shaped(r) {
+  return { kind: r.kind, pairs: materialize(r.pairs), representatives: materialize(r), flatPairs: r.pairs, flatRepresentatives: r };
+}
+
 function run(g, c, kind, dimensions) {
   const options = { kind };
   if (dimensions) options.dimensions = dimensions;
-  return c.input.matrix
+  return shaped(c.input.matrix
     ? g.computeRipsPersistenceWithRepresentativesFromDistanceMatrix(c.input.matrix, c.input.n, c.maxDim, c.threshold, c.modulus, options)
-    : g.computeRipsPersistenceWithRepresentatives(c.input.points, c.input.dim, c.maxDim, c.threshold, c.modulus, options);
+    : g.computeRipsPersistenceWithRepresentatives(c.input.points, c.input.dim, c.maxDim, c.threshold, c.modulus, options));
 }
 
 /** computeRipsPersistence's pairs as objects (it returns a Float64Array since the flat API). */
@@ -299,23 +311,25 @@ describe('Rips representatives: the Rust core against the oracle and the input',
     }
   });
 
-  test('result shape: JSON and spread see plain data; flat arrays are non-enumerable (F28)', () => {
+  test('result shape: the kind and typed arrays, plain data; materialize() builds the objects (F28)', () => {
+    // Since the flat API (merged) the result is RipsRepresentatives: no lazy
+    // object fields, nothing non-enumerable; the objects come from materialize().
     const c = cases().find((x) => x.id === 'octagon/inf');
-    const r = run(g, c, 'cycles');
-    assert.deepEqual(Object.keys(r), ['pairs', 'dimension', 'pairsByDimension', 'essentialCount', 'kind', 'representatives']);
-    assert.ok(r.flatPairs instanceof Float64Array);
-    assert.ok(r.flatRepresentatives.vertices instanceof Uint32Array);
-    assert.ok(r.flatRepresentatives.coefficients instanceof Int32Array);
-    assert.equal(r.representatives, r.representatives, 'materialized once');
-    const json = JSON.parse(JSON.stringify(r));
-    assert.equal(json.representatives.length, r.representatives.length);
-    assert.equal(json.flatPairs, undefined);
-    assert.equal(json.flatRepresentatives, undefined);
-    assert.deepEqual({ ...r }.representatives, r.representatives);
+    const r = g.computeRipsPersistenceWithRepresentatives(c.input.points, c.input.dim, c.maxDim, c.threshold, c.modulus, { kind: 'cycles' });
+    assert.deepEqual(Object.keys(r), ['kind', 'pairs', 'pairIndex', 'simplexOffsets', 'vertexOffsets', 'vertices', 'coefficients']);
+    assert.ok(r.pairs instanceof Float64Array);
+    for (const key of ['pairIndex', 'simplexOffsets', 'vertexOffsets']) assert.ok(r[key] instanceof Uint32Array, key);
+    assert.ok(r.vertices instanceof Int32Array);
+    assert.ok(r.coefficients instanceof Int32Array);
+    // A structured clone (a worker message) and a spread keep every array.
+    const clone = structuredClone(r);
+    for (const key of Object.keys(r)) assert.deepEqual(clone[key], r[key], key);
+    assert.deepEqual(materialize({ ...r }), materialize(r));
+    assert.equal(materialize(r).length, r.pairIndex.length);
     // Typed-array input gives the same result.
     const t = g.computeRipsPersistenceWithRepresentatives(Float64Array.from(c.input.points), 2, 1);
-    assert.deepEqual(Array.from(t.flatPairs), Array.from(r.flatPairs));
-    assert.deepEqual(t.representatives, r.representatives);
+    assert.deepEqual(Array.from(t.pairs), Array.from(r.pairs));
+    assert.deepEqual(materialize(t), materialize(r));
   });
 
   test('ripser.py: its cocycles pass our checker, pair with our cycles, and are cohomologous to ours at the birth (F21)', (t) => {
@@ -328,8 +342,8 @@ describe('Rips representatives: the Rust core against the oracle and the input',
       const F64 = new Filtration(input, { table });
       const F32 = new Filtration(input, { table, round: Math.fround });
       const n = F64.n;
-      const cyc = g.computeRipsPersistenceWithRepresentatives(input.points, input.dim, c.maxdim, Infinity, p, { kind: 'cycles' });
-      const coc = g.computeRipsPersistenceWithRepresentatives(input.points, input.dim, c.maxdim, Infinity, p, { kind: 'cocycles' });
+      const cyc = shaped(g.computeRipsPersistenceWithRepresentatives(input.points, input.dim, c.maxdim, Infinity, p, { kind: 'cycles' }));
+      const coc = shaped(g.computeRipsPersistenceWithRepresentatives(input.points, input.dim, c.maxdim, Infinity, p, { kind: 'cocycles' }));
       // Same diagram, up to ripser.py's float32 values.
       const ours = sortTriples(cyc.pairs.map((q) => [q.dimension, Math.fround(q.birth), q.death === Infinity ? null : Math.fround(q.death)]))
         .filter(([, b, d]) => d === null || d > b);
@@ -469,7 +483,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
 
     test('the noisy circle\'s long H1 bar is a simple loop winding once around the cloud', () => {
       const { points, dim } = dataset('noisy_circle_2d');
-      const r = g.computeRipsPersistenceWithRepresentatives(points, dim, 1, Infinity, 2, { dimensions: [1] });
+      const r = shaped(g.computeRipsPersistenceWithRepresentatives(points, dim, 1, Infinity, 2, { dimensions: [1] }));
       assert.equal(r.representatives.length, 1, 'the fixture is documented H1 = 1');
       const centroid = centroidOf([...Array(points.length / dim).keys()], points, dim);
       const winding = windingNumber(r.representatives[0], points, dim, centroid[0], centroid[1]);
@@ -479,7 +493,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
 
     test('the dogbone\'s two significant H1 bars are simple loops around different holes', () => {
       const { points, dim } = dataset('dogbone_2d');
-      const r = g.computeRipsPersistenceWithRepresentatives(points, dim, 1, Infinity, 2, { dimensions: [1] });
+      const r = shaped(g.computeRipsPersistenceWithRepresentatives(points, dim, 1, Infinity, 2, { dimensions: [1] }));
       const h1 = r.representatives.slice().sort((a, b) => (b.death - b.birth) - (a.death - a.birth));
       const persistence = h1.map((rep) => rep.death - rep.birth);
       assert.ok(h1.length === 2 || persistence[1] > 2 * persistence[2], `no clean gap: ${persistence}`);
@@ -497,7 +511,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
 
     test('the sphere\'s H2 bar is a closed surface of triangles', () => {
       const { points, dim } = dataset('sphere_3d');
-      const r = g.computeRipsPersistenceWithRepresentatives(points, dim, 2, Infinity, 2, { dimensions: [2] });
+      const r = shaped(g.computeRipsPersistenceWithRepresentatives(points, dim, 2, Infinity, 2, { dimensions: [2] }));
       assert.equal(r.representatives.length, 1, 'the fixture is documented H2 = 1');
       const [surface] = r.representatives;
       const F = new Filtration({ points, dim });
@@ -549,7 +563,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
       () => g.computeRipsPersistenceWithRepresentatives(points, 2, 1, Infinity, 2, { kind: 'cocycles', dimensions: [1] }),
       /Rips persistence with representatives failed: input too large: the cohomology reduction of dimension 1 outgrew 256 MiB/
     );
-    const r = g.computeRipsPersistenceWithRepresentatives(points, 2, 1, Infinity, 2, { dimensions: [1] });
+    const r = shaped(g.computeRipsPersistenceWithRepresentatives(points, 2, 1, Infinity, 2, { dimensions: [1] }));
     const plainPairs = sortTriples(materialize(g.computeRipsPersistence(points, 2, 1)).map(triple));
     assertSameDiagram(sortTriples(r.pairs.map(triple)), plainPairs, 'collapsed fallback');
     const F = new Filtration({ points, dim: 2 });
@@ -557,7 +571,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
     assert.deepEqual(checkCycle(F, long, 2), []);
     assert.equal(r.representatives.length, r.pairs.filter((q) => q.dimension === 1 && q.death !== Infinity).length);
     // The module still answers.
-    assert.equal(g.computeRipsPersistenceWithRepresentatives([0, 0, 1, 0], 2, 1).pairs.length, 2);
+    assert.equal(materialize(g.computeRipsPersistenceWithRepresentatives([0, 0, 1, 0], 2, 1).pairs).length, 2);
   });
 
   test('engine refusals keep the method prefix (F26)', () => {

@@ -24,7 +24,9 @@
  *      computeDelaunayCechComplex{,Flat} + computePersistence (the same
  *      complex in the same order, the same pairs in the same order; since the
  *      flat API computePersistence lists its pairs in the documented order,
- *      so the two-call rows compare the same multiset) ............ digests
+ *      so the two-call rows compare the same multiset, and the two builder
+ *      forms are one: computeDelaunayCechComplex returns the typed arrays,
+ *      materialize() the objects) ...................................... digests
  *  E4  degenerate input: duplicates, all points equal, collinear and coplanar
  *      sets, integer, dyadic and BCC lattices are compared bit for bit; inputs
  *      whose ties double precision cannot represent (decimal or rotated
@@ -227,7 +229,7 @@ describe('Delaunay–Čech persistence', () => {
    * input's ties are not exact, so the list is closed that way first.
    */
   function fullCechPairs(points, dim, r, k, p) {
-    return g.computePersistence(closeLikeGudhi(materialize(g.computeCechComplexFlat(points, dim, r, k))), p);
+    return g.computePersistence(closeLikeGudhi(materialize(g.computeCechComplex(points, dim, r, k))), p);
   }
 
   /** Full Čech two-call diagram vs every Delaunay–Čech form; returns the summary. */
@@ -235,8 +237,10 @@ describe('Delaunay–Čech persistence', () => {
     const full = fullCechPairs(points, dim, r, k, p);
     const pipe = g.computeCechPipeline(points, dim, r, k, p, { withSimplices: true });
     const dcPipe = g.computeDelaunayCechPipeline(points, dim, r, k, p, { withSimplices: true });
-    const flat = g.computeDelaunayCechComplexFlat(points, dim, r, k);
-    const object = g.computeDelaunayCechComplex(points, dim, r, k);
+    // computeDelaunayCechComplex{,Flat} are one method since the flat API: the
+    // typed arrays, and their objects through materialize().
+    const flat = g.computeDelaunayCechComplex(points, dim, r, k);
+    const object = { simplices: materialize(flat) };
     const twoCallFlat = g.computePersistence(flat, p);
     const twoCall = g.computePersistence(flatten(object.simplices), p);
     const handle = pairsOfHandle(g.buildDelaunayCechComplexHandle(points, dim, r, k), p);
@@ -418,7 +422,7 @@ describe('Delaunay–Čech persistence', () => {
     const integerLattice = new Set(['integer_grid_2d_6x6', 'integer_grid_3d_3x3x3']);
     for (const c of GUDHI.cases) {
       const r = c.maxRadius ?? Infinity;
-      const complex = { simplices: materialize(g.computeDelaunayCechComplexFlat(c.points, c.dimension, r, c.dimension)) };
+      const complex = { simplices: materialize(g.computeDelaunayCechComplex(c.points, c.dimension, r, c.dimension)) };
       const perDim = (list) => list.reduce((acc, s) => { acc[s.vertices.length - 1] = (acc[s.vertices.length - 1] ?? 0) + 1; return acc; }, []);
       const ours = perDim(complex.simplices);
       const entry = { case: `${c.name} r=${c.maxRadius ?? 'inf'}`, ours, gudhi: c.counts.exact };
@@ -473,7 +477,7 @@ describe('Delaunay–Čech persistence', () => {
   test('E6: points in R^4: the Čech Pipeline and Handle keep the full Čech complex', () => {
     const points = cloud(14, 4, 4444);
     for (const p of [2, 3]) {
-      const flat = g.computeCechComplexFlat(points, 4, 0.7, 3);
+      const flat = g.computeCechComplex(points, 4, 0.7, 3);
       // computePersistence lists the documented order (flat API): the same multiset
       const twoCall = fullCechPairs(points, 4, 0.7, 3, p);
       const pipe = g.computeCechPipeline(points, 4, 0.7, 3, p, { withSimplices: true });
@@ -511,7 +515,6 @@ describe('Delaunay–Čech persistence', () => {
   test('E8: invalid input is refused with a message', () => {
     const forms = [
       ['computeDelaunayCechComplex', (...a) => g.computeDelaunayCechComplex(...a)],
-      ['computeDelaunayCechComplexFlat', (...a) => g.computeDelaunayCechComplexFlat(...a)],
       ['computeDelaunayCechPipeline', (...a) => g.computeDelaunayCechPipeline(...a)],
       ['buildDelaunayCechComplexHandle', (...a) => g.buildDelaunayCechComplexHandle(...a)],
     ];
@@ -534,7 +537,7 @@ describe('Delaunay–Čech persistence', () => {
     assert.deepEqual(one.map((q) => [q.dimension, q.birth, q.death]), [[0, 0, Infinity]]);
     assert.throws(() => g.computeCechPipeline([0.5, 0.5], 2, 1, 2), /Need at least 2 points/);
     // +Infinity: the whole triangulation
-    const all = g.computeDelaunayCechComplexFlat(cloud(30, 2, 5), 2, Infinity, 2);
+    const all = g.computeDelaunayCechComplex(cloud(30, 2, 5), 2, Infinity, 2);
     const vertices = materialize(all).filter((s) => s.vertices.length === 1).length;
     assert.equal(vertices, 30);
     report.checks += 5;

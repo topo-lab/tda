@@ -132,10 +132,10 @@ test('noisy_circle_2d - ellipsoid-Cech (the nerve) finds one H1 loop and holds i
   // the flag complex's (2.459) — with a 3.5 cutoff the loop never dies and the
   // bar comes out essential.
   const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 4.5);
-  const h1 = bars(gudhi.computePersistence(flatten(nerve.simplices), 2), 1);
+  const h1 = bars(gudhi.computePersistence(nerve, 2), 1);
   // Measured (k=8, q=2): 3.3067 [0.278, 3.585], then 0.0474 and 0.0256 -> 69.8x gap.
   const [loop] = assertProminent('noisy_circle_2d/ellipsoid-Cech H1', h1, { threshold: 0.5, count: 1 });
-  assert.strictEqual(essential(gudhi.computePersistence(flatten(nerve.simplices), 2), 1).length, 0);
+  assert.strictEqual(essential(gudhi.computePersistence(nerve, 2), 1).length, 0);
 
   const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 4.5);
   const flagH1 = bars(gudhi.computePersistence(flag, 2), 1);
@@ -162,12 +162,12 @@ test('noisy_circle_2d - Cech vs flag triangle births: equal for most triples, up
   const { points } = await dataset('noisy_circle_2d');
   const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 4.5);
   const flag = { simplices: materialize(gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 4.5)) };
-  assert.strictEqual(nerve.simplices.length, flag.simplices.length,
+  assert.strictEqual(materialize(nerve).length, flag.simplices.length,
     'with a non-binding cutoff the two complexes must have the same simplices');
 
   const flagValue = new Map(flag.simplices.map((s) => [s.vertices.join(','), s.filtration]));
   const ratios = [];
-  for (const s of nerve.simplices) {
+  for (const s of materialize(nerve)) {
     if (s.vertices.length !== 3) continue;
     const want = flagValue.get(s.vertices.join(','));
     // The flag value is the max over the triangle's edges, and a common point
@@ -246,7 +246,7 @@ test('ellipse_2d - ellipsoid-Cech barely moves the loop, unlike on the circle', 
   const { points } = await dataset('ellipse_2d');
   const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 5.0);
   const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 5.0);
-  const nerveH1 = bars(gudhi.computePersistence(flatten(nerve.simplices), 2), 1);
+  const nerveH1 = bars(gudhi.computePersistence(nerve, 2), 1);
   const flagH1 = bars(gudhi.computePersistence(flag, 2), 1);
   // Measured (k=8, q=2): nerve 2.1431 [0.322, 2.465], flag 2.1171 [0.322, 2.439].
   const [loop] = assertProminent('ellipse_2d/ellipsoid-Cech H1', nerveH1, { threshold: 0.5, count: 1 });

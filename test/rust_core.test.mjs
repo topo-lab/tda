@@ -122,7 +122,7 @@ describe('Rust core Rips against GUDHI and the uncollapsed representative path i
         assert.ok(want.some((q) => q[0] === c.maxDim), 'case should have top-dimension pairs');
         assertSameDiagram(rustRips(Float64Array.from(pts), dim, threshold, c.maxDim, 2), want, `${c.file} t=${threshold}`);
         const reps = g.computeRipsPersistenceWithRepresentatives(pts, dim, c.maxDim, threshold, 2, { dimensions: [] });
-        assertSameDiagram(fromPairs(reps.pairs), want, `${c.file} t=${threshold} vs the representative path`);
+        assertSameDiagram(fromPairs(materialize(reps.pairs)), want, `${c.file} t=${threshold} vs the representative path`);
       });
     }
   }

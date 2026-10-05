@@ -11,6 +11,16 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { GudhiPersistentCohomology, materialize, flatten } from '../dist/persistent_cohomology.js';
 
+// Since the integration of the flat API the volume-optimal-cycle methods take
+// the complex as typed arrays and return typed arrays (VolumeOptimalCycles);
+// these checks were written for Simplex[] in and objects out, so the calls go
+// through flatten() and materialize(). Expected values are unchanged.
+const asComplex = (simplices) => (Array.isArray(simplices) ? flatten(simplices) : simplices);
+const mergeTree = (g, simplices, ambientDim) =>
+  materialize(g.computeVolumeOptimalCyclesMergeTree(asComplex(simplices), ambientDim));
+const singleCycle = (g, simplices, ambientDim, birth, death) =>
+  materialize(g.computeVolumeOptimalCycle(asComplex(simplices), ambientDim, birth, death))[0];
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = process.env.TDA_HOMCLOUD_ORACLE_DIR || join(__dirname, 'fixtures', 'homcloud_volume_optimal');
 
@@ -85,7 +95,7 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
       (b.death - b.birth) > (a.death - a.birth) ? b : a
     );
 
-    const cycle = gudhi.computeVolumeOptimalCycle(
+    const cycle = singleCycle(gudhi, 
       simplices, /*ambientDim=*/2, longest.birth, longest.death
     );
     assert.strictEqual(cycle.found, true);
@@ -114,7 +124,7 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
       { vertices: [0, 1, 2, 3], filtration: 4 },
     ];
 
-    const all = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 3);
+    const all = mergeTree(gudhi, simplices, 3);
     assert.ok(all.length >= 1);
     const hit = all.find((r) => r.found && r.dimension === 2);
     assert.ok(hit, 'expected an H2 volume-optimal cycle');
@@ -136,7 +146,7 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
       { vertices: [0, 1, 2], filtration: 2 },
       { vertices: [0, 2, 3], filtration: 3 },
     ];
-    const all = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 2);
+    const all = mergeTree(gudhi, simplices, 2);
     assert.strictEqual(all.length, 2);
     const small = matchPair(all, 1.5, 2.0);
     const large = matchPair(all, 1.0, 3.0);
@@ -148,7 +158,7 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
 
   test('empty / no-pair / tolerance paths', () => {
     assert.deepStrictEqual(
-      gudhi.computeVolumeOptimalCyclesMergeTree([], 2),
+      mergeTree(gudhi, [], 2),
       []
     );
 
@@ -158,10 +168,10 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
       { vertices: [0, 1], filtration: 1 },
     ];
     assert.deepStrictEqual(
-      gudhi.computeVolumeOptimalCyclesMergeTree(edgeOnly, 2),
+      mergeTree(gudhi, edgeOnly, 2),
       []
     );
-    const miss = gudhi.computeVolumeOptimalCycle(edgeOnly, 2, 0, 1);
+    const miss = singleCycle(gudhi, edgeOnly, 2, 0, 1);
     assert.strictEqual(miss.found, false);
     assert.deepStrictEqual(miss.cycleVertices, []);
 
@@ -174,7 +184,7 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
       { vertices: [0, 2], filtration: 2 },
       { vertices: [0, 1, 2], filtration: 3 },
     ];
-    const near = gudhi.computeVolumeOptimalCycle(triangle, 2, 2 + 5e-10, 3 - 5e-10);
+    const near = singleCycle(gudhi, triangle, 2, 2 + 5e-10, 3 - 5e-10);
     assert.strictEqual(near.found, true);
     assert.deepStrictEqual(near.cycleVertices, [0, 1, 2]);
   });
@@ -193,29 +203,29 @@ describe('computeVolumeOptimalCycle (experimental)', () => {
       { vertices: [0, 2], filtration: 2 },
       { vertices: [0, 1, 2], filtration: 2 },
     ];
-    const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(triangle, 2);
+    const cycles = mergeTree(gudhi, triangle, 2);
     assert.strictEqual(
       cycles.length,
       0,
       `expected no positive-lifetime pair, got ${cycles.length}`
     );
-    const miss = gudhi.computeVolumeOptimalCycle(triangle, 2, 2, 2);
+    const miss = singleCycle(gudhi, triangle, 2, 2, 2);
     assert.strictEqual(miss.found, false);
   });
 
   test('error paths: empty single-query, bad ambientDim, non-finite death', () => {
     assert.throws(
-      () => gudhi.computeVolumeOptimalCycle([], 2, 0, 1),
+      () => singleCycle(gudhi, [], 2, 0, 1),
       /empty/i
     );
     assert.throws(
-      () => gudhi.computeVolumeOptimalCyclesMergeTree(
+      () => mergeTree(gudhi, 
         [{ vertices: [0], filtration: 0 }], 0
       ),
       /ambientDim/i
     );
     assert.throws(
-      () => gudhi.computeVolumeOptimalCycle(
+      () => singleCycle(gudhi, 
         [{ vertices: [0], filtration: 0 }], 2, 0, Number.POSITIVE_INFINITY
       ),
       /finite|infinite/i
@@ -260,7 +270,7 @@ describe('HomCloud fixture comparison (always-on, no HomCloud required)', () => 
       assert.strictEqual(fix.source, 'homcloud');
       assert.ok(Array.isArray(fix.pairs) && fix.pairs.length >= 1);
       const simplices = fix.filtration.simplices;
-      const ours = gudhi.computeVolumeOptimalCyclesMergeTree(
+      const ours = mergeTree(gudhi, 
         simplices, fix.ambient_dim
       );
       assert.strictEqual(
@@ -293,7 +303,7 @@ describe('HomCloud fixture comparison (always-on, no HomCloud required)', () => 
       alpha.simplices.every((s) => Number.isFinite(s.filtration)),
       'alpha filtrations must be finite'
     );
-    const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(
+    const cycles = mergeTree(gudhi, 
       alpha.simplices, /*ambientDim=*/3
     );
     const h2 = cycles.filter((r) => r.found && r.dimension === 2);
@@ -434,7 +444,7 @@ describe('the merge tree reports the diagram, not every merge', () => {
 
     const diagram = materialize(gudhi.computePersistence(flatten(simplices), 2))
       .filter((p) => p.dimension === 2 && p.death !== null && p.death > p.birth);
-    const cycles = gudhi.computeVolumeOptimalCyclesMergeTree(simplices, 3);
+    const cycles = mergeTree(gudhi, simplices, 3);
 
     assert.strictEqual(cycles.length, diagram.length,
       `merge tree returned ${cycles.length} pairs, diagram has ${diagram.length}`);

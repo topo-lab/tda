@@ -67,7 +67,7 @@ test('computeRipsPersistence matches GUDHI H0/H1 on unit square, and the represe
   assertPairsClose(ripsPairs, gudhiPairs, 'square H0/H1');
 
   const reps = gudhi.computeRipsPersistenceWithRepresentatives(SQUARE_2D, 2, 1, THRESHOLD, 2, { dimensions: [] });
-  assertPairsClose(normalizePairs(reps.pairs), ripsPairs, 'square vs the representative path');
+  assertPairsClose(normalizePairs(materialize(reps.pairs)), ripsPairs, 'square vs the representative path');
 });
 
 test('computeRipsPersistenceFromDistanceMatrix agrees with the points path', async () => {

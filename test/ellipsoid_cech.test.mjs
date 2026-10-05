@@ -53,11 +53,11 @@ function key(vertices) {
 }
 
 /**
- * The simplices of a builder result as objects: computeEllipsoidCechComplex
- * still returns { simplices }, computeEllipsoidRipsComplex returns typed arrays.
+ * The simplices of a builder result as objects (both ellipsoid builders
+ * return typed arrays since the integration of the flat API).
  */
 function simplicesOf(result) {
-  return result.simplices ?? materialize(result);
+  return materialize(result);
 }
 
 function valueMap(result) {
@@ -84,13 +84,13 @@ test('computeEllipsoidCechComplex - builds a closed, monotone filtered complex',
   const points = randomCloud(24, 2, 0xCEC4);
   const result = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 3, 1.5);
 
-  assert.strictEqual(result.vertices, 24);
-  assert.strictEqual(result.dimensionCounts[0], 24);
-  assert.ok(result.dimensionCounts[1] > 0, 'expected edges');
-  assert.ok(result.dimensionCounts[2] > 0, 'expected triangles');
+  assert.strictEqual(flatComplexStats(result).vertices, 24);
+  assert.strictEqual(flatComplexStats(result).dimensionCounts[0], 24);
+  assert.ok(flatComplexStats(result).dimensionCounts[1] > 0, 'expected edges');
+  assert.ok(flatComplexStats(result).dimensionCounts[2] > 0, 'expected triangles');
 
   const values = valueMap(result);
-  for (const s of result.simplices) {
+  for (const s of simplicesOf(result)) {
     assert.ok(Number.isFinite(s.filtration) && s.filtration >= 0);
     assert.ok(s.filtration <= 1.5, `${s.vertices} exceeds the cutoff`);
     if (s.vertices.length < 2) continue;
@@ -121,7 +121,7 @@ test('computeEllipsoidCechComplex - 1-skeleton is identical to the Rips-type one
       const flagEdges = new Map(
         materialize(flag).filter((s) => s.vertices.length === 2)
           .map((s) => [key(s.vertices), s.filtration]));
-      const nerveEdges = nerve.simplices.filter((s) => s.vertices.length === 2);
+      const nerveEdges = simplicesOf(nerve).filter((s) => s.vertices.length === 2);
       assert.strictEqual(nerveEdges.length, flagEdges.size,
         `dim ${dim} axes ${axes}: edge counts differ`);
       for (const s of nerveEdges) {
@@ -143,7 +143,7 @@ test('computeEllipsoidCechComplex - is a subcomplex of the flag complex, never t
   const flag = gudhi.computeEllipsoidRipsComplex(points, 3, 8, 2, 3, 1.6);
   const flagValues = valueMap(flag);
 
-  for (const s of nerve.simplices) {
+  for (const s of simplicesOf(nerve)) {
     const flagValue = flagValues.get(key(s.vertices));
     assert.ok(flagValue !== undefined,
       `${s.vertices} is in the nerve but not in the flag complex`);
@@ -156,13 +156,13 @@ test('computeEllipsoidCechComplex - is a subcomplex of the flag complex, never t
   // The 1-skeletons agree exactly and the difference is entirely in dimension
   // 2 and up, which is where the two definitions part company.
   const flagCounts = flatComplexStats(flag).dimensionCounts;
-  assert.ok(nerve.simplices.length < flag.filtrations.length,
-    `expected strict containment, got nerve ${nerve.simplices.length} vs flag ${flag.filtrations.length}`);
-  assert.strictEqual(nerve.dimensionCounts[1], flagCounts[1]);
-  assert.ok(nerve.dimensionCounts[2] < flagCounts[2],
-    `expected fewer nerve triangles: ${nerve.dimensionCounts[2]} vs ${flagCounts[2]}`);
-  assert.ok(nerve.dimensionCounts[3] < flagCounts[3],
-    `expected fewer nerve tetrahedra: ${nerve.dimensionCounts[3]} vs ${flagCounts[3]}`);
+  assert.ok(nerve.filtrations.length < flag.filtrations.length,
+    `expected strict containment, got nerve ${nerve.filtrations.length} vs flag ${flag.filtrations.length}`);
+  assert.strictEqual(flatComplexStats(nerve).dimensionCounts[1], flagCounts[1]);
+  assert.ok(flatComplexStats(nerve).dimensionCounts[2] < flagCounts[2],
+    `expected fewer nerve triangles: ${flatComplexStats(nerve).dimensionCounts[2]} vs ${flagCounts[2]}`);
+  assert.ok(flatComplexStats(nerve).dimensionCounts[3] < flagCounts[3],
+    `expected fewer nerve tetrahedra: ${flatComplexStats(nerve).dimensionCounts[3]} vs ${flagCounts[3]}`);
 });
 
 test('computeEllipsoidCechComplex - without a cutoff the two complexes differ only in their values', async () => {
@@ -175,12 +175,12 @@ test('computeEllipsoidCechComplex - without a cutoff the two complexes differ on
   const points = randomCloud(18, 2, 0x0FF);
   const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 7, 2, 2);
   const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 7, 2, 2);
-  assert.strictEqual(nerve.simplices.length, flag.filtrations.length);
-  assert.deepStrictEqual(nerve.dimensionCounts, flatComplexStats(flag).dimensionCounts);
+  assert.strictEqual(nerve.filtrations.length, flag.filtrations.length);
+  assert.deepStrictEqual(flatComplexStats(nerve).dimensionCounts, flatComplexStats(flag).dimensionCounts);
 
   const flagValues = valueMap(flag);
   let later = 0;
-  for (const s of nerve.simplices) {
+  for (const s of simplicesOf(nerve)) {
     if (s.vertices.length !== 3) continue;
     const flagValue = flagValues.get(key(s.vertices));
     assert.ok(s.filtration >= flagValue - 1e-12 * (1 + flagValue));
@@ -204,10 +204,10 @@ test('computeEllipsoidCechComplex - isotropic limit reproduces the Euclidean Če
     const nerve = gudhi.computeEllipsoidCechComplex(points, dim, 6, 1, 3, 2 * radius);
     const cech = gudhi.computeCechComplex(points, dim, radius, 3);
 
-    assert.strictEqual(nerve.simplices.length, cech.simplices.length,
-      `dim ${dim}: simplex counts differ (${nerve.simplices.length} vs ${cech.simplices.length})`);
+    assert.strictEqual(nerve.filtrations.length, cech.filtrations.length,
+      `dim ${dim}: simplex counts differ (${nerve.filtrations.length} vs ${cech.filtrations.length})`);
     const want = valueMap(cech);
-    for (const s of nerve.simplices) {
+    for (const s of simplicesOf(nerve)) {
       const expected = want.get(key(s.vertices));
       assert.ok(expected !== undefined,
         `dim ${dim}: ${s.vertices} is not in the MEB Čech complex`);
@@ -228,8 +228,8 @@ test('computeEllipsoidCechComplex - maxSimplexDimension 0 gives vertices only', 
   const gudhi = await instance();
   const points = randomCloud(9, 2, 0x0D1);
   const result = gudhi.computeEllipsoidCechComplex(points, 2, 4, 2, 0);
-  assert.strictEqual(result.simplices.length, 9);
-  for (const s of result.simplices) {
+  assert.strictEqual(simplicesOf(result).length, 9);
+  for (const s of simplicesOf(result)) {
     assert.strictEqual(s.vertices.length, 1);
     assert.strictEqual(s.filtration, 0);
   }
@@ -244,7 +244,7 @@ test('computeEllipsoidCechComplex - the cutoff drops exactly what it should', as
   const have = valueMap(capped);
 
   let expected = 0;
-  for (const s of uncapped.simplices) {
+  for (const s of simplicesOf(uncapped)) {
     if (s.filtration > cap) continue;
     expected++;
     const got = have.get(key(s.vertices));
@@ -253,7 +253,7 @@ test('computeEllipsoidCechComplex - the cutoff drops exactly what it should', as
       `${s.vertices} changed value under the cutoff: ${got} vs ${s.filtration}`);
   }
   assert.strictEqual(have.size, expected);
-  assert.ok(capped.simplices.length < uncapped.simplices.length);
+  assert.ok(capped.filtrations.length < uncapped.filtrations.length);
 });
 
 test('computeEllipsoidCechComplex - rejects invalid arguments', async () => {
@@ -302,7 +302,7 @@ test('computeEllipsoidCechComplex - feeds persistence and outlives the flag comp
   const { points } = await dataset('noisy_circle_2d');
   // computePersistence takes a flat complex: flatten() the nerve's object
   // list; the flag builder already returns typed arrays.
-  const bars = (result) => materialize(gudhi.computePersistence(result.simplices ? flatten(result.simplices) : result, 2))
+  const bars = (result) => materialize(gudhi.computePersistence(simplicesOf(result) ? flatten(simplicesOf(result)) : result, 2))
     .filter((p) => p.dimension === 1 && Number.isFinite(p.death))
     .map((p) => ({ birth: p.birth, death: p.death, life: p.death - p.birth }))
     .sort((a, b) => b.life - a.life);
