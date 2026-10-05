@@ -246,18 +246,29 @@ async function handle(req) {
       return { setup_ms: performance.now() - t0 };
     }
     case 'run': {
+      // `reps` > 1 (the size sweeps): the closure runs reps times back to back
+      // and the reply is the time per call. Each result is released when the
+      // next one has been returned (inside the timer, as Python's reference
+      // count frees the previous result); the last one is kept or released
+      // after the timer stops, as for a single call.
       const e = state.fns.get(req.impl);
+      const reps = req.reps ?? 1;
       if (state.kept.has(req.impl)) { release(state.kept.get(req.impl)); state.kept.delete(req.impl); }
       globalThis.gc();
       const c0 = process.cpuUsage();
       const t0 = performance.now();
       let res = e.fn();
+      for (let r = 1; r < reps; r++) {
+        const next = e.fn();
+        release(res);
+        res = next;
+      }
       const t1 = performance.now();
       const c = process.cpuUsage(c0);
       if (req.keep) state.kept.set(req.impl, res);
       else release(res);
       res = null;
-      return { ms: t1 - t0, cpu_ms: (c.user + c.system) / 1000 };
+      return { ms: (t1 - t0) / reps, cpu_ms: (c.user + c.system) / 1000 / reps, reps };
     }
     case 'summarize': {
       OUT = req.out;

@@ -10,12 +10,17 @@ computed here too and stored in the manifest.
 
     python gen_inputs.py            # writes ./data (gitignored)
 
+The inputs of the size sweeps (sweep.py) are drawn after every S/L input, so
+adding them changed no earlier array; their sizes and scale parameters are in
+manifest["params"]["sweep"].
+
 Needs numpy and gudhi (the Rips complexes behind the persistence and zigzag
 inputs, and the reference pair of the volume-optimal-cycle case, are built
 with GUDHI here, outside every timer).
 """
 import hashlib
 import json
+import math
 import pathlib
 
 import numpy as np
@@ -219,6 +224,128 @@ for n in (200, 5000):
 # i.e. diagrams above 4,095 points a side; 4,000 is the largest round size it takes.
 save("dgm_dist_L4000_a", diagram(rng, 4000))
 save("dgm_dist_L4000_b", diagram(rng, 4000))
+
+
+# --- size sweeps (sweep.py, SWEEP.md). Drawn last, so every array above is unchanged ---------
+# Every family runs on a roughly log-spaced list of sizes, from tiny inputs (where the fixed
+# cost of a call dominates) to the L size or beyond. At the S and L sizes the sweep reads the
+# S and L arrays themselves; every other size is drawn here, from the same generator,
+# continuing the same seeded stream. A scale parameter that S and L set differently (a Rips
+# threshold, a grid size, a landmark count) follows the power law through its S and L values
+# (exact at S and L, 3 significant digits elsewhere), so S and L are points of each sweep.
+def power_law(x, x0, v0, x1, v1):
+    if x == x0:
+        return v0
+    if x == x1:
+        return v1
+    v = v0 * (x / x0) ** (math.log(v1 / v0) / math.log(x1 / x0))
+    return float(f"{v:.3g}")
+
+
+def have(name):
+    return name in MAN["datasets"]
+
+
+SW = P["sweep"] = {}
+
+RIPS_N = (10, 20, 50, 100, 200, 500, 1000, 2000)
+for n in RIPS_N:
+    if not have(f"torus3d_{n}"):
+        p = save(f"torus3d_{n}", torus(rng, n), kind="torus R=1 r=0.4 noise 0.02")
+        save(f"dm_torus3d_{n}", dist_matrix(p), kind="dense Euclidean distance matrix of torus3d_%d" % n)
+SW["rips"] = [{"n": n, "points": f"torus3d_{n}", "dm": f"dm_torus3d_{n}", "thr": power_law(n, 200, 0.7, 2000, 0.3)}
+              for n in RIPS_N]
+# Complete Rips (no threshold): 2,000 points is past L (1,000) and inside the time cap.
+SW["ripser"] = [{"n": n, "points": f"torus3d_{n}", "dm": f"dm_torus3d_{n}"} for n in RIPS_N]
+SW["cech"] = [{"n": n, "points": f"torus3d_{n}", "r": power_law(n, 200, 0.35, 2000, 0.15)} for n in RIPS_N]
+SW["persistence"] = []
+for row in SW["rips"]:
+    n, thr = row["n"], row["thr"]
+    name = f"ripscplx_{n}"
+    if not have(f"{name}_vertices"):
+        pts = np.fromfile(OUT / f"torus3d_{n}.bin").reshape(n, 3)
+        st = gudhi.RipsComplex(points=pts, max_edge_length=thr).create_simplex_tree(max_dimension=3)
+        simplices = list(st.get_filtration())
+        info = save_complex(name, simplices)
+        filts = np.array([f for _, f in simplices])
+        P[name] = {**info, "source": f"GUDHI RipsComplex(torus3d_{n}, max_edge_length={thr}).create_simplex_tree(max_dimension=3)",
+                   "betti_value": float(np.median(filts))}
+        res = max(10, round(power_law(n, 200, 100, 2000, 1000)))
+        save(f"bettigrid_{n}", np.linspace(0.0, thr * 1.05, res) + 1e-7)
+    SW["persistence"].append({"n": n, "complex": name, "grid": f"bettigrid_{n}"})
+
+CUBE_N = (10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000, 30000, 100000)
+for n in CUBE_N:
+    if not have(f"cube3d_{n}"):
+        save(f"cube3d_{n}", rng.random((n, 3)), kind="uniform in [0,1]^3")
+SW["alpha"] = [{"n": n, "points": f"cube3d_{n}"} for n in (10, 30, 100, 300, 1000, 3000, 10000, 30000, 100000)]
+SW["witness"] = [{"n": n, "points": f"cube3d_{n}", "landmarks": max(3, round(power_law(n, 300, 30, 10000, 300))),
+                  "maxAlphaSquare": power_law(n, 300, 0.05, 10000, 0.005)}
+                 for n in (10, 30, 100, 300, 1000, 3000, 10000)]
+
+REP_N = (10, 30, 100, 200, 1000, 3000, 10000, 30000)
+SW["representations"] = []
+for n in REP_N:
+    tag = {200: "S", 10000: "L"}.get(n, f"n{n}")
+    pts = round(power_law(n, 200, 100, 10000, 1000))
+    pix = round(power_law(n, 200, 20, 10000, 50))
+    if not have(f"dgm_rep_{tag}"):
+        save(f"dgm_rep_{tag}", diagram(rng, n))
+        save(f"landgrid_{tag}", np.linspace(0.0, 1.0, pts))
+    SW["representations"].append({
+        "n": n, "diagram": f"dgm_rep_{tag}", "grid": f"landgrid_{tag}",
+        "landscape": {"level": 2, "points": pts, "range": [0.0, 1.0]},
+        "image": {"resolution": [pix, pix], "bounds": [0.0, 1.0, 0.0, 1.0], "sigma": 0.05, "weightPower": 1.0}})
+
+DIST_N = (10, 30, 100, 200, 500, 1000, 2000, 4000, 5000)
+SW["distances"] = []
+for n in DIST_N:
+    tag = {200: "S", 5000: "L", 4000: "L4000"}.get(n, f"n{n}")
+    if not have(f"dgm_dist_{tag}_a"):
+        save(f"dgm_dist_{tag}_a", diagram(rng, n))
+        save(f"dgm_dist_{tag}_b", diagram(rng, n))
+    SW["distances"].append({"n": n, "a": f"dgm_dist_{tag}_a", "b": f"dgm_dist_{tag}_b"})
+
+for s in (8, 16, 32, 128, 256):
+    save(f"img2d_{s}", smooth_field(rng, (s, s), 40, 0.05), kind="sum of 40 Gaussian bumps + 0.05 uniform noise; row-major (y, x)")
+for s in (4, 6, 8, 10, 24, 32, 40):
+    save(f"vol3d_{s}", smooth_field(rng, (s, s, s), 20, 0.01), kind="sum of 20 Gaussian bumps + 0.01 uniform noise; row-major (z, y, x)")
+SW["cubical_cells_2d"] = [{"n": s, "grid": f"img2d_{s}"} for s in (8, 16, 32, 64, 128, 256, 512)]
+SW["cubical_cells_3d"] = [{"n": s, "grid": f"vol3d_{s}"} for s in (4, 6, 10, 16, 24, 40, 64)]
+SW["cubical_2d"] = [{"n": s, "grid": f"img2d_{s}"} for s in (8, 16, 32, 64, 128, 256, 512, 1024)]
+SW["cubical_3d"] = [{"n": s, "grid": f"vol3d_{s}"} for s in (4, 8, 16, 32, 64, 128)]
+
+# Zigzag: up to S, the same radius (0.3) and a window of a fifth of the circle (S's shape at
+# every size); above S, radius and window on the power law through S and L. Dionysus takes
+# 65 s at L (212,698 operations), past the time cap, so the sweep stops at 400 points.
+SW["zigzag"] = []
+for n in (15, 25, 50, 100, 200, 400):
+    tag = {200: "S"}.get(n, f"n{n}")
+    if n <= 200:
+        r, w = 0.3, max(3, round(n / 5))
+    else:
+        r, w = power_law(n, 200, 0.3, 1600, 0.05), round(power_law(n, 200, 40, 1600, 100))
+    if f"zigzag_{tag}" not in P:
+        P[f"zigzag_{tag}"] = save_zigzag(f"zz_{tag}", noisy_circle(rng, n), r, w)
+    SW["zigzag"].append({"n": n, "zigzag": f"zz_{tag}", "params": f"zigzag_{tag}"})
+
+KFOLD_N = (10, 20, 50, 100, 200, 500, 1000)
+for n in KFOLD_N:
+    if not have(f"kfold3d_{n}"):
+        save(f"kfold3d_{n}", rng.uniform(-1, 1, (n, 3)), kind="uniform in [-1,1]^3")
+SW["kfold"] = [{"n": n, "points": f"kfold3d_{n}"} for n in KFOLD_N]
+
+SW["voc"] = []
+for n in (10, 20, 50, 100, 200, 500, 1000, 2000, 5000):
+    if f"voc_{n}" not in P:
+        pts = np.fromfile(OUT / f"cube3d_{n}.bin").reshape(n, 3)
+        st = gudhi.AlphaComplex(points=pts, precision="exact").create_simplex_tree()
+        st.compute_persistence(homology_coeff_field=2, persistence_dim_max=True)
+        h2 = st.persistence_intervals_in_dimension(2)
+        i = int(np.argmax(h2[:, 1] - h2[:, 0]))
+        P[f"voc_{n}"] = {"birth": float(h2[i, 0]), "death": float(h2[i, 1]), "num_h2_pairs": int(len(h2)),
+                         "source": "GUDHI AlphaComplex(precision='exact') of cube3d_%d, most persistent H2 pair" % n}
+    SW["voc"].append({"n": n, "points": f"cube3d_{n}", "params": f"voc_{n}"})
 
 (OUT / "manifest.json").write_text(json.dumps(MAN, indent=1))
 print("wrote", len(MAN["datasets"]), "arrays to", OUT)

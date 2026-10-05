@@ -19,6 +19,27 @@ size) both workers prepare their calls outside the timer, then:
     timer, and the orchestrator checks agreement for every pair in cases.py.
 
 The load average is recorded before and after every group.
+
+    python run_bench.py --plan sweep --dist <dir> [--label sweep] ...
+
+runs the size sweeps (cases.SWEEP_GROUPS, every family on 6 to 9 sizes; report:
+sweep_report.py -> SWEEP.md) with the same rules plus three for the range of
+sizes:
+
+  * batches: a call that takes less than TARGET_BATCH_MS is timed in batches of
+    `reps` back-to-back calls (time per call = batch time / reps), on both
+    sides; `reps` is calibrated per implementation after the warmups so a batch
+    lasts about TARGET_BATCH_MS. A single call of a few microseconds right after
+    a full garbage collection measures cold caches more than the call; the batch
+    measures the cost of calling the function repeatedly, which is what a user
+    pays. The garbage collection still runs before every batch, outside the timer;
+  * fewer rounds for big sizes: 7 measured rounds, 5 when a warmup took over 1 s,
+    3 over 3 s;
+  * a time cap: an implementation whose call takes over CAP_MS (about 10 s) is
+    run once more for its result and not measured further, and is skipped at the
+    larger sizes of the same family. Sizes past the cap of a counterpart were
+    left out of the plan where the S/L runs already showed it (persim's bottleneck
+    above 500 pairs, Dionysus above 400 zigzag points).
 """
 import argparse
 import datetime
@@ -47,6 +68,12 @@ CALL_TIMEOUT_S = 1800
 WARM_TWICE_BELOW_MS = 1000
 FEW_RUNS_ABOVE_MS = 3000
 RUNS, FEW_RUNS = 7, 3
+# size sweeps (--plan sweep)
+TARGET_BATCH_MS = 25
+MAX_REPS = 100000
+MID_RUNS, MID_RUNS_ABOVE_MS = 5, 1000
+CAP_MS = 10000
+KEEP_TMP = False
 
 
 class WorkerError(RuntimeError):
@@ -353,17 +380,21 @@ def stats(ts):
     return {"min": min(ts), "median": statistics.median(ts), "runs": len(ts)} if ts else None
 
 
-def run_group(g, py, js, outdir, log):
+def run_group(g, py, js, outdir, log, sweep=False, skip=None):
+    """One group. `sweep`: the size-sweep rules (batches, 5 rounds over 1 s, the time
+    cap); `skip`: {(side, impl id): reason} for implementations not run at this size."""
+    skip = skip or {}
     tmp = outdir / g["id"]
     if tmp.exists():
         shutil.rmtree(tmp)
     tmp.mkdir(parents=True)
     rec = {"id": g["id"], "family": g["family"], "size": g["size"], "label": g["label"], "params": g["params"],
+           "x": g.get("x"), "unit": g.get("unit"),
            "data": g["data"], "load_before": os.getloadavg(), "started": datetime.datetime.now().isoformat(timespec="seconds"),
            "impls": {}, "pairs": []}
     workers = {"py": py, "ours": js}
-    specs = {"py": [{"id": i, "data": g["py_data"], "params": g["params"]} for i in g["py"]],
-             "ours": [{"id": i, "data": g["data"], "params": g["params"]} for i in g["ours"]]}
+    specs = {"py": [{"id": i, "data": g["py_data"], "params": g["params"]} for i in g["py"] if ("py", i) not in skip],
+             "ours": [{"id": i, "data": g["data"], "params": g["params"]} for i in g["ours"] if ("ours", i) not in skip]}
     for side in ("py", "ours"):
         try:
             rep = workers[side].call({"cmd": "setup", "group": g["id"], "impls": specs[side]})
@@ -379,16 +410,20 @@ def run_group(g, py, js, outdir, log):
             order.append(("py", py_ids[k]))
         if k < len(our_ids):
             order.append(("ours", our_ids[k]))
-    R = {(s, i): {"side": s, "id": i, "warm_ms": [], "runs_ms": [], "cpu_ms": [], "error": None} for s, i in order}
+    R = {(s, i): {"side": s, "id": i, "warm_ms": [], "runs_ms": [], "cpu_ms": [], "error": None, "reps": 1,
+                  "skipped": skip.get((s, i))} for s, i in order}
+    order = [(s, i) for s, i in order if not R[(s, i)]["skipped"]]
 
     sums = {"py": {}, "ours": {}}
 
-    def run(s, i, keep, bucket):
+    def run(s, i, keep, bucket, reps=1):
         r = R[(s, i)]
         if r["error"]:
             return
         try:
-            rep = workers[s].call({"cmd": "run", "impl": i, "keep": keep})
+            rep = workers[s].call({"cmd": "run", "impl": i, "keep": keep, "reps": reps})
+            if bucket is None:  # calibration
+                return rep["ms"]
             r[bucket].append(rep["ms"])
             if bucket == "runs_ms":
                 r["cpu_ms"].append(rep["cpu_ms"])
@@ -414,12 +449,39 @@ def run_group(g, py, js, outdir, log):
         w = R[(s, i)]["warm_ms"]
         if w and w[0] < WARM_TWICE_BELOW_MS:
             run(s, i, False, "warm_ms")
-    need = {k: (FEW_RUNS if (v["warm_ms"] and max(v["warm_ms"]) > FEW_RUNS_ABOVE_MS) else RUNS) for k, v in R.items()}
-    for rnd in range(max(need.values())):
+    if not sweep:
+        need = {k: (FEW_RUNS if (v["warm_ms"] and max(v["warm_ms"]) > FEW_RUNS_ABOVE_MS) else RUNS) for k in order
+                for v in [R[k]]}
+    else:
+        need = {}
+        for k in order:
+            w = R[k]["warm_ms"]
+            if not w:
+                need[k] = RUNS
+                continue
+            if min(w) > CAP_MS:
+                # over the time cap: one more call, for the result only
+                need[k] = 1
+                R[k]["over_cap"] = True
+            elif max(w) > FEW_RUNS_ABOVE_MS:
+                need[k] = FEW_RUNS
+            elif max(w) > MID_RUNS_ABOVE_MS:
+                need[k] = MID_RUNS
+            else:
+                need[k] = RUNS
+            if min(w) < TARGET_BATCH_MS and not R[k]["error"]:
+                # calibrate: a first batch of about a quarter of the target, then the reps
+                # that make a batch last TARGET_BATCH_MS
+                s, i = k
+                guess = max(1, min(MAX_REPS, int(TARGET_BATCH_MS / 4 / max(min(w), 1e-4))))
+                per = run(s, i, False, None, guess)
+                if per:
+                    R[k]["reps"] = max(1, min(MAX_REPS, math.ceil(TARGET_BATCH_MS / max(per, 1e-5))))
+    for rnd in range(max(need.values(), default=0)):
         for s, i in (order if rnd % 2 == 0 else list(reversed(order))):
             if rnd < need[(s, i)]:
-                run(s, i, rnd == need[(s, i)] - 1, "runs_ms")
-    for s, i in order:
+                run(s, i, rnd == need[(s, i)] - 1, "runs_ms", R[(s, i)]["reps"])
+    for s, i in R:
         r = R[(s, i)]
         r["stats"] = stats(r["runs_ms"])
         r["cpu_over_wall"] = max((c / w for c, w in zip(r["cpu_ms"], r["runs_ms"]) if w > 0), default=None)
@@ -428,6 +490,13 @@ def run_group(g, py, js, outdir, log):
     for p in g["pairs"]:
         ro, rp = R[("ours", p["ours"])], R[("py", p["py"])]
         entry = {"ours": p["ours"], "py": p["py"], "note": p.get("note")}
+        if ro["skipped"] or rp["skipped"]:
+            entry["skipped"] = ro["skipped"] or rp["skipped"]
+            entry["agree"], entry["detail"] = None, f"not run: {entry['skipped']}"
+            rec["pairs"].append(entry)
+            continue
+        if ro.get("over_cap") or rp.get("over_cap"):
+            entry["over_cap"] = [x for x, r_ in (("ours", ro), ("py", rp)) if r_.get("over_cap")]
         if ro["stats"] and rp["stats"]:
             entry["ratio_median"] = rp["stats"]["median"] / ro["stats"]["median"]
             entry["ratio_min"] = rp["stats"]["min"] / ro["stats"]["min"]
@@ -443,6 +512,8 @@ def run_group(g, py, js, outdir, log):
                 x for x in (ro["error"] and f"ours: {ro['error'][:300]}", rp["error"] and f"Python: {rp['error'][:300]}") if x)
         rec["pairs"].append(entry)
     rec["load_after"] = os.getloadavg()
+    if sweep and not KEEP_TMP:
+        shutil.rmtree(tmp, ignore_errors=True)
     rec["finished"] = datetime.datetime.now().isoformat(timespec="seconds")
     for s in ("py", "ours"):
         try:
@@ -457,11 +528,19 @@ def main():
     ap.add_argument("--dist", required=True)
     ap.add_argument("--rust-core")
     ap.add_argument("--ladder")
-    ap.add_argument("--label", default="run")
+    ap.add_argument("--label", default=None, help="results/<label>.json (default: run, or sweep with --plan sweep)")
+    ap.add_argument("--plan", choices=("sl", "sweep"), default="sl",
+                    help="sl: the S/L groups (RESULTS.md); sweep: the size sweeps (SWEEP.md)")
+    ap.add_argument("--keep-tmp", action="store_true", help="sweep: keep the per-group result files (deleted by default)")
     ap.add_argument("--only", help="regex on group ids")
     ap.add_argument("--python", default=os.environ.get("BENCH_PYTHON", sys.executable))
     ap.add_argument("--node", default=os.environ.get("BENCH_NODE", shutil.which("node") or "node"))
     args = ap.parse_args()
+    global KEEP_TMP
+    KEEP_TMP = args.keep_tmp
+    sweep = args.plan == "sweep"
+    if args.label is None:
+        args.label = "sweep" if sweep else "run"
 
     outdir = HERE / "results"
     outdir.mkdir(exist_ok=True)
@@ -491,7 +570,11 @@ def main():
     result = {"meta": {"label": args.label, "started": datetime.datetime.now().isoformat(timespec="seconds"),
                        "dist": str(pathlib.Path(args.dist).resolve()), "rust_core": args.rust_core, "ladder": args.ladder,
                        "python_worker": hp, "node_worker": hj, "system": sysinfo, "load_start": os.getloadavg(),
+                       "plan": args.plan,
                        "protocol": {"runs": RUNS, "few_runs": FEW_RUNS, "few_runs_above_ms": FEW_RUNS_ABOVE_MS,
+                                    **({"mid_runs": MID_RUNS, "mid_runs_above_ms": MID_RUNS_ABOVE_MS,
+                                        "target_batch_ms": TARGET_BATCH_MS, "max_reps": MAX_REPS, "cap_ms": CAP_MS}
+                                       if sweep else {}),
                                     "warm_twice_below_ms": WARM_TWICE_BELOW_MS},
                        "dist_files": {f.name: _sha(f) for f in pathlib.Path(args.dist).glob("*.wasm")}},
               "public": public, "groups": []}
@@ -503,13 +586,22 @@ def main():
         result["meta"]["rust_core_git"] = git_state(pathlib.Path(args.rust_core).resolve().parent)
     if args.ladder:
         result["meta"]["ladder_git"] = git_state(pathlib.Path(args.ladder).resolve().parent)
-    groups = [g for g in cases.plan(public) if not args.only or re.search(args.only, g["id"])]
+    groups = [g for g in cases.plan(public, cases.SWEEP_GROUPS if sweep else None)
+              if not args.only or re.search(args.only, g["id"])]
+    over_cap = {}  # (family, side, impl) -> the size at which the implementation went over the cap
     result["meta"]["api"] = "engine-routing" if cases.is_routed(public) else "fast-alpha"
     log(f"{len(groups)} groups; dist {args.dist}; load {os.getloadavg()}")
     for g in groups:
         t0 = time.time()
         log(f"group {g['id']}: {g['label']}")
-        rec = run_group(g, py, js, tmp, log)
+        fam = g["id"].split(".")[0]
+        skip = {(s, i): f"over the {CAP_MS / 1000:.0f} s cap at {over_cap[(fam, s, i)]}"
+                for s, ids in (("py", g["py"]), ("ours", g["ours"])) for i in ids if (fam, s, i) in over_cap}
+        rec = run_group(g, py, js, tmp, log, sweep=sweep, skip=skip)
+        for k, r in rec.get("impls", {}).items():
+            if r.get("over_cap"):
+                s, i = k.split(":", 1)
+                over_cap.setdefault((fam, s, i), g["size"])
         result["groups"].append(rec)
         for p in rec.get("pairs", []):
             ro, rp = rec["impls"].get(f"ours:{p['ours']}", {}), rec["impls"].get(f"py:{p['py']}", {})

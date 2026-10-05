@@ -2,8 +2,10 @@
 
 Times every public function of a tda-wasm build against its Python counterpart
 on the same input files, and checks that the two outputs agree. Results are in
-[RESULTS.md](RESULTS.md); the raw numbers, per-run times and every agreement
-detail are in `results/<label>.json`.
+[RESULTS.md](RESULTS.md) (two sizes per function, S and L) and
+[SWEEP.md](SWEEP.md) (every function over 6 to 9 sizes, from tiny inputs to L
+or beyond; see [Size sweeps](#size-sweeps)); the raw numbers, per-run times and
+every agreement detail are in `results/<label>.json`.
 
 Four runs are recorded:
 
@@ -19,12 +21,13 @@ Four runs are recorded:
 | file | what it does |
 |---|---|
 | `gen_inputs.py` | Writes every input both sides read (`data/*.bin` + `data/manifest.json` with dtype, shape, sha256) and the parameters both sides share. Deterministic (numpy `default_rng(20261005)`). |
-| `cases.py` | The plan: groups (one input at one size), which of our functions is paired with which Python call, how outputs are compared, the Python call descriptions, and the functions with no counterpart and why. `plan(public)` keeps the pairs that apply to the build being measured (see below). |
+| `cases.py` | The plan: groups (one input at one size), which of our functions is paired with which Python call, how outputs are compared, the Python call descriptions, and the functions with no counterpart and why. One function per input family builds a group at a given size; the S/L plan (`GROUPS`) and the size sweeps (`SWEEP_GROUPS`) both call them. `plan(public[, groups])` keeps the pairs that apply to the build being measured (see below). |
 | `adapter.mjs` | **The only file that names tda-wasm API calls**: a map from implementation id to a `prepare` that converts inputs (outside the timer) and returns the closure to time. Also lists the build's public functions from its `.d.ts` files. |
 | `js_worker.mjs` | Our side: a persistent Node worker. Loads the build once, times closures from `adapter.mjs`, reads results for the agreement check. |
 | `py_worker.py` | Python side: a persistent worker with every Python call. |
-| `run_bench.py` | Orchestrator: starts both workers, interleaves the runs, checks agreement, writes `results/<label>.json`. |
+| `run_bench.py` | Orchestrator: starts both workers, interleaves the runs, checks agreement, writes `results/<label>.json`. `--plan sweep` runs the size sweeps. |
 | `report.py` | Renders `RESULTS.md` from a results JSON. Hand-written investigation notes for disagreements live in its `INVESTIGATIONS` list; a disagreement no entry covers is printed as NOT YET INVESTIGATED. |
+| `sweep_report.py` | Renders `SWEEP.md` from a sweep results JSON: per function a table of size, ours, every counterpart and the ratios, the crossover size where a ratio crosses 1, and every (function, size) where ours is not faster. |
 | `investigate.py` | The checks behind those notes: our alpha values and diagrams against GUDHI `precision='exact'`, our k-fold radii against the exact reference. Reads the output files a run leaves in `tmp/<label>/`. |
 
 ## Running
@@ -42,6 +45,9 @@ $S/benchvenv/bin/python run_bench.py --label <label> \
     [--ladder <tda-ladder>/dist/ladder/tda_ladder.js] \
     [--only '<regex on group ids>']
 $S/benchvenv/bin/python report.py results/<label>.json [--previous results/<earlier>.json]   # -> RESULTS.md
+
+$S/benchvenv/bin/python run_bench.py --plan sweep --label <label> --dist <tda-wasm>/dist [--only '<regex>']
+$S/benchvenv/bin/python sweep_report.py results/<label>.json [--previous results/<earlier sweep>.json]   # -> SWEEP.md
 ```
 
 `--dist` is the build under test; nothing else in the harness depends on which
@@ -123,6 +129,72 @@ runs can be repeated:
   to the ones they continue (`PREDECESSORS`, `REPLACED`) and marks every row whose
   call or engine changed between the engine-routing build and this one
   (`FLAT_NOTES`).
+
+## Size sweeps
+
+S and L are two points; a function can be faster at both and slower in between,
+or slower on the tiny inputs where the fixed cost of a call (argument checks,
+crossing into wasm, allocating the result) dominates. `run_bench.py --plan
+sweep` runs every family on 6 to 9 sizes, roughly log-spaced, from tiny inputs
+to the L size or beyond (162 groups, 761 comparisons on the no-GUDHI build):
+
+| family | sizes (x) |
+|---|---|
+| Rips builders, Rips persistence with a threshold, Čech / Delaunay–Čech, persistence of a given complex | 10, 20, 50, 100, 200 (S), 500, 1,000, 2,000 (L) points |
+| complete Rips (Ripser path) | 10 ... 1,000 (L), 2,000 points |
+| alpha | 10, 30, 100, 300 (S), 1,000, 3,000, 10,000, 30,000, 100,000 (L) points |
+| witness | 10, 30, 100, 300 (S), 1,000, 3,000, 10,000 (L) points |
+| landscape, image | 10, 30, 100, 200 (S), 1,000, 3,000, 10,000 (L), 30,000 pairs |
+| bottleneck | 10, 30, 100, 200 (S), 500, 1,000, 2,000, 5,000 (L) pairs a side (persim up to 500) |
+| Wasserstein | 10, 30, 100, 200 (S), 500, 1,000, 2,000, 4,000 pairs a side (the exact solver refuses more than 4,095) |
+| cubical cells | 2D sides 8 ... 512 (L); 3D sides 4, 6, 10, 16 (S), 24, 40, 64 (L) |
+| cubical persistence | 2D sides 8 ... 1,024 (L); 3D sides 4, 8, 16 (S), 32, 64, 128 (L) |
+| zigzag | 15, 25, 50, 100, 200 (S), 400 points (27 to 41,485 operations; Dionysus takes 65 s at L) |
+| k-fold cover (reference) | 10, 20, 50, 100 (S), 200, 500, 1,000 (L) points |
+| volume-optimal cycles | 10, 20, 50, 100, 200 (S), 500, 1,000, 2,000, 5,000 (L) points |
+
+How the inputs were chosen:
+
+- **Same generators, same seed.** `gen_inputs.py` draws the sweep inputs after
+  every S/L input, continuing the same `default_rng(20261005)` stream with the
+  same generators (noisy torus, uniform cube, diagram, smooth field, noisy
+  circle), so no S/L input changed. At the S and L sizes a sweep reads the S and
+  L files themselves: those points of a sweep are the S/L groups' inputs.
+- **Scale parameters on a power law through S and L.** Where S and L use
+  different parameters (the Rips edge length 0.7 at 200 points and 0.3 at
+  2,000; the Čech radius; the witness landmarks and alpha^2; the landscape grid;
+  the image side), the sweep uses v(x) = v_S (x / x_S)^a through both, exact at
+  S and L and rounded to 3 significant digits elsewhere (`power_law` in
+  gen_inputs.py; the values are in `manifest.json` under `params.sweep`).
+  The zigzag window and radius keep S's shape (radius 0.3, a window of a fifth
+  of the points) below S, so the small zigzags are small (27 operations at 15
+  points), and follow the power law between S and L above it.
+
+The protocol is the one below, with three additions for the range of sizes
+(`run_bench.py` docstring):
+
+- **Batches below 25 ms.** One call of a few microseconds right after a full
+  garbage collection measures cold caches and timer granularity more than the
+  call. A call that takes less than 25 ms is timed as a batch of back-to-back
+  calls lasting about 25 ms (calibrated per implementation after the warmups),
+  on both sides, and the time per call is the batch time divided by the number
+  of calls. Each result is released when the next one has been returned
+  (Python's reference count does that; the Node worker disposes handles), so
+  freeing results is inside the timer on both sides. Calls of 25 ms or more are
+  single calls, as in the S/L runs.
+- **Fewer rounds for big sizes.** 7 measured rounds, 5 when a warmup took over
+  1 s, 3 over 3 s.
+- **A time cap of about 10 s per call.** An implementation whose warmup took
+  over 10 s is run once more (for its result) and not measured further, and it
+  is skipped at the larger sizes of its family. Sizes known from the S/L runs to
+  be past the cap are not in the plan: persim's bottleneck above 500 pairs
+  (9.1 s at 500), Dionysus above 400 zigzag points (65 s at L).
+
+The agreement check runs at every size, outside the timer, with the S/L
+tolerances. The per-group result files are deleted after the check
+(`--keep-tmp` keeps them). Two sweeps are recorded: `results/sweep-b880a127.json`
+(the no-GUDHI build, before the changes it found) and `results/sweep.json`
+(after); SWEEP.md renders the latter with the former's ratios beside it.
 
 ## Protocol
 
