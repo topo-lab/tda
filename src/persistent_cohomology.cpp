@@ -460,7 +460,7 @@ namespace {
 /// arrays and, over the simplices kept (at or below the cutoff, up to the
 /// dimension cap), the simplex-tree order (value, then reverse lexicographic
 /// order of the decreasing vertex lists; alpha_complex.hpp,
-/// gudhi_filtration_order). The weighted alpha complex and the Delaunay–Čech
+/// reverse_lex_filtration_order). The weighted alpha complex and the Delaunay–Čech
 /// complex (src/geom/delaunay_cech.hpp) are held this way: their flat, fused
 /// and handle forms all read it, and persistence runs the reducer of
 /// src/geom/twist_persistence.hpp in that order. Both builders emit exactly
@@ -536,7 +536,7 @@ BulkComplex buildWeightedAlpha3D(
   // weak order (undefined behaviour).
   BulkComplex built;
   built.filtration = tdageom::weighted_alpha_filtration_3d(coords);
-  built.order = tdageom::gudhi_filtration_order(built.filtration, threshold);
+  built.order = tdageom::reverse_lex_filtration_order(built.filtration, threshold);
   return built;
 }
 

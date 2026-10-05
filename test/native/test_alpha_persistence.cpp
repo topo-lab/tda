@@ -189,7 +189,7 @@ TEST(alpha_order_is_the_simplex_tree_order) {
     for (const double cut : in.cuts) {
       ST st = reference_tree(in.coords, cut);
       const auto f = tdageom::weighted_alpha_filtration_3d(in.coords);
-      const auto order = tdageom::gudhi_filtration_order(f, cut);
+      const auto order = tdageom::reverse_lex_filtration_order(f, cut);
       bool same = order.order.size() == st.num_simplices();
       std::size_t r = 0;
       for (auto sh : st.filtration_simplex_range()) {
@@ -218,7 +218,7 @@ TEST(alpha_pairs_match_gudhi_cohomology) {
     for (const double cut : in.cuts) {
       ST st = reference_tree(in.coords, cut);
       const auto f = tdageom::weighted_alpha_filtration_3d(in.coords);
-      const auto order = tdageom::gudhi_filtration_order(f, cut);
+      const auto order = tdageom::reverse_lex_filtration_order(f, cut);
       const tdageom::AlphaOrderedView view(f, order);
       for (const int field : kFields) {
         std::string why;

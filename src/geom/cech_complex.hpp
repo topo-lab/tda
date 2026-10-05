@@ -1,40 +1,52 @@
 // Permissive Čech complex in arbitrary ambient dimension — no CGAL.
 //
 // A simplex enters the complex iff the radius of the smallest enclosing ball
-// of its vertices is <= max_radius; its filtration value is that radius
-// (GUDHI's convention: radius, not squared).
+// of its vertices is <= max_radius; its filtration value is that radius (a
+// radius, not squared).
 //
 // Construction: proximity graph (edges with half-distance <= max_radius),
 // then incremental clique expansion up to max_simplex_dimension, checking
 // the enclosing-ball radius of each candidate simplex.
 //
 // Value rule (detail_cech::simplex_ball, shared with the Delaunay–Čech
-// builder in delaunay_cech.hpp). The smallest enclosing ball of a simplex is
-// either the ball of one of its facets, when that ball contains the vertex
-// the facet omits, or (when no facet's does) the circumsphere of the whole
-// simplex: if a vertex lies strictly inside the ball, removing it does not
-// change the ball. So a simplex takes the ball of the first facet, in the
-// order "omit the last vertex, then the one before, ..., then the first",
-// whose ball contains the omitted vertex, copied bit for bit, and computes
-// the ball of its points from scratch (Welzl, spheres_nd.hpp) only when no
-// facet's ball does. This is the rule of GUDHI's MEB filtration
-// (GUDHI 3.12, include/gudhi/MEB_filtration.h, assign_MEB_filtration, MIT),
-// on our own enclosing-ball code. Until 2026-10-05 only the first facet (the
-// expansion parent) was tried; a simplex whose ball is the ball of another
-// facet then recomputed that radius from scratch, and the two roundings of
-// one ball could differ in the last bit, both ways: a facet one ulp above its
-// coface (an inversion) or a coface one ulp above a facet with the same ball
-// (a class of persistence one ulp long). Measured with the previous rule on
-// test/fixtures/datasets/sphere_3d.json (150 points, radius <= 0.5,
-// simplices up to dimension 3): 2,008 inversions and 1 such class; on the
-// 200-point noisy torus of benchmarks/delaunay_cech (radius <= 0.35): 1,515
-// and 27. With the rule above, none on either, nor on the general-position
-// clouds of test/native/test_delaunay_cech.cpp (WASM_HONESTY.md, row "Čech:
-// filtration monotonicity", has what remains on input whose ties double
-// precision cannot represent). A ball computed from scratch now takes its
-// points in coordinate order (see simplex_ball), so values move by rounding
-// against the old builder (at most 6.6e-16 relatively on the recorded CGAL
-// fixtures and the native test clouds).
+// builder in delaunay_cech.hpp), from the definition of the smallest
+// enclosing ball. Write meb(P) for the smallest closed ball containing the
+// point set P; it exists and is unique. For a point v of P:
+//   (1) if v lies in meb(P \ {v}), then meb(P) = meb(P \ {v}): that ball
+//       contains P, and no ball containing P is smaller than the smallest
+//       ball containing P \ {v};
+//   (2) otherwise v lies on the boundary sphere of meb(P) (E. Welzl,
+//       "Smallest enclosing disks (balls and ellipsoids)", New Results and
+//       New Trends in Computer Science, LNCS 555, 1991, the lemma behind his
+//       algorithm).
+// So a simplex s whose facet t (s without the vertex v) has a ball containing
+// v has the ball of t: the very same ball, so the builder copies t's center
+// and squared radius instead of computing them again, and two simplices with
+// one smallest ball get one radius, bit for bit. When no facet's ball
+// contains its opposite vertex, every vertex lies on the boundary of meb(s)
+// by (2), and the ball is computed from the vertices (Welzl's algorithm,
+// spheres_nd.hpp). Facets are tried in a fixed order: first the one without
+// the largest vertex (the expansion parent, built just before), then without
+// the next largest, and so on to the smallest; in exact arithmetic every
+// facet that qualifies has the same ball, and the order decides which of its
+// rounded copies is taken. A ball computed from scratch takes its points in
+// lexicographic order of their coordinates (simplex_ball), so the value
+// depends on where the vertices are, not on how they are numbered.
+//
+// Until 2026-10-05 a simplex inherited only its expansion parent's ball and
+// otherwise recomputed its own, so a simplex whose ball is another facet's
+// got a second rounding of the same radius, which could differ in the last
+// bit both ways: a facet one ulp above its coface (an inversion) or a coface
+// one ulp above a facet with the same ball (a class of persistence one ulp
+// long). Measured with that rule on test/fixtures/datasets/sphere_3d.json
+// (150 points, radius <= 0.5, simplices up to dimension 3): 2,008 inversions
+// and 1 such class; on the 200-point noisy torus of benchmarks/delaunay_cech
+// (radius <= 0.35): 1,515 and 27. With the rule above, none on either, nor on
+// the general-position clouds of test/native/test_delaunay_cech.cpp
+// (WASM_HONESTY.md, row "Čech: filtration monotonicity", has what remains on
+// input whose ties double precision cannot represent). Values moved by
+// rounding against the old builder (at most 6.6e-16 relatively on the
+// recorded CGAL fixtures and the native test clouds).
 //
 // The complex is closed under faces: a candidate simplex is kept only if all
 // its facets were kept (its radius is never below a facet's in exact
@@ -86,21 +98,24 @@ struct BallScratch {
 /// Ball of the simplex s[0] < ... < s[m-1] (m >= 3), by the value rule at the
 /// top of this file. `facet_ball(j, r2)` returns the center of the facet that
 /// omits s[j] (and its squared radius in r2), or nullptr if that facet has no
-/// ball; facets are tried for j = m - 1, m - 2, ..., 0. Writes the center and
+/// ball; facets are tried for j = m - 1, m - 2, ..., 0, and the first whose
+/// ball contains s[j] gives the ball of s (rule (1)). Writes the center and
 /// squared radius; returns the radius sqrt(max(r2, 0)).
 ///
-/// From scratch, the points go to the enclosing-ball code in lexicographic
-/// order of their coordinates, not of their ids, so the ball depends on where
-/// the vertices are and not on how they are numbered: two simplices on the
-/// same points (a repeated input point in place of the original) get the same
-/// value bit for bit, and so do the same points in another complex.
-/// Coordinates are finite here: an edge with a non-finite length is never
-/// kept, so no simplex reaching this point has a non-finite vertex.
+/// From scratch (rule (2)), the points go to the enclosing-ball code in
+/// lexicographic order of their coordinates, not of their ids, so the ball
+/// depends on where the vertices are and not on how they are numbered: two
+/// simplices on the same points (a repeated input point in place of the
+/// original) get the same value bit for bit, and so do the same points in
+/// another complex. Coordinates are finite here: an edge with a non-finite
+/// length is never kept, so no simplex reaching this point has a non-finite
+/// vertex.
 template <class FacetBall>
 double simplex_ball(const std::vector<double>& points, int dim, const int* s, int m,
                     const FacetBall& facet_ball, double* center, double& r2,
                     BallScratch& scratch) {
   const auto point = [&](int v) { return points.data() + std::size_t(v) * std::size_t(dim); };
+  // Rule (1): a facet whose ball holds the opposite vertex has the ball of s.
   for (int j = m - 1; j >= 0; --j) {
     double facet_r2 = 0;
     const double* facet_center = facet_ball(j, facet_r2);
@@ -110,6 +125,7 @@ double simplex_ball(const std::vector<double>& points, int dim, const int* s, in
       return std::sqrt(std::max(r2, 0.0));
     }
   }
+  // Rule (2): every vertex is on the boundary; the ball of the points.
   scratch.ids.assign(s, s + m);
   std::sort(scratch.ids.begin(), scratch.ids.end(), [&](int a, int b) {
     const double* pa = point(a);

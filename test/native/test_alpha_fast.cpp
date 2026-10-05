@@ -431,7 +431,7 @@ TEST(filtration_order_matches_gudhi_comparator) {
         return std::lexicographical_compare(a.desc.begin(), a.desc.end(), b.desc.begin(),
                                             b.desc.end());
       });
-      const auto order = tdageom::gudhi_filtration_order(f, cut);
+      const auto order = tdageom::reverse_lex_filtration_order(f, cut);
       bool same = order.order.size() == all.size();
       for (std::size_t r = 0; same && r < all.size(); ++r) {
         int d = 0;
@@ -462,7 +462,7 @@ TEST(nan_values_are_refused_by_the_ordering) {
   CHECK(has_nan);
   std::string message;
   try {
-    tdageom::gudhi_filtration_order(f, kInf);
+    tdageom::reverse_lex_filtration_order(f, kInf);
   } catch (const std::domain_error& e) {
     message = e.what();
   }

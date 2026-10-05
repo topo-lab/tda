@@ -20,8 +20,8 @@
 //     them (regular_triangulation.hpp, merge_repeated_sites: Geogram's 3D
 //     walk can run away on repeated sites, and which copy survives would
 //     follow its randomized order). The copies are not vertices of the
-//     complex, as in GUDHI's DelaunayCechComplex; in the Čech complex they
-//     only add classes of length zero.
+//     complex (GUDHI's DelaunayCechComplex, the test oracle, does the same);
+//     in the Čech complex they only add classes of length zero.
 //   - the insertion order is a Morton order, Geogram's reorder is off and
 //     its RNG is reset (morton_order / morton_order_2d): on cospherical input
 //     several triangulations are Delaunay and the order picks one.
@@ -29,17 +29,17 @@
 // computed on the input coordinates in the input dimension.
 //
 // Values: the value rule of the full Čech builder (cech_complex.hpp,
-// detail_cech::simplex_ball), dimension by dimension: an edge's ball is its
-// diametral ball; a higher simplex takes the ball of the first facet (omitting
-// the last vertex, then the one before, ...) whose ball contains the omitted
-// vertex, and otherwise the enclosing ball of its vertices from scratch. The
+// detail_cech::simplex_ball, from the definition of the smallest enclosing
+// ball), dimension by dimension: an edge's ball is its diametral ball; a
+// higher simplex takes the ball of the first facet (omitting the last vertex,
+// then the one before, ...) whose ball contains the omitted vertex, and
+// otherwise the enclosing ball of its vertices from scratch. The
 // Delaunay triangulation is closed under faces, and every facet of a simplex
 // of both complexes has the same ball in both, so a simplex of both complexes
 // gets the same value bit for bit (test/native/test_delaunay_cech.cpp).
 //
 // Monotone: a final ascending sweep raises a simplex to the largest value of
-// its facets, as the alpha builder's repair sweep does (and as GUDHI's
-// MEB filtration takes the maximum over the faces). In exact arithmetic an
+// its facets, as the alpha builder's repair sweep does. In exact arithmetic an
 // enclosing ball never shrinks when a vertex is added; the sweep only absorbs
 // rounding, and `repairs` counts it (0 on every general-position cloud
 // measured). So the output is a filtration and a cutoff on the value is a
@@ -255,12 +255,13 @@ inline DelaunayCechFiltration delaunay_cech_filtration(const std::vector<double>
 }
 
 /// The simplices of `f` of dimension <= max_simplex_dimension valued <=
-/// max_radius, in GUDHI's filtration order (alpha_complex.hpp,
-/// gudhi_filtration_order). The values are monotone, so the set is closed.
+/// max_radius, in the simplex-tree order (value, then reverse lexicographic;
+/// alpha_complex.hpp, reverse_lex_filtration_order). The values are monotone, so the
+/// set is closed.
 inline AlphaFiltrationOrder delaunay_cech_order(const AlphaFiltration& f, double max_radius,
                                                 int max_simplex_dimension) {
   detail_dcech::validate_cutoff(max_radius, max_simplex_dimension);
-  return gudhi_filtration_order(f, max_radius, max_simplex_dimension);
+  return reverse_lex_filtration_order(f, max_radius, max_simplex_dimension);
 }
 
 /// The Delaunay–Čech complex as a list (each dimension in lexicographic
