@@ -1,48 +1,67 @@
-// Permissive (CGAL-free) Euclidean weak witness complex.
+// Euclidean weak witness complex, relaxed and filtered.
 //
-// GUDHI's witness complex is already CGAL-free in its core: only
-// `Gudhi::witness_complex::Euclidean_witness_complex` touches CGAL, and it
-// touches it for one thing — a CGAL kd-tree over the landmarks whose
-// `incremental_nearest_neighbors(w)` yields, per witness, the landmarks in
-// ascending squared-Euclidean distance. Here that search is this module's own
-// kd-tree (src/geom/kdtree.hpp) for dimensions 2 and 3 and a partial selection
-// over all landmarks for every other dimension; both yield the landmarks in
-// ascending (squared distance, landmark id) order, the order the full sorted
-// table of src/geom/sampling.hpp (`nearest_landmark_table`) gives.
+// Definitions. L (the landmarks) is a subset of W (the witnesses, here every
+// input point), and d(w, l) is the SQUARED Euclidean distance.
+//   * A simplex s of L is weakly witnessed by w when d(w, l) <= d(w, l') for
+//     every l in s and every l' in L \ s (V. de Silva and G. Carlsson,
+//     "Topological estimation using witness complexes", Symposium on
+//     Point-Based Graphics 2004).
+//   * Relaxed by a >= 0 (the package's maxAlphaSquare, a squared length):
+//     s is a-witnessed by w when d(w, l) <= d(w, l') + a for every l in s and
+//     every l' in L \ s (the relaxed witness of J.-D. Boissonnat, L. J. Guibas
+//     and S. Y. Oudot, "Manifold reconstruction in arbitrary dimensions using
+//     witness complexes", Discrete Comput. Geom. 42, 2009, on squared
+//     distances).
+//   * The complex at a holds every simplex that is a-witnessed and whose faces
+//     all are; the filtration value of s is the smallest a at which s is in
+//     it. The output is the complex at maxAlphaSquare, up to
+//     maxSimplexDimension, with those values.
 //
-// This header transcribes the enumeration itself so the witness path carries
-// no GUDHI witness/subsampling headers either (those pull in Boost's
-// unordered_flat_* containers, which are the reason persistent_cohomology.cpp
-// has to patch BOOST_VERSION before including them).
+// Value of one simplex. For one witness w write D = max over l in s of
+// d(w, l) and m = min over l' in L \ s of d(w, l'). w a-witnesses s exactly
+// when D - a <= m, so the smallest a for w is rel_w(s) = D - m when D > m,
+// and 0 otherwise. The value of s is then
+//   f(s) = max( min over witnesses w of rel_w(s), max over facets t of f(t) ),
+// the second term because a simplex enters no earlier than its faces; it is
+// computed dimension by dimension, every facet's value final before its
+// cofaces are reached. Over the witnesses whose relaxation allows s at all
+// (D - maxAlphaSquare <= m, tested in that form; a NaN maxAlphaSquare allows
+// nothing).
 //
-// Transcribed from GUDHI 3.11.0 (MIT), verbatim in structure:
-//   - `Gudhi::witness_complex::Witness_complex::create_complex`
-//     and `::add_all_faces_of_dimension`  — gudhi/Witness_complex.h
-//   - `all_faces_in`                      — gudhi/Witness_complex/all_faces_in.h
-//   - the per-witness landmark iteration  — gudhi/Active_witness/Active_witness.h
-//     and gudhi/Active_witness/Active_witness_iterator.h: GUDHI materializes
-//     each witness's nearest-landmark list lazily from the kd-tree's
-//     incremental search, one landmark past the last one the enumeration has
-//     read; NearestLandmarkRows below does the same in blocks (a k-nearest
-//     query, doubled whenever the enumeration reads past it). The rows are
-//     prefixes of the full sorted table, entry for entry, so the enumeration
-//     reads exactly what it read from the table.
+// Enumeration. Order w's landmarks by (d(w, l), landmark id): positions 0, 1,
+// 2, .... The minimum m over L \ s is the distance at the FIRST position s
+// skips (positions after s's farthest landmark have distance >= D and only
+// matter for prefixes, where rel is 0 either way). So the simplices w
+// a-witnesses with k + 1 landmarks are: the first k + 1 positions (no
+// landmark skipped; rel 0, allowed unless a is NaN), and, for each skipped
+// first position g <= k, the positions 0 .. g - 1 together with any k + 1 - g
+// positions after g whose distances p satisfy p - a <= d(g) (they stop
+// qualifying at the first that fails, since distances only grow along the
+// order), with rel = (farthest distance) - d(g). Every such set is listed once
+// (its first skipped position is unique), and a set is extended only while it
+// is in the complex built so far: it is a face of everything it extends.
+// Witnesses that a-witness no k-simplex with all faces present are dropped
+// for the later dimensions: if w a-witnesses a (k+1)-simplex with all faces
+// present, it a-witnesses that simplex minus its farthest landmark (same
+// first skipped position, smaller farthest distance), a k-simplex with all
+// faces present.
 //
-// Filtration-value semantics come from the same source and are load-bearing:
-//   - the relaxation of a witnessed simplex is `d(w, l) - norelax_dist2`,
-//     where `norelax_dist2` is the first omitted squared distance for that
-//     witness (0 while nothing has been omitted);
-//   - a simplex's value is raised to the largest value among its facets
-//     (`all_faces_in`), which keeps the filtration monotone;
-//   - re-witnessing an existing simplex *lowers* its value but never raises
-//     it, matching Gudhi::Simplex_tree::insert_simplex_raw.
-// GUDHI keeps the complex in a Simplex_tree, whose find() and insert_simplex()
-// sort a copy of the vertex range; SimplexStore below keys simplices by their
-// sorted vertex tuple in a hash table per dimension, with the same semantics.
+// Nearest landmarks: per witness, the landmarks in ascending (d(w, l),
+// landmark id) order, materialized only as far as the enumeration reads them
+// (NearestLandmarkRows: this module's kd-tree, src/geom/kdtree.hpp, in
+// dimensions 2 and 3, a partial selection over all landmarks otherwise; the
+// full sorted table of src/geom/sampling.hpp, nearest_landmark_table, is
+// their reference). Landmarks: deterministic farthest-point sampling seeded
+// at index 0 (sampling.hpp). Simplices live in a hash table per dimension
+// keyed by the sorted landmark ids (SimplexStore). Only the weak (relaxed)
+// variant is implemented.
 //
-// Weak witness variant only, as before: a landmark joins a witness's simplex
-// as soon as it is within the relaxation of that witness's nearest landmarks.
-// The strong variant (gudhi/Strong_witness_complex.h) is not implemented.
+// Until 2026-10-05 this enumeration was a transcription of GUDHI 3.11's
+// Witness_complex::create_complex / add_all_faces_of_dimension and
+// all_faces_in; it is now written from the definitions above. Its output is
+// the same complex, simplex for simplex and bit for bit
+// (test/native/test_witness_fast.cpp against the frozen pre-rewrite builder,
+// test/witness_voc.test.mjs against the recorded engine).
 #pragma once
 
 #include <algorithm>
@@ -84,7 +103,7 @@ namespace detail_witness {
 using LandmarkRow = std::vector<std::pair<int, double>>;
 
 /// Per witness, the landmarks in ascending (squared distance, landmark id)
-/// order, materialized on demand (gudhi/Active_witness/Active_witness.h).
+/// order, materialized on demand.
 ///
 /// The first `initial_width` entries of every row are computed up front; a
 /// read past what a row holds recomputes it with twice as many entries (or as
@@ -254,17 +273,12 @@ class TableRows {
   const std::vector<LandmarkRow>& table_;
 };
 
-/// The subset of the SimplicialComplexForWitness concept that
-/// Witness_complex::create_complex actually calls, with Simplex_tree's
-/// semantics for each (gudhi/Simplex_tree.h):
-///   find()           — looks the vertex SET up (Simplex_tree sorts a copy)
-///   insert_simplex() — if the simplex is already present its filtration is
-///                      lowered when the new value is strictly smaller and
-///                      otherwise left alone
-///   filtration()     — value of an existing simplex
-/// Every vertex range handed in here is already sorted ascending. Vertices
-/// (one landmark id) sit in a direct table; k-simplices for k >= 1 in an
-/// open-addressing hash table per dimension, keyed by the sorted tuple.
+/// The complex under construction: find() looks a simplex up by its sorted
+/// landmark ids; insert_simplex() adds it, or lowers its value when the new
+/// one is strictly smaller (the value is a minimum over witnesses); value()
+/// reads it. Every vertex range handed in here is already sorted ascending.
+/// Vertices (one landmark id) sit in a direct table; k-simplices for k >= 1
+/// in an open-addressing hash table per dimension, keyed by the sorted tuple.
 class SimplexStore {
  public:
   static constexpr std::int64_t kAbsent = -1;
@@ -390,8 +404,8 @@ class SimplexStore {
   }
 };
 
-/// The simplex being grown by the recursion, kept sorted so every lookup is
-/// by vertex set (Simplex_tree::find sorts a copy for the same reason).
+/// The simplex being grown by the enumeration, kept sorted so every lookup is
+/// by vertex set.
 class WorkingSimplex {
  public:
   void push(int id) {
@@ -416,84 +430,109 @@ class WorkingSimplex {
   std::size_t size_ = 0;
 };
 
-// gudhi/Witness_complex/all_faces_in.h. The facets of a sorted simplex are
-// sorted; which facet is looked at first changes neither the answer nor the
-// maximum.
-inline bool all_faces_in(const WorkingSimplex& simplex, double* filtration_value,
-                         const SimplexStore& sc, std::vector<int>& facet) {
+/// Whether every facet of `simplex` is in the complex; if so, `value` is
+/// raised to the largest facet value (a simplex enters no earlier than its
+/// faces). A vertex has no facet.
+inline bool facets_present(const WorkingSimplex& simplex, double& value, const SimplexStore& sc,
+                           std::vector<int>& facet) {
   const std::size_t m = simplex.size();
-  if (m == 1) return true;  // Add vertices unconditionally
-
+  if (m == 1) return true;
   const int* v = simplex.data();
   facet.resize(m - 1);
-  for (std::size_t not_i = 0; not_i < m; ++not_i) {
+  for (std::size_t omit = 0; omit < m; ++omit) {
     std::size_t at = 0;
     for (std::size_t i = 0; i < m; ++i) {
-      if (i != not_i) facet[at++] = v[i];
+      if (i != omit) facet[at++] = v[i];
     }
-    const std::int64_t facet_sh = sc.find(facet.data(), m - 1);
-    if (facet_sh == SimplexStore::kAbsent) {
-      return false;
-    } else if (sc.value(m - 1, facet_sh) > *filtration_value) {
-      *filtration_value = sc.value(m - 1, facet_sh);
-    }
+    const std::int64_t record = sc.find(facet.data(), m - 1);
+    if (record == SimplexStore::kAbsent) return false;
+    const double f = sc.value(m - 1, record);
+    if (f > value) value = f;
   }
   return true;
 }
 
-// gudhi/Witness_complex.h :: Witness_complex::add_all_faces_of_dimension,
-// over row positions instead of Active_witness iterators: `curr` is the
-// position of curr_l in witness w's row, and `rows.has(w, l)` is
-// `l_it != end` (it materializes the entry, as Active_witness_iterator's
-// increment does).
-//
-// `norelax_dist2` is passed by value on purpose: GUDHI does the same, so a
-// deeper level's updates do not leak back into the caller's loop.
+/// The k-simplices witness w a-witnesses (see "Enumeration" at the top of
+/// this file), each entered into the complex at max(rel_w, its facets'
+/// values) or lowered to that. Returns whether w a-witnessed at least one
+/// k-simplex whose facets are all present.
 template <class Rows>
-bool add_all_faces_of_dimension(int dim, double alpha2, double norelax_dist2,
-                                std::size_t w, std::size_t curr,
-                                WorkingSimplex& simplex, SimplexStore& sc,
-                                Rows& rows, std::vector<int>& facet) {
-  if (!rows.has(w, curr)) return false;
-  bool will_be_active = false;
-  std::size_t l = curr;
-  if (dim > 0) {
-    for (; rows.has(w, l) && rows.dist2(w, l) - alpha2 <= norelax_dist2; ++l) {
-      const int landmark = rows.id(w, l);
-      const double d = rows.dist2(w, l);
-      simplex.push(landmark);
-      if (sc.find(simplex.data(), simplex.size()) != SimplexStore::kAbsent) {
-        will_be_active = add_all_faces_of_dimension(dim - 1, alpha2, norelax_dist2,
-                                                    w, l + 1, simplex, sc, rows,
-                                                    facet) ||
-                         will_be_active;
+class WitnessRound {
+ public:
+  WitnessRound(Rows& rows, SimplexStore& sc, double alpha2, WorkingSimplex& simplex, std::vector<int>& facet)
+      : rows_(rows), sc_(sc), alpha2_(alpha2), simplex_(simplex), facet_(facet) {}
+
+  bool run(std::size_t w, std::size_t k) {
+    w_ = w;
+    witnessed_ = false;
+    const std::size_t size = k + 1;
+    // First skipped position g = 0, 1, ..., size - 1: positions 0 .. g - 1
+    // (grown one at a time), then size - g positions after g. A prefix that
+    // is not in the complex rules out every larger g and the full prefix.
+    std::size_t taken = 0;
+    bool prefix_present = true;
+    for (std::size_t g = 0; g < size; ++g) {
+      if (!rows_.has(w, g)) break;  // fewer landmarks than g + 1
+      if (g > 0) {
+        simplex_.push(rows_.id(w, g - 1));
+        ++taken;
+        if (sc_.find(simplex_.data(), simplex_.size()) == SimplexStore::kAbsent) {
+          prefix_present = false;
+          break;
+        }
       }
-      simplex.pop(landmark);
-      // If norelax_dist is infinity, change to first omitted distance
-      if (d <= norelax_dist2) norelax_dist2 = d;
+      extend(g + 1, size - g, rows_.dist2(w, g));
     }
-  } else if (dim == 0) {
-    for (; rows.has(w, l) && rows.dist2(w, l) - alpha2 <= norelax_dist2; ++l) {
-      const int landmark = rows.id(w, l);
-      const double d = rows.dist2(w, l);
-      simplex.push(landmark);
-      double filtration_value = 0;
-      // if norelax_dist is infinite, relaxation is 0.
-      if (d > norelax_dist2) filtration_value = d - norelax_dist2;
-      if (all_faces_in(simplex, &filtration_value, sc, facet)) {
-        will_be_active = true;
-        sc.insert_simplex(simplex.data(), simplex.size(), filtration_value);
+    // The first `size` positions: nothing skipped, rel 0 (allowed unless a
+    // is NaN: D - NaN <= +inf is false).
+    if (prefix_present && taken + 1 == size && rows_.has(w, size - 1) &&
+        rows_.dist2(w, size - 1) - alpha2_ <= std::numeric_limits<double>::infinity()) {
+      const int last = rows_.id(w, size - 1);
+      simplex_.push(last);
+      offer(0.0);
+      simplex_.pop(last);
+    }
+    for (std::size_t p = taken; p-- > 0;) simplex_.pop(rows_.id(w, p));
+    return witnessed_;
+  }
+
+ private:
+  // Adds `remaining` positions from `start` on, each within the relaxation
+  // of m (the distance at the first skipped position).
+  void extend(std::size_t start, std::size_t remaining, double m) {
+    for (std::size_t p = start; rows_.has(w_, p); ++p) {
+      const double d = rows_.dist2(w_, p);
+      if (!(d - alpha2_ <= m)) break;  // and so is every later position
+      const int landmark = rows_.id(w_, p);
+      simplex_.push(landmark);
+      if (remaining == 1) {
+        offer(d > m ? d - m : 0.0);
+      } else if (sc_.find(simplex_.data(), simplex_.size()) != SimplexStore::kAbsent) {
+        extend(p + 1, remaining - 1, m);
       }
-      simplex.pop(landmark);
-      // If norelax_dist is infinity, change to first omitted distance
-      // (note the strict `<` here vs `<=` above — GUDHI's asymmetry, kept).
-      if (d < norelax_dist2) norelax_dist2 = d;
+      simplex_.pop(landmark);
     }
   }
-  return will_be_active;
-}
 
-// gudhi/Witness_complex.h :: Witness_complex::create_complex
+  // The current simplex, a-witnessed by w_ with relaxation `rel`.
+  void offer(double rel) {
+    double value = rel;
+    if (!facets_present(simplex_, value, sc_, facet_)) return;
+    witnessed_ = true;
+    sc_.insert_simplex(simplex_.data(), simplex_.size(), value);
+  }
+
+  Rows& rows_;
+  SimplexStore& sc_;
+  double alpha2_;
+  WorkingSimplex& simplex_;
+  std::vector<int>& facet_;
+  std::size_t w_ = 0;
+  bool witnessed_ = false;
+};
+
+/// The relaxed weak witness complex at a = max_alpha_square, simplices up to
+/// max_simplex_dimension, dimension by dimension (see the top of this file).
 template <class Rows>
 WitnessComplex create_complex(Rows& rows, std::size_t num_landmarks,
                               double max_alpha_square, int max_simplex_dimension) {
@@ -506,29 +545,21 @@ WitnessComplex create_complex(Rows& rows, std::size_t num_landmarks,
     throw std::invalid_argument(
         "weak_witness_complex: max_simplex_dimension must be non-negative");
   }
-  const std::size_t limit_dimension = static_cast<std::size_t>(max_simplex_dimension);
-
   SimplexStore complex(num_landmarks);
-
-  // GUDHI keeps the still-witnessing witnesses in a std::list and erases in
-  // place, which preserves the relative order of the survivors across rounds;
-  // compacting a vector does the same.
-  std::vector<std::size_t> active_witnesses(rows.num_witnesses());
-  for (std::size_t w = 0; w < active_witnesses.size(); ++w) active_witnesses[w] = w;
-
   WorkingSimplex simplex;
   std::vector<int> facet;
-  std::size_t k = 0;  // current dimension in iterative construction
-  while (!active_witnesses.empty() && k <= limit_dimension) {
+  WitnessRound<Rows> round(rows, complex, max_alpha_square, simplex, facet);
+
+  // Witnesses still witnessing, in input order (dropping one keeps the
+  // order of the others).
+  std::vector<std::size_t> active(rows.num_witnesses());
+  for (std::size_t w = 0; w < active.size(); ++w) active[w] = w;
+  for (std::size_t k = 0; !active.empty() && k <= static_cast<std::size_t>(max_simplex_dimension); ++k) {
     std::size_t kept = 0;
-    for (const std::size_t w : active_witnesses) {
-      const bool ok = add_all_faces_of_dimension(
-          static_cast<int>(k), max_alpha_square,
-          std::numeric_limits<double>::infinity(), w, 0, simplex, complex, rows, facet);
-      if (ok) active_witnesses[kept++] = w;
+    for (const std::size_t w : active) {
+      if (round.run(w, k)) active[kept++] = w;
     }
-    active_witnesses.resize(kept);
-    ++k;
+    active.resize(kept);
   }
   return complex.take();
 }
@@ -559,8 +590,6 @@ inline std::vector<WitnessSimplex> witness_simplices(const WitnessComplex& c) {
 // squared distance) ascending by distance — the shape sampling.hpp's
 // nearest_landmark_table produces. Vertex ids in the result are landmark ids,
 // i.e. positions in the landmark list (non-negative).
-//
-// gudhi/Witness_complex.h :: Witness_complex::create_complex
 inline std::vector<WitnessSimplex> weak_witness_complex_from_table(
     const std::vector<detail_witness::LandmarkRow>& landmark_table,
     double max_alpha_square, int max_simplex_dimension) {
@@ -575,9 +604,6 @@ inline std::vector<WitnessSimplex> weak_witness_complex_from_table(
 // farthest-point landmark selection seeded at index 0, then the enumeration
 // above. This is the single entry point used by both the WASM bindings and
 // the native tests, so they cannot drift apart.
-//
-// Replaces Gudhi::subsampling::choose_n_farthest_points +
-// Gudhi::witness_complex::Euclidean_witness_complex<CGAL::Epick_d<...>>.
 inline WitnessComplex euclidean_weak_witness_complex_by_dimension(
     const std::vector<double>& points, int dim, int num_landmarks,
     double max_alpha_square, int max_simplex_dimension) {
@@ -599,7 +625,7 @@ inline WitnessComplex euclidean_weak_witness_complex_by_dimension(
     throw std::invalid_argument(
         "euclidean_weak_witness_complex: need at least 1 point");
   }
-  // Same order of refusals as the transcribed create_complex, before any work.
+  // Same order of refusals as create_complex, before any work.
   if (max_alpha_square < 0) {
     throw std::invalid_argument(
         "weak_witness_complex: squared relaxation parameter must be "
@@ -616,8 +642,8 @@ inline WitnessComplex euclidean_weak_witness_complex_by_dimension(
     }
   }
 
-  // starting_point = 0 (rather than GUDHI's random_starting_point) keeps
-  // landmark selection reproducible for identical input.
+  // starting_point = 0 keeps landmark selection reproducible for identical
+  // input.
   const std::vector<int> landmarks = choose_n_farthest_points(
       points, dim, static_cast<std::size_t>(num_landmarks),
       /*starting_point=*/0);
