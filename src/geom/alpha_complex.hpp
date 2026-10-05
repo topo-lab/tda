@@ -1,9 +1,15 @@
 // Permissive weighted alpha complex in 3D — no CGAL.
 //
 // Combinatorics: weighted (regular) triangulation from the vendored Geogram
-// Delaunay PSM (BSD-3). Filtration values: reimplementation of the GUDHI
-// Alpha_complex algorithm (GUDHI is MIT-licensed) on our power_sphere
-// primitive.
+// Delaunay PSM (BSD-3). Filtration values: the alpha (size) function of the
+// weighted alpha complex (H. Edelsbrunner, "The union of balls and its dual
+// shape", Discrete Comput. Geom. 13, 1995; H. Edelsbrunner and E. P. Mücke,
+// "Three-dimensional alpha shapes", ACM Trans. Graph. 13, 1994): a simplex
+// that is not attached (Gabriel) enters at the squared radius of its
+// orthogonal sphere, an attached one with its first coface that attaches it;
+// computed by the sweep below on our power_sphere primitive. GUDHI's
+// Alpha_complex (the former CGAL-backed build, and the test oracle) computes
+// the same function the same way.
 //
 // Degenerate (lower affine rank) input degrades gracefully like the CGAL
 // build: coplanar clouds are projected onto their affine hull and
@@ -24,9 +30,8 @@
 //     power distance to τ's orthogonal sphere.
 // The order matters: a facet that is Gabriel for one coface and not for a
 // later one only takes the later coface's value. A final ascending repair
-// sweep enforces monotonicity against rounding (GUDHI runs
-// make_filtration_non_decreasing likewise), so every face's value is <= every
-// coface's, exactly.
+// sweep enforces monotonicity against rounding, so every face's value is <=
+// every coface's, exactly.
 //
 // Bulk form (2026-10-04). The builder keeps each dimension as one sorted
 // array of vertex tuples with a facet table (`AlphaFiltration`), found by
@@ -39,11 +44,11 @@
 // triangulation, against a frozen copy of the old builder).
 //
 // Two orders are offered. `weighted_alpha_complex_3d` lists simplices in
-// vertex-tuple lexicographic order, as before. `gudhi_filtration_order`
-// lists them in the order GUDHI's Simplex_tree::filtration_simplex_range()
-// would after inserting them, which is what the wasm entry points have always
-// returned; `AlphaOrderedView` presents that order to the reducer in
-// twist_persistence.hpp, so persistence needs no simplex tree.
+// vertex-tuple lexicographic order, as before. `reverse_lex_filtration_order`
+// lists them by value and then in reverse lexicographic order of the
+// decreasing vertex lists (the order a simplex tree lists them in, which is
+// what the wasm entry points have always returned); `AlphaOrderedView`
+// presents that order to the reducer in twist_persistence.hpp.
 //
 // Optional cutoff: `max_squared_radius` (default +infinity, i.e. unbounded)
 // drops simplices whose filtration value exceeds it from the emitted stream.
@@ -582,13 +587,12 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
   return alpha_simplices(weighted_alpha_filtration_3d(coords), max_squared_radius);
 }
 
-/// The simplices of an AlphaFiltration valued <= a bound, in the order
-/// GUDHI's Simplex_tree::filtration_simplex_range() lists them once they are
-/// inserted (GUDHI 3.11.0, include/gudhi/Simplex_tree.h,
-/// is_before_in_filtration): by value, and among equal values (with -0 equal
-/// to +0, as `!=` has it) by reverse lexicographic order of the vertex lists
-/// read largest vertex first, a proper prefix first. That is a total order,
-/// so the result does not depend on how ties arrive.
+/// The simplices of an AlphaFiltration valued <= a bound, in the
+/// reverse-lexicographic filtration order (the order of a simplex tree's
+/// filtration range, GUDHI's among them): by value, and among equal values
+/// (with -0 equal to +0, as `!=` has it) by reverse lexicographic order of the
+/// vertex lists read largest vertex first, a proper prefix first. That is a
+/// total order, so the result does not depend on how ties arrive.
 ///
 /// A simplex is named by its id: base[d] + i for simplex i of dimension d.
 struct AlphaFiltrationOrder {
@@ -646,15 +650,15 @@ inline void radix_sort_by_key(std::vector<std::uint64_t>& keys, std::vector<std:
 
 }  // namespace detail_alpha
 
-/// GUDHI's filtration order of the simplices of `f` valued <= the bound.
-/// Throws std::domain_error if one of them is NaN: GUDHI's comparator is then
-/// not a strict weak order, there is no such order to reproduce, and the
-/// simplex tree's std::stable_sort over it was undefined behaviour.
+/// The reverse-lexicographic filtration order of the simplices of `f` valued
+/// <= the bound. Throws std::domain_error if one of them is NaN: the order is
+/// then not a strict weak order, and there is no such order (sorting with it,
+/// as the simplex tree did, was undefined behaviour).
 ///
 /// `max_dimension` (default: no cap) also leaves out every simplex of a
 /// higher dimension; the Delaunay–Čech builder caps the dimension with it.
 /// The ids and base offsets stay those of the whole filtration.
-inline AlphaFiltrationOrder gudhi_filtration_order(
+inline AlphaFiltrationOrder reverse_lex_filtration_order(
     const AlphaFiltration& f,
     double max_squared_radius = std::numeric_limits<double>::infinity(),
     int max_dimension = 3) {
@@ -733,9 +737,9 @@ inline AlphaFiltrationOrder gudhi_filtration_order(
 }
 
 /// The ordered alpha complex as the reducer in twist_persistence.hpp reads a
-/// filtered complex: simplex r is the r-th in GUDHI's order, and its facets
-/// are listed in GUDHI's boundary order (facet j omits the j-th largest
-/// vertex), as ranks.
+/// filtered complex: simplex r is the r-th in the reverse-lexicographic
+/// order, and its facets are listed with facet j omitting the j-th largest
+/// vertex, as ranks.
 class AlphaOrderedView {
  public:
   AlphaOrderedView(const AlphaFiltration& f, const AlphaFiltrationOrder& o) : f_(f), o_(o) {}
