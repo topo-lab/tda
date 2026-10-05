@@ -174,24 +174,29 @@ test('low-level zigzag constructors and flat-array entry points preserve the con
     createInsertOp(5, [0, 2], 1, 0.5),
     createInsertOp(6, [3, 4, 5], 2, 0.6),
   ];
-  const flat = new module.VectorDouble();
-  for (const value of operationsToFlat(operations)) flat.push_back(value);
-
+  // Since 2026-10-05 the flat entry points take the records as a number
+  // array or a Float64Array and return one Float64Array of
+  // [dimension, birth, death] triples (death -1 / Infinity: never dies), in
+  // no particular order.
+  const triples = (flat) => {
+    const out = [];
+    for (let i = 0; i < flat.length; i += 3) out.push([flat[i], flat[i + 1], flat[i + 2]]);
+    return out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  };
+  const records = operationsToFlat(operations);
   try {
-    assert.deepStrictEqual(module.computeZigzagPersistenceFromFlat(flat), [
-      { dimension: 0, birth: 1, death: 3 },
-      { dimension: 0, birth: 2, death: 4 },
-      { dimension: 1, birth: 5, death: 6 },
-      { dimension: 0, birth: 0, death: -1 },
-    ]);
-    assert.deepStrictEqual(module.computeFilteredZigzagPersistenceFromFlat(flat), [
-      { dimension: 0, birth: 0.1, death: 0.3 },
-      { dimension: 0, birth: 0.2, death: 0.4 },
-      { dimension: 1, birth: 0.5, death: 0.6 },
-      { dimension: 0, birth: 0, death: Infinity },
-    ]);
+    for (const input of [records, Float64Array.from(records)]) {
+      const index = module.computeZigzagPersistenceFromFlat(input);
+      assert.ok(index instanceof Float64Array);
+      assert.deepStrictEqual(triples(index), [[0, 0, -1], [0, 1, 3], [0, 2, 4], [1, 5, 6]]);
+      const filtered = module.computeFilteredZigzagPersistenceFromFlat(input);
+      assert.ok(filtered instanceof Float64Array);
+      assert.deepStrictEqual(triples(filtered), [[0, 0, Infinity], [0, 0.1, 0.3], [0, 0.2, 0.4], [1, 0.5, 0.6]]);
+    }
+    // A record cut short or a non-integer id is refused, not read some way.
+    assert.throws(() => module.computeZigzagPersistenceFromFlat([0, 0, 0, 0]));
+    assert.throws(() => module.computeZigzagPersistenceFromFlat([0, 0.5, 0, 0, 0]));
   } finally {
-    flat.delete();
     gudhi.dispose();
   }
 });

@@ -17,6 +17,18 @@
 //   4. Invariance under reversing the ids inside every boundary.
 //   5. Re-insertion of a removed id (the repetitive case that step 1 of the
 //      conversion exists to handle).
+//   6. The input contract (since 2026-10-05, when this became the only zigzag
+//      path): an operation that does not describe a zigzag of cell complexes
+//      is refused with a message naming it, instead of being read some way.
+//      Failure list, written before the checks:
+//        Z1 a face that is not in the complex when its coface is inserted
+//        Z2 a cell inserted while it is already in the complex
+//        Z3 a cell removed while one of its cofaces is still in it
+//        Z4 a cell removed that is not in the complex
+//        Z5 a vertex with faces, an edge without exactly two distinct
+//           vertices, a cell with no face or a face listed twice, a face of
+//           the wrong dimension, a negative dimension
+//        Z6 a valid zigzag refused (every random filtration of r_betti passes)
 #include <algorithm>
 #include <array>
 #include <iterator>
@@ -356,6 +368,47 @@ TEST(r_repetitive) {
   for (std::size_t t = 0; t < ops.size(); ++t) {
     CHECK(alive_after(bars, static_cast<int>(t), 2) == betti_after(ops, t, 2));
   }
+}
+
+/// The message of the std::invalid_argument compute() throws, or "" if none.
+std::string refusal(const std::vector<Op>& ops) {
+  try {
+    (void)tda_zigzag_fast::compute(ops);
+  } catch (const std::invalid_argument& e) {
+    return e.what();
+  }
+  return "";
+}
+
+bool contains(const std::string& text, const std::string& needle) {
+  return text.find(needle) != std::string::npos;
+}
+
+TEST(r_contract_refusals) {
+  // Z1: face 5 was never inserted; face 1 was removed before the edge came.
+  CHECK(contains(refusal({ins(0, {}, 0), ins(1, {}, 0), ins(2, {0, 5}, 1)}),
+                 "operation 2 inserts cell 2 with the face 5, which is not in the complex"));
+  CHECK(contains(refusal({ins(0, {}, 0), ins(1, {}, 0), rem(1), ins(2, {0, 1}, 1)}),
+                 "operation 3 inserts cell 2 with the face 1, which is not in the complex"));
+  // Z2
+  CHECK(contains(refusal({ins(0, {}, 0), ins(0, {}, 0)}),
+                 "operation 1 inserts cell 0, which is already in the complex"));
+  // Z3
+  CHECK(contains(refusal({ins(0, {}, 0), ins(1, {}, 0), ins(2, {0, 1}, 1), rem(0)}),
+                 "operation 3 removes cell 0 while its coface 2 is still in the complex"));
+  // Z4
+  CHECK(contains(refusal({ins(0, {}, 0), rem(3)}), "operation 1 removes cell 3, which is not in the complex"));
+  CHECK(contains(refusal({ins(0, {}, 0), rem(0), rem(0)}), "operation 2 removes cell 0, which is not in the complex"));
+  // Z5
+  CHECK(contains(refusal({ins(0, {}, 0), ins(1, {0}, 0)}), "operation 1 inserts the vertex 1 with faces"));
+  CHECK(contains(refusal({ins(0, {}, 0), ins(1, {0}, 1)}), "operation 1 inserts the edge 1 with 1 face"));
+  CHECK(contains(refusal({ins(0, {}, 0), ins(1, {0, 0}, 1)}), "lists the face 0 twice"));
+  CHECK(contains(refusal({ins(0, {}, 0), ins(1, {}, 0), ins(2, {0, 1}, 2)}),
+                 "operation 2 inserts cell 2 of dimension 2 with the face 0 of dimension 0"));
+  CHECK(contains(refusal({ins(0, {}, 0), ins(1, {}, 2)}), "operation 1 inserts cell 1 of dimension 2 with no face"));
+  CHECK(contains(refusal({ins(0, {}, -1)}), "operation 0 inserts cell 0 of dimension -1"));
+  // Z6: a cell may come back after it left, and a coface may leave first.
+  CHECK(refusal({ins(0, {}, 0), ins(1, {}, 0), ins(2, {0, 1}, 1), rem(2), rem(1), ins(1, {}, 0), ins(2, {1, 0}, 1)}).empty());
 }
 
 }  // namespace

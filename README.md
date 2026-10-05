@@ -773,12 +773,10 @@ const filtered = gudhi.computeFilteredZigzagPersistence(operations);
 console.log(filtered.bars);
 // [{ dimension: 0, birth_value: 0.1, death_value: 0.2 }, ...]
 
-// Second backend, same input and same output: the FastZigzag conversion path.
-// It converts the zigzag to a single ordinary filtration (Dey and Hou, ESA 2022,
-// arXiv:2204.11080) and reduces that over Z/2. Faster on long filtrations, Z/2
-// only, and no representative cycles. Measurements: docs/ZIGZAG_BACKEND.md.
-const fast = gudhi.computeZigzagPersistenceFast(operations);
-const fastFiltered = gudhi.computeFilteredZigzagPersistenceFast(operations);
+// One engine: the FastZigzag conversion (Dey and Hou, ESA 2022,
+// arXiv:2204.11080) turns the zigzag into one ordinary filtration of a cone,
+// reduced over Z/2 by persistent cohomology. Z/2 only, no representative
+// cycles. Measurements: docs/ZIGZAG_BACKEND.md.
 ```
 
 ### Representatives of Rips Bars
@@ -1133,7 +1131,7 @@ interface FilteredZigzagBar {
 
 ### Methods of `GudhiPersistentCohomology`
 
-All 62 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
+All 60 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
 
 #### Simplicial complexes
 
@@ -1670,7 +1668,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**, **Ru
 
 #### Zigzag persistence
 
-Two backends with the same contract and the same output. The default pair reduces the zigzag directly; the `*Fast` pair converts to an ordinary filtration first (Z/2 only, no representative cycles).
+One engine: the FastZigzag conversion to an ordinary filtration of a cone, reduced by persistent cohomology (Z/2 only, no representative cycles). Input that is not a zigzag of cell complexes is refused.
 
 ##### `computeZigzagPersistence(operations)`
 
@@ -1678,7 +1676,7 @@ Two backends with the same contract and the same output. The default pair reduce
 computeZigzagPersistence(operations: ZigzagOperation[]): ZigzagPersistenceResult
 ```
 
-Compute zigzag persistence from a sequence of insert/remove operations
+Zigzag persistence of a sequence of insertions and removals of cells.
 
 Parameters:
 
@@ -1694,7 +1692,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag backends**, **Zigza
 computeFilteredZigzagPersistence(operations: ZigzagOperation[]): FilteredZigzagPersistenceResult
 ```
 
-Compute filtered zigzag persistence from a sequence of operations
+Filtered zigzag persistence: the bars of `computeZigzagPersistence` with each endpoint replaced by the filtration value the caller gave the operation (copied through, never arithmetic on it), `Infinity` for a bar alive after the last operation. The filtration values must be monotone (all non-decreasing or all non-increasing; on non-increasing values the endpoints are swapped so that birth <= death) and not NaN, or the call is refused. A bar between two operations of one value has length zero and is dropped.
 
 Parameters:
 
@@ -1703,38 +1701,6 @@ Parameters:
 Returns `FilteredZigzagPersistenceResult` — FilteredZigzagPersistenceResult with bars indexed by filtration value
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag backends**, **Zigzag JSON**
-
-##### `computeZigzagPersistenceFast(operations)`
-
-```typescript
-computeZigzagPersistenceFast(operations: ZigzagOperation[]): ZigzagPersistenceResult
-```
-
-Compute zigzag persistence through the FastZigzag conversion.
-
-Parameters:
-
-- `operations: ZigzagOperation[]` — - Array of ZigzagOperation objects describing the sequence
-
-Returns `ZigzagPersistenceResult` — ZigzagPersistenceResult with bars indexed by operation number
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag backends**, **Zigzag fast path: what it buys**, **Zigzag fast path: what it does not do**
-
-##### `computeFilteredZigzagPersistenceFast(operations)`
-
-```typescript
-computeFilteredZigzagPersistenceFast(operations: ZigzagOperation[]): FilteredZigzagPersistenceResult
-```
-
-Filtered form of `computeZigzagPersistenceFast`.
-
-Parameters:
-
-- `operations: ZigzagOperation[]` — - Array of ZigzagOperation objects with filtration values
-
-Returns `FilteredZigzagPersistenceResult` — FilteredZigzagPersistenceResult with bars indexed by filtration value
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag backends**, **Zigzag fast path: what it buys**, **Zigzag fast path: what it does not do**
 
 #### k-fold cover (multicover)
 

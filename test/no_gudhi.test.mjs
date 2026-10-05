@@ -92,6 +92,10 @@
  *  Z2  filtered barcode not the recorded one (bits of the values) .. sorted lists
  *  Z3  numOperations, refusals ...................................... values, messages
  *  Z4  the *Fast twins still exported .......................... API check
+ *  Z5  input that is not a zigzag of cell complexes read some way instead of
+ *      refused (a face not in the complex, a cell inserted twice, a face
+ *      removed before its coface, non-monotone or NaN filtered values;
+ *      test/native/test_zigzag_fast.cpp pins the engine's side) ...... messages
  * Rips representatives (not touched; the task asks that they stay valid)
  *  P1  a representative cycle with a non-zero boundary, a cocycle with a
  *      non-zero coboundary, or pairs other than computeRipsPersistence's ... live checks
@@ -658,6 +662,30 @@ describe('zigzag persistence, one method each (Z1-Z4)', () => {
       report.checks += 3;
     });
   }
+  test('Z5: input that is not a zigzag of cell complexes is refused, naming the operation', () => {
+    const ins = (cell, boundary, dimension, filtration = 0) => ({ op_type: 0, cell_id: cell, boundary, dimension, filtration });
+    const rem = (cell, filtration = 0) => ({ op_type: 1, cell_id: cell, boundary: [], dimension: 0, filtration });
+    const refused = [
+      [[ins(0, [], 0), ins(1, [], 0), rem(1), ins(2, [0, 1], 1)], /operation 3 inserts cell 2 with the face 1, which is not in the complex/],
+      [[ins(0, [], 0), ins(0, [], 0)], /operation 1 inserts cell 0, which is already in the complex/],
+      [[ins(0, [], 0), ins(1, [], 0), ins(2, [0, 1], 1), rem(0)], /operation 3 removes cell 0 while its coface 2 is still in the complex/],
+      [[ins(0, [], 0), ins(1, [], 0), ins(2, [0, 1], 2)], /cell 2 of dimension 2 with the face 0 of dimension 0/],
+    ];
+    for (const [ops, message] of refused) {
+      assert.throws(() => g.computeZigzagPersistence(ops), message);
+      assert.throws(() => g.computeFilteredZigzagPersistence(ops), message);
+      report.checks += 2;
+    }
+    const wiggle = [ins(0, [], 0, 0), ins(1, [], 0, 2), ins(2, [0, 1], 1, 1)];
+    assert.throws(() => g.computeFilteredZigzagPersistence(wiggle), /filtration values must be monotone/);
+    assert.ok(g.computeZigzagPersistence(wiggle).bars.length > 0, 'the index form ignores the values');
+    assert.throws(() => g.computeFilteredZigzagPersistence([ins(0, [], 0, NaN)]), /NaN filtration value/);
+    const down = [ins(0, [], 0, 3), ins(1, [], 0, 2), ins(2, [0, 1], 1, 1)];
+    assert.deepEqual(g.computeFilteredZigzagPersistence(down).bars.map((b) => [b.dimension, b.birth_value, b.death_value]).sort(),
+      [[0, 1, 2], [0, 3, Infinity]].sort(), 'non-increasing values: endpoints swapped');
+    report.checks += 4;
+  });
+
   test('Z3: refusals keep their text', () => {
     for (const e of zigzagErrorCases()) {
       const rec = oracle.zigzagErrors[e.name];

@@ -1,12 +1,14 @@
 /**
  * Differential harness for zigzag persistence backends.
  *
- * The engine has two zigzag backends (docs/ZIGZAG_BACKEND.md): the shipped
- * GUDHI 3.11 Zigzag_persistence, and the FastZigzag conversion path of
- * src/geom/zigzag_fast.hpp. Each has an index entry point and a filtered one,
- * and every check below runs for every backend. What this file pins, on the
- * same generated filtrations that benchmarks/benchmark_zigzag.mjs times, is
- * everything a backend has to reproduce:
+ * Since 2026-10-05 the engine has one zigzag backend, the FastZigzag
+ * conversion of src/geom/zigzag_fast.hpp (GUDHI 3.11's Zigzag_persistence,
+ * the other one until then, is out of the module; on these filtrations the
+ * two agreed bar for bar, and test/no_gudhi.test.mjs keeps GUDHI's recorded
+ * bars as an oracle). It has an index entry point and a filtered one, and
+ * every check below runs for every backend listed. What this file pins, on
+ * the same generated filtrations that benchmarks/benchmark_zigzag.mjs times,
+ * is everything a backend has to reproduce:
  *
  *   1. the index-based entry point and the filtered entry point agree, bar for
  *      bar, on every fixture (with filtration = operation index the agreement
@@ -164,12 +166,10 @@ describe('zigzag backends agree on the generated fixtures', () => {
   before(async () => {
     g = new GudhiPersistentCohomology();
     await g.initialize();
-    // Index-form backends. A third backend goes here.
-    BACKENDS.push({ name: 'gudhi-zigzag (index path)', run: (ops) => g.computeZigzagPersistence(ops).bars });
-    BACKENDS.push({ name: 'fastzigzag (index path)', run: (ops) => g.computeZigzagPersistenceFast(ops).bars });
+    // Index-form backends. Another backend goes here.
+    BACKENDS.push({ name: 'fastzigzag (index path)', run: (ops) => g.computeZigzagPersistence(ops).bars });
     // Value-form backends, compared against every index backend mapped to values.
-    FILTERED_BACKENDS.push({ name: 'gudhi-zigzag (filtered path)', run: (ops) => g.computeFilteredZigzagPersistence(ops).bars });
-    FILTERED_BACKENDS.push({ name: 'fastzigzag (filtered path)', run: (ops) => g.computeFilteredZigzagPersistenceFast(ops).bars });
+    FILTERED_BACKENDS.push({ name: 'fastzigzag (filtered path)', run: (ops) => g.computeFilteredZigzagPersistence(ops).bars });
   });
   after(() => g.dispose());
 

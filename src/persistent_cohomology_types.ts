@@ -296,13 +296,16 @@ export interface GudhiPersistentCohomologyModule {
     weightPower?: number
   ): any;
 
-  // Zigzag Persistence (from GUDHI zigzag_persistence)
+  // Zigzag persistence (the FastZigzag conversion, src/geom/zigzag_fast.hpp).
+  // The *FromFlat forms take the flat records [op_type, cell_id, dimension,
+  // filtration, boundary_size, boundary...] (a number array or a
+  // Float64Array) and return one Float64Array: [dimension, birth_index,
+  // death_index] * m (death_index -1: alive after the last operation), or
+  // [dimension, birth, death] * m with death Infinity for the filtered form.
   computeZigzagPersistence(operations: any): any;
   computeFilteredZigzagPersistence(operations: any): any;
-  computeZigzagPersistenceFromFlat(operationsData: any): any;
-  computeFilteredZigzagPersistenceFromFlat(operationsData: any): any;
-  computeZigzagPersistenceFastFromFlat(operationsData: any): any;
-  computeFilteredZigzagPersistenceFastFromFlat(operationsData: any): any;
+  computeZigzagPersistenceFromFlat(operationsData: ArrayLike<number>): Float64Array;
+  computeFilteredZigzagPersistenceFromFlat(operationsData: ArrayLike<number>): Float64Array;
   createInsertOperation(cellId: number, boundary: any, dimension: number, filtration?: number): any;
   createRemoveOperation(cellId: number, filtration?: number): any;
 

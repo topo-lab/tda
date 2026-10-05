@@ -418,12 +418,12 @@ emptyFilteredZigzag.delete();
 const emptyBoundary = new module.VectorInt();
 module.createInsertOperation(100, emptyBoundary, 0, 1);
 module.createRemoveOperation(100, 2);
-const truncatedFlat = makeDoubleVector([0, 1, 0]);
-const missingBoundarySizeFlat = makeDoubleVector([0, 1, 0, 0]);
-module.computeZigzagPersistenceFromFlat(emptyDoubles);
-module.computeFilteredZigzagPersistenceFromFlat(emptyDoubles);
-module.computeZigzagPersistenceFromFlat(truncatedFlat);
-module.computeFilteredZigzagPersistenceFromFlat(missingBoundarySizeFlat);
+// The flat zigzag entry points take the records as an array or Float64Array
+// and refuse a record cut short (2026-10-05).
+module.computeZigzagPersistenceFromFlat([]);
+module.computeFilteredZigzagPersistenceFromFlat(new Float64Array(0));
+expectNativeError(() => module.computeZigzagPersistenceFromFlat([0, 1, 0]));
+expectNativeError(() => module.computeFilteredZigzagPersistenceFromFlat(Float64Array.of(0, 1, 0, 0)));
 
 for (const handle of [
   emptyDoubles,
