@@ -1,5 +1,18 @@
 //! Stable LSD radix sort on 64-bit keys with a payload.
 
+/// Order-preserving map from a non-NaN `f64` to `u64` for the IEEE total
+/// order: `-0.0` below `+0.0`, otherwise `a < b` as floats iff
+/// `key(a) < key(b)`.
+#[inline]
+pub(crate) fn f64_total_key(v: f64) -> u64 {
+    let b = v.to_bits();
+    if b >> 63 == 1 {
+        !b
+    } else {
+        b | (1 << 63)
+    }
+}
+
 /// Order-preserving map from a non-NaN `f64` to `u64`: `a < b` as floats iff
 /// `key(a) < key(b)`. `-0.0` and `+0.0` map to the same key.
 #[inline]

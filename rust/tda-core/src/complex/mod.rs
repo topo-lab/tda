@@ -12,7 +12,7 @@
 //!   builder's face/coface inversions, and [`Complex::lowered`] gives the
 //!   copy with each face lowered to its smallest coface, for persistence.
 //! * [`cubical_cells`]: every cell of a T-construction cubical complex in
-//!   GUDHI's bitmap order (`cubical.rs`).
+//!   bitmap order (`cubical.rs`).
 //!
 //! # The simplex order
 //!

@@ -1,37 +1,38 @@
-//! Every cell of a T-construction cubical complex, in GUDHI's bitmap order.
+//! Every cell of a T-construction cubical complex, in bitmap order.
 //!
 //! The grid has extents `shape[0], ..., shape[D - 1]`, `shape[0]` the
 //! fastest-varying axis of `values` (one value per top-dimensional cell). The
-//! cells are numbered as GUDHI's `Bitmap_cubical_complex` numbers them: the
-//! bitmap has `2 * shape[i] + 1` positions along axis `i`, axis 0 fastest; a
-//! cell's dimension is the number of its odd coordinates, and the top cell of
-//! pixel `(p_0, ..., p_(D-1))` sits at `(2 p_0 + 1, ..., 2 p_(D-1) + 1)`.
+//! cells are numbered by their bitmap position (the numbering GUDHI's
+//! `Bitmap_cubical_complex` uses too): the bitmap has `2 * shape[i] + 1`
+//! positions along axis `i`, axis 0 fastest; a cell's dimension is the
+//! number of its odd coordinates, and the top cell of pixel
+//! `(p_0, ..., p_(D-1))` sits at `(2 p_0 + 1, ..., 2 p_(D-1) + 1)`.
 //!
-//! Values: a top cell carries its pixel's value; every other cell the
-//! smallest value of the top cells containing it (GUDHI's
-//! `impose_lower_star_filtration`). Order: by value, then dimension, then
-//! bitmap position (GUDHI's `is_before_in_filtration` for this complex), a
-//! filtration order since a face's value is never above its cofaces'.
+//! Values (the T-construction): a top cell carries its pixel's value; every
+//! other cell the smallest value of the top cells containing it, smallest in
+//! the IEEE total order, so a cell whose smallest cofaces carry both signs of
+//! zero is at `-0` (the order the 2D and 3D engines of `crate::cubical` sort
+//! pixels by). Order: by value (`-0` and `+0` equal), then dimension, then
+//! bitmap position, a filtration order since a face's value is never above
+//! its cofaces'.
 //!
-//! Method: pixels are sorted by (value, index); walking them in that order,
-//! each pixel claims the cells of its closure (`3^D` of them) not claimed
-//! yet, so every cell is claimed by a pixel of smallest value, the first such
-//! pixel in index order. The cells claimed by one run of equal values are
-//! then sorted by (dimension, position). Cost: one sort of the pixels plus
-//! `3^D` lookups per pixel; no comparison sort of the cells.
+//! Method: pixels are sorted by (value in the total order, index); walking
+//! them in that order, each pixel claims the cells of its closure (`3^D` of
+//! them) not claimed yet, so every cell is claimed by a pixel of smallest
+//! value. The cells claimed by one run of equal values (`-0` and `+0` in one
+//! run) are then sorted by (dimension, position). Cost: one sort of the
+//! pixels plus `3^D` lookups per pixel; no comparison sort of the cells.
 //!
-//! Signed zeros: `-0` and `+0` are equal values, so they order alike, but a
-//! cell whose smallest cofaces carry both signs gets the sign GUDHI's
-//! `impose_lower_star_filtration` leaves on it: the first smallest coface in
-//! that function's breadth-first visiting order. When the grid holds both
-//! signs of zero the values are taken from a transcription of that function
-//! (`gudhi_lower_star`), cell for cell; otherwise they cannot differ.
+//! Until 2026-10-05 a grid holding both signs of zero took its cells' signs
+//! from a transcription of GUDHI 3.11's `impose_lower_star_filtration` (the
+//! first smallest coface in that function's visiting order); the values are
+//! the same numbers, only such a zero's sign can differ.
 
 use super::{alloc, radix_sort_fallible, with_capacity};
-use crate::sort::f64_key;
+use crate::sort::f64_total_key;
 use crate::Error;
 
-/// The cells of a cubical complex, in GUDHI's bitmap order.
+/// The cells of a cubical complex, in bitmap order.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CubicalCells {
     /// Bitmap position of each cell.
@@ -43,8 +44,8 @@ pub struct CubicalCells {
 }
 
 /// All cells of the T-construction complex of `values` on a grid of extents
-/// `shape` (axis 0 fastest), in GUDHI's bitmap order (see the module
-/// documentation). Values must not be NaN.
+/// `shape` (axis 0 fastest), in bitmap order (see the module documentation).
+/// Values must not be NaN.
 pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Error> {
     if shape.is_empty() {
         return Err(Error::InvalidInput(
@@ -115,11 +116,11 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
         }
     }
 
-    // Pixels by (value, index).
+    // Pixels by (value in the total order, index): the sort is stable.
     let mut keys: Vec<u64> = with_capacity(pixels)?;
     let mut order: Vec<u32> = with_capacity(pixels)?;
     for (i, &v) in values.iter().enumerate() {
-        keys.push(f64_key(v));
+        keys.push(f64_total_key(v));
         order.push(i as u32);
     }
     radix_sort_fallible(&mut keys, &mut order)?;
@@ -134,10 +135,12 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
     let mut coord = vec![0usize; d];
     let mut at = 0usize;
     while at < pixels {
-        let key = keys[at];
+        // One run: the pixels of one value, -0 and +0 together (the -0
+        // pixels first, so they claim first).
+        let run_value = values[order[at] as usize];
         let mut end = at;
         group.clear();
-        while end < pixels && keys[end] == key {
+        while end < pixels && values[order[end] as usize] == run_value {
             let p = order[end] as usize;
             let v = values[p];
             // Bitmap position of the pixel's top cell.
@@ -169,95 +172,5 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
         at = end;
     }
     debug_assert_eq!(out.cells.len(), total);
-    let (mut neg_zero, mut pos_zero) = (false, false);
-    for &v in values {
-        if v == 0.0 {
-            if v.is_sign_negative() {
-                neg_zero = true;
-            } else {
-                pos_zero = true;
-            }
-        }
-    }
-    if neg_zero && pos_zero {
-        let data = gudhi_lower_star(shape, &mult, values, total)?;
-        for (i, &c) in out.cells.iter().enumerate() {
-            out.values[i] = data[c as usize];
-        }
-    }
     Ok(out)
-}
-
-/// Every cell's value as GUDHI 3.11's
-/// `Bitmap_cubical_complex_base::impose_lower_star_filtration` assigns it
-/// (include/gudhi/Bitmap_cubical_complex_base.h, MIT): the top cells hold the
-/// values, every other cell starts at `+inf`; level by level from the top
-/// cells (in pixel order), each cell lowers each facet, in
-/// `get_boundary_of_a_cell` order, to its own value when that is strictly
-/// smaller, and the facets not seen before form the next level in the order
-/// first seen. Only the sign of a zero can come out differently from the
-/// claiming walk above.
-fn gudhi_lower_star(
-    shape: &[usize],
-    mult: &[u64],
-    values: &[f64],
-    total: usize,
-) -> Result<Vec<f64>, Error> {
-    let d = shape.len();
-    let mut data = alloc(total, f64::INFINITY)?;
-    let mut seen = alloc(total, false)?;
-    let mut level: Vec<usize> = with_capacity(values.len())?;
-    let mut coord = vec![0usize; d];
-    for (p, &v) in values.iter().enumerate() {
-        let mut rest = p;
-        let mut top = 0usize;
-        for (a, c) in coord.iter_mut().enumerate() {
-            *c = rest % shape[a];
-            rest /= shape[a];
-            top += (2 * *c + 1) * mult[a] as usize;
-        }
-        data[top] = v;
-        level.push(top);
-    }
-    let mut next: Vec<usize> = Vec::new();
-    while !level.is_empty() {
-        next.clear();
-        for &cell in &level {
-            // get_boundary_of_a_cell: axes from the last to the first; along
-            // an odd axis the pair (-m, +m), or (+m, -m) after an odd number
-            // of odd axes.
-            let mut odd_so_far = 0usize;
-            let mut rest = cell;
-            let mut facets = [0usize; 2 * 64];
-            let mut nf = 0usize;
-            for a in (0..d).rev() {
-                let m = mult[a] as usize;
-                let position = rest / m;
-                rest %= m;
-                if position % 2 == 1 {
-                    let (first, second) = if odd_so_far % 2 == 1 {
-                        (cell + m, cell - m)
-                    } else {
-                        (cell - m, cell + m)
-                    };
-                    facets[nf] = first;
-                    facets[nf + 1] = second;
-                    nf += 2;
-                    odd_so_far += 1;
-                }
-            }
-            let value = data[cell];
-            for &b in &facets[..nf] {
-                if data[b] > value {
-                    data[b] = value;
-                }
-                if !seen[b] {
-                    seen[b] = true;
-                    next.push(b);
-                }
-            }
-        }
-        core::mem::swap(&mut level, &mut next);
-    }
-    Ok(data)
 }

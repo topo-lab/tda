@@ -584,12 +584,11 @@ fn brute_cells(shape: &[usize], values: &[f64]) -> CubicalCells {
             }
             if ok {
                 let v = values[p];
-                // smallest value, first pixel in index order among equals
-                // (-0 and +0 equal)
+                // smallest value in the IEEE total order (-0 below +0)
                 match best {
                     None => best = Some((v, p)),
-                    Some((bv, bp)) => {
-                        if v < bv || (v == bv && p < bp) {
+                    Some((bv, _)) => {
+                        if v.total_cmp(&bv).is_lt() {
                             best = Some((v, p));
                         }
                     }
@@ -660,16 +659,26 @@ fn cubical_cells_match_the_direct_computation() {
             );
         }
     }
-    // Both signs of zero: GUDHI's propagation decides the sign; check the
-    // values against the brute force up to the sign of zero and the order
-    // exactly.
-    for shape in [&[4usize, 3][..], &[3, 2, 2]] {
+    // Both signs of zero: a cell is at -0 when one of its smallest cofaces
+    // is (the minimum in the IEEE total order), every bit as the brute
+    // force; the order still takes -0 and +0 as one value.
+    for shape in [&[4usize, 3][..], &[3, 2, 2], &[5], &[2, 2, 2, 2]] {
         let n: usize = shape.iter().product();
-        let values: Vec<f64> = (0..n).map(|i| [0.0, -0.0, 1.0][(i * 7) % 3]).collect();
+        for pattern in [[0.0, -0.0, 1.0], [-0.0, 0.0, 1.0], [0.0, -0.0, -0.0]] {
+            let values: Vec<f64> = (0..n).map(|i| pattern[(i * 7) % 3]).collect();
+            let got = cubical_cells(shape, &values).unwrap();
+            let want = brute_cells(shape, &values);
+            assert_eq!(got.cells, want.cells, "shape {shape:?} {pattern:?}");
+            assert_eq!(got.dims, want.dims);
+            assert_eq!(
+                got.values.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                want.values.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                "shape {shape:?} {pattern:?}"
+            );
+        }
+        // A vertex shared by a -0 pixel and a +0 pixel is at -0.
+        let values: Vec<f64> = (0..n).map(|i| if i == 0 { 0.0 } else { -0.0 }).collect();
         let got = cubical_cells(shape, &values).unwrap();
-        let want = brute_cells(shape, &values);
-        assert_eq!(got.cells, want.cells);
-        assert_eq!(got.values, want.values); // -0 == +0
         assert!(got.values.iter().any(|v| *v == 0.0 && v.is_sign_negative()));
     }
     assert!(cubical_cells(&[], &[]).is_err());
