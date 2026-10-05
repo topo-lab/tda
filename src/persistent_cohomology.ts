@@ -65,7 +65,6 @@ import {
   FilteredZigzagBar,
   ZigzagPersistenceResult,
   FilteredZigzagPersistenceResult,
-  operationsToFlat,
   validateZigzagOperations
 } from './types.js';
 
@@ -134,8 +133,6 @@ const REQUIRED_MODULE_EXPORTS = [
   // Zigzag persistence
   'computeZigzagPersistenceFromFlat',
   'computeFilteredZigzagPersistenceFromFlat',
-  'computeZigzagPersistenceFastFromFlat',
-  'computeFilteredZigzagPersistenceFastFromFlat',
   // Embind constructors
   'VectorDouble',
   'VectorInt',
@@ -2085,11 +2082,29 @@ export class GudhiPersistentCohomology {
   // ===========================================================================
 
   /**
-   * Compute zigzag persistence from a sequence of insert/remove operations
+   * Zigzag persistence of a sequence of insertions and removals of cells.
    *
    * Zigzag persistence extends standard persistent homology by allowing both
    * insertions AND removals of simplices. This enables tracking topological
    * features in time-varying data where the complex can both grow and shrink.
+   *
+   * Computed by the FastZigzag conversion of Dey and Hou, "Fast Computation of
+   * Zigzag Persistence", ESA 2022 (arXiv:2204.11080): the zigzag becomes one
+   * ordinary filtration of the cone over a non-repetitive copy of it, which is
+   * reduced over Z/2 (persistent cohomology with clearing,
+   * src/geom/twist_persistence.hpp) and read back as zigzag intervals; see
+   * `src/geom/zigzag_fast.hpp` and `docs/ZIGZAG_BACKEND.md`. Bars are indexed
+   * by operation number: the class exists after operation `birth_index` and
+   * no longer after operation `death_index`; `death_index` is -1 for a class
+   * alive after the last operation. Z/2 only. Representative cycles are not
+   * available. The bars are in no particular order.
+   *
+   * The operations must describe a zigzag of cell complexes, or the call is
+   * refused with a message naming the operation: every face of an inserted
+   * cell is in the complex at that moment and has one dimension less; a
+   * vertex has no face, an edge two; a cell is not inserted while it is in
+   * the complex, nor removed while it is not or while a coface of it is.
+   * (Before 2026-10-05 such input was read some way rather than refused.)
    *
    * @param operations - Array of ZigzagOperation objects describing the sequence
    * @returns ZigzagPersistenceResult with bars indexed by operation number
@@ -2110,57 +2125,28 @@ export class GudhiPersistentCohomology {
    * ```
    */
   computeZigzagPersistence(operations: ZigzagOperation[]): ZigzagPersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+    const module = this.flatModule();
     validateZigzagOperations(operations);
-
-    let vectorOps: any = null;
-
-    try {
-      // Convert operations to flat array format
-      const flatOps = operationsToFlat(operations);
-
-      // Create WASM vector
-      vectorOps = new (this.module as any).VectorDouble();
-      for (const val of flatOps) {
-        vectorOps.push_back(val);
-      }
-
-      // Call WASM function
-      const barsArray = this.module.computeZigzagPersistenceFromFlat(vectorOps);
-
-      // Convert result to typed array
-      const bars: ZigzagBar[] = [];
-      for (let i = 0; i < barsArray.length; i++) {
-        const bar = barsArray[i];
-        bars.push({
-          dimension: bar.dimension,
-          birth_index: bar.birth,
-          death_index: bar.death
-        });
-      }
-
-      return {
-        bars,
-        numOperations: operations.length
-      };
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Zigzag persistence computation failed: ${message}`);
-    } finally {
-      if (vectorOps) vectorOps.delete();
+    const flat = zigzagRecords(operations);
+    const raw: Float64Array = this.callFlat('Zigzag persistence computation failed', () =>
+      module.computeZigzagPersistenceFromFlat(flat)
+    );
+    const bars: ZigzagBar[] = [];
+    for (let i = 0; i < raw.length; i += 3) {
+      bars.push({ dimension: raw[i]!, birth_index: raw[i + 1]!, death_index: raw[i + 2]! });
     }
+    return { bars, numOperations: operations.length };
   }
 
   /**
-   * Compute filtered zigzag persistence from a sequence of operations
-   *
-   * Similar to computeZigzagPersistence but uses filtration values instead of
-   * operation indices. Filtration values must be monotonous (always increasing
-   * or always decreasing).
+   * Filtered zigzag persistence: the bars of {@link computeZigzagPersistence}
+   * with each endpoint replaced by the filtration value the caller gave the
+   * operation (copied through, never arithmetic on it), `Infinity` for a bar
+   * alive after the last operation. The filtration values must be monotone
+   * (all non-decreasing or all non-increasing; on non-increasing values the
+   * endpoints are swapped so that birth <= death) and not NaN, or the call is
+   * refused. A bar between two operations of one value has length zero and is
+   * dropped.
    *
    * @param operations - Array of ZigzagOperation objects with filtration values
    * @returns FilteredZigzagPersistenceResult with bars indexed by filtration value
@@ -2181,153 +2167,17 @@ export class GudhiPersistentCohomology {
    * ```
    */
   computeFilteredZigzagPersistence(operations: ZigzagOperation[]): FilteredZigzagPersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+    const module = this.flatModule();
     validateZigzagOperations(operations);
-
-    let vectorOps: any = null;
-
-    try {
-      // Convert operations to flat array format
-      const flatOps = operationsToFlat(operations);
-
-      // Create WASM vector
-      vectorOps = new (this.module as any).VectorDouble();
-      for (const val of flatOps) {
-        vectorOps.push_back(val);
-      }
-
-      // Call WASM function
-      const barsArray = this.module.computeFilteredZigzagPersistenceFromFlat(vectorOps);
-
-      // Convert result to typed array
-      const bars: FilteredZigzagBar[] = [];
-      for (let i = 0; i < barsArray.length; i++) {
-        const bar = barsArray[i];
-        bars.push({
-          dimension: bar.dimension,
-          birth_value: bar.birth,
-          death_value: bar.death
-        });
-      }
-
-      return {
-        bars,
-        numOperations: operations.length
-      };
-
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Filtered zigzag persistence computation failed: ${message}`);
-    } finally {
-      if (vectorOps) vectorOps.delete();
+    const flat = zigzagRecords(operations);
+    const raw: Float64Array = this.callFlat('Filtered zigzag persistence computation failed', () =>
+      module.computeFilteredZigzagPersistenceFromFlat(flat)
+    );
+    const bars: FilteredZigzagBar[] = [];
+    for (let i = 0; i < raw.length; i += 3) {
+      bars.push({ dimension: raw[i]!, birth_value: raw[i + 1]!, death_value: raw[i + 2]! });
     }
-  }
-
-  /**
-   * Marshal zigzag operations and call one of the four flat zigzag bridges.
-   * Shared by the shipped GUDHI path and the fast conversion path so the two
-   * cannot drift apart in validation, marshalling or cleanup.
-   */
-  private callZigzagBridge(operations: ZigzagOperation[], entryPoint: string): any {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    validateZigzagOperations(operations);
-
-    let vectorOps: any = null;
-    try {
-      const flatOps = operationsToFlat(operations);
-      vectorOps = new (this.module as any).VectorDouble();
-      for (const val of flatOps) {
-        vectorOps.push_back(val);
-      }
-      return (this.module as any)[entryPoint](vectorOps);
-    } finally {
-      if (vectorOps) vectorOps.delete();
-    }
-  }
-
-  /**
-   * Compute zigzag persistence through the FastZigzag conversion.
-   *
-   * Same input contract and same output shape as
-   * {@link computeZigzagPersistence}: bars are indexed by operation number and
-   * `death_index < 0` marks an essential bar. A different algorithm produces
-   * them. The zigzag is converted to a single ordinary filtration -- the cone
-   * over a non-repetitive copy of it, in the sense of Dey and Hou, "Fast
-   * Computation of Zigzag Persistence", ESA 2022 (arXiv:2204.11080) -- which
-   * is then reduced over Z/2 and read back. See `src/geom/zigzag_fast.hpp` for
-   * the conversion and the read-back rule, and `docs/ZIGZAG_BACKEND.md` for
-   * the measurements.
-   *
-   * Z/2 only, like the shipped path. Representative cycles are not available
-   * on this path.
-   *
-   * @param operations - Array of ZigzagOperation objects describing the sequence
-   * @returns ZigzagPersistenceResult with bars indexed by operation number
-   *
-   * @example
-   * ```typescript
-   * const result = gudhi.computeZigzagPersistenceFast(ops);
-   * console.log(result.bars);  // [{dimension: 0, birth_index: 0, death_index: 2}, ...]
-   * ```
-   */
-  computeZigzagPersistenceFast(operations: ZigzagOperation[]): ZigzagPersistenceResult {
-    try {
-      const barsArray = this.callZigzagBridge(operations, 'computeZigzagPersistenceFastFromFlat');
-      const bars: ZigzagBar[] = [];
-      for (let i = 0; i < barsArray.length; i++) {
-        const bar = barsArray[i];
-        bars.push({
-          dimension: bar.dimension,
-          birth_index: bar.birth,
-          death_index: bar.death
-        });
-      }
-      return { bars, numOperations: operations.length };
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Zigzag persistence computation failed: ${message}`);
-    }
-  }
-
-  /**
-   * Filtered form of {@link computeZigzagPersistenceFast}.
-   *
-   * Same input contract and same output shape as
-   * {@link computeFilteredZigzagPersistence}: endpoints are the filtration
-   * values the caller supplied, copied through without arithmetic,
-   * `Infinity` for an essential bar, and zero-length bars dropped.
-   *
-   * @param operations - Array of ZigzagOperation objects with filtration values
-   * @returns FilteredZigzagPersistenceResult with bars indexed by filtration value
-   */
-  computeFilteredZigzagPersistenceFast(
-    operations: ZigzagOperation[]
-  ): FilteredZigzagPersistenceResult {
-    try {
-      const barsArray = this.callZigzagBridge(
-        operations,
-        'computeFilteredZigzagPersistenceFastFromFlat'
-      );
-      const bars: FilteredZigzagBar[] = [];
-      for (let i = 0; i < barsArray.length; i++) {
-        const bar = barsArray[i];
-        bars.push({
-          dimension: bar.dimension,
-          birth_value: bar.birth,
-          death_value: bar.death
-        });
-      }
-      return { bars, numOperations: operations.length };
-    } catch (error) {
-      const message = this.describeError(error);
-      throw new Error(`Filtered zigzag persistence computation failed: ${message}`);
-    }
+    return { bars, numOperations: operations.length };
   }
 
   // ===========================================================================
@@ -3287,6 +3137,27 @@ export interface BoxExtras {
   numEdges: number;
   boxes?: BoxExtent[][];
   diagnostics: BoxFiltrationResult['diagnostics'];
+}
+
+/**
+ * Zigzag operations as the flat records the engine reads, one Float64Array:
+ * [op_type, cell_id, dimension, filtration, boundary_size, boundary...] per
+ * operation (`operationsToFlat`, without the intermediate number[]).
+ */
+function zigzagRecords(operations: ZigzagOperation[]): Float64Array {
+  let length = 0;
+  for (const op of operations) length += 5 + op.boundary.length;
+  const out = new Float64Array(length);
+  let at = 0;
+  for (const op of operations) {
+    out[at++] = op.op_type;
+    out[at++] = op.cell_id;
+    out[at++] = op.dimension;
+    out[at++] = op.filtration;
+    out[at++] = op.boundary.length;
+    for (const id of op.boundary) out[at++] = id;
+  }
+  return out;
 }
 
 function flatOf(raw: any): FlatSimplices {

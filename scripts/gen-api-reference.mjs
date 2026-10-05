@@ -115,14 +115,12 @@ const GROUPS = [
   {
     title: 'Zigzag persistence',
     blurb:
-      'Two backends with the same contract and the same output. The default ' +
-      'pair reduces the zigzag directly; the `*Fast` pair converts to an ' +
-      'ordinary filtration first (Z/2 only, no representative cycles).',
+      'One engine: the FastZigzag conversion to an ordinary filtration of a ' +
+      'cone, reduced by persistent cohomology (Z/2 only, no representative ' +
+      'cycles). Input that is not a zigzag of cell complexes is refused.',
     methods: [
       'computeZigzagPersistence',
-      'computeFilteredZigzagPersistence',
-      'computeZigzagPersistenceFast',
-      'computeFilteredZigzagPersistenceFast'
+      'computeFilteredZigzagPersistence'
     ]
   },
   {
@@ -347,8 +345,6 @@ const HONESTY = [
   ['computeEuclideanWitnessComplex', ['Witness', 'Flat typed-array ABI']],
   ['computeCubicalPersistence*', ['Cubical axis order', 'Rust core', 'Rust core: limits']],
   ['computeCubical*', ['Cubical cells', 'Cubical axis order']],
-  ['computeZigzagPersistenceFast', ['Zigzag backends', 'Zigzag fast path: what it buys', 'Zigzag fast path: what it does not do']],
-  ['computeFilteredZigzagPersistenceFast', ['Zigzag backends', 'Zigzag fast path: what it buys', 'Zigzag fast path: what it does not do']],
   ['computeZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],
   ['computeFilteredZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],
   ['computeVolumeOptimalCycle*', ['Volume-optimal cycles']],

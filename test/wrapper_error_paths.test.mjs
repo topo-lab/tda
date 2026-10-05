@@ -256,8 +256,10 @@ test('WASM allocation failures keep method context and do not mask the original 
     [() => gudhi.computeBettiCurve(complex, [0]), /Betti curve computation failed: backend failed/],
     [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: WASM allocation failed/],
     [() => gudhi.computePersistenceImage([pair], 1, { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 }), /Persistence image computation failed: WASM allocation failed/],
-    [() => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]), /Zigzag persistence computation failed: WASM allocation failed/],
-    [() => gudhi.computeFilteredZigzagPersistence([createInsertOp(0, [], 0)]), /Filtered zigzag persistence computation failed: WASM allocation failed/],
+    // Zigzag passes one Float64Array of records since the zigzag methods were
+    // folded (2026-10-05): no embind vector, the backend's failure.
+    [() => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]), /Zigzag persistence computation failed: backend failed/],
+    [() => gudhi.computeFilteredZigzagPersistence([createInsertOp(0, [], 0)]), /Filtered zigzag persistence computation failed: backend failed/],
   ];
 
   for (const [call, expected] of cases) {
