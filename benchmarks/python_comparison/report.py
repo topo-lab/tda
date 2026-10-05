@@ -58,6 +58,25 @@ INVESTIGATIONS = [
             "`persistence_intervals_in_dimension` after an explicit Z/2 computation.)")
     },
     {
+        # size sweep (SWEEP.md): the same at 1,000, 10,000 and 30,000 points ("alpha.n1000" is a prefix of
+        # "alpha.n10000"); at the other sizes the diagrams agree
+        "match": [("alpha.n1000", "computeWeightedAlphaPipeline", "gudhi.alpha.safe"),
+                  ("alpha.n30000", "computeWeightedAlphaPipeline", "gudhi.alpha.safe")],
+        "title": "Alpha diagrams at 1,000, 10,000 and 30,000 points against GUDHI 'safe' (size sweep): GUDHI 'safe' is the one that is off",
+        "text": (
+            "`python investigate.py alpha tmp/<label>/alpha.n1000 1000` (and `alpha.n10000 10000`, `alpha.n30000 "
+            "30000`, on the three groups re-run with `run_bench.py --plan sweep --keep-tmp`) compares each diagram "
+            "with GUDHI's `precision='exact'` diagram (Z/2, `persistence_dim_max=True`). Ours agrees with it to "
+            "2.9e-17, 1.6e-17 and 1.4e-17 and GUDHI 'fast' to 2.9e-16, 4.2e-16 and 4.8e-16; GUDHI 'safe' is 6.6e-14, "
+            "1.7e-14 and 8.9e-14 away, above the tolerance of these rows (1e-12 of the largest finite value: "
+            "1.9e-14, 4.7e-15, 2.7e-15). Every diagram has the same counts in every dimension. So these rows flag "
+            "an inaccuracy of GUDHI's 'safe' mode, as at 100,000 points (\"Alpha diagram at 100,000 points against "
+            "GUDHI 'safe'\"), not of ours; they are the same on b880a127 and after the size-sweep changes, which "
+            "did not change a value. The complex half of the rows that also return the complex (`withSimplices`) "
+            "is the value difference explained under \"Alpha complex: filtration values of near-degenerate hull "
+            "simplices\".")
+    },
+    {
         "match": [("alpha.", "computeWeightedAlphaComplex", "gudhi.alpha."),
                   ("alpha.", "buildWeightedAlphaComplexHandle", "gudhi.alpha."),
                   ("alpha.", "computeAlphaComplexPersistence", "gudhi.alpha."),

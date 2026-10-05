@@ -4,7 +4,7 @@
 Reads the per-run output files run_bench.py leaves in tmp/<label>/<group>/ and
 compares them with an independent reference, outside any timer.
 
-    python investigate.py alpha tmp/<label>/alpha.L 100000
+    python investigate.py alpha tmp/<label>/alpha.L 100000      (or a sweep group: alpha.n1000 1000)
         Every simplex of ours, GUDHI 'fast' and GUDHI 'safe' against GUDHI
         precision='exact' (same vertex sets, value by value), where the
         deviating simplices sit relative to the last finite death, and each
@@ -58,8 +58,11 @@ def alpha(tmpdir, n):
     px = np.sort(h2x[:, 2] - h2x[:, 1])
     out["exact"] = {"h2_finite_pairs": int(len(h2x)), "h2_pairs_above_threshold": int((px > 1e-12 * last).sum()),
                     "h2_shortest_persistences": [float(x) for x in px[:6]]}
+    # ours: the Flat twin's file on the builds that had one, else the method's own (the typed-array API)
+    ours_complex = next(f for f in ("js__computeWeightedAlphaComplexFlat__complex.bin",
+                                    "js__computeWeightedAlphaComplex__complex.bin") if (tmpdir / f).exists())
     for name, cfile, dfile in (
-            ("ours", "js__computeWeightedAlphaComplexFlat__complex.bin", "js__computeWeightedAlphaPipeline__diagram.bin"),
+            ("ours", ours_complex, "js__computeWeightedAlphaPipeline__diagram.bin"),
             ("gudhi_fast", "py__gudhi.alpha.fast.filtration__complex.bin", "py__gudhi.alpha.fast.persistence__diagram.bin"),
             ("gudhi_safe", "py__gudhi.alpha.safe.filtration__complex.bin", "py__gudhi.alpha.safe.persistence__diagram.bin")):
         C = keyed(np.fromfile(tmpdir / cfile).reshape(-1, 6))
