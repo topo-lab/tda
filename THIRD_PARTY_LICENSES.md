@@ -1,13 +1,18 @@
 # Third-Party Licenses
 
 The WebAssembly binary distributed with this package
-(`dist/persistent_cohomology.wasm`) is compiled from C++ sources that
-statically link the libraries below, and from the Rust crates in `rust/`
-(this package's own code; see "Rust core" below), which are linked into the
-same binary. The package source is licensed MIT (see LICENSE). The optional
+(`dist/persistent_cohomology.wasm`) is compiled from this package's own C++
+(`src/persistent_cohomology.cpp`, `src/geom/`), the vendored Geogram Delaunay
+PSM (below) and the Rust crates in `rust/` (this package's own code; see "Rust
+core" below), with Emscripten's runtime libraries and the Rust standard
+library. Nothing else is linked, included or transcribed: no GUDHI, Boost,
+Eigen or CGAL code (GUDHI and Boost since 2026-10-05; `scripts/build_ph.sh`
+lists every header the preprocessor reaches and stops on any under `gudhi/` or
+`boost/`). The package source is licensed MIT (see LICENSE). The optional
 commutative-ladder engine is a second binary, `dist/ladder/`.
 
-CGAL is no longer used, in any path. The weighted (regular) triangulation comes
+CGAL is no longer used, in any path, and since 2026-10-05 neither is GUDHI
+(see below). The weighted (regular) triangulation comes
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech,
 farthest-point-subsampling, weak-witness, Rips-type-ellipsoid,
 ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are original
@@ -17,51 +22,48 @@ used). The ellipsoidal Čech complex is written from Giunti–Hill–Ye 2026 (CC
 paper); its reference implementation is unlicensed and was not built — see
 below.
 
-## GUDHI
+## GUDHI — a test oracle, not in the package (removed 2026-10-05)
 
-- **License:** MIT
-- **Version:** 3.11.0 (CI builds against `gudhi.3.11.0.tar.gz`; the maintainer
-  toolchain uses the same headers at `/usr/local/include/gudhi`)
+- **License:** MIT ("Copyright (c) 2014-2019 The GUDHI developers"; the
+  headers carry "Copyright (C) 2014 Inria"). GUDHI is a project of Inria.
 - **Source:** https://gudhi.inria.fr/
-- **Copyright:** the upstream `LICENSE` file reads
-  "Copyright (c) 2014-2019 The GUDHI developers."; the individual headers
-  compiled here carry "Copyright (C) 2014 Inria". GUDHI is a project of Inria.
-- **Components used:** Simplex tree, Persistent cohomology, Rips complex,
-  Bitmap cubical complex, Zigzag persistence, distance functions.
-- **Algorithms transcribed (not linked):** the weak witness complex enumeration
-  (`Witness_complex.h`, `Witness_complex/all_faces_in.h`,
-  `Active_witness/Active_witness.h`) and farthest-point subsampling
-  (`choose_n_farthest_points.h`) are reimplemented in `src/geom/`, without
-  GUDHI's CGAL-dependent `Euclidean_witness_complex` wrapper. Each
-  transcription cites its source header.
-- This package is an independent, unofficial WebAssembly build and is not
-  affiliated with or endorsed by the GUDHI team.
-
-GUDHI 3.11.0 `LICENSE`, reproduced in full:
-
-```
-MIT License
-
-Copyright (c) 2014-2019 The GUDHI developers.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+- **Until 2026-10-05** the module compiled GUDHI 3.11.0's simplex tree,
+  persistent cohomology, bitmap cubical complex and zigzag persistence (and,
+  before the flat API of the same day, its Rips complex and distance
+  functions), with the Boost headers they include, and `src/geom/` carried
+  transcriptions of its weak witness enumeration (`Witness_complex.h`,
+  `all_faces_in.h`, `Active_witness*.h`), farthest-point subsampling
+  (`choose_n_farthest_points.h`), the dimension-0 union-find of
+  `Persistent_cohomology.h` and the lower-star propagation of
+  `Bitmap_cubical_complex_base.h`. GUDHI's licence text was reproduced here
+  for them.
+- **Since then** none of it ships: the builders hand their complexes to the
+  Rust core (`rust/tda-core/src/complex/`), persistence of every complex,
+  cubical grid and raw pair export is this package's reducer
+  (`src/geom/twist_persistence.hpp`), zigzag is the FastZigzag conversion
+  (`src/geom/zigzag_fast.hpp`), and the four transcriptions, and the
+  enclosing-ball value rule of `src/geom/cech_complex.hpp`, are written from
+  their definitions (each file says which). No file of the npm package
+  contains GUDHI code, so GUDHI's licence text is no longer needed here.
+  Conventions kept for compatibility are not code: the bitmap numbering of
+  cubical cells, the simplex-tree order of the weighted alpha and
+  Delaunay–Čech output, the coefficient-field limit and messages of
+  `Field_Zp`, and Rips distances summed in GUDHI's operand order.
+- **Development-time use, not distributed:** Python gudhi 3.12.0 in the
+  fixture generators, oracle checks and benchmarks (`scripts/`, `benchmarks/`);
+  GUDHI 3.11.0's C++ headers in three native tests
+  (`test/native/test_tree_persistence.cpp`, `test_alpha_persistence.cpp`,
+  `test_cubical_axes.cpp`), which skip where they are not installed, as in CI.
+  The one repository file derived from GUDHI code, the frozen witness
+  reference `test/native/witness_reference.hpp` (the pre-rewrite builder that
+  `test/native/test_witness_fast.cpp` compares against), carries GUDHI's MIT
+  notice itself and is not in the npm package.
+- **Boost** (BSL-1.0) came in with GUDHI's headers and left with them; the
+  dispatch-only CI job that builds the external rhomboidtiling oracle still
+  installs it, outside the package. **Eigen** (MPL-2.0) was on the include
+  path without any header being included; it is no longer looked for.
+- This package is independent of the GUDHI project and is not affiliated with
+  or endorsed by the GUDHI team.
 
 ## Geogram (Delaunay PSM)
 
@@ -183,8 +185,10 @@ licence position is the reason, and recording that is the point.
 
 ## Not vendored: zigzag persistence reference implementations
 
-`computeZigzagPersistenceFast` (`src/geom/zigzag_fast.hpp`) is a clean-room
-implementation of the FastZigzag conversion from its published paper. Nothing
+`computeZigzagPersistence` and `computeFilteredZigzagPersistence`
+(`src/geom/zigzag_fast.hpp`; until 2026-10-05 the opt-in `*Fast` twins of
+GUDHI's engine) are a clean-room implementation of the FastZigzag conversion
+from its published paper. Nothing
 below ships in the `.wasm`, is redistributed, or is transcribed into this repo.
 They are recorded here because the decision of which route to take was made
 against them, and because one of them cannot be used at all.
@@ -226,8 +230,9 @@ complex, the box filtration and the volume-optimal cycles.
      types whose `join` and `contains` are fictions over a copy index — more
      code than the conversion is, and less honest about what it does.
   2. **Its filtration containers need Boost.MultiIndex.** `Filtration`,
-     `LinkedMultiFiltration` and `Simplex` all pull in Boost. Boost is on the
-     include path already (GUDHI needs it), so this was not fatal, but a
+     `LinkedMultiFiltration` and `Simplex` all pull in Boost. Boost was on
+     the include path then (GUDHI needed it; neither is since 2026-10-05), so
+     this was not fatal, but a
      `multi_index_container` lookup per boundary face is exactly the cost our
      own copy bookkeeping removes: we already know which copy of a face is live
      when a coface is inserted, because we walked the operations to find out.
@@ -294,22 +299,6 @@ from arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and
 arXiv:2204.11080, and its oracles are this package's own (dense linear
 algebra, Hom dimensions, the Rips engine for the row diagrams).
 
-## Boost
-
-- **License:** Boost Software License 1.0 (BSL-1.0)
-- **Source:** https://www.boost.org/
-- **Components used:** header-only utilities via GUDHI.
-
-## Eigen — include path only, NOT compiled in
-
-- **License:** Mozilla Public License 2.0 (MPL-2.0)
-- **Source:** https://eigen.tuxfamily.org/
-- **Status:** `scripts/build_ph.sh` still passes `-I$EIGEN_INCLUDE_DIR` when it
-  finds Eigen, but no translation unit in this package includes an Eigen
-  header (`grep -rn Eigen src/` finds nothing), and no Eigen code reaches the
-  shipped `.wasm`. It is listed here only so the include path is not mistaken
-  for an undeclared dependency. Eigen is not required to build this package.
-
 ## rhomboidtiling — test-fixture generator only, NOT distributed
 
 - **License:** MIT (but CGAL-bound, so GPL/LGPL at link time)
@@ -328,16 +317,16 @@ algebra, Hom dimensions, the Rips engine for the row diagrams).
 
 - **License:** the Python module `gudhi/delaunay_complex.py` of GUDHI 3.12.0
   declares GPL v3 (it is built on CGAL); the GUDHI C++ headers this package
-  compiles are MIT.
+  compiled until 2026-10-05 are MIT.
 - **Status:** Not vendored, not linked, not transcribed. Run out of tree by
   `scripts/generate_delaunay_cech_oracle.py` to produce
   `test/fixtures/delaunay_cech/gudhi_oracle.json`, the external check of the
   Delaunay–Čech complex. `src/geom/delaunay_cech.hpp` builds on this
-  package's own Geogram path and enclosing-ball code; its value rule follows
-  GUDHI's MIT header `include/gudhi/MEB_filtration.h`, cited in
-  `src/geom/cech_complex.hpp`. Only the generated numerical data is
-  committed, and data produced by a program is not a derivative work of that
-  program.
+  package's own Geogram path and enclosing-ball code; its value rule is the
+  enclosing-ball rule stated and justified from the definition in
+  `src/geom/cech_complex.hpp` (the rule GUDHI's `MEB_filtration.h` uses
+  too). Only the generated numerical data is committed, and data produced by
+  a program is not a derivative work of that program.
 
 ## Rust core (linked into `dist/persistent_cohomology.wasm`)
 

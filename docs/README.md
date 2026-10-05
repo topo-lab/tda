@@ -10,7 +10,7 @@ specification and WASM honesty files at the repository root.
 | [RIPS_REPRESENTATIVES.md](./RIPS_REPRESENTATIVES.md) | Representative cycles and cocycles of Rips bars: what they are, what is checked, measured cost |
 | [VOLUME_OPTIMAL_CYCLE.md](./VOLUME_OPTIMAL_CYCLE.md) | Volume-optimal cycles (experimental MVP) |
 | [MJS_COVERAGE.md](./MJS_COVERAGE.md) | Map of `src/geom/` headers to WASM / native tests (not a coverage claim) |
-| [ZIGZAG_BACKEND.md](./ZIGZAG_BACKEND.md) | Zigzag backends: shipped GUDHI path, licence wall, FastZigzag spike |
+| [ZIGZAG_BACKEND.md](./ZIGZAG_BACKEND.md) | Zigzag: the FastZigzag engine (the only one since 2026-10-05), the GUDHI path it replaced, licence wall, measurements |
 | [MAPPER_INSTRUMENT.md](./MAPPER_INSTRUMENT.md) | Mapper instrument: product framing and clean-room algorithm outline |
 | [MAPPER_RECORD.md](./MAPPER_RECORD.md) | `topolab.mapper.v1` record shape and M1/M2 decisions |
 

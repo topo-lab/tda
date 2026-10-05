@@ -71,7 +71,7 @@
 //
 // * Non-simplicial cells. Generically for k >= 2 in 3D the mosaic is not
 //   simplicial: the generation-2 slice of a 4-rhomboid is an OCTAHEDRON
-//   (EO'20, Figure 3). GUDHI's Simplex_tree needs simplices, so each
+//   (EO'20, Figure 3). The output is a simplicial complex, so each
 //   octahedron is split along one main diagonal into four tetrahedra. The
 //   diagonal edge and the four interior triangles carry the octahedron's own
 //   radius, so at every threshold the emitted complex is a SUBDIVISION of the

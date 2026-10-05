@@ -199,7 +199,17 @@ if [ -n "$FORBIDDEN" ]; then
     echo "$FORBIDDEN" >&2
     exit 1
 fi
-log_info "Headers reached: $(echo "$DEPENDENCIES" | tr ' ' '\n' | grep -c -E '\.(h|hpp|hh)$' || true), none under gudhi/ or boost/"
+# Every distinct header the two translation units open, by where it lives
+# (each counted once, in the first group it matches).
+HEADER_GROUPS="$(echo "$DEPENDENCIES" | tr ' ' '\n' | grep -v -E '^\\?$|:$|\.cpp$' | sort -u | awk '
+    /\/emscripten\/cache\/sysroot\// { sysroot++; next }
+    /\/lib\/clang\/[0-9]+\/include\// { clang++; next }
+    /(^|\/)third_party\// { third++; next }
+    /(^|\/)src\// { src++; next }
+    { other++ }
+    END { printf "%d distinct (%d Emscripten sysroot, %d Clang builtin, %d src/, %d third_party/, %d other)", \
+          sysroot + clang + third + src + other, sysroot, clang, src, third, other }')"
+log_info "Headers reached: $HEADER_GROUPS, none under gudhi/ or boost/"
 
 # Emscripten linker flags
 LINK_FLAGS=(

@@ -2196,9 +2196,11 @@ export class GudhiPersistentCohomology {
   /**
    * Every cell of the cubical complex of a grid, T-construction (each value
    * on a top-dimensional cell; every lower cell at the smallest value of the
-   * top cells containing it), as typed arrays, by the Rust core: the cells,
-   * values and order (value, then dimension, then bitmap position) of GUDHI's
-   * `Bitmap_cubical_complex`, which uses the same numbering.
+   * top cells containing it, smallest in the IEEE total order, so -0 where
+   * those carry both -0 and +0), as typed arrays, by the Rust core, in bitmap
+   * order (value with -0 equal to +0, then dimension, then bitmap position):
+   * the cells, values and order of GUDHI's `Bitmap_cubical_complex`, which
+   * uses the same numbering, except that GUDHI could leave +0 on such a cell.
    *
    * `dimensions[0]` is the FASTEST-VARYING axis of `data`, so a row-major
    * image (x fastest) is `[width, height]` and a row-major volume is
@@ -2274,12 +2276,13 @@ export class GudhiPersistentCohomology {
    * `dimensions[0]` is the fastest-varying axis of `data`: [width, height] for
    * a row-major image, [width, height, depth] for a row-major volume. 2D and 3D
    * grids run the Rust core (union-find with Alexander duality; H1 of volumes
-   * by a cohomology reduction over Z/coeffField); any other number of axes runs
-   * the reducer of src/geom/twist_persistence.hpp over the Rust core's cells
-   * (the cubical boundary with its signs, over Z/coeffField). The diagram is
-   * GUDHI's bitmap complex's in every case (its test oracle); within a
-   * dimension the pairs are in the engine's order. In 2D the field does not
-   * change the diagram.
+   * by a cohomology reduction over Z/coeffField); any other number of axes
+   * (at most 16) runs the reducer of src/geom/twist_persistence.hpp over the
+   * Rust core's cells (the cubical boundary with its signs, over
+   * Z/coeffField). The diagram is GUDHI's bitmap complex's in every case (its
+   * test oracle), up to the sign of a zero on input holding both -0 and +0;
+   * within a dimension the pairs are in the engine's order. In 2D the field
+   * does not change the diagram.
    *
    * @param dimensions - Grid extents, fastest-varying axis first
    * @param data - Filtration values (row-major), a plain array or a Float64Array

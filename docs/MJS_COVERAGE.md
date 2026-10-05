@@ -12,6 +12,9 @@ in `src/geom/` until 2026-10-05 (`bottleneck.hpp`,
 `vertex_cubical_persistence.hpp`); they moved to the Rust core (`rust/`,
 tested by `cargo test`, `rust_core.test.mjs`, `engine_routing.test.mjs`,
 `distance.test.mjs`, `cubical_vertex.test.mjs`, `cubical_axes.test.mjs`).
+`simplex_tree_view.hpp` (the adapter that fed GUDHI's simplex tree to the
+reducer) was removed with GUDHI on 2026-10-05; its adapter now lives in
+`test/native/test_tree_persistence.cpp`, the one place a tree is still read.
 
 | C++ file (`src/geom/`) | WASM `.mjs` | Native / notes |
 |---|---|---|
@@ -23,16 +26,15 @@ tested by `cargo test`, `rust_core.test.mjs`, `engine_routing.test.mjs`,
 | `ellipsoid_complex.hpp` | `ellipsoid.test.mjs` | `test_ellipsoid.cpp`; same fixture generator |
 | `kdtree.hpp` | `witness.test.mjs`, `witness_voc.test.mjs` (through the witness builder's nearest landmarks, dims 2-3, more than 64 landmarks) | `test_kdtree.cpp`; `test_witness_fast.cpp` checks the witness rows it serves against the full sorted table. Written for ellipsoid kNN / pair search, not wired into the ellipsoid builders yet (TODO in `ellipsoid_complex.hpp`). No WASM export of its own. |
 | `kfold_cover.hpp` | `kfold.test.mjs` | `test_kfold.cpp` |
-| `simplex_tree_view.hpp` | `engine_routing.test.mjs`, `persistence.test.mjs` and every suite that calls `computePersistence` or a Pipeline / Handle | `test_tree_persistence.cpp` (against GUDHI's own cohomology). Reads a GUDHI simplex tree for the twist reducer. |
-| `twist_persistence.hpp` | `alpha_oracle.test.mjs`, `engine_routing.test.mjs` | `test_alpha_persistence.cpp`, `test_tree_persistence.cpp` |
+| `twist_persistence.hpp` | `alpha_oracle.test.mjs`, `engine_routing.test.mjs`, `no_gudhi.test.mjs` (every builder, the raw pair exports, cubical grids of any dimension), `exact_simplex_pairs.test.mjs` and every suite that calls `computePersistence` or a Pipeline / Handle | `test_alpha_persistence.cpp`, `test_tree_persistence.cpp` (against GUDHI's own cohomology, a development-time oracle, and a plain column reduction) |
 | `regular_triangulation.hpp` | none dedicated | Used by the alpha / k-fold / Delaunay–Čech WASM paths. Direct tests: `test_delaunay.cpp`, plus cases in `test_kfold.cpp`, `test_edge_cases.cpp` and `test_delaunay_cech.cpp` (merged repeated sites, the 2D Morton order). |
-| `sampling.hpp` | none dedicated | No WASM export. Native: `test_sampling.cpp`, `test_witness_fast.cpp` (farthest-point sampling landmark for landmark against the frozen copy in `witness_reference.hpp`). WASM-visible only as farthest-point landmark selection inside `witness.test.mjs`, `witness_voc.test.mjs` and `sampling_regression.test.mjs` (all through `computeEuclideanWitnessComplex`). |
+| `sampling.hpp` | none dedicated | No WASM export. Native: `test_sampling.cpp` (the greedy permutation checked against its definition, ties included), `test_witness_fast.cpp` (landmark for landmark against the frozen copy in `witness_reference.hpp` on clouds without exact ties). WASM-visible only as farthest-point landmark selection inside `witness.test.mjs`, `witness_voc.test.mjs` and `sampling_regression.test.mjs` (all through `computeEuclideanWitnessComplex`). |
 | `spheres.hpp` | none dedicated | Welzl ball used by alpha / k-fold. Native: `test_spheres.cpp`. |
 | `spheres_nd.hpp` | `cech.test.mjs` (via `computeCechComplex`) | N-dimensional MEB. Native: `test_spheres.cpp`, `test_cech.cpp`. |
 | `volume_optimal_cycle.hpp` | `volume_optimal.test.mjs`, `volume_optimal_regression.test.mjs`, `volume_optimal_exhaustive.test.mjs`, `witness_voc.test.mjs` (oracle recorded from the build before the 2026-10-05 rewrite) | `test_volume_optimal.cpp`; `test_volume_optimal_fast.cpp` against the frozen pre-rewrite copy in `volume_optimal_reference.hpp`. Experimental; scope in `VOLUME_OPTIMAL_CYCLE.md`. |
 | `wing_complex.hpp` | `wing.test.mjs`, `wing_geometric_regression.test.mjs` | `test_wing.cpp`. First public implementation; no external reference code. |
-| `witness_complex.hpp` | `witness.test.mjs`, `witness_voc.test.mjs` (oracle recorded from the build before the 2026-10-05 rewrite), `python_oracles.test.mjs` | `test_witness.cpp` (CGAL-binary fixture); `test_witness_fast.cpp` against the frozen pre-rewrite copy in `witness_reference.hpp`. Weak witness only. |
-| `zigzag_fast.hpp` | `zigzag.test.mjs`, `zigzag_differential.test.mjs`, `zigzag_ground_truth.test.mjs` | `test_zigzag_fast.cpp` |
+| `witness_complex.hpp` | `witness.test.mjs`, `witness_voc.test.mjs` (oracle recorded from the build before the 2026-10-05 rewrite, and a brute force of the definition, `fixtures/witness_voc/reference.mjs`), `no_gudhi.test.mjs`, `python_oracles.test.mjs` | `test_witness.cpp` (CGAL-binary fixture); `test_witness_fast.cpp` against the frozen pre-rewrite copy in `witness_reference.hpp`. Weak witness only. |
+| `zigzag_fast.hpp` | `zigzag.test.mjs`, `zigzag_differential.test.mjs`, `zigzag_ground_truth.test.mjs`, `python_zigzag.test.mjs` (Dionysus 2), `no_gudhi.test.mjs` (barcodes recorded from GUDHI's engine) | `test_zigzag_fast.cpp` (the input contract's refusals too) |
 
 `.mjs` tests initialize `GudhiPersistentCohomology` and `dispose()` the
 instance they own (or share one for the life of `box.test.mjs`). Do not

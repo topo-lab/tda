@@ -6,18 +6,23 @@ for every input. Experimental status remains attached to the named APIs.
 
 ## Persistence and pair identity
 
-`getPersistentPairs` reads the actual birth/death simplex handles from GUDHI's
-cohomology reduction. A death with infinite filtration has no death simplex.
-Returned vertices are sorted. Pairing can depend on the simplex ordering when
-filtrations tie; it does not identify a unique representative cycle. The test
-corpus compares full simplex identities, dimensions and lifetimes against
+`getPersistentPairs` returns the actual birth/death simplices of the pairing
+of the documented index filtration (value, dimension, colex; dimension 0 by
+the elder rule), computed by this package's reducer since 2026-10-05 (GUDHI's
+cohomology reduction before). A death with infinite filtration has no death
+simplex. Returned vertices are sorted. Pairing can depend on the simplex
+ordering when filtrations tie; it does not identify a unique representative
+cycle. The test corpus compares dimensions and lifetimes against
 `gudhi.SimplexTree.persistence_pairs()` on 72 cases over fields 2, 3 and 11,
-including ties, implicit faces, empty input and nearby filtration values.
+including ties, implicit faces, empty input and nearby filtration values, and
+the simplex identities against a plain column reduction of the same index
+filtration; most pairings are GUDHI's own, the others differ only in which of
+two equally valued simplices is paired.
 
 Ordinary simplex persistence, cubical top-cell persistence and 2D vertex
 lower-star persistence use different constructions. Alpha uses squared radii;
 Rips uses edge length; ellipsoid birth values use twice the intersection radius.
-Both zigzag backends use F2; 2D cubical persistence (T and V) does not depend
+The zigzag engine uses F2; 2D cubical persistence (T and V) does not depend
 on the field. General simplicial cohomology accepts its documented prime coefficient
 field. Compare constructions, units, coefficient fields, top-dimensional and
 essential bars explicitly when using another package.
@@ -47,7 +52,7 @@ no optimality guarantee and must not be used as an exact Wasserstein metric.
 
 | API family | Current independent evidence | Boundary of the claim |
 |---|---|---|
-| Zigzag, default and Fast; index and filtered variants | 24 Dionysus 2.2.3 sequences with 80 operations each, including actual removal and reinsertion; all four entry points compare full intervals | F2, valid face/coface operations; this adds a deletion oracle to the older insert-only GUDHI fixture |
+| Zigzag, index and filtered variants | 24 Dionysus 2.2.3 sequences with 80 operations each, including actual removal and reinsertion; both entry points compare full intervals (the four entry points of the two former backends until 2026-10-05) | F2, valid face/coface operations (others are refused); this adds a deletion oracle to the older insert-only GUDHI fixture |
 | Ellipsoid Čech | Independent NumPy PCA; SciPy constrained minimax primal points and independently fitted dual certificates on all 336 simplices in six 2D/3D complexes; 90 edges also compare to Ellphi 0.1.2 | Numerical radii, ambient dimension 2/3 and shipped size limits; the nerve differs from the ellipsoid flag construction |
 | Ellipsoid flag | All 336 simplices in the same six complexes compare to exhaustive flag expansion of the fresh Ellphi pair births | Pairwise-intersection flag, not a nerve; PCA is compared by shape matrix because frame signs are nonunique |
 | Wing flag complex | GEOS/Shapely polygon intersections for 60 pairs, bisection births and exhaustive flag expansion for 224 simplices in four complexes | Supplied normals, 2D; these comparisons do not validate a normal estimator or a nerve lemma |
@@ -93,7 +98,8 @@ and records compiler/CGAL provenance outside this checkout.
 
 The manual CI `oracle-check` job runs these fresh comparisons after downloading
 that run's built WASM. Local checks have passed; a remote run must be verified
-separately. GUDHI C++ headers remain 3.11.0, and the Python reference is 3.12.0.
+separately. The Python reference is GUDHI 3.12.0; the module contains no GUDHI
+since 2026-10-05 (GUDHI 3.11.0's C++ headers are a native test oracle only).
 
 References: [GUDHI SimplexTree](https://gudhi.inria.fr/python/latest/simplex_tree_ref.html),
 [Dionysus API](https://www.mrzv.org/software/dionysus2/API.html),

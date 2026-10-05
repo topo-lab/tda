@@ -100,9 +100,10 @@ const GROUPS = [
     blurb:
       '`dimensions[0]` is the fastest-varying axis: `[width, height]` for a ' +
       'row-major image, `[width, height, depth]` for a row-major volume. ' +
-      'The cells come from the Rust core as typed arrays in GUDHI\'s bitmap ' +
-      'order. Persistence of 2D and 3D grids runs the Rust core; other ' +
-      'dimensions run GUDHI\'s bitmap complex.',
+      'The cells come from the Rust core as typed arrays in bitmap order ' +
+      '(GUDHI\'s numbering). Persistence of 2D and 3D grids runs the Rust ' +
+      'core; other dimensions run the package\'s reducer on the Rust core\'s ' +
+      'cells.',
     methods: [
       'computeCubicalComplex',
       'computeCubicalComplex2D',
@@ -345,8 +346,8 @@ const HONESTY = [
   ['computeEuclideanWitnessComplex', ['Witness', 'Flat typed-array ABI']],
   ['computeCubicalPersistence*', ['Cubical axis order', 'Rust core', 'Rust core: limits']],
   ['computeCubical*', ['Cubical cells', 'Cubical axis order']],
-  ['computeZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],
-  ['computeFilteredZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],
+  ['computeZigzagPersistence', ['Zigzag engine', 'Zigzag JSON']],
+  ['computeFilteredZigzagPersistence', ['Zigzag engine', 'Zigzag JSON']],
   ['computeVolumeOptimalCycle*', ['Volume-optimal cycles']],
   ['computeWassersteinDistanceGreedy', ['Wasserstein']],
   ['computeWassersteinDistanceForDimensionGreedy', ['Wasserstein']],
