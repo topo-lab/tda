@@ -16,7 +16,11 @@
  * matching ids in cases.py); js_worker.mjs, the Python side and the report do
  * not change. Entries for methods a build does not have are simply never set
  * up: cases.plan() keeps only the pairs whose functions the build exports, so
- * one adapter serves the feat/fast-alpha API and the engine-routing API. `publicFunctions` lists what the build exports, so a public
+ * one adapter serves the feat/fast-alpha API, the engine-routing API and the
+ * integrated typed-array API (integrate/engine-2026-10: every builder returns
+ * typed arrays, the functions that take a complex take typed arrays, the
+ * volume-optimal cycles and the Rips representatives come back as typed
+ * arrays; see README.md). `publicFunctions` lists what the build exports, so a public
  * function that no row and no no-counterpart entry covers is reported as
  * NOT COVERED instead of being silently skipped.
  */
@@ -41,7 +45,22 @@ export async function loadBuild({ dist, rustCore, ladder }) {
   }
   let ladderMod = null;
   if (ladder && existsSync(ladder)) ladderMod = await import(pathToFileURL(ladder).href);
-  return { mod, g, rc, ladder: ladderMod, initMs, rcInitMs };
+  return { mod, g, rc, ladder: ladderMod, initMs, rcInitMs, features: new Set(buildFeatures(dist)) };
+}
+
+/**
+ * Capabilities a method name does not show, read from the build's
+ * declarations: `voc-flat` when the volume-optimal-cycle methods take a
+ * typed-array complex (feat/witness-voc's `VolumeOptimalCycleInput`, or the
+ * integrated API's `VolumeOptimalCycles`); `voc-typed-out` when they also
+ * return typed arrays (the integrated API).
+ */
+function buildFeatures(dist) {
+  const dts = readFileSync(join(dist, 'persistent_cohomology.d.ts'), 'utf8');
+  const out = [];
+  if (dts.includes('VolumeOptimalCycleInput') || dts.includes('VolumeOptimalCycles')) out.push('voc-flat');
+  if (dts.includes('VolumeOptimalCycles')) out.push('voc-typed-out');
+  return out;
 }
 
 /**
@@ -65,7 +84,8 @@ export function publicFunctions({ dist, rustCore, ladder }) {
   return {
     classMethods,
     rustCore: exportsOf(rustDts, /^export declare function ([\w$]+)/gm),
-    ladder: exportsOf(ladderDts, /^export (?:declare )?(?:function|class) ([\w$]+)/gm)
+    ladder: exportsOf(ladderDts, /^export (?:declare )?(?:function|class) ([\w$]+)/gm),
+    features: buildFeatures(dist)
   };
 }
 
@@ -113,6 +133,23 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 // the map
 // ---------------------------------------------------------------------------
 const C = (b) => b.g;
+/** The flat API (typed arrays in and out) is the build without computePersistenceFlat. */
+const isFlat = (b) => typeof b.g.computePersistenceFlat !== 'function';
+/** Point3D[] or, for the `:typed` rows, Float64Array [x, y, z, 0]*. */
+const coords4 = (t) => {
+  const out = new Float64Array((t.length / 3) * 4);
+  for (let i = 0, j = 0; i < t.length; i += 3, j += 4) { out[j] = t[i]; out[j + 1] = t[i + 1]; out[j + 2] = t[i + 2]; }
+  return out;
+};
+/** The flat API's object helper, for the rows whose callee still takes objects (VOC). */
+const materializeOf = (b) => b.mod.materialize;
+/** The VOC methods take a typed-array complex (feat/witness-voc, the integrated API). */
+const vocFlat = (b) => b.features.has('voc-flat');
+/**
+ * The alpha complex as typed arrays: computeWeightedAlphaComplex itself on the
+ * flat API, computeWeightedAlphaComplexFlat (`.flat`) on feat/witness-voc.
+ */
+const alphaFlat = (b, pts) => (isFlat(b) ? C(b).computeWeightedAlphaComplex(pts) : C(b).computeWeightedAlphaComplexFlat(pts));
 const R = (b) => {
   if (!b.rc) throw new Error('Rust core not loaded (pass --rust-core)');
   return b.rc;
@@ -122,6 +159,11 @@ export const OURS = {
   // --- Rips (GUDHI simplex tree) -------------------------------------------
   computeRipsComplex: {
     prepare: (b, x, p) => { const pts = arr(x.points); return () => C(b).computeRipsComplex(pts, p.dim, p.thr, p.maxSimplexDim); },
+    result: 'complexObjects'
+  },
+  'computeRipsComplex:typed': {
+    api: ['computeRipsComplex'],
+    prepare: (b, x, p) => () => C(b).computeRipsComplex(x.points, p.dim, p.thr, p.maxSimplexDim),
     result: 'complexObjects'
   },
   computeRipsComplexManual: {
@@ -146,6 +188,11 @@ export const OURS = {
   },
   computeRipsComplexFromDistanceMatrix: {
     prepare: (b, x, p) => { const dm = arr(x.dm); return () => C(b).computeRipsComplexFromDistanceMatrix(dm, p.n, p.thr, p.maxSimplexDim); },
+    result: 'complexObjects'
+  },
+  'computeRipsComplexFromDistanceMatrix:typed': {
+    api: ['computeRipsComplexFromDistanceMatrix'],
+    prepare: (b, x, p) => () => C(b).computeRipsComplexFromDistanceMatrix(x.dm, p.n, p.thr, p.maxSimplexDim),
     result: 'complexObjects'
   },
   computeRipsComplexFromDistanceMatrixManual: {
@@ -177,6 +224,42 @@ export const OURS = {
       const dm = arr(x.dm);
       const dims = range(1, p.maxDim);
       return () => C(b).computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(dm, p.n, p.maxDim, Infinity, p.coeff, dims);
+    },
+    result: 'persistenceWithRepresentatives'
+  },
+  // Integrated API: the Rust core's representatives (feat/rust-representatives),
+  // `{ kind, dimensions }`; the same dimensions as the Ripser rows above.
+  computeRipsPersistenceWithRepresentatives: {
+    prepare: (b, x, p) => {
+      const pts = arr(x.points);
+      const dimensions = range(1, p.maxDim);
+      return () => C(b).computeRipsPersistenceWithRepresentatives(pts, p.dim, p.maxDim, Infinity, p.coeff, { kind: 'cycles', dimensions });
+    },
+    result: 'persistenceWithRepresentatives'
+  },
+  'computeRipsPersistenceWithRepresentatives:cocycles': {
+    api: ['computeRipsPersistenceWithRepresentatives'],
+    prepare: (b, x, p) => {
+      const pts = arr(x.points);
+      const dimensions = range(1, p.maxDim);
+      return () => C(b).computeRipsPersistenceWithRepresentatives(pts, p.dim, p.maxDim, Infinity, p.coeff, { kind: 'cocycles', dimensions });
+    },
+    result: 'persistenceWithRepresentatives'
+  },
+  computeRipsPersistenceWithRepresentativesFromDistanceMatrix: {
+    prepare: (b, x, p) => {
+      const dm = arr(x.dm);
+      const dimensions = range(1, p.maxDim);
+      return () => C(b).computeRipsPersistenceWithRepresentativesFromDistanceMatrix(dm, p.n, p.maxDim, Infinity, p.coeff, { kind: 'cycles', dimensions });
+    },
+    result: 'persistenceWithRepresentatives'
+  },
+  'computeRipsPersistenceWithRepresentativesFromDistanceMatrix:cocycles': {
+    api: ['computeRipsPersistenceWithRepresentativesFromDistanceMatrix'],
+    prepare: (b, x, p) => {
+      const dm = arr(x.dm);
+      const dimensions = range(1, p.maxDim);
+      return () => C(b).computeRipsPersistenceWithRepresentativesFromDistanceMatrix(dm, p.n, p.maxDim, Infinity, p.coeff, { kind: 'cocycles', dimensions });
     },
     result: 'persistenceWithRepresentatives'
   },
@@ -231,6 +314,11 @@ export const OURS = {
     prepare: (b, x) => { const pts = point3D(x.points); return () => C(b).computeWeightedAlphaComplex(pts); },
     result: 'complexObjects'
   },
+  'computeWeightedAlphaComplex:typed': {
+    api: ['computeWeightedAlphaComplex'],
+    prepare: (b, x) => { const pts = coords4(x.points); return () => C(b).computeWeightedAlphaComplex(pts); },
+    result: 'complexObjects'
+  },
   computeWeightedAlphaComplexFlat: {
     prepare: (b, x) => { const pts = point3D(x.points); return () => C(b).computeWeightedAlphaComplexFlat(pts); },
     result: 'complexFlat'
@@ -257,6 +345,30 @@ export const OURS = {
     prepare: (b, x, p) => () => C(b).computeCechComplexFlat(x.points, p.dim, p.maxRadius, p.maxSimplexDim),
     result: 'complexFlat'
   },
+  // Integrated API: computeCechComplex returns the typed arrays (its Flat twin
+  // merged into it) and takes a Float64Array too.
+  'computeCechComplex:typed': {
+    api: ['computeCechComplex'],
+    prepare: (b, x, p) => () => C(b).computeCechComplex(x.points, p.dim, p.maxRadius, p.maxSimplexDim),
+    result: 'complexObjects'
+  },
+  computeDelaunayCechComplex: {
+    prepare: (b, x, p) => { const pts = arr(x.points); return () => C(b).computeDelaunayCechComplex(pts, p.dim, p.maxRadius, p.maxSimplexDim); },
+    result: 'complexObjects'
+  },
+  'computeDelaunayCechComplex:typed': {
+    api: ['computeDelaunayCechComplex'],
+    prepare: (b, x, p) => () => C(b).computeDelaunayCechComplex(x.points, p.dim, p.maxRadius, p.maxSimplexDim),
+    result: 'complexObjects'
+  },
+  buildDelaunayCechComplexHandle: {
+    prepare: (b, x, p) => () => C(b).buildDelaunayCechComplexHandle(x.points, p.dim, p.maxRadius, p.maxSimplexDim),
+    result: 'handle'
+  },
+  computeDelaunayCechPipeline: {
+    prepare: (b, x, p) => () => C(b).computeDelaunayCechPipeline(x.points, p.dim, p.maxRadius, p.maxSimplexDim, p.coeff),
+    result: 'pipeline'
+  },
   buildCechComplexHandle: {
     prepare: (b, x, p) => () => C(b).buildCechComplexHandle(x.points, p.dim, p.maxRadius, p.maxSimplexDim),
     result: 'handle'
@@ -274,10 +386,35 @@ export const OURS = {
     },
     result: 'complexObjects'
   },
+  // (from feat/witness-voc's run) the same method given the Float64Array, and
+  // the same call with the object list built inside the timer: `.simplices`
+  // on the builds that return objects or build them on first read,
+  // materialize() of the typed arrays on the integrated API.
+  'computeEuclideanWitnessComplex:typed': {
+    api: ['computeEuclideanWitnessComplex'],
+    prepare: (b, x, p) => () => C(b).computeEuclideanWitnessComplex(x.points, p.dim, p.landmarks, p.maxAlphaSquare, p.maxSimplexDim),
+    result: 'complexObjects'
+  },
+  'computeEuclideanWitnessComplex:objects': {
+    api: ['computeEuclideanWitnessComplex'],
+    prepare: (b, x, p) => {
+      const pts = arr(x.points);
+      return () => {
+        const r = C(b).computeEuclideanWitnessComplex(pts, p.dim, p.landmarks, p.maxAlphaSquare, p.maxSimplexDim);
+        const objects = r.simplices ?? b.mod.materialize(r);
+        if (objects.length < 0) throw new Error('unreachable');
+        return r;
+      };
+    },
+    result: 'complexObjects'
+  },
 
   // --- persistence of a given complex, Betti numbers and curve -------------------
   computePersistence: {
-    prepare: (b, x, p) => { const s = simplicesOf(x.complex); return () => C(b).computePersistence(s, p.coeff); },
+    prepare: (b, x, p) => {
+      if (isFlat(b)) { const f = flatComplexOf(x.complex); return () => C(b).computePersistence(f, p.coeff); }
+      const s = simplicesOf(x.complex); return () => C(b).computePersistence(s, p.coeff);
+    },
     result: 'persistence'
   },
   computePersistenceFlat: {
@@ -285,13 +422,17 @@ export const OURS = {
     result: 'persistence'
   },
   computeBettiNumbers: {
-    prepare: (b, x, p) => { const s = simplicesOf(x.complex); return () => C(b).computeBettiNumbers(s, p.value, p.coeff); },
+    prepare: (b, x, p) => {
+      if (isFlat(b)) { const f = flatComplexOf(x.complex); return () => C(b).computeBettiNumbers(f, p.value, p.coeff); }
+      const s = simplicesOf(x.complex); return () => C(b).computeBettiNumbers(s, p.value, p.coeff);
+    },
     result: 'betti'
   },
   computeBettiCurve: {
     prepare: (b, x, p) => {
-      const s = simplicesOf(x.complex);
       const grid = arr(x.grid);
+      if (isFlat(b)) { const f = flatComplexOf(x.complex); return () => C(b).computeBettiCurve(f, grid, p.coeff); }
+      const s = simplicesOf(x.complex);
       return () => C(b).computeBettiCurve(s, grid, p.coeff);
     },
     result: 'matrix'
@@ -353,6 +494,21 @@ export const OURS = {
   },
   computeCubicalComplex3D: {
     prepare: (b, x, p) => { const v = arr(x.grid); return () => C(b).computeCubicalComplex3D(v, p.shape[2], p.shape[1], p.shape[0]); },
+    result: 'cubicalCells'
+  },
+  'computeCubicalComplex2D:typed': {
+    api: ['computeCubicalComplex2D'],
+    prepare: (b, x, p) => () => C(b).computeCubicalComplex2D(x.grid, p.shape[1], p.shape[0]),
+    result: 'cubicalCells'
+  },
+  'computeCubicalComplex:typed': {
+    api: ['computeCubicalComplex'],
+    prepare: (b, x, p) => { const dims = [...p.shape].reverse(); return () => C(b).computeCubicalComplex(dims, x.grid); },
+    result: 'cubicalCells'
+  },
+  'computeCubicalComplex3D:typed': {
+    api: ['computeCubicalComplex3D'],
+    prepare: (b, x, p) => () => C(b).computeCubicalComplex3D(x.grid, p.shape[2], p.shape[1], p.shape[0]),
     result: 'cubicalCells'
   },
   // No coefficient argument: the routed build dropped it, and Z/2 is the default of both builds.
@@ -436,6 +592,12 @@ export const OURS = {
     prepare: (b, x, p) => () => C(b).computeKFoldCoverComplexFlat(x.points, p.k),
     result: 'kfold'
   },
+  // Flat API: the same method given the Float64Array (what the removed Flat twin took).
+  'computeKFoldCoverComplex:typed': {
+    api: ['computeKFoldCoverComplex'],
+    prepare: (b, x, p) => () => C(b).computeKFoldCoverComplex(x.points, p.k),
+    result: 'kfold'
+  },
   buildKFoldCoverComplexHandle: {
     prepare: (b, x, p) => () => C(b).buildKFoldCoverComplexHandle(x.points, p.k),
     result: 'kfoldHandle'
@@ -446,10 +608,15 @@ export const OURS = {
   },
 
   // --- volume-optimal cycles (points in, cycles out: alpha complex + VOC) ---------------
+  // The alpha complex as the VOC methods take it: the typed arrays as they
+  // come where the build's VOC takes them (`voc-flat`: feat/witness-voc, the
+  // integrated API), its objects otherwise.
   computeVolumeOptimalCyclesMergeTree: {
     api: ['computeVolumeOptimalCyclesMergeTree', 'computeWeightedAlphaComplex'],
     prepare: (b, x) => {
       const pts = point3D(x.points);
+      if (vocFlat(b)) return () => C(b).computeVolumeOptimalCyclesMergeTree(alphaFlat(b, pts), 3);
+      if (isFlat(b)) { const m = materializeOf(b); return () => C(b).computeVolumeOptimalCyclesMergeTree(m(C(b).computeWeightedAlphaComplex(pts)), 3); }
       return () => C(b).computeVolumeOptimalCyclesMergeTree(C(b).computeWeightedAlphaComplex(pts).simplices, 3);
     },
     result: 'voc'
@@ -458,8 +625,22 @@ export const OURS = {
     api: ['computeVolumeOptimalCycle', 'computeWeightedAlphaComplex'],
     prepare: (b, x, p) => {
       const pts = point3D(x.points);
+      if (vocFlat(b)) return () => C(b).computeVolumeOptimalCycle(alphaFlat(b, pts), 3, p.birth, p.death);
+      if (isFlat(b)) { const m = materializeOf(b); return () => C(b).computeVolumeOptimalCycle(m(C(b).computeWeightedAlphaComplex(pts)), 3, p.birth, p.death); }
       return () => C(b).computeVolumeOptimalCycle(C(b).computeWeightedAlphaComplex(pts).simplices, 3, p.birth, p.death);
     },
+    result: 'voc'
+  },
+  // Integrated API: the points as a Float64Array [x, y, z, 0]* (no Point3D[]
+  // objects at all), alpha complex and VOC on typed arrays.
+  'computeVolumeOptimalCyclesMergeTree:typed': {
+    api: ['computeVolumeOptimalCyclesMergeTree', 'computeWeightedAlphaComplex'],
+    prepare: (b, x) => { const pts = coords4(x.points); return () => C(b).computeVolumeOptimalCyclesMergeTree(C(b).computeWeightedAlphaComplex(pts), 3); },
+    result: 'voc'
+  },
+  'computeVolumeOptimalCycle:typed': {
+    api: ['computeVolumeOptimalCycle', 'computeWeightedAlphaComplex'],
+    prepare: (b, x, p) => { const pts = coords4(x.points); return () => C(b).computeVolumeOptimalCycle(C(b).computeWeightedAlphaComplex(pts), 3, p.birth, p.death); },
     result: 'voc'
   },
   // The same two calls with the alpha complex built outside the timer: the
@@ -467,7 +648,8 @@ export const OURS = {
   'computeVolumeOptimalCyclesMergeTree:complexIn': {
     api: ['computeVolumeOptimalCyclesMergeTree'],
     prepare: (b, x) => {
-      const s = C(b).computeWeightedAlphaComplex(point3D(x.points)).simplices;
+      const a = vocFlat(b) ? alphaFlat(b, point3D(x.points)) : C(b).computeWeightedAlphaComplex(point3D(x.points));
+      const s = vocFlat(b) ? a : isFlat(b) ? materializeOf(b)(a) : a.simplices;
       return () => C(b).computeVolumeOptimalCyclesMergeTree(s, 3);
     },
     result: 'voc'
@@ -475,7 +657,8 @@ export const OURS = {
   'computeVolumeOptimalCycle:complexIn': {
     api: ['computeVolumeOptimalCycle'],
     prepare: (b, x, p) => {
-      const s = C(b).computeWeightedAlphaComplex(point3D(x.points)).simplices;
+      const a = vocFlat(b) ? alphaFlat(b, point3D(x.points)) : C(b).computeWeightedAlphaComplex(point3D(x.points));
+      const s = vocFlat(b) ? a : isFlat(b) ? materializeOf(b)(a) : a.simplices;
       return () => C(b).computeVolumeOptimalCycle(s, 3, p.birth, p.death);
     },
     result: 'voc'

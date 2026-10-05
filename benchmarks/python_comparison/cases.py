@@ -12,7 +12,10 @@ adapter.mjs and the `ours` ids below updated.
 The plan is build-aware: `plan(public)` keeps the pairs whose function the
 measured build exports, and a pair tagged api="old" or api="routed" only for
 the feat/fast-alpha API or the engine-routing API (detected by
-`computeRipsPersistence`). Untagged pairs apply to both.
+`computeRipsPersistence`; the integrated typed-array API counts as routed). A
+pair tagged with a feature (api="voc-flat", api="voc-typed-out", read from the
+build's declarations by adapter.mjs) applies to the builds that have it.
+Untagged pairs apply to all.
 """
 import json
 import math
@@ -100,10 +103,21 @@ def G(gid, family, size, label, data, params, pairs, ours_only=(), py_data=None)
 GROUPS_ALL = []
 GROUPS = GROUPS_ALL  # the full, unfiltered plan; use plan(public) for a given build
 DIFF_COMPLEX = "Delaunay-Cech is a different (Delaunay-restricted) complex with the same diagram; diagrams compared in the Pipeline row"
+CECH_HANDLE = ("since feat/delaunay-cech the Cech handle holds the Delaunay-Cech complex (points in dimension 1 to 3): "
+               "the same complex as GUDHI's, so like-for-like (before: the full Cech complex, a different complex)")
+CECH_PIPELINE = ("H0-H2 compared. Before feat/delaunay-cech the dimension-3 truncation of the full Cech complex had spurious "
+                 "H3; since then the Pipeline computes on the Delaunay-Cech complex (points in dimension 1 to 3), which has none")
 
 REPLACES_RCP = "routed API: `computeRipsPipeline(..., {withSimplices: true})` replaces the removed `computeRipsComplexPersistence`"
 REPLACES_ACP = "routed API: `computeWeightedAlphaPipeline(pts, undefined, 2, {withSimplices: true})` replaces the removed `computeAlphaComplexPersistence`"
 TYPED = "routed API: the same method given a Float64Array (it takes a plain array or a Float64Array; the plain-array row is the other one)"
+
+TYPED_FLAT = "flat-API branch: the same method given a Float64Array (plain-array row is the other one)"
+TYPED_INTEGRATED = ("integrated API: the same method given a Float64Array; it returns the typed arrays its removed "
+                    "`*Flat` twin returned (plain-array row is the other one)")
+REPS_CYCLES = ("ours: cycles (homology, the default kind), Rust core (feat/rust-representatives); ripser.py: cocycles "
+               "(cohomology). Pairs compared; representatives counted")
+REPS_COCYCLES = "both sides cocycles (ours `{ kind: 'cocycles' }`): the like-for-like representative row. Pairs compared"
 
 # --- Rips, GUDHI simplex-tree builders -------------------------------------------
 for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
@@ -112,6 +126,7 @@ for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
                     f"{n}-point noisy torus in R^3, edge length <= {thr}, simplices up to dim 3",
                     {"points": f"torus3d_{n}"}, prm, [
                         pair("computeRipsComplex", "gudhi.rips.filtration", "complex"),
+                        pair("computeRipsComplex:typed", "gudhi.rips.filtration", "complex", note=TYPED_FLAT),
                         pair("computeRipsComplexManual", "gudhi.rips.filtration", "complex", api="old"),
                         pair("computeRipsComplexFlat", "gudhi.rips.filtration", "complex"),
                         pair("buildRipsComplexHandle", "gudhi.rips.tree", "complex"),
@@ -124,6 +139,7 @@ for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
                     f"{n}x{n} distance matrix of the same torus, edge length <= {thr}, dim <= 3",
                     {"dm": f"dm_torus3d_{n}"}, {**prm, "n": n}, [
                         pair("computeRipsComplexFromDistanceMatrix", "gudhi.rips_dm.filtration", "complex"),
+                        pair("computeRipsComplexFromDistanceMatrix:typed", "gudhi.rips_dm.filtration", "complex", note=TYPED_FLAT),
                         pair("computeRipsComplexFromDistanceMatrixManual", "gudhi.rips_dm.filtration", "complex", api="old"),
                     ]))
 
@@ -141,6 +157,10 @@ for size, n in (("S", 200), ("L", 1000)):
                         pair("computeRipsPersistence:typed", "gudhi.ripspers.points", "diagram", "f64", api="routed", note=TYPED),
                         pair("computeRipsPersistenceRipserWithRepresentatives", "ripser.points.cocycles", "diagram", "f32",
                              note="ours returns cycles (homology), ripser.py cocycles (cohomology)"),
+                        pair("computeRipsPersistenceWithRepresentatives", "ripser.points.cocycles", "diagram", "f32",
+                             note=REPS_CYCLES),
+                        pair("computeRipsPersistenceWithRepresentatives:cocycles", "ripser.points.cocycles", "diagram", "f32",
+                             note=REPS_COCYCLES),
                         pair("rustRipsPersistence", "ripser.points", "diagram", "f32"),
                         pair("rustRipsPersistence", "gudhi.ripspers.points", "diagram", "f64"),
                     ]))
@@ -155,6 +175,10 @@ for size, n in (("S", 200), ("L", 1000)):
                         pair("computeRipsPersistenceFromDistanceMatrix:typed", "gudhi.ripspers.dm", "diagram", "f64", api="routed", note=TYPED),
                         pair("computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix", "ripser.dm.cocycles", "diagram", "f32",
                              note="ours returns cycles (homology), ripser.py cocycles (cohomology)"),
+                        pair("computeRipsPersistenceWithRepresentativesFromDistanceMatrix", "ripser.dm.cocycles", "diagram", "f32",
+                             note=REPS_CYCLES),
+                        pair("computeRipsPersistenceWithRepresentativesFromDistanceMatrix:cocycles", "ripser.dm.cocycles", "diagram",
+                             "f32", note=REPS_COCYCLES),
                         pair("rustRipsPersistenceFromDistanceMatrix", "ripser.dm", "diagram", "f32"),
                         pair("rustRipsPersistenceFromDistanceMatrix", "gudhi.ripspers.dm", "diagram", "f64"),
                     ]))
@@ -181,6 +205,7 @@ for size, n in (("S", 300), ("L", 100000)):
     for prec in ("fast", "safe"):
         prs += [
             pair("computeWeightedAlphaComplex", f"gudhi.alpha.{prec}.filtration", "complex"),
+            pair("computeWeightedAlphaComplex:typed", f"gudhi.alpha.{prec}.filtration", "complex", note=TYPED_FLAT),
             pair("computeWeightedAlphaComplexFlat", f"gudhi.alpha.{prec}.filtration", "complex"),
             pair("buildWeightedAlphaComplexHandle", f"gudhi.alpha.{prec}.tree", "complex"),
             pair("computeWeightedAlphaPipeline", f"gudhi.alpha.{prec}.persistence", "diagram"),
@@ -197,10 +222,17 @@ for size, n, r in (("S", 200, 0.35), ("L", 2000, 0.15)):
                     f"{n}-point noisy torus in R^3, radius <= {r}, simplices up to dim 3",
                     {"points": f"torus3d_{n}"}, {"dim": 3, "maxRadius": r, "maxSimplexDim": 3, "coeff": 2}, [
                         pair("computeCechComplex", "gudhi.dcech.filtration", "complex", note=DIFF_COMPLEX, same_complex=False),
+                        pair("computeCechComplex:typed", "gudhi.dcech.filtration", "complex", note=DIFF_COMPLEX + "; " + TYPED_INTEGRATED,
+                             same_complex=False),
                         pair("computeCechComplexFlat", "gudhi.dcech.filtration", "complex", note=DIFF_COMPLEX, same_complex=False),
-                        pair("buildCechComplexHandle", "gudhi.dcech.tree", "complex", note=DIFF_COMPLEX, same_complex=False),
-                        pair("computeCechPipeline", "gudhi.dcech.persistence", "diagram", dims=[0, 1, 2],
-                             note="H3 excluded: the dimension-3 truncation of the full Cech complex has spurious H3"),
+                        pair("buildCechComplexHandle", "gudhi.dcech.tree", "complex", api="old", note=DIFF_COMPLEX, same_complex=False),
+                        pair("buildCechComplexHandle", "gudhi.dcech.tree", "complex", api="routed", note=CECH_HANDLE),
+                        pair("computeCechPipeline", "gudhi.dcech.persistence", "diagram", dims=[0, 1, 2], note=CECH_PIPELINE),
+                        # Delaunay-Cech (feat/delaunay-cech): GUDHI's DelaunayCechComplex is the same complex
+                        pair("computeDelaunayCechComplex", "gudhi.dcech.filtration", "complex"),
+                        pair("computeDelaunayCechComplex:typed", "gudhi.dcech.filtration", "complex", note=TYPED),
+                        pair("buildDelaunayCechComplexHandle", "gudhi.dcech.tree", "complex"),
+                        pair("computeDelaunayCechPipeline", "gudhi.dcech.persistence", "diagram"),
                     ]))
 
 # --- witness ---------------------------------------------------------------------------
@@ -209,6 +241,11 @@ for size, n, L, a2 in (("S", 300, 30, 0.05), ("L", 10000, 300, 0.005)):
                     f"{n} uniform points in [0,1]^3 as witnesses, {L} farthest-point landmarks, alpha^2 <= {a2}",
                     {"points": f"cube3d_{n}"}, {"dim": 3, "landmarks": L, "maxAlphaSquare": a2, "maxSimplexDim": 3}, [
                         pair("computeEuclideanWitnessComplex", "gudhi.witness.filtration", "complex"),
+                        # (from feat/witness-voc's run) the Float64Array form, and the object list built inside the timer
+                        pair("computeEuclideanWitnessComplex:typed", "gudhi.witness.filtration", "complex", note=TYPED),
+                        pair("computeEuclideanWitnessComplex:objects", "gudhi.witness.filtration", "complex", like=False,
+                             note="the same call with its object list built inside the timer (`.simplices`; materialize() "
+                                  "on the integrated API): timed for reference, not counted"),
                     ]))
 
 # --- persistence of a given complex, Betti numbers, Betti curve -----------------------------
@@ -307,6 +344,7 @@ for size, s2, s3 in (("S", 64, 16), ("L", 512, 64)):
                     {"grid": f"img2d_{s2}"}, {"shape": [s2, s2]}, [
                         pair("computeCubicalComplex2D", "gudhi.cubical.cells", "complex", "exact",
                              note="ours also returns the cells in filtration order; GUDHI returns grid order"),
+                        pair("computeCubicalComplex2D:typed", "gudhi.cubical.cells", "complex", "exact", note=TYPED_FLAT),
                     ]))
     GROUPS.append(G(f"cubical_cells_3d.{size}", "Cubical complexes", size, f"{s3}^3 smooth volume, all cells",
                     {"grid": f"vol3d_{s3}"}, {"shape": [s3, s3, s3]}, [
@@ -314,6 +352,8 @@ for size, s2, s3 in (("S", 64, 16), ("L", 512, 64)):
                              note="ours also returns the cells in filtration order; GUDHI returns grid order"),
                         pair("computeCubicalComplex3D", "gudhi.cubical.cells", "complex", "exact",
                              note="ours also returns the cells in filtration order; GUDHI returns grid order"),
+                        pair("computeCubicalComplex:typed", "gudhi.cubical.cells", "complex", "exact", note=TYPED_FLAT),
+                        pair("computeCubicalComplex3D:typed", "gudhi.cubical.cells", "complex", "exact", note=TYPED_FLAT),
                     ]))
 for size, s2, s3 in (("S", 64, 16), ("L", 1024, 128)):
     GROUPS.append(G(f"cubical_T2d.{size}", "Cubical complexes", size, f"{s2}x{s2} smooth image, T-construction (values on pixels)",
@@ -368,6 +408,7 @@ for size, n in (("S", 100), ("L", 1000)):
                     {"points": f"kfold3d_{n}"}, {"k": 3, "coeff": 2}, [
                         pair("computeKFoldCoverComplex", "rhomboid.fslices", "kfold", "f64", note=note),
                         pair("computeKFoldCoverComplexFlat", "rhomboid.fslices", "kfold", "f64", note=note),
+                        pair("computeKFoldCoverComplex:typed", "rhomboid.fslices", "kfold", "f64", note=note + "; " + TYPED_INTEGRATED),
                         pair("buildKFoldCoverComplexHandle", "rhomboid.fslices", "kfold", "f64", note=note),
                         pair("computeKFoldCoverPipeline", "rhomboid.fslices", "kfold", "f64",
                              note=note + "; ours also computes persistence"),
@@ -377,10 +418,16 @@ for size, n in (("S", 100), ("L", 1000)):
 for size, n in (("S", 200), ("L", 5000)):
     v = P[f"voc_{n}"]
     note = "points in, cycles out on both sides: ours times computeWeightedAlphaComplex + the VOC call"
+    typed_note = ("points in, cycles out on both sides: ours takes the points as a Float64Array [x, y, z, 0]* and times "
+                  "computeWeightedAlphaComplex + the VOC call on its typed arrays (integrated API)")
     pairs_ = [
         pair("computeVolumeOptimalCyclesMergeTree", "homcloud.phtrees.all", "voc", note=note),
         pair("computeVolumeOptimalCycle", "homcloud.phtrees.one", "voc", note=note),
         pair("computeVolumeOptimalCycle", "homcloud.lp.one", "voc", note=note + "; HomCloud solves an LP here"),
+        pair("computeVolumeOptimalCyclesMergeTree:typed", "homcloud.phtrees.all", "voc", api="voc-typed-out", note=typed_note),
+        pair("computeVolumeOptimalCycle:typed", "homcloud.phtrees.one", "voc", api="voc-typed-out", note=typed_note),
+        pair("computeVolumeOptimalCycle:typed", "homcloud.lp.one", "voc", api="voc-typed-out",
+             note=typed_note + "; HomCloud solves an LP here"),
     ]
     GROUPS.append(G(f"voc.{size}", "Volume-optimal cycles", size,
                     f"{n} uniform points in [0,1]^3, alpha filtration, H2 ({v['num_h2_pairs']:,} pairs); single pair = the most persistent",
@@ -434,9 +481,11 @@ def plan(public):
     (the `public` reply of js_worker.mjs, also stored in every results JSON)."""
     have = set(public.get("classMethods", [])) | set(public.get("rustCore", []))
     api = "routed" if is_routed(public) else "old"
+    features = set(public.get("features", []))
     out = []
     for g in GROUPS_ALL:
-        pairs = [p for p in g["pairs"] if p.get("api") in (None, api) and p["ours"].split(":")[0] in have]
+        pairs = [p for p in g["pairs"] if (p.get("api") in (None, api) or p.get("api") in features)
+                 and p["ours"].split(":")[0] in have]
         ours_only = [o for o in g["ours_only"] if o.split(":")[0] in have]
         if not pairs:
             continue

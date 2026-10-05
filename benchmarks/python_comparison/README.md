@@ -5,12 +5,13 @@ on the same input files, and checks that the two outputs agree. Results are in
 [RESULTS.md](RESULTS.md); the raw numbers, per-run times and every agreement
 detail are in `results/<label>.json`.
 
-Two runs are recorded:
+Three runs are recorded:
 
 | run | build | results |
 |---|---|---|
 | `fast-alpha` | `feat/fast-alpha` 6ef3a905, plus the separate Rust core build (`feat/rust-core` aa3da51e) | `results/fast-alpha.json` (its report is RESULTS.md as of commit 3f97204f; `report.py results/fast-alpha.json` renders it again) |
-| `engine-routing` | `feat/engine-routing` 3580c3c8 (Rust core linked into the module, 68 public methods) | `results/engine-routing.json`, rendered in RESULTS.md with a column comparing every row with `fast-alpha` |
+| `engine-routing` | `feat/engine-routing` 3580c3c8 (Rust core linked into the module, 68 public methods) | `results/engine-routing.json` (its report is RESULTS.md as of commit db3889f9, with a column comparing every row with `fast-alpha`) |
+| `integrated` | `integrate/engine-2026-10` (feat/flat-api, feat/delaunay-cech, feat/witness-voc and feat/rust-representatives merged; one typed-array API, 62 public methods) | `results/integrated.json`, rendered in RESULTS.md with a column comparing every row with `engine-routing` |
 
 ## Files
 
@@ -89,6 +90,38 @@ this meant:
 run's ratios and marks every row whose comparison changed (renamed or replaced
 method, a different engine behind the same name, a different check) and every
 comparison the earlier run did not make.
+
+### The integrated build (`integrated`)
+
+The typed-array API (every builder returns `{ vertices, offsets, filtrations }`,
+every persistence method a Float64Array, the functions that take a complex take
+typed arrays, the volume-optimal cycles and the Rips representatives come back as
+typed arrays) needed three sets of changes, all kept build-aware so the earlier
+runs can be repeated:
+
+- `benchmarks/flat_api/python_comparison.patch` (feat/flat-api): readers that
+  take typed results, `:typed` rows for the builders (the same method given a
+  Float64Array; they continue the removed `*Flat` rows), the complex-taking
+  functions given typed arrays.
+- feat/witness-voc's edits: `computeEuclideanWitnessComplex:typed` (Float64Array
+  in) and `:objects` (the object list built inside the timer, for reference, not
+  counted), and the `features` reply (`voc-flat`: the build's volume-optimal-cycle
+  methods take a typed-array complex) that `cases.plan()` reads for pairs tagged
+  with a feature.
+- The integration: `computeCechComplex:typed` (continues `computeCechComplexFlat`)
+  and the Delaunay–Čech rows (`computeDelaunayCechComplex(:typed)`,
+  `buildDelaunayCechComplexHandle`, `computeDelaunayCechPipeline`, against GUDHI's
+  `DelaunayCechComplex`, the same complex); `buildCechComplexHandle` counted
+  like-for-like on the routed builds, since it holds the Delaunay–Čech complex
+  there; the Rust representatives (`computeRipsPersistenceWithRepresentatives*`,
+  cycles and `:cocycles`, against ripser.py's cocycles; the cycles row continues
+  the vendored-Ripser row); `computeKFoldCoverComplex:typed`; the VOC rows take
+  the alpha complex's typed arrays as they come, and `:typed` rows take the
+  points as a Float64Array (feature `voc-typed-out`); readers for
+  `VolumeOptimalCycles` and `RipsRepresentatives`. `report.py` maps the new rows
+  to the ones they continue (`PREDECESSORS`, `REPLACED`) and marks every row whose
+  call or engine changed between the engine-routing build and this one
+  (`FLAT_NOTES`).
 
 ## Protocol
 
