@@ -8,7 +8,7 @@ for every input. Experimental status remains attached to the named APIs.
 
 The module's `getPersistentPairs` binding (internal, not part of the public
 API; the pair-identity tests call it) returns the actual birth/death
-simplices of the pairing of the documented index filtration (value, dimension, colex; dimension 0 by
+simplices of the pairing of the documented index filtration (value, dimension, lexicographic on the increasing vertex lists; dimension 0 by
 the elder rule), computed by this package's reducer since 2026-10-05 (GUDHI's
 cohomology reduction before). A death with infinite filtration has no death
 simplex. Returned vertices are sorted. Pairing can depend on the simplex

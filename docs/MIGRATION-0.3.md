@@ -20,7 +20,8 @@ call, type and option to its replacement.
 | `threshold` (Rips), `maxFiltration` (ellipsoid), `maxEps` (wing), `maxAlphaSquare` (witness) | `maxEdgeLength`, `maxEdgeLength` / `maxRadius`, `maxEpsilon`, `maxSquaredRelaxation` |
 | `dimensions` / `width, height(, depth)` of an image, fastest axis first | `{ values: Float64Array, shape }`, NumPy's order: `shape` is `[height, width]` (`[depth, height, width]`), so reverse a `dimensions` list |
 | `ValidationError` (an `Error` named so), `Error` with a prefix such as `"Rips complex computation failed: "` | `TypeError` (wrong type) or `RangeError` (out of range) naming the parameter; `Error` with the engine's own message for a failure inside an engine |
-| alpha and Delaunay–Čech complexes in a simplex tree's order | every complex in one order: value, then dimension, then lexicographic on the decreasing vertex lists |
+| alpha and Delaunay–Čech complexes in a simplex tree's order; the others by value, dimension, then colex (largest vertices compared first) | every complex in one order: value, then dimension, then lexicographic on the increasing vertex lists (smallest vertices compared first) |
+| each simplex's vertices decreasing (`[2, 1, 0]`) in every complex, and in messages | increasing (`[0, 1, 2]`), as GUDHI's Python interface and Dionysus list them; inputs may list them in any order (sorted), a vertex listed twice is a `RangeError`; `flatten` sorts each list |
 | `withSimplices: true` and `{ pairs, complex, extras }` | `complex: true` and the diagram with a `complex` field (the builder's result, extras included) |
 | `dist/persistent_cohomology.{mjs,wasm}`, `tda-wasm/dist/*` | `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm`; every other built file is private |
 | `tda-wasm/persistent_cohomology`, `tda-wasm/persistent_cohomology_types`, `tda-wasm/types` | `@topolab/tda-wasm` |

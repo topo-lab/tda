@@ -249,21 +249,34 @@ A filtered simplicial complex is three typed arrays (CSR) and its scale:
 
 ```ts
 interface Complex {
-  vertices: Int32Array;      // the vertex ids of every simplex, concatenated, decreasing within a simplex
+  vertices: Int32Array;      // the vertex ids of every simplex, concatenated, increasing within a simplex
   offsets: Uint32Array;      // length count + 1: simplex i is vertices[offsets[i] .. offsets[i + 1])
   filtrations: Float64Array; // the value at which simplex i enters
   scale: Scale;              // the quantity the values measure (below)
 }
 ```
 
-Every builder lists its simplices in one documented order: by value (-0
-equal to +0), then by dimension, then lexicographically on the decreasing
-vertex lists (colex order on vertex sets). Values never decrease and every
-face comes before its cofaces. One exception: where the input's ties are not
-exact in double precision the full Čech complex can carry a face one ulp above
-a coface (`cechComplex`, below). In 0.2 the alpha and Delaunay–Čech builders
-used a simplex tree's order instead; the set of simplices and every value are
-unchanged.
+Every simplex lists its vertex ids in increasing order, as GUDHI's Python
+interface and Dionysus list them, and every builder lists its
+simplices in one documented order: by value (-0 equal to +0), then by
+dimension, then lexicographically on the increasing vertex lists (the order
+Python's `sorted` gives the lists). Values never decrease and every face comes
+before its cofaces. One exception: where the input's ties are not exact in
+double precision the full Čech complex can carry a face one ulp above a coface
+(`cechComplex`, below). 0.2 listed each simplex's vertices decreasing (the
+order GUDHI's C++ simplex tree and Ripser's combinatorial numbering use) and
+put the alpha and Delaunay–Čech complexes in a simplex tree's order; the set
+of simplices and every value are unchanged.
+
+Every function that takes simplices accepts each simplex's vertices in any
+order and sorts them; a vertex listed twice in one simplex is a `RangeError`.
+That holds for a complex (`persistence`, `volumeOptimalCycles`), for
+`flatten`, which returns the lists sorted, and for the ladder filtrations
+(`@topolab/tda-wasm/ladder`); zigzag operations name their faces by cell id,
+in any order. Every simplex the package returns (complexes, Rips
+representatives, volume-optimal cycles and their boundaries) lists its
+vertices in increasing order; a Rips representative's coefficients orient
+each simplex by that order.
 
 The functions that take a complex (`persistence`, `volumeOptimalCycles`,
 `materialize`) also accept the three arrays as arrays of numbers, with or
@@ -271,8 +284,8 @@ without `scale` (`'value'` when absent). `persistence` takes a complex in
 which every face of every simplex is listed (its vertices included), no face
 has a larger value than a coface, no simplex is listed twice or lists a vertex
 twice, and no value is NaN; anything else is a `RangeError` naming the
-simplex. Vertex order within a simplex and simplex order do not matter. An
-empty complex has an empty diagram.
+simplex. Simplex order does not matter. An empty complex has an empty
+diagram.
 
 `materialize(complex)` gives the `{ vertices, filtration }[]` list, only when
 you need objects; `flatten(simplices, scale?)` turns such a list back into a
@@ -353,7 +366,7 @@ const error = (f) => { try { f(); } catch (e) { return `${e.name}: ${e.message}`
 
 console.log(error(() => ripsPersistence({ coords: [0, 0, 1, 0], d: 2 }))); // 'TypeError: points must be a point cloud { coords: Float64Array, d: number }, got an object'
 console.log(error(() => ripsPersistence(square, { maxEdgeLength: -1 }))); // 'RangeError: maxEdgeLength must be non-negative, got -1'
-console.log(error(() => persistence({ vertices: [0, 1], offsets: [0, 2], filtrations: [0] }))); // 'RangeError: invalid input: the complex is not closed: simplex 0 [1, 0] has the vertex 0, which is not a simplex of the complex'
+console.log(error(() => persistence({ vertices: [0, 1], offsets: [0, 2], filtrations: [0] }))); // 'RangeError: invalid input: the complex is not closed: simplex 0 [0, 1] has the vertex 0, which is not a simplex of the complex'
 console.log(error(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0], 1)]))); // 'RangeError: zigzag: operation 1 inserts the edge 1 with 1 face; an edge has two vertices'
 ```
 
@@ -1407,7 +1420,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CechComplexOptions` | interface | Options of `cechComplex`. |
 | `cechPersistence` | function | The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. |
 | `CechPersistenceOptions` | interface | Options of `cechPersistence`. |
-| `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in decreasing order, entered at `filtrations[i]`. |
+| `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
 | `ComplexLike` | interface | What the functions that take a complex accept: a `Complex`, or the same three arrays as number arrays (converted, with integer checks), with or without `scale`. |
 | `coupledAlphaComplex` | function | The coupled alpha complex of a planar two-colour point cloud: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells; Reani and Bobrowski, "A Coupled Alpha Complex", Definition 3.1). |
 | `CoupledAlphaComplexOptions` | interface | Options of `coupledAlphaComplex`. |
@@ -1435,7 +1448,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ellipsoidRipsPersistence` | function | The persistence of `ellipsoidRipsComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
 | `EllipsoidRipsPersistenceOptions` | interface | Options of `ellipsoidRipsPersistence`. |
 | `ellipsoids` | function | The ellipsoids the two ellipsoid complexes fit at every point (the same fitting, so a drawing matches the complex), for renderers that draw them. |
-| `flatten` | function | A `{ vertices, filtration }[]` list as a `Complex` (same order, vertex lists as given), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. |
+| `flatten` | function | A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices, each simplex's vertices sorted increasing), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. |
 | `Grid` | interface | An image or a volume: `values` row-major in NumPy's order, the last axis fastest. |
 | `ImageBounds` | interface | The region of the (birth, persistence) plane a persistence image covers. |
 | `insertOp` | function | Insert cell `cell` of dimension `dim` with faces `boundary`, at `value` if given. |
@@ -1556,11 +1569,11 @@ Objects from typed arrays, built only when asked for, for drawing small results:
 flatten(simplices: Simplex[], scale?: Scale): Complex
 ```
 
-A `{ vertices, filtration }[]` list as a `Complex` (same order, vertex lists as given), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. Vertex ids must be integers that fit 32 bits and values numbers; anything else is refused rather than truncated.
+A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices, each simplex's vertices sorted increasing), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. Vertex ids must be integers that fit 32 bits, distinct within a simplex, and values numbers; anything else is refused rather than truncated.
 
 #### Complexes (`@topolab/tda-wasm`)
 
-Each returns a filtered complex as typed arrays with the scale its values measure (`Complex`), simplices in the documented order: value, then dimension, then lexicographic on the decreasing vertex lists. Read the scale before comparing values across builders.
+Each returns a filtered complex as typed arrays with the scale its values measure (`Complex`), simplices in the documented order: value, then dimension, then lexicographic on the increasing vertex lists, each simplex listing its vertices in increasing order. Read the scale before comparing values across builders.
 
 ##### `ripsComplex(points_, opts)`
 
@@ -2009,7 +2022,7 @@ Remove cell `cell`, at `value` if given.
 volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyclesOptions): VolumeOptimalCycles
 ```
 
-Experimental: volume-optimal cycles of `H_dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5; clean-room, no HomCloud code). Meaningful for triangulations of convex domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of that one finite pair (or the pair echoed with `found[0] === 0`); without, every finite pair's, sorted by birth then death. The engine orders and checks the complex itself (closed, values non-decreasing from face to coface). The general L1 problem and stable volumes are not implemented.
+Experimental: volume-optimal cycles of `H_dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5; clean-room, no HomCloud code). Meaningful for triangulations of convex domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of that one finite pair (or the pair echoed with `found[0] === 0`); without, every finite pair's, sorted by birth then death. The engine orders and checks the complex itself (closed, values non-decreasing from face to coface; a simplex's vertices in any order, none listed twice). The general L1 problem and stable volumes are not implemented.
 
 Options (`VolumeOptimalCyclesOptions`):
 
@@ -2410,7 +2423,7 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
 ### WASM module size
 
 - **0.3.0 (built 2026-10-11, release mode):** `dist/tda.wasm` is
-  1,591,958 bytes (gzip -9: 572,155; brotli -q 11: 426,580) with Emscripten
+  1,591,401 bytes (gzip -9: 572,668; brotli -q 11: 427,570) with Emscripten
   4.0.15 and Rust 1.98.1; the ladder engine `dist/ladder/tda_ladder_bg.wasm`
   is 179,426 bytes. The 0.2 module with the planar coupled alpha builder
   and without Geogram's node.js mount block (2026-10-10, same toolchain) was

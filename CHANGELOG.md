@@ -76,11 +76,16 @@ call, new call).
   2^62). Tested at the bound in Rust (Rips, cubical volumes,
   representatives against brute force), natively (RP^2 against GUDHI's
   Z/3) and through the wasm.
-- **Order.** The alpha and Delaunay–Čech complexes come in the documented
-  order (value, then dimension, then lexicographic on the decreasing vertex
-  lists), like every other builder; they were in a simplex tree's order. Their
-  diagrams are unchanged as multisets; the order of the pairs within a
-  dimension of `alphaPersistence` and `cechPersistence` follows.
+- **Order.** Every simplex lists its vertex ids in increasing order (0.2
+  listed them decreasing, as GUDHI's C++ simplex tree does), in complexes
+  and in messages, and every complex comes in one documented order: value,
+  then dimension, then lexicographic on the increasing vertex lists (0.2: a
+  simplex tree's order for the alpha and Delaunay–Čech complexes, colex for
+  the others). A function that takes simplices accepts each simplex's
+  vertices in any order and sorts them; a vertex listed twice is a
+  `RangeError` (`flatten` included). Every set of simplices and every value
+  is unchanged; diagrams are unchanged as multisets, and the order of the
+  pairs within a dimension follows the new order where values tie.
 - **Scales.** `ellipsoidCechComplex` reports the radius (half the 0.2
   values), the scale of every Čech complex; its cutoff is `maxRadius`.
 - **Betti numbers and curves** are read off a diagram in TypeScript
@@ -104,8 +109,8 @@ call, new call).
   and its use is the inclusion of the survivors' subcomplex. The 161 research
   records of 2026-10-09 (10,886 simplices) replay through the new call with
   the same simplices and value bits.
-- **Size.** The release `dist/tda.wasm` is 1,591,958 bytes (gzip -9:
-  572,155; brotli -q 11: 426,580), 24,107 fewer than 0.2 with the issue #21
+- **Size.** The release `dist/tda.wasm` is 1,591,401 bytes (gzip -9:
+  572,668; brotli -q 11: 427,570), 24,664 fewer than 0.2 with the issue #21
   fix (1,616,065), with Emscripten 4.0.15 and Rust 1.98.1; the glue
   `dist/tda.mjs` is 106,727 bytes. The ladder engine
   `dist/ladder/tda_ladder_bg.wasm` is 179,426 bytes.
@@ -120,26 +125,28 @@ Kept, because they are good practice or forced by the mathematics: alpha,
 coupled alpha and k-fold values on the squared-radius scale (weighted alpha
 values are negative at the vertices, where no radius exists); `death =
 Infinity` for essential classes; `internalP = Infinity` (GUDHI's L∞ ground
-metric) as the default; the decreasing vertex order within a simplex and the
-colex order of equal values (the combinatorial numbering of the Rips engine,
-as in Ripser); GUDHI's bitmap numbering of cubical cells (the same integers,
-row-major in NumPy's order); the strict lower triangle of a distance matrix
-(GUDHI and Ripser read it); a Rips filtration cut at the enclosing radius by
-default and `maxDim` 1 by default (ripser.py); the T-construction by default
-for images; zero-length pairs left out.
+metric) as the default; GUDHI's bitmap numbering of cubical cells (the same
+integers, row-major in NumPy's order); the strict lower triangle of a
+distance matrix (GUDHI and Ripser read it); a Rips filtration cut at the
+enclosing radius by default and `maxDim` 1 by default (ripser.py); the
+T-construction by default for images; zero-length pairs left out.
 
 Dropped: GUDHI's coefficient cap of 46337 (now any prime up to 2^31 − 1);
 GUDHI's simplex-tree order for the alpha and Delaunay–Čech complexes (now
-the documented filtration order); a default Wasserstein order (GUDHI 1,
-Dionysus and giotto-tda 2: `order` is required); GUDHI's long names and the
-class; the flat `[dimension, birth, death]` list (now one array per
-dimension, as ripser's `dgms`) and the matching of all dimensions together
-in the distances; GUDHI's fastest-axis-first `dimensions` of images (now
-NumPy's `shape`); twice the radius on the ellipsoidal Čech complex (the
-reference implementation's conversion to the Rips scale); the zigzag's
-`-1` death index and snake_case fields; `ambientDim` for volume-optimal
-cycles; `ValidationError` and its codes; the writes of `require`,
-`__filename` and `__dirname` to `globalThis` in Node.
+the documented filtration order); the decreasing vertex order within a
+simplex and the colex order of equal values (GUDHI's C++ simplex tree and
+Ripser's combinatorial numbering use them inside; GUDHI's Python interface
+and Dionysus list a simplex's vertices increasing, so 0.2's lists came out
+reversed next to theirs); a default Wasserstein order (GUDHI 1, Dionysus and
+giotto-tda 2: `order` is required); GUDHI's long names and the class; the
+flat `[dimension, birth, death]` list (now one array per dimension, as
+ripser's `dgms`) and the matching of all dimensions together in the
+distances; GUDHI's fastest-axis-first `dimensions` of images (now NumPy's
+`shape`); twice the radius on the ellipsoidal Čech complex (the reference
+implementation's conversion to the Rips scale); the zigzag's `-1` death
+index and snake_case fields; `ambientDim` for volume-optimal cycles;
+`ValidationError` and its codes; the writes of `require`, `__filename` and
+`__dirname` to `globalThis` in Node.
 
 #### Migration table
 
@@ -158,7 +165,8 @@ cycles; `ValidationError` and its codes; the writes of `require`,
 | `threshold` (Rips), `maxFiltration` (ellipsoid), `maxEps` (wing), `maxAlphaSquare` (witness) | `maxEdgeLength`, `maxEdgeLength` / `maxRadius`, `maxEpsilon`, `maxSquaredRelaxation` |
 | `dimensions` / `width, height(, depth)` of an image, fastest axis first | `{ values: Float64Array, shape }`, NumPy's order: `shape` is `[height, width]` (`[depth, height, width]`), so reverse a `dimensions` list |
 | `ValidationError` (an `Error` named so), `Error` with a prefix such as `"Rips complex computation failed: "` | `TypeError` (wrong type) or `RangeError` (out of range) naming the parameter; `Error` with the engine's own message for a failure inside an engine |
-| alpha and Delaunay–Čech complexes in a simplex tree's order | every complex in one order: value, then dimension, then lexicographic on the decreasing vertex lists |
+| alpha and Delaunay–Čech complexes in a simplex tree's order; the others by value, dimension, then colex (largest vertices compared first) | every complex in one order: value, then dimension, then lexicographic on the increasing vertex lists (smallest vertices compared first) |
+| each simplex's vertices decreasing (`[2, 1, 0]`) in every complex, and in messages | increasing (`[0, 1, 2]`), as GUDHI's Python interface and Dionysus list them; inputs may list them in any order (sorted), a vertex listed twice is a `RangeError`; `flatten` sorts each list |
 | `withSimplices: true` and `{ pairs, complex, extras }` | `complex: true` and the diagram with a `complex` field (the builder's result, extras included) |
 | `dist/persistent_cohomology.{mjs,wasm}`, `tda-wasm/dist/*` | `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm`; every other built file is private |
 | `tda-wasm/persistent_cohomology`, `tda-wasm/persistent_cohomology_types`, `tda-wasm/types` | `@topolab/tda-wasm` |

@@ -53,7 +53,8 @@ export const ENTRY_POINTS = [
         blurb:
           'Each returns a filtered complex as typed arrays with the scale its values measure ' +
           '(`Complex`), simplices in the documented order: value, then dimension, then lexicographic on ' +
-          'the decreasing vertex lists. Read the scale before comparing values across builders.',
+          'the increasing vertex lists, each simplex listing its vertices in increasing order. Read the ' +
+          'scale before comparing values across builders.',
         functions: [
           'ripsComplex',
           'cechComplex',

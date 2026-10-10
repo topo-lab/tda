@@ -25,8 +25,8 @@ Points are an unweighted planar point cloud `{ coords, d: 2 }` (`coords` a
 arrays). `colors` holds one 0 or 1 per point: colour 0 marks the survivors and
 colour 1 the deleted points. Vertex ids are input indices, coincident points
 included. The result is a complex `{ vertices, offsets, filtrations, scale:
-'squaredRadius' }` in the documented order (value, dimension, colex;
-`Complex` in `src/types.ts`).
+'squaredRadius' }` in the documented order (value, dimension, then
+lexicographic on the increasing vertex lists; `Complex` in `src/types.ts`).
 
 At radius `r`, point `p` stands for the convex set
 `B(p, r) ∩ Vor(p, points of p's colour)`. A simplex is born at the minimum,
