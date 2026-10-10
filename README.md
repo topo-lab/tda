@@ -709,9 +709,10 @@ const cubical3D = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
 
 For a 2D **vertex lower-star filtration (V-filtration)**, use the separate
 method below. Its input values belong to grid vertices; every edge and square
-enters at the maximum value of its incident vertices. The implementation is an
-original C++17 primal/planar-dual union-find implementation over F₂, compiled
-to WebAssembly. It returns positive-length H₀ and H₁ intervals and the
+enters at the maximum value of its incident vertices. The implementation is
+the Rust core's primal/planar-dual union-find over F₂ (Le Breton,
+arXiv:2606.04801, §§3.1 and 4.1; a C++17 one in `src/geom` until 2026-10-05),
+compiled into the module. It returns positive-length H₀ and H₁ intervals and the
 essential H₀ interval; zero-length intervals are omitted.
 
 ```typescript
