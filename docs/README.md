@@ -22,7 +22,7 @@ specification and WASM honesty files at the repository root.
 
 `docs/api/` is the TypeDoc reference for the public surface (`src/index.ts`
 and `src/ladder.ts`). It is not committed; build it with `npm run docs` (CI
-builds it on every push and pull request, with warnings as errors). The
+builds it on every pull request and push to main, with warnings as errors). The
 README's own API Reference section is generated from the same source by
 `npm run docs:api`.
 
