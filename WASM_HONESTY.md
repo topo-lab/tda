@@ -136,7 +136,7 @@ A previous pass confirmed these facts but failed to write them. This file record
 
 - Public package registry: unpublished (`"private": true` in package.json). Do not advertise `npm install tda-wasm` as working.
 - v0.2.0: no tag, no GitHub release and no package. There is no v0.1.1 either. Do not invent one.
-- Issue #6 (handle-based complex API) is open.
+- Issue #6 (Rips result marshalling) is open.
 
 ## Numerical audit follow-up (2026-10-04)
 
