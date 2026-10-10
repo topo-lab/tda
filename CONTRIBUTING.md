@@ -26,6 +26,11 @@ CI (`.github/workflows/ci.yml`) runs these on Node 22 and 24. Run them
 locally before you push; a pull request is merged only with every CI job
 green.
 
+`scripts/ci-local.sh` runs every job that CI runs on a pull request, in a
+fresh clone of one commit (`scripts/ci-local.sh <commit>`, or
+`scripts/ci-local.sh <number>` for a pull request's head), with the tool
+versions `ci.yml` pins. Its header lists them.
+
 ## Rules for changes
 
 - **Licence.** The package is MIT. Nothing copyleft, academic-only or
