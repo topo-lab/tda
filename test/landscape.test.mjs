@@ -2,7 +2,7 @@
  * computePersistenceLandscape, end to end through the public API, against the
  * oracle recorded from the engine BEFORE its rewrite
  * (test/fixtures/landscape/oracle.json, written by record.mjs from a build of
- * feat/no-gudhi at b880a127; inputs from inputs.mjs).
+ * feat/no-gudhi at a0addb98; inputs from inputs.mjs).
  *
  * The definition: lambda_k(t) = the k-th largest of max(0, min(t - b, d - t))
  * over the finite pairs (b, d) of the diagram, 0 when fewer than k pairs have

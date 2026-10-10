@@ -5,7 +5,7 @@
  * at 10 to 50), end to end through the public API, against the oracle
  * recorded from the engine BEFORE they were made faster
  * (test/fixtures/sweep_sizes/oracle.json, written by record.mjs from a build
- * of feat/no-gudhi at b880a127; inputs from inputs.mjs, calls in run.mjs).
+ * of feat/no-gudhi at a0addb98; inputs from inputs.mjs, calls in run.mjs).
  *
  * What "the same" means here: every complex the same SET (vertex ids, every
  * value bit) and in the same ORDER (no order change is intended; one would

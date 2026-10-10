@@ -1,5 +1,5 @@
 {
- "recordedWith": "feat/engine-routing 3580c3c8 (vendored Ripser, value_t double), release build, emcc 4.0.15, rustc 1.98.1",
+ "recordedWith": "feat/engine-routing 07d79435 (vendored Ripser, value_t double), release build, emcc 4.0.15, rustc 1.98.1",
  "generatorVersion": 1,
  "recordedAt": "2026-10-04T21:21:10.673Z",
  "laLimit": 200000,

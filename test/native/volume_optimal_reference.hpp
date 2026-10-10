@@ -1,6 +1,6 @@
 // FROZEN REFERENCE. Do not edit, do not "fix".
 //
-// This is src/geom/volume_optimal_cycle.hpp as it stood at 3580c3c8
+// This is src/geom/volume_optimal_cycle.hpp as it stood at 07d79435
 // (feat/engine-routing, 2026-10-05), the merge-tree implementation that the
 // flat / hash-map rewrite replaced. test_volume_optimal_fast.cpp compares the
 // shipped implementation against it: every result, every value bit, the

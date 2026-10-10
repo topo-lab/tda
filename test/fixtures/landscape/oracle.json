@@ -1,6 +1,6 @@
 {
  "generator": 2,
- "builtFrom": "feat/no-gudhi at b880a127 (wasm sha256 3e15272b4a5d)",
+ "builtFrom": "feat/no-gudhi at a0addb98 (wasm sha256 3e15272b4a5d)",
  "wasmSha256": "3e15272b4a5dd62100516ddd0651fe0b6ba03e9688716db8926f8e11627b40ae",
  "cases": [
   {

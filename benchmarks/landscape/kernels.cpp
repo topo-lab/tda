@@ -1,6 +1,6 @@
 // The landscape kernels on their own, natively (clang++ -O3) or in wasm
 // (em++ -O3 -msimd128, run with node): the point-by-point loop the module ran
-// until 2026-10-05 (src/persistent_cohomology.cpp at b880a127, transcribed
+// until 2026-10-05 (src/persistent_cohomology.cpp at a0addb98, transcribed
 // below) against src/geom/landscape.hpp, on the diagram generator of
 // benchmarks/python_comparison at the sweep's sizes, levels 1, 2, 5 and 20.
 // Prints one line per size and level: microseconds per call (best of 5
@@ -21,7 +21,7 @@
 
 namespace {
 
-/// The b880a127 loop: every grid point collects every pair's tent, sorts, reads the level-th.
+/// The a0addb98 loop: every grid point collects every pair's tent, sorts, reads the level-th.
 std::vector<double> old_kernel(const std::vector<double>& bd, std::size_t level, const std::vector<double>& xs) {
   std::vector<double> result;
   result.reserve(xs.size());

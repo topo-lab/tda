@@ -128,7 +128,7 @@ const sortedSimplices = (list) => list.map((s) => [...s].sort((a, b) => a - b)).
   return a.length - b.length;
 });
 
-// Readers accept both API generations: the object API of 3580c3c8 and the
+// Readers accept both API generations: the object API of 07d79435 and the
 // flat API (typed arrays as results; local change for the flat-API branch).
 const flatOfResult = (r) => r.flat ?? (r.offsets ? r : flatOfObjects(r.simplices));
 const pairsOfResult = (r) => (r instanceof Float64Array ? r : r.flatPairs ?? r.pairs);

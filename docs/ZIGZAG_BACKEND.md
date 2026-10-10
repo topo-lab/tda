@@ -1074,7 +1074,7 @@ sorted bars).
 Same machine as §5.6 (Apple M2 Ultra, Node v24.4.0), the 19 filtrations of
 `benchmarks/benchmark_zigzag.mjs`, timed through the public methods by
 `benchmarks/no_gudhi/zigzag_time_build.mjs` on the build before the change
-(integrate/engine-2026-10 at 33d94e62, 1,699,409 bytes,
+(integrate/engine-2026-10 at f99fed34, 1,699,409 bytes,
 `benchmarks/no_gudhi/zigzag-integrated.json`) and on this one
 (`zigzag-no-gudhi.json`, 1,577,501 bytes); one fresh module per case, median of 5 after a warmup (of 3
 without one for calls over 3 s). Rendered by

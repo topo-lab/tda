@@ -1,8 +1,8 @@
 # computePersistenceLandscape: where the time went, and the rewrite
 
-`computePersistenceLandscape` was the one comparison of b880a127 slower than
+`computePersistenceLandscape` was the one comparison of a0addb98 slower than
 Python (x0.86 against GUDHI's `representations.Landscape` at 200 pairs and 100
-grid points, `benchmarks/python_comparison/RESULTS.md` as of b880a127). This
+grid points, `benchmarks/python_comparison/RESULTS.md` as of a0addb98). This
 page is the profile behind the rewrite (`src/geom/landscape.hpp`, the wrapper
 in `src/persistent_cohomology.ts`) and the alternative that was measured and
 not shipped. Inputs: the representation sweep of
@@ -16,7 +16,7 @@ running (load 6 to 12).
 lambda_k(t) = the k-th largest of max(0, min(t - b, d - t)) over the finite
 pairs (b, d), 0 when fewer than k pairs hold t strictly inside (b, d).
 
-- **b880a127** (`src/persistent_cohomology.cpp`): for every grid point, every
+- **a0addb98** (`src/persistent_cohomology.cpp`): for every grid point, every
   pair's tent where b < t < d is collected into a fresh vector, sorted, and the
   level-th read: O(g (n + m log m)) for n pairs, g points and m tents at a
   point, one allocation per point. The wrapper pushed every pair (an object)
@@ -43,7 +43,7 @@ Every value is one tent evaluated as `min(t - b, d - t)` in double precision,
 so the order of the work cannot change a bit; the `(d - b) / 2` term the old
 loop also put into the minimum never decided a value (rounding is monotone and
 halving exact, so `min(fl(t - b), fl(d - t)) <= fl((d - b) / 2)`). Checked bit
-for bit: `test/landscape.test.mjs` against a recording of b880a127 (167 calls
+for bit: `test/landscape.test.mjs` against a recording of a0addb98 (167 calls
 in both diagram forms, levels 1 to 2^31 - 1, ties, unsorted and repeated
 points, overflow, subnormal gaps, signed zeros; 47 refusals; the vector
 export), `test/native/test_landscape.cpp` against the point-by-point definition
@@ -52,7 +52,7 @@ under ASan/UBSan, and the `same` column below.
 ## The kernels alone (`kernels.cpp`)
 
 Microseconds per call, best of 5 batches of at least 100 ms; **old** is the
-b880a127 loop transcribed, **new** is `tdageom::persistence_landscape`;
+a0addb98 loop transcribed, **new** is `tdageom::persistence_landscape`;
 `same`: every output bit equal. At 30,000 pairs the old loop was timed at
 level 2 only.
 
@@ -99,7 +99,7 @@ the input); the new kernel about the same in both (1.39 ms against 1.35 ms at
 
 Warm calls (median of 5 batches of at least 200 ms), microseconds per call.
 
-**b880a127** (`--parts old`): the checks, one embind `push_back` per pair and
+**a0addb98** (`--parts old`): the checks, one embind `push_back` per pair and
 per grid point, the C++ loop alone, the result read back element by element.
 
 ```
@@ -157,7 +157,7 @@ this tree, again:
   computePersistenceLandscape, S (200 pairs, 100 points): first 30 calls of a fresh process, us each, a full gc before each: 909 129 115 112 109 103 101 103 108 129 101 52 49 61 53 50 48 39 40 44 38 44 37 35 38 36 38 34 40 54
 TypeScript kernel, again:
   TypeScript kernel, S (200 pairs, 100 points): first 30 calls of a fresh process, us each, a full gc before each: 423 176 123 153 142 142 130 119 55 59 51 59 45 78 32 33 35 29 39 29 29 33 34 30 34 31 28 35 33 39
-b880a127:
+a0addb98:
   computePersistenceLandscape, S (200 pairs, 100 points): first 30 calls of a fresh process, us each, a full gc before each: 1580 345 618 347 660 358 277 215 223 639 202 197 202 213 227 214 202 230 217 193 191 250 211 257 188 211 177 191 187 191
 ```
 

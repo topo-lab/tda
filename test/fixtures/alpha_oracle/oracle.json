@@ -1,7 +1,7 @@
 {
  "about": "Weighted alpha oracle: digests of every simplex stream and diagram the public API returned on the build named in recordedWith. Inputs: inputs.mjs (seeded). Written by record.mjs; checked by test/alpha_oracle.test.mjs.",
  "recordedWith": {
-  "builtFrom": "feat/flat-abi 683055fd (unmodified), BUILD_MODE=release",
+  "builtFrom": "feat/flat-abi 6d655514 (unmodified), BUILD_MODE=release",
   "buildInfo": {
    "date": "2026-10-04T08:25:04Z",
    "build_mode": "release",

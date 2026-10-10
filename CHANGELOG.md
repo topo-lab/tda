@@ -69,6 +69,9 @@ All notable changes and fixes to this project are documented in this file.
 - Removed the commutazzio comparison benchmark
   (`benchmarks/ladder_commutazzio`): it ran FZZ, whose licence restricts use
   to academic research.
+- History rewritten on 2026-10-10: old vendored headers, old build outputs and
+  old internal notes removed from past commits. Every commit ID changed; the
+  IDs cited in this repository are updated.
 
 ### Fixed: oracle inputs that depended on the Node version (2026-10-10)
 
@@ -118,8 +121,8 @@ both sides, 5 rounds over 1 s and 3 over 3 s, a 10 s cap per call.
 counterpart and the ratios, the crossover where a ratio crosses 1, and every
 (function, size) not faster. The S/L report (RESULTS.md) is kept.
 
-**What the first sweep found (b880a127).** On b880a127
-(`results/sweep-b880a127.json`; its report is SWEEP.md as of d7252b96): 676
+**What the first sweep found (a0addb98).** On a0addb98
+(`results/sweep-a0addb98.json`; its report is SWEEP.md as of 982283a3): 676
 like-for-like comparisons (function x counterpart x size), ours faster in 650
 and slower in 26, all on small inputs: every weighted alpha form at 10 points
 against GUDHI 'fast' and 'safe' (x0.17 to x0.59) and the handle and the complex
@@ -131,7 +134,7 @@ points of complete Rips (the cocycle representatives' 256 MiB working-column
 bound), where ripser.py takes 8 s; they still do.
 
 **Persistence landscapes.** `computePersistenceLandscape` was the one S/L loss
-of b880a127 (x0.86 against GUDHI at 200 pairs and 100 points;
+of a0addb98 (x0.86 against GUDHI at 200 pairs and 100 points;
 `benchmarks/landscape/RESULTS.md` has the profile). At 10 to 200 pairs most of
 a call was the boundary: one embind `push_back` per pair object and per grid
 point, the result read back one element at a time; from 1,000 pairs on, the C++
@@ -157,7 +160,7 @@ boundary, its path without the checks was 13 to 21% faster than the whole call
 up to 200 pairs (about what the checks cost), 1.2x to 1.5x slower from 1,000
 pairs on, and slower on the first calls of a process, before V8 optimizes it
 (120 to 155 us against 100 to 135 us at 200 pairs; the S/L protocol times those
-calls). Tests: `test/landscape.test.mjs` against a recording of b880a127 (167
+calls). Tests: `test/landscape.test.mjs` against a recording of a0addb98 (167
 calls in both diagram forms, levels 1 to 2^31 - 1, ties, unsorted and repeated
 points, overflow, subnormal gaps, signed zeros; 47 refusals; 40 calls of the
 vector export), `test/native/test_landscape.cpp` against the point-by-point
@@ -204,13 +207,13 @@ Profiled in wasm with function names:
   (`filtration_order_size`).
 
 The same simplices, value bits and orders: `test/sweep_sizes.test.mjs` against
-a recording of b880a127 (19 alpha and 15 Delaunay–Čech inputs, every form,
+a recording of a0addb98 (19 alpha and 15 Delaunay–Čech inputs, every form,
 orders included), and the alpha, Delaunay–Čech, no-GUDHI and flat-API oracles.
 The module grew from 1,577,501 to 1,596,231 bytes (gzip -9: 563,065 to
 569,077): the landscape kernel and the size-specialized ball and power-sphere
 code.
 
-**After.** `results/sweep.json` (SWEEP.md, with the ratios of b880a127 beside
+**After.** `results/sweep.json` (SWEEP.md, with the ratios of a0addb98 beside
 them): ours faster in all 676 comparisons, none within 10%. The smallest
 ratios: the Čech and Delaunay–Čech handles at 10 points against GUDHI's simplex
 tree (x1.14, x1.16), the Rips handle at 2,000 points (x1.26), the alpha handle
@@ -232,7 +235,7 @@ benchmarks, none of them shipped. The main class keeps its name,
 `GudhiPersistentCohomology`.
 
 **What GUDHI served, and what replaced it.** The inventory of
-integrate/engine-2026-10 (33d94e62), every GUDHI or Boost use it compiled:
+integrate/engine-2026-10 (f99fed34), every GUDHI or Boost use it compiled:
 
 | GUDHI / Boost piece | served | now |
 |---|---|---|
@@ -396,14 +399,15 @@ same time, 0.96x to 1.09x; the three closest, re-run four more times, gave
 
 ### Integration: the 2026-10 engine branches on one typed-array API (2026-10-05)
 
-`integrate/engine-2026-10` is `feat/flat-api` (c26ae146) with `feat/delaunay-cech`
-(7862e2ac), `feat/witness-voc` (4d0b1438), `feat/rust-representatives` (9031250e,
-then 007b8ef4), `bench/python-comparison` (db3889f9) and `bench/ladder-commutazzio`
-(5413b13d) merged into it, one merge commit each. The sections below this one
-describe each branch as it was written before the merge. Where their migration
-notes disagree with the table in this section, this section is right: the shapes
-they give for the Čech, witness, volume-optimal-cycle and representative methods
-were intermediate.
+`integrate/engine-2026-10` is `feat/flat-api` (9032eed9) with `feat/delaunay-cech`
+(2580d33a), `feat/witness-voc` (b22b7dd2), `feat/rust-representatives` (b1f79e0a,
+then f0031241), `bench/python-comparison` (678877aa) and `bench/ladder-commutazzio`
+merged into it, one merge commit each (the commits of `bench/ladder-commutazzio`
+and its merge were removed from history in the 2026-10-10 rewrite). The sections
+below this one describe each branch as it was written before the merge. Where
+their migration notes disagree with the table in this section, this section is
+right: the shapes they give for the Čech, witness, volume-optimal-cycle and
+representative methods were intermediate.
 
 **One API.** The methods the flat API left to other branches follow its
 conventions now. Typed arrays are the result, each X and its `XFlat` twin are one
@@ -447,7 +451,7 @@ method, and `materialize()` builds objects on request.
   - The native `src/geom` suite against its CGAL-recorded fixtures: 288 tests in
     22 binaries.
 - The API step changed shapes only. `benchmarks/integration/compare_api_step.mjs`
-  runs the build before it (0e5d872c) and the build after it on 341 inputs.
+  runs the build before it (08fdb7d9) and the build after it on 341 inputs.
   1,489 arrays (2.87 million values) are equal bit for bit, every object of the old
   result is deep-equal to `materialize()` of the new one, and 27 refusals have the
   same message.
@@ -473,7 +477,7 @@ method, and `materialize()` builds objects on request.
 
 **Against Python.** `benchmarks/python_comparison` was re-run on this build: run
 `integrated`, in `results/integrated.json`. Its `RESULTS.md` has a column for the
-previous run, `engine-routing` (3580c3c8). The input files are the same byte for
+previous run, `engine-routing` (07d79435). The input files are the same byte for
 byte, and the protocol is unchanged.
 
 - 176 like-for-like comparisons: ours is faster in 170, slower in 2 and within
@@ -498,7 +502,7 @@ byte, and the protocol is unchanged.
   values of near-degenerate hull simplices, GUDHI 'safe' at 100,000 points, and
   the k-fold vertex radii.
 
-**Migration from `main` (0.2.0, 5bb0cd0c).** Every method that was removed or
+**Migration from `main` (0.2.0, 183d79fe).** Every method that was removed or
 renamed, and every result shape that changed. The objects are what `materialize()`
 returns.
 
@@ -580,7 +584,7 @@ shapes, removed methods, input semantics of the explicit-complex functions
 and the order of simplices and pairs change as listed below. Every new result
 was checked first against an oracle recorded from the object API it replaces
 (`test/fixtures/flat_api/`, recorded from a build of `feat/engine-routing` at
-3580c3c8, wasm sha256 3d0f2b40f61b; `test/flat_api.test.mjs`).
+07d79435, wasm sha256 3d0f2b40f61b; `test/flat_api.test.mjs`).
 
 **1. Typed arrays are the primary form.**
 
@@ -720,10 +724,10 @@ digests of `test/alpha_oracle.test.mjs` unchanged); no object is built.
   `benchmark_zigzag_memory.mjs` and `rust_core/bench_js.mjs`.
 
 **Measured** (`benchmarks/flat_api/RESULTS.md`, every row and the
-commands): the comparison harness of `bench/python-comparison` (db3889f9)
+commands): the comparison harness of `bench/python-comparison` (678877aa)
 with `benchmarks/flat_api/python_comparison.patch`, same inputs, bare calls,
 Python and wasm rounds alternating, both answers compared outside the timer;
-one run on the build before (3580c3c8) and one on this branch, Apple M2
+one run on the build before (07d79435) and one on this branch, Apple M2
 Ultra, Node v24.4.0, GUDHI 3.12.0, other agents' work running. Median
 milliseconds; in parentheses Python median / tda-wasm median of the same run
 (> 1 = tda-wasm faster). S / L: Rips of 200 / 2,000 torus points (59,660 /
@@ -907,7 +911,7 @@ integration replaced).
 ### Witness complex and volume-optimal cycles: faster, typed arrays (2026-10-05)
 
 Both were slower than their Python counterparts in the same-input comparison
-(`bench/python-comparison`, db3889f9): the witness complex at 0.86x and 0.52x
+(`bench/python-comparison`, 678877aa): the witness complex at 0.86x and 0.52x
 of GUDHI's speed, the volume-optimal cycles at 0.77x / 0.78x of HomCloud's on
 200 points. Profiled first, natively and in wasm (function-level profile of a
 `--profiling-funcs` build): on 10,000 points / 300 landmarks, 64% of the
@@ -948,7 +952,7 @@ object list.
   witness's landmark queries (300 landmarks, k = 8). Its first user is the
   witness builder.
 - **Same results.** Recorded from the unmodified engine first
-  (`test/fixtures/witness_voc/oracle.json`, from a build of 3580c3c8) and
+  (`test/fixtures/witness_voc/oracle.json`, from a build of 07d79435) and
   compared in `test/witness_voc.test.mjs`: 42 witness complexes (grids,
   duplicated and identical points, dimensions 1 to 8, relaxation 0 to +Infinity
   and NaN, up to 10,000 points / 300 landmarks) as the same set of simplices
@@ -967,7 +971,7 @@ object list.
   points).
 - **Timings**, `benchmarks/python_comparison` protocol (same input files,
   interleaved rounds, gc outside the timer; median ms, Python time / ours in
-  brackets), before (3580c3c8) and after this change, measured back to back on
+  brackets), before (07d79435) and after this change, measured back to back on
   the Apple M2 Ultra with other work running (load 10-18):
 
   | Function | Input | Before | After | Python |
@@ -1126,7 +1130,7 @@ see the integration's table at the top of this section.)
   the uncollapsed filtration; `computeRipsPersistence`'s edge collapse would
   change the complex they live in.
 - **Checked, oracle first.** `test/fixtures/rips_representatives/oracle.json`
-  was recorded from the Ripser build (3580c3c8) before any change: the
+  was recorded from the Ripser build (07d79435) before any change: the
   diagrams of 80 inputs, and the check of all 2,816 cycles that build
   returned (every one passed). `test/rips_representatives.test.mjs` then
   requires, on those inputs plus three in fields 257 and 46337: the recorded
@@ -1165,7 +1169,7 @@ see the integration's table at the top of this section.)
 
 Measured with `benchmarks/engine_routing/` (protocol, medians and every case
 in its `RESULTS.md`): each routed method on the build before the routing
-(`8651b51c`) and on the routed build, same inputs, one Node process, rounds
+(`a1794308`) and on the routed build, same inputs, one Node process, rounds
 alternating between the builds, after checking that both return the same
 answer. Minimum milliseconds; Apple M2 Ultra, Node v24.4.0, other work
 running.
@@ -1394,7 +1398,7 @@ running.
 - Same output: same simplices, same order, same per-simplex vertex order, same
   value bits, and the same pairs in the same order.
   `test/alpha_oracle.test.mjs` checks sha256 digests recorded from an
-  unmodified build of `feat/flat-abi` (683055fd) on 42 seeded inputs (affine
+  unmodified build of `feat/flat-abi` (6d655514) on 42 seeded inputs (affine
   ranks 0-3, hidden points, cubic/FCC/BCC lattices, cutoffs, +Infinity values,
   up to 10,000 points) on all four entry points and coefficient fields 2, 3, 5
   and 11 (46337 on the small inputs): 755 digests per run. Natively, the new

@@ -1,12 +1,12 @@
 // Native TDD for src/geom/landscape.hpp — persistence landscapes on a grid.
 //
 // The oracle is the definition, evaluated point by point the way the module
-// did it until 2026-10-05 (src/persistent_cohomology.cpp at b880a127): every
+// did it until 2026-10-05 (src/persistent_cohomology.cpp at a0addb98): every
 // grid point t takes the tent min(t - b, d - t, (d - b) / 2) of every finite
 // pair with b < t < d, sorts them in descending order and reads the level-th
 // (0 if there are fewer). The kernel must return the same doubles, every bit
 // (signed zeros included), whatever path it takes. The end-to-end recording
-// of b880a127 through the public API is test/landscape.test.mjs.
+// of a0addb98 through the public API is test/landscape.test.mjs.
 //
 // Failure list, written before the kernel:
 //   N1 a binary search off by one: a tent counted at t = b or t = d, or a
@@ -36,7 +36,7 @@
 
 namespace {
 
-/// The b880a127 loop: the definition, point by point.
+/// The a0addb98 loop: the definition, point by point.
 std::vector<double> reference(const std::vector<double>& bd, std::size_t level, const std::vector<double>& points) {
   std::vector<double> out;
   for (double x : points) {

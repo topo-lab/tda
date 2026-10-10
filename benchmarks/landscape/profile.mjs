@@ -2,12 +2,12 @@
 //
 //   node --expose-gc profile.mjs <dist> [--parts old|new] [--cold S|L]
 //
-// <dist> is a build's dist/ (b880a127's for "old", this tree's for "new").
+// <dist> is a build's dist/ (a0addb98's for "old", this tree's for "new").
 // Inputs: the representation sweep of benchmarks/python_comparison (run its
 // gen_inputs.py first), level 2. Times are warm: the median of 5 batches of at
 // least 200 ms each, per call in microseconds.
 //
-// --parts old  the b880a127 wrapper's steps: checks, one embind push_back per
+// --parts old  the a0addb98 wrapper's steps: checks, one embind push_back per
 //              pair and per grid point, the C++ loop alone, reading the
 //              result vector element by element;
 // --parts new  this tree's steps: checks and extraction into a Float64Array,

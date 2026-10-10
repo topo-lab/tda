@@ -82,13 +82,13 @@
   },
   "dist_git": {
    "branch": "feat/no-gudhi",
-   "commit": "f77e3fc577440121752f4d19272efd0253887f77",
+   "commit": "920bd00458cb441b792c1fb6f46b389bf4bde417",
    "subject": "Enclosing balls without allocation in dimensions 1 to 3 (same values)",
    "dirty": true
   },
   "harness_git": {
    "branch": "feat/no-gudhi",
-   "commit": "f77e3fc577440121752f4d19272efd0253887f77",
+   "commit": "920bd00458cb441b792c1fb6f46b389bf4bde417",
    "subject": "Enclosing balls without allocation in dimensions 1 to 3 (same values)",
    "dirty": true
   },

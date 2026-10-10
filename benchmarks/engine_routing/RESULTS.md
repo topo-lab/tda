@@ -8,7 +8,7 @@ its replacement, named in the row.
 
 ## Builds and machine
 
-- **Before:** `feat/engine-routing` at `8651b51c` (both merges, nothing
+- **Before:** `feat/engine-routing` at `a1794308` (both merges, nothing
   routed yet; `test/fixtures/engine_routing/oracle.json` was recorded from
   this build). `dist/persistent_cohomology.wasm` 1,366,224 bytes, plus the
   separate Rust module `dist/rs/tda_core_wasm_bg.wasm` 215,312 bytes.
@@ -22,7 +22,7 @@ its replacement, named in the row.
 
 ## How it was measured
 
-    git worktree add ../before 8651b51c && (cd ../before && npm ci && npm run build)
+    git worktree add ../before a1794308 && (cd ../before && npm ci && npm run build)
     node benchmarks/engine_routing/bench.mjs ../before/dist dist     # -> results.json
     benchmarks/engine_routing/run_memory.sh ../before/dist dist > benchmarks/engine_routing/memory.jsonl
     node benchmarks/engine_routing/report.mjs                        # the tables below

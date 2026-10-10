@@ -3,7 +3,7 @@
 //   node test/fixtures/flat_api/record.mjs <path/to/dist> "<what was built>"
 //
 // The oracle describes the engine BEFORE the flat API: the object API of
-// feat/engine-routing at 3580c3c8, where every builder went through GUDHI's
+// feat/engine-routing at 07d79435, where every builder went through GUDHI's
 // simplex tree and computePersistence / computeBettiNumbers /
 // computeBettiCurve rebuilt one from a Simplex[] with
 // insert_simplex_and_subfaces. Run it against a build of that tree, never

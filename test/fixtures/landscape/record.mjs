@@ -3,7 +3,7 @@
 //   node test/fixtures/landscape/record.mjs <path/to/dist> "<what was built>"
 //
 // The oracle is computePersistenceLandscape as it was BEFORE its rewrite: run
-// this against a build of feat/no-gudhi at b880a127 (wasm sha256
+// this against a build of feat/no-gudhi at a0addb98 (wasm sha256
 // 3e15272b4a5d...), whose wrapper passed the pairs to the C++ loop of
 // src/persistent_cohomology.cpp (every grid point: the tent values of the
 // pairs whose open interval holds it, sorted, the level-th largest). Never

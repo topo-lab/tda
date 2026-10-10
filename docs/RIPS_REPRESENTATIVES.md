@@ -153,7 +153,7 @@ represents the bar.
 
 Against the old build. `test/fixtures/rips_representatives/oracle.json` was
 recorded first, from the build whose methods still ran the vendored Ripser
-(feat/engine-routing at 3580c3c8), by `record.mjs`: every diagram, and the
+(feat/engine-routing at 07d79435), by `record.mjs`: every diagram, and the
 check of every cycle that build returned. All 2,816 old cycles pass the same
 checks (590 bars by linear algebra). The new diagrams equal the recorded
 ones, every value bit, on all 79 inputs the old method accepted (it refused
@@ -202,7 +202,7 @@ invertibly with the uncollapsed cocycles, bar value by bar value.
 (`benchmarks/benchmark_results_rips_representatives.json`), medians of 5
 after 2 warmups, release build, Node v24.4.0, Apple M2 Ultra, other work
 running (load average 9 to 11). "Ripser" is the removed path, timed on the
-build it was recorded from (3580c3c8) right before, every dimension; the
+build it was recorded from (07d79435) right before, every dimension; the
 other columns are this build. Milliseconds:
 
 | fixture | n | maxDim | threshold | Ripser cycles | pairs only | cycles | cycles, H1 | cocycles |
