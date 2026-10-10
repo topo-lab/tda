@@ -3,11 +3,14 @@
  *
  * Written from Alvarado, Gupta and Krishnamoorthy, arXiv:2404.05859; the
  * paper's own repository returned 404 (checked 2026-09-01). This file covers
- * the JS wrapper, the WASM export and the two properties a user has to be
- * able to rely on: the complex really is the nerve, and every filtration
- * value sits exactly on the multiples of π. The growth solver's oracles
- * (arrangement-vertex enumeration, an independent all-subset nerve simulator)
- * live in test/native/test_box.cpp, under ASan/UBSan.
+ * the TypeScript functions, the WASM export and the two properties a user has
+ * to be able to rely on: the complex really is the nerve, and every filtration
+ * value sits exactly on the multiples of π (`stepSize`). The growth solver's
+ * oracles (arrangement-vertex enumeration, an independent all-subset nerve
+ * simulator) live in test/native/test_box.cpp, under ASan/UBSan.
+ *
+ * Naming: the paper's growth parameter α is the `growth` option (and the
+ * result's `growth`); π is `stepSize`.
  */
 
 import { test } from 'node:test';
@@ -15,39 +18,39 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-let shared;
-async function instance() {
-  if (!shared) {
-    shared = new GudhiPersistentCohomology();
-    await shared.initialize();
-  }
-  return shared;
-}
+await tda.load();
 
+/** A dataset fixture, its points as a point cloud `{ coords, d }`. */
 async function dataset(name) {
   const raw = await readFile(join(__dirname, 'fixtures', 'datasets', `${name}.json`), 'utf-8');
-  return JSON.parse(raw);
+  const { points, dimension } = JSON.parse(raw);
+  return { points: { coords: Float64Array.from(points), d: dimension } };
 }
+
+/** A point cloud from a flat coordinate array, `d` per point. */
+const cloud = (flat, d) => ({ coords: Float64Array.from(flat), d });
 
 /** Simplex key -> filtration value, vertices sorted. */
 function byKey(result) {
   const map = new Map();
-  for (const s of materialize(result)) {
+  for (const s of tda.materialize(result)) {
     map.set([...s.vertices].sort((a, b) => a - b).join(','), s.filtration);
   }
   return map;
 }
 
-/** Finite bars of one homology dimension, longest-lived first (pairs: Float64Array). */
-function bars(persistence, dim) {
-  return materialize(persistence)
-    .filter((pair) => pair.dimension === dim && Number.isFinite(pair.death))
-    .map((pair) => ({ birth: pair.birth, death: pair.death, life: pair.death - pair.birth }))
-    .sort((lhs, rhs) => rhs.life - lhs.life);
+/** Finite bars of one homology dimension of a diagram, longest-lived first. */
+function bars(diagram, dim) {
+  const pairs = diagram.pairs[dim] ?? new Float64Array(0);
+  const out = [];
+  for (let i = 0; i < pairs.length; i += 2) {
+    if (Number.isFinite(pairs[i + 1])) out.push({ birth: pairs[i], death: pairs[i + 1], life: pairs[i + 1] - pairs[i] });
+  }
+  return out.sort((lhs, rhs) => rhs.life - lhs.life);
 }
 
 const spectrum = (list, howMany = 5) => list
@@ -61,11 +64,12 @@ function onGrid(value, step) {
   return Math.abs(value / step - Math.round(value / step)) < 1e-9;
 }
 
-/** l∞ distance between points `a` and `b` of a flat cloud. */
-function linf(points, dimension, a, b) {
+/** l∞ distance between points `a` and `b` of a point cloud. */
+function linf(points, a, b) {
+  const { coords, d } = points;
   let worst = 0;
-  for (let d = 0; d < dimension; d++) {
-    const gap = Math.abs(points[dimension * a + d] - points[dimension * b + d]);
+  for (let c = 0; c < d; c++) {
+    const gap = Math.abs(coords[d * a + c] - coords[d * b + c]);
     if (gap > worst) worst = gap;
   }
   return worst;
@@ -75,17 +79,19 @@ function linf(points, dimension, a, b) {
  * The structural claim: flag = nerve.
  * ------------------------------------------------------------------ */
 
-test('computeBoxFiltration - every emitted simplex is a nerve simplex at its own value', async () => {
-  const gudhi = await instance();
+test('boxFiltration - every emitted simplex is a nerve simplex at its own value', () => {
   // A 3D cloud with no symmetry, so the boxes grow to different shapes.
-  const points = [
+  const points = cloud([
     0, 0, 0, 0.9, 0.2, 0.1, 0.3, 1.1, 0.4, 1.2, 1.0, 0.8,
     0.2, 0.4, 1.3, 1.4, 0.1, 1.1
-  ];
-  const result = gudhi.computeBoxFiltration(points, 3, 0.2, 0.5, undefined, 3, true);
+  ], 3);
+  const result = tda.boxFiltration(points, { stepSize: 0.2, growth: 0.5, maxSimplexDim: 3, boxes: true });
   assert.strictEqual(result.diagnostics.iterationCapHits, 0);
+  assert.strictEqual(result.scale, 'growthRadius');
+  assert.strictEqual(result.growth, 0.5);
+  assert.strictEqual(result.boxes.length, result.numSteps + 1);
 
-  for (const simplex of materialize(result)) {
+  for (const simplex of tda.materialize(result)) {
     if (simplex.vertices.length < 2) continue;
     const step = Math.round(simplex.filtration / result.stepSize);
     const boxes = result.boxes[step];
@@ -121,10 +127,11 @@ test('computeBoxFiltration - every emitted simplex is a nerve simplex at its own
   }
 });
 
-test('computeBoxFiltration - a simplex is born exactly when its last edge is', async () => {
-  const gudhi = await instance();
-  const points = [0, 0, 1.3, 0.2, 0.4, 1.1, 1.6, 1.4];
-  const result = gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, undefined, 3);
+test('boxFiltration - a simplex is born exactly when its last edge is', () => {
+  const points = cloud([0, 0, 1.3, 0.2, 0.4, 1.1, 1.6, 1.4], 2);
+  const result = tda.boxFiltration(points, { stepSize: 0.1, growth: 0.5, maxSimplexDim: 3 });
+  // The boxes are opt-in: without `boxes: true` the result has none.
+  assert.strictEqual('boxes' in result, false);
   const map = byKey(result);
 
   for (const [key, value] of map) {
@@ -149,13 +156,12 @@ test('computeBoxFiltration - a simplex is born exactly when its last edge is', a
  * Quantization and determinism: the two things a user must know.
  * ------------------------------------------------------------------ */
 
-test('computeBoxFiltration - filtration values and bar endpoints lie on the π grid', async () => {
-  const gudhi = await instance();
+test('boxFiltration - filtration values and bar endpoints lie on the π grid', async () => {
   const { points } = await dataset('noisy_circle_2d');
   const step = 0.15;
-  const result = gudhi.computeBoxFiltration(points, 2, step, 0.5, 6, 2);
+  const result = tda.boxFiltration(points, { stepSize: step, growth: 0.5, maxSteps: 6, maxSimplexDim: 2 });
 
-  for (const simplex of materialize(result)) {
+  for (const simplex of tda.materialize(result)) {
     assert.ok(
       onGrid(simplex.filtration, step),
       `simplex ${simplex.vertices} born off-grid at ${simplex.filtration} (π = ${step})`
@@ -165,18 +171,21 @@ test('computeBoxFiltration - filtration values and bar endpoints lie on the π g
 
   // The consequence users have to plan for: diagrams are grids, so a diagram
   // computed at one π cannot be compared bar-for-bar with one at another.
-  const persistence = gudhi.computePersistence(result, 2);
-  for (const pair of materialize(persistence)) {
-    assert.ok(onGrid(pair.birth, step), `birth ${pair.birth} off-grid`);
-    assert.ok(onGrid(pair.death, step), `death ${pair.death} off-grid`);
+  const diagram = tda.persistence(result, { coeff: 2 });
+  assert.strictEqual(diagram.scale, 'growthRadius');
+  for (const pairs of diagram.pairs) {
+    for (let i = 0; i < pairs.length; i += 2) {
+      assert.ok(onGrid(pairs[i], step), `birth ${pairs[i]} off-grid`);
+      assert.ok(onGrid(pairs[i + 1], step), `death ${pairs[i + 1]} off-grid`);
+    }
   }
 });
 
-test('computeBoxFiltration - two calls agree exactly, including the boxes', async () => {
-  const gudhi = await instance();
+test('boxFiltration - two calls agree exactly, including the boxes', async () => {
   const { points } = await dataset('dogbone_2d');
-  const first = gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, 5, 2, true);
-  const second = gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, 5, 2, true);
+  const options = { stepSize: 0.1, growth: 0.5, maxSteps: 5, maxSimplexDim: 2, boxes: true };
+  const first = tda.boxFiltration(points, options);
+  const second = tda.boxFiltration(points, options);
 
   assert.strictEqual(first.filtrations.length, second.filtrations.length);
   assert.deepStrictEqual(first.offsets, second.offsets);
@@ -191,16 +200,15 @@ test('computeBoxFiltration - two calls agree exactly, including the boxes', asyn
 });
 
 /* ------------------------------------------------------------------ *
- * Monotonicity, and the two closed-form ends of the α range.
+ * Monotonicity, and the two closed-form ends of the growth range.
  * ------------------------------------------------------------------ */
 
-test('computeBoxFiltration - boxes only grow, so the complexes nest', async () => {
-  const gudhi = await instance();
-  const points = [0, 0, 1.1, 0.3, 0.5, 1.4, 1.7, 1.2, 0.2, 0.9];
-  const result = gudhi.computeBoxFiltration(points, 2, 0.2, 0.6, undefined, 2, true);
+test('boxFiltration - boxes only grow, so the complexes nest', () => {
+  const flat = [0, 0, 1.1, 0.3, 0.5, 1.4, 1.7, 1.2, 0.2, 0.9];
+  const result = tda.boxFiltration(cloud(flat, 2), { stepSize: 0.2, growth: 0.6, maxSimplexDim: 2, boxes: true });
 
   for (let step = 1; step <= result.numSteps; step++) {
-    for (let box = 0; box < points.length / 2; box++) {
+    for (let box = 0; box < flat.length / 2; box++) {
       const before = result.boxes[step - 1][box];
       const after = result.boxes[step][box];
       for (let d = 0; d < 2; d++) {
@@ -208,39 +216,37 @@ test('computeBoxFiltration - boxes only grow, so the complexes nest', async () =
         assert.ok(after.upper[d] >= before.upper[d], `box ${box} shrank from above at step ${step}`);
         // Nothing may leave the neighbourhood of its own pivot point.
         const reach = step * result.stepSize + 1e-12;
-        assert.ok(after.lower[d] >= points[2 * box + d] - reach);
-        assert.ok(after.upper[d] <= points[2 * box + d] + reach);
+        assert.ok(after.lower[d] >= flat[2 * box + d] - reach);
+        assert.ok(after.upper[d] <= flat[2 * box + d] + reach);
       }
     }
   }
 });
 
-test('computeBoxFiltration - α = 0 never grows, so the complex stays discrete', async () => {
-  const gudhi = await instance();
-  const points = [0, 0, 0.7, 0.2, 2, 1.5, 1, -1];
-  const result = gudhi.computeBoxFiltration(points, 2, 0.25, 0, undefined, 2, true);
+test('boxFiltration - growth 0 never grows, so the complex stays discrete', () => {
+  const points = cloud([0, 0, 0.7, 0.2, 2, 1.5, 1, -1], 2);
+  const result = tda.boxFiltration(points, { stepSize: 0.25, growth: 0, maxSimplexDim: 2, boxes: true });
 
   assert.strictEqual(result.numEdges, 0);
   assert.strictEqual(result.filtrations.length, 4);
   for (let step = 0; step <= result.numSteps; step++) {
     for (const box of result.boxes[step]) {
-      assert.deepStrictEqual(box.lower, box.upper, 'an α = 0 box grew');
+      assert.deepStrictEqual(box.lower, box.upper, 'a growth 0 box grew');
     }
   }
 });
 
-test('computeBoxFiltration - α = 1 is the l∞ Rips filtration sampled on the grid', async () => {
-  const gudhi = await instance();
-  const points = [0, 0, 0.7, 0.2, 2, 1.5, 1, -1];
+test('boxFiltration - growth 1 is the l∞ Rips filtration sampled on the grid', () => {
+  const points = cloud([0, 0, 0.7, 0.2, 2, 1.5, 1, -1], 2);
   const step = 0.25;
-  const result = gudhi.computeBoxFiltration(points, 2, step, 1, undefined, 2);
+  const result = tda.boxFiltration(points, { stepSize: step, growth: 1, maxSimplexDim: 2 });
   const map = byKey(result);
 
-  // At α = 1 every box is the full l∞ ball of radius j·π about its point, so
+  // At growth 1 every box is the full l∞ ball of radius j·π about its point, so
   // two of them meet at the first j with 2jπ >= the l∞ distance.
   for (let a = 0; a < 4; a++) {
     for (let b = a + 1; b < 4; b++) {
-      const expected = Math.ceil(linf(points, 2, a, b) / (2 * step)) * step;
+      const expected = Math.ceil(linf(points, a, b) / (2 * step)) * step;
       assert.ok(
         Math.abs(map.get(`${a},${b}`) - expected) < 1e-12,
         `edge ${a},${b} born at ${map.get(`${a},${b}`)}, l∞ rule says ${expected}`
@@ -253,13 +259,12 @@ test('computeBoxFiltration - α = 1 is the l∞ Rips filtration sampled on the g
  * Small π, and degenerate clouds.
  * ------------------------------------------------------------------ */
 
-test('computeBoxFiltration - at a tiny π only near-coincident points connect', async () => {
-  const gudhi = await instance();
+test('boxFiltration - at a tiny π only near-coincident points connect', () => {
   // Two points 0.0015 apart, the rest a unit apart. Two steps of π = 0.001
   // reach 0.002, which strictly contains the close pair — the paper's
   // neighbourhood is open, so a point at exactly 0.002 would not yet count.
-  const points = [0, 0, 0.0015, 0, 1, 0, 0, 1];
-  const result = gudhi.computeBoxFiltration(points, 2, 0.001, 0.5, 2, 2);
+  const points = cloud([0, 0, 0.0015, 0, 1, 0, 0, 1], 2);
+  const result = tda.boxFiltration(points, { stepSize: 0.001, growth: 0.5, maxSteps: 2, maxSimplexDim: 2 });
   const map = byKey(result);
 
   assert.strictEqual(result.numEdges, 1, 'only the near-coincident pair may connect');
@@ -267,20 +272,18 @@ test('computeBoxFiltration - at a tiny π only near-coincident points connect', 
   assert.ok(map.get('0,1') <= 2 * 0.001 + 1e-12);
 });
 
-test('computeBoxFiltration - duplicate points are accepted and connect at 0', async () => {
-  const gudhi = await instance();
-  // Unlike computeKFoldCoverComplex, which rejects duplicates because they
-  // break the order-k mosaic, a duplicate here is just two boxes that always
-  // coincide — a well-defined, if uninformative, pair of cover elements.
-  const points = [0, 0, 0, 0, 1, 1];
-  const result = gudhi.computeBoxFiltration(points, 2, 0.25, 0.5, undefined, 2);
+test('boxFiltration - duplicate points are accepted and connect at 0', () => {
+  // Unlike kFoldCoverComplex, which rejects duplicates because they break the
+  // order-k mosaic, a duplicate here is just two boxes that always coincide —
+  // a well-defined, if uninformative, pair of cover elements.
+  const result = tda.boxFiltration(cloud([0, 0, 0, 0, 1, 1], 2), { stepSize: 0.25, growth: 0.5, maxSimplexDim: 2 });
   const map = byKey(result);
 
   assert.strictEqual(map.get('0,1'), 0, 'coincident boxes must meet at filtration 0');
 
   // Three identical points: every pair (and the flag triangle) is born at 0.
-  const triple = gudhi.computeBoxFiltration(
-    [0, 0, 0, 0, 0, 0], 2, 0.2, 0.5, undefined, 2, true
+  const triple = tda.boxFiltration(
+    cloud([0, 0, 0, 0, 0, 0], 2), { stepSize: 0.2, growth: 0.5, maxSimplexDim: 2, boxes: true }
   );
   assert.strictEqual(triple.diagnostics.iterationCapHits, 0);
   const tripleMap = byKey(triple);
@@ -291,37 +294,43 @@ test('computeBoxFiltration - duplicate points are accepted and connect at 0', as
   assert.ok(triple.numEdges >= 3, 'all pairs of coincident points connect');
 });
 
-test('computeBoxFiltration - collinear, single-point and empty clouds are accepted', async () => {
-  const gudhi = await instance();
-
-  const collinear = gudhi.computeBoxFiltration([0, 0, 1, 0, 2, 0, 3, 0], 2, 0.5, 0.5, undefined, 2);
+test('boxFiltration - collinear and single-point clouds are accepted, an empty one is refused', () => {
+  const collinear = tda.boxFiltration(cloud([0, 0, 1, 0, 2, 0, 3, 0], 2), { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2 });
   assert.ok(collinear.numEdges > 0, 'a collinear cloud still connects');
   assert.strictEqual(collinear.diagnostics.iterationCapHits, 0);
 
-  const single = gudhi.computeBoxFiltration([1, 2, 3], 3, 0.5, 0.5, undefined, 2);
+  const single = tda.boxFiltration(cloud([1, 2, 3], 3), { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2 });
   assert.strictEqual(single.filtrations.length, 1);
   assert.strictEqual(single.numSteps, 0);
   assert.strictEqual(single.numEdges, 0);
 
-  const empty = gudhi.computeBoxFiltration([], 2, 0.5, 0.5, undefined, 2);
-  assert.strictEqual(empty.filtrations.length, 0);
+  // A point cloud holds at least one point (0.2 returned an empty complex).
+  assert.throws(
+    () => tda.boxFiltration({ coords: new Float64Array(0), d: 2 }, { stepSize: 0.5, growth: 0.5, maxSimplexDim: 2 }),
+    { name: 'RangeError', message: /^points\.coords must hold a positive whole number of points of 2 coordinates, got length 0$/ }
+  );
 });
 
-test('computeBoxFiltration - the wrapper rejects bad arguments before the WASM call', async () => {
-  const gudhi = await instance();
-  const points = [0, 0, 1, 1];
+test('boxFiltration - bad arguments are refused before the WASM call', () => {
+  const points = cloud([0, 0, 1, 1], 2);
+  const range = (message) => ({ name: 'RangeError', message });
+  const base = { stepSize: 0.1, growth: 0.5 };
 
-  assert.throws(() => gudhi.computeBoxFiltration(points, 4, 0.1, 0.5), /dimension 2 and 3 only/);
-  assert.throws(() => gudhi.computeBoxFiltration([0, 0, 1], 2, 0.1, 0.5), /multiple of/);
-  assert.throws(() => gudhi.computeBoxFiltration([0, NaN], 2, 0.1, 0.5), /finite numbers/);
-  assert.throws(() => gudhi.computeBoxFiltration(points, 2, 0, 0.5), /Step size/);
-  assert.throws(() => gudhi.computeBoxFiltration(points, 2, -1, 0.5), /Step size/);
-  assert.throws(() => gudhi.computeBoxFiltration(points, 2, Infinity, 0.5), /Step size/);
-  assert.throws(() => gudhi.computeBoxFiltration(points, 2, 0.1, 1.5), /alpha must lie/);
-  assert.throws(() => gudhi.computeBoxFiltration(points, 2, 0.1, -0.1), /alpha must lie/);
-  assert.throws(() => gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, 0), /maxSteps/);
-  assert.throws(() => gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, 1.5), /maxSteps/);
-  assert.throws(() => gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, undefined, -1), /maxSimplexDimension/);
+  assert.throws(() => tda.boxFiltration(cloud([0, 0, 1, 1], 4), base), range(/^points\.d must be 2 or 3, got 4$/));
+  assert.throws(() => tda.boxFiltration(cloud([0, 0, 1], 2), base),
+    range(/^points\.coords must hold a positive whole number of points of 2 coordinates, got length 3$/));
+  assert.throws(() => tda.boxFiltration(cloud([0, NaN], 2), base), range(/^points\.coords\[1\] must be finite, got NaN$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, stepSize: 0 }), range(/^stepSize must be positive, got 0$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, stepSize: -1 }), range(/^stepSize must be positive, got -1$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, stepSize: Infinity }), range(/^stepSize must be finite, got Infinity$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, growth: 1.5 }), range(/^growth must lie in \[0, 1\], got 1\.5$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, growth: -0.1 }), range(/^growth must lie in \[0, 1\], got -0\.1$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, maxSteps: 0 }),
+    range(/^maxSteps must be an integer from 1 to 2147483647, got 0$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, maxSteps: 1.5 }),
+    range(/^maxSteps must be an integer from 1 to 2147483647, got 1\.5$/));
+  assert.throws(() => tda.boxFiltration(points, { ...base, maxSimplexDim: -1 }),
+    range(/^maxSimplexDim must be an integer from 0 to 2147483647, got -1$/));
 });
 
 /* ------------------------------------------------------------------ *
@@ -334,13 +343,16 @@ test('computeBoxFiltration - the wrapper rejects bad arguments before the WASM c
  * ------------------------------------------------------------------ */
 
 test('noisy_circle_2d - box filtration finds exactly one H1 loop', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('noisy_circle_2d');
   const step = 0.1;
-  const result = gudhi.computeBoxFiltration(points, 2, step, 0.5, undefined, 2);
-  const h1 = bars(gudhi.computePersistence(result, 2), 1);
+  const options = { stepSize: step, growth: 0.5, maxSimplexDim: 2 };
+  const result = tda.boxFiltration(points, options);
+  const diagram = tda.persistence(result, { coeff: 2 });
+  // The one-call form reduces the same complex: the same diagram, pair for pair.
+  assert.deepStrictEqual(tda.boxFiltrationPersistence(points, { ...options, coeff: 2 }), diagram);
+  const h1 = bars(diagram, 1);
 
-  // Measured (π = 0.1, α = 0.5): exactly one finite H1 bar, 0.5 [0.3, 0.8] —
+  // Measured (π = 0.1, growth 0.5): exactly one finite H1 bar, 0.5 [0.3, 0.8] —
   // born at step 3, dead at step 8, five steps long, and nothing else at all.
   assert.strictEqual(h1.length, 1, `expected a single finite H1 bar, got ${h1.length}: ${spectrum(h1)}`);
   const [loop] = h1;
@@ -353,13 +365,12 @@ test('noisy_circle_2d - box filtration finds exactly one H1 loop', async () => {
 });
 
 test('dogbone_2d - box filtration finds the two lobes and the neck corridor', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('dogbone_2d');
   const step = 0.1;
-  const result = gudhi.computeBoxFiltration(points, 2, step, 0.5, undefined, 2);
-  const h1 = bars(gudhi.computePersistence(result, 2), 1);
+  const result = tda.boxFiltration(points, { stepSize: step, growth: 0.5, maxSimplexDim: 2 });
+  const h1 = bars(tda.persistence(result, { coeff: 2 }), 1);
 
-  // Measured (π = 0.1, α = 0.5): 0.2 [0.3, 0.5], 0.2 [0.3, 0.5], 0.1 [0.2, 0.3].
+  // Measured (π = 0.1, growth 0.5): 0.2 [0.3, 0.5], 0.2 [0.3, 0.5], 0.1 [0.2, 0.3].
   // The same three features Rips, ellipsoid-Rips and wing all report — two
   // equal lobes and the shorter neck corridor — but rendered in steps: the
   // lobes last 2 steps and the neck 1. The lobe/neck ratio is therefore
@@ -372,18 +383,17 @@ test('dogbone_2d - box filtration finds the two lobes and the neck corridor', as
 });
 
 test('dogbone_2d - a coarser π loses the neck, a finer one keeps all three', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('dogbone_2d');
 
   // This is the resolution trade-off users need to see: at π = 0.3 the neck
   // corridor is born and dies inside one step and vanishes from the diagram,
   // while at π = 0.05 all three features are back and twice as long in steps.
-  const coarse = gudhi.computeBoxFiltration(points, 2, 0.3, 0.5, undefined, 2);
-  const coarseH1 = bars(gudhi.computePersistence(coarse, 2), 1);
+  const coarse = tda.boxFiltration(points, { stepSize: 0.3, growth: 0.5, maxSimplexDim: 2 });
+  const coarseH1 = bars(tda.persistence(coarse, { coeff: 2 }), 1);
   assert.strictEqual(coarseH1.length, 2, `π = 0.3 should show only the lobes: ${spectrum(coarseH1)}`);
 
-  const fine = gudhi.computeBoxFiltration(points, 2, 0.05, 0.5, undefined, 2);
-  const fineH1 = bars(gudhi.computePersistence(fine, 2), 1);
+  const fine = tda.boxFiltration(points, { stepSize: 0.05, growth: 0.5, maxSimplexDim: 2 });
+  const fineH1 = bars(tda.persistence(fine, { coeff: 2 }), 1);
   assert.strictEqual(fineH1.length, 3, `π = 0.05 should show all three: ${spectrum(fineH1)}`);
   assert.deepStrictEqual(
     fineH1.map((bar) => Math.round(bar.life / 0.05)), [4, 4, 2],
