@@ -255,13 +255,13 @@ inline DelaunayCechFiltration delaunay_cech_filtration(const std::vector<double>
 }
 
 /// The simplices of `f` of dimension <= max_simplex_dimension valued <=
-/// max_radius, in the simplex-tree order (value, then reverse lexicographic;
-/// alpha_complex.hpp, reverse_lex_filtration_order). The values are monotone, so the
-/// set is closed.
+/// max_radius, in the documented order (value, then dimension, then
+/// lexicographic on the decreasing vertex lists; alpha_complex.hpp,
+/// filtration_order). The values are monotone, so the set is closed.
 inline AlphaFiltrationOrder delaunay_cech_order(const AlphaFiltration& f, double max_radius,
                                                 int max_simplex_dimension) {
   detail_dcech::validate_cutoff(max_radius, max_simplex_dimension);
-  return reverse_lex_filtration_order(f, max_radius, max_simplex_dimension);
+  return filtration_order(f, max_radius, max_simplex_dimension);
 }
 
 /// The number of simplices delaunay_cech_order() holds, after its checks,

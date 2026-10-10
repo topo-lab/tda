@@ -402,12 +402,11 @@ TEST(values_are_exactly_monotone) {
   }
 }
 
-// F13, F16: the GUDHI simplex-tree order, against a transcription of GUDHI's
-// comparator (Simplex_tree.h, is_before_in_filtration: value, then reverse
-// lexicographic order on the decreasing vertex lists) run through
+// F13, F16: the documented order (value, then dimension, then lexicographic
+// on the decreasing vertex lists), against that comparator run through
 // std::stable_sort. test_alpha_persistence.cpp checks the same order against
-// a real Gudhi::Simplex_tree.
-TEST(filtration_order_matches_gudhi_comparator) {
+// a real Gudhi::Simplex_tree's simplices.
+TEST(filtration_order_is_the_documented_order) {
   for (const auto& in : inputs()) {
     if (in.name == "huge_weights_nan") continue;
     const auto f = filtration_for(in);
@@ -428,10 +427,11 @@ TEST(filtration_order_matches_gudhi_comparator) {
       }
       std::stable_sort(all.begin(), all.end(), [](const S& a, const S& b) {
         if (a.value != b.value) return a.value < b.value;
+        if (a.desc.size() != b.desc.size()) return a.desc.size() < b.desc.size();
         return std::lexicographical_compare(a.desc.begin(), a.desc.end(), b.desc.begin(),
                                             b.desc.end());
       });
-      const auto order = tdageom::reverse_lex_filtration_order(f, cut);
+      const auto order = tdageom::filtration_order(f, cut);
       bool same = order.order.size() == all.size();
       for (std::size_t r = 0; same && r < all.size(); ++r) {
         int d = 0;
@@ -450,8 +450,8 @@ TEST(filtration_order_matches_gudhi_comparator) {
   }
 }
 
-// F16: a NaN value has no place in that order (GUDHI's comparator is then not
-// a strict weak order and std::stable_sort is undefined), so ordering refuses,
+// F16: a NaN value has no place in that order (the comparator is then not a
+// strict weak order and std::stable_sort is undefined), so ordering refuses,
 // naming the problem. The lexicographic C++ entry point keeps returning the
 // NaN values exactly as the old builder did (checked above).
 TEST(nan_values_are_refused_by_the_ordering) {
@@ -462,7 +462,7 @@ TEST(nan_values_are_refused_by_the_ordering) {
   CHECK(has_nan);
   std::string message;
   try {
-    tdageom::reverse_lex_filtration_order(f, kInf);
+    tdageom::filtration_order(f, kInf);
   } catch (const std::domain_error& e) {
     message = e.what();
   }

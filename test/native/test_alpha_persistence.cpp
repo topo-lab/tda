@@ -1,8 +1,8 @@
-// The direct reducer (src/geom/twist_persistence.hpp) and the GUDHI
-// simplex-tree order of the bulk alpha filtration, against GUDHI itself:
-// Gudhi::Simplex_tree's filtration_simplex_range() and
-// Gudhi::persistent_cohomology::Persistent_cohomology, the code the fused and
-// handle paths ran before. Needs GUDHI and Boost headers (run.sh finds them).
+// The direct reducer (src/geom/twist_persistence.hpp) and the documented
+// order of the bulk alpha filtration, against GUDHI itself:
+// Gudhi::Simplex_tree's simplices and
+// Gudhi::persistent_cohomology::Persistent_cohomology, the code the fused
+// path ran before. Needs GUDHI and Boost headers (run.sh finds them).
 //
 // Failure-list items (test/alpha_oracle.test.mjs): F13, F22-F27, plus the
 // reducer's own contract (generic explicit boundary, order violations).
@@ -81,6 +81,16 @@ bool same_pairs(const std::vector<tdageom::DiagramPair>& a,
     why = "pair counts above dimension 0: " + std::to_string(ra.size()) + " vs " + std::to_string(rb.size());
     return false;
   }
+  // As multisets, value bits included: the documented order of the alpha
+  // complex (value, dimension, colex) is not the simplex tree's, so the pairs
+  // of one dimension come in another order.
+  const auto by_value = [](const tdageom::DiagramPair& x, const tdageom::DiagramPair& y) {
+    if (x.dimension != y.dimension) return x.dimension < y.dimension;
+    if (x.birth != y.birth) return x.birth < y.birth;
+    return x.death < y.death;
+  };
+  std::sort(ra.begin(), ra.end(), by_value);
+  std::sort(rb.begin(), rb.end(), by_value);
   for (std::size_t i = 0; i < ra.size(); ++i) {
     if (ra[i].dimension != rb[i].dimension || std::memcmp(&ra[i].birth, &rb[i].birth, sizeof(double)) != 0 ||
         std::memcmp(&ra[i].death, &rb[i].death, sizeof(double)) != 0) {
@@ -182,28 +192,40 @@ const int kFields[] = {2, 3, 5, 11};
 
 }  // namespace
 
-// F13: the bulk order is GUDHI's simplex-tree order, simplex for simplex,
-// vertex lists read in the tree's (decreasing) order, value bits included.
-TEST(alpha_order_is_the_simplex_tree_order) {
+// F13: the bulk order holds GUDHI's simplices, values bits included, in the
+// documented order (value, then dimension, then lexicographic on the
+// decreasing vertex lists), simplex for simplex.
+TEST(alpha_order_is_the_documented_order_of_gudhis_simplices) {
   for (const auto& in : alpha_inputs()) {
     for (const double cut : in.cuts) {
       ST st = reference_tree(in.coords, cut);
-      const auto f = tdageom::weighted_alpha_filtration_3d(in.coords);
-      const auto order = tdageom::reverse_lex_filtration_order(f, cut);
-      bool same = order.order.size() == st.num_simplices();
-      std::size_t r = 0;
+      struct S {
+        std::vector<int> desc;
+        double value;
+      };
+      std::vector<S> theirs;
       for (auto sh : st.filtration_simplex_range()) {
-        if (!same) break;
+        S s{{}, st.filtration(sh)};
+        for (auto v : st.simplex_vertex_range(sh)) s.desc.push_back(int(v));
+        theirs.push_back(std::move(s));
+      }
+      std::stable_sort(theirs.begin(), theirs.end(), [](const S& a, const S& b) {
+        if (a.value != b.value) return a.value < b.value;
+        if (a.desc.size() != b.desc.size()) return a.desc.size() < b.desc.size();
+        return a.desc < b.desc;
+      });
+      const auto f = tdageom::weighted_alpha_filtration_3d(in.coords);
+      const auto order = tdageom::filtration_order(f, cut);
+      bool same = order.order.size() == theirs.size();
+      std::size_t r = 0;
+      for (; same && r < theirs.size(); ++r) {
         int d = 0;
         std::size_t i = 0;
         order.locate(order.order[r], d, i);
-        std::vector<int> mine, theirs;
+        std::vector<int> mine;
         for (std::size_t j = std::size_t(d) + 1; j-- > 0;)
           mine.push_back(f.simplices[d][i * (std::size_t(d) + 1) + j]);
-        for (auto v : st.simplex_vertex_range(sh)) theirs.push_back(int(v));
-        const double value = st.filtration(sh);
-        same = mine == theirs && std::memcmp(&f.values[d][i], &value, sizeof(double)) == 0;
-        ++r;
+        same = mine == theirs[r].desc && std::memcmp(&f.values[d][i], &theirs[r].value, sizeof(double)) == 0;
       }
       if (!same) std::printf("  %s (cut %g): order differs at %zu\n", in.name.c_str(), cut, r);
       CHECK(same);
@@ -212,13 +234,14 @@ TEST(alpha_order_is_the_simplex_tree_order) {
 }
 
 // F22-F26: the reducer on the alpha view, every field, against GUDHI's
-// cohomology on the tree the old path built: same pairs, same order.
+// cohomology on the tree the old path built: the same pairs, value bits
+// included, as multisets.
 TEST(alpha_pairs_match_gudhi_cohomology) {
   for (const auto& in : alpha_inputs()) {
     for (const double cut : in.cuts) {
       ST st = reference_tree(in.coords, cut);
       const auto f = tdageom::weighted_alpha_filtration_3d(in.coords);
-      const auto order = tdageom::reverse_lex_filtration_order(f, cut);
+      const auto order = tdageom::filtration_order(f, cut);
       const tdageom::AlphaOrderedView view(f, order);
       for (const int field : kFields) {
         std::string why;
@@ -337,27 +360,20 @@ TEST(explicit_complex_pairs_match_gudhi_cohomology) {
   CHECK(essential_dims(tdageom::persistence_diagram(cx, 3)) == std::vector<int>({0}));
 }
 
-// F27: the coefficient field is checked exactly as GUDHI's Field_Zp::init
-// checks it, same exception type and message.
-TEST(field_validation_matches_gudhi) {
-  for (const int p : {0, 1, -3, 4, 9, 15, 46338, 46349, 2147483647}) {
-    std::string want, got;
-    try {
-      Gudhi::persistent_cohomology::Field_Zp f;
-      f.init(p);
-    } catch (const std::invalid_argument& e) {
-      want = e.what();
-    }
+// F27: the coefficient field is any prime up to 2^31 - 1 (GUDHI's Field_Zp
+// stops at 46337, where (p - 1) * p leaves a 32-bit int; Field multiplies in
+// 64 bits); anything else is refused with the value in the message.
+TEST(field_validation) {
+  for (const int p : {0, 1, -3, 4, 9, 15, 46338, 2147483645}) {
+    std::string got;
     try {
       tdageom::validate_coefficient_field(p);
     } catch (const std::invalid_argument& e) {
       got = e.what();
     }
-    if (got != want) std::printf("  p = %d: got \"%s\", want \"%s\"\n", p, got.c_str(), want.c_str());
-    CHECK(!want.empty());
-    CHECK(got == want);
+    CHECK(got == "coefficient field must be a prime, got " + std::to_string(p));
   }
-  for (const int p : {2, 3, 5, 11, 46337}) {
+  for (const int p : {2, 3, 5, 11, 46337, 46349, 65537, 2147483647}) {
     bool threw = false;
     try {
       tdageom::validate_coefficient_field(p);

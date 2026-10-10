@@ -44,11 +44,13 @@
 // triangulation, against a frozen copy of the old builder).
 //
 // Two orders are offered. `weighted_alpha_complex_3d` lists simplices in
-// vertex-tuple lexicographic order, as before. `reverse_lex_filtration_order`
-// lists them by value and then in reverse lexicographic order of the
-// decreasing vertex lists (the order a simplex tree lists them in, which is
-// what the wasm entry points have always returned); `AlphaOrderedView`
-// presents that order to the reducer in twist_persistence.hpp.
+// vertex-tuple lexicographic order, as before. `filtration_order` lists them
+// in the package's documented order: by value, then by dimension, then
+// lexicographically on the decreasing vertex lists (colex order on vertex
+// sets), the order the Rust core gives every other complex (until 2026-10-10
+// it was a simplex tree's: value, then reverse lexicographic across
+// dimensions); `AlphaOrderedView` presents it to the reducer in
+// twist_persistence.hpp.
 //
 // Optional cutoff: `max_squared_radius` (default +infinity, i.e. unbounded)
 // drops simplices whose filtration value exceeds it from the emitted stream.
@@ -697,15 +699,15 @@ inline void radix_sort_by_key(std::vector<std::uint64_t>& keys, std::vector<std:
 
 }  // namespace detail_alpha
 
-/// The reverse-lexicographic filtration order of the simplices of `f` valued
-/// <= the bound. Throws std::domain_error if one of them is NaN: the order is
-/// then not a strict weak order, and there is no such order (sorting with it,
-/// as the simplex tree did, was undefined behaviour).
+/// The documented filtration order of the simplices of `f` valued <= the
+/// bound: by value (-0 equal to +0), then by dimension, then
+/// lexicographically on the decreasing vertex lists. Throws
+/// std::domain_error if one of them is NaN: there is then no such order.
 ///
 /// `max_dimension` (default: no cap) also leaves out every simplex of a
 /// higher dimension; the Delaunay–Čech builder caps the dimension with it.
 /// The ids and base offsets stay those of the whole filtration.
-inline AlphaFiltrationOrder reverse_lex_filtration_order(
+inline AlphaFiltrationOrder filtration_order(
     const AlphaFiltration& f,
     double max_squared_radius = std::numeric_limits<double>::infinity(),
     int max_dimension = 3) {
@@ -745,33 +747,31 @@ inline AlphaFiltrationOrder reverse_lex_filtration_order(
   }
   detail_alpha::radix_sort_by_key(keys, ids);
 
-  // Equal values: reverse lexicographic order, largest vertex first. The
-  // stable sort above left each run in (dimension, lexicographic) order,
-  // which already puts a face before its coface; most runs are a face and a
-  // coface and need nothing.
-  const auto reverse_lex_before = [&](std::uint32_t x, std::uint32_t y) {
+  // Equal values: lower dimensions first, then lexicographic order on the
+  // decreasing vertex lists (largest vertex first). The stable sort above left
+  // each run in (dimension, lexicographic) order, which already puts a face
+  // before its coface; most runs are a face and a coface and need nothing.
+  const auto documented_before = [&](std::uint32_t x, std::uint32_t y) {
     int dx = 0, dy = 0;
     std::size_t ix = 0, iy = 0;
     o.locate(x, dx, ix);
     o.locate(y, dy, iy);
+    if (dx != dy) return dx < dy;
     const int* a = &f.simplices[dx][ix * (std::size_t(dx) + 1)];
     const int* b = &f.simplices[dy][iy * (std::size_t(dy) + 1)];
-    int ja = dx, jb = dy;
-    while (ja >= 0 && jb >= 0) {
-      if (a[ja] != b[jb]) return a[ja] < b[jb];
-      --ja;
-      --jb;
+    for (int j = dx; j >= 0; --j) {
+      if (a[j] != b[j]) return a[j] < b[j];
     }
-    return ja < 0 && jb >= 0;
+    return false;
   };
   for (std::size_t a = 0; a < keys.size();) {
     std::size_t b = a + 1;
     while (b < keys.size() && keys[b] == keys[a]) ++b;
     if (b - a > 1) {
       bool sorted = true;
-      for (std::size_t r = a + 1; r < b && sorted; ++r) sorted = reverse_lex_before(ids[r - 1], ids[r]);
+      for (std::size_t r = a + 1; r < b && sorted; ++r) sorted = documented_before(ids[r - 1], ids[r]);
       if (!sorted) {
-        std::sort(ids.begin() + std::ptrdiff_t(a), ids.begin() + std::ptrdiff_t(b), reverse_lex_before);
+        std::sort(ids.begin() + std::ptrdiff_t(a), ids.begin() + std::ptrdiff_t(b), documented_before);
       }
     }
     a = b;
@@ -783,7 +783,7 @@ inline AlphaFiltrationOrder reverse_lex_filtration_order(
   return o;
 }
 
-/// The number of simplices reverse_lex_filtration_order(f, max_squared_radius,
+/// The number of simplices filtration_order(f, max_squared_radius,
 /// max_dimension) holds, after the same checks with the same errors (too many
 /// simplices to index, a NaN value among those it would order), without
 /// ordering them: for a handle, which sorts its complex on first use.
