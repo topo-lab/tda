@@ -4,6 +4,46 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: provenance notices and statements (2026-10-10)
+
+- **Deleted `ellipsoid_pair_birth_gh12`** (`src/geom/ellipsoid_complex.hpp`,
+  test-only, never in the module). It followed `find_intersection_radius` of
+  `a-zeg/ellipsoids`, which has no licence, statement by statement (the same
+  defaults, the same bracket, the last probe returned); the early exit of
+  `ellipsoid_min_k` served only it and is gone too. The one test that used it,
+  `pair_birth_enclosure_is_certified_and_tight`, now checks the definition:
+  the K-function is negative 1e-6 relative below the certified enclosure and
+  non-negative 1e-6 relative above it. The reference stays an external
+  oracle: its numbers, recorded by running it out of tree, are unchanged in
+  `test/native/ellipsoid_fixture.hpp`.
+- **LEMON:** the network simplex pivot of the Wasserstein distance
+  (`rust/tda-core/src/diagram/emd.rs`, ported from ot-wasm) is a Rust
+  translation of LEMON 1.3.1's `NetworkSimplex` (Boost Software License 1.0);
+  its header said it was not. The file names the functions that follow
+  LEMON, THIRD_PARTY_LICENSES.md carries LEMON's notice and licence text, and
+  the crate `tda-core` is licensed `MIT AND BSL-1.0`. The npm package stays
+  MIT (`emd.rs` is not in it, and BSL-1.0 does not require its notice with
+  object code).
+- **GUDHI:** `src/geom/sampling.hpp` is still an edited port of GUDHI
+  3.11.0's `choose_n_farthest_points` (MIT, Copyright (C) 2016 Inria), with
+  ties to the smallest index since 2026-10-05. The file carries GUDHI's notice
+  again, and THIRD_PARTY_LICENSES.md GUDHI's licence. The Čech value rule is
+  credited to GUDHI's `MEB_filtration.h` and the witness complex's face check
+  to `all_faces_in`; "no GUDHI code" statements now say that no GUDHI header
+  is compiled and one file is a port.
+- **Geogram:** THIRD_PARTY_LICENSES.md, which ships in the npm package and in
+  the release bundle, reproduces the Inria notice of the compiled PSM sources
+  (BSD-3 asks for it with the binary); the vendored LICENSE is the PSM
+  repository's (Bruno Levy). `test/audit_regressions.test.mjs` checks that the
+  packed notice file carries the Inria, GUDHI and LEMON texts.
+- **Wording:** the zigzag conversion is described as written from the Dey–Hou
+  paper after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art,
+  instead of "clean-room"; commutazzio's licence statements are given as they
+  are (MIT in `setup.py` and at the head of `LICENSE`, GPL-3.0 in the README
+  and the rest of `LICENSE`). The 46337 field limit is documented as GUDHI's
+  compatibility limit (the arithmetic is 64-bit), and the zigzag read-back as
+  the loop in `compute`.
+
 ### Changed: repository prepared for publication (2026-10-10)
 
 - `package.json`: `"private": true` until the package is published (it
