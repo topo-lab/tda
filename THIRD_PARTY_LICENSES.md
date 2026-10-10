@@ -526,13 +526,14 @@ rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
 - **commutazzio** (github.com/CommutativeGrid/commutazzio) — its licence
   statements disagree: `setup.py` and the MIT notice at the head of `LICENSE`
   say MIT; the README and the GPL-3.0 text that makes up the rest of
-  `LICENSE` say GPL-3.0. It calls FZZ/fzzpy.
+  `LICENSE` say GPL-3.0. Its `setup.py` requires fzzpy, and some of its
+  functions call FZZ through it.
 - **RuCPD** (bitbucket tda-homcloud/rucpd) — GPL-3.0-or-later, submodules FZZ.
 - **FZZ / fzzpy** — academic research use only (see above).
 
 None of them is a dependency, and no code from any of them is included in
-this repository. None was installed or run while `ladder/` was written, and
-no source of any of them was read; of commutazzio, the README and `LICENSE`
+this repository. None was installed or run, and no source of any of them was
+read, while `ladder/` was written; of commutazzio, the README and `LICENSE`
 were read for the licence facts above. The engine is written from
 arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and arXiv:2204.11080 (its
 zigzag conversion is ported from `src/geom/zigzag_fast.hpp`, above), and its
@@ -542,7 +543,21 @@ Rips engine for the row diagrams).
 commutazzio 0.5.2, with fzzpy (which compiles FZZ), was run afterwards
 (2026-10-05) for a comparison with the engine, in a virtual environment
 outside this repository and through its public API. That comparison was
-removed from this repository on 2026-10-10 (CHANGELOG.md). RuCPD was not
+removed from this repository on 2026-10-10 (CHANGELOG.md).
+
+commutazzio 0.5.2 is run as an external comparison of the CL(4)
+decomposition (`benchmarks/ladder_decomposition/`, since 2026-10-10):
+installed with `uv pip install --no-deps` into a virtual environment
+outside this repository, with every other requirement of its `setup.py` but
+not fzzpy, and called as a black box through its public API from a separate
+process. FZZ and fzzpy are not installed there and do not run:
+`install_commutazzio.sh` fails if `import fzzpy` or `import fzz` succeeds in
+that environment, and the worker checks after every call that neither module
+is loaded. For this comparison no FZZ or fzzpy code was downloaded, read or
+run, and no code of commutazzio is included; commutazzio's source was not
+read, apart from its `setup.py` (for the requirements) and a keyword search
+for `fzz` that located its fzzpy imports.
+Only the comparison scripts and their results are committed. RuCPD was not
 installed or run.
 
 ## rhomboidtiling — test-fixture generator only, NOT distributed

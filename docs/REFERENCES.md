@@ -412,9 +412,11 @@ Interval Approximations for Fully Commutative Quivers*.
   Alg 3), the thinning and clique models (§5.2, §5.3.1). Implemented from the
   paper; its authors' code (commutazzio, whose licence statements disagree
   between MIT and GPL-3.0; RuCPD, GPL-3; both depending on FZZ) was not
-  installed or run while the engine was written, and its source was not read
-  (commutazzio's README and LICENSE were, for licence facts). None of it is
-  included or a dependency.
+  installed or run, and its source was not read, while the engine was
+  written (commutazzio's README and LICENSE were read, for licence facts).
+  None of it is included or a dependency. commutazzio's CL(4) decomposition
+  is compared with the engine's in `benchmarks/ladder_decomposition/`, with
+  fzzpy and FZZ not installed.
 
 ### Kaczynski, T., Mischaikow, K., & Mrozek, M. (2004) — Computational Homology
 

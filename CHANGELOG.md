@@ -4,6 +4,24 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: CL(4) decomposition compared with commutazzio, without FZZ (2026-10-10)
+
+- `benchmarks/ladder_decomposition/`: `decomposeCL4` against commutazzio
+  0.5.2's CL(4) decomposition, agreement and timings, with `RESULTS.md`
+  generated from the results files. commutazzio is installed with
+  `--no-deps` and without fzzpy, so FZZ is not installed and never runs: the
+  installer fails if `import fzzpy` or `import fzz` succeeds, and the worker
+  checks `sys.modules` after every call (590 responses checked, none with
+  either loaded). 471 of 471 decompositions agree (115 ladder filtrations
+  with n ≤ 4 over GF(2), GF(3), GF(5); the 42 realized bricks also over
+  GF(7), GF(11), GF(32749)). Timings, median of 5 alternated rounds on one
+  machine with other jobs running: commutazzio's time is 27.0× to 50.4× ours
+  at GF(2) on 4 inputs, 3,429× at GF(32749) on one. THIRD_PARTY_LICENSES.md,
+  docs/LADDER.md, docs/REFERENCES.md and WASM_HONESTY.md say so, and scope
+  their "source not read" statements to the writing of the engine (for this
+  benchmark, commutazzio's `setup.py` was read and its package searched for
+  `fzz`).
+
 ### Added: planar coupled alpha complex (2026-10-10)
 
 - **`computeCoupledAlphaComplex2D(points, colors, maxSquaredRadius?,

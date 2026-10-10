@@ -1,0 +1,9082 @@
+{
+ "meta": {
+  "date": "2026-10-10",
+  "versions": {
+   "commutazzio": "0.5.2",
+   "cpes": "0.5.0",
+   "numpy": "1.26.4",
+   "pandas": "2.0.3",
+   "gudhi": "3.9.0",
+   "dionysus": "2.0.10",
+   "giotto-tda": "0.6.2",
+   "numba": "0.68.0",
+   "networkx": "3.6.1",
+   "chromatic_tda": "1.0.9",
+   "joblib": "1.2.0",
+   "python": "3.11.13",
+   "node": "v24.4.0"
+  },
+  "primes": [
+   2,
+   3,
+   5
+  ],
+  "extra_primes_on_realized_bricks": [
+   7,
+   11,
+   32749
+  ],
+  "dimension": 1,
+  "wall_minutes": 51.5
+ },
+ "cases": [
+  {
+   "case": "example_4_10_Xa",
+   "family": "example",
+   "n": 4,
+   "simplices": 17,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I51": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I51": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I51": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "example_4_10_Xb",
+   "family": "example",
+   "n": 4,
+   "simplices": 18,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 1
+     },
+     "ours_cl4": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 1
+     },
+     "commutazzio": {
+      "I15": 1,
+      "I16": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1,
+      "[3,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 1
+     },
+     "ours_cl4": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 1
+     },
+     "commutazzio": {
+      "I15": 1,
+      "I16": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1,
+      "[3,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 1
+     },
+     "ours_cl4": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 1
+     },
+     "commutazzio": {
+      "I15": 1,
+      "I16": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1,
+      "[3,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "dogbone_thinning_n4",
+   "family": "dogbone",
+   "n": 4,
+   "simplices": 17158,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I1": 1,
+      "I25": 1,
+      "I26": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I1": 1,
+      "I25": 1,
+      "I26": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I1": 1,
+      "I25": 1,
+      "I26": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "random_n2_0",
+   "family": "random",
+   "n": 2,
+   "simplices": 30,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 3,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 3,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 3,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 3,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 3,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 3,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "commutazzio_on_cl_n": "ValueError: Total decomposition is only available for finite-type commutative ladders.",
+   "via": "CL(4) extension by zero"
+  },
+  {
+   "case": "random_n2_1",
+   "family": "random",
+   "n": 2,
+   "simplices": 27,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 6,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 6,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 6,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 6,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 6,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 6,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 6,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 6,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 6,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 6,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 6,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 6,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "commutazzio_on_cl_n": "ValueError: Total decomposition is only available for finite-type commutative ladders.",
+   "via": "CL(4) extension by zero"
+  },
+  {
+   "case": "random_n2_2",
+   "family": "random",
+   "n": 2,
+   "simplices": 37,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_1": 1,
+      "[2,2]_2": 2,
+      "[2,2]_2 \u2294 [2,2]_1": 6
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 2,
+      "[4,4]_2 \u2294 [4,4]_1": 6
+     },
+     "commutazzio": {
+      "I19": 2,
+      "I20": 1,
+      "I55": 6
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 2,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 6
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_1": 1,
+      "[2,2]_2": 2,
+      "[2,2]_2 \u2294 [2,2]_1": 6
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 2,
+      "[4,4]_2 \u2294 [4,4]_1": 6
+     },
+     "commutazzio": {
+      "I19": 2,
+      "I20": 1,
+      "I55": 6
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 2,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 6
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_1": 1,
+      "[2,2]_2": 2,
+      "[2,2]_2 \u2294 [2,2]_1": 6
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 2,
+      "[4,4]_2 \u2294 [4,4]_1": 6
+     },
+     "commutazzio": {
+      "I19": 2,
+      "I20": 1,
+      "I55": 6
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 2,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 6
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "commutazzio_on_cl_n": "ValueError: Total decomposition is only available for finite-type commutative ladders.",
+   "via": "CL(4) extension by zero"
+  },
+  {
+   "case": "random_n2_3",
+   "family": "random",
+   "n": 2,
+   "simplices": 27,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 4,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 4,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 4,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 4,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 4,
+      "[2,2]_2 \u2294 [2,2]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 4,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "commutazzio_on_cl_n": "ValueError: Total decomposition is only available for finite-type commutative ladders.",
+   "via": "CL(4) extension by zero"
+  },
+  {
+   "case": "random_n3_0",
+   "family": "random",
+   "n": 3,
+   "simplices": 25,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 4,
+      "[3,3]_2 \u2294 [3,3]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 4,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 4,
+      "[3,3]_2 \u2294 [3,3]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 4,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 4,
+      "[3,3]_2 \u2294 [3,3]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 4,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 4,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "commutazzio_on_cl_n": "NotImplementedError: Courses for CL(3) Not implemented yet.",
+   "via": "CL(4) extension by zero"
+  },
+  {
+   "case": "random_n3_1",
+   "family": "random",
+   "n": 3,
+   "simplices": 42,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 3,
+      "[3,3]_2 \u2294 [3,3]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 3,
+      "I20": 1,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 3,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 3,
+      "[3,3]_2 \u2294 [3,3]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 3,
+      "I20": 1,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 3,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1,
+      "[3,3]_2": 3,
+      "[3,3]_2 \u2294 [3,3]_1": 2
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio": {
+      "I19": 3,
+      "I20": 1,
+      "I55": 2
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 3,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 2
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "commutazzio_on_cl_n": "NotImplementedError: Courses for CL(3) Not implemented yet.",
+   "via": "CL(4) extension by zero"
+  },
+  {
+   "case": "random_n3_2",
+   "family": "random",
+   "n": 3,
+   "simplices": 32,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 1,
+      "[2,3]_2": 5,
+      "[3,3]_2": 3,
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2": 1,
+      "[3,4]_2": 5,
+      "[4,4]_2": 3,
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I15": 1,
+      "I17": 5,
+      "I19": 3,
+      "I54": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1,
+      "[3,4]_2": 5,
+      "[4,4]_2": 3,
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 1,
+      "[2,3]_2": 5,
+      "[3,3]_2": 3,
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2": 1,
+      "[3,4]_2": 5,
+      "[4,4]_2": 3,
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I15": 1,
+      "I17": 5,
+      "I19": 3,
+      "I54": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1,
+      "[3,4]_2": 5,
+      "[4,4]_2": 3,
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 1,
+      "[2,3]_2": 5,
+      "[3,3]_2": 3,
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2": 1,
+      "[3,4]_2": 5,
+      "[4,4]_2": 3,
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I15": 1,
+      "I17": 5,
+      "I19": 3,
+      "I54": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1,
+      "[3,4]_2": 5,
+      "[4,4]_2": 3,
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "commutazzio_on_cl_n": "NotImplementedError: Courses for CL(3) Not implemented yet.",
+   "via": "CL(4) extension by zero"
+  },
+  {
+   "case": "random_n3_3",
+   "family": "random",
+   "n": 3,
+   "simplices": 27,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 1,
+      "[3,3]_2 \u2294 [3,3]_1": 3
+     },
+     "ours_cl4": {
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio": {
+      "I19": 1,
+      "I55": 3
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 1,
+      "[3,3]_2 \u2294 [3,3]_1": 3
+     },
+     "ours_cl4": {
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio": {
+      "I19": 1,
+      "I55": 3
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 1,
+      "[3,3]_2 \u2294 [3,3]_1": 3
+     },
+     "ours_cl4": {
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio": {
+      "I19": 1,
+      "I55": 3
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "commutazzio_on_cl_n": "NotImplementedError: Courses for CL(3) Not implemented yet.",
+   "via": "CL(4) extension by zero"
+  },
+  {
+   "case": "random_n4_0",
+   "family": "random",
+   "n": 4,
+   "simplices": 31,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 5,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 5,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "commutazzio": {
+      "I19": 5,
+      "I20": 1,
+      "I55": 5
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 5,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 5,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 5,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "commutazzio": {
+      "I19": 5,
+      "I20": 1,
+      "I55": 5
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 5,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 5,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[4,4]_2": 5,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "commutazzio": {
+      "I19": 5,
+      "I20": 1,
+      "I55": 5
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 5,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 5
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "random_n4_1",
+   "family": "random",
+   "n": 4,
+   "simplices": 30,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "ours_cl4": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio": {
+      "I17": 1,
+      "I19": 3,
+      "I55": 3
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "ours_cl4": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio": {
+      "I17": 1,
+      "I19": 3,
+      "I55": 3
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "ours_cl4": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio": {
+      "I17": 1,
+      "I19": 3,
+      "I55": 3
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 3,
+      "[4,4]_2 \u2294 [4,4]_1": 3
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "random_n4_2",
+   "family": "random",
+   "n": 4,
+   "simplices": 36,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "ours_cl4": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "commutazzio": {
+      "I17": 2,
+      "I19": 5
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "ours_cl4": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "commutazzio": {
+      "I17": 2,
+      "I19": 5
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "ours_cl4": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "commutazzio": {
+      "I17": 2,
+      "I19": 5
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 2,
+      "[4,4]_2": 5
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "random_n4_3",
+   "family": "random",
+   "n": 4,
+   "simplices": 28,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1,
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I17": 1,
+      "I19": 1,
+      "I20": 1,
+      "I55": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1,
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I17": 1,
+      "I19": 1,
+      "I20": 1,
+      "I55": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1,
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1,
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I17": 1,
+      "I19": 1,
+      "I20": 1,
+      "I55": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1,
+      "[4,4]_2": 1,
+      "[4,4]_1": 1,
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I00",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 56,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,1]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_1": 1
+     },
+     "commutazzio": {
+      "I2": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,1]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_1": 1
+     },
+     "commutazzio": {
+      "I2": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,1]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_1": 1
+     },
+     "commutazzio": {
+      "I2": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I01",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 135,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_1": 1
+     },
+     "commutazzio": {
+      "I4": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_1": 1
+     },
+     "commutazzio": {
+      "I4": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_1": 1
+     },
+     "commutazzio": {
+      "I4": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I02",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 214,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_1": 1
+     },
+     "commutazzio": {
+      "I6": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_1": 1
+     },
+     "commutazzio": {
+      "I6": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_1": 1
+     },
+     "commutazzio": {
+      "I6": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I03",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 268,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_1": 1
+     },
+     "commutazzio": {
+      "I8": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_1": 1
+     },
+     "commutazzio": {
+      "I8": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_1": 1
+     },
+     "commutazzio": {
+      "I8": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I04",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 56,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_1": 1
+     },
+     "commutazzio": {
+      "I10": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_1": 1
+     },
+     "commutazzio": {
+      "I10": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_1": 1
+     },
+     "commutazzio": {
+      "I10": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I05",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 135,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_1": 1
+     },
+     "commutazzio": {
+      "I12": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_1": 1
+     },
+     "commutazzio": {
+      "I12": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_1": 1
+     },
+     "commutazzio": {
+      "I12": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I06",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 189,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_1": 1
+     },
+     "commutazzio": {
+      "I14": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_1": 1
+     },
+     "commutazzio": {
+      "I14": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_1": 1
+     },
+     "commutazzio": {
+      "I14": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I07",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 56,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_1": 1
+     },
+     "commutazzio": {
+      "I16": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_1": 1
+     },
+     "commutazzio": {
+      "I16": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_1": 1
+     },
+     "commutazzio": {
+      "I16": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I08",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 110,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_1": 1
+     },
+     "commutazzio": {
+      "I18": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_1": 1
+     },
+     "commutazzio": {
+      "I18": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_1": 1
+     },
+     "commutazzio": {
+      "I18": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I09",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 31,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1
+     },
+     "commutazzio": {
+      "I20": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1
+     },
+     "commutazzio": {
+      "I20": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_1": 1
+     },
+     "commutazzio": {
+      "I20": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I10",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 31,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2": 1
+     },
+     "commutazzio": {
+      "I1": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2": 1
+     },
+     "commutazzio": {
+      "I1": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2": 1
+     },
+     "commutazzio": {
+      "I1": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I11",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 85,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2": 1
+     },
+     "commutazzio": {
+      "I3": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2": 1
+     },
+     "commutazzio": {
+      "I3": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2": 1
+     },
+     "commutazzio": {
+      "I3": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I12",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 139,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2": 1
+     },
+     "commutazzio": {
+      "I5": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2": 1
+     },
+     "commutazzio": {
+      "I5": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2": 1
+     },
+     "commutazzio": {
+      "I5": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I13",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 168,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2": 1
+     },
+     "commutazzio": {
+      "I7": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2": 1
+     },
+     "commutazzio": {
+      "I7": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2": 1
+     },
+     "commutazzio": {
+      "I7": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I14",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 31,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2": 1
+     },
+     "commutazzio": {
+      "I9": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2": 1
+     },
+     "commutazzio": {
+      "I9": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2": 1
+     },
+     "commutazzio": {
+      "I9": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I15",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 85,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2": 1
+     },
+     "commutazzio": {
+      "I11": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2": 1
+     },
+     "commutazzio": {
+      "I11": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2": 1
+     },
+     "commutazzio": {
+      "I11": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I16",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 114,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2": 1
+     },
+     "commutazzio": {
+      "I13": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2": 1
+     },
+     "commutazzio": {
+      "I13": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2": 1
+     },
+     "commutazzio": {
+      "I13": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I17",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 31,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2": 1
+     },
+     "commutazzio": {
+      "I15": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2": 1
+     },
+     "commutazzio": {
+      "I15": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2": 1
+     },
+     "commutazzio": {
+      "I15": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I18",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 60,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2": 1
+     },
+     "commutazzio": {
+      "I17": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2": 1
+     },
+     "commutazzio": {
+      "I17": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2": 1
+     },
+     "commutazzio": {
+      "I17": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I19",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 6,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[4,4]_2": 1
+     },
+     "ours_cl4": {
+      "[4,4]_2": 1
+     },
+     "commutazzio": {
+      "I19": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[4,4]_2": 1
+     },
+     "ours_cl4": {
+      "[4,4]_2": 1
+     },
+     "commutazzio": {
+      "I19": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[4,4]_2": 1
+     },
+     "ours_cl4": {
+      "[4,4]_2": 1
+     },
+     "commutazzio": {
+      "I19": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I20",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 110,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "commutazzio": {
+      "I21": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "commutazzio": {
+      "I21": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "commutazzio": {
+      "I21": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,1]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I21",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 189,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio": {
+      "I22": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio": {
+      "I22": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio": {
+      "I22": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I22",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 268,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I23": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I23": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I23": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I23",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 322,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I24": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I24": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I24": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,1]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I24",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 267,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio": {
+      "I25": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio": {
+      "I25": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio": {
+      "I25": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I25",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 346,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I26": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I26": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I26": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I26",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 400,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I27": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I27": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I27": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I27",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 424,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I28": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I28": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I28": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I28",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 478,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I29": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I29": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I29": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I29",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 531,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I30",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 164,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio": {
+      "I31": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio": {
+      "I31": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio": {
+      "I31": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I31",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 243,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I32": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I32": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I32": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I32",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 297,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I33": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I33": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I33": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I33",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 321,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I34": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I34": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I34": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I34",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 375,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I35": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I35": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I35": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I35",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 428,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I36": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I36": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I36": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I36",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 218,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I37": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I37": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I37": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I37",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 272,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I38": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I38": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I38": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I38",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 325,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I39": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I39": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I39": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I39",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 222,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I40": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I40": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I40": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I40",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 110,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio": {
+      "I41": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio": {
+      "I41": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio": {
+      "I41": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,2]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I41",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 189,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I42": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I42": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I42": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I42",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 243,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I43": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I43": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I43": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I43",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 267,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I44",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 321,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I45": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I45": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I45": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I45",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 374,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I46": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I46": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I46": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I46",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 164,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I47": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I47": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I47": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I47",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 218,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I48": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I48": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I48": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I48",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 271,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I49": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I49": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I49": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I49",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 168,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I50": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I50": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I50": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I50",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 110,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I51": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I51": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio": {
+      "I51": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,3]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I51",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 164,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I52": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I52": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I52": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,3]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I52",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 217,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I53": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I53": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I53": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I53",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 114,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I54": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I54": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I54": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_I54",
+   "family": "realized-interval",
+   "n": 4,
+   "simplices": 60,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I55": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I55": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "ours_cl4": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio": {
+      "I55": 1
+     },
+     "commutazzio_as_ours": {
+      "[4,4]_2 \u2294 [4,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N1",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 349,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,3]_2": 1,
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_2": 1,
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I11": 1,
+      "I53": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_2": 1,
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N2",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 403,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2": 1,
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2": 1,
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I5": 1,
+      "I53": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2": 1,
+      "[3,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N3",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 481,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2": 1,
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2": 1,
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio": {
+      "I5": 1,
+      "I49": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2": 1,
+      "[2,4]_2 \u2294 [3,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N4",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 584,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I5": 1,
+      "I46": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N5",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 765,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I39": 1,
+      "I45": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,4]_1": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I38": 1,
+      "I46": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N6",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 711,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I39": 1,
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,3]_1": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I37": 1,
+      "I46": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N7",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 634,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I38": 1,
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [3,3]_1": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I37": 1,
+      "I45": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [3,3]_1": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N8",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 506,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I3": 1,
+      "I46": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2": 1,
+      "[2,4]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N9",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 424,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I18": 1,
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N10",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 453,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I3": 1,
+      "I45": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2": 1,
+      "[2,3]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N11",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 556,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_1": 1,
+      "[1,2]_2": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_1": 1,
+      "[1,2]_2": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I3": 1,
+      "I18": 1,
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2": 1,
+      "[3,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N12",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 478,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_1": 1,
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_1": 1,
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I18": 1,
+      "I34": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_1": 1,
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N13",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 399,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I3": 1,
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N14",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 581,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[3,4]_1": 1,
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[3,4]_1": 1,
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I18": 1,
+      "I28": 1
+     },
+     "commutazzio_as_ours": {
+      "[3,4]_1": 1,
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N15",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 683,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [2,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [2,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I33": 1,
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [2,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N16",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 786,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I27": 1,
+      "I44": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1,
+      "[2,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1,
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [1,3]_1": 1,
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I28": 1,
+      "I43": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1,
+      "[2,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N17",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 888,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1,
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,3]_2 \u2294 [1,3]_1": 1,
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio": {
+      "I28": 1,
+      "I33": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,3]_2 \u2294 [1,3]_1": 1,
+      "[1,2]_2 \u2294 [2,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1,
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "ours_cl4": {
+      "[1,2]_2 \u2294 [1,4]_1": 1,
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio": {
+      "I27": 1,
+      "I34": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,2]_2 \u2294 [1,4]_1": 1,
+      "[1,3]_2 \u2294 [2,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N18",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 684,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,4]_1": 1,
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_1": 1,
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I14": 1,
+      "I28": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_1": 1,
+      "[1,3]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N19",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 606,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[2,4]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio": {
+      "I14": 1,
+      "I26": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_1": 1,
+      "[1,2]_2 \u2294 [1,3]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N20",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 503,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,4]_1": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[2,4]_1": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio": {
+      "I14": 1,
+      "I25": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,4]_1": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_record_N21",
+   "family": "realized-record-brick",
+   "n": 4,
+   "simplices": 449,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[2,3]_1": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "ours_cl4": {
+      "[2,3]_1": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio": {
+      "I12": 1,
+      "I25": 1
+     },
+     "commutazzio_as_ours": {
+      "[2,3]_1": 1,
+      "[1,2]_2 \u2294 [1,2]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N1",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 325,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N1": 1
+     },
+     "ours_cl4": {
+      "N1": 1
+     },
+     "commutazzio": {
+      "N1": 1
+     },
+     "commutazzio_as_ours": {
+      "N1": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N2",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 379,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N2": 1
+     },
+     "ours_cl4": {
+      "N2": 1
+     },
+     "commutazzio": {
+      "N2": 1
+     },
+     "commutazzio_as_ours": {
+      "N2": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N3",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 481,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N3": 1
+     },
+     "ours_cl4": {
+      "N3": 1
+     },
+     "commutazzio": {
+      "N3": 1
+     },
+     "commutazzio_as_ours": {
+      "N3": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N4",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 584,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N4": 1
+     },
+     "ours_cl4": {
+      "N4": 1
+     },
+     "commutazzio": {
+      "N4": 1
+     },
+     "commutazzio_as_ours": {
+      "N4": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N5",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 741,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N5": 1
+     },
+     "ours_cl4": {
+      "N5": 1
+     },
+     "commutazzio": {
+      "N5": 1
+     },
+     "commutazzio_as_ours": {
+      "N5": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N6",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 663,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N6": 1
+     },
+     "ours_cl4": {
+      "N6": 1
+     },
+     "commutazzio": {
+      "N6": 1
+     },
+     "commutazzio_as_ours": {
+      "N6": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N7",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 610,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N7": 1
+     },
+     "ours_cl4": {
+      "N7": 1
+     },
+     "commutazzio": {
+      "N7": 1
+     },
+     "commutazzio_as_ours": {
+      "N7": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N8",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 482,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N8": 1
+     },
+     "ours_cl4": {
+      "N8": 1
+     },
+     "commutazzio": {
+      "N8": 1
+     },
+     "commutazzio_as_ours": {
+      "N8": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N9",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 400,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N9": 1
+     },
+     "ours_cl4": {
+      "N9": 1
+     },
+     "commutazzio": {
+      "N9": 1
+     },
+     "commutazzio_as_ours": {
+      "N9": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N10",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 429,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N10": 1
+     },
+     "ours_cl4": {
+      "N10": 1
+     },
+     "commutazzio": {
+      "N10": 1
+     },
+     "commutazzio_as_ours": {
+      "N10": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N11",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 508,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N11": 1
+     },
+     "ours_cl4": {
+      "N11": 1
+     },
+     "commutazzio": {
+      "N11": 1
+     },
+     "commutazzio_as_ours": {
+      "N11": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N12",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 454,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N12": 1
+     },
+     "ours_cl4": {
+      "N12": 1
+     },
+     "commutazzio": {
+      "N12": 1
+     },
+     "commutazzio_as_ours": {
+      "N12": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N13",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 375,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N13": 1
+     },
+     "ours_cl4": {
+      "N13": 1
+     },
+     "commutazzio": {
+      "N13": 1
+     },
+     "commutazzio_as_ours": {
+      "N13": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N14",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 557,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N14": 1
+     },
+     "ours_cl4": {
+      "N14": 1
+     },
+     "commutazzio": {
+      "N14": 1
+     },
+     "commutazzio_as_ours": {
+      "N14": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N15",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 635,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N15": 1
+     },
+     "ours_cl4": {
+      "N15": 1
+     },
+     "commutazzio": {
+      "N15": 1
+     },
+     "commutazzio_as_ours": {
+      "N15": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N16",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 714,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N16": 1
+     },
+     "ours_cl4": {
+      "N16": 1
+     },
+     "commutazzio": {
+      "N16": 1
+     },
+     "commutazzio_as_ours": {
+      "N16": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N17",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 816,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N17": 1
+     },
+     "ours_cl4": {
+      "N17": 1
+     },
+     "commutazzio": {
+      "N17": 1
+     },
+     "commutazzio_as_ours": {
+      "N17": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N18",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 636,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N18": 1
+     },
+     "ours_cl4": {
+      "N18": 1
+     },
+     "commutazzio": {
+      "N18": 1
+     },
+     "commutazzio_as_ours": {
+      "N18": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N19",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 582,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N19": 1
+     },
+     "ours_cl4": {
+      "N19": 1
+     },
+     "commutazzio": {
+      "N19": 1
+     },
+     "commutazzio_as_ours": {
+      "N19": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N20",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 479,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N20": 1
+     },
+     "ours_cl4": {
+      "N20": 1
+     },
+     "commutazzio": {
+      "N20": 1
+     },
+     "commutazzio_as_ours": {
+      "N20": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "realized_universal_N21",
+   "family": "realized-universal-brick",
+   "n": 4,
+   "simplices": 425,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 5
+    },
+    "7": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 7
+    },
+    "11": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 11
+    },
+    "32749": {
+     "agree": true,
+     "ours": {
+      "N21": 1
+     },
+     "ours_cl4": {
+      "N21": 1
+     },
+     "commutazzio": {
+      "N21": 1
+     },
+     "commutazzio_as_ours": {
+      "N21": 1
+     },
+     "commutazzio_prime": 32749
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "rips_circle60_n4",
+   "family": "rips",
+   "n": 4,
+   "simplices": 4573,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "rips_circle120_n4",
+   "family": "rips",
+   "n": 4,
+   "simplices": 36270,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  },
+  {
+   "case": "rips_circle200_n4",
+   "family": "rips",
+   "n": 4,
+   "simplices": 37622,
+   "decomp": {
+    "2": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 2
+    },
+    "3": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 3
+    },
+    "5": {
+     "agree": true,
+     "ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "ours_cl4": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio": {
+      "I30": 1
+     },
+     "commutazzio_as_ours": {
+      "[1,4]_2 \u2294 [1,4]_1": 1
+     },
+     "commutazzio_prime": 5
+    }
+   },
+   "via": null
+  }
+ ],
+ "label_map": {
+  "I2": "[1,1]_1",
+  "I4": "[1,2]_1",
+  "I6": "[1,3]_1",
+  "I8": "[1,4]_1",
+  "I10": "[2,2]_1",
+  "I12": "[2,3]_1",
+  "I14": "[2,4]_1",
+  "I16": "[3,3]_1",
+  "I18": "[3,4]_1",
+  "I20": "[4,4]_1",
+  "I1": "[1,1]_2",
+  "I3": "[1,2]_2",
+  "I5": "[1,3]_2",
+  "I7": "[1,4]_2",
+  "I9": "[2,2]_2",
+  "I11": "[2,3]_2",
+  "I13": "[2,4]_2",
+  "I15": "[3,3]_2",
+  "I17": "[3,4]_2",
+  "I19": "[4,4]_2",
+  "I21": "[1,1]_2 \u2294 [1,1]_1",
+  "I22": "[1,1]_2 \u2294 [1,2]_1",
+  "I23": "[1,1]_2 \u2294 [1,3]_1",
+  "I24": "[1,1]_2 \u2294 [1,4]_1",
+  "I25": "[1,2]_2 \u2294 [1,2]_1",
+  "I26": "[1,2]_2 \u2294 [1,3]_1",
+  "I27": "[1,2]_2 \u2294 [1,4]_1",
+  "I28": "[1,3]_2 \u2294 [1,3]_1",
+  "I29": "[1,3]_2 \u2294 [1,4]_1",
+  "I30": "[1,4]_2 \u2294 [1,4]_1",
+  "I31": "[1,2]_2 \u2294 [2,2]_1",
+  "I32": "[1,2]_2 \u2294 [2,3]_1",
+  "I33": "[1,2]_2 \u2294 [2,4]_1",
+  "I34": "[1,3]_2 \u2294 [2,3]_1",
+  "I35": "[1,3]_2 \u2294 [2,4]_1",
+  "I36": "[1,4]_2 \u2294 [2,4]_1",
+  "I37": "[1,3]_2 \u2294 [3,3]_1",
+  "I38": "[1,3]_2 \u2294 [3,4]_1",
+  "I39": "[1,4]_2 \u2294 [3,4]_1",
+  "I40": "[1,4]_2 \u2294 [4,4]_1",
+  "I41": "[2,2]_2 \u2294 [2,2]_1",
+  "I42": "[2,2]_2 \u2294 [2,3]_1",
+  "I43": "[2,2]_2 \u2294 [2,4]_1",
+  "I44": "[2,3]_2 \u2294 [2,3]_1",
+  "I45": "[2,3]_2 \u2294 [2,4]_1",
+  "I46": "[2,4]_2 \u2294 [2,4]_1",
+  "I47": "[2,3]_2 \u2294 [3,3]_1",
+  "I48": "[2,3]_2 \u2294 [3,4]_1",
+  "I49": "[2,4]_2 \u2294 [3,4]_1",
+  "I50": "[2,4]_2 \u2294 [4,4]_1",
+  "I51": "[3,3]_2 \u2294 [3,3]_1",
+  "I52": "[3,3]_2 \u2294 [3,4]_1",
+  "I53": "[3,4]_2 \u2294 [3,4]_1",
+  "I54": "[3,4]_2 \u2294 [4,4]_1",
+  "I55": "[4,4]_2 \u2294 [4,4]_1",
+  "N1": "N1",
+  "N2": "N2",
+  "N3": "N3",
+  "N4": "N4",
+  "N5": "N5",
+  "N6": "N6",
+  "N7": "N7",
+  "N8": "N8",
+  "N9": "N9",
+  "N10": "N10",
+  "N11": "N11",
+  "N12": "N12",
+  "N13": "N13",
+  "N14": "N14",
+  "N15": "N15",
+  "N16": "N16",
+  "N17": "N17",
+  "N18": "N18",
+  "N19": "N19",
+  "N20": "N20",
+  "N21": "N21"
+ },
+ "label_map_source": "realized-interval cases, GF(2)",
+ "fzz_guard": {
+  "fzzpy_distribution_installed": false,
+  "importable_in_venv": [],
+  "commutazzio_responses_checked": 535,
+  "responses_with_fzz_module_loaded": 0
+ }
+}

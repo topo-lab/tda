@@ -1,0 +1,489 @@
+{
+ "meta": {
+  "date": "2026-10-10T23:04:08+0900",
+  "machine": "Darwin arm64 26.6.2",
+  "cpu": "Apple M2 Ultra",
+  "cores": 24,
+  "memory_gb": 128,
+  "load_average_start": [
+   8.96728515625,
+   8.0439453125,
+   8.91357421875
+  ],
+  "load_average_end": [
+   7.1591796875,
+   7.84033203125,
+   8.58984375
+  ],
+  "versions": {
+   "commutazzio": "0.5.2",
+   "cpes": "0.5.0",
+   "numpy": "1.26.4",
+   "pandas": "2.0.3",
+   "gudhi": "3.9.0",
+   "dionysus": "2.0.10",
+   "giotto-tda": "0.6.2",
+   "numba": "0.68.0",
+   "networkx": "3.6.1",
+   "chromatic_tda": "1.0.9",
+   "joblib": "1.2.0",
+   "python": "3.11.13",
+   "node": "v24.4.0"
+  },
+  "settle_s": 0.5,
+  "wall_minutes": 7.0
+ },
+ "fzz_guard": {
+  "fzzpy_distribution_installed": false,
+  "importable_in_venv": [],
+  "commutazzio_responses_checked": 55,
+  "responses_with_fzz_module_loaded": 0
+ },
+ "rows": [
+  {
+   "case": "example_4_10_Xa",
+   "n": 4,
+   "simplices": 17,
+   "prime": 2,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    17.562917,
+    58.786125,
+    40.539083,
+    32.378,
+    26.903084
+   ],
+   "commutazzio_min": 17.562917,
+   "commutazzio_median": 32.378,
+   "commutazzio_cpu_median": 445.9109999999964,
+   "commutazzio_build_ms": 0.2245,
+   "ours_ms": [
+    0.814249999999447,
+    0.6077079999995476,
+    0.6427919999996448,
+    0.6165000000000873,
+    0.7553329999991547
+   ],
+   "ours_min": 0.6077079999995476,
+   "ours_median": 0.6427919999996448,
+   "ours_cpu_median": 0.986,
+   "ours_build_ms": 0.09687499999972715,
+   "commutazzio_setup_median": 0.383875,
+   "ratio_median": 50.370882027184365,
+   "answers": {
+    "commutazzio": {
+     "I51": 1
+    },
+    "ours": {
+     "[3,3]_2 \u2294 [3,3]_1": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    8.79248046875,
+    8.041015625,
+    8.90234375
+   ]
+  },
+  {
+   "case": "realized_universal_N11",
+   "n": 4,
+   "simplices": 508,
+   "prime": 2,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    167.694041,
+    126.641958,
+    129.064041,
+    168.593375,
+    171.63275
+   ],
+   "commutazzio_min": 126.641958,
+   "commutazzio_median": 167.694041,
+   "commutazzio_cpu_median": 947.8539999999994,
+   "commutazzio_build_ms": 2.118667,
+   "ours_ms": [
+    6.404499999998734,
+    6.212208000000828,
+    6.124499999999898,
+    6.140833000001294,
+    6.418458000000101
+   ],
+   "ours_min": 6.124499999999898,
+   "ours_median": 6.212208000000828,
+   "ours_cpu_median": 6.615,
+   "ours_build_ms": 0.3385419999995065,
+   "commutazzio_setup_median": 0.340125,
+   "ratio_median": 26.9942733726845,
+   "answers": {
+    "commutazzio": {
+     "N11": 1
+    },
+    "ours": {
+     "N11": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    8.40869140625,
+    7.9736328125,
+    8.87353515625
+   ]
+  },
+  {
+   "case": "realized_universal_N11",
+   "n": 4,
+   "simplices": 508,
+   "prime": 3,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    128.06925,
+    118.427875,
+    142.501375,
+    175.671083,
+    147.04975
+   ],
+   "commutazzio_min": 118.427875,
+   "commutazzio_median": 142.501375,
+   "commutazzio_cpu_median": 579.4930000000022,
+   "commutazzio_build_ms": 2.118667,
+   "ours_ms": [
+    7.888249999999971,
+    7.691500000000815,
+    7.923624999999447,
+    7.539375000000291,
+    7.951833999999508
+   ],
+   "ours_min": 7.539375000000291,
+   "ours_median": 7.888249999999971,
+   "ours_cpu_median": 7.94,
+   "ours_build_ms": 0.3385419999995065,
+   "commutazzio_setup_median": 0.325125,
+   "ratio_median": 18.065017589452733,
+   "answers": {
+    "commutazzio": {
+     "N11": 1
+    },
+    "ours": {
+     "N11": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    8.05517578125,
+    7.9072265625,
+    8.8447265625
+   ]
+  },
+  {
+   "case": "realized_universal_N11",
+   "n": 4,
+   "simplices": 508,
+   "prime": 5,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    129.299542,
+    123.891084,
+    146.966041,
+    124.912458,
+    118.031417
+   ],
+   "commutazzio_min": 118.031417,
+   "commutazzio_median": 124.912458,
+   "commutazzio_cpu_median": 339.79800000002433,
+   "commutazzio_build_ms": 2.118667,
+   "ours_ms": [
+    7.882708999997703,
+    7.908125000001746,
+    7.7543340000011085,
+    7.88116699999955,
+    7.707374999998137
+   ],
+   "ours_min": 7.707374999998137,
+   "ours_median": 7.88116699999955,
+   "ours_cpu_median": 7.882,
+   "ours_build_ms": 0.3385419999995065,
+   "commutazzio_setup_median": 0.392541,
+   "ratio_median": 15.849487518790951,
+   "answers": {
+    "commutazzio": {
+     "N11": 1
+    },
+    "ours": {
+     "N11": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    11.65576171875,
+    8.68359375,
+    9.10888671875
+   ]
+  },
+  {
+   "case": "realized_universal_N11",
+   "n": 4,
+   "simplices": 508,
+   "prime": 7,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    223.349542,
+    135.100042,
+    127.161,
+    207.243917,
+    147.895792
+   ],
+   "commutazzio_min": 127.161,
+   "commutazzio_median": 147.895792,
+   "commutazzio_cpu_median": 684.9740000000165,
+   "commutazzio_build_ms": 2.118667,
+   "ours_ms": [
+    7.806166999998823,
+    7.788583000001381,
+    7.812040999997407,
+    7.62187499999709,
+    7.606625000000349
+   ],
+   "ours_min": 7.606625000000349,
+   "ours_median": 7.788583000001381,
+   "ours_cpu_median": 7.789,
+   "ours_build_ms": 0.3385419999995065,
+   "commutazzio_setup_median": 0.351,
+   "ratio_median": 18.988793211804225,
+   "answers": {
+    "commutazzio": {
+     "N11": 1
+    },
+    "ours": {
+     "N11": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    13.20458984375,
+    9.0537109375,
+    9.23681640625
+   ]
+  },
+  {
+   "case": "realized_universal_N11",
+   "n": 4,
+   "simplices": 508,
+   "prime": 11,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    120.234083,
+    114.348666,
+    209.502583,
+    290.181042,
+    128.582125
+   ],
+   "commutazzio_min": 114.348666,
+   "commutazzio_median": 128.582125,
+   "commutazzio_cpu_median": 393.1500000000233,
+   "commutazzio_build_ms": 2.118667,
+   "ours_ms": [
+    7.811249999998836,
+    7.614625000001979,
+    7.560874999995576,
+    7.6247500000026776,
+    7.684000000001106
+   ],
+   "ours_min": 7.560874999995576,
+   "ours_median": 7.6247500000026776,
+   "ours_cpu_median": 7.627,
+   "ours_build_ms": 0.3385419999995065,
+   "commutazzio_setup_median": 0.334791,
+   "ratio_median": 16.863782419089784,
+   "answers": {
+    "commutazzio": {
+     "N11": 1
+    },
+    "ours": {
+     "N11": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    12.2021484375,
+    8.970703125,
+    9.20458984375
+   ]
+  },
+  {
+   "case": "realized_universal_N11",
+   "n": 4,
+   "simplices": 508,
+   "prime": 32749,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    25857.254416,
+    25961.286167,
+    25979.018833,
+    25815.482334,
+    26113.312708
+   ],
+   "commutazzio_min": 25815.482334,
+   "commutazzio_median": 25961.286167,
+   "commutazzio_cpu_median": 25879.323000000033,
+   "commutazzio_build_ms": 2.118667,
+   "ours_ms": [
+    7.5705830000079,
+    7.169250000006286,
+    7.5445419999887235,
+    7.803708000021288,
+    10.897334000008414
+   ],
+   "ours_min": 7.169250000006286,
+   "ours_median": 7.5705830000079,
+   "ours_cpu_median": 7.58,
+   "ours_build_ms": 0.3385419999995065,
+   "commutazzio_setup_median": 0.366916,
+   "ratio_median": 3429.232090444409,
+   "answers": {
+    "commutazzio": {
+     "N11": 1
+    },
+    "ours": {
+     "N11": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    6.05322265625,
+    8.2548828125,
+    8.916015625
+   ]
+  },
+  {
+   "case": "rips_circle60_n4",
+   "n": 4,
+   "simplices": 4573,
+   "prime": 2,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    4487.516167,
+    4290.791916,
+    4251.686959,
+    4282.810209,
+    4258.439708
+   ],
+   "commutazzio_min": 4251.686959,
+   "commutazzio_median": 4282.810209,
+   "commutazzio_cpu_median": 4288.363000000012,
+   "commutazzio_build_ms": 21.420291,
+   "ours_ms": [
+    112.78170900000259,
+    120.35095799999544,
+    132.4759999999951,
+    251.3623329999973,
+    111.38183300002129
+   ],
+   "ours_min": 111.38183300002129,
+   "ours_median": 120.35095799999544,
+   "ours_cpu_median": 120.294,
+   "ours_build_ms": 1.1971250000060536,
+   "commutazzio_setup_median": 0.342666,
+   "ratio_median": 35.58600845537235,
+   "answers": {
+    "commutazzio": {
+     "I30": 1
+    },
+    "ours": {
+     "[1,4]_2 \u2294 [1,4]_1": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    6.58544921875,
+    8.13330078125,
+    8.84326171875
+   ]
+  },
+  {
+   "case": "dogbone_thinning_n4",
+   "n": 4,
+   "simplices": 17158,
+   "prime": 2,
+   "rounds": 5,
+   "warmup": 1,
+   "commutazzio_ms": [
+    29083.304667,
+    29170.376458,
+    27660.812458,
+    28204.152083,
+    29384.727292
+   ],
+   "commutazzio_min": 27660.812458,
+   "commutazzio_median": 29083.304667,
+   "commutazzio_cpu_median": 28821.38000000012,
+   "commutazzio_build_ms": 90.383,
+   "ours_ms": [
+    951.7632919999887,
+    971.096583000035,
+    952.247166999965,
+    949.1681659999886,
+    954.0091249999823
+   ],
+   "ours_min": 949.1681659999886,
+   "ours_median": 952.247166999965,
+   "ours_cpu_median": 953.039,
+   "ours_build_ms": 1.4565000000293367,
+   "commutazzio_setup_median": 0.331417,
+   "ratio_median": 30.541760243431703,
+   "answers": {
+    "commutazzio": {
+     "I1": 1,
+     "I25": 1,
+     "I26": 1
+    },
+    "ours": {
+     "[1,1]_2": 1,
+     "[1,2]_2 \u2294 [1,2]_1": 1,
+     "[1,2]_2 \u2294 [1,3]_1": 1
+    }
+   },
+   "distinct_answers": {
+    "commutazzio": 1,
+    "ours": 1
+   },
+   "load_average_after": [
+    7.1591796875,
+    7.84033203125,
+    8.58984375
+   ]
+  }
+ ]
+}
