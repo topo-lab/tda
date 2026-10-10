@@ -1,43 +1,350 @@
-import { readFileSync } from 'node:fs';
+/**
+ * The statements of README.md that are not examples, checked against the
+ * package: what it exports and how it loads, the data conventions (scales,
+ * cutoffs, defaults, diagram dimensions, image axis order), the error
+ * classes, the coefficient bound, the files, scripts and links it names, and
+ * the copy rules (no 0.2 names outside the passages about 0.2, no
+ * promotional words, no local paths, no other email domains). The examples
+ * themselves run in test/readme_examples.test.mjs.
+ *
+ * What this catches:
+ * - a statement about loading that the code no longer keeps (the default
+ *   binary URL, writing to globalThis, the not-loaded message, the exports);
+ * - a scale or cutoff in the README's table that a function does not report
+ *   or does not check under that name;
+ * - a default (maxDim, maxSimplexDim) or a diagram's number of dimensions
+ *   that moved;
+ * - an error that is not a TypeError, RangeError or Error, or carries a code;
+ * - a result that does not survive structuredClone;
+ * - the coefficient bound, the npm pack file name, a script, a file, a test
+ *   or a link that no longer exists, a src/*.ts file missing from the
+ *   project tree (or listed but gone);
+ * - the generated API Reference markers moved out of their section.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 
-const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const root = new URL('../', import.meta.url);
+const readme = readFileSync(new URL('README.md', root), 'utf8');
+const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
 
-test('README documents the cubical argument order and result type', () => {
-  assert.match(
-    readme,
-    /computeCubicalComplex\(dimensions: number\[\], data: number\[\] \| Float64Array\): CubicalCells/
-  );
-  assert.match(
-    readme,
-    /computeCubicalComplex\(\[5\], timeSeries\)/
-  );
-  assert.doesNotMatch(
-    readme,
-    /computeCubicalComplex\(timeSeries, \[5\]\)/
-  );
+/** The text of a `## ` section (up to the next `## ` heading). */
+function section(title) {
+  const start = readme.indexOf(`\n## ${title}\n`);
+  assert.ok(start !== -1, `README.md has no "## ${title}" section`);
+  const end = readme.indexOf('\n## ', start + 1);
+  return readme.slice(start, end === -1 ? undefined : end);
+}
+
+/** The text of a `### ` subsection (up to the next `## ` or `### ` heading). */
+function subsection(title) {
+  const start = readme.indexOf(`\n### ${title}\n`);
+  assert.ok(start !== -1, `README.md has no "### ${title}" subsection`);
+  const rest = readme.slice(start + 1);
+  const end = rest.search(/\n#{2,3} /);
+  return end === -1 ? rest : rest.slice(0, end);
+}
+
+/** README.md without its fenced code blocks. */
+const prose = readme.replace(/^```[\s\S]*?^```$/gm, '');
+
+/** Text with its line breaks, blockquote markers and runs of white space as single spaces, for matching sentences. */
+const flat = (text) => text.replace(/\n>[ ]?/g, '\n').replace(/\s+/g, ' ');
+
+// Order matters for the first two tests: they run before anything loads the module.
+
+test('a function that needs the module throws the README\'s Error before load()', async () => {
+  const tda = await import('@topolab/tda-wasm');
+  assert.equal(tda.isLoaded(), false);
+  assert.ok(flat(readme).includes("Error('@topolab/tda-wasm is not loaded: await load() first')"));
+  assert.throws(() => tda.ripsPersistence(tda.pointCloud([[0, 0], [1, 0]])), (e) => e.constructor === Error && e.message === '@topolab/tda-wasm is not loaded: await load() first');
+  // The pure TypeScript functions the README lists need no module.
+  const D = { pairs: [Float64Array.of(0, Infinity)], scale: 'value', coeff: 2 };
+  assert.deepEqual(Array.from(tda.bettiNumbers(D, 1)), [1]);
+  assert.deepEqual(tda.bettiCurve(D, [0]).map((c) => Array.from(c)), [[1]]);
+  assert.deepEqual(tda.materialize(tda.flatten([{ vertices: [0], filtration: 0 }])), [{ vertices: [0], filtration: 0 }]);
+  assert.deepEqual(tda.insertOp(0, [], 0), { type: 'insert', cell: 0, boundary: [], dim: 0 });
 });
 
-test('README image example uses native cubical persistence', () => {
-  const imageSection = readme.slice(
-    readme.indexOf('### 2. Image Processing'),
-    readme.indexOf('### 3. Machine Learning Feature Extraction')
-  );
-
-  assert.match(imageSection, /computeCubicalPersistence2D\(imageData, width, height\)/);
-  assert.doesNotMatch(imageSection, /computePersistence\(cubical\.simplices\)/);
-  assert.doesNotMatch(imageSection, /computeBettiCurve\(cubical\.simplices/);
+test('load() reads tda.wasm next to the code, writes nothing to globalThis, and is shared', async () => {
+  assert.match(readme, /new URL\('\.\/tda\.wasm', import\.meta\.url\)/);
+  assert.match(readFileSync(new URL('src/load.ts', root), 'utf8'), /new URL\('\.\/tda\.wasm', import\.meta\.url\)/);
+  assert.match(flat(readme), /`load` writes nothing to `globalThis`/);
+  const tda = await import('@topolab/tda-wasm');
+  const before = Object.getOwnPropertyNames(globalThis).sort();
+  const first = tda.load();
+  assert.equal(tda.load(), first, 'a second load() returns the same promise');
+  await first;
+  assert.deepEqual(Object.getOwnPropertyNames(globalThis).sort(), before);
+  assert.equal(tda.isLoaded(), true);
+  assert.equal(tda.version(), pkg.version);
 });
 
-test('README distinguishes vertex and top-cell cubical filtrations', () => {
-  assert.match(readme, /top-dimensional-cell[\s\S]*T-filtration/);
-  assert.match(readme, /vertex lower-star filtration[\s\S]*V-filtration/);
-  assert.match(
-    readme,
-    // Parameter name comes from the generated reference, so it is the name the
-    // wrapper actually declares.
-    /computeCubicalPersistenceFromVertices2D\(vertexData: number\[\] \| Float64Array, width: number, height: number\): Float64Array/
-  );
-  assert.match(readme, /current API covers 2D V-filtrations only/);
+test('installation: private, the npm pack file name, the exports and the binaries', () => {
+  const install = section('Installation');
+  assert.equal(pkg.private, true);
+  assert.match(flat(install), /not published to npm/);
+  assert.match(flat(install), /`"private": true`/);
+  assert.equal(pkg.name, '@topolab/tda-wasm');
+  const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-${pkg.version}.tgz`;
+  assert.ok(install.includes(tarball), `README names another npm pack file than ${tarball}`);
+  assert.deepEqual(Object.keys(pkg.exports), ['.', './mapper', './ladder', './tda.wasm', './ladder.wasm', './package.json']);
+  for (const [specifier, file] of [['@topolab/tda-wasm/tda.wasm', './tda.wasm'], ['@topolab/tda-wasm/ladder.wasm', './ladder.wasm']]) {
+    assert.ok(install.includes(specifier), `${specifier} is not in the README`);
+    assert.ok(existsSync(new URL(pkg.exports[file], root)), `${pkg.exports[file]} is not built`);
+  }
+  // The tarball is not a source-build route: no build inputs in "files".
+  for (const input of ['rust/', 'ladder/', 'third_party/']) assert.ok(!pkg.files.includes(input), input);
+  // "about 1.6 MB"
+  assert.match(flat(install), /`dist\/tda\.wasm`, about 1\.6 MB/);
+  const size = statSync(new URL('dist/tda.wasm', root)).size;
+  assert.ok(Math.abs(size - 1.6e6) / 1.6e6 < 0.05, `dist/tda.wasm is ${size} bytes, not about 1.6 MB`);
+});
+
+test('npm test runs the ot-diagram copy check first; every npm script the README names exists', () => {
+  assert.ok(pkg.scripts.test.startsWith('node scripts/sync-ot-diagram.mjs --check && '));
+  const named = [...readme.matchAll(/npm run ([a-z:-]+)/g)].map((m) => m[1]);
+  assert.ok(named.length > 10);
+  for (const name of new Set(named)) assert.ok(name in pkg.scripts, `npm run ${name}: no such script`);
+  for (const gone of ['test:types', 'test:wrapper']) assert.ok(!readme.includes(gone), `${gone} is gone`);
+});
+
+test('the scales table: each function reports its row\'s scale and checks its row\'s cutoff by that name', async () => {
+  const tda = await import('@topolab/tda-wasm');
+  await tda.load();
+  const octagon = [];
+  for (let i = 0; i < 8; i++) octagon.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+  const P2 = tda.pointCloud(octagon);
+  const P3 = tda.pointCloud([[0, 0, 0], [1, 0.1, 0], [0.2, 1, 0.1], [0.1, 0.2, 1], [0.9, 0.8, 0.7], [0.4, 0.6, 0.3]]);
+  const ellipsoid = { neighbors: 3, axes: 2 };
+  const wing = { q: 1 / 3, theta: Math.PI / 2, normals: 3 };
+  const box = { stepSize: 0.5, growth: 0.5 };
+  const calls = {
+    ripsComplex: (o) => tda.ripsComplex(P2, { maxEdgeLength: Infinity, maxSimplexDim: 2, ...o }),
+    ripsPersistence: (o) => tda.ripsPersistence(P2, o),
+    ellipsoidRipsComplex: (o) => tda.ellipsoidRipsComplex(P2, { ...ellipsoid, ...o }),
+    ellipsoidRipsPersistence: (o) => tda.ellipsoidRipsPersistence(P2, { ...ellipsoid, ...o }),
+    cechComplex: (o) => tda.cechComplex(P2, { maxRadius: Infinity, maxSimplexDim: 2, ...o }),
+    cechPersistence: (o) => tda.cechPersistence(P2, { maxRadius: Infinity, ...o }),
+    delaunayCechComplex: (o) => tda.delaunayCechComplex(P2, { maxRadius: Infinity, ...o }),
+    ellipsoidCechComplex: (o) => tda.ellipsoidCechComplex(P2, { ...ellipsoid, ...o }),
+    ellipsoidCechPersistence: (o) => tda.ellipsoidCechPersistence(P2, { ...ellipsoid, ...o }),
+    alphaComplex: (o) => tda.alphaComplex(P3, o),
+    alphaPersistence: (o) => tda.alphaPersistence(P3, o),
+    coupledAlphaComplex: (o) => tda.coupledAlphaComplex(P2, { colors: [0, 1, 0, 1, 0, 1, 0, 1], maxSimplexDim: 2, ...o }),
+    kFoldCoverComplex: (o) => tda.kFoldCoverComplex(P3, { k: 2, ...o }),
+    kFoldCoverPersistence: (o) => tda.kFoldCoverPersistence(P3, { k: 2, ...o }),
+    witnessComplex: (o) => tda.witnessComplex(P2, { landmarks: 4, maxSquaredRelaxation: 1, ...o }),
+    wingComplex: (o) => tda.wingComplex(P2, { ...wing, ...o }),
+    wingPersistence: (o) => tda.wingPersistence(P2, { ...wing, ...o }),
+    boxFiltration: (o) => tda.boxFiltration(P2, { ...box, ...o }),
+    boxFiltrationPersistence: (o) => tda.boxFiltrationPersistence(P2, { ...box, ...o }),
+    cubicalComplex: () => tda.cubicalComplex({ values: Float64Array.of(0, 1, 2, 3), shape: [2, 2] }),
+    cubicalPersistence: () => tda.cubicalPersistence({ values: Float64Array.of(0, 1, 2, 3), shape: [2, 2] }),
+    zigzagPersistence: () => tda.zigzagPersistence([tda.insertOp(0, [], 0)])
+  };
+  const table = subsection('Scales and cutoffs')
+    .split('\n')
+    .filter((line) => /^\| `'/.test(line))
+    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  const scales = readFileSync(new URL('dist/types.d.ts', root), 'utf8').match(/export type Scale =([^;]*);/)[1].match(/'(\w+)'/g).map((s) => s.slice(1, -1));
+  assert.deepEqual(table.map((row) => /'(\w+)'/.exec(row[0])[1]), scales, 'one row per Scale, in the order of src/types.ts');
+  const listed = new Set();
+  for (const [scaleCell, , functionsCell, cutoffCell] of table) {
+    const scale = /'(\w+)'/.exec(scaleCell)[1];
+    const functions = [...functionsCell.matchAll(/`(\w+)`/g)].map((m) => m[1]);
+    const cutoffs = [...cutoffCell.matchAll(/`(\w+)`/g)].map((m) => m[1]);
+    for (const name of functions) {
+      assert.ok(name in calls, `${name} in the scales table has no call here`);
+      listed.add(name);
+      assert.equal(calls[name]({}).scale, scale, `${name} reports another scale than '${scale}'`);
+      for (const cutoff of cutoffs) {
+        assert.throws(() => calls[name]({ [cutoff]: -1 }), (e) => e instanceof RangeError && e.message.startsWith(`${cutoff} `), `${name} does not check ${cutoff}`);
+      }
+    }
+  }
+  assert.deepEqual([...listed].sort(), Object.keys(calls).sort(), 'a function with a scale is missing from the table');
+  // "a complex built by hand" is on 'value'.
+  assert.equal(tda.persistence(tda.flatten([{ vertices: [0], filtration: 0 }])).scale, 'value');
+});
+
+test('defaults and the dimensions a diagram lists, as the README states them', async () => {
+  const tda = await import('@topolab/tda-wasm');
+  await tda.load();
+  assert.match(flat(subsection('Scales and cutoffs')), /`maxSimplexDim` \(default 3; 2 for the ellipsoid complexes\), the homology of `ripsPersistence` by `maxDim` \(default 1\)/);
+  const rows = [];
+  for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+  const P = tda.pointCloud(rows);
+  const top = (c) => {
+    let t = -1;
+    for (let i = 0; i + 1 < c.offsets.length; i++) t = Math.max(t, c.offsets[i + 1] - c.offsets[i] - 1);
+    return t;
+  };
+  assert.equal(tda.ripsPersistence(P).pairs.length, 2, 'ripsPersistence: H0 to H1 by default');
+  assert.equal(top(tda.ripsComplex(P, { maxEdgeLength: Infinity })), 3, 'ripsComplex: maxSimplexDim 3 by default');
+  assert.equal(top(tda.cechComplex(P, { maxRadius: Infinity })), 3, 'cechComplex: maxSimplexDim 3 by default');
+  assert.equal(top(tda.ellipsoidRipsComplex(P, { neighbors: 3, axes: 2 })), 2, 'ellipsoidRipsComplex: maxSimplexDim 2 by default');
+  assert.equal(top(tda.ellipsoidCechComplex(P, { neighbors: 3, axes: 2 })), 2, 'ellipsoidCechComplex: maxSimplexDim 2 by default');
+  assert.equal(tda.ellipsoidRipsPersistence(P, { neighbors: 3, axes: 2 }).pairs.length, 3);
+  assert.equal(tda.cechPersistence(P, { maxRadius: Infinity }).pairs.length, 4, 'cechPersistence: up to maxSimplexDim (3)');
+  const tet = tda.pointCloud([[0, 0, 0], [1, 0, 0], [0.5, Math.sqrt(3) / 2, 0], [0.5, Math.sqrt(3) / 6, Math.sqrt(2 / 3)]]);
+  assert.equal(tda.alphaPersistence(tet).pairs.length, 4, 'alphaPersistence: up to 3');
+  assert.equal(tda.persistence(tda.ripsComplex(P, { maxEdgeLength: Infinity, maxSimplexDim: 2 })).pairs.length, 3, 'persistence: up to the top dimension');
+  assert.equal(tda.cubicalPersistence({ values: new Float64Array(6), shape: [2, 3] }).pairs.length, 3, 'cubicalPersistence: up to the number of axes');
+  assert.equal(tda.cubicalPersistence({ values: new Float64Array(8), shape: [2, 2, 2] }).pairs.length, 4);
+  // "An empty complex has an empty diagram."
+  assert.deepEqual(tda.persistence({ vertices: [], offsets: [0], filtrations: [] }).pairs, []);
+  // "Pairs with birth = death are not listed."
+  for (const p of tda.ripsPersistence(P).pairs) for (let i = 0; i < p.length; i += 2) assert.ok(p[i] < p[i + 1]);
+});
+
+test('errors: TypeError, RangeError or Error, with the messages the README prints, and no codes', async () => {
+  const tda = await import('@topolab/tda-wasm');
+  await tda.load();
+  const errors = subsection('Errors');
+  assert.match(flat(errors), /There are no error classes or codes of the package's own/);
+  const P = tda.pointCloud([[0, 0], [1, 0], [0, 1]]);
+  const cases = [
+    [TypeError, () => tda.ripsPersistence({ coords: [0, 0, 1, 0], d: 2 })],
+    [TypeError, () => tda.ripsComplex(P, {})],
+    [RangeError, () => tda.ripsPersistence(P, { maxEdgeLength: -1 })],
+    [RangeError, () => tda.ripsPersistence(P, { coeff: 4 })],
+    [RangeError, () => tda.persistence({ vertices: [0, 1], offsets: [0, 2], filtrations: [0] })],
+    [RangeError, () => tda.kFoldCoverComplex(tda.pointCloud([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]]), { k: 1 })],
+    [RangeError, () => tda.cubicalPersistence({ values: new Float64Array(8), shape: [2, 2, 2] }, { construction: 'V' })]
+  ];
+  for (const [kind, f] of cases) {
+    assert.throws(f, (e) => e.constructor === kind && !('code' in e), `${f}`);
+  }
+  assert.ok(!('ValidationError' in tda));
+});
+
+test('coefficient fields: every prime up to 2147483647, the bound in src/check.ts, and why', async () => {
+  const tda = await import('@topolab/tda-wasm');
+  const { MAX_COEFF } = await import('../dist/check.js');
+  await tda.load();
+  assert.equal(MAX_COEFF, 2147483647);
+  assert.equal(MAX_COEFF, 2 ** 31 - 1);
+  const fields = subsection('Coefficient fields');
+  assert.match(flat(fields), /any prime from 2 to 2147483647 \(2\^31 − 1\), default 2/);
+  assert.ok(flat(fields).includes('`coeff must be a prime from 2 to 2147483647, got …`'));
+  assert.match(readFileSync(new URL('rust/tda-core/src/field.rs', root), 'utf8'), /`mul`: `a \* b <= \(p - 1\)\^2 < 2\^62`, computed in a `u64`/);
+  const P = tda.pointCloud([[0, 0], [1, 0], [0, 1]]);
+  for (const coeff of [2, 3, 46349, 65537, 2147483647]) assert.equal(tda.ripsPersistence(P, { coeff }).coeff, coeff);
+  for (const coeff of [1, 4, 46340, 2147483649, 2147483659, 1.5]) {
+    assert.throws(() => tda.ripsPersistence(P, { coeff }), { name: 'RangeError', message: `coeff must be a prime from 2 to 2147483647, got ${coeff}` });
+  }
+});
+
+test('results are plain data: structuredClone gives them back whole', async () => {
+  const tda = await import('@topolab/tda-wasm');
+  await tda.load();
+  const rows = [];
+  for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+  const P = tda.pointCloud(rows);
+  const P3 = tda.pointCloud([[0, 0, 0], [1, 0.1, 0], [0.2, 1, 0.1], [0.1, 0.2, 1], [0.9, 0.8, 0.7], [0.4, 0.6, 0.3]]);
+  const results = [
+    tda.ripsPersistence(P, { representatives: true }),
+    tda.kFoldCoverPersistence(P3, { k: 2, complex: true }),
+    tda.boxFiltrationPersistence(P, { stepSize: 0.5, growth: 0.5, boxes: true, complex: true }),
+    tda.cubicalComplex({ values: Float64Array.of(0, 1, 2, 3), shape: [2, 2] }),
+    tda.zigzagPersistence([tda.insertOp(0, [], 0, 0), tda.removeOp(0, 1)]),
+    tda.volumeOptimalCycles(tda.alphaComplex(P3), { dim: 2 }),
+    tda.persistenceImage([0, 1], { resolution: 2 }),
+    tda.ellipsoids(P, { neighbors: 3, axes: 2 }),
+    tda.wings(P, { q: 0.5, theta: 1, normals: 3 })
+  ];
+  for (const r of results) assert.deepStrictEqual(structuredClone(r), r);
+});
+
+test('images: NumPy order, the reversed-shape warning, and the V-construction in 2D only', () => {
+  const images = subsection('Images and volumes');
+  assert.match(flat(images), /`shape: \[height, width\]`/);
+  assert.match(flat(images), /\*\*A reversed shape on a non-square image runs and gives a wrong diagram\.\*\*/);
+  const cubical = flat(subsection('Cubical complexes (images and volumes)'));
+  assert.match(cubical, /\*\*top-dimensional-cell filtration \(T-construction\)\*\*/);
+  assert.match(cubical, /\*\*vertex lower-star filtration \(V-filtration\)\*\*/);
+  assert.match(cubical, /The V-construction covers 2D images only \(another shape is a `RangeError`\)/);
+  assert.match(readFileSync(new URL('src/persistence.ts', root), 'utf8'), /construction 'V' takes a 2-D image/);
+});
+
+test('the project tree lists exactly the TypeScript sources of src/', () => {
+  const tree = section('Project structure');
+  const listed = [...tree.matchAll(/^│   [├└]── ([\w.]+\.ts) /gm)].map((m) => m[1]).sort();
+  const actual = readdirSync(new URL('src/', root)).filter((f) => f.endsWith('.ts')).sort();
+  assert.deepEqual(listed, actual);
+  assert.match(tree, /│   ├── mapper\//);
+  for (const crate of ['tda-core', 'tda-core-c', 'ot-diagram']) {
+    assert.ok(tree.includes(`── ${crate}/`), crate);
+    assert.ok(existsSync(new URL(`rust/${crate}/Cargo.toml`, root)), crate);
+  }
+});
+
+test('every file, test and link the README names exists', () => {
+  // Relative links, and anchors of this README.
+  const slug = (heading) => heading.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+  const anchors = new Set([...prose.matchAll(/^#{1,5} (.*)$/gm)].map((m) => slug(m[1])));
+  for (const [, target] of readme.matchAll(/\]\(([^)\s]+)\)/g)) {
+    if (/^(https?|mailto):/.test(target)) continue;
+    const [file, anchor] = target.split('#');
+    if (file) assert.ok(existsSync(new URL(file, root)), `link to ${file}: no such file`);
+    else assert.ok(anchors.has(anchor), `link to #${anchor}: no such heading`);
+  }
+  // Repository paths in code spans.
+  const prefixes = 'docs|test|benchmarks|src|rust|scripts|examples|demos|ladder|dist|third_party|alpha-complex-demo';
+  for (const [, path] of readme.matchAll(new RegExp(`\`((?:${prefixes})/[^\`\\s*…]*)\``, 'g'))) {
+    if (path.startsWith('docs/api')) continue;
+    assert.ok(existsSync(new URL(path, root)), `${path}: no such file`);
+  }
+  // Test files named in the Testing section.
+  for (const [, file] of section('Testing').matchAll(/node --test (\S+)/g)) assert.ok(existsSync(new URL(file, root)), file);
+  for (const [, name] of section('Testing').matchAll(/npm run ([a-z:-]+)/g)) assert.ok(name in pkg.scripts, name);
+  assert.ok(existsSync(new URL('docs/MIGRATION-0.3.md', root)));
+  assert.match(section('Migrating from 0.2'), /\[`docs\/MIGRATION-0\.3\.md`\]\(docs\/MIGRATION-0\.3\.md\)/);
+});
+
+test('the generated API Reference sits under "## API Reference", markers once each', () => {
+  const begin = '<!-- BEGIN GENERATED API REFERENCE -->';
+  const end = '<!-- END GENERATED API REFERENCE -->';
+  assert.equal(readme.split(begin).length, 2);
+  assert.equal(readme.split(end).length, 2);
+  const heading = readme.indexOf('\n## API Reference\n');
+  const next = readme.indexOf('\n## ', heading + 1);
+  assert.ok(heading !== -1 && heading < readme.indexOf(begin) && readme.indexOf(begin) < readme.indexOf(end) && readme.indexOf(end) < next);
+  assert.equal(readme.slice(heading, readme.indexOf(begin)).match(/\n## /g).length, 1, 'no other ## heading between the heading and the markers');
+});
+
+test('the intro states what the package is and what GUDHI is to it', () => {
+  assert.ok(readme.startsWith('# @topolab/tda-wasm\n'));
+  const intro = flat(readme.slice(0, readme.indexOf('\n## ')));
+  assert.match(intro, /GUDHI, like ripser\.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the tests compare against/);
+  assert.match(intro, /`src\/geom\/sampling\.hpp`, is an edited port of GUDHI's farthest-point sampling/);
+  assert.match(intro, /This package is independent of GUDHI/);
+  assert.match(intro, /not affiliated with or endorsed by the GUDHI team/);
+  assert.match(intro, /\[`docs\/MIGRATION-0\.3\.md`\]\(docs\/MIGRATION-0\.3\.md\)/);
+  assert.ok(!intro.includes('historical name'));
+  assert.ok(existsSync(new URL('src/geom/sampling.hpp', root)));
+});
+
+test('no 0.2 names outside the passages about 0.2', () => {
+  const generated = readme.slice(readme.indexOf('<!-- BEGIN GENERATED API REFERENCE -->'), readme.indexOf('<!-- END GENERATED API REFERENCE -->'));
+  const migrating = section('Migrating from 0.2');
+  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|maxAlphaSquare|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|mapper|dist)/;
+  const outside = readme.replace(generated, '').replace(migrating, '');
+  // A paragraph (or table) that names a 0.2 call says it is 0.2's.
+  for (const block of outside.split(/\n\s*\n/)) {
+    if (old.test(block)) assert.match(block, /0\.2/, `a 0.2 name outside a passage about 0.2:\n${block.slice(0, 300)}`);
+  }
+  assert.ok(!old.test(generated), 'the generated reference names a 0.2 call');
+});
+
+test('copy rules: no promotional words, no "token", no local paths, emails only @topolab.app', () => {
+  const banned = /\b(powerful|blazing|blazingly|seamless|seamlessly|easy|easily|effortless|effortlessly|cutting-edge|state-of-the-art|lightning|best-in-class|world-class|revolutionary|token|tokens)\b/i;
+  const hit = banned.exec(readme);
+  assert.equal(hit, null, hit && `"${hit[0]}" at ${readme.slice(Math.max(0, hit.index - 60), hit.index + 60)}`);
+  assert.ok(!/\/Users\/|\/private\/tmp\/|\/home\/[a-z]/.test(readme), 'a local path');
+  for (const [email] of readme.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)) {
+    assert.ok(email.endsWith('@topolab.app'), email);
+  }
 });
