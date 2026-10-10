@@ -22,8 +22,10 @@
 //!   transport problem) and the bottleneck distance (k-d tree augmenting
 //!   paths over the candidate values), ported from ot-wasm.
 //!
-//! Everything is written from the papers. Filtration values are taken from
-//! the input (cubical) or computed in double precision in GUDHI's order
+//! Everything is written from the papers, except the network simplex pivot
+//! of the Wasserstein distance, which is derived from LEMON 1.3.1 (Boost
+//! Software License 1.0; see `diagram/emd.rs`). Filtration values are taken
+//! from the input (cubical) or computed in double precision in GUDHI's order
 //! (Rips), so the diagrams are bit-identical to GUDHI's.
 //!
 //! Diagrams contain off-diagonal pairs only (`death > birth`); essential

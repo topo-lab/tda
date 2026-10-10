@@ -2,7 +2,7 @@
 
 This page collects every citation this repository actually makes: the
 software `tda-wasm` compiles or vendors, the papers whose algorithms are
-implemented from scratch in `src/geom` and `src/mapper`, and the external
+implemented in `src/geom` and `src/mapper`, and the external
 tools used only to generate or check test fixtures (never shipped in the
 `.wasm`). It exists so that a claim on the README's Features table, in
 `WASM_HONESTY.md`, or in a source-file header can be traced back to its
@@ -90,25 +90,40 @@ Persistence Diagrams*. ACM Journal of Experimental Algorithmics, 22, 1.4.
   its BSD-3-Clause components (`afeff7fd1a0e16e371060dbda03bd6cec230ecd0`)
   computed `computeWassersteinDistance*` by an auction with a relative error
   bound. The exact Wasserstein and bottleneck distances that replaced it are
-  ported from ot-wasm (`rust/tda-core/src/diagram`); the bottleneck search
-  follows this paper's §3 (candidate values, augmenting paths over a k-d
-  tree). Hera's values remain a test oracle only (ot-wasm's fixture).
+  ported from ot-wasm (`rust/tda-core/src/diagram`; the network simplex pivot
+  of the Wasserstein distance is derived from LEMON, below); the bottleneck
+  search follows this paper's §3 (candidate values, augmenting paths over a
+  k-d tree). Hera's values remain a test oracle only (ot-wasm's fixture).
+
+### LEMON (EGRES) — network simplex
+
+LEMON 1.3.1, a C++ graph and optimization library of the Egerváry Research
+Group on Combinatorial Optimization (EGRES), https://lemon.cs.elte.hu/.
+
+- **License:** Boost Software License 1.0 ("Copyright (C) 2003-2013 Egervary
+  Jeno Kombinatorikus Optimalizalasi Kutatocsoport")
+- **Used for:** the network simplex pivot of the exact Wasserstein distance,
+  `rust/tda-core/src/diagram/emd.rs`, a Rust translation of parts of
+  `lemon/network_simplex.h` (class `NetworkSimplex`), ported from ot-wasm.
+  The functions it follows, the notice and the licence text are in
+  `THIRD_PARTY_LICENSES.md`.
 
 ### Lévy, B. — Geogram (Delaunay PSM)
 
 - **License:** BSD-3-Clause
 - **Pinned commit:** `0bcf18b30d828a6840cf573220f88d2fdcf18631`
 - **Source:** https://github.com/BrunoLevy/geogram.psm.Delaunay
-- **Copyright:** Bruno Levy
+- **Copyright:** the compiled sources carry "Copyright (c) 2000-2022 Inria";
+  the PSM repository's `LICENSE` reads "Copyright (c) 2022, Bruno Levy". Both
+  notices are in `THIRD_PARTY_LICENSES.md`.
 - **Used for:** `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
   ("BPOW"/"BPOW2d") weighted regular triangulations and robust predicates,
   backing the weighted alpha complex and the k-fold cover mosaic.
-- *(reference incomplete in source: `THIRD_PARTY_LICENSES.md` credits Geogram
-  only to "Bruno Levy" via the GitHub source repository; no accompanying
-  paper is cited anywhere in this repository, so none is given here beyond
-  the software citation above.)*
+- *(reference incomplete in source: no accompanying paper is cited anywhere
+  in this repository, so none is given here beyond the software citation
+  above.)*
 
-### Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014) — GUDHI — **no longer compiled in**
+### Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014) — GUDHI — **no longer compiled in; one ported file**
 
 Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014). *The Gudhi
 Library: Simplicial Complexes and Persistent Homology*. Mathematical
@@ -123,19 +138,26 @@ Software – ICMS 2014, LNCS 8592, Springer.
   enumeration (`Witness_complex.h`, `Witness_complex/all_faces_in.h`,
   `Active_witness/Active_witness.h`,
   `Active_witness/Active_witness_iterator.h`), farthest-point subsampling
-  (`choose_n_farthest_points.h`), the dimension-0 union-find of
-  `Persistent_cohomology.h` and the lower-star propagation of
-  `Bitmap_cubical_complex_base.h` were transcribed into this package.
-- **Since then:** none of it is in the package. The replacements are this
-  package's own code, written from the papers in part (b): de Silva and
-  Carlsson 2004 with Boissonnat, Guibas and Oudot 2009 (witness), Gonzalez
-  1985 (farthest-point sampling), Edelsbrunner and Harer 2010 (the elder
-  rule), Welzl 1991 (the enclosing-ball value rule of
-  `src/geom/cech_complex.hpp`, the rule `MEB_filtration.h` uses too),
-  Kaczynski, Mischaikow and Mrozek 2004 (cubical boundary), Dey and Hou 2022
-  (zigzag). The alpha complex's filtration algorithm (Edelsbrunner) was
-  reimplemented without CGAL before, from the same function GUDHI computes.
-  GUDHI is a test oracle (part (c)).
+  (`choose_n_farthest_points.h`) and the dimension-0 union-find of
+  `Persistent_cohomology.h` were transcribed into `src/geom/`, and the
+  lower-star propagation of `Bitmap_cubical_complex_base.h` into
+  `rust/tda-core/src/complex/cubical.rs`.
+- **Since then:** one piece is still in the package: farthest-point
+  subsampling, `src/geom/sampling.hpp`, an edited port of
+  `choose_n_farthest_points` (MIT, Copyright (C) 2016 Inria; the notice is in
+  the file and in `THIRD_PARTY_LICENSES.md`), with an exact tie to the
+  smallest index (Gonzalez 1985) since 2026-10-05. The enclosing-ball value
+  rule of `src/geom/cech_complex.hpp` is the rule of GUDHI's
+  `MEB_filtration.h` (`assign_MEB_filtration`), restated from the definition
+  with Welzl 1991 and implemented on this package's own code. The rest are
+  this package's own code, written from the papers in part (b): de Silva and
+  Carlsson 2004 with Boissonnat, Guibas and Oudot 2009 (witness; its face
+  check `facets_present` keeps the design of `all_faces_in`), Edelsbrunner
+  and Harer 2010 (the elder rule), Kaczynski, Mischaikow and Mrozek 2004
+  (cubical boundary), Dey and Hou 2022 (zigzag); the cubical lower-star
+  transcription was deleted. The alpha complex's filtration algorithm
+  (Edelsbrunner) was reimplemented without CGAL before, from the same
+  function GUDHI computes. GUDHI is otherwise a test oracle (part (c)).
 - **Zigzag provenance before 2026-10-05** (the algorithm behind the former
   GUDHI-native `computeZigzagPersistence` / `computeFilteredZigzagPersistence`
   backend): Maria, C., & Oudot, S. Y. (2015). *Zigzag Persistence via
@@ -150,11 +172,12 @@ Software – ICMS 2014, LNCS 8592, Springer.
 
 ## (b) Algorithms implemented from papers in `src/geom` (and `src/mapper`)
 
-One entry per README Features-table row backed by original code following a
-published paper, sorted alphabetically by first author. Entries marked
-**not implemented** are cited in the source only as background or deferred
-future work — they are listed because the repository cites them, not because
-the feature ships.
+One entry per README Features-table row backed by this package's code
+following a published paper, sorted alphabetically by first author (where
+the code derives from another implementation, the entry says so). Entries
+marked **not implemented** are cited in the source only as background or
+deferred future work — they are listed because the repository cites them, not
+because the feature ships.
 
 ### Alvarado, E., Gupta, P., & Krishnamoorthy, B. — Box Filtration
 
@@ -233,11 +256,13 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
 
 - **Feature:** Zigzag Persistence, the only zigzag engine since 2026-10-05
   (`computeZigzagPersistence`, `computeFilteredZigzagPersistence`; the
-  opt-in `*Fast` methods before). Clean-room implementation in
-  `src/geom/zigzag_fast.hpp`: converts the zigzag to one ordinary filtration
-  and reduces it over Z/2 by persistent cohomology. No FastZigzag/FZZ source code
+  opt-in `*Fast` methods before). Implemented in `src/geom/zigzag_fast.hpp`:
+  converts the zigzag to one ordinary filtration and reduces it over Z/2 by
+  persistent cohomology. Written from the CC BY 4.0 paper, after reading
+  Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the read-back follows
+  its value convention, and no code is copied. No FastZigzag/FZZ source code
   was used (its own repository is not redistributable — see
-  `THIRD_PARTY_LICENSES.md`); implemented from the CC BY 4.0 paper text only.
+  `THIRD_PARTY_LICENSES.md`).
 - **Feature:** the zigzag engine of the commutative-ladder module,
   `ladder/tda-ladder/src/zigzag.rs`: the same conversion ported from
   `src/geom/zigzag_fast.hpp` to Rust and extended to GF(p) by signed cone
@@ -349,10 +374,10 @@ Gonzalez, T. F. (1985). *Clustering to minimize the maximum intercluster
 distance*. Theoretical Computer Science 38.
 
 - **Feature:** the landmarks of the Euclidean witness complex,
-  `src/geom/sampling.hpp`: the greedy permutation seeded at index 0, an
-  exact tie to the smallest index, written from this definition since
-  2026-10-05 (a port of GUDHI's `choose_n_farthest_points` before, whose tie
-  rule differed).
+  `src/geom/sampling.hpp`: the greedy permutation seeded at index 0. The
+  code is an edited port of GUDHI 3.11.0's `choose_n_farthest_points` (MIT,
+  see GUDHI in part (a)); since 2026-10-05 an exact tie goes to the smallest
+  index, where GUDHI's slot order decided it.
 
 ### Hiraoka, Y., Nakashima, K., Obayashi, I., & Xu, C. (2023) — Refinement of Interval Approximations for Fully Commutative Quivers
 
@@ -367,10 +392,12 @@ Interval Approximations for Fully Commutative Quivers*.
   inversion (Def 3.25, Rem 3.26), δ̃ and the connected persistence diagram
   (Defs 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3
   Alg 3), the thinning and clique models (§5.2, §5.3.1). Implemented from the
-  paper; its authors' code (commutazzio, RuCPD — GPL-3, depending on FZZ) was
-  not read, installed or run while the engine was written, and none of it is
-  included. commutazzio was run afterwards as an external benchmark
-  comparison (`benchmarks/ladder_commutazzio/`).
+  paper; its authors' code (commutazzio, whose licence statements disagree
+  between MIT and GPL-3.0; RuCPD, GPL-3; both depending on FZZ) was not
+  installed or run while the engine was written, and its source was not read
+  (commutazzio's README and LICENSE were, for licence facts). None of it is
+  included or a dependency. commutazzio was run afterwards as an external
+  benchmark comparison (`benchmarks/ladder_commutazzio/`).
 
 ### Kaczynski, T., Mischaikow, K., & Mrozek, M. (2004) — Computational Homology
 
@@ -452,8 +479,9 @@ Results and New Trends in Computer Science, LNCS 555.
   `src/geom/cech_complex.hpp`. The lemma behind the algorithm (a point
   outside the smallest ball of the others lies on the boundary of the
   smallest ball of all) also justifies the Čech value rule of
-  `detail_cech::simplex_ball`, stated from the definition in
-  `src/geom/cech_complex.hpp` since 2026-10-05. (`src/geom/spheres.hpp` cites
+  `detail_cech::simplex_ball` (the rule of GUDHI's `MEB_filtration.h`),
+  stated from the definition in `src/geom/cech_complex.hpp` since
+  2026-10-05. (`src/geom/spheres.hpp` cites
   it by surname only.)
 
 ---
@@ -471,10 +499,13 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 - **Pinned commit:** `d19c40cea6856c8434ba9fd98e1da5c1d5c0f217`
 - **Source:** https://github.com/a-zeg/ellipsoids
 - **Used for:** the reference implementation accompanying
-  arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck & Žegarac, above). Read
-  for understanding and *run* out of tree by
+  arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck & Žegarac, above). Used
+  only as an external oracle: *run* out of tree by
   `test/native/gen_ellipsoid_fixture.py` to record oracle fixture numbers
-  for the Rips-type ellipsoid complex. No code is copied or redistributed.
+  for the Rips-type ellipsoid complex; its source was read to match its
+  fitting conventions. No code from it is in this repository or
+  redistributed (a test-only helper that followed its
+  `find_intersection_radius` was deleted on 2026-10-10).
 
 ### CGAL ("the former CGAL-backed binary") — GPL
 

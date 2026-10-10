@@ -3,48 +3,79 @@
 The WebAssembly binary distributed with this package
 (`dist/persistent_cohomology.wasm`) is compiled from this package's own C++
 (`src/persistent_cohomology.cpp`, `src/geom/`), the vendored Geogram Delaunay
-PSM (below) and the Rust crates in `rust/` (this package's own code; see "Rust
+PSM (below) and the Rust crates in `rust/` (this package's own code except the
+network simplex pivot, which is derived from LEMON; see "LEMON" and "Rust
 core" below), with Emscripten's runtime libraries and the Rust standard
-library. Nothing else is linked, included or transcribed: no GUDHI, Boost,
-Eigen or CGAL code (GUDHI and Boost since 2026-10-05; `scripts/build_ph.sh`
+library. Nothing else is linked or included: no GUDHI, Boost, Eigen or CGAL
+header is compiled (GUDHI and Boost since 2026-10-05; `scripts/build_ph.sh`
 lists every header the preprocessor reaches and stops on any under `gudhi/` or
-`boost/`). The package source is licensed MIT (see LICENSE). The optional
-commutative-ladder engine is a second binary, `dist/ladder/`.
+`boost/`). One file of `src/geom/` carries code derived from GUDHI:
+`src/geom/sampling.hpp`, an edited port of GUDHI 3.11.0's
+`choose_n_farthest_points` (MIT; see "GUDHI" below). The package source is
+licensed MIT (see LICENSE). The optional commutative-ladder engine is a second
+binary, `dist/ladder/`.
 
-CGAL is no longer used, in any path, and since 2026-10-05 neither is GUDHI
-(see below). The weighted (regular) triangulation comes
+CGAL is no longer used, in any path, and since 2026-10-05 GUDHI is not
+compiled (see below). The weighted (regular) triangulation comes
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech,
 farthest-point-subsampling, weak-witness, Rips-type-ellipsoid,
-ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are original
-code in `src/geom/` (MIT, part of this package). The wing complex is a first
-public implementation of Weng–Zhao 2026 (CC-BY paper; no reference code is
-used). The ellipsoidal Čech complex is written from Giunti–Hill–Ye 2026 (CC-BY
-paper); its reference implementation is unlicensed and was not built — see
-below.
+ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are code in
+`src/geom/` (MIT, part of this package), written for this package except the
+farthest-point subsampling, which is the GUDHI port named above; the Čech
+value rule and the witness complex's face check follow designs of GUDHI's
+(see "GUDHI"). The wing complex is written from Weng–Zhao 2026 (CC-BY paper);
+the authors' code was in an unreleased fork as of 2026-08-31, and no
+reference code is used. The ellipsoidal Čech complex is written from
+Giunti–Hill–Ye 2026 (CC-BY paper); its reference implementation is
+unlicensed and was not built — see below.
 
-## GUDHI — a test oracle, not in the package (removed 2026-10-05)
+## GUDHI — one ported file; otherwise a test oracle (not compiled since 2026-10-05)
 
-- **License:** MIT ("Copyright (c) 2014-2019 The GUDHI developers"; the
-  headers carry "Copyright (C) 2014 Inria"). GUDHI is a project of Inria.
+- **License:** MIT ("Copyright (c) 2014-2019 The GUDHI developers"; each
+  header carries an Inria line such as "Copyright (C) 2016 Inria"). GUDHI is
+  a project of Inria.
 - **Source:** https://gudhi.inria.fr/
+- **Shipped code derived from GUDHI:** `src/geom/sampling.hpp` (in the npm
+  package and compiled into `dist/persistent_cohomology.wasm`), whose
+  `choose_n_farthest_points` is an edited port of GUDHI 3.11.0's
+  `include/gudhi/choose_n_farthest_points.h` (Siargey Kachanovich and Marc
+  Glisse, "Copyright (C) 2016 Inria"): the same `dist_to_L` and
+  `final_size`, the same opening sequence and the same swap-remove table of
+  the points not chosen yet. Since 2026-10-05 an exact tie goes to the
+  smallest index, and the distance update and the search for the farthest
+  point are one pass over coordinates kept per axis. The file carries GUDHI's
+  notice; the licence text is reproduced below. No other shipped file is
+  ported from GUDHI; the designs of GUDHI's that shipped code follows are
+  listed next.
+- **Designs followed, code written here:** the value rule of the Čech and
+  Delaunay–Čech builders (`src/geom/cech_complex.hpp`, `detail_cech`) is the
+  rule of GUDHI's `assign_MEB_filtration` (`include/gudhi/MEB_filtration.h`):
+  a simplex takes the enclosing ball of the first facet whose ball contains
+  the omitted vertex, else computes its own; here on this package's own
+  enclosing-ball code. The weak witness enumeration
+  (`src/geom/witness_complex.hpp`) is written from the definitions, and its
+  `facets_present` keeps the design of GUDHI's `all_faces_in` (every facet
+  looked up, the largest facet value kept); it yields the same simplices and
+  values as the transcription it replaced, emitted in another order.
 - **Until 2026-10-05** the module compiled GUDHI 3.11.0's simplex tree,
   persistent cohomology, bitmap cubical complex and zigzag persistence (and,
   before the flat API of the same day, its Rips complex and distance
-  functions), with the Boost headers they include, and `src/geom/` carried
+  functions), with the Boost headers they include. `src/geom/` carried
   transcriptions of its weak witness enumeration (`Witness_complex.h`,
   `all_faces_in.h`, `Active_witness*.h`), farthest-point subsampling
-  (`choose_n_farthest_points.h`), the dimension-0 union-find of
-  `Persistent_cohomology.h` and the lower-star propagation of
-  `Bitmap_cubical_complex_base.h`. GUDHI's licence text was reproduced here
-  for them.
-- **Since then** none of it ships: the builders hand their complexes to the
-  Rust core (`rust/tda-core/src/complex/`), persistence of every complex,
-  cubical grid and raw pair export is this package's reducer
+  (`choose_n_farthest_points.h`) and the dimension-0 union-find of
+  `Persistent_cohomology.h`, and `rust/tda-core/src/complex/cubical.rs` a
+  transcription of the lower-star propagation of
+  `Bitmap_cubical_complex_base.h` (`impose_lower_star_filtration`).
+- **Since then** the builders hand their complexes to the Rust core
+  (`rust/tda-core/src/complex/`), persistence of every complex, cubical grid
+  and raw pair export is this package's reducer
   (`src/geom/twist_persistence.hpp`), zigzag is the FastZigzag conversion
-  (`src/geom/zigzag_fast.hpp`), and the four transcriptions, and the
-  enclosing-ball value rule of `src/geom/cech_complex.hpp`, are written from
-  their definitions (each file says which). No file of the npm package
-  contains GUDHI code, so GUDHI's licence text is no longer needed here.
+  (`src/geom/zigzag_fast.hpp`), the witness enumeration and the dimension-0
+  union-find are written from their definitions, and the cubical lower-star
+  transcription was deleted (2026-10-05; a cell's value is now the minimum of
+  its top cells in the IEEE total order). Farthest-point subsampling is the
+  edited port above.
   Conventions kept for compatibility are not code: the bitmap numbering of
   cubical cells, the simplex-tree order of the weighted alpha and
   Delaunay–Čech output, the coefficient-field limit and messages of
@@ -54,7 +85,7 @@ below.
   GUDHI 3.11.0's C++ headers in three native tests
   (`test/native/test_tree_persistence.cpp`, `test_alpha_persistence.cpp`,
   `test_cubical_axes.cpp`), which skip where they are not installed, as in CI.
-  The one repository file derived from GUDHI code, the frozen witness
+  The other repository file derived from GUDHI code, the frozen witness
   reference `test/native/witness_reference.hpp` (the pre-rewrite builder that
   `test/native/test_witness_fast.cpp` compares against), carries GUDHI's MIT
   notice itself and is not in the npm package.
@@ -65,13 +96,47 @@ below.
 - This package is independent of the GUDHI project and is not affiliated with
   or endorsed by the GUDHI team.
 
+GUDHI 3.11.0 `LICENSE`, reproduced in full (it applies to the port in
+`src/geom/sampling.hpp`, whose source header carries "Copyright (C) 2016
+Inria"):
+
+```text
+MIT License
+
+Copyright (c) 2014-2019 The GUDHI developers.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Geogram (Delaunay PSM)
 
 - **License:** BSD-3-Clause
 - **Source:** https://github.com/BrunoLevy/geogram.psm.Delaunay
-- **Copyright:** Bruno Levy
+- **Copyright:** the compiled sources (`Delaunay_psm.cpp`, `Delaunay_psm.h`)
+  carry "Copyright (c) 2000-2022 Inria" with a non-endorsement clause naming
+  the ALICE Project-Team, reproduced below; the PSM repository's `LICENSE`
+  file reads "Copyright (c) 2022, Bruno Levy".
 - **Pinned commit:** `0bcf18b30d828a6840cf573220f88d2fdcf18631`
-- **License record:** `third_party/geogram_delaunay/LICENSE`
+- **License record:** `third_party/geogram_delaunay/LICENSE` (the PSM
+  repository's licence file) and the notice below (the one in the compiled
+  sources). Both ship with the npm package and the release bundle, as BSD-3
+  requires for the binary.
 - **Components used:** `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
   ("BPOW" / "BPOW2d") weighted regular triangulations and the bundled robust
   predicates, backing the weighted alpha complex.
@@ -80,6 +145,134 @@ below.
   `GEO::Numeric::random_reset()` copies a pristine engine state), marked
   `tda-wasm patch` and listed in `third_party/geogram_delaunay/README.md`.
 
+The notice at the head of `Delaunay_psm.cpp` and `Delaunay_psm.h`:
+
+```text
+Copyright (c) 2000-2022 Inria
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice,
+this list of conditions and the following disclaimer.
+* Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+* Neither the name of the ALICE Project-Team nor the names of its
+contributors may be used to endorse or promote products derived from this
+software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+Contact: Bruno Levy
+
+   https://www.inria.fr/fr/bruno-levy
+
+   Inria,
+   Domaine de Voluceau,
+   78150 Le Chesnay - Rocquencourt
+   FRANCE
+```
+
+
+## LEMON — the network simplex pivot of the Rust core (Boost Software License 1.0)
+
+Source: LEMON 1.3.1, `lemon/network_simplex.h`, class `NetworkSimplex`
+(<https://lemon.cs.elte.hu/>). The network simplex in
+`rust/tda-core/src/diagram/emd.rs`, behind `computeWassersteinDistance*`, was
+ported from ot-wasm (commit `d7a97ba`, `crates/ot-core/src/emd.rs`), whose
+pivot is a Rust translation of that class. The functions of `NetworkSimplex`
+in `emd.rs` that follow it:
+
+| `emd.rs` | LEMON 1.3.1 `NetworkSimplex` |
+|---|---|
+| `init` (artificial root, one artificial arc per node, `art_cost`) | the equal-supply branch of `init` (`ART_COST`) |
+| `find_entering_arc`, `find_entering_arc_exact` (scan order, block size `max(√arcs, 10)`, restart at `next_arc`) | `BlockSearchPivotRule::findEnteringArc` |
+| `find_join_node` | `findJoinNode` |
+| `find_leaving_arc` | `findLeavingArc`, specialised to uncapacitated arcs |
+| `change_flow`, `exchange_arcs` | `changeFlow` |
+| `update_tree_structure` | `updateTreeStructure` |
+| `update_potential` | `updatePotential` |
+| `pivot`, `run` | the pivot loop and the feasibility check of `start` |
+| tree arrays `parent`, `pred`, `pred_dir`, `thread`, `rev_thread`, `succ_num`, `last_succ`, `dirty_revs`; `STATE_TREE`, `STATE_LOWER`, `DIR_UP`, `DIR_DOWN` | `_parent`, `_pred`, `_pred_dir`, `_thread`, `_rev_thread`, `_succ_num`, `_last_succ`, `_dirty_revs`; the same constants |
+
+Not taken from LEMON: the pricing copy of the costs and the row-segment
+minimum of `find_entering_arc`, the qualification rule of
+`find_entering_arc_exact`, `recompute_potentials` and `run_exact`, the
+diagonal-matching start (`init_diagonal`) and the pruned arcs of
+`diagonal_matching`, `check_invariants`, `extract`, and the LP-duality
+certificate `verify`.
+
+`emd.rs` is not in the npm package, and the `.wasm` is object code, for which
+BSL-1.0 does not require the notice; the package stays MIT. The notice and
+the licence text are reproduced here anyway, and the crate `tda-core` is
+licensed `MIT AND BSL-1.0`.
+
+The notice of `lemon/network_simplex.h`:
+
+```text
+This file is a part of LEMON, a generic C++ optimization library.
+
+Copyright (C) 2003-2013
+Egervary Jeno Kombinatorikus Optimalizalasi Kutatocsoport
+(Egervary Research Group on Combinatorial Optimization, EGRES).
+
+Permission to use, modify and distribute this software is granted
+provided that this copyright notice appears in all copies. For
+precise terms see the accompanying LICENSE file.
+
+This software is provided "AS IS" with no warranty of any kind,
+express or implied, and with no claim as to its suitability for any
+purpose.
+```
+
+The accompanying LICENSE file of LEMON 1.3.1:
+
+```text
+LEMON code without an explicit copyright notice is covered by the following
+copyright/license.
+
+Copyright (C) 2003-2012 Egervary Jeno Kombinatorikus Optimalizalasi
+Kutatocsoport (Egervary Combinatorial Optimization Research Group,
+EGRES).
+
+===========================================================================
+Boost Software License, Version 1.0
+===========================================================================
+
+Permission is hereby granted, free of charge, to any person or organization
+obtaining a copy of the software and accompanying documentation covered by
+this license (the "Software") to use, reproduce, display, distribute,
+execute, and transmit the Software, and to prepare derivative works of the
+Software, and to permit third-parties to whom the Software is furnished to
+do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including
+the above license grant, this restriction and the following disclaimer,
+must be included in all copies of the Software, in whole or in part, and
+all derivative works of the Software, unless such copies or derivative
+works are solely in the form of machine-executable object code generated by
+a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
+FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
 
 ## Ripser — no longer vendored (removed 2026-10-05)
 
@@ -98,9 +291,10 @@ oracle only (`test/fixtures/rips_representatives/ripser_py.json`).
 
 ## Not vendored: ellipsoid-complex reference implementations
 
-None of the following ships in the `.wasm`, is redistributed, or is transcribed
-into this repo. They are recorded here because they were consulted, because two
-of them are run out of tree to generate test-fixture data
+None of the following ships in the `.wasm` or is redistributed, and no code
+from any of them is in this repository. They are recorded here because they
+were consulted, because two of them are run out of tree to generate
+test-fixture data
 (`test/native/gen_ellipsoid_fixture.py`), because one was evaluated for
 vendoring and rejected, and because the third could not be used at all — its
 licence position is the reason, and recording that is the point.
@@ -153,11 +347,21 @@ licence position is the reason, and recording that is the point.
 - **Pinned commit:** `d19c40cea6856c8434ba9fd98e1da5c1d5c0f217`
 - **What it is:** the reference implementation accompanying arXiv:2408.11450, the
   paper `src/geom/ellipsoid_complex.hpp` implements.
-- **How it is used:** read for understanding, and *run* out of tree to record
-  fixture numbers. Algorithms are not copyrightable; our implementation is
-  written from the paper, with the paper's propositions cited at each step. No
-  line of it is copied, and nothing from it is redistributed here — the recorded
-  fixture values are measurements of a computation, not its code.
+- **How it is used:** only as an external oracle. It is *run* out of tree by
+  `test/native/gen_ellipsoid_fixture.py` to record fixture numbers (the shape
+  matrices `sigma` and the births `filtration_a` in
+  `test/native/ellipsoid_fixture.hpp`); the recorded values are measurements of
+  a computation, not its code. Its source was read to match its fitting
+  conventions (the neighbourhood counts the point itself, the long axis
+  normalized to 1, the `1e-4` floor on the semi-axes, every axis 1 for a
+  degenerate neighbourhood, the factor 2 to the Rips scale), so that the
+  numbers are comparable.
+  `src/geom/ellipsoid_complex.hpp` is written from the paper, with the paper's
+  propositions cited at each step, and contains no code from this repository.
+  A test-only helper, `ellipsoid_pair_birth_gh12`, followed its
+  `find_intersection_radius` statement by statement; it was deleted on
+  2026-10-10, and the test that used it now checks the K-function's sign
+  change at the solver's enclosure instead.
 - **Reproducing the fixtures** needs a local clone at that commit; the steps are
   in the header of `test/native/gen_ellipsoid_fixture.py`. Fixture regeneration
   is a maintainer task, not part of `npm test` or CI.
@@ -191,8 +395,9 @@ licence position is the reason, and recording that is the point.
 
 `computeZigzagPersistence` and `computeFilteredZigzagPersistence`
 (`src/geom/zigzag_fast.hpp`; until 2026-10-05 the opt-in `*Fast` twins of
-GUDHI's engine) are a clean-room implementation of the FastZigzag conversion
-from its published paper. Nothing
+GUDHI's engine) implement the FastZigzag conversion, written from the paper
+(Dey–Hou) after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the
+read-back follows its value convention, and no code is copied. Nothing
 below ships in the `.wasm`, is redistributed, or is transcribed into this repo.
 They are recorded here because the decision of which route to take was made
 against them, and because one of them cannot be used at all.
@@ -250,9 +455,14 @@ complex, the box filtration and the volume-optimal cycles.
   4. **Amount of foreign code.** The two useful headers plus the reducer are
      ~1058 lines, against 400 lines of our own that fit our types exactly and
      that the whole differential harness can hold to account.
-- **How it was used:** read as prior art. Nothing is copied from it, and the
-  read-back rule in `src/geom/zigzag_fast.hpp` was verified against GUDHI's
-  documented example and a Betti-number oracle, not against Dionysus.
+- **How it was used:** `zigzag-cone.h` was read as prior art before
+  `src/geom/zigzag_fast.hpp` was written from the paper; the read-back
+  follows its value convention, and no code is copied from it. The
+  read-back rule was verified against GUDHI's documented example and a
+  Betti-number oracle, and since 2026-10-04 also against the output of
+  Dionysus 2.2.3's `zigzag_homology_persistence` on 24 sequences with
+  removals and reinsertions (`test/fixtures/python_zigzag.json`, recorded out
+  of tree; `test/python_zigzag.test.mjs`).
 
 ### FZZ / FastZigzag (Dey and Hou) — NO LICENCE, must not be used
 
@@ -293,16 +503,21 @@ rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
 
 ## Not vendored: commutative ladder reference implementations
 
-- **commutazzio** (github.com/CommutativeGrid/commutazzio) — GPL-3.0, and it
-  calls FZZ/fzzpy.
+- **commutazzio** (github.com/CommutativeGrid/commutazzio) — its licence
+  statements disagree: `setup.py` and the MIT notice at the head of `LICENSE`
+  say MIT; the README and the GPL-3.0 text that makes up the rest of
+  `LICENSE` say GPL-3.0. It calls FZZ/fzzpy.
 - **RuCPD** (bitbucket tda-homcloud/rucpd) — GPL-3.0-or-later, submodules FZZ.
 - **FZZ / fzzpy** — academic research use only (see above).
 
 None of them is a dependency, and no code from any of them is included in
-this repository. None was read, installed or run while `ladder/` was
-written: the engine is written from arXiv:2310.03649, arXiv:1404.7588,
-arXiv:2111.15058 and arXiv:2204.11080, and its oracles are this package's own
-(dense linear algebra, Hom dimensions, the Rips engine for the row diagrams).
+this repository. None was installed or run while `ladder/` was written, and
+no source of any of them was read; of commutazzio, the README and `LICENSE`
+were read for the licence facts above. The engine is written from
+arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and arXiv:2204.11080 (its
+zigzag conversion is ported from `src/geom/zigzag_fast.hpp`, above), and its
+oracles are this package's own (dense linear algebra, Hom dimensions, the
+Rips engine for the row diagrams).
 
 commutazzio was then run as an external benchmark comparison
 (`benchmarks/ladder_commutazzio/`, 2026-10-05): commutazzio 0.5.2, with
@@ -336,25 +551,27 @@ RuCPD was not installed or run.
   `test/fixtures/delaunay_cech/gudhi_oracle.json`, the external check of the
   Delaunay–Čech complex. `src/geom/delaunay_cech.hpp` builds on this
   package's own Geogram path and enclosing-ball code; its value rule is the
-  enclosing-ball rule stated and justified from the definition in
-  `src/geom/cech_complex.hpp` (the rule GUDHI's `MEB_filtration.h` uses
-  too). Only the generated numerical data is committed, and data produced by
-  a program is not a derivative work of that program.
+  rule of GUDHI's C++ `assign_MEB_filtration` (`MEB_filtration.h`, MIT),
+  stated and justified from the definition in `src/geom/cech_complex.hpp`.
+  Only the generated numerical data is committed, and data produced by a
+  program is not a derivative work of that program.
 
 ## Rust core (linked into `dist/persistent_cohomology.wasm`)
 
 - **Own code:** `rust/tda-core` (Rips persistence and its representative
   cycles and cocycles, cubical persistence, exact diagram distances) and
-  `rust/tda-core-c` (its C ABI for the Emscripten module), MIT,
-  part of this package. Neither has runtime dependencies (`tda-core` uses
+  `rust/tda-core-c` (its C ABI for the Emscripten module), part of this
+  package. `tda-core-c` is MIT; `tda-core` is `MIT AND BSL-1.0`, because the
+  network simplex pivot in `rust/tda-core/src/diagram/emd.rs` is derived from
+  LEMON (see "LEMON" above). Neither has runtime dependencies (`tda-core` uses
   `serde_json` in its tests only). The algorithms are written from the papers
   cited in the module docs (Bauer's Ripser paper, de Silva–Morozov–
   Vejdemo-Johansson for the cohomology/homology duality the representative
   cycles rest on, Boissonnat–Pritam and
   Glisse–Pritam for edge collapse, union-find with Alexander duality for
-  cubical complexes, the network simplex and Kerber–Morozov–Nigmetov for the
-  diagram distances); the diagram distances are ported from ot-wasm
-  (Topolab's own, MIT). No code from GPL, LGPL, AGPL or academic-only
+  cubical complexes, Kerber–Morozov–Nigmetov for the bottleneck distance),
+  except that pivot; the diagram distances are ported from ot-wasm
+  (Topolab's own). No code from GPL, LGPL, AGPL or academic-only
   implementations (PHAT, CubicalRipser, giotto-ph, HomCloud, FZZ) was read or
   used. GUDHI, POT, Hera, ripser.py and CubicalRipser are used only as
   black-box test oracles.

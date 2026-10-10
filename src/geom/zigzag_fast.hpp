@@ -1,18 +1,21 @@
 // Fast zigzag persistence by conversion to a standard (non-zigzag) filtration.
 //
-// Clean-room implementation of the FastZigzag conversion of
+// The FastZigzag conversion of
 //
 //   Tamal K. Dey and Tao Hou, "Fast Computation of Zigzag Persistence",
 //   ESA 2022, LIPIcs vol. 244, 43:1-43:15, DOI 10.4230/LIPIcs.ESA.2022.43,
 //   arXiv:2204.11080 (the paper is CC BY 4.0; the authors' own FZZ code is
-//   not redistributable and was not consulted -- see docs/ZIGZAG_BACKEND.md).
+//   not redistributable and was not consulted -- see docs/ZIGZAG_BACKEND.md),
 //
-// written against this package's own zigzag input contract (cells identified
-// by integer ids, boundaries given explicitly) rather than against vertex
-// sets. Nothing here is copied from FZZ, from Dionysus, or from any other
-// implementation; the classification of the four interval types in
-// `read_back_pair` below was derived from the paper and verified against
-// GUDHI's own documented example (see test/native/test_zigzag_fast.cpp).
+// written from the paper, after reading Dionysus 2's zigzag-cone.h (BSD-3)
+// as prior art, against this package's own zigzag input contract (cells
+// identified by integer ids, boundaries given explicitly) rather than against
+// vertex sets. The read-back follows zigzag-cone.h's value convention; no
+// code is copied from it, from FZZ or from any other implementation. The
+// classification of the four interval types in the read-back loop of
+// `compute` below was verified against GUDHI's own documented example (see
+// test/native/test_zigzag_fast.cpp) and against Dionysus 2's zigzag output
+// (test/python_zigzag.test.mjs).
 //
 // -------------------------------------------------------------------------
 // WHAT THE CONVERSION IS
@@ -75,7 +78,7 @@
 // needs 74-1228 column additions per column in homology (docs/ZIGZAG_BACKEND.md)
 // is never reduced in cohomology.
 //
-// Step 4 -- READ BACK. See `read_back_pair`.
+// Step 4 -- READ BACK. See the rule below and the loop in `compute`.
 //
 // -------------------------------------------------------------------------
 // THE READ-BACK RULE

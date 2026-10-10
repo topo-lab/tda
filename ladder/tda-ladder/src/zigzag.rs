@@ -2,9 +2,11 @@
 //!
 //! This is the FastZigzag conversion of Dey and Hou, "Fast Computation of
 //! Zigzag Persistence", ESA 2022, arXiv:2204.11080 (§3), ported from this
-//! package's own clean-room C++ (`src/geom/zigzag_fast.hpp`, Z/2 only) to
-//! Rust and extended to GF(p) by carrying orientation signs. No other
-//! implementation was consulted.
+//! package's own C++ (`src/geom/zigzag_fast.hpp`, Z/2 only) to Rust and
+//! extended to GF(p) by carrying orientation signs. That C++ was written from
+//! the paper after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior
+//! art; its read-back follows that header's value convention, and no code is
+//! copied.
 //!
 //! Input: a sequence of operations on cells of a fixed simplicial complex,
 //! `∅ = K_0 ↔ K_1 ↔ … ↔ K_m`, where operation `t` turns `K_t` into `K_{t+1}`

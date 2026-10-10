@@ -1,6 +1,6 @@
 # tda-wasm
 
-Topological data analysis in WebAssembly for the browser and Node.js: **selected** algorithms in this package's own C++ (`src/geom`, with the vendored Geogram triangulator) and its Rust persistence core, linked into one module. See the Features table for what is compiled. No GUDHI code is in the module (since 2026-10-05); GUDHI, like ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the tests compare against.
+Topological data analysis in WebAssembly for the browser and Node.js: **selected** algorithms in this package's own C++ (`src/geom`, with the vendored Geogram triangulator) and its Rust persistence core, linked into one module. See the Features table for what is compiled. No GUDHI header is compiled into the module (since 2026-10-05); one source file, `src/geom/sampling.hpp`, is an edited port of GUDHI's farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the tests compare against.
 
 > **Note:** This package is independent of GUDHI, a project of [Inria](https://gudhi.inria.fr/), and is not affiliated with or endorsed by the GUDHI team. The main class keeps its historical name, `GudhiPersistentCohomology`. Licensed **MIT** (see [License](#license)).
 
@@ -551,7 +551,7 @@ Other limits worth knowing:
 
 ### Euclidean Witness Complex
 
-*Weak* (relaxed) witness complex only, written from the definitions (de Silva and Carlsson 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; they are stated at the top of `src/geom/witness_complex.hpp`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index) — not random, so the same input always produces the same landmark set. GUDHI's `choose_n_farthest_points`, used until 2026-10-05, broke exact ties by its own slot order, so grids and repeated points can get other landmarks than they did. Vertex ids in the result index into the internally chosen landmark subset (in farthest-point selection order), not into the original `points` array.
+*Weak* (relaxed) witness complex only, written from the definitions (de Silva and Carlsson 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; they are stated at the top of `src/geom/witness_complex.hpp`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index) — not random, so the same input always produces the same landmark set. The sampler is an edited port of GUDHI's `choose_n_farthest_points`, which breaks exact ties by its own slot order, as this package did until 2026-10-05, so grids and repeated points can get other landmarks than they did. Vertex ids in the result index into the internally chosen landmark subset (in farthest-point selection order), not into the original `points` array.
 
 ```typescript
 // numLandmarks landmarks are sampled from points via farthest-point sampling
@@ -709,9 +709,10 @@ const cubical3D = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
 
 For a 2D **vertex lower-star filtration (V-filtration)**, use the separate
 method below. Its input values belong to grid vertices; every edge and square
-enters at the maximum value of its incident vertices. The implementation is an
-original C++17 primal/planar-dual union-find implementation over F₂, compiled
-to WebAssembly. It returns positive-length H₀ and H₁ intervals and the
+enters at the maximum value of its incident vertices. The implementation is
+the Rust core's primal/planar-dual union-find over F₂ (Le Breton,
+arXiv:2606.04801, §§3.1 and 4.1; a C++17 one in `src/geom` until 2026-10-05),
+compiled into the module. It returns positive-length H₀ and H₁ intervals and the
 essential H₀ interval; zero-length intervals are omitted.
 
 ```typescript
@@ -2742,12 +2743,17 @@ linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
 weighted triangulation now comes from the BSD-licensed Geogram Delaunay PSM,
 and the remaining geometry (min enclosing balls, alpha filtration values,
 Čech complex, 2D wing complex, bottleneck distance, farthest-point
-subsampling and the weak witness complex) is original MIT code in `src/geom/`. No CGAL header is
-included or compiled. Since 2026-10-05 no GUDHI code is either: the simplex
-tree, persistent cohomology, bitmap cubical complex and zigzag persistence
-GUDHI provided are replaced by this package's C++ and Rust core, and the
-pieces once transcribed from GUDHI (the weak witness enumeration, farthest-point
-sampling, the dimension-0 union-find, the enclosing-ball value rule, the
-cubical lower-star propagation) are rewritten from their definitions. Full
-attribution for all bundled libraries is in
-[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+subsampling and the weak witness complex) is MIT code in `src/geom/`. No CGAL
+header is included or compiled. Since 2026-10-05 no GUDHI header is either:
+the simplex tree, persistent cohomology, bitmap cubical complex and zigzag
+persistence GUDHI provided are replaced by this package's C++ and Rust core.
+Of the pieces once transcribed from GUDHI, the weak witness enumeration and
+the dimension-0 union-find are rewritten from their definitions and the
+cubical lower-star propagation is gone; farthest-point sampling
+(`src/geom/sampling.hpp`) is still an edited port of GUDHI 3.11.0's
+`choose_n_farthest_points` (MIT, Copyright (C) 2016 Inria; the notice is in
+the file), and the enclosing-ball value rule of the Čech builders is GUDHI's
+`MEB_filtration.h` rule implemented on this package's own code. The network
+simplex pivot of the Rust core's Wasserstein distance is derived from LEMON
+1.3.1 (Boost Software License 1.0). Full attribution for all bundled
+libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

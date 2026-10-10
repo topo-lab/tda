@@ -3,7 +3,8 @@ name = "tda-core"
 description = "Vietoris-Rips and cubical persistent homology and exact persistence-diagram distances (pure Rust, no runtime dependencies)"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+# src/diagram/emd.rs holds code derived from LEMON (Boost Software License 1.0).
+license = "MIT AND BSL-1.0"
 repository.workspace = true
 authors.workspace = true
 rust-version.workspace = true

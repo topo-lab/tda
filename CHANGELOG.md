@@ -4,6 +4,46 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: provenance notices and statements (2026-10-10)
+
+- **Deleted `ellipsoid_pair_birth_gh12`** (`src/geom/ellipsoid_complex.hpp`,
+  test-only, never in the module). It followed `find_intersection_radius` of
+  `a-zeg/ellipsoids`, which has no licence, statement by statement (the same
+  defaults, the same bracket, the last probe returned); the early exit of
+  `ellipsoid_min_k` served only it and is gone too. The one test that used it,
+  `pair_birth_enclosure_is_certified_and_tight`, now checks the definition:
+  the K-function is negative 1e-6 relative below the certified enclosure and
+  non-negative 1e-6 relative above it. The reference stays an external
+  oracle: its numbers, recorded by running it out of tree, are unchanged in
+  `test/native/ellipsoid_fixture.hpp`.
+- **LEMON:** the network simplex pivot of the Wasserstein distance
+  (`rust/tda-core/src/diagram/emd.rs`, ported from ot-wasm) is a Rust
+  translation of LEMON 1.3.1's `NetworkSimplex` (Boost Software License 1.0);
+  its header said it was not. The file names the functions that follow
+  LEMON, THIRD_PARTY_LICENSES.md carries LEMON's notice and licence text, and
+  the crate `tda-core` is licensed `MIT AND BSL-1.0`. The npm package stays
+  MIT (`emd.rs` is not in it, and BSL-1.0 does not require its notice with
+  object code).
+- **GUDHI:** `src/geom/sampling.hpp` is still an edited port of GUDHI
+  3.11.0's `choose_n_farthest_points` (MIT, Copyright (C) 2016 Inria), with
+  ties to the smallest index since 2026-10-05. The file carries GUDHI's notice
+  again, and THIRD_PARTY_LICENSES.md GUDHI's licence. The Čech value rule is
+  credited to GUDHI's `MEB_filtration.h` and the witness complex's face check
+  to `all_faces_in`; "no GUDHI code" statements now say that no GUDHI header
+  is compiled and one file is a port.
+- **Geogram:** THIRD_PARTY_LICENSES.md, which ships in the npm package and in
+  the release bundle, reproduces the Inria notice of the compiled PSM sources
+  (BSD-3 asks for it with the binary); the vendored LICENSE is the PSM
+  repository's (Bruno Levy). `test/audit_regressions.test.mjs` checks that the
+  packed notice file carries the Inria, GUDHI and LEMON texts.
+- **Wording:** the zigzag conversion is described as written from the Dey–Hou
+  paper after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art,
+  instead of "clean-room"; commutazzio's licence statements are given as they
+  are (MIT in `setup.py` and at the head of `LICENSE`, GPL-3.0 in the README
+  and the rest of `LICENSE`). The 46337 field limit is documented as GUDHI's
+  compatibility limit (the arithmetic is 64-bit), and the zigzag read-back as
+  the loop in `compute`.
+
 ### Changed: repository prepared for publication (2026-10-10)
 
 - `package.json`: `"private": true` until the package is published (it
@@ -198,7 +238,7 @@ integrate/engine-2026-10 (33d94e62), every GUDHI or Boost use it compiled:
 | `Bitmap_cubical_complex` | the same N-D cubical grids | the Rust core's cells (`cubical_cells`, already behind `computeCubicalComplex*`) |
 | `Zigzag_persistence`, `Filtered_zigzag_persistence_with_storage` (and a `BOOST_VERSION` override) | `computeZigzagPersistence`, `computeFilteredZigzagPersistence` | the FastZigzag conversion (`src/geom/zigzag_fast.hpp`, the former opt-in `*Fast` path), now reduced by persistent cohomology; the `*Fast` twins are folded in |
 | Boost (through GUDHI's headers) | everything above | nothing |
-| transcriptions in `src/geom` and `rust/` | the weak witness enumeration (`Witness_complex.h`, `all_faces_in.h`, `Active_witness*.h`), farthest-point sampling (`choose_n_farthest_points.h`), the dimension-0 union-find and its pair order (`Persistent_cohomology.h`), the enclosing-ball value rule (`MEB_filtration.h`), the cubical lower-star propagation for the sign of a zero (`Bitmap_cubical_complex_base.h`) | written from their definitions: de Silva–Carlsson 2004 with Boissonnat–Guibas–Oudot 2009, Gonzalez 1985, Edelsbrunner–Harer (the elder rule), the definition of the smallest enclosing ball with Welzl's lemma (same arithmetic, the same values), and the IEEE total-order minimum |
+| transcriptions in `src/geom` and `rust/` | the weak witness enumeration (`Witness_complex.h`, `all_faces_in.h`, `Active_witness*.h`), farthest-point sampling (`choose_n_farthest_points.h`), the dimension-0 union-find and its pair order (`Persistent_cohomology.h`), the enclosing-ball value rule (`MEB_filtration.h`), the cubical lower-star propagation for the sign of a zero (`Bitmap_cubical_complex_base.h`) | the witness enumeration, the union-find and the cubical cell values written from their definitions: de Silva–Carlsson 2004 with Boissonnat–Guibas–Oudot 2009 (the face check still the design of `all_faces_in`), Edelsbrunner–Harer (the elder rule), and the IEEE total-order minimum (the cubical transcription was in `rust/tda-core/src/complex/cubical.rs` and is deleted); the enclosing-ball rule restated from the definition of the smallest enclosing ball with Welzl's lemma (still `MEB_filtration.h`'s rule, same arithmetic, the same values); farthest-point sampling still an edited port of `choose_n_farthest_points` with ties to the smallest index (Gonzalez 1985), its GUDHI notice restored on 2026-10-10 |
 | build and CI | `GUDHI_INCLUDE_DIR` / `BOOST_INCLUDE_DIR` / `EIGEN_INCLUDE_DIR` detection, header staging and `-I`, `apt install libboost-dev`, the GUDHI 3.11.0 tarball, `gudhi_version` in `build_info.json`, GUDHI's licence text | gone; `scripts/build_ph.sh` lists every header the preprocessor reaches (`em++ -M`: 1,009 paths, all in Emscripten's sysroot, Clang's builtins, `src/geom` and Geogram) and stops on any under `gudhi/` or `boost/`; `test/package_smoke.test.mjs` checks the packed `.wasm` and sources |
 
 Conventions kept for compatibility are not code and stay: the bitmap numbering
@@ -1263,8 +1303,10 @@ running.
     that solver (moved from the native suite to
     `test/fixtures/diagram_distances/cgal_bottleneck.json`).
   - `computeWassersteinDistance(ForDimension)`: exact, ported from ot-wasm
-    (network simplex on the diagonal-augmented transport problem), instead of
-    Hera's auction. Checked against GUDHI 3.12 + POT's exact solver (ot-wasm's
+    (network simplex on the diagonal-augmented transport problem; its pivot
+    is derived from LEMON 1.3.1's `NetworkSimplex`, BSL-1.0, notice in
+    THIRD_PARTY_LICENSES.md since 2026-10-10), instead of Hera's auction.
+    Checked against GUDHI 3.12 + POT's exact solver (ot-wasm's
     fixture, `test/fixtures/diagram_distances/persistence.json`, 1e-12
     relative), SciPy's assignment solver (1e-12) and a brute force.
   - `computeWeightedAlphaPipeline(points, undefined, p, { withSimplices: true })`
@@ -1632,9 +1674,11 @@ Pre-production audit of 2026-09-26; each item is pinned by
   `compute_pairs()` in the vendored `ripser.cpp` are byte-identical and
   `test/ripser_differential.test.mjs` passes untouched.
 - **Second zigzag backend, opt-in: `computeZigzagPersistenceFast` and
-  `computeFilteredZigzagPersistenceFast`.** A clean-room implementation of the
+  `computeFilteredZigzagPersistenceFast`.** An implementation of the
   FastZigzag conversion (Dey and Hou, ESA 2022, arXiv:2204.11080, CC BY 4.0) in
-  `src/geom/zigzag_fast.hpp`: the zigzag is made non-repetitive, converted to
+  `src/geom/zigzag_fast.hpp`, written from the paper after reading Dionysus 2's
+  `zigzag-cone.h` (BSD-3) as prior art (the read-back follows its value
+  convention; no code copied): the zigzag is made non-repetitive, converted to
   one ordinary filtration of the cone over it, reduced over Z/2 with the
   Chen-Kerber twist, and read back as zigzag bars in the caller's own operation
   indices. Same input contract and same output shape as the shipped GUDHI pair,
@@ -2033,9 +2077,10 @@ Pre-production audit of 2026-09-26; each item is pinned by
   a *certified* relative error on the radius, read off a two-sided enclosure
   (secant below, tangent above) that concavity supplies for free.
 
-  The K-function and the reference-shaped nested bisection are implemented too,
-  in the joint eigenbasis of the shape pair, as an independent second opinion for
-  differential tests and for the fixture verifier. They are not the shipped path.
+  The K-function is implemented too, in the joint eigenbasis of the shape pair,
+  as the verifier of the tests; it is not the shipped path. (A nested bisection
+  that followed the reference's `find_intersection_radius` was added beside it
+  for one differential test and deleted on 2026-10-10.)
 - Candidate pairs are pruned by a rigorous lower bound on the birth from the
   projection-support argument, which reduces exactly to the Rips condition for
   balls. With a cutoff it skips most solves outright: at 300 points in 3D,
@@ -2095,9 +2140,11 @@ Pre-production audit of 2026-09-26; each item is pinned by
   fitting is plain arithmetic and is where a convention mismatch would hide.
 - **Nothing is vendored.** `t-uda/ellphi` is MIT and was evaluated for vendoring;
   the decision and its reasoning are recorded in THIRD_PARTY_LICENSES.md.
-  `a-zeg/ellipsoids` carries no licence at all and is only ever run out of tree to
-  record fixture numbers; the implementation here is written from the paper with
-  its propositions cited at each step.
+  `a-zeg/ellipsoids` carries no licence at all and is used only as an external
+  oracle, run out of tree to record fixture numbers; the implementation here is
+  written from the paper with its propositions cited at each step. (Until
+  2026-10-10 the tests also had a helper that followed its
+  `find_intersection_radius`; see the entry of that date.)
 - Two bugs the tests caught before shipping, both worth knowing about: the
   closed-form 2×2 eigensolve picked the wrong axis when the local covariance was
   already diagonal (axis-aligned data), and the pruning bound used the
@@ -2229,8 +2276,10 @@ the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
   (`third_party/geogram_delaunay`), and the remaining geometry — min
   enclosing balls (Welzl), weighted alpha filtration values, Čech complex,
   an exact bottleneck distance, farthest-point subsampling and the weak
-  witness complex — is original MIT code in `src/geom/`, developed test-first
-  against the previous CGAL-backed binary as oracle (identical simplices,
+  witness complex — is MIT code in `src/geom/` (the subsampling and the
+  witness enumeration ported from GUDHI 3.11.0, MIT; see the next item),
+  developed test-first against the previous CGAL-backed binary as oracle
+  (identical simplices,
   filtration values agreeing to ~3e-10 relative; 78 native tests under
   ASan/UBSan plus the full JS suite).
 - The Euclidean weak witness complex is now `src/geom/witness_complex.hpp`, a
