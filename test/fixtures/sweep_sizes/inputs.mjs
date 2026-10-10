@@ -3,11 +3,18 @@
 // (benchmarks/python_comparison/SWEEP.md), at the sweep's small sizes and on
 // the degenerate inputs their code paths branch on.
 //
-// Deterministic: mulberry32 with fixed seeds, never Math.random. Every case is
+// Deterministic: mulberry32 with fixed seeds, never Math.random; the torus
+// coordinates and the Čech radii, which use V8's Math.sin, Math.cos, Math.log
+// and `**`, come from frozen.json (freeze.mjs; see ../frozen_math/f64.mjs). Every case is
 // { name, family, points, args }; `points` is a plain array, flat by
 // `dimension` coordinates per point ([x, y, z, weight] per point for alpha).
 
+import { frozenStore } from '../frozen_math/f64.mjs';
+
 export const GENERATOR_VERSION = 1;
+
+/** The values computed with V8's Math, frozen by freeze.mjs (exported for it). */
+export const frozen = frozenStore(new URL('./frozen.json', import.meta.url), GENERATOR_VERSION);
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -28,6 +35,10 @@ function gauss(r) {
 
 /** The benchmark's torus (R = 1, r = 0.4, noise 0.02), flat [x, y, z] * n. */
 function torus(seed, n) {
+  return frozen.array(`torus ${seed} ${n}`, () => torusLive(seed, n));
+}
+
+function torusLive(seed, n) {
   const r = mulberry32(seed);
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -60,7 +71,7 @@ const grid3 = (k) => {
 };
 
 /** The sweep's Čech radius rule: power law through (200, 0.35) and (2000, 0.15). */
-const cechRadius = (n) => 0.35 * (n / 200) ** (Math.log(0.15 / 0.35) / Math.log(10));
+const cechRadius = (n) => frozen.number(`cechRadius ${n}`, () => 0.35 * (n / 200) ** (Math.log(0.15 / 0.35) / Math.log(10)));
 
 export function alphaCases() {
   const cases = [];

@@ -4,11 +4,14 @@
 // form } where form says how the diagram is passed: 'objects'
 // (PersistencePair[]) or 'flat' (Float64Array [dimension, birth, death] * m).
 // Deterministic: the random cases use mulberry32 with fixed seeds, never
-// Math.random. The cases are the failure list of test/landscape.test.mjs, one
+// Math.random, and their exponential draws -Math.log(1 - u) come from
+// exp_draws.json (freeze.mjs; see ../frozen_math/f64.mjs): V8's Math.log is
+// not the same on every Node. The cases are the failure list of test/landscape.test.mjs, one
 // group per way a landscape engine could be wrong.
 
 import { createHash } from 'node:crypto';
 import { hexBits } from '../alpha_oracle/digest.mjs';
+import { frozenStore } from '../frozen_math/f64.mjs';
 
 export const GENERATOR_VERSION = 2;
 
@@ -23,12 +26,31 @@ function mulberry32(seed) {
   };
 }
 
-/** The benchmark's diagram generator: half H0, half H1, births in [0, 0.9), exponential persistence. */
-function diagram(rand, n) {
+/** The exponential draws, frozen by freeze.mjs (exported for it). */
+export const draws = frozenStore(new URL('./exp_draws.json', import.meta.url), GENERATOR_VERSION);
+
+/** -Math.log(1 - u) for the uniforms the diagram of `seed` draws after each birth. */
+function expDraws(seed, n) {
+  const rand = mulberry32(seed);
+  return Array.from({ length: n }, () => {
+    rand();
+    return -Math.log(1 - rand());
+  });
+}
+
+/**
+ * The benchmark's diagram generator: half H0, half H1, births in [0, 0.9),
+ * exponential persistence. Each pair takes two uniforms of mulberry32(seed),
+ * the birth and the uniform behind its exponential draw.
+ */
+function diagram(seed, n) {
+  const rand = mulberry32(seed);
+  const exp = draws.array(`diagram ${seed} ${n}`, () => expDraws(seed, n));
   const out = [];
   for (let i = 0; i < n; i++) {
     const b = rand() * 0.9;
-    const e = -Math.log(1 - rand()) * 0.08;
+    rand();
+    const e = exp[i] * 0.08;
     out.push([i < n - Math.floor(n / 2) ? 0 : 1, b, b + Math.min(e, 0.999 - b) + 1e-4]);
   }
   return out;
@@ -77,7 +99,7 @@ export function landscapeCases() {
   add('mixed dimensions', [[0, 0, 0.4], [3, 0.1, 0.9], [7, 0.2, 0.3]], 2, linspace(0, 1, 13));
   add('empty diagram', [], 1, [0, 1, 2]);
   // 5. Grids: unsorted, descending, duplicates, one point, all outside.
-  const mix = diagram(mulberry32(5), 40);
+  const mix = diagram(5, 40);
   add('unsorted grid', mix, 2, [0.9, 0.1, 0.5, 0.5, -3, 0.3, 0.30000000000000004, 0.75, 0.2]);
   add('descending grid', mix, 1, linspace(1, 0, 25));
   add('duplicate grid points', mix, 3, [0.2, 0.2, 0.2, 0.6, 0.6, 0.1]);
@@ -91,14 +113,14 @@ export function landscapeCases() {
   add('subnormal gaps', [[0, 0, 1e-323], [0, 0, 5e-324], [1, 5e-324, 2e-323]], 1, [5e-324, 1e-323, 1.5e-323]);
   add('signed zeros', [[0, -0, 1], [0, -1, 0], [1, 0, 2]], 1, [-0, 0, 1e-300, -1e-300, 0.5]);
   // 7. Levels: 1, 2, the top-k range, past it, more than the pairs, the largest.
-  const big = diagram(mulberry32(7), 300);
+  const big = diagram(7, 300);
   for (const level of [1, 2, 3, 4, 8, 16, 17, 32, 64, 150, 299, 300, 301, 2147483647]) {
     add(`300 pairs, level ${level}`, big, level, linspace(0, 1, 101));
   }
   // 8. Random diagrams at the benchmark's sizes, uniform / random sorted / random unsorted grids.
   let seed = 100;
   for (const [n, g] of [[10, 17], [30, 33], [100, 66], [200, 100], [1000, 258], [3000, 492]]) {
-    const d = diagram(mulberry32(seed++), n);
+    const d = diagram(seed++, n);
     const r = mulberry32(seed++);
     const sorted = Array.from({ length: g }, () => r() * 1.2 - 0.1).sort((a, b) => a - b);
     const unsorted = Array.from({ length: g }, () => r() * 1.2 - 0.1);
@@ -110,7 +132,7 @@ export function landscapeCases() {
     add(`random ${n} pairs, uniform grid ${g}, level 20`, d, 20, linspace(0, 1, g));
   }
   // the L size of the benchmark: 10,000 pairs, 1,000 points, level 2 (and 1)
-  const L = diagram(mulberry32(999), 10000);
+  const L = diagram(999, 10000);
   add('random 10000 pairs, uniform grid 1000, level 2', L, 2, linspace(0, 1, 1000));
   add('random 10000 pairs, uniform grid 1000, level 1', L, 1, linspace(0, 1, 1000), ['flat']);
   return cases;

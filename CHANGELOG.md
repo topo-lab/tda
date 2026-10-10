@@ -4,6 +4,21 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: oracle inputs that depended on the Node version (2026-10-10)
+
+The landscape and size-sweep oracles (`test/landscape.test.mjs`,
+`test/sweep_sizes.test.mjs`) compare outputs bit for bit, and their random
+inputs took values from V8's `Math.log`, `Math.sin`, `Math.cos` and `**`. Those
+are not correctly rounded and changed between V8 versions: on the same
+arguments Node 20 differs from Node 22 and 24 in log, sin, cos, exp and pow,
+and Node 22 from Node 24 in pow. On Node 20, the CI's Node, 8 tests failed
+with the module unchanged. The generators now read those values from frozen
+files (`test/fixtures/landscape/exp_draws.json`,
+`test/fixtures/sweep_sizes/frozen.json`), written by each directory's
+`freeze.mjs` on Node 24, which recorded the oracles; the random streams are
+unchanged, so the recorded outputs still hold. Both files pass, 293 of 293,
+on Node 20, 22 and 24 (`test/fixtures/frozen_math/f64.mjs` explains the rule).
+
 ### Fixed: `using` on complex handles in engines without Symbol.dispose (2026-10-06)
 
 A `ComplexHandle` carried its dispose method only under `Symbol.dispose`, and
