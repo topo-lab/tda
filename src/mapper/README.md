@@ -20,7 +20,7 @@ as `tda-wasm/mapper`.
 
 Start here:
 
-- Product SPEC: [`docs/MAPPER_INSTRUMENT.md`](../../docs/MAPPER_INSTRUMENT.md)
+- Algorithm and scope: [`docs/MAPPER_INSTRUMENT.md`](../../docs/MAPPER_INSTRUMENT.md)
 - Record schema and the decisions taken at M2: [`docs/MAPPER_RECORD.md`](../../docs/MAPPER_RECORD.md)
 - Tests: `test/mapper_cover.test.mjs`, `test/mapper_nerve.test.mjs`,
   `test/mapper_record.test.mjs`; fixture generator

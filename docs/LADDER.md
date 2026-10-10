@@ -35,8 +35,11 @@ The mathematics is from
   2022, [arXiv:2204.11080](https://arxiv.org/abs/2204.11080).
 
 Clean room: no implementation of these papers was read, installed or run
-(commutazzio and RuCPD are GPL-3 and depend on FZZ, which is academic-use
-only). The oracles are our own (see *Validation*).
+while the engine was written (commutazzio and RuCPD are GPL-3 and depend on
+FZZ, which is academic-use only), and no code from them is included. The
+oracles are our own (see *Validation*). commutazzio was run afterwards as an
+external benchmark comparison, as a black box through its public API
+(`benchmarks/ladder_commutazzio/RESULTS.md`).
 
 ## Input: a ladder filtration
 
@@ -259,8 +262,8 @@ its coupling `(2,4) — (3,5)` has multiplicity −1 (Proposition 6.2) and an up
 endpoint that is not an upper point (Remark 4.8). Each of the 21 non-interval
 bricks, realized this way, shows a negative coupling.
 
-Both records pass the Explorer's own `parseCpdRecord` (checked by transpiling
-`tda-explorer/src/ladders/records.ts` outside the Explorer) and can be served
+Both records pass the Explorer's own `parseCpdRecord` (checked by running the
+Explorer's record parser outside the app) and can be served
 by `/cpd` in place of the invented `cpd_example.json`.
 
 ## Performance

@@ -573,9 +573,10 @@ ELLIPSOID_RIPS = ("no fair Python counterpart. The paper's reference implementat
                   "birth only, not the complex. Both are used as fixture oracles, run out of tree (WASM_HONESTY.md)")
 ELLIPSOID_CECH = ("no Python counterpart to run: the paper's own implementation (shill1729/ellph) carries no licence "
                   "and depends on ALGLIB (GPL/commercial); it has never been run here (WASM_HONESTY.md)")
-WING = "first public implementation (Weng-Zhao 2026); no other implementation exists to compare with"
-BOX = ("first public implementation: the repository the paper advertises is deleted (WASM_HONESTY.md), "
-       "so there is nothing to compare with")
+WING = ("written from Weng-Zhao 2026; the authors' code is in an unreleased fork of a-zeg/ellipsoids "
+        "(as of 2026-08-31), so there is no implementation to compare with")
+BOX = ("written from the paper: the repository the paper names returned 404 when checked on 2026-09-01 "
+       "(WASM_HONESTY.md), so there is nothing to compare with")
 NO_COUNTERPART = {
     **{f: ELLIPSOID_RIPS for f in ("computeEllipsoidRipsComplex", "computeEllipsoidRipsComplexFlat",
                                    "computeEllipsoidRipsPipeline", "buildEllipsoidRipsComplexHandle")},

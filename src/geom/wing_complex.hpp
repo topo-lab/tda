@@ -1,8 +1,8 @@
 // Permissive (CGAL-free) curvature-adaptive wing complex in R^2.
 //
-// First public implementation. Derived from the published definition, not
-// from reference code (none exists: Weng–Zhao integrated the construction
-// into an unreleased fork of a-zeg/ellipsoids).
+// Derived from the published definition, not from reference code (none was
+// available on 2026-08-31: Weng–Zhao integrated the construction into an
+// unreleased fork of a-zeg/ellipsoids).
 //
 // Paper (CC-BY 4.0), transcribed equations cited in place:
 //   Zishan Weng, Minghui Zhao, "Persistent homology via curvature-adaptive

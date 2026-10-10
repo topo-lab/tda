@@ -33,23 +33,18 @@ Topological data analysis in WebAssembly for the browser and Node.js: **selected
 
 ## Installation
 
-This package is **not published to the public package registry**, and there is
-no reviewed binary archive for fresh-user installation. Do not use the
-historical `v0.1.0` release archive: its release notes claim GPL-3.0-or-later
-and statically linked CGAL, which do not match the current source/package
-metadata. That historical artifact's contents and licensing have not been
-verified here, so this README makes no claim about its redistribution rights.
+This package is **not published to npm yet**, and there is no release
+archive. Build it from a source checkout as below. The package tarball does
+not include the repository's build inputs (`third_party/` and the Rust crates
+in `rust/` and `ladder/`), so it is not a source-build route.
 
-For now, build from the current source checkout. The package tarball does not
-include the repository's build inputs (`third_party/` and the Rust crates in
-`rust/` and `ladder/`), so it is not a source-build route.
+### Build from Source
 
-### Build from Source (For Development)
-
-**Prerequisites:**
-- Emscripten SDK 3.1.6+ (`source emsdk_env.sh`)
-- Rust with the `wasm32-unknown-emscripten` target (`rustup target add wasm32-unknown-emscripten`); the Rust core is linked into the module
-- Node.js 18+ (CI tests Node 20 only)
+**Prerequisites** (the versions CI uses):
+- Emscripten SDK 4.0.15 (`source emsdk_env.sh`)
+- Rust 1.98.1 with the `wasm32-unknown-emscripten` and `wasm32-unknown-unknown` targets (`rustup target add wasm32-unknown-emscripten wasm32-unknown-unknown`): the Rust core is linked into the module, and the commutative-ladder engine is its own wasm module
+- `wasm-bindgen-cli` 0.2.128 (`cargo install wasm-bindgen-cli --locked --version 0.2.128`) for the ladder engine, and optionally binaryen's `wasm-opt` (without it the ladder module ships unoptimised)
+- Node.js 22 or later (CI tests Node 22 and 24)
 
 No GUDHI, Boost, Eigen or CGAL headers are needed, and the build stops if the
 preprocessor reaches a `gudhi/` or `boost/` header. Geogram is vendored in
@@ -62,11 +57,21 @@ only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).)
 ```bash
 git clone https://github.com/topo-lab/tda-wasm.git
 cd tda-wasm
-npm install
-npm run build
+npm ci
+npm run build    # the TypeScript wrapper, the WebAssembly module, the ladder engine
+npm test
 ```
 
-This compiles the C++ code to WebAssembly (measured 1,258 KiB on 2026-10-01, Emscripten 4.0.15) and builds TypeScript bindings.
+This compiles the C++ and Rust code to WebAssembly (`dist/persistent_cohomology.wasm`, about 1.6 MB; see [WASM Module Size](#wasm-module-size)) and the TypeScript wrapper into `dist/`.
+
+To use the build from another project, pack it and install the tarball there:
+
+```bash
+npm pack                                   # in the checkout: tda-wasm-0.2.0.tgz
+npm install /path/to/tda-wasm-0.2.0.tgz    # in your project
+```
+
+Then `import { GudhiPersistentCohomology, materialize } from 'tda-wasm';`.
 
 ## Quick Start
 
@@ -74,7 +79,7 @@ This compiles the C++ code to WebAssembly (measured 1,258 KiB on 2026-10-01, Ems
 
 Start here. The Rips builders are still an experimental API, so this stable weighted-alpha path is the recommended first example.
 
-Import from the built source checkout (the public package is not published yet).
+Save it as `quickstart.mjs` in the root of a built checkout and run `node quickstart.mjs`. From another project, import from `'tda-wasm'` instead, after installing the packed tarball (see Installation).
 
 ```typescript
 import { GudhiPersistentCohomology, materialize } from './dist/persistent_cohomology.js';
@@ -357,7 +362,7 @@ Cost: without `maxFiltration` every family eventually shares a point, so the com
 
 ### Wing Complex (2D, flag / Rips-type)
 
-First public implementation of Weng–Zhao, *Persistent homology via curvature-adaptive wing complexes*, AIMS Mathematics 11(1):785–809, 2026, doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). **2D only.** The complex is the **flag complex (Rips-type)** of pairwise wing intersection — not a nerve.
+Written in this repository from Weng–Zhao, *Persistent homology via curvature-adaptive wing complexes*, AIMS Mathematics 11(1):785–809, 2026, doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034); the authors' code is in an unreleased fork of a-zeg/ellipsoids (as of 2026-08-31), so there is no reference implementation to compare against. **2D only.** The complex is the **flag complex (Rips-type)** of pairwise wing intersection — not a nerve.
 
 ```typescript
 // points2d is a flat [x0,y0,x1,y1,...] cloud. normalsOrK is either k
@@ -468,10 +473,11 @@ Limits worth knowing:
 
 ### Box Filtration (2D/3D, a nerve)
 
-First public implementation of Alvarado, Gupta and Krishnamoorthy, *Box
-Filtration*, [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). The
-repository that paper advertises is deleted (404), so this is written from the
-definitions.
+Written in this repository from the definitions of Alvarado, Gupta and
+Krishnamoorthy, *Box Filtration*, [arXiv:2404.05859](https://arxiv.org/abs/2404.05859).
+The repository the paper names (github.com/pragup/Box-Filteration) returned
+404 when checked on 2026-09-01, so there is no reference implementation to
+compare against.
 
 Each point starts as a degenerate box and grows, one step of π at a time,
 inside the l∞ ball of radius `j·π` around itself. Growth is worth taking when
@@ -1227,7 +1233,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ell
 computeWingComplex(points2d: number[], q: number, theta: number, normalsOrK: number[] | number, maxSimplexDimension: number = 3, maxEps: number = Number.POSITIVE_INFINITY): ComplexResult
 ```
 
-Compute the 2D curvature-adaptive wing complex (flag / Rips-type, not a nerve). First public implementation of Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026, doi:10.3934/math.2026034.
+Compute the 2D curvature-adaptive wing complex (flag / Rips-type, not a nerve), written from Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026, doi:10.3934/math.2026034 (no reference implementation is available).
 
 Parameters:
 
@@ -2507,7 +2513,7 @@ took 75.5 ms and the V-construction 69.8 ms (minimum,
 
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
-  Node engines >=18; CI tests Node 20 only (the release build uses WASM SIMD and native WASM exceptions)
+  Node engines >=22; CI tests Node 22 and 24 (the release build uses WASM SIMD and native WASM exceptions)
 
 ### Architecture
 
@@ -2576,7 +2582,7 @@ verifier applied to every simplex of a real complex, the source paper's own
 printed Section 2.4 number, and the isotropic reduction to the Čech complex.
 Alpha, Čech, bottleneck, sampling and witness are pinned to fixtures generated
 from the old CGAL-backed binary — see `test/native/`. The wing complex and the
-box filtration have no such oracle (both are first public implementations);
+box filtration have no such oracle (neither has a reference implementation);
 they are pinned to independent native tests in `test/native/test_wing.cpp` and
 `test/native/test_box.cpp`. The box filtration's oracles are an arrangement-
 vertex enumeration of its growth objective and an all-subset nerve simulator
@@ -2714,24 +2720,18 @@ const similarity = gudhi.computeBottleneckDistance(diagram1, diagram2);
 
 ## Contributing
 
-Contributions welcome! Areas of interest:
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the build and test commands and the
+oracle and fixture rules. Report security issues as described in
+[SECURITY.md](SECURITY.md), not in public issues.
 
-- Additional TDA algorithms
-- Performance optimizations
-- Visualization tools
-- Documentation improvements
-- Example applications
-
-## References
+## References and citation
 
 - [GUDHI Library](https://gudhi.inria.fr/) - The reference C++/Python TDA library; a test oracle here
 - [Emscripten](https://emscripten.org/) - C++ to WebAssembly compiler
 - [Geogram](https://github.com/BrunoLevy/geogram) - Delaunay triangulation (PSM)
 - [Persistent Homology](https://en.wikipedia.org/wiki/Persistent_homology) - Theory background
 
-## References and citation
-
-For full provenance — the papers behind each algorithm in `src/geom` and the Rust core, the licenses and canonical citations of Geogram, Hera and Ripser, and the oracles used only in tests (GUDHI among them) — see [docs/REFERENCES.md](docs/REFERENCES.md). To cite this software itself, use [CITATION.cff](CITATION.cff) (also readable via GitHub's "Cite this repository" button). Citations for the original research this package implements belong to the papers listed there, not to this package.
+For full provenance — the papers behind each algorithm in `src/geom` and the Rust core, the licenses and canonical citations of Geogram and of Hera and Ripser (vendored until 2026-10-05), and the oracles used only in tests (GUDHI among them) — see [docs/REFERENCES.md](docs/REFERENCES.md). To cite this software itself, use [CITATION.cff](CITATION.cff) (also readable via GitHub's "Cite this repository" button). Citations for the original research this package implements belong to the papers listed there, not to this package.
 
 ## License
 

@@ -1,6 +1,6 @@
 # `topolab.mapper.v1` — Mapper record schema
 
-Standalone schema for Mapper instrument output. This branch does **not** yet
+Standalone schema for Mapper instrument output. This package does **not**
 ship `FILTRATION_RECORD` / `topolab.filtration.v1`; when that record lands,
 keep field naming parallel where it helps (top-level `schema`, `provenance`,
 stable id strings) but **do not fork** Mapper into the filtration record —
@@ -11,7 +11,7 @@ Mapper is a separate instrument class.
   validator: the emitter is the only producer and its output is pinned in
   `test/mapper_record.test.mjs`.
 - **Types:** `src/mapper/types.ts` (record and `computeMapper` options)
-- **Product SPEC:** [`MAPPER_INSTRUMENT.md`](./MAPPER_INSTRUMENT.md)
+- **Algorithm and scope:** [`MAPPER_INSTRUMENT.md`](./MAPPER_INSTRUMENT.md)
 - **Decisions taken at M2** where this document was silent or ambiguous are
   listed at the end, with the reason for each.
 

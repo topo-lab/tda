@@ -12,7 +12,7 @@
  *   - Rips persistence (the Rust core of the main module) for the row diagrams of
  *     a Rips thinning ladder (Proposition 4.6: δ̃ on a row is that row's
  *     persistence diagram),
- *   - the topoLab.cpd.v1 rules of tda-explorer src/ladders/records.ts.
+ *   - the topoLab.cpd.v1 rules of the TDA Explorer's record parser (parseCpdRecord).
  */
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -45,7 +45,7 @@ const record = JSON.parse(readFileSync(new URL('../ladder/fixtures/cl4_courses.j
 
 await initLadder();
 
-/** The checks of tda-explorer src/ladders/records.ts parseCpdRecord. */
+/** The checks of the TDA Explorer's parseCpdRecord. */
 function assertCpdRecord(r) {
   assert.equal(r.schema, 'topoLab.cpd.v1');
   assert.equal(r.death.convention, 'exclusive');

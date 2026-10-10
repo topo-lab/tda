@@ -56,8 +56,7 @@ through FZZ, whose terms allow academic research use only and forbid
 redistribution. So the venv and the clones stay on this machine and are not
 committed. This directory commits only our scripts, which call commutazzio's
 public API from a separate process. tda-wasm neither depends on nor contains
-any of these packages. Whether running FZZ for this comparison counts as
-"academic research use" is for the user to decide.
+any of these packages.
 
 ## Inputs
 

@@ -1,8 +1,8 @@
 /**
  * Box filtration (2D/3D) — a genuine nerve, by the Helly property of boxes.
  *
- * First public implementation of Alvarado, Gupta and Krishnamoorthy,
- * arXiv:2404.05859; the paper's own repository is deleted. This file covers
+ * Written from Alvarado, Gupta and Krishnamoorthy, arXiv:2404.05859; the
+ * paper's own repository returned 404 (checked 2026-09-01). This file covers
  * the JS wrapper, the WASM export and the two properties a user has to be
  * able to rely on: the complex really is the nerve, and every filtration
  * value sits exactly on the multiples of π. The growth solver's oracles
