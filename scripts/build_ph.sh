@@ -239,6 +239,10 @@ log_info "Sources: src/ (C++), third_party/geogram_delaunay, rust/ (static libra
 
 # Build with error handling
 if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
+    # Debug builds end many lines of the generated module with spaces (480 on
+    # 2026-10-10; release builds none). Strip them, so copies of the module
+    # committed in other repositories pass whitespace checks.
+    perl -pi -e 's/[ \t]+$//' "$DIST_DIR/persistent_cohomology.mjs"
     log_info "✓ Build successful!"
     log_info "Output files:"
     log_info "  - $DIST_DIR/persistent_cohomology.mjs"
