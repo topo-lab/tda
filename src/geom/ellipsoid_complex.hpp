@@ -758,7 +758,8 @@ inline EllipsoidPairBirth ellipsoid_pair_birth(const Ellipsoid& a,
 // Gilitschenski-Hanebeck K-function — test verifier
 //=============================================================================
 
-// The K-function of Prop. 3.1 ([GH12, Prop. 2]) in the joint eigenbasis of
+// The K-function of the paper's Prop. 3.1 (Gilitschenski and Hanebeck 2012,
+// Prop. 2, the paper's [GH12]) in the joint eigenbasis of
 // (Sigma_A, Sigma_B): with the generalized symmetric eigenproblem
 // Sigma_A phi = lambda Sigma_B phi,
 //
