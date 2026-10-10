@@ -60,7 +60,7 @@ references:
         given-names: "Bruno"
     license: "BSD-3-Clause"
     url: "https://github.com/BrunoLevy/geogram.psm.Delaunay"
-    notes: "Pinned commit 0bcf18b30d828a6840cf573220f88d2fdcf18631. Weighted regular (Delaunay) triangulations and robust predicates behind the weighted alpha complex and the k-fold cover mosaic."
+    notes: "Pinned commit 0bcf18b30d828a6840cf573220f88d2fdcf18631. Weighted regular (Delaunay) triangulations and robust predicates behind the weighted alpha complex and the k-fold cover mosaic. The PSM sources carry Copyright (c) 2000-2022 Inria; the repository's LICENSE reads Copyright (c) 2022, Bruno Levy."
   - type: conference-paper
     title: "The Gudhi Library: Simplicial Complexes and Persistent Homology"
     authors:
