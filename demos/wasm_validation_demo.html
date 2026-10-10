@@ -235,10 +235,10 @@
   <div class="container">
     <h1>🧪 WASM Validation Test</h1>
     <div class="subtitle">
-      Testing WebAssembly implementation against native GUDHI Python output<br>
+      Testing WebAssembly simplex counts against the weighted 3D reference fixture<br>
       Using data from <a href="https://gudhi.inria.fr/doc/latest/group__alpha__complex.html" style="color: white;" target="_blank">
         GUDHI Alpha Complex Documentation
-      </a> (validated with Python GUDHI)
+      </a> (weighted 3D example)
     </div>
 
     <div id="status" class="status loading">Loading WASM module...</div>
@@ -248,8 +248,8 @@
       <div class="info-box">
         <strong>Data Source:</strong> Official GUDHI documentation example<br>
         <strong>Test Data:</strong> 5 weighted points in 3D (small molecule example)<br>
-        <strong>Ground Truth:</strong> Validated with native GUDHI Python library<br>
-        <strong>Purpose:</strong> Verify WASM implementation produces identical results to native GUDHI
+        <strong>Ground Truth:</strong> Stored weighted 3D reference fixture; see test/validation.test.mjs<br>
+        <strong>Purpose:</strong> Compare simplex counts against the weighted 3D reference fixture
       </div>
 
       <h3>Input Data (from GUDHI C++ example):</h3>
@@ -278,9 +278,9 @@ points.emplace_back(Bare_point(2, 2, 2), 1.);</pre>
         </tbody>
       </table>
 
-      <h3>Expected Results (from running native GUDHI Python):</h3>
-      <pre>Weighted alpha complex is of dimension <span class="highlight">4</span> - <span class="highlight">31</span> simplices - <span class="highlight">5</span> vertices.
-Breakdown: 5 vertices + 10 edges + 10 triangles + 5 tetrahedra + 1 four-simplex</pre>
+      <h3>Expected Results (weighted 3D reference fixture):</h3>
+      <pre>Weighted alpha complex is of dimension <span class="highlight">3</span> - <span class="highlight">29</span> simplices - <span class="highlight">5</span> vertices.
+Breakdown: 5 vertices + 10 edges + 10 triangles + 4 tetrahedra</pre>
 
       <button id="runTestBtn" onclick="runValidationTest()" disabled>Run WASM Validation Test</button>
     </div>
@@ -311,7 +311,7 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 5 tetrahedra + 1 four-simplex<
             <tr>
               <th>Dimension</th>
               <th>WASM Count</th>
-              <th>Expected Count (GUDHI Python)</th>
+              <th>Expected count (weighted 3D)</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -325,8 +325,6 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 5 tetrahedra + 1 four-simplex<
   </div>
 
   <script type="module">
-    import createModule from '../dist/alpha_wasm.mjs';
-
     let Module = null;
     const statusEl = document.getElementById('status');
     const runTestBtn = document.getElementById('runTestBtn');
@@ -335,6 +333,8 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 5 tetrahedra + 1 four-simplex<
     // Initialize WASM module
     async function initModule() {
       try {
+        // Imported inside the try so a failed fetch is reported in the status line.
+        const { default: createModule } = await import('../dist/persistent_cohomology.mjs');
         Module = await createModule({
           locateFile: (path) => new URL(`../dist/${path}`, import.meta.url).toString(),
           onRuntimeInitialized: () => {
@@ -362,16 +362,15 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 5 tetrahedra + 1 four-simplex<
         { x: 2.0, y: 2.0, z: 2.0, weight: 1.0 },
       ],
       expected: {
-        dimension: 4,     // Corrected from GUDHI Python output
-        simplices: 31,    // Corrected from GUDHI Python output
+        dimension: 3,     // Weighted 3D fixture in test/validation.test.mjs
+        simplices: 29,    // Weighted 3D fixture in test/validation.test.mjs
         vertices: 5,
-        // These are from running native GUDHI Python
+        // Same documented weighted 3D example as the Node validation test
         simplices_by_dim: {
           0: 5,   // vertices
           1: 10,  // edges
           2: 10,  // triangles
-          3: 5,   // tetrahedra (corrected: was 4, actually 5)
-          4: 1    // four-simplex (added: this was missing)
+          3: 4    // tetrahedra
         }
       }
     };
@@ -477,7 +476,7 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 5 tetrahedra + 1 four-simplex<
             displayResults(results, checks, simplices, allPass);
 
             if (allPass) {
-              statusEl.textContent = '✓ ALL TESTS PASSED - WASM matches GUDHI exactly!';
+              statusEl.textContent = '✓ ALL TESTS PASSED - Simplex counts match the weighted 3D fixture.';
               statusEl.className = 'status success';
             } else {
               statusEl.textContent = '⚠ SOME TESTS FAILED - See results below';
@@ -510,7 +509,7 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 5 tetrahedra + 1 four-simplex<
       summaryEl.innerHTML = `
         <div class="status ${allPass ? 'success' : 'warning'}">
           ${allPass ?
-            '<strong>✓ SUCCESS:</strong> WASM implementation produces identical results to native GUDHI!' :
+            '<strong>✓ SUCCESS:</strong> Simplex counts match the weighted 3D reference fixture.' :
             '<strong>⚠ MISMATCH:</strong> Some results differ from expected GUDHI output'}
         </div>
       `;
@@ -551,7 +550,7 @@ Vertices:  ${GUDHI_EXAMPLE_DATA.expected.vertices}</pre>
       // Simplex table
       const tableBody = document.getElementById('simplexTableBody');
       let tableHTML = '';
-      for (let dim = 0; dim <= 4; dim++) {  // Changed from 3 to 4
+      for (let dim = 0; dim <= Math.max(results.maxDimension, GUDHI_EXAMPLE_DATA.expected.dimension); dim++) {
         const wasmCount = results.dimensionCounts[dim] || 0;
         const expectedCount = GUDHI_EXAMPLE_DATA.expected.simplices_by_dim[dim] || 0;
         const match = wasmCount === expectedCount;

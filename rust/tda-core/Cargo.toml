@@ -1,0 +1,16 @@
+[package]
+name = "tda-core"
+description = "Vietoris-Rips and cubical persistent homology and exact persistence-diagram distances (pure Rust, no runtime dependencies)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+# The diagram-distance oracle test reads test/fixtures/diagram_distances/*.json.
+# Tests only: the library itself has no dependencies.
+[dev-dependencies]
+serde_json = "1"

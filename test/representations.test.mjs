@@ -7,7 +7,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+
+/** One Betti vector per grid value, from computeBettiCurve's one curve per dimension. */
+function bettiRows(curves, count) {
+  return Array.from({ length: count }, (_, i) => curves.map((curve) => curve[i]));
+}
+
+const EMPTY_COMPLEX = { vertices: new Int32Array(0), offsets: Uint32Array.of(0), filtrations: new Float64Array(0) };
 
 // Test data: Simple 2D triangle
 const TRIANGLE_POINTS = [
@@ -26,13 +33,16 @@ test('computeBettiCurve - basic functionality', async (t) => {
 
   // Compute Rips complex
   const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
-  console.log('Simplices:', complex.simplices.length);
+  console.log('Simplices:', complex.filtrations.length);
 
   // Define filtration values to sample
   const filtrationValues = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
 
-  // Compute Betti curve
-  const bettiCurve = gudhi.computeBettiCurve(complex.simplices, filtrationValues);
+  // Compute Betti curve: one Uint32Array per dimension (0..2 here)
+  const curves = gudhi.computeBettiCurve(complex, filtrationValues);
+  assert.strictEqual(curves.length, 3, 'one curve per dimension 0..2');
+  for (const curve of curves) assert.ok(curve instanceof Uint32Array && curve.length === filtrationValues.length);
+  const bettiCurve = bettiRows(curves, filtrationValues.length);
 
   console.log('\n' + '-'.repeat(70));
   console.log('Betti Curve Results:');
@@ -74,7 +84,7 @@ test('computeBettiCurve - empty complex validation', async (t) => {
   await gudhi.initialize();
 
   assert.throws(
-    () => gudhi.computeBettiCurve([], [0.0, 1.0]),
+    () => gudhi.computeBettiCurve(EMPTY_COMPLEX, [0.0, 1.0]),
     /empty simplicial complex/,
     'Should reject empty complex'
   );
@@ -89,7 +99,7 @@ test('computeBettiCurve - empty filtration values validation', async (t) => {
   const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 2.0, 2);
 
   assert.throws(
-    () => gudhi.computeBettiCurve(complex.simplices, []),
+    () => gudhi.computeBettiCurve(complex, []),
     /at least one filtration value/,
     'Should reject empty filtration values'
   );
@@ -107,7 +117,7 @@ test('computePersistenceLandscape - basic functionality', async (t) => {
 
   // Compute Rips complex and persistence
   const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
-  const persistence = gudhi.computePersistence(complex.simplices, 2);
+  const persistence = { pairs: materialize(gudhi.computePersistence(complex, 2)) };
 
   console.log('\nPersistence pairs:', persistence.pairs.length);
   console.log('\nFirst few persistence pairs:');
@@ -285,15 +295,15 @@ test('Betti curve + Persistence landscape - integrated workflow', async (t) => {
 
   // 1. Build complex
   const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
-  console.log('\nStep 1: Complex built with', complex.simplices.length, 'simplices');
+  console.log('\nStep 1: Complex built with', complex.filtrations.length, 'simplices');
 
   // 2. Compute persistence
-  const persistence = gudhi.computePersistence(complex.simplices, 2);
+  const persistence = { pairs: materialize(gudhi.computePersistence(complex, 2)) };
   console.log('Step 2: Persistence computed with', persistence.pairs.length, 'pairs');
 
   // 3. Compute Betti curve
   const filtrationValues = [0.0, 1.0, 2.0, 3.0];
-  const bettiCurve = gudhi.computeBettiCurve(complex.simplices, filtrationValues);
+  const bettiCurve = bettiRows(gudhi.computeBettiCurve(complex, filtrationValues), filtrationValues.length);
   console.log('Step 3: Betti curve computed at', filtrationValues.length, 'filtration values');
 
   // 4. Compute persistence landscapes
@@ -331,7 +341,7 @@ test('computePersistenceImage - basic functionality', async (t) => {
 
   // Compute Rips complex and persistence
   const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
-  const persistence = gudhi.computePersistence(complex.simplices, 2);
+  const persistence = { pairs: materialize(gudhi.computePersistence(complex, 2)) };
 
   console.log('\nPersistence pairs:', persistence.pairs.length);
 
@@ -378,7 +388,7 @@ test('computePersistenceImage - custom bounds and resolution', async (t) => {
   await gudhi.initialize();
 
   const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
-  const persistence = gudhi.computePersistence(complex.simplices, 2);
+  const persistence = { pairs: materialize(gudhi.computePersistence(complex, 2)) };
 
   // Compute with custom bounds and non-square resolution
   const result = gudhi.computePersistenceImage(
@@ -557,14 +567,14 @@ test('Persistence representations - complete workflow', async (t) => {
 
   // 1. Build complex
   const complex = gudhi.computeRipsComplex(TRIANGLE_POINTS, 2, 3.0, 2);
-  console.log('\nStep 1: Built complex with', complex.simplices.length, 'simplices');
+  console.log('\nStep 1: Built complex with', complex.filtrations.length, 'simplices');
 
   // 2. Compute persistence
-  const persistence = gudhi.computePersistence(complex.simplices, 2);
+  const persistence = { pairs: materialize(gudhi.computePersistence(complex, 2)) };
   console.log('Step 2: Computed', persistence.pairs.length, 'persistence pairs');
 
   // 3. Compute Betti curve
-  const bettiCurve = gudhi.computeBettiCurve(complex.simplices, [0.0, 1.0, 2.0, 3.0]);
+  const bettiCurve = bettiRows(gudhi.computeBettiCurve(complex, [0.0, 1.0, 2.0, 3.0]), 4);
   console.log('Step 3: Computed Betti curve at 4 filtration values');
 
   // 4. Compute persistence landscapes

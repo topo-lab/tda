@@ -1,0 +1,6 @@
+-r requirements-oracles.txt
+ellphi==0.1.2
+shapely==2.1.2
+homcloud==5.4.0
+# HomCloud 5.4 still uses the dicts API removed in PuLP 4. Install CBC too.
+PuLP==3.3.0

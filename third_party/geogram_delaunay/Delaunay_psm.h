@@ -9743,8 +9743,12 @@ namespace GEO {
     inline void random_shuffle(
         const ITERATOR& begin, const ITERATOR& end
     ) {
-	std::random_device rng;
-	std::mt19937 urng(rng());
+	// tda-wasm patch (2026-10-05, see README.md): one engine per thread,
+	// seeded once from std::random_device, instead of a random_device and
+	// a freshly seeded mt19937 at every call (under Emscripten every
+	// random_device read is a call out to JS crypto). The shuffles stay
+	// uniformly random from call to call.
+	static thread_local std::mt19937 urng(std::random_device{}());
 	std::shuffle(begin, end, urng);
     }
 

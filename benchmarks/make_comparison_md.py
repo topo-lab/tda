@@ -93,6 +93,10 @@ def main():
         add('')
 
     # --- per-operation wasm vs native GUDHI ---
+    # A build with the Rust core linked (build_info "rust", 2026-10-05 on)
+    # computes the Wasserstein distance exactly, as GUDHI does with POT; an
+    # earlier build used Hera's auction at a 0.01 relative error.
+    exact_wasserstein = bool((wasm['metadata'].get('build') or {}).get('rust'))
     sections = [
         ('rips_complex', 'Rips complex construction', 'n_points', 'points'),
         ('alpha_complex', 'Alpha complex construction (3D)', 'n_points', 'points'),
@@ -100,6 +104,8 @@ def main():
          'image_size', ''),
         ('persistence', 'Persistence on pre-built complex', 'n_points', 'points'),
         ('bottleneck', 'Bottleneck distance (exact)', 'n_pairs', 'pairs'),
+        *([('wasserstein', 'Wasserstein distance (q=2, exact on both sides)',
+            'n_pairs', 'pairs')] if exact_wasserstein else []),
         ('betti_curve', 'Betti curve (5 filtration values)', 'n_points', 'points'),
         ('persistence_landscape', 'Persistence landscape (level 1, 100 pts)',
          'n_pairs', 'pairs'),
@@ -128,21 +134,22 @@ def main():
         add('')
 
     # --- explicitly non-comparable ---
-    add('## Recorded but NOT comparable')
-    add('')
-    add('- **Wasserstein distance**: tda-wasm uses Hera\'s auction-based '
-        'optimal transport at its default 0.01 relative-error tolerance; '
-        'GUDHI uses POT exact optimal transport. Both approximate the same '
-        'quantity, but one is an epsilon-approximation and the other is '
-        'exact, so the timings are not a like-for-like comparison.')
-    if native.get('wasserstein'):
-        w_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
-                          for r in native['wasserstein'])
-        v_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
-                          for r in wasm.get('wasserstein', []))
-        add(f'  - GUDHI exact OT (pairs: ms) — {w_row}')
-        add(f'  - tda-wasm Hera OT (pairs: ms) — {v_row}')
-    add('')
+    if not exact_wasserstein:
+        add('## Recorded but NOT comparable')
+        add('')
+        add('- **Wasserstein distance**: tda-wasm uses Hera\'s auction-based '
+            'optimal transport at its default 0.01 relative-error tolerance; '
+            'GUDHI uses POT exact optimal transport. Both approximate the same '
+            'quantity, but one is an epsilon-approximation and the other is '
+            'exact, so the timings are not a like-for-like comparison.')
+        if native.get('wasserstein'):
+            w_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
+                              for r in native['wasserstein'])
+            v_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
+                              for r in wasm.get('wasserstein', []))
+            add(f'  - GUDHI exact OT (pairs: ms) — {w_row}')
+            add(f'  - tda-wasm Hera OT (pairs: ms) — {v_row}')
+        add('')
 
     add('## Caveats')
     add('')

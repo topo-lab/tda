@@ -1,7 +1,15 @@
-// TDD tests for src/geom/sampling.hpp — CGAL-free farthest-point sampling
-// (bit-compatible port of GUDHI's choose_n_farthest_points, which is MIT)
-// and the nearest-landmark table consumed by GUDHI's kernel-free
-// Witness_complex.
+// TDD tests for src/geom/sampling.hpp — farthest-point sampling (the greedy
+// permutation of Gonzalez 1985, ties to the smallest index) and the
+// nearest-landmark table of the witness complex.
+//
+// Failure list for the rewrite from the definition (2026-10-05):
+//   S1 a landmark that is not farthest from the chosen set, or a chosen point
+//      chosen again (repeated points have distance 0 to the set)
+//   S2 a tie (equal largest distance) not broken by the smallest index
+//   S3 distances computed otherwise than (point - landmark) squared, summed in
+//      coordinate order, so a different point wins on rounding
+//   S4 dimensions 1, 2, 3 (compile-time paths) and others agree
+//   S5 clamping, n = 1, starting points other than 0
 #include "tdd.hpp"
 
 #include "../../src/geom/sampling.hpp"
@@ -32,8 +40,9 @@ TEST(fps_line_picks_extremes_first) {
   CHECK(lm.size() == 3);
   CHECK(lm[0] == 0);
   CHECK(lm[1] == 5);  // farthest from 0
-  // Next: maximizes min distance to {0, 5} -> x in {2, 3}, both give 2.
-  CHECK(lm[2] == 2 || lm[2] == 3);
+  // Next: maximizes min distance to {0, 5} -> x in {2, 3}, both give 2: the
+  // smaller index.
+  CHECK(lm[2] == 2);
 }
 
 TEST(fps_landmark_count_clamped) {
@@ -112,6 +121,88 @@ TEST(nlt_sorted_and_complete) {
 TEST(nlt_invalid_landmark_index_throws) {
   CHECK_THROWS(nearest_landmark_table({0, 0, 0, 1, 0, 0}, 3, {99}));
   CHECK_THROWS(nearest_landmark_table({0, 0, 0, 1, 0, 0}, 3, {-1}));
+}
+
+namespace {
+// Squared distance as the sampler computes it: (a - b) per coordinate.
+double d2(const std::vector<double>& p, int dim, std::size_t a, std::size_t b) {
+  double s = 0;
+  for (int d = 0; d < dim; ++d) {
+    const double t = p[a * std::size_t(dim) + std::size_t(d)] - p[b * std::size_t(dim) + std::size_t(d)];
+    s += t * t;
+  }
+  return s;
+}
+
+// The definition, checked naively: each landmark after the first is a point
+// not chosen yet whose distance to the chosen set (the minimum over it) is
+// largest, the smallest such index.
+bool is_greedy_permutation(const std::vector<double>& p, int dim, std::size_t start,
+                           const std::vector<int>& lm, std::size_t want) {
+  const std::size_t n = p.size() / std::size_t(dim);
+  if (lm.size() != want || lm.empty() || std::size_t(lm[0]) != start) return false;
+  std::vector<char> chosen(n, 0);
+  chosen[start] = 1;
+  for (std::size_t k = 1; k < lm.size(); ++k) {
+    std::size_t best = n;
+    double best_d = -1;
+    for (std::size_t i = 0; i < n; ++i) {
+      if (chosen[i]) continue;
+      double m = d2(p, dim, i, start);
+      for (std::size_t j = 1; j < k; ++j) {
+        const double t = d2(p, dim, i, std::size_t(lm[j]));
+        if (t < m) m = t;
+      }
+      if (best == n || m > best_d) {
+        best = i;
+        best_d = m;
+      }
+    }
+    if (std::size_t(lm[k]) != best) return false;
+    chosen[best] = 1;
+  }
+  return true;
+}
+}  // namespace
+
+TEST(fps_is_the_greedy_permutation_with_smallest_index_ties) {
+  // S1-S5: grids (exact ties), repeated and identical points, random clouds,
+  // dimensions 1 to 5, several starts and counts.
+  std::vector<std::pair<std::vector<double>, int>> clouds;
+  for (int dim : {1, 2, 3, 4, 5}) {
+    Rng rng;
+    std::vector<double> r;
+    for (int i = 0; i < 40 * dim; ++i) r.push_back(rng.next());
+    clouds.push_back({r, dim});
+  }
+  {
+    std::vector<double> g;  // 6 x 6 integer grid
+    for (int y = 0; y < 6; ++y) for (int x = 0; x < 6; ++x) g.insert(g.end(), {double(x), double(y)});
+    clouds.push_back({g, 2});
+    std::vector<double> g3;  // 3 x 3 x 3 grid
+    for (int z = 0; z < 3; ++z) for (int y = 0; y < 3; ++y) for (int x = 0; x < 3; ++x) g3.insert(g3.end(), {double(x), double(y), double(z)});
+    clouds.push_back({g3, 3});
+    std::vector<double> dup;  // every point twice
+    Rng rng;
+    for (int i = 0; i < 15; ++i) {
+      const double a = rng.next(), b = rng.next();
+      dup.insert(dup.end(), {a, b, a, b});
+    }
+    clouds.push_back({dup, 2});
+    clouds.push_back({std::vector<double>(30, 1.5), 3});  // ten identical points
+  }
+  int checked = 0;
+  for (const auto& [pts, dim] : clouds) {
+    const std::size_t n = pts.size() / std::size_t(dim);
+    for (std::size_t want : {std::size_t(1), std::size_t(2), std::size_t(5), n / 2, n, n + 3}) {
+      for (std::size_t start : {std::size_t(0), n / 3, n - 1}) {
+        const auto lm = choose_n_farthest_points(pts, dim, want, start);
+        CHECK(is_greedy_permutation(pts, dim, start, lm, std::min(want, n)));
+        ++checked;
+      }
+    }
+  }
+  CHECK(checked == 9 * 6 * 3);
 }
 
 TEST(fps_zero_landmarks_returns_empty) {

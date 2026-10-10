@@ -6,10 +6,31 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+
+/** Pairs as objects: persistence methods return a Float64Array [dimension, birth, death] * m. */
+function pairObjects(pairs) {
+  return pairs instanceof Float64Array ? materialize(pairs) : pairs;
+}
+
+/**
+ * The per-dimension pair counts, the essential count and the top dimension of
+ * a diagram (what the removed PersistenceResult object used to carry).
+ */
+function summary(pairs) {
+  const list = pairObjects(pairs);
+  const pairsByDimension = {};
+  let essentialCount = 0;
+  for (const p of list) {
+    pairsByDimension[p.dimension] = (pairsByDimension[p.dimension] || 0) + 1;
+    if (p.death === Infinity) essentialCount++;
+  }
+  const dimension = list.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
+  return { pairsByDimension, essentialCount, dimension };
+}
 
 function sortedPairs(pairs) {
-  return pairs
+  return pairObjects(pairs)
     .map(({ dimension, birth, death }) => ({ dimension, birth, death }))
     .sort((a, b) =>
       a.dimension - b.dimension ||
@@ -30,9 +51,11 @@ describe('computeCubicalComplex', () => {
     // Simple 2x2 grid with increasing values
     const result = gudhi.computeCubicalComplex([2, 2], [0, 1, 2, 3]);
 
-    assert.ok(result.simplices.length > 0, 'Should produce cells');
-    assert.deepStrictEqual(result.dimensions, [2, 2]);
-    assert.strictEqual(result.totalCells, result.simplices.length);
+    assert.ok(result.cells.length > 0, 'Should produce cells');
+    assert.deepStrictEqual(result.shape, [2, 2]);
+    // One dimension and one value per cell (the old totalCells == simplices.length)
+    assert.strictEqual(result.dimensions.length, result.cells.length);
+    assert.strictEqual(result.filtrations.length, result.cells.length);
 
     gudhi.dispose();
   });
@@ -48,13 +71,13 @@ describe('computeCubicalComplex', () => {
     ];
     const result = gudhi.computeCubicalComplex([3, 3], data);
 
-    assert.ok(result.simplices.length > 0, 'Should produce cells');
-    assert.deepStrictEqual(result.dimensions, [3, 3]);
+    assert.ok(result.cells.length > 0, 'Should produce cells');
+    assert.deepStrictEqual(result.shape, [3, 3]);
 
     // Filtration values should be non-decreasing in the result
-    for (let i = 1; i < result.simplices.length; i++) {
+    for (let i = 1; i < result.filtrations.length; i++) {
       assert.ok(
-        result.simplices[i].filtration >= result.simplices[i - 1].filtration,
+        result.filtrations[i] >= result.filtrations[i - 1],
         'Filtration values should be non-decreasing'
       );
     }
@@ -116,9 +139,9 @@ describe('computeCubicalComplex2D', () => {
     ];
     const result = gudhi.computeCubicalComplex2D(imageData, 4, 3);
 
-    assert.ok(result.simplices.length > 0, 'Should produce cells');
+    assert.ok(result.cells.length > 0, 'Should produce cells');
     // Bitmap axis order is fastest-varying first, so [width, height].
-    assert.deepStrictEqual(result.dimensions, [4, 3]);
+    assert.deepStrictEqual(result.shape, [4, 3]);
 
     gudhi.dispose();
   });
@@ -133,14 +156,14 @@ describe('computeCubicalComplex2D', () => {
     const result2D = gudhi.computeCubicalComplex2D(data, width, height);
     const resultGeneral = gudhi.computeCubicalComplex([width, height], data);
 
-    assert.strictEqual(result2D.simplices.length, resultGeneral.simplices.length,
+    assert.strictEqual(result2D.cells.length, resultGeneral.cells.length,
       '2D and general should produce same number of cells');
 
     // Compare filtration values
-    for (let i = 0; i < result2D.simplices.length; i++) {
+    for (let i = 0; i < result2D.filtrations.length; i++) {
       assert.strictEqual(
-        result2D.simplices[i].filtration,
-        resultGeneral.simplices[i].filtration,
+        result2D.filtrations[i],
+        resultGeneral.filtrations[i],
         `Filtration at index ${i} should match`
       );
     }
@@ -174,9 +197,9 @@ describe('computeCubicalComplex3D', () => {
     const volumeData = [0, 1, 2, 3, 4, 5, 6, 7];
     const result = gudhi.computeCubicalComplex3D(volumeData, 2, 2, 2);
 
-    assert.ok(result.simplices.length > 0, 'Should produce cells');
+    assert.ok(result.cells.length > 0, 'Should produce cells');
     // Bitmap axis order is fastest-varying first, so [width, height, depth].
-    assert.deepStrictEqual(result.dimensions, [2, 2, 2]);
+    assert.deepStrictEqual(result.shape, [2, 2, 2]);
 
     gudhi.dispose();
   });
@@ -205,12 +228,13 @@ describe('Cubical persistence (direct)', () => {
 
     const persistence = gudhi.computeCubicalPersistence([3], [0, 1, 0]);
 
-    assert.deepStrictEqual(sortedPairs(persistence.pairs), [
+    assert.ok(persistence instanceof Float64Array, 'pairs come back as a Float64Array');
+    assert.deepStrictEqual(sortedPairs(persistence), [
       { dimension: 0, birth: 0, death: 1 },
       { dimension: 0, birth: 0, death: Infinity },
     ]);
-    assert.deepStrictEqual(persistence.pairsByDimension, { 0: 2 });
-    assert.strictEqual(persistence.essentialCount, 1);
+    assert.deepStrictEqual(summary(persistence).pairsByDimension, { 0: 2 });
+    assert.strictEqual(summary(persistence).essentialCount, 1);
 
     gudhi.dispose();
   });
@@ -230,13 +254,13 @@ describe('Cubical persistence (direct)', () => {
 
     const persistence = gudhi.computeCubicalPersistence2D(imageData, 5, 5);
 
-    assert.deepStrictEqual(sortedPairs(persistence.pairs), [
+    assert.deepStrictEqual(sortedPairs(persistence), [
       { dimension: 0, birth: 0, death: Infinity },
       { dimension: 1, birth: 0, death: 100 },
     ]);
-    assert.deepStrictEqual(persistence.pairsByDimension, { 0: 1, 1: 1 });
-    assert.strictEqual(persistence.dimension, 1);
-    assert.strictEqual(persistence.essentialCount, 1);
+    assert.deepStrictEqual(summary(persistence).pairsByDimension, { 0: 1, 1: 1 });
+    assert.strictEqual(summary(persistence).dimension, 1);
+    assert.strictEqual(summary(persistence).essentialCount, 1);
 
     gudhi.dispose();
   });
@@ -251,13 +275,13 @@ describe('Cubical persistence (direct)', () => {
 
     const persistence = gudhi.computeCubicalPersistence([3, 3, 3], volumeData);
 
-    assert.deepStrictEqual(sortedPairs(persistence.pairs), [
+    assert.deepStrictEqual(sortedPairs(persistence), [
       { dimension: 0, birth: 0, death: Infinity },
       { dimension: 2, birth: 0, death: 100 },
     ]);
-    assert.deepStrictEqual(persistence.pairsByDimension, { 0: 1, 2: 1 });
-    assert.strictEqual(persistence.dimension, 2);
-    assert.strictEqual(persistence.essentialCount, 1);
+    assert.deepStrictEqual(summary(persistence).pairsByDimension, { 0: 1, 2: 1 });
+    assert.strictEqual(summary(persistence).dimension, 2);
+    assert.strictEqual(summary(persistence).essentialCount, 1);
 
     gudhi.dispose();
   });
@@ -272,13 +296,12 @@ describe('Cubical persistence (direct)', () => {
     const result2D = gudhi.computeCubicalPersistence2D(data, width, height);
     const resultGeneral = gudhi.computeCubicalPersistence([width, height], data);
 
-    assert.strictEqual(result2D.pairs.length, resultGeneral.pairs.length,
+    assert.strictEqual(result2D.length, resultGeneral.length,
       'Should have same number of persistence pairs');
 
-    for (let i = 0; i < result2D.pairs.length; i++) {
-      assert.strictEqual(result2D.pairs[i].dimension, resultGeneral.pairs[i].dimension);
-      assert.strictEqual(result2D.pairs[i].birth, resultGeneral.pairs[i].birth);
-      assert.strictEqual(result2D.pairs[i].death, resultGeneral.pairs[i].death);
+    // Same pairs in the same order: [dimension, birth, death] triple by triple
+    for (let i = 0; i < result2D.length; i++) {
+      assert.strictEqual(result2D[i], resultGeneral[i]);
     }
 
     gudhi.dispose();
@@ -292,7 +315,7 @@ describe('Cubical persistence (direct)', () => {
     const persistence = gudhi.computeCubicalPersistence2D(imageData, 3, 3);
 
     // All pairs should have zero lifetime (birth == death) except possibly one essential
-    const nonTrivial = persistence.pairs.filter(p =>
+    const nonTrivial = materialize(persistence).filter(p =>
       p.death !== Infinity && Math.abs(p.death - p.birth) > 1e-10
     );
     assert.strictEqual(nonTrivial.length, 0,
@@ -313,10 +336,10 @@ describe('Cubical persistence (direct)', () => {
     ];
 
     const persistence = gudhi.computeCubicalPersistence2D(imageData, 5, 3);
-    assert.ok(persistence.pairs.length > 0, 'Should have persistence pairs');
+    assert.ok(persistence.length > 0, 'Should have persistence pairs');
 
-    // Check that pairsByDimension is populated
-    assert.ok(persistence.pairsByDimension[0] > 0, 'Should have H0 count');
+    // Check that there are H0 pairs
+    assert.ok(summary(persistence).pairsByDimension[0] > 0, 'Should have H0 count');
 
     gudhi.dispose();
   });
@@ -332,11 +355,14 @@ describe('Cubical persistence (direct)', () => {
       100,   0,   0,   0, 100,
       100, 100, 100, 100, 100,
     ];
-    const over2 = sortedPairs(gudhi.computeCubicalPersistence2D(imageData, 5, 5, 2).pairs);
+    // computeCubicalPersistence2D has no field (a 2D diagram does not depend
+    // on it); the general method takes one and validates it.
+    const over2 = sortedPairs(gudhi.computeCubicalPersistence([5, 5], imageData, 2));
+    assert.deepStrictEqual(sortedPairs(gudhi.computeCubicalPersistence2D(imageData, 5, 5)), over2);
 
     for (const prime of [3, 5]) {
       assert.deepStrictEqual(
-        sortedPairs(gudhi.computeCubicalPersistence2D(imageData, 5, 5, prime).pairs),
+        sortedPairs(gudhi.computeCubicalPersistence([5, 5], imageData, prime)),
         over2,
         `this torsion-free ring should have the same barcode over F_${prime}`
       );
@@ -344,7 +370,7 @@ describe('Cubical persistence (direct)', () => {
 
     for (const invalid of [0, 1, 4, 46349]) {
       assert.throws(
-        () => gudhi.computeCubicalPersistence2D(imageData, 5, 5, invalid),
+        () => gudhi.computeCubicalPersistence([5, 5], imageData, invalid),
         undefined,
         `coefficient characteristic ${invalid} must be rejected`
       );

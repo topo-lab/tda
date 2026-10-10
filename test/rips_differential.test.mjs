@@ -1,10 +1,10 @@
 /**
  * Deterministic differential and algebraic-oracle tests for Rips persistence.
  *
- * The four Rips entry points intentionally use two independent builders
- * (GUDHI's Rips_complex and the retained manual flag expansion) and two input
- * representations (coordinates and a distance matrix).  Integer-valued,
- * tie-heavy clouds stress exact-threshold handling, including duplicates.
+ * The Rips complex (GUDHI's Rips_complex) takes two input representations
+ * (coordinates and a distance matrix), and Rips persistence runs an
+ * independent engine (the Rust core) on both. Integer-valued, tie-heavy clouds
+ * stress exact-threshold handling, including duplicates.
  *
  * The Euler-Poincare check is independent of the persistence reduction: at
  * every filtration value, the alternating sum of Betti numbers must equal the
@@ -13,7 +13,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 let gudhi;
 
@@ -47,7 +47,7 @@ function distanceMatrix(points, dimension) {
 }
 
 function normalizedSimplices(result) {
-  return result.simplices
+  return materialize(result)
     .map((simplex) => ({
       key: [...simplex.vertices].sort((a, b) => a - b).join(','),
       filtration: simplex.filtration,
@@ -71,7 +71,7 @@ function alternatingSum(values) {
     sum + (dimension % 2 === 0 ? value : -value), 0);
 }
 
-test('tie-heavy clouds agree across native/manual and point/matrix Rips builders', () => {
+test('tie-heavy clouds agree across point/matrix Rips builders and the Rust Rips engine', () => {
   let state = 0x12345678;
   const random = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -100,19 +100,24 @@ test('tie-heavy clouds agree across native/manual and point/matrix Rips builders
     const positiveThreshold = threshold > 0 ? threshold : 0.25;
     const maxDimension = trial % 4;
 
-    const results = [
+    const complexes = [
       gudhi.computeRipsComplex(points, dimension, positiveThreshold, maxDimension),
-      gudhi.computeRipsComplexManual(points, dimension, positiveThreshold, maxDimension),
       gudhi.computeRipsComplexFromDistanceMatrix(
         matrix, numPoints, positiveThreshold, maxDimension
       ),
-      gudhi.computeRipsComplexFromDistanceMatrixManual(
-        matrix, numPoints, positiveThreshold, maxDimension
-      ),
-    ].map(normalizedSimplices);
+    ];
+    const results = complexes.map(normalizedSimplices);
+    assertSameFilteredComplex(results[1], results[0], `trial ${trial}, matrix builder`);
 
-    for (let path = 1; path < results.length; path++) {
-      assertSameFilteredComplex(results[path], results[0], `trial ${trial}, path ${path}`);
+    // Rips persistence below the top dimension of the complex: the Rust
+    // engine from points and from the matrix, and GUDHI's complex.
+    if (maxDimension >= 1) {
+      const key = (pairs) => pairs.map((p) => `${p.dimension}:${p.birth}:${p.death}`).sort();
+      const fromComplex = key(materialize(gudhi.computePersistence(complexes[0], 2)).filter((p) => p.dimension < maxDimension));
+      const fromPoints = key(materialize(gudhi.computeRipsPersistence(points, dimension, maxDimension - 1, positiveThreshold)));
+      const fromMatrix = key(materialize(gudhi.computeRipsPersistenceFromDistanceMatrix(matrix, numPoints, maxDimension - 1, positiveThreshold)));
+      assert.deepStrictEqual(fromPoints, fromComplex, `trial ${trial}: Rips persistence from points`);
+      assert.deepStrictEqual(fromMatrix, fromComplex, `trial ${trial}: Rips persistence from the matrix`);
     }
   }
 });
@@ -125,17 +130,18 @@ test('Rips Betti numbers obey barcode counting and Euler-Poincare over F2 and F3
   ];
 
   for (const [cloudIndex, cloud] of clouds.entries()) {
-    const complex = gudhi.computeRipsComplex(
+    const flat = gudhi.computeRipsComplex(
       cloud.points, cloud.dimension, cloud.threshold, 3
-    ).simplices;
+    );
+    const complex = materialize(flat);
 
     for (const coefficientField of [2, 3]) {
-      const persistence = gudhi.computePersistence(complex, coefficientField);
+      const persistence = materialize(gudhi.computePersistence(flat, coefficientField));
       for (const filtration of [0, cloud.threshold / 2, cloud.threshold]) {
-        const betti = gudhi.computeBettiNumbers(
-          complex, filtration, coefficientField
-        ).betti;
-        const activePairs = persistence.pairs.filter(
+        const betti = Array.from(gudhi.computeBettiNumbers(
+          flat, filtration, coefficientField
+        ));
+        const activePairs = persistence.filter(
           (pair) => pair.birth <= filtration && filtration < pair.death
         );
 

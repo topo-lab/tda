@@ -1,0 +1,5083 @@
+{
+ "about": "Weighted alpha oracle: digests of every simplex stream and diagram the public API returned on the build named in recordedWith. Inputs: inputs.mjs (seeded). Written by record.mjs; checked by test/alpha_oracle.test.mjs.",
+ "recordedWith": {
+  "builtFrom": "feat/flat-abi 683055fd (unmodified), BUILD_MODE=release",
+  "buildInfo": {
+   "date": "2026-10-04T08:25:04Z",
+   "build_mode": "release",
+   "cxx_standard": "c++20",
+   "emscripten": "4.0.15",
+   "gudhi_version": "3.11.0",
+   "geometry": "src/geom over third_party/geogram_delaunay (no CGAL); Rips persistence also via third_party/ripser"
+  },
+  "node": "v24.4.0",
+  "date": "2026-10-04"
+ },
+ "generatorVersion": 1,
+ "cases": {
+  "one_point": {
+   "n": 1,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F5 F7 F10 F26",
+   "complex": {
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "vertices": 1,
+    "dimension": 0,
+    "dimensionCounts": {
+     "0": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1
+     ],
+     "vertices": [
+      0
+     ],
+     "filtrationBits": [
+      "8000000000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee"
+    },
+    "3": {
+     "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee"
+    },
+    "5": {
+     "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee"
+    },
+    "11": {
+     "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee"
+    },
+    "46337": {
+     "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee"
+    }
+   }
+  },
+  "one_point_weighted": {
+   "n": 1,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F8 F10 F26",
+   "complex": {
+    "sha256": "bc06c1530b90e25cf4d5b51a8034af1bcb14e0d6aa1ccedca48498c843e2cb04",
+    "count": 1,
+    "vertices": 1,
+    "dimension": 0,
+    "dimensionCounts": {
+     "0": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1
+     ],
+     "vertices": [
+      0
+     ],
+     "filtrationBits": [
+      "bfd0000000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd0000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb"
+    },
+    "3": {
+     "sha256": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd0000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb"
+    },
+    "5": {
+     "sha256": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd0000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb"
+    },
+    "11": {
+     "sha256": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd0000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb"
+    },
+    "46337": {
+     "sha256": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd0000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "665e56834f429da0da75cc73eff2b2d510e8ad527f6fd1e8aab846f3035879bb"
+    }
+   }
+  },
+  "coincident_three_weighted": {
+   "n": 3,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F11",
+   "complex": {
+    "sha256": "7fcae737025c7f8b78b29c3a3a91bd3bb7ab4732e68a01e4231a6d8841f19629",
+    "count": 1,
+    "vertices": 1,
+    "dimension": 0,
+    "dimensionCounts": {
+     "0": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1
+     ],
+     "vertices": [
+      1
+     ],
+     "filtrationBits": [
+      "bfd3333333333333"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd3333333333333"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896"
+    },
+    "3": {
+     "sha256": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd3333333333333"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896"
+    },
+    "5": {
+     "sha256": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd3333333333333"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896"
+    },
+    "11": {
+     "sha256": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd3333333333333"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896"
+    },
+    "46337": {
+     "sha256": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfd3333333333333"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896"
+    }
+   }
+  },
+  "coincident_tied_max_weight": {
+   "n": 3,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F11 F13",
+   "complex": {
+    "sha256": "e53edab3f61291467917d0479c17624b0a76c3c73dacf19837f63708d193c6af",
+    "count": 1,
+    "vertices": 1,
+    "dimension": 0,
+    "dimensionCounts": {
+     "0": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1
+     ],
+     "vertices": [
+      0
+     ],
+     "filtrationBits": [
+      "bfc999999999999a"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfc999999999999a"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d"
+    },
+    "3": {
+     "sha256": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfc999999999999a"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d"
+    },
+    "5": {
+     "sha256": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfc999999999999a"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d"
+    },
+    "11": {
+     "sha256": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfc999999999999a"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d"
+    },
+    "46337": {
+     "sha256": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "bfc999999999999a"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "cc253533c94beba638b311c8f1fdbc4c2fab3dd3166883f3ca774ba3e802670d"
+    }
+   }
+  },
+  "two_points": {
+   "n": 2,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F10",
+   "complex": {
+    "sha256": "aad9c4020ea31a6aba75b78c0926a26e0090109f649e31ff8522e70047b003f9",
+    "count": 3,
+    "vertices": 2,
+    "dimension": 1,
+    "dimensionCounts": {
+     "0": 2,
+     "1": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "vertices": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "filtrationBits": [
+      "8000000000000000",
+      "8000000000000000",
+      "3fd0000000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0"
+    },
+    "3": {
+     "sha256": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0"
+    },
+    "5": {
+     "sha256": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0"
+    },
+    "11": {
+     "sha256": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0"
+    },
+    "46337": {
+     "sha256": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "f60f536aa15eb86f1036828ad26a9151f99b6e3dfbd5dbea8ba73089513e1ba0"
+    }
+   }
+  },
+  "three_collinear_middle_hidden": {
+   "n": 3,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F8",
+   "complex": {
+    "sha256": "34122a611eac8a04435e1ec5e3e64c76866a1b1a3d3370d6c1335a2a03a53697",
+    "count": 3,
+    "vertices": 2,
+    "dimension": 1,
+    "dimensionCounts": {
+     "0": 2,
+     "1": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      4
+     ],
+     "vertices": [
+      0,
+      2,
+      2,
+      0
+     ],
+     "filtrationBits": [
+      "c008000000000000",
+      "c008000000000000",
+      "c000000000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "c008000000000000",
+       "c008000000000000"
+      ],
+      "deathBits": [
+       "c000000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21"
+    },
+    "3": {
+     "sha256": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "c008000000000000",
+       "c008000000000000"
+      ],
+      "deathBits": [
+       "c000000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21"
+    },
+    "5": {
+     "sha256": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "c008000000000000",
+       "c008000000000000"
+      ],
+      "deathBits": [
+       "c000000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21"
+    },
+    "11": {
+     "sha256": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "c008000000000000",
+       "c008000000000000"
+      ],
+      "deathBits": [
+       "c000000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21"
+    },
+    "46337": {
+     "sha256": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21",
+     "count": 2,
+     "perDimension": {
+      "0": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0
+      ],
+      "birthBits": [
+       "c008000000000000",
+       "c008000000000000"
+      ],
+      "deathBits": [
+       "c000000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5161b783c1c343b722c60bb1765e2d80d3eb7e7c7c954ae08a682887433e3d21"
+    }
+   }
+  },
+  "collinear_tilted_weighted_8": {
+   "n": 8,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F8",
+   "complex": {
+    "sha256": "a56f87011ecd3accacefd8998fabf12e56e94ef3685f113c0bca2dc81984b11b",
+    "count": 13,
+    "vertices": 7,
+    "dimension": 1,
+    "dimensionCounts": {
+     "0": 7,
+     "1": 6
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      11,
+      13,
+      15,
+      17,
+      19
+     ],
+     "vertices": [
+      1,
+      5,
+      5,
+      1,
+      2,
+      6,
+      0,
+      4,
+      7,
+      5,
+      2,
+      4,
+      1,
+      6,
+      0,
+      7,
+      0,
+      7,
+      2
+     ],
+     "filtrationBits": [
+      "bfa4f5d29652e9e5",
+      "bfa345044dad6b4d",
+      "bf9c8637c09d8b7c",
+      "bf9a5382eb03c185",
+      "bf925c6e92e66bd2",
+      "bf8ec9bddb1410d0",
+      "bf7a2cc7380810d4",
+      "bf798642ef16b6d4",
+      "3f5896e36074d750",
+      "3fc1581546dbd3ab",
+      "3fc564b3ff4d7ee3",
+      "3fd6c388ea032584",
+      "3fdcbe5b021ad1cc"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "b57ac384d148fe32f32a61d13f258dc7febb05057268e86fab37f1a7d306b461",
+     "count": 7,
+     "perDimension": {
+      "0": 7
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "bfa345044dad6b4d",
+       "bf9a5382eb03c185",
+       "bf7a2cc7380810d4",
+       "bf8ec9bddb1410d0",
+       "bf798642ef16b6d4",
+       "bf925c6e92e66bd2",
+       "bfa4f5d29652e9e5"
+      ],
+      "deathBits": [
+       "bf9c8637c09d8b7c",
+       "3f5896e36074d750",
+       "3fc1581546dbd3ab",
+       "3fc564b3ff4d7ee3",
+       "3fd6c388ea032584",
+       "3fdcbe5b021ad1cc",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "9447f9a5a8c3616820c70d6e326bbb137449c4479604fd7e79dd4a1e32961217"
+    },
+    "3": {
+     "sha256": "b57ac384d148fe32f32a61d13f258dc7febb05057268e86fab37f1a7d306b461",
+     "count": 7,
+     "perDimension": {
+      "0": 7
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "bfa345044dad6b4d",
+       "bf9a5382eb03c185",
+       "bf7a2cc7380810d4",
+       "bf8ec9bddb1410d0",
+       "bf798642ef16b6d4",
+       "bf925c6e92e66bd2",
+       "bfa4f5d29652e9e5"
+      ],
+      "deathBits": [
+       "bf9c8637c09d8b7c",
+       "3f5896e36074d750",
+       "3fc1581546dbd3ab",
+       "3fc564b3ff4d7ee3",
+       "3fd6c388ea032584",
+       "3fdcbe5b021ad1cc",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "9447f9a5a8c3616820c70d6e326bbb137449c4479604fd7e79dd4a1e32961217"
+    },
+    "5": {
+     "sha256": "b57ac384d148fe32f32a61d13f258dc7febb05057268e86fab37f1a7d306b461",
+     "count": 7,
+     "perDimension": {
+      "0": 7
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "bfa345044dad6b4d",
+       "bf9a5382eb03c185",
+       "bf7a2cc7380810d4",
+       "bf8ec9bddb1410d0",
+       "bf798642ef16b6d4",
+       "bf925c6e92e66bd2",
+       "bfa4f5d29652e9e5"
+      ],
+      "deathBits": [
+       "bf9c8637c09d8b7c",
+       "3f5896e36074d750",
+       "3fc1581546dbd3ab",
+       "3fc564b3ff4d7ee3",
+       "3fd6c388ea032584",
+       "3fdcbe5b021ad1cc",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "9447f9a5a8c3616820c70d6e326bbb137449c4479604fd7e79dd4a1e32961217"
+    },
+    "11": {
+     "sha256": "b57ac384d148fe32f32a61d13f258dc7febb05057268e86fab37f1a7d306b461",
+     "count": 7,
+     "perDimension": {
+      "0": 7
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "bfa345044dad6b4d",
+       "bf9a5382eb03c185",
+       "bf7a2cc7380810d4",
+       "bf8ec9bddb1410d0",
+       "bf798642ef16b6d4",
+       "bf925c6e92e66bd2",
+       "bfa4f5d29652e9e5"
+      ],
+      "deathBits": [
+       "bf9c8637c09d8b7c",
+       "3f5896e36074d750",
+       "3fc1581546dbd3ab",
+       "3fc564b3ff4d7ee3",
+       "3fd6c388ea032584",
+       "3fdcbe5b021ad1cc",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "9447f9a5a8c3616820c70d6e326bbb137449c4479604fd7e79dd4a1e32961217"
+    },
+    "46337": {
+     "sha256": "b57ac384d148fe32f32a61d13f258dc7febb05057268e86fab37f1a7d306b461",
+     "count": 7,
+     "perDimension": {
+      "0": 7
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "bfa345044dad6b4d",
+       "bf9a5382eb03c185",
+       "bf7a2cc7380810d4",
+       "bf8ec9bddb1410d0",
+       "bf798642ef16b6d4",
+       "bf925c6e92e66bd2",
+       "bfa4f5d29652e9e5"
+      ],
+      "deathBits": [
+       "bf9c8637c09d8b7c",
+       "3f5896e36074d750",
+       "3fc1581546dbd3ab",
+       "3fc564b3ff4d7ee3",
+       "3fd6c388ea032584",
+       "3fdcbe5b021ad1cc",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "9447f9a5a8c3616820c70d6e326bbb137449c4479604fd7e79dd4a1e32961217"
+    }
+   }
+  },
+  "collinear_equal_spacing_10": {
+   "n": 10,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F12 F13",
+   "complex": {
+    "sha256": "1002113b2b96b6dd509eff8f9042ed4f75690e100d583dd84425b8e3dfc6eac9",
+    "count": 19,
+    "vertices": 10,
+    "dimension": 1,
+    "dimensionCounts": {
+     "0": 10,
+     "1": 9
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28
+     ],
+     "vertices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      1,
+      0,
+      2,
+      1,
+      3,
+      2,
+      4,
+      3,
+      5,
+      4,
+      6,
+      5,
+      7,
+      6,
+      8,
+      7,
+      9,
+      8
+     ],
+     "filtrationBits": [
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762",
+     "count": 10,
+     "perDimension": {
+      "0": 10
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762"
+    },
+    "3": {
+     "sha256": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762",
+     "count": 10,
+     "perDimension": {
+      "0": 10
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762"
+    },
+    "5": {
+     "sha256": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762",
+     "count": 10,
+     "perDimension": {
+      "0": 10
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762"
+    },
+    "11": {
+     "sha256": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762",
+     "count": 10,
+     "perDimension": {
+      "0": 10
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762"
+    },
+    "46337": {
+     "sha256": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762",
+     "count": 10,
+     "perDimension": {
+      "0": 10
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "75d424d0979310b5a3114bf0567c238a449662de8957f2e4d9dee8c2496d0762"
+    }
+   }
+  },
+  "triangle_only": {
+   "n": 3,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F10",
+   "complex": {
+    "sha256": "849af33d152b5516313ceca65cf3ab0802cc9e674a80b09c7ba4914fb1bdf602",
+    "count": 7,
+    "vertices": 3,
+    "dimension": 2,
+    "dimensionCounts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      7,
+      9,
+      12
+     ],
+     "vertices": [
+      0,
+      1,
+      2,
+      1,
+      0,
+      2,
+      0,
+      2,
+      1,
+      2,
+      1,
+      0
+     ],
+     "filtrationBits": [
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fe0000000000000",
+      "3fe0000000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7",
+     "count": 3,
+     "perDimension": {
+      "0": 3
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7"
+    },
+    "3": {
+     "sha256": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7",
+     "count": 3,
+     "perDimension": {
+      "0": 3
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7"
+    },
+    "5": {
+     "sha256": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7",
+     "count": 3,
+     "perDimension": {
+      "0": 3
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7"
+    },
+    "11": {
+     "sha256": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7",
+     "count": 3,
+     "perDimension": {
+      "0": 3
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7"
+    },
+    "46337": {
+     "sha256": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7",
+     "count": 3,
+     "perDimension": {
+      "0": 3
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "3fa4b79870e4fcd2ab1cfcaaea823b9411aa12adb6273f650f315831117beef7"
+    }
+   }
+  },
+  "square_cocircular": {
+   "n": 4,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F10 F12 F13",
+   "complex": {
+    "sha256": "40ac8b0b290609e9e2b3e4f50da7d925374169879c0a34d0227396875ccb68ec",
+    "count": 11,
+    "vertices": 4,
+    "dimension": 2,
+    "dimensionCounts": {
+     "0": 4,
+     "1": 5,
+     "2": 2
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      17,
+      20
+     ],
+     "vertices": [
+      0,
+      1,
+      2,
+      3,
+      1,
+      0,
+      2,
+      0,
+      3,
+      1,
+      3,
+      2,
+      3,
+      0,
+      3,
+      1,
+      0,
+      3,
+      2,
+      0
+     ],
+     "filtrationBits": [
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fe0000000000000",
+      "3fe0000000000000",
+      "3fe0000000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32",
+     "count": 5,
+     "perDimension": {
+      "0": 4,
+      "1": 1
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000",
+       "3fe0000000000000"
+      ]
+     },
+     "multiset": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32"
+    },
+    "3": {
+     "sha256": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32",
+     "count": 5,
+     "perDimension": {
+      "0": 4,
+      "1": 1
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000",
+       "3fe0000000000000"
+      ]
+     },
+     "multiset": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32"
+    },
+    "5": {
+     "sha256": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32",
+     "count": 5,
+     "perDimension": {
+      "0": 4,
+      "1": 1
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000",
+       "3fe0000000000000"
+      ]
+     },
+     "multiset": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32"
+    },
+    "11": {
+     "sha256": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32",
+     "count": 5,
+     "perDimension": {
+      "0": 4,
+      "1": 1
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000",
+       "3fe0000000000000"
+      ]
+     },
+     "multiset": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32"
+    },
+    "46337": {
+     "sha256": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32",
+     "count": 5,
+     "perDimension": {
+      "0": 4,
+      "1": 1
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000",
+       "3fe0000000000000"
+      ]
+     },
+     "multiset": "4f0a35d60e481ae937aa41f5d0cc6765876e4f4d0e78d8cdbf40938dbfde8d32"
+    }
+   }
+  },
+  "coplanar_dominant_weight": {
+   "n": 4,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F8",
+   "complex": {
+    "sha256": "a7ab5d945216cd2b11b7a2e12dc97d6d9534fc1b66105b2970c2c58bba593cd2",
+    "count": 13,
+    "vertices": 4,
+    "dimension": 2,
+    "dimensionCounts": {
+     "0": 4,
+     "1": 6,
+     "2": 3
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      7,
+      8,
+      10,
+      12,
+      14,
+      17,
+      20,
+      22,
+      25
+     ],
+     "vertices": [
+      3,
+      1,
+      2,
+      3,
+      1,
+      3,
+      2,
+      0,
+      3,
+      0,
+      1,
+      0,
+      2,
+      0,
+      3,
+      1,
+      0,
+      3,
+      2,
+      0,
+      2,
+      1,
+      3,
+      2,
+      1
+     ],
+     "filtrationBits": [
+      "c010000000000000",
+      "40142a8c89010f2e",
+      "40142a8c89010f2e",
+      "40142a8c89010f2e",
+      "40142a8c89010f2e",
+      "40344468acf13579",
+      "40344468acf13579",
+      "4047b3579be02468",
+      "4047b3579be02468",
+      "4047b3579be02468",
+      "4047b3579be02468",
+      "404ec68f5c28f5cc",
+      "404ec68f5c28f5cc"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c010000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede"
+    },
+    "3": {
+     "sha256": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c010000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede"
+    },
+    "5": {
+     "sha256": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c010000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede"
+    },
+    "11": {
+     "sha256": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c010000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede"
+    },
+    "46337": {
+     "sha256": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c010000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "1a88bda46243871cc98a037df525f3f460bd4ca6a9196e7bcef35102f405cede"
+    }
+   }
+  },
+  "coplanar_tilted_weighted_20": {
+   "n": 20,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F8",
+   "complex": {
+    "sha256": "e391a0c18fe25eb00fc86b614b1914d9301d14ac48c3619d6260dd6889f0a05a",
+    "count": 99,
+    "vertices": 20,
+    "dimension": 2,
+    "dimensionCounts": {
+     "0": 20,
+     "1": 49,
+     "2": 30
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "a090af519f5be231a8be015e139c7ab859fa4c03c8fd9d8640c242dfde6410d3",
+     "count": 33,
+     "perDimension": {
+      "0": 19,
+      "1": 14
+     },
+     "multiset": "f387cb626e17a8720af0362a7f1c1f9fe3e849339c50297f14d722f76db58efb"
+    },
+    "3": {
+     "sha256": "a090af519f5be231a8be015e139c7ab859fa4c03c8fd9d8640c242dfde6410d3",
+     "count": 33,
+     "perDimension": {
+      "0": 19,
+      "1": 14
+     },
+     "multiset": "f387cb626e17a8720af0362a7f1c1f9fe3e849339c50297f14d722f76db58efb"
+    },
+    "5": {
+     "sha256": "a090af519f5be231a8be015e139c7ab859fa4c03c8fd9d8640c242dfde6410d3",
+     "count": 33,
+     "perDimension": {
+      "0": 19,
+      "1": 14
+     },
+     "multiset": "f387cb626e17a8720af0362a7f1c1f9fe3e849339c50297f14d722f76db58efb"
+    },
+    "11": {
+     "sha256": "a090af519f5be231a8be015e139c7ab859fa4c03c8fd9d8640c242dfde6410d3",
+     "count": 33,
+     "perDimension": {
+      "0": 19,
+      "1": 14
+     },
+     "multiset": "f387cb626e17a8720af0362a7f1c1f9fe3e849339c50297f14d722f76db58efb"
+    }
+   }
+  },
+  "coplanar_grid_6x6": {
+   "n": 36,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F7 F12 F13",
+   "complex": {
+    "sha256": "f0d89b1cbecf15bf5730715fa8fd950b86353efe29502d1eb0569ec7f1e32651",
+    "count": 191,
+    "vertices": 36,
+    "dimension": 2,
+    "dimensionCounts": {
+     "0": 36,
+     "1": 95,
+     "2": 60
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+     "count": 61,
+     "perDimension": {
+      "0": 36,
+      "1": 25
+     },
+     "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+    },
+    "3": {
+     "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+     "count": 61,
+     "perDimension": {
+      "0": 36,
+      "1": 25
+     },
+     "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+    },
+    "5": {
+     "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+     "count": 61,
+     "perDimension": {
+      "0": 36,
+      "1": 25
+     },
+     "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+    },
+    "11": {
+     "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+     "count": 61,
+     "perDimension": {
+      "0": 36,
+      "1": 25
+     },
+     "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+    }
+   }
+  },
+  "tetra_4": {
+   "n": 4,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F10",
+   "complex": {
+    "sha256": "dea90034917f7f54040d42636ca45147a1a14cf6611c1a92625c498fa362318c",
+    "count": 15,
+    "vertices": 4,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 4,
+     "1": 6,
+     "2": 4,
+     "3": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      8,
+      10,
+      12,
+      15,
+      17,
+      20,
+      22,
+      25,
+      28,
+      32
+     ],
+     "vertices": [
+      0,
+      1,
+      2,
+      3,
+      1,
+      0,
+      2,
+      0,
+      3,
+      0,
+      2,
+      1,
+      2,
+      1,
+      0,
+      3,
+      1,
+      3,
+      1,
+      0,
+      3,
+      2,
+      3,
+      2,
+      0,
+      3,
+      2,
+      1,
+      3,
+      2,
+      1,
+      0
+     ],
+     "filtrationBits": [
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fd0000000000000",
+      "3fe0000000000000",
+      "3fe0000000000000",
+      "3fe0000000000000",
+      "3fe0000000000000",
+      "3fe0000000000000",
+      "3fe0000000000000",
+      "3fe8000000000000",
+      "3fe8000000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513",
+     "count": 4,
+     "perDimension": {
+      "0": 4
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513"
+    },
+    "3": {
+     "sha256": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513",
+     "count": 4,
+     "perDimension": {
+      "0": 4
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513"
+    },
+    "5": {
+     "sha256": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513",
+     "count": 4,
+     "perDimension": {
+      "0": 4
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513"
+    },
+    "11": {
+     "sha256": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513",
+     "count": 4,
+     "perDimension": {
+      "0": 4
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513"
+    },
+    "46337": {
+     "sha256": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513",
+     "count": 4,
+     "perDimension": {
+      "0": 4
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000"
+      ],
+      "deathBits": [
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "3fd0000000000000",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "c782e624bb75b12720ba13f2826c278f94addc04602b9ee66b3316bad0300513"
+    }
+   }
+  },
+  "tetra_4_weighted": {
+   "n": 4,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F8 F10",
+   "complex": {
+    "sha256": "3059a37db30f45e8a8cf47ab8aafbdb35dcb25fe24e0014e4ae66096f853daed",
+    "count": 15,
+    "vertices": 4,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 4,
+     "1": 6,
+     "2": 4,
+     "3": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      8,
+      10,
+      12,
+      15,
+      17,
+      20,
+      22,
+      25,
+      28,
+      32
+     ],
+     "vertices": [
+      2,
+      0,
+      3,
+      1,
+      2,
+      0,
+      3,
+      0,
+      1,
+      0,
+      3,
+      2,
+      3,
+      2,
+      0,
+      2,
+      1,
+      2,
+      1,
+      0,
+      3,
+      1,
+      3,
+      1,
+      0,
+      3,
+      2,
+      1,
+      3,
+      2,
+      1,
+      0
+     ],
+     "filtrationBits": [
+      "bfc999999999999a",
+      "bfb999999999999a",
+      "bfa999999999999a",
+      "8000000000000000",
+      "3fba3d70a3d70a3e",
+      "3fc67ae147ae147b",
+      "3fc9eb851eb851ed",
+      "3fd82e147ae147ad",
+      "3fd8333333333334",
+      "3fd9eb851eb851eb",
+      "3fd9eb851eb851ee",
+      "3fde99999999999a",
+      "3fde99999999999a",
+      "3fe5c7ae147ae149",
+      "3fe5c7ae147ae149"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "d065513c9c75fe3542aff7b1aaac86319902854484562706e44bd181828db00c",
+     "count": 6,
+     "perDimension": {
+      "0": 4,
+      "1": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1
+      ],
+      "birthBits": [
+       "bfb999999999999a",
+       "bfa999999999999a",
+       "8000000000000000",
+       "bfc999999999999a",
+       "3fd82e147ae147ad",
+       "3fd9eb851eb851eb"
+      ],
+      "deathBits": [
+       "3fba3d70a3d70a3e",
+       "3fc67ae147ae147b",
+       "3fc9eb851eb851ed",
+       "7ff0000000000000",
+       "3fd8333333333334",
+       "3fd9eb851eb851ee"
+      ]
+     },
+     "multiset": "ccfdcf9191d1fd9b52923981102014ae7fe8af2c4a6bd83910001b5b7a2e9c6d"
+    },
+    "3": {
+     "sha256": "d065513c9c75fe3542aff7b1aaac86319902854484562706e44bd181828db00c",
+     "count": 6,
+     "perDimension": {
+      "0": 4,
+      "1": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1
+      ],
+      "birthBits": [
+       "bfb999999999999a",
+       "bfa999999999999a",
+       "8000000000000000",
+       "bfc999999999999a",
+       "3fd82e147ae147ad",
+       "3fd9eb851eb851eb"
+      ],
+      "deathBits": [
+       "3fba3d70a3d70a3e",
+       "3fc67ae147ae147b",
+       "3fc9eb851eb851ed",
+       "7ff0000000000000",
+       "3fd8333333333334",
+       "3fd9eb851eb851ee"
+      ]
+     },
+     "multiset": "ccfdcf9191d1fd9b52923981102014ae7fe8af2c4a6bd83910001b5b7a2e9c6d"
+    },
+    "5": {
+     "sha256": "d065513c9c75fe3542aff7b1aaac86319902854484562706e44bd181828db00c",
+     "count": 6,
+     "perDimension": {
+      "0": 4,
+      "1": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1
+      ],
+      "birthBits": [
+       "bfb999999999999a",
+       "bfa999999999999a",
+       "8000000000000000",
+       "bfc999999999999a",
+       "3fd82e147ae147ad",
+       "3fd9eb851eb851eb"
+      ],
+      "deathBits": [
+       "3fba3d70a3d70a3e",
+       "3fc67ae147ae147b",
+       "3fc9eb851eb851ed",
+       "7ff0000000000000",
+       "3fd8333333333334",
+       "3fd9eb851eb851ee"
+      ]
+     },
+     "multiset": "ccfdcf9191d1fd9b52923981102014ae7fe8af2c4a6bd83910001b5b7a2e9c6d"
+    },
+    "11": {
+     "sha256": "d065513c9c75fe3542aff7b1aaac86319902854484562706e44bd181828db00c",
+     "count": 6,
+     "perDimension": {
+      "0": 4,
+      "1": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1
+      ],
+      "birthBits": [
+       "bfb999999999999a",
+       "bfa999999999999a",
+       "8000000000000000",
+       "bfc999999999999a",
+       "3fd82e147ae147ad",
+       "3fd9eb851eb851eb"
+      ],
+      "deathBits": [
+       "3fba3d70a3d70a3e",
+       "3fc67ae147ae147b",
+       "3fc9eb851eb851ed",
+       "7ff0000000000000",
+       "3fd8333333333334",
+       "3fd9eb851eb851ee"
+      ]
+     },
+     "multiset": "ccfdcf9191d1fd9b52923981102014ae7fe8af2c4a6bd83910001b5b7a2e9c6d"
+    },
+    "46337": {
+     "sha256": "d065513c9c75fe3542aff7b1aaac86319902854484562706e44bd181828db00c",
+     "count": 6,
+     "perDimension": {
+      "0": 4,
+      "1": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       1
+      ],
+      "birthBits": [
+       "bfb999999999999a",
+       "bfa999999999999a",
+       "8000000000000000",
+       "bfc999999999999a",
+       "3fd82e147ae147ad",
+       "3fd9eb851eb851eb"
+      ],
+      "deathBits": [
+       "3fba3d70a3d70a3e",
+       "3fc67ae147ae147b",
+       "3fc9eb851eb851ed",
+       "7ff0000000000000",
+       "3fd8333333333334",
+       "3fd9eb851eb851ee"
+      ]
+     },
+     "multiset": "ccfdcf9191d1fd9b52923981102014ae7fe8af2c4a6bd83910001b5b7a2e9c6d"
+    }
+   }
+  },
+  "six_points_one_hidden": {
+   "n": 6,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F8 F10",
+   "complex": {
+    "sha256": "5d897b6570883558ccbaef896d5346ef617029c1b6ac3514c21d72f21e764edd",
+    "count": 29,
+    "vertices": 5,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 5,
+     "1": 10,
+     "2": 10,
+     "3": 4
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      11,
+      13,
+      15,
+      17,
+      19,
+      22,
+      25,
+      28,
+      30,
+      33,
+      35,
+      37,
+      40,
+      43,
+      46,
+      49,
+      52,
+      56,
+      60,
+      64,
+      67,
+      71
+     ],
+     "vertices": [
+      4,
+      0,
+      1,
+      2,
+      3,
+      4,
+      0,
+      4,
+      1,
+      4,
+      2,
+      4,
+      3,
+      1,
+      0,
+      2,
+      0,
+      3,
+      0,
+      4,
+      1,
+      0,
+      4,
+      2,
+      0,
+      4,
+      3,
+      0,
+      2,
+      1,
+      4,
+      2,
+      1,
+      3,
+      1,
+      3,
+      2,
+      4,
+      3,
+      1,
+      4,
+      3,
+      2,
+      2,
+      1,
+      0,
+      3,
+      1,
+      0,
+      3,
+      2,
+      0,
+      4,
+      2,
+      1,
+      0,
+      4,
+      3,
+      1,
+      0,
+      4,
+      3,
+      2,
+      0,
+      3,
+      2,
+      1,
+      4,
+      3,
+      2,
+      1
+     ],
+     "filtrationBits": [
+      "c000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "3fb5555555555555",
+      "3ffd745d1745d178",
+      "3ffd745d1745d178",
+      "3ffd745d1745d178",
+      "4014800000000000",
+      "4014800000000000",
+      "4014800000000000",
+      "4014800000000000",
+      "4014800000000000",
+      "4014800000000000",
+      "40282aaaaaaaaaac",
+      "40282aaaaaaaaaac",
+      "40282aaaaaaaaaad",
+      "40282aaaaaaaaaad",
+      "40282aaaaaaaaaad",
+      "40282aaaaaaaaaad",
+      "4034400000000000",
+      "4034400000000000",
+      "4034400000000000",
+      "4034400000000000",
+      "4034400000000000",
+      "4034400000000000",
+      "405f2ffffffffff8",
+      "405f2ffffffffff8"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "f31b5f356fde43792b190a115b47acfd2439fef66ba2aba651a2c4ca0d94fdcb",
+     "count": 5,
+     "perDimension": {
+      "0": 5
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "c000000000000000"
+      ],
+      "deathBits": [
+       "3fb5555555555555",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "b2ef4ed239e738d4c062e3c6649194df3a8db423f12c6380ba5a3e022019d0a4"
+    },
+    "3": {
+     "sha256": "f31b5f356fde43792b190a115b47acfd2439fef66ba2aba651a2c4ca0d94fdcb",
+     "count": 5,
+     "perDimension": {
+      "0": 5
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "c000000000000000"
+      ],
+      "deathBits": [
+       "3fb5555555555555",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "b2ef4ed239e738d4c062e3c6649194df3a8db423f12c6380ba5a3e022019d0a4"
+    },
+    "5": {
+     "sha256": "f31b5f356fde43792b190a115b47acfd2439fef66ba2aba651a2c4ca0d94fdcb",
+     "count": 5,
+     "perDimension": {
+      "0": 5
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "c000000000000000"
+      ],
+      "deathBits": [
+       "3fb5555555555555",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "b2ef4ed239e738d4c062e3c6649194df3a8db423f12c6380ba5a3e022019d0a4"
+    },
+    "11": {
+     "sha256": "f31b5f356fde43792b190a115b47acfd2439fef66ba2aba651a2c4ca0d94fdcb",
+     "count": 5,
+     "perDimension": {
+      "0": 5
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "c000000000000000"
+      ],
+      "deathBits": [
+       "3fb5555555555555",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "b2ef4ed239e738d4c062e3c6649194df3a8db423f12c6380ba5a3e022019d0a4"
+    },
+    "46337": {
+     "sha256": "f31b5f356fde43792b190a115b47acfd2439fef66ba2aba651a2c4ca0d94fdcb",
+     "count": 5,
+     "perDimension": {
+      "0": 5
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "c000000000000000"
+      ],
+      "deathBits": [
+       "3fb5555555555555",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "3ffd745d1745d178",
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "b2ef4ed239e738d4c062e3c6649194df3a8db423f12c6380ba5a3e022019d0a4"
+    }
+   }
+  },
+  "tetra_heavy_corner": {
+   "n": 4,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F8 F10",
+   "complex": {
+    "sha256": "15e8c2ce594c7f295b57a61dfac82d331615b4e9a3b249ca97a48d721e71501a",
+    "count": 15,
+    "vertices": 4,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 4,
+     "1": 6,
+     "2": 4,
+     "3": 1
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      10,
+      12,
+      15,
+      17,
+      20,
+      22,
+      25,
+      28,
+      32
+     ],
+     "vertices": [
+      0,
+      1,
+      1,
+      0,
+      2,
+      2,
+      0,
+      3,
+      3,
+      0,
+      2,
+      1,
+      2,
+      1,
+      0,
+      3,
+      1,
+      3,
+      1,
+      0,
+      3,
+      2,
+      3,
+      2,
+      0,
+      3,
+      2,
+      1,
+      3,
+      2,
+      1,
+      0
+     ],
+     "filtrationBits": [
+      "c022000000000000",
+      "4030000000000000",
+      "4030000000000000",
+      "4030000000000000",
+      "4030000000000000",
+      "4030000000000000",
+      "4030000000000000",
+      "4044800000000000",
+      "4044800000000000",
+      "4044800000000000",
+      "4044800000000000",
+      "4044800000000000",
+      "4044800000000000",
+      "4050800000000000",
+      "4050800000000000"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c022000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8"
+    },
+    "3": {
+     "sha256": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c022000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8"
+    },
+    "5": {
+     "sha256": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c022000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8"
+    },
+    "11": {
+     "sha256": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c022000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8"
+    },
+    "46337": {
+     "sha256": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "full": {
+      "dimensions": [
+       0
+      ],
+      "birthBits": [
+       "c022000000000000"
+      ],
+      "deathBits": [
+       "7ff0000000000000"
+      ]
+     },
+     "multiset": "5ddfb21d1d785d6e05cee1a4e211160fe47bfa9e5fa8226207e4913456c515e8"
+    }
+   }
+  },
+  "extreme_scale_triangulation_fails": {
+   "n": 30,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F17",
+   "error": {
+    "legacy": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
+    "flat": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
+    "pipeline": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
+    "handle": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+   }
+  },
+  "five_points_bipyramid": {
+   "n": 5,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F10",
+   "complex": {
+    "sha256": "49f49217a84b7460f8361b0a8e2f0d69f52edead30ae8d220a56e64a9d056d01",
+    "count": 23,
+    "vertices": 5,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 5,
+     "1": 9,
+     "2": 7,
+     "3": 2
+    },
+    "full": {
+     "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      11,
+      13,
+      15,
+      17,
+      19,
+      21,
+      23,
+      26,
+      29,
+      32,
+      35,
+      38,
+      41,
+      44,
+      48,
+      52
+     ],
+     "vertices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      0,
+      3,
+      1,
+      4,
+      0,
+      4,
+      1,
+      1,
+      0,
+      3,
+      2,
+      4,
+      2,
+      2,
+      0,
+      2,
+      1,
+      3,
+      1,
+      0,
+      4,
+      1,
+      0,
+      3,
+      2,
+      0,
+      3,
+      2,
+      1,
+      4,
+      2,
+      0,
+      4,
+      2,
+      1,
+      2,
+      1,
+      0,
+      3,
+      2,
+      1,
+      0,
+      4,
+      2,
+      1,
+      0
+     ],
+     "filtrationBits": [
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "8000000000000000",
+      "3fcf5c28f5c28f5d",
+      "3fcf5c28f5c28f5d",
+      "3fcf5c28f5c28f5d",
+      "3fcf5c28f5c28f5d",
+      "3fd0000000000000",
+      "3fd0000000000001",
+      "3fd0000000000001",
+      "3fd0f5c28f5c28f6",
+      "3fd0f5c28f5c28f6",
+      "3fd50cc3d28d1d99",
+      "3fd50cc3d28d1d99",
+      "3fd5a161f2f0acb7",
+      "3fd5a161f2f0acb7",
+      "3fd5a161f2f0acb7",
+      "3fd5a161f2f0acb7",
+      "3fd631cf33b4a762",
+      "3fd8587e6b74f033",
+      "3fd8587e6b74f033"
+     ]
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "ced7ce900edc4591de359c3774e7ad752c5318cc47365923d3562508160a5d82",
+     "count": 12,
+     "perDimension": {
+      "0": 5,
+      "1": 5,
+      "2": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1,
+       1,
+       2,
+       2
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000",
+       "3fcf5c28f5c28f5d",
+       "3fd0f5c28f5c28f6",
+       "3fd0f5c28f5c28f6",
+       "3fd0000000000001",
+       "3fd631cf33b4a762",
+       "3fd5a161f2f0acb7"
+      ],
+      "deathBits": [
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fd0000000000001",
+       "7ff0000000000000",
+       "3fd50cc3d28d1d99",
+       "3fd50cc3d28d1d99",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd8587e6b74f033",
+       "3fd8587e6b74f033"
+      ]
+     },
+     "multiset": "34d2559877c441364c4c92219faa4705d61e70050b56998a5aac74781d29d3eb"
+    },
+    "3": {
+     "sha256": "ced7ce900edc4591de359c3774e7ad752c5318cc47365923d3562508160a5d82",
+     "count": 12,
+     "perDimension": {
+      "0": 5,
+      "1": 5,
+      "2": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1,
+       1,
+       2,
+       2
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000",
+       "3fcf5c28f5c28f5d",
+       "3fd0f5c28f5c28f6",
+       "3fd0f5c28f5c28f6",
+       "3fd0000000000001",
+       "3fd631cf33b4a762",
+       "3fd5a161f2f0acb7"
+      ],
+      "deathBits": [
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fd0000000000001",
+       "7ff0000000000000",
+       "3fd50cc3d28d1d99",
+       "3fd50cc3d28d1d99",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd8587e6b74f033",
+       "3fd8587e6b74f033"
+      ]
+     },
+     "multiset": "34d2559877c441364c4c92219faa4705d61e70050b56998a5aac74781d29d3eb"
+    },
+    "5": {
+     "sha256": "ced7ce900edc4591de359c3774e7ad752c5318cc47365923d3562508160a5d82",
+     "count": 12,
+     "perDimension": {
+      "0": 5,
+      "1": 5,
+      "2": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1,
+       1,
+       2,
+       2
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000",
+       "3fcf5c28f5c28f5d",
+       "3fd0f5c28f5c28f6",
+       "3fd0f5c28f5c28f6",
+       "3fd0000000000001",
+       "3fd631cf33b4a762",
+       "3fd5a161f2f0acb7"
+      ],
+      "deathBits": [
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fd0000000000001",
+       "7ff0000000000000",
+       "3fd50cc3d28d1d99",
+       "3fd50cc3d28d1d99",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd8587e6b74f033",
+       "3fd8587e6b74f033"
+      ]
+     },
+     "multiset": "34d2559877c441364c4c92219faa4705d61e70050b56998a5aac74781d29d3eb"
+    },
+    "11": {
+     "sha256": "ced7ce900edc4591de359c3774e7ad752c5318cc47365923d3562508160a5d82",
+     "count": 12,
+     "perDimension": {
+      "0": 5,
+      "1": 5,
+      "2": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1,
+       1,
+       2,
+       2
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000",
+       "3fcf5c28f5c28f5d",
+       "3fd0f5c28f5c28f6",
+       "3fd0f5c28f5c28f6",
+       "3fd0000000000001",
+       "3fd631cf33b4a762",
+       "3fd5a161f2f0acb7"
+      ],
+      "deathBits": [
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fd0000000000001",
+       "7ff0000000000000",
+       "3fd50cc3d28d1d99",
+       "3fd50cc3d28d1d99",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd8587e6b74f033",
+       "3fd8587e6b74f033"
+      ]
+     },
+     "multiset": "34d2559877c441364c4c92219faa4705d61e70050b56998a5aac74781d29d3eb"
+    },
+    "46337": {
+     "sha256": "ced7ce900edc4591de359c3774e7ad752c5318cc47365923d3562508160a5d82",
+     "count": 12,
+     "perDimension": {
+      "0": 5,
+      "1": 5,
+      "2": 2
+     },
+     "full": {
+      "dimensions": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1,
+       1,
+       2,
+       2
+      ],
+      "birthBits": [
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "8000000000000000",
+       "3fd0000000000000",
+       "3fcf5c28f5c28f5d",
+       "3fd0f5c28f5c28f6",
+       "3fd0f5c28f5c28f6",
+       "3fd0000000000001",
+       "3fd631cf33b4a762",
+       "3fd5a161f2f0acb7"
+      ],
+      "deathBits": [
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fcf5c28f5c28f5d",
+       "3fd0000000000001",
+       "7ff0000000000000",
+       "3fd50cc3d28d1d99",
+       "3fd50cc3d28d1d99",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd5a161f2f0acb7",
+       "3fd8587e6b74f033",
+       "3fd8587e6b74f033"
+      ]
+     },
+     "multiset": "34d2559877c441364c4c92219faa4705d61e70050b56998a5aac74781d29d3eb"
+    }
+   }
+  },
+  "uniform_unweighted_300": {
+   "n": 300,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F1 F2 F3 F4 F5 F22 F23",
+   "complex": {
+    "sha256": "38e13c8e41fbcb568d6735bffc179abb03680cdd77939ed9b4cece27c38e52e6",
+    "count": 7945,
+    "vertices": 300,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 300,
+     "1": 2156,
+     "2": 3673,
+     "3": 1816
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "4accef3133738a6e29c004acb01df1c5e9c235b66bb3b970f980495bc020d522",
+     "count": 1236,
+     "perDimension": {
+      "0": 300,
+      "1": 619,
+      "2": 317
+     },
+     "multiset": "582de33e5e6ff2db93e6162ca24c66c49592b1e080d7c2324a28874550655feb"
+    },
+    "3": {
+     "sha256": "4accef3133738a6e29c004acb01df1c5e9c235b66bb3b970f980495bc020d522",
+     "count": 1236,
+     "perDimension": {
+      "0": 300,
+      "1": 619,
+      "2": 317
+     },
+     "multiset": "582de33e5e6ff2db93e6162ca24c66c49592b1e080d7c2324a28874550655feb"
+    },
+    "5": {
+     "sha256": "4accef3133738a6e29c004acb01df1c5e9c235b66bb3b970f980495bc020d522",
+     "count": 1236,
+     "perDimension": {
+      "0": 300,
+      "1": 619,
+      "2": 317
+     },
+     "multiset": "582de33e5e6ff2db93e6162ca24c66c49592b1e080d7c2324a28874550655feb"
+    },
+    "11": {
+     "sha256": "4accef3133738a6e29c004acb01df1c5e9c235b66bb3b970f980495bc020d522",
+     "count": 1236,
+     "perDimension": {
+      "0": 300,
+      "1": 619,
+      "2": 317
+     },
+     "multiset": "582de33e5e6ff2db93e6162ca24c66c49592b1e080d7c2324a28874550655feb"
+    }
+   }
+  },
+  "uniform_weighted_300": {
+   "n": 300,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F1 F2 F3 F4 F8 F22 F23",
+   "complex": {
+    "sha256": "412f060ed8230c74ec72946b5d8705396f91d235ae4561736756c542f4c0aa03",
+    "count": 7841,
+    "vertices": 300,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 300,
+     "1": 2130,
+     "2": 3621,
+     "3": 1790
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "f7613b8e7358c761d9327383581101e88c5c66b669d11ebcf177802a6add97a8",
+     "count": 1396,
+     "perDimension": {
+      "0": 297,
+      "1": 725,
+      "2": 374
+     },
+     "multiset": "56eaefacc80b6889162b68cdf0f60d06f5ffdc8760ee1fcc0677b4540c8adc48"
+    },
+    "3": {
+     "sha256": "f7613b8e7358c761d9327383581101e88c5c66b669d11ebcf177802a6add97a8",
+     "count": 1396,
+     "perDimension": {
+      "0": 297,
+      "1": 725,
+      "2": 374
+     },
+     "multiset": "56eaefacc80b6889162b68cdf0f60d06f5ffdc8760ee1fcc0677b4540c8adc48"
+    },
+    "5": {
+     "sha256": "f7613b8e7358c761d9327383581101e88c5c66b669d11ebcf177802a6add97a8",
+     "count": 1396,
+     "perDimension": {
+      "0": 297,
+      "1": 725,
+      "2": 374
+     },
+     "multiset": "56eaefacc80b6889162b68cdf0f60d06f5ffdc8760ee1fcc0677b4540c8adc48"
+    },
+    "11": {
+     "sha256": "f7613b8e7358c761d9327383581101e88c5c66b669d11ebcf177802a6add97a8",
+     "count": 1396,
+     "perDimension": {
+      "0": 297,
+      "1": 725,
+      "2": 374
+     },
+     "multiset": "56eaefacc80b6889162b68cdf0f60d06f5ffdc8760ee1fcc0677b4540c8adc48"
+    }
+   }
+  },
+  "uniform_weighted_hidden_400": {
+   "n": 400,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F8 F22",
+   "complex": {
+    "sha256": "a0a41a3cabacfca26b3bd715a2b1dafdf758c5e51e6452bb1bd7fe5c1460ea00",
+    "count": 6777,
+    "vertices": 282,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 282,
+     "1": 1861,
+     "2": 3107,
+     "3": 1527
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "dc5ef4bfb5643a000e023ff3f117265acd32fcae3630b9013f245751e27cb00f",
+     "count": 809,
+     "perDimension": {
+      "0": 176,
+      "1": 421,
+      "2": 212
+     },
+     "multiset": "e9d1a7ad8c7b7a4b8248aee05d9d9d0f3e76e229e35be52b2ff04c181b61b270"
+    },
+    "3": {
+     "sha256": "dc5ef4bfb5643a000e023ff3f117265acd32fcae3630b9013f245751e27cb00f",
+     "count": 809,
+     "perDimension": {
+      "0": 176,
+      "1": 421,
+      "2": 212
+     },
+     "multiset": "e9d1a7ad8c7b7a4b8248aee05d9d9d0f3e76e229e35be52b2ff04c181b61b270"
+    },
+    "5": {
+     "sha256": "dc5ef4bfb5643a000e023ff3f117265acd32fcae3630b9013f245751e27cb00f",
+     "count": 809,
+     "perDimension": {
+      "0": 176,
+      "1": 421,
+      "2": 212
+     },
+     "multiset": "e9d1a7ad8c7b7a4b8248aee05d9d9d0f3e76e229e35be52b2ff04c181b61b270"
+    },
+    "11": {
+     "sha256": "dc5ef4bfb5643a000e023ff3f117265acd32fcae3630b9013f245751e27cb00f",
+     "count": 809,
+     "perDimension": {
+      "0": 176,
+      "1": 421,
+      "2": 212
+     },
+     "multiset": "e9d1a7ad8c7b7a4b8248aee05d9d9d0f3e76e229e35be52b2ff04c181b61b270"
+    }
+   }
+  },
+  "sphere_shell_500": {
+   "n": 500,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F22 F25",
+   "complex": {
+    "sha256": "64b0aff0b194e463e47ff7dca2934996c2662b8c55c08c4091ab2b6427233ce4",
+    "count": 11099,
+    "vertices": 500,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 500,
+     "1": 3136,
+     "2": 5050,
+     "3": 2413
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "a97a300bc538c478e0c3b7997792ade05717a899705f72249fd00eebed6d8f6d",
+     "count": 1053,
+     "perDimension": {
+      "0": 500,
+      "1": 537,
+      "2": 16
+     },
+     "multiset": "8380b1f6e014eecb65e3229c30afbb9939185be481c39da580c78f46692aabe0"
+    },
+    "3": {
+     "sha256": "a97a300bc538c478e0c3b7997792ade05717a899705f72249fd00eebed6d8f6d",
+     "count": 1053,
+     "perDimension": {
+      "0": 500,
+      "1": 537,
+      "2": 16
+     },
+     "multiset": "8380b1f6e014eecb65e3229c30afbb9939185be481c39da580c78f46692aabe0"
+    },
+    "5": {
+     "sha256": "a97a300bc538c478e0c3b7997792ade05717a899705f72249fd00eebed6d8f6d",
+     "count": 1053,
+     "perDimension": {
+      "0": 500,
+      "1": 537,
+      "2": 16
+     },
+     "multiset": "8380b1f6e014eecb65e3229c30afbb9939185be481c39da580c78f46692aabe0"
+    },
+    "11": {
+     "sha256": "a97a300bc538c478e0c3b7997792ade05717a899705f72249fd00eebed6d8f6d",
+     "count": 1053,
+     "perDimension": {
+      "0": 500,
+      "1": 537,
+      "2": 16
+     },
+     "multiset": "8380b1f6e014eecb65e3229c30afbb9939185be481c39da580c78f46692aabe0"
+    }
+   }
+  },
+  "two_clusters_far_200": {
+   "n": 200,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F4 F22",
+   "complex": {
+    "sha256": "c0cce1139c79cd2a791f38f158a0d2a87e855b2b91bc997c201460d4eed84301",
+    "count": 4897,
+    "vertices": 200,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 200,
+     "1": 1344,
+     "2": 2249,
+     "3": 1104
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "3f2548a5839e0e6aba6f48f6a459ff87f2c2cb4ce4834009b8cbee03b1438df0",
+     "count": 686,
+     "perDimension": {
+      "0": 200,
+      "1": 340,
+      "2": 146
+     },
+     "multiset": "2269cf73a08230fb9bf6d59ac93cf60cee2c8a13ba231901e6e70ac681c2b6ad"
+    },
+    "3": {
+     "sha256": "3f2548a5839e0e6aba6f48f6a459ff87f2c2cb4ce4834009b8cbee03b1438df0",
+     "count": 686,
+     "perDimension": {
+      "0": 200,
+      "1": 340,
+      "2": 146
+     },
+     "multiset": "2269cf73a08230fb9bf6d59ac93cf60cee2c8a13ba231901e6e70ac681c2b6ad"
+    },
+    "5": {
+     "sha256": "3f2548a5839e0e6aba6f48f6a459ff87f2c2cb4ce4834009b8cbee03b1438df0",
+     "count": 686,
+     "perDimension": {
+      "0": 200,
+      "1": 340,
+      "2": 146
+     },
+     "multiset": "2269cf73a08230fb9bf6d59ac93cf60cee2c8a13ba231901e6e70ac681c2b6ad"
+    },
+    "11": {
+     "sha256": "3f2548a5839e0e6aba6f48f6a459ff87f2c2cb4ce4834009b8cbee03b1438df0",
+     "count": 686,
+     "perDimension": {
+      "0": 200,
+      "1": 340,
+      "2": 146
+     },
+     "multiset": "2269cf73a08230fb9bf6d59ac93cf60cee2c8a13ba231901e6e70ac681c2b6ad"
+    }
+   }
+  },
+  "thin_slab_200": {
+   "n": 200,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F4 F16",
+   "complex": {
+    "sha256": "590fabda3ff6aa68cc54623dd2dd78e45d2e1683f424a45c3a0384da925b9c0b",
+    "count": 4707,
+    "vertices": 200,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 200,
+     "1": 1296,
+     "2": 2154,
+     "3": 1057
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "243066cc13d5c644de24253c77d78926e51955db44edcb69a5bc86c3e0f9cb77",
+     "count": 394,
+     "perDimension": {
+      "0": 200,
+      "1": 178,
+      "2": 16
+     },
+     "multiset": "4433b6b600886ea728d3a4ad4a39a597cdbd8753b5dfe93a2f3e53ce6c682070"
+    },
+    "3": {
+     "sha256": "243066cc13d5c644de24253c77d78926e51955db44edcb69a5bc86c3e0f9cb77",
+     "count": 394,
+     "perDimension": {
+      "0": 200,
+      "1": 178,
+      "2": 16
+     },
+     "multiset": "4433b6b600886ea728d3a4ad4a39a597cdbd8753b5dfe93a2f3e53ce6c682070"
+    },
+    "5": {
+     "sha256": "243066cc13d5c644de24253c77d78926e51955db44edcb69a5bc86c3e0f9cb77",
+     "count": 394,
+     "perDimension": {
+      "0": 200,
+      "1": 178,
+      "2": 16
+     },
+     "multiset": "4433b6b600886ea728d3a4ad4a39a597cdbd8753b5dfe93a2f3e53ce6c682070"
+    },
+    "11": {
+     "sha256": "243066cc13d5c644de24253c77d78926e51955db44edcb69a5bc86c3e0f9cb77",
+     "count": 394,
+     "perDimension": {
+      "0": 200,
+      "1": 178,
+      "2": 16
+     },
+     "multiset": "4433b6b600886ea728d3a4ad4a39a597cdbd8753b5dfe93a2f3e53ce6c682070"
+    }
+   }
+  },
+  "offset_far_from_origin_200": {
+   "n": 200,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F4",
+   "complex": {
+    "sha256": "4c75796af9f0e778cd5a28ecac3fc0aa4a809ff6d2b9f2713ab2d83462fb518f",
+    "count": 5015,
+    "vertices": 200,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 200,
+     "1": 1374,
+     "2": 2308,
+     "3": 1133
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "249ad0f877e521caf551583794abb0975d2f7d0560b507dc23181529f3cc8138",
+     "count": 843,
+     "perDimension": {
+      "0": 200,
+      "1": 429,
+      "2": 214
+     },
+     "multiset": "6d8c5618a6924a5b3757a9fd09323eab7f0fbcd14bba80a6436e7e3013b63241"
+    },
+    "3": {
+     "sha256": "249ad0f877e521caf551583794abb0975d2f7d0560b507dc23181529f3cc8138",
+     "count": 843,
+     "perDimension": {
+      "0": 200,
+      "1": 429,
+      "2": 214
+     },
+     "multiset": "6d8c5618a6924a5b3757a9fd09323eab7f0fbcd14bba80a6436e7e3013b63241"
+    },
+    "5": {
+     "sha256": "249ad0f877e521caf551583794abb0975d2f7d0560b507dc23181529f3cc8138",
+     "count": 843,
+     "perDimension": {
+      "0": 200,
+      "1": 429,
+      "2": 214
+     },
+     "multiset": "6d8c5618a6924a5b3757a9fd09323eab7f0fbcd14bba80a6436e7e3013b63241"
+    },
+    "11": {
+     "sha256": "249ad0f877e521caf551583794abb0975d2f7d0560b507dc23181529f3cc8138",
+     "count": 843,
+     "perDimension": {
+      "0": 200,
+      "1": 429,
+      "2": 214
+     },
+     "multiset": "6d8c5618a6924a5b3757a9fd09323eab7f0fbcd14bba80a6436e7e3013b63241"
+    }
+   }
+  },
+  "integer_grid_5": {
+   "n": 125,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F12 F13 F22",
+   "complex": {
+    "sha256": "00e3272dc6cbe97817bb9c593d855621e7be8b43656849ed300742e5415daa23",
+    "count": 1977,
+    "vertices": 125,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 125,
+     "1": 604,
+     "2": 864,
+     "3": 384
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b",
+     "count": 365,
+     "perDimension": {
+      "0": 125,
+      "1": 176,
+      "2": 64
+     },
+     "multiset": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b"
+    },
+    "3": {
+     "sha256": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b",
+     "count": 365,
+     "perDimension": {
+      "0": 125,
+      "1": 176,
+      "2": 64
+     },
+     "multiset": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b"
+    },
+    "5": {
+     "sha256": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b",
+     "count": 365,
+     "perDimension": {
+      "0": 125,
+      "1": 176,
+      "2": 64
+     },
+     "multiset": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b"
+    },
+    "11": {
+     "sha256": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b",
+     "count": 365,
+     "perDimension": {
+      "0": 125,
+      "1": 176,
+      "2": 64
+     },
+     "multiset": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b"
+    }
+   }
+  },
+  "integer_grid_5_weighted": {
+   "n": 125,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F8 F12 F13",
+   "complex": {
+    "sha256": "371d63696a8557377814d66f7a72d1f9de5763b119eff4bc9ddf9ca43fe96077",
+    "count": 1721,
+    "vertices": 125,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 125,
+     "1": 540,
+     "2": 736,
+     "3": 320
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "3bb7679c2746efa1c5c3e240a43b224792637cfd9fe256ebdfea3c3d9c7082b4",
+     "count": 605,
+     "perDimension": {
+      "0": 125,
+      "1": 416,
+      "2": 64
+     },
+     "multiset": "45abac395eb2e3c31e6dfe223555514e42e4b1021910105a71b247c927cc9cfc"
+    },
+    "3": {
+     "sha256": "3bb7679c2746efa1c5c3e240a43b224792637cfd9fe256ebdfea3c3d9c7082b4",
+     "count": 605,
+     "perDimension": {
+      "0": 125,
+      "1": 416,
+      "2": 64
+     },
+     "multiset": "45abac395eb2e3c31e6dfe223555514e42e4b1021910105a71b247c927cc9cfc"
+    },
+    "5": {
+     "sha256": "3bb7679c2746efa1c5c3e240a43b224792637cfd9fe256ebdfea3c3d9c7082b4",
+     "count": 605,
+     "perDimension": {
+      "0": 125,
+      "1": 416,
+      "2": 64
+     },
+     "multiset": "45abac395eb2e3c31e6dfe223555514e42e4b1021910105a71b247c927cc9cfc"
+    },
+    "11": {
+     "sha256": "3bb7679c2746efa1c5c3e240a43b224792637cfd9fe256ebdfea3c3d9c7082b4",
+     "count": 605,
+     "perDimension": {
+      "0": 125,
+      "1": 416,
+      "2": 64
+     },
+     "multiset": "45abac395eb2e3c31e6dfe223555514e42e4b1021910105a71b247c927cc9cfc"
+    }
+   }
+  },
+  "fcc_6": {
+   "n": 108,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F12 F13",
+   "complex": {
+    "sha256": "a1f034d2db38cf1ff63c0285d386cdfe1384788967d48489f1fc3eff02b35ce8",
+    "count": 1855,
+    "vertices": 108,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 108,
+     "1": 554,
+     "2": 820,
+     "3": 373
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "b6b59bd857eb2b5628e109cbdf4f702c31bc69768afdcd25c8e48eb8b3060588",
+     "count": 608,
+     "perDimension": {
+      "0": 108,
+      "1": 343,
+      "2": 157
+     },
+     "multiset": "12e6d4338c49b6c89361230c0e013b12f36f64f0d014e77f590c4059397f9caf"
+    },
+    "3": {
+     "sha256": "b6b59bd857eb2b5628e109cbdf4f702c31bc69768afdcd25c8e48eb8b3060588",
+     "count": 608,
+     "perDimension": {
+      "0": 108,
+      "1": 343,
+      "2": 157
+     },
+     "multiset": "12e6d4338c49b6c89361230c0e013b12f36f64f0d014e77f590c4059397f9caf"
+    },
+    "5": {
+     "sha256": "b6b59bd857eb2b5628e109cbdf4f702c31bc69768afdcd25c8e48eb8b3060588",
+     "count": 608,
+     "perDimension": {
+      "0": 108,
+      "1": 343,
+      "2": 157
+     },
+     "multiset": "12e6d4338c49b6c89361230c0e013b12f36f64f0d014e77f590c4059397f9caf"
+    },
+    "11": {
+     "sha256": "b6b59bd857eb2b5628e109cbdf4f702c31bc69768afdcd25c8e48eb8b3060588",
+     "count": 608,
+     "perDimension": {
+      "0": 108,
+      "1": 343,
+      "2": 157
+     },
+     "multiset": "12e6d4338c49b6c89361230c0e013b12f36f64f0d014e77f590c4059397f9caf"
+    }
+   }
+  },
+  "bcc_4": {
+   "n": 91,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F12 F13",
+   "complex": {
+    "sha256": "b6cb5424b277da757fe3a2e4f5fac96bb1a35a37378bcacb4fc040afbe8b9a7c",
+    "count": 1585,
+    "vertices": 91,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 91,
+     "1": 468,
+     "2": 702,
+     "3": 324
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "ac9ad9ceb7f0a18632630bd897d21c3f92d0cbaa7fd27055bd0a24dfc13b0f6d",
+     "count": 631,
+     "perDimension": {
+      "0": 91,
+      "1": 324,
+      "2": 216
+     },
+     "multiset": "045be91104e0df649c520a8fdb6ffe5a8f2a9240f316b5dadec2498fb0934076"
+    },
+    "3": {
+     "sha256": "ac9ad9ceb7f0a18632630bd897d21c3f92d0cbaa7fd27055bd0a24dfc13b0f6d",
+     "count": 631,
+     "perDimension": {
+      "0": 91,
+      "1": 324,
+      "2": 216
+     },
+     "multiset": "045be91104e0df649c520a8fdb6ffe5a8f2a9240f316b5dadec2498fb0934076"
+    },
+    "5": {
+     "sha256": "ac9ad9ceb7f0a18632630bd897d21c3f92d0cbaa7fd27055bd0a24dfc13b0f6d",
+     "count": 631,
+     "perDimension": {
+      "0": 91,
+      "1": 324,
+      "2": 216
+     },
+     "multiset": "045be91104e0df649c520a8fdb6ffe5a8f2a9240f316b5dadec2498fb0934076"
+    },
+    "11": {
+     "sha256": "ac9ad9ceb7f0a18632630bd897d21c3f92d0cbaa7fd27055bd0a24dfc13b0f6d",
+     "count": 631,
+     "perDimension": {
+      "0": 91,
+      "1": 324,
+      "2": 216
+     },
+     "multiset": "045be91104e0df649c520a8fdb6ffe5a8f2a9240f316b5dadec2498fb0934076"
+    }
+   }
+  },
+  "uniform_unweighted_3000": {
+   "n": 3000,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F14 F22 F23",
+   "complex": {
+    "sha256": "a247219e5fc8c52cf85f75f2f539eb636c3b8f820c36f3a14a9b6988d43ad5ce",
+    "count": 84533,
+    "vertices": 3000,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 3000,
+     "1": 22689,
+     "2": 39267,
+     "3": 19577
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "fb921733fa184771266fa74f3af54b2810eb6f8e6f95a47d51d66f298262004b",
+     "count": 15309,
+     "perDimension": {
+      "0": 3000,
+      "1": 7955,
+      "2": 4354
+     },
+     "multiset": "1bff75bd28d493f4357b3035bdcd9d06b81c411d2cc2d10e6fbbb6606f997db5"
+    },
+    "3": {
+     "sha256": "fb921733fa184771266fa74f3af54b2810eb6f8e6f95a47d51d66f298262004b",
+     "count": 15309,
+     "perDimension": {
+      "0": 3000,
+      "1": 7955,
+      "2": 4354
+     },
+     "multiset": "1bff75bd28d493f4357b3035bdcd9d06b81c411d2cc2d10e6fbbb6606f997db5"
+    },
+    "5": {
+     "sha256": "fb921733fa184771266fa74f3af54b2810eb6f8e6f95a47d51d66f298262004b",
+     "count": 15309,
+     "perDimension": {
+      "0": 3000,
+      "1": 7955,
+      "2": 4354
+     },
+     "multiset": "1bff75bd28d493f4357b3035bdcd9d06b81c411d2cc2d10e6fbbb6606f997db5"
+    },
+    "11": {
+     "sha256": "fb921733fa184771266fa74f3af54b2810eb6f8e6f95a47d51d66f298262004b",
+     "count": 15309,
+     "perDimension": {
+      "0": 3000,
+      "1": 7955,
+      "2": 4354
+     },
+     "multiset": "1bff75bd28d493f4357b3035bdcd9d06b81c411d2cc2d10e6fbbb6606f997db5"
+    }
+   }
+  },
+  "uniform_unweighted_10000": {
+   "n": 10000,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3
+   ],
+   "covers": "F14 F22 F23",
+   "complex": {
+    "sha256": "9e1ae7ea3cf819b883c5446cb5ae5151641087aac7caa72b713bfe1548d4395d",
+    "count": 286089,
+    "vertices": 10000,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 10000,
+     "1": 76584,
+     "2": 133045,
+     "3": 66460
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "dcf9e0be7c5037ae9c65547bf7775cc3e959950476e0ca7210299624546a334b",
+     "count": 53483,
+     "perDimension": {
+      "0": 10000,
+      "1": 27619,
+      "2": 15864
+     },
+     "multiset": "5f44fe7ceeb0f2eba0e547b6ede5f06f14f64c82b4f61b5226674c05b356b01a"
+    },
+    "3": {
+     "sha256": "dcf9e0be7c5037ae9c65547bf7775cc3e959950476e0ca7210299624546a334b",
+     "count": 53483,
+     "perDimension": {
+      "0": 10000,
+      "1": 27619,
+      "2": 15864
+     },
+     "multiset": "5f44fe7ceeb0f2eba0e547b6ede5f06f14f64c82b4f61b5226674c05b356b01a"
+    }
+   }
+  },
+  "uniform_weighted_300_cut": {
+   "n": 300,
+   "maxSquaredRadius": 0.004,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F6 F24",
+   "complex": {
+    "sha256": "9d4bf66eae1864025254f8bdd402d1a3da421131a0c874b7a0b889ae1271c593",
+    "count": 830,
+    "vertices": 300,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 300,
+     "1": 387,
+     "2": 131,
+     "3": 12
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "1ca70b2023873a09c070cddb3a3e70c47d8fdf85484e912cadc7a5a6bedbebf9",
+     "count": 407,
+     "perDimension": {
+      "0": 297,
+      "1": 103,
+      "2": 7
+     },
+     "multiset": "9d22d6ae0adf5f04fa0a9544658dda00dc5881c065eb0652a30ecd8cde49a7cc"
+    },
+    "3": {
+     "sha256": "1ca70b2023873a09c070cddb3a3e70c47d8fdf85484e912cadc7a5a6bedbebf9",
+     "count": 407,
+     "perDimension": {
+      "0": 297,
+      "1": 103,
+      "2": 7
+     },
+     "multiset": "9d22d6ae0adf5f04fa0a9544658dda00dc5881c065eb0652a30ecd8cde49a7cc"
+    },
+    "5": {
+     "sha256": "1ca70b2023873a09c070cddb3a3e70c47d8fdf85484e912cadc7a5a6bedbebf9",
+     "count": 407,
+     "perDimension": {
+      "0": 297,
+      "1": 103,
+      "2": 7
+     },
+     "multiset": "9d22d6ae0adf5f04fa0a9544658dda00dc5881c065eb0652a30ecd8cde49a7cc"
+    },
+    "11": {
+     "sha256": "1ca70b2023873a09c070cddb3a3e70c47d8fdf85484e912cadc7a5a6bedbebf9",
+     "count": 407,
+     "perDimension": {
+      "0": 297,
+      "1": 103,
+      "2": 7
+     },
+     "multiset": "9d22d6ae0adf5f04fa0a9544658dda00dc5881c065eb0652a30ecd8cde49a7cc"
+    }
+   }
+  },
+  "sphere_shell_500_cut_small": {
+   "n": 500,
+   "maxSquaredRadius": 0.004,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F6 F24",
+   "complex": {
+    "sha256": "b0b0c578ed758997fc0e1f0b41e23e3f988ad49958b14ebd9cd57f76044ce29d",
+    "count": 1083,
+    "vertices": 500,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 500,
+     "1": 446,
+     "2": 121,
+     "3": 16
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "ce0a7af76d039f1bc9fad164aee836eae706f9d2b8fa91770274053197222f52",
+     "count": 561,
+     "perDimension": {
+      "0": 500,
+      "1": 59,
+      "2": 2
+     },
+     "multiset": "6ab95ed623eb5ac4f9a1a586688b84728c15204a45b6c65f40ac58af1ad70b25"
+    },
+    "3": {
+     "sha256": "ce0a7af76d039f1bc9fad164aee836eae706f9d2b8fa91770274053197222f52",
+     "count": 561,
+     "perDimension": {
+      "0": 500,
+      "1": 59,
+      "2": 2
+     },
+     "multiset": "6ab95ed623eb5ac4f9a1a586688b84728c15204a45b6c65f40ac58af1ad70b25"
+    },
+    "5": {
+     "sha256": "ce0a7af76d039f1bc9fad164aee836eae706f9d2b8fa91770274053197222f52",
+     "count": 561,
+     "perDimension": {
+      "0": 500,
+      "1": 59,
+      "2": 2
+     },
+     "multiset": "6ab95ed623eb5ac4f9a1a586688b84728c15204a45b6c65f40ac58af1ad70b25"
+    },
+    "11": {
+     "sha256": "ce0a7af76d039f1bc9fad164aee836eae706f9d2b8fa91770274053197222f52",
+     "count": 561,
+     "perDimension": {
+      "0": 500,
+      "1": 59,
+      "2": 2
+     },
+     "multiset": "6ab95ed623eb5ac4f9a1a586688b84728c15204a45b6c65f40ac58af1ad70b25"
+    }
+   }
+  },
+  "integer_grid_5_cut_edges_only": {
+   "n": 125,
+   "maxSquaredRadius": 0.3,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F6 F12 F24",
+   "complex": {
+    "sha256": "0a1067de8f14f0d7791e821e8d68f3c43c8d6459d9ebe7e567b8cd230ee848c9",
+    "count": 425,
+    "vertices": 125,
+    "dimension": 1,
+    "dimensionCounts": {
+     "0": 125,
+     "1": 300
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79",
+     "count": 301,
+     "perDimension": {
+      "0": 125,
+      "1": 176
+     },
+     "multiset": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79"
+    },
+    "3": {
+     "sha256": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79",
+     "count": 301,
+     "perDimension": {
+      "0": 125,
+      "1": 176
+     },
+     "multiset": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79"
+    },
+    "5": {
+     "sha256": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79",
+     "count": 301,
+     "perDimension": {
+      "0": 125,
+      "1": 176
+     },
+     "multiset": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79"
+    },
+    "11": {
+     "sha256": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79",
+     "count": 301,
+     "perDimension": {
+      "0": 125,
+      "1": 176
+     },
+     "multiset": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79"
+    }
+   }
+  },
+  "fcc_6_cut": {
+   "n": 108,
+   "maxSquaredRadius": 0.55,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F6 F12 F24",
+   "complex": {
+    "sha256": "68d2ac1dca232670b9a84517ca35abde787fd4504a54829b942dd44ae45cac0e",
+    "count": 558,
+    "vertices": 108,
+    "dimension": 1,
+    "dimensionCounts": {
+     "0": 108,
+     "1": 450
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "0cce5f8e8546b71d0415ab2f56c9e1682bebbc847a000504443cf43586743975",
+     "count": 451,
+     "perDimension": {
+      "0": 108,
+      "1": 343
+     },
+     "multiset": "0cce5f8e8546b71d0415ab2f56c9e1682bebbc847a000504443cf43586743975"
+    },
+    "3": {
+     "sha256": "0cce5f8e8546b71d0415ab2f56c9e1682bebbc847a000504443cf43586743975",
+     "count": 451,
+     "perDimension": {
+      "0": 108,
+      "1": 343
+     },
+     "multiset": "0cce5f8e8546b71d0415ab2f56c9e1682bebbc847a000504443cf43586743975"
+    },
+    "5": {
+     "sha256": "0cce5f8e8546b71d0415ab2f56c9e1682bebbc847a000504443cf43586743975",
+     "count": 451,
+     "perDimension": {
+      "0": 108,
+      "1": 343
+     },
+     "multiset": "0cce5f8e8546b71d0415ab2f56c9e1682bebbc847a000504443cf43586743975"
+    },
+    "11": {
+     "sha256": "0cce5f8e8546b71d0415ab2f56c9e1682bebbc847a000504443cf43586743975",
+     "count": 451,
+     "perDimension": {
+      "0": 108,
+      "1": 343
+     },
+     "multiset": "0cce5f8e8546b71d0415ab2f56c9e1682bebbc847a000504443cf43586743975"
+    }
+   }
+  },
+  "uniform_unweighted_300_vertices_only": {
+   "n": 300,
+   "maxSquaredRadius": 1e-12,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F6 F24 F26",
+   "complex": {
+    "sha256": "fa8857bcac0200c06ad260ab2cc801e73d9110b269172f862686e9baf5285284",
+    "count": 300,
+    "vertices": 300,
+    "dimension": 0,
+    "dimensionCounts": {
+     "0": 300
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "3f3d3c0dd1388fc9bc3e122f0323661e8e25398d28fbe2e4408bc3aa89c5fc9e",
+     "count": 300,
+     "perDimension": {
+      "0": 300
+     },
+     "multiset": "3f3d3c0dd1388fc9bc3e122f0323661e8e25398d28fbe2e4408bc3aa89c5fc9e"
+    },
+    "3": {
+     "sha256": "3f3d3c0dd1388fc9bc3e122f0323661e8e25398d28fbe2e4408bc3aa89c5fc9e",
+     "count": 300,
+     "perDimension": {
+      "0": 300
+     },
+     "multiset": "3f3d3c0dd1388fc9bc3e122f0323661e8e25398d28fbe2e4408bc3aa89c5fc9e"
+    },
+    "5": {
+     "sha256": "3f3d3c0dd1388fc9bc3e122f0323661e8e25398d28fbe2e4408bc3aa89c5fc9e",
+     "count": 300,
+     "perDimension": {
+      "0": 300
+     },
+     "multiset": "3f3d3c0dd1388fc9bc3e122f0323661e8e25398d28fbe2e4408bc3aa89c5fc9e"
+    },
+    "11": {
+     "sha256": "3f3d3c0dd1388fc9bc3e122f0323661e8e25398d28fbe2e4408bc3aa89c5fc9e",
+     "count": 300,
+     "perDimension": {
+      "0": 300
+     },
+     "multiset": "3f3d3c0dd1388fc9bc3e122f0323661e8e25398d28fbe2e4408bc3aa89c5fc9e"
+    }
+   }
+  },
+  "two_clusters_far_200_cut_between": {
+   "n": 200,
+   "maxSquaredRadius": 10,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F6 F24",
+   "complex": {
+    "sha256": "96ae525ac177a18738452c8e548f73f57382f91ba3a18b624a70595a2854ba60",
+    "count": 4472,
+    "vertices": 200,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 200,
+     "1": 1254,
+     "2": 2037,
+     "3": 981
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "468b27eb2fc4a2fcf360f40bd2f4fe86f4d15761244eee0392615084c30aa245",
+     "count": 686,
+     "perDimension": {
+      "0": 200,
+      "1": 340,
+      "2": 146
+     },
+     "multiset": "4f0d7862db10e05eae253c8af3daad4dedd134937006ccfa87813c32120a1c0c"
+    },
+    "3": {
+     "sha256": "468b27eb2fc4a2fcf360f40bd2f4fe86f4d15761244eee0392615084c30aa245",
+     "count": 686,
+     "perDimension": {
+      "0": 200,
+      "1": 340,
+      "2": 146
+     },
+     "multiset": "4f0d7862db10e05eae253c8af3daad4dedd134937006ccfa87813c32120a1c0c"
+    },
+    "5": {
+     "sha256": "468b27eb2fc4a2fcf360f40bd2f4fe86f4d15761244eee0392615084c30aa245",
+     "count": 686,
+     "perDimension": {
+      "0": 200,
+      "1": 340,
+      "2": 146
+     },
+     "multiset": "4f0d7862db10e05eae253c8af3daad4dedd134937006ccfa87813c32120a1c0c"
+    },
+    "11": {
+     "sha256": "468b27eb2fc4a2fcf360f40bd2f4fe86f4d15761244eee0392615084c30aa245",
+     "count": 686,
+     "perDimension": {
+      "0": 200,
+      "1": 340,
+      "2": 146
+     },
+     "multiset": "4f0d7862db10e05eae253c8af3daad4dedd134937006ccfa87813c32120a1c0c"
+    }
+   }
+  },
+  "uniform_unweighted_3000_cut": {
+   "n": 3000,
+   "maxSquaredRadius": 0.0015,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F6 F24",
+   "complex": {
+    "sha256": "9b3e0f9a4b44c9be5d2c8461838e8c496fd6104bf3dfe52a19a498bed70de415",
+    "count": 14246,
+    "vertices": 3000,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 3000,
+     "1": 6947,
+     "2": 3719,
+     "3": 580
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "7d3ab9e9ce7974e971d30adce3b55c7b88e9ccbb7083cf033e411af0a41d8330",
+     "count": 5966,
+     "perDimension": {
+      "0": 3000,
+      "1": 2806,
+      "2": 160
+     },
+     "multiset": "185d1640b8f89b3c3691e03a6f51bec98a7777759ed88a9e8de21d277b5b772a"
+    },
+    "3": {
+     "sha256": "7d3ab9e9ce7974e971d30adce3b55c7b88e9ccbb7083cf033e411af0a41d8330",
+     "count": 5966,
+     "perDimension": {
+      "0": 3000,
+      "1": 2806,
+      "2": 160
+     },
+     "multiset": "185d1640b8f89b3c3691e03a6f51bec98a7777759ed88a9e8de21d277b5b772a"
+    },
+    "5": {
+     "sha256": "7d3ab9e9ce7974e971d30adce3b55c7b88e9ccbb7083cf033e411af0a41d8330",
+     "count": 5966,
+     "perDimension": {
+      "0": 3000,
+      "1": 2806,
+      "2": 160
+     },
+     "multiset": "185d1640b8f89b3c3691e03a6f51bec98a7777759ed88a9e8de21d277b5b772a"
+    },
+    "11": {
+     "sha256": "7d3ab9e9ce7974e971d30adce3b55c7b88e9ccbb7083cf033e411af0a41d8330",
+     "count": 5966,
+     "perDimension": {
+      "0": 3000,
+      "1": 2806,
+      "2": 160
+     },
+     "multiset": "185d1640b8f89b3c3691e03a6f51bec98a7777759ed88a9e8de21d277b5b772a"
+    }
+   }
+  },
+  "cut_exactly_at_a_value": {
+   "n": 125,
+   "maxSquaredRadius": 0.25,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F6",
+   "complex": {
+    "sha256": "0a1067de8f14f0d7791e821e8d68f3c43c8d6459d9ebe7e567b8cd230ee848c9",
+    "count": 425,
+    "vertices": 125,
+    "dimension": 1,
+    "dimensionCounts": {
+     "0": 125,
+     "1": 300
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79",
+     "count": 301,
+     "perDimension": {
+      "0": 125,
+      "1": 176
+     },
+     "multiset": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79"
+    },
+    "3": {
+     "sha256": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79",
+     "count": 301,
+     "perDimension": {
+      "0": 125,
+      "1": 176
+     },
+     "multiset": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79"
+    },
+    "5": {
+     "sha256": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79",
+     "count": 301,
+     "perDimension": {
+      "0": 125,
+      "1": 176
+     },
+     "multiset": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79"
+    },
+    "11": {
+     "sha256": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79",
+     "count": 301,
+     "perDimension": {
+      "0": 125,
+      "1": 176
+     },
+     "multiset": "ae0c4a5bc9e16cfd3583639d5963de71b5c66604673aa244ca0eda91a1bd6e79"
+    }
+   }
+  },
+  "huge_weights_inf_values_30": {
+   "n": 30,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F16",
+   "complex": {
+    "sha256": "bf7610cdcb68fa238b101333293f35b4e6ca004ac8f238daedd669fcbf033e24",
+    "count": 253,
+    "vertices": 19,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 19,
+     "1": 79,
+     "2": 108,
+     "3": 47
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370"
+    },
+    "3": {
+     "sha256": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370"
+    },
+    "5": {
+     "sha256": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370"
+    },
+    "11": {
+     "sha256": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
+     "count": 1,
+     "perDimension": {
+      "0": 1
+     },
+     "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370"
+    }
+   }
+  },
+  "uniform_with_duplicates_72": {
+   "n": 72,
+   "maxSquaredRadius": null,
+   "fields": [
+    2,
+    3,
+    5,
+    11
+   ],
+   "covers": "F11",
+   "deterministic": false,
+   "dimensionCounts": {
+    "0": 60,
+    "1": 361,
+    "2": 580,
+    "3": 278
+   }
+  }
+ },
+ "errors": {
+  "nan_coordinate": {
+   "legacy": "points[1].x must be a finite number, got NaN",
+   "flat": "points[1].x must be a finite number, got NaN",
+   "pipeline": "points[1].x must be a finite number, got NaN",
+   "handle": "points[1].x must be a finite number, got NaN"
+  },
+  "infinite_weight": {
+   "legacy": "points[1].weight must be a finite number, got Infinity (every point needs a weight; pass weight: 0 for an unweighted alpha complex)",
+   "flat": "points[1].weight must be a finite number, got Infinity (every point needs a weight; pass weight: 0 for an unweighted alpha complex)",
+   "pipeline": "points[1].weight must be a finite number, got Infinity (every point needs a weight; pass weight: 0 for an unweighted alpha complex)",
+   "handle": "points[1].weight must be a finite number, got Infinity (every point needs a weight; pass weight: 0 for an unweighted alpha complex)"
+  },
+  "missing_weight": {
+   "legacy": "points[1].weight must be a finite number, got undefined (every point needs a weight; pass weight: 0 for an unweighted alpha complex)",
+   "flat": "points[1].weight must be a finite number, got undefined (every point needs a weight; pass weight: 0 for an unweighted alpha complex)",
+   "pipeline": "points[1].weight must be a finite number, got undefined (every point needs a weight; pass weight: 0 for an unweighted alpha complex)",
+   "handle": "points[1].weight must be a finite number, got undefined (every point needs a weight; pass weight: 0 for an unweighted alpha complex)"
+  },
+  "negative_weight": {
+   "legacy": "Alpha complex computation failed: Weight at point 1 must be non-negative, got -1.000000",
+   "flat": "Alpha complex computation failed: Weight at point 1 must be non-negative, got -1.000000",
+   "pipeline": "Alpha complex computation failed: Weight at point 1 must be non-negative, got -1.000000",
+   "handle": "Alpha complex computation failed: Weight at point 1 must be non-negative, got -1.000000"
+  },
+  "empty_points": {
+   "legacy": "Alpha complex computation failed: Need at least 1 point(s), got 0",
+   "flat": "Alpha complex computation failed: Need at least 1 point(s), got 0",
+   "pipeline": "Alpha complex computation failed: Need at least 1 point(s), got 0",
+   "handle": "Alpha complex computation failed: Need at least 1 point(s), got 0"
+  },
+  "max_squared_radius_zero": {
+   "legacy": "Max squared radius must be positive, got 0",
+   "flat": "Max squared radius must be positive, got 0",
+   "pipeline": "Max squared radius must be positive, got 0",
+   "handle": "Max squared radius must be positive, got 0"
+  },
+  "max_squared_radius_negative": {
+   "legacy": "Max squared radius must be positive, got -1",
+   "flat": "Max squared radius must be positive, got -1",
+   "pipeline": "Max squared radius must be positive, got -1",
+   "handle": "Max squared radius must be positive, got -1"
+  },
+  "max_squared_radius_nan": {
+   "legacy": "Max squared radius must be positive, got NaN",
+   "flat": "Max squared radius must be positive, got NaN",
+   "pipeline": "Max squared radius must be positive, got NaN",
+   "handle": "Max squared radius must be positive, got NaN"
+  }
+ },
+ "fieldErrors": {
+  "0": {
+   "pipeline": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 0",
+   "handle": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 0",
+   "twoCall": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 0",
+   "rawPipeline": "[persistence] homology_coeff_field must be a prime number",
+   "rawHandle": "[persistence] homology_coeff_field must be a prime number"
+  },
+  "1": {
+   "pipeline": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 1",
+   "handle": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 1",
+   "twoCall": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 1",
+   "rawPipeline": "[persistence] homology_coeff_field must be a prime number",
+   "rawHandle": "[persistence] homology_coeff_field must be a prime number"
+  },
+  "4": {
+   "pipeline": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+   "handle": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+   "twoCall": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+   "rawPipeline": "[persistence] homology_coeff_field must be a prime number",
+   "rawHandle": "[persistence] homology_coeff_field must be a prime number"
+  },
+  "9": {
+   "rawPipeline": "[persistence] homology_coeff_field must be a prime number",
+   "rawHandle": "[persistence] homology_coeff_field must be a prime number"
+  },
+  "46338": {
+   "rawPipeline": "[persistence] Maximum homology_coeff_field allowed value is 46337",
+   "rawHandle": "[persistence] Maximum homology_coeff_field allowed value is 46337"
+  },
+  "46349": {
+   "pipeline": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 46349",
+   "handle": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 46349",
+   "twoCall": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 46349",
+   "rawPipeline": "[persistence] Maximum homology_coeff_field allowed value is 46337",
+   "rawHandle": "[persistence] Maximum homology_coeff_field allowed value is 46337"
+  },
+  "2.5": {
+   "pipeline": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5",
+   "handle": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5",
+   "twoCall": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5",
+   "rawPipeline": null,
+   "rawHandle": null
+  },
+  "-3": {
+   "rawPipeline": "[persistence] homology_coeff_field must be a prime number",
+   "rawHandle": "[persistence] homology_coeff_field must be a prime number"
+  }
+ },
+ "handleErrors": {
+  "rawSimplicesOfFreedHandle": "complex handle <id> is unknown or has been freed",
+  "rawPersistenceOfFreedHandle": "complex handle <id> is unknown or has been freed",
+  "rawFreeOfFreedHandle": false,
+  "persistenceAfterDispose": "ComplexHandle <id> has been disposed"
+ },
+ "nanValues": {
+  "huge_weights_nan_values_30": {
+   "note": "Observed on the recording build only; NaN reached std::stable_sort through the simplex tree (undefined behaviour). Not compared.",
+   "legacy": "returned 209 simplices, 123 with a NaN value",
+   "pipeline": "returned 174 pairs"
+  }
+ }
+}

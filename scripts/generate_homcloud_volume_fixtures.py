@@ -15,6 +15,7 @@ regeneration; committed fixtures still drive the always-on WASM compare).
 from __future__ import annotations
 
 import json
+import argparse
 import math
 import sys
 from pathlib import Path
@@ -265,6 +266,10 @@ def fixture_alpha_tetrahedron_phtrees(hc) -> dict:
 
 
 def main() -> int:
+    global OUT_DIR
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out-dir', type=Path, default=OUT_DIR)
+    OUT_DIR = parser.parse_args().out_dir
     try:
         import homcloud.interface as hc
     except ImportError as exc:

@@ -23,7 +23,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 // ===========================================================================
 // INDEPENDENT ORACLE: n-D T-construction persistence over F2
@@ -161,8 +161,9 @@ function oracleCubicalPersistence(shape, values) {
   return sortedPairs(pairs);
 }
 
+/** Sorted pair objects; persistence methods return a Float64Array [dimension, birth, death] * m. */
 function sortedPairs(pairs) {
-  return pairs
+  return (pairs instanceof Float64Array ? materialize(pairs) : pairs)
     .map(({ dimension, birth, death }) => ({ dimension, birth, death }))
     .sort((a, b) => a.dimension - b.dimension || a.birth - b.birth || a.death - b.death);
 }
@@ -249,7 +250,7 @@ describe('cubical T-construction axis order (2D)', () => {
     // because {height, width} made GUDHI read the row-major array with
     // stride 9 instead of stride 11.
     assert.deepStrictEqual(
-      sortedPairs(gudhi.computeCubicalPersistence2D(image, THETA_W, THETA_H).pairs),
+      sortedPairs(gudhi.computeCubicalPersistence2D(image, THETA_W, THETA_H)),
       THETA_EXPECTED,
       'computeCubicalPersistence2D must see one component and two loops'
     );
@@ -267,7 +268,7 @@ describe('cubical T-construction axis order (2D)', () => {
     // Transposing a grid is a cellular isomorphism, so the diagram is invariant.
     // The bug broke this: each orientation was scrambled a different way.
     assert.deepStrictEqual(
-      sortedPairs(gudhi.computeCubicalPersistence2D(flipped, THETA_H, THETA_W).pairs),
+      sortedPairs(gudhi.computeCubicalPersistence2D(flipped, THETA_H, THETA_W)),
       THETA_EXPECTED,
       'the transposed 9x11 image must give the same (correct) diagram'
     );
@@ -284,14 +285,14 @@ describe('cubical T-construction axis order (2D)', () => {
       const expected = oracleCubicalPersistence([width, height], image);
 
       assert.deepStrictEqual(
-        sortedPairs(gudhi.computeCubicalPersistence2D(image, width, height).pairs),
+        sortedPairs(gudhi.computeCubicalPersistence2D(image, width, height)),
         expected,
         `computeCubicalPersistence2D disagrees with the oracle on ${width}x${height} (seed ${seed})`
       );
 
       const flipped = transpose2D(image, width, height);
       assert.deepStrictEqual(
-        sortedPairs(gudhi.computeCubicalPersistence2D(flipped, height, width).pairs),
+        sortedPairs(gudhi.computeCubicalPersistence2D(flipped, height, width)),
         expected,
         `the transpose of ${width}x${height} (seed ${seed}) must give the same diagram`
       );
@@ -307,8 +308,8 @@ describe('cubical T-construction axis order (2D)', () => {
     for (const { width, height, seed } of SEEDED_2D) {
       const image = seeded(width * height, seed);
       assert.deepStrictEqual(
-        sortedPairs(gudhi.computeCubicalPersistence2D(image, width, height).pairs),
-        sortedPairs(gudhi.computeCubicalPersistence([width, height], image).pairs),
+        sortedPairs(gudhi.computeCubicalPersistence2D(image, width, height)),
+        sortedPairs(gudhi.computeCubicalPersistence([width, height], image)),
         `computeCubicalPersistence([${width}, ${height}]) must equal computeCubicalPersistence2D on seed ${seed}`
       );
     }
@@ -346,7 +347,7 @@ describe('cubical T-construction axis order (3D)', () => {
       'oracle must reproduce the hand-computed answer'
     );
     assert.deepStrictEqual(
-      sortedPairs(gudhi.computeCubicalPersistence([W, H, D], volume).pairs),
+      sortedPairs(gudhi.computeCubicalPersistence([W, H, D], volume)),
       expected
     );
 
@@ -360,7 +361,7 @@ describe('cubical T-construction axis order (3D)', () => {
     for (const [W, H, D] of [[3, 4, 5], [5, 4, 3], [2, 3, 4]]) {
       const volume = seeded(W * H * D, W * 100 + H * 10 + D);
       assert.deepStrictEqual(
-        sortedPairs(gudhi.computeCubicalPersistence([W, H, D], volume).pairs),
+        sortedPairs(gudhi.computeCubicalPersistence([W, H, D], volume)),
         oracleCubicalPersistence([W, H, D], volume),
         `computeCubicalPersistence([${W}, ${H}, ${D}]) disagrees with the oracle`
       );
@@ -379,9 +380,11 @@ describe('cubical T-construction axis order (3D)', () => {
     const viaWrapper = gudhi.computeCubicalComplex3D(volume, W, H, D);
     const viaGeneral = gudhi.computeCubicalComplex([W, H, D], volume);
 
-    assert.strictEqual(viaWrapper.totalCells, viaGeneral.totalCells);
-    for (let i = 0; i < viaWrapper.simplices.length; i++) {
-      assert.deepStrictEqual(viaWrapper.simplices[i], viaGeneral.simplices[i],
+    assert.strictEqual(viaWrapper.cells.length, viaGeneral.cells.length);
+    for (let i = 0; i < viaWrapper.cells.length; i++) {
+      assert.deepStrictEqual(
+        [viaWrapper.cells[i], viaWrapper.dimensions[i], viaWrapper.filtrations[i]],
+        [viaGeneral.cells[i], viaGeneral.dimensions[i], viaGeneral.filtrations[i]],
         `cell ${i} must match the [width, height, depth] general call`);
     }
 
@@ -398,9 +401,11 @@ describe('cubical T-construction axis order (3D)', () => {
     const viaWrapper = gudhi.computeCubicalComplex2D(image, width, height);
     const viaGeneral = gudhi.computeCubicalComplex([width, height], image);
 
-    assert.strictEqual(viaWrapper.totalCells, viaGeneral.totalCells);
-    for (let i = 0; i < viaWrapper.simplices.length; i++) {
-      assert.deepStrictEqual(viaWrapper.simplices[i], viaGeneral.simplices[i],
+    assert.strictEqual(viaWrapper.cells.length, viaGeneral.cells.length);
+    for (let i = 0; i < viaWrapper.cells.length; i++) {
+      assert.deepStrictEqual(
+        [viaWrapper.cells[i], viaWrapper.dimensions[i], viaWrapper.filtrations[i]],
+        [viaGeneral.cells[i], viaGeneral.dimensions[i], viaGeneral.filtrations[i]],
         `cell ${i} must match the [width, height] general call`);
     }
 
@@ -415,10 +420,10 @@ describe('cubical T-construction axis order (3D)', () => {
 
 /**
  * The V-construction (`computeCubicalPersistenceFromVertices2D`) never went
- * through GUDHI's bitmap: it is the hand-written primal/planar-dual path in
- * src/geom/vertex_cubical_persistence.hpp, and it was already correct. These
- * diagrams were recorded from the build BEFORE the axis fix; a `null` death is
- * an essential class.
+ * through GUDHI's bitmap: it was the hand-written primal/planar-dual path in
+ * src/geom/vertex_cubical_persistence.hpp (the Rust core since 2026-10-05),
+ * and it was already correct. These diagrams were recorded from the build
+ * BEFORE the axis fix; a `null` death is an essential class.
  */
 const FROZEN_V_CONSTRUCTION = [
   { width: 11, height: 9, seed: 1, pairs: [[0,0,7],[0,0,8],[0,0,9],[0,0,null],[0,1,7],[0,1,8],[0,1,8],[0,2,5],[0,2,8],[0,2,9],[0,2,10],[0,2,10],[0,3,7],[0,3,8],[0,4,8],[0,5,7],[0,5,8],[0,6,9],[0,8,12],[1,10,14],[1,10,15],[1,10,16],[1,11,15],[1,11,16],[1,11,16]] },
@@ -452,7 +457,7 @@ describe('cubical baselines that must not move', () => {
     for (const { width, height, seed, pairs } of FROZEN_V_CONSTRUCTION) {
       const values = seeded(width * height, seed);
       assert.deepStrictEqual(
-        sortedPairs(gudhi.computeCubicalPersistenceFromVertices2D(values, width, height).pairs),
+        sortedPairs(gudhi.computeCubicalPersistenceFromVertices2D(values, width, height)),
         expand(pairs),
         `V-construction moved on ${width}x${height} (seed ${seed})`
       );
@@ -468,7 +473,7 @@ describe('cubical baselines that must not move', () => {
     for (const { n, seed, pairs } of FROZEN_SQUARE_T_CONSTRUCTION) {
       const image = seeded(n * n, seed);
       assert.deepStrictEqual(
-        sortedPairs(gudhi.computeCubicalPersistence2D(image, n, n).pairs),
+        sortedPairs(gudhi.computeCubicalPersistence2D(image, n, n)),
         expand(pairs),
         `T-construction moved on the square ${n}x${n} image (seed ${seed})`
       );

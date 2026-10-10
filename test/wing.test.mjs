@@ -15,7 +15,7 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -42,7 +42,7 @@ function unitCircle(n) {
 
 function byKey(result) {
   const map = new Map();
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     map.set([...s.vertices].sort((a, b) => a - b).join(','), s.filtration);
   }
   return map;
@@ -176,8 +176,8 @@ test('computeWingComplex - estimated k and supplied-normal array both accepted',
   const { points, normals } = unitCircle(8);
   const fromK = gudhi.computeWingComplex(points, 0, Math.PI / 2, 4, 1);
   const fromNormals = gudhi.computeWingComplex(points, 0, Math.PI / 2, normals, 1);
-  assert.ok(fromK.simplices.length >= 8);
-  assert.ok(fromNormals.simplices.length >= 8);
+  assert.ok(fromK.filtrations.length >= 8);
+  assert.ok(fromNormals.filtrations.length >= 8);
 
   gudhi.dispose();
 });
@@ -244,18 +244,20 @@ test('computeWingComplex - input validation', async () => {
 const flatNormals = (geometry) => geometry.flatMap((w) => w.normal);
 
 /** Bit-for-bit stream equality: same order, same vertices, same filtration doubles. */
-function assertIdenticalComplexes(label, a, b) {
-  assert.strictEqual(a.simplices.length, b.simplices.length, `${label}: simplex count`);
-  for (let i = 0; i < a.simplices.length; i++) {
+function assertIdenticalComplexes(label, flatA, flatB) {
+  const a = materialize(flatA);
+  const b = materialize(flatB);
+  assert.strictEqual(a.length, b.length, `${label}: simplex count`);
+  for (let i = 0; i < a.length; i++) {
     assert.deepStrictEqual(
-      a.simplices[i].vertices,
-      b.simplices[i].vertices,
+      a[i].vertices,
+      b[i].vertices,
       `${label}: simplex ${i} vertices`
     );
     assert.strictEqual(
-      a.simplices[i].filtration,
-      b.simplices[i].filtration,
-      `${label}: simplex ${i} filtration (${a.simplices[i].filtration} vs ${b.simplices[i].filtration})`
+      a[i].filtration,
+      b[i].filtration,
+      `${label}: simplex ${i} filtration (${a[i].filtration} vs ${b[i].filtration})`
     );
   }
 }
@@ -295,11 +297,11 @@ test('computeWingGeometry - returned normals rebuild the k-mode complex bit for 
           `${cloud.name} k=${k} q=${q} theta=${theta}`, fromK, fromReadback
         );
         assert.ok(
-          fromK.simplices.length > cloud.points.length / 2,
+          fromK.filtrations.length > cloud.points.length / 2,
           `${cloud.name}: expected simplices above dimension 0`
         );
         compared++;
-        simplicesCompared += fromK.simplices.length;
+        simplicesCompared += fromK.filtrations.length;
       }
     }
   }

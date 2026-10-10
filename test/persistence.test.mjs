@@ -9,7 +9,9 @@
 
 import { describe, test, before } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import {
+  GudhiPersistentCohomology, createPersistenceDiagram, materialize, flatten, flatComplexStats
+} from '../dist/persistent_cohomology.js';
 
 // GUDHI official 5-point weighted alpha complex example
 const FIVE_POINTS = [
@@ -23,16 +25,23 @@ const FIVE_POINTS = [
 describe('Persistent homology on alpha complex', () => {
   let gudhi;
   let complex;
+  let flatPairs;
   let persistence;
 
   before(async () => {
     gudhi = new GudhiPersistentCohomology();
     await gudhi.initialize();
     complex = gudhi.computeWeightedAlphaComplex(FIVE_POINTS);
-    persistence = gudhi.computePersistence(complex.simplices);
+    // Pairs come back as a Float64Array [dimension, birth, death] * m;
+    // materialize() gives the { dimension, birth, death } objects.
+    flatPairs = gudhi.computePersistence(complex);
+    const pairs = materialize(flatPairs);
+    persistence = { pairs, essentialCount: pairs.filter(p => p.death === Infinity).length };
   });
 
   test('computePersistence - should return persistence pairs', () => {
+    assert.ok(flatPairs instanceof Float64Array, 'pairs should be a Float64Array');
+    assert.strictEqual(flatPairs.length, 3 * persistence.pairs.length, '[dimension, birth, death] per pair');
     assert.ok(Array.isArray(persistence.pairs), 'pairs should be an array');
     assert.ok(persistence.pairs.length > 0, 'should have at least one pair');
 
@@ -46,9 +55,10 @@ describe('Persistent homology on alpha complex', () => {
         `death (${pair.death}) should be >= birth (${pair.birth})`);
     }
 
-    // Should have essentialCount and pairsByDimension
-    assert.ok(typeof persistence.essentialCount === 'number');
-    assert.ok(typeof persistence.pairsByDimension === 'object');
+    // Pairs are grouped by dimension, in increasing dimension
+    for (let i = 1; i < persistence.pairs.length; i++) {
+      assert.ok(persistence.pairs[i].dimension >= persistence.pairs[i - 1].dimension, 'pairs grouped by dimension');
+    }
   });
 
   test('computePersistence - 5 point example matches GUDHI', () => {
@@ -77,7 +87,7 @@ describe('Persistent homology on alpha complex', () => {
 
   test('computePersistence - empty complex throws', () => {
     assert.throws(
-      () => gudhi.computePersistence([]),
+      () => gudhi.computePersistence({ vertices: new Int32Array(0), offsets: Uint32Array.of(0), filtrations: new Float64Array(0) }),
       /empty complex/
     );
   });
@@ -85,7 +95,7 @@ describe('Persistent homology on alpha complex', () => {
   test('computePersistence - uninitialized module throws', () => {
     const uninit = new GudhiPersistentCohomology();
     assert.throws(
-      () => uninit.computePersistence([{ vertices: [0], filtration: 0 }]),
+      () => uninit.computePersistence(flatten([{ vertices: [0], filtration: 0 }])),
       /not initialized/
     );
   });
@@ -93,28 +103,27 @@ describe('Persistent homology on alpha complex', () => {
   test('computeBettiNumbers - should compute at filtration value', () => {
     // At filtration -2.0: all vertices (filt=-4) and edges (filt=-2) included
     // The 4 tetrahedron vertices merge into 1 component
-    const betti_minus2 = gudhi.computeBettiNumbers(complex.simplices, -2.0);
-    assert.ok(Array.isArray(betti_minus2.betti), 'betti should be an array');
-    assert.strictEqual(betti_minus2.betti[0], 1, 'β₀ at filtration -2.0 should be 1');
+    const betti_minus2 = gudhi.computeBettiNumbers(complex, -2.0);
+    assert.ok(betti_minus2 instanceof Uint32Array, 'betti should be a Uint32Array');
+    assert.strictEqual(betti_minus2[0], 1, 'β₀ at filtration -2.0 should be 1');
 
     // At filtration 0: same as -2.0 (still 1 connected component)
-    const betti_0 = gudhi.computeBettiNumbers(complex.simplices, 0.0);
-    assert.strictEqual(betti_0.betti[0], 1, 'β₀ at filtration 0 should be 1');
+    const betti_0 = gudhi.computeBettiNumbers(complex, 0.0);
+    assert.strictEqual(betti_0[0], 1, 'β₀ at filtration 0 should be 1');
 
-    // At very low filtration (-5.0): nothing included yet
-    const betti_minus5 = gudhi.computeBettiNumbers(complex.simplices, -5.0);
-    assert.ok(Array.isArray(betti_minus5.betti), 'betti should be an array');
-
-    // Filtration value should be recorded
-    assert.strictEqual(betti_minus2.filtration, -2.0);
-    assert.strictEqual(betti_0.filtration, 0.0);
+    // At very low filtration (-5.0): nothing included yet, so no dimension at all
+    const betti_minus5 = gudhi.computeBettiNumbers(complex, -5.0);
+    assert.ok(betti_minus5 instanceof Uint32Array, 'betti should be a Uint32Array');
+    assert.strictEqual(betti_minus5.length, 0, 'an empty subcomplex has no Betti numbers');
   });
 
   test('getEssentialPairs - should return only infinite features', () => {
     const essential = persistence.pairs.filter(p => p.death === Infinity);
     assert.ok(essential.length >= 1, 'Should have at least 1 essential feature');
-    assert.strictEqual(essential.length, persistence.essentialCount,
-      'Essential count should match');
+    let flatEssential = 0;
+    for (let i = 2; i < flatPairs.length; i += 3) if (flatPairs[i] === Infinity) flatEssential++;
+    assert.strictEqual(essential.length, flatEssential,
+      'Essential count should match the flat pairs');
 
     // All essential pairs should have death = Infinity
     for (const pair of essential) {
@@ -174,37 +183,41 @@ describe('Alpha complex persistence pipeline', () => {
     await gudhi.initialize();
   });
 
-  test('computeAlphaComplexPersistence - complete pipeline', () => {
-    const result = gudhi.computeAlphaComplexPersistence(FIVE_POINTS);
+  test('computeWeightedAlphaPipeline with simplices - complete pipeline', () => {
+    const result = gudhi.computeWeightedAlphaPipeline(FIVE_POINTS, undefined, 2, { withSimplices: true });
+    const pairs = materialize(result.pairs);
+    const diagram = createPersistenceDiagram(pairs);
 
     assert.ok(result.complex, 'Should return complex');
-    assert.ok(result.persistence, 'Should return persistence');
-    assert.ok(result.diagram, 'Should return diagram');
+    assert.ok(result.pairs, 'Should return persistence');
 
-    assert.strictEqual(result.complex.vertices, 5, 'Should have 5 vertices');
-    assert.ok(result.persistence.pairs.length > 0, 'Should have persistence pairs');
-    assert.ok(result.diagram.pairs.length > 0, 'Diagram should have pairs');
-    assert.ok(result.diagram.byDimension instanceof Map, 'byDimension should be a Map');
-    assert.ok(Array.isArray(result.diagram.essential), 'essential should be an array');
+    assert.strictEqual(flatComplexStats(result.complex).vertices, 5, 'Should have 5 vertices');
+    assert.ok(pairs.length > 0, 'Should have persistence pairs');
+    assert.ok(result.pairs instanceof Float64Array);
+    assert.ok(diagram.pairs.length > 0, 'Diagram should have pairs');
+    assert.ok(diagram.byDimension instanceof Map, 'byDimension should be a Map');
+    assert.ok(Array.isArray(diagram.essential), 'essential should be an array');
   });
 
-  test('computeAlphaComplexPersistence - diagram groups match persistence', () => {
-    const result = gudhi.computeAlphaComplexPersistence(FIVE_POINTS);
+  test('computeWeightedAlphaPipeline - diagram groups match persistence', () => {
+    const result = gudhi.computeWeightedAlphaPipeline(FIVE_POINTS);
+    const persistencePairs = materialize(result.pairs);
+    const diagram = createPersistenceDiagram(persistencePairs);
 
     // Diagram pairs should equal persistence pairs
-    assert.strictEqual(result.diagram.pairs.length, result.persistence.pairs.length);
+    assert.strictEqual(diagram.pairs.length, persistencePairs.length);
 
     // Essential pairs should match
     assert.strictEqual(
-      result.diagram.essential.length,
-      result.persistence.essentialCount
+      diagram.essential.length,
+      persistencePairs.filter(p => p.death === Infinity).length
     );
 
     // byDimension should cover all pairs
     let total = 0;
-    for (const [, pairs] of result.diagram.byDimension) {
+    for (const [, pairs] of diagram.byDimension) {
       total += pairs.length;
     }
-    assert.strictEqual(total, result.persistence.pairs.length);
+    assert.strictEqual(total, persistencePairs.length);
   });
 });

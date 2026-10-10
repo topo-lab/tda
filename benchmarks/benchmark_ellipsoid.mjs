@@ -14,7 +14,7 @@
  * Usage: node benchmarks/benchmark_ellipsoid.mjs [--json out.json]
  */
 
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, flatComplexStats } from '../dist/persistent_cohomology.js';
 import { writeFileSync } from 'node:fs';
 
 const WARMUP = 2;
@@ -108,8 +108,8 @@ for (const c of CASES) {
 
   const edgeResult = gudhi.computeEllipsoidRipsComplex(c.points, c.dim, c.k, c.q, 1, c.cap);
   const dim2Result = gudhi.computeEllipsoidRipsComplex(c.points, c.dim, c.k, c.q, 2, c.cap);
-  const edgesKept = edgeResult.dimensionCounts[1] ?? 0;
-  const dim2Count = dim2Result.simplices.length;
+  const edgesKept = flatComplexStats(edgeResult).dimensionCounts[1] ?? 0;
+  const dim2Count = dim2Result.filtrations.length;
 
   results.push({
     name: c.name,

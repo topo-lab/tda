@@ -10,7 +10,7 @@
 
 import { describe, test, before } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatComplexStats } from '../dist/persistent_cohomology.js';
 
 // Triangle with all edges short enough to connect at maxEdgeLength >= 1.5
 const TRIANGLE_2D = [0, 0, 1, 0, 0, 1];
@@ -25,23 +25,24 @@ describe('issue #4: computeRipsComplex respects maxSimplexDimension=0', () => {
 
   test('maxSimplexDimension=0 returns vertices only', () => {
     const result = gudhi.computeRipsComplex(TRIANGLE_2D, 2, 1.5, 0);
-    const sizes = result.simplices.map(s => s.vertices.length);
+    const simplices = materialize(result);
+    const sizes = simplices.map(s => s.vertices.length);
     assert.ok(sizes.every(n => n === 1), `expected only vertices, got sizes ${sizes}`);
-    assert.strictEqual(result.simplices.length, 3, 'three vertices');
-    assert.strictEqual(result.dimension, 0, 'complex dimension is 0');
+    assert.strictEqual(simplices.length, 3, 'three vertices');
+    assert.strictEqual(flatComplexStats(result).dimension, 0, 'complex dimension is 0');
   });
 
   test('maxSimplexDimension=1 still includes edges (no regression)', () => {
-    const result = gudhi.computeRipsComplex(TRIANGLE_2D, 2, 1.5, 1);
-    const edges = result.simplices.filter(s => s.vertices.length === 2);
+    const simplices = materialize(gudhi.computeRipsComplex(TRIANGLE_2D, 2, 1.5, 1));
+    const edges = simplices.filter(s => s.vertices.length === 2);
     assert.strictEqual(edges.length, 3, 'three edges at dim 1');
-    const triangles = result.simplices.filter(s => s.vertices.length === 3);
+    const triangles = simplices.filter(s => s.vertices.length === 3);
     assert.strictEqual(triangles.length, 0, 'no triangles at dim 1');
   });
 
   test('maxSimplexDimension=2 includes the filled triangle', () => {
-    const result = gudhi.computeRipsComplex(TRIANGLE_2D, 2, 1.5, 2);
-    const triangles = result.simplices.filter(s => s.vertices.length === 3);
+    const simplices = materialize(gudhi.computeRipsComplex(TRIANGLE_2D, 2, 1.5, 2));
+    const triangles = simplices.filter(s => s.vertices.length === 3);
     assert.strictEqual(triangles.length, 1, 'one triangle at dim 2');
   });
 });

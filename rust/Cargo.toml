@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = ["tda-core", "tda-core-c"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/topo-lab/tda-wasm"
+authors = ["TopoLab"]
+rust-version = "1.85"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+
+# Plain `cargo test` keeps overflow checks (inherited from dev) but optimizes,
+# so the randomized brute-force comparisons finish quickly.
+[profile.test]
+opt-level = 3
+
+# Native timing builds (examples/bench) want symbols for profilers.
+[profile.profiling]
+inherits = "release"
+debug = true

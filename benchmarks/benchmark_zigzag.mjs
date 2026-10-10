@@ -1,15 +1,17 @@
 /**
  * Zigzag persistence benchmark (WASM path).
  *
- * Times both zigzag backends side by side on the same filtrations: the shipped
- * GUDHI one (computeFilteredZigzagPersistence / computeZigzagPersistence) and
- * the FastZigzag conversion path (computeFilteredZigzagPersistenceFast /
- * computeZigzagPersistenceFast, src/geom/zigzag_fast.hpp). Filtrations are
+ * Times the zigzag engine (the FastZigzag conversion reduced by cohomology,
+ * src/geom/zigzag_fast.hpp; computeFilteredZigzagPersistence and
+ * computeZigzagPersistence) on generated filtrations. Until 2026-10-05 this
+ * script timed two backends side by side, GUDHI's and the opt-in `*Fast`
+ * conversion (results in benchmarks/benchmark_results_zigzag.json); the
+ * comparison of the build before and after GUDHI left the module is
+ * benchmarks/no_gudhi/ (docs/ZIGZAG_BACKEND.md §6). Filtrations are
  * generated from the committed point clouds and from seeded noisy circles, at
  * sizes from 2k to 600k operations. The generators are in
  * test/fixtures/zigzag_filtrations.mjs and are shared with
- * test/zigzag_differential.test.mjs, so the filtrations timed here are exactly
- * the ones the two backends are pinned to agree on.
+ * test/zigzag_differential.test.mjs.
  *
  * Three filtration shapes: `window` (sliding-window Rips, non-repetitive),
  * `updown` (oscillating radius, re-inserts removed cells), `insert` (a plain
@@ -17,9 +19,6 @@
  * Ripser on the same input so the zigzag overhead over standard persistence is
  * a measurement rather than an estimate).
  *
- * Bar counts of the two backends are printed for every case; they are equal on
- * every case here, which is a second (weaker) check on top of the differential
- * test. `speedup` is shipped/fast on the filtered entry point.
  *
  * Methodology matches benchmark_wasm.mjs: 2 warmup iterations, median of 5.
  * `core_ms` calls the embind function on a pre-built VectorDouble, so the
@@ -35,7 +34,7 @@
  * Read the numbers in docs/ZIGZAG_BACKEND.md.
  */
 
-import { GudhiPersistentCohomology, operationsToFlat } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, operationsToFlat } from '../dist/persistent_cohomology.js';
 import { loadCloud, noisyCircle, windowZigzag, updownZigzag, insertOnly } from '../test/fixtures/zigzag_filtrations.mjs';
 import { performance } from 'node:perf_hooks';
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -99,8 +98,8 @@ const CASES = [
 ];
 
 const results = [];
-console.log('| case | shape | simplices | ops | max complex | bars | gudhi filt (ms) | fast filt (ms) | speedup | gudhi idx (ms) | fast idx (ms) | core (ms) | fast us/op | std. pers. (ms) | Ripser H0-1 (ms) | heap (MB) |');
-console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+console.log('| case | shape | simplices | ops | max complex | bars | filtered (ms) | index (ms) | core (ms) | us/op | std. pers. (ms) | Rips H0-1 (ms) | heap (MB) |');
+console.log('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
 
 for (const c of CASES) {
   if (global.gc) global.gc();
@@ -109,35 +108,28 @@ for (const c of CASES) {
   await g.initialize();
   const cloud = c.src.cloud();
   const complex = g.computeRipsComplex(cloud.pts, cloud.dim, c.r, 2);
+  const simplices = materialize(complex);
   const zz =
-    c.shape === 'window' ? windowZigzag(complex.simplices, cloud.n, c.w)
-    : c.shape === 'updown' ? updownZigzag(complex.simplices, c.rLo, c.cycles)
-    : insertOnly(complex.simplices);
+    c.shape === 'window' ? windowZigzag(simplices, cloud.n, c.w)
+    : c.shape === 'updown' ? updownZigzag(simplices, c.rLo, c.cycles)
+    : insertOnly(simplices);
 
   const filtered = timed(() => g.computeFilteredZigzagPersistence(zz.ops));
   const index = timed(() => g.computeZigzagPersistence(zz.ops));
-  const fastFiltered = timed(() => g.computeFilteredZigzagPersistenceFast(zz.ops));
-  const fastIndex = timed(() => g.computeZigzagPersistenceFast(zz.ops));
-  const barsAgree =
-    fastFiltered.result.bars.length === filtered.result.bars.length &&
-    fastIndex.result.bars.length === index.result.bars.length;
 
-  // Marshalling split: the embind call alone, on a vector built outside the timer.
-  const flat = operationsToFlat(zz.ops);
-  const vec = new g.module.VectorDouble();
-  for (const x of flat) vec.push_back(x);
-  const core = timed(() => g.module.computeFilteredZigzagPersistenceFromFlat(vec));
-  const fastCore = timed(() => g.module.computeFilteredZigzagPersistenceFastFromFlat(vec));
-  vec.delete();
+  // Marshalling split: the raw export alone, on records built outside the timer.
+  const records = Float64Array.from(operationsToFlat(zz.ops));
+  const core = timed(() => g.module.computeFilteredZigzagPersistenceFromFlat(records));
 
   let std = null;
   let ripser = null;
   if (c.shape === 'insert') {
-    std = timed(() => g.computePersistence(complex.simplices, 2));
-    // Ripser reduces H0 and H1 against 2-cofacets without materializing the
-    // complex and reports no zero-length pairs: a different amount of work,
-    // shown as the fastest standard-persistence path we have on these points.
-    ripser = timed(() => g.computeRipsPersistenceRipser(cloud.pts, cloud.dim, 1, c.r, 2));
+    std = timed(() => g.computePersistence(complex, 2));
+    // Rips persistence (the Rust core; Ripser before 2026-10-05) reduces H0
+    // and H1 against 2-cofacets without materializing the complex and reports
+    // no zero-length pairs: a different amount of work, shown as the fastest
+    // standard-persistence path we have on these points.
+    ripser = timed(() => g.computeRipsPersistence(cloud.pts, cloud.dim, 1, c.r, 2));
   }
   // Emscripten exports neither HEAPU8 nor wasmMemory from this build, so the
   // WASM memory is read through Node's ArrayBuffer accounting instead.
@@ -154,41 +146,29 @@ for (const c of CASES) {
     window: c.w ?? null,
     radius_low: c.rLo ?? null,
     cycles: c.cycles ?? null,
-    simplices: complex.simplices.length,
+    simplices: simplices.length,
     ops: zz.ops.length,
     max_complex: zz.maxSize,
     bars_filtered: filtered.result.bars.length,
     bars_index: index.result.bars.length,
-    bars_filtered_fast: fastFiltered.result.bars.length,
-    bars_index_fast: fastIndex.result.bars.length,
-    bars_agree: barsAgree,
     filtered_ms: filtered.ms,
     filtered_min_ms: filtered.min_ms,
     index_ms: index.ms,
     core_ms: core.ms,
-    fast_filtered_ms: fastFiltered.ms,
-    fast_filtered_min_ms: fastFiltered.min_ms,
-    fast_index_ms: fastIndex.ms,
-    fast_core_ms: fastCore.ms,
-    speedup_filtered: filtered.ms / fastFiltered.ms,
-    speedup_index: index.ms / fastIndex.ms,
-    speedup_core: core.ms / fastCore.ms,
     marshal_ms: filtered.ms - core.ms,
     us_per_op: (filtered.ms * 1000) / zz.ops.length,
-    fast_us_per_op: (fastFiltered.ms * 1000) / zz.ops.length,
     standard_persistence_ms: std?.ms ?? null,
-    standard_persistence_pairs: std?.result.pairs.length ?? null,
-    ripser_ms: ripser?.ms ?? null,
-    ripser_pairs: ripser?.result.pairs.length ?? null,
+    standard_persistence_pairs: std ? std.result.length / 3 : null,
+    rips_ms: ripser?.ms ?? null,
+    rips_pairs: ripser ? ripser.result.length / 3 : null,
     heap_mb: heapMb,
   };
   results.push(row);
   const f = (x, d = 1) => (x === null || Number.isNaN(x) ? '-' : x.toFixed(d));
   console.log(
-    `| ${label} | ${c.shape} | ${complex.simplices.length} | ${zz.ops.length} | ${zz.maxSize} | ` +
-    `${filtered.result.bars.length}${barsAgree ? '' : ' MISMATCH'} | ${f(filtered.ms)} | ${f(fastFiltered.ms)} | ` +
-    `${f(row.speedup_filtered, 2)}x | ${f(index.ms)} | ${f(fastIndex.ms)} | ${f(fastCore.ms)} | ` +
-    `${f(row.fast_us_per_op, 2)} | ${f(std?.ms ?? null)} | ${f(ripser?.ms ?? null)} | ${f(heapMb, 0)} |`
+    `| ${label} | ${c.shape} | ${simplices.length} | ${zz.ops.length} | ${zz.maxSize} | ` +
+    `${filtered.result.bars.length} | ${f(filtered.ms)} | ${f(index.ms)} | ${f(core.ms)} | ` +
+    `${f(row.us_per_op, 2)} | ${f(std?.ms ?? null)} | ${f(ripser?.ms ?? null)} | ${f(heapMb, 0)} |`
   );
 }
 
@@ -206,12 +186,10 @@ if (jsonFlag !== -1 && process.argv[jsonFlag + 1]) {
       runs: RUNS,
       gc_exposed: typeof global.gc === 'function',
       build: readBuildInfo(),
-      note: 'filtered_ms/index_ms/core_ms are the shipped GUDHI backend, fast_* the FastZigzag ' +
-            'conversion path (src/geom/zigzag_fast.hpp); all are medians; core_ms excludes JS marshalling; ' +
-            'speedup_* is shipped/fast; bars_agree is bar-count agreement only (the diagram equality ' +
-            'is pinned by test/zigzag_differential.test.mjs); ' +
+      note: 'filtered_ms/index_ms/core_ms are the zigzag engine (FastZigzag + cohomology, ' +
+            'src/geom/zigzag_fast.hpp); all are medians; core_ms is the raw export on prepared records; ' +
             'heap_mb is the ArrayBuffer growth over the case on a fresh module instance (WASM linear memory); ' +
-            'ripser_ms computes H0-H1 only and drops zero-length pairs',
+            'rips_ms (computeRipsPersistence) computes H0-H1 only and drops zero-length pairs',
     },
     results,
   }, null, 2));

@@ -13,7 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatComplexStats } from '../dist/persistent_cohomology.js';
 
 function cloud(n, seed) {
   let s = BigInt(seed);
@@ -39,8 +39,9 @@ test('computeKFoldCoverComplex - k=1 reproduces the alpha complex', async () => 
         x: points[3 * i], y: points[3 * i + 1], z: points[3 * i + 2], weight: 0
       });
     }
-    const alpha = gudhi.computeWeightedAlphaComplex(weighted);
-    const kf = gudhi.computeKFoldCoverComplex(points, 1);
+    const alpha = { simplices: materialize(gudhi.computeWeightedAlphaComplex(weighted)) };
+    const kfold = gudhi.computeKFoldCoverComplex(points, 1);
+    const kf = { simplices: materialize(kfold), mosaicVertices: kfold.mosaicVertices, diagnostics: kfold.diagnostics };
 
     assert.strictEqual(kf.simplices.length, alpha.simplices.length);
     assert.strictEqual(kf.mosaicVertices.length, 40);
@@ -76,7 +77,8 @@ test('computeKFoldCoverComplex - mosaic vertices are k-subsets and the complex i
   try {
     const points = cloud(40, 999);
     for (const k of [2, 3]) {
-      const r = gudhi.computeKFoldCoverComplex(points, k);
+      const result = gudhi.computeKFoldCoverComplex(points, k);
+      const r = { ...result, simplices: materialize(result), dimension: flatComplexStats(result).dimension };
       assert.ok(r.mosaicVertices.length > 0);
       const seen = new Set();
       for (const subset of r.mosaicVertices) {
@@ -117,12 +119,12 @@ test('computeKFoldCoverComplex - thresholds shrink the complex', async () => {
     const points = cloud(40, 777);
     const full = gudhi.computeKFoldCoverComplex(points, 2);
     const capped = gudhi.computeKFoldCoverComplex(points, 2, 0.25, 2);
-    assert.ok(capped.simplices.length < full.simplices.length);
-    for (const s of capped.simplices) {
+    assert.ok(capped.filtrations.length < full.filtrations.length);
+    for (const s of materialize(capped)) {
       assert.ok(s.filtration <= 0.25);
       assert.ok(s.vertices.length <= 3);
     }
-    assert.strictEqual(capped.dimension, 2);
+    assert.strictEqual(flatComplexStats(capped).dimension, 2);
   } finally {
     gudhi.dispose();
   }
@@ -134,8 +136,9 @@ test('computeKFoldCoverComplex - feeds the persistence pipeline', async () => {
   try {
     const points = cloud(40, 4242);
     const r = gudhi.computeKFoldCoverComplex(points, 2);
-    const ph = gudhi.computePersistence(r.simplices, 3, 2);
-    assert.ok(Array.isArray(ph.pairs));
+    const flatPairs = gudhi.computePersistence(r, 3);
+    assert.ok(flatPairs instanceof Float64Array);
+    const ph = { pairs: materialize(flatPairs) };
     assert.ok(ph.pairs.length > 0);
     // One essential H0 class per connected component of the order-2 mosaic.
     const essentialH0 = ph.pairs.filter((p) => p.dimension === 0 && !Number.isFinite(p.death));
@@ -166,18 +169,18 @@ test('computeKFoldCoverComplex - maxSquaredRadius: omitted means unbounded, 0 th
     // above every finite radius in the complex.
     const omitted = gudhi.computeKFoldCoverComplex(points, 2);
     const infinite = gudhi.computeKFoldCoverComplex(points, 2, Infinity);
-    assert.strictEqual(infinite.simplices.length, omitted.simplices.length);
-    const finiteMax = Math.max(
-      ...omitted.simplices.map((s) => s.filtration).filter(Number.isFinite)
-    );
+    assert.strictEqual(infinite.filtrations.length, omitted.filtrations.length);
+    const finiteMax = Array.from(omitted.filtrations)
+      .filter(Number.isFinite)
+      .reduce((m, f) => (f > m ? f : m), -Infinity);
     const bounded = gudhi.computeKFoldCoverComplex(points, 2, finiteMax);
     // The clamped (+Infinity) cells are the only ones a finite cutoff removes.
-    const infCount = omitted.simplices.filter((s) => !Number.isFinite(s.filtration)).length;
+    const infCount = Array.from(omitted.filtrations).filter((f) => !Number.isFinite(f)).length;
     assert.ok(infCount > 0, 'expected some clamped cells on this cloud');
-    assert.strictEqual(bounded.simplices.length, omitted.simplices.length - infCount);
+    assert.strictEqual(bounded.filtrations.length, omitted.filtrations.length - infCount);
     // A tiny positive cutoff is a real cutoff, not "everything".
     const tiny = gudhi.computeKFoldCoverComplex(points, 2, 1e-9);
-    assert.ok(tiny.simplices.length < omitted.simplices.length / 2,
+    assert.ok(tiny.filtrations.length < omitted.filtrations.length / 2,
       'a 1e-9 squared-radius cutoff must not return the whole complex');
   } finally {
     gudhi.dispose();
@@ -195,11 +198,11 @@ test('computeKFoldCoverComplex - output is reproducible bit for bit', async () =
     const a = gudhi.computeKFoldCoverComplex(points, 2);
     const b = gudhi.computeKFoldCoverComplex(points, 2);
     assert.deepStrictEqual(b.mosaicVertices, a.mosaicVertices);
-    assert.strictEqual(b.simplices.length, a.simplices.length);
-    for (let i = 0; i < a.simplices.length; i++) {
-      assert.deepStrictEqual(b.simplices[i].vertices, a.simplices[i].vertices);
-      assert.strictEqual(b.simplices[i].filtration, a.simplices[i].filtration);
-    }
+    assert.strictEqual(b.filtrations.length, a.filtrations.length);
+    // every simplex, its vertex order and every value (SameValue: -0 and NaN too)
+    assert.deepStrictEqual(Array.from(b.offsets), Array.from(a.offsets));
+    assert.deepStrictEqual(Array.from(b.vertices), Array.from(a.vertices));
+    assert.deepStrictEqual(Array.from(b.filtrations), Array.from(a.filtrations));
     assert.deepStrictEqual(b.diagnostics, a.diagnostics);
   } finally {
     gudhi.dispose();
@@ -214,7 +217,7 @@ test('computeKFoldCoverComplex - clampedCells counts the cells that come out +In
     // k >= 2), so the diagnostic must equal the number of non-finite simplices.
     const points = cloud(50, 987654);
     const r = gudhi.computeKFoldCoverComplex(points, 1);
-    const infinite = r.simplices.filter((s) => !Number.isFinite(s.filtration));
+    const infinite = Array.from(r.filtrations).filter((f) => !Number.isFinite(f));
     assert.ok(infinite.length > 0, 'expected the degeneracy clamp to fire');
     assert.strictEqual(r.diagnostics.clampedCells, infinite.length);
     assert.ok(r.diagnostics.squaredRadiusBound > 0);

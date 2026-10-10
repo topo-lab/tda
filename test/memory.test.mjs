@@ -37,8 +37,8 @@ describe('WASM heap growth under repeated computation', () => {
   test('repeated alpha complex + persistence does not grow memory unboundedly', () => {
     const runOnce = () => {
       const complex = gudhi.computeWeightedAlphaComplex(FIVE_POINTS);
-      const persistence = gudhi.computePersistence(complex.simplices);
-      assert.ok(persistence.pairs.length > 0, 'computation should produce persistence pairs');
+      const pairs = gudhi.computePersistence(complex);
+      assert.ok(pairs.length > 0, 'computation should produce persistence pairs');
     };
 
     // Warm up: let the WASM heap, caches, and JIT reach steady state.
@@ -68,8 +68,8 @@ describe('WASM heap growth under repeated computation', () => {
       return Math.min(x, y, width - 1 - x, height - 1 - y);
     });
     const runOnce = () => {
-      const persistence = gudhi.computeCubicalPersistence2D(image, width, height);
-      assert.ok(persistence.pairs.length > 0, 'computation should produce persistence pairs');
+      const pairs = gudhi.computeCubicalPersistence2D(image, width, height);
+      assert.ok(pairs.length > 0, 'computation should produce persistence pairs');
     };
 
     for (let i = 0; i < WARMUP_ITERATIONS; i++) runOnce();
@@ -97,10 +97,10 @@ describe('WASM heap growth under repeated computation', () => {
       (_, index) => ((index * 17 + Math.floor(index / width) * 11) % 23)
     );
     const runOnce = () => {
-      const persistence = gudhi.computeCubicalPersistenceFromVertices2D(
+      const pairs = gudhi.computeCubicalPersistenceFromVertices2D(
         vertices, width, height
       );
-      assert.ok(persistence.pairs.length > 0, 'computation should produce persistence pairs');
+      assert.ok(pairs.length > 0, 'computation should produce persistence pairs');
     };
 
     for (let i = 0; i < WARMUP_ITERATIONS; i++) runOnce();

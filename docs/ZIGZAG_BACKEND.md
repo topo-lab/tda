@@ -8,6 +8,13 @@ cost to build.
 Every timing below was measured on this machine and this build. Nothing is
 copied from a paper's own tables.
 
+> **Status, 2026-10-05.** GUDHI is out of the module. `computeZigzagPersistence`
+> and `computeFilteredZigzagPersistence` now run the FastZigzag conversion of
+> §5, reduced by persistent cohomology — the experiment §5.7 named — and the
+> opt-in `*Fast` twins are folded into them. §6 records the change and its
+> measurements; §1 to §5 are kept as the record of how it was decided, and
+> describe the GUDHI path in the present tense of their date.
+
 ---
 
 ## 1. What we ship today
@@ -308,7 +315,7 @@ reopen this without a written licence grant from the copyright holder in hand.
 use — is plain MIT with no CGAL dependency: the GUDHI package list entry reads
 "Zigzag Persistent Homology … Introduced in: GUDHI 3.11.0. Copyright: MIT",
 with none of the "(GPL v3)" marker that GUDHI applies to its CGAL-bound
-packages. Ripser is MIT and already vendored (`docs/RIPSER.md`). And Dionysus 2
+packages. Ripser is MIT and was then vendored (removed 2026-10-05, `docs/RIPS_REPRESENTATIVES.md`). And Dionysus 2
 is permissive — see the next section, because that turns out to be the
 interesting fact on this page.
 
@@ -325,7 +332,9 @@ why, because the idea is attractive and wrong.**
 
 Ripser is not a persistence reducer that takes a boundary matrix. Its entry
 points take a point cloud or a dense distance matrix
-(`computeRipsPersistenceRipser`, `computeRipsPersistenceRipserFromDistanceMatrix`),
+(`computeRipsPersistenceRipser`, `computeRipsPersistenceRipserFromDistanceMatrix`
+at the time of this study; since 2026-10-05 Rips persistence is
+`computeRipsPersistence*`, the Rust core, which has the same property),
 and its speed comes precisely from *not* being given a complex: it enumerates
 Vietoris–Rips cofacets implicitly from the distance data and exploits apparent
 and emergent pairs that exist because the filtration is Vietoris–Rips. Hand it
@@ -375,8 +384,8 @@ root of `github.com/mrzv/dionysus` is a **modified (3-clause) BSD** agreement,
 through Lawrence Berkeley National Laboratory (subject to receipt of any
 required approvals from the U.S. Dept. of Energy). All rights reserved.",
 followed by the three standard BSD conditions and a *voluntary* enhancements
-grant-back paragraph — the same shape of clause already accepted here for Hera
-and for Ripser. `LEGAL.txt` adds the standard US Department of Energy
+grant-back paragraph — the same shape of clause already accepted here for
+Ripser (and, while it was vendored, for Hera). `LEGAL.txt` adds the standard US Department of Energy
 government-purpose notice. The documentation says it plainly: "Modified BSD
 license (because GPL causes too many problems in academic software)."
 
@@ -582,7 +591,7 @@ In the index form both endpoints are integers. In the value form the endpoints
 are filtration values the caller supplied, copied through the backend without
 arithmetic, so they compare exactly as `double`s. A backend that stores
 filtration values in single precision — Ripser does, and a converted-filtration
-backend built on it would inherit that (`docs/RIPSER.md`, "Ripser stores
+backend built on it would inherit that (`docs/RIPS_REPRESENTATIVES.md`, history; "Ripser stores
 filtrations as `float`") — does not meet the contract as written. It has two
 honest options: return index-form bars only and let the harness map them to
 values, or the contract gets a documented tolerance and this paragraph gets
@@ -1007,6 +1016,110 @@ What would change this:
 
 ---
 
+## 6. One engine, 2026-10-05
+
+GUDHI left the module on 2026-10-05 (feat/no-gudhi; CHANGELOG.md). Its
+zigzag classes were the last GUDHI component, so the question of §5.9 —
+which backend is the default — was decided by removing the other one, and
+that was only acceptable if the conversion stopped losing on the shape where
+§5.6 measured it 5.8x slower.
+
+### What changed
+
+- **The reduction.** The cone filtration of §5.3 is reduced by the
+  cohomology reduction of `src/geom/twist_persistence.hpp` (Ripser's order,
+  clearing; de Silva, Morozov and Vejdemo-Johansson for why its pairs are the
+  homology pairs) instead of the homology reduction with the twist that §5.7
+  measured spending its time in the top-dimensional block. This is the
+  experiment §5.7 named and left untried. A `ConeView` presents the cone to the
+  reducer (the value of a cell is its position, so the index filtration is
+  the cone's order) and the pairs come back with their cells, which the
+  read-back rule of §5.4 needs. The commutative-ladder engine's port of the
+  same conversion (`ladder/tda-ladder/src/zigzag.rs`, Rust, GF(p)) already
+  reduced by cohomology with clearing; the main module now does the same in
+  C++. That port is not linked into the main module: it computes one homology
+  dimension per call over its own cell-complex type, and it lives in the
+  separate `dist/ladder` binary.
+- **One method each.** `computeZigzagPersistence` and
+  `computeFilteredZigzagPersistence` run it; the `*Fast` twins and their raw
+  exports are gone. The raw exports `computeZigzagPersistenceFromFlat` /
+  `computeFilteredZigzagPersistenceFromFlat` take the records as an array or a
+  `Float64Array` and return one `Float64Array` `[dimension, birth, death] * m`.
+- **The input contract is checked**, closing the "invalid input past the
+  validator" gap of §1: an operation inserting a cell with a face that is not
+  in the complex, a cell already in it, a vertex with faces, an edge without
+  two faces, a face of the wrong dimension or listed twice, or removing a cell
+  that is absent or still has a coface, is refused with a message naming the
+  operation (`test/native/test_zigzag_fast.cpp`, `r_contract_refusals`). The
+  filtered method refuses values that are not monotone or are NaN; it keeps
+  GUDHI's conventions otherwise (filtration values copied through, endpoints
+  swapped on non-increasing values, bars of length zero dropped).
+
+### Is it right?
+
+The same checks as §5.5, now against recordings of the engine that is gone:
+`test/no_gudhi.test.mjs` compares the index and filtered barcodes of nine
+zigzags (removals, re-insertions, ties, the documentation examples) with the
+barcodes recorded from GUDHI's engine before the change;
+`test/zigzag_differential.test.mjs` (33 assertions: the Betti oracle at
+sampled operations, insert-only against `computePersistence`, reversed
+boundaries), `test/python_zigzag.test.mjs` (24 Dionysus 2 sequences with true
+removals) and `test/zigzag_ground_truth.test.mjs` (GUDHI's documentation
+examples) all pass. On the 19 filtrations below, of up to 589,528 operations,
+the two builds return the same barcodes, all 76 of them (index and filtered,
+GUDHI's engine and the old `*Fast` path against the new engine; digests of the
+sorted bars).
+
+### What it costs
+
+Same machine as §5.6 (Apple M2 Ultra, Node v24.4.0), the 19 filtrations of
+`benchmarks/benchmark_zigzag.mjs`, timed through the public methods by
+`benchmarks/no_gudhi/zigzag_time_build.mjs` on the build before the change
+(integrate/engine-2026-10 at 33d94e62, 1,699,409 bytes,
+`benchmarks/no_gudhi/zigzag-integrated.json`) and on this one
+(`zigzag-no-gudhi.json`, 1,577,501 bytes); one fresh module per case, median of 5 after a warmup (of 3
+without one for calls over 3 s). Rendered by
+`benchmarks/no_gudhi/zigzag_table.mjs`.
+
+| case | shape | ops | bars | GUDHI filtered (ms) | old `*Fast` filtered (ms) | **now filtered (ms)** | vs GUDHI | vs old `*Fast` | GUDHI index (ms) | now index (ms) | vs GUDHI |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| noisy_circle_2d r=0.6 w=20 | window | 1,759 | 424 | 3.1 | 1.4 | **0.9** | 3.49x | 1.54x | 3.2 | 0.6 | 5.37x |
+| sphere_3d r=0.5 w=50 | window | 2,247 | 151 | 5.0 | 0.9 | **0.8** | 6.23x | 1.17x | 5.5 | 0.6 | 8.76x |
+| dense_ring_sparse_ring_3d r=0.4 w=80 | window | 15,180 | 4,507 | 41.6 | 19.2 | **8.0** | 5.19x | 2.40x | 44.5 | 8.0 | 5.59x |
+| circle n=200 r=0.3 w=40 | window | 16,467 | 5,499 | 38.8 | 49.5 | **4.3** | 9.03x | 11.50x | 41.7 | 4.5 | 9.28x |
+| circle n=400 r=0.2 w=60 | window | 60,266 | 22,592 | 235 | 430 | **18.5** | 12.74x | 23.27x | 235 | 18.1 | 12.97x |
+| circle n=800 r=0.1 w=80 | window | 120,696 | 44,167 | 553 | 846 | **51.8** | 10.67x | 16.33x | 556 | 50.7 | 10.98x |
+| circle n=400 r=0.3 w=120 | window | 123,271 | 56,928 | 859 | 3,386 | **51.6** | 16.64x | 65.62x | 844 | 50.8 | 16.62x |
+| circle n=1600 r=0.05 w=100 | window | 206,174 | 71,537 | 1,221 | 1,223 | **143** | 8.57x | 8.58x | 1,213 | 144 | 8.45x |
+| circle n=800 r=0.15 w=200 | window | 250,977 | 113,162 | 2,088 | 11,176 | **130** | 16.05x | 85.89x | 2,118 | 129 | 16.44x |
+| circle n=1600 r=0.08 w=160 | window | 589,528 | 248,332 | 7,231 | 56,445 | **785** | 9.21x | 71.88x | 7,364 | 769 | 9.57x |
+| circle n=200 r=0.3 lo=0.2 x3 | updown | 34,674 | 13,291 | 72.2 | 33.1 | **9.2** | 7.83x | 3.59x | 69.7 | 9.0 | 7.76x |
+| dense_ring_sparse_ring_3d r=0.4 lo=0.3 x3 | updown | 59,536 | 26,646 | 132 | 64.8 | **17.9** | 7.38x | 3.62x | 143 | 15.5 | 9.20x |
+| circle n=400 r=0.2 lo=0.15 x3 | updown | 103,891 | 46,397 | 272 | 118 | **29.4** | 9.25x | 4.02x | 279 | 26.2 | 10.67x |
+| circle n=800 r=0.1 lo=0.05 x5 | updown | 508,202 | 198,915 | 1,237 | 530 | **124** | 9.99x | 4.28x | 1,207 | 135 | 8.96x |
+| circle n=800 r=0.15 lo=0.1 x3 | updown | 548,594 | 256,195 | 1,768 | 728 | **149** | 11.85x | 4.88x | 1,896 | 153 | 12.39x |
+| circle n=200 r=0.3 | insert | 9,319 | 5,904 | 26.5 | 12.8 | **4.1** | 6.41x | 3.10x | 25.9 | 3.5 | 7.47x |
+| circle n=400 r=0.2 | insert | 32,891 | 23,527 | 115 | 53.9 | **14.6** | 7.86x | 3.68x | 118 | 12.8 | 9.25x |
+| circle n=800 r=0.1 | insert | 63,872 | 45,576 | 237 | 102 | **24.9** | 9.52x | 4.09x | 239 | 25.4 | 9.38x |
+| circle n=800 r=0.15 | insert | 144,659 | 116,075 | 712 | 290 | **63.4** | 11.24x | 4.58x | 719 | 62.3 | 11.55x |
+
+- **Faster than GUDHI's engine on every case:** 3.5x to 16.6x on the filtered
+  method and 5.4x to 16.6x on the index method, at every size up to 589,528
+  operations (7.2 s to 0.79 s on the largest).
+- **Faster than the old `*Fast` path on every case,** including the
+  sliding windows where §5.6 measured it up to 5.8x slower than GUDHI: the
+  worst of those (39.2 s in §5.6, 56.4 s in this run on the build before the
+  change) takes 0.79 s now. The cohomology reduction is
+  what removed the regression; §5.7's diagnosis (reduction steps in the top
+  block, not fill-in) was right, and the dual does not pay them.
+- Per operation the cost now ranges from 0.24 to 1.33 µs (filtered), against
+  the 1.61 to 12.21 µs of §1.
+
+Not measured here: memory (§5.8's method), and shapes other than these three.
+Quote the shape and the size with a number, as §5 asks.
+
+---
+
 ## Sources
 
 Licence facts were read from primary sources on 2026-09-09; each is the
@@ -1028,8 +1141,8 @@ summary.
 | giotto-ph is AGPL-3.0 | https://raw.githubusercontent.com/giotto-ai/giotto-ph/main/LICENSE; README; `setup.py` |
 | Dionysus 2 is modified BSD | https://raw.githubusercontent.com/mrzv/dionysus/master/LICENSE.txt; `LEGAL.txt`; https://mrzv.org/software/dionysus2/ ("Modified BSD license") |
 | Dionysus 2 has the fast-zigzag / apex path | `include/dionysus/zigzag-cone.h`; https://mrzv.org/software/dionysus2/tutorial/fast-zigzag-apex.html; arXiv:2502.17704 |
-| Ripser is MIT | `third_party/ripser/COPYING.txt`; `docs/RIPSER.md` |
+| Ripser is MIT | `third_party/ripser/COPYING.txt` while it was vendored (removed 2026-10-05); `docs/RIPS_REPRESENTATIVES.md` |
 
 Related documents in this repository: `SPEC.md` (NFR-1, the permissive-linking
 rule), `THIRD_PARTY_LICENSES.md` (what is vendored and what is only ever run
-out of tree), `WASM_HONESTY.md`, `docs/RIPSER.md`.
+out of tree), `WASM_HONESTY.md`, `docs/RIPS_REPRESENTATIVES.md`.

@@ -43,35 +43,57 @@ inline double dist2(const std::array<double, 3>& a,
   return dot(d, d);
 }
 
+// solve() below for one size K: the same eliminations in the same order,
+// with the pivot rows swapped in place of a permutation array, so the
+// compiler can keep the system in registers. Swapping rows moves values,
+// never changes one, so every result is the permuted form's bit for bit.
+// A and b are left in the swapped order (no caller reads them afterwards).
+template <int K>
+inline int solve_k(double A[3][3], double b[3], const double col_scale[3], double x[3],
+                   double tol_factor) {
+  for (int col = 0; col < K; ++col) {
+    int piv = col;
+    for (int r = col + 1; r < K; ++r) {
+      if (std::fabs(A[r][col]) > std::fabs(A[piv][col])) piv = r;
+    }
+    if (piv != col) {
+      for (int c = 0; c < K; ++c) std::swap(A[col][c], A[piv][c]);
+      std::swap(b[col], b[piv]);
+    }
+    const double p = A[col][col];
+    if (std::fabs(p) <= tol_factor * (col_scale[col] > 0 ? col_scale[col] : 1.0)) {
+      return col;
+    }
+    for (int r = col + 1; r < K; ++r) {
+      const double f = A[r][col] / p;
+      for (int c = col; c < K; ++c) A[r][c] -= f * A[col][c];
+      b[r] -= f * b[col];
+    }
+  }
+  for (int col = K - 1; col >= 0; --col) {
+    double s = b[col];
+    for (int c = col + 1; c < K; ++c) s -= A[col][c] * x[c];
+    x[col] = s / A[col][col];
+  }
+  return -1;
+}
+
 // Solve the k x k system A x = b (k <= 3) by Gaussian elimination with
 // partial pivoting. Returns -1 on success; otherwise the index of the column
 // whose pivot vanished (i.e. the basis vector that is numerically dependent
 // on the previous ones), judged against that column's own scale.
 inline int solve(double A[3][3], double b[3], int k, const double col_scale[3],
                  double x[3], double tol_factor = 1e-12) {
-  int perm[3] = {0, 1, 2};
-  for (int col = 0; col < k; ++col) {
-    int piv = col;
-    for (int r = col + 1; r < k; ++r) {
-      if (std::fabs(A[perm[r]][col]) > std::fabs(A[perm[piv]][col])) piv = r;
-    }
-    std::swap(perm[col], perm[piv]);
-    const double p = A[perm[col]][col];
-    if (std::fabs(p) <= tol_factor * (col_scale[col] > 0 ? col_scale[col] : 1.0)) {
-      return col;
-    }
-    for (int r = col + 1; r < k; ++r) {
-      const double f = A[perm[r]][col] / p;
-      for (int c = col; c < k; ++c) A[perm[r]][c] -= f * A[perm[col]][c];
-      b[perm[r]] -= f * b[perm[col]];
-    }
+  switch (k) {
+    case 1:
+      return solve_k<1>(A, b, col_scale, x, tol_factor);
+    case 2:
+      return solve_k<2>(A, b, col_scale, x, tol_factor);
+    case 3:
+      return solve_k<3>(A, b, col_scale, x, tol_factor);
+    default:
+      return -1;  // k = 0: nothing to solve
   }
-  for (int col = k - 1; col >= 0; --col) {
-    double s = b[perm[col]];
-    for (int c = col + 1; c < k; ++c) s -= A[perm[col]][c] * x[c];
-    x[col] = s / A[perm[col]][col];
-  }
-  return -1;
 }
 
 }  // namespace detail
@@ -81,12 +103,15 @@ inline int solve(double A[3][3], double b[3], int k, const double col_scale[3],
 // diametral ball of an edge, or the point itself for a single point).
 // If the points are affinely dependent, the numerically DEPENDENT point
 // (identified by the vanishing pivot column) is dropped and the sphere of
-// the remaining points is returned.
-inline Ball power_sphere(const std::vector<WeightedPoint>& wps) {
-  if (wps.empty()) {
-    throw std::invalid_argument("power_sphere: need at least one point");
+// the remaining points is returned. `count` is 1 to 4. (Since 2026-10-05 the
+// points come as a pointer and a count, with no vector to fill per call; the
+// arithmetic is unchanged: test/native/test_power_sphere_fast.cpp holds the
+// former std::vector form and compares.)
+inline Ball power_sphere(const WeightedPoint* wps, std::size_t count) {
+  if (count == 0 || count > 4) {
+    throw std::invalid_argument("power_sphere: need 1 to 4 points");
   }
-  const std::size_t k = wps.size() - 1;
+  const std::size_t k = count - 1;
   const auto& p0 = wps[0].p;
   if (k == 0) return {p0, -wps[0].w};
 
@@ -123,9 +148,12 @@ inline Ball power_sphere(const std::vector<WeightedPoint>& wps) {
   // suspect point and checking whether the reduced sphere still satisfies
   // its constraint; if not, the system had full rank — force the solve
   // (only an exactly zero pivot then fails).
-  std::vector<WeightedPoint> reduced(wps);
-  reduced.erase(reduced.begin() + (bad_col + 1));
-  const Ball s = power_sphere(reduced);
+  WeightedPoint reduced[3];
+  std::size_t reduced_count = 0;
+  for (std::size_t i = 0; i < count; ++i) {
+    if (i != std::size_t(bad_col) + 1) reduced[reduced_count++] = wps[i];
+  }
+  const Ball s = power_sphere(reduced, reduced_count);
   const WeightedPoint& dropped = wps[bad_col + 1];
   const double residual =
       detail::dist2(dropped.p, s.center) - s.r2 - dropped.w;
@@ -139,6 +167,13 @@ inline Ball power_sphere(const std::vector<WeightedPoint>& wps) {
     return make_ball();
   }
   return s;  // exactly singular: the reduced sphere is the best available
+}
+
+inline Ball power_sphere(const std::vector<WeightedPoint>& wps) {
+  if (wps.empty()) {
+    throw std::invalid_argument("power_sphere: need at least one point");
+  }
+  return power_sphere(wps.data(), wps.size());
 }
 
 namespace detail {

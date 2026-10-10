@@ -1,18 +1,30 @@
 /**
  * TypeScript wrapper for the tda-wasm persistent-cohomology WASM module.
  *
- * Mix of GUDHI-native paths (cubical, persistent cohomology, zigzag, Rips),
- * permissive `src/geom` reimplementations over the vendored Geogram Delaunay
- * PSM (weighted alpha, Čech, exact bottleneck, Euclidean weak witness, 2D
- * wing complex — flag / Rips-type, never a nerve), Hera
- * optimal-transport Wasserstein, and manual C++ fallbacks/representations.
- * Not a complete GUDHI port.
+ * Typed arrays are the primary form: every builder returns its complex as
+ * flat arrays (`FlatSimplices`, or `CubicalCells`), every persistence method
+ * returns its pairs as a `Float64Array` [dimension, birth, death] * m, the
+ * volume-optimal cycles and the Rips representatives come back as typed
+ * arrays too (`VolumeOptimalCycles`, `RipsRepresentatives`), and the
+ * functions that take a complex take it flat. `materialize()` builds the
+ * object forms on request (see src/flat_abi.ts, which also documents the
+ * simplex order).
  *
- * Rips uses GUDHI `Rips_complex`; explicit `*Manual` methods retain the former
- * simplex-tree expansion for differential testing and fallback use.
- * `computeRipsPersistenceRipser*` is a separate Ripser-backed persistence path
- * that does not materialize a simplex tree. Explicit `*Greedy` methods retain
- * the former Wasserstein approximation.
+ * Engines, all in this package (no GUDHI, Boost, Eigen or CGAL in the
+ * module): the Rust core (rust/tda-core, linked into the same WASM module)
+ * builds flag complexes (Rips, and the Rips-type ellipsoid, wing and box
+ * complexes from their edges) by clique enumeration, validates and orders
+ * explicit complexes (the k-fold, Čech, ellipsoidal Čech and witness
+ * complexes, and the caller's), builds cubical cells, and computes Rips and
+ * 2D/3D cubical persistence, the representative cycles and cocycles of Rips
+ * bars (`computeRipsPersistenceWithRepresentatives*`) and the exact diagram
+ * distances; every other complex (cubical grids of any dimension included) is
+ * reduced by src/geom/twist_persistence.hpp; zigzag persistence is the
+ * FastZigzag conversion (src/geom/zigzag_fast.hpp); the `src/geom` module
+ * over the vendored Geogram Delaunay PSM builds weighted alpha, Čech,
+ * Delaunay–Čech, Euclidean weak witness, k-fold, ellipsoid, wing and box
+ * geometry. Explicit `*Greedy` methods retain the former Wasserstein
+ * approximation.
  */
 
 // @ts-ignore - WASM module generated at build time
@@ -20,36 +32,41 @@ import createModule from '../dist/persistent_cohomology.mjs';
 import {
   GudhiPersistentCohomologyModule,
   PersistencePair,
-  PersistenceResult,
-  BettiNumbers,
   createPersistenceDiagram,
   PersistenceDiagram,
-  VolumeOptimalCycleResult,
-  RipserRepresentativeCycle,
-  RipserRepresentativesResult
+  RawRipsRepresentatives,
+  RipsRepresentativeKind,
+  RipsRepresentatives,
+  RipsRepresentativesOptions,
+  VolumeOptimalCycles
 } from './persistent_cohomology_types.js';
+import {
+  ComplexHandle,
+  ComplexLike,
+  ComplexResult,
+  CubicalCells,
+  FlatSimplices,
+  HandleModule,
+  materialize
+} from './flat_abi.js';
 import {
   Point3D,
   Simplex,
-  AlphaComplexResult,
   KFoldCoverResult,
   BoxExtent,
   BoxFiltrationResult,
-  CubicalComplexResult,
   EllipsoidAxesMode,
   EllipsoidGeometry,
   WingGeometry,
   WingNormalSource,
   ValidationError,
   ModuleOptions,
-  pointsToCoordinates,
   validateCubicalInput,
   ZigzagOperation,
   ZigzagBar,
   FilteredZigzagBar,
   ZigzagPersistenceResult,
   FilteredZigzagPersistenceResult,
-  operationsToFlat,
   validateZigzagOperations
 } from './types.js';
 
@@ -58,61 +75,74 @@ import {
  * Validated after the WASM module loads in initialize().
  */
 const REQUIRED_MODULE_EXPORTS = [
-  // Complex construction
-  'computeWeightedAlphaComplex3D',
-  'computeKFoldCoverComplex',
-  'computeRipsComplex',
-  'computeRipsComplexFromDistanceMatrix',
-  'computeRipsComplexManual',
-  'computeRipsComplexFromDistanceMatrixManual',
-  'computeRipsPersistenceRipser',
-  'computeRipsPersistenceRipserFromDistanceMatrix',
-  'computeRipsPersistenceRipserWithRepresentatives',
-  'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix',
-  'computeCechComplex',
-  'computeEllipsoidRipsComplex',
-  'computeEllipsoidCechComplex',
+  // Complex construction (flat results, fused build + persistence, handles)
+  'ripsComplexFlat',
+  'ripsComplexFromMatrixFlat',
+  'ripsPipeline',
+  'ripsHandle',
+  'weightedAlphaComplexFlat',
+  'weightedAlphaPipeline',
+  'weightedAlphaHandle',
+  'kFoldCoverComplexFlat',
+  'kFoldCoverPipeline',
+  'kFoldCoverHandle',
+  'ellipsoidRipsComplexFlat',
+  'ellipsoidRipsPipeline',
+  'ellipsoidRipsHandle',
+  'wingComplexFlat',
+  'wingPipeline',
+  'wingHandle',
+  'cechComplexFlat',
+  'cechPipeline',
+  'cechHandle',
+  'delaunayCechComplexFlat',
+  'delaunayCechPipeline',
+  'delaunayCechHandle',
+  'ellipsoidCechComplexFlat',
+  'ellipsoidCechPipeline',
+  'ellipsoidCechHandle',
+  'boxFiltrationFlat',
+  'boxFiltrationPipeline',
+  'boxFiltrationHandle',
+  'cubicalComplexFlat',
+  'complexHandleSimplices',
+  'complexHandlePersistence',
+  'complexHandleFree',
+  'complexHandleCount',
+  'ripsPersistenceFlat',
+  'ripsPersistenceFromDistanceMatrixFlat',
+  'ripsRepresentativesFlat',
+  'ripsRepresentativesFromDistanceMatrixFlat',
   'computeEllipsoidGeometry',
-  'computeWingComplex',
   'computeWingGeometry',
-  'computeBoxFiltration',
-  'computeEuclideanWitnessComplex',
-  'computeCubicalComplex',
-  'computeCubicalComplex2D',
-  'computeCubicalComplex3D',
+  'euclideanWitnessComplexFlat',
   // Persistence
-  'computePersistence',
-  'computeBettiNumbers',
-  'computeCubicalPersistence',
-  'computeCubicalPersistence2D',
-  'computeCubicalPersistenceFromVertices2D',
-  'computeVolumeOptimalCycle',
-  'computeVolumeOptimalCyclesMergeTree',
+  'persistenceFlat',
+  'bettiNumbersFlat',
+  'bettiCurveFlat',
+  'cubicalPersistenceFlat',
+  'cubicalVertexPersistenceFlat',
+  'volumeOptimalCycleFlat',
+  'volumeOptimalCyclesFlat',
   // Distances
-  'computeBottleneckDistance',
-  'computeBottleneckDistanceForDimension',
-  'computeWassersteinDistance',
-  'computeWassersteinDistanceForDimension',
+  'bottleneckDistanceFlat',
+  'wassersteinDistanceFlat',
   'computeWassersteinDistanceGreedy',
   'computeWassersteinDistanceForDimensionGreedy',
   // Representations
-  'computeBettiCurve',
   'computePersistenceLandscape',
+  'persistenceLandscapeFlat',
   'computePersistenceImage',
   // Zigzag persistence
   'computeZigzagPersistenceFromFlat',
   'computeFilteredZigzagPersistenceFromFlat',
-  'computeZigzagPersistenceFastFromFlat',
-  'computeFilteredZigzagPersistenceFastFromFlat',
   // Embind constructors
   'VectorDouble',
   'VectorInt',
   'VectorUnsigned',
   'VectorSimplexData',
   'VectorPersistencePair',
-  'SimplexData',
-  'VolumeOptimalCycleResult',
-  'VectorVolumeOptimalCycleResult'
+  'SimplexData'
 ];
 
 /**
@@ -126,163 +156,440 @@ const WING_NORMAL_SOURCES: WingNormalSource[] = [
   'isolated'
 ];
 
+/**
+ * Largest coefficient field: the reducers keep (p - 1) * p inside a 32-bit
+ * int, and 46337 is the largest prime with that property (GUDHI's limit too).
+ */
+const MAX_COEFF_FIELD = 46337;
+function isPrime(n: number): boolean {
+  if (n < 2) return false;
+  for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
+  return true;
+}
+
+/**
+ * A coefficient field Z/pZ needs p prime. Checked here, before the call
+ * crosses into WASM, because embind converts a JS number to `int` by
+ * truncation: 2.9 would silently mean 2, and NaN would mean 0. The engines
+ * enforce primality themselves, but only with a throw the caller has to decode.
+ */
+function validateCoefficientField(value: number, name: string, max: number): void {
+  if (!Number.isInteger(value) || value < 2 || value > max || !isPrime(value)) {
+    throw Object.assign(
+      new Error(`${name} must be a prime integer in [2, ${max}] (the characteristic of the coefficient field), got ${value}`),
+      { name: 'ValidationError' }
+    ) as ValidationError;
+  }
+}
+
+/**
+ * NaN or an infinity in a coordinate array never describes a point. Left
+ * alone it does not fail: a NaN point compares false against everything, so a
+ * Rips/Čech/witness build quietly leaves it isolated and the weighted alpha
+ * build can return a one-vertex complex or all-NaN filtrations. Reject it at
+ * the boundary, naming the offending index. (Anything that is not array-like
+ * is left for the method's own shape validation to describe.)
+ */
+function requireFiniteNumbers(values: ArrayLike<number>, name: string): void {
+  if (!values || typeof values.length !== 'number') return;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (typeof v !== 'number' || !Number.isFinite(v)) {
+      throw Object.assign(
+        new Error(`${name}[${i}] must be a finite number, got ${String(v)}`),
+        { name: 'ValidationError' }
+      ) as ValidationError;
+    }
+  }
+}
+
+/**
+ * Distance matrices may legitimately hold Infinity ("no edge"), so only NaN
+ * (and non-numbers) are rejected: a NaN distance orders against nothing and
+ * silently drops the edge.
+ */
+function requireNoNaN(values: ArrayLike<number>, name: string): void {
+  if (!values || typeof values.length !== 'number') return;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (typeof v !== 'number' || Number.isNaN(v)) {
+      throw Object.assign(
+        new Error(`${name}[${i}] must be a number and not NaN, got ${String(v)}`),
+        { name: 'ValidationError' }
+      ) as ValidationError;
+    }
+  }
+}
+
+/** Weighted-alpha input: every x, y, z and weight must be a finite number. */
+function requireFinitePoints(points: Point3D[]): void {
+  if (!Array.isArray(points)) return;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i] as Partial<Record<keyof Point3D, unknown>> | undefined;
+    for (const field of ['x', 'y', 'z', 'weight'] as const) {
+      const v = p?.[field];
+      if (typeof v !== 'number' || !Number.isFinite(v)) {
+        const hint =
+          field === 'weight'
+            ? ' (every point needs a weight; pass weight: 0 for an unweighted alpha complex)'
+            : '';
+        throw Object.assign(
+          new Error(`points[${i}].${field} must be a finite number, got ${String(v)}${hint}`),
+          { name: 'ValidationError' }
+        ) as ValidationError;
+      }
+    }
+  }
+}
+
+function validationError(message: string): ValidationError {
+  return Object.assign(new Error(message), { name: 'ValidationError' }) as ValidationError;
+}
+
+/** maxEdgeLength (> 0, or Infinity; not NaN) and maxSimplexDimension (a non-negative integer) of the Rips builders. */
+function validateRipsCutoffs(maxEdgeLength: number, maxSimplexDimension: number): void {
+  if (!(maxEdgeLength > 0)) {
+    throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
+  }
+  if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0) {
+    throw new Error(`Max simplex dimension must be a non-negative integer, got ${maxSimplexDimension}`);
+  }
+}
+
+const INT32_MIN = -2147483648;
+const INT32_MAX = 2147483647;
+
+/**
+ * A complex argument as the typed arrays wasm reads. Typed arrays of the
+ * right kind pass through (no copy); plain arrays (or other typed arrays) are
+ * checked (integer vertex ids that fit 32 bits, non-negative integer
+ * offsets) and converted. Everything else about the complex (CSR shape,
+ * closure, monotonicity, NaN) is checked by the engine.
+ */
+function flatInput(complex: ComplexLike, name: string): FlatSimplices {
+  const c = complex as Partial<ComplexLike> | null | undefined;
+  const isArrayLike = (x: unknown): x is ArrayLike<number> =>
+    Array.isArray(x) || ArrayBuffer.isView(x);
+  if (!c || !isArrayLike(c.vertices) || !isArrayLike(c.offsets) || !isArrayLike(c.filtrations)) {
+    throw validationError(
+      `${name} must be { vertices, offsets, filtrations } (Int32Array, Uint32Array, Float64Array, or number arrays); ` +
+      'use flatten() for a { vertices, filtration }[] list'
+    );
+  }
+  let vertices: Int32Array;
+  if (c.vertices instanceof Int32Array) {
+    vertices = c.vertices;
+  } else {
+    const raw = c.vertices;
+    for (let j = 0; j < raw.length; j++) {
+      const v = raw[j];
+      if (!Number.isInteger(v) || v! < INT32_MIN || v! > INT32_MAX) {
+        throw validationError(`${name}.vertices[${j}] must be an integer in [${INT32_MIN}, ${INT32_MAX}], got ${String(v)}`);
+      }
+    }
+    vertices = Int32Array.from(raw);
+  }
+  let offsets: Uint32Array;
+  if (c.offsets instanceof Uint32Array) {
+    offsets = c.offsets;
+  } else {
+    const raw = c.offsets;
+    for (let j = 0; j < raw.length; j++) {
+      const v = raw[j];
+      if (!Number.isInteger(v) || v! < 0 || v! > 4294967295) {
+        throw validationError(`${name}.offsets[${j}] must be a non-negative integer, got ${String(v)}`);
+      }
+    }
+    offsets = Uint32Array.from(raw);
+  }
+  let filtrations: Float64Array;
+  if (c.filtrations instanceof Float64Array) {
+    filtrations = c.filtrations;
+  } else {
+    const raw = c.filtrations;
+    for (let j = 0; j < raw.length; j++) {
+      if (typeof raw[j] !== 'number') {
+        throw validationError(`${name}.filtrations[${j}] must be a number, got ${String(raw[j])}`);
+      }
+    }
+    filtrations = Float64Array.from(raw);
+  }
+  return { vertices, offsets, filtrations };
+}
+
+/** A plain number array or a Float64Array (the inputs the typed-array paths take). */
+function isNumberArray(values: unknown): values is number[] | Float64Array {
+  return Array.isArray(values) || values instanceof Float64Array;
+}
+
+/** Largest `maxDim` of the Rips engine (rust/tda-core, rips::MAX_DIM). */
+const MAX_RIPS_DIMENSION = 9;
+
+/** maxDim, threshold and modulus of the Rips persistence methods. */
+function validateRipsDegree(maxDim: number, threshold: number, modulus: number): void {
+  if (!Number.isInteger(maxDim) || maxDim < 0) {
+    throw validationError('maxDim must be a non-negative integer');
+  }
+  if (maxDim > MAX_RIPS_DIMENSION) {
+    throw validationError(
+      `maxDim must be an integer in [0, ${MAX_RIPS_DIMENSION}] (the limit of the Rips engine), got ${maxDim}`
+    );
+  }
+  if (!(threshold >= 0)) {
+    throw validationError('threshold must be non-negative or Infinity');
+  }
+  validateCoefficientField(modulus, 'modulus', MAX_COEFF_FIELD);
+}
+
 function validateWassersteinExponent(q: number): void {
   if (!(q >= 1)) {
     throw new Error(`Wasserstein exponent q must be at least 1, got ${q}`);
   }
 }
 
-function takePersistenceResult(pairsVector: any): PersistenceResult {
-  try {
-    const pairs: PersistencePair[] = [];
-    for (let i = 0; i < pairsVector.size(); i++) {
-      const pair = pairsVector.get(i);
-      pairs.push({
-        dimension: pair.dimension,
-        birth: pair.birth,
-        death: pair.death
-      });
-    }
-
-    const pairsByDimension: Record<number, number> = {};
-    let essentialCount = 0;
-    for (const pair of pairs) {
-      pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-      if (pair.death === Infinity) essentialCount++;
-    }
-    const dimension = pairs.reduce(
-      (max, pair) => pair.dimension > max ? pair.dimension : max,
-      0
-    );
-    return { pairs, dimension, pairsByDimension, essentialCount };
-  } finally {
-    pairsVector.delete();
-  }
-}
-
+/** A diagram as either form the methods take: flat pairs or `PersistencePair[]`. */
+export type Diagram = Float64Array | PersistencePair[];
 
 /**
- * Shape the `{ pairs, representatives }` object the Ripser representative
- * entry points return. It is a plain JS value (built with emscripten::val),
- * so there is nothing to `delete()`.
+ * A diagram as `PersistencePair[]` (flat pairs are materialized; an array is
+ * passed through). Refuses anything else, and flat pairs whose length is not
+ * a multiple of 3.
  */
-function shapeRipserRepresentatives(raw: any): RipserRepresentativesResult {
-  const pairs: PersistencePair[] = (raw.pairs as any[]).map((pair) => ({
-    dimension: pair.dimension,
-    birth: pair.birth,
-    death: pair.death
-  }));
-
-  const pairsByDimension: Record<number, number> = {};
-  let essentialCount = 0;
-  for (const pair of pairs) {
-    pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-    if (pair.death === Infinity) essentialCount++;
-  }
-  const dimension = pairs.reduce((max, pair) => (pair.dimension > max ? pair.dimension : max), 0);
-
-  const representatives: RipserRepresentativeCycle[] = (raw.representatives as any[]).map((rep) => {
-    const simplices: number[][] = (rep.simplices as any[]).map((s: any[]) => s.slice());
-    const seen = new Set<number>();
-    for (const simplex of simplices) {
-      for (const vertex of simplex) seen.add(vertex);
-    }
-    return {
-      dimension: rep.dimension,
-      birth: rep.birth,
-      death: rep.death,
-      simplices,
-      coefficients: (rep.coefficients as any[]).slice(),
-      vertices: Array.from(seen).sort((a, b) => a - b)
-    };
-  });
-
-  return { pairs, dimension, pairsByDimension, essentialCount, representatives };
+function pairList(pairs: Diagram, name: string): PersistencePair[] {
+  return requireDiagramShape(pairs, name) ? materialize(pairs as Float64Array) : (pairs as PersistencePair[]);
 }
 
+/**
+ * The shape check of `pairList` without materializing: true for flat pairs
+ * (a Float64Array whose length is a multiple of 3), false for an array of
+ * pairs; anything else is refused with pairList's messages.
+ */
+function requireDiagramShape(pairs: Diagram, name: string): boolean {
+  if (pairs instanceof Float64Array) {
+    if (pairs.length % 3 !== 0) {
+      throw validationError(
+        `${name} must be a Float64Array of [dimension, birth, death] triples (length a multiple of 3), got length ${pairs.length}`
+      );
+    }
+    return true;
+  }
+  if (!Array.isArray(pairs)) {
+    throw validationError(`${name} must be a Float64Array of [dimension, birth, death] triples or an array of persistence pairs`);
+  }
+  return false;
+}
 
-function validateRepresentativeDims(dims: number[] | undefined, maxDim: number): number[] {
-  if (dims === undefined) {
-    return Array.from({ length: maxDim + 1 }, (_unused, index) => index);
+/**
+ * The (birth, death) points of a diagram as one flat Float64Array, after
+ * checking every pair (whatever its dimension): a persistence pair needs
+ * birth <= death, no NaN, a birth below +Infinity and a death above
+ * -Infinity. With `dimension`, only that dimension's points are returned.
+ */
+function diagramPoints(diagram: Diagram, name: string, dimension?: number): Float64Array {
+  const pairs = pairList(diagram, name);
+  let count = 0;
+  for (let i = 0; i < pairs.length; i++) {
+    const pair = pairs[i];
+    const birth = pair?.birth;
+    const death = pair?.death;
+    if (
+      typeof birth !== 'number' || typeof death !== 'number' ||
+      !(birth <= death) || birth === Infinity || death === -Infinity
+    ) {
+      throw validationError(
+        `${name}[${i}] is not a persistence pair: birth ${String(birth)}, death ${String(death)} ` +
+        '(need birth <= death, no NaN, birth < Infinity and death > -Infinity)'
+      );
+    }
+    if (dimension === undefined || pair!.dimension === dimension) count++;
   }
+  const out = new Float64Array(2 * count);
+  let at = 0;
+  for (const pair of pairs) {
+    if (dimension !== undefined && pair.dimension !== dimension) continue;
+    out[at++] = pair.birth;
+    out[at++] = pair.death;
+  }
+  return out;
+}
+
+/**
+ * The pairs of a diagram that can carry a tent, [birth, death] * n: finite
+ * death and birth < death (essential and zero-length pairs carry none),
+ * after the checks of validateRepresentationPairs on every pair, in the same
+ * order and with the same message, in one pass. Flat pairs are read in place
+ * (never materialized).
+ */
+function tentPairs(diagram: Diagram, flat: boolean): { bd: Float64Array; n: number } {
+  if (flat) {
+    const t = diagram as Float64Array;
+    const m = t.length / 3;
+    const bd = new Float64Array(2 * m);
+    let n = 0;
+    for (let index = 0; index < m; index++) {
+      const dimension = t[3 * index]!;
+      const birth = t[3 * index + 1]!;
+      const death = t[3 * index + 2]!;
+      if (!Number.isInteger(dimension) || dimension < 0 || !Number.isFinite(birth) ||
+          !(Number.isFinite(death) || death === Infinity) || death < birth) {
+        throw new Error(`Persistence pair ${index} must have a non-negative integer dimension, finite birth, and death >= birth (or Infinity)`);
+      }
+      if (birth < death && death !== Infinity) {
+        bd[2 * n] = birth;
+        bd[2 * n + 1] = death;
+        n++;
+      }
+    }
+    return { bd, n };
+  }
+  // validateRepresentationPairs, pair by pair, with the extraction in the same pass
+  // (a hole in the array fails on `.dimension` as it did there)
+  const pairs = diagram as PersistencePair[];
+  const bd = new Float64Array(2 * pairs.length);
+  let n = 0;
+  for (let index = 0; index < pairs.length; index++) {
+    const pair = pairs[index]!;
+    if (!Number.isInteger(pair.dimension) || pair.dimension < 0 ||
+        !Number.isFinite(pair.birth) ||
+        !(Number.isFinite(pair.death) || pair.death === Infinity) ||
+        pair.death < pair.birth) {
+      throw new Error(`Persistence pair ${index} must have a non-negative integer dimension, finite birth, and death >= birth (or Infinity)`);
+    }
+    const birth = pair.birth;
+    const death = pair.death;
+    if (birth < death && death !== Infinity) {
+      bd[2 * n] = birth;
+      bd[2 * n + 1] = death;
+      n++;
+    }
+  }
+  return { bd, n };
+}
+
+function validateRepresentationPairs(pairs: PersistencePair[]): void {
+  for (const [index, pair] of pairs.entries()) {
+    if (!Number.isInteger(pair.dimension) || pair.dimension < 0 ||
+        !Number.isFinite(pair.birth) ||
+        !(Number.isFinite(pair.death) || pair.death === Infinity) ||
+        pair.death < pair.birth) {
+      throw new Error(`Persistence pair ${index} must have a non-negative integer dimension, finite birth, and death >= birth (or Infinity)`);
+    }
+  }
+}
+
+/**
+ * The representative kind and the dimension bit mask for the engine, from
+ * the options of `computeRipsPersistenceWithRepresentatives*`.
+ */
+function representativeRequest(
+  options: RipsRepresentativesOptions | undefined,
+  maxDim: number
+): { kind: RipsRepresentativeKind; mask: number } {
+  if (options === undefined || options === null) options = {};
+  if (typeof options !== 'object' || Array.isArray(options)) {
+    throw validationError('options must be an object { kind?, dimensions? }');
+  }
+  const kind = options.kind ?? 'cycles';
+  if (kind !== 'cycles' && kind !== 'cocycles') {
+    throw validationError(`kind must be 'cycles' or 'cocycles', got ${String(kind)}`);
+  }
+  const dims = options.dimensions ?? Array.from({ length: maxDim + 1 }, (_unused, index) => index);
   if (!Array.isArray(dims)) {
-    throw Object.assign(new Error('representativeDims must be an array of integers'), { name: 'ValidationError' }) as ValidationError;
+    throw validationError('dimensions must be an array of integers');
   }
+  let mask = 0;
   for (const dim of dims) {
     if (!Number.isInteger(dim) || dim < 0) {
-      throw Object.assign(new Error('representativeDims entries must be non-negative integers'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('dimensions entries must be non-negative integers');
     }
+    // Dimensions above maxDim have no pairs: ignored, as documented.
+    if (dim <= maxDim) mask |= 1 << dim;
   }
-  return dims;
+  return { kind, mask };
 }
 
-
-function readIntVector(vec: any): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < vec.size(); i++) out.push(vec.get(i));
-  return out;
+/** The engine's representatives with their kind: the result of `computeRipsPersistenceWithRepresentatives*`. */
+function representativesOf(raw: RawRipsRepresentatives, kind: RipsRepresentativeKind): RipsRepresentatives {
+  return {
+    kind,
+    pairs: raw.pairs,
+    pairIndex: raw.pairIndex,
+    simplexOffsets: raw.simplexOffsets,
+    vertexOffsets: raw.vertexOffsets,
+    vertices: raw.vertices,
+    coefficients: raw.coefficients
+  };
 }
 
-function readVectorVectorInt(vec: any): number[][] {
-  const out: number[][] = [];
-  for (let i = 0; i < vec.size(); i++) {
-    const inner = vec.get(i);
-    try {
-      out.push(readIntVector(inner));
-    } finally {
-      if (inner && typeof inner.delete === 'function') inner.delete();
-    }
-  }
-  return out;
+/** The typed-array batch of volumeOptimalCycle(s)Flat as the result type. */
+function cyclesOf(raw: any): VolumeOptimalCycles {
+  return {
+    dimension: raw.dimension,
+    method: 'merge_tree',
+    births: raw.births,
+    deaths: raw.deaths,
+    found: raw.found,
+    volumeOffsets: raw.volumeOffsets,
+    volumeVertices: raw.volumeVertices,
+    boundaryOffsets: raw.boundaryOffsets,
+    boundaryVertices: raw.boundaryVertices,
+    cycleVertexOffsets: raw.cycleVertexOffsets,
+    cycleVertices: raw.cycleVertices
+  };
 }
 
 /**
- * Convert an embind VolumeOptimalCycleResult to a plain JS object.
- * @param own When true (default), call delete() on the embind object.
- */
-function takeVolumeOptimalCycleResult(result: any, own: boolean = true): VolumeOptimalCycleResult {
-  let cycleVerticesVec: any = null;
-  let cycleSimplicesVec: any = null;
-  let volumeSimplicesVec: any = null;
-  try {
-    cycleVerticesVec = result.cycle_vertices;
-    cycleSimplicesVec = result.cycle_simplices;
-    volumeSimplicesVec = result.volume_simplices;
-    return {
-      dimension: result.dimension,
-      birth: result.birth,
-      death: result.death,
-      cycleVertices: readIntVector(cycleVerticesVec),
-      cycleSimplices: readVectorVectorInt(cycleSimplicesVec),
-      volumeSimplices: readVectorVectorInt(volumeSimplicesVec),
-      found: !!result.found,
-      method: String(result.method ?? ''),
-    };
-  } finally {
-    if (cycleVerticesVec && typeof cycleVerticesVec.delete === 'function') {
-      cycleVerticesVec.delete();
-    }
-    if (cycleSimplicesVec && typeof cycleSimplicesVec.delete === 'function') {
-      cycleSimplicesVec.delete();
-    }
-    if (volumeSimplicesVec && typeof volumeSimplicesVec.delete === 'function') {
-      volumeSimplicesVec.delete();
-    }
-    if (own && result && typeof result.delete === 'function') {
-      result.delete();
-    }
-  }
-}
-
-/**
- * Main class for GUDHI Persistent Cohomology operations using WebAssembly
+ * The tda-wasm engine: every builder and persistence method of the package,
+ * on one WebAssembly module. (The class keeps its historical name.)
  */
 export class GudhiPersistentCohomology {
   private module: GudhiPersistentCohomologyModule | null = null;
   private initialized = false;
 
   /**
-   * Initialize the GUDHI Persistent Cohomology WebAssembly module
+   * Turn whatever a WASM call threw into a message a person can act on.
+   *
+   * The module is built with `-fwasm-exceptions`, so a C++ `throw` reaches JS
+   * as a `WebAssembly.Exception` with no `.message`; formatting it the obvious
+   * way gave "...computation failed: undefined" for every C++ failure. The
+   * build exports `getExceptionMessage`, which recovers the `what()` string,
+   * and the exception is freed with `decrementExceptionRefcount` once read
+   * (JS is the only catcher, so nothing else will).
+   */
+  private describeError(error: unknown): string {
+    if (error instanceof Error) return error.message;
+    const mod = this.module;
+    // `lib` has no WebAssembly typings (ES2022 only), hence the global lookup.
+    const WasmException = (globalThis as { WebAssembly?: { Exception?: unknown } })
+      .WebAssembly?.Exception;
+    const isCppException =
+      typeof WasmException === 'function' &&
+      error instanceof (WasmException as new (...args: never[]) => object);
+    if (isCppException && mod?.getExceptionMessage) {
+      try {
+        const [type, what] = mod.getExceptionMessage(error);
+        return what ? what : `C++ exception of type ${type} with no message`;
+      } catch {
+        // fall through to the generic text below
+      } finally {
+        try {
+          mod.decrementExceptionRefcount?.(error);
+        } catch {
+          // already freed or not ours: nothing more to do
+        }
+      }
+    }
+    if (isCppException) {
+      return (
+        'a C++ exception was thrown but this build of the module cannot read its message ' +
+        '(rebuild dist/ with EXPORT_EXCEPTION_HANDLING_HELPERS)'
+      );
+    }
+    return String(error);
+  }
+
+  /**
+   * Load and initialize the WebAssembly module
    */
   async initialize(options: ModuleOptions = {}): Promise<void> {
     if (this.initialized) {
@@ -327,8 +634,8 @@ export class GudhiPersistentCohomology {
       this.module = module;
       this.initialized = true;
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Failed to initialize GUDHI Comprehensive module: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Failed to initialize the tda-wasm module: ${message}`);
     }
   }
 
@@ -381,50 +688,17 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Convert an Emscripten VectorSimplexData into plain JS Simplex objects.
-   *
-   * SimplexData is an embind class binding, so vector.get(i) returns an owned
-   * handle to a C++ copy, and reading its `vertices` property copies the
-   * underlying std::vector<int> into another owned handle. Both must be
-   * deleted after use or the WASM heap leaks (two C++ objects per simplex
-   * per call). Does NOT delete the vector itself; the caller owns it.
-   */
-  private convertVectorSimplexData(simplicesVector: any): Simplex[] {
-    const simplices: Simplex[] = [];
-    const size = simplicesVector.size();
-    for (let i = 0; i < size; i++) {
-      const simplexData = simplicesVector.get(i);
-      try {
-        const verticesVector = simplexData.vertices;
-        try {
-          const vertices: number[] = [];
-          const numVertices = verticesVector.size();
-          for (let j = 0; j < numVertices; j++) {
-            vertices.push(verticesVector.get(j));
-          }
-          simplices.push({
-            vertices,
-            filtration: simplexData.filtration
-          });
-        } finally {
-          verticesVector.delete();
-        }
-      } finally {
-        simplexData.delete();
-      }
-    }
-    return simplices;
-  }
-
-  /**
-   * Compute weighted alpha complex from 3D points with weights.
+   * The weighted alpha complex of 3D points with weights, as typed arrays.
    *
    * Filtration values are SQUARED radii. Without a cutoff, near-degenerate
    * input can emit a long tail of astronomically large values right up to the
    * final tetrahedra that close the complex — genuine filtration values, but
    * usually far past anything a caller wants to display or persist over.
+   * Simplices are in the simplex-tree order (value, then reverse
+   * lexicographic), a filtration order; see src/flat_abi.ts.
    *
-   * @param points Weighted 3D points.
+   * @param points Weighted 3D points, as `Point3D[]` or as a Float64Array
+   *        `[x, y, z, weight] * n` (read without a per-point copy).
    * @param maxSquaredRadius Drop simplices born after this squared radius.
    *        Omit for no bound; a supplied value must be positive. The alpha
    *        filtration is monotone, so dropping simplices above the bound
@@ -432,70 +706,12 @@ export class GudhiPersistentCohomology {
    *        a valid filtered complex, just truncated.
    */
   computeWeightedAlphaComplex(
-    points: Point3D[],
+    points: Point3D[] | Float64Array,
     maxSquaredRadius?: number
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
-      throw new Error(
-        `Max squared radius must be positive, got ${maxSquaredRadius}`
-      );
-    }
-
-    const coords = pointsToCoordinates(points);
-
-    let vectorCoords: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorCoords = new (this.module as any).VectorDouble();
-      for (const coord of coords) {
-        vectorCoords.push_back(coord);
-      }
-
-      // A non-positive threshold is the C++ side's "no bound" sentinel, so an
-      // omitted (or infinite) cutoff goes through as 0 — the same convention
-      // computeKFoldCoverComplex and computeEllipsoidRipsComplex use. A
-      // non-positive cutoff from the caller was rejected above, so 0 here can
-      // only mean "omitted".
-      const threshold =
-        maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
-          ? maxSquaredRadius
-          : 0;
-      simplicesVector = this.module.computeWeightedAlphaComplex3D(
-        vectorCoords,
-        threshold
-      ) as any;
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      // Analyze results
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Alpha complex computation failed: ${err.message}`);
-    } finally {
-      if (vectorCoords) vectorCoords.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+  ): ComplexResult {
+    this.flatModule();
+    const { coords, threshold } = this.alphaArgs(points, maxSquaredRadius);
+    return this.runFlat(FLAT_ENTRIES.alpha, [coords, threshold], noExtras);
   }
 
   /**
@@ -512,7 +728,9 @@ export class GudhiPersistentCohomology {
    * Filtration values are SQUARED radii, matching the alpha complex.
    *
    * Vertex ids index into `mosaicVertices`, not into `points`: a mosaic vertex
-   * stands for a k-subset of the input.
+   * stands for a k-subset of the input. Returned as typed arrays, with
+   * `mosaicVertices` and `diagnostics` beside them; simplices in the
+   * documented order (value, dimension, colex; see src/flat_abi.ts).
    *
    * Unweighted points only. The level-by-level construction is proven for
    * unweighted points (Edelsbrunner and Osang, arXiv:2011.03617, Theorem 5)
@@ -538,499 +756,139 @@ export class GudhiPersistentCohomology {
    *        mosaic's own dimension)
    */
   computeKFoldCoverComplex(
-    points: number[],
+    points: number[] | Float64Array,
     k: number,
     maxSquaredRadius?: number,
     maxSimplexDimension: number = 3
   ): KFoldCoverResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (!Number.isInteger(k) || k < 1) {
-      throw new Error(`k must be a positive integer, got ${k}`);
-    }
-    if (points.length % 3 !== 0) {
-      throw new Error(
-        `Points array length (${points.length}) must be a multiple of 3 ` +
-        `(x, y, z per point). The k-fold cover complex takes unweighted ` +
-        `points; weighted multicover slices are not implemented.`
-      );
-    }
-    const numPoints = points.length / 3;
-    if (numPoints < k + 3) {
-      throw new Error(
-        `Need at least k + 3 points to build the order-k mosaic in 3D ` +
-        `(k=${k}, n=${numPoints})`
-      );
-    }
-    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
-      throw new Error(
-        `Max squared radius must be positive, got ${maxSquaredRadius}`
-      );
-    }
-
-    let vectorPoints: any = null;
-    let result: any = null;
-    let mosaicVector: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      // A non-positive threshold is the C++ side's "no bound" sentinel, so an
-      // omitted (or infinite) cutoff goes through as 0 — the same convention
-      // computeEllipsoidRipsComplex uses. A non-positive cutoff from the caller
-      // was rejected above, so 0 here can only mean "omitted".
-      const threshold =
-        maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
-          ? maxSquaredRadius
-          : 0;
-      result = (this.module as any).computeKFoldCoverComplex(
-        vectorPoints,
-        k,
-        threshold,
-        maxSimplexDimension
-      );
-
-      simplicesVector = result.simplices;
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      mosaicVector = result.mosaicVertices;
-      const mosaicVertices: number[][] = [];
-      const mosaicCount = mosaicVector.size();
-      for (let i = 0; i < mosaicCount; i++) {
-        const subset = mosaicVector.get(i);
-        try {
-          const ids: number[] = [];
-          const n = subset.size();
-          for (let j = 0; j < n; j++) ids.push(subset.get(j));
-          mosaicVertices.push(ids);
-        } finally {
-          subset.delete();
-        }
-      }
-
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        mosaicVertices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts,
-        diagnostics: {
-          mosaicCells: result.numMosaicCells,
-          octahedra: result.numOctahedra,
-          topRhomboids: result.numTopRhomboids,
-          clampedCells: result.numClampedCells,
-          exactSignFallbacks: result.numExactSignFallbacks,
-          intervalAnomalies: result.numIntervalAnomalies,
-          squaredRadiusBound: result.squaredRadiusBound
-        }
-      };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`k-fold cover complex computation failed: ${err.message}`);
-    } finally {
-      if (simplicesVector) simplicesVector.delete();
-      if (mosaicVector) mosaicVector.delete();
-      if (result) result.delete();
-      if (vectorPoints) vectorPoints.delete();
-    }
+    this.flatModule();
+    const threshold = this.kFoldArgs(points, k, maxSquaredRadius);
+    return this.runFlat(FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras);
   }
 
   /**
-   * Compute Rips complex from point cloud.
+   * The Vietoris–Rips complex of a point cloud, as typed arrays: every point
+   * a vertex at 0, every pair at distance `<= maxEdgeLength` an edge at that
+   * distance, every clique of up to `maxSimplexDimension + 1` points a
+   * simplex at its longest edge. Built by the Rust core (clique enumeration
+   * over a sorted neighbour graph, no simplex tree): GUDHI's `Rips_complex`
+   * simplices, value for value (distances in GUDHI's order, every bit), in
+   * the documented order (value, dimension, colex; see src/flat_abi.ts).
+   * Complexes above 2^25 simplices are refused ("input too large").
    *
-   * Constructed by GUDHI `Rips_complex` in the WASM module.
-   *
-   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
-   * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
-   * @param maxEdgeLength Maximum distance for edges
-   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   * @param points Row-major coordinates, `dimension` per point (a plain array
+   *   or a Float64Array).
+   * @param dimension Coordinates per point, a positive integer.
+   * @param maxEdgeLength Largest edge kept, `> 0` (`Infinity` keeps every pair).
+   * @param maxSimplexDimension Largest simplex dimension, a non-negative integer (default 3).
    */
   computeRipsComplex(
-    points: number[],
+    points: number[] | Float64Array,
     dimension: number,
     maxEdgeLength: number,
     maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (dimension <= 0) {
-      throw new Error(`Dimension must be positive, got ${dimension}`);
-    }
-
-    if (points.length % dimension !== 0) {
-      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
-    }
-
-    if (maxEdgeLength <= 0) {
-      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
-    }
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
-    }
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = this.module.computeRipsComplex(
-        vectorPoints,
-        dimension,
-        maxEdgeLength,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      // Analyze results
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Rips complex computation failed: ${err.message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+  ): ComplexResult {
+    this.flatModule();
+    this.ripsArgs(points, dimension, maxEdgeLength, maxSimplexDimension);
+    return this.runFlat(FLAT_ENTRIES.rips, [points, dimension, maxEdgeLength, maxSimplexDimension], noExtras);
   }
 
   /**
-   * Compute Rips complex from a point cloud with the retained manual
-   * simplex-tree expansion fallback.
-   */
-  computeRipsComplexManual(
-    points: number[],
-    dimension: number,
-    maxEdgeLength: number,
-    maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (dimension <= 0) {
-      throw new Error(`Dimension must be positive, got ${dimension}`);
-    }
-
-    if (points.length % dimension !== 0) {
-      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
-    }
-
-    if (maxEdgeLength <= 0) {
-      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
-    }
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
-    }
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = this.module.computeRipsComplexManual(
-        vectorPoints,
-        dimension,
-        maxEdgeLength,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Manual Rips complex computation failed: ${err.message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
-  }
-
-  /**
-   * Compute Rips complex from pre-computed distance matrix.
-   * Constructed by GUDHI `Rips_complex` in the WASM module.
-   * @param distanceMatrix Flattened distance matrix [d(0,0), d(0,1), ..., d(n-1,n-1)]
-   * @param numPoints Number of points
-   * @param maxEdgeLength Maximum distance for edges
-   * @param maxSimplexDimension Maximum simplex dimension (default: 3)
+   * The Vietoris–Rips complex of a dense row-major `numPoints x numPoints`
+   * distance matrix, as typed arrays, by the Rust core. Only the strict lower
+   * triangle is read (`distanceMatrix[i * numPoints + j]`, `i > j`), as
+   * GUDHI's `Rips_complex` reads it; an entry `<= maxEdgeLength` is an edge
+   * at that value (an `Infinity` entry too, under an `Infinity` threshold, as
+   * in GUDHI). Entries must not be NaN or negative. Same order and limits as
+   * `computeRipsComplex`.
+   *
+   * @param distanceMatrix Row-major distances (a plain array or a Float64Array).
+   * @param numPoints Number of points, a positive integer.
+   * @param maxEdgeLength Largest edge kept, `> 0` (`Infinity` keeps every pair).
+   * @param maxSimplexDimension Largest simplex dimension, a non-negative integer (default 3).
    */
   computeRipsComplexFromDistanceMatrix(
-    distanceMatrix: number[],
+    distanceMatrix: number[] | Float64Array,
     numPoints: number,
     maxEdgeLength: number,
     maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
+  ): ComplexResult {
+    const module = this.flatModule();
+    requireNoNaN(distanceMatrix, 'distanceMatrix');
+    if (!Number.isInteger(numPoints) || numPoints < 1) {
+      throw new Error(`Need at least 1 point, got ${numPoints}`);
     }
-
     if (distanceMatrix.length !== numPoints * numPoints) {
       throw new Error(
         `Distance matrix size (${distanceMatrix.length}) must equal numPoints^2 (${numPoints * numPoints})`
       );
     }
-
-    if (numPoints < 2) {
-      throw new Error(`Need at least 2 points, got ${numPoints}`);
-    }
-
-    if (maxEdgeLength <= 0) {
-      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
-    }
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
-    }
-
-    let vectorDistances: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorDistances = new (this.module as any).VectorDouble();
-      for (const dist of distanceMatrix) {
-        vectorDistances.push_back(dist);
-      }
-
-      simplicesVector = this.module.computeRipsComplexFromDistanceMatrix(
-        vectorDistances,
-        numPoints,
-        maxEdgeLength,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      // Analyze results
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Rips complex from distance matrix computation failed: ${err.message}`);
-    } finally {
-      if (vectorDistances) vectorDistances.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+    validateRipsCutoffs(maxEdgeLength, maxSimplexDimension);
+    return this.callFlat('Rips complex from distance matrix computation failed', () =>
+      flatOf(module.ripsComplexFromMatrixFlat(distanceMatrix, numPoints, maxEdgeLength, maxSimplexDimension))
+    );
   }
 
   /**
-   * Compute Rips complex from a distance matrix with the retained manual
-   * simplex-tree expansion fallback.
-   */
-  computeRipsComplexFromDistanceMatrixManual(
-    distanceMatrix: number[],
-    numPoints: number,
-    maxEdgeLength: number,
-    maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (distanceMatrix.length !== numPoints * numPoints) {
-      throw new Error(
-        `Distance matrix size (${distanceMatrix.length}) must equal numPoints^2 (${numPoints * numPoints})`
-      );
-    }
-
-    if (numPoints < 2) {
-      throw new Error(`Need at least 2 points, got ${numPoints}`);
-    }
-
-    if (maxEdgeLength <= 0) {
-      throw new Error(`Max edge length must be positive, got ${maxEdgeLength}`);
-    }
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(`Max simplex dimension must be non-negative, got ${maxSimplexDimension}`);
-    }
-
-    let vectorDistances: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorDistances = new (this.module as any).VectorDouble();
-      for (const dist of distanceMatrix) {
-        vectorDistances.push_back(dist);
-      }
-
-      simplicesVector = this.module.computeRipsComplexFromDistanceMatrixManual(
-        vectorDistances,
-        numPoints,
-        maxEdgeLength,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Manual Rips complex from distance matrix computation failed: ${err.message}`);
-    } finally {
-      if (vectorDistances) vectorDistances.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
-  }
-
-  /**
-   * Compute Čech complex from point cloud. Uses the minimal enclosing ball
-   * (MEB) radius for filtration (exact geometry).
-   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * The Čech complex of a point cloud, as typed arrays: every vertex set
+   * whose minimal enclosing ball (MEB) has radius `<= maxRadius`, up to
+   * `maxSimplexDimension`, valued by that radius (exact geometry; a radius,
+   * not squared), in the documented order (value, dimension, colex).
+   *
+   * This is the full Čech complex, which grows combinatorially. For its
+   * persistence on points in dimension 1 to 3 use `computeCechPipeline` (or
+   * `computeDelaunayCechComplex`): the same diagram from the Delaunay–Čech
+   * complex, a far smaller one. Where the input's ties are not exact in
+   * double precision a face can come out one ulp above a coface, which
+   * `computePersistence` refuses (WASM_HONESTY.md, row "Čech: filtration
+   * monotonicity").
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...] (a plain array or a Float64Array)
    * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
    * @param maxRadius Maximum MEB radius threshold
    * @param maxSimplexDimension Maximum simplex dimension (default: 3)
    */
   computeCechComplex(
-    points: number[],
+    points: number[] | Float64Array,
     dimension: number,
     maxRadius: number,
     maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  ): ComplexResult {
+    this.flatModule();
+    this.cechArgs(points, dimension, maxRadius);
+    return this.runFlat(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
+  }
 
-    // Check dimension first (matches C++ validation order)
-    if (dimension <= 0) {
-      throw new Error(`Dimension must be positive, got ${dimension}`);
-    }
-
-    if (points.length % dimension !== 0) {
-      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
-    }
-
-    const numPoints = points.length / dimension;
-    if (numPoints < 2) {
-      throw new Error(`Need at least 2 points for Čech complex, got ${numPoints}`);
-    }
-
-    if (maxRadius <= 0) {
-      throw new Error(`Max radius must be positive, got ${maxRadius}`);
-    }
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = this.module.computeCechComplex(
-        vectorPoints,
-        dimension,
-        maxRadius,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      // Analyze results
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Čech complex computation failed: ${err.message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+  /**
+   * The Delaunay–Čech complex of points in dimension 1, 2 or 3, as typed
+   * arrays (the simplex-tree order: value, then reverse lexicographic): every face of the Delaunay
+   * triangulation, valued by the radius of the smallest ball enclosing its
+   * vertices — for a simplex of both complexes, the radius
+   * `computeCechComplex` gives it, bit for bit. Its persistence diagram is
+   * the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), from a far
+   * smaller complex; `computeCechPipeline` and `buildCechComplexHandle` use
+   * it.
+   *
+   * Repeated points keep their first copy (the others are not vertices; in
+   * the Čech complex they only add classes of length zero). The values are a
+   * filtration (no face above a coface), so `maxRadius` leaves a closed
+   * complex. Cospherical points are triangulated by Geogram's exact
+   * predicates with symbolic perturbation and a fixed insertion order, so the
+   * complex is a pure function of the input. See WASM_HONESTY.md, row
+   * "Delaunay–Čech", for what is guaranteed on degenerate input.
+   * @param points Flat coordinates [x0, y0, (z0,) x1, ...]
+   * @param dimension Spatial dimension: 1, 2 or 3
+   * @param maxRadius Largest enclosing-ball radius kept (a radius, not squared; `Infinity` keeps the whole triangulation)
+   * @param maxSimplexDimension Largest simplex dimension kept (default: 3; the triangulation has none above `dimension`)
+   */
+  computeDelaunayCechComplex(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): ComplexResult {
+    this.flatModule();
+    this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
+    return this.runFlat(FLAT_ENTRIES.delaunayCech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
   }
 
   /**
@@ -1058,6 +916,7 @@ export class GudhiPersistentCohomology {
    * @param maxSimplexDimension Maximum simplex dimension (default: 2)
    * @param maxFiltration Optional cutoff on the filtration value, in the same
    *        Rips-comparable units as the output. Omit for no cutoff.
+   * @returns The complex as typed arrays, in the documented order (value, dimension, colex).
    */
   computeEllipsoidRipsComplex(
     points: number[],
@@ -1066,70 +925,14 @@ export class GudhiPersistentCohomology {
     axesMode: EllipsoidAxesMode,
     maxSimplexDimension: number = 2,
     maxFiltration?: number
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    const axesRatio = this.validateEllipsoidInput(
-      points,
-      dimension,
-      neighborhoodSize,
-      axesMode
+  ): ComplexResult {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
     );
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(
-        `Max simplex dimension must be non-negative, got ${maxSimplexDimension}`
-      );
-    }
-
-    if (maxFiltration !== undefined && !(maxFiltration > 0)) {
-      throw new Error(`Max filtration must be positive, got ${maxFiltration}`);
-    }
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = (this.module as any).computeEllipsoidRipsComplex(
-        vectorPoints,
-        dimension,
-        neighborhoodSize,
-        axesRatio,
-        maxSimplexDimension,
-        maxFiltration ?? 0
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Ellipsoid complex computation failed: ${err.message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+    return this.runFlat(FLAT_ENTRIES.ellipsoidRips, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
   }
 
   /**
@@ -1175,6 +978,7 @@ export class GudhiPersistentCohomology {
    * @param maxSimplexDimension Maximum simplex dimension (default: 2)
    * @param maxFiltration Optional cutoff on the filtration value, in the same
    *        Rips-comparable units as the output. Omit for no cutoff.
+   * @returns The complex as typed arrays, in the documented order (value, dimension, colex).
    */
   computeEllipsoidCechComplex(
     points: number[],
@@ -1183,72 +987,14 @@ export class GudhiPersistentCohomology {
     axesMode: EllipsoidAxesMode,
     maxSimplexDimension: number = 2,
     maxFiltration?: number
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    const axesRatio = this.validateEllipsoidInput(
-      points,
-      dimension,
-      neighborhoodSize,
-      axesMode
+  ): ComplexResult {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
     );
-
-    if (maxSimplexDimension < 0) {
-      throw new Error(
-        `Max simplex dimension must be non-negative, got ${maxSimplexDimension}`
-      );
-    }
-
-    if (maxFiltration !== undefined && !(maxFiltration > 0)) {
-      throw new Error(`Max filtration must be positive, got ${maxFiltration}`);
-    }
-
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = (this.module as any).computeEllipsoidCechComplex(
-        vectorPoints,
-        dimension,
-        neighborhoodSize,
-        axesRatio,
-        maxSimplexDimension,
-        maxFiltration ?? 0
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(
-        `Ellipsoidal Čech complex computation failed: ${err.message}`
-      );
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+    return this.runFlat(FLAT_ENTRIES.ellipsoidCech, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
   }
 
   /**
@@ -1273,6 +1019,7 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    requireFiniteNumbers(points, 'points');
 
     const axesRatio = this.validateEllipsoidInput(
       points,
@@ -1316,8 +1063,8 @@ export class GudhiPersistentCohomology {
       }
       return out;
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Ellipsoid geometry computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Ellipsoid geometry computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (flatVector) flatVector.delete();
@@ -1376,7 +1123,7 @@ export class GudhiPersistentCohomology {
    * 11(1):785–809, 2026, doi:10.3934/math.2026034.
    *
    * Pair births are analytic (homothety 2×2 solves); the 1-skeleton is
-   * inserted into GUDHI's Simplex_tree and expanded to a flag complex.
+   * expanded to a flag complex by the Rust core's clique enumeration.
    *
    * @param points2d Flat [x0, y0, x1, y1, ...] cloud (2D only)
    * @param q Spine half-length / wing-length in [0, 1]
@@ -1386,6 +1133,7 @@ export class GudhiPersistentCohomology {
    *        (exact-sampling / fixture mode)
    * @param maxSimplexDimension Maximum simplex dimension (default: 3)
    * @param maxEps Omit edges with birth > maxEps (default: Infinity)
+   * @returns The complex as typed arrays, in the documented order (value, dimension, colex).
    */
   computeWingComplex(
     points2d: number[],
@@ -1394,65 +1142,10 @@ export class GudhiPersistentCohomology {
     normalsOrK: number[] | number,
     maxSimplexDimension: number = 3,
     maxEps: number = Number.POSITIVE_INFINITY
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    const normalsFlat = this.validateWingInput(points2d, q, theta, normalsOrK);
-    if (maxSimplexDimension < 0) {
-      throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
-    }
-    if (!(maxEps > 0) && maxEps !== Number.POSITIVE_INFINITY) {
-      throw new Error(`maxEps must be positive, got ${maxEps}`);
-    }
-
-    let vectorPoints: any = null;
-    let vectorNormals: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points2d) {
-        vectorPoints.push_back(coord);
-      }
-      vectorNormals = new (this.module as any).VectorDouble();
-      for (const v of normalsFlat) {
-        vectorNormals.push_back(v);
-      }
-
-      simplicesVector = this.module.computeWingComplex(
-        vectorPoints,
-        q,
-        theta,
-        vectorNormals,
-        maxSimplexDimension,
-        maxEps
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Wing complex computation failed: ${err.message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (vectorNormals) vectorNormals.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+  ): ComplexResult {
+    this.flatModule();
+    const normalsFlat = this.wingComplexArgs(points2d, q, theta, normalsOrK, maxSimplexDimension, maxEps);
+    return this.runFlat(FLAT_ENTRIES.wing, [points2d, q, theta, normalsFlat, maxSimplexDimension, maxEps], noExtras);
   }
 
   /**
@@ -1544,8 +1237,8 @@ export class GudhiPersistentCohomology {
       }
       return out;
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Wing geometry computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Wing geometry computation failed: ${message}`);
     } finally {
       if (vectorPoints) vectorPoints.delete();
       if (vectorNormals) vectorNormals.delete();
@@ -1651,6 +1344,9 @@ export class GudhiPersistentCohomology {
    * @param includeBoxes Also return every box at every step, for rendering the
    *        growth. Costs `(numSteps + 1) * numPoints` box records, so it is
    *        off by default.
+   * @returns The complex as typed arrays (the documented order), with
+   *        `numSteps`, `stepSize`, `alpha`, `maxBirthStep`, `numEdges`,
+   *        `diagnostics` and (opt-in) `boxes` beside them.
    */
   computeBoxFiltration(
     points: number[],
@@ -1661,120 +1357,15 @@ export class GudhiPersistentCohomology {
     maxSimplexDimension: number = 3,
     includeBoxes: boolean = false
   ): BoxFiltrationResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (dimension !== 2 && dimension !== 3) {
-      throw new Error(
-        `Box filtration supports dimension 2 and 3 only, got ${dimension}`
-      );
-    }
-    if (!Array.isArray(points) || points.length % dimension !== 0) {
-      throw new Error(
-        `Points array length (${points?.length}) must be a multiple of ` +
-        `dimension (${dimension})`
-      );
-    }
-    if (!points.every((c) => typeof c === 'number' && Number.isFinite(c))) {
-      throw new Error('All box filtration coordinates must be finite numbers');
-    }
-    if (!(stepSize > 0) || !Number.isFinite(stepSize)) {
-      throw new Error(`Step size must be a positive finite number, got ${stepSize}`);
-    }
-    if (!(alpha >= 0 && alpha <= 1)) {
-      throw new Error(`alpha must lie in [0, 1], got ${alpha}`);
-    }
-    if (maxSteps !== undefined && (!Number.isInteger(maxSteps) || maxSteps < 1)) {
-      throw new Error(`maxSteps must be a positive integer, got ${maxSteps}`);
-    }
-    if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0) {
-      throw new Error(
-        `maxSimplexDimension must be a non-negative integer, got ${maxSimplexDimension}`
-      );
-    }
-
-    let vectorPoints: any = null;
-    let result: any = null;
-    let simplicesVector: any = null;
-    let extentsVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      // Non-positive maxSteps is the C++ side's "use the paper's m" sentinel,
-      // the same convention computeKFoldCoverComplex uses for its cutoff. A
-      // caller's non-positive value was rejected above, so 0 means "omitted".
-      result = (this.module as any).computeBoxFiltration(
-        vectorPoints,
-        dimension,
-        stepSize,
-        alpha,
-        maxSteps !== undefined ? maxSteps : 0,
-        maxSimplexDimension,
-        includeBoxes
-      );
-
-      simplicesVector = result.simplices;
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      const numBoxes: number = result.numBoxes;
-      const numSteps: number = result.numSteps;
-      let boxes: BoxExtent[][] | undefined;
-      if (includeBoxes) {
-        extentsVector = result.boxExtents;
-        boxes = [];
-        let at = 0;
-        for (let step = 0; step <= numSteps; step++) {
-          const perStep: BoxExtent[] = [];
-          for (let box = 0; box < numBoxes; box++) {
-            const lower: number[] = [];
-            const upper: number[] = [];
-            for (let d = 0; d < dimension; d++) lower.push(extentsVector.get(at++));
-            for (let d = 0; d < dimension; d++) upper.push(extentsVector.get(at++));
-            perStep.push({ lower, upper });
-          }
-          boxes.push(perStep);
-        }
-      }
-
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts,
-        numSteps,
-        stepSize: result.stepSize,
-        alpha: result.alpha,
-        maxBirthStep: result.maxBirthStep,
-        numEdges: result.numEdges,
-        ...(boxes !== undefined ? { boxes } : {}),
-        diagnostics: {
-          expansions: result.numExpansions,
-          descentSteps: result.numDescentSteps,
-          iterationCapHits: result.numIterationCapHits
-        }
-      };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Box filtration computation failed: ${err.message}`);
-    } finally {
-      if (simplicesVector) simplicesVector.delete();
-      if (extentsVector) extentsVector.delete();
-      if (result) result.delete();
-      if (vectorPoints) vectorPoints.delete();
-    }
+    this.flatModule();
+    this.boxArgs(points, dimension, stepSize, alpha, maxSteps, maxSimplexDimension);
+    // Non-positive maxSteps is the C++ side's "use the paper's m" sentinel,
+    // the same convention computeKFoldCoverComplex uses for its cutoff. A
+    // caller's non-positive value was rejected above, so 0 means "omitted".
+    return this.runFlat(FLAT_ENTRIES.box, [
+      points, dimension, stepSize, alpha, maxSteps !== undefined ? maxSteps : 0,
+      maxSimplexDimension, includeBoxes
+    ], boxExtras(dimension, includeBoxes));
   }
 
   /**
@@ -1783,9 +1374,17 @@ export class GudhiPersistentCohomology {
    * sampling (not random); the same input always produces the same landmark
    * set and complex.
    *
-   * Only the *weak* witness variant is implemented, matching GUDHI's
-   * `Euclidean_witness_complex` semantics. The strong witness complex is not
-   * wired up.
+   * The relaxed weak witness complex (de Silva and Carlsson 2004, relaxed as
+   * by Boissonnat, Guibas and Oudot 2009, on squared distances): a set of
+   * landmarks is a simplex at the smallest `a <= maxAlphaSquare` at which it
+   * and its faces are a-witnessed, a witness w a-witnessing it when its
+   * squared distance to the farthest of them is at most a more than its
+   * squared distance to the nearest other landmark (src/geom/witness_complex.hpp
+   * has the enumeration). The strong witness complex is not implemented.
+   *
+   * The complex comes back as typed arrays `{ vertices, offsets,
+   * filtrations }` in the documented order (value, dimension, colex;
+   * `materialize()` gives the `Simplex[]`).
    *
    * Note: vertex ids in the returned simplices index into the internally
    * chosen landmark subset, in landmark-selection order -- not into the
@@ -1793,22 +1392,21 @@ export class GudhiPersistentCohomology {
    * point becomes a landmark, but the id-to-point mapping is still the
    * farthest-point selection order, not the input order.
    *
-   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...]
+   * @param points Flat array of coordinates [x0, y0, z0, x1, y1, z1, ...], a plain array or a Float64Array
    * @param dimension Spatial dimension (2 for 2D, 3 for 3D, etc.)
    * @param numLandmarks Number of landmarks to sample via farthest-point sampling
-   * @param maxAlphaSquare Maximum squared relaxation parameter (GUDHI's alpha^2)
+   * @param maxAlphaSquare Maximum squared relaxation (a squared length, the a above)
    * @param maxSimplexDimension Maximum simplex dimension (default: 3)
    */
   computeEuclideanWitnessComplex(
-    points: number[],
+    points: number[] | Float64Array,
     dimension: number,
     numLandmarks: number,
     maxAlphaSquare: number,
     maxSimplexDimension: number = 3
-  ): AlphaComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+  ): ComplexResult {
+    const module = this.flatModule();
+    requireFiniteNumbers(points, 'points');
 
     // Check dimension first (matches C++ validation order)
     if (dimension <= 0) {
@@ -1836,339 +1434,163 @@ export class GudhiPersistentCohomology {
       throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
     }
 
-    let vectorPoints: any = null;
-    let simplicesVector: any = null;
-
-    try {
-      vectorPoints = new (this.module as any).VectorDouble();
-      for (const coord of points) {
-        vectorPoints.push_back(coord);
-      }
-
-      simplicesVector = this.module.computeEuclideanWitnessComplex(
-        vectorPoints,
-        dimension,
-        numLandmarks,
-        maxAlphaSquare,
-        maxSimplexDimension
-      );
-
-      const simplices = this.convertVectorSimplexData(simplicesVector);
-
-      // Analyze results
-      const vertexSet = new Set<number>();
-      const dimensionCounts: Record<number, number> = {};
-
-      simplices.forEach((simplex: Simplex) => {
-        simplex.vertices.forEach((v: number) => vertexSet.add(v));
-        const dim = simplex.vertices.length - 1;
-        dimensionCounts[dim] = (dimensionCounts[dim] || 0) + 1;
-      });
-
-      return {
-        simplices,
-        vertices: vertexSet.size,
-        dimension: Math.max(...Object.keys(dimensionCounts).map(Number), -1),
-        dimensionCounts
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Euclidean witness complex computation failed: ${err.message}`);
-    } finally {
-      if (vectorPoints) vectorPoints.delete();
-      if (simplicesVector) simplicesVector.delete();
-    }
+    // One call; the points go in as one bulk copy and the complex comes back
+    // as three typed arrays, so no embind handle is allocated.
+    return this.callFlat('Euclidean witness complex computation failed', () =>
+      flatOf(
+        module.euclideanWitnessComplexFlat(
+          points,
+          dimension,
+          numLandmarks,
+          maxAlphaSquare,
+          maxSimplexDimension
+        )
+      )
+    );
   }
 
   /**
-   * Compute persistent homology from simplicial complex
+   * Persistent homology of a filtered simplicial complex given as typed
+   * arrays (`FlatSimplices`: what every builder returns, or `flatten()` of a
+   * `Simplex[]`).
+   *
+   * The complex must be closed (every face of every simplex listed, its
+   * vertices included) and monotone (no face valued above a coface); no
+   * simplex may be listed twice or list a vertex twice, and no value may be
+   * NaN (`Infinity`, `-Infinity` and `-0` are fine). Anything else is refused
+   * with a message naming the simplex. (Earlier versions read the list as
+   * GUDHI's `insert_simplex_and_subfaces` does, adding missing faces and
+   * lowering a face to its smallest coface without a word.) Vertex ids are
+   * any 32-bit integers; vertex order within a simplex and simplex order do
+   * not matter.
+   *
+   * The Rust core puts the simplices in the documented order (value,
+   * dimension, colex; see src/flat_abi.ts) and the reducer of
+   * src/geom/twist_persistence.hpp computes the pairs over Z/coeffField (in
+   * every dimension, the top one included), zero-length pairs dropped; the
+   * same diagram as GUDHI's `Persistent_cohomology` with
+   * `persistence_dim_max` (checked against it as a test oracle). Pairs are
+   * grouped by dimension; within a dimension the finite pairs come by death
+   * simplex, then the essential classes (death `Infinity`) by birth simplex,
+   * dimension 0 included (its pairs by the elder rule). The order depends on
+   * the complex only, not on how it was listed.
+   *
+   * @param complex The complex, `{ vertices, offsets, filtrations }`.
+   * @param coeffField Prime coefficient field in [2, 46337] (default 2)
+   * @returns Pairs as a Float64Array `[dimension, birth, death] * m`.
    */
-  computePersistence(simplices: Simplex[], coeffField: number = 2): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (simplices.length === 0) {
+  computePersistence(complex: ComplexLike, coeffField: number = 2): Float64Array {
+    const module = this.flatModule();
+    validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
+    const flat = flatInput(complex, 'complex');
+    if (flat.filtrations.length === 0) {
       throw new Error('Cannot compute persistence from empty complex');
     }
-
-    let vectorSimplices: any = null;
-    let pairsVector: any = null;
-
-    try {
-      // Convert simplices to WASM format
-      vectorSimplices = this.buildVectorSimplexData(simplices);
-
-      // Compute persistence
-      pairsVector = this.module.computePersistence(vectorSimplices, coeffField);
-
-      // Convert to JavaScript array
-      const pairs: PersistencePair[] = [];
-      for (let i = 0; i < pairsVector.size(); i++) {
-        const pair = pairsVector.get(i);
-        pairs.push({
-          dimension: pair.dimension,
-          birth: pair.birth,
-          death: pair.death
-        });
-      }
-
-      // Analyze results
-      const pairsByDimension: Record<number, number> = {};
-      let essentialCount = 0;
-
-      pairs.forEach(pair => {
-        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-        if (pair.death === Infinity) {
-          essentialCount++;
-        }
-      });
-
-      // reduce, not Math.max(...spread): spreading overflows the call stack
-      // once diagrams reach ~100k+ pairs
-      const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
-
-      return {
-        pairs,
-        dimension,
-        pairsByDimension,
-        essentialCount
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Persistence computation failed: ${err.message}`);
-    } finally {
-      if (vectorSimplices) vectorSimplices.delete();
-      if (pairsVector) pairsVector.delete();
-    }
+    return this.callFlat('Persistence computation failed', () =>
+      module.persistenceFlat(flat.vertices, flat.offsets, flat.filtrations, coeffField)
+    );
   }
 
   /**
-   * Compute Betti numbers at a specific filtration value
+   * Betti numbers of the subcomplex of the simplices valued `<= filtrationValue`:
+   * entry d is the number of d-dimensional classes alive there (born at or
+   * before the value, dying after it). One persistence computation, of that
+   * subcomplex (a prefix of the documented order). The complex is validated
+   * as by `computePersistence`.
+   *
+   * @returns A Uint32Array of length (top dimension of the subcomplex) + 1;
+   *   empty when no simplex is valued `<= filtrationValue` (or the complex is empty).
    */
-  computeBettiNumbers(simplices: Simplex[], filtrationValue: number, coeffField: number = 2): BettiNumbers {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    let vectorSimplices: any = null;
-    let bettiVector: any = null;
-
-    try {
-      vectorSimplices = this.buildVectorSimplexData(simplices);
-
-      bettiVector = this.module.computeBettiNumbers(vectorSimplices, filtrationValue, coeffField);
-
-      const betti: number[] = [];
-      for (let i = 0; i < bettiVector.size(); i++) {
-        betti.push(bettiVector.get(i));
-      }
-
-      return {
-        filtration: filtrationValue,
-        betti
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Betti numbers computation failed: ${err.message}`);
-    } finally {
-      if (vectorSimplices) vectorSimplices.delete();
-      if (bettiVector) bettiVector.delete();
-    }
+  computeBettiNumbers(complex: ComplexLike, filtrationValue: number, coeffField: number = 2): Uint32Array {
+    const module = this.flatModule();
+    validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
+    requireNoNaN([filtrationValue], 'filtrationValue');
+    const flat = flatInput(complex, 'complex');
+    if (flat.filtrations.length === 0) return new Uint32Array(0);
+    return this.callFlat('Betti numbers computation failed', () =>
+      module.bettiNumbersFlat(flat.vertices, flat.offsets, flat.filtrations, filtrationValue, coeffField)
+    );
   }
 
   /**
-   * Compute bottleneck distance between two persistence diagrams
-   * @param pairs1 First persistence diagram (array of persistence pairs)
-   * @param pairs2 Second persistence diagram (array of persistence pairs)
-   * @param epsilon Approximation parameter (0 for exact, >0 for approximation)
-   * @returns Bottleneck distance between the two diagrams
+   * Bottleneck distance between two persistence diagrams: the smallest `r`
+   * such that the points can be matched with every matched pair within `r`
+   * in the L-infinity norm and every unmatched point within `r` of the
+   * diagonal. Exact (one of the candidate values, found by augmenting paths
+   * over a k-d tree), computed by the Rust core.
+   *
+   * Every pair of both diagrams takes part, whatever its dimension; use
+   * `computeBottleneckDistanceForDimension` for one dimension. Essential pairs
+   * (death `Infinity`) are matched only with each other, by sorted birth; if
+   * their numbers differ the distance is `Infinity`. Pairs with death below
+   * birth, NaN, a birth of `Infinity` or a death of `-Infinity` are refused.
    */
-  computeBottleneckDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], epsilon: number = 0): number {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    let vectorPairs1: any = null;
-    let vectorPairs2: any = null;
-
-    try {
-      // Convert to Emscripten vectors
-      vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      vectorPairs2 = new (this.module as any).VectorPersistencePair();
-
-      // PersistencePair is a value_object, push plain objects
-      for (const pair of pairs1) {
-        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      for (const pair of pairs2) {
-        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      return this.module.computeBottleneckDistance(vectorPairs1, vectorPairs2, epsilon);
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Bottleneck distance computation failed: ${err.message}`);
-    } finally {
-      if (vectorPairs1) vectorPairs1.delete();
-      if (vectorPairs2) vectorPairs2.delete();
-    }
+  computeBottleneckDistance(pairs1: Diagram, pairs2: Diagram): number {
+    const module = this.flatModule();
+    const a = diagramPoints(pairs1, 'pairs1');
+    const b = diagramPoints(pairs2, 'pairs2');
+    return this.callFlat('Bottleneck distance computation failed', () => module.bottleneckDistanceFlat(a, b));
   }
 
   /**
-   * Compute bottleneck distance for a specific dimension only
-   * @param pairs1 First persistence diagram
-   * @param pairs2 Second persistence diagram
-   * @param dimension Only compare features in this dimension
-   * @param epsilon Approximation parameter (0 for exact, >0 for approximation)
-   * @returns Bottleneck distance for the specified dimension
+   * Bottleneck distance between the pairs of one homology dimension of each
+   * diagram (pairs of other dimensions are checked, then ignored). See
+   * `computeBottleneckDistance`.
    */
   computeBottleneckDistanceForDimension(
-    pairs1: PersistencePair[],
-    pairs2: PersistencePair[],
-    dimension: number,
-    epsilon: number = 0
+    pairs1: Diagram,
+    pairs2: Diagram,
+    dimension: number
   ): number {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    let vectorPairs1: any = null;
-    let vectorPairs2: any = null;
-
-    try {
-      // Convert to Emscripten vectors
-      vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      vectorPairs2 = new (this.module as any).VectorPersistencePair();
-
-      // PersistencePair is a value_object, push plain objects
-      for (const pair of pairs1) {
-        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      for (const pair of pairs2) {
-        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      return this.module.computeBottleneckDistanceForDimension(
-        vectorPairs1,
-        vectorPairs2,
-        dimension,
-        epsilon
-      );
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Bottleneck distance computation failed: ${err.message}`);
-    } finally {
-      if (vectorPairs1) vectorPairs1.delete();
-      if (vectorPairs2) vectorPairs2.delete();
-    }
+    const module = this.flatModule();
+    const a = diagramPoints(pairs1, 'pairs1', dimension);
+    const b = diagramPoints(pairs2, 'pairs2', dimension);
+    return this.callFlat('Bottleneck distance computation failed', () => module.bottleneckDistanceFlat(a, b));
   }
 
   /**
-   * Compute q-Wasserstein distance between two persistence diagrams.
+   * q-Wasserstein distance between two persistence diagrams, exact: `W_q` is
+   * the q-th root of the smallest total cost of a matching, where a matched
+   * pair costs its L-infinity distance to the power q and an unmatched point
+   * its L-infinity distance to the diagonal to the power q. Solved as a
+   * transport problem with the diagonal as one extra node on each side, by
+   * the network simplex of the Rust core; `q = Infinity` is the bottleneck
+   * distance.
    *
-   * Uses Hera's optimal-transport implementation.
-   * For q = Infinity this delegates to bottleneck (`src/geom`, exact).
+   * Every pair of both diagrams takes part, whatever its dimension; use
+   * `computeWassersteinDistanceForDimension` for one dimension. Essential
+   * pairs are matched only with each other, in sorted order of birth (optimal
+   * for q >= 1); if their numbers differ the distance is `Infinity`. The dense
+   * transport problem has (n + 1)(m + 1) arcs for n and m finite points; above
+   * 2^24 arcs (about n = m = 4095, 533 MiB) the call is refused with an
+   * error, and the bottleneck distance or the greedy approximation remain.
    *
-   * @param pairs1 First persistence diagram
-   * @param pairs2 Second persistence diagram
-   * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
-   * @returns q-Wasserstein optimal-transport distance
+   * @param q Wasserstein exponent, at least 1 (default 2); `Infinity` for the bottleneck distance
    */
-  computeWassersteinDistance(pairs1: PersistencePair[], pairs2: PersistencePair[], q: number = 2): number {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  computeWassersteinDistance(pairs1: Diagram, pairs2: Diagram, q: number = 2): number {
+    const module = this.flatModule();
     validateWassersteinExponent(q);
-
-    let vectorPairs1: any = null;
-    let vectorPairs2: any = null;
-
-    try {
-      // Convert to Emscripten vectors
-      vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      vectorPairs2 = new (this.module as any).VectorPersistencePair();
-
-      // PersistencePair is a value_object, push plain objects
-      for (const pair of pairs1) {
-        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      for (const pair of pairs2) {
-        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      return this.module.computeWassersteinDistance(vectorPairs1, vectorPairs2, q);
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Wasserstein distance computation failed: ${err.message}`);
-    } finally {
-      if (vectorPairs1) vectorPairs1.delete();
-      if (vectorPairs2) vectorPairs2.delete();
-    }
+    const a = diagramPoints(pairs1, 'pairs1');
+    const b = diagramPoints(pairs2, 'pairs2');
+    return this.callFlat('Wasserstein distance computation failed', () => module.wassersteinDistanceFlat(a, b, q));
   }
 
   /**
-   * Compute q-Wasserstein distance for a specific dimension only.
-   * Uses Hera's optimal-transport implementation.
-   * @param pairs1 First persistence diagram
-   * @param pairs2 Second persistence diagram
-   * @param dimension Only compare features in this dimension
-   * @param q Wasserstein exponent (1, 2, etc.; use Infinity for bottleneck)
-   * @returns q-Wasserstein optimal-transport distance for the specified dimension
+   * q-Wasserstein distance between the pairs of one homology dimension of
+   * each diagram (pairs of other dimensions are checked, then ignored). See
+   * `computeWassersteinDistance`.
    */
   computeWassersteinDistanceForDimension(
-    pairs1: PersistencePair[],
-    pairs2: PersistencePair[],
+    pairs1: Diagram,
+    pairs2: Diagram,
     dimension: number,
     q: number = 2
   ): number {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+    const module = this.flatModule();
     validateWassersteinExponent(q);
-
-    let vectorPairs1: any = null;
-    let vectorPairs2: any = null;
-
-    try {
-      // Convert to Emscripten vectors
-      vectorPairs1 = new (this.module as any).VectorPersistencePair();
-      vectorPairs2 = new (this.module as any).VectorPersistencePair();
-
-      // PersistencePair is a value_object, push plain objects
-      for (const pair of pairs1) {
-        vectorPairs1.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      for (const pair of pairs2) {
-        vectorPairs2.push_back({ dimension: pair.dimension, birth: pair.birth, death: pair.death });
-      }
-
-      return this.module.computeWassersteinDistanceForDimension(
-        vectorPairs1,
-        vectorPairs2,
-        dimension,
-        q
-      );
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Wasserstein distance computation failed: ${err.message}`);
-    } finally {
-      if (vectorPairs1) vectorPairs1.delete();
-      if (vectorPairs2) vectorPairs2.delete();
-    }
+    const a = diagramPoints(pairs1, 'pairs1', dimension);
+    const b = diagramPoints(pairs2, 'pairs2', dimension);
+    return this.callFlat('Wasserstein distance computation failed', () => module.wassersteinDistanceFlat(a, b, q));
   }
 
   /**
@@ -2177,8 +1599,8 @@ export class GudhiPersistentCohomology {
    * bottleneck distance.
    */
   computeWassersteinDistanceGreedy(
-    pairs1: PersistencePair[],
-    pairs2: PersistencePair[],
+    diagram1: Diagram,
+    diagram2: Diagram,
     q: number = 2
   ): number {
     if (!this.isInitialized() || !this.module) {
@@ -2186,6 +1608,10 @@ export class GudhiPersistentCohomology {
     }
 
     validateWassersteinExponent(q);
+    diagramPoints(diagram1, 'pairs1');
+    diagramPoints(diagram2, 'pairs2');
+    const pairs1 = pairList(diagram1, 'pairs1');
+    const pairs2 = pairList(diagram2, 'pairs2');
 
     let vectorPairs1: any = null;
     let vectorPairs2: any = null;
@@ -2204,8 +1630,8 @@ export class GudhiPersistentCohomology {
 
       return this.module.computeWassersteinDistanceGreedy(vectorPairs1, vectorPairs2, q);
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Greedy Wasserstein distance computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Greedy Wasserstein distance computation failed: ${message}`);
     } finally {
       if (vectorPairs1) vectorPairs1.delete();
       if (vectorPairs2) vectorPairs2.delete();
@@ -2217,8 +1643,8 @@ export class GudhiPersistentCohomology {
    * both diagrams to one homology dimension. This is not optimal transport.
    */
   computeWassersteinDistanceForDimensionGreedy(
-    pairs1: PersistencePair[],
-    pairs2: PersistencePair[],
+    diagram1: Diagram,
+    diagram2: Diagram,
     dimension: number,
     q: number = 2
   ): number {
@@ -2227,6 +1653,10 @@ export class GudhiPersistentCohomology {
     }
 
     validateWassersteinExponent(q);
+    diagramPoints(diagram1, 'pairs1');
+    diagramPoints(diagram2, 'pairs2');
+    const pairs1 = pairList(diagram1, 'pairs1');
+    const pairs2 = pairList(diagram2, 'pairs2');
 
     let vectorPairs1: any = null;
     let vectorPairs2: any = null;
@@ -2250,8 +1680,8 @@ export class GudhiPersistentCohomology {
         q
       );
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Greedy Wasserstein distance computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Greedy Wasserstein distance computation failed: ${message}`);
     } finally {
       if (vectorPairs1) vectorPairs1.delete();
       if (vectorPairs2) vectorPairs2.delete();
@@ -2259,368 +1689,227 @@ export class GudhiPersistentCohomology {
   }
 
   /**
-   * Complete TDA pipeline: compute alpha complex + persistent homology
-   */
-  computeAlphaComplexPersistence(points: Point3D[], coeffField: number = 2): {
-    complex: AlphaComplexResult;
-    persistence: PersistenceResult;
-    diagram: PersistenceDiagram;
-  } {
-    const complex = this.computeWeightedAlphaComplex(points);
-    const persistence = this.computePersistence(complex.simplices, coeffField);
-    const diagram = createPersistenceDiagram(persistence.pairs);
-
-    return {
-      complex,
-      persistence,
-      diagram
-    };
-  }
-
-  /**
-   * Complete TDA pipeline: compute Rips complex + persistent homology.
+   * Vietoris–Rips persistence of a point cloud: the pairs of H_0 to H_maxDim,
+   * computed by the Rust core inside this module, without building a simplex
+   * tree.
    *
-   * Rips construction and persistence are both GUDHI native.
-   */
-  computeRipsComplexPersistence(
-    points: number[],
-    dimension: number,
-    maxEdgeLength: number,
-    maxSimplexDimension: number = 3,
-    coeffField: number = 2
-  ): {
-    complex: AlphaComplexResult;
-    persistence: PersistenceResult;
-    diagram: PersistenceDiagram;
-  } {
-    const complex = this.computeRipsComplex(points, dimension, maxEdgeLength, maxSimplexDimension);
-    const persistence = this.computePersistence(complex.simplices, coeffField);
-    const diagram = createPersistenceDiagram(persistence.pairs);
-
-    return {
-      complex,
-      persistence,
-      diagram
-    };
-  }
-
-  /**
-   * Vietoris-Rips persistence via vendored Ripser (implicit cofacets).
+   * Simplices of diameter `<= threshold` are kept (GUDHI's `max_edge_length`).
+   * Omit `threshold` (or pass `Infinity`) for the whole filtration: it is cut
+   * at the enclosing radius, past which every Rips complex is a cone, so no
+   * pair is lost. Distances are computed in double precision in GUDHI's order,
+   * so the diagram is GUDHI's (`computeRipsComplex(points, dimension,
+   * threshold, maxDim + 1)` + `computePersistence`) on dimensions 0 to
+   * `maxDim`, value for value; the classes GUDHI's truncated complex reports
+   * in dimension `maxDim + 1` (cycles that cannot die for want of higher
+   * simplices) are not reported. Pairs are grouped by dimension, in the
+   * engine's order within a dimension; essential classes have death
+   * `Infinity`. Returned as a Float64Array `[dimension, birth, death] * m`.
    *
-   * Does not build a GUDHI simplex tree. Existing `computeRipsComplex` /
-   * `computePersistence` paths are unchanged. `threshold` is a diameter
-   * cutoff; omit or pass `Infinity` for Ripser's enclosing-radius default.
-   * `modulus` must be a prime in [2, 251] (default 2).
-   *
-   * Note: Ripser's `maxDim = k` still uses (k+1)-cofacets internally, so H_k
-   * deaths can appear without materializing those simplices. Matching the
-   * GUDHI path for H1 therefore needs GUDHI `maxSimplexDimension >= 2`.
+   * @param points Row-major coordinates, `dimension` per point (a plain array
+   *   or a Float64Array, which is read without a copy on the JS side).
+   * @param dimension Coordinates per point.
+   * @param maxDim Largest homology dimension, an integer in [0, 9].
+   * @param threshold Diameter cutoff, `>= 0`, or `Infinity` (default).
+   * @param modulus Prime coefficient field, in [2, 46337] (default 2).
    */
-  computeRipsPersistenceRipser(
-    points: number[],
+  computeRipsPersistence(
+    points: number[] | Float64Array,
     dimension: number,
     maxDim: number,
     threshold: number = Number.POSITIVE_INFINITY,
     modulus: number = 2
-  ): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (!Array.isArray(points) || points.length === 0) {
-      throw Object.assign(new Error('points must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
+  ): Float64Array {
+    const module = this.flatModule();
+    requireFiniteNumbers(points, 'points');
+    if (!isNumberArray(points) || points.length === 0) {
+      throw validationError('points must be a non-empty number array');
     }
     if (!Number.isInteger(dimension) || dimension <= 0) {
-      throw Object.assign(new Error('dimension must be a positive integer'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('dimension must be a positive integer');
     }
     if (points.length % dimension !== 0) {
-      throw Object.assign(new Error('points length must be a multiple of dimension'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('points length must be a multiple of dimension');
     }
-    if (!Number.isInteger(maxDim) || maxDim < 0) {
-      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!(threshold >= 0)) {
-      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!Number.isInteger(modulus) || modulus < 2) {
-      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
-    }
-
-    const pointsVector = new (this.module as any).VectorDouble();
-    try {
-      for (const value of points) {
-        pointsVector.push_back(value);
-      }
-      const pairsVector = this.module.computeRipsPersistenceRipser(
-        pointsVector,
-        dimension,
-        maxDim,
-        threshold,
-        modulus
-      );
-      return takePersistenceResult(pairsVector);
-    } catch (error: any) {
-      throw new Error(`Ripser Rips persistence failed: ${error?.message || error}`);
-    } finally {
-      pointsVector.delete();
-    }
+    validateRipsDegree(maxDim, threshold, modulus);
+    return this.callFlat('Rips persistence failed', () =>
+      module.ripsPersistenceFlat(points, dimension, maxDim, threshold, modulus)
+    );
   }
 
   /**
-   * Ripser Rips persistence from a dense row-major distance matrix.
-   * See `computeRipsPersistenceRipser` for threshold / modulus semantics.
+   * Vietoris–Rips persistence of a dense row-major `numPoints x numPoints`
+   * distance matrix, by the Rust core. Only the strict lower triangle is read
+   * (as GUDHI's `Rips_complex` reads it); `Infinity` entries are absent
+   * edges; distances must be non-negative. See `computeRipsPersistence` for
+   * `maxDim`, `threshold`, `modulus` and the result.
    */
-  computeRipsPersistenceRipserFromDistanceMatrix(
-    distanceMatrix: number[],
+  computeRipsPersistenceFromDistanceMatrix(
+    distanceMatrix: number[] | Float64Array,
     numPoints: number,
     maxDim: number,
     threshold: number = Number.POSITIVE_INFINITY,
     modulus: number = 2
-  ): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
+  ): Float64Array {
+    const module = this.flatModule();
+    requireNoNaN(distanceMatrix, 'distanceMatrix');
+    if (!isNumberArray(distanceMatrix) || distanceMatrix.length === 0) {
+      throw validationError('distanceMatrix must be a non-empty number array');
     }
-
-    if (!Array.isArray(distanceMatrix) || distanceMatrix.length === 0) {
-      throw Object.assign(new Error('distanceMatrix must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!Number.isInteger(numPoints) || numPoints < 2) {
-      throw Object.assign(new Error('numPoints must be an integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    if (!Number.isInteger(numPoints) || numPoints < 1) {
+      throw validationError('numPoints must be a positive integer');
     }
     if (distanceMatrix.length !== numPoints * numPoints) {
-      throw Object.assign(new Error('distanceMatrix length must equal numPoints^2'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('distanceMatrix length must equal numPoints^2');
     }
-    if (!Number.isInteger(maxDim) || maxDim < 0) {
-      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!(threshold >= 0)) {
-      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!Number.isInteger(modulus) || modulus < 2) {
-      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
-    }
-
-    const matrixVector = new (this.module as any).VectorDouble();
-    try {
-      for (const value of distanceMatrix) {
-        matrixVector.push_back(value);
-      }
-      const pairsVector = this.module.computeRipsPersistenceRipserFromDistanceMatrix(
-        matrixVector,
-        numPoints,
-        maxDim,
-        threshold,
-        modulus
-      );
-      return takePersistenceResult(pairsVector);
-    } catch (error: any) {
-      throw new Error(
-        `Ripser Rips persistence from distance matrix failed: ${error?.message || error}`
-      );
-    } finally {
-      matrixVector.delete();
-    }
+    validateRipsDegree(maxDim, threshold, modulus);
+    return this.callFlat('Rips persistence from distance matrix failed', () =>
+      module.ripsPersistenceFromDistanceMatrixFlat(distanceMatrix, numPoints, maxDim, threshold, modulus)
+    );
   }
 
   /**
-   * Vietoris-Rips persistence via Ripser, WITH a representative cycle for
-   * every finite pair in `representativeDims`.
+   * Vietoris–Rips persistence with a representative for every pair of the
+   * requested dimensions, computed by the Rust core inside this module.
    *
-   * A representative cycle is a loop (H1) / closed surface (H2) on the cloud
-   * itself: the returned `simplices` are vertex indices, every simplex is
-   * present at the bar's birth, and at least one has diameter exactly the
-   * birth. That is the drawable object. It is NOT a representative cocycle —
-   * the cocycle is what Ripser's cohomology reduction already has and is
-   * nearly free, but it is a function on simplices with nothing to draw.
-   * Cycles need a second, homology-side reduction, which is what this call
-   * pays for; see docs/RIPSER.md for the measured overhead.
+   * The pairs are `computeRipsPersistence`'s on the same input (the same
+   * multiset of values, bit for bit; the order within a dimension may
+   * differ). With `{ kind: 'cycles' }` (the default) each finite pair gets a
+   * representative CYCLE: simplices of the cloud with zero boundary, all
+   * present at the birth (for H1 the edges of a loop, for H2 the triangles
+   * of a closed surface), from a homology-side reduction over the pairs'
+   * death simplices. With `{ kind: 'cocycles' }` every pair, essential ones
+   * included, gets a representative COCYCLE: the reduction column of the
+   * cohomology pass, a function on simplices that vanishes below the birth
+   * and whose coboundary vanishes below the death (what ripser.py's
+   * `do_cocycles` returns). H0: the 0-cycle on the two ends of the death
+   * edge; the indicator of the component that edge merges into the other
+   * (the smaller one), or of a whole component for the essential classes.
+   * See `RipsRepresentative` for what is checked of them.
    *
-   * Pairs, filtration, `threshold` and `modulus` are exactly
-   * `computeRipsPersistenceRipser`'s — the returned `pairs` are the same
-   * diagram. Essential (infinite) bars get no representative.
+   * Representatives are computed on the uncollapsed filtration, so inputs on
+   * which `computeRipsPersistence` relies on its edge collapse (dimension 2
+   * and up, long-lived classes in dense filtrations) take longer here. A
+   * working column is bounded at 256 MiB: past it, cocycles are refused
+   * (`input too large`) and cycles are computed on the collapsed filtration
+   * instead (still cycles of the Rips complex, of the same bars).
    *
-   * @param representativeDims Homology dimensions to produce cycles for.
-   *   Defaults to every dimension 0..maxDim. Dimensions outside that range
-   *   are ignored. Each requested dimension costs a second reduction, so ask
-   *   only for the ones you will draw.
+   * @param points Row-major coordinates, `dimension` per point (a plain array
+   *   or a Float64Array).
+   * @param dimension Coordinates per point.
+   * @param maxDim Largest homology dimension, an integer in [0, 9].
+   * @param threshold Diameter cutoff, `>= 0`, or `Infinity` (default: the
+   *   enclosing radius, no pair lost).
+   * @param modulus Prime coefficient field, in [2, 46337] (default 2).
+   * @param options `{ kind: 'cycles' | 'cocycles', dimensions?: number[] }`;
+   *   `dimensions` defaults to `0..maxDim` and `[]` returns the diagram alone.
+   * @returns `RipsRepresentatives`: the pairs as a Float64Array
+   *   `[dimension, birth, death] * m` and the representatives as typed
+   *   arrays (`materialize(result)` gives the `RipsRepresentative[]`,
+   *   `materialize(result.pairs)` the pairs).
    */
-  computeRipsPersistenceRipserWithRepresentatives(
-    points: number[],
+  computeRipsPersistenceWithRepresentatives(
+    points: number[] | Float64Array,
     dimension: number,
     maxDim: number,
     threshold: number = Number.POSITIVE_INFINITY,
     modulus: number = 2,
-    representativeDims?: number[]
-  ): RipserRepresentativesResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (!Array.isArray(points) || points.length === 0) {
-      throw Object.assign(new Error('points must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
+    options: RipsRepresentativesOptions = {}
+  ): RipsRepresentatives {
+    const module = this.flatModule();
+    requireFiniteNumbers(points, 'points');
+    if (!isNumberArray(points) || points.length === 0) {
+      throw validationError('points must be a non-empty number array');
     }
     if (!Number.isInteger(dimension) || dimension <= 0) {
-      throw Object.assign(new Error('dimension must be a positive integer'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('dimension must be a positive integer');
     }
     if (points.length % dimension !== 0) {
-      throw Object.assign(new Error('points length must be a multiple of dimension'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('points length must be a multiple of dimension');
     }
-    if (!Number.isInteger(maxDim) || maxDim < 0) {
-      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!(threshold >= 0)) {
-      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!Number.isInteger(modulus) || modulus < 2) {
-      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
-    }
-    const dims = validateRepresentativeDims(representativeDims, maxDim);
-
-    const pointsVector = new (this.module as any).VectorDouble();
-    const dimsVector = new (this.module as any).VectorInt();
-    try {
-      for (const value of points) {
-        pointsVector.push_back(value);
-      }
-      for (const value of dims) {
-        dimsVector.push_back(value);
-      }
-      const raw = this.module.computeRipsPersistenceRipserWithRepresentatives(
-        pointsVector,
-        dimension,
-        maxDim,
-        threshold,
-        modulus,
-        dimsVector
-      );
-      return shapeRipserRepresentatives(raw);
-    } catch (error: any) {
-      throw new Error(`Ripser representative cycles failed: ${error?.message || error}`);
-    } finally {
-      pointsVector.delete();
-      dimsVector.delete();
-    }
+    validateRipsDegree(maxDim, threshold, modulus);
+    const { kind, mask } = representativeRequest(options, maxDim);
+    return this.callFlat('Rips persistence with representatives failed', () =>
+      representativesOf(
+        module.ripsRepresentativesFlat(points, dimension, maxDim, threshold, modulus, kind === 'cocycles' ? 1 : 0, mask),
+        kind
+      )
+    );
   }
 
   /**
-   * Ripser representative cycles from a dense row-major distance matrix.
-   * See `computeRipsPersistenceRipserWithRepresentatives`.
+   * `computeRipsPersistenceWithRepresentatives` for a dense row-major
+   * `numPoints x numPoints` distance matrix: only the strict lower triangle
+   * is read, `Infinity` entries are absent edges, distances must be
+   * non-negative (as `computeRipsPersistenceFromDistanceMatrix`).
    */
-  computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(
-    distanceMatrix: number[],
+  computeRipsPersistenceWithRepresentativesFromDistanceMatrix(
+    distanceMatrix: number[] | Float64Array,
     numPoints: number,
     maxDim: number,
     threshold: number = Number.POSITIVE_INFINITY,
     modulus: number = 2,
-    representativeDims?: number[]
-  ): RipserRepresentativesResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
+    options: RipsRepresentativesOptions = {}
+  ): RipsRepresentatives {
+    const module = this.flatModule();
+    requireNoNaN(distanceMatrix, 'distanceMatrix');
+    if (!isNumberArray(distanceMatrix) || distanceMatrix.length === 0) {
+      throw validationError('distanceMatrix must be a non-empty number array');
     }
-
-    if (!Array.isArray(distanceMatrix) || distanceMatrix.length === 0) {
-      throw Object.assign(new Error('distanceMatrix must be a non-empty number array'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!Number.isInteger(numPoints) || numPoints < 2) {
-      throw Object.assign(new Error('numPoints must be an integer >= 2'), { name: 'ValidationError' }) as ValidationError;
+    if (!Number.isInteger(numPoints) || numPoints < 1) {
+      throw validationError('numPoints must be a positive integer');
     }
     if (distanceMatrix.length !== numPoints * numPoints) {
-      throw Object.assign(new Error('distanceMatrix length must equal numPoints^2'), { name: 'ValidationError' }) as ValidationError;
+      throw validationError('distanceMatrix length must equal numPoints^2');
     }
-    if (!Number.isInteger(maxDim) || maxDim < 0) {
-      throw Object.assign(new Error('maxDim must be a non-negative integer'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!(threshold >= 0)) {
-      throw Object.assign(new Error('threshold must be non-negative or Infinity'), { name: 'ValidationError' }) as ValidationError;
-    }
-    if (!Number.isInteger(modulus) || modulus < 2) {
-      throw Object.assign(new Error('modulus must be a prime integer >= 2'), { name: 'ValidationError' }) as ValidationError;
-    }
-    const dims = validateRepresentativeDims(representativeDims, maxDim);
-
-    const matrixVector = new (this.module as any).VectorDouble();
-    const dimsVector = new (this.module as any).VectorInt();
-    try {
-      for (const value of distanceMatrix) {
-        matrixVector.push_back(value);
-      }
-      for (const value of dims) {
-        dimsVector.push_back(value);
-      }
-      const raw = this.module.computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(
-        matrixVector,
-        numPoints,
-        maxDim,
-        threshold,
-        modulus,
-        dimsVector
-      );
-      return shapeRipserRepresentatives(raw);
-    } catch (error: any) {
-      throw new Error(
-        `Ripser representative cycles from distance matrix failed: ${error?.message || error}`
-      );
-    } finally {
-      matrixVector.delete();
-      dimsVector.delete();
-    }
+    validateRipsDegree(maxDim, threshold, modulus);
+    const { kind, mask } = representativeRequest(options, maxDim);
+    return this.callFlat('Rips persistence with representatives from distance matrix failed', () =>
+      representativesOf(
+        module.ripsRepresentativesFromDistanceMatrixFlat(
+          distanceMatrix, numPoints, maxDim, threshold, modulus, kind === 'cocycles' ? 1 : 0, mask
+        ),
+        kind
+      )
+    );
   }
 
 
   /**
-   * Compute Betti curve - Betti numbers as a function of filtration value
+   * Betti curves: for every dimension d from 0 to the top dimension of the
+   * complex, the Betti number at each grid value t (the number of d-classes
+   * born at or before t and dying after it). One persistence computation of
+   * the whole complex, then each curve is read off the sorted births and
+   * deaths by binary search: O((pairs + grid) log pairs). The complex is
+   * validated as by `computePersistence`; the grid may be in any order.
    *
-   * @param simplices - Simplicial complex simplices
-   * @param filtrationValues - Array of filtration values at which to compute Betti numbers
-   * @param coeffField - Coefficient field (default: 2)
-   * @returns Array of Betti number vectors, one per filtration value
+   * @param complex The complex, `{ vertices, offsets, filtrations }`.
+   * @param filtrationValues The grid (a plain array or a Float64Array; no NaN).
+   * @param coeffField Prime coefficient field in [2, 46337] (default 2)
+   * @returns One Uint32Array per dimension, `curves[d][i]` the Betti number
+   *   of dimension d at `filtrationValues[i]` (views on one buffer).
    */
   computeBettiCurve(
-    simplices: Simplex[],
-    filtrationValues: number[],
+    complex: ComplexLike,
+    filtrationValues: number[] | Float64Array,
     coeffField: number = 2
-  ): number[][] {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    if (simplices.length === 0) {
+  ): Uint32Array[] {
+    const module = this.flatModule();
+    validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
+    requireNoNaN(filtrationValues, 'filtrationValues');
+    const flat = flatInput(complex, 'complex');
+    if (flat.filtrations.length === 0) {
       throw new Error('Cannot compute Betti curve from empty simplicial complex');
     }
-
     if (filtrationValues.length === 0) {
       throw new Error('Must provide at least one filtration value');
     }
-
-    let vectorSimplices: any = null;
-    let vectorFiltrationValues: any = null;
-
-    try {
-      // Convert simplices to WASM vector
-      vectorSimplices = this.buildVectorSimplexData(simplices);
-
-      // Convert filtration values to WASM vector
-      vectorFiltrationValues = new (this.module as any).VectorDouble();
-      for (const fv of filtrationValues) {
-        vectorFiltrationValues.push_back(fv);
-      }
-
-      // Compute Betti curve (now returns JavaScript array directly)
-      const result: number[][] = this.module.computeBettiCurve(
-        vectorSimplices,
-        vectorFiltrationValues,
-        coeffField
-      );
-
-      return result;
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Betti curve computation failed: ${err.message}`);
-    } finally {
-      if (vectorSimplices) vectorSimplices.delete();
-      if (vectorFiltrationValues) vectorFiltrationValues.delete();
-    }
+    const curves: Uint32Array = this.callFlat('Betti curve computation failed', () =>
+      module.bettiCurveFlat(flat.vertices, flat.offsets, flat.filtrations, filtrationValues, coeffField)
+    );
+    const g = filtrationValues.length;
+    const out: Uint32Array[] = [];
+    for (let at = 0; at < curves.length; at += g) out.push(curves.subarray(at, at + g));
+    return out;
   }
 
   /**
@@ -2628,74 +1917,51 @@ export class GudhiPersistentCohomology {
    *
    * Persistence landscapes are functional representations of persistence diagrams.
    * The k-th landscape function is formed by taking the k-th largest value among
-   * all "tent functions" at each point.
+   * all "tent functions" at each point: `lambda_k(t)` is the k-th largest of
+   * `max(0, min(t - birth, death - t))` over the finite pairs, counted with
+   * multiplicity (0 when fewer than k pairs hold t strictly inside their
+   * interval). Essential pairs and the dimension play no part.
    *
-   * @param pairs - Persistence pairs
+   * The pairs cross into the module once, as one Float64Array of the pairs
+   * that carry a tent (src/geom/landscape.hpp): the evaluation points are
+   * sorted once (when they are not in ascending order already), each pair's
+   * tent is laid on the run of points inside its interval, found by binary
+   * search, and every point keeps its k largest tents (levels up to 16;
+   * higher levels select the k-th largest during one sweep of the points).
+   * Every value is one tent evaluated as `min(t - birth, death - t)`, so the
+   * result does not depend on how the work is ordered.
+   *
+   * @param diagram - Persistence pairs: a Float64Array [dimension, birth, death] * m or PersistencePair[]
    * @param level - Landscape level (1 = first/largest landscape, 2 = second, etc.)
-   * @param evaluationPoints - Points at which to evaluate the landscape function
-   * @returns Array of landscape function values at evaluation points
+   * @param evaluationPoints - Points at which to evaluate the landscape function (finite, any order; not modified)
+   * @returns Array of landscape function values at evaluation points, in their order
    */
   computePersistenceLandscape(
-    pairs: PersistencePair[],
+    diagram: Diagram,
     level: number,
     evaluationPoints: number[]
   ): number[] {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
+    const module = this.flatModule();
+    const flat = requireDiagramShape(diagram, 'pairs');
 
-    if (level < 1) {
+    if (!Number.isSafeInteger(level) || level < 1 || level > 2147483647) {
       throw new Error(`Landscape level must be at least 1 (levels are 1-indexed; 1 is the first/largest landscape), got ${level}`);
     }
+    requireFiniteNumbers(evaluationPoints, 'evaluationPoints');
+    const { bd, n } = tentPairs(diagram, flat);
 
     if (evaluationPoints.length === 0) {
       throw new Error('Must provide at least one evaluation point');
     }
-
-    let vectorPairs: any = null;
-    let vectorEvalPoints: any = null;
-    let resultVector: any = null;
-
-    try {
-      // Convert pairs to WASM vector
-      vectorPairs = new (this.module as any).VectorPersistencePair();
-      for (const pair of pairs) {
-        vectorPairs.push_back({
-          dimension: pair.dimension,
-          birth: pair.birth,
-          death: pair.death
-        });
-      }
-
-      // Convert evaluation points to WASM vector
-      vectorEvalPoints = new (this.module as any).VectorDouble();
-      for (const x of evaluationPoints) {
-        vectorEvalPoints.push_back(x);
-      }
-
-      // Compute landscape
-      resultVector = this.module.computePersistenceLandscape(
-        vectorPairs,
-        level,
-        vectorEvalPoints
-      );
-
-      // Convert result back to JavaScript
-      const result: number[] = [];
-      for (let i = 0; i < resultVector.size(); i++) {
-        result.push(resultVector.get(i));
-      }
-
-      return result;
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Persistence landscape computation failed: ${err.message}`);
-    } finally {
-      if (vectorPairs) vectorPairs.delete();
-      if (vectorEvalPoints) vectorEvalPoints.delete();
-      if (resultVector) resultVector.delete();
+    // The points were read with for...of before: an array-like that is not
+    // iterable is still refused, with the message that loop gave.
+    if (typeof (evaluationPoints as unknown as Iterable<number>)[Symbol.iterator] !== 'function') {
+      throw new Error('Persistence landscape computation failed: evaluationPoints is not iterable');
     }
+    const values: Float64Array = this.callFlat('Persistence landscape computation failed', () =>
+      module.persistenceLandscapeFlat(bd.subarray(0, 2 * n), level, evaluationPoints)
+    );
+    return Array.from(values);
   }
 
   /**
@@ -2710,7 +1976,7 @@ export class GudhiPersistentCohomology {
    * 3. For each persistence pair, computes its weighted Gaussian contribution to each pixel
    * 4. Returns flattened image array (can be reshaped to 2D)
    *
-   * @param pairs - Persistence pairs
+   * @param diagram - Persistence pairs: a Float64Array [dimension, birth, death] * m or PersistencePair[]
    * @param resolution - Image resolution as [width, height] or single number for square
    * @param bounds - Grid bounds as {birthMin, birthMax, persMin, persMax} or 'auto'
    * @param sigma - Gaussian kernel bandwidth (default: 0.1)
@@ -2718,7 +1984,7 @@ export class GudhiPersistentCohomology {
    * @returns Object with {image: number[], width: number, height: number, bounds}
    */
   computePersistenceImage(
-    pairs: PersistencePair[],
+    diagram: Diagram,
     resolution: number | [number, number],
     bounds: 'auto' | { birthMin: number; birthMax: number; persMin: number; persMax: number },
     sigma: number = 0.1,
@@ -2727,10 +1993,12 @@ export class GudhiPersistentCohomology {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
+    const pairs = pairList(diagram, 'pairs');
 
     if (pairs.length === 0) {
       throw new Error('Cannot compute persistence image from empty persistence pairs');
     }
+    validateRepresentationPairs(pairs);
 
     // Parse resolution
     let resolutionX: number;
@@ -2742,8 +2010,9 @@ export class GudhiPersistentCohomology {
       [resolutionX, resolutionY] = resolution;
     }
 
-    if (resolutionX <= 0 || resolutionY <= 0) {
-      throw new Error('Resolution must be positive');
+    if (!Number.isSafeInteger(resolutionX) || !Number.isSafeInteger(resolutionY) ||
+        resolutionX <= 0 || resolutionY <= 0 || resolutionX * resolutionY > 2147483647) {
+      throw new Error('Resolution must be positive integers with at most 2147483647 pixels');
     }
 
     // Calculate bounds if 'auto'
@@ -2753,6 +2022,9 @@ export class GudhiPersistentCohomology {
     let persMax: number;
 
     if (bounds === 'auto') {
+      if (!pairs.some(pair => Number.isFinite(pair.death))) {
+        throw new Error('Automatic image bounds require a finite persistence pair; supply explicit bounds for essential-only diagrams');
+      }
       // Calculate bounds from data
       birthMin = Infinity;
       birthMax = -Infinity;
@@ -2799,8 +2071,15 @@ export class GudhiPersistentCohomology {
       persMax = bounds.persMax;
     }
 
-    if (sigma <= 0) {
-      throw new Error('Sigma must be positive');
+    if (![birthMin, birthMax, persMin, persMax].every(Number.isFinite) ||
+        birthMax <= birthMin || persMax <= persMin) {
+      throw new Error('Image bounds must be finite with birthMax > birthMin and persMax > persMin');
+    }
+    if (!Number.isFinite(sigma) || sigma <= 0) {
+      throw new Error('Sigma must be positive and finite');
+    }
+    if (!Number.isFinite(weightPower)) {
+      throw new Error('weightPower must be finite');
     }
 
     let vectorPairs: any = null;
@@ -2837,8 +2116,8 @@ export class GudhiPersistentCohomology {
       };
 
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Persistence image computation failed: ${err.message}`);
+      const message = this.describeError(error);
+      throw new Error(`Persistence image computation failed: ${message}`);
     } finally {
       if (vectorPairs) vectorPairs.delete();
     }
@@ -2849,11 +2128,29 @@ export class GudhiPersistentCohomology {
   // ===========================================================================
 
   /**
-   * Compute zigzag persistence from a sequence of insert/remove operations
+   * Zigzag persistence of a sequence of insertions and removals of cells.
    *
    * Zigzag persistence extends standard persistent homology by allowing both
    * insertions AND removals of simplices. This enables tracking topological
    * features in time-varying data where the complex can both grow and shrink.
+   *
+   * Computed by the FastZigzag conversion of Dey and Hou, "Fast Computation of
+   * Zigzag Persistence", ESA 2022 (arXiv:2204.11080): the zigzag becomes one
+   * ordinary filtration of the cone over a non-repetitive copy of it, which is
+   * reduced over Z/2 (persistent cohomology with clearing,
+   * src/geom/twist_persistence.hpp) and read back as zigzag intervals; see
+   * `src/geom/zigzag_fast.hpp` and `docs/ZIGZAG_BACKEND.md`. Bars are indexed
+   * by operation number: the class exists after operation `birth_index` and
+   * no longer after operation `death_index`; `death_index` is -1 for a class
+   * alive after the last operation. Z/2 only. Representative cycles are not
+   * available. The bars are in no particular order.
+   *
+   * The operations must describe a zigzag of cell complexes, or the call is
+   * refused with a message naming the operation: every face of an inserted
+   * cell is in the complex at that moment and has one dimension less; a
+   * vertex has no face, an edge two; a cell is not inserted while it is in
+   * the complex, nor removed while it is not or while a coface of it is.
+   * (Before 2026-10-05 such input was read some way rather than refused.)
    *
    * @param operations - Array of ZigzagOperation objects describing the sequence
    * @returns ZigzagPersistenceResult with bars indexed by operation number
@@ -2874,57 +2171,28 @@ export class GudhiPersistentCohomology {
    * ```
    */
   computeZigzagPersistence(operations: ZigzagOperation[]): ZigzagPersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+    const module = this.flatModule();
     validateZigzagOperations(operations);
-
-    let vectorOps: any = null;
-
-    try {
-      // Convert operations to flat array format
-      const flatOps = operationsToFlat(operations);
-
-      // Create WASM vector
-      vectorOps = new (this.module as any).VectorDouble();
-      for (const val of flatOps) {
-        vectorOps.push_back(val);
-      }
-
-      // Call WASM function
-      const barsArray = this.module.computeZigzagPersistenceFromFlat(vectorOps);
-
-      // Convert result to typed array
-      const bars: ZigzagBar[] = [];
-      for (let i = 0; i < barsArray.length; i++) {
-        const bar = barsArray[i];
-        bars.push({
-          dimension: bar.dimension,
-          birth_index: bar.birth,
-          death_index: bar.death
-        });
-      }
-
-      return {
-        bars,
-        numOperations: operations.length
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Zigzag persistence computation failed: ${err.message}`);
-    } finally {
-      if (vectorOps) vectorOps.delete();
+    const flat = zigzagRecords(operations);
+    const raw: Float64Array = this.callFlat('Zigzag persistence computation failed', () =>
+      module.computeZigzagPersistenceFromFlat(flat)
+    );
+    const bars: ZigzagBar[] = [];
+    for (let i = 0; i < raw.length; i += 3) {
+      bars.push({ dimension: raw[i]!, birth_index: raw[i + 1]!, death_index: raw[i + 2]! });
     }
+    return { bars, numOperations: operations.length };
   }
 
   /**
-   * Compute filtered zigzag persistence from a sequence of operations
-   *
-   * Similar to computeZigzagPersistence but uses filtration values instead of
-   * operation indices. Filtration values must be monotonous (always increasing
-   * or always decreasing).
+   * Filtered zigzag persistence: the bars of {@link computeZigzagPersistence}
+   * with each endpoint replaced by the filtration value the caller gave the
+   * operation (copied through, never arithmetic on it), `Infinity` for a bar
+   * alive after the last operation. The filtration values must be monotone
+   * (all non-decreasing or all non-increasing; on non-increasing values the
+   * endpoints are swapped so that birth <= death) and not NaN, or the call is
+   * refused. A bar between two operations of one value has length zero and is
+   * dropped.
    *
    * @param operations - Array of ZigzagOperation objects with filtration values
    * @returns FilteredZigzagPersistenceResult with bars indexed by filtration value
@@ -2945,153 +2213,17 @@ export class GudhiPersistentCohomology {
    * ```
    */
   computeFilteredZigzagPersistence(operations: ZigzagOperation[]): FilteredZigzagPersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+    const module = this.flatModule();
     validateZigzagOperations(operations);
-
-    let vectorOps: any = null;
-
-    try {
-      // Convert operations to flat array format
-      const flatOps = operationsToFlat(operations);
-
-      // Create WASM vector
-      vectorOps = new (this.module as any).VectorDouble();
-      for (const val of flatOps) {
-        vectorOps.push_back(val);
-      }
-
-      // Call WASM function
-      const barsArray = this.module.computeFilteredZigzagPersistenceFromFlat(vectorOps);
-
-      // Convert result to typed array
-      const bars: FilteredZigzagBar[] = [];
-      for (let i = 0; i < barsArray.length; i++) {
-        const bar = barsArray[i];
-        bars.push({
-          dimension: bar.dimension,
-          birth_value: bar.birth,
-          death_value: bar.death
-        });
-      }
-
-      return {
-        bars,
-        numOperations: operations.length
-      };
-
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
-    } finally {
-      if (vectorOps) vectorOps.delete();
+    const flat = zigzagRecords(operations);
+    const raw: Float64Array = this.callFlat('Filtered zigzag persistence computation failed', () =>
+      module.computeFilteredZigzagPersistenceFromFlat(flat)
+    );
+    const bars: FilteredZigzagBar[] = [];
+    for (let i = 0; i < raw.length; i += 3) {
+      bars.push({ dimension: raw[i]!, birth_value: raw[i + 1]!, death_value: raw[i + 2]! });
     }
-  }
-
-  /**
-   * Marshal zigzag operations and call one of the four flat zigzag bridges.
-   * Shared by the shipped GUDHI path and the fast conversion path so the two
-   * cannot drift apart in validation, marshalling or cleanup.
-   */
-  private callZigzagBridge(operations: ZigzagOperation[], entryPoint: string): any {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
-    validateZigzagOperations(operations);
-
-    let vectorOps: any = null;
-    try {
-      const flatOps = operationsToFlat(operations);
-      vectorOps = new (this.module as any).VectorDouble();
-      for (const val of flatOps) {
-        vectorOps.push_back(val);
-      }
-      return (this.module as any)[entryPoint](vectorOps);
-    } finally {
-      if (vectorOps) vectorOps.delete();
-    }
-  }
-
-  /**
-   * Compute zigzag persistence through the FastZigzag conversion.
-   *
-   * Same input contract and same output shape as
-   * {@link computeZigzagPersistence}: bars are indexed by operation number and
-   * `death_index < 0` marks an essential bar. A different algorithm produces
-   * them. The zigzag is converted to a single ordinary filtration -- the cone
-   * over a non-repetitive copy of it, in the sense of Dey and Hou, "Fast
-   * Computation of Zigzag Persistence", ESA 2022 (arXiv:2204.11080) -- which
-   * is then reduced over Z/2 and read back. See `src/geom/zigzag_fast.hpp` for
-   * the conversion and the read-back rule, and `docs/ZIGZAG_BACKEND.md` for
-   * the measurements.
-   *
-   * Z/2 only, like the shipped path. Representative cycles are not available
-   * on this path.
-   *
-   * @param operations - Array of ZigzagOperation objects describing the sequence
-   * @returns ZigzagPersistenceResult with bars indexed by operation number
-   *
-   * @example
-   * ```typescript
-   * const result = gudhi.computeZigzagPersistenceFast(ops);
-   * console.log(result.bars);  // [{dimension: 0, birth_index: 0, death_index: 2}, ...]
-   * ```
-   */
-  computeZigzagPersistenceFast(operations: ZigzagOperation[]): ZigzagPersistenceResult {
-    try {
-      const barsArray = this.callZigzagBridge(operations, 'computeZigzagPersistenceFastFromFlat');
-      const bars: ZigzagBar[] = [];
-      for (let i = 0; i < barsArray.length; i++) {
-        const bar = barsArray[i];
-        bars.push({
-          dimension: bar.dimension,
-          birth_index: bar.birth,
-          death_index: bar.death
-        });
-      }
-      return { bars, numOperations: operations.length };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Zigzag persistence computation failed: ${err.message}`);
-    }
-  }
-
-  /**
-   * Filtered form of {@link computeZigzagPersistenceFast}.
-   *
-   * Same input contract and same output shape as
-   * {@link computeFilteredZigzagPersistence}: endpoints are the filtration
-   * values the caller supplied, copied through without arithmetic,
-   * `Infinity` for an essential bar, and zero-length bars dropped.
-   *
-   * @param operations - Array of ZigzagOperation objects with filtration values
-   * @returns FilteredZigzagPersistenceResult with bars indexed by filtration value
-   */
-  computeFilteredZigzagPersistenceFast(
-    operations: ZigzagOperation[]
-  ): FilteredZigzagPersistenceResult {
-    try {
-      const barsArray = this.callZigzagBridge(
-        operations,
-        'computeFilteredZigzagPersistenceFastFromFlat'
-      );
-      const bars: FilteredZigzagBar[] = [];
-      for (let i = 0; i < barsArray.length; i++) {
-        const bar = barsArray[i];
-        bars.push({
-          dimension: bar.dimension,
-          birth_value: bar.birth,
-          death_value: bar.death
-        });
-      }
-      return { bars, numOperations: operations.length };
-    } catch (error) {
-      const err = error as Error;
-      throw new Error(`Filtered zigzag persistence computation failed: ${err.message}`);
-    }
+    return { bars, numOperations: operations.length };
   }
 
   // ===========================================================================
@@ -3099,311 +2231,152 @@ export class GudhiPersistentCohomology {
   // ===========================================================================
 
   /**
-   * Compute cubical complex from a multi-dimensional grid.
+   * Every cell of the cubical complex of a grid, T-construction (each value
+   * on a top-dimensional cell; every lower cell at the smallest value of the
+   * top cells containing it, smallest in the IEEE total order, so -0 where
+   * those carry both -0 and +0), as typed arrays, by the Rust core, in bitmap
+   * order (value with -0 equal to +0, then dimension, then bitmap position):
+   * the cells, values and order of GUDHI's `Bitmap_cubical_complex`, which
+   * uses the same numbering, except that GUDHI could leave +0 on such a cell.
    *
    * `dimensions[0]` is the FASTEST-VARYING axis of `data`, so a row-major
    * image (x fastest) is `[width, height]` and a row-major volume is
    * `[width, height, depth]`. This is GUDHI's bitmap convention: see
    * gudhi/Bitmap_cubical_complex_base.h:564-576 (`set_up_containers` leaves
-   * `multipliers[0] == 1`).
+   * `multipliers[0] == 1`). Cell ids are positions in GUDHI's bitmap (see
+   * `CubicalCells`).
    *
    * @param dimensions - Grid extents, fastest-varying axis first (e.g.
    *                     [width, height] for a row-major 2D image)
-   * @param data - Flat array of filtration values in row-major order
-   * @returns CubicalComplexResult with cells and filtration values
+   * @param data - Filtration values in row-major order (a plain array or a Float64Array)
+   * @returns `{ shape, cells, dimensions, filtrations }`
    *
    * @example
    * ```typescript
-   * // 3x3 grid
-   * const result = gudhi.computeCubicalComplex([3, 3], [
+   * // 3x3 grid: 49 cells
+   * const { cells, dimensions, filtrations } = gudhi.computeCubicalComplex([3, 3], [
    *   0, 1, 2,
    *   3, 4, 5,
    *   6, 7, 8
    * ]);
    * ```
    */
-  computeCubicalComplex(dimensions: number[], data: number[]): CubicalComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  computeCubicalComplex(dimensions: number[], data: number[] | Float64Array): CubicalCells {
+    const module = this.flatModule();
     validateCubicalInput(dimensions, data);
-
-    const vectorDims = new (this.module as any).VectorUnsigned();
-    const vectorData = new (this.module as any).VectorDouble();
-
-    try {
-      for (const d of dimensions) {
-        vectorDims.push_back(d);
-      }
-      for (const v of data) {
-        vectorData.push_back(v);
-      }
-
-      const result = this.module.computeCubicalComplex(vectorDims, vectorData);
-
-      const simplices = this.convertVectorSimplexData(result);
-
-      result.delete();
-
-      return {
-        simplices,
-        dimensions: [...dimensions],
-        totalCells: simplices.length
-      };
-    } finally {
-      vectorDims.delete();
-      vectorData.delete();
-    }
+    const raw = this.callFlat('Cubical complex computation failed', () => module.cubicalComplexFlat(dimensions, data));
+    return { shape: [...dimensions], cells: raw.cells, dimensions: raw.dimensions, filtrations: raw.filtrations };
   }
 
   /**
-   * Compute cubical complex from 2D image/grid data.
-   * Convenience method for images, heatmaps, etc.
+   * The cubical complex of a 2D image: `computeCubicalComplex([width, height], imageData)`.
    *
-   * @param imageData - Flat array of pixel/filtration values (row-major)
+   * @param imageData - Pixel values (row-major, x fastest), a plain array or a Float64Array
    * @param width - Image width (columns)
    * @param height - Image height (rows)
-   * @returns CubicalComplexResult
-   *
-   * @example
-   * ```typescript
-   * // 4x4 grayscale image
-   * const pixels = [0, 50, 100, 150, ...]; // 16 values
-   * const result = gudhi.computeCubicalComplex2D(pixels, 4, 4);
-   * ```
    */
-  computeCubicalComplex2D(imageData: number[], width: number, height: number): CubicalComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  computeCubicalComplex2D(imageData: number[] | Float64Array, width: number, height: number): CubicalCells {
+    const module = this.flatModule();
     validateCubicalInput([width, height], imageData);
-
-    const vectorData = new (this.module as any).VectorDouble();
-
-    try {
-      for (const v of imageData) {
-        vectorData.push_back(v);
-      }
-
-      const result = this.module.computeCubicalComplex2D(vectorData, width, height);
-
-      const simplices = this.convertVectorSimplexData(result);
-
-      result.delete();
-
-      return {
-        simplices,
-        // Bitmap axis order: fastest-varying first (see computeCubicalComplex).
-        dimensions: [width, height],
-        totalCells: simplices.length
-      };
-    } finally {
-      vectorData.delete();
-    }
+    const raw = this.callFlat('Cubical complex computation failed', () => module.cubicalComplexFlat([width, height], imageData));
+    // Bitmap axis order: fastest-varying first (see computeCubicalComplex).
+    return { shape: [width, height], cells: raw.cells, dimensions: raw.dimensions, filtrations: raw.filtrations };
   }
 
   /**
-   * Compute cubical complex from 3D volume data.
-   * Convenience method for medical imaging, voxel grids, etc.
+   * The cubical complex of a 3D volume: `computeCubicalComplex([width, height, depth], volumeData)`.
    *
-   * @param volumeData - Flat array of voxel values (row-major)
+   * @param volumeData - Voxel values (row-major, x fastest), a plain array or a Float64Array
    * @param width - Volume width
    * @param height - Volume height
    * @param depth - Volume depth
-   * @returns CubicalComplexResult
    */
   computeCubicalComplex3D(
-    volumeData: number[],
+    volumeData: number[] | Float64Array,
     width: number,
     height: number,
     depth: number
-  ): CubicalComplexResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  ): CubicalCells {
+    const module = this.flatModule();
     validateCubicalInput([width, height, depth], volumeData);
-
-    const vectorData = new (this.module as any).VectorDouble();
-
-    try {
-      for (const v of volumeData) {
-        vectorData.push_back(v);
-      }
-
-      const result = this.module.computeCubicalComplex3D(vectorData, width, height, depth);
-
-      const simplices = this.convertVectorSimplexData(result);
-
-      result.delete();
-
-      return {
-        simplices,
-        // Bitmap axis order: fastest-varying first (see computeCubicalComplex).
-        dimensions: [width, height, depth],
-        totalCells: simplices.length
-      };
-    } finally {
-      vectorData.delete();
-    }
+    const raw = this.callFlat('Cubical complex computation failed', () =>
+      module.cubicalComplexFlat([width, height, depth], volumeData)
+    );
+    return { shape: [width, height, depth], cells: raw.cells, dimensions: raw.dimensions, filtrations: raw.filtrations };
   }
 
   /**
-   * Compute persistent homology directly on a cubical complex.
-   * Unlike computePersistence (which requires simplicial input), this works
-   * natively on grid/image data.
+   * Persistent homology of a grid, T-construction: each value sits on a
+   * top-dimensional cell (pixel, voxel) and every lower cell enters at the
+   * smallest value among its cofaces (what GUDHI calls `top_dimensional_cells`).
    *
    * `dimensions[0]` is the fastest-varying axis of `data`: [width, height] for
-   * a row-major image, [width, height, depth] for a row-major volume.
+   * a row-major image, [width, height, depth] for a row-major volume. 2D and 3D
+   * grids run the Rust core (union-find with Alexander duality; H1 of volumes
+   * by a cohomology reduction over Z/coeffField); any other number of axes
+   * (at most 16) runs the reducer of src/geom/twist_persistence.hpp over the
+   * Rust core's cells (the cubical boundary with its signs, over
+   * Z/coeffField). The diagram is GUDHI's bitmap complex's in every case (its
+   * test oracle), up to the sign of a zero on input holding both -0 and +0;
+   * within a dimension the pairs are in the engine's order. In 2D the field
+   * does not change the diagram.
    *
    * @param dimensions - Grid extents, fastest-varying axis first
-   * @param data - Flat array of filtration values (row-major)
-   * @param coeffField - Coefficient field (default: 2 for Z/2Z)
-   * @returns PersistenceResult
+   * @param data - Filtration values (row-major), a plain array or a Float64Array
+   * @param coeffField - Prime coefficient field in [2, 46337] (default 2)
+   *
+   * @returns Pairs as a Float64Array `[dimension, birth, death] * m`.
    *
    * @example
    * ```typescript
-   * const result = gudhi.computeCubicalPersistence([5, 5], imagePixels);
-   * console.log(result.pairs); // [{dimension: 0, birth: 0, death: 100}, ...]
+   * const pairs = gudhi.computeCubicalPersistence([5, 5], imagePixels);
+   * console.log(materialize(pairs)); // [{dimension: 0, birth: 0, death: Infinity}, ...]
    * ```
    */
-  computeCubicalPersistence(dimensions: number[], data: number[], coeffField: number = 2): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  computeCubicalPersistence(
+    dimensions: number[],
+    data: number[] | Float64Array,
+    coeffField: number = 2
+  ): Float64Array {
+    const module = this.flatModule();
+    validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
     validateCubicalInput(dimensions, data);
-
-    const vectorDims = new (this.module as any).VectorUnsigned();
-    const vectorData = new (this.module as any).VectorDouble();
-
-    try {
-      for (const d of dimensions) {
-        vectorDims.push_back(d);
-      }
-      for (const v of data) {
-        vectorData.push_back(v);
-      }
-
-      const pairsVector = this.module.computeCubicalPersistence(vectorDims, vectorData, coeffField);
-
-      const pairs: PersistencePair[] = [];
-      for (let i = 0; i < pairsVector.size(); i++) {
-        const pair = pairsVector.get(i);
-        pairs.push({
-          dimension: pair.dimension,
-          birth: pair.birth,
-          death: pair.death
-        });
-      }
-
-      pairsVector.delete();
-
-      // Analyze results
-      const pairsByDimension: Record<number, number> = {};
-      let essentialCount = 0;
-
-      pairs.forEach(pair => {
-        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-        if (pair.death === Infinity) {
-          essentialCount++;
-        }
-      });
-
-      // reduce, not Math.max(...spread): spreading overflows the call stack
-      // once diagrams reach ~100k+ pairs
-      const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
-
-      return {
-        pairs,
-        dimension,
-        pairsByDimension,
-        essentialCount
-      };
-    } finally {
-      vectorDims.delete();
-      vectorData.delete();
-    }
+    return this.callFlat('Cubical persistence failed', () =>
+      module.cubicalPersistenceFlat(dimensions, data, coeffField)
+    );
   }
 
   /**
-   * Compute persistent homology on a 2D image/grid.
-   * Convenience method that combines cubical complex construction with persistence.
+   * Persistent homology of a 2D image, T-construction: `computeCubicalPersistence([width, height], imageData)`.
    *
    * `imageData` is row-major (x fastest). Each of the `width * height` values
-   * is the filtration value of a top-dimensional pixel; lower cells enter at
-   * the minimum over their cofaces (T-construction). For values attached to
-   * grid vertices instead, use `computeCubicalPersistenceFromVertices2D`.
+   * is the filtration value of a pixel; lower cells enter at the minimum over
+   * their cofaces. A 2D diagram does not depend on the coefficient field, so
+   * there is none to choose. For values attached to grid vertices instead,
+   * use `computeCubicalPersistenceFromVertices2D`.
    *
-   * @param imageData - Flat array of pixel/filtration values (row-major)
+   * @param imageData - Pixel values (row-major), a plain array or a Float64Array
    * @param width - Image width (columns; the fastest-varying axis)
    * @param height - Image height (rows)
-   * @param coeffField - Coefficient field (default: 2)
-   * @returns PersistenceResult
    */
-  computeCubicalPersistence2D(imageData: number[], width: number, height: number, coeffField: number = 2): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  computeCubicalPersistence2D(
+    imageData: number[] | Float64Array,
+    width: number,
+    height: number
+  ): Float64Array {
+    const module = this.flatModule();
     validateCubicalInput([width, height], imageData);
-
-    const vectorData = new (this.module as any).VectorDouble();
-
-    try {
-      for (const v of imageData) {
-        vectorData.push_back(v);
-      }
-
-      const pairsVector = this.module.computeCubicalPersistence2D(vectorData, width, height, coeffField);
-
-      const pairs: PersistencePair[] = [];
-      for (let i = 0; i < pairsVector.size(); i++) {
-        const pair = pairsVector.get(i);
-        pairs.push({
-          dimension: pair.dimension,
-          birth: pair.birth,
-          death: pair.death
-        });
-      }
-
-      pairsVector.delete();
-
-      const pairsByDimension: Record<number, number> = {};
-      let essentialCount = 0;
-
-      pairs.forEach(pair => {
-        pairsByDimension[pair.dimension] = (pairsByDimension[pair.dimension] || 0) + 1;
-        if (pair.death === Infinity) {
-          essentialCount++;
-        }
-      });
-
-      // reduce, not Math.max(...spread): spreading overflows the call stack
-      // once diagrams reach ~100k+ pairs
-      const dimension = pairs.reduce((max, p) => (p.dimension > max ? p.dimension : max), 0);
-
-      return {
-        pairs,
-        dimension,
-        pairsByDimension,
-        essentialCount
-      };
-    } finally {
-      vectorData.delete();
-    }
+    return this.callFlat('Cubical persistence failed', () =>
+      module.cubicalPersistenceFlat([width, height], imageData, 2)
+    );
   }
 
   /**
-   * Compute ordinary persistence of a 2D vertex lower-star (V-filtration).
-   *
-   * This differs from `computeCubicalPersistence2D`: here each input value is
-   * attached to a grid vertex and every cell enters at the maximum value of
-   * its incident vertices. The implementation is an original C++17
-   * primal/planar-dual union-find algorithm over F_2. Zero-length intervals
-   * are omitted.
+   * Persistent homology of a 2D vertex lower star (V-construction): each
+   * value sits on a grid vertex and every cell enters at the largest value
+   * among its vertices. Computed by the Rust core (union-find on the primal
+   * grid for H0, on the planar dual for H1). Zero-length intervals are
+   * omitted; the diagram does not depend on the coefficient field.
    *
    * @param vertexData Row-major vertex values, with `width * height` entries
    * @param width Number of grid vertices per row
@@ -3413,21 +2386,12 @@ export class GudhiPersistentCohomology {
     vertexData: number[] | Float64Array,
     width: number,
     height: number
-  ): PersistenceResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-
+  ): Float64Array {
+    const module = this.flatModule();
     validateCubicalInput([width, height], vertexData);
-    const typedData = vertexData instanceof Float64Array
-      ? vertexData
-      : Float64Array.from(vertexData);
-    const pairsVector = this.module.computeCubicalPersistenceFromVertices2D(
-      typedData,
-      width,
-      height
+    return this.callFlat('Cubical persistence failed', () =>
+      module.cubicalVertexPersistenceFlat(vertexData, width, height)
     );
-    return takePersistenceResult(pairsVector);
   }
 
 
@@ -3441,24 +2405,33 @@ export class GudhiPersistentCohomology {
    * complexes). Does not implement the general-q L1 LP or stable volumes.
    * Infinite-death pairs have no volume-optimal cycle and throw.
    *
-   * @param simplices Filtered simplices (vertices + filtration)
+   * The complex is typed arrays, as the builders return them (e.g.
+   * `computeWeightedAlphaComplex(points)` as it comes), or the same three
+   * arrays as number arrays; `flatten()` turns a `Simplex[]` into one. The
+   * engine orders and checks it itself (face-closed, values non-decreasing
+   * from face to coface, the first listing of a repeated vertex set kept).
+   * Only the matching pair's volume is built.
+   *
+   * @param complex The complex, `{ vertices, offsets, filtrations }`
    * @param ambientDim Ambient dimension n (homology dimension is n − 1)
    * @param birth Target birth filtration value
    * @param death Target death filtration value (must be finite)
+   * @returns One result as `VolumeOptimalCycles` typed arrays: the pair's
+   *   cycle, or the target echoed with `found[0] === 0`
+   *   (`materialize(result)[0]` is the `VolumeOptimalCycleResult`).
    */
   computeVolumeOptimalCycle(
-    simplices: Simplex[],
+    complex: ComplexLike,
     ambientDim: number,
     birth: number,
     death: number
-  ): VolumeOptimalCycleResult {
-    if (!this.isInitialized() || !this.module) {
-      throw new Error('Module not initialized. Call initialize() first.');
-    }
-    if (simplices.length === 0) {
+  ): VolumeOptimalCycles {
+    const module = this.flatModule();
+    const flat = flatInput(complex, 'complex');
+    if (flat.filtrations.length === 0) {
       throw new Error('Cannot compute volume-optimal cycle from empty complex');
     }
-    if (!Number.isFinite(ambientDim) || ambientDim < 1) {
+    if (!Number.isInteger(ambientDim) || ambientDim < 1 || ambientDim > 2147483647) {
       throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
     }
     if (!Number.isFinite(birth) || !Number.isFinite(death)) {
@@ -3466,67 +2439,688 @@ export class GudhiPersistentCohomology {
         'Volume-optimal cycles require finite birth and death (infinite-death pairs have no volume)'
       );
     }
-
-    let vectorSimplices: any = null;
-    let result: any = null;
-    try {
-      vectorSimplices = this.buildVectorSimplexData(simplices);
-      result = this.module.computeVolumeOptimalCycle(
-        vectorSimplices,
-        ambientDim | 0,
-        birth,
-        death
-      );
-      return takeVolumeOptimalCycleResult(result);
-    } catch (error) {
-      if (result && typeof result.delete === 'function') {
-        try { result.delete(); } catch (_) { /* ignore */ }
-      }
-      const err = error as Error;
-      throw new Error(`Volume-optimal cycle computation failed: ${err.message}`);
-    } finally {
-      if (vectorSimplices) vectorSimplices.delete();
-    }
+    return this.callFlat('Volume-optimal cycle computation failed', () =>
+      cyclesOf(module.volumeOptimalCycleFlat(flat.vertices, flat.offsets, flat.filtrations, ambientDim, birth, death))
+    );
   }
 
   /**
    * Experimental: all finite (ambientDim − 1) volume-optimal cycles from the
-   * merge-tree (Obayashi 2018 Algorithm 3). See computeVolumeOptimalCycle.
+   * merge-tree (Obayashi 2018 Algorithm 3), sorted by (birth, death), as
+   * `VolumeOptimalCycles` typed arrays (`materialize()` gives the
+   * `VolumeOptimalCycleResult[]`). Takes the complex as
+   * computeVolumeOptimalCycle does; an empty complex has no cycle.
    */
   computeVolumeOptimalCyclesMergeTree(
-    simplices: Simplex[],
+    complex: ComplexLike,
     ambientDim: number
-  ): VolumeOptimalCycleResult[] {
+  ): VolumeOptimalCycles {
+    const module = this.flatModule();
+    if (!Number.isInteger(ambientDim) || ambientDim < 1 || ambientDim > 2147483647) {
+      throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
+    }
+    const flat = flatInput(complex, 'complex');
+    if (flat.filtrations.length === 0) {
+      return {
+        dimension: ambientDim - 1,
+        method: 'merge_tree',
+        births: new Float64Array(0),
+        deaths: new Float64Array(0),
+        found: new Uint8Array(0),
+        volumeOffsets: Uint32Array.of(0),
+        volumeVertices: new Int32Array(0),
+        boundaryOffsets: Uint32Array.of(0),
+        boundaryVertices: new Int32Array(0),
+        cycleVertexOffsets: Uint32Array.of(0),
+        cycleVertices: new Int32Array(0)
+      };
+    }
+    return this.callFlat('Volume-optimal cycles (merge-tree) failed', () =>
+      cyclesOf(module.volumeOptimalCyclesFlat(flat.vertices, flat.offsets, flat.filtrations, ambientDim))
+    );
+  }
+
+  // ── Argument checks shared by the legacy and flat entry points ──────────
+  // Moved verbatim out of the legacy methods so both ABIs reject exactly the
+  // same input with exactly the same messages, in the same order.
+
+  private alphaArgs(
+    points: Point3D[] | Float64Array,
+    maxSquaredRadius: number | undefined
+  ): { coords: Float64Array; threshold: number } {
+    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
+      throw new Error(
+        `Max squared radius must be positive, got ${maxSquaredRadius}`
+      );
+    }
+
+    let coords: Float64Array;
+    if (points instanceof Float64Array) {
+      if (points.length % 4 !== 0) {
+        throw validationError(
+          `points length (${points.length}) must be a multiple of 4 (x, y, z, weight per point)`
+        );
+      }
+      requireFiniteNumbers(points, 'points');
+      coords = points;
+    } else {
+      requireFinitePoints(points);
+      coords = new Float64Array(4 * points.length);
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i]!;
+        coords[4 * i] = p.x;
+        coords[4 * i + 1] = p.y;
+        coords[4 * i + 2] = p.z;
+        coords[4 * i + 3] = p.weight;
+      }
+    }
+    // A non-positive threshold is the C++ side's "no bound" sentinel, so an
+    // omitted (or infinite) cutoff goes through as 0 — the same convention
+    // computeKFoldCoverComplex and computeEllipsoidRipsComplex use. A
+    // non-positive cutoff from the caller was rejected above, so 0 here can
+    // only mean "omitted".
+    const threshold =
+      maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
+        ? maxSquaredRadius
+        : 0;
+    return { coords, threshold };
+  }
+
+  private kFoldArgs(
+    points: ArrayLike<number>,
+    k: number,
+    maxSquaredRadius: number | undefined
+  ): number {
+    requireFiniteNumbers(points, 'points');
+
+    if (!Number.isInteger(k) || k < 1) {
+      throw new Error(`k must be a positive integer, got ${k}`);
+    }
+    if (points.length % 3 !== 0) {
+      throw new Error(
+        `Points array length (${points.length}) must be a multiple of 3 ` +
+        `(x, y, z per point). The k-fold cover complex takes unweighted ` +
+        `points; weighted multicover slices are not implemented.`
+      );
+    }
+    const numPoints = points.length / 3;
+    if (numPoints < k + 3) {
+      throw new Error(
+        `Need at least k + 3 points to build the order-k mosaic in 3D ` +
+        `(k=${k}, n=${numPoints})`
+      );
+    }
+    if (maxSquaredRadius !== undefined && !(maxSquaredRadius > 0)) {
+      throw new Error(
+        `Max squared radius must be positive, got ${maxSquaredRadius}`
+      );
+    }
+    // A non-positive threshold is the C++ side's "no bound" sentinel, so an
+    // omitted (or infinite) cutoff goes through as 0 — the same convention
+    // computeEllipsoidRipsComplex uses. A non-positive cutoff from the caller
+    // was rejected above, so 0 here can only mean "omitted".
+    return maxSquaredRadius !== undefined && Number.isFinite(maxSquaredRadius)
+      ? maxSquaredRadius
+      : 0;
+  }
+
+  private ripsArgs(
+    points: ArrayLike<number>,
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number
+  ): void {
+    requireFiniteNumbers(points, 'points');
+
+    if (!Number.isInteger(dimension) || dimension <= 0) {
+      throw new Error(`Dimension must be a positive integer, got ${dimension}`);
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    if (points.length === 0) {
+      throw new Error('Need at least 1 point for the Rips complex, got 0');
+    }
+
+    validateRipsCutoffs(maxEdgeLength, maxSimplexDimension);
+  }
+
+  private cechArgs(points: ArrayLike<number>, dimension: number, maxRadius: number): void {
+    requireFiniteNumbers(points, 'points');
+
+    // Check dimension first (matches C++ validation order)
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+
+    const numPoints = points.length / dimension;
+    if (numPoints < 2) {
+      throw new Error(`Need at least 2 points for Čech complex, got ${numPoints}`);
+    }
+
+    if (!(maxRadius > 0)) {
+      throw new Error(`Max radius must be positive, got ${maxRadius}`);
+    }
+  }
+
+  private delaunayCechArgs(
+    points: ArrayLike<number>,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number
+  ): void {
+    requireFiniteNumbers(points, 'points');
+    if (dimension <= 0) {
+      throw new Error(`Dimension must be positive, got ${dimension}`);
+    }
+    if (!Number.isInteger(dimension) || dimension > 3) {
+      throw new Error(
+        `Delaunay–Čech complex needs points in dimension 1, 2 or 3, got ${dimension} ` +
+        '(computeCechComplex takes any dimension)'
+      );
+    }
+    if (points.length % dimension !== 0) {
+      throw new Error(`Points array length (${points.length}) must be multiple of dimension (${dimension})`);
+    }
+    if (points.length === 0) {
+      throw new Error('Need at least 1 point for Delaunay–Čech complex, got 0');
+    }
+    if (!(maxRadius > 0)) {
+      throw new Error(`Max radius must be positive, got ${maxRadius}`);
+    }
+    if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0) {
+      throw new Error(`maxSimplexDimension must be a non-negative integer, got ${maxSimplexDimension}`);
+    }
+  }
+
+  private ellipsoidComplexArgs(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number,
+    maxFiltration: number | undefined
+  ): number {
+    requireFiniteNumbers(points, 'points');
+
+    const axesRatio = this.validateEllipsoidInput(
+      points,
+      dimension,
+      neighborhoodSize,
+      axesMode
+    );
+
+    if (maxSimplexDimension < 0) {
+      throw new Error(
+        `Max simplex dimension must be non-negative, got ${maxSimplexDimension}`
+      );
+    }
+
+    if (maxFiltration !== undefined && !(maxFiltration > 0)) {
+      throw new Error(`Max filtration must be positive, got ${maxFiltration}`);
+    }
+    return axesRatio;
+  }
+
+  private wingComplexArgs(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number,
+    maxSimplexDimension: number,
+    maxEps: number
+  ): number[] {
+    const normalsFlat = this.validateWingInput(points2d, q, theta, normalsOrK);
+    if (maxSimplexDimension < 0) {
+      throw new Error(`maxSimplexDimension must be non-negative, got ${maxSimplexDimension}`);
+    }
+    if (!(maxEps > 0) && maxEps !== Number.POSITIVE_INFINITY) {
+      throw new Error(`maxEps must be positive, got ${maxEps}`);
+    }
+    return normalsFlat;
+  }
+
+  private boxArgs(
+    points: number[],
+    dimension: number,
+    stepSize: number,
+    alpha: number,
+    maxSteps: number | undefined,
+    maxSimplexDimension: number
+  ): void {
+    if (dimension !== 2 && dimension !== 3) {
+      throw new Error(
+        `Box filtration supports dimension 2 and 3 only, got ${dimension}`
+      );
+    }
+    if (!Array.isArray(points) || points.length % dimension !== 0) {
+      throw new Error(
+        `Points array length (${points?.length}) must be a multiple of ` +
+        `dimension (${dimension})`
+      );
+    }
+    if (!points.every((c) => typeof c === 'number' && Number.isFinite(c))) {
+      throw new Error('All box filtration coordinates must be finite numbers');
+    }
+    if (!(stepSize > 0) || !Number.isFinite(stepSize)) {
+      throw new Error(`Step size must be a positive finite number, got ${stepSize}`);
+    }
+    if (!(alpha >= 0 && alpha <= 1)) {
+      throw new Error(`alpha must lie in [0, 1], got ${alpha}`);
+    }
+    if (maxSteps !== undefined && (!Number.isInteger(maxSteps) || maxSteps < 1)) {
+      throw new Error(`maxSteps must be a positive integer, got ${maxSteps}`);
+    }
+    if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0) {
+      throw new Error(
+        `maxSimplexDimension must be a non-negative integer, got ${maxSimplexDimension}`
+      );
+    }
+  }
+
+  // ── Typed-array plumbing ─────────────────────────────────────────────────
+  //
+  // Three shapes per builder, all on the same C++ (or Rust) builder:
+  //   compute*         one call; the complex comes back as typed arrays, with
+  //                    the builder's extras beside them.
+  //   compute*Pipeline build + persistence in ONE wasm call on the builder's
+  //                    own complex. The complex leaves wasm only with
+  //                    { withSimplices: true }.
+  //   build*Handle     the complex stays in wasm; persistence()/simplices() on
+  //                    demand; dispose() frees it.
+
+  private flatModule(): any {
     if (!this.isInitialized() || !this.module) {
       throw new Error('Module not initialized. Call initialize() first.');
     }
-    if (simplices.length === 0) {
-      return [];
-    }
-    if (!Number.isFinite(ambientDim) || ambientDim < 1) {
-      throw new Error(`ambientDim must be a positive integer, got ${ambientDim}`);
-    }
+    return this.module as any;
+  }
 
-    let vectorSimplices: any = null;
-    let resultsVector: any = null;
+  /** Run a flat call, mapping C++ errors to the legacy message prefixes. */
+  private callFlat<T>(prefix: string, run: () => T): T {
     try {
-      vectorSimplices = this.buildVectorSimplexData(simplices);
-      resultsVector = this.module.computeVolumeOptimalCyclesMergeTree(
-        vectorSimplices,
-        ambientDim | 0
-      );
-      const out: VolumeOptimalCycleResult[] = [];
-      for (let i = 0; i < resultsVector.size(); i++) {
-        out.push(takeVolumeOptimalCycleResult(resultsVector.get(i), /*own=*/false));
-      }
-      return out;
+      return run();
     } catch (error) {
-      const err = error as Error;
-      throw new Error(`Volume-optimal cycles (merge-tree) failed: ${err.message}`);
-    } finally {
-      if (vectorSimplices) vectorSimplices.delete();
-      if (resultsVector) resultsVector.delete();
+      const message = this.describeError(error);
+      if (message.startsWith(PERSISTENCE_STAGE_TAG)) {
+        throw new Error(
+          `Persistence computation failed: ${message.slice(PERSISTENCE_STAGE_TAG.length)}`
+        );
+      }
+      throw new Error(`${prefix}: ${message}`);
     }
+  }
+
+  private runFlat<E extends object>(
+    entry: FlatEntry,
+    args: unknown[],
+    shape: (raw: any) => E
+  ): ComplexResult<E> {
+    const module = this.flatModule();
+    return this.callFlat(entry.prefix, () => {
+      const raw = module[entry.flat](...args);
+      return Object.assign(flatOf(raw), shape(raw));
+    });
+  }
+
+  private runPipeline<E extends object>(
+    entry: FlatEntry,
+    args: unknown[],
+    shape: (raw: any) => E,
+    coeffField: number,
+    options: PipelineOptions
+  ): PipelineResult<E> {
+    const module = this.flatModule();
+    if (!isValidCoefficientField(coeffField, MAX_COEFF_FIELD)) {
+      // Two-call order: the builder's own errors (C++ ones included) come
+      // first, then the field check computePersistence would have made.
+      this.runFlat(entry, args, shape);
+      validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD);
+    }
+    const withSimplices = options.withSimplices ?? false;
+    const built = this.callFlat(entry.prefix, () => {
+      const raw = module[entry.pipeline](...args, coeffField, withSimplices);
+      const extras = shape(raw);
+      const complex = withSimplices ? Object.assign(flatOf(raw.simplices), extras) : null;
+      return { raw, extras, complex };
+    });
+    // Unprefixed, exactly like computePersistence's own check.
+    if (built.raw.empty) throw new Error('Cannot compute persistence from empty complex');
+    return { pairs: built.raw.pairs as Float64Array, complex: built.complex, extras: built.extras };
+  }
+
+  private runHandle<E extends object>(
+    entry: FlatEntry,
+    args: unknown[],
+    shape: (raw: any) => E
+  ): ComplexHandle<E> {
+    const module = this.flatModule();
+    return this.callFlat(entry.prefix, () => {
+      const raw = module[entry.handle](...args);
+      return new ComplexHandle<E>(
+        module as HandleModule,
+        { id: raw.id, numSimplices: raw.numSimplices, ...shape(raw) },
+        {
+          describe: (error) => this.describeError(error),
+          validateCoeffField: (coeffField) =>
+            validateCoefficientField(coeffField, 'coeffField', MAX_COEFF_FIELD)
+        }
+      );
+    });
+  }
+
+  /**
+   * `computeRipsComplex` + `computePersistence` in one wasm call, on the
+   * builder's own complex: the same pairs, in the same order, without the
+   * complex crossing the boundary (it is copied out only with
+   * `{ withSimplices: true }`).
+   */
+  computeRipsPipeline(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult {
+    this.flatModule();
+    this.ripsArgs(points, dimension, maxEdgeLength, maxSimplexDimension);
+    return this.runPipeline(
+      FLAT_ENTRIES.rips, [points, dimension, maxEdgeLength, maxSimplexDimension], noExtras,
+      coeffField, options
+    );
+  }
+
+  /** Build the `computeRipsComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done: the complex lives in the wasm heap, which the JS collector does not see. The documented order and the facets are computed on the first `persistence()` or `simplices()`. */
+  buildRipsComplexHandle(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxEdgeLength: number,
+    maxSimplexDimension: number = 3
+  ): ComplexHandle {
+    this.flatModule();
+    this.ripsArgs(points, dimension, maxEdgeLength, maxSimplexDimension);
+    return this.runHandle(FLAT_ENTRIES.rips, [points, dimension, maxEdgeLength, maxSimplexDimension], noExtras);
+  }
+
+  /** `computeWeightedAlphaComplex` + persistence in one wasm call, on the builder's own complex (the reducer runs in the builder's order, so the pairs are those of `computePersistence` on its output, possibly in another order). The complex is copied out only with `{ withSimplices: true }`. */
+  computeWeightedAlphaPipeline(
+    points: Point3D[] | Float64Array,
+    maxSquaredRadius?: number,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult {
+    this.flatModule();
+    const { coords, threshold } = this.alphaArgs(points, maxSquaredRadius);
+    return this.runPipeline(FLAT_ENTRIES.alpha, [coords, threshold], noExtras, coeffField, options);
+  }
+
+  /** Build the `computeWeightedAlphaComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildWeightedAlphaComplexHandle(points: Point3D[] | Float64Array, maxSquaredRadius?: number): ComplexHandle {
+    this.flatModule();
+    const { coords, threshold } = this.alphaArgs(points, maxSquaredRadius);
+    return this.runHandle(FLAT_ENTRIES.alpha, [coords, threshold], noExtras);
+  }
+
+  /** `computeKFoldCoverComplex` + `computePersistence` in one wasm call. `extras` carries `mosaicVertices` and `diagnostics` either way. */
+  computeKFoldCoverPipeline(
+    points: number[] | Float64Array,
+    k: number,
+    maxSquaredRadius?: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult<KFoldExtras> {
+    this.flatModule();
+    const threshold = this.kFoldArgs(points, k, maxSquaredRadius);
+    return this.runPipeline(
+      FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras, coeffField, options
+    );
+  }
+
+  /** Build the `computeKFoldCoverComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildKFoldCoverComplexHandle(
+    points: number[] | Float64Array,
+    k: number,
+    maxSquaredRadius?: number,
+    maxSimplexDimension: number = 3
+  ): ComplexHandle<KFoldExtras> {
+    this.flatModule();
+    const threshold = this.kFoldArgs(points, k, maxSquaredRadius);
+    return this.runHandle(FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras);
+  }
+
+  /**
+   * Persistence of the Čech complex in one wasm call. For points in dimension
+   * 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the
+   * Čech diagram (`computeDelaunayCechPipeline`; `{ withSimplices: true }`
+   * returns that complex); above dimension 3 on the full Čech complex
+   * (`computeCechComplex`), each face lowered to its smallest coface first,
+   * so the one-ulp facet/coface inversions that builder can emit (which
+   * `computePersistence` refuses) are reduced as GUDHI's
+   * `insert_simplex_and_subfaces` reads them (see WASM_HONESTY.md).
+   *
+   * In every dimension below `maxSimplexDimension` the pairs are those of
+   * the full Čech complex's persistence as a multiset, value bits included.
+   * In dimension `maxSimplexDimension` itself a truncated full Čech complex
+   * has classes that only the truncation creates (cycles the missing
+   * simplices would fill); the Delaunay–Čech complex has none once
+   * `maxSimplexDimension` is at least the point dimension, where the Čech
+   * diagram is empty. Since 2026-10-05; it was the persistence of the full
+   * Čech complex before. See WASM_HONESTY.md, row "Delaunay–Čech".
+   */
+  computeCechPipeline(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult {
+    this.flatModule();
+    this.cechArgs(points, dimension, maxRadius);
+    return this.runPipeline(
+      FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras, coeffField, options
+    );
+  }
+
+  /** Build the complex `computeCechPipeline` computes on and keep it inside wasm: the Delaunay–Čech complex for points in dimension 1 to 3, the full Čech complex above. Call `dispose()` (or `using`) when done. */
+  buildCechComplexHandle(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): ComplexHandle {
+    this.flatModule();
+    this.cechArgs(points, dimension, maxRadius);
+    return this.runHandle(FLAT_ENTRIES.cech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
+  }
+
+  /** `computeDelaunayCechComplex` + `computePersistence` in one wasm call: the Čech diagram of points in dimension 1 to 3. The complex is copied out only with `{ withSimplices: true }`. */
+  computeDelaunayCechPipeline(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult {
+    this.flatModule();
+    this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
+    return this.runPipeline(
+      FLAT_ENTRIES.delaunayCech, [points, dimension, maxRadius, maxSimplexDimension], noExtras,
+      coeffField, options
+    );
+  }
+
+  /** Build the `computeDelaunayCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildDelaunayCechComplexHandle(
+    points: number[] | Float64Array,
+    dimension: number,
+    maxRadius: number,
+    maxSimplexDimension: number = 3
+  ): ComplexHandle {
+    this.flatModule();
+    this.delaunayCechArgs(points, dimension, maxRadius, maxSimplexDimension);
+    return this.runHandle(FLAT_ENTRIES.delaunayCech, [points, dimension, maxRadius, maxSimplexDimension], noExtras);
+  }
+
+  /** `computeEllipsoidRipsComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`. */
+  computeEllipsoidRipsPipeline(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runPipeline(FLAT_ENTRIES.ellipsoidRips, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras, coeffField, options);
+  }
+
+  /** Build the `computeEllipsoidRipsComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildEllipsoidRipsComplexHandle(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number
+  ): ComplexHandle {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runHandle(FLAT_ENTRIES.ellipsoidRips, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
+  }
+
+  /** `computeEllipsoidCechComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`. */
+  computeEllipsoidCechPipeline(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runPipeline(FLAT_ENTRIES.ellipsoidCech, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras, coeffField, options);
+  }
+
+  /** Build the `computeEllipsoidCechComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildEllipsoidCechComplexHandle(
+    points: number[],
+    dimension: number,
+    neighborhoodSize: number,
+    axesMode: EllipsoidAxesMode,
+    maxSimplexDimension: number = 2,
+    maxFiltration?: number
+  ): ComplexHandle {
+    this.flatModule();
+    const axesRatio = this.ellipsoidComplexArgs(
+      points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration
+    );
+    return this.runHandle(FLAT_ENTRIES.ellipsoidCech, [
+      points, dimension, neighborhoodSize, axesRatio, maxSimplexDimension, maxFiltration ?? 0
+    ], noExtras);
+  }
+
+  /** `computeWingComplex` + `computePersistence` in one wasm call. The complex is copied out only with `{ withSimplices: true }`. */
+  computeWingPipeline(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number,
+    maxSimplexDimension: number = 3,
+    maxEps: number = Number.POSITIVE_INFINITY,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult {
+    this.flatModule();
+    const normalsFlat = this.wingComplexArgs(points2d, q, theta, normalsOrK, maxSimplexDimension, maxEps);
+    return this.runPipeline(
+      FLAT_ENTRIES.wing, [points2d, q, theta, normalsFlat, maxSimplexDimension, maxEps], noExtras,
+      coeffField, options
+    );
+  }
+
+  /** Build the `computeWingComplex` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildWingComplexHandle(
+    points2d: number[],
+    q: number,
+    theta: number,
+    normalsOrK: number[] | number,
+    maxSimplexDimension: number = 3,
+    maxEps: number = Number.POSITIVE_INFINITY
+  ): ComplexHandle {
+    this.flatModule();
+    const normalsFlat = this.wingComplexArgs(points2d, q, theta, normalsOrK, maxSimplexDimension, maxEps);
+    return this.runHandle(FLAT_ENTRIES.wing, [points2d, q, theta, normalsFlat, maxSimplexDimension, maxEps], noExtras);
+  }
+
+  /** `computeBoxFiltration` + `computePersistence` in one wasm call. `extras` carries the step, diagnostics and (opt-in) boxes either way. */
+  computeBoxFiltrationPipeline(
+    points: number[],
+    dimension: number,
+    stepSize: number,
+    alpha: number,
+    maxSteps?: number,
+    maxSimplexDimension: number = 3,
+    includeBoxes: boolean = false,
+    coeffField: number = 2,
+    options: PipelineOptions = {}
+  ): PipelineResult<BoxExtras> {
+    this.flatModule();
+    this.boxArgs(points, dimension, stepSize, alpha, maxSteps, maxSimplexDimension);
+    return this.runPipeline(FLAT_ENTRIES.box, [
+      points, dimension, stepSize, alpha, maxSteps !== undefined ? maxSteps : 0,
+      maxSimplexDimension, includeBoxes
+    ], boxExtras(dimension, includeBoxes), coeffField, options);
+  }
+
+  /** Build the `computeBoxFiltration` complex and keep it inside wasm. Call `dispose()` (or `using`) when done. */
+  buildBoxFiltrationHandle(
+    points: number[],
+    dimension: number,
+    stepSize: number,
+    alpha: number,
+    maxSteps?: number,
+    maxSimplexDimension: number = 3,
+    includeBoxes: boolean = false
+  ): ComplexHandle<BoxExtras> {
+    this.flatModule();
+    this.boxArgs(points, dimension, stepSize, alpha, maxSteps, maxSimplexDimension);
+    return this.runHandle(FLAT_ENTRIES.box, [
+      points, dimension, stepSize, alpha, maxSteps !== undefined ? maxSteps : 0,
+      maxSimplexDimension, includeBoxes
+    ], boxExtras(dimension, includeBoxes));
+  }
+
+  /** Number of complex handles currently holding a simplex tree in this module's wasm heap. For leak checks: it should return to 0 once every handle is disposed. */
+  complexHandleCount(): number {
+    return this.flatModule().complexHandleCount();
   }
 
   /**
@@ -3536,6 +3130,162 @@ export class GudhiPersistentCohomology {
     this.module = null;
     this.initialized = false;
   }
+}
+
+// ── Flat ABI plumbing ──────────────────────────────────────────────────────
+
+/** Must match flatabi::kPersistenceStage in persistent_cohomology.cpp. */
+const PERSISTENCE_STAGE_TAG = '[persistence] ';
+
+interface FlatEntry {
+  flat: string;
+  pipeline: string;
+  handle: string;
+  /** The legacy method's error prefix. */
+  prefix: string;
+}
+
+const FLAT_ENTRIES = {
+  rips: { flat: 'ripsComplexFlat', pipeline: 'ripsPipeline', handle: 'ripsHandle', prefix: 'Rips complex computation failed' },
+  alpha: { flat: 'weightedAlphaComplexFlat', pipeline: 'weightedAlphaPipeline', handle: 'weightedAlphaHandle', prefix: 'Alpha complex computation failed' },
+  kfold: { flat: 'kFoldCoverComplexFlat', pipeline: 'kFoldCoverPipeline', handle: 'kFoldCoverHandle', prefix: 'k-fold cover complex computation failed' },
+  cech: { flat: 'cechComplexFlat', pipeline: 'cechPipeline', handle: 'cechHandle', prefix: 'Čech complex computation failed' },
+  delaunayCech: { flat: 'delaunayCechComplexFlat', pipeline: 'delaunayCechPipeline', handle: 'delaunayCechHandle', prefix: 'Delaunay–Čech complex computation failed' },
+  ellipsoidRips: { flat: 'ellipsoidRipsComplexFlat', pipeline: 'ellipsoidRipsPipeline', handle: 'ellipsoidRipsHandle', prefix: 'Ellipsoid complex computation failed' },
+  ellipsoidCech: { flat: 'ellipsoidCechComplexFlat', pipeline: 'ellipsoidCechPipeline', handle: 'ellipsoidCechHandle', prefix: 'Ellipsoidal Čech complex computation failed' },
+  wing: { flat: 'wingComplexFlat', pipeline: 'wingPipeline', handle: 'wingHandle', prefix: 'Wing complex computation failed' },
+  box: { flat: 'boxFiltrationFlat', pipeline: 'boxFiltrationPipeline', handle: 'boxFiltrationHandle', prefix: 'Box filtration computation failed' }
+} satisfies Record<string, FlatEntry>;
+
+/** Options of the fused build + persistence calls. */
+export interface PipelineOptions {
+  /** Also copy the complex out (as typed arrays). Default false. */
+  withSimplices?: boolean;
+}
+
+/** Result of a fused build + persistence call. */
+export interface PipelineResult<E extends object = object> {
+  /** Persistence pairs, `[dimension, birth, death] * m`. */
+  pairs: Float64Array;
+  /** The complex with the builder's extras; present only with { withSimplices: true }. */
+  complex: ComplexResult<E> | null;
+  /** Builder extras (mosaic, boxes, diagnostics), always present. */
+  extras: E;
+}
+
+/** k-fold extras: the k-subset of the input each mosaic vertex stands for, and the diagnostics. */
+export interface KFoldExtras {
+  mosaicVertices: number[][];
+  diagnostics: KFoldCoverResult['diagnostics'];
+}
+
+/** Box extras: the grid, the diagnostics and (opt-in) the grown boxes. */
+export interface BoxExtras {
+  numSteps: number;
+  stepSize: number;
+  alpha: number;
+  maxBirthStep: number;
+  numEdges: number;
+  boxes?: BoxExtent[][];
+  diagnostics: BoxFiltrationResult['diagnostics'];
+}
+
+/**
+ * Zigzag operations as the flat records the engine reads, one Float64Array:
+ * [op_type, cell_id, dimension, filtration, boundary_size, boundary...] per
+ * operation (`operationsToFlat`, without the intermediate number[]).
+ */
+function zigzagRecords(operations: ZigzagOperation[]): Float64Array {
+  let length = 0;
+  for (const op of operations) length += 5 + op.boundary.length;
+  const out = new Float64Array(length);
+  let at = 0;
+  for (const op of operations) {
+    out[at++] = op.op_type;
+    out[at++] = op.cell_id;
+    out[at++] = op.dimension;
+    out[at++] = op.filtration;
+    out[at++] = op.boundary.length;
+    for (const id of op.boundary) out[at++] = id;
+  }
+  return out;
+}
+
+function flatOf(raw: any): FlatSimplices {
+  return { vertices: raw.vertices, offsets: raw.offsets, filtrations: raw.filtrations };
+}
+
+function noExtras(): object {
+  return {};
+}
+
+function kFoldExtras(raw: any): KFoldExtras {
+  const flat: Int32Array = raw.mosaicVertices;
+  const width: number = raw.mosaicWidth;
+  const count: number = raw.mosaicCount;
+  const offsets: Uint32Array | undefined = raw.mosaicOffsets;
+  const mosaicVertices: number[][] = [];
+  for (let i = 0; i < count; i++) {
+    const a = offsets ? offsets[i]! : i * width;
+    const b = offsets ? offsets[i + 1]! : a + width;
+    const ids: number[] = [];
+    for (let j = a; j < b; j++) ids.push(flat[j]!);
+    mosaicVertices.push(ids);
+  }
+  return {
+    mosaicVertices,
+    diagnostics: {
+      mosaicCells: raw.numMosaicCells,
+      octahedra: raw.numOctahedra,
+      topRhomboids: raw.numTopRhomboids,
+      clampedCells: raw.numClampedCells,
+      exactSignFallbacks: raw.numExactSignFallbacks,
+      intervalAnomalies: raw.numIntervalAnomalies,
+      usedExactFallback: raw.usedExactFallback,
+      squaredRadiusBound: raw.squaredRadiusBound
+    }
+  };
+}
+
+function boxExtras(dimension: number, includeBoxes: boolean): (raw: any) => BoxExtras {
+  return (raw: any) => {
+    const numBoxes: number = raw.numBoxes;
+    const numSteps: number = raw.numSteps;
+    let boxes: BoxExtent[][] | undefined;
+    if (includeBoxes) {
+      const extents: Float64Array = raw.boxExtents;
+      boxes = [];
+      let at = 0;
+      for (let step = 0; step <= numSteps; step++) {
+        const perStep: BoxExtent[] = [];
+        for (let box = 0; box < numBoxes; box++) {
+          const lower: number[] = [];
+          const upper: number[] = [];
+          for (let d = 0; d < dimension; d++) lower.push(extents[at++]!);
+          for (let d = 0; d < dimension; d++) upper.push(extents[at++]!);
+          perStep.push({ lower, upper });
+        }
+        boxes.push(perStep);
+      }
+    }
+    return {
+      numSteps,
+      stepSize: raw.stepSize,
+      alpha: raw.alpha,
+      maxBirthStep: raw.maxBirthStep,
+      numEdges: raw.numEdges,
+      ...(boxes !== undefined ? { boxes } : {}),
+      diagnostics: {
+        expansions: raw.numExpansions,
+        descentSteps: raw.numDescentSteps,
+        iterationCapHits: raw.numIterationCapHits
+      }
+    };
+  };
+}
+
+function isValidCoefficientField(value: number, max: number): boolean {
+  return Number.isInteger(value) && value >= 2 && value <= max && isPrime(value);
 }
 
 // Default instance
@@ -3555,3 +3305,4 @@ export async function getDefaultInstance(options: ModuleOptions = {}): Promise<G
 // Export types
 export * from './persistent_cohomology_types.js';
 export * from './types.js';
+export * from './flat_abi.js';

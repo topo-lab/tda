@@ -8,7 +8,7 @@ readonly INDEXED_PROFILE="$COVERAGE_DIR/persistent_cohomology.profdata"
 readonly REPORT_FILE="$COVERAGE_DIR/report.txt"
 readonly ALL_REPORT_FILE="$COVERAGE_DIR/report-all.txt"
 readonly ANNOTATED_FILE="$COVERAGE_DIR/annotated.txt"
-readonly FIRST_PARTY_IGNORE_REGEX='(^|/)(third_party|boost|gudhi|hera)/'
+readonly FIRST_PARTY_IGNORE_REGEX='(^|/)third_party/'
 
 # The SDK installation is read-only in managed/sandboxed environments. Keep
 # Emscripten's generated cache inside this writable worktree instead.

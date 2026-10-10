@@ -35,11 +35,14 @@ const GROUPS = [
   {
     title: 'Simplicial complexes',
     blurb:
-      'Builders that return a filtered complex. Read the filtration convention ' +
-      'in each entry before comparing diagrams across builders: they do not all ' +
-      'use the same scale.',
+      'Builders that return a filtered complex as typed arrays ' +
+      '(`{ vertices, offsets, filtrations }`, plus the builder\'s extras; ' +
+      '`materialize()` gives the `Simplex[]`, `flatComplexStats()` the counts). ' +
+      'Read the filtration convention in each entry before comparing diagrams ' +
+      'across builders: they do not all use the same scale.',
     methods: [
       'computeCechComplex',
+      'computeDelaunayCechComplex',
       'computeEllipsoidRipsComplex',
       'computeEllipsoidCechComplex',
       'computeEllipsoidGeometry',
@@ -52,8 +55,10 @@ const GROUPS = [
   {
     title: 'Persistent homology and persistence representations',
     blurb:
-      'Persistence of a complex you already built, and the vectorisations ' +
-      'built on top of a diagram.',
+      'Persistence of a complex you already hold as typed arrays (closed and ' +
+      'monotone; pairs come back as a Float64Array `[dimension, birth, death] * m`), ' +
+      'and the vectorisations built on top of a diagram (which take a ' +
+      'Float64Array of pairs or `PersistencePair[]`).',
     methods: [
       'computePersistence',
       'computeBettiNumbers',
@@ -63,34 +68,42 @@ const GROUPS = [
     ]
   },
   {
-    title: 'Rips and Ripser',
+    title: 'Rips',
     blurb:
-      'The default `computeRipsComplex*` methods build a GUDHI simplex tree. ' +
-      'The `*Manual` methods are the older hand-rolled expansion, kept as a ' +
-      'differential-tested fallback. The `*Ripser*` methods skip the simplex ' +
-      'tree and return pairs directly.',
+      '`computeRipsComplex*` build the complex in the Rust core by clique ' +
+      'enumeration (GUDHI `Rips_complex` simplices and values, no simplex tree), ' +
+      'as typed arrays. `computeRipsPersistence*` compute the diagram directly, ' +
+      'without a complex, with the same core; the values are GUDHI\'s. ' +
+      '`computeRipsPersistenceWithRepresentatives*` (Rust core) return the same ' +
+      'pairs plus a representative cycle (finite pairs) or cocycle (every pair) ' +
+      'per pair, as typed arrays (`RipsRepresentatives`; `materialize()` gives ' +
+      'the objects).',
     methods: [
       'computeRipsComplex',
-      'computeRipsComplexManual',
       'computeRipsComplexFromDistanceMatrix',
-      'computeRipsComplexFromDistanceMatrixManual',
-      'computeRipsComplexPersistence',
-      'computeRipsPersistenceRipser',
-      'computeRipsPersistenceRipserFromDistanceMatrix',
-      'computeRipsPersistenceRipserWithRepresentatives',
-      'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix'
+      'computeRipsPersistence',
+      'computeRipsPersistenceFromDistanceMatrix',
+      'computeRipsPersistenceWithRepresentatives',
+      'computeRipsPersistenceWithRepresentativesFromDistanceMatrix'
     ]
   },
   {
     title: 'Alpha complexes',
-    blurb: 'Weighted alpha complex over the Geogram kernel. Filtration values are squared radii.',
-    methods: ['computeWeightedAlphaComplex', 'computeAlphaComplexPersistence']
+    blurb:
+      'Weighted alpha complex over the Geogram kernel. Filtration values are ' +
+      'squared radii. For the complex and its persistence in one call, use ' +
+      '`computeWeightedAlphaPipeline` below.',
+    methods: ['computeWeightedAlphaComplex']
   },
   {
     title: 'Cubical complexes',
     blurb:
       '`dimensions[0]` is the fastest-varying axis: `[width, height]` for a ' +
-      'row-major image, `[width, height, depth]` for a row-major volume.',
+      'row-major image, `[width, height, depth]` for a row-major volume. ' +
+      'The cells come from the Rust core as typed arrays in bitmap order ' +
+      '(GUDHI\'s numbering). Persistence of 2D and 3D grids runs the Rust ' +
+      'core; other dimensions run the package\'s reducer on the Rust core\'s ' +
+      'cells.',
     methods: [
       'computeCubicalComplex',
       'computeCubicalComplex2D',
@@ -103,14 +116,12 @@ const GROUPS = [
   {
     title: 'Zigzag persistence',
     blurb:
-      'Two backends with the same contract and the same output. The default ' +
-      'pair reduces the zigzag directly; the `*Fast` pair converts to an ' +
-      'ordinary filtration first (Z/2 only, no representative cycles).',
+      'One engine: the FastZigzag conversion to an ordinary filtration of a ' +
+      'cone, reduced by persistent cohomology (Z/2 only, no representative ' +
+      'cycles). Input that is not a zigzag of cell complexes is refused.',
     methods: [
       'computeZigzagPersistence',
-      'computeFilteredZigzagPersistence',
-      'computeZigzagPersistenceFast',
-      'computeFilteredZigzagPersistenceFast'
+      'computeFilteredZigzagPersistence'
     ]
   },
   {
@@ -123,15 +134,18 @@ const GROUPS = [
     blurb:
       'Inverse persistent homology: given a pair, the cycle that bounds the ' +
       'smallest volume. Merge-tree path only — (n-1)-homology on convex ' +
-      'triangulations in R^n.',
+      'triangulations in R^n. The complex goes in as typed arrays (as a builder ' +
+      'returns it; `flatten()` a `Simplex[]`) and the cycles come back as typed ' +
+      'arrays (`VolumeOptimalCycles`; `materialize()` gives the objects).',
     methods: ['computeVolumeOptimalCycle', 'computeVolumeOptimalCyclesMergeTree']
   },
   {
     title: 'Distances between diagrams',
     blurb:
-      'The default Wasserstein methods call the vendored Hera optimal-transport ' +
-      'solver. The `*Greedy` methods are the older one-sided approximation and ' +
-      'are not optimal transport.',
+      'Exact distances, by the Rust core: the bottleneck distance (augmenting ' +
+      'paths over a k-d tree) and the q-Wasserstein distance (network simplex ' +
+      'on the diagonal-augmented transport problem). The `*Greedy` methods are ' +
+      'the older one-sided approximation and are not optimal transport.',
     methods: [
       'computeBottleneckDistance',
       'computeBottleneckDistanceForDimension',
@@ -139,6 +153,40 @@ const GROUPS = [
       'computeWassersteinDistanceForDimension',
       'computeWassersteinDistanceGreedy',
       'computeWassersteinDistanceForDimensionGreedy'
+    ]
+  },
+  {
+    title: 'Fused build + persistence, and complex handles',
+    blurb:
+      'The same complexes and pairs as the builders and `computePersistence` ' +
+      '(one exception: for points in dimension 1 to 3 `computeCechPipeline` and ' +
+      '`buildCechComplexHandle` hold the Delaunay–Čech complex, whose diagram is ' +
+      'the Čech diagram). ' +
+      '`compute*Pipeline` builds the complex and its persistence in one call ' +
+      '(`{ pairs, complex, extras }`) and copies the complex out only with ' +
+      '`{ withSimplices: true }`. `build*Handle` keeps the complex in wasm ' +
+      'until `dispose()`; the wasm heap is invisible to the JS collector, so ' +
+      'dispose (or `using`) is the contract and the finalizer is only a net.',
+    methods: [
+      'computeRipsPipeline',
+      'buildRipsComplexHandle',
+      'computeWeightedAlphaPipeline',
+      'buildWeightedAlphaComplexHandle',
+      'computeCechPipeline',
+      'buildCechComplexHandle',
+      'computeDelaunayCechPipeline',
+      'buildDelaunayCechComplexHandle',
+      'computeEllipsoidRipsPipeline',
+      'buildEllipsoidRipsComplexHandle',
+      'computeEllipsoidCechPipeline',
+      'buildEllipsoidCechComplexHandle',
+      'computeWingPipeline',
+      'buildWingComplexHandle',
+      'computeBoxFiltrationPipeline',
+      'buildBoxFiltrationHandle',
+      'computeKFoldCoverPipeline',
+      'buildKFoldCoverComplexHandle',
+      'complexHandleCount'
     ]
   },
   {
@@ -257,31 +305,53 @@ function extractMethods() {
 const NOT_TO_CLAIM = Symbol('what-not-to-claim');
 
 const HONESTY = [
+  // Typed-array / fused / handle variants: the builder's own rows plus the ABI
+  // row. Listed first because the lookup takes the first matching pattern.
+  ['computeWeightedAlphaPipeline', ['Alpha', 'Flat typed-array ABI']],
+  ['buildWeightedAlphaComplexHandle', ['Alpha', 'Flat typed-array ABI']],
+  ['computeKFoldCoverPipeline', ['k-fold cover', 'Flat typed-array ABI']],
+  ['buildKFoldCoverComplexHandle', ['k-fold cover', 'Flat typed-array ABI']],
+  ['computeRipsPipeline', ['Rips', 'Flat typed-array ABI']],
+  ['buildRipsComplexHandle', ['Rips', 'Flat typed-array ABI']],
+  ['computeCechPipeline', ['Delaunay–Čech', 'Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['buildCechComplexHandle', ['Delaunay–Čech', 'Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['computeDelaunayCechPipeline', ['Delaunay–Čech', 'Flat typed-array ABI']],
+  ['buildDelaunayCechComplexHandle', ['Delaunay–Čech', 'Flat typed-array ABI']],
+  ['computeEllipsoidRipsPipeline', ['Ellipsoid complex', 'Flat typed-array ABI']],
+  ['buildEllipsoidRipsComplexHandle', ['Ellipsoid complex', 'Flat typed-array ABI']],
+  ['computeEllipsoidCechPipeline', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
+  ['buildEllipsoidCechComplexHandle', ['Ellipsoidal \u010cech complex', 'Flat typed-array ABI']],
+  ['computeWingPipeline', ['Wing', 'Flat typed-array ABI']],
+  ['buildWingComplexHandle', ['Wing', 'Flat typed-array ABI']],
+  ['computeBoxFiltrationPipeline', ['Box filtration', 'Box filtration: quantization', 'Flat typed-array ABI']],
+  ['buildBoxFiltrationHandle', ['Box filtration', 'Box filtration: quantization', 'Flat typed-array ABI']],
+  ['computePersistence', ['Persistence of explicit complexes', 'Flat typed-array ABI']],
+  ['computeBettiNumbers', ['Betti numbers and curves', 'Persistence of explicit complexes']],
+  ['computeBettiCurve', ['Betti numbers and curves', 'Persistence of explicit complexes']],
+  ['complexHandleCount', ['Flat typed-array ABI']],
+  ['computeCechComplex', ['Geometry provenance', 'Čech: filtration monotonicity', 'Flat typed-array ABI']],
+  ['computeDelaunayCechComplex', ['Delaunay–Čech', 'Geometry provenance', 'Flat typed-array ABI']],
   ['computeWeightedAlphaComplex', ['Alpha', 'Alpha cutoff', 'Geometry provenance']],
-  ['computeAlphaComplexPersistence', ['Alpha']],
   ['computeKFoldCoverComplex', ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses']],
-  ['computeRipsComplex', ['Rips']],
-  ['computeRipsComplexManual', ['Rips']],
-  ['computeRipsComplexFromDistanceMatrix', ['Rips']],
-  ['computeRipsComplexFromDistanceMatrixManual', ['Rips']],
-  ['computeRipsComplexPersistence', ['Rips']],
-  ['computeRipsPersistenceRipserWithRepresentatives*', ['Rips', 'Ripser representative cycles']],
-  ['computeRipsPersistenceRipser*', ['Rips']],
-  ['computeCechComplex', ['Geometry provenance']],
+  ['computeRipsComplex', ['Rips', 'Emission order']],
+  ['computeRipsComplexFromDistanceMatrix', ['Rips', 'Emission order']],
+  ['computeRipsPersistenceWithRepresentatives*', ['Rips', 'Rips representatives']],
+  ['computeRipsPersistence*', ['Rips', 'Rust core', 'Rust core: limits']],
   ['computeEllipsoidRipsComplex', ['Ellipsoid complex', 'Ellipsoid solver', 'q = 1 equals Rips']],
-  ['computeEllipsoidCechComplex', ['Ellipsoidal \u010cech complex', 'Ellipsoidal \u010cech solver', 'Ellipsoidal \u010cech: filtration monotonicity']],
+  ['computeEllipsoidCechComplex', ['Ellipsoidal \u010cech complex', 'Ellipsoidal \u010cech solver', 'Ellipsoidal \u010cech: filtration monotonicity', 'Flat typed-array ABI']],
   ['computeEllipsoidGeometry', ['Ellipsoid complex', 'Ellipsoid oracles']],
   ['computeWingComplex', ['Wing']],
   ['computeWingGeometry', ['Wing']],
   ['computeBoxFiltration', ['Box filtration', 'Box filtration: quantization', 'Box filtration: what it accepts']],
-  ['computeEuclideanWitnessComplex', ['Witness']],
-  ['computeCubical*', ['Cubical axis order']],
-  ['computeZigzagPersistenceFast', ['Zigzag backends', 'Zigzag fast path: what it buys', 'Zigzag fast path: what it does not do']],
-  ['computeFilteredZigzagPersistenceFast', ['Zigzag backends', 'Zigzag fast path: what it buys', 'Zigzag fast path: what it does not do']],
-  ['computeZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],
-  ['computeFilteredZigzagPersistence', ['Zigzag backends', 'Zigzag JSON']],
-  ['computeVolumeOptimalCycle*', [NOT_TO_CLAIM]],
-  ['computeWasserstein*', ['Wasserstein']],
+  ['computeEuclideanWitnessComplex', ['Witness', 'Flat typed-array ABI']],
+  ['computeCubicalPersistence*', ['Cubical axis order', 'Rust core', 'Rust core: limits']],
+  ['computeCubical*', ['Cubical cells', 'Cubical axis order']],
+  ['computeZigzagPersistence', ['Zigzag engine', 'Zigzag JSON']],
+  ['computeFilteredZigzagPersistence', ['Zigzag engine', 'Zigzag JSON']],
+  ['computeVolumeOptimalCycle*', ['Volume-optimal cycles']],
+  ['computeWassersteinDistanceGreedy', ['Wasserstein']],
+  ['computeWassersteinDistanceForDimensionGreedy', ['Wasserstein']],
+  ['computeWasserstein*', ['Wasserstein', 'Wasserstein: size limit']],
   ['computeBottleneck*', ['Bottleneck']]
 ];
 

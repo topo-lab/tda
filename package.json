@@ -1,7 +1,7 @@
 {
   "name": "tda-wasm",
   "version": "0.2.0",
-  "description": "WebAssembly TDA toolkit: selected GUDHI algorithms, Hera optimal-transport Wasserstein, explicit manual/greedy fallbacks, and persistence representations. Not published to the public package registry.",
+  "description": "WebAssembly TDA toolkit: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology (a C++ reducer and a Rust core), zigzag persistence, exact diagram distances and persistence representations. No GUDHI, Boost or CGAL code in the module. Not published to the public package registry.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -30,18 +30,24 @@
       "import": "./dist/mapper/index.js",
       "default": "./dist/mapper/index.js"
     },
+    "./ladder": {
+      "types": "./dist/ladder.d.ts",
+      "import": "./dist/ladder.js",
+      "default": "./dist/ladder.js"
+    },
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },
   "type": "module",
   "scripts": {
-    "build": "npm run build:ts && npm run build:wasm",
+    "build": "npm run build:ts && npm run build:wasm && npm run build:ladder",
     "build:wasm": "chmod +x scripts/build_ph.sh && scripts/build_ph.sh",
     "build:ts": "tsc",
+    "build:ladder": "bash scripts/build_ladder.sh",
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
     "prepublishOnly": "npm run build && npm run typecheck && npm test",
-    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md LICENSE THIRD_PARTY_LICENSES.md",
+    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md LICENSE THIRD_PARTY_LICENSES.md third_party/geogram_delaunay/LICENSE",
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
@@ -55,22 +61,26 @@
     "test:ellipsoid": "node --test test/ellipsoid.test.mjs",
     "test:ellipsoid-cech": "node --test test/ellipsoid_cech.test.mjs",
     "test:mapper": "node --test test/mapper_cover.test.mjs test/mapper_nerve.test.mjs test/mapper_record.test.mjs",
+    "test:ladder": "node --test test/ladder.test.mjs",
+    "test:ladder:rust": "cd ladder && cargo fmt --all --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && node ../scripts/gen_cl4_data.mjs --check",
     "coverage": "npm run coverage:ts && npm run coverage:cpp",
     "coverage:ts": "c8 --all --src=src --exclude='node_modules/**' --exclude='test/**' --exclude='dist/persistent_cohomology.mjs' --reporter=text --reporter=json --reporter=json-summary --reports-dir=coverage/ts --temp-directory=coverage/ts/tmp node --test test/*.test.mjs test/*.test.js",
     "coverage:cpp": "scripts/coverage_cpp.sh",
     "typecheck": "tsc --noEmit",
     "docs": "typedoc",
     "docs:api": "node scripts/gen-api-reference.mjs",
-    "docs:api:check": "node scripts/gen-api-reference.mjs --check"
+    "docs:api:check": "node scripts/gen-api-reference.mjs --check",
+    "demo:e2e": "cypress run --config-file alpha-complex-demo/cypress.config.mjs",
+    "demo:assets": "node scripts/vendor_demo_assets.mjs",
+    "test:rust": "cd rust && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --release"
   },
   "keywords": [
-    "gudhi",
     "topological-data-analysis",
     "tda",
     "persistent-homology",
     "persistence-diagrams",
     "alpha-complex",
-    "gudhi-rips",
+    "vietoris-rips",
     "cech-complex",
     "ellipsoid-cech-complex",
     "wing-complex",
@@ -87,7 +97,11 @@
     "wasm",
     "computational-topology",
     "computational-geometry",
-    "typescript"
+    "typescript",
+    "commutative-ladder",
+    "multiparameter-persistence",
+    "zigzag-persistence",
+    "interval-approximation"
   ],
   "author": "TopoLab",
   "license": "MIT",
@@ -103,7 +117,9 @@
   "devDependencies": {
     "@types/node": "^20.0.0",
     "c8": "^12.0.0",
+    "chart.js": "4.5.1",
     "cypress": "^15.4.0",
+    "plotly.js-dist-min": "2.27.0",
     "ts-node": "^10.9.0",
     "typedoc": "0.28.20",
     "typescript": "^5.0.0"
@@ -116,7 +132,9 @@
     "src/",
     "README.md",
     "CHANGELOG.md",
+    "docs/NUMERICAL_CONTRACTS.md",
     "LICENSE",
-    "THIRD_PARTY_LICENSES.md"
+    "THIRD_PARTY_LICENSES.md",
+    "third_party/geogram_delaunay/LICENSE"
   ]
 }

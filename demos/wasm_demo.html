@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GUDHI WASM Alpha Complex Demo</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="./vendor/chart.umd.min.js"></script>
     <style>
         :root {
             --bg-primary: #0f172a;
@@ -295,7 +295,7 @@
     </div>
 
     <script type="module">
-        import createModule from '../../dist/alpha_wasm.mjs';
+        import createModule from '../dist/persistent_cohomology.mjs';
 
         // Sample data for demo
         const samplePoints = [
@@ -311,7 +311,7 @@
 
         // Initialize WASM module
         const Module = await createModule({
-            locateFile: (p) => new URL(`../../dist/${p}`, import.meta.url).toString(),
+            locateFile: (p) => new URL(`../dist/${p}`, import.meta.url).toString(),
         });
 
         // Run WASM computation
@@ -479,4 +479,3 @@ ${JSON.stringify(wasmResults.simplices.slice(0, 5), null, 2)}
     </script>
 </body>
 </html>
-

@@ -14,7 +14,7 @@ export default defineConfig({
   resolve: {
     alias: {
       // Alias for the WASM module from parent directory
-      '@gudhi': resolve(__dirname, '../dist')
+      '@gudhi': resolve(import.meta.dirname, '../dist')
     }
   },
   optimizeDeps: {

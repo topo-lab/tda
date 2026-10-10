@@ -1,15 +1,20 @@
 // Dependency-free kd-tree over flat double coordinates, dimensions 2 and 3.
 //
-//   KDTree  — build O(n log n) (nth_element median split, cycling axes);
-//             exact k-nearest-neighbors and radius-range queries by squared
-//             Euclidean distance; reusable scratch buffers for bulk queries.
+//   KDTree  — build O(n log n) (nth_element median split, cycling axes,
+//             leaves of up to 16 points); exact k-nearest-neighbors and
+//             radius-range queries by squared Euclidean distance; reusable
+//             scratch buffers for bulk queries.
 //
 // Written from scratch for the ellipsoid-complex builders in this module
 // (per-point kNN for local PCA; candidate-pair range search for edge
-// pruning). Reference algorithm: standard kd-tree construction and search
-// (Bentley, "Multidimensional binary search trees used for associative
-// searching", CACM 18(9), 1975), squared-distance branch-and-bound as in
-// scipy's cKDTree (query_pairs semantics, BSD-licensed — not derived from).
+// pruning); its first user is the witness complex (nearest landmarks per
+// witness, src/geom/witness_complex.hpp). Reference algorithm: standard
+// kd-tree construction and search (Bentley, "Multidimensional binary search
+// trees used for associative searching", CACM 18(9), 1975), with bucket
+// leaves as in Friedman, Bentley and Finkel, "An algorithm for finding best
+// matches in logarithmic expected time", ACM TOMS 3(3), 1977;
+// squared-distance branch-and-bound as in scipy's cKDTree (query_pairs
+// semantics, BSD-licensed — not derived from).
 //
 // DETERMINISM CONTRACT
 // --------------------
@@ -31,7 +36,7 @@
 //     determined by the (coordinate, index) multiset — it does not depend
 //     on nth_element's internal visiting order, but it does depend on the
 //     index assignment (permuting tied points permutes the shape).
-//   * kNN: neighbors are kept in a max-heap keyed by (squared distance,
+//   * kNN: neighbors are kept in a buffer sorted by (squared distance,
 //     index); equal distances admit the smaller index first. The result is
 //     returned sorted ascending by (dist2, index).
 //   * Range: hits are collected depth-first and returned sorted ascending by
@@ -52,7 +57,7 @@
 // All coordinates, query points, and radii must be finite. build() and the
 // query entry points validate this and throw std::invalid_argument
 // otherwise — non-finite values would violate the strict weak ordering
-// required by nth_element and the heap comparators (NaN compares false
+// required by nth_element and the neighbor comparators (NaN compares false
 // both ways), which is undefined behavior, not merely a wrong answer.
 // Furthermore coordinates and radii must satisfy |value| < ~1e150 so that
 // squared distances stay finite in double arithmetic (1e150^2 = 1e300,
@@ -73,10 +78,9 @@
 // INPUT MODEL
 // -----------
 // Points are passed as a flat array `coords` of size n * dim (point i at
-// coords[i*dim .. i*dim+dim-1]). The tree does not copy or own the
-// coordinates; the caller must keep them alive and unmodified while the
-// tree is in use. Building twice from the same storage is cheap (the
-// permutation buffer is reused).
+// coords[i*dim .. i*dim+dim-1]). The build copies them into leaf order
+// (each leaf's points contiguous), so the caller's array is read only
+// during build(). Building again reuses the tree's buffers.
 #pragma once
 
 #include <algorithm>
@@ -97,7 +101,7 @@ class KDTree {
     double dist2;
   };
 
-  // Reusable scratch for kNN queries (the heap storage). For bulk queries
+  // Reusable scratch for kNN queries (the neighbor buffer). For bulk queries
   // (e.g. per-point neighborhoods for local PCA), create one scratch and
   // pass it to every knn_into call: no per-query allocation occurs in the
   // hot path once the scratch has grown to k. Not thread-safe by design;
@@ -106,14 +110,14 @@ class KDTree {
    public:
     KnnScratch() = default;
 
-    // Pre-size the heap storage for queries asking for up to k neighbors.
+    // Pre-size the buffer for queries asking for up to k neighbors.
     // Optional: knn_into grows the storage to k on its own; reserve() just
     // moves that one-time allocation out of the first query.
-    void reserve(std::size_t k) { heap.reserve(k); }
+    void reserve(std::size_t k) { best.reserve(k); }
 
    private:
     friend class KDTree;
-    std::vector<Neighbor> heap;  // worst-first max-heap on (dist2, index)
+    std::vector<Neighbor> best;  // ascending (dist2, index), at most k
   };
 
   // Reusable scratch for range queries (the result buffer; reuse amortizes
@@ -135,8 +139,7 @@ class KDTree {
 
   // Build a tree over n points of dimension dim (2 or 3) stored flat.
   // Throws std::invalid_argument if dim is not 2 or 3, or if any
-  // coordinate is non-finite (see INPUT DOMAIN in the file header). The
-  // coords pointer must stay valid for the lifetime of the tree.
+  // coordinate is non-finite (see INPUT DOMAIN in the file header).
   KDTree(const double* coords, std::size_t n, int dim) {
     build(coords, n, dim);
   }
@@ -153,14 +156,20 @@ class KDTree {
             std::to_string(i) + ")");
       }
     }
-    coords_ = coords;
     n_ = n;
     dim_ = dim;
     perm_.resize(n);
     for (std::size_t i = 0; i < n; ++i) perm_[i] = i;
     nodes_.clear();
-    nodes_.reserve(n);
-    if (n > 0) build_rec(0, n, 0);
+    nodes_.reserve(2 * (n / kLeafSize) + 2);
+    if (n > 0) build_rec(coords, 0, n, 0);
+    // Points in leaf order: leaf [first, second) is points_[first .. second).
+    points_.resize(n * static_cast<std::size_t>(dim));
+    for (std::size_t i = 0; i < n; ++i) {
+      std::copy(coords + perm_[i] * static_cast<std::size_t>(dim),
+                coords + (perm_[i] + 1) * static_cast<std::size_t>(dim),
+                points_.begin() + std::ptrdiff_t(i * static_cast<std::size_t>(dim)));
+    }
   }
 
   std::size_t size() const { return n_; }
@@ -184,15 +193,17 @@ class KDTree {
   const std::vector<Neighbor>& knn_into(const double* query, std::size_t k,
                                         KnnScratch& scratch) const {
     check_query(query);
-    auto& heap = scratch.heap;
-    heap.clear();
+    auto& best = scratch.best;
+    best.clear();
     if (k > n_) k = n_;
-    if (k == 0) return heap;
-    heap.reserve(k);
-    knn_rec(0, query, k, heap);
-    // Sorted ascending by (dist2, index): pop the worst-first heap.
-    std::sort_heap(heap.begin(), heap.end(), better);
-    return heap;
+    if (k == 0) return best;
+    best.reserve(k);
+    if (dim_ == 3) {
+      knn_rec<3>(0, query, k, best);
+    } else {
+      knn_rec<2>(0, query, k, best);
+    }
+    return best;
   }
 
   // All points within radius r of `query` (i.e. dist2 <= r*r), sorted
@@ -227,22 +238,29 @@ class KDTree {
   }
 
  private:
+  // At most this many points per leaf. Scanning a few points in a row costs
+  // less than descending to each one: measured in wasm on the witness
+  // complex's landmark queries (10,000 queries, k = 8 and 16, 30 to 3,000
+  // points), 16 per leaf beat 4, 6, 8, 12, 24 and 32, and was 1.7x faster
+  // than one point per node at 300 points.
+  static constexpr std::size_t kLeafSize = 16;
+
   struct Node {
-    std::size_t point;   // index into the input cloud
-    std::size_t left;    // node index + 1, 0 = none
-    std::size_t right;   // node index + 1, 0 = none
-    int axis;            // splitting axis (0 or 1 for 2D, 0..2 for 3D)
+    double split;        // internal: coordinate of the median on `axis`
+    std::size_t first;   // leaf: first point (leaf order); internal: left child
+    std::size_t second;  // leaf: one past its last point; internal: right child
+    int axis;            // internal: splitting axis; -1 for a leaf
   };
 
-  const double* coords_ = nullptr;
   std::size_t n_ = 0;
   int dim_ = 0;
-  std::vector<std::size_t> perm_;  // scratch permutation used during build
-  std::vector<Node> nodes_;        // node 0 is the root; size == n_
+  std::vector<std::size_t> perm_;  // leaf order -> input index
+  std::vector<double> points_;     // coordinates in leaf order
+  std::vector<Node> nodes_;        // node 0 is the root
 
   // Query-entry validation (see INPUT DOMAIN in the file header): a
   // non-finite coordinate would break the strict weak ordering of the
-  // build/heap comparators, so it is rejected here, before any recursion.
+  // build/neighbor comparators, so it is rejected here, before any recursion.
   void check_query(const double* query) const {
     for (int c = 0; c < dim_; ++c) {
       if (!std::isfinite(query[c])) {
@@ -254,15 +272,13 @@ class KDTree {
     }
   }
 
-  double coord(std::size_t point, int axis) const {
-    return coords_[point * static_cast<std::size_t>(dim_) +
-                   static_cast<std::size_t>(axis)];
-  }
-
-  double dist2(std::size_t point, const double* query) const {
-    const double* p = coords_ + point * static_cast<std::size_t>(dim_);
+  // Squared distance of the point in leaf slot i, as point minus query per
+  // coordinate, squared and summed in coordinate order.
+  template <int D>
+  double dist2(std::size_t i, const double* query) const {
+    const double* p = points_.data() + i * D;
     double s = 0.0;
-    for (int c = 0; c < dim_; ++c) {
+    for (int c = 0; c < D; ++c) {
       const double d = p[c] - query[c];
       s += d * d;
     }
@@ -270,90 +286,100 @@ class KDTree {
   }
 
   // Strict ordering "a is a strictly better neighbor than b" by
-  // (dist2, index). Used as the heap comparator, so the heap TOP is the
-  // worst current neighbor (the greatest element under "better"), and
-  // sort_heap with the same comparator yields ascending (dist2, index).
-  // The index tie-break keeps both the SET of returned neighbors and their
-  // order deterministic.
+  // (dist2, index). The index tie-break keeps both the SET of returned
+  // neighbors and their order deterministic.
   static bool better(const Neighbor& a, const Neighbor& b) {
     return a.dist2 < b.dist2 || (a.dist2 == b.dist2 && a.index < b.index);
   }
 
   // Build the subtree covering perm_[lo, hi) at recursion depth `depth`
   // and return its node index. Median-of-range split on the axis cycling
-  // with depth; ties on the split coordinate broken by ascending index, so
+  // with depth, ties on the split coordinate broken by ascending index, so
   // the rank-median is unique and the shape is fixed by the (coordinate,
   // index) multiset alone — not by nth_element's visiting order, but (per
-  // the header contract) NOT invariant under permuting tied points.
-  std::size_t build_rec(std::size_t lo, std::size_t hi, int depth) {
+  // the header contract) NOT invariant under permuting tied points. The
+  // median and everything after it go right: every point on the left has
+  // a coordinate <= split on the axis, every point on the right >= split.
+  std::size_t build_rec(const double* coords, std::size_t lo, std::size_t hi, int depth) {
+    const std::size_t node_idx = nodes_.size();
+    nodes_.push_back({0.0, lo, hi, -1});
+    if (hi - lo <= kLeafSize) return node_idx;
     const int axis = depth % dim_;
     const std::size_t mid = lo + (hi - lo) / 2;
+    const auto coord = [&](std::size_t point) {
+      return coords[point * static_cast<std::size_t>(dim_) + static_cast<std::size_t>(axis)];
+    };
     std::nth_element(perm_.begin() + static_cast<std::ptrdiff_t>(lo),
                      perm_.begin() + static_cast<std::ptrdiff_t>(mid),
                      perm_.begin() + static_cast<std::ptrdiff_t>(hi),
                      [&](std::size_t a, std::size_t b) {
-                       const double ca = coord(a, axis);
-                       const double cb = coord(b, axis);
+                       const double ca = coord(a);
+                       const double cb = coord(b);
                        return ca < cb || (ca == cb && a < b);
                      });
-    const std::size_t node_idx = nodes_.size();
-    nodes_.push_back({perm_[mid], 0, 0, axis});
-    if (lo < mid) {
-      nodes_[node_idx].left = build_rec(lo, mid, depth + 1) + 1;
-    }
-    if (mid + 1 < hi) {
-      nodes_[node_idx].right = build_rec(mid + 1, hi, depth + 1) + 1;
-    }
+    const double split = coord(perm_[mid]);
+    const std::size_t left = build_rec(coords, lo, mid, depth + 1);
+    const std::size_t right = build_rec(coords, mid, hi, depth + 1);
+    nodes_[node_idx] = {split, left, right, axis};
     return node_idx;
   }
 
+  template <int D>
   void knn_rec(std::size_t node_idx, const double* query, std::size_t k,
-               std::vector<Neighbor>& heap) const {
+               std::vector<Neighbor>& best) const {
     const Node& node = nodes_[node_idx];
-    const Neighbor cand{node.point, dist2(node.point, query)};
-    if (heap.size() < k) {
-      heap.push_back(cand);
-      std::push_heap(heap.begin(), heap.end(), better);
-    } else if (better(cand, heap.front())) {
-      // Strictly better than the current worst: exact ties (dist2 AND
-      // index) are impossible since indices are unique.
-      std::pop_heap(heap.begin(), heap.end(), better);
-      heap.back() = cand;
-      std::push_heap(heap.begin(), heap.end(), better);
-    }
-
-    const double diff = query[node.axis] - coord(node.point, node.axis);
-    // Visit the near side first so the heap fills with good candidates
-    // before the far side is considered.
-    const std::size_t near_sub = diff <= 0.0 ? node.left : node.right;
-    const std::size_t far_sub = diff <= 0.0 ? node.right : node.left;
-    if (near_sub != 0) knn_rec(near_sub - 1, query, k, heap);
-    if (far_sub != 0) {
-      const double worst =
-          heap.size() < k ? -1.0 /* sentinel: not full yet */ : heap.front().dist2;
-      // diff*diff is the squared distance to the splitting plane; any point
-      // on the far side is at least this far. Explore on equality: a far
-      // point at exactly the current worst distance may still win the
-      // (dist2, index) tie-break against the heap top.
-      if (heap.size() < k || diff * diff <= worst) {
-        knn_rec(far_sub - 1, query, k, heap);
+    if (node.axis < 0) {
+      for (std::size_t i = node.first; i < node.second; ++i) {
+        const Neighbor cand{perm_[i], dist2<D>(i, query)};
+        std::size_t at;
+        if (best.size() < k) {
+          at = best.size();
+          best.push_back(cand);
+        } else if (better(cand, best.back())) {
+          // Strictly better than the current worst: exact ties (dist2 AND
+          // index) are impossible since indices are unique.
+          at = k - 1;
+        } else {
+          continue;
+        }
+        while (at > 0 && better(cand, best[at - 1])) {
+          best[at] = best[at - 1];
+          --at;
+        }
+        best[at] = cand;
       }
+      return;
+    }
+    const double diff = query[node.axis] - node.split;
+    // Visit the near side first so the buffer fills with good candidates
+    // before the far side is considered.
+    const std::size_t near_sub = diff < 0.0 ? node.first : node.second;
+    const std::size_t far_sub = diff < 0.0 ? node.second : node.first;
+    knn_rec<D>(near_sub, query, k, best);
+    // diff*diff is the squared distance to the splitting plane; any point
+    // on the far side is at least this far. Explore on equality: a far
+    // point at exactly the current worst distance may still win the
+    // (dist2, index) tie-break against the worst kept one.
+    if (best.size() < k || diff * diff <= best.back().dist2) {
+      knn_rec<D>(far_sub, query, k, best);
     }
   }
 
   void range_rec(std::size_t node_idx, const double* query, double r2,
                  std::vector<Neighbor>& hits) const {
     const Node& node = nodes_[node_idx];
-    const double d2 = dist2(node.point, query);
-    if (d2 <= r2) hits.push_back({node.point, d2});
-
-    const double diff = query[node.axis] - coord(node.point, node.axis);
-    const std::size_t near_sub = diff <= 0.0 ? node.left : node.right;
-    const std::size_t far_sub = diff <= 0.0 ? node.right : node.left;
-    if (near_sub != 0) range_rec(near_sub - 1, query, r2, hits);
-    if (far_sub != 0 && diff * diff <= r2) {
-      range_rec(far_sub - 1, query, r2, hits);
+    if (node.axis < 0) {
+      for (std::size_t i = node.first; i < node.second; ++i) {
+        const double d2 = dim_ == 3 ? dist2<3>(i, query) : dist2<2>(i, query);
+        if (d2 <= r2) hits.push_back({perm_[i], d2});
+      }
+      return;
     }
+    const double diff = query[node.axis] - node.split;
+    const std::size_t near_sub = diff < 0.0 ? node.first : node.second;
+    const std::size_t far_sub = diff < 0.0 ? node.second : node.first;
+    range_rec(near_sub, query, r2, hits);
+    if (diff * diff <= r2) range_rec(far_sub, query, r2, hits);
   }
 };
 

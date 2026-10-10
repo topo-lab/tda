@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Alpha Complex Filtration Animation</title>
-  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <script src="./vendor/plotly.min.js"></script>
   <style>
     * {
       margin: 0;
@@ -137,6 +137,17 @@
       opacity: 0.5;
       cursor: not-allowed;
       transform: none;
+    }
+
+    button:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 3px solid #2c3e50;
+      outline-offset: 3px;
+    }
+
+    /* The 28 px thumb overhangs the 12 px track, so the ring has to clear it. */
+    input[type="range"]:focus-visible {
+      outline-offset: 8px;
     }
 
     .grid {
@@ -276,13 +287,25 @@
       color: #721c24;
       border: 2px solid #dc3545;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      button,
+      .timeline-event {
+        transition: none;
+      }
+
+      button:hover,
+      .timeline-event.active {
+        transform: none;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>📊 Alpha Complex Filtration Animation</h1>
     <div class="subtitle">
-      Watch how the simplicial complex is built as we increase the filtration radius<br>
+      Watch how the simplicial complex is built as we increase the power filtration value<br>
       Using GUDHI's official weighted alpha complex example (5 points)
     </div>
 
@@ -292,22 +315,21 @@
       <h2 style="margin-bottom: 15px; color: #2c3e50;">⚙️ Filtration Control</h2>
 
       <div class="info-box">
-        <strong>How it works:</strong> As you increase the filtration radius, simplices "appear" at their critical radius.
-        Each simplex has a filtration value - the radius at which it enters the complex.
+        <strong>How it works:</strong> Power distance is squared distance minus point weight. Each simplex appears at its power filtration value.
+        Weighted vertices can enter at negative values; these are not ordinary radii.
         Move the slider to see the complex grow!
       </div>
 
       <div class="slider-container">
         <div class="slider-label">
-          <span>Filtration Radius (α)</span>
+          <label for="radiusSlider">Power filtration (α²)</label>
           <span class="slider-value" id="radiusValue">-4.00</span>
         </div>
         <input type="range" id="radiusSlider" min="-4" max="13" step="0.1" value="-4">
       </div>
 
       <div class="playback-controls">
-        <button id="playBtn" onclick="playAnimation()">▶️ Play Animation</button>
-        <button id="pauseBtn" onclick="pauseAnimation()" style="display: none;">⏸️ Pause</button>
+        <button id="playBtn" onclick="togglePlayback()">▶️ Play Animation</button>
         <button onclick="resetAnimation()">🔄 Reset</button>
         <button onclick="stepForward()">⏭️ Step Forward</button>
       </div>
@@ -328,10 +350,6 @@
         <div class="legend-item">
           <div class="legend-color" style="background: #f39c12;"></div>
           <span>3-simplices (tetrahedra)</span>
-        </div>
-        <div class="legend-item">
-          <div class="legend-color" style="background: #9b59b6;"></div>
-          <span>4-simplices</span>
         </div>
       </div>
     </div>
@@ -365,10 +383,6 @@
             <div class="stat-label">Tetrahedra</div>
             <div class="stat-value" id="stat3">0</div>
           </div>
-          <div class="stat-card">
-            <div class="stat-label">4-simplices</div>
-            <div class="stat-value" id="stat4">0</div>
-          </div>
         </div>
 
         <h2 style="margin-top: 30px;">🕐 Timeline of Events</h2>
@@ -378,16 +392,32 @@
   </div>
 
   <script type="module">
-    import createModule from '../dist/alpha_wasm.mjs';
-
     let Module = null;
     let allSimplices = [];
     let allPoints = [];
-    let animationInterval = null;
 
     const statusEl = document.getElementById('status');
     const slider = document.getElementById('radiusSlider');
     const radiusValue = document.getElementById('radiusValue');
+    const playBtn = document.getElementById('playBtn');
+
+    // Playback advances by elapsed time, so the sweep speed does not depend on how
+    // long a redraw takes. One filtration unit per second is the old 0.1 per 100 ms.
+    const SWEEP_RATE = 1;
+    // A frame that arrives late (stalled tab, resume) never moves the sweep more than this.
+    const MAX_FRAME_DT = 0.1;
+    const PLAY_LABEL = '▶️ Play Animation';
+    const PAUSE_LABEL = '⏸️ Pause';
+
+    let playing = false;
+    let frameId = 0;
+    let lastFrame = 0;
+    // Continuous sweep position while playing. `radius` is what the scene shows, on the slider's 0.1 grid.
+    let playhead = 0;
+    // NaN until the first draw, so the first showRadius() always runs.
+    let radius = NaN;
+    // Number of simplices currently on screen; a redraw is skipped while it is unchanged.
+    let drawnCount = -1;
 
     // GUDHI example data
     const points = [
@@ -401,6 +431,8 @@
     // Initialize WASM and compute
     async function init() {
       try {
+        // Imported inside the try so a failed fetch is reported in the status line.
+        const { default: createModule } = await import('../dist/persistent_cohomology.mjs');
         Module = await createModule({
           locateFile: (path) => new URL(`../dist/${path}`, import.meta.url).toString()
         });
@@ -449,13 +481,12 @@
         slider.min = Math.floor(minFilt);
         slider.max = Math.ceil(maxFilt);
         slider.step = 0.1;
-        slider.value = minFilt;
 
         statusEl.textContent = `✓ Loaded ${allSimplices.length} simplices - Ready to animate!`;
         statusEl.className = 'status success';
 
         createTimeline();
-        updateVisualization();
+        showRadius(minFilt);
 
       } catch (err) {
         console.error('Failed:', err);
@@ -499,26 +530,13 @@
       }
     }
 
-    // Update visualization based on current radius
-    function updateVisualization() {
-      const radius = parseFloat(slider.value);
-      radiusValue.textContent = radius.toFixed(2);
-
-      // Filter simplices at or below current radius
-      const activeSimplices = allSimplices.filter(s => s.filtration <= radius);
-
-      // Update stats
-      const stats = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
-      for (const s of activeSimplices) {
-        stats[s.dimension]++;
-      }
-
-      document.getElementById('statTotal').textContent = activeSimplices.length;
-      document.getElementById('stat0').textContent = stats[0];
-      document.getElementById('stat1').textContent = stats[1];
-      document.getElementById('stat2').textContent = stats[2];
-      document.getElementById('stat3').textContent = stats[3];
-      document.getElementById('stat4').textContent = stats[4];
+    // Show the complex at filtration value r. The label and timeline always follow;
+    // the stats and the 3D scene are only touched when the set of simplices changes.
+    function showRadius(r) {
+      if (r === radius) return;
+      radius = r;
+      slider.value = r;
+      radiusValue.textContent = r.toFixed(2);
 
       // Update timeline highlighting
       document.querySelectorAll('.timeline-event').forEach(el => {
@@ -531,6 +549,25 @@
           el.className = 'timeline-event';
         }
       });
+
+      // allSimplices is sorted by filtration, so the ones at or below r are a prefix.
+      let count = 0;
+      while (count < allSimplices.length && allSimplices[count].filtration <= r) count++;
+      if (count === drawnCount) return;
+      drawnCount = count;
+      const activeSimplices = allSimplices.slice(0, count);
+
+      // Update stats
+      const stats = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+      for (const s of activeSimplices) {
+        stats[s.dimension]++;
+      }
+
+      document.getElementById('statTotal').textContent = activeSimplices.length;
+      document.getElementById('stat0').textContent = stats[0];
+      document.getElementById('stat1').textContent = stats[1];
+      document.getElementById('stat2').textContent = stats[2];
+      document.getElementById('stat3').textContent = stats[3];
 
       // Update 3D plot
       updatePlot(activeSimplices);
@@ -560,6 +597,7 @@
           x: vx, y: vy, z: vz,
           mode: 'markers',
           type: 'scatter3d',
+          uid: 'vertices',
           name: 'Vertices',
           marker: {
             size: 10,
@@ -584,6 +622,7 @@
           x: ex, y: ey, z: ez,
           mode: 'lines',
           type: 'scatter3d',
+          uid: 'edges',
           name: 'Edges',
           line: { color: '#3498db', width: 3 }
         });
@@ -610,6 +649,7 @@
           x: tx, y: ty, z: tz,
           i: ti, j: tj, k: tk,
           type: 'mesh3d',
+          uid: 'triangles',
           name: 'Triangles',
           color: '#2ecc71',
           opacity: 0.3
@@ -629,69 +669,86 @@
         margin: { l: 0, r: 0, t: 30, b: 0 },
         showlegend: true,
         legend: { x: 0, y: 1 },
-        height: 600
+        height: 600,
+        // The same revision on every draw makes Plotly.react keep the user's orbit and
+        // legend toggles. Leaving the camera out instead resets the view to Plotly's default.
+        uirevision: 'filtration'
       };
 
-      Plotly.newPlot('plot', traces, layout, { responsive: true });
+      // react updates the existing scene and WebGL context instead of rebuilding them.
+      Plotly.react('plot', traces, layout, { responsive: true });
     }
 
     // Animation controls
+    function frame(now) {
+      if (!playing) return;
+      const dt = Math.min(MAX_FRAME_DT, Math.max(0, (now - lastFrame) / 1000));
+      lastFrame = now;
+      const end = parseFloat(slider.max);
+      playhead = Math.min(end, playhead + dt * SWEEP_RATE);
+      // Show the sweep on the slider's 0.1 grid, and never behind what is already drawn.
+      showRadius(playhead >= end ? end : Math.max(radius, Math.round(playhead * 10) / 10));
+      if (playhead >= end) {
+        pauseAnimation();
+        return;
+      }
+      frameId = requestAnimationFrame(frame);
+    }
+
     window.playAnimation = function() {
-      if (animationInterval) return;
-
-      document.getElementById('playBtn').style.display = 'none';
-      document.getElementById('pauseBtn').style.display = 'inline-block';
-
-      const minFilt = parseFloat(slider.min);
-      const maxFilt = parseFloat(slider.max);
-      const step = 0.1;
-
-      animationInterval = setInterval(() => {
-        let current = parseFloat(slider.value);
-        current += step;
-
-        if (current > maxFilt) {
-          pauseAnimation();
-          return;
-        }
-
-        slider.value = current;
-        updateVisualization();
-      }, 100);
+      if (playing) return;
+      // Play at the end starts over.
+      if (radius >= parseFloat(slider.max)) showRadius(parseFloat(slider.min));
+      playing = true;
+      playhead = radius;
+      playBtn.textContent = PAUSE_LABEL;
+      lastFrame = performance.now();
+      if (!document.hidden) frameId = requestAnimationFrame(frame);
     };
 
     window.pauseAnimation = function() {
-      if (animationInterval) {
-        clearInterval(animationInterval);
-        animationInterval = null;
-      }
+      playing = false;
+      cancelAnimationFrame(frameId);
+      playBtn.textContent = PLAY_LABEL;
+    };
 
-      document.getElementById('playBtn').style.display = 'inline-block';
-      document.getElementById('pauseBtn').style.display = 'none';
+    // One button keeps keyboard focus across play and pause.
+    window.togglePlayback = function() {
+      if (playing) pauseAnimation();
+      else playAnimation();
     };
 
     window.resetAnimation = function() {
       pauseAnimation();
-      slider.value = slider.min;
-      updateVisualization();
+      showRadius(parseFloat(slider.min));
     };
 
     window.stepForward = function() {
       pauseAnimation();
 
-      const current = parseFloat(slider.value);
-      const nextEvent = allSimplices.find(s => s.filtration > current);
+      // Step from the exact radius: the slider's 0.1 grid can round an event value below itself.
+      const nextEvent = allSimplices.find(s => s.filtration > radius);
 
       if (nextEvent) {
-        slider.value = nextEvent.filtration;
-        updateVisualization();
+        showRadius(nextEvent.filtration);
       }
     };
 
     // Slider change listener
     slider.addEventListener('input', () => {
       pauseAnimation();
-      updateVisualization();
+      showRadius(parseFloat(slider.value));
+    });
+
+    // A hidden tab stops the sweep; on return it resumes from the same place with no jump.
+    document.addEventListener('visibilitychange', () => {
+      if (!playing) return;
+      if (document.hidden) {
+        cancelAnimationFrame(frameId);
+      } else {
+        lastFrame = performance.now();
+        frameId = requestAnimationFrame(frame);
+      }
     });
 
     // Initialize

@@ -22,7 +22,7 @@ surname (falling back to project name when a source has no listed author).
 
 ---
 
-## (a) Software this package compiles or vendors
+## (a) Software this package compiles or vendors, or did
 
 Full license texts and component-level detail live in
 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md); this section gives
@@ -33,33 +33,41 @@ the citation for each.
 Bauer, U. (2021). *Ripser: efficient computation of Vietoris–Rips persistence
 barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
 
-- **License:** MIT (`third_party/ripser/COPYING.txt`), plus an
-  enhancement-grant clause in `third_party/ripser/CONTRIBUTING.txt`.
-- **Pinned commits:** `01add51ff64aaf40889483260cc5c3b7d0f2a1e7` (master);
-  `f5452008659775f4d8d7b57b60e3b11349b9bb90` (`tight-representative-cycles`
-  branch, back-ported by hand — see `third_party/ripser/README.md`).
+- **Not vendored since 2026-10-05.** Until then a copy (MIT plus the
+  enhancement-grant clause of its `CONTRIBUTING.txt`; master
+  `01add51ff64aaf40889483260cc5c3b7d0f2a1e7` with the
+  `tight-representative-cycles` branch, `f5452008659775f4d8d7b57b60e3b11349b9bb90`,
+  back-ported by hand) computed the representative cycles of
+  `computeRipsPersistenceRipserWithRepresentatives*` (and, until the engine
+  routing earlier that day, the pairs-only `computeRipsPersistenceRipser*`).
 - **Source:** https://github.com/Ripser/ripser
-- **Used for:** `computeRipsPersistenceRipser*` and
-  `computeRipsPersistenceRipserWithRepresentatives*` — a second Rips
-  persistence backend alongside the GUDHI construction path. See
-  [`docs/RIPSER.md`](./RIPSER.md).
+- **Used for:** the paper is what the Rust core's Rips persistence and its
+  representatives (`computeRipsPersistence*`,
+  `computeRipsPersistenceWithRepresentatives*`) are written from:
+  cohomology with clearing, implicit coboundaries, apparent and emergent
+  pairs; the cocycles are its reduction columns. The cycles' exhaustive
+  reduction is the idea of the `tight-representative-cycles` branch. See
+  [`docs/RIPS_REPRESENTATIVES.md`](./RIPS_REPRESENTATIVES.md). The paper's
+  cohomology order (youngest column first, clearing from below) is also what
+  `persistence_diagram_cohomology` in `src/geom/twist_persistence.hpp` uses
+  on explicit complexes (no Ripser code).
 
-### Boost
+### de Silva, V., Morozov, D., Vejdemo-Johansson, M. — duality
 
-- **License:** Boost Software License 1.0 (BSL-1.0)
-- **Version:** not pinned in `THIRD_PARTY_LICENSES.md`
-- **Source:** https://www.boost.org/
-- **Used for:** header-only utilities pulled in via GUDHI. No standalone
-  academic citation is given in the repository.
+de Silva, V., Morozov, D., Vejdemo-Johansson, M. (2011). *Dualities in
+persistent (co)homology*. Inverse Problems, 27(12), 124003.
 
-### Eigen — include path only, NOT compiled in
+- **Used for:** the representative cycles of
+  `computeRipsPersistenceWithRepresentatives*`: homology and cohomology have
+  the same pairs, so the cohomology pass's death simplices are the only
+  boundary columns the cycle pass reduces.
 
-- **License:** Mozilla Public License 2.0 (MPL-2.0)
-- **Source:** https://eigen.tuxfamily.org/
-- **Status:** listed for completeness only. `scripts/build_ph.sh` passes the
-  include path when Eigen is found, but no translation unit includes an
-  Eigen header and no Eigen code reaches the shipped `.wasm`
-  (`THIRD_PARTY_LICENSES.md`).
+### Boost and Eigen — no longer used
+
+Boost (BSL-1.0) came in as header-only utilities with GUDHI's headers and
+left with them on 2026-10-05; Eigen (MPL-2.0) was on the include path without
+any header being included and is no longer looked for. Neither reaches the
+shipped `.wasm` (`THIRD_PARTY_LICENSES.md`).
 
 ### Emscripten
 
@@ -78,14 +86,13 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
 Kerber, M., Morozov, D., & Nigmetov, A. (2017). *Geometry Helps to Compare
 Persistence Diagrams*. ACM Journal of Experimental Algorithmics, 22, 1.4.
 
-- **License:** Hera as a whole is GPL-3.0; the common, bottleneck, and
-  Wasserstein components vendored here carry an additional BSD-3-Clause
-  grant (`third_party/hera/HERA-LICENSE.txt`).
-- **Pinned commit:** `afeff7fd1a0e16e371060dbda03bd6cec230ecd0`
-- **Source:** https://github.com/anigmetov/hera (components:
-  `include/hera/{common,bottleneck,wasserstein}*`)
-- **Used for:** `computeWassersteinDistance*` (auction-based q-Wasserstein).
-  Hera's GPL-only `matching` code and PHAT are explicitly **not** vendored.
+- **Status:** no longer vendored or compiled (removed 2026-10-05). Until then
+  its BSD-3-Clause components (`afeff7fd1a0e16e371060dbda03bd6cec230ecd0`)
+  computed `computeWassersteinDistance*` by an auction with a relative error
+  bound. The exact Wasserstein and bottleneck distances that replaced it are
+  ported from ot-wasm (`rust/tda-core/src/diagram`); the bottleneck search
+  follows this paper's §3 (candidate values, augmenting paths over a k-d
+  tree). Hera's values remain a test oracle only (ot-wasm's fixture).
 
 ### Lévy, B. — Geogram (Delaunay PSM)
 
@@ -101,34 +108,43 @@ Persistence Diagrams*. ACM Journal of Experimental Algorithmics, 22, 1.4.
   paper is cited anywhere in this repository, so none is given here beyond
   the software citation above.)*
 
-### Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014) — GUDHI
+### Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014) — GUDHI — **no longer compiled in**
 
 Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014). *The Gudhi
 Library: Simplicial Complexes and Persistent Homology*. Mathematical
 Software – ICMS 2014, LNCS 8592, Springer.
 
 - **License:** MIT ("Copyright (c) 2014-2019 The GUDHI developers.")
-- **Version:** 3.11.0
+- **Version:** 3.11.0 (C++ headers; Python 3.12.0, part (c))
 - **Source:** https://gudhi.inria.fr/
-- **Components used:** Simplex tree, Persistent cohomology, Rips complex,
-  Bitmap cubical complex, Zigzag persistence, distance functions.
-- **Algorithms transcribed (not linked), each citing its own GUDHI source
-  header rather than an external paper:** the weak witness complex
+- **Until 2026-10-05 compiled in:** Simplex tree, Persistent cohomology,
+  Bitmap cubical complex, Zigzag persistence (and the Rips complex and
+  distance functions before the flat API of the same day); the weak witness
   enumeration (`Witness_complex.h`, `Witness_complex/all_faces_in.h`,
-  `Active_witness/Active_witness.h`) and farthest-point subsampling
-  (`choose_n_farthest_points.h`) are reimplemented in `src/geom/` without
-  GUDHI's CGAL-dependent `Euclidean_witness_complex` wrapper; the alpha
-  complex's filtration algorithm is likewise reimplemented in `src/geom/`
-  without CGAL.
-- **Zigzag component provenance (not original code in this package — noted
-  here because it is the algorithm behind the default, GUDHI-native
-  `computeZigzagPersistence` / `computeFilteredZigzagPersistence` backend):**
-  Maria, C., & Oudot, S. Y. (2015). *Zigzag Persistence via Reflections and
-  Transpositions*. SODA 2015, pp. 181–199. DOI 10.1137/1.9781611973730.14.
-  `gudhi/zigzag_persistence.h` and `gudhi/filtered_zigzag_persistence.h` are
-  by Clément Maria and Hannah Schreiber (`docs/ZIGZAG_BACKEND.md`).
-- This package is an independent, unofficial WebAssembly build, not
-  affiliated with or endorsed by the GUDHI team.
+  `Active_witness/Active_witness.h`,
+  `Active_witness/Active_witness_iterator.h`), farthest-point subsampling
+  (`choose_n_farthest_points.h`), the dimension-0 union-find of
+  `Persistent_cohomology.h` and the lower-star propagation of
+  `Bitmap_cubical_complex_base.h` were transcribed into this package.
+- **Since then:** none of it is in the package. The replacements are this
+  package's own code, written from the papers in part (b): de Silva and
+  Carlsson 2004 with Boissonnat, Guibas and Oudot 2009 (witness), Gonzalez
+  1985 (farthest-point sampling), Edelsbrunner and Harer 2010 (the elder
+  rule), Welzl 1991 (the enclosing-ball value rule of
+  `src/geom/cech_complex.hpp`, the rule `MEB_filtration.h` uses too),
+  Kaczynski, Mischaikow and Mrozek 2004 (cubical boundary), Dey and Hou 2022
+  (zigzag). The alpha complex's filtration algorithm (Edelsbrunner) was
+  reimplemented without CGAL before, from the same function GUDHI computes.
+  GUDHI is a test oracle (part (c)).
+- **Zigzag provenance before 2026-10-05** (the algorithm behind the former
+  GUDHI-native `computeZigzagPersistence` / `computeFilteredZigzagPersistence`
+  backend): Maria, C., & Oudot, S. Y. (2015). *Zigzag Persistence via
+  Reflections and Transpositions*. SODA 2015, pp. 181–199. DOI
+  10.1137/1.9781611973730.14. `gudhi/zigzag_persistence.h` and
+  `gudhi/filtered_zigzag_persistence.h` are by Clément Maria and Hannah
+  Schreiber (`docs/ZIGZAG_BACKEND.md`).
+- This package is independent of the GUDHI project, not affiliated with or
+  endorsed by the GUDHI team.
 
 ---
 
@@ -153,6 +169,23 @@ Multiparameter Persistent Homology"*).
   (`github.com/pragup/Box-Filteration`) is deleted (404), so nothing was
   ported — written from the definitions (Def. 2.1, §2.1.1, Lemma 2.24).
 
+### Bauer, U., & Edelsbrunner, H. (2017) — The Morse theory of Čech and Delaunay complexes
+
+Bauer, U., & Edelsbrunner, H. (2017). *The Morse theory of Čech and Delaunay
+complexes*. Transactions of the American Mathematical Society, 369(5),
+3741–3762.
+
+- **Feature:** Delaunay–Čech complex (`computeDelaunayCechComplex*`), and the
+  Čech Pipeline and Handle for points in dimension 1 to 3.
+  `src/geom/delaunay_cech.hpp`.
+- Used for its theorem only: for a finite point set in general position the
+  Čech, Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel
+  sets, compatibly with the inclusions, so their persistence diagrams are the
+  same. The construction is this package's own (the alpha builder's
+  triangulation, the full Čech builder's value rule); degenerate input is
+  covered by the triangulation's symbolic perturbation (`WASM_HONESTY.md`, row
+  "Delaunay–Čech").
+
 ### Canova, Kališnik, Moser, Rieck, & Žegarac — Persistent Homology via Ellipsoids
 
 Canova, Kališnik, Moser, Rieck, & Žegarac. *Persistent Homology via
@@ -170,12 +203,27 @@ Ellipsoids*. [arXiv:2408.11450](https://arxiv.org/abs/2408.11450).
 Chen, C., & Kerber, M. *Persistent homology computation with a twist*.
 EuroCG 2011.
 
-- **Feature:** Zigzag Persistence, FastZigzag backend (`computeZigzagPersistenceFast`
-  / `computeFilteredZigzagPersistenceFast`). The "twist" (clearing)
-  optimization is used in `Reducer` in `src/geom/zigzag_fast.hpp`.
+- **Feature:** the homology reduction of `src/geom/twist_persistence.hpp`
+  (persistence of alpha complexes, simplex lists, every builder's complex,
+  cubical grids of 1 or 4 and more axes and the raw pair exports). Until
+  2026-10-05 also the `Reducer` of `src/geom/zigzag_fast.hpp` (the opt-in
+  `*Fast` zigzag methods); the zigzag engine now reduces by cohomology.
 - *(reference incomplete in source: cited only as "Chen and Kerber,
   'Persistent homology computation with a twist,' EuroCG 2011" —
   `src/geom/zigzag_fast.hpp:361` — no given names or identifier.)*
+
+### de Silva, V., & Carlsson, G. (2004) — Topological estimation using witness complexes
+
+de Silva, V., & Carlsson, G. (2004). *Topological estimation using witness
+complexes*. Symposium on Point-Based Graphics 2004.
+
+- **Feature:** Euclidean Witness Complex (`computeEuclideanWitnessComplex`):
+  the weak witness relation, written from this definition in
+  `src/geom/witness_complex.hpp` since 2026-10-05 (a transcription of
+  GUDHI's enumeration before). The relaxation is that of Boissonnat, Guibas
+  and Oudot (2009), on squared distances: J.-D. Boissonnat, L. J. Guibas and
+  S. Y. Oudot, *Manifold reconstruction in arbitrary dimensions using witness
+  complexes*, Discrete Comput. Geom. 42, 2009.
 
 ### Dey, T. K., & Hou, T. (2022) — Fast Computation of Zigzag Persistence
 
@@ -183,11 +231,66 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
 2022, LIPIcs vol. 244, 43:1–43:15. DOI 10.4230/LIPIcs.ESA.2022.43.
 [arXiv:2204.11080](https://arxiv.org/abs/2204.11080). CC BY 4.0.
 
-- **Feature:** Zigzag Persistence, FastZigzag backend. Clean-room
-  implementation in `src/geom/zigzag_fast.hpp`: converts the zigzag to one
-  ordinary filtration and reduces it over Z/2. No FastZigzag/FZZ source code
+- **Feature:** Zigzag Persistence, the only zigzag engine since 2026-10-05
+  (`computeZigzagPersistence`, `computeFilteredZigzagPersistence`; the
+  opt-in `*Fast` methods before). Clean-room implementation in
+  `src/geom/zigzag_fast.hpp`: converts the zigzag to one ordinary filtration
+  and reduces it over Z/2 by persistent cohomology. No FastZigzag/FZZ source code
   was used (its own repository is not redistributable — see
   `THIRD_PARTY_LICENSES.md`); implemented from the CC BY 4.0 paper text only.
+- **Feature:** the zigzag engine of the commutative-ladder module,
+  `ladder/tda-ladder/src/zigzag.rs`: the same conversion ported from
+  `src/geom/zigzag_fast.hpp` to Rust and extended to GF(p) by signed cone
+  boundaries, reduced by persistent cohomology with clearing.
+
+### Dey, T. K., Kim, W., & Mémoli, F. (2022) — Generalized rank invariants via zigzag persistence
+
+Dey, T. K., Kim, W., & Mémoli, F. (2022). *Computing Generalized Rank
+Invariants for 2-Parameter Persistence Modules via Zigzag Persistence and Its
+Applications*. SoCG 2022. [arXiv:2111.15058](https://arxiv.org/abs/2111.15058).
+
+- **Feature:** commutative ladders (`ladder/`, `docs/LADDER.md`): the
+  multiplicity of the full interval of a zigzag module is the rank of its
+  limit-to-colimit map (Def 2.5, Thm 2.6, after Chambers–Letscher), the fact
+  every course function rests on; `repr::zigzag_rank` computes it densely for
+  the oracles.
+
+### de Silva, V., Morozov, D., & Vejdemo-Johansson, M. (2011) — Dualities in persistent (co)homology
+
+de Silva, V., Morozov, D., & Vejdemo-Johansson, M. (2011). *Dualities in
+persistent (co)homology*. Inverse Problems 27(12), 124003.
+[arXiv:1107.5665](https://arxiv.org/abs/1107.5665).
+
+- **Feature:** the commutative-ladder zigzag engine finds the persistence
+  pairs of the cone filtration by reducing the anti-transposed coboundary
+  matrix (the pairs equal those of homology); `ladder/tda-ladder/src/zigzag.rs`.
+  The same duality lets `persistence_diagram_cohomology` in
+  `src/geom/twist_persistence.hpp` return the homology reduction's pairs
+  (used for flag skeletons).
+
+### Edelsbrunner, H., & Harer, J. (2010) — the elder rule
+
+Edelsbrunner, H., & Harer, J. (2010). *Computational Topology: An
+Introduction*. AMS, section VII.1.
+
+- **Feature:** dimension 0 of the reducer in `src/geom/twist_persistence.hpp`
+  (every persistence computation that goes through it): union-find with the
+  elder rule along the documented order, written from this definition since
+  2026-10-05 (a transcription of GUDHI's union-find before). The pairing it
+  reproduces is that of the index filtration: H. Edelsbrunner, D. Letscher and
+  A. Zomorodian, *Topological persistence and simplification*, Discrete
+  Comput. Geom. 28, 2002; A. Zomorodian and G. Carlsson, *Computing persistent
+  homology*, Discrete Comput. Geom. 33, 2005, for an arbitrary field.
+
+### Escolar, E. G., & Hiraoka, Y. (2016) — Persistence modules on commutative ladders of finite type
+
+Escolar, E. G., & Hiraoka, Y. (2016). *Persistence Modules on Commutative
+Ladders of Finite Type*. Discrete & Computational Geometry 55, 100–157.
+[arXiv:1404.7588](https://arxiv.org/abs/1404.7588).
+
+- **Feature:** commutative ladders: CL(n) is representation-finite for
+  `n ≤ 4` (Thm 3) with 76 indecomposables for CL(4) (Fig 17, the AR quiver);
+  `ladder/tda-ladder/src/cl4.rs`.
 
 ### Edelsbrunner, H., & Osang, G. (2018) — The Multi-cover Persistence of Euclidean Balls
 
@@ -240,20 +343,57 @@ non-homogeneous ellipsoids in R^d*.
   `src/geom/ellipsoid_complex.hpp` — no given names or venue beyond the
   arXiv identifier.)*
 
+### Gonzalez, T. F. (1985) — farthest-point sampling
+
+Gonzalez, T. F. (1985). *Clustering to minimize the maximum intercluster
+distance*. Theoretical Computer Science 38.
+
+- **Feature:** the landmarks of the Euclidean witness complex,
+  `src/geom/sampling.hpp`: the greedy permutation seeded at index 0, an
+  exact tie to the smallest index, written from this definition since
+  2026-10-05 (a port of GUDHI's `choose_n_farthest_points` before, whose tie
+  rule differed).
+
+### Hiraoka, Y., Nakashima, K., Obayashi, I., & Xu, C. (2023) — Refinement of Interval Approximations for Fully Commutative Quivers
+
+Hiraoka, Y., Nakashima, K., Obayashi, I., & Xu, C. (2023). *Refinement of
+Interval Approximations for Fully Commutative Quivers*.
+[arXiv:2310.03649](https://arxiv.org/abs/2310.03649) (v2). CC BY 4.0.
+
+- **Feature:** commutative ladders, `tda-wasm/ladder` (`ladder/`,
+  `src/ladder.ts`, `docs/LADDER.md`): intervals (4.2), essential vertices
+  (Def 3.3), the source-sink assignment (Ex 3.14, Ex 4.3), compressed
+  multiplicities (Def 3.16), the interval approximation and its Möbius
+  inversion (Def 3.25, Rem 3.26), δ̃ and the connected persistence diagram
+  (Defs 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3
+  Alg 3), the thinning and clique models (§5.2, §5.3.1). Implemented from the
+  paper; its authors' code (commutazzio, RuCPD — GPL-3, depending on FZZ) was
+  not read, installed or run.
+
+### Kaczynski, T., Mischaikow, K., & Mrozek, M. (2004) — Computational Homology
+
+Kaczynski, T., Mischaikow, K., & Mrozek, M. (2004). *Computational
+Homology*. Springer, section 2.2.
+
+- **Feature:** the cubical boundary with its signs, for the persistence of
+  cubical grids of 1 or 4 and more axes on the Rust core's cells
+  (`CubicalCellsView` in `src/persistent_cohomology.cpp`, since 2026-10-05;
+  GUDHI's bitmap complex before).
+
 ### Le Breton — Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables
 
 Le Breton. *Fast Cubical Persistent Homology on 2D and 3D Images via
 Union-Find, Pruning, and Lookup Tables*.
 [arXiv:2606.04801](https://arxiv.org/abs/2606.04801).
 
-- **Feature:** Vertex Cubical Persistence (2D V-filtration).
-  `src/geom/vertex_cubical_persistence.hpp`, following the primal/planar-dual
-  union-find observation of §§3.1 and 4.1. Does not use the authors' source
-  code or generated lookup-table artifacts; only the 2D V-filtration is
-  implemented (no 3D, no lookup-table optimization).
-- *(reference incomplete in source: only the surname "Le Breton" is given —
-  `src/geom/vertex_cubical_persistence.hpp:5`, `README.md` — no given name or
-  venue beyond the arXiv identifier.)*
+- **Feature:** Vertex Cubical Persistence (2D V-filtration), following the
+  primal/planar-dual union-find observation of §§3.1 and 4.1: until
+  2026-10-05 `src/geom/vertex_cubical_persistence.hpp`, since then the Rust
+  core (`rust/tda-core/src/cubical`, which applies the same union-find with
+  Alexander duality to the T-construction and to 3D volumes). Does not use the
+  authors' source code or generated lookup-table artifacts.
+- *(reference incomplete in source: only the surname "Le Breton" is given,
+  no given name or venue beyond the arXiv identifier.)*
 
 ### Obayashi, I. (2018) — Volume Optimal Cycle
 
@@ -300,15 +440,19 @@ doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). CC BY 4.0.
   construction lives in an unreleased fork of `a-zeg/ellipsoids`). 3D is
   open research and is not implemented.
 
-### Welzl, E. — smallest enclosing ball — **reference incomplete in source**
+### Welzl, E. (1991) — smallest enclosing ball
+
+Welzl, E. (1991). *Smallest enclosing disks (balls and ellipsoids)*. New
+Results and New Trends in Computer Science, LNCS 555.
 
 - **Feature:** Čech Complex (`computeCechComplex`), min-enclosing-ball
   computations. `src/geom/spheres.hpp`, `src/geom/spheres_nd.hpp`,
-  `src/geom/cech_complex.hpp`.
-- *(reference incomplete in source: cited only by surname as "Welzl" /
-  "Welzl's algorithm" — `src/geom/spheres.hpp:3`, `src/geom/spheres.hpp:198`,
-  `src/geom/cech_complex.hpp:71` — no title, venue, year, or identifier is
-  given anywhere in this repository.)*
+  `src/geom/cech_complex.hpp`. The lemma behind the algorithm (a point
+  outside the smallest ball of the others lies on the boundary of the
+  smallest ball of all) also justifies the Čech value rule of
+  `detail_cech::simplex_ball`, stated from the definition in
+  `src/geom/cech_complex.hpp` since 2026-10-05. (`src/geom/spheres.hpp` cites
+  it by surname only.)
 
 ---
 
@@ -384,11 +528,17 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 - **License:** MIT (same project as the GUDHI C++ headers, above).
 - **Version:** 3.12.0
 - **Used for:** `test/ground_truth.json` was recorded with Python GUDHI
-  3.12.0, distinct from the GUDHI 3.11.0 C++ headers this package compiles
-  against. `WASM_HONESTY.md` is explicit that CI's GUDHI 3.11.0 headers are
-  "not claimed to match" the Python 3.12.0 ground truth, and that
-  `src/geom/` results are validated against the former CGAL-backed binary,
-  not against Python GUDHI.
+  3.12.0, distinct from the GUDHI 3.11.0 C++ headers this package compiled
+  against until 2026-10-05 (and that three native tests still use as an
+  oracle). `test/fixtures/delaunay_cech/gudhi_oracle.json` records
+  `DelaunayCechComplex` diagrams (precision `exact` and `fast`;
+  `scripts/generate_delaunay_cech_oracle.py`), the external check of the
+  Delaunay–Čech complex; that Python module is GPL v3 (CGAL), used out of
+  tree only (`THIRD_PARTY_LICENSES.md`). `src/geom/` results are
+  validated against the former CGAL-backed binary, not against Python GUDHI
+  (`WASM_HONESTY.md`). The behaviour of the GUDHI-backed engine before
+  2026-10-05 is kept as recorded oracles (`test/fixtures/no_gudhi/`,
+  `test/fixtures/flat_api/`, `test/fixtures/engine_routing/`).
 
 ### t-uda/ellphi 0.1.2 — MIT
 

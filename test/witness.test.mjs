@@ -1,67 +1,55 @@
 /**
- * GUDHI WASM Euclidean Witness Complex Test
+ * Euclidean witness complex
  *
- * Tests the *weak* Euclidean witness complex (GUDHI
- * Gudhi::witness_complex::Euclidean_witness_complex), with landmarks chosen
- * via deterministic farthest-point sampling in src/geom/sampling.hpp
- * (GUDHI choose_n_farthest_points, starting_point = 0). There is no WASM
- * export of the sampling helpers themselves; this file is the integration
- * contract for that path. Native numerical checks live in
+ * Tests the relaxed *weak* Euclidean witness complex (de Silva and Carlsson
+ * 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; the definitions are
+ * at the top of src/geom/witness_complex.hpp), with landmarks chosen by
+ * deterministic farthest-point sampling (src/geom/sampling.hpp: the greedy
+ * permutation seeded at index 0, an exact tie to the smallest index). There
+ * is no WASM export of the sampling helpers themselves; this file is the
+ * integration contract for that path. Native numerical checks live in
  * test/native/test_sampling.cpp. Strong witness complex is not implemented.
  *
- * The "right triangle" case below is hand-verified by tracing GUDHI's
- * Witness_complex::add_all_faces_of_dimension recursion directly (see
- * .build_temp/include/gudhi/Witness_complex.h) rather than assumed:
+ * The "right triangle" case below is derived by hand from the definitions:
  *
  *   p0 = (0, 0), p1 = (3, 0), p2 = (0, 4)
  *   squared distances: d^2(p0,p1) = 9, d^2(p0,p2) = 16, d^2(p1,p2) = 25
  *
- * With numLandmarks = 3, every point becomes a landmark. GUDHI's
- * choose_n_farthest_points(starting_point=0) selects landmarks in the
- * order: L0 = p0 (seed), then the farthest remaining point from L0, which
- * is p2 (d^2=16 > d^2=9 for p1), so L1 = p2, then L2 = p1 (the only point
- * left). So landmark id 0 = p0, id 1 = p2, id 2 = p1, and:
- *   d^2(L0,L1) = d^2(p0,p2) = 16
- *   d^2(L0,L2) = d^2(p0,p1) = 9
- *   d^2(L1,L2) = d^2(p2,p1) = 25
+ * With numLandmarks = 3, every point becomes a landmark, in the order: L0 =
+ * p0 (seed), then the point farthest from L0, p2 (d^2 = 16 > 9), so L1 = p2,
+ * then L2 = p1 (the only point left). So landmark id 0 = p0, id 1 = p2,
+ * id 2 = p1.
  *
- * Each witness's sorted (landmark id, squared distance) list:
- *   witness p0 (=L0): L0(0), L2(9), L1(16)
- *   witness p1 (=L2): L2(0), L0(9), L1(25)
- *   witness p2 (=L1): L1(0), L0(16), L2(25)
- *
- * Tracing Witness_complex::create_complex's per-witness recursion:
- * - k=0 (vertices): each landmark self-witnesses at distance 0, so all
- *   three vertices are born at filtration 0 for any max_alpha_square >= 0.
- * - k=1 (edges), witness p0: the recursion's first branch (extending the
- *   nearest landmark, L0, directly to the next-nearest, L2) always costs
- *   0 extra relaxation (norelax_dist2 starts at +inf for that branch), so
- *   edge {L0,L2} = {0,2} is witnessed at filtration 0 unconditionally
- *   (present even when max_alpha_square = 0). The same first-branch
- *   argument from witness p2 (nearest landmark L1, next L0) gives edge
- *   {0,1} = {L0,L1} unconditionally at filtration 0 too.
+ * A simplex s is a-witnessed by w when D - a <= m, D the largest squared
+ * distance from w to s and m the smallest to a landmark outside s; its value
+ * for w is D - m when D > m and 0 otherwise, and its value is the smallest
+ * over its witnesses, raised to its facets' values.
+ *   witness p0: L0 0, L2 9, L1 16      witness p1: L2 0, L0 9, L1 25
+ *   witness p2: L1 0, L0 16, L2 25
+ * - vertices: each landmark is its own witness (D = 0), value 0.
+ * - edge {0,2} = {L0,L2}, witness p0: D = 9, m = 16, value 0.
+ * - edge {0,1} = {L0,L1}, witness p2: D = 16, m = 25, value 0.
  *   So edges {0,1} and {0,2} both appear at filtration 0 for ANY
  *   max_alpha_square >= 0.
- * - k=1, edge {1,2} = {L1,L2}: witness p2's sorted list is L1(0), L0(16),
- *   L2(25). Reaching L2 means *skipping* L0 (rank 2), which requires
- *   relaxation = d^2(L2) - d^2(L0) = 25 - 16 = 9. So edge {1,2} is
- *   witnessed at filtration 9, and only appears once max_alpha_square >= 9.
- * - k=2 (triangle {0,1,2}): needs edge {1,2} as a face, so it also
- *   requires max_alpha_square >= 9, at filtration 9 (matching the WASM
- *   output below).
+ * - edge {1,2} = {L1,L2}: witness p2 gives D - m = 25 - 16 = 9, p1 gives
+ *   25 - 9 = 16, p0 gives 16 - 0 = 16; the value is 9, and the edge appears
+ *   only once max_alpha_square >= 9.
+ * - triangle {0,1,2}: no landmark outside it (m = +inf), so 0 for every
+ *   witness, raised to its facets' largest value: 9, present from
+ *   max_alpha_square >= 9.
  *
  * This derivation was cross-checked against this module's actual WASM
- * output at max_alpha_square in {0, 5, 9, 9.5, 10, 25, 100} before being
- * written down; all match exactly.
+ * output at max_alpha_square in {0, 5, 9, 9.5, 10, 25, 100}; all match
+ * exactly.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 function summarize(result) {
   const byKey = new Map();
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const key = [...s.vertices].sort((a, b) => a - b).join(',');
     byKey.set(key, s.filtration);
   }
@@ -92,7 +80,7 @@ test('computeEuclideanWitnessComplex - hand-verified right triangle, below edge 
   assert.strictEqual(byKey.has('1,2'), false, 'edge {1,2} needs alpha^2 >= 9');
   assert.strictEqual(byKey.has('0,1,2'), false, 'triangle needs edge {1,2}');
 
-  assert.strictEqual(result.simplices.length, 5, '3 vertices + 2 edges only');
+  assert.strictEqual(materialize(result).length, 5, '3 vertices + 2 edges only');
 
   gudhi.dispose();
 });
@@ -108,7 +96,7 @@ test('computeEuclideanWitnessComplex - hand-verified right triangle, at/above ed
 
     assert.strictEqual(byKey.get('1,2'), 9, `edge {1,2} filtration at alpha^2=${alpha2}`);
     assert.strictEqual(byKey.get('0,1,2'), 9, `triangle filtration at alpha^2=${alpha2}`);
-    assert.strictEqual(result.simplices.length, 7, '3 vertices + 3 edges + 1 triangle');
+    assert.strictEqual(materialize(result).length, 7, '3 vertices + 3 edges + 1 triangle');
 
     gudhi.dispose();
   }
@@ -126,7 +114,7 @@ test('computeEuclideanWitnessComplex - maxSimplexDimension caps output dimension
 
   assert.strictEqual(byKey.has('0,1,2'), false, 'triangle suppressed by maxSimplexDimension=1');
   assert.strictEqual(byKey.get('1,2'), 9, 'edges still present up to the cap');
-  assert.strictEqual(result.simplices.length, 6, '3 vertices + 3 edges, no triangle');
+  assert.strictEqual(materialize(result).length, 6, '3 vertices + 3 edges, no triangle');
 
   gudhi.dispose();
 });
@@ -141,13 +129,13 @@ test('computeEuclideanWitnessComplex - full complex on a unit square with genero
   const result = gudhi.computeEuclideanWitnessComplex(points, 2, 4, 4.0, 3);
 
   const counts = { 0: 0, 1: 0, 2: 0, 3: 0 };
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     const dim = s.vertices.length - 1;
     counts[dim] = (counts[dim] || 0) + 1;
   }
 
   // 4 landmarks -> 2^4 - 1 = 15 non-empty subsets when fully relaxed.
-  assert.strictEqual(result.simplices.length, 15);
+  assert.strictEqual(materialize(result).length, 15);
   assert.strictEqual(counts[0], 4, '4 vertices');
   assert.strictEqual(counts[1], 6, '6 edges (complete graph K4)');
   assert.strictEqual(counts[2], 4, '4 triangles');
@@ -188,9 +176,9 @@ test('computeEuclideanWitnessComplex - numLandmarks clamped to point count', asy
   assert.deepStrictEqual(
     summarize(requestedTooMany),
     summarize(exact),
-    'numLandmarks > numPoints should clamp to numPoints, matching GUDHI choose_n_farthest_points'
+    'numLandmarks > numPoints should clamp to numPoints'
   );
-  assert.strictEqual(requestedTooMany.simplices.length, 3, '2 vertices + 1 edge, no phantom landmarks');
+  assert.strictEqual(materialize(requestedTooMany).length, 3, '2 vertices + 1 edge, no phantom landmarks');
 
   gudhi.dispose();
 });
