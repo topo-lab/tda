@@ -43,9 +43,7 @@ both depend on FZZ, which is academic-use only. No code from them is
 included, and none is a dependency. The zigzag conversion is ported from
 `src/geom/zigzag_fast.hpp`, which was written from [DH] after reading
 Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art. The oracles are our own
-(see *Validation*). commutazzio was run afterwards as an
-external benchmark comparison, as a black box through its public API
-(`benchmarks/ladder_commutazzio/RESULTS.md`).
+(see *Validation*).
 
 ## Input: a ladder filtration
 

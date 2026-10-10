@@ -396,8 +396,7 @@ Interval Approximations for Fully Commutative Quivers*.
   between MIT and GPL-3.0; RuCPD, GPL-3; both depending on FZZ) was not
   installed or run while the engine was written, and its source was not read
   (commutazzio's README and LICENSE were, for licence facts). None of it is
-  included or a dependency. commutazzio was run afterwards as an external
-  benchmark comparison (`benchmarks/ladder_commutazzio/`).
+  included or a dependency.
 
 ### Kaczynski, T., Mischaikow, K., & Mrozek, M. (2004) — Computational Homology
 
@@ -594,7 +593,7 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 ## Not covered here
 
 Software the repository explicitly evaluated and **rejected** for vendoring,
-and that was never run, built, or used to generate any fixture data —
+and that was never used to generate any fixture data —
 `shill1729/ellph` (no license; not built, not consulted for numbers),
 Dionysus 2 (modified BSD; read as prior art only, no fixture or oracle use),
 and FZZ/FastZigzag's own reference code (no license; "please do not

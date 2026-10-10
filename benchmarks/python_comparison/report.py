@@ -731,7 +731,7 @@ def main():
         w(f"- Rust core exports: {len(rust)} ({', '.join(f'`{f}`' for f in rust)}); timed: "
           f"{', '.join(f'`{f}`' for f in rust if covered.get(f))}.")
     if ladder:
-        w(f"- Ladder engine (`{meta.get('ladder')}`), listed only (compared with commutazzio elsewhere): "
+        w(f"- Ladder engine (`{meta.get('ladder')}`), listed only (timed by `benchmarks/benchmark_ladder.mjs`): "
           + ", ".join(f"`{f}`" for f in ladder) + ".")
     if notcov:
         w(f"- **NOT COVERED** (public in this build, but neither timed nor listed as having no counterpart): "
