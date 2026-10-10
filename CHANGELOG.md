@@ -4,6 +4,33 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: Geogram calls with a global `module` binding (2026-10-10)
+
+- **Every call that reached Geogram threw when a global `module` existed**
+  (issue #21; Vitest's module runner, CommonJS wrappers, some bundler shims;
+  browsers and plain ES modules in Node were not affected): weighted alpha,
+  Delaunay–Čech, the Čech pipeline and handle in dimensions 1 to 3 and the
+  k-fold cover failed with "Cannot read properties of undefined (reading
+  'module')". `GEO::initialize()` in the vendored Geogram ran an `EM_ASM`
+  block that tested `this.module`, and `this` is undefined in the ES module
+  the build emits. The block was written to mount the host's working
+  directory and root directory (NODEFS) under node.js; it is removed, as a
+  third `tda-wasm patch` (`third_party/geogram_delaunay/README.md`,
+  THIRD_PARTY_LICENSES.md). A latent hazard, not a past exposure: the body
+  could not run, and NODEFS is not linked, so no host directory was mounted.
+  It was the only `EM_ASM`, `EM_JS` or `emscripten_run_script` in the vendored
+  sources, `src/` and `rust/`.
+- Tests: `test/global_module.test.mjs` (28). With `globalThis.module` set to
+  `{}` and to `{ exports: {} }`, each of 13 entry points, called first on a
+  fresh engine, returns what it returns without the global; the glue has no
+  `FS.mount(NODEFS` and no `this.module`. 27 of the 28 fail on main.
+- **Size:** `persistent_cohomology.mjs` shrinks by 758 bytes to 109,181
+  (gzip -9 −279, brotli -q 11 −226) and `persistent_cohomology.wasm` by 59
+  bytes to 1,616,065 (gzip -9 −6, brotli -q 11 −486), measured against main
+  the same day, same toolchain. The build flags are unchanged: they never
+  linked NODEFS, and Emscripten's in-memory file system stays, since the
+  module still imports 14 file syscalls (open, stat, getdents, mkdir, ...).
+
 ### Added: CL(4) decomposition compared with commutazzio, without FZZ (2026-10-10)
 
 - `benchmarks/ladder_decomposition/`: `decomposeCL4` against commutazzio

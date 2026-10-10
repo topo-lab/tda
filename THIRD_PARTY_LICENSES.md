@@ -141,10 +141,12 @@ SOFTWARE.
 - **Components used:** `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
   ("BPOW" / "BPOW2d") weighted regular triangulations and the bundled robust
   predicates, backing the weighted alpha complex.
-- **Local modifications:** two, in the random-number helpers
+- **Local modifications:** three, marked `tda-wasm patch` and listed in
+  `third_party/geogram_delaunay/README.md`: two in the random-number helpers
   (`GEO::random_shuffle` seeds one engine per thread once;
-  `GEO::Numeric::random_reset()` copies a pristine engine state), marked
-  `tda-wasm patch` and listed in `third_party/geogram_delaunay/README.md`.
+  `GEO::Numeric::random_reset()` copies a pristine engine state), and the
+  removal of the `EM_ASM` block in `GEO::initialize()` written to mount the
+  host's working and root directories (NODEFS) under node.js (issue #21).
 - **Code from CGAL:** two pieces of the PSM come from CGAL code whose
   copyright holder, Inria, is also Geogram's; the PSM carries them under the
   BSD-3 notice below.

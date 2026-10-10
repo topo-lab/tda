@@ -36161,23 +36161,13 @@ namespace GEO {
                 geo_register_attribute_type<vec3>("vec3");
 #endif
 
-#ifdef GEO_OS_EMSCRIPTEN
-
-                // This mounts the local file system when an emscripten-compiled
-                // program runs in node.js.
-                // Current working directory is mounted in /working,
-                // and root directory is mounted in /root
-
-                EM_ASM(
-                    if(typeof module !== 'undefined' && this.module !== module) {
-                        FS.mkdir('/working');
-                        FS.mkdir('/root');
-                        FS.mount(NODEFS, { root: '.' }, '/working');
-                        FS.mount(NODEFS, { root: '/' }, '/root');
-                    }
-                );
-
-#endif
+                // tda-wasm patch (2026-10-10, see README.md): Geogram's EM_ASM
+                // block, written to mount the host's working directory at
+                // /working and its root directory at /root (NODEFS) under
+                // node.js, is removed. Its test read `this.module`, and `this`
+                // is undefined in the ES module the build emits, so it threw
+                // whenever a global `module` existed. A library does not mount
+                // the host file system.
 
 #ifndef GEOGRAM_PSM
                 ImageLibrary::initialize() ;
