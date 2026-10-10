@@ -2533,6 +2533,16 @@ class methods that run the core return the same Float64Array of pairs; on
 took 75.5 ms and the V-construction 69.8 ms (minimum,
 `benchmarks/engine_routing/`, when those methods also built pair objects).
 
+**Commutative ladders against commutazzio (2026-10-10).** `decomposeCL4`
+against commutazzio 0.5.2's CL(4) decomposition, with commutazzio installed
+without fzzpy, so FZZ is not installed and never runs
+([`benchmarks/ladder_decomposition/RESULTS.md`](benchmarks/ladder_decomposition/RESULTS.md)).
+All 471 decompositions agree: 115 ladder filtrations with n ≤ 4 over GF(2),
+GF(3) and GF(5), and 42 of them also over GF(7), GF(11) and GF(32749). Median
+of 5 alternated rounds on one Apple M2 Ultra with other jobs running: at
+GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
+50.4× ours; at GF(32749), on a 508-simplex input, 3,429×.
+
 - **Computation:** All processing happens client-side, no server required
 - **Browser Support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+,
   Node engines >=22; CI tests Node 22 and 24 (the release build uses WASM SIMD and native WASM exceptions)

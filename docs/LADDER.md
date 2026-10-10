@@ -34,16 +34,18 @@ The mathematics is from
 - **[DH]** T. K. Dey, T. Hou, *Fast Computation of Zigzag Persistence*, ESA
   2022, [arXiv:2204.11080](https://arxiv.org/abs/2204.11080).
 
-No implementation of these papers was installed or run while the engine was
-written, and none of their source was read: of commutazzio, only the README
-and LICENSE were read, for licence facts. Its licence statements disagree
+No implementation of these papers was installed or run, and none of their
+source was read, while the engine was written: of commutazzio, only the
+README and LICENSE were read, for licence facts. Its licence statements disagree
 (`setup.py` and the MIT notice at the head of `LICENSE` say MIT; the README
 and the GPL-3.0 text in the rest of `LICENSE` say GPL-3.0); RuCPD is GPL-3;
 both depend on FZZ, which is academic-use only. No code from them is
 included, and none is a dependency. The zigzag conversion is ported from
 `src/geom/zigzag_fast.hpp`, which was written from [DH] after reading
 Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art. The oracles are our own
-(see *Validation*).
+(see *Validation*). commutazzio's CL(4) decomposition was compared with the
+engine's afterwards, as a black box and with fzzpy and FZZ not installed
+(see *Comparison with commutazzio*).
 
 ## Input: a ladder filtration
 
@@ -295,6 +297,29 @@ per zigzag against 27 ms at n = 8): a column that admits many simplices at
 once leaves the reduction more fill-in. Inserting each difference column by
 column (`walk_ops`) rather than sorted by dimension across columns made the
 CL(4) decomposition of that ladder 3.5× faster.
+
+## Comparison with commutazzio
+
+`benchmarks/ladder_decomposition/` ([RESULTS.md](../benchmarks/ladder_decomposition/RESULTS.md),
+2026-10-10) compares `decomposeCL4` with commutazzio 0.5.2's CL(4)
+decomposition (`total_decomposition_computation`), run as a black box in its
+own virtual environment. commutazzio is installed with `--no-deps` and
+without fzzpy, so FZZ is not installed and never runs there; the installer
+fails if `import fzzpy` or `import fzz` succeeds, and the worker checks
+`sys.modules` after every call. It is not a test oracle.
+
+- **Agreement:** 471 of 471 decompositions of H_1 agree, summand by summand:
+  115 ladder filtrations with n ≤ 4 (6 to 37,622 simplices) over GF(2),
+  GF(3), GF(5), and the 42 realized bricks also over GF(7), GF(11),
+  GF(32749). commutazzio decomposes CL(4) only (n = 2: `ValueError`, n = 3:
+  `NotImplementedError`), so its n < 4 inputs were extended by zero to CL(4).
+- **Time** (median of 5 alternated rounds, H_1, one Apple M2 Ultra, other
+  jobs running, 1-minute load average 6 to 13): at GF(2) on 4 inputs of 17
+  to 17,158 simplices,
+  commutazzio took 32 ms to 29.08 s and the engine 0.64 ms to 952 ms
+  (27.0× to 50.4×); on the 508-simplex realized N11, commutazzio took
+  125–168 ms at GF(2) to GF(11) and 25.96 s at GF(32749), the engine
+  6.21–7.89 ms at every one of those primes.
 
 ## Not done
 
