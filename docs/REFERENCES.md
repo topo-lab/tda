@@ -90,9 +90,23 @@ Persistence Diagrams*. ACM Journal of Experimental Algorithmics, 22, 1.4.
   its BSD-3-Clause components (`afeff7fd1a0e16e371060dbda03bd6cec230ecd0`)
   computed `computeWassersteinDistance*` by an auction with a relative error
   bound. The exact Wasserstein and bottleneck distances that replaced it are
-  ported from ot-wasm (`rust/tda-core/src/diagram`); the bottleneck search
-  follows this paper's §3 (candidate values, augmenting paths over a k-d
-  tree). Hera's values remain a test oracle only (ot-wasm's fixture).
+  ported from ot-wasm (`rust/tda-core/src/diagram`; the network simplex pivot
+  of the Wasserstein distance is derived from LEMON, below); the bottleneck
+  search follows this paper's §3 (candidate values, augmenting paths over a
+  k-d tree). Hera's values remain a test oracle only (ot-wasm's fixture).
+
+### LEMON (EGRES) — network simplex
+
+LEMON 1.3.1, a C++ graph and optimization library of the Egerváry Research
+Group on Combinatorial Optimization (EGRES), https://lemon.cs.elte.hu/.
+
+- **License:** Boost Software License 1.0 ("Copyright (C) 2003-2013 Egervary
+  Jeno Kombinatorikus Optimalizalasi Kutatocsoport")
+- **Used for:** the network simplex pivot of the exact Wasserstein distance,
+  `rust/tda-core/src/diagram/emd.rs`, a Rust translation of parts of
+  `lemon/network_simplex.h` (class `NetworkSimplex`), ported from ot-wasm.
+  The functions it follows, the notice and the licence text are in
+  `THIRD_PARTY_LICENSES.md`.
 
 ### Lévy, B. — Geogram (Delaunay PSM)
 

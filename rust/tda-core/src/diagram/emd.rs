@@ -16,10 +16,27 @@
 //! the **block search** pivot rule (Grigoriadis 1986), and an artificial root
 //! node giving a trivial initial feasible basis.
 //!
-//! The tree-index bookkeeping follows the textbook scheme also used by the
-//! LEMON graph library (Boost Software License 1.0 — permissive and
-//! commercial-friendly); this file is an original Rust implementation, not a
-//! translation, and has no external dependencies.
+//! **Derived from LEMON.** The pivot is a Rust translation of parts of
+//! `lemon/network_simplex.h` (class `NetworkSimplex`) of the LEMON graph
+//! library 1.3.1, Copyright (C) 2003-2013 Egervary Jeno Kombinatorikus
+//! Optimalizalasi Kutatocsoport (Egervary Research Group on Combinatorial
+//! Optimization, EGRES), distributed under the Boost Software License 1.0;
+//! the notice and the licence text are in `THIRD_PARTY_LICENSES.md`.
+//! `NetworkSimplex::init` follows the artificial-root start of `init` for
+//! equal supply and demand (`art_cost` is its `ART_COST`), `find_entering_arc`
+//! and `find_entering_arc_exact` the scan of
+//! `BlockSearchPivotRule::findEnteringArc` (block size `max(√arcs, 10)`,
+//! restarting at `next_arc`), `find_join_node` `findJoinNode`,
+//! `find_leaving_arc` `findLeavingArc` (specialised to uncapacitated arcs),
+//! `change_flow` and `exchange_arcs` `changeFlow`, `update_tree_structure`
+//! `updateTreeStructure`, `update_potential` `updatePotential`, and `pivot`
+//! and `run` the pivot loop of `start` with its feasibility check, with
+//! LEMON's tree arrays (`parent`, `pred`, `pred_dir`, `thread`,
+//! `rev_thread`, `succ_num`, `last_succ`, `dirty_revs`) and its state and
+//! direction constants. The pricing copy and row-segment minimum, the
+//! qualification rule of `find_entering_arc_exact`, `recompute_potentials`,
+//! `run_exact`, the diagonal-matching start and pruning, and the LP-duality
+//! certificate are not from LEMON. The file has no external dependencies.
 //!
 //! **Pricing.** The block search scans arcs in row-major order. Each block
 //! is split into contiguous row segments; a segment's minimum reduced cost
@@ -35,9 +52,10 @@
 //! Complexity: empirically `O((n+m) · nm)` pivots in the worst case, typically
 //! far fewer; fine for `n, m ≲ 5·10³` in the browser (dense arc list of `nm`).
 //!
-//! **Provenance.** Ported from ot-wasm (Topolab, MIT), commit `d7a97ba`,
-//! `crates/ot-core/src/emd.rs`, for [`super::wasserstein`]: the solver is
-//! unchanged, arithmetic included. Only [`diagonal_matching`] is used outside
+//! **Provenance.** Ported from ot-wasm (Topolab), commit `d7a97ba`,
+//! `crates/ot-core/src/emd.rs` (MIT, with the LEMON-derived pivot above under
+//! BSL-1.0), for [`super::wasserstein`]: the solver is unchanged, arithmetic
+//! included. Only [`diagonal_matching`] is used outside
 //! the tests; the general solver `emd` and the LP-duality certificate
 //! `verify` are kept under `#[cfg(test)]` as the reference the tests compare
 //! against. ot-core's error type is replaced by [`SimplexError`] (the two
