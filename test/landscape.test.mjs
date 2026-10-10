@@ -234,11 +234,12 @@ describe('refusals (L10, L11)', () => {
   test('every recorded 0.2 refusal has its 0.3 row', () => {
     assert.deepEqual([...REFUSALS.keys()], landscapeErrorCases().map((c) => c.name));
   });
+  test('the 0.2 refusals of a dimension have no 0.3 counterpart: the pairs carry none', () => {
+    const none = [...REFUSALS].filter(([, { run }]) => run === null).map(([name]) => name);
+    assert.deepEqual(none, ['negative', 'fractional', 'NaN'].flatMap((d) => [`${d} dimension at index 2 [objects]`, `${d} dimension at index 2 [flat]`]));
+  });
   for (const [name, { run, want }] of REFUSALS) {
-    if (run === null) {
-      test(name, { skip: 'no 0.3 counterpart: the pairs carry no dimension' }, () => {});
-      continue;
-    }
+    if (run === null) continue;
     if ('accepted' in want) {
       test(`${name}: accepted in 0.3`, () => {
         assert.deepEqual(run(), want.accepted);
