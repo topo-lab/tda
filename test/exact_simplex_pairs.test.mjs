@@ -17,25 +17,54 @@
  *     two equally-valued simplices is paired (same values, same dimensions);
  *   - the pairs are a pairing: a birth or death simplex is never reused, and
  *     their dimensions and values are consistent.
+ *
+ * getPersistentPairs is not part of the 0.3 API: it is reached as an oracle
+ * hook through the loaded module (`module()` of dist/load.js, after load()).
  */
-import { before, after, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GudhiPersistentCohomology } from '../dist/index.js';
+import { load } from '@topolab/tda-wasm';
+import { module as loadedModule } from '../dist/load.js';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 import { referencePairing } from './fixtures/no_gudhi/pairing.mjs';
 
 const fixture = JSON.parse(readFileSync(process.env.TDA_PAIR_ORACLE_FILE || new URL('./fixtures/python_pairs.json', import.meta.url), 'utf8'));
-let engine;
-before(async () => { engine = new GudhiPersistentCohomology(); await engine.initialize(); });
-after(() => engine.dispose());
+await load();
+const raw = loadedModule();
 const take = v => { try { return Array.from({length:v.size()}, (_,i)=>v.get(i)).sort((a,b)=>a-b); } finally { v.delete(); } };
 const sort = pairs => pairs.sort((a,b) => a.dimension-b.dimension || JSON.stringify(a.birth_simplex).localeCompare(JSON.stringify(b.birth_simplex)) || JSON.stringify(a.death_simplex).localeCompare(JSON.stringify(b.death_simplex)));
+/** `{ vertices, filtration }[]` as the embind VectorSimplexData getPersistentPairs takes (the caller deletes it). */
+function vectorSimplexData(input) {
+  const out = new raw.VectorSimplexData();
+  try {
+    for (const simplex of input) {
+      const data = new raw.SimplexData();
+      try {
+        const vertices = new raw.VectorInt();
+        try {
+          for (const v of simplex.vertices) vertices.push_back(v);
+          data.vertices = vertices;
+        } finally {
+          vertices.delete();
+        }
+        data.filtration = simplex.filtration;
+        out.push_back(data);
+      } finally {
+        data.delete();
+      }
+    }
+    return out;
+  } catch (error) {
+    out.delete();
+    throw error;
+  }
+}
 function extract(input, field) {
-  const simplices = engine.buildVectorSimplexData(input);
+  const simplices = vectorSimplexData(input);
   let result;
   try {
-    result = engine.module.getPersistentPairs(simplices, field);
+    result = raw.getPersistentPairs(simplices, field);
     return sort(Array.from({length:result.size()}, (_,i) => {
       const p = result.get(i);
       try { return {dimension:p.dimension, birth_simplex:take(p.birth_simplex), death_simplex:take(p.death_simplex), birth_time:p.birth_time, death_time:p.death_time}; }

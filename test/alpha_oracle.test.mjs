@@ -14,13 +14,14 @@
  * Each run writes a report of what it compared (path printed at the end).
  *
  * FAILURE LIST, written before the code. "how" says what catches it:
- *   oracle  = this file's recorded digests (legacy object method, Flat,
- *             Pipeline with and without simplices, Handle)
+ *   oracle  = this file's recorded digests (alphaComplex, materialize(),
+ *             alphaPersistence with and without the complex, the raw
+ *             exports)
  *   native  = test/native/test_alpha_fast.cpp (bulk builder against a frozen
  *             copy of the old one, both fed ONE triangulation) or
  *             test/native/test_alpha_persistence.cpp (against GUDHI itself)
- *   live    = this file, pipeline pairs against computePersistence (GUDHI) on
- *             the same complex in the same build
+ *   live    = this file, alphaPersistence against persistence() of
+ *             alphaComplex() on the same input in the same build
  *
  * Builder
  *  F1  a face missing, duplicated or invented (enumeration, dedupe, hidden or
@@ -39,8 +40,8 @@
  *  F7  lower-rank input: coincident (max weight, first index on a tie,
  *      value -w), collinear (1D regular triangulation), coplanar (2D) .. oracle, native
  *  F8  hidden (redundant) weighted points and non-Gabriel vertices .... oracle, native
- *  F9  weights: zero and positive accepted, negative refused with
- *      today's message ............................................. oracle, native
+ *  F9  weights: zero and positive accepted, negative refused (by the
+ *      wrapper since 0.3; the engine keeps the recorded message) ...... oracle, native
  *  F10 1 to 6 points .............................................. oracle, native
  *  F11 exact duplicate points: Geogram picks the surviving site with a
  *      randomized insertion order, so today's output moves between calls
@@ -48,103 +49,195 @@
  *      output for the same triangulation ............ native (shared
  *      triangulation); here counts, invariants and live pairs only
  *  F12 cospherical lattices (cubic, FCC, BCC, 2D grid): mass value ties .. oracle, native
- *  F13 order among equal values: GUDHI's (value, then reverse
- *      lexicographic on decreasing vertex lists), -0 equal to +0 ....... oracle, native
+ *  F13 order among equal values: the documented order (value, then
+ *      dimension, then lexicographic on the decreasing vertex lists), -0
+ *      equal to +0 (was GUDHI's simplex-tree order; see below) ......... oracle, native
  *  F14 size: 10,000 points here, 100,000 in the benchmark; memory ...... oracle, benchmark
- *  F15 NaN/Infinity/missing input refused at the boundary, same text .. oracle
- *  F16 non-finite VALUES from finite input: +Infinity orders like GUDHI;
- *      NaN has no order (the old path ran it through std::stable_sort with
- *      a comparator that is then not a strict weak order: undefined
- *      behaviour) and is now refused on every path ......... oracle (inf), this file (NaN)
- *  F17 builder errors (Geogram returning no tetrahedra) keep their text
- *      on every path ................................................ oracle, native
+ *  F15 NaN/Infinity/missing input refused at the boundary, with a
+ *      RangeError naming the parameter ................................ this file
+ *  F16 non-finite VALUES from finite input: +Infinity orders like any
+ *      value; NaN has no order (the old path ran it through
+ *      std::stable_sort with a comparator that is then not a strict weak
+ *      order: undefined behaviour) and is refused on every path . oracle (inf), this file (NaN)
+ *  F17 builder errors (Geogram returning no tetrahedra) keep the engine's
+ *      text on every path ........................................... oracle, native
  * Emission (src/persistent_cohomology.cpp)
- *  F18 legacy object method: same stream, same vertices/dimension/counts . oracle
- *  F19 Flat: same typed arrays, lazy .simplices the same ............. oracle
- *  F20 Pipeline with and without simplices; the empty-complex refusal .. oracle
- *  F21 Handle: numSimplices, simplices(), persistence() per field and
- *      repeated, dispose(), count back to 0, freed-id messages ........ oracle
+ *  F18 alphaComplex: the recorded set in the documented order, the
+ *      recorded vertices/dimension/counts ............................. oracle
+ *  F19 materialize() lists the same simplices; the weights as a number[]
+ *      or a Float64Array, or omitted when all zero, give the same arrays . oracle
+ *  F20 alphaPersistence with and without `complex: true`; the complex it
+ *      returns is alphaComplex's ...................................... oracle
+ *  F21 (the complex handles: removed with the 0.3 API, nothing to check)
  * Reducer (src/geom/twist_persistence.hpp)
  *  F22 Z/2 pairs: same values, same order as GUDHI's cohomology, zero-
  *      length pairs dropped by GUDHI's rule (death - birth > 0) ...... oracle, native, live
  *  F23 Z/3, Z/5, Z/11 and Z/46337 the same; torsion (RP^2) ........... oracle, native, live
  *  F24 essential classes when a cutoff leaves several components and
- *      open H1/H2 classes, in GUDHI's order (H0: union-find roots in
- *      filtration order, then GUDHI's unordered_map; higher: creator
- *      order) ...................................................... oracle, native, live
+ *      open H1/H2 classes (H0: the elder rule, the documented pair order;
+ *      higher: creator order) ........................................ oracle, native, live
  *  F25 top-dimensional classes (persistence_dim_max semantics) ........ oracle, native
  *  F26 vertex-only complexes and single vertices ..................... oracle, native
- *  F27 invalid fields: wrapper messages unchanged; raw exports keep
- *      GUDHI's Field_Zp messages under "[persistence] " .............. oracle, native
- *  F28 monotonicity: the fused and handle paths lowered faces valued
- *      above a coface before reducing; alpha values are monotone by
- *      construction (ascending repair sweep), so that lowering is the
- *      identity and is not needed ................................... native
+ *  F27 invalid fields: refused by the wrapper (any prime up to 2^31 - 1
+ *      accepted since 0.3, so 46349 is accepted now) and by the raw
+ *      exports with the reducer's message ............................. this file, native
+ *  F28 monotonicity: the fused path lowered faces valued above a coface
+ *      before reducing; alpha values are monotone by construction
+ *      (ascending repair sweep), so that lowering is the identity and is
+ *      not needed ................................................... native
  *  F29 peak wasm memory must not grow ................................ benchmark
  *
- * Flat API (feat/flat-api): the legacy object method and its Flat twin are
- * one method now. computeWeightedAlphaComplex returns the Flat arrays (same
- * order: GUDHI's), so F18 and F19 check those arrays against the recording,
- * flatComplexStats() against the recorded vertices/dimension/counts, and
- * materialize() against the old objects; both recorded error messages (legacy
- * and Flat, identical) are what the merged method says. Pipelines return
- * { pairs, complex, extras } and Handle.persistence() a Float64Array. The
- * live two-call check compares the diagram as a MULTISET: computePersistence
- * now puts the complex in the documented order (value, dimension, colex) and
- * lists its pairs in that order, while the pipeline reduces in the builder's
- * (GUDHI's) order and keeps the recorded pair order.
+ * API 0.3: `alphaComplex({ coords, d: 3 }, { weights, maxSquaredRadius })`
+ * lists the simplices in the documented order (value, then dimension, then
+ * lexicographic on the decreasing vertex lists) instead of the simplex-tree
+ * order the oracle was recorded in. The recorded stream digests are kept and
+ * compared exactly: the output re-sorted into the simplex-tree order
+ * (simplexTreeOrder of ../fixtures/flat_api/digest.mjs) must have the
+ * recorded digest, so the SET of simplices and every value bit is the
+ * recording's, and the output itself must be in the documented order, so it
+ * is the recorded simplices sorted that way; where the oracle stores the
+ * whole stream (`full`), that stream is sorted into the documented order
+ * here and compared with the output position by position.
  *
- * No GUDHI in the module (2026-10-05, test/no_gudhi.test.mjs): the reducer's
- * dimension-0 pass is the elder rule, written from its definition, and lists
- * its pairs in the documented order (finite pairs by death edge, then the
- * essential classes by birth vertex) instead of GUDHI's union-find order (F24:
- * roots in vertex order, then GUDHI's unordered_map). The pipeline still
- * reduces in the builder's order, so a diagram whose dimension-0 classes moved
- * (a cutoff leaving several components) is compared as a MULTISET: every
- * recorded diagram now carries one (`multiset`, added by add_multisets.mjs
- * from the integration build at f99fed34, whose ordered digests are the
- * recording), and the pairs must be in the documented order. A diagram whose
- * order did not move still matches its ordered digest; the report counts both.
+ * The diagrams: alphaPersistence returns one `[birth, death, …]` array per
+ * dimension, 0 to 3; concatenated as `[dimension, birth, death] * m` they are
+ * compared with the recorded digests. A recorded diagram whose dimension-0
+ * classes moved (the elder rule, 2026-10-05: finite pairs by death edge, then
+ * the essential classes by birth vertex, instead of GUDHI's union-find order)
+ * is compared as a MULTISET (`multiset`, added by add_multisets.mjs from the
+ * integration build at f99fed34, whose ordered digests are the recording),
+ * and its pairs must be in the documented pair order; every other diagram
+ * matches its ordered digest. The live check compares alphaPersistence with
+ * persistence() of alphaComplex() in order, bit for bit: both reduce the
+ * same complex in the same order. The report counts both kinds.
  */
-import { before, after, describe, test } from 'node:test';
+import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology, materialize, flatComplexStats } from '../dist/persistent_cohomology.js';
+import { load, alphaComplex, alphaPersistence, persistence, materialize } from '@topolab/tda-wasm';
+import { module as loadedModule } from '../dist/load.js';
 import { oracleCases, errorCases, nanValueCases, INVALID_FIELDS } from './fixtures/alpha_oracle/inputs.mjs';
 import {
   complexDigest, simplicesToFlat, pairsDigest, dimensionCounts, hexBits,
   errorMessage, coordsOf,
 } from './fixtures/alpha_oracle/digest.mjs';
 import { multisetDigest } from './fixtures/engine_routing/digest.mjs';
+import { simplexTreeOrder } from './fixtures/flat_api/digest.mjs';
+
+await load();
+const raw = loadedModule();
 
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = JSON.parse(readFileSync(join(here, 'fixtures', 'alpha_oracle', 'oracle.json'), 'utf8'));
-const MAX_PRIME = 46337;
+const MAX_COEFF = 2147483647;
 const REPORT_PATH = process.env.TDA_WASM_ALPHA_ORACLE_REPORT ?? join(tmpdir(), 'tda-wasm-alpha-oracle-report.json');
 const report = { oracle: oracle.recordedWith, ran: new Date().toISOString(), cases: {}, checks: 0 };
 
-/** Equal digests, or a message that says where a small stream first differs. */
+/** The oracle's `{ x, y, z, weight }[]` as a point cloud and a weights array. */
+const cloudOf = (points) => ({ coords: Float64Array.from(points.flatMap((p) => [p.x, p.y, p.z])), d: 3 });
+const weightsOf = (points) => Float64Array.from(points.map((p) => p.weight));
+/** The options of a case: its weights and, when it has one, its cutoff. */
+const optionsOf = (points, maxSquaredRadius) =>
+  maxSquaredRadius === undefined ? { weights: weightsOf(points) } : { weights: weightsOf(points), maxSquaredRadius };
+
+/** A diagram's pairs as the recorded `[dimension, birth, death] * m`, dimension after dimension. */
+const triplets = (D) => Float64Array.from(D.pairs.flatMap((p, k) => {
+  const o = [];
+  for (let i = 0; i < p.length; i += 2) o.push(k, p[i], p[i + 1]);
+  return o;
+}));
+
+/** The double whose IEEE-754 bits are the 16 hex digits `hex`. */
+const fromBits = (hex) => new Float64Array(new BigUint64Array([BigInt(`0x${hex}`)]).buffer)[0];
+
+/** A recorded `full` stream as flat CSR arrays. */
+const fullFlat = (full) => ({
+  vertices: Int32Array.from(full.vertices),
+  offsets: Uint32Array.from(full.offsets),
+  filtrations: Float64Array.from(full.filtrationBits, fromBits),
+});
+
+/** The statistics the removed flatComplexStats() gave: distinct vertex ids, top dimension, counts per dimension. */
+function stats(flat) {
+  const counts = dimensionCounts(flat);
+  const dims = Object.keys(counts).map(Number);
+  return { vertices: new Set(flat.vertices).size, dimension: dims.length === 0 ? -1 : Math.max(...dims), dimensionCounts: counts };
+}
+
+/** Compare two simplices in the documented order: value (-0 = +0), dimension, then lexicographic on the decreasing vertex lists. */
+function documentedCompare(xv, xs, yv, ys) {
+  if (xv < yv) return -1;
+  if (xv > yv) return 1;
+  if (xs.length !== ys.length) return xs.length - ys.length;
+  for (let j = 0; j < xs.length; j++) if (xs[j] !== ys[j]) return xs[j] - ys[j];
+  return 0;
+}
+
+/** Flat CSR arrays sorted into the documented order, each simplex's vertices decreasing. */
+function documentedOrder(flat) {
+  const rows = [];
+  for (let i = 0; i + 1 < flat.offsets.length; i++) {
+    rows.push({ ids: Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1])).sort((a, b) => b - a), value: flat.filtrations[i] });
+  }
+  rows.sort((a, b) => documentedCompare(a.value, a.ids, b.value, b.ids));
+  return simplicesToFlat(rows.map((r) => ({ vertices: r.ids, filtration: r.value })));
+}
+
+/**
+ * The documented order, the founder's decision "return complexes in
+ * filtration order (value, then dimension, then lexicographic vertices)":
+ * each simplex's vertices strictly decreasing, and every simplex strictly
+ * after the one before it (value, -0 equal to +0, then dimension, then
+ * lexicographic on the decreasing vertex lists). NaN fails (no order).
+ */
+function assertDocumentedOrder(flat, what) {
+  const row = (i) => flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]);
+  for (let i = 0; i + 1 < flat.offsets.length; i++) {
+    const r = row(i);
+    for (let j = 1; j < r.length; j++) assert.ok(r[j - 1] > r[j], `${what}: the vertices of simplex ${i} are not decreasing`);
+    assert.ok(!Number.isNaN(flat.filtrations[i]), `${what}: simplex ${i} has a NaN value`);
+    if (i === 0) continue;
+    assert.ok(
+      documentedCompare(flat.filtrations[i - 1], row(i - 1), flat.filtrations[i], r) < 0,
+      `${what}: simplex ${i} is not after simplex ${i - 1} in the documented order`
+    );
+  }
+}
+
+/**
+ * The recorded simplices, in the documented order: the output re-sorted into
+ * the recorded (simplex-tree) order has the recorded digest, the output is in
+ * the documented order, and a recorded full stream sorted into the documented
+ * order is the output, position by position.
+ */
 function assertComplex(flat, recorded, what) {
   report.checks++;
-  const got = complexDigest(flat);
-  if (got === recorded.sha256) return got;
-  let where = '';
-  if (recorded.full) {
-    const bits = hexBits(flat.filtrations);
-    const n = Math.max(bits.length, recorded.full.filtrationBits.length);
-    for (let i = 0; i < n; i++) {
-      const a = Array.from(flat.vertices.slice(flat.offsets[i], flat.offsets[i + 1])).join(',');
-      const b = recorded.full.vertices.slice(recorded.full.offsets[i], recorded.full.offsets[i + 1]).join(',');
-      if (a !== b || bits[i] !== recorded.full.filtrationBits[i]) {
-        where = ` (first difference at simplex ${i}: [${a}] ${bits[i]} vs [${b}] ${recorded.full.filtrationBits[i]})`;
-        break;
+  assertDocumentedOrder(flat, what);
+  const tree = simplexTreeOrder(flat);
+  if (complexDigest(tree) !== recorded.sha256) {
+    let where = '';
+    if (recorded.full) {
+      const bits = hexBits(tree.filtrations);
+      const n = Math.max(bits.length, recorded.full.filtrationBits.length);
+      for (let i = 0; i < n; i++) {
+        const a = Array.from(tree.vertices.slice(tree.offsets[i], tree.offsets[i + 1])).join(',');
+        const b = recorded.full.vertices.slice(recorded.full.offsets[i], recorded.full.offsets[i + 1]).join(',');
+        if (a !== b || bits[i] !== recorded.full.filtrationBits[i]) {
+          where = ` (first difference at simplex ${i} of the simplex-tree order: [${a}] ${bits[i]} vs [${b}] ${recorded.full.filtrationBits[i]})`;
+          break;
+        }
       }
     }
+    assert.fail(`${what}: the simplices differ from the recording${where}`);
   }
-  assert.fail(`${what}: simplex stream differs from the recording${where}`);
+  if (recorded.full) {
+    assert.equal(complexDigest(flat), complexDigest(documentedOrder(fullFlat(recorded.full))),
+      `${what}: not the recorded stream sorted into the documented order`);
+  }
+  return complexDigest(flat);
 }
 
 function assertPairs(flatPairs, recorded, what) {
@@ -200,14 +293,24 @@ function assertFiltration(flat, what) {
   }
 }
 
+/** The diagram's shape: one array per dimension 0 to `top`, the alpha scale, the field asked for. */
+function assertDiagramShape(D, field, top, what) {
+  assert.equal(D.pairs.length, top + 1, `${what}: one array per dimension 0 to ${top}`);
+  for (const p of D.pairs) assert.ok(p instanceof Float64Array && p.length % 2 === 0, `${what}: [birth, death, …] arrays`);
+  assert.equal(D.scale, 'squaredRadius', `${what}: scale`);
+  assert.equal(D.coeff, field, `${what}: coeff`);
+}
+
+/** The engine's message of a recorded 0.2 refusal: the recording without the wrapper's prefix. */
+const engineText = (recorded) => recorded.replace(/^Alpha complex computation failed: /, '');
+
+function isPrime(n) {
+  if (!Number.isInteger(n) || n < 2) return false;
+  for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
+  return true;
+}
+
 describe('weighted alpha against the recorded oracle', () => {
-  let g;
-  let module;
-  before(async () => {
-    g = new GudhiPersistentCohomology();
-    await g.initialize();
-    module = g.module;
-  });
   after(() => {
     writeFileSync(REPORT_PATH, JSON.stringify(report, null, 1) + '\n');
     console.log(`# alpha oracle report: ${REPORT_PATH} (${report.checks} digest checks)`);
@@ -218,32 +321,37 @@ describe('weighted alpha against the recorded oracle', () => {
   });
 
   for (const c of oracleCases()) {
-    test(`${c.name}: legacy, Flat, Pipeline and Handle reproduce the recording`, () => {
+    test(`${c.name}: alphaComplex, materialize() and alphaPersistence reproduce the recording`, () => {
       const rec = oracle.cases[c.name];
       const r = c.maxSquaredRadius;
+      const cloud = cloudOf(c.points);
+      const opts = optionsOf(c.points, r);
       const row = (report.cases[c.name] = { n: c.points.length, maxSquaredRadius: r ?? null });
 
       if (rec.error) {
-        // legacy and Flat (one method now) recorded the same message
+        // F17: every path recorded the same message; the engine's text now
+        // comes through as an Error without the wrapper's prefix.
         assert.equal(rec.error.flat, rec.error.legacy);
-        assert.equal(errorMessage(module, () => g.computeWeightedAlphaComplex(c.points, r)), rec.error.legacy);
-        assert.equal(errorMessage(module, () => g.computeWeightedAlphaPipeline(c.points, r, 2)), rec.error.pipeline);
-        assert.equal(errorMessage(module, () => g.buildWeightedAlphaComplexHandle(c.points, r).dispose()), rec.error.handle);
-        assert.equal(g.complexHandleCount(), 0);
-        row.error = rec.error.legacy;
+        assert.equal(rec.error.pipeline, rec.error.legacy);
+        const expected = { name: 'Error', message: engineText(rec.error.legacy) };
+        assert.throws(() => alphaComplex(cloud, opts), expected);
+        assert.throws(() => alphaPersistence(cloud, { ...opts, coeff: 2 }), expected);
+        assert.throws(() => alphaPersistence(cloud, { ...opts, coeff: 2, complex: true }), expected);
+        row.error = expected.message;
         return;
       }
 
       if (rec.deterministic === false) {
         // F11: today's output moves between calls; pin what does not.
-        const pipe = g.computeWeightedAlphaPipeline(c.points, r, 2, { withSimplices: true });
+        const pipe = alphaPersistence(cloud, { ...opts, coeff: 2, complex: true });
         assert.deepEqual(dimensionCounts(pipe.complex), rec.dimensionCounts);
         assertFiltration(pipe.complex, c.name);
+        assertDocumentedOrder(pipe.complex, c.name);
         for (const field of c.fields) {
-          const p = g.computeWeightedAlphaPipeline(c.points, r, field, { withSimplices: true });
-          const twoCall = g.computePersistence(p.complex, field);
-          // same diagram; computePersistence lists it in the documented order
-          assert.equal(multisetDigest(p.pairs), multisetDigest(twoCall), `${c.name}: live Z/${field}`);
+          const p = alphaPersistence(cloud, { ...opts, coeff: field, complex: true });
+          const twoCall = persistence(p.complex, { coeff: field });
+          // the same complex, the same diagram in the same order
+          assert.equal(pairsDigest(triplets(p)), pairsDigest(triplets(twoCall)), `${c.name}: live Z/${field}`);
           report.checks++;
         }
         row.deterministic = false;
@@ -251,63 +359,47 @@ describe('weighted alpha against the recorded oracle', () => {
         return;
       }
 
-      // F18, F19 (one method now): the typed arrays the Flat method returned,
-      // the legacy object's vertices/dimension/counts, and its objects.
-      const legacy = g.computeWeightedAlphaComplex(c.points, r);
-      const digest = assertComplex(legacy, rec.complex, `${c.name} legacy (typed arrays)`);
-      const stats = flatComplexStats(legacy);
-      assert.equal(stats.vertices, rec.complex.vertices);
-      assert.equal(stats.dimension, rec.complex.dimension);
-      assert.deepEqual(stats.dimensionCounts, rec.complex.dimensionCounts);
+      // F18: the recorded simplices in the documented order, and the recorded
+      // vertices/dimension/counts.
+      const complex = alphaComplex(cloud, opts);
+      assert.equal(complex.scale, 'squaredRadius');
+      const digest = assertComplex(complex, rec.complex, `${c.name} alphaComplex`);
+      assert.equal(complex.filtrations.length, rec.complex.count);
+      const s = stats(complex);
+      assert.equal(s.vertices, rec.complex.vertices);
+      assert.equal(s.dimension, rec.complex.dimension);
+      assert.deepEqual(s.dimensionCounts, rec.complex.dimensionCounts);
       row.complex = digest;
-      assertComplex(simplicesToFlat(materialize(legacy)), rec.complex, `${c.name} materialize()`);
-      // the same complex from Float64Array [x, y, z, weight] * n input
-      assertComplex(g.computeWeightedAlphaComplex(Float64Array.from(coordsOf(c.points)), r), rec.complex, `${c.name} Float64Array input`);
-
-      // F21: Handle, every field, persistence asked twice.
-      const handle = g.buildWeightedAlphaComplexHandle(c.points, r);
-      try {
-        assert.equal(handle.numSimplices, rec.complex.count);
-        assertComplex(handle.simplices(), rec.complex, `${c.name} Handle.simplices()`);
-        for (const [field, recPairs] of Object.entries(rec.pairs)) {
-          if (recPairs.error) {
-            assert.equal(errorMessage(module, () => handle.persistence(Number(field))), recPairs.error);
-            continue;
-          }
-          assertPairs(handle.persistence(Number(field)), recPairs, `${c.name} Handle Z/${field}`);
-        }
-        if (rec.pairs[2] && !rec.pairs[2].error) {
-          assertPairs(handle.persistence(2), rec.pairs[2], `${c.name} Handle Z/2 again`);
-        }
-      } finally {
-        handle.dispose();
+      // F19: the objects, and the other forms of the same input.
+      assertComplex(simplicesToFlat(materialize(complex)), rec.complex, `${c.name} materialize()`);
+      const asArray = alphaComplex(cloud, { ...opts, weights: Array.from(opts.weights) });
+      assert.equal(complexDigest(asArray), digest, `${c.name}: weights as a number[]`);
+      if (opts.weights.every((w) => w === 0)) {
+        const { weights, ...unweighted } = opts;
+        assert.equal(complexDigest(alphaComplex(cloud, unweighted)), digest, `${c.name}: weights omitted`);
       }
-      assert.equal(g.complexHandleCount(), 0);
 
-      // F20, F22-F26: Pipeline, every field; with simplices on Z/2.
+      // F20, F22-F26: alphaPersistence, every field; with the complex on Z/2.
       row.pairs = {};
       for (const [field, recPairs] of Object.entries(rec.pairs)) {
         const f = Number(field);
-        if (recPairs.error) {
-          assert.equal(errorMessage(module, () => g.computeWeightedAlphaPipeline(c.points, r, f)), recPairs.error);
-          row.pairs[field] = recPairs.error;
-          continue;
-        }
-        const pipe = g.computeWeightedAlphaPipeline(c.points, r, f, { withSimplices: f === 2 });
-        row.pairs[field] = assertPairs(pipe.pairs, recPairs, `${c.name} Pipeline Z/${field}`);
+        assert.ok(!recPairs.error, `${c.name} Z/${field}: the recording refused this field`);
+        const pipe = alphaPersistence(cloud, { ...opts, coeff: f, complex: f === 2 });
+        assertDiagramShape(pipe, f, 3, `${c.name} alphaPersistence Z/${field}`);
+        row.pairs[field] = assertPairs(triplets(pipe), recPairs, `${c.name} alphaPersistence Z/${field}`);
         if (f === 2) {
-          assertComplex(pipe.complex, rec.complex, `${c.name} Pipeline complex`);
+          assert.equal(complexDigest(pipe.complex), digest, `${c.name}: alphaPersistence's complex is alphaComplex's`);
+          assert.equal(pipe.complex.scale, 'squaredRadius');
         } else {
-          assert.equal(pipe.complex, null);
+          assert.equal('complex' in pipe, false, `${c.name}: no complex unless asked for`);
         }
-        // live: the explicit-complex path on the same complex, same build. The
-        // pipeline's pairs are the recording's, in its order; computePersistence
-        // lists the same multiset in the documented order.
-        if (f !== MAX_PRIME) {
-          const twoCall = g.computePersistence(legacy, f);
-          assert.equal(multisetDigest(twoCall), multisetDigest(pipe.pairs), `${c.name} two-call Z/${field}`);
-          report.checks++;
-        }
+        // live: persistence() of the same complex, same build, the same
+        // pairs in the same order (both reduce the documented order);
+        // persistence() stops at the complex's top dimension.
+        const twoCall = persistence(complex, { coeff: f });
+        assertDiagramShape(twoCall, f, s.dimension, `${c.name} persistence() Z/${field}`);
+        assert.equal(pairsDigest(triplets(twoCall)), pairsDigest(triplets(pipe)), `${c.name} two-call Z/${field}`);
+        report.checks++;
       }
     });
   }
@@ -315,75 +407,116 @@ describe('weighted alpha against the recorded oracle', () => {
   test('F6: an infinite bound and a non-positive raw bound both mean unbounded', () => {
     const c = oracleCases().find((x) => x.name === 'uniform_weighted_300');
     const rec = oracle.cases[c.name];
-    assertComplex(g.computeWeightedAlphaComplex(c.points, Infinity), rec.complex, 'Infinity bound');
+    assertComplex(alphaComplex(cloudOf(c.points), { weights: weightsOf(c.points), maxSquaredRadius: Infinity }), rec.complex, 'Infinity bound');
+    assertPairs(triplets(alphaPersistence(cloudOf(c.points), { weights: weightsOf(c.points), maxSquaredRadius: Infinity })), rec.pairs[2], 'Infinity bound, alphaPersistence');
+    // the raw exports (the wrapper refuses a non-positive bound, see F15)
+    const coords = Float64Array.from(coordsOf(c.points));
     for (const sentinel of [0, -5]) {
-      assertComplex(module.weightedAlphaComplexFlat(coordsOf(c.points), sentinel), rec.complex, `raw bound ${sentinel}`);
-      assertPairs(module.weightedAlphaPipeline(coordsOf(c.points), sentinel, 2, false).pairs, rec.pairs[2], `raw pipeline bound ${sentinel}`);
+      assertComplex(raw.weightedAlphaComplexFlat(coords, sentinel), rec.complex, `raw bound ${sentinel}`);
+      assertPairs(raw.weightedAlphaPipeline(coords, sentinel, 2, false).pairs, rec.pairs[2], `raw pipeline bound ${sentinel}`);
     }
   });
 
-  test('F15, F9, F6: invalid input is refused on every path with the recorded message', () => {
+  test('F15, F9, F6: invalid input is refused by alphaComplex and alphaPersistence', () => {
+    // The 0.2 wrapper's messages (recorded) gave way to 0.3's RangeErrors
+    // naming the parameter; the engine's own refusals behind them keep the
+    // recorded text (without the 0.2 prefix) on the raw exports.
+    const cases = {
+      nan_coordinate: (p) => ({ cloud: cloudOf(p), opts: optionsOf(p), message: 'points.coords[3] must be finite, got NaN' }),
+      infinite_weight: (p) => ({ cloud: cloudOf(p), opts: optionsOf(p), message: 'weights[1] must be finite and non-negative, got Infinity' }),
+      // a point without a weight: a weights array one short
+      missing_weight: (p) => ({ cloud: cloudOf(p), opts: { weights: weightsOf(p).subarray(0, 1) }, message: 'weights must have one weight per point (2), got length 1' }),
+      negative_weight: (p) => ({ cloud: cloudOf(p), opts: optionsOf(p), message: 'weights[1] must be finite and non-negative, got -1' }),
+      empty_points: (p) => ({ cloud: cloudOf(p), opts: optionsOf(p), message: 'points.coords must hold a positive whole number of points of 3 coordinates, got length 0' }),
+      max_squared_radius_zero: (p) => ({ cloud: cloudOf(p), opts: optionsOf(p, 0), message: 'maxSquaredRadius must be positive, got 0' }),
+      max_squared_radius_negative: (p) => ({ cloud: cloudOf(p), opts: optionsOf(p, -1), message: 'maxSquaredRadius must be positive, got -1' }),
+      max_squared_radius_nan: (p) => ({ cloud: cloudOf(p), opts: optionsOf(p, NaN), message: 'maxSquaredRadius must be positive, got NaN' }),
+    };
+    assert.deepEqual(Object.keys(cases), errorCases().map((e) => e.name));
     for (const e of errorCases()) {
       const rec = oracle.errors[e.name];
-      // legacy and Flat (one method now) recorded the same message
       assert.equal(rec.flat, rec.legacy, `${e.name}: recorded legacy = Flat`);
-      assert.equal(errorMessage(module, () => g.computeWeightedAlphaComplex(e.points, e.maxSquaredRadius)), rec.legacy, `${e.name} legacy`);
-      assert.equal(errorMessage(module, () => g.computeWeightedAlphaPipeline(e.points, e.maxSquaredRadius, 2)), rec.pipeline, `${e.name} Pipeline`);
-      assert.equal(errorMessage(module, () => g.buildWeightedAlphaComplexHandle(e.points, e.maxSquaredRadius).dispose()), rec.handle, `${e.name} Handle`);
+      const { cloud, opts, message } = cases[e.name](e.points);
+      const expected = { name: 'RangeError', message };
+      assert.throws(() => alphaComplex(cloud, opts), expected, `${e.name} alphaComplex`);
+      assert.throws(() => alphaPersistence(cloud, opts), expected, `${e.name} alphaPersistence`);
+      report.cases[e.name] = { refused: message };
     }
-    assert.equal(g.complexHandleCount(), 0);
+    // F9: the engine still refuses a negative weight and no point, with the
+    // recorded message.
+    for (const name of ['negative_weight', 'empty_points']) {
+      const e = errorCases().find((x) => x.name === name);
+      const coords = Float64Array.from(coordsOf(e.points));
+      const want = engineText(oracle.errors[name].legacy);
+      assert.equal(errorMessage(raw, () => raw.weightedAlphaComplexFlat(coords, 0)), want, `${name} raw`);
+      assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2, false)), want, `${name} raw pipeline`);
+    }
+    // Wrong types are TypeErrors.
+    assert.throws(() => alphaComplex({ coords: [0, 0, 0], d: 3 }), { name: 'TypeError', message: /^points must be a point cloud/ });
+    assert.throws(() => alphaComplex({ coords: Float64Array.of(0, 0), d: 2 }), { name: 'RangeError', message: 'points.d must be 3, got 2' });
+    assert.throws(() => alphaComplex(cloudOf([{ x: 0, y: 0, z: 0 }]), { weights: 'none' }), { name: 'TypeError', message: /^weights must be a Float64Array or an array of numbers/ });
   });
 
-  test('F27: invalid coefficient fields keep their messages, wrapper and raw', () => {
+  test('F27: invalid coefficient fields are refused by the wrapper and the raw exports', () => {
     const valid = oracleCases().find((c) => c.name === 'tetra_4_weighted').points;
-    for (const [field, rec] of Object.entries(oracle.fieldErrors)) {
-      const f = Number(field);
-      const handle = g.buildWeightedAlphaComplexHandle(valid);
-      try {
-        if ('pipeline' in rec) {
-          assert.equal(errorMessage(module, () => g.computeWeightedAlphaPipeline(valid, undefined, f)), rec.pipeline);
-          assert.equal(errorMessage(module, () => handle.persistence(f)), rec.handle);
-          assert.equal(errorMessage(module, () => g.computePersistence(g.computeWeightedAlphaComplex(valid), f)), rec.twoCall);
-        }
-        assert.equal(errorMessage(module, () => module.weightedAlphaPipeline(coordsOf(valid), 0, f, false)), rec.rawPipeline, `raw pipeline field ${field}`);
-        assert.equal(errorMessage(module, () => module.complexHandlePersistence(handle.id, f)), rec.rawHandle, `raw handle field ${field}`);
-      } finally {
-        handle.dispose();
+    const cloud = cloudOf(valid);
+    const coords = Float64Array.from(coordsOf(valid));
+    const complex = alphaComplex(cloud, { weights: weightsOf(valid) });
+    const reference = alphaPersistence(cloud, { weights: weightsOf(valid), coeff: 2 });
+    const fields = [...new Set([...Object.keys(oracle.fieldErrors).map(Number), 2147483659, MAX_COEFF])];
+    for (const f of fields) {
+      if (isPrime(f) && f <= MAX_COEFF) {
+        // 46349 was refused before 0.3 (the limit was 46337); any prime up to
+        // 2^31 - 1 is a field now, and this complex has no torsion.
+        const D = alphaPersistence(cloud, { weights: weightsOf(valid), coeff: f });
+        assert.equal(multisetDigest(triplets(D)), multisetDigest(triplets(reference)), `Z/${f}`);
+        assert.equal(pairsDigest(triplets(persistence(complex, { coeff: f }))), pairsDigest(triplets(D)), `two-call Z/${f}`);
+        continue;
+      }
+      const expected = { name: 'RangeError', message: `coeff must be a prime from 2 to ${MAX_COEFF}, got ${f}` };
+      assert.throws(() => alphaPersistence(cloud, { weights: weightsOf(valid), coeff: f }), expected, `field ${f}`);
+      assert.throws(() => persistence(complex, { coeff: f }), expected, `two-call field ${f}`);
+      if (Number.isInteger(f) && f <= MAX_COEFF) {
+        // the raw exports: the reducer's own message (GUDHI's Field_Zp
+        // messages, recorded, are gone with GUDHI)
+        const message = `coefficient field must be a prime, got ${f}`;
+        assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, f, false)), message, `raw pipeline field ${f}`);
+        assert.equal(errorMessage(raw, () => raw.persistenceFlat(complex.vertices, complex.offsets, complex.filtrations, f)), message, `raw persistence field ${f}`);
       }
     }
+    // embind truncates a fraction at the raw boundary (recorded: no refusal)
+    assert.equal(oracle.fieldErrors['2.5'].rawPipeline, null);
+    assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2.5, false)), null);
     assert.deepEqual(Object.keys(oracle.fieldErrors).map(Number).filter((f) => INVALID_FIELDS.includes(f)).sort(), [...INVALID_FIELDS].sort());
-    assert.equal(g.complexHandleCount(), 0);
-  });
-
-  test('F21: handles count up and back down; freed ids keep their messages', () => {
-    const valid = oracleCases().find((c) => c.name === 'tetra_4_weighted').points;
-    const handles = [0, 1, 2].map(() => g.buildWeightedAlphaComplexHandle(valid));
-    assert.equal(g.complexHandleCount(), 3);
-    const id = handles[1].id;
-    handles[1].dispose();
-    handles[1].dispose();
-    assert.equal(g.complexHandleCount(), 2);
-    const rec = oracle.handleErrors;
-    const withoutId = (m) => (m === null ? null : m.split(String(id)).join('<id>'));
-    assert.equal(withoutId(errorMessage(module, () => module.complexHandleSimplices(id))), rec.rawSimplicesOfFreedHandle);
-    assert.equal(withoutId(errorMessage(module, () => module.complexHandlePersistence(id, 2))), rec.rawPersistenceOfFreedHandle);
-    assert.equal(module.complexHandleFree(id), rec.rawFreeOfFreedHandle);
-    assert.equal(withoutId(errorMessage(module, () => handles[1].persistence())), rec.persistenceAfterDispose);
-    // the others still answer
-    assertPairs(handles[0].persistence(2), oracle.cases.tetra_4_weighted.pairs[2], 'tetra_4_weighted Handle after another was freed');
-    handles[0].dispose();
-    handles[2].dispose();
-    assert.equal(g.complexHandleCount(), 0);
   });
 
   test('F16: a filtration with NaN values is refused on every path', () => {
     for (const c of nanValueCases()) {
-      const pattern = /^Alpha complex computation failed: .*NaN/;
-      assert.match(errorMessage(module, () => g.computeWeightedAlphaComplex(c.points)), pattern);
-      assert.match(errorMessage(module, () => g.computeWeightedAlphaPipeline(c.points)), pattern);
-      assert.match(errorMessage(module, () => g.buildWeightedAlphaComplexHandle(c.points).dispose()), pattern);
-      assert.equal(g.complexHandleCount(), 0);
-      report.cases[c.name] = { refused: errorMessage(module, () => g.computeWeightedAlphaPipeline(c.points)) };
+      const expected = { name: 'RangeError', message: /^weighted alpha complex: \d+ filtration value\(s\) are NaN/ };
+      const opts = optionsOf(c.points);
+      assert.throws(() => alphaComplex(cloudOf(c.points), opts), expected);
+      assert.throws(() => alphaPersistence(cloudOf(c.points), opts), expected);
+      assert.throws(() => alphaPersistence(cloudOf(c.points), { ...opts, complex: true }), expected);
+      assert.match(errorMessage(raw, () => raw.weightedAlphaComplexFlat(Float64Array.from(coordsOf(c.points)), 0)), expected.message);
+      report.cases[c.name] = { refused: errorMessage(raw, () => alphaPersistence(cloudOf(c.points), opts)) };
     }
+  });
+
+  test('every alphaComplex output is in the documented order (value, then dimension, then lexicographic vertices)', () => {
+    // The founder's decision, pinned on every deterministic oracle input,
+    // with and without a cutoff, and on the complex alphaPersistence returns.
+    let checked = 0;
+    for (const c of oracleCases()) {
+      const rec = oracle.cases[c.name];
+      if (rec.error || rec.deterministic === false || c.points.length > 3000) continue;
+      const opts = optionsOf(c.points, c.maxSquaredRadius);
+      assertDocumentedOrder(alphaComplex(cloudOf(c.points), opts), c.name);
+      assertDocumentedOrder(alphaPersistence(cloudOf(c.points), { ...opts, complex: true }).complex, `${c.name} (alphaPersistence)`);
+      checked++;
+    }
+    const dup = oracleCases().find((c) => c.name === 'uniform_with_duplicates_72');
+    assertDocumentedOrder(alphaComplex(cloudOf(dup.points), optionsOf(dup.points)), dup.name);
+    assert.ok(checked >= 35, `${checked} cases`);
+    report.documentedOrder = checked + 1;
   });
 });

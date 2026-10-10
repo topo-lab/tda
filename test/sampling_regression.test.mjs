@@ -12,32 +12,28 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import { load, unload, isLoaded, witnessComplex, materialize } from '@topolab/tda-wasm';
 
-let shared;
+/** The module, loaded afresh when a test before unloaded it. */
 async function instance() {
-  if (!shared || !shared.isInitialized()) {
-    if (shared) shared.dispose();
-    shared = new GudhiPersistentCohomology();
-    await shared.initialize();
-  }
-  return shared;
+  if (!isLoaded()) await load();
 }
 
+const triangle = { coords: Float64Array.of(0, 0, 1, 0, 0.5, Math.sqrt(3) / 2), d: 2 };
+const options = { landmarks: 3, maxSquaredRelaxation: 0.25, maxSimplexDim: 2 };
+
 test('sampling - deterministic farthest-point sampling produces stable output', async () => {
-  const gudhi = await instance();
-  const points = [0, 0, 1, 0, 0.5, Math.sqrt(3) / 2];
-  const result = gudhi.computeEuclideanWitnessComplex(points, 2, 3, 0.25, 2);
+  await instance();
+  const result = witnessComplex(triangle, options);
   assert.ok(materialize(result).length > 0);
   assert.ok(materialize(result).some((s) => s.vertices.length > 1));
-  gudhi.dispose();
+  unload();
 });
 
 test('sampling - repeated call with same input produces identical landmarks', async () => {
-  const gudhi = await instance();
-  const points = [0, 0, 1, 0, 0.5, Math.sqrt(3) / 2];
-  const first = gudhi.computeEuclideanWitnessComplex(points, 2, 3, 0.25, 2);
-  const second = gudhi.computeEuclideanWitnessComplex(points, 2, 3, 0.25, 2);
+  await instance();
+  const first = witnessComplex(triangle, options);
+  const second = witnessComplex(triangle, options);
   assert.strictEqual(materialize(first).length, materialize(second).length);
   for (let i = 0; i < materialize(first).length; i++) {
     assert.deepStrictEqual(
@@ -45,5 +41,5 @@ test('sampling - repeated call with same input produces identical landmarks', as
       materialize(second)[i].vertices.sort((a, b) => a - b)
     );
   }
-  gudhi.dispose();
+  unload();
 });
