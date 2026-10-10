@@ -586,6 +586,7 @@ def main():
         result["meta"]["rust_core_git"] = git_state(pathlib.Path(args.rust_core).resolve().parent)
     if args.ladder:
         result["meta"]["ladder_git"] = git_state(pathlib.Path(args.ladder).resolve().parent)
+    roots = path_roots(args.dist, args.rust_core, args.ladder, args.python)
     groups = [g for g in cases.plan(public, cases.SWEEP_GROUPS if sweep else None)
               if not args.only or re.search(args.only, g["id"])]
     over_cap = {}  # (family, side, impl) -> the size at which the implementation went over the cap
@@ -612,10 +613,53 @@ def main():
         log(f"  done in {time.time() - t0:.0f} s, load {os.getloadavg()}")
         result["meta"]["finished"] = datetime.datetime.now().isoformat(timespec="seconds")
         result["meta"]["load_end"] = os.getloadavg()
-        out.write_text(json.dumps(result, indent=1, default=str))
+        out.write_text(json.dumps(portable(result, roots), indent=1, default=str))
     py.close()
     js.close()
     log(f"wrote {out}")
+
+
+def path_roots(dist, rust_core=None, ladder=None, python=None):
+    """(absolute prefix, shown as) pairs for portable(): a path in this checkout
+    is recorded relative to its root, a build or Python environment outside it
+    by a placeholder, so a results file names no local directory."""
+    repo = HERE.parents[1]
+
+    def shown(p, placeholder):
+        p = pathlib.Path(p).resolve()
+        try:
+            rel = p.relative_to(repo)
+        except ValueError:
+            return placeholder
+        return "" if rel == pathlib.Path(".") else str(rel)
+
+    roots = {}
+    for p, placeholder in ((dist, "<dist>"),
+                           (rust_core and pathlib.Path(rust_core).parent, "<rust-core dist>"),
+                           (ladder and pathlib.Path(ladder).parent, "<ladder dist>"),
+                           (python and pathlib.Path(python).parent.parent, "<python env>"),
+                           (repo, ""), (pathlib.Path.home(), "~")):
+        if p:
+            for form in (os.path.abspath(p), str(pathlib.Path(p).resolve())):
+                roots.setdefault(form, shown(p, placeholder) if p != pathlib.Path.home() else placeholder)
+    return sorted(roots.items(), key=lambda kv: -len(kv[0]))
+
+
+def portable(obj, roots):
+    """Every string of obj with the prefixes of path_roots() replaced (file:// URLs too).
+    A path in this checkout becomes relative to its root."""
+    if isinstance(obj, dict):
+        return {k: portable(v, roots) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [portable(v, roots) for v in obj]
+    if not isinstance(obj, str):
+        return obj
+    for prefix, shown in roots:
+        pat = r"(?:file://)?" + re.escape(prefix)
+        if shown == "":
+            obj = re.sub(pat + r"/", "", obj)
+        obj = re.sub(pat + r"(?=/|$|[^\w.-])", (shown or ".").replace("\\", "\\\\"), obj)
+    return obj
 
 
 def _sha(f):

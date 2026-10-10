@@ -2,9 +2,9 @@
  "meta": {
   "label": "engine-routing",
   "started": "2026-10-05T05:21:07",
-  "dist": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt6/tda-wasm/dist",
+  "dist": "<dist>",
   "rust_core": null,
-  "ladder": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt6/tda-wasm/dist/ladder.js",
+  "ladder": "<dist>/ladder.js",
   "python_worker": {
    "ok": true,
    "pid": 16757,
@@ -35,7 +35,7 @@
     "scipy": "BSD License",
     "scikit-learn": "BSD-3-Clause"
    },
-   "executable": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/benchvenv/bin/python",
+   "executable": "<python env>/bin/python",
    "threads_env": {
     "OMP_NUM_THREADS": "1",
     "OPENBLAS_NUM_THREADS": "1",
@@ -54,8 +54,8 @@
     "--max-old-space-size=32000"
    ],
    "paths": {
-    "dist": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt6/tda-wasm/dist",
-    "ladder": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt6/tda-wasm/dist/ladder.js"
+    "dist": "<dist>",
+    "ladder": "<dist>/ladder.js"
    },
    "initMs": 13.399208000000002,
    "rustCoreInitMs": null,
@@ -250,7 +250,7 @@
      "cpu_over_wall": 1.000433836894695,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.filtration__complex.bin",
       "shape": [
        59660,
        6
@@ -291,7 +291,7 @@
      "cpu_over_wall": 1.2767477518896602,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsComplex__complex.bin",
       "shape": [
        59660,
        6
@@ -332,7 +332,7 @@
      "cpu_over_wall": 1.0049830760723815,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.tree__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.tree__complex.bin",
       "shape": [
        59660,
        6
@@ -373,7 +373,7 @@
      "cpu_over_wall": 1.1241398479754123,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsComplexFlat__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsComplexFlat__complex.bin",
       "shape": [
        59660,
        6
@@ -414,7 +414,7 @@
      "cpu_over_wall": 1.0000598060616857,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.persistence__diagram.bin",
       "shape": [
        33543,
        3
@@ -455,7 +455,7 @@
      "cpu_over_wall": 1.4170802669859537,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__buildRipsComplexHandle__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__buildRipsComplexHandle__complex.bin",
       "shape": [
        59660,
        6
@@ -498,7 +498,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.filtration+persistence__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.filtration+persistence__complex.bin",
        "shape": [
         59660,
         6
@@ -506,7 +506,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.filtration+persistence__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/py__gudhi.rips.filtration+persistence__diagram.bin",
        "shape": [
         33543,
         3
@@ -548,7 +548,7 @@
      "cpu_over_wall": 1.0978075388372068,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsPipeline__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsPipeline__diagram.bin",
       "shape": [
        33543,
        3
@@ -591,7 +591,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsPipeline_withSimplices__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsPipeline_withSimplices__complex.bin",
        "shape": [
         59660,
         6
@@ -599,7 +599,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsPipeline_withSimplices__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.S/js__computeRipsPipeline_withSimplices__diagram.bin",
        "shape": [
         33543,
         3
@@ -720,7 +720,7 @@
      "cpu_over_wall": 1.0003996631965761,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree_dm.S/py__gudhi.rips_dm.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree_dm.S/py__gudhi.rips_dm.filtration__complex.bin",
       "shape": [
        59660,
        6
@@ -761,7 +761,7 @@
      "cpu_over_wall": 1.285421327451789,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree_dm.S/js__computeRipsComplexFromDistanceMatrix__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree_dm.S/js__computeRipsComplexFromDistanceMatrix__complex.bin",
       "shape": [
        59660,
        6
@@ -843,7 +843,7 @@
      "cpu_over_wall": 0.9995477955466211,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.filtration__complex.bin",
       "shape": [
        2185446,
        6
@@ -883,7 +883,7 @@
      "cpu_over_wall": 1.2180648567790076,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsComplex__complex.bin",
       "shape": [
        2185446,
        6
@@ -924,7 +924,7 @@
      "cpu_over_wall": 1.0001196006943454,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.tree__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.tree__complex.bin",
       "shape": [
        2185446,
        6
@@ -965,7 +965,7 @@
      "cpu_over_wall": 1.0067309723863407,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsComplexFlat__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsComplexFlat__complex.bin",
       "shape": [
        2185446,
        6
@@ -1005,7 +1005,7 @@
      "cpu_over_wall": 0.9998747779291429,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.persistence__diagram.bin",
       "shape": [
        1512319,
        3
@@ -1046,7 +1046,7 @@
      "cpu_over_wall": 1.0101165229725995,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__buildRipsComplexHandle__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__buildRipsComplexHandle__complex.bin",
       "shape": [
        2185446,
        6
@@ -1088,7 +1088,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.filtration+persistence__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.filtration+persistence__complex.bin",
        "shape": [
         2185446,
         6
@@ -1096,7 +1096,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.filtration+persistence__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/py__gudhi.rips.filtration+persistence__diagram.bin",
        "shape": [
         1512319,
         3
@@ -1137,7 +1137,7 @@
      "cpu_over_wall": 1.1111933834188905,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsPipeline__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsPipeline__diagram.bin",
       "shape": [
        1512319,
        3
@@ -1179,7 +1179,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsPipeline_withSimplices__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsPipeline_withSimplices__complex.bin",
        "shape": [
         2185446,
         6
@@ -1187,7 +1187,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsPipeline_withSimplices__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree.L/js__computeRipsPipeline_withSimplices__diagram.bin",
        "shape": [
         1512319,
         3
@@ -1307,7 +1307,7 @@
      "cpu_over_wall": 0.9996630979633571,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree_dm.L/py__gudhi.rips_dm.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree_dm.L/py__gudhi.rips_dm.filtration__complex.bin",
       "shape": [
        2185446,
        6
@@ -1347,7 +1347,7 @@
      "cpu_over_wall": 1.2125689807403555,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_tree_dm.L/js__computeRipsComplexFromDistanceMatrix__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_tree_dm.L/js__computeRipsComplexFromDistanceMatrix__complex.bin",
       "shape": [
        2185446,
        6
@@ -1430,7 +1430,7 @@
      "cpu_over_wall": 1.0005695657507796,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.S/py__ripser.points__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.S/py__ripser.points__diagram.bin",
       "shape": [
        256,
        3
@@ -1471,7 +1471,7 @@
      "cpu_over_wall": 1.5780846093718697,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.S/js__computeRipsPersistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.S/js__computeRipsPersistence__diagram.bin",
       "shape": [
        256,
        3
@@ -1512,7 +1512,7 @@
      "cpu_over_wall": 1.0006321928376172,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.S/py__gudhi.ripspers.points__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.S/py__gudhi.ripspers.points__diagram.bin",
       "shape": [
        256,
        3
@@ -1553,7 +1553,7 @@
      "cpu_over_wall": 1.4847523113065706,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.S/js__computeRipsPersistence_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.S/js__computeRipsPersistence_typed__diagram.bin",
       "shape": [
        256,
        3
@@ -1594,7 +1594,7 @@
      "cpu_over_wall": 1.0005228309715097,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.S/py__ripser.points.cocycles__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.S/py__ripser.points.cocycles__diagram.bin",
       "shape": [
        256,
        3
@@ -1639,7 +1639,7 @@
      "cpu_over_wall": 1.245309324117456,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.S/js__computeRipsPersistenceRipserWithRepresentatives__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.S/js__computeRipsPersistenceRipserWithRepresentatives__diagram.bin",
       "shape": [
        256,
        3
@@ -1762,7 +1762,7 @@
      "cpu_over_wall": 1.0005505514120123,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/py__ripser.dm__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/py__ripser.dm__diagram.bin",
       "shape": [
        256,
        3
@@ -1803,7 +1803,7 @@
      "cpu_over_wall": 1.756186291803601,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/js__computeRipsPersistenceFromDistanceMatrix__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/js__computeRipsPersistenceFromDistanceMatrix__diagram.bin",
       "shape": [
        256,
        3
@@ -1844,7 +1844,7 @@
      "cpu_over_wall": 1.001010782271158,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/py__gudhi.ripspers.dm__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/py__gudhi.ripspers.dm__diagram.bin",
       "shape": [
        256,
        3
@@ -1885,7 +1885,7 @@
      "cpu_over_wall": 1.5630850987439402,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/js__computeRipsPersistenceFromDistanceMatrix_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/js__computeRipsPersistenceFromDistanceMatrix_typed__diagram.bin",
       "shape": [
        256,
        3
@@ -1926,7 +1926,7 @@
      "cpu_over_wall": 1.0006394832109402,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/py__ripser.dm.cocycles__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/py__ripser.dm.cocycles__diagram.bin",
       "shape": [
        256,
        3
@@ -1971,7 +1971,7 @@
      "cpu_over_wall": 1.2594475538122412,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/js__computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.S/js__computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix__diagram.bin",
       "shape": [
        256,
        3
@@ -2094,7 +2094,7 @@
      "cpu_over_wall": 1.0000084650840724,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.L/py__ripser.points__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.L/py__ripser.points__diagram.bin",
       "shape": [
        1274,
        3
@@ -2135,7 +2135,7 @@
      "cpu_over_wall": 1.0028354243148825,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.L/js__computeRipsPersistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.L/js__computeRipsPersistence__diagram.bin",
       "shape": [
        1274,
        3
@@ -2176,7 +2176,7 @@
      "cpu_over_wall": 1.0000132413251075,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.L/py__gudhi.ripspers.points__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.L/py__gudhi.ripspers.points__diagram.bin",
       "shape": [
        1274,
        3
@@ -2217,7 +2217,7 @@
      "cpu_over_wall": 1.0027929509796851,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.L/js__computeRipsPersistence_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.L/js__computeRipsPersistence_typed__diagram.bin",
       "shape": [
        1274,
        3
@@ -2258,7 +2258,7 @@
      "cpu_over_wall": 1.0000079725546498,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.L/py__ripser.points.cocycles__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.L/py__ripser.points.cocycles__diagram.bin",
       "shape": [
        1274,
        3
@@ -2302,7 +2302,7 @@
      "cpu_over_wall": 1.0037772824383162,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser.L/js__computeRipsPersistenceRipserWithRepresentatives__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser.L/js__computeRipsPersistenceRipserWithRepresentatives__diagram.bin",
       "shape": [
        1274,
        3
@@ -2425,7 +2425,7 @@
      "cpu_over_wall": 1.0000064464697715,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/py__ripser.dm__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/py__ripser.dm__diagram.bin",
       "shape": [
        1274,
        3
@@ -2466,7 +2466,7 @@
      "cpu_over_wall": 1.004344477118824,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/js__computeRipsPersistenceFromDistanceMatrix__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/js__computeRipsPersistenceFromDistanceMatrix__diagram.bin",
       "shape": [
        1274,
        3
@@ -2507,7 +2507,7 @@
      "cpu_over_wall": 1.0000114962051958,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/py__gudhi.ripspers.dm__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/py__gudhi.ripspers.dm__diagram.bin",
       "shape": [
        1274,
        3
@@ -2548,7 +2548,7 @@
      "cpu_over_wall": 1.0030831942071563,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/js__computeRipsPersistenceFromDistanceMatrix_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/js__computeRipsPersistenceFromDistanceMatrix_typed__diagram.bin",
       "shape": [
        1274,
        3
@@ -2589,7 +2589,7 @@
      "cpu_over_wall": 1.0000090004504345,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/py__ripser.dm.cocycles__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/py__ripser.dm.cocycles__diagram.bin",
       "shape": [
        1274,
        3
@@ -2633,7 +2633,7 @@
      "cpu_over_wall": 1.0066403964460142,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/js__computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/ripser_dm.L/js__computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix__diagram.bin",
       "shape": [
        1274,
        3
@@ -2757,7 +2757,7 @@
      "cpu_over_wall": 1.0026029973713808,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/py__gudhi.ripspers.points__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/py__gudhi.ripspers.points__diagram.bin",
       "shape": [
        259,
        3
@@ -2798,7 +2798,7 @@
      "cpu_over_wall": 2.5877111494315264,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/js__computeRipsPersistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/js__computeRipsPersistence__diagram.bin",
       "shape": [
        259,
        3
@@ -2839,7 +2839,7 @@
      "cpu_over_wall": 1.0012397321156796,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/py__ripser.points__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/py__ripser.points__diagram.bin",
       "shape": [
        259,
        3
@@ -2880,7 +2880,7 @@
      "cpu_over_wall": 2.5223441794772588,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/js__computeRipsPersistence_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/js__computeRipsPersistence_typed__diagram.bin",
       "shape": [
        259,
        3
@@ -2921,7 +2921,7 @@
      "cpu_over_wall": 1.0002164218823946,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/py__gudhi.rips.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.S/py__gudhi.rips.persistence__diagram.bin",
       "shape": [
        33543,
        3
@@ -3050,7 +3050,7 @@
      "cpu_over_wall": 1.000067303000801,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/py__gudhi.ripspers.points__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/py__gudhi.ripspers.points__diagram.bin",
       "shape": [
        2587,
        3
@@ -3091,7 +3091,7 @@
      "cpu_over_wall": 1.0984317807073414,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/js__computeRipsPersistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/js__computeRipsPersistence__diagram.bin",
       "shape": [
        2587,
        3
@@ -3132,7 +3132,7 @@
      "cpu_over_wall": 0.9989946839300721,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/py__ripser.points__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/py__ripser.points__diagram.bin",
       "shape": [
        2587,
        3
@@ -3173,7 +3173,7 @@
      "cpu_over_wall": 1.1017185265074267,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/js__computeRipsPersistence_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/js__computeRipsPersistence_typed__diagram.bin",
       "shape": [
        2587,
        3
@@ -3213,7 +3213,7 @@
      "cpu_over_wall": 0.9997075078020589,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/py__gudhi.rips.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/rips_thr.L/py__gudhi.rips.persistence__diagram.bin",
       "shape": [
        1512319,
        3
@@ -3338,7 +3338,7 @@
      "cpu_over_wall": 1.0012819286921713,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.filtration__complex.bin",
       "shape": [
        7725,
        6
@@ -3379,7 +3379,7 @@
      "cpu_over_wall": 1.9924210690397124,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaComplex__complex.bin",
       "shape": [
        7725,
        6
@@ -3420,7 +3420,7 @@
      "cpu_over_wall": 1.0025729255996418,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.tree__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.tree__complex.bin",
       "shape": [
        7725,
        6
@@ -3461,7 +3461,7 @@
      "cpu_over_wall": 1.747033632609053,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaComplexFlat__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaComplexFlat__complex.bin",
       "shape": [
        7725,
        6
@@ -3502,7 +3502,7 @@
      "cpu_over_wall": 1.0008908639741545,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.persistence__diagram.bin",
       "shape": [
        1294,
        3
@@ -3543,7 +3543,7 @@
      "cpu_over_wall": 1.8159142614532362,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__buildWeightedAlphaComplexHandle__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__buildWeightedAlphaComplexHandle__complex.bin",
       "shape": [
        7725,
        6
@@ -3586,7 +3586,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.filtration+persistence__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.filtration+persistence__complex.bin",
        "shape": [
         7725,
         6
@@ -3594,7 +3594,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.filtration+persistence__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.fast.filtration+persistence__diagram.bin",
        "shape": [
         1294,
         3
@@ -3636,7 +3636,7 @@
      "cpu_over_wall": 1.7338033304738527,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaPipeline__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaPipeline__diagram.bin",
       "shape": [
        1294,
        3
@@ -3677,7 +3677,7 @@
      "cpu_over_wall": 1.0008993548731155,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.filtration__complex.bin",
       "shape": [
        7725,
        6
@@ -3720,7 +3720,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaPipeline_withSimplices__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaPipeline_withSimplices__complex.bin",
        "shape": [
         7725,
         6
@@ -3728,7 +3728,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaPipeline_withSimplices__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/js__computeWeightedAlphaPipeline_withSimplices__diagram.bin",
        "shape": [
         1294,
         3
@@ -3770,7 +3770,7 @@
      "cpu_over_wall": 1.000768117120342,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.tree__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.tree__complex.bin",
       "shape": [
        7725,
        6
@@ -3811,7 +3811,7 @@
      "cpu_over_wall": 1.0004586745774138,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.persistence__diagram.bin",
       "shape": [
        1294,
        3
@@ -3854,7 +3854,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.filtration+persistence__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.filtration+persistence__complex.bin",
        "shape": [
         7725,
         6
@@ -3862,7 +3862,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.filtration+persistence__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.S/py__gudhi.alpha.safe.filtration+persistence__diagram.bin",
        "shape": [
         1294,
         3
@@ -4015,7 +4015,7 @@
      "cpu_over_wall": 0.9991369802701923,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.filtration__complex.bin",
       "shape": [
        2889845,
        6
@@ -4047,7 +4047,7 @@
      "cpu_over_wall": 1.1834921154134357,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaComplex__complex.bin",
       "shape": [
        2889845,
        6
@@ -4079,7 +4079,7 @@
      "cpu_over_wall": 0.9992460008222239,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.tree__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.tree__complex.bin",
       "shape": [
        2889845,
        6
@@ -4119,7 +4119,7 @@
      "cpu_over_wall": 1.063263862035753,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaComplexFlat__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaComplexFlat__complex.bin",
       "shape": [
        2889845,
        6
@@ -4151,7 +4151,7 @@
      "cpu_over_wall": 0.9998151769578619,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.persistence__diagram.bin",
       "shape": [
        561070,
        3
@@ -4191,7 +4191,7 @@
      "cpu_over_wall": 1.0110692747951346,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__buildWeightedAlphaComplexHandle__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__buildWeightedAlphaComplexHandle__complex.bin",
       "shape": [
        2889845,
        6
@@ -4225,7 +4225,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.filtration+persistence__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.filtration+persistence__complex.bin",
        "shape": [
         2889845,
         6
@@ -4233,7 +4233,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.filtration+persistence__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.fast.filtration+persistence__diagram.bin",
        "shape": [
         561070,
         3
@@ -4274,7 +4274,7 @@
      "cpu_over_wall": 1.0646992239119324,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaPipeline__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaPipeline__diagram.bin",
       "shape": [
        561070,
        3
@@ -4306,7 +4306,7 @@
      "cpu_over_wall": 0.99880160844132,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.filtration__complex.bin",
       "shape": [
        2889845,
        6
@@ -4348,7 +4348,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaPipeline_withSimplices__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaPipeline_withSimplices__complex.bin",
        "shape": [
         2889845,
         6
@@ -4356,7 +4356,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaPipeline_withSimplices__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/js__computeWeightedAlphaPipeline_withSimplices__diagram.bin",
        "shape": [
         561070,
         3
@@ -4389,7 +4389,7 @@
      "cpu_over_wall": 0.9991755498978727,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.tree__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.tree__complex.bin",
       "shape": [
        2889845,
        6
@@ -4421,7 +4421,7 @@
      "cpu_over_wall": 0.999277135754738,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.persistence__diagram.bin",
       "shape": [
        561070,
        3
@@ -4455,7 +4455,7 @@
       "kind": "complex+diagram",
       "complex": {
        "kind": "complex",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.filtration+persistence__complex.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.filtration+persistence__complex.bin",
        "shape": [
         2889845,
         6
@@ -4463,7 +4463,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.filtration+persistence__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/alpha.L/py__gudhi.alpha.safe.filtration+persistence__diagram.bin",
        "shape": [
         561070,
         3
@@ -4628,7 +4628,7 @@
      "cpu_over_wall": 1.002220209038719,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.S/py__gudhi.dcech.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.S/py__gudhi.dcech.filtration__complex.bin",
       "shape": [
        3239,
        6
@@ -4669,7 +4669,7 @@
      "cpu_over_wall": 1.1324941795263062,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.S/js__computeCechComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.S/js__computeCechComplex__complex.bin",
       "shape": [
        53606,
        6
@@ -4710,7 +4710,7 @@
      "cpu_over_wall": 1.0059537059974462,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.S/py__gudhi.dcech.tree__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.S/py__gudhi.dcech.tree__complex.bin",
       "shape": [
        3239,
        6
@@ -4751,7 +4751,7 @@
      "cpu_over_wall": 1.009189598558275,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.S/js__computeCechComplexFlat__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.S/js__computeCechComplexFlat__complex.bin",
       "shape": [
        53606,
        6
@@ -4792,7 +4792,7 @@
      "cpu_over_wall": 1.002570009740693,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.S/py__gudhi.dcech.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.S/py__gudhi.dcech.persistence__diagram.bin",
       "shape": [
        417,
        3
@@ -4833,7 +4833,7 @@
      "cpu_over_wall": 1.0114921966857118,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.S/js__buildCechComplexHandle__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.S/js__buildCechComplexHandle__complex.bin",
       "shape": [
        53606,
        6
@@ -4874,7 +4874,7 @@
      "cpu_over_wall": 1.0080589423443942,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.S/js__computeCechPipeline__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.S/js__computeCechPipeline__diagram.bin",
       "shape": [
        29131,
        3
@@ -4984,7 +4984,7 @@
      "cpu_over_wall": 1.0002551214506965,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.L/py__gudhi.dcech.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.L/py__gudhi.dcech.filtration__complex.bin",
       "shape": [
        41718,
        6
@@ -5016,7 +5016,7 @@
      "cpu_over_wall": 1.0964715170129231,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.L/js__computeCechComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.L/js__computeCechComplex__complex.bin",
       "shape": [
        1994733,
        6
@@ -5057,7 +5057,7 @@
      "cpu_over_wall": 1.0003135346945524,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.L/py__gudhi.dcech.tree__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.L/py__gudhi.dcech.tree__complex.bin",
       "shape": [
        41718,
        6
@@ -5089,7 +5089,7 @@
      "cpu_over_wall": 0.9987747592064091,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.L/js__computeCechComplexFlat__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.L/js__computeCechComplexFlat__complex.bin",
       "shape": [
        1994733,
        6
@@ -5130,7 +5130,7 @@
      "cpu_over_wall": 1.0003186285368526,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.L/py__gudhi.dcech.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.L/py__gudhi.dcech.persistence__diagram.bin",
       "shape": [
        4926,
        3
@@ -5162,7 +5162,7 @@
      "cpu_over_wall": 0.9980399907653771,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.L/js__buildCechComplexHandle__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.L/js__buildCechComplexHandle__complex.bin",
       "shape": [
        1994733,
        6
@@ -5194,7 +5194,7 @@
      "cpu_over_wall": 1.0297871198947373,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cech.L/js__computeCechPipeline__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cech.L/js__computeCechPipeline__diagram.bin",
       "shape": [
        1354166,
        3
@@ -5304,7 +5304,7 @@
      "cpu_over_wall": 1.003936118052627,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/witness.S/py__gudhi.witness.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/witness.S/py__gudhi.witness.filtration__complex.bin",
       "shape": [
        378,
        6
@@ -5345,7 +5345,7 @@
      "cpu_over_wall": 2.6881176952218944,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/witness.S/js__computeEuclideanWitnessComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/witness.S/js__computeEuclideanWitnessComplex__complex.bin",
       "shape": [
        378,
        6
@@ -5428,7 +5428,7 @@
      "cpu_over_wall": 1.0000744246463305,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/witness.L/py__gudhi.witness.filtration__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/witness.L/py__gudhi.witness.filtration__complex.bin",
       "shape": [
        4903,
        6
@@ -5469,7 +5469,7 @@
      "cpu_over_wall": 1.0724991791004665,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/witness.L/js__computeEuclideanWitnessComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/witness.L/js__computeEuclideanWitnessComplex__complex.bin",
       "shape": [
        4903,
        6
@@ -5551,7 +5551,7 @@
      "cpu_over_wall": 1.0001840026146906,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.S/py__gudhi.st.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.S/py__gudhi.st.persistence__diagram.bin",
       "shape": [
        33543,
        3
@@ -5592,7 +5592,7 @@
      "cpu_over_wall": 1.2642120107109824,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.S/js__computePersistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.S/js__computePersistence__diagram.bin",
       "shape": [
        33543,
        3
@@ -5675,7 +5675,7 @@
      "cpu_over_wall": 1.2387956119483432,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.S/js__computePersistenceFlat__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.S/js__computePersistenceFlat__diagram.bin",
       "shape": [
        33543,
        3
@@ -5716,7 +5716,7 @@
      "cpu_over_wall": 1.0000850896941624,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.S/py__gudhi.st.betticurve__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.S/py__gudhi.st.betticurve__array.bin",
       "shape": [
        100,
        4
@@ -5799,7 +5799,7 @@
      "cpu_over_wall": 1.1920307264360932,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.S/js__computeBettiCurve__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.S/js__computeBettiCurve__array.bin",
       "shape": [
        100,
        4
@@ -5907,7 +5907,7 @@
      "cpu_over_wall": 0.9987323046178955,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.L/py__gudhi.st.persistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.L/py__gudhi.st.persistence__diagram.bin",
       "shape": [
        1512319,
        3
@@ -5939,7 +5939,7 @@
      "cpu_over_wall": 1.073828663067219,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.L/js__computePersistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.L/js__computePersistence__diagram.bin",
       "shape": [
        1512319,
        3
@@ -6020,7 +6020,7 @@
      "cpu_over_wall": 1.122136020264205,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.L/js__computePersistenceFlat__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.L/js__computePersistenceFlat__diagram.bin",
       "shape": [
        1512319,
        3
@@ -6052,7 +6052,7 @@
      "cpu_over_wall": 0.9983073579869668,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.L/py__gudhi.st.betticurve__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.L/py__gudhi.st.betticurve__array.bin",
       "shape": [
        1000,
        4
@@ -6117,7 +6117,7 @@
      "cpu_over_wall": 1.0390648974462664,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/persistence.L/js__computeBettiCurve__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/persistence.L/js__computeBettiCurve__array.bin",
       "shape": [
        1000,
        4
@@ -6225,7 +6225,7 @@
      "cpu_over_wall": 1.029772466129266,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/landscape.S/py__gudhi.landscape__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/landscape.S/py__gudhi.landscape__array.bin",
       "shape": [
        100
       ]
@@ -6265,7 +6265,7 @@
      "cpu_over_wall": 4.300432560648918,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/landscape.S/js__computePersistenceLandscape__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/landscape.S/js__computePersistenceLandscape__array.bin",
       "shape": [
        100,
        1
@@ -6306,7 +6306,7 @@
      "cpu_over_wall": 1.0051859651085857,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/landscape.S/py__persim.landscape__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/landscape.S/py__persim.landscape__array.bin",
       "shape": [
        100
       ]
@@ -6405,7 +6405,7 @@
      "cpu_over_wall": 1.0059813298330147,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/image.S/py__gudhi.image__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/image.S/py__gudhi.image__array.bin",
       "shape": [
        400
       ]
@@ -6445,7 +6445,7 @@
      "cpu_over_wall": 3.5089728605332717,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/image.S/js__computePersistenceImage__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/image.S/js__computePersistenceImage__array.bin",
       "shape": [
        20,
        20
@@ -6490,7 +6490,7 @@
        20,
        20
       ],
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/image.S/py__persim.image__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/image.S/py__persim.image__array.bin",
       "shape": [
        20,
        20
@@ -6580,7 +6580,7 @@
      "cpu_over_wall": 1.0001382962842555,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/landscape.L/py__gudhi.landscape__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/landscape.L/py__gudhi.landscape__array.bin",
       "shape": [
        1000
       ]
@@ -6620,7 +6620,7 @@
      "cpu_over_wall": 1.1016425778746053,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/landscape.L/js__computePersistenceLandscape__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/landscape.L/js__computePersistenceLandscape__array.bin",
       "shape": [
        1000,
        1
@@ -6661,7 +6661,7 @@
      "cpu_over_wall": 0.9998504254720924,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/landscape.L/py__persim.landscape__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/landscape.L/py__persim.landscape__array.bin",
       "shape": [
        1000
       ]
@@ -6760,7 +6760,7 @@
      "cpu_over_wall": 1.0000375511054307,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/image.L/py__gudhi.image__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/image.L/py__gudhi.image__array.bin",
       "shape": [
        2500
       ]
@@ -6800,7 +6800,7 @@
      "cpu_over_wall": 1.0387424972257224,
      "summary": {
       "kind": "array",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/image.L/js__computePersistenceImage__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/image.L/js__computePersistenceImage__array.bin",
       "shape": [
        50,
        50
@@ -6845,7 +6845,7 @@
        50,
        50
       ],
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/image.L/py__persim.image__array.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/image.L/py__persim.image__array.bin",
       "shape": [
        50,
        50
@@ -8084,7 +8084,7 @@
      "warm_ms": [],
      "runs_ms": [],
      "cpu_ms": [],
-     "error": "node: Wasserstein distance computation failed: input too large: exact Wasserstein between 5000 and 5000 finite points needs a (5000 + 1) x (5000 + 1) = 25010001-arc transport problem, above the limit of 16777216 arcs (about 33 bytes each); use the bottleneck distance or the greedy Wasserstein approximation\nError: Wasserstein distance computation failed: input too large: exact Wasserstein between 5000 and 5000 finite points needs a (5000 + 1) x (5000 + 1) = 25010001-arc transport problem, above the limit of 16777216 arcs (about 33 bytes each); use the bottleneck distance or the greedy Wasserstein approximation\n    at GudhiPersistentCohomology.callFlat (file:///private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt6/tda-wasm/dist/persistent_cohomology.js:2829:19)\n    at GudhiPersistentCohomology.computeWassersteinDistance (file:///private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt6/tda-wasm/dist/persistent_cohomology.js:1667:21)\n    at Object.fn (file:///private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/adapter.mjs:329:89)\n    at handle (file:///private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/js_worker.mjs:226:19)\n    at file:///private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/js_worker.mjs:256:35\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)",
+     "error": "node: Wasserstein distance computation failed: input too large: exact Wasserstein between 5000 and 5000 finite points needs a (5000 + 1) x (5000 + 1) = 25010001-arc transport problem, above the limit of 16777216 arcs (about 33 bytes each); use the bottleneck distance or the greedy Wasserstein approximation\nError: Wasserstein distance computation failed: input too large: exact Wasserstein between 5000 and 5000 finite points needs a (5000 + 1) x (5000 + 1) = 25010001-arc transport problem, above the limit of 16777216 arcs (about 33 bytes each); use the bottleneck distance or the greedy Wasserstein approximation\n    at GudhiPersistentCohomology.callFlat (<dist>/persistent_cohomology.js:2829:19)\n    at GudhiPersistentCohomology.computeWassersteinDistance (<dist>/persistent_cohomology.js:1667:21)\n    at Object.fn (benchmarks/python_comparison/adapter.mjs:329:89)\n    at handle (benchmarks/python_comparison/js_worker.mjs:226:19)\n    at benchmarks/python_comparison/js_worker.mjs:256:35\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)",
      "stats": null,
      "cpu_over_wall": null,
      "summary": null
@@ -8962,7 +8962,7 @@
      "cpu_over_wall": 1.0047820570168826,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_2d.S/py__gudhi.cubical.cells__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_2d.S/py__gudhi.cubical.cells__complex.bin",
       "shape": [
        16641,
        6
@@ -9003,7 +9003,7 @@
      "cpu_over_wall": 1.6763645128982796,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_2d.S/js__computeCubicalComplex2D__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_2d.S/js__computeCubicalComplex2D__complex.bin",
       "shape": [
        16641,
        6
@@ -9087,7 +9087,7 @@
      "cpu_over_wall": 1.002605180265288,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.S/py__gudhi.cubical.cells__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.S/py__gudhi.cubical.cells__complex.bin",
       "shape": [
        35937,
        6
@@ -9128,7 +9128,7 @@
      "cpu_over_wall": 1.3531587685553457,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.S/js__computeCubicalComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.S/js__computeCubicalComplex__complex.bin",
       "shape": [
        35937,
        6
@@ -9169,7 +9169,7 @@
      "cpu_over_wall": 1.3056905276490367,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.S/js__computeCubicalComplex3D__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.S/js__computeCubicalComplex3D__complex.bin",
       "shape": [
        35937,
        6
@@ -9261,7 +9261,7 @@
      "cpu_over_wall": 0.9990994733420792,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_2d.L/py__gudhi.cubical.cells__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_2d.L/py__gudhi.cubical.cells__complex.bin",
       "shape": [
        1050625,
        6
@@ -9301,7 +9301,7 @@
      "cpu_over_wall": 1.2915838218873947,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_2d.L/js__computeCubicalComplex2D__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_2d.L/js__computeCubicalComplex2D__complex.bin",
       "shape": [
        1050625,
        6
@@ -9385,7 +9385,7 @@
      "cpu_over_wall": 0.9992045661453522,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.L/py__gudhi.cubical.cells__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.L/py__gudhi.cubical.cells__complex.bin",
       "shape": [
        2146689,
        6
@@ -9425,7 +9425,7 @@
      "cpu_over_wall": 1.3351950839959068,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.L/js__computeCubicalComplex__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.L/js__computeCubicalComplex__complex.bin",
       "shape": [
        2146689,
        6
@@ -9465,7 +9465,7 @@
      "cpu_over_wall": 1.3547834669564724,
      "summary": {
       "kind": "complex",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.L/js__computeCubicalComplex3D__complex.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_cells_3d.L/js__computeCubicalComplex3D__complex.bin",
       "shape": [
        2146689,
        6
@@ -9558,7 +9558,7 @@
      "cpu_over_wall": 1.0021681920756735,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.S/py__gudhi.cubical.T__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.S/py__gudhi.cubical.T__diagram.bin",
       "shape": [
        137,
        3
@@ -9599,7 +9599,7 @@
      "cpu_over_wall": 4.9202264540126786,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.S/js__computeCubicalPersistence2D__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.S/js__computeCubicalPersistence2D__diagram.bin",
       "shape": [
        137,
        3
@@ -9640,7 +9640,7 @@
      "cpu_over_wall": 1.1105766599712223,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.S/py__tcripser.T__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.S/py__tcripser.T__diagram.bin",
       "shape": [
        137,
        3
@@ -9681,7 +9681,7 @@
      "cpu_over_wall": 5.093109825930124,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.S/js__computeCubicalPersistence2D_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.S/js__computeCubicalPersistence2D_typed__diagram.bin",
       "shape": [
        137,
        3
@@ -9792,7 +9792,7 @@
      "cpu_over_wall": 1.0032436425834919,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.S/py__gudhi.cubical.V__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.S/py__gudhi.cubical.V__diagram.bin",
       "shape": [
        146,
        3
@@ -9833,7 +9833,7 @@
      "cpu_over_wall": 5.229447808398382,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.S/js__computeCubicalPersistenceFromVertices2D__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.S/js__computeCubicalPersistenceFromVertices2D__diagram.bin",
       "shape": [
        146,
        3
@@ -9874,7 +9874,7 @@
      "cpu_over_wall": 1.139960489949754,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.S/py__cripser.V__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.S/py__cripser.V__diagram.bin",
       "shape": [
        146,
        3
@@ -9915,7 +9915,7 @@
      "cpu_over_wall": 5.402135128846462,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.S/js__computeCubicalPersistenceFromVertices2D_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.S/js__computeCubicalPersistenceFromVertices2D_typed__diagram.bin",
       "shape": [
        146,
        3
@@ -10027,7 +10027,7 @@
      "cpu_over_wall": 1.0011398926014456,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.S/py__gudhi.cubical.T__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.S/py__gudhi.cubical.T__diagram.bin",
       "shape": [
        39,
        3
@@ -10068,7 +10068,7 @@
      "cpu_over_wall": 2.644796170355965,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.S/js__computeCubicalPersistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.S/js__computeCubicalPersistence__diagram.bin",
       "shape": [
        39,
        3
@@ -10109,7 +10109,7 @@
      "cpu_over_wall": 1.0044418887867723,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.S/py__tcripser.T__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.S/py__tcripser.T__diagram.bin",
       "shape": [
        39,
        3
@@ -10150,7 +10150,7 @@
      "cpu_over_wall": 2.6195131114245527,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.S/js__computeCubicalPersistence_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.S/js__computeCubicalPersistence_typed__diagram.bin",
       "shape": [
        39,
        3
@@ -10260,7 +10260,7 @@
      "cpu_over_wall": 1.0000063353577562,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.L/py__gudhi.cubical.T__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.L/py__gudhi.cubical.T__diagram.bin",
       "shape": [
        291840,
        3
@@ -10301,7 +10301,7 @@
      "cpu_over_wall": 1.585520422321639,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.L/js__computeCubicalPersistence2D__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.L/js__computeCubicalPersistence2D__diagram.bin",
       "shape": [
        291840,
        3
@@ -10342,7 +10342,7 @@
      "cpu_over_wall": 1.2944227628678273,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.L/py__tcripser.T__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.L/py__tcripser.T__diagram.bin",
       "shape": [
        291840,
        3
@@ -10383,7 +10383,7 @@
      "cpu_over_wall": 1.0659093544075193,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.L/js__computeCubicalPersistence2D_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T2d.L/js__computeCubicalPersistence2D_typed__diagram.bin",
       "shape": [
        291840,
        3
@@ -10494,7 +10494,7 @@
      "cpu_over_wall": 1.0000092592604306,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.L/py__gudhi.cubical.V__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.L/py__gudhi.cubical.V__diagram.bin",
       "shape": [
        291795,
        3
@@ -10535,7 +10535,7 @@
      "cpu_over_wall": 1.626155121511718,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.L/js__computeCubicalPersistenceFromVertices2D__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.L/js__computeCubicalPersistenceFromVertices2D__diagram.bin",
       "shape": [
        291795,
        3
@@ -10576,7 +10576,7 @@
      "cpu_over_wall": 1.270945294670026,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.L/py__cripser.V__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.L/py__cripser.V__diagram.bin",
       "shape": [
        291795,
        3
@@ -10617,7 +10617,7 @@
      "cpu_over_wall": 1.0591710935704177,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.L/js__computeCubicalPersistenceFromVertices2D_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_V2d.L/js__computeCubicalPersistenceFromVertices2D_typed__diagram.bin",
       "shape": [
        291795,
        3
@@ -10720,7 +10720,7 @@
      "cpu_over_wall": 0.9988054954001214,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.L/py__gudhi.cubical.T__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.L/py__gudhi.cubical.T__diagram.bin",
       "shape": [
        351750,
        3
@@ -10761,7 +10761,7 @@
      "cpu_over_wall": 1.0674736509482254,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.L/js__computeCubicalPersistence__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.L/js__computeCubicalPersistence__diagram.bin",
       "shape": [
        351750,
        3
@@ -10801,7 +10801,7 @@
      "cpu_over_wall": 0.998991904044423,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.L/py__tcripser.T__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.L/py__tcripser.T__diagram.bin",
       "shape": [
        351750,
        3
@@ -10842,7 +10842,7 @@
      "cpu_over_wall": 1.0611170899900408,
      "summary": {
       "kind": "diagram",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.L/js__computeCubicalPersistence_typed__diagram.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/cubical_T3d.L/js__computeCubicalPersistence_typed__diagram.bin",
       "shape": [
        351750,
        3
@@ -10946,7 +10946,7 @@
      "cpu_over_wall": 0.9985276495707845,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.S/py__dionysus.zigzag__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.S/py__dionysus.zigzag__bars.bin",
       "shape": [
        8778,
        3
@@ -10987,7 +10987,7 @@
      "cpu_over_wall": 1.1695990890290333,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.S/js__computeZigzagPersistence__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.S/js__computeZigzagPersistence__bars.bin",
       "shape": [
        8778,
        3
@@ -11028,7 +11028,7 @@
      "cpu_over_wall": 1.1390125053669027,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.S/js__computeZigzagPersistenceFast__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.S/js__computeZigzagPersistenceFast__bars.bin",
       "shape": [
        8778,
        3
@@ -11069,7 +11069,7 @@
      "cpu_over_wall": 1.1806784217947133,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.S/js__computeFilteredZigzagPersistence__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.S/js__computeFilteredZigzagPersistence__bars.bin",
       "shape": [
        5556,
        3
@@ -11110,7 +11110,7 @@
      "cpu_over_wall": 1.1105486023207154,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.S/js__computeFilteredZigzagPersistenceFast__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.S/js__computeFilteredZigzagPersistenceFast__bars.bin",
       "shape": [
        5556,
        3
@@ -11206,7 +11206,7 @@
      "cpu_over_wall": 0.9989409691572739,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.L/py__dionysus.zigzag__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.L/py__dionysus.zigzag__bars.bin",
       "shape": [
        108425,
        3
@@ -11246,7 +11246,7 @@
      "cpu_over_wall": 1.1282985085659678,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.L/js__computeZigzagPersistence__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.L/js__computeZigzagPersistence__bars.bin",
       "shape": [
        108425,
        3
@@ -11286,7 +11286,7 @@
      "cpu_over_wall": 1.0190667208287143,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.L/js__computeZigzagPersistenceFast__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.L/js__computeZigzagPersistenceFast__bars.bin",
       "shape": [
        108425,
        3
@@ -11326,7 +11326,7 @@
      "cpu_over_wall": 1.021362476218044,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.L/js__computeFilteredZigzagPersistence__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.L/js__computeFilteredZigzagPersistence__bars.bin",
       "shape": [
        74361,
        3
@@ -11366,7 +11366,7 @@
      "cpu_over_wall": 1.0185735794075887,
      "summary": {
       "kind": "bars",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/zigzag.L/js__computeFilteredZigzagPersistenceFast__bars.bin",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/zigzag.L/js__computeFilteredZigzagPersistenceFast__bars.bin",
       "shape": [
        74361,
        3
@@ -11474,7 +11474,7 @@
      "cpu_over_wall": 0.06344817946298402,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.S/py__rhomboid.fslices__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.S/py__rhomboid.fslices__mosaic.json",
       "cells_by_dim": {
        "0": 1638,
        "1": 9524,
@@ -11528,7 +11528,7 @@
      "cpu_over_wall": 1.1510463828827304,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__computeKFoldCoverComplex__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__computeKFoldCoverComplex__mosaic.json",
       "cells_by_dim": {
        "0": 1638,
        "1": 10998,
@@ -11582,7 +11582,7 @@
      "cpu_over_wall": 1.061220893774609,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__computeKFoldCoverComplexFlat__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__computeKFoldCoverComplexFlat__mosaic.json",
       "cells_by_dim": {
        "0": 1638,
        "1": 10998,
@@ -11636,7 +11636,7 @@
      "cpu_over_wall": 1.042933270400718,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__buildKFoldCoverComplexHandle__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__buildKFoldCoverComplexHandle__mosaic.json",
       "cells_by_dim": {
        "0": 1638,
        "1": 10998,
@@ -11690,7 +11690,7 @@
      "cpu_over_wall": 1.016472547584902,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__computeKFoldCoverPipeline__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__computeKFoldCoverPipeline__mosaic.json",
       "cells_by_dim": {},
       "has_radii": false,
       "diagnostics": {
@@ -11705,7 +11705,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__computeKFoldCoverPipeline__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.S/js__computeKFoldCoverPipeline__diagram.bin",
        "shape": [
         1867,
         3
@@ -11805,7 +11805,7 @@
      "cpu_over_wall": 0.003965470616997109,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.L/py__rhomboid.fslices__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.L/py__rhomboid.fslices__mosaic.json",
       "cells_by_dim": {
        "0": 19986,
        "1": 120678,
@@ -11858,7 +11858,7 @@
      "cpu_over_wall": 1.1036924890370292,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__computeKFoldCoverComplex__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__computeKFoldCoverComplex__mosaic.json",
       "cells_by_dim": {
        "0": 19986,
        "1": 139506,
@@ -11911,7 +11911,7 @@
      "cpu_over_wall": 0.9996496419930082,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__computeKFoldCoverComplexFlat__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__computeKFoldCoverComplexFlat__mosaic.json",
       "cells_by_dim": {
        "0": 19986,
        "1": 139506,
@@ -11964,7 +11964,7 @@
      "cpu_over_wall": 0.9999386619344568,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__buildKFoldCoverComplexHandle__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__buildKFoldCoverComplexHandle__mosaic.json",
       "cells_by_dim": {
        "0": 19986,
        "1": 139506,
@@ -12017,7 +12017,7 @@
      "cpu_over_wall": 0.9996877720530074,
      "summary": {
       "kind": "kfold",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__computeKFoldCoverPipeline__mosaic.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__computeKFoldCoverPipeline__mosaic.json",
       "cells_by_dim": {},
       "has_radii": false,
       "diagnostics": {
@@ -12032,7 +12032,7 @@
       },
       "diagram": {
        "kind": "diagram",
-       "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__computeKFoldCoverPipeline__diagram.bin",
+       "file": "benchmarks/python_comparison/tmp/engine-routing/kfold.L/js__computeKFoldCoverPipeline__diagram.bin",
        "shape": [
         28327,
         3
@@ -12141,7 +12141,7 @@
      "cpu_over_wall": 0.9994822919251507,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.S/py__homcloud.phtrees.all__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.S/py__homcloud.phtrees.all__voc.json",
       "count": 180
      }
     },
@@ -12179,7 +12179,7 @@
      "cpu_over_wall": 1.6634203969093655,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.S/js__computeVolumeOptimalCyclesMergeTree__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.S/js__computeVolumeOptimalCyclesMergeTree__voc.json",
       "count": 180,
       "not_found": 0
      }
@@ -12218,7 +12218,7 @@
      "cpu_over_wall": 1.0003204306747557,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.S/py__homcloud.phtrees.one__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.S/py__homcloud.phtrees.one__voc.json",
       "count": 1
      }
     },
@@ -12256,7 +12256,7 @@
      "cpu_over_wall": 1.831956175787763,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.S/js__computeVolumeOptimalCycle__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.S/js__computeVolumeOptimalCycle__voc.json",
       "count": 1,
       "not_found": 0
      }
@@ -12295,7 +12295,7 @@
      "cpu_over_wall": 0.7332640538982397,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.S/py__homcloud.lp.one__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.S/py__homcloud.lp.one__voc.json",
       "count": 1
      }
     },
@@ -12333,7 +12333,7 @@
      "cpu_over_wall": 1.7608038559907813,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.S/js__computeVolumeOptimalCyclesMergeTree_complexIn__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.S/js__computeVolumeOptimalCyclesMergeTree_complexIn__voc.json",
       "count": 180,
       "not_found": 0
      }
@@ -12372,7 +12372,7 @@
      "cpu_over_wall": 1.7477066045768512,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.S/js__computeVolumeOptimalCycle_complexIn__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.S/js__computeVolumeOptimalCycle_complexIn__voc.json",
       "count": 1,
       "not_found": 0
      }
@@ -12468,7 +12468,7 @@
      "cpu_over_wall": 1.0000081063779034,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.L/py__homcloud.phtrees.all__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.L/py__homcloud.phtrees.all__voc.json",
       "count": 7407
      }
     },
@@ -12506,7 +12506,7 @@
      "cpu_over_wall": 1.1943613989582893,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.L/js__computeVolumeOptimalCyclesMergeTree__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.L/js__computeVolumeOptimalCyclesMergeTree__voc.json",
       "count": 7407,
       "not_found": 0
      }
@@ -12545,7 +12545,7 @@
      "cpu_over_wall": 1.000008046296602,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.L/py__homcloud.phtrees.one__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.L/py__homcloud.phtrees.one__voc.json",
       "count": 1
      }
     },
@@ -12583,7 +12583,7 @@
      "cpu_over_wall": 1.172242336511075,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.L/js__computeVolumeOptimalCycle__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.L/js__computeVolumeOptimalCycle__voc.json",
       "count": 1,
       "not_found": 0
      }
@@ -12621,7 +12621,7 @@
      "cpu_over_wall": 0.9033576887883605,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.L/py__homcloud.lp.one__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.L/py__homcloud.lp.one__voc.json",
       "count": 1
      }
     },
@@ -12659,7 +12659,7 @@
      "cpu_over_wall": 1.1548608746749112,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.L/js__computeVolumeOptimalCyclesMergeTree_complexIn__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.L/js__computeVolumeOptimalCyclesMergeTree_complexIn__voc.json",
       "count": 7407,
       "not_found": 0
      }
@@ -12698,7 +12698,7 @@
      "cpu_over_wall": 1.0416436477454754,
      "summary": {
       "kind": "voc",
-      "file": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt7/tda-wasm/benchmarks/python_comparison/tmp/engine-routing/voc.L/js__computeVolumeOptimalCycle_complexIn__voc.json",
+      "file": "benchmarks/python_comparison/tmp/engine-routing/voc.L/js__computeVolumeOptimalCycle_complexIn__voc.json",
       "count": 1,
       "not_found": 0
      }

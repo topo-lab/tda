@@ -181,7 +181,7 @@ fi
 
 # Keep maintainer and CI checkout paths out of the distributed binary.
 # Assertion and error strings that use __FILE__ would otherwise expose paths
-# such as /Users/name/... or /home/runner/work/... in the .wasm.
+# such as a home directory or /home/runner/work/... in the .wasm.
 COMPILE_FLAGS+=("-ffile-prefix-map=$ROOT_DIR=tda-wasm")
 
 # The module reaches no GUDHI and no Boost header: list every header the

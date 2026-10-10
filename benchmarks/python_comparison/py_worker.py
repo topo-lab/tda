@@ -47,7 +47,8 @@ warnings.filterwarnings("ignore")
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = HERE / "data"
 MAN = json.loads((DATA / "manifest.json").read_text())
-RHOMBOID = os.environ.get("RHOMBOID_ORACLE", "/private/tmp/topolab-rhomboid-provenance-20261004/oracle")
+# The geoo89/rhomboidtiling CLI built by scripts/prepare_rhomboid_oracle.py (the k-fold rows).
+RHOMBOID = os.environ.get("RHOMBOID_ORACLE")
 
 
 def load(name):
@@ -548,6 +549,8 @@ def _dionysus(iid, data, p):
 
 @impl("rhomboid.fslices")
 def _rhomboid(iid, data, p):
+    if not RHOMBOID:
+        raise RuntimeError("set RHOMBOID_ORACLE to the rhomboidtiling CLI (scripts/prepare_rhomboid_oracle.py)")
     X = load(data["points"])
     k = p["k"]
     tmp = tempfile.mkdtemp(prefix="rhomboid_")
