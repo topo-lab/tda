@@ -10,7 +10,8 @@
 //      Nothing iterative is pinned, so this is stable across compilers.
 //   C  t-uda/ellphi 0.1.2 (MIT), an independent solver for the same quantity,
 //      recorded in the fixture. Agreement to ~1e-9.
-//   A  a-zeg/ellipsoids, the paper's reference implementation, recorded in the
+//   A  a-zeg/ellipsoids, the paper's reference implementation, run out of tree
+//      by gen_ellipsoid_fixture.py; only its output numbers are in the
 //      fixture. Its own bisection tolerance is 1e-3 on the radius, so 2e-3 on
 //      the filtration value; that is the tolerance pinned here, and it is the
 //      loosest of the three on purpose.
@@ -32,7 +33,6 @@
 using tdageom::Ellipsoid;
 using tdageom::ellipsoid_min_k;
 using tdageom::ellipsoid_pair_birth;
-using tdageom::ellipsoid_pair_birth_gh12;
 using tdageom::ellipsoid_pencil;
 using tdageom::EllipsoidAxesMode;
 using tdageom::EllipsoidOptions;
@@ -447,8 +447,8 @@ TEST(pair_birth_sits_at_the_sign_change_of_min_k) {
         const double r = ellipsoid_pair_birth(fits[i], fits[j]).radius;
         const EllipsoidPencil p = ellipsoid_pencil(fits[i], fits[j]);
         const double delta = 1e-4 * r;
-        const double below = ellipsoid_min_k(p, r - delta, 400, false);
-        const double above = ellipsoid_min_k(p, r + delta, 400, false);
+        const double below = ellipsoid_min_k(p, r - delta, 400);
+        const double above = ellipsoid_min_k(p, r + delta, 400);
         ++checked;
         if (!(below < 0.0 && above >= 0.0)) {
           ++bad;
@@ -482,11 +482,13 @@ TEST(pair_birth_enclosure_is_certified_and_tight) {
         CHECK(b.radius_upper - b.radius_lower <= 1e-9 * b.radius_upper);
         CHECK(b.mu > 0.0);
         CHECK(b.mu < 1.0);
-        // The enclosure must contain the reference-shaped solver's answer to
-        // within that solver's own bisection tolerance.
-        const double gh12 = ellipsoid_pair_birth_gh12(fits[i], fits[j]);
-        CHECK(gh12 >= b.radius_lower - 1.1e-3);
-        CHECK(gh12 <= b.radius_upper + 1.1e-3);
+        // From the definition (Prop. 3.1: the ellipsoids at radius r intersect
+        // iff min_s K(s; r) >= 0): the K-function must change sign across the
+        // enclosure, separated just below it and intersecting just above.
+        const EllipsoidPencil p = ellipsoid_pencil(fits[i], fits[j]);
+        const double delta = 1e-6;
+        CHECK(ellipsoid_min_k(p, b.radius_lower * (1.0 - delta), 400) < 0.0);
+        CHECK(ellipsoid_min_k(p, b.radius_upper * (1.0 + delta), 400) >= 0.0);
       }
     }
   }
@@ -730,8 +732,8 @@ TEST(fixture_births_pass_the_independent_k_function_verifier) {
       const EllipsoidPencil p = ellipsoid_pencil(fits[std::size_t(e.u)],
                                                  fits[std::size_t(e.v)]);
       const double delta = 1e-6 * r;
-      const double below = ellipsoid_min_k(p, r - delta, 400, false);
-      const double above = ellipsoid_min_k(p, r + delta, 400, false);
+      const double below = ellipsoid_min_k(p, r - delta, 400);
+      const double above = ellipsoid_min_k(p, r + delta, 400);
       ++checked;
       if (!(below < 0.0 && above >= 0.0)) {
         ++bad;
@@ -762,7 +764,7 @@ TEST(pencil_reproduces_the_dual_identity) {
     for (std::size_t j = i + 1; j < fits.size(); ++j) {
       const auto b = ellipsoid_pair_birth(fits[i], fits[j], 1e-12, 200);
       const EllipsoidPencil p = ellipsoid_pencil(fits[i], fits[j]);
-      CHECK_CLOSE(ellipsoid_min_k(p, b.radius, 400, false), 0.0, 1e-7);
+      CHECK_CLOSE(ellipsoid_min_k(p, b.radius, 400), 0.0, 1e-7);
       CHECK_CLOSE(p.k(b.mu, b.radius), 0.0, 1e-7);
     }
   }

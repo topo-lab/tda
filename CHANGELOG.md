@@ -2033,9 +2033,10 @@ Pre-production audit of 2026-09-26; each item is pinned by
   a *certified* relative error on the radius, read off a two-sided enclosure
   (secant below, tangent above) that concavity supplies for free.
 
-  The K-function and the reference-shaped nested bisection are implemented too,
-  in the joint eigenbasis of the shape pair, as an independent second opinion for
-  differential tests and for the fixture verifier. They are not the shipped path.
+  The K-function is implemented too, in the joint eigenbasis of the shape pair,
+  as the verifier of the tests; it is not the shipped path. (A nested bisection
+  that followed the reference's `find_intersection_radius` was added beside it
+  for one differential test and deleted on 2026-10-10.)
 - Candidate pairs are pruned by a rigorous lower bound on the birth from the
   projection-support argument, which reduces exactly to the Rips condition for
   balls. With a cutoff it skips most solves outright: at 300 points in 3D,
@@ -2095,9 +2096,11 @@ Pre-production audit of 2026-09-26; each item is pinned by
   fitting is plain arithmetic and is where a convention mismatch would hide.
 - **Nothing is vendored.** `t-uda/ellphi` is MIT and was evaluated for vendoring;
   the decision and its reasoning are recorded in THIRD_PARTY_LICENSES.md.
-  `a-zeg/ellipsoids` carries no licence at all and is only ever run out of tree to
-  record fixture numbers; the implementation here is written from the paper with
-  its propositions cited at each step.
+  `a-zeg/ellipsoids` carries no licence at all and is used only as an external
+  oracle, run out of tree to record fixture numbers; the implementation here is
+  written from the paper with its propositions cited at each step. (Until
+  2026-10-10 the tests also had a helper that followed its
+  `find_intersection_radius`; see the entry of that date.)
 - Two bugs the tests caught before shipping, both worth knowing about: the
   closed-form 2×2 eigensolve picked the wrong axis when the local covariance was
   already diagonal (axis-aligned data), and the pruning bound used the

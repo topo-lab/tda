@@ -471,10 +471,13 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 - **Pinned commit:** `d19c40cea6856c8434ba9fd98e1da5c1d5c0f217`
 - **Source:** https://github.com/a-zeg/ellipsoids
 - **Used for:** the reference implementation accompanying
-  arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck & Žegarac, above). Read
-  for understanding and *run* out of tree by
+  arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck & Žegarac, above). Used
+  only as an external oracle: *run* out of tree by
   `test/native/gen_ellipsoid_fixture.py` to record oracle fixture numbers
-  for the Rips-type ellipsoid complex. No code is copied or redistributed.
+  for the Rips-type ellipsoid complex; its source was read to match its
+  fitting conventions. No code from it is in this repository or
+  redistributed (a test-only helper that followed its
+  `find_intersection_radius` was deleted on 2026-10-10).
 
 ### CGAL ("the former CGAL-backed binary") — GPL
 
