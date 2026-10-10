@@ -519,13 +519,11 @@ zigzag conversion is ported from `src/geom/zigzag_fast.hpp`, above), and its
 oracles are this package's own (dense linear algebra, Hom dimensions, the
 Rips engine for the row diagrams).
 
-commutazzio was then run as an external benchmark comparison
-(`benchmarks/ladder_commutazzio/`, 2026-10-05): commutazzio 0.5.2, with
-fzzpy (which compiles FZZ) and cpes, installed by
-`benchmarks/ladder_commutazzio/install_commutazzio.sh` into a separate
-virtual environment outside this repository and called as a black box through
-its public API. Only the comparison scripts and their results are committed.
-RuCPD was not installed or run.
+commutazzio 0.5.2, with fzzpy (which compiles FZZ), was run afterwards
+(2026-10-05) for a comparison with the engine, in a virtual environment
+outside this repository and through its public API. That comparison was
+removed from this repository on 2026-10-10 (CHANGELOG.md). RuCPD was not
+installed or run.
 
 ## rhomboidtiling — test-fixture generator only, NOT distributed
 

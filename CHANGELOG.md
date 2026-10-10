@@ -66,6 +66,9 @@ All notable changes and fixes to this project are documented in this file.
   commutazzio statements agree (not used while `ladder/` was written, run
   afterwards as an external benchmark, never included or depended on);
   CITATION.cff marks 0.2.0 unreleased.
+- Removed the commutazzio comparison benchmark
+  (`benchmarks/ladder_commutazzio`): it ran FZZ, whose licence restricts use
+  to academic research.
 
 ### Fixed: oracle inputs that depended on the Node version (2026-10-10)
 
