@@ -1263,8 +1263,10 @@ running.
     that solver (moved from the native suite to
     `test/fixtures/diagram_distances/cgal_bottleneck.json`).
   - `computeWassersteinDistance(ForDimension)`: exact, ported from ot-wasm
-    (network simplex on the diagonal-augmented transport problem), instead of
-    Hera's auction. Checked against GUDHI 3.12 + POT's exact solver (ot-wasm's
+    (network simplex on the diagonal-augmented transport problem; its pivot
+    is derived from LEMON 1.3.1's `NetworkSimplex`, BSL-1.0, notice in
+    THIRD_PARTY_LICENSES.md since 2026-10-10), instead of Hera's auction.
+    Checked against GUDHI 3.12 + POT's exact solver (ot-wasm's
     fixture, `test/fixtures/diagram_distances/persistence.json`, 1e-12
     relative), SciPy's assignment solver (1e-12) and a brute force.
   - `computeWeightedAlphaPipeline(points, undefined, p, { withSimplices: true })`
