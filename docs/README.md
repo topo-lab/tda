@@ -15,7 +15,7 @@ specification and WASM honesty files at the repository root.
 | [MAPPER_RECORD.md](./MAPPER_RECORD.md) | `topolab.mapper.v1` record shape and M1/M2 decisions |
 | [LADDER.md](./LADDER.md) | Commutative ladders (`tda-wasm/ladder`): exact decomposition on CL(n), n ≤ 4, the interval approximation and the connected persistence diagram |
 | [NUMERICAL_CONTRACTS.md](./NUMERICAL_CONTRACTS.md) | Numerical contracts: pair identity, distance units and tolerances, experimental scopes, how to regenerate references |
-| [REFERENCES.md](./REFERENCES.md) | References and provenance: vendored software, papers implemented from scratch, external test oracles |
+| [REFERENCES.md](./REFERENCES.md) | References and provenance: vendored and derived software, papers implemented, external test oracles |
 | [ELLIPSOID_ELLPHI_ORACLE.md](./ELLIPSOID_ELLPHI_ORACLE.md) | Ellipsoid complexes: the `t-uda/ellphi` (MIT) oracle and how the fixtures use it |
 
 ## Generated

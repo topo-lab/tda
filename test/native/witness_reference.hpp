@@ -10,8 +10,9 @@
 // Test-only, not in the npm package. Its enumeration and farthest-point
 // sampling are transcriptions of GUDHI 3.11.0 (Witness_complex.h,
 // Witness_complex/all_faces_in.h, Active_witness/Active_witness.h,
-// subsampling/choose_n_farthest_points.h; the shipped code is written from
-// the definitions since 2026-10-05), so GUDHI's licence applies to it:
+// subsampling/choose_n_farthest_points.h; since 2026-10-05 the shipped
+// enumeration is written from the definitions, and the shipped sampling is an
+// edited port with another tie rule), so GUDHI's licence applies to it:
 //
 //   MIT License
 //

@@ -34,10 +34,16 @@ The mathematics is from
 - **[DH]** T. K. Dey, T. Hou, *Fast Computation of Zigzag Persistence*, ESA
   2022, [arXiv:2204.11080](https://arxiv.org/abs/2204.11080).
 
-Clean room: no implementation of these papers was read, installed or run
-while the engine was written (commutazzio and RuCPD are GPL-3 and depend on
-FZZ, which is academic-use only), and no code from them is included. The
-oracles are our own (see *Validation*). commutazzio was run afterwards as an
+No implementation of these papers was installed or run while the engine was
+written, and none of their source was read: of commutazzio, only the README
+and LICENSE were read, for licence facts. Its licence statements disagree
+(`setup.py` and the MIT notice at the head of `LICENSE` say MIT; the README
+and the GPL-3.0 text in the rest of `LICENSE` say GPL-3.0); RuCPD is GPL-3;
+both depend on FZZ, which is academic-use only. No code from them is
+included, and none is a dependency. The zigzag conversion is ported from
+`src/geom/zigzag_fast.hpp`, which was written from [DH] after reading
+Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art. The oracles are our own
+(see *Validation*). commutazzio was run afterwards as an
 external benchmark comparison, as a black box through its public API
 (`benchmarks/ladder_commutazzio/RESULTS.md`).
 

@@ -164,9 +164,11 @@ test('packed package imports by name and runs its bundled WASM', () => {
       join(nodeModules, 'tda-wasm/dist/build_info.json'),
       'utf8'
     ));
-    // No GUDHI in the package since 2026-10-05: not in the build record, not
-    // in the module (no GUDHI or Boost name or header path in the binary),
-    // and no shipped source includes a GUDHI or Boost header.
+    // No GUDHI library in the package since 2026-10-05 (src/geom/sampling.hpp
+    // is an edited port of one GUDHI function, not a library use): not in
+    // the build record, not in the module (no GUDHI or Boost name or header
+    // path in the binary), and no shipped source includes a GUDHI or Boost
+    // header.
     assert.strictEqual('gudhi_version' in buildInfo, false);
     assert.strictEqual('gudhi_include_dir' in buildInfo, false);
     assert.match(buildInfo.sources, /no GUDHI, Boost, Eigen or CGAL/);

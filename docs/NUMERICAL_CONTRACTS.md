@@ -98,8 +98,9 @@ and records compiler/CGAL provenance outside this checkout.
 
 The manual CI `oracle-check` job runs these fresh comparisons after downloading
 that run's built WASM. Local checks have passed; a remote run must be verified
-separately. The Python reference is GUDHI 3.12.0; the module contains no GUDHI
-since 2026-10-05 (GUDHI 3.11.0's C++ headers are a native test oracle only).
+separately. The Python reference is GUDHI 3.12.0; the module compiles no GUDHI
+header since 2026-10-05 (its farthest-point sampling is an edited port of
+GUDHI's, MIT; GUDHI 3.11.0's C++ headers are a native test oracle only).
 
 References: [GUDHI SimplexTree](https://gudhi.inria.fr/python/latest/simplex_tree_ref.html),
 [Dionysus API](https://www.mrzv.org/software/dionysus2/API.html),

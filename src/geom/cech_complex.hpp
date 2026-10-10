@@ -9,7 +9,9 @@
 // the enclosing-ball radius of each candidate simplex.
 //
 // Value rule (detail_cech::simplex_ball, shared with the Delaunay–Čech
-// builder in delaunay_cech.hpp), from the definition of the smallest
+// builder in delaunay_cech.hpp): the rule of GUDHI's assign_MEB_filtration
+// (include/gudhi/MEB_filtration.h, MIT), implemented on this package's own
+// enclosing-ball code and justified here from the definition of the smallest
 // enclosing ball. Write meb(P) for the smallest closed ball containing the
 // point set P; it exists and is unique. For a point v of P:
 //   (1) if v lies in meb(P \ {v}), then meb(P) = meb(P \ {v}): that ball

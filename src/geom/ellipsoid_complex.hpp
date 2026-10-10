@@ -58,10 +58,10 @@
 // statement, which the identity above confirms, is: the ellipsoids intersect
 // iff min_s K(s; r) >= 0.
 //
-// `EllipsoidPencil` and `ellipsoid_pair_birth_gh12` implement that K-function
-// and the reference's nested bisection anyway. They are not the default path;
-// they exist as an independent second opinion (different basis, different
-// arithmetic) for differential tests and for the fixture verifier.
+// `EllipsoidPencil` and `ellipsoid_min_k` evaluate that K-function directly.
+// They are not the default path; the tests use them as a verifier (different
+// basis, different arithmetic) of `ellipsoid_pair_birth` and of the fixture
+// births: the K-function changes sign at a birth radius.
 //
 // Scope: ambient dimension 2 and 3 only. Higher dimensions need a general
 // symmetric eigensolver and are rejected with an explicit error.
@@ -480,9 +480,9 @@ inline void finalize_ellipsoid(Ellipsoid& e) {
       }
     }
   }
-  // Cached per point: the GH12 verifier path factors one of the two shape
-  // matrices per pair, so caching it here turns a per-pair O(d^3) factorization
-  // into a per-point one. The default dual solver factors N(mu), which mixes
+  // Cached per point: the K-function verifier (`ellipsoid_pencil`) factors one
+  // of the two shape matrices per pair, so caching it here turns a per-pair
+  // O(d^3) factorization into a per-point one. The default dual solver factors N(mu), which mixes
   // both shapes and cannot reuse it.
   e.shape_cholesky.assign(std::size_t(dim * dim), 0.0);
   if (!detail_ellipsoid::cholesky(e.shape.data(), dim,
@@ -755,17 +755,19 @@ inline EllipsoidPairBirth ellipsoid_pair_birth(const Ellipsoid& a,
 }
 
 //=============================================================================
-// Gilitschenski-Hanebeck K-function — independent second opinion
+// Gilitschenski-Hanebeck K-function — test verifier
 //=============================================================================
 
-// The pencil of a pair in the joint eigenbasis of (Sigma_A, Sigma_B), which is
-// how the reference implementation evaluates Prop. 3.1: solve the generalized
-// symmetric eigenproblem Sigma_A phi = lambda Sigma_B phi, then
+// The K-function of the paper's Prop. 3.1 (Gilitschenski and Hanebeck 2012,
+// Prop. 2, the paper's [GH12]) in the joint eigenbasis of
+// (Sigma_A, Sigma_B): with the generalized symmetric eigenproblem
+// Sigma_A phi = lambda Sigma_B phi,
 //
 //   K(s; r) = 1 - (1/r^2) sum_i w_i^2 * s(1-s) / (1 + s(lambda_i - 1)),
-//   w = Phi^T (c_A - c_B),   Phi^T Sigma_B Phi = I,  Phi^T Sigma_A Phi = diag(lambda).
+//   w = Phi^T (c_A - c_B),   Phi^T Sigma_B Phi = I,  Phi^T Sigma_A Phi = diag(lambda),
 //
-// The ellipsoids at radius r intersect iff min_s K(s; r) >= 0.
+// where s is the weight of Sigma_A in the pencil s Sigma_A + (1-s) Sigma_B,
+// the dual's mu. The ellipsoids at radius r intersect iff min_s K(s; r) >= 0.
 //
 // This lives in a different basis and uses different arithmetic from
 // `ellipsoid_pair_birth`, so agreement between the two is real evidence rather
@@ -840,11 +842,10 @@ inline EllipsoidPencil ellipsoid_pencil(const Ellipsoid& a, const Ellipsoid& b) 
   return out;
 }
 
-// min_s K(s; r) over (0, 1) by golden-section search on the convex K, with the
-// early exit paper C uses (once K < 0 the pair is already known to be
-// separated, so no further refinement is needed). `iterations` is a hard cap.
+// min_s K(s; r) over (0, 1) by golden-section search on the convex K.
+// `iterations` is a hard cap.
 inline double ellipsoid_min_k(const EllipsoidPencil& pencil, double r,
-                              int iterations = 200, bool early_exit = true) {
+                              int iterations = 200) {
   static const double kInvPhi = 0.6180339887498949;  // 1/phi
   double lo = 0.0, hi = 1.0;
   double c = hi - kInvPhi * (hi - lo);
@@ -852,7 +853,6 @@ inline double ellipsoid_min_k(const EllipsoidPencil& pencil, double r,
   double fc = pencil.k(c, r), fd = pencil.k(d, r);
   double best = std::min(fc, fd);
   for (int it = 0; it < iterations; ++it) {
-    if (early_exit && best < 0.0) return best;
     if (fc < fd) {
       hi = d;
       d = c;
@@ -870,45 +870,6 @@ inline double ellipsoid_min_k(const EllipsoidPencil& pencil, double r,
     if (hi - lo <= 1e-15) break;
   }
   return best;
-}
-
-// Reference-shaped birth radius: outer bisection on r, inner minimization of
-// the GH12 K-function. Mirrors `find_intersection_radius` in a-zeg/ellipsoids
-// (bracket [dist/2 - epsilon, (dist/2) * max_axes_ratio + epsilon], bisect
-// until the bracket is narrower than `threshold`).
-//
-// Retained only for differential testing against the default solver: it is
-// slower by two orders of magnitude and its accuracy is capped by `threshold`,
-// where the default solver's is capped by the double-precision enclosure.
-inline double ellipsoid_pair_birth_gh12(const Ellipsoid& a, const Ellipsoid& b,
-                                        double threshold = 1e-3,
-                                        double epsilon = 1e-3,
-                                        int max_iterations = 64) {
-  const int dim = a.dim;
-  double dist2 = 0;
-  for (int d = 0; d < dim; ++d) {
-    const double diff = a.center[std::size_t(d)] - b.center[std::size_t(d)];
-    dist2 += diff * diff;
-  }
-  if (dist2 == 0.0) return 0.0;
-  const double dist = std::sqrt(dist2);
-  const double max_ratio =
-      std::max(a.max_semi_axis() / a.min_semi_axis(),
-               b.max_semi_axis() / b.min_semi_axis());
-  double lo = dist / 2.0 - epsilon;
-  double hi = dist / 2.0 * max_ratio + epsilon;
-  const EllipsoidPencil pencil = ellipsoid_pencil(a, b);
-  double r = 0.5 * (lo + hi);
-  for (int it = 0; it < max_iterations; ++it) {
-    if (ellipsoid_min_k(pencil, r) >= 0.0) {
-      hi = r;
-    } else {
-      lo = r;
-    }
-    if (hi - lo < threshold) break;
-    r = 0.5 * (lo + hi);
-  }
-  return r;
 }
 
 //=============================================================================

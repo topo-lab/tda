@@ -708,12 +708,11 @@ Three findings decided it:
    that fit the input contract exactly and that the differential harness can
    hold to account line for line.
 
-So: `src/geom/zigzag_fast.hpp`, clean-room from arXiv:2204.11080 (CC BY 4.0),
-in the same tradition as the wing complex, the ellipsoidal Cech complex, the
-box filtration and the volume-optimal cycles. Dionysus was read as prior art
-under its BSD licence; nothing is copied from it and the two share no
-structure. FZZ itself was neither read nor used, and remains unusable — see
-section 2, unchanged, and `THIRD_PARTY_LICENSES.md`.
+So: `src/geom/zigzag_fast.hpp`, written from the paper (Dey–Hou,
+arXiv:2204.11080, CC BY 4.0), after reading Dionysus 2's `zigzag-cone.h`
+(BSD-3) as prior art; the read-back follows its value convention, and no code
+is copied from it. FZZ itself was neither read nor used, and remains
+unusable — see section 2, unchanged, and `THIRD_PARTY_LICENSES.md`.
 
 Section 3's own correction still binds and was honoured: Ripser cannot reduce
 a converted filtration, and the conversion produces a Delta-complex a simplex

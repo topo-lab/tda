@@ -190,7 +190,7 @@ test('an exactly degenerate lattice is still refused, and the message says why',
 // Packaging
 // ---------------------------------------------------------------------------
 
-test('the npm tarball ships every third_party license file the notice file references', () => {
+test('the npm tarball ships every third_party license file the notice file references, and the notices the shipped code needs', () => {
   const out = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: ROOT, encoding: 'utf8' });
   const files = JSON.parse(out.slice(out.indexOf('[')))[0].files.map((f) => f.path);
   assert.ok(files.includes('LICENSE') && files.includes('THIRD_PARTY_LICENSES.md'));
@@ -201,4 +201,17 @@ test('the npm tarball ships every third_party license file the notice file refer
   assert.ok(referenced.includes('third_party/geogram_delaunay/LICENSE'), 'the notice file should reference the vendored license files');
   const missing = referenced.filter((p) => !files.includes(p));
   assert.deepStrictEqual(missing, [], `referenced but not packed: ${missing.join(', ')}`);
+  // The notices the shipped code needs travel in that file: Inria's for the
+  // compiled Geogram PSM (BSD-3 asks for it with the binary), GUDHI's MIT
+  // notice for the port in src/geom/sampling.hpp, LEMON's BSL-1.0 for the
+  // network simplex pivot of the Rust core.
+  assert.match(notice, /Copyright \(c\) 2000-2022 Inria/);
+  assert.match(notice, /Neither the name of the ALICE Project-Team/);
+  assert.match(notice, /Copyright \(c\) 2014-2019 The GUDHI developers\./);
+  assert.match(notice, /Boost Software License, Version 1\.0/);
+  // The ported file itself carries GUDHI's notice.
+  assert.ok(files.includes('src/geom/sampling.hpp'));
+  const sampling = readFileSync(join(ROOT, 'src/geom/sampling.hpp'), 'utf8');
+  assert.match(sampling, /Copyright \(c\) 2014-2019 The GUDHI developers\./);
+  assert.match(sampling, /Copyright \(C\) 2016 Inria/);
 });

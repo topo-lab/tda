@@ -49,12 +49,14 @@
 //! candidate values left in it, warm-starting each test from the last
 //! feasible matchings.
 //!
-//! **Provenance.** Ported from ot-wasm (Topolab, MIT; the same authors),
-//! commit `d7a97ba`: `crates/ot-core/src/persistence.rs` (this file) and
+//! **Provenance.** Ported from ot-wasm (Topolab; the same authors), commit
+//! `d7a97ba`: `crates/ot-core/src/persistence.rs` (this file, MIT) and
 //! `crates/ot-core/src/emd.rs` (the network simplex, the private `emd`
-//! module here). The algorithms and every arithmetic expression are
-//! unchanged, and so are the bottleneck distances, bit for bit. The
-//! Wasserstein distances differ where ot-wasm's simplex stopped early:
+//! module here, whose pivot is derived from LEMON 1.3.1's `NetworkSimplex`
+//! under the Boost Software License 1.0; see that module and
+//! `THIRD_PARTY_LICENSES.md`). The algorithms and every arithmetic
+//! expression are unchanged, and so are the bottleneck distances, bit for
+//! bit. The Wasserstein distances differ where ot-wasm's simplex stopped early:
 //! its pricing tolerance was scaled by the largest cost of every arc,
 //! pruned far pairs included, and it ignored improvements below that
 //! tolerance; here it is scaled by the largest priced cost and followed by an

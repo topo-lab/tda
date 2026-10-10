@@ -63,9 +63,11 @@
 //     reduced), and almost all of it the homology way.
 //   persistence_diagram_auto() picks between the last two by the shape of the
 //   complex; all three give the same pairs in the same order.
-//   * The coefficient field must be a prime p with (p - 1) * p inside a
-//     32-bit int (p <= 46337); validate_coefficient_field() says which check
-//     failed.
+//   * The coefficient field must be a prime p <= 46337: GUDHI's Field_Zp
+//     limit and message ((p - 1) * p inside a 32-bit int there), kept for
+//     compatibility. Field::mul here multiplies in 64 bits, so the limit is
+//     not an overflow bound of this code. validate_coefficient_field() says
+//     which check failed.
 //
 // No per-cell allocation; the reduced columns of one dimension are held at a
 // time (the cohomology reduction also holds the cofacet lists of the whole
@@ -118,8 +120,9 @@ struct FilteredComplex {
   }
 };
 
-/// A coefficient field Z/p needs p prime; the reducers keep (p - 1) * p
-/// inside a 32-bit int, so p <= 46337 (the largest such prime). Throws
+/// A coefficient field Z/p needs p prime and p <= 46337, the limit (and the
+/// message) of GUDHI's Field_Zp, where (p - 1) * p must fit a 32-bit int;
+/// kept for compatibility, since Field::mul multiplies in 64 bits. Throws
 /// std::invalid_argument saying which check failed.
 inline void validate_coefficient_field(int p) {
   if (p > 46337) {

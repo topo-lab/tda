@@ -9,14 +9,47 @@
 //     Euclidean, each computed as (point - landmark) per coordinate, squared,
 //     summed in coordinate order, and a point's distance to the chosen set
 //     is lowered with every new landmark (so it is the minimum over them).
-//     Until 2026-10-05 this was a port of GUDHI's choose_n_farthest_points,
-//     whose swap-remove bookkeeping broke ties by a slot order of its own; the
-//     distances are the same, so only inputs with exactly equal largest
-//     distances (grids, repeated points) can get other landmarks.
+//     The code is an edited port of GUDHI 3.11.0's choose_n_farthest_points
+//     (include/gudhi/choose_n_farthest_points.h; Siargey Kachanovich and Marc
+//     Glisse, Copyright (C) 2016 Inria; MIT, notice below): the same
+//     dist_to_L and final_size, the same opening sequence, and the same
+//     swap-remove table of the points not chosen yet. Since 2026-10-05 ties
+//     go to the smallest index (GUDHI's scan takes the first slot, an order of
+//     its own), the coordinates are kept per axis in slot order, and one pass
+//     both lowers the distances and finds the farthest point; the distances
+//     are the same, so only inputs with exactly equal largest distances
+//     (grids, repeated points) can get other landmarks than GUDHI's.
 //   nearest_landmark_table — per-witness landmarks sorted by squared
 //     distance (ties by landmark id). The witness builder reads the same rows
 //     lazily (witness_complex.hpp, NearestLandmarkRows); this full table is
 //     their reference.
+//
+// GUDHI's licence, which applies to the port of choose_n_farthest_points
+// (the file it comes from carries "Copyright (C) 2016 Inria" and refers to
+// this licence):
+//
+//   MIT License
+//
+//   Copyright (c) 2014-2019 The GUDHI developers.
+//
+//   Permission is hereby granted, free of charge, to any person obtaining a
+//   copy of this software and associated documentation files (the
+//   "Software"), to deal in the Software without restriction, including
+//   without limitation the rights to use, copy, modify, merge, publish,
+//   distribute, sublicense, and/or sell copies of the Software, and to permit
+//   persons to whom the Software is furnished to do so, subject to the
+//   following conditions:
+//
+//   The above copyright notice and this permission notice shall be included
+//   in all copies or substantial portions of the Software.
+//
+//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+//   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+//   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+//   NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+//   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+//   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+//   USE OR OTHER DEALINGS IN THE SOFTWARE.
 #pragma once
 
 #include <algorithm>
