@@ -50,9 +50,9 @@
  *     of zero, and the diagrams must then agree with -0 read as +0.
  *   - a witness complex whose farthest-point sampling meets an exact tie
  *     (witness_grid_ties): the landmarks are now the greedy permutation with
- *     a tie going to the smallest index (src/geom/sampling.hpp, from the
- *     definition), the recorded build broke it by GUDHI's slot order, so
- *     other landmarks. Checked instead: the recording is the definition's
+ *     a tie going to the smallest index (src/geom/sampling.hpp, the edited
+ *     port of GUDHI's sampler), the recorded build broke it by GUDHI's slot
+ *     order, so other landmarks. Checked instead: the recording is the definition's
  *     complex on the old rule's landmarks, the engine's complex is the
  *     definition's complex on the new rule's landmarks (brute force,
  *     test/fixtures/witness_voc/reference.mjs), and its diagrams are those of

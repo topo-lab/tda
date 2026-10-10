@@ -122,7 +122,7 @@ Group on Combinatorial Optimization (EGRES), https://lemon.cs.elte.hu/.
   paper is cited anywhere in this repository, so none is given here beyond
   the software citation above.)*
 
-### Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014) — GUDHI — **no longer compiled in**
+### Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014) — GUDHI — **no longer compiled in; one ported file**
 
 Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014). *The Gudhi
 Library: Simplicial Complexes and Persistent Homology*. Mathematical
@@ -137,19 +137,26 @@ Software – ICMS 2014, LNCS 8592, Springer.
   enumeration (`Witness_complex.h`, `Witness_complex/all_faces_in.h`,
   `Active_witness/Active_witness.h`,
   `Active_witness/Active_witness_iterator.h`), farthest-point subsampling
-  (`choose_n_farthest_points.h`), the dimension-0 union-find of
-  `Persistent_cohomology.h` and the lower-star propagation of
-  `Bitmap_cubical_complex_base.h` were transcribed into this package.
-- **Since then:** none of it is in the package. The replacements are this
-  package's own code, written from the papers in part (b): de Silva and
-  Carlsson 2004 with Boissonnat, Guibas and Oudot 2009 (witness), Gonzalez
-  1985 (farthest-point sampling), Edelsbrunner and Harer 2010 (the elder
-  rule), Welzl 1991 (the enclosing-ball value rule of
-  `src/geom/cech_complex.hpp`, the rule `MEB_filtration.h` uses too),
-  Kaczynski, Mischaikow and Mrozek 2004 (cubical boundary), Dey and Hou 2022
-  (zigzag). The alpha complex's filtration algorithm (Edelsbrunner) was
-  reimplemented without CGAL before, from the same function GUDHI computes.
-  GUDHI is a test oracle (part (c)).
+  (`choose_n_farthest_points.h`) and the dimension-0 union-find of
+  `Persistent_cohomology.h` were transcribed into `src/geom/`, and the
+  lower-star propagation of `Bitmap_cubical_complex_base.h` into
+  `rust/tda-core/src/complex/cubical.rs`.
+- **Since then:** one piece is still in the package: farthest-point
+  subsampling, `src/geom/sampling.hpp`, an edited port of
+  `choose_n_farthest_points` (MIT, Copyright (C) 2016 Inria; the notice is in
+  the file and in `THIRD_PARTY_LICENSES.md`), with an exact tie to the
+  smallest index (Gonzalez 1985) since 2026-10-05. The enclosing-ball value
+  rule of `src/geom/cech_complex.hpp` is the rule of GUDHI's
+  `MEB_filtration.h` (`assign_MEB_filtration`), restated from the definition
+  with Welzl 1991 and implemented on this package's own code. The rest are
+  this package's own code, written from the papers in part (b): de Silva and
+  Carlsson 2004 with Boissonnat, Guibas and Oudot 2009 (witness; its face
+  check `facets_present` keeps the design of `all_faces_in`), Edelsbrunner
+  and Harer 2010 (the elder rule), Kaczynski, Mischaikow and Mrozek 2004
+  (cubical boundary), Dey and Hou 2022 (zigzag); the cubical lower-star
+  transcription was deleted. The alpha complex's filtration algorithm
+  (Edelsbrunner) was reimplemented without CGAL before, from the same
+  function GUDHI computes. GUDHI is otherwise a test oracle (part (c)).
 - **Zigzag provenance before 2026-10-05** (the algorithm behind the former
   GUDHI-native `computeZigzagPersistence` / `computeFilteredZigzagPersistence`
   backend): Maria, C., & Oudot, S. Y. (2015). *Zigzag Persistence via
@@ -363,10 +370,10 @@ Gonzalez, T. F. (1985). *Clustering to minimize the maximum intercluster
 distance*. Theoretical Computer Science 38.
 
 - **Feature:** the landmarks of the Euclidean witness complex,
-  `src/geom/sampling.hpp`: the greedy permutation seeded at index 0, an
-  exact tie to the smallest index, written from this definition since
-  2026-10-05 (a port of GUDHI's `choose_n_farthest_points` before, whose tie
-  rule differed).
+  `src/geom/sampling.hpp`: the greedy permutation seeded at index 0. The
+  code is an edited port of GUDHI 3.11.0's `choose_n_farthest_points` (MIT,
+  see GUDHI in part (a)); since 2026-10-05 an exact tie goes to the smallest
+  index, where GUDHI's slot order decided it.
 
 ### Hiraoka, Y., Nakashima, K., Obayashi, I., & Xu, C. (2023) — Refinement of Interval Approximations for Fully Commutative Quivers
 

@@ -10,8 +10,9 @@
  * object forms on request (see src/flat_abi.ts, which also documents the
  * simplex order).
  *
- * Engines, all in this package (no GUDHI, Boost, Eigen or CGAL in the
- * module): the Rust core (rust/tda-core, linked into the same WASM module)
+ * Engines, all in this package (no GUDHI, Boost, Eigen or CGAL library in
+ * the module; the farthest-point sampling is an edited port of GUDHI's, see
+ * THIRD_PARTY_LICENSES.md): the Rust core (rust/tda-core, linked into the same WASM module)
  * builds flag complexes (Rips, and the Rips-type ellipsoid, wing and box
  * complexes from their edges) by clique enumeration, validates and orders
  * explicit complexes (the k-fold, Čech, ellipsoidal Čech and witness

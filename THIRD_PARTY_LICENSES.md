@@ -6,46 +6,75 @@ The WebAssembly binary distributed with this package
 PSM (below) and the Rust crates in `rust/` (this package's own code except the
 network simplex pivot, which is derived from LEMON; see "LEMON" and "Rust
 core" below), with Emscripten's runtime libraries and the Rust standard
-library. Nothing else is linked, included or transcribed: no GUDHI, Boost,
-Eigen or CGAL code (GUDHI and Boost since 2026-10-05; `scripts/build_ph.sh`
+library. Nothing else is linked or included: no GUDHI, Boost, Eigen or CGAL
+header is compiled (GUDHI and Boost since 2026-10-05; `scripts/build_ph.sh`
 lists every header the preprocessor reaches and stops on any under `gudhi/` or
-`boost/`). The package source is licensed MIT (see LICENSE). The optional
-commutative-ladder engine is a second binary, `dist/ladder/`.
+`boost/`). One file of `src/geom/` carries code derived from GUDHI:
+`src/geom/sampling.hpp`, an edited port of GUDHI 3.11.0's
+`choose_n_farthest_points` (MIT; see "GUDHI" below). The package source is
+licensed MIT (see LICENSE). The optional commutative-ladder engine is a second
+binary, `dist/ladder/`.
 
-CGAL is no longer used, in any path, and since 2026-10-05 neither is GUDHI
-(see below). The weighted (regular) triangulation comes
+CGAL is no longer used, in any path, and since 2026-10-05 GUDHI is not
+compiled (see below). The weighted (regular) triangulation comes
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech,
 farthest-point-subsampling, weak-witness, Rips-type-ellipsoid,
-ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are original
-code in `src/geom/` (MIT, part of this package). The wing complex is a first
-public implementation of Weng–Zhao 2026 (CC-BY paper; no reference code is
-used). The ellipsoidal Čech complex is written from Giunti–Hill–Ye 2026 (CC-BY
-paper); its reference implementation is unlicensed and was not built — see
-below.
+ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are code in
+`src/geom/` (MIT, part of this package), written for this package except the
+farthest-point subsampling, which is the GUDHI port named above; the Čech
+value rule and the witness complex's face check follow designs of GUDHI's
+(see "GUDHI"). The wing complex is written from Weng–Zhao 2026 (CC-BY paper);
+the authors' code was in an unreleased fork as of 2026-08-31, and no
+reference code is used. The ellipsoidal Čech complex is written from
+Giunti–Hill–Ye 2026 (CC-BY paper); its reference implementation is
+unlicensed and was not built — see below.
 
-## GUDHI — a test oracle, not in the package (removed 2026-10-05)
+## GUDHI — one ported file; otherwise a test oracle (not compiled since 2026-10-05)
 
-- **License:** MIT ("Copyright (c) 2014-2019 The GUDHI developers"; the
-  headers carry "Copyright (C) 2014 Inria"). GUDHI is a project of Inria.
+- **License:** MIT ("Copyright (c) 2014-2019 The GUDHI developers"; each
+  header carries an Inria line such as "Copyright (C) 2016 Inria"). GUDHI is
+  a project of Inria.
 - **Source:** https://gudhi.inria.fr/
+- **Shipped code derived from GUDHI:** `src/geom/sampling.hpp` (in the npm
+  package and compiled into `dist/persistent_cohomology.wasm`), whose
+  `choose_n_farthest_points` is an edited port of GUDHI 3.11.0's
+  `include/gudhi/choose_n_farthest_points.h` (Siargey Kachanovich and Marc
+  Glisse, "Copyright (C) 2016 Inria"): the same `dist_to_L` and
+  `final_size`, the same opening sequence and the same swap-remove table of
+  the points not chosen yet. Since 2026-10-05 an exact tie goes to the
+  smallest index, and the distance update and the search for the farthest
+  point are one pass over coordinates kept per axis. The file carries GUDHI's
+  notice; the licence text is reproduced below. No other shipped file
+  contains GUDHI code.
+- **Designs followed, code written here:** the value rule of the Čech and
+  Delaunay–Čech builders (`src/geom/cech_complex.hpp`, `detail_cech`) is the
+  rule of GUDHI's `assign_MEB_filtration` (`include/gudhi/MEB_filtration.h`):
+  a simplex takes the enclosing ball of the first facet whose ball contains
+  the omitted vertex, else computes its own; here on this package's own
+  enclosing-ball code. The weak witness enumeration
+  (`src/geom/witness_complex.hpp`) is written from the definitions, and its
+  `facets_present` keeps the design of GUDHI's `all_faces_in` (every facet
+  looked up, the largest facet value kept); it yields the same simplices and
+  values as the transcription it replaced, emitted in another order.
 - **Until 2026-10-05** the module compiled GUDHI 3.11.0's simplex tree,
   persistent cohomology, bitmap cubical complex and zigzag persistence (and,
   before the flat API of the same day, its Rips complex and distance
-  functions), with the Boost headers they include, and `src/geom/` carried
+  functions), with the Boost headers they include. `src/geom/` carried
   transcriptions of its weak witness enumeration (`Witness_complex.h`,
   `all_faces_in.h`, `Active_witness*.h`), farthest-point subsampling
-  (`choose_n_farthest_points.h`), the dimension-0 union-find of
-  `Persistent_cohomology.h` and the lower-star propagation of
-  `Bitmap_cubical_complex_base.h`. GUDHI's licence text was reproduced here
-  for them.
-- **Since then** none of it ships: the builders hand their complexes to the
-  Rust core (`rust/tda-core/src/complex/`), persistence of every complex,
-  cubical grid and raw pair export is this package's reducer
+  (`choose_n_farthest_points.h`) and the dimension-0 union-find of
+  `Persistent_cohomology.h`, and `rust/tda-core/src/complex/cubical.rs` a
+  transcription of the lower-star propagation of
+  `Bitmap_cubical_complex_base.h` (`impose_lower_star_filtration`).
+- **Since then** the builders hand their complexes to the Rust core
+  (`rust/tda-core/src/complex/`), persistence of every complex, cubical grid
+  and raw pair export is this package's reducer
   (`src/geom/twist_persistence.hpp`), zigzag is the FastZigzag conversion
-  (`src/geom/zigzag_fast.hpp`), and the four transcriptions, and the
-  enclosing-ball value rule of `src/geom/cech_complex.hpp`, are written from
-  their definitions (each file says which). No file of the npm package
-  contains GUDHI code, so GUDHI's licence text is no longer needed here.
+  (`src/geom/zigzag_fast.hpp`), the witness enumeration and the dimension-0
+  union-find are written from their definitions, and the cubical lower-star
+  transcription was deleted (2026-10-05; a cell's value is now the minimum of
+  its top cells in the IEEE total order). Farthest-point subsampling is the
+  edited port above.
   Conventions kept for compatibility are not code: the bitmap numbering of
   cubical cells, the simplex-tree order of the weighted alpha and
   Delaunay–Čech output, the coefficient-field limit and messages of
@@ -55,7 +84,7 @@ below.
   GUDHI 3.11.0's C++ headers in three native tests
   (`test/native/test_tree_persistence.cpp`, `test_alpha_persistence.cpp`,
   `test_cubical_axes.cpp`), which skip where they are not installed, as in CI.
-  The one repository file derived from GUDHI code, the frozen witness
+  The other repository file derived from GUDHI code, the frozen witness
   reference `test/native/witness_reference.hpp` (the pre-rewrite builder that
   `test/native/test_witness_fast.cpp` compares against), carries GUDHI's MIT
   notice itself and is not in the npm package.
@@ -65,6 +94,34 @@ below.
   path without any header being included; it is no longer looked for.
 - This package is independent of the GUDHI project and is not affiliated with
   or endorsed by the GUDHI team.
+
+GUDHI 3.11.0 `LICENSE`, reproduced in full (it applies to the port in
+`src/geom/sampling.hpp`, whose source header carries "Copyright (C) 2016
+Inria"):
+
+```text
+MIT License
+
+Copyright (c) 2014-2019 The GUDHI developers.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Geogram (Delaunay PSM)
 

@@ -198,7 +198,7 @@ integrate/engine-2026-10 (33d94e62), every GUDHI or Boost use it compiled:
 | `Bitmap_cubical_complex` | the same N-D cubical grids | the Rust core's cells (`cubical_cells`, already behind `computeCubicalComplex*`) |
 | `Zigzag_persistence`, `Filtered_zigzag_persistence_with_storage` (and a `BOOST_VERSION` override) | `computeZigzagPersistence`, `computeFilteredZigzagPersistence` | the FastZigzag conversion (`src/geom/zigzag_fast.hpp`, the former opt-in `*Fast` path), now reduced by persistent cohomology; the `*Fast` twins are folded in |
 | Boost (through GUDHI's headers) | everything above | nothing |
-| transcriptions in `src/geom` and `rust/` | the weak witness enumeration (`Witness_complex.h`, `all_faces_in.h`, `Active_witness*.h`), farthest-point sampling (`choose_n_farthest_points.h`), the dimension-0 union-find and its pair order (`Persistent_cohomology.h`), the enclosing-ball value rule (`MEB_filtration.h`), the cubical lower-star propagation for the sign of a zero (`Bitmap_cubical_complex_base.h`) | written from their definitions: de Silva–Carlsson 2004 with Boissonnat–Guibas–Oudot 2009, Gonzalez 1985, Edelsbrunner–Harer (the elder rule), the definition of the smallest enclosing ball with Welzl's lemma (same arithmetic, the same values), and the IEEE total-order minimum |
+| transcriptions in `src/geom` and `rust/` | the weak witness enumeration (`Witness_complex.h`, `all_faces_in.h`, `Active_witness*.h`), farthest-point sampling (`choose_n_farthest_points.h`), the dimension-0 union-find and its pair order (`Persistent_cohomology.h`), the enclosing-ball value rule (`MEB_filtration.h`), the cubical lower-star propagation for the sign of a zero (`Bitmap_cubical_complex_base.h`) | the witness enumeration, the union-find and the cubical cell values written from their definitions: de Silva–Carlsson 2004 with Boissonnat–Guibas–Oudot 2009 (the face check still the design of `all_faces_in`), Edelsbrunner–Harer (the elder rule), and the IEEE total-order minimum (the cubical transcription was in `rust/tda-core/src/complex/cubical.rs` and is deleted); the enclosing-ball rule restated from the definition of the smallest enclosing ball with Welzl's lemma (still `MEB_filtration.h`'s rule, same arithmetic, the same values); farthest-point sampling still an edited port of `choose_n_farthest_points` with ties to the smallest index (Gonzalez 1985), its GUDHI notice restored on 2026-10-10 |
 | build and CI | `GUDHI_INCLUDE_DIR` / `BOOST_INCLUDE_DIR` / `EIGEN_INCLUDE_DIR` detection, header staging and `-I`, `apt install libboost-dev`, the GUDHI 3.11.0 tarball, `gudhi_version` in `build_info.json`, GUDHI's licence text | gone; `scripts/build_ph.sh` lists every header the preprocessor reaches (`em++ -M`: 1,009 paths, all in Emscripten's sysroot, Clang's builtins, `src/geom` and Geogram) and stops on any under `gudhi/` or `boost/`; `test/package_smoke.test.mjs` checks the packed `.wasm` and sources |
 
 Conventions kept for compatibility are not code and stay: the bitmap numbering
@@ -2234,8 +2234,10 @@ the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
   (`third_party/geogram_delaunay`), and the remaining geometry — min
   enclosing balls (Welzl), weighted alpha filtration values, Čech complex,
   an exact bottleneck distance, farthest-point subsampling and the weak
-  witness complex — is original MIT code in `src/geom/`, developed test-first
-  against the previous CGAL-backed binary as oracle (identical simplices,
+  witness complex — is MIT code in `src/geom/` (the subsampling and the
+  witness enumeration ported from GUDHI 3.11.0, MIT; see the next item),
+  developed test-first against the previous CGAL-backed binary as oracle
+  (identical simplices,
   filtration values agreeing to ~3e-10 relative; 78 native tests under
   ASan/UBSan plus the full JS suite).
 - The Euclidean weak witness complex is now `src/geom/witness_complex.hpp`, a
