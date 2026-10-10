@@ -255,11 +255,13 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
 
 - **Feature:** Zigzag Persistence, the only zigzag engine since 2026-10-05
   (`computeZigzagPersistence`, `computeFilteredZigzagPersistence`; the
-  opt-in `*Fast` methods before). Clean-room implementation in
-  `src/geom/zigzag_fast.hpp`: converts the zigzag to one ordinary filtration
-  and reduces it over Z/2 by persistent cohomology. No FastZigzag/FZZ source code
+  opt-in `*Fast` methods before). Implemented in `src/geom/zigzag_fast.hpp`:
+  converts the zigzag to one ordinary filtration and reduces it over Z/2 by
+  persistent cohomology. Written from the CC BY 4.0 paper, after reading
+  Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the read-back follows
+  its value convention, and no code is copied. No FastZigzag/FZZ source code
   was used (its own repository is not redistributable — see
-  `THIRD_PARTY_LICENSES.md`); implemented from the CC BY 4.0 paper text only.
+  `THIRD_PARTY_LICENSES.md`).
 - **Feature:** the zigzag engine of the commutative-ladder module,
   `ladder/tda-ladder/src/zigzag.rs`: the same conversion ported from
   `src/geom/zigzag_fast.hpp` to Rust and extended to GF(p) by signed cone
@@ -389,10 +391,12 @@ Interval Approximations for Fully Commutative Quivers*.
   inversion (Def 3.25, Rem 3.26), δ̃ and the connected persistence diagram
   (Defs 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3
   Alg 3), the thinning and clique models (§5.2, §5.3.1). Implemented from the
-  paper; its authors' code (commutazzio, RuCPD — GPL-3, depending on FZZ) was
-  not read, installed or run while the engine was written, and none of it is
-  included. commutazzio was run afterwards as an external benchmark
-  comparison (`benchmarks/ladder_commutazzio/`).
+  paper; its authors' code (commutazzio, whose licence statements disagree
+  between MIT and GPL-3.0; RuCPD, GPL-3; both depending on FZZ) was not
+  installed or run while the engine was written, and its source was not read
+  (commutazzio's README and LICENSE were, for licence facts). None of it is
+  included or a dependency. commutazzio was run afterwards as an external
+  benchmark comparison (`benchmarks/ladder_commutazzio/`).
 
 ### Kaczynski, T., Mischaikow, K., & Mrozek, M. (2004) — Computational Homology
 

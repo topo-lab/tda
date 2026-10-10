@@ -1634,9 +1634,11 @@ Pre-production audit of 2026-09-26; each item is pinned by
   `compute_pairs()` in the vendored `ripser.cpp` are byte-identical and
   `test/ripser_differential.test.mjs` passes untouched.
 - **Second zigzag backend, opt-in: `computeZigzagPersistenceFast` and
-  `computeFilteredZigzagPersistenceFast`.** A clean-room implementation of the
+  `computeFilteredZigzagPersistenceFast`.** An implementation of the
   FastZigzag conversion (Dey and Hou, ESA 2022, arXiv:2204.11080, CC BY 4.0) in
-  `src/geom/zigzag_fast.hpp`: the zigzag is made non-repetitive, converted to
+  `src/geom/zigzag_fast.hpp`, written from the paper after reading Dionysus 2's
+  `zigzag-cone.h` (BSD-3) as prior art (the read-back follows its value
+  convention; no code copied): the zigzag is made non-repetitive, converted to
   one ordinary filtration of the cone over it, reduced over Z/2 with the
   Chen-Kerber twist, and read back as zigzag bars in the caller's own operation
   indices. Same input contract and same output shape as the shipped GUDHI pair,

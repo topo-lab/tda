@@ -22,8 +22,12 @@
 //! ladders of finite type", arXiv:1404.7588; Dey, Kim and Mémoli, "Computing
 //! generalized rank invariants for 2-parameter persistence modules via zigzag
 //! persistence and its applications", arXiv:2111.15058; and Dey and Hou,
-//! "Fast computation of zigzag persistence", arXiv:2204.11080. No code from
-//! any implementation of those papers was consulted.
+//! "Fast computation of zigzag persistence", arXiv:2204.11080. The zigzag
+//! conversion is ported from this package's C++ (`src/geom/zigzag_fast.hpp`),
+//! which was written from the Dey–Hou paper after reading Dionysus 2's
+//! `zigzag-cone.h` (BSD-3) as prior art; its read-back follows that header's
+//! value convention. No code from any implementation of those papers is
+//! copied.
 
 #![forbid(unsafe_code)]
 
