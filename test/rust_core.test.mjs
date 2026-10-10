@@ -1,23 +1,22 @@
 /**
  * The Rust persistence core (rust/tda-core, linked into the Emscripten
- * module through rust/tda-core-c) behind the class methods
- * computeRipsPersistence(+FromDistanceMatrix), computeCubicalPersistence (2D
- * and 3D), computeCubicalPersistence2D and computeCubicalPersistenceFromVertices2D,
- * for EXACT equality of diagrams: same multiset of (dimension, birth,
+ * module through rust/tda-core-c) behind ripsPersistence (point clouds and
+ * distance matrices) and cubicalPersistence (2D and 3D, constructions T and
+ * V), for EXACT equality of diagrams: same multiset of (dimension, birth,
  * death), compared with === on the doubles, no tolerance.
  *
- *   - Rips vs the explicit-complex path in the same build: computeRipsComplex
+ *   - Rips vs the explicit-complex path in the same build: ripsComplex
  *     (the Rust core's flag builder; its simplices and value bits are pinned
- *     to GUDHI's Rips_complex by test/flat_api.test.mjs) + computePersistence
- *     (the twist reducer), dimensions 0..maxDim with maxSimplexDimension =
+ *     to GUDHI's Rips_complex by test/flat_api.test.mjs) + persistence
+ *     (the twist reducer), dimensions 0..maxDim with maxSimplexDim =
  *     maxDim + 1. Above maxDim the complex reports classes that cannot die
  *     for want of higher simplices; those are not compared. (Before the flat
  *     API this compared against GUDHI's own Rips_complex and simplex tree in
  *     the same build; the GUDHI side is now the oracle file of
  *     test/flat_api.test.mjs and the Python fixtures below.)
- *   - Rips vs the representative path (computeRipsPersistenceWithRepresentatives:
- *     the same engine on the uncollapsed filtration, where
- *     computeRipsPersistence collapses edges at maxDim >= 2): the same
+ *   - Rips vs the representative path (ripsPersistence with
+ *     `representatives`: the same engine on the uncollapsed filtration, where
+ *     ripsPersistence without them collapses edges at maxDim >= 2): the same
  *     diagram. Until 2026-10-05 this side was the vendored Ripser.
  *   - GUDHI 3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 (tcripser for the
  *     T-construction, cripser for V) fixtures from
@@ -26,24 +25,29 @@
  *   - The engine's former GUDHI cubical paths and C++ union-find are pinned
  *     by test/engine_routing.test.mjs (recorded before they were removed).
  */
-import { after, before, describe, test } from 'node:test';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
+
+await tda.load();
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATASETS = join(__dirname, 'fixtures', 'datasets');
 const ORACLES = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'rust_core', 'oracles.json'), 'utf8'));
 
-const unflat = (flat) => {
+// A diagram is { pairs, scale, coeff }, pairs[k] = [birth, death, ...] for H_k:
+// as [dimension, birth, death] triples, dimension after dimension.
+const unflat = (D) => {
   const out = [];
-  for (let i = 0; i < flat.length; i += 3) out.push([flat[i], flat[i + 1], flat[i + 2]]);
+  D.pairs.forEach((p, k) => {
+    for (let i = 0; i < p.length; i += 2) out.push([k, p[i], p[i + 1]]);
+  });
   return out;
 };
-const fromPairs = (pairs) => pairs.map((p) => [p.dimension, p.birth, p.death]);
-// Every persistence method returns a Float64Array [dimension, birth, death] * m.
+const cloud = (pts, dim) => ({ coords: Float64Array.from(pts), d: dim });
 const canon = (pairs) =>
   pairs.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] === b[2] ? 0 : a[2] < b[2] ? -1 : 1));
 
@@ -102,17 +106,11 @@ const CLOUDS = [
 ];
 
 describe('Rust core Rips against GUDHI and the uncollapsed representative path in the same build (exact)', () => {
-  let g;
-  before(async () => {
-    g = new GudhiPersistentCohomology();
-    await g.initialize();
-  });
-  after(() => g.dispose());
-
   const gudhiRips = (pts, dim, threshold, maxDim, p) =>
-    unflat(g.computePersistence(g.computeRipsComplex(pts, dim, threshold, maxDim + 1), p))
+    unflat(tda.persistence(tda.ripsComplex(cloud(pts, dim), { maxEdgeLength: threshold, maxSimplexDim: maxDim + 1 }), { coeff: p }))
       .filter((q) => q[0] <= maxDim);
-  const rustRips = (pts, dim, threshold, maxDim, p) => unflat(g.computeRipsPersistence(pts, dim, maxDim, threshold, p));
+  const rustRips = (pts, dim, threshold, maxDim, p) =>
+    unflat(tda.ripsPersistence(cloud(pts, dim), { maxDim, maxEdgeLength: threshold, coeff: p }));
 
   for (const c of CLOUDS) {
     for (const threshold of c.thresholds) {
@@ -121,8 +119,10 @@ describe('Rust core Rips against GUDHI and the uncollapsed representative path i
         const want = gudhiRips(pts, dim, threshold, c.maxDim, 2);
         assert.ok(want.some((q) => q[0] === c.maxDim), 'case should have top-dimension pairs');
         assertSameDiagram(rustRips(Float64Array.from(pts), dim, threshold, c.maxDim, 2), want, `${c.file} t=${threshold}`);
-        const reps = g.computeRipsPersistenceWithRepresentatives(pts, dim, c.maxDim, threshold, 2, { dimensions: [] });
-        assertSameDiagram(fromPairs(materialize(reps.pairs)), want, `${c.file} t=${threshold} vs the representative path`);
+        const reps = tda.ripsPersistence(cloud(pts, dim), {
+          maxDim: c.maxDim, maxEdgeLength: threshold, coeff: 2, representatives: { dims: [] }
+        });
+        assertSameDiagram(unflat(reps), want, `${c.file} t=${threshold} vs the representative path`);
       });
     }
   }
@@ -158,9 +158,9 @@ describe('Rust core Rips against GUDHI and the uncollapsed representative path i
       }
       const maxDim = n <= 11 ? 3 : trial % 3 === 0 ? 2 : 1;
       const threshold = trial % 2 === 0 ? Infinity : 3;
-      const complex = g.computeRipsComplexFromDistanceMatrix(Array.from(D), n, threshold, maxDim + 1);
-      const want = unflat(g.computePersistence(complex, 2)).filter((q) => q[0] <= maxDim);
-      const got = unflat(g.computeRipsPersistenceFromDistanceMatrix(D, n, maxDim, threshold));
+      const complex = tda.ripsComplex({ distances: D }, { maxEdgeLength: threshold, maxSimplexDim: maxDim + 1 });
+      const want = unflat(tda.persistence(complex, { coeff: 2 })).filter((q) => q[0] <= maxDim);
+      const got = unflat(tda.ripsPersistence({ distances: D }, { maxDim, maxEdgeLength: threshold }));
       assertSameDiagram(got, want, `matrix trial ${trial}`);
       high += got.filter((q) => q[0] >= 2).length;
     }
@@ -169,13 +169,6 @@ describe('Rust core Rips against GUDHI and the uncollapsed representative path i
 });
 
 describe('Rust core vs Python oracles (committed fixtures)', () => {
-  let g;
-  before(async () => {
-    g = new GudhiPersistentCohomology();
-    await g.initialize();
-  });
-  after(() => g.dispose());
-
   test('fixture metadata names the oracle versions', () => {
     assert.equal(ORACLES.meta.gudhi, '3.12.0');
     assert.equal(ORACLES.meta.ripser, '0.6.15');
@@ -188,27 +181,29 @@ describe('Rust core vs Python oracles (committed fixtures)', () => {
     test(c.name, () => {
       if (c.kind === 'rips') {
         const threshold = c.threshold === null ? Infinity : c.threshold;
+        const opts = { maxDim: c.maxDim, maxEdgeLength: threshold, coeff: c.modulus };
         const got = c.points
-          ? unflat(g.computeRipsPersistence(c.points, c.dimension, c.maxDim, threshold, c.modulus))
-          : unflat(g.computeRipsPersistenceFromDistanceMatrix(
-            c.matrix.map((x) => (x === null ? Infinity : x)), c.numPoints, c.maxDim, threshold, c.modulus
-          ));
+          ? unflat(tda.ripsPersistence(cloud(c.points, c.dimension), opts))
+          : unflat(tda.ripsPersistence({ distances: Float64Array.from(c.matrix, (x) => (x === null ? Infinity : x)) }, opts));
         assertSameDiagram(got, toTriples(c.gudhi), `${c.name} vs GUDHI`);
         if (c.ripser) {
           assertSameDiagram(toFloat32Diagram(got), toTriples(c.ripser), `${c.name} vs ripser.py`);
         }
       } else {
+        // The fixture's extents are fastest axis first (width, height, depth);
+        // shape is NumPy's order, the reverse.
         const ex = c.extents;
+        const image = { values: Float64Array.from(c.values), shape: [...ex].reverse() };
         if (ex.length === 2) {
-          const t = unflat(g.computeCubicalPersistence2D(c.values, ex[0], ex[1]));
+          const t = unflat(tda.cubicalPersistence(image));
           assertSameDiagram(t, toTriples(c.gudhiT), `${c.name} T vs GUDHI`);
           assertSameDiagram(t, toTriples(c.tcripserT), `${c.name} T vs CubicalRipser (tcripser)`);
-          assertSameDiagram(unflat(g.computeCubicalPersistence(ex, c.values, 3)), toTriples(c.gudhiT), `${c.name} T, general method, Z/3`);
-          const v = unflat(g.computeCubicalPersistenceFromVertices2D(c.values, ex[0], ex[1]));
+          assertSameDiagram(unflat(tda.cubicalPersistence(image, { coeff: 3 })), toTriples(c.gudhiT), `${c.name} T, Z/3`);
+          const v = unflat(tda.cubicalPersistence(image, { construction: 'V' }));
           assertSameDiagram(v, toTriples(c.gudhiV), `${c.name} V vs GUDHI`);
           if (c.cripserV) assertSameDiagram(v, toTriples(c.cripserV), `${c.name} V vs CubicalRipser`);
         } else {
-          const t = unflat(g.computeCubicalPersistence(ex, c.values));
+          const t = unflat(tda.cubicalPersistence(image));
           assertSameDiagram(t, toTriples(c.gudhiT), `${c.name} vs GUDHI`);
           assertSameDiagram(t, toTriples(c.tcripserT), `${c.name} vs CubicalRipser (tcripser)`);
         }
@@ -218,45 +213,57 @@ describe('Rust core vs Python oracles (committed fixtures)', () => {
 });
 
 describe('Rust core input validation and result shape', () => {
-  let g;
-  before(async () => {
-    g = new GudhiPersistentCohomology();
-    await g.initialize();
-  });
-  after(() => g.dispose());
-
-  const rejects = (fn, pattern) => assert.throws(fn, (e) => pattern.test(e.message));
+  const rejects = (fn, name, message) => assert.throws(fn, { name, message });
+  const line = (coords) => cloud(coords, 1);
+  const grid = (values, shape) => ({ values: Float64Array.from(values), shape });
 
   test('Rips arguments', () => {
-    rejects(() => g.computeRipsPersistence([0, 0, 1], 2, 1), /points length must be a multiple of dimension/);
-    rejects(() => g.computeRipsPersistence([0, 1], 0, 1), /dimension must be a positive integer/);
-    rejects(() => g.computeRipsPersistence([0, NaN], 1, 1), /points\[1\] must be a finite number/);
-    rejects(() => g.computeRipsPersistence([0, 1], 1, 1, -1), /threshold/);
-    rejects(() => g.computeRipsPersistence([0, 1], 1, 1, Infinity, 4), /modulus must be a prime integer in \[2, 46337\]/);
-    rejects(() => g.computeRipsPersistence([0, 1], 1, 1.5), /maxDim/);
-    rejects(() => g.computeRipsPersistence([0, 1], 1, 10), /maxDim must be an integer in \[0, 9\]/);
-    rejects(() => g.computeRipsPersistenceFromDistanceMatrix([0, 1, 1], 2, 1), /numPoints\^2/);
-    rejects(() => g.computeRipsPersistenceFromDistanceMatrix([0, -1, -1, 0], 2, 1), /must be non-negative, got -1/);
+    rejects(() => tda.ripsPersistence(cloud([0, 0, 1], 2)), 'RangeError',
+      'points.coords must hold a positive whole number of points of 2 coordinates, got length 3');
+    rejects(() => tda.ripsPersistence(cloud([0, 1], 0)), 'RangeError', 'points.d must be an integer from 1 to 4294967295, got 0');
+    rejects(() => tda.ripsPersistence(line([0, NaN])), 'RangeError', 'points.coords[1] must be finite, got NaN');
+    rejects(() => tda.ripsPersistence(line([0, 1]), { maxEdgeLength: -1 }), 'RangeError', 'maxEdgeLength must be non-negative, got -1');
+    rejects(() => tda.ripsPersistence(line([0, 1]), { coeff: 4 }), 'RangeError', 'coeff must be a prime from 2 to 2147483647, got 4');
+    rejects(() => tda.ripsPersistence(line([0, 1]), { maxDim: 1.5 }), 'RangeError', 'maxDim must be an integer from 0 to 9, got 1.5');
+    rejects(() => tda.ripsPersistence(line([0, 1]), { maxDim: 10 }), 'RangeError', 'maxDim must be an integer from 0 to 9, got 10');
+    rejects(() => tda.ripsPersistence({ distances: Float64Array.of(0, 1, 1) }), 'RangeError',
+      'points.distances must hold n × n entries for a positive integer n, got length 3');
+    rejects(() => tda.ripsPersistence({ distances: Float64Array.of(0, -1, -1, 0) }), 'RangeError',
+      'invalid input: distance (1, 0) must be non-negative, got -1');
+    // Coordinates and distances are Float64Arrays.
+    rejects(() => tda.ripsPersistence({ coords: [0, 1], d: 1 }), 'TypeError',
+      'points must be a point cloud { coords: Float64Array, d: number }, got an object');
+    rejects(() => tda.ripsPersistence({ distances: [0, 1, 1, 0] }), 'TypeError', 'points.distances must be a Float64Array, got an array');
   });
 
   test('cubical arguments', () => {
-    rejects(() => g.computeCubicalPersistence2D([1, 2, 3], 2, 2), /Data length \(3\) does not match/);
-    rejects(() => g.computeCubicalPersistence2D([NaN], 1, 1), /finite numbers/);
-    rejects(() => g.computeCubicalPersistence([1, 1, 3], [1, 2]), /Data length \(2\) does not match/);
-    rejects(() => g.computeCubicalPersistence([1, 1, 1], [1], 9), /coeffField must be a prime integer/);
-    rejects(() => g.computeCubicalPersistenceFromVertices2D([1, 2], 3, 1), /Data length/);
+    rejects(() => tda.cubicalPersistence(grid([1, 2, 3], [2, 2])), 'RangeError',
+      'image.values must have one value per cell of the shape (4), got length 3');
+    rejects(() => tda.cubicalPersistence(grid([NaN], [1, 1])), 'RangeError', 'image.values[0] must be finite, got NaN');
+    rejects(() => tda.cubicalPersistence(grid([1, 2], [3, 1, 1])), 'RangeError',
+      'image.values must have one value per cell of the shape (3), got length 2');
+    rejects(() => tda.cubicalPersistence(grid([1], [1, 1, 1]), { coeff: 9 }), 'RangeError',
+      'coeff must be a prime from 2 to 2147483647, got 9');
+    rejects(() => tda.cubicalPersistence(grid([1, 2], [1, 3]), { construction: 'V' }), 'RangeError',
+      'image.values must have one value per cell of the shape (3), got length 2');
+    rejects(() => tda.cubicalPersistence({ values: [1, 2, 3, 4], shape: [2, 2] }), 'TypeError',
+      'image.values must be a Float64Array, got an array');
   });
 
   test('a ring image has its loop; a hollow cube has its void', () => {
     const ring = [100, 100, 100, 100, 100, 100, 0, 0, 0, 100, 100, 0, 100, 0, 100, 100, 0, 0, 0, 100, 100, 100, 100, 100, 100];
-    assert.deepEqual(Array.from(g.computeCubicalPersistence2D(ring, 5, 5)), [0, 0, Infinity, 1, 0, 100]);
+    const ringDiagram = tda.cubicalPersistence(grid(ring, [5, 5]));
+    assert.deepEqual(ringDiagram.pairs.map((p) => Array.from(p)), [[0, Infinity], [0, 100], []]);
+    assert.deepEqual(unflat(ringDiagram).flat(), [0, 0, Infinity, 1, 0, 100]);
     const shell = new Float64Array(27).fill(0);
     shell[13] = 7;
-    const result = g.computeCubicalPersistence([3, 3, 3], shell);
-    // A Float64Array now; the PersistenceResult summary fields (essentialCount,
-    // pairsByDimension, dimension) are gone, so their values are derived here.
-    assert.ok(result instanceof Float64Array);
-    const pairs = materialize(result);
+    const result = tda.cubicalPersistence({ values: shell, shape: [3, 3, 3] });
+    // One array per dimension 0..3 (empty ones included), scale 'value', the field.
+    assert.equal(result.pairs.length, 4);
+    assert.ok(result.pairs.every((p) => p instanceof Float64Array));
+    assert.equal(result.scale, 'value');
+    assert.equal(result.coeff, 2);
+    const pairs = unflat(result).map(([dimension, birth, death]) => ({ dimension, birth, death }));
     assert.deepEqual(pairs, [
       { dimension: 0, birth: 0, death: Infinity },
       { dimension: 2, birth: 0, death: 7 }
@@ -269,17 +276,21 @@ describe('Rust core input validation and result shape', () => {
   });
 
   test('the README example prints what the README says', () => {
-    const square = new Float64Array([0, 0, 1, 0, 1, 1, 0, 1]);
-    assert.deepEqual(
-      Array.from(g.computeRipsPersistence(square, 2, 1)),
-      [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, Infinity, 1, 1, 1.4142135623730951]
-    );
+    const square = { coords: new Float64Array([0, 0, 1, 0, 1, 1, 0, 1]), d: 2 };
+    const D = tda.ripsPersistence(square);
+    assert.deepEqual(D.pairs.map((p) => Array.from(p)), [[0, 1, 0, 1, 0, 1, 0, Infinity], [1, 1.4142135623730951]]);
+    // Concatenated per dimension: the 0.2 flat result, value for value, in order.
+    assert.deepEqual(unflat(D).flat(), [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, Infinity, 1, 1, 1.4142135623730951]);
+    assert.equal(D.scale, 'edgeLength');
+    assert.equal(D.coeff, 2);
   });
 
   test('a single point and a pair of points', () => {
-    assert.deepEqual(Array.from(g.computeRipsPersistence([3, 4], 2, 2)), [0, 0, Infinity]);
-    assert.deepEqual(Array.from(g.computeRipsPersistence([0, 0, 3, 4], 2, 1)), [0, 0, 5, 0, 0, Infinity]);
-    assert.deepEqual(Array.from(g.computeRipsPersistence([0, 0, 3, 4], 2, 1, 4.9)), [0, 0, Infinity, 0, 0, Infinity]);
-    assert.deepEqual(Array.from(g.computeRipsPersistenceFromDistanceMatrix([0], 1, 1)), [0, 0, Infinity]);
+    const arrays = (D) => D.pairs.map((p) => Array.from(p));
+    assert.deepEqual(arrays(tda.ripsPersistence(cloud([3, 4], 2), { maxDim: 2 })), [[0, Infinity], [], []]);
+    assert.deepEqual(arrays(tda.ripsPersistence(cloud([0, 0, 3, 4], 2), { maxDim: 1 })), [[0, 5, 0, Infinity], []]);
+    assert.deepEqual(arrays(tda.ripsPersistence(cloud([0, 0, 3, 4], 2), { maxDim: 1, maxEdgeLength: 4.9 })),
+      [[0, Infinity, 0, Infinity], []]);
+    assert.deepEqual(arrays(tda.ripsPersistence({ distances: Float64Array.of(0) }, { maxDim: 1 })), [[0, Infinity], []]);
   });
 });

@@ -9,10 +9,12 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GudhiPersistentCohomology, materialize, flatComplexStats } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+await tda.load();
 
 // Load ground truth from Python GUDHI
 const groundTruthPath = join(__dirname, 'ground_truth.json');
@@ -21,52 +23,47 @@ const GROUND_TRUTH = JSON.parse(groundTruthJSON);
 
 // Test data: Simple 4-point square from ground truth
 const RIPS_DATA = GROUND_TRUTH.rips_complex;
-const SQUARE_POINTS_2D = RIPS_DATA.points.flat();  // Flatten [[0,0,0], [1,0,0], ...] -> [0,0,0,1,0,0,...]
-const DIMENSION = 3;  // 3D points (z=0 for all)
+const SQUARE = tda.pointCloud(RIPS_DATA.points);  // 3D points (z=0 for all)
 
-function normalizedSimplices(result) {
-  return materialize(result)
-    .map((simplex) => ({
-      vertices: [...simplex.vertices].sort((a, b) => a - b),
-      filtration: simplex.filtration
-    }))
-    .sort((lhs, rhs) =>
-      lhs.filtration - rhs.filtration ||
-      lhs.vertices.length - rhs.vertices.length ||
-      lhs.vertices.join(',').localeCompare(rhs.vertices.join(',')));
+/** The highest simplex dimension of a complex (-1 when empty), read off its offsets. */
+function topDimension(complex) {
+  let top = -1;
+  for (let i = 0; i + 1 < complex.offsets.length; i++) top = Math.max(top, complex.offsets[i + 1] - complex.offsets[i] - 1);
+  return top;
 }
 
-test('computeRipsComplex - threshold 0.5 (only vertices)', async (t) => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
+/** A diagram as `dimension:birth:death` keys, sorted. */
+const keys = (D, maxDim = Infinity) =>
+  D.pairs.flatMap((p, k) => {
+    if (k > maxDim) return [];
+    const out = [];
+    for (let i = 0; i < p.length; i += 2) out.push(`${k}:${p[i]}:${p[i + 1]}`);
+    return out;
+  }).sort();
 
-  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 0.5);
+test('ripsComplex - maxEdgeLength 0.5 (only vertices)', () => {
+  const result = tda.ripsComplex(SQUARE, { maxEdgeLength: 0.5 });
   const expected = RIPS_DATA.thresholds['0.5'];
-  const simplices = materialize(result);
+  const simplices = tda.materialize(result);
 
   assert.strictEqual(simplices.length, expected.num_simplices,
     `Should have ${expected.num_simplices} simplices at threshold 0.5`);
-  assert.strictEqual(flatComplexStats(result).dimension, expected.dimension,
+  assert.strictEqual(topDimension(result), expected.dimension,
     `Max dimension should be ${expected.dimension}`);
 
   // All simplices should be vertices (dimension 0)
   const vertices = simplices.filter(s => s.vertices.length === 1);
   assert.strictEqual(vertices.length, 4, 'Should have 4 vertices');
-
-  gudhi.dispose();
 });
 
-test('computeRipsComplex - threshold 1.0 (vertices + edges)', async (t) => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
-  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 1.0);
+test('ripsComplex - maxEdgeLength 1.0 (vertices + edges)', () => {
+  const result = tda.ripsComplex(SQUARE, { maxEdgeLength: 1.0 });
   const expected = RIPS_DATA.thresholds['1.0'];
-  const simplices = materialize(result);
+  const simplices = tda.materialize(result);
 
   assert.strictEqual(simplices.length, expected.num_simplices,
     `Should have ${expected.num_simplices} simplices at threshold 1.0`);
-  assert.strictEqual(flatComplexStats(result).dimension, expected.dimension,
+  assert.strictEqual(topDimension(result), expected.dimension,
     `Max dimension should be ${expected.dimension}`);
 
   // Count edges (dimension 1)
@@ -78,22 +75,17 @@ test('computeRipsComplex - threshold 1.0 (vertices + edges)', async (t) => {
     assert.ok(Math.abs(edge.filtration - 1.0) < 1e-10,
       `Edge filtration should be 1.0, got ${edge.filtration}`);
   });
-
-  gudhi.dispose();
 });
 
-test('computeRipsComplex - threshold 1.5 (with tetrahedron)', async (t) => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
-  // Use max_simplex_dimension=3 to match Python GUDHI ground truth
-  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 1.5, 3);
+test('ripsComplex - maxEdgeLength 1.5 (with tetrahedron)', () => {
+  // Use maxSimplexDim 3 to match Python GUDHI ground truth
+  const result = tda.ripsComplex(SQUARE, { maxEdgeLength: 1.5, maxSimplexDim: 3 });
   const expected = RIPS_DATA.thresholds['1.5'];
-  const simplices = materialize(result);
+  const simplices = tda.materialize(result);
 
   assert.strictEqual(simplices.length, expected.num_simplices,
     `Should have ${expected.num_simplices} simplices at threshold 1.5`);
-  assert.strictEqual(flatComplexStats(result).dimension, expected.dimension,
+  assert.strictEqual(topDimension(result), expected.dimension,
     `Max dimension should be ${expected.dimension}`);
 
   // Count by dimension
@@ -107,130 +99,109 @@ test('computeRipsComplex - threshold 1.5 (with tetrahedron)', async (t) => {
   assert.strictEqual(byDim[1], 6, 'Should have 6 edges (4 square + 2 diagonals)');
   assert.strictEqual(byDim[2], 4, 'Should have 4 triangles');
   assert.strictEqual(byDim[3], 1, 'Should have 1 tetrahedron');
-
-  gudhi.dispose();
 });
 
-test('computeRipsComplexFromDistanceMatrix - precomputed distances', async (t) => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
+test('ripsComplex from a distance matrix - precomputed distances', () => {
   // Manually compute distance matrix for square
-  const numPoints = 4;
-  const distanceMatrix = [
+  const distances = Float64Array.from([
     0, 1, Math.sqrt(2), 1,
     1, 0, 1, Math.sqrt(2),
     Math.sqrt(2), 1, 0, 1,
     1, Math.sqrt(2), 1, 0
-  ];
+  ]);
 
-  const result = gudhi.computeRipsComplexFromDistanceMatrix(
-    distanceMatrix,
-    numPoints,
-    1.0,
-    2
-  );
+  const result = tda.ripsComplex({ distances }, { maxEdgeLength: 1.0, maxSimplexDim: 2 });
 
   // Should match point cloud version at threshold 1.0
   const expected = RIPS_DATA.thresholds['1.0'];
   assert.strictEqual(result.filtrations.length, expected.num_simplices,
     'Distance matrix version should match point cloud version');
-
-  gudhi.dispose();
+  assert.strictEqual(result.scale, 'edgeLength');
 });
 
-test('computeRipsComplex - max dimension limit', async (t) => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
+test('ripsComplex - maxSimplexDim limit', () => {
+  // maxSimplexDim 1: only vertices and edges
+  const result = tda.ripsComplex(SQUARE, { maxEdgeLength: 1.5, maxSimplexDim: 1 });
 
-  // Test max_dim = 1 (only vertices and edges)
-  const result = gudhi.computeRipsComplex(SQUARE_POINTS_2D, DIMENSION, 1.5, 1);
-
-  assert.strictEqual(flatComplexStats(result).dimension, 1, 'Should respect max dimension = 1');
+  assert.strictEqual(topDimension(result), 1, 'Should respect maxSimplexDim = 1');
 
   // Should have no triangles
-  const triangles = materialize(result).filter(s => s.vertices.length === 3);
-  assert.strictEqual(triangles.length, 0, 'Should have no triangles when max_dim=1');
-
-  gudhi.dispose();
+  const triangles = tda.materialize(result).filter(s => s.vertices.length === 3);
+  assert.strictEqual(triangles.length, 0, 'Should have no triangles when maxSimplexDim = 1');
 });
 
-test('the point-cloud Rips complex validates its input', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
+test('the point-cloud Rips complex validates its input', () => {
+  const pc = (coords, d) => ({ coords: Float64Array.from(coords), d });
+  const rips = (points, opts) => tda.ripsComplex(points, opts);
 
-  // computeRipsComplexFlat was merged into computeRipsComplex (typed arrays
-  // are its only result now); the plain array and the Float64Array take the
-  // same checks.
-  for (const method of [
-    (p, ...rest) => gudhi.computeRipsComplex(p, ...rest),
-    (p, ...rest) => gudhi.computeRipsComplex(Float64Array.from(p), ...rest)
-  ]) {
-    assert.throws(() => method([0, 0, 1, 1], 0, 1), /Dimension must be a positive integer/);
-    assert.throws(() => method([0, 0, 1], 2, 1), /multiple of dimension/);
-    assert.throws(() => method([0, 0, 1, 1], 2, 0), /Max edge length must be positive/);
-    // NaN used to slip through (no edge was ever <= NaN): now refused.
-    assert.throws(() => method([0, 0, 1, 1], 2, NaN), /Max edge length must be positive/);
-    assert.throws(
-      () => method([0, 0, 1, 1], 2, 1, -1),
-      /Max simplex dimension must be a non-negative integer/
-    );
-    // A fractional cap used to be truncated by embind: now refused.
-    assert.throws(
-      () => method([0, 0, 1, 1], 2, 1, 1.5),
-      /Max simplex dimension must be a non-negative integer/
-    );
-  }
-  assert.equal(typeof gudhi.computeRipsComplexFlat, 'undefined');
-
-  gudhi.dispose();
+  assert.throws(() => rips(pc([0, 0, 1, 1], 0), { maxEdgeLength: 1 }),
+    { name: 'RangeError', message: 'points.d must be an integer from 1 to 4294967295, got 0' });
+  assert.throws(() => rips(pc([0, 0, 1], 2), { maxEdgeLength: 1 }),
+    { name: 'RangeError', message: 'points.coords must hold a positive whole number of points of 2 coordinates, got length 3' });
+  assert.throws(() => rips(pc([0, 0, 1, 1], 2), { maxEdgeLength: 0 }),
+    { name: 'RangeError', message: 'maxEdgeLength must be positive, got 0' });
+  // NaN used to slip through (no edge was ever <= NaN): refused.
+  assert.throws(() => rips(pc([0, 0, 1, 1], 2), { maxEdgeLength: NaN }),
+    { name: 'RangeError', message: 'maxEdgeLength must be positive, got NaN' });
+  // maxEdgeLength is required.
+  assert.throws(() => rips(pc([0, 0, 1, 1], 2), {}),
+    { name: 'TypeError', message: 'maxEdgeLength must be a number, got undefined' });
+  assert.throws(() => rips(pc([0, 0, 1, 1], 2), { maxEdgeLength: 1, maxSimplexDim: -1 }),
+    { name: 'RangeError', message: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1' });
+  // A fractional cap used to be truncated by embind: refused.
+  assert.throws(() => rips(pc([0, 0, 1, 1], 2), { maxEdgeLength: 1, maxSimplexDim: 1.5 }),
+    { name: 'RangeError', message: 'maxSimplexDim must be an integer from 0 to 2147483647, got 1.5' });
+  // Coordinates are a Float64Array: a plain array is a TypeError, not a silent conversion.
+  assert.throws(() => rips({ coords: [0, 0, 1, 1], d: 2 }, { maxEdgeLength: 1 }),
+    { name: 'TypeError', message: 'points must be a point cloud { coords: Float64Array, d: number }, got an object' });
+  // One entry point: the raw flat builder is not part of the API.
+  assert.equal(tda.ripsComplexFlat, undefined);
 });
 
-test('the distance-matrix Rips complex validates its input', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
+test('the distance-matrix Rips complex validates its input', () => {
+  const rips = (distances, opts) => tda.ripsComplex({ distances: Float64Array.from(distances) }, opts);
 
-  for (const method of [
-    gudhi.computeRipsComplexFromDistanceMatrix.bind(gudhi)
-  ]) {
-    assert.throws(() => method([0, 1, 1], 2, 1), /must equal numPoints\^2/);
-    // A 1 x 1 matrix is one vertex now (it used to need 2 points); no point is still refused.
-    const single = method([0], 1, 1);
-    assert.deepStrictEqual(Array.from(single.vertices), [0]);
-    assert.deepStrictEqual(Array.from(single.filtrations), [0]);
-    assert.throws(() => method([], 0, 1), /at least 1 point/);
-    assert.throws(() => method([0, 1, 1, 0], 2, 0), /Max edge length must be positive/);
-    assert.throws(
-      () => method([0, 1, 1, 0], 2, 1, -1),
-      /Max simplex dimension must be a non-negative integer/
-    );
-    // Negative distances used to be taken (an edge valued below its vertices): now refused.
-    assert.throws(() => method([0, -1, -1, 0], 2, 1), /non-negative/);
-  }
-
-  gudhi.dispose();
+  assert.throws(() => rips([0, 1, 1], { maxEdgeLength: 1 }),
+    { name: 'RangeError', message: 'points.distances must hold n × n entries for a positive integer n, got length 3' });
+  // A 1 x 1 matrix is one vertex; no point is still refused.
+  const single = rips([0], { maxEdgeLength: 1 });
+  assert.deepStrictEqual(Array.from(single.vertices), [0]);
+  assert.deepStrictEqual(Array.from(single.filtrations), [0]);
+  assert.throws(() => rips([], { maxEdgeLength: 1 }),
+    { name: 'RangeError', message: 'points.distances must hold n × n entries for a positive integer n, got length 0' });
+  assert.throws(() => rips([0, 1, 1, 0], { maxEdgeLength: 0 }),
+    { name: 'RangeError', message: 'maxEdgeLength must be positive, got 0' });
+  assert.throws(() => rips([0, 1, 1, 0], { maxEdgeLength: 1, maxSimplexDim: -1 }),
+    { name: 'RangeError', message: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1' });
+  // Negative distances used to be taken (an edge valued below its vertices): the engine refuses them.
+  assert.throws(() => rips([0, -1, -1, 0], { maxEdgeLength: 1 }),
+    { name: 'RangeError', message: /^invalid input: distance \(1, 0\) must be a non-negative number, got -1$/ });
+  assert.throws(() => rips([0, NaN, NaN, 0], { maxEdgeLength: 1 }),
+    { name: 'RangeError', message: 'points.distances[1] must not be NaN' });
+  assert.throws(() => tda.ripsComplex({ distances: [0, 1, 1, 0] }, { maxEdgeLength: 1 }),
+    { name: 'TypeError', message: 'points.distances must be a Float64Array, got an array' });
 });
 
-test('computeRipsPipeline and computeRipsPersistence - complete pipeline', async (t) => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
-  // The complex and its persistence in one call.
-  const result = gudhi.computeRipsPipeline(SQUARE_POINTS_2D, DIMENSION, 1.0, 2, 2, { withSimplices: true });
-  assert.ok(result.complex.filtrations.length > 0, 'Should compute complex');
-  assert.ok(result.pairs instanceof Float64Array, 'Pairs come back as a Float64Array');
-  const pairs = materialize(result.pairs);
+test('ripsPersistence and ripsComplex + persistence - complete pipeline', () => {
+  // The complex (maxSimplexDim 2) and its persistence in two calls.
+  const complex = tda.ripsComplex(SQUARE, { maxEdgeLength: 1.0, maxSimplexDim: 2 });
+  assert.ok(complex.filtrations.length > 0, 'Should compute complex');
+  const D = tda.persistence(complex);
+  assert.ok(D.pairs.every((p) => p instanceof Float64Array), 'Pairs come back as Float64Arrays');
+  const pairs = keys(D);
   assert.ok(pairs.length > 0, 'Should compute persistence');
 
   // Expected persistence at threshold 1.0 (no triangle exists there yet)
   const expectedPersistence = RIPS_DATA.thresholds['1.0'].persistence;
   assert.strictEqual(pairs.length, expectedPersistence.length,
     'Should match ground truth persistence pair count');
+  assert.deepStrictEqual(pairs,
+    expectedPersistence.map((p) => `${p.dimension}:${p.birth}:${p.death ?? Infinity}`).sort(),
+    'Should match the ground truth pairs');
 
-  // The diagram alone, without a complex: the same pairs.
-  const rips = gudhi.computeRipsPersistence(SQUARE_POINTS_2D, DIMENSION, 1, 1.0);
-  const key = (p) => `${p.dimension}:${p.birth}:${p.death}`;
-  assert.deepStrictEqual(materialize(rips).map(key).sort(), pairs.map(key).sort());
-
-  gudhi.dispose();
+  // The diagram alone, without a complex (maxDim = maxSimplexDim - 1): the same pairs.
+  const rips = tda.ripsPersistence(SQUARE, { maxDim: 1, maxEdgeLength: 1.0 });
+  assert.strictEqual(rips.scale, 'edgeLength');
+  assert.strictEqual(rips.coeff, 2);
+  assert.deepStrictEqual(keys(rips), keys(D, 1));
 });
