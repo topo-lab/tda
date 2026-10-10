@@ -16,8 +16,8 @@ Topological data analysis in WebAssembly for the browser and Node.js: **selected
 | **Čech Complex** | Stable | `src/geom` | Full Čech complex in any dimension, radii from Welzl minimal enclosing balls. Its persistence (`computeCechPipeline`, `buildCechComplexHandle`) for points in dimension 1 to 3 is computed on the **Delaunay–Čech complex** (`computeDelaunayCechComplex*`): the same diagram (Bauer–Edelsbrunner 2017; checked bit for bit against the full complex) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15 |
 | **Ellipsoid Complex (Rips-type)** | Experimental | `src/geom` | **Flag complex** (Rips-type), not a nerve — which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D/3D only. The nerve over the same ellipsoids is the separate builder below |
 | **Ellipsoidal Čech Complex** | Experimental | `src/geom` | **True nerve (ellipsoidal Čech).** Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies — this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D/3D only |
-| **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. First public implementation of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `computeWingGeometry` returns the wings themselves — including the normals the builder estimated — so a renderer never re-estimates them. 3D is open research and is not implemented. |
-| **Box Filtration** | Experimental | `src/geom` | 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. First public implementation of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859) (the authors' repo is deleted). Bar endpoints are multiples of the step size π — a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
+| **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `computeWingGeometry` returns the wings themselves — including the normals the builder estimated — so a renderer never re-estimates them. 3D is open research and is not implemented. |
+| **Box Filtration** | Experimental | `src/geom` | 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size π — a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck Distance** | Stable | Rust core | Exact bottleneck distance between persistence diagrams (augmenting paths over a k-d tree) |
@@ -33,32 +33,18 @@ Topological data analysis in WebAssembly for the browser and Node.js: **selected
 
 ## Installation
 
-This package is **not published to the public package registry** (pending founder go-public). There is no working registry install today. Use a GitHub release tarball or build from source.
+This package is **not published to the public package registry**, and there is
+no reviewed binary archive for fresh-user installation. Do not use the
+historical `v0.1.0` release archive: its release notes claim GPL-3.0-or-later
+and statically linked CGAL, which do not match the current source/package
+metadata. That historical artifact's contents and licensing have not been
+verified here, so this README makes no claim about its redistribution rights.
 
-Note on the packaged tarball: `package.json` ships `src/` alongside the built
-`dist/`, but that source is there for reference only — it cannot be compiled
-from the tarball. Building the WebAssembly module also needs the repository's
-`third_party/` directory (the vendored Geogram Delaunay PSM) and the
-Rust crates in `rust/`, which are not included in the package. Build from a repository clone, not from the
-tarball.
+For now, build from the current source checkout. The package tarball does not
+include the repository's build inputs (`third_party/` and the Rust crates in
+`rust/` and `ladder/`), so it is not a source-build route.
 
-### Option 1: GitHub Releases (Direct Download)
-
-Download pre-built releases from [GitHub Releases](https://github.com/topo-lab/tda-wasm/releases) (private until public launch):
-
-```bash
-# v0.1.0 is the current tagged version
-wget https://github.com/topo-lab/tda-wasm/releases/download/v0.1.0/tda-wasm-dist.tar.gz
-tar -xzf tda-wasm-dist.tar.gz
-```
-
-Then use directly in your project:
-
-```typescript
-import { GudhiPersistentCohomology } from './dist/persistent_cohomology.js';
-```
-
-### Option 2: Build from Source (For Development)
+### Build from Source (For Development)
 
 **Prerequisites:**
 - Emscripten SDK 3.1.6+ (`source emsdk_env.sh`)
@@ -88,7 +74,7 @@ This compiles the C++ code to WebAssembly (measured 1,258 KiB on 2026-10-01, Ems
 
 Start here. The Rips builders are still an experimental API, so this stable weighted-alpha path is the recommended first example.
 
-Import from the extracted v0.1.0 dist tarball (the public package is not published yet).
+Import from the built source checkout (the public package is not published yet).
 
 ```typescript
 import { GudhiPersistentCohomology, materialize } from './dist/persistent_cohomology.js';
@@ -304,7 +290,7 @@ what that guarantees is in [WASM_HONESTY.md](WASM_HONESTY.md), row
 
 The Rips-type ellipsoid complex of [arXiv:2408.11450](https://arxiv.org/abs/2408.11450) (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an anisotropic ellipsoid oriented by a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion.
 
-This is a **flag complex**, which is what the paper builds and says it builds (Def. 2.2: "the Rips-type ellipsoid complex is a *flag complex*"). It is **not a nerve** and no nerve lemma applies to it. The paper's §2.1 considers the Čech-like nerve variant and rejects it as computationally too expensive; that construction is a separate builder that does not exist in this package.
+This is a **flag complex**, which is what the paper builds and says it builds (Def. 2.2: "the Rips-type ellipsoid complex is a *flag complex*"). It is **not a nerve** and no nerve lemma applies to it. The paper's §2.1 considers the Čech-like nerve variant and rejects it as computationally too expensive; this package implements that variant separately as `computeEllipsoidCechComplex` below.
 
 Filtration values are **twice the birth radius** — the Rips-comparable scale, in the same units as a Rips edge length. So `axesMode = 1` (isotropic ellipsoids, i.e. balls) reproduces the Rips filtration exactly, and `maxFiltration` is in those same units. This matches the reference implementation's own radius-to-Rips conversion.
 
