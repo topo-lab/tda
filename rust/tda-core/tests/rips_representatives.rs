@@ -22,7 +22,7 @@
 //!     (it would extend over the death) ...................................... C3
 //! 13. cocycles and cycles of the bars of one value pairing singularly (a
 //!     cocycle trivial at the birth, or dependent representatives) ...... pairing
-//! 14. the field: signs dropped for p > 2, overflow for p = 46337 ..... p in {3, 5, 7, 46337}
+//! 14. the field: signs dropped for p > 2, overflow for large p ... p in {3, 5, 7, 46337, 2^31 - 1}
 //! 15. ties (lattices, duplicate points, equal matrix entries) breaking any of
 //!     the above ........................................................ quantized inputs
 //! 16. the distance-matrix path disagreeing with the point path ............ same output
@@ -551,7 +551,7 @@ fn point_clouds_against_the_explicit_complex() {
             })
             .collect();
         let max_dim = rng.range(0, if n <= 8 { 3 } else { 2 });
-        let modulus = [2u32, 2, 3, 5, 7, 46337][rng.range(0, 5)];
+        let modulus = [2u32, 2, 3, 5, 7, 46337, 2_147_483_647][rng.range(0, 6)];
         let dist =
             |i: usize, j: usize| euclid(&pts[i * dim..(i + 1) * dim], &pts[j * dim..(j + 1) * dim]);
         let threshold = match rng.below(4) {

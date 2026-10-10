@@ -63,11 +63,11 @@
 //     reduced), and almost all of it the homology way.
 //   persistence_diagram_auto() picks between the last two by the shape of the
 //   complex; all three give the same pairs in the same order.
-//   * The coefficient field must be a prime p <= 46337: GUDHI's Field_Zp
-//     limit and message ((p - 1) * p inside a 32-bit int there), kept for
-//     compatibility. Field::mul here multiplies in 64 bits, so the limit is
-//     not an overflow bound of this code. validate_coefficient_field() says
-//     which check failed.
+//   * The coefficient field is Z/p for a prime p <= 2^31 - 1 (a prime, the
+//     largest value of an int). Every operation of Field is exact up to it:
+//     a sum of two elements is below 2^32, a product is taken in 64 bits, and
+//     an inverse comes from a table for p < 2^16 and from Fermat's a^(p - 2)
+//     above. validate_coefficient_field() says which check failed.
 //
 // No per-cell allocation; the reduced columns of one dimension are held at a
 // time (the cohomology reduction also holds the cofacet lists of the whole
@@ -120,17 +120,15 @@ struct FilteredComplex {
   }
 };
 
-/// A coefficient field Z/p needs p prime and p <= 46337, the limit (and the
-/// message) of GUDHI's Field_Zp, where (p - 1) * p must fit a 32-bit int;
-/// kept for compatibility, since Field::mul multiplies in 64 bits. Throws
-/// std::invalid_argument saying which check failed.
+/// A coefficient field Z/p needs p prime; every int p > 1 that is prime is
+/// accepted (the largest, 2^31 - 1, is prime; see Field). Throws
+/// std::invalid_argument otherwise.
 inline void validate_coefficient_field(int p) {
-  if (p > 46337) {
-    throw std::invalid_argument("Maximum homology_coeff_field allowed value is 46337");
-  }
-  if (p <= 1) throw std::invalid_argument("homology_coeff_field must be a prime number");
-  for (int i = 2; i * i <= p; ++i) {
-    if (p % i == 0) throw std::invalid_argument("homology_coeff_field must be a prime number");
+  if (p <= 1) throw std::invalid_argument("coefficient field must be a prime, got " + std::to_string(p));
+  for (std::int64_t i = 2; i * i <= p; ++i) {
+    if (p % i == 0) {
+      throw std::invalid_argument("coefficient field must be a prime, got " + std::to_string(p));
+    }
   }
 }
 
@@ -265,11 +263,12 @@ class ElderRule {
   std::vector<std::uint32_t> vertices_; // the vertices, in filtration order
 };
 
-/// Coefficients mod p: Z/2 needs none; otherwise an inverse table.
+/// Coefficients mod p, for a prime p <= 2^31 - 1: Z/2 needs none; an
+/// inverse table below 2^16 (256 KiB at most); Fermat's a^(p - 2) above.
 class Field {
  public:
   explicit Field(int p) : p_(std::uint32_t(p)) {
-    if (p_ > 2) {
+    if (p_ > 2 && p_ < (1u << 16)) {
       inverse_.assign(p_, 0);
       inverse_[1] = 1;
       for (std::uint32_t i = 2; i < p_; ++i) {
@@ -287,7 +286,15 @@ class Field {
     const std::uint32_t s = a + b;
     return s >= p_ ? s - p_ : s;
   }
-  std::uint32_t inverse(std::uint32_t a) const { return inverse_[a]; }
+  std::uint32_t inverse(std::uint32_t a) const {
+    if (a < inverse_.size()) return inverse_[a];
+    std::uint64_t base = a % p_, acc = 1;
+    for (std::uint32_t e = p_ - 2; e > 0; e >>= 1) {
+      if (e & 1) acc = acc * base % p_;
+      base = base * base % p_;
+    }
+    return std::uint32_t(acc);
+  }
 
  private:
   std::uint32_t p_;

@@ -229,7 +229,7 @@ fn infinite_values_and_signed_zero() {
     assert!(cubical_3d(&[1.0], 1, 1, 1, 4).is_err());
 }
 
-/// H1 of volumes over coefficient fields past 251, up to 46337 (see
+/// H1 of volumes over coefficient fields past 251, up to 2^31 - 1 (see
 /// rips_brute.rs, large_prime_fields_match_brute_force, for the failure list).
 #[test]
 fn t_3d_large_prime_fields() {
@@ -237,7 +237,7 @@ fn t_3d_large_prime_fields() {
     for case in 0..300 {
         let (w, h, d) = (rng.range(1, 6), rng.range(1, 6), rng.range(1, 5));
         let vol = image(&mut rng, w * h * d);
-        let p = [257u32, 1009, 46337][case % 3];
+        let p = [257u32, 1009, 46337, 65537, 2_147_483_647][case % 5];
         let got = cubical_3d(&vol, w, h, d, p).unwrap();
         assert_same(
             got,
@@ -245,5 +245,7 @@ fn t_3d_large_prime_fields() {
             &format!("case {case} {w}x{h}x{d} p={p} {vol:?}"),
         );
     }
-    assert!(cubical_3d(&[1.0], 1, 1, 1, 46349).is_err());
+    assert!(cubical_3d(&[1.0], 1, 1, 1, 46349).is_ok());
+    assert!(cubical_3d(&[1.0], 1, 1, 1, 2_147_483_647).is_ok());
+    assert!(cubical_3d(&[1.0], 1, 1, 1, 2_147_483_659).is_err());
 }

@@ -196,7 +196,7 @@ fn projective_plane_torsion() {
             }
         }
     }
-    for p in [2u32, 3, 5, 46337] {
+    for p in [2u32, 3, 5, 46337, 2_147_483_647] {
         for max_dim in 0..=3usize {
             let mm = m.clone();
             let dist = move |i: usize, j: usize| mm[j * n + i];
@@ -284,16 +284,19 @@ fn grid_neighbour_search_matches_all_pairs() {
 }
 
 /// Coefficient fields past the old limit of 251 (the vendored Ripser kept a
-/// coefficient in a byte), up to GUDHI's limit 46337, the largest prime with
-/// (p - 1)^2 < 2^31.
+/// coefficient in a byte), past GUDHI's 46337, up to 2^31 - 1, the largest
+/// field (field.rs, Zp, says why every operation is exact up to it).
 ///
-/// Failure list, written before check_modulus was widened:
-///  1. a product of two coefficients overflowing (46336^2 is 2^31 - 2^20 - ...,
-///     inside u32 but not inside i32) ................................. p = 46337
-///  2. an inverse-table entry wrong for some residue ..... field.rs unit test
-///  3. the sign of a facet (-1 = p - 1) mishandled for large p .... random cases
-///  4. the check rejecting a valid prime or accepting 46349 .... field.rs unit test
-///  5. torsion: RP^2 over a large odd prime behaves like Z/3 ... projective_plane_torsion
+/// Failure list, written before check_modulus was widened (to 46337 in
+/// 2026-10-05, to 2^31 - 1 in 2026-10-10):
+///  1. a product of two coefficients overflowing (46336^2 inside u32 but not
+///     inside i32; 2147483646^2 inside u64 only) ...... p = 46337, 2^31 - 1
+///  2. an inverse wrong for some residue, from the table (p < 2^16) or by
+///     Fermat (p >= 2^16) ............... field.rs unit tests, p = 65537, 2^31 - 1
+///  3. a sum of two coefficients overflowing u32 (2 (p - 1) < 2^32) ... p = 2^31 - 1
+///  4. the sign of a facet (-1 = p - 1) mishandled for large p .... random cases
+///  5. the check rejecting a valid prime or accepting 2147483659 ... field.rs unit test, below
+///  6. torsion: RP^2 over a large odd prime behaves like Z/3 ... projective_plane_torsion
 #[test]
 fn large_prime_fields_match_brute_force() {
     let mut rng = Rng(46337);
@@ -302,7 +305,7 @@ fn large_prime_fields_match_brute_force() {
         let dim = rng.range(1, 4);
         let pts = cloud(&mut rng, n, dim, case % 3 == 0);
         let max_dim = rng.range(1, 3);
-        let modulus = [257u32, 1009, 46337][case % 3];
+        let modulus = [257u32, 1009, 46337, 65537, 2_147_483_647][case % 5];
         let dist =
             |i: usize, j: usize| euclid(&pts[i * dim..(i + 1) * dim], &pts[j * dim..(j + 1) * dim]);
         let threshold = if case % 2 == 0 {
@@ -332,6 +335,8 @@ fn large_prime_fields_match_brute_force() {
         modulus,
         collapse: Collapse::Auto,
     };
-    assert!(rips_from_points(&[0.0, 1.0], 1, &opts(46349)).is_err());
+    assert!(rips_from_points(&[0.0, 1.0], 1, &opts(46349)).is_ok());
+    assert!(rips_from_points(&[0.0, 1.0], 1, &opts(2_147_483_647)).is_ok());
+    assert!(rips_from_points(&[0.0, 1.0], 1, &opts(2_147_483_659)).is_err());
     assert!(rips_from_points(&[0.0, 1.0], 1, &opts(46341)).is_err());
 }
