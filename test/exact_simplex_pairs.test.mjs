@@ -4,7 +4,8 @@
  * the input listed as given and reversed (list and vertex lists).
  *
  * Since 2026-10-05 GUDHI is no longer in the module: the pairs are the
- * pairing of the documented index filtration (value, dimension, colex; see
+ * pairing of the documented index filtration (value, dimension,
+ * lexicographic on the increasing vertex lists; see
  * src/geom/twist_persistence.hpp, dimension 0 by the elder rule), which is
  * GUDHI's pairing wherever no two simplices tie in a way the two orders break
  * differently, and another valid pairing of the same diagram where they do
@@ -104,6 +105,9 @@ for (const c of fixture.cases) test(`exact simplex pairs ${c.name}`, () => {
 test('most cases have GUDHI\'s own pairing (ties broken alike)', () => {
   // 72 cases x 2 listings; recorded for the report, and a floor so a
   // reducer that pairs arbitrarily cannot pass the per-case checks above by
-  // coincidence of values alone.
-  assert.ok(sameAsGudhi >= 2 * fixture.cases.length - 12, `${sameAsGudhi} of ${2 * fixture.cases.length} listings`);
+  // coincidence of values alone. GUDHI breaks ties of value in reverse
+  // lexicographic order (largest vertices first); the documented order
+  // breaks them lexicographically on the increasing lists since 2026-10-11,
+  // so fewer listings tie alike: 120 of 144 (132 with the colex order before).
+  assert.ok(sameAsGudhi >= 2 * fixture.cases.length - 24, `${sameAsGudhi} of ${2 * fixture.cases.length} listings`);
 });

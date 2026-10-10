@@ -60,9 +60,10 @@ const NEEDS_MODULE = {
 /** The functions that need no module, each with what it must return. */
 const PURE = {
   pointCloud: () => assert.deepEqual(tda.pointCloud([[1, 2], [3, 4]]), { coords: Float64Array.of(1, 2, 3, 4), d: 2 }),
-  flatten: () => assert.deepEqual(C, { vertices: Int32Array.of(0, 1, 1, 0), offsets: Uint32Array.of(0, 1, 2, 4), filtrations: Float64Array.of(0, 0, 1), scale: 'value' }),
+  // flatten sorts each simplex's vertices: [1, 0] is listed [0, 1].
+  flatten: () => assert.deepEqual(C, { vertices: Int32Array.of(0, 1, 0, 1), offsets: Uint32Array.of(0, 1, 2, 4), filtrations: Float64Array.of(0, 0, 1), scale: 'value' }),
   materialize: () => {
-    assert.deepEqual(tda.materialize(C), [{ vertices: [0], filtration: 0 }, { vertices: [1], filtration: 0 }, { vertices: [1, 0], filtration: 1 }]);
+    assert.deepEqual(tda.materialize(C), [{ vertices: [0], filtration: 0 }, { vertices: [1], filtration: 0 }, { vertices: [0, 1], filtration: 1 }]);
     const reps = {
       kind: 'cycles', dims: Uint8Array.of(1), pairIndex: Uint32Array.of(0), births: Float64Array.of(1), deaths: Float64Array.of(2),
       simplexOffsets: Uint32Array.of(0, 3), vertexOffsets: Uint32Array.of(0, 6), vertices: Int32Array.of(0, 1, 1, 2, 0, 2), coefficients: Int32Array.of(1, 1, 1),

@@ -105,7 +105,7 @@
  *
  * No GUDHI in the module (2026-10-05, test/no_gudhi.test.mjs): the witness
  * complex no longer goes through GUDHI's simplex tree; the Rust core puts it in
- * the documented order (value, dimension, colex). W9 therefore compares the
+ * the documented order (value, dimension, lexicographic). W9 therefore compares the
  * typed arrays re-sorted into the recorded (simplex-tree) order, byte for
  * byte, and checks the documented order itself; `materialize()` lists the same
  * objects in the new order. The same holds of the alpha complexes the
@@ -203,7 +203,7 @@ function bruteForceCost([points, dim, numLandmarks, , maxSimplexDimension]) {
   return sets * n * (L + maxSimplexDimension + 1);
 }
 
-/** The documented order: value (-0 = +0), then dimension, then colex of the decreasing vertex lists. */
+/** The documented order: value (-0 = +0), then dimension, then lexicographic on the increasing vertex lists. */
 function assertDocumentedOrder(flat, what) {
   const row = (i) => flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]);
   for (let i = 1; i + 1 < flat.offsets.length; i++) {
@@ -217,7 +217,7 @@ function assertDocumentedOrder(flat, what) {
     }
     let c = 0;
     for (let j = 0; j < x.length && c === 0; j++) c = x[j] - y[j];
-    assert.ok(c < 0, `${what}: colex order broken at simplex ${i}`);
+    assert.ok(c < 0, `${what}: lexicographic order broken at simplex ${i}`);
   }
 }
 
@@ -426,10 +426,14 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       const dim = c.ambientDim - 1;
       for (const [form, complex] of [['flatten', () => flatten(c.simplices)], ['flat', () => simplicesToFlat(c.simplices)]]) {
         if (form === 'flat' && c.simplices.length === 0) continue;
+        // flatten refuses a repeated vertex itself, before the engine sees it.
+        const own = form === 'flatten' && c.name === 'repeated_vertex'
+          ? 'simplices[3].vertices lists the vertex 0 twice; a simplex is a set of distinct vertices'
+          : null;
         if (want.all !== null) {
-          assert.throws(() => volumeOptimalCycles(complex(), { dim }), { name: 'RangeError', message: want.all }, `${c.name}: all (${form})`);
+          assert.throws(() => volumeOptimalCycles(complex(), { dim }), { name: 'RangeError', message: own ?? want.all }, `${c.name}: all (${form})`);
         }
-        assert.throws(() => volumeOptimalCycles(complex(), { dim, pair: [birth, death] }), { name: 'RangeError', message: want.single }, `${c.name}: single (${form})`);
+        assert.throws(() => volumeOptimalCycles(complex(), { dim, pair: [birth, death] }), { name: 'RangeError', message: own ?? want.single }, `${c.name}: single (${form})`);
         report.checks += 2;
       }
       report.errors[`voc:${c.name}`] = want;

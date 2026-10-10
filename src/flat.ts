@@ -40,9 +40,9 @@ export interface VolumeOptimalCycle {
   death: number;
   /** The cycle's distinct vertices, sorted. */
   cycleVertices: number[];
-  /** The `dim`-simplices of the cycle, the boundary of the volume. */
+  /** The `dim`-simplices of the cycle, the boundary of the volume, each one's vertices increasing. */
   cycleSimplices: number[][];
-  /** The `(dim + 1)`-simplices of the optimal volume. */
+  /** The `(dim + 1)`-simplices of the optimal volume, each one's vertices increasing. */
   volumeSimplices: number[][];
   /** Whether the merge tree had an answer for the pair. */
   found: boolean;
@@ -134,11 +134,12 @@ export function materialize(
 }
 
 /**
- * A `{ vertices, filtration }[]` list as a {@link Complex} (same order,
- * vertex lists as given), on `scale` (default `'value'`): the inverse of
- * {@link materialize} on a complex, for handing object lists to the
- * functions that take a complex. Vertex ids must be integers that fit 32
- * bits and values numbers; anything else is refused rather than truncated.
+ * A `{ vertices, filtration }[]` list as a {@link Complex} (same order of
+ * the simplices, each simplex's vertices sorted increasing), on `scale`
+ * (default `'value'`): the inverse of {@link materialize} on a complex, for
+ * handing object lists to the functions that take a complex. Vertex ids must
+ * be integers that fit 32 bits, distinct within a simplex, and values
+ * numbers; anything else is refused rather than truncated.
  */
 export function flatten(simplices: Simplex[], scale: Scale = 'value'): Complex {
   oneOf(scale, 'scale', ['edgeLength', 'radius', 'squaredRadius', 'squaredRelaxation', 'epsilon', 'growthRadius', 'value'] as const);
@@ -160,9 +161,15 @@ export function flatten(simplices: Simplex[], scale: Scale = 'value'): Complex {
   }
   const vertices = new Int32Array(total);
   const filtrations = new Float64Array(simplices.length);
-  let at = 0;
   for (let i = 0; i < simplices.length; i++) {
-    for (const v of simplices[i]!.vertices) vertices[at++] = v;
+    const row = vertices.subarray(offsets[i]!, offsets[i + 1]!);
+    row.set(simplices[i]!.vertices);
+    row.sort();
+    for (let j = 1; j < row.length; j++) {
+      if (row[j] === row[j - 1]) {
+        throw new RangeError(`simplices[${i}].vertices lists the vertex ${row[j]} twice; a simplex is a set of distinct vertices`);
+      }
+    }
     filtrations[i] = simplices[i]!.filtration;
   }
   return { vertices, offsets, filtrations, scale };

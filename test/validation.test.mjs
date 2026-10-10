@@ -35,7 +35,7 @@ test("the weighted alpha complex of GUDHI's documentation example", () => {
   const vertexValues = simplices.filter((s) => s.vertices.length === 1).map((s) => s.filtration);
   assert.deepEqual(vertexValues.sort((a, b) => a - b), [-4, -4, -4, -4, -1]);
   // The documented order: value, then dimension, then lexicographic on the
-  // decreasing vertex lists, every simplex's vertices decreasing.
+  // increasing vertex lists, every simplex's vertices increasing.
   const compare = (a, b) => {
     if (a.filtration !== b.filtration) return a.filtration - b.filtration;
     if (a.vertices.length !== b.vertices.length) return a.vertices.length - b.vertices.length;
@@ -45,5 +45,5 @@ test("the weighted alpha complex of GUDHI's documentation example", () => {
   for (let i = 1; i < simplices.length; i++) {
     assert.ok(compare(simplices[i - 1], simplices[i]) < 0, `simplices ${i - 1} and ${i} out of the documented order`);
   }
-  for (const s of simplices) for (let k = 1; k < s.vertices.length; k++) assert.ok(s.vertices[k - 1] > s.vertices[k]);
+  for (const s of simplices) for (let k = 1; k < s.vertices.length; k++) assert.ok(s.vertices[k - 1] < s.vertices[k]);
 });

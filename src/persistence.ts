@@ -489,9 +489,10 @@ export function zigzagPersistence(ops: ZigzagOp[]): ZigzagPersistence {
  * Volume-optimal cycles as typed arrays (`materialize()` builds the
  * objects). Result `r` is the pair `(births[r], deaths[r])` of `H_dim`; its
  * volume is the `(dim + 1)`-simplices in rows `volumeOffsets[r] ..
- * volumeOffsets[r + 1]` of `volumeVertices` (`dim + 2` vertex ids a row),
- * its boundary, the cycle, the `dim`-simplices in rows `boundaryOffsets[r]
- * .. boundaryOffsets[r + 1]` of `boundaryVertices` (`dim + 1` ids a row),
+ * volumeOffsets[r + 1]` of `volumeVertices` (`dim + 2` vertex ids a row,
+ * increasing), its boundary, the cycle, the `dim`-simplices in rows
+ * `boundaryOffsets[r] .. boundaryOffsets[r + 1]` of `boundaryVertices`
+ * (`dim + 1` ids a row, increasing),
  * and the cycle's distinct vertices `cycleVertices[cycleVertexOffsets[r] ..
  * cycleVertexOffsets[r + 1]]`, sorted. `found[r]` is 0 when the merge tree
  * has no answer for the pair; its lists are then empty.
@@ -544,7 +545,8 @@ function cyclesOf(raw: Raw): VolumeOptimalCycles {
  * that one finite pair (or the pair echoed with `found[0] === 0`); without,
  * every finite pair's, sorted by birth then death. The engine orders and
  * checks the complex itself (closed, values non-decreasing from face to
- * coface). The general L1 problem and stable volumes are not implemented.
+ * coface; a simplex's vertices in any order, none listed twice). The
+ * general L1 problem and stable volumes are not implemented.
  */
 export function volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyclesOptions): VolumeOptimalCycles {
   module();

@@ -14,7 +14,7 @@
  * value bit), every diagram the same MULTISET of pairs with every value bit,
  * in every dimension, and in the same order. The complexes' order changed in
  * 0.3 (documented: value, then dimension, then lexicographic on the
- * decreasing vertex lists; the 0.2 order was GUDHI's simplex tree's), so
+ * increasing vertex lists; the 0.2 order was GUDHI's simplex tree's), so
  * each complex is checked to be in the documented order, and the recorded
  * ordered digest is reproduced from it re-sorted into the 0.2 order
  * (simplexTreeOrder of fixtures/flat_api/digest.mjs). The diagrams' order is
@@ -79,7 +79,7 @@ function lex(a, b) {
 }
 
 /**
- * Whether a complex is in the documented order: vertex ids decreasing within
+ * Whether a complex is in the documented order: vertex ids increasing within
  * a simplex; simplices by value (-0 equal to +0), then dimension, then
  * lexicographically on the vertex lists, no simplex twice. Returns the first
  * violation, or null.
@@ -88,7 +88,7 @@ function documentedOrderViolation(flat) {
   let prev = null;
   for (let i = 0; i + 1 < flat.offsets.length; i++) {
     const ids = Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]));
-    for (let j = 1; j < ids.length; j++) if (!(ids[j - 1] > ids[j])) return `simplex ${i} [${ids}] is not in decreasing vertex order`;
+    for (let j = 1; j < ids.length; j++) if (!(ids[j - 1] < ids[j])) return `simplex ${i} [${ids}] is not in increasing vertex order`;
     const value = flat.filtrations[i];
     if (prev !== null) {
       const c = prev.value < value ? -1 : prev.value > value ? 1 : prev.ids.length - ids.length || lex(prev.ids, ids);

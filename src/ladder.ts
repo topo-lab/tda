@@ -225,8 +225,10 @@ export function version(): string {
 /**
  * A ladder filtration on CL(n). Give the simplices either as vertex lists
  * (`simplices`) or flat (`offsets` of length count + 1 starting at 0, and the
- * concatenated `vertices`). `lower[i]` / `upper[i]` is the column (1..n) at
- * which simplex `i` enters the lower / upper row, 0 for never.
+ * concatenated `vertices`), each simplex's vertices in any order (the engine
+ * sorts them; a vertex listed twice is a `RangeError`). `lower[i]` /
+ * `upper[i]` is the column (1..n) at which simplex `i` enters the lower /
+ * upper row, 0 for never.
  */
 export interface LadderFiltration {
   readonly n: number;

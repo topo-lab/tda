@@ -50,7 +50,7 @@
  *      triangulation); here counts, invariants and live pairs only
  *  F12 cospherical lattices (cubic, FCC, BCC, 2D grid): mass value ties .. oracle, native
  *  F13 order among equal values: the documented order (value, then
- *      dimension, then lexicographic on the decreasing vertex lists), -0
+ *      dimension, then lexicographic on the increasing vertex lists), -0
  *      equal to +0 (was GUDHI's simplex-tree order; see below) ......... oracle, native
  *  F14 size: 10,000 points here, 100,000 in the benchmark; memory ...... oracle, benchmark
  *  F15 NaN/Infinity/missing input refused at the boundary, with a
@@ -89,7 +89,7 @@
  *
  * API 0.3: `alphaComplex({ coords, d: 3 }, { weights, maxSquaredRadius })`
  * lists the simplices in the documented order (value, then dimension, then
- * lexicographic on the decreasing vertex lists) instead of the simplex-tree
+ * lexicographic on the increasing vertex lists) instead of the simplex-tree
  * order the oracle was recorded in. The recorded stream digests are kept and
  * compared exactly: the output re-sorted into the simplex-tree order
  * (simplexTreeOrder of ../fixtures/flat_api/digest.mjs) must have the
@@ -167,7 +167,7 @@ function stats(flat) {
   return { vertices: new Set(flat.vertices).size, dimension: dims.length === 0 ? -1 : Math.max(...dims), dimensionCounts: counts };
 }
 
-/** Compare two simplices in the documented order: value (-0 = +0), dimension, then lexicographic on the decreasing vertex lists. */
+/** Compare two simplices in the documented order: value (-0 = +0), dimension, then lexicographic on the increasing vertex lists. */
 function documentedCompare(xv, xs, yv, ys) {
   if (xv < yv) return -1;
   if (xv > yv) return 1;
@@ -176,11 +176,11 @@ function documentedCompare(xv, xs, yv, ys) {
   return 0;
 }
 
-/** Flat CSR arrays sorted into the documented order, each simplex's vertices decreasing. */
+/** Flat CSR arrays sorted into the documented order, each simplex's vertices increasing. */
 function documentedOrder(flat) {
   const rows = [];
   for (let i = 0; i + 1 < flat.offsets.length; i++) {
-    rows.push({ ids: Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1])).sort((a, b) => b - a), value: flat.filtrations[i] });
+    rows.push({ ids: Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1])).sort((a, b) => a - b), value: flat.filtrations[i] });
   }
   rows.sort((a, b) => documentedCompare(a.value, a.ids, b.value, b.ids));
   return simplicesToFlat(rows.map((r) => ({ vertices: r.ids, filtration: r.value })));
@@ -189,15 +189,15 @@ function documentedOrder(flat) {
 /**
  * The documented order, the founder's decision "return complexes in
  * filtration order (value, then dimension, then lexicographic vertices)":
- * each simplex's vertices strictly decreasing, and every simplex strictly
+ * each simplex's vertices strictly increasing, and every simplex strictly
  * after the one before it (value, -0 equal to +0, then dimension, then
- * lexicographic on the decreasing vertex lists). NaN fails (no order).
+ * lexicographic on the increasing vertex lists). NaN fails (no order).
  */
 function assertDocumentedOrder(flat, what) {
   const row = (i) => flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]);
   for (let i = 0; i + 1 < flat.offsets.length; i++) {
     const r = row(i);
-    for (let j = 1; j < r.length; j++) assert.ok(r[j - 1] > r[j], `${what}: the vertices of simplex ${i} are not decreasing`);
+    for (let j = 1; j < r.length; j++) assert.ok(r[j - 1] < r[j], `${what}: the vertices of simplex ${i} are not increasing`);
     assert.ok(!Number.isNaN(flat.filtrations[i]), `${what}: simplex ${i} has a NaN value`);
     if (i === 0) continue;
     assert.ok(

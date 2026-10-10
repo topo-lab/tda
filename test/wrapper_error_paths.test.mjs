@@ -59,7 +59,7 @@ const TOO_LARGE = 'input too large: the flag complex would have more than 335544
 /** E1: refusals by the engine, with the engine's own text. */
 const REFUSED = [
   ['Rust "invalid input": persistence of a complex that is not closed', () => tda.persistence(notClosed),
-    'invalid input: the complex is not closed: simplex 0 [1, 0] has the vertex 1, which is not a simplex of the complex'],
+    'invalid input: the complex is not closed: simplex 0 [0, 1] has the vertex 1, which is not a simplex of the complex'],
   ['C++ std::invalid_argument: a k-fold cover of coplanar points', () => tda.kFoldCoverComplex(coplanar, { k: 1 }),
     'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
   ['C++ std::invalid_argument, through xPersistence', () => tda.kFoldCoverPersistence(coplanar, { k: 1 }),

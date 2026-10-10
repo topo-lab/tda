@@ -134,7 +134,7 @@
  * pin; the oracle is unchanged, the comparisons below were adapted:
  *   - computePersistence / computeBettiNumbers / computeBettiCurve take a
  *     FLAT, CLOSED, MONOTONE complex and list the pairs in the documented
- *     order (value, dimension, colex; see src/flat_abi.ts). U1: each simplex
+ *     order (value, dimension, lexicographic). U1: each simplex
  *     list is closed by hand exactly as insert_simplex_and_subfaces closed it
  *     (closeLikeGudhi, test/fixtures/flat_api/digest.mjs) and must give the
  *     recorded MULTISET; the raw list is accepted only when it already is a
@@ -182,7 +182,7 @@
  *     for pair, in the old order, so the recorded digests are compared as
  *     before.
  *   - the alpha complex is listed in the documented order (value, dimension,
- *     colex), like every other builder: the weighted alpha rows compare it
+ *     lexicographic), like every other builder: the weighted alpha rows compare it
  *     re-sorted into GUDHI's order (the recorded stream, byte for byte) and
  *     check the documented order, and compare their pairs as multisets.
  *   - ellipsoidCechComplex values are the radius, half the recorded values:
@@ -287,13 +287,13 @@ function gudhiOrder(flat) {
 /**
  * The documented order of a complex: values non-decreasing (-0 equal to +0),
  * equal values by dimension, equal (value, dimension) by lexicographic order
- * of the decreasing vertex lists; within a simplex the vertices decreasing.
+ * of the increasing vertex lists; within a simplex the vertices increasing.
  */
 function assertDocumentedOrder(flat, what) {
   const { vertices, offsets, filtrations } = flat;
   for (let i = 0; i < filtrations.length; i++) {
     const a = offsets[i], b = offsets[i + 1];
-    for (let j = a + 1; j < b; j++) if (!(vertices[j - 1] > vertices[j])) assert.fail(`${what}: simplex ${i} vertices not decreasing`);
+    for (let j = a + 1; j < b; j++) if (!(vertices[j - 1] < vertices[j])) assert.fail(`${what}: simplex ${i} vertices not increasing`);
     if (i === 0) continue;
     const pa = offsets[i - 1];
     if (filtrations[i - 1] < filtrations[i]) continue;
@@ -302,7 +302,7 @@ function assertDocumentedOrder(flat, what) {
     if (a - pa > b - a) assert.fail(`${what}: simplex ${i} after a higher-dimensional one at the same value`);
     let cmp = 0;
     for (let j = 0; j < b - a && cmp === 0; j++) cmp = vertices[pa + j] - vertices[a + j];
-    if (cmp >= 0) assert.fail(`${what}: simplices ${i - 1} and ${i} not in colex order`);
+    if (cmp >= 0) assert.fail(`${what}: simplices ${i - 1} and ${i} not in lexicographic order`);
   }
 }
 

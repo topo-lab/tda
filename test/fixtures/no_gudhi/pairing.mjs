@@ -18,9 +18,9 @@ function inverse(a, p) {
 /**
  * The persistence pairing of the documented index filtration of a closed
  * complex, by the plain column reduction (no clearing, no twist, no
- * cohomology, no union-find): simplices sorted by (value, dimension, colex of
- * the decreasing vertex lists), boundary of a simplex with the sign (-1)^j on
- * the facet omitting its j-th largest vertex. Pairs of positive length only;
+ * cohomology, no union-find): simplices sorted by (value, dimension,
+ * lexicographic on the increasing vertex lists), boundary of a simplex with
+ * the sign (-1)^j on the facet omitting its j-th largest vertex. Pairs of positive length only;
  * essential classes with an empty death simplex.
  */
 export function referencePairing(flat, p) {
@@ -30,11 +30,12 @@ export function referencePairing(flat, p) {
     const ids = Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1])).sort((a, b) => b - a);
     simplices.push({ ids, value: flat.filtrations[i] });
   }
-  const colex = (a, b) => {
-    for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) return a[j] - b[j];
+  // ids are decreasing: the increasing list is read from the end.
+  const lexicographic = (a, b) => {
+    for (let j = a.length - 1; j >= 0; j--) if (a[j] !== b[j]) return a[j] - b[j];
     return 0;
   };
-  simplices.sort((a, b) => (a.value < b.value ? -1 : a.value > b.value ? 1 : a.ids.length - b.ids.length || colex(a.ids, b.ids)));
+  simplices.sort((a, b) => (a.value < b.value ? -1 : a.value > b.value ? 1 : a.ids.length - b.ids.length || lexicographic(a.ids, b.ids)));
   const index = new Map(simplices.map((s, i) => [s.ids.join(','), i]));
   const lowOwner = new Map();
   const columns = [];

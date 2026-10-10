@@ -13,7 +13,7 @@
  *                  core's flag builder from edges (ellipsoid-Rips, wing, box)
  *                  and its explicit-complex path (k-fold, ellipsoidal Čech,
  *                  full Čech, witness), in the documented order (value,
- *                  dimension, colex).
+ *                  dimension, lexicographic).
  *   Persistent_cohomology  getPersistentPairs, computePersistentBettiNumbers
  *                  and cubical grids other than 2D and 3D. Now: the reducer
  *                  of src/geom/twist_persistence.hpp (with simplex
@@ -343,10 +343,17 @@ function witnessRecord(c, rec) {
 /** Positions of simplices in a message, which follow the order of the list given. */
 const normalizeIndices = (message) => message?.replace(/simplex \d+/g, 'simplex #');
 
-/** A recorded 0.2 refusal without the wrapper's prefix: the engine's own text. */
+/**
+ * A recorded 0.2 refusal without the wrapper's prefix: the engine's own
+ * text, with every vertex list in it increasing (0.2 listed a simplex's
+ * vertices decreasing; since 0.3 the messages list them as the complexes
+ * do).
+ */
 function engineText(recorded, prefix) {
   assert.ok(recorded.startsWith(prefix), `the recording "${recorded}" starts with "${prefix}"`);
-  return recorded.slice(prefix.length);
+  return recorded
+    .slice(prefix.length)
+    .replace(/\[(-?\d+(?:, -?\d+)+)\]/g, (_, list) => `[${list.split(', ').map(Number).sort((a, b) => a - b).join(', ')}]`);
 }
 
 /**
@@ -437,7 +444,7 @@ function assertFiltrationOrder(flat, what, { allowInversions = false } = {}) {
   const pos = new Map();
   for (let i = 0; i < n; i++) {
     const ids = Array.from(flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]));
-    for (let j = 1; j < ids.length; j++) assert.ok(ids[j - 1] > ids[j], `${what}: vertices of simplex ${i} not decreasing`);
+    for (let j = 1; j < ids.length; j++) assert.ok(ids[j - 1] < ids[j], `${what}: vertices of simplex ${i} not increasing`);
     pos.set(ids.join(','), i);
   }
   for (let i = 1; i < n; i++) {
@@ -459,7 +466,7 @@ function assertFiltrationOrder(flat, what, { allowInversions = false } = {}) {
 
 /**
  * The documented order exactly: by value (-0 equal to +0), then dimension,
- * then colex order of the decreasing vertex lists.
+ * then lexicographic order of the increasing vertex lists.
  */
 function assertDocumentedOrder(flat, what) {
   report.checks++;
@@ -476,7 +483,7 @@ function assertDocumentedOrder(flat, what) {
     }
     let c = 0;
     for (let j = 0; j < x.length && c === 0; j++) c = x[j] - y[j];
-    assert.ok(c < 0, `${what}: at value ${b}, [${Array.from(x)}] not before [${Array.from(y)}] in colex order (simplex ${i})`);
+    assert.ok(c < 0, `${what}: at value ${b}, [${Array.from(x)}] not before [${Array.from(y)}] in lexicographic order (simplex ${i})`);
   }
 }
 

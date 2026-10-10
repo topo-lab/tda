@@ -9,7 +9,7 @@
  *       buildRipsComplexHandle  a flag-complex builder in the Rust core
  *       (clique enumeration over a sorted neighbour graph) instead of GUDHI's
  *       Rips_complex + simplex tree. Same SET of (vertex ids, value bits); the
- *       order is the documented one (value, dimension, colex), not GUDHI's.
+ *       order is the documented one (value, dimension, lexicographic), not GUDHI's.
  *   computeCubicalComplex(2D/3D)  a cell builder in the Rust core instead of
  *       GUDHI's bitmap. Same cells, same values, same order (GUDHI's bitmap
  *       order is the documented one); typed arrays instead of objects. Since
@@ -50,8 +50,8 @@
  *  R2  a value off by one bit (distance summed in another order or with the
  *      operands swapped, the max over edges wrong) ............ set digests
  *  R3  not the documented order: values non-decreasing; equal values by
- *      dimension; equal (value, dimension) by colex order of the vertex ids
- *      (largest vertex first); the vertices of a simplex decreasing .. checked
+ *      dimension; equal (value, dimension) by lexicographic order of the
+ *      increasing vertex lists; the vertices of a simplex increasing .. checked
  *      on every output
  *  R4  threshold: d <= t kept (equality included), +Infinity keeps every
  *      pair; 0, negative and NaN refused (NaN used to give vertices only) .. digests, errors
@@ -232,9 +232,9 @@ function refused(run, expected, what) {
 
 /**
  * R3: the documented order. Values non-decreasing (-0 equal to +0); equal
- * values by dimension; equal (value, dimension) by colex order of the vertex
- * ids, i.e. lexicographic order of the decreasing vertex lists; within a
- * simplex the vertices strictly decreasing.
+ * values by dimension; equal (value, dimension) by lexicographic order of
+ * the increasing vertex lists; within a simplex the vertices strictly
+ * increasing.
  */
 function assertDocumentedOrder(flat, what) {
   const { vertices, offsets, filtrations } = flat;
@@ -242,7 +242,7 @@ function assertDocumentedOrder(flat, what) {
   for (let i = 0; i < n; i++) {
     const a = offsets[i], b = offsets[i + 1];
     for (let j = a + 1; j < b; j++) {
-      if (!(vertices[j - 1] > vertices[j])) assert.fail(`${what}: simplex ${i} vertices not decreasing`);
+      if (!(vertices[j - 1] < vertices[j])) assert.fail(`${what}: simplex ${i} vertices not increasing`);
     }
     if (i === 0) continue;
     const pa = offsets[i - 1];
@@ -254,7 +254,7 @@ function assertDocumentedOrder(flat, what) {
     if (dp > dc) assert.fail(`${what}: simplex ${i} (dimension ${dc - 1}) after a higher-dimensional one at the same value`);
     let cmp = 0;
     for (let j = 0; j < dc && cmp === 0; j++) cmp = vertices[pa + j] - vertices[a + j];
-    if (cmp >= 0) assert.fail(`${what}: simplices ${i - 1} and ${i} not in colex order`);
+    if (cmp >= 0) assert.fail(`${what}: simplices ${i - 1} and ${i} not in lexicographic order`);
   }
   report.checks.orderChecks++;
 }

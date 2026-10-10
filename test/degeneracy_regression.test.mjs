@@ -8,7 +8,7 @@
  *    from std::random_device; see the Reproducibility row). This is a known
  *    limitation, not a bug; these tests document it rather than hiding it.
  *  - Emission order: every builder lists its simplices in one documented
- *    order (value, then dimension, then colex), and the persistence diagram
+ *    order (value, then dimension, then lexicographic), and the persistence diagram
  *    does not depend on the order a complex's simplices are given in.
  */
 

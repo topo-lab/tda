@@ -43,7 +43,7 @@
  *      parameter ........................................................ errors
  *  E9  (a handle left in the wasm heap: the handles are gone with the 0.3 API)
  *  E10 a complex out of the documented order (value, then dimension, then
- *      lexicographic on the decreasing vertex lists; the founder's decision)
+ *      lexicographic on the increasing vertex lists; the founder's decision)
  *      ........................................................ every output
  *
  * Each run writes a report (path printed at the end): every comparison with
@@ -88,16 +88,16 @@ const triplets = (D) => Float64Array.from(D.pairs.flatMap((p, k) => {
 }));
 
 /**
- * The documented order (E10): each simplex's vertices strictly decreasing,
+ * The documented order (E10): each simplex's vertices strictly increasing,
  * and every simplex strictly after the one before it by value (-0 equal to
- * +0), then dimension, then lexicographic order of the decreasing vertex
+ * +0), then dimension, then lexicographic order of the increasing vertex
  * lists.
  */
 function assertDocumentedOrder(flat, what) {
   const row = (i) => flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]);
   for (let i = 0; i + 1 < flat.offsets.length; i++) {
     const y = row(i);
-    for (let j = 1; j < y.length; j++) assert.ok(y[j - 1] > y[j], `${what}: the vertices of simplex ${i} are not decreasing`);
+    for (let j = 1; j < y.length; j++) assert.ok(y[j - 1] < y[j], `${what}: the vertices of simplex ${i} are not increasing`);
     if (i === 0) continue;
     const a = flat.filtrations[i - 1], b = flat.filtrations[i];
     if (a < b) continue;

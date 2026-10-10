@@ -55,19 +55,23 @@ export interface Grid {
 
 /**
  * A filtered simplicial complex as three typed arrays (CSR): simplex `i` is
- * `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in decreasing
+ * `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing
  * order, entered at `filtrations[i]`.
  *
  * Every builder lists its simplices in one documented order: by value
  * (`-0` equal to `+0`), then by dimension, then lexicographically on the
- * decreasing vertex lists (colex order on vertex sets). Values never
- * decrease, and every face comes before its cofaces. One exception: where
- * the input's ties are not exact in double precision the full Čech complex
- * can carry a face one ulp above a coface; it is listed by its values as
- * built.
+ * increasing vertex lists (as Python sorts lists). Values never decrease,
+ * and every face comes before its cofaces. One exception: where the input's
+ * ties are not exact in double precision the full Čech complex can carry a
+ * face one ulp above a coface; it is listed by its values as built.
+ *
+ * A function that takes simplices (`persistence`, `volumeOptimalCycles`,
+ * `flatten`, the ladder filtrations) accepts each simplex's vertices in any
+ * order and sorts them; a vertex listed twice in one simplex is refused with
+ * a `RangeError`.
  */
 export interface Complex {
-  /** Concatenated vertex ids of every simplex (decreasing within a simplex). */
+  /** Concatenated vertex ids of every simplex (increasing within a simplex). */
   vertices: Int32Array;
   /** Length `count + 1`; simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`. */
   offsets: Uint32Array;
@@ -91,7 +95,7 @@ export interface ComplexLike {
 
 /** One simplex as an object (what {@link materialize} builds from a {@link Complex}). */
 export interface Simplex {
-  /** Vertex ids (the builders list them in decreasing order). */
+  /** Vertex ids, increasing in what the package returns; any order in what it takes. */
   vertices: number[];
   /** The value at which the simplex enters. */
   filtration: number;
