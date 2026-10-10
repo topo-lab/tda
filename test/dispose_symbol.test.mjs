@@ -74,7 +74,7 @@ const usingAsTypeScript = (() => {
 })();
 
 /** `{ using h = make(); }` run natively, where this Node parses `using`
- * (Node 24; CI's Node 20 does not, and F3 then relies on the TypeScript
+ * (Node 24; Node 22, also in CI, does not, and F3 then relies on the TypeScript
  * output alone). */
 const usingNatively = (() => {
   try {

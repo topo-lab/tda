@@ -325,7 +325,7 @@ export interface CpdCouplingV1 {
   readonly note: string | null;
 }
 
-/** The `topoLab.cpd.v1` record (tda-explorer docs/LADDER_RECORDS.md). */
+/** The `topoLab.cpd.v1` record: the connected persistence diagram as the TDA Explorer reads it (docs/LADDER.md). */
 export interface CpdRecordV1 {
   readonly schema: 'topoLab.cpd.v1';
   readonly title: string;

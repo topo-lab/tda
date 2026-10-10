@@ -1,11 +1,11 @@
 // Permissive (CGAL-free, solver-free) box filtration in R^2 and R^3.
 //
-// First public implementation. Derived from the published definition, not
-// from reference code: the repo the paper advertises
-// (github.com/pragup/Box-Filteration) is deleted — 404 from the GitHub API,
-// no replacement on the author's account, and the last Wayback capture
-// (2025-03-18) archived only the file listing, with no LICENSE. Nothing was
-// transcribed, ported or vendored; there was nothing to transcribe from.
+// Derived from the published definition, not from reference code: the repo
+// the paper advertises (github.com/pragup/Box-Filteration) returned 404 from
+// the GitHub API on 2026-09-01, with no replacement on the author's account,
+// and the last Wayback capture (2025-03-18) archived only the file listing,
+// with no LICENSE. Nothing was transcribed, ported or vendored; there was
+// nothing to transcribe from.
 //
 // Paper, transcribed equations cited in place:
 //   E. Alvarado, P. Gupta, B. Krishnamoorthy, "Box Filtration",

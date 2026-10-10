@@ -1119,8 +1119,8 @@ export class GudhiPersistentCohomology {
 
   /**
    * Compute the 2D curvature-adaptive wing complex (flag / Rips-type, not a
-   * nerve). First public implementation of Weng–Zhao, AIMS Mathematics
-   * 11(1):785–809, 2026, doi:10.3934/math.2026034.
+   * nerve), written from Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026,
+   * doi:10.3934/math.2026034 (no reference implementation is available).
    *
    * Pair births are analytic (homothety 2×2 solves); the 1-skeleton is
    * expanded to a flag complex by the Rust core's clique enumeration.
@@ -1291,10 +1291,10 @@ export class GudhiPersistentCohomology {
   /**
    * Compute the box filtration of a 2D or 3D point cloud: a genuine NERVE.
    *
-   * First public implementation of Alvarado, Gupta and Krishnamoorthy,
+   * Written from the definitions of Alvarado, Gupta and Krishnamoorthy,
    * "Any Dimension Polynomial Time Algorithm for Multiparameter Persistent
    * Homology" / the box filtration, arXiv:2404.05859. The reference repository
-   * the paper links is deleted, so this is written from the definitions.
+   * the paper links returned 404 when checked on 2026-09-01.
    *
    * Every point starts as a degenerate box and grows, one step at a time,
    * inside the l∞ ball of radius `j * stepSize` around itself, following the

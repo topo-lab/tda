@@ -17,7 +17,7 @@
  * handle's simplex count) and the two builds are required to agree.
  */
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { createHash } from 'node:crypto';
@@ -235,6 +235,12 @@ for (const c of rawCases) {
 gA.dispose();
 gB.dispose();
 
+// A build directory as recorded: relative to this checkout, else a placeholder
+// (results name no local directory).
+const shown = (dir, placeholder) => {
+  const rel = relative(root, dir);
+  return rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel : placeholder;
+};
 const info = (dir) => {
   try {
     return JSON.parse(readFileSync(join(dir, 'build_info.json'), 'utf8'));
@@ -252,8 +258,8 @@ if (!calibrate) {
       load_average: os.loadavg(),
       runs: RUNS,
       warmup: WARM,
-      before: { dir: beforeDir, wasm_bytes: readFileSync(join(beforeDir, 'persistent_cohomology.wasm')).length, build: info(beforeDir) },
-      after: { dir: afterDir, wasm_bytes: readFileSync(join(afterDir, 'persistent_cohomology.wasm')).length, build: info(afterDir) },
+      before: { dir: shown(beforeDir, '<before dist>'), wasm_bytes: readFileSync(join(beforeDir, 'persistent_cohomology.wasm')).length, build: info(beforeDir) },
+      after: { dir: shown(afterDir, '<after dist>'), wasm_bytes: readFileSync(join(afterDir, 'persistent_cohomology.wasm')).length, build: info(afterDir) },
     },
     rows,
   }, null, 1) + '\n');

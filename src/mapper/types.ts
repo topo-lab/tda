@@ -3,7 +3,7 @@
  * and the options `computeMapper` accepts (input).
  *
  * Source of truth for record field meanings: docs/MAPPER_RECORD.md
- * Product SPEC: docs/MAPPER_INSTRUMENT.md
+ * Algorithm and scope: docs/MAPPER_INSTRUMENT.md
  */
 
 export const MAPPER_SCHEMA_ID = 'topolab.mapper.v1' as const;

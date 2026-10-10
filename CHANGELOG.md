@@ -4,6 +4,29 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: repository prepared for publication (2026-10-10)
+
+- `package.json`: `"private": true` until the package is published (it
+  blocks `npm publish`; `npm pack` still works), and `engines` is `>=22`
+  (was `>=18`). CI tests Node 22 and 24 instead of Node 20, which reached end
+  of life on 2026-04-30; `npm test` passes on both.
+- CI: third-party actions pinned by commit SHA, the binaryen download
+  checked against its SHA-256, the TypeDoc reference built on every run, and
+  the tag release bundle carries LICENSE, THIRD_PARTY_LICENSES.md and the
+  vendored licence files next to `dist/`.
+- Benchmark results and their generators record paths relative to the
+  checkout or as placeholders (`<dist>`, `<python env>`), and
+  `test/no_local_paths.test.mjs` fails on a tracked file that contains a
+  macOS home or temporary directory path. `RHOMBOID_ORACLE` (the Python comparison's
+  k-fold rows) and `HOMCLOUD_PYTHON` (HomCloud fixtures and the two live
+  HomCloud tests) have no local default any more.
+- Docs: SECURITY.md and CONTRIBUTING.md; install is build-from-source plus
+  the packed-tarball route; "first public implementation" (wing complex, box
+  filtration) replaced by the dated facts the repository records; the
+  commutazzio statements agree (not used while `ladder/` was written, run
+  afterwards as an external benchmark, never included or depended on);
+  CITATION.cff marks 0.2.0 unreleased.
+
 ### Fixed: oracle inputs that depended on the Node version (2026-10-10)
 
 The landscape and size-sweep oracles (`test/landscape.test.mjs`,
@@ -467,92 +490,45 @@ New since `main`, with no predecessor:
   complex for points in dimension 1 to 3. The diagram is the Čech diagram below
   `maxSimplexDimension`, without the truncation classes.
 
-**What each consumer has to change.** From a survey of their working trees on
-2026-10-05.
+**What downstream code has to change.** Collected from code that used the
+previous API, on 2026-10-05.
 
-- **tda-viz-react** (`fix/animation-quality-2026-10`, `file:../tda-wasm`):
-  - `src/compute/TdaEngine.ts`:
-    - The eight builder calls return typed arrays.
-    - `computePersistence(simplices)` becomes `computePersistence(complex)`, then
-      `materialize()` where `PersistencePair[]` is needed.
-    - `computeBettiNumbers` returns a Uint32Array.
-    - `computeCubicalPersistence*` return a Float64Array.
-    - `computePipeline` reads `pairs` and `complex` instead of `persistence` and
-      `complex.simplices`.
-    - The type imports `BettiNumbers` and `PersistenceResult` no longer exist.
-  - `src/compute/rips.worker.ts` can post the three typed arrays and the
-    Float64Array as transferables.
-  - `src/types/engine.ts` re-exports `AlphaComplexResult`, `BettiNumbers` and
-    `PersistenceResult` as its public API, and the TDA Explorer imports through
-    it. Define them locally or move to the typed forms. The same goes for
-    `filterRealHomology` in `src/state/honesty.ts`.
-  - `src/engine/buildFiltration.ts` reads `.simplices` and `.dimension` of every
-    builder (`materialize`, `flatComplexStats`), and the box and k-fold extras,
-    which are unchanged fields.
-  - The fixture script `scripts/generate-fixtures.mjs` and the five site scripts
-    need the same changes. `site/scripts/generate-hero3d-data.mjs` calls the
-    removed `computeAlphaComplexPersistence`; use `computeWeightedAlphaPipeline(...,
-    { withSimplices: true })`.
-  - The test side needs the new shapes too:
-    - `__mocks__/tda-wasm.ts`, which uses the old shapes throughout.
-    - The inline mock in `rips.worker.test.ts`. Its `persistenceCalls` assertion
-      expects an Array argument.
-    - The hand-built persistence objects in three tests.
-    - `pipeline.integration.test.ts`, which reads `pairsByDimension` and
-      `betti.betti`.
-  - The built `dist/assets/rips.worker-*.js` bundles an old wrapper (it still has
-    `computeRipsComplexPersistence`), and Storybook embeds an old `.wasm`. Rebuild
-    both.
-  - Branch `feat/fused-build` calls the Pipelines with `{ withSimplices: true }`
-    and reads `.complex.flat` and `.persistence.flatPairs`. Those become
-    `.complex` and `.pairs`. It also calls `computeCubicalPersistenceFlat` and
-    `computeCubicalPersistenceFromVertices2DFlat`, which are removed: call the
-    methods without `Flat`.
-- **topo-camera** (`main`; vendored tda-wasm in `vendor/tda-wasm`, tda-wasm
-  cbc5b5d6 of 2026-08-27):
-  - Its one call, `computeRipsComplexPersistence(points, dim, maxEdge,
-    min(maxH + 1, 3), 2)` in `src/services/tda/tdaWorker.ts`, is removed. It
-    becomes `materialize(gudhi.computeRipsPersistence(points, dim, Math.min(maxH, 2),
-    maxEdge, 2))`, which gives the `{ dimension, birth, death }` pairs that
-    `result.persistence.pairs` held. It also leaves out the never-dying top
-    classes of the truncated complex.
-  - Re-vendor with `npm run vendor:tda-wasm`. It packs whatever branch
-    `../tda-wasm` has checked out.
-  - `ARCHITECTURE.md`, `PROJECT.md` and `CODEX_TASKS.md` quote the old call.
-- **topoScope `scripts/export-experience-package.mjs`** (`restart/v1`; imports
-  `../../tda-wasm/dist/persistent_cohomology.js`):
-  - Representatives:
-    - The two `computeRipsPersistenceRipserWithRepresentatives*` calls (`..., 2,
-      threshold, 2, [1, 2]`) become `computeRipsPersistenceWithRepresentatives*(...,
-      2, threshold, 2, { kind: 'cycles', dimensions: [1, 2] })`.
-    - `rips.representatives` becomes `materialize(rips)`: the same `dimension`,
-      `birth`, `death` and `simplices`, now in pair order with simplices in
-      filtration order.
-    - `rips.pairs` becomes `materialize(rips.pairs)`.
-  - The alpha path:
-    - `computePersistence(alpha.simplices, 2)` becomes `computePersistence(alpha,
-      2)` (a Float64Array).
-    - `computeVolumeOptimalCyclesMergeTree(alpha.simplices, 3)` becomes
-      `materialize(computeVolumeOptimalCyclesMergeTree(alpha, 3))`.
-    - `alpha.simplices.filter(...)` becomes `materialize(alpha).filter(...)`.
-  - `scripts/lib/periodic-alpha.mjs`:
-    - It reads `complex.simplices`; use `materialize(complex)`.
-    - It hands its own `Simplex[]` to `computePersistence`. Use
-      `computePersistence(flatten(list), 2)`. The list must be closed and
-      monotone or it is refused, and the quotient code does not check closure.
-  - The same goes for `scripts/export-scalar-package.mjs` (`result.pairs` of
-    `computeCubicalPersistence`) and `scripts/test/periodic-alpha.test.mjs`.
-  - The producer evidence hashes the dist, so the recorded wasm and wrapper hashes
-    change with the rebuild.
-- **TDA Explorer** (`fix/animation-quality-2026-10`):
-  - It reaches tda-wasm only through tda-viz-react, so it needs the rebuilt
-    tda-viz-react, including its worker bundle.
-  - It also needs `npm run copy:wasm`: `public/wasm/persistent_cohomology.wasm`
-    is from 2026-10-01. The new binary (about 1.70 MB) is under
-    `vite.standalone.ts`'s 2,000,000-byte limit.
-  - `src/instrument/pairs.ts` builds a `PersistenceResult`-shaped object by hand
-    for tda-viz-react's `filterRealHomology`. Once tda-viz-react defines that
-    type itself, or drops it, `pairs.ts` follows.
+- Builder results are typed arrays. Code that read `.simplices` or
+  `.dimension` uses `materialize(complex)` or `flatComplexStats(complex)`; the
+  box and k-fold extras are unchanged fields.
+- `computePersistence(simplices)` becomes `computePersistence(complex)`, then
+  `materialize()` where `PersistencePair[]` is needed. A hand-built
+  `Simplex[]` goes through `computePersistence(flatten(list), p)`, and the list
+  must be closed and monotone or it is refused.
+- `computeBettiNumbers` returns a Uint32Array and `computeCubicalPersistence*`
+  return a Float64Array (`result.pairs` becomes `materialize(result)`).
+- Pipelines: read `pairs` and `complex` instead of `persistence` and
+  `complex.simplices`. Code written against the unreleased `*Flat` methods,
+  `.complex.flat` or `.persistence.flatPairs` drops the `Flat` suffix and reads
+  `.complex` and `.pairs`.
+- The types `AlphaComplexResult`, `BettiNumbers` and `PersistenceResult` no
+  longer exist: define them locally or move to the typed forms (table above).
+- `computeRipsComplexPersistence(points, dim, maxEdge, min(maxH + 1, 3), 2)` is
+  removed. `materialize(gudhi.computeRipsPersistence(points, dim,
+  Math.min(maxH, 2), maxEdge, 2))` gives the `{ dimension, birth, death }`
+  pairs that `result.persistence.pairs` held, without the never-dying top
+  classes of the truncated complex. `computeAlphaComplexPersistence` is
+  removed: use `computeWeightedAlphaPipeline(..., { withSimplices: true })`.
+- Representatives: `computeRipsPersistenceRipserWithRepresentatives*(..., 2,
+  threshold, 2, [1, 2])` becomes `computeRipsPersistenceWithRepresentatives*(...,
+  2, threshold, 2, { kind: 'cycles', dimensions: [1, 2] })`;
+  `rips.representatives` becomes `materialize(rips)` (the same `dimension`,
+  `birth`, `death` and `simplices`, now in pair order with simplices in
+  filtration order), and `rips.pairs` becomes `materialize(rips.pairs)`.
+- `computeVolumeOptimalCyclesMergeTree(alpha.simplices, 3)` becomes
+  `materialize(computeVolumeOptimalCyclesMergeTree(alpha, 3))`.
+- A worker can post the three typed arrays and the Float64Array back as
+  transferables.
+- Rebuild everything that bundles the wrapper or copies the `.wasm` (worker
+  bundles, Storybook builds, copies under `public/`, vendored copies): an old
+  wrapper does not match the new module. The new binary is about 1.70 MB, and
+  any recorded hash of `dist/` changes.
+- Test mocks and hand-built persistence objects need the new shapes.
 
 ### Typed arrays as the primary API; Rips, cubical and explicit complexes without GUDHI's simplex tree (2026-10-05)
 
@@ -758,7 +734,7 @@ k-fold 100 / 1,000 points, VOC 200 / 5,000 points.
   engines are added and GUDHI's simplex tree stays for the other builders.
   `dist/persistent_cohomology.js` 150,550 -> 136,031 bytes.
 
-**Migration (tda-viz-react, topo-camera, TDA Explorer).** Superseded by the
+**Migration (downstream code).** Superseded by the
 integration's table at the top of this section (the Čech, witness,
 volume-optimal-cycle and representative rows below describe shapes the
 integration replaced).
@@ -781,27 +757,18 @@ integration replaced).
 | `g.computeCubicalComplex(dims, data).simplices[i].vertices[0]` / `.filtration`; `.dimensions`; `.totalCells` | `.cells[i]` / `.filtrations[i]`; `.shape`; `.cells.length` (`.dimensions[i]` is now the cell's dimension) |
 | `g.computeVolumeOptimalCycle(g.computeWeightedAlphaComplex(pts).simplices, ...)` | `g.computeVolumeOptimalCycle(materialize(g.computeWeightedAlphaComplex(pts)), ...)` |
 
-- **tda-viz-react** (`src/compute/TdaEngine.ts`, `rips.worker.ts`,
-  `engine/buildFiltration.ts`, the fixture and site scripts, `__mocks__`):
-  every builder result goes from `.simplices` to the typed arrays, and
+- Every builder result goes from `.simplices` to the typed arrays, and
   `computePersistence(complex.simplices)` becomes `computePersistence(complex)`
-  then `materialize()` where `PersistencePair[]` is needed (`createFiltration`,
-  the renderers and `filterRealHomology` read objects; `Nerve2D` / `Nerve3D`
-  can read the arrays directly). `computePipeline` for Čech must use
-  `computeCechPipeline` (the strict path refuses Čech's one-ulp inversions).
-  `rips.worker.ts` can post the three typed arrays back as transferables
-  instead of a cloned `Simplex[]`. Alpha's `.dimension` comes from
-  `flatComplexStats`. The mock (`__mocks__/tda-wasm.ts`) and the
-  argument-pinning tests need the new shapes; `computeBettiNumbers` (only its
-  pipeline integration test calls it) returns a Uint32Array.
-- **topo-camera** (paused; vendored tda-wasm from 2026-08-28): its one call,
-  `computeRipsComplexPersistence`, was removed by the engine routing; when it
-  is re-vendored, `materialize(g.computeRipsPersistence(points, dim, maxH,
-  maxEdge))` gives the `{ dimension, birth, death }` pairs it reads.
-- **TDA Explorer** calls tda-wasm only through tda-viz-react; it needs the
-  rebuilt tda-viz-react (and its worker bundle) and `npm run copy:wasm`. Its
-  `pairs.ts` builds a `PersistenceResult`-shaped object by hand; that type is
-  still exported (the Ripser representative methods return it).
+  then `materialize()` where `PersistencePair[]` is needed; a renderer can read
+  the arrays directly. Čech persistence must use `computeCechPipeline` (the
+  strict path refuses Čech's one-ulp inversions). A worker can post the three
+  typed arrays back as transferables instead of a cloned `Simplex[]`. Mocks and
+  argument-pinning tests need the new shapes.
+- `computeRipsComplexPersistence` was removed by the engine routing:
+  `materialize(g.computeRipsPersistence(points, dim, maxH, maxEdge))` gives the
+  `{ dimension, birth, death }` pairs it returned.
+- Code that builds a `PersistenceResult`-shaped object by hand keeps working:
+  the type is still exported (the Ripser representative methods return it).
 
 ### Čech persistence on the Delaunay–Čech complex (2026-10-05)
 
@@ -1898,7 +1865,7 @@ Pre-production audit of 2026-09-26; each item is pinned by
   test:ellipsoid`; `benchmarks/benchmark_ellipsoid.mjs` and
   `benchmarks/RESULTS_ELLIPSOID.md`.
 - 2D curvature-adaptive **wing complex** (`src/geom/wing_complex.hpp`,
-  `computeWingComplex`): first public implementation of Weng–Zhao, AIMS
+  `computeWingComplex`): written from Weng–Zhao, AIMS
   Mathematics 11(1):785–809, 2026, doi:10.3934/math.2026034. Flag complex
   (Rips-type), never a nerve. Pair births are analytic via homothety 2×2
   solves. Native oracles in `test/native/test_wing.cpp`. Theorem 2 case 1
@@ -1942,7 +1909,7 @@ Pre-production audit of 2026-09-26; each item is pinned by
   `neighborhoodScale` are there so a caller can see which wings came from the
   fallback and how close the rest came to it.
 - **Box filtration** (`src/geom/box_filtration.hpp`, `computeBoxFiltration`):
-  first public implementation of Alvarado, Gupta and Krishnamoorthy, *Box
+  written from Alvarado, Gupta and Krishnamoorthy, *Box
   Filtration*, arXiv:2404.05859. Each point starts as a degenerate box and
   grows in steps of π inside the l∞ ball of radius `j·π` around itself, by the
   paper's growth rule; simplices are born when their boxes first intersect.
@@ -2248,7 +2215,7 @@ Pre-production audit of 2026-09-26; each item is pinned by
   fallback `dot_3d_exact()` is correct). `src/geom/kfold_cover.hpp` computes
   that sign itself, with an exact fallback.
 
-## [0.2.0] - 2026-08-28
+## [0.2.0] - 2026-08-28 (version set; not tagged, released or published)
 
 Minor bump: the license change is a breaking change for consumers who relied on
 the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
@@ -2340,7 +2307,7 @@ the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
 ### Docs
 - SPEC.md NFR-1 now requires MIT and forbids reintroducing a copyleft
   dependency; it previously mandated GPL-3.0-or-later and forbade MIT.
-  README, CLAUDE.md and WASM_HONESTY.md updated to describe `src/geom/` and
+  README and WASM_HONESTY.md updated to describe `src/geom/` and
   Geogram instead of CGAL, and CGAL removed from the documented build
   prerequisites.
 - Honesty pass: public package unpublished (no working registry install).

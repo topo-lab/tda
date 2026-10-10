@@ -181,7 +181,7 @@ test('computeMapper - provenance overrides are recorded and local paths are refu
   assert.strictEqual(partial.provenance.gitDescribe, null);
 
   assert.throws(
-    () => computeMapper(LINE, 1, { ...LINE_OPTIONS, provenance: { gitDescribe: '/Users/someone/checkout' } }),
+    () => computeMapper(LINE, 1, { ...LINE_OPTIONS, provenance: { gitDescribe: '/home/someone/checkout' } }),
     /provenance\.gitDescribe must be a build id, not a local absolute path/
   );
   assert.throws(

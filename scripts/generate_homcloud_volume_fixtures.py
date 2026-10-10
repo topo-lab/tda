@@ -5,9 +5,8 @@ HomCloud is GPL-3.0-or-later. This script calls HomCloud as an *external* oracle
 and writes JSON snapshots only. It does not copy, vendor, or translate HomCloud
 source into the MIT package.
 
-Usage:
-  /Users/hina/anaconda3/envs/TDA/bin/python scripts/generate_homcloud_volume_fixtures.py
-  # or: python scripts/generate_homcloud_volume_fixtures.py  (if homcloud is installed)
+Usage (with a Python that has homcloud installed):
+  "${HOMCLOUD_PYTHON:-python3}" scripts/generate_homcloud_volume_fixtures.py
 
 If HomCloud is missing, exit non-zero with a clear message (CI can skip live
 regeneration; committed fixtures still drive the always-on WASM compare).
@@ -276,7 +275,7 @@ def main() -> int:
         print(
             "HomCloud is not installed. Install externally (GPL-3.0-or-later), e.g.\n"
             "  pip install homcloud\n"
-            "or use /Users/hina/anaconda3/envs/TDA/bin/python.\n"
+            "or run this script with the Python that has it ($HOMCLOUD_PYTHON).\n"
             "Committed fixtures under test/fixtures/homcloud_volume_optimal/ remain valid.",
             file=sys.stderr,
         )

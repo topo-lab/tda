@@ -1,6 +1,6 @@
 {
  "name": "Sphere",
- "description": "100 points on a unit sphere using Fibonacci spiral distribution (copied verbatim from the TDA Explorer's bundled dataset, tda-explorer/public/datasets/sphere.json; every point is on the unit sphere to within ~1e-10, which is what makes the k-fold level sweep undecidable at k >= 4)",
+ "description": "100 points on a unit sphere using Fibonacci spiral distribution (copied verbatim from the TDA Explorer's bundled dataset sphere.json; every point is on the unit sphere to within ~1e-10, which is what makes the k-fold level sweep undecidable at k >= 4)",
  "dimension": 3,
  "points": [
   [

@@ -298,10 +298,19 @@ rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
 - **RuCPD** (bitbucket tda-homcloud/rucpd) — GPL-3.0-or-later, submodules FZZ.
 - **FZZ / fzzpy** — academic research use only (see above).
 
-None of them was read, installed or run for `ladder/`; the engine is written
-from arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and
-arXiv:2204.11080, and its oracles are this package's own (dense linear
-algebra, Hom dimensions, the Rips engine for the row diagrams).
+None of them is a dependency, and no code from any of them is included in
+this repository. None was read, installed or run while `ladder/` was
+written: the engine is written from arXiv:2310.03649, arXiv:1404.7588,
+arXiv:2111.15058 and arXiv:2204.11080, and its oracles are this package's own
+(dense linear algebra, Hom dimensions, the Rips engine for the row diagrams).
+
+commutazzio was then run as an external benchmark comparison
+(`benchmarks/ladder_commutazzio/`, 2026-10-05): commutazzio 0.5.2, with
+fzzpy (which compiles FZZ) and cpes, installed by
+`benchmarks/ladder_commutazzio/install_commutazzio.sh` into a separate
+virtual environment outside this repository and called as a black box through
+its public API. Only the comparison scripts and their results are committed.
+RuCPD was not installed or run.
 
 ## rhomboidtiling — test-fixture generator only, NOT distributed
 
