@@ -41,7 +41,6 @@ function matchPair(ours, birth, death, tol = 1e-9) {
 
 const HOMCLOUD_PY_CANDIDATES = [
   process.env.HOMCLOUD_PYTHON,
-  '/Users/hina/anaconda3/envs/TDA/bin/python',
   'python3',
   'python',
 ].filter(Boolean);

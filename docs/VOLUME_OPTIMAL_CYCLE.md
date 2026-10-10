@@ -174,12 +174,12 @@ HomCloud source. Comparison is allowed via:
    `test/fixtures/homcloud_volume_optimal/` (HomCloud outputs only: birth,
    death, degree, sorted `boundary_vertex_indexes`, plus `source` / `version`).
 2. **Generator script** `scripts/generate_homcloud_volume_fixtures.py` — run
-   with an external HomCloud install (e.g.
-   `/Users/hina/anaconda3/envs/TDA/bin/python`) to regenerate fixtures.
+   with a Python that has HomCloud installed (e.g. `$HOMCLOUD_PYTHON
+   scripts/generate_homcloud_volume_fixtures.py`) to regenerate fixtures.
 3. **Always-on Node tests** that compare our WASM merge-tree results to the
    committed fixtures (no HomCloud required at test time).
 4. **Optional live tests** that skip clearly when HomCloud is missing
-   (`HOMCLOUD_PYTHON` or the TDA conda env).
+   (`HOMCLOUD_PYTHON`, else `python3` or `python` on PATH).
 
 Preferred HomCloud APIs for abstract filtrations matching our triangle /
 tetra / square tests:

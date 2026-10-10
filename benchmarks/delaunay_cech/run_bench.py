@@ -55,6 +55,15 @@ import numpy as np  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = HERE / "data"
+
+
+def shown(path, placeholder):
+    """A build directory as recorded: relative to this checkout, else a placeholder
+    (results name no local directory)."""
+    try:
+        return str(pathlib.Path(path).resolve().relative_to(HERE.parents[1]))
+    except ValueError:
+        return placeholder
 CASES = [
     {"id": "S", "data": "torus3d_200", "n": 200, "r": 0.35},
     {"id": "L", "data": "torus3d_2000", "n": 2000, "r": 0.15},
@@ -206,7 +215,9 @@ def main():
                    "threads_env": {v: os.environ[v] for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                                               "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
                                                               "NUMEXPR_NUM_THREADS")}},
-        "node": {k: worker.hello[k] for k in ("node", "v8", "execArgv", "newDist", "baseDist")},
+        "node": {**{k: worker.hello[k] for k in ("node", "v8", "execArgv")},
+                 "newDist": shown(worker.hello["newDist"], "<new dist>"),
+                 "baseDist": shown(worker.hello["baseDist"], "<base dist>")},
         "inputs": manifest,
         "rounds": rounds,
         "cases": {},
