@@ -4,36 +4,53 @@
  * module; the package root re-exports the API).
  */
 import { call, module } from './load.js';
-import { f64, finite, int, kind, noNaN, num, options } from './check.js';
+import { f64, finite, int, kind, noNaN, num, numbers, options } from './check.js';
 import type { Vec } from './check.js';
 import type { Diagram } from './types.js';
 
-/** The `[birth, death, …]` arrays of a diagram, after their checks. */
+/**
+ * The `[birth, death, …]` arrays of a diagram, after their checks: an even
+ * length and `birth <= death` without NaN in each pair (a class born at
+ * `Infinity`, which `persistence` gives a vertex valued `Infinity`, is a
+ * pair).
+ */
 function perDimension(diagram: Diagram, name: string): Float64Array[] {
   if (diagram === null || typeof diagram !== 'object' || !Array.isArray(diagram.pairs)) {
     throw new TypeError(`${name} must be a diagram { pairs: Float64Array[], … }, got ${kind(diagram)}`);
   }
   return diagram.pairs.map((p, k) => {
-    const a = f64(p, `${name}.pairs[${k}]`);
-    pairCheck(a, `${name}.pairs[${k}]`);
+    const a = numbers(p, `${name}.pairs[${k}]`);
+    evenLength(a, `${name}.pairs[${k}]`);
+    for (let i = 0; i < a.length; i += 2) {
+      if (!(a[i]! <= a[i + 1]!)) {
+        throw new RangeError(`${name}.pairs[${k}][${i}], [${i + 1}] = (${a[i]}, ${a[i + 1]}) is not a persistence pair (need birth <= death, no NaN)`);
+      }
+    }
     return a;
   });
 }
 
+function evenLength(a: Float64Array, name: string): void {
+  if (a.length % 2 !== 0) throw new RangeError(`${name} must hold [birth, death] pairs (an even length), got length ${a.length}`);
+}
+
 /**
- * A persistence pair needs `birth <= death`, no NaN, a birth below
- * `Infinity` and a death above `-Infinity`; the array an even length.
+ * The pairs a landscape or an image reads: an even length, every birth
+ * finite, every death at least the birth or `Infinity` (no NaN).
  */
 function pairCheck(a: Float64Array, name: string): void {
-  if (a.length % 2 !== 0) throw new RangeError(`${name} must hold [birth, death] pairs (an even length), got length ${a.length}`);
+  evenLength(a, name);
   for (let i = 0; i < a.length; i += 2) {
     const b = a[i]!;
     const d = a[i + 1]!;
-    if (!(b <= d) || b === Infinity || d === -Infinity) {
-      throw new RangeError(`${name}[${i}], ${name}[${i + 1}] = (${b}, ${d}) is not a persistence pair (need birth <= death, no NaN, birth < Infinity, death > -Infinity)`);
+    if (!Number.isFinite(b) || !(d >= b)) {
+      throw new RangeError(`${name}[${i}], ${name}[${i + 1}] = (${b}, ${d}) is not a pair this function reads (need a finite birth and death >= birth or Infinity)`);
     }
   }
 }
+
+/** The most values a landscape or an image returns: 2^27 doubles, 1 GiB. */
+const MAX_VALUES = 2 ** 27;
 
 /** The number of entries of the sorted `xs` that are `<= t`. */
 function upTo(xs: Float64Array, t: number): number {
@@ -47,24 +64,30 @@ function upTo(xs: Float64Array, t: number): number {
   return lo;
 }
 
-/** Each dimension's births and deaths, sorted. */
+/**
+ * Each dimension's births and finite deaths, sorted. An essential class
+ * (death `Infinity`) has no death to count, so it is alive at every
+ * `t >= birth`, `Infinity` included.
+ */
 function sortedEnds(pairs: Float64Array[]): { births: Float64Array; deaths: Float64Array }[] {
   return pairs.map((p) => {
     const births = new Float64Array(p.length / 2);
-    const deaths = new Float64Array(p.length / 2);
+    const deaths: number[] = [];
     for (let i = 0; i < births.length; i++) {
       births[i] = p[2 * i]!;
-      deaths[i] = p[2 * i + 1]!;
+      if (p[2 * i + 1] !== Infinity) deaths.push(p[2 * i + 1]!);
     }
-    return { births: births.sort(), deaths: deaths.sort() };
+    return { births: births.sort(), deaths: Float64Array.from(deaths).sort() };
   });
 }
 
 /**
  * The Betti numbers at `t`, read off the diagram: entry `k` is the number of
- * pairs of `H_k` with `birth <= t < death`, the rank of `H_k` of the complex
- * of the simplices valued `<= t`. One entry per dimension of the diagram.
- * Pure TypeScript: no need to {@link load} the module.
+ * pairs of `H_k` with `birth <= t < death`, an essential class (death
+ * `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the
+ * rank of `H_k` of the complex of the simplices valued `<= t`. One entry per
+ * dimension of the diagram. Pure TypeScript: no need to {@link load} the
+ * module.
  */
 export function bettiNumbers(diagram: Diagram, t: number): Uint32Array {
   const pairs = perDimension(diagram, 'diagram');
@@ -74,14 +97,14 @@ export function bettiNumbers(diagram: Diagram, t: number): Uint32Array {
 }
 
 /**
- * The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is the
- * number of pairs of `H_k` with `birth <= grid[i] < death`. One curve per
- * dimension of the diagram, by binary search in the sorted births and
- * deaths. Pure TypeScript: no need to {@link load} the module.
+ * The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is
+ * `bettiNumbers(diagram, grid[i])[k]`. One curve per dimension of the
+ * diagram, by binary search in the sorted births and deaths. Pure
+ * TypeScript: no need to {@link load} the module.
  */
 export function bettiCurve(diagram: Diagram, grid: Vec): Uint32Array[] {
   const pairs = perDimension(diagram, 'diagram');
-  const g = f64(grid, 'grid');
+  const g = numbers(grid, 'grid');
   noNaN(g, 'grid');
   return sortedEnds(pairs).map(({ births, deaths }) => Uint32Array.from(g, (t) => upTo(births, t) - upTo(deaths, t)));
 }
@@ -90,7 +113,7 @@ export function bettiCurve(diagram: Diagram, grid: Vec): Uint32Array[] {
 export interface PersistenceLandscapeOptions {
   /** The points at which to evaluate, finite, any order. Required. */
   grid: Vec;
-  /** How many landscape functions, λ₁ … λ_layers, a positive integer. Default 1. */
+  /** How many landscape functions, λ₁ … λ_layers, a positive integer (`layers · grid.length` at most 2^27). Default 1. */
   layers?: number;
 }
 
@@ -106,12 +129,15 @@ export interface PersistenceLandscapeOptions {
 export function persistenceLandscape(pairs: Vec, opts: PersistenceLandscapeOptions): Float64Array[] {
   module();
   const o = options<PersistenceLandscapeOptions>(opts, 'opts');
-  const a = f64(pairs, 'pairs');
+  const a = numbers(pairs, 'pairs');
   pairCheck(a, 'pairs');
   if (o.grid === undefined) throw new TypeError('grid must be a Float64Array or an array of numbers, got undefined');
-  const grid = f64(o.grid, 'grid');
+  const grid = numbers(o.grid, 'grid');
   for (let i = 0; i < grid.length; i++) finite(grid[i], `grid[${i}]`);
   const layers = o.layers === undefined ? 1 : int(o.layers, 'layers', 1);
+  if (layers * grid.length > MAX_VALUES) {
+    throw new RangeError(`layers · grid.length must be at most ${MAX_VALUES} values, got ${layers} · ${grid.length}`);
+  }
   const tents: number[] = [];
   for (let i = 0; i < a.length; i += 2) {
     if (a[i]! < a[i + 1]! && a[i + 1] !== Infinity) tents.push(a[i]!, a[i + 1]!);
@@ -134,7 +160,7 @@ export interface ImageBounds {
 
 /** Options of {@link persistenceImage}. */
 export interface PersistenceImageOptions {
-  /** Pixels: `n` for `n × n`, or `[rows, columns]`, NumPy's order (rows along persistence, columns along birth). Required. */
+  /** Pixels: `n` for `n × n`, or `[rows, columns]`, NumPy's order (rows along persistence, columns along birth); at most 2^27 pixels. Required. */
   resolution: number | [number, number];
   /** The region covered, or `'auto'` (default): the finite pairs' births and persistences padded by 10 %, persistence from 0. */
   bounds?: 'auto' | ImageBounds;
@@ -163,7 +189,7 @@ export interface PersistenceImage {
 export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): PersistenceImage {
   module();
   const o = options<PersistenceImageOptions>(opts, 'opts');
-  const a = f64(pairs, 'pairs');
+  const a = numbers(pairs, 'pairs');
   pairCheck(a, 'pairs');
   let rows: number;
   let columns: number;
@@ -175,7 +201,7 @@ export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): Per
   } else {
     throw new TypeError(`resolution must be a positive integer or [rows, columns], got ${kind(o.resolution)}`);
   }
-  if (rows * columns > 0x7fffffff) throw new RangeError(`resolution must give at most 2147483647 pixels, got ${rows} × ${columns}`);
+  if (rows * columns > MAX_VALUES) throw new RangeError(`resolution must give at most ${MAX_VALUES} pixels, got ${rows} × ${columns}`);
   let bounds: ImageBounds;
   if (o.bounds === undefined || o.bounds === 'auto') {
     let birthMin = Infinity;

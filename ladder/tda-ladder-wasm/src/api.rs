@@ -239,7 +239,7 @@ pub fn rips_thinning_ladder(
 ) -> Result<Filtration, LadderError> {
     if max_dim > 8 {
         return Err(LadderError::InvalidInput(
-            "max_dim above 8 is not supported".into(),
+            "maxSimplexDim above 8 is not supported".into(),
         ));
     }
     let keep: Vec<bool> = in_lower.iter().map(|&x| x != 0).collect();

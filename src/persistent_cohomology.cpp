@@ -1751,8 +1751,6 @@ struct ZigzagOperation {
 
 namespace {
 
-/// The filtration values of a filtered zigzag must be monotonenamespace {
-
 /// The filtration values of a filtered zigzag must be monotone (all
 /// non-decreasing or all non-increasing) and not NaN: a bar's endpoints are
 /// the values of the operations that create and destroy it, which mean
@@ -1780,8 +1778,6 @@ void checkMonotoneFiltration(const std::vector<ZigzagOperation>& operations) {
 }  // namespace
 
 namespace {
-
-/// Flat operation records [op_type, cell_id, dimension, filtration,namespace {
 
 /// Flat operation records [op_type, cell_id, dimension, filtration,
 /// boundary_size, boundary...] (a JS array or a Float64Array) as operations.

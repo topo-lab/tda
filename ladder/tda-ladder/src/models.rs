@@ -96,11 +96,13 @@ pub fn rips_ladder(
         ));
     }
     if points.iter().chain(thresholds).any(|x| !x.is_finite()) {
-        return Err(LadderError::invalid("points and thresholds must be finite"));
+        return Err(LadderError::invalid(
+            "points and edge lengths must be finite",
+        ));
     }
     if thresholds.is_empty() || thresholds.windows(2).any(|w| w[0] >= w[1]) {
         return Err(LadderError::invalid(
-            "thresholds must be non-empty and strictly increasing",
+            "edge lengths must be non-empty and strictly increasing",
         ));
     }
     let r_max = *thresholds.last().unwrap();

@@ -234,6 +234,11 @@ LINK_FLAGS=(
     # "...computation failed: undefined". The TypeScript wrapper decodes it with
     # getExceptionMessage and frees it with decrementExceptionRefcount.
     -s EXPORT_EXCEPTION_HANDLING_HELPERS=1
+    # A C++ exception that unwinds into JavaScript leaves the stack pointer
+    # where the throw left it; the wrapper saves it before every call and
+    # restores it after a throw (src/load.ts, call), or a few thousand
+    # refused calls would exhaust the stack.
+    -s EXPORTED_RUNTIME_METHODS=stackSave,stackRestore
     $DIAG_LINK_FLAGS
     -fwasm-exceptions
     -s USE_ES6_IMPORT_META=1

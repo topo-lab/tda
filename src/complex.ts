@@ -7,12 +7,12 @@ import { call, module } from './load.js';
 import {
   allFinite,
   boolOption,
-  f64,
+  noNaN,
+  numbers,
   finite,
   int,
   intOption,
   kind,
-  noNaN,
   nonNegative,
   num,
   oneOf,
@@ -90,6 +90,14 @@ export function distanceMatrix(v: unknown, name: string): number {
     throw new RangeError(`${name}.distances must hold n × n entries for a positive integer n, got length ${distances.length}`);
   }
   noNaN(distances, `${name}.distances`);
+  for (let i = 1; i < n; i++) {
+    for (let j = 0; j < i; j++) {
+      const x = distances[i * n + j]!;
+      if (!(x >= 0)) {
+        throw new RangeError(`${name}.distances[${i * n + j}] (row ${i}, column ${j}) must be non-negative or Infinity, got ${x}`);
+      }
+    }
+  }
   return n;
 }
 
@@ -247,7 +255,7 @@ export interface AlphaComplexOptions {
 /** `[x, y, z, weight] * n` for the engine, after the checks of the alpha functions. */
 function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coords: Float64Array; cutoff: number } {
   const n = points(points_, 'points', { dims: [3] });
-  const weights = o.weights === undefined ? null : f64(o.weights, 'weights');
+  const weights = o.weights === undefined ? null : numbers(o.weights, 'weights');
   if (weights !== null) {
     sized(weights.length, n, 'weights', 'one weight per point');
     for (let i = 0; i < n; i++) {
@@ -326,10 +334,11 @@ export interface CoupledAlphaComplexOptions {
  * Cell membership uses a relative tolerance of 1e-12 after the input is
  * translated and scaled to unit size.
  *
- * There is no `coupledAlphaPersistence`: the whole complex has the diagram
- * of {@link alphaPersistence} of all the points, and its use is the
- * inclusion of the survivors' subcomplex, which {@link persistence} of
- * either complex does not give.
+ * There is no `coupledAlphaPersistence`: the whole complex has the
+ * homotopy type of the union of all the balls (the diagram of the planar
+ * alpha complex of all the points), and its use is the inclusion of the
+ * survivors' subcomplex, which {@link persistence} of either complex does
+ * not give.
  */
 export function coupledAlphaComplex(points_: PointCloud, opts: CoupledAlphaComplexOptions): Complex {
   module();
@@ -719,7 +728,7 @@ function wingArgs(points_: PointCloud, o: Partial<WingOptions>): { q: number; th
   if (!(theta > 0 && theta <= Math.PI / 2)) throw new RangeError(`theta must lie in (0, π/2], got ${theta}`);
   if (typeof o.normals === 'number') return { q, theta, normals: Float64Array.of(int(o.normals, 'normals', 2)) };
   if (o.normals === undefined) throw new TypeError('normals must be a neighbour count or the unit normals, got undefined');
-  const normals = f64(o.normals, 'normals');
+  const normals = numbers(o.normals, 'normals');
   sized(normals.length, 2 * n, 'normals', 'two coordinates per point');
   allFinite(normals, 'normals');
   return { q, theta, normals };

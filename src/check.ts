@@ -24,6 +24,23 @@ export function f64(v: unknown, name: string): Float64Array {
   throw new TypeError(`${name} must be a Float64Array or an array of numbers, got ${kind(v)}`);
 }
 
+/**
+ * A `Float64Array` as it is, an array of numbers converted with every entry
+ * checked (`f64`, ot-wasm's check, converts any array: `['0.5']` becomes 0.5
+ * and `null` 0; the diagram distances keep it, to refuse what ot-wasm
+ * refuses); anything else is a `TypeError`.
+ */
+export function numbers(v: unknown, name: string): Float64Array {
+  if (v instanceof Float64Array) return v;
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) {
+      if (typeof v[i] !== 'number') throw new TypeError(`${name}[${i}] must be a number, got ${kind(v[i])}`);
+    }
+    return Float64Array.from(v);
+  }
+  throw new TypeError(`${name} must be a Float64Array or an array of numbers, got ${kind(v)}`);
+}
+
 /** A number (any value; ranges are checked where they are known). */
 export function num(v: unknown, name: string): number {
   if (typeof v !== 'number') throw new TypeError(`${name} must be a number, got ${kind(v)}`);

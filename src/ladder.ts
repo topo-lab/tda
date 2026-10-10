@@ -690,7 +690,7 @@ export interface RipsThinningOptions {
   readonly keep: ArrayLike<boolean | number>;
   /** The edge lengths `ℓ_1 < … < ℓ_n`, strictly increasing: a simplex enters at the first `ℓ_i` at least its diameter (its longest edge). Required. */
   readonly edgeLengths: ArrayLike<number>;
-  /** The largest simplex dimension built (H_q needs q + 1), a non-negative integer. Default 2. */
+  /** The largest simplex dimension built (H_q needs q + 1), an integer from 0 to 8. Default 2. */
   readonly maxSimplexDim?: number;
 }
 
@@ -717,7 +717,14 @@ export function ripsThinningLadder(cloud: PointCloud, opts: RipsThinningOptions)
     throw new TypeError(`edgeLengths must be an array of numbers, got ${kind(lengths)}`);
   }
   const edgeLengths = Float64Array.from(Array.from({ length: lengths.length }, (_, i) => lengths[i]!));
-  const maxSimplexDim = o.maxSimplexDim === undefined ? 2 : int(o.maxSimplexDim, 'maxSimplexDim', 0);
+  if (edgeLengths.length === 0) throw new RangeError('edgeLengths must hold at least one edge length');
+  for (let i = 0; i < edgeLengths.length; i++) {
+    if (!Number.isFinite(edgeLengths[i])) throw new RangeError(`edgeLengths[${i}] must be finite, got ${edgeLengths[i]}`);
+    if (i > 0 && !(edgeLengths[i]! > edgeLengths[i - 1]!)) {
+      throw new RangeError(`edgeLengths must be strictly increasing, but edgeLengths[${i}] = ${edgeLengths[i]} follows ${edgeLengths[i - 1]}`);
+    }
+  }
+  const maxSimplexDim = o.maxSimplexDim === undefined ? 2 : int(o.maxSimplexDim, 'maxSimplexDim', 0, 8);
   return take(run((e) => e.ripsThinningLadder(cloud.coords, cloud.d, inLower, edgeLengths, maxSimplexDim)), (r) => ({
     n: r.n,
     offsets: r.offsets,

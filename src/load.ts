@@ -138,9 +138,14 @@ const ARGUMENT_ERRORS = new Set(['std::invalid_argument', 'std::domain_error']);
  */
 export function call<T>(f: (m: Engine) => T): T {
   const m = module();
+  // A C++ exception that unwinds into JavaScript leaves the wasm stack
+  // pointer where the throw left it; restored here, or a few thousand refused
+  // calls would exhaust the stack.
+  const stack = m.stackSave();
   try {
     return f(m);
   } catch (error) {
+    m.stackRestore(stack);
     const decoded = decode(m, error);
     if (decoded === null) throw error;
     throw ARGUMENT_ERRORS.has(decoded.type) ? new RangeError(decoded.message) : new Error(decoded.message);
