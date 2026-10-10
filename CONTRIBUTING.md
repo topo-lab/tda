@@ -1,0 +1,60 @@
+# Contributing
+
+tda-wasm is maintained by a small team. Issues and pull requests are welcome;
+for anything larger than a fix, open an issue first so we can agree on the
+approach before you write it. Security issues go through
+[SECURITY.md](SECURITY.md), not public issues.
+
+## Build and test
+
+Prerequisites are listed in the README ([Build from Source](README.md#build-from-source)):
+Emscripten 4.0.15, Rust 1.98.1 with the `wasm32-unknown-emscripten` and
+`wasm32-unknown-unknown` targets, `wasm-bindgen-cli` 0.2.128 and Node 22 or 24.
+
+```bash
+npm ci
+npm run build          # TypeScript wrapper, WebAssembly module, ladder engine
+npm run typecheck
+npm test               # Node tests; the WASM-backed ones need the build above
+test/native/run.sh     # native tests of src/geom under ASan/UBSan
+npm run test:rust      # Rust core: rustfmt, clippy -D warnings, tests
+npm run test:ladder:rust
+npm run docs           # TypeDoc reference; warnings are errors
+```
+
+CI (`.github/workflows/ci.yml`) runs these on Node 22 and 24. Run them
+locally before you push; a pull request is merged only with every CI job
+green.
+
+## Rules for changes
+
+- **Licence.** The package is MIT. Nothing copyleft, academic-only or
+  unlicensed may be compiled into the module or copied, translated or
+  ported into this repository (SPEC.md NFR-1, NFR-7). Algorithms are written
+  from papers; say which in the source header and in
+  [docs/REFERENCES.md](docs/REFERENCES.md). New vendored code needs its
+  licence in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+- **Oracles.** GUDHI, ripser.py, CubicalRipser, Dionysus, HomCloud and the
+  other external tools are development-time oracles: installed outside the
+  checkout, they generate or check fixtures and are never linked, vendored or
+  shipped. Fresh comparisons run in temporary directories
+  ([docs/NUMERICAL_CONTRACTS.md](docs/NUMERICAL_CONTRACTS.md)).
+- **Fixtures.** A fixture is committed together with the script that
+  generated it, and `npm test` compares against committed fixtures; the two
+  live HomCloud tests skip when HomCloud is not installed. Regenerate a
+  fixture only from its generator, never by hand. When a change makes output
+  differ from a recorded oracle, the difference is listed in CHANGELOG.md and
+  checked against an independent reference (the definition, a brute force, a
+  plain reduction) before the fixture is re-recorded (SPEC.md FR-2).
+- **Claims.** Every statement in README.md, WASM_HONESTY.md and the JSDoc
+  must match the code. A speed claim names its machine, build, date and
+  input. The README's API Reference is generated from the JSDoc of
+  `src/persistent_cohomology.ts`: edit the JSDoc and run `npm run docs:api`.
+- **No local paths.** Tracked files must not contain a home or temporary
+  directory (`test/no_local_paths.test.mjs` checks); scripts take environment
+  variables, and benchmark results record paths relative to the checkout.
+- **CHANGELOG.** Add an entry under `[Unreleased]` for every user-visible
+  change.
+
+By contributing you agree that your contribution is licensed under the
+[MIT License](LICENSE).
