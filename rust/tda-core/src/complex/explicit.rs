@@ -24,17 +24,22 @@
 //! merged without a word (GUDHI's `insert_simplex_and_subfaces`, which this
 //! replaced in 2026-10, did all three).
 //!
-//! Method: vertex ids are mapped to ordinals in increasing id order (so colex
-//! order on ordinals is colex order on ids); each simplex's ordinals are
-//! sorted decreasingly; each dimension is sorted in colex order (a radix sort
+//! Messages list a simplex's vertex ids in increasing order, as the
+//! complex lists them.
+//!
+//! Method: vertex ids are mapped to ordinals in decreasing id order (see
+//! `mod.rs`: a row of decreasing ordinals is then the increasing id list);
+//! each simplex's ordinals are sorted decreasingly; each dimension is sorted
+//! in colex order (a radix sort
 //! of packed keys when the ordinals of a simplex fit in 64 bits, a
 //! comparison sort otherwise; nothing when the input is already in that
-//! order, as the builders' output is); then every facet is looked up by
-//! binary search among the simplices of the same largest vertex.
+//! order); then every facet is looked up by binary search among the
+//! simplices of the same largest ordinal. [`Complex::prepare`] gives the
+//! documented order from there.
 
 use super::{
     alloc, find_facets, radix_sort_fallible, too_many, with_capacity, Block, Complex, FacetError,
-    Monotonicity, MAX_DIMENSION, MAX_SIMPLICES,
+    Ids, Monotonicity, MAX_DIMENSION, MAX_SIMPLICES,
 };
 use crate::Error;
 
@@ -42,8 +47,8 @@ fn invalid(m: String) -> Error {
     Error::InvalidInput(m)
 }
 
-/// Ordinal lookup: dense over `[min, max]` when that range is small,
-/// binary search in the sorted ids otherwise.
+/// Ordinal lookup (decreasing id order): dense over `[min, max]` when that
+/// range is small, binary search in the increasing ids otherwise.
 enum Ordinals {
     Dense { min: i64, table: Vec<u32> },
     Sorted(Vec<i32>),
@@ -61,7 +66,10 @@ impl Ordinals {
                 let o = table[k as usize];
                 (o != u32::MAX).then_some(o)
             }
-            Ordinals::Sorted(ids) => ids.binary_search(&id).ok().map(|o| o as u32),
+            Ordinals::Sorted(ids) => ids
+                .binary_search(&id)
+                .ok()
+                .map(|r| (ids.len() - 1 - r) as u32),
         }
     }
 }
@@ -71,10 +79,10 @@ fn fmt_ids(ids: &[i32]) -> String {
     format!("[{}]", parts.join(", "))
 }
 
-/// The ids of input simplex `i`, decreasing, for messages.
+/// The ids of input simplex `i`, increasing, for messages.
 fn input_ids(vertices: &[i32], offsets: &[u32], i: usize) -> String {
     let mut ids = vertices[offsets[i] as usize..offsets[i + 1] as usize].to_vec();
-    ids.sort_unstable_by(|a, b| b.cmp(a));
+    ids.sort_unstable();
     fmt_ids(&ids)
 }
 
@@ -213,11 +221,12 @@ impl Complex {
             }
         }
         let nv = vertex_simplices.len();
-        let ids: Vec<i32> = vertex_simplices.iter().map(|&(id, _)| id).collect();
+        // Ordinal -> id, decreasing.
+        let ids: Vec<i32> = vertex_simplices.iter().rev().map(|&(id, _)| id).collect();
         let ordinals = if nv == 0 {
             Ordinals::Sorted(Vec::new())
         } else {
-            let (min, max) = (i64::from(ids[0]), i64::from(ids[nv - 1]));
+            let (min, max) = (i64::from(ids[nv - 1]), i64::from(ids[0]));
             let span = (max - min + 1) as usize;
             if span <= (4 * nv).max(1 << 16) {
                 let mut table = alloc(span, u32::MAX)?;
@@ -226,7 +235,7 @@ impl Complex {
                 }
                 Ordinals::Dense { min, table }
             } else {
-                Ordinals::Sorted(ids.clone())
+                Ordinals::Sorted(vertex_simplices.iter().map(|&(id, _)| id).collect())
             }
         };
 
@@ -245,8 +254,8 @@ impl Complex {
                 sorted: true,
             });
         }
-        // The vertex block: ordinal order, which is id order.
-        for &(id, i) in &vertex_simplices {
+        // The vertex block: ordinal order, which is decreasing id order.
+        for &(id, i) in vertex_simplices.iter().rev() {
             let s = &mut staging[0];
             s.verts.push(ordinals.get(id).unwrap());
             s.values.push(values[i as usize]);
@@ -347,31 +356,37 @@ impl Complex {
                 }
             };
             let w = upper.width;
-            for i in 0..upper.len() {
-                if monotonicity == Monotonicity::Keep {
-                    break;
-                }
-                let v = upper.values[i];
-                for j in 0..w {
-                    let f = facets[i * w + j] as usize;
-                    let fv = lower.values[f];
-                    if fv > v {
-                        return Err(invalid(format!(
-                            "the complex is not monotone: simplex {} {} has the value {v}, below \
-                             the value {fv} of its face {} (simplex {}); a face must enter no later \
-                             than its cofaces",
-                            inputs[d][i],
-                            input_ids(vertices, offsets, inputs[d][i] as usize),
-                            input_ids(vertices, offsets, inputs[d - 1][f] as usize),
-                            inputs[d - 1][f]
-                        )));
+            if monotonicity == Monotonicity::Require {
+                // The first violation in lexicographic order on the
+                // increasing vertex lists is named: the last violating row
+                // in block order, and its last violating facet.
+                let above =
+                    |i: usize, j: usize| lower.values[facets[i * w + j] as usize] > upper.values[i];
+                let mut last = None;
+                for i in 0..upper.len() {
+                    if (0..w).any(|j| above(i, j)) {
+                        last = Some(i);
                     }
+                }
+                if let Some(i) = last {
+                    let j = (0..w).rev().find(|&j| above(i, j)).unwrap_or(0);
+                    let (v, f) = (upper.values[i], facets[i * w + j] as usize);
+                    let fv = lower.values[f];
+                    return Err(invalid(format!(
+                        "the complex is not monotone: simplex {} {} has the value {v}, below the \
+                         value {fv} of its face {} (simplex {}); a face must enter no later than \
+                         its cofaces",
+                        inputs[d][i],
+                        input_ids(vertices, offsets, inputs[d][i] as usize),
+                        input_ids(vertices, offsets, inputs[d - 1][f] as usize),
+                        inputs[d - 1][f]
+                    )));
                 }
             }
             upper.facets = facets;
         }
         // Dimensions with no simplex in the middle cannot happen in a closed
         // complex; trailing empty ones cannot either (max_width is attained).
-        Ok(Complex::from_blocks(Some(ids), None, blocks))
+        Ok(Complex::from_blocks(Ids::Table(ids), None, blocks))
     }
 }

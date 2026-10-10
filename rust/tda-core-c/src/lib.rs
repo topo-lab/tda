@@ -636,8 +636,8 @@ pub struct TdaComplexResult {
     pub status: Status,
 }
 
-/// The arrays of a prepared complex, in the documented order
-/// (value, dimension, colex). Valid until the complex is prepared again or
+/// The arrays of a prepared complex, in the documented order (value,
+/// dimension, lexicographic on the increasing vertex lists). Valid until the complex is prepared again or
 /// freed. `vertices` and `facets` are null unless prepared.
 #[repr(C)]
 pub struct TdaComplexView {
@@ -649,10 +649,11 @@ pub struct TdaComplexView {
     pub values: *const f64,
     /// CSR offsets (`len + 1`) into `vertices` and `facets`.
     pub offsets: *const u32,
-    /// Vertex ids per simplex, decreasing (`offsets[len]`), or null.
+    /// Vertex ids per simplex, increasing (`offsets[len]`), or null.
     pub vertices: *const i32,
-    /// Facet positions per simplex, GUDHI's boundary order (`offsets[len]`;
-    /// `u32::MAX` in a vertex's slot), or null.
+    /// Facet positions per simplex: facet `j` omits the `j`-th vertex of the
+    /// increasing list (`offsets[len]`; `u32::MAX` in a vertex's slot), or
+    /// null.
     pub facets: *const u32,
 }
 

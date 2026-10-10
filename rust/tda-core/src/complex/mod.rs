@@ -21,22 +21,34 @@
 //!
 //! 1. by filtration value (`-0` equal to `+0`);
 //! 2. then by dimension;
-//! 3. then by colex order of the vertex ids: the largest vertices compared
-//!    first, then the next largest, and so on (within one dimension this is
-//!    GUDHI's reverse lexicographic order, and the order of the combinatorial
-//!    number system).
+//! 3. then lexicographically on the vertex ids in increasing order: the
+//!    smallest vertices compared first, then the next smallest, and so on
+//!    (the order Python's `sorted` gives the vertex lists).
 //!
-//! The vertex ids of a simplex are listed in decreasing order (as GUDHI's
-//! simplex tree lists them). A face comes before every coface: its value is
-//! no larger (the complexes are monotone) and, at an equal value, its
-//! dimension is smaller. The order depends on the complex only, not on the
-//! order its simplices or their vertices were given in.
+//! The vertex ids of a simplex are listed in increasing order, as GUDHI's
+//! Python interface and Dionysus list them. A face comes before
+//! every coface: its value is no larger (the complexes are monotone) and, at
+//! an equal value, its dimension is smaller. The order depends on the
+//! complex only, not on the order its simplices or their vertices were given
+//! in.
+//!
+//! Inside, vertices are numbered by ordinals in DECREASING id order, and each
+//! dimension is a [`Block`] of rows of decreasing ordinals in colex order
+//! (the order of the combinatorial number system, which the clique
+//! enumeration produces and the facet lookup searches). A row of decreasing
+//! ordinals is the vertex list in increasing id order, and colex order on
+//! the ordinals is the lexicographic order on those lists, backwards; so
+//! [`Complex::prepare`] gets the order above by a stable sort by value of
+//! the blocks read last row first, at no cost over the colex order this
+//! module documented until 2026-10-11 (the vertex lists were decreasing
+//! then, the ordinals in increasing id order).
 //!
 //! # Facets
 //!
 //! For persistence every simplex of dimension `d >= 1` also gets its `d + 1`
-//! facets, as positions in that order, in GUDHI's boundary order: facet `j`
-//! omits the `j`-th largest vertex (for an edge `{a < b}`, `[a, b]`).
+//! facets, as positions in that order: facet `j` omits the `j`-th vertex of
+//! the increasing list (for an edge `[a, b]`, the positions of `[b]` and
+//! `[a]`), the boundary `sum_j (-1)^j [v_0 .. v_j-hat .. v_d]`.
 
 mod cubical;
 mod explicit;
@@ -81,11 +93,11 @@ pub(crate) struct Block {
     /// Rank of each simplex's value in [`Complex::table`] (flag complexes;
     /// empty when `values` is used). Equal values have equal ranks.
     pub ranks: Vec<u32>,
-    /// For `width >= 2`: `first[m]` is the first simplex whose largest vertex
-    /// is `>= m` (length `num_vertices + 1`).
+    /// For `width >= 2`: `first[m]` is the first simplex whose largest
+    /// ordinal is `>= m` (length `num_vertices + 1`).
     pub first: Vec<u32>,
     /// The facets as local indices into the block below, `width` per
-    /// simplex in GUDHI's boundary order; empty until computed.
+    /// simplex, facet `j` omitting the row's entry `j`; empty until computed.
     pub facets: Vec<u32>,
     /// For `width >= 2`, when it fits: every row but its first (largest)
     /// vertex packed into one key, `tail_bits` per vertex, so that a facet
@@ -194,10 +206,15 @@ pub(crate) enum FacetError {
 }
 
 /// Facets of every simplex of `upper` as local indices into `lower`.
+///
+/// A missing facet is reported for the first simplex in lexicographic order
+/// on the increasing vertex lists, which is the last in block order, and as
+/// the first of its faces in that order, its last facet.
 pub(crate) fn find_facets(lower: &Block, upper: &Block) -> Result<Vec<u32>, FacetError> {
     let w = upper.width;
     let mut out = with_capacity(upper.verts.len()).map_err(FacetError::OutOfMemory)?;
     let mut face = [0u32; MAX_DIMENSION + 1];
+    let mut missing = None;
     for i in 0..upper.len() {
         let row = upper.row(i);
         for j in 0..w {
@@ -210,9 +227,16 @@ pub(crate) fn find_facets(lower: &Block, upper: &Block) -> Result<Vec<u32>, Face
             }
             match lower.find(&face[..w - 1]) {
                 Some(f) => out.push(f),
-                None => return Err(FacetError::Missing(i, j)),
+                None => {
+                    missing = Some(i);
+                    out.push(NONE);
+                }
             }
         }
+    }
+    if let Some(i) = missing {
+        let j = (0..w).rev().find(|&j| out[i * w + j] == NONE).unwrap_or(0);
+        return Err(FacetError::Missing(i, j));
     }
     Ok(out)
 }
@@ -229,12 +253,32 @@ struct Canon {
     facets: Option<Vec<u32>>,
 }
 
+/// Vertex ordinal -> vertex id. Ordinals run in decreasing id order (see
+/// the module documentation).
+#[derive(Clone, Debug)]
+pub(crate) enum Ids {
+    /// The ids `0 .. n`: ordinal `o` is vertex `n - 1 - o` (flag complexes).
+    Reversed(usize),
+    /// `ids[o]`, decreasing (explicit complexes).
+    Table(Vec<i32>),
+}
+
+impl Ids {
+    #[inline(always)]
+    fn id(&self, ordinal: u32) -> i32 {
+        match self {
+            Ids::Reversed(n) => (n - 1 - ordinal as usize) as i32,
+            Ids::Table(ids) => ids[ordinal as usize],
+        }
+    }
+}
+
 /// A filtered simplicial complex, simplices in the documented order once
 /// [`Complex::prepare`] has run.
 #[derive(Clone, Debug)]
 pub struct Complex {
-    /// Vertex ordinal -> vertex id (increasing), or `None` when the ids are the ordinals.
-    ids: Option<Vec<i32>>,
+    /// Vertex ordinal -> vertex id.
+    ids: Ids,
     /// The distinct values in increasing order, when the blocks hold ranks
     /// into it instead of values.
     table: Option<Vec<f64>>,
@@ -271,7 +315,7 @@ pub(crate) fn too_many(what: &str, count: usize) -> Error {
 }
 
 impl Complex {
-    fn from_blocks(ids: Option<Vec<i32>>, table: Option<Vec<f64>>, blocks: Vec<Block>) -> Self {
+    fn from_blocks(ids: Ids, table: Option<Vec<f64>>, blocks: Vec<Block>) -> Self {
         Complex {
             ids,
             table,
@@ -388,14 +432,14 @@ impl Complex {
         &self.canon().offsets
     }
 
-    /// Vertex ids per simplex, decreasing; empty unless prepared with `vertices`.
+    /// Vertex ids per simplex, increasing; empty unless prepared with `vertices`.
     pub fn vertices(&self) -> &[i32] {
         self.canon().vertices.as_deref().unwrap_or(&[])
     }
 
-    /// Facets per simplex as positions in the order, GUDHI's boundary order
-    /// (facet `j` omits the `j`-th largest vertex); `u32::MAX` in the slot of
-    /// a vertex. Empty unless prepared with `facets`.
+    /// Facets per simplex as positions in the order (facet `j` omits the
+    /// `j`-th vertex of the increasing list); `u32::MAX` in the slot of a
+    /// vertex. Empty unless prepared with `facets`.
     pub fn facets(&self) -> &[u32] {
         self.canon().facets.as_deref().unwrap_or(&[])
     }
@@ -412,7 +456,8 @@ impl Complex {
     }
 
     /// Stable sort of the simplices, given block by block (dimension, then
-    /// colex), by value: the documented order. A counting sort when the
+    /// each block last row first: lexicographic on the increasing vertex
+    /// lists), by value: the documented order. A counting sort when the
     /// blocks hold value ranks, a radix sort of the values otherwise.
     fn order(&self) -> Result<Canon, Error> {
         let n = self.len();
@@ -430,23 +475,25 @@ impl Complex {
             for r in 0..table.len() {
                 start[r + 1] += start[r];
             }
-            let mut g = 0usize;
+            let mut base = 0usize;
             for b in &self.blocks {
-                for &r in &b.ranks {
+                for (i, &r) in b.ranks.iter().enumerate().rev() {
                     let at = &mut start[r as usize];
-                    pos[g] = *at;
+                    pos[base + i] = *at;
                     *at += 1;
-                    g += 1;
                 }
+                base += b.len();
             }
         } else {
             let mut keys: Vec<u64> = with_capacity(n)?;
             let mut order: Vec<u32> = with_capacity(n)?;
+            let mut base = 0usize;
             for b in &self.blocks {
-                for &v in &b.values {
+                for (i, &v) in b.values.iter().enumerate().rev() {
                     keys.push(f64_key(v));
-                    order.push(order.len() as u32);
+                    order.push((base + i) as u32);
                 }
+                base += b.len();
             }
             radix_sort_fallible(&mut keys, &mut order)?;
             drop(keys);
@@ -539,18 +586,10 @@ impl Complex {
             for i in 0..b.len() {
                 let k = c.pos[bases[d] + i] as usize;
                 let at = c.offsets[k] as usize;
+                // Decreasing ordinals are increasing ids.
                 let row = b.row(i);
-                match &self.ids {
-                    None => {
-                        for j in 0..w {
-                            out[at + j] = row[j] as i32;
-                        }
-                    }
-                    Some(ids) => {
-                        for j in 0..w {
-                            out[at + j] = ids[row[j] as usize];
-                        }
-                    }
+                for j in 0..w {
+                    out[at + j] = self.ids.id(row[j]);
                 }
             }
         }

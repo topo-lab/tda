@@ -4,8 +4,8 @@
 //! * flag complexes against an enumeration of all vertex subsets (set of
 //!   simplices and every value bit), points and matrices, caps 0..5, ties,
 //!   duplicates, absent (`+inf`) edges;
-//! * the documented order and the facets (positions, GUDHI's boundary order)
-//!   checked directly on every output;
+//! * the documented order and the facets (positions, facet `j` omitting
+//!   vertex `j` of the increasing list) checked directly on every output;
 //! * explicit complexes: any listing order gives the same arrays; every
 //!   refusal (missing face, inversion, repeated simplex or vertex, empty
 //!   simplex, NaN, malformed offsets) with its message;
@@ -49,8 +49,8 @@ fn check_order_and_facets(c: &mut Complex) {
         let s = &v[off[k] as usize..off[k + 1] as usize];
         assert_eq!(s.len(), dims[k] as usize + 1);
         assert!(
-            s.windows(2).all(|w| w[0] > w[1]),
-            "vertices of {k} not decreasing: {s:?}"
+            s.windows(2).all(|w| w[0] < w[1]),
+            "vertices of {k} not increasing: {s:?}"
         );
         if k > 0 {
             let p = &v[off[k - 1] as usize..off[k] as usize];
@@ -70,6 +70,7 @@ fn check_order_and_facets(c: &mut Complex) {
             for j in 0..s.len() {
                 let pos = fac[off[k] as usize + j] as usize;
                 assert!(pos < k, "facet {j} of {k} at {pos}, not before it");
+                // Facet j omits the j-th vertex of the increasing list.
                 let face: Vec<i32> = s
                     .iter()
                     .enumerate()
@@ -312,6 +313,59 @@ fn explicit_complexes_are_put_in_the_same_order_whatever_the_listing() {
 }
 
 #[test]
+fn ties_are_lexicographic_on_increasing_vertex_lists_not_colex() {
+    // Edges {1, 2} and {0, 3} at one value: colex (the blocks' order) puts
+    // {1, 2} first (its largest vertex is smaller); the documented order puts
+    // [0, 3] first. Then [0, 1, 2] before [1, 2, 3] at one value, and a
+    // flag complex with every edge at one length.
+    let v = [0, 1, 2, 3, 2, 1, 3, 0];
+    let o = [0u32, 1, 2, 3, 4, 6, 8];
+    let f = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0];
+    let mut c = Complex::from_flat(&v, &o, &f).unwrap();
+    check_order_and_facets(&mut c);
+    assert_eq!(c.vertices(), &[0, 1, 2, 3, 0, 3, 1, 2]);
+    let mut square =
+        Complex::flag_from_points(&[0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0], 2, 1.0, 2).unwrap();
+    check_order_and_facets(&mut square);
+    assert_eq!(square.vertices(), &[0, 1, 2, 3, 0, 1, 0, 2, 1, 3, 2, 3]);
+    let edges = [
+        (1, 0, 1.0),
+        (2, 0, 1.0),
+        (2, 1, 1.0),
+        (3, 0, 1.0),
+        (3, 1, 1.0),
+        (3, 2, 1.0),
+    ];
+    let mut tetra = Complex::flag_from_edges(4, &edges, 2).unwrap();
+    check_order_and_facets(&mut tetra);
+    let last: Vec<i32> = tetra.vertices()[tetra.vertices().len() - 12..].to_vec();
+    assert_eq!(last, [0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3]);
+}
+
+#[test]
+fn ties_of_wide_simplices_are_sorted_without_packed_keys() {
+    // The full simplex on 17 vertices, every value 0: every dimension is one
+    // run of ties, and from 13 vertices a simplex does not pack into 64 bits
+    // (5 bits a vertex), so those runs take the comparison sort.
+    let mut v = Vec::new();
+    let mut o = vec![0u32];
+    for mask in 1u32..(1 << 17) {
+        v.extend((0..17).rev().filter(|&i| mask & (1 << i) != 0));
+        o.push(v.len() as u32);
+    }
+    let f = vec![0.0; o.len() - 1];
+    let mut c = Complex::from_flat(&v, &o, &f).unwrap();
+    check_order_and_facets(&mut c);
+    // Among the 15-simplices, [0, 1, ..., 15] comes first.
+    let first15 = c.dims().iter().position(|&d| d == 15).unwrap();
+    let at = c.offsets()[first15] as usize;
+    assert_eq!(
+        &c.vertices()[at..at + 16],
+        &(0..16).collect::<Vec<i32>>()[..]
+    );
+}
+
+#[test]
 fn explicit_ids_may_be_negative_sparse_or_huge() {
     let ids = [i32::MIN, -7, 0, 5, 1_000_000, i32::MAX];
     // The full 3-skeleton on these six vertices, values by size.
@@ -358,7 +412,15 @@ fn explicit_refusals_name_the_problem() {
         &[0, 1, 2, 0, 1, 2],
         &[0, 1, 2, 3, 6],
         &[0.0, 0.0, 0.0, 1.0],
-        "[2, 1, 0]",
+        "[0, 1, 2]",
+    );
+    // two triangles without their edges: the first in lexicographic order,
+    // and its first face in that order, are named, whatever the listing
+    refuse(
+        &[5, 3, 4, 0, 1, 2, 3, 4, 5, 2, 0, 1],
+        &[0, 1, 2, 3, 4, 5, 6, 9, 12],
+        &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0],
+        "simplex 7 [0, 1, 2] has the face [0, 1]",
     );
     // an edge whose vertex is missing
     refuse(&[0, 0, 1], &[0, 1, 3], &[0.0, 1.0], "the vertex 1");
@@ -374,6 +436,14 @@ fn explicit_refusals_name_the_problem() {
         &[0, 1, 2, 4],
         &[0.0, 2.0, 1.0],
         "value 1, below the value 2",
+    );
+    // two edges below a vertex: the first edge in lexicographic order, and
+    // its first face in that order, are named
+    refuse(
+        &[0, 1, 2, 2, 1, 1, 0],
+        &[0, 1, 2, 3, 5, 7],
+        &[3.0, 3.0, 0.0, 1.0, 1.0],
+        "simplex 4 [0, 1] has the value 1, below the value 3 of its face [0] (simplex 0)",
     );
     // repeated simplex, in any vertex order
     refuse(
@@ -447,7 +517,7 @@ fn keep_accepts_inversions_and_keeps_the_values() {
         .collect();
     want.sort();
     assert_eq!(as_set(&c), want);
-    // ordered by value, then dimension, then colex, as built
+    // ordered by value (then dimension, then lexicographic, checked above)
     assert!(c.values().windows(2).all(|w| w[0] <= w[1]));
 }
 
