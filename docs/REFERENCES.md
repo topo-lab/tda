@@ -474,8 +474,9 @@ Results and New Trends in Computer Science, LNCS 555.
   `src/geom/cech_complex.hpp`. The lemma behind the algorithm (a point
   outside the smallest ball of the others lies on the boundary of the
   smallest ball of all) also justifies the Čech value rule of
-  `detail_cech::simplex_ball`, stated from the definition in
-  `src/geom/cech_complex.hpp` since 2026-10-05. (`src/geom/spheres.hpp` cites
+  `detail_cech::simplex_ball` (the rule of GUDHI's `MEB_filtration.h`),
+  stated from the definition in `src/geom/cech_complex.hpp` since
+  2026-10-05. (`src/geom/spheres.hpp` cites
   it by surname only.)
 
 ---
