@@ -7,18 +7,31 @@
  * vectors (VectorDouble in, a VectorDouble out) and must delete them; the
  * alpha and cubical paths pass typed arrays and must not leak either.
  *
- * Two measures per test: the process RSS (thresholds deliberately generous:
- * the goal is to catch unbounded per-iteration growth, a leak, not
- * micro-regressions) and the WebAssembly memory itself, which only grows
- * when the module's allocator runs out of room, so after the warm-up it
- * must not grow at all. The ellipsoid and wing inputs (1000 points) are
+ * Two measures per test, each after a full garbage collection: the live
+ * JavaScript memory (V8's used heap and the array buffers it holds; the
+ * limit is generous: the goal is to catch unbounded per-iteration growth, a
+ * leak, not micro-regressions) and the WebAssembly memory itself, which only
+ * grows when the module's allocator runs out of room, so after the warm-up
+ * it must not grow at all. The ellipsoid and wing inputs (1000 points) are
  * sized so that a leaked input or output vector (about 150 KB a call) would
  * outgrow the module's initial memory within the measured iterations.
+ *
+ * The process RSS is not a measure: it keeps V8's high-water mark (150 calls
+ * of wings() raise it by about 16 MB with nothing retained) and, with the
+ * other test files running in parallel, it rose by 65 MB once.
  */
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert';
+import v8 from 'node:v8';
+import vm from 'node:vm';
 import * as tda from '@topolab/tda-wasm';
+
+// A full garbage collection before each reading, so that the results'
+// garbage (wings() returns 1000 objects a call) is not counted as growth:
+// the test runner gives no --expose-gc, so the flag is set at run time.
+v8.setFlagsFromString('--expose-gc');
+const gc = vm.runInNewContext('gc');
 
 // The module's WebAssembly.Memory, read from the instance load() creates.
 let wasmMemory;
@@ -40,25 +53,31 @@ const FIVE_WEIGHTS = [4.0, 4.0, 4.0, 4.0, 1.0];
 
 const WARMUP_ITERATIONS = 50;
 const MEASURED_ITERATIONS = 150;
-const MAX_GROWTH_BYTES = 64 * 1024 * 1024; // 64 MB across 150 iterations
+const MAX_GROWTH_BYTES = 8 * 1024 * 1024; // 8 MB of live JavaScript memory across 150 iterations
+
+/** Live JavaScript memory: V8's used heap and the array buffers it holds. */
+const live = () => {
+  const m = process.memoryUsage();
+  return m.heapUsed + m.arrayBuffers;
+};
 
 /** Runs `runOnce` WARMUP + MEASURED times and checks both measures over the measured part. */
 function assertNoGrowth(runOnce, what) {
   // Warm up: let the WASM heap, caches, and JIT reach steady state.
   for (let i = 0; i < WARMUP_ITERATIONS; i++) runOnce();
 
-  if (typeof globalThis.gc === 'function') globalThis.gc();
-  const baseline = process.memoryUsage().rss;
+  gc();
+  const baseline = live();
   const heapBaseline = wasmMemory.buffer.byteLength;
 
   for (let i = 0; i < MEASURED_ITERATIONS; i++) runOnce();
 
-  if (typeof globalThis.gc === 'function') globalThis.gc();
-  const growth = process.memoryUsage().rss - baseline;
+  gc();
+  const growth = live() - baseline;
 
   assert.ok(
     growth < MAX_GROWTH_BYTES,
-    `RSS grew by ${(growth / 1024 / 1024).toFixed(1)} MB over ${MEASURED_ITERATIONS} iterations ` +
+    `the live JavaScript memory grew by ${(growth / 1024 / 1024).toFixed(1)} MB over ${MEASURED_ITERATIONS} iterations ` +
       `(limit ${(MAX_GROWTH_BYTES / 1024 / 1024).toFixed(0)} MB) — possible ${what} leak`
   );
   assert.strictEqual(
