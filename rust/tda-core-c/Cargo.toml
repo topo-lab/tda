@@ -13,3 +13,4 @@ crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 tda-core = { path = "../tda-core" }
+ot-diagram = { path = "../ot-diagram" }

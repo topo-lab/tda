@@ -22,8 +22,12 @@
 //! It is solved exactly by the network simplex of [`crate::emd`], started
 //! from the basis that sends every point to the diagonal and never pricing
 //! a pair whose cost is at least its two diagonal costs (some optimum avoids
-//! all of them); its supplies are integers, so the optimal vertex is a
-//! matching. Essential points are
+//! all of them); every pivot is certified from the cycle's own costs, so
+//! neither the scale of the diagram nor far points or clusters hide an
+//! improvement (`W_q(X, X) = 0`, `W_q(kX, kY) = k W_q(X, Y)`). Its supplies
+//! are integers, so the optimal vertex is a matching. A term that overflows
+//! to `+∞` (a diagonal
+//! cost or an essential gap to the power `q`) is refused. Essential points are
 //! matched in sorted order of their finite coordinate, which is optimal for
 //! `|·|^q`, `q ≥ 1` (Villani 2003, Thm 2.18); if the counts of a kind differ
 //! the distance is `+∞`. This is GUDHI's and Hera's convention.
@@ -48,76 +52,14 @@
 //! bisects on values while the interval is wide, then binary-searches the
 //! candidate values left in it, warm-starting each test from the last
 //! feasible matchings.
-//!
-//! **Provenance.** Ported from ot-wasm (Topolab; the same authors), commit
-//! `d7a97ba`: `crates/ot-core/src/persistence.rs` (this file, MIT) and
-//! `crates/ot-core/src/emd.rs` (the network simplex, the private `emd`
-//! module here, whose pivot is derived from LEMON 1.3.1's `NetworkSimplex`
-//! under the Boost Software License 1.0; see that module and
-//! `THIRD_PARTY_LICENSES.md`). The algorithms and every arithmetic
-//! expression are unchanged, and so are the bottleneck distances, bit for
-//! bit. The Wasserstein distances differ where ot-wasm's simplex stopped early:
-//! its pricing tolerance was scaled by the largest cost of every arc,
-//! pruned far pairs included, and it ignored improvements below that
-//! tolerance; here it is scaled by the largest priced cost and followed by an
-//! exact final pricing pass (see `emd::diagonal_matching`), so `W_3(X, X)` is
-//! 0 and a pair 10^6 away no longer hides the optimum. What else differs:
-//! errors are [`crate::Error`] with messages that name the diagram and, for
-//! a bad point, its index and values; the matched-pair type is
-//! [`MatchedPair`] (`tda_core::Pair` is the persistence pair); and
-//! [`wasserstein`] refuses two inputs ot-wasm accepted: a dense transport
-//! problem above [`MAX_WASSERSTEIN_ARCS`] arcs (it would not fit in wasm
-//! memory), and a transport cost that overflows to `+∞` (the simplex's
-//! tolerance would become infinite and it would stop at its starting basis,
-//! which is not optimal).
 
-// As in ot-core: index loops over row-major slices are deliberate (they read
-// like the papers' formulas and autovectorise); `!(x >= 0.0)` is the
-// intended NaN trap.
-#![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
-
-mod emd;
-
-use crate::Error;
-use emd::{diagonal_matching, SimplexError};
-
-/// Sorts `(key, index)` pairs by key, ties by index (so the order equals a
-/// stable sort of the indices by key). ot-core's `util::sort_pairs`.
-fn sort_pairs(v: &mut [(f64, usize)]) {
-    v.sort_unstable_by(|p, q| p.0.total_cmp(&q.0).then(p.1.cmp(&q.1)));
-}
-
-/// Refuses a dense transport problem above [`MAX_WASSERSTEIN_ARCS`] arcs,
-/// before anything is allocated. `u64` arithmetic: `(n + 1)(m + 1)` can pass
-/// `usize::MAX` on wasm32.
-fn check_transport_size(n: usize, m: usize) -> Result<(), Error> {
-    let arcs = (n as u64 + 1) * (m as u64 + 1);
-    if arcs > MAX_WASSERSTEIN_ARCS as u64 {
-        return Err(Error::TooLarge(format!(
-            "exact Wasserstein between {n} and {m} finite points needs a \
-             ({n} + 1) x ({m} + 1) = {arcs}-arc transport problem, above the \
-             limit of {MAX_WASSERSTEIN_ARCS} arcs (about 33 bytes each); use \
-             the bottleneck distance or the greedy Wasserstein approximation"
-        )));
-    }
-    Ok(())
-}
-
-/// Largest dense transport problem [`wasserstein`] builds: `(n + 1)(m + 1)`
-/// arcs for `n` and `m` finite points, refused above this with
-/// [`Error::TooLarge`] before anything is allocated.
-///
-/// Each arc costs about 33 bytes (cost, pricing copy, flow and plan entries
-/// of 8 bytes, a state byte; measured natively: 300.6 MB peak RSS at
-/// n = m = 3000, 532 MB at 4000), so `2^24` arcs keep one call near
-/// 533 MiB, comfortably inside the module's 2 GiB of linear memory, which
-/// also holds everything else and never shrinks. The largest square input
-/// is n = m = 4095 (about 0.6 s natively).
-pub const MAX_WASSERSTEIN_ARCS: usize = 1 << 24;
+use crate::emd::diagonal_matching;
+use crate::util::sort_pairs;
+use crate::OtError;
 
 /// A matched pair `(i, j)` of point indices into the two diagrams; `None` is
 /// the diagonal.
-pub type MatchedPair = (Option<usize>, Option<usize>);
+pub type Pair = (Option<usize>, Option<usize>);
 
 /// A distance between two diagrams and a matching that attains it.
 #[derive(Clone, Debug, PartialEq)]
@@ -128,7 +70,7 @@ pub struct DiagramMatching {
     /// Pairs `(i, j)` of point indices into the two input diagrams; `None`
     /// stands for the diagonal. Every point appears exactly once. Empty when
     /// `distance` is `+∞`.
-    pub matching: Vec<MatchedPair>,
+    pub matching: Vec<Pair>,
 }
 
 /// A diagram split by kind; indices refer to the input points.
@@ -143,15 +85,13 @@ struct Split {
     both: Vec<usize>,
 }
 
-/// Splits diagram `which` (1 or 2, for the messages) by kind, checking every
-/// point.
-fn split(d: &[f64], which: u8) -> Result<Split, Error> {
+fn split(d: &[f64], what: &'static str) -> Result<Split, OtError> {
     if d.len() % 2 != 0 {
-        return Err(Error::InvalidInput(format!(
-            "diagram {which} has odd length {}; a diagram is flat (birth, death) \
-             pairs [b0, d0, b1, d1, ...]",
-            d.len()
-        )));
+        return Err(OtError::Shape {
+            expected: d.len() - 1,
+            got: d.len(),
+            what,
+        });
     }
     let mut s = Split {
         pts: Vec::with_capacity(d.len() / 2),
@@ -164,10 +104,7 @@ fn split(d: &[f64], which: u8) -> Result<Split, Error> {
         let (b, e) = (p[0], p[1]);
         // NaN fails `b <= e`; `b = +∞` or `e = −∞` would need `b = e = ±∞`.
         if !(b <= e) || b == f64::INFINITY || e == f64::NEG_INFINITY {
-            return Err(Error::InvalidInput(format!(
-                "diagram {which}, point {k}: ({b:?}, {e:?}) is not a persistence pair \
-                 (need birth <= death, no NaN, birth != +inf, death != -inf)"
-            )));
+            return Err(OtError::InvalidDiagram(what));
         }
         match (b.is_finite(), e.is_finite()) {
             (true, true) => {
@@ -184,7 +121,7 @@ fn split(d: &[f64], which: u8) -> Result<Split, Error> {
 
 /// Matches the essential parts kind by kind in sorted order; returns the
 /// per-pair `|Δ|` values and the pairs, or `None` if a count differs.
-fn essential(x: &Split, y: &Split) -> Option<(Vec<f64>, Vec<MatchedPair>)> {
+fn essential(x: &Split, y: &Split) -> Option<(Vec<f64>, Vec<Pair>)> {
     if x.births.len() != y.births.len()
         || x.deaths.len() != y.deaths.len()
         || x.both.len() != y.both.len()
@@ -247,32 +184,22 @@ fn pow_q(x: f64, q: f64) -> f64 {
 /// Exact `W_q` between two diagrams with ground metric `L_p`.
 ///
 /// `order` (`q`) must be finite and `≥ 1`; `internal_p` must be `≥ 1` or
-/// `+∞`. Returns the distance and an optimal matching.
-///
-/// # Errors
-/// [`Error::InvalidInput`] for an odd-length diagram or a point that is not
-/// a persistence pair (checked in diagram order), then for `order` or
-/// `internal_p` out of range; [`Error::TooLarge`] when the finite parts need
-/// more than [`MAX_WASSERSTEIN_ARCS`] transport arcs or a transport cost
-/// overflows. Diagrams whose essential parts cannot be matched are not an
-/// error: their distance is `+∞`.
+/// `+∞`. Returns the distance and an optimal matching, or
+/// [`OtError::InvalidCost`] when a point's distance to the diagonal (or a gap
+/// between matched essential points) to the power `q` overflows.
 pub fn wasserstein(
     dgm1: &[f64],
     dgm2: &[f64],
     order: f64,
     internal_p: f64,
-) -> Result<DiagramMatching, Error> {
-    let x = split(dgm1, 1)?;
-    let y = split(dgm2, 2)?;
+) -> Result<DiagramMatching, OtError> {
+    let x = split(dgm1, "dgm1")?;
+    let y = split(dgm2, "dgm2")?;
     if !(order >= 1.0) || !order.is_finite() {
-        return Err(Error::InvalidInput(format!(
-            "order (q) must be finite and >= 1, got {order:?}"
-        )));
+        return Err(OtError::InvalidParameter("order", order));
     }
     if !(internal_p >= 1.0) {
-        return Err(Error::InvalidInput(format!(
-            "internal_p must be >= 1 or +inf, got {internal_p:?}"
-        )));
+        return Err(OtError::InvalidParameter("internal_p", internal_p));
     }
     let Some((gaps, mut matching)) = essential(&x, &y) else {
         return Ok(DiagramMatching {
@@ -284,6 +211,14 @@ pub fn wasserstein(
     let (n, m) = (x.pts.len(), y.pts.len());
     let df = diag_factor(internal_p);
     let to_diag = |u: [f64; 2]| pow_q((u[1] - u[0]) * df, order);
+    // A term that overflows to +∞ (a point's diagonal cost, or a gap between
+    // essential points, to the power q) would make the transport tolerance
+    // infinite and stop the simplex at its starting basis, or return +∞ for a
+    // finite distance: refused. Pair costs may overflow: such pairs are never
+    // priced (rerouting through the diagonal is cheaper).
+    if !total.is_finite() || x.pts.iter().chain(&y.pts).any(|&u| !to_diag(u).is_finite()) {
+        return Err(OtError::InvalidCost);
+    }
     if n == 0 || m == 0 {
         for (k, &u) in x.pts.iter().enumerate() {
             total += to_diag(u);
@@ -296,7 +231,6 @@ pub fn wasserstein(
     } else {
         // (n+1)×(m+1): points of X and a diagonal node of supply m against
         // points of Y and a diagonal node of demand n.
-        check_transport_size(n, m)?;
         let (rows, cols) = (n + 1, m + 1);
         let mut c = vec![0.0; rows * cols];
         for (i, &u) in x.pts.iter().enumerate() {
@@ -309,33 +243,13 @@ pub fn wasserstein(
         for (j, &v) in y.pts.iter().enumerate() {
             c[n * cols + j] = to_diag(v);
         }
-        // An infinite cost would make the simplex's tolerance infinite and
-        // stop it at the starting basis: refuse rather than return that.
-        if let Some(bad) = c.iter().find(|v| !v.is_finite()) {
-            return Err(Error::TooLarge(format!(
-                "exact Wasserstein: a transport cost overflowed to {bad:?} \
-                 (order {order:?}, internal_p {internal_p:?}); the diagrams' \
-                 coordinates are too large for this order, rescale them"
-            )));
-        }
         // Integer supplies: every flow the simplex produces is an integer.
-        let r = diagonal_matching(n, m, &c).map_err(|e| match e {
-            SimplexError::IterationLimit => Error::TooLarge(format!(
-                "exact Wasserstein: the network simplex reached its pivot limit \
-                 before optimality ({n} and {m} finite points)"
-            )),
-            SimplexError::Infeasible => Error::InvalidInput(
-                "exact Wasserstein: the transport problem came out infeasible, \
-                 which balanced supplies rule out; please report this input"
-                    .into(),
-            ),
-        })?;
+        let r = diagonal_matching(n, m, &c)?;
         total += r.cost;
-        for i in 0..rows {
-            for j in 0..cols {
-                if r.plan[i * cols + j] > 0.5 && (i < n || j < m) {
-                    matching.push(((i < n).then(|| x.idx[i]), (j < m).then(|| y.idx[j])));
-                }
+        for (&e, &p) in r.support.iter().zip(&r.mass) {
+            let (i, j) = (e / cols, e % cols);
+            if p > 0.5 && (i < n || j < m) {
+                matching.push(((i < n).then(|| x.idx[i]), (j < m).then(|| y.idx[j])));
             }
         }
     }
@@ -346,14 +260,9 @@ pub fn wasserstein(
 }
 
 /// Exact bottleneck distance between two diagrams (`L_∞` ground metric).
-///
-/// # Errors
-/// [`Error::InvalidInput`] for an odd-length diagram or a point that is not
-/// a persistence pair. Diagrams whose essential parts cannot be matched are
-/// not an error: their distance is `+∞`.
-pub fn bottleneck(dgm1: &[f64], dgm2: &[f64]) -> Result<DiagramMatching, Error> {
-    let x = split(dgm1, 1)?;
-    let y = split(dgm2, 2)?;
+pub fn bottleneck(dgm1: &[f64], dgm2: &[f64]) -> Result<DiagramMatching, OtError> {
+    let x = split(dgm1, "dgm1")?;
+    let y = split(dgm2, "dgm2")?;
     let Some((gaps, mut matching)) = essential(&x, &y) else {
         return Ok(DiagramMatching {
             distance: f64::INFINITY,
@@ -594,7 +503,7 @@ impl<'a> Bottleneck<'a> {
     }
 
     /// Smallest `r` and an optimal matching (finite indices).
-    fn solve(&mut self) -> (f64, Vec<MatchedPair>) {
+    fn solve(&mut self) -> (f64, Vec<Pair>) {
         let (n, m) = (self.a.len(), self.b.len());
         let ub = self
             .da
@@ -782,7 +691,7 @@ impl<'a> Bottleneck<'a> {
     /// every far point of both sides (Mendelsohn–Dulmage): take the `a → b`
     /// matching everywhere except on the alternating paths that start at a
     /// far `b` it leaves uncovered, where the `b → a` edges are taken.
-    fn assemble(&mut self, ab: &OneSided, ba: &OneSided) -> (f64, Vec<MatchedPair>) {
+    fn assemble(&mut self, ab: &OneSided, ba: &OneSided) -> (f64, Vec<Pair>) {
         let (n, m) = (self.a.len(), self.b.len());
         let mut mate_a = ab.mate_src.clone();
         let mut mate_b = ab.mate_dst.clone();
@@ -826,54 +735,5 @@ impl<'a> Bottleneck<'a> {
             }
         }
         (worst, pairs)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn transport_size_guard_boundary() {
-        // (4095 + 1)^2 = 2^24 = MAX exactly: allowed. Nothing is allocated here.
-        assert_eq!(MAX_WASSERSTEIN_ARCS, 4096 * 4096);
-        assert!(check_transport_size(4095, 4095).is_ok());
-        assert!(check_transport_size(0, MAX_WASSERSTEIN_ARCS - 1).is_ok());
-        assert!(check_transport_size(1, MAX_WASSERSTEIN_ARCS / 2 - 1).is_ok());
-        for (n, m) in [
-            (4096, 4095),
-            (4095, 4096),
-            (1, MAX_WASSERSTEIN_ARCS / 2),
-            (0, MAX_WASSERSTEIN_ARCS),
-        ] {
-            match check_transport_size(n, m) {
-                Err(Error::TooLarge(msg)) => {
-                    let arcs = (n as u64 + 1) * (m as u64 + 1);
-                    assert!(
-                        msg.contains(&format!("({n} + 1) x ({m} + 1) = {arcs}-arc")),
-                        "{msg}"
-                    );
-                }
-                other => panic!("({n}, {m}): {other:?}"),
-            }
-        }
-        // (n + 1)(m + 1) past u32::MAX (usize on wasm32) must not wrap.
-        for (n, m) in [
-            (1 << 16, 1 << 16),
-            (1 << 20, 1 << 20),
-            (u32::MAX as usize, 7),
-        ] {
-            assert!(
-                matches!(check_transport_size(n, m), Err(Error::TooLarge(_))),
-                "({n}, {m})"
-            );
-        }
-        assert_eq!(
-            check_transport_size(4096, 4095).unwrap_err().to_string(),
-            "input too large: exact Wasserstein between 4096 and 4095 finite points \
-             needs a (4096 + 1) x (4095 + 1) = 16781312-arc transport problem, above \
-             the limit of 16777216 arcs (about 33 bytes each); use the bottleneck \
-             distance or the greedy Wasserstein approximation"
-        );
     }
 }

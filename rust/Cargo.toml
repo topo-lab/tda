@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["tda-core", "tda-core-c"]
+members = ["tda-core", "tda-core-c", "ot-diagram"]
 
 [workspace.package]
 version = "0.1.0"
