@@ -403,7 +403,7 @@ TEST(values_are_exactly_monotone) {
 }
 
 // F13, F16: the documented order (value, then dimension, then lexicographic
-// on the decreasing vertex lists), against that comparator run through
+// on the increasing vertex lists), against that comparator run through
 // std::stable_sort. test_alpha_persistence.cpp checks the same order against
 // a real Gudhi::Simplex_tree's simplices.
 TEST(filtration_order_is_the_documented_order) {
@@ -412,7 +412,7 @@ TEST(filtration_order_is_the_documented_order) {
     const auto f = filtration_for(in);
     for (const double cut : {kInf, 0.05}) {
       struct S {
-        std::vector<int> desc;
+        std::vector<int> asc;
         double value;
       };
       std::vector<S> all;
@@ -421,15 +421,15 @@ TEST(filtration_order_is_the_documented_order) {
         for (std::size_t i = 0; i < f.count(d); ++i) {
           if (f.values[d][i] > cut) continue;
           S s{{}, f.values[d][i]};
-          for (std::size_t j = m; j-- > 0;) s.desc.push_back(f.simplices[d][i * m + j]);
+          for (std::size_t j = 0; j < m; ++j) s.asc.push_back(f.simplices[d][i * m + j]);
           all.push_back(std::move(s));
         }
       }
       std::stable_sort(all.begin(), all.end(), [](const S& a, const S& b) {
         if (a.value != b.value) return a.value < b.value;
-        if (a.desc.size() != b.desc.size()) return a.desc.size() < b.desc.size();
-        return std::lexicographical_compare(a.desc.begin(), a.desc.end(), b.desc.begin(),
-                                            b.desc.end());
+        if (a.asc.size() != b.asc.size()) return a.asc.size() < b.asc.size();
+        return std::lexicographical_compare(a.asc.begin(), a.asc.end(), b.asc.begin(),
+                                            b.asc.end());
       });
       const auto order = tdageom::filtration_order(f, cut);
       bool same = order.order.size() == all.size();
@@ -438,9 +438,9 @@ TEST(filtration_order_is_the_documented_order) {
         std::size_t i = 0;
         order.locate(order.order[r], d, i);
         const std::size_t m = std::size_t(d) + 1;
-        std::vector<int> desc;
-        for (std::size_t j = m; j-- > 0;) desc.push_back(f.simplices[d][i * m + j]);
-        same = desc == all[r].desc &&
+        std::vector<int> asc;
+        for (std::size_t j = 0; j < m; ++j) asc.push_back(f.simplices[d][i * m + j]);
+        same = asc == all[r].asc &&
                std::memcmp(&f.values[d][i], &all[r].value, sizeof(double)) == 0 &&
                order.rank[order.order[r]] == r;
       }

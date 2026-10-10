@@ -46,11 +46,11 @@
 // Two orders are offered. `weighted_alpha_complex_3d` lists simplices in
 // vertex-tuple lexicographic order, as before. `filtration_order` lists them
 // in the package's documented order: by value, then by dimension, then
-// lexicographically on the decreasing vertex lists (colex order on vertex
-// sets), the order the Rust core gives every other complex (until 2026-10-10
-// it was a simplex tree's: value, then reverse lexicographic across
-// dimensions); `AlphaOrderedView` presents it to the reducer in
-// twist_persistence.hpp.
+// lexicographically on the increasing vertex lists, the order the Rust core
+// gives every other complex (until 2026-10-10 it was a simplex tree's: value,
+// then reverse lexicographic across dimensions; until 2026-10-11 the last
+// key was lexicographic on the decreasing lists); `AlphaOrderedView`
+// presents it to the reducer in twist_persistence.hpp.
 //
 // Optional cutoff: `max_squared_radius` (default +infinity, i.e. unbounded)
 // drops simplices whose filtration value exceeds it from the emitted stream.
@@ -589,12 +589,10 @@ inline std::vector<AlphaSimplex> weighted_alpha_complex_3d(
   return alpha_simplices(weighted_alpha_filtration_3d(coords), max_squared_radius);
 }
 
-/// The simplices of an AlphaFiltration valued <= a bound, in the
-/// reverse-lexicographic filtration order (the order of a simplex tree's
-/// filtration range, GUDHI's among them): by value, and among equal values
-/// (with -0 equal to +0, as `!=` has it) by reverse lexicographic order of the
-/// vertex lists read largest vertex first, a proper prefix first. That is a
-/// total order, so the result does not depend on how ties arrive.
+/// The simplices of an AlphaFiltration valued <= a bound, in the documented
+/// order (filtration_order below): by value (-0 equal to +0), then by
+/// dimension, then lexicographically on the increasing vertex lists. That is
+/// a total order, so the result does not depend on how ties arrive.
 ///
 /// A simplex is named by its id: base[d] + i for simplex i of dimension d.
 struct AlphaFiltrationOrder {
@@ -701,7 +699,7 @@ inline void radix_sort_by_key(std::vector<std::uint64_t>& keys, std::vector<std:
 
 /// The documented filtration order of the simplices of `f` valued <= the
 /// bound: by value (-0 equal to +0), then by dimension, then
-/// lexicographically on the decreasing vertex lists. Throws
+/// lexicographically on the increasing vertex lists. Throws
 /// std::domain_error if one of them is NaN: there is then no such order.
 ///
 /// `max_dimension` (default: no cap) also leaves out every simplex of a
@@ -748,9 +746,10 @@ inline AlphaFiltrationOrder filtration_order(
   detail_alpha::radix_sort_by_key(keys, ids);
 
   // Equal values: lower dimensions first, then lexicographic order on the
-  // decreasing vertex lists (largest vertex first). The stable sort above left
-  // each run in (dimension, lexicographic) order, which already puts a face
-  // before its coface; most runs are a face and a coface and need nothing.
+  // increasing vertex lists (smallest vertex first). The stable sort above
+  // left each run in (dimension, vertex-tuple lexicographic) order, which is
+  // that order, so the check below finds every run sorted unless a builder
+  // lists its tuples otherwise.
   const auto documented_before = [&](std::uint32_t x, std::uint32_t y) {
     int dx = 0, dy = 0;
     std::size_t ix = 0, iy = 0;
@@ -759,7 +758,7 @@ inline AlphaFiltrationOrder filtration_order(
     if (dx != dy) return dx < dy;
     const int* a = &f.simplices[dx][ix * (std::size_t(dx) + 1)];
     const int* b = &f.simplices[dy][iy * (std::size_t(dy) + 1)];
-    for (int j = dx; j >= 0; --j) {
+    for (int j = 0; j <= dx; ++j) {
       if (a[j] != b[j]) return a[j] < b[j];
     }
     return false;
@@ -821,9 +820,9 @@ inline std::size_t filtration_order_size(
 }
 
 /// The ordered alpha complex as the reducer in twist_persistence.hpp reads a
-/// filtered complex: simplex r is the r-th in the reverse-lexicographic
-/// order, and its facets are listed with facet j omitting the j-th largest
-/// vertex, as ranks.
+/// filtered complex: simplex r is the r-th in the documented order
+/// (filtration_order), and its facets are listed with facet j omitting the
+/// j-th largest vertex, as ranks.
 class AlphaOrderedView {
  public:
   AlphaOrderedView(const AlphaFiltration& f, const AlphaFiltrationOrder& o) : f_(f), o_(o) {}

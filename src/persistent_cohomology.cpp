@@ -263,7 +263,8 @@ inline std::uint32_t u32(int value, const char* name) {
 
 /// Owns a TdaComplex (rust/tda-core/src/complex): a filtered simplicial
 /// complex whose simplices, once prepared, are in the documented order
-/// (value, dimension, colex), with their facets for persistence.
+/// (value, dimension, lexicographic on the increasing vertex lists), with
+/// their facets for persistence.
 class Complex {
  public:
   explicit Complex(TdaComplexResult r) {
@@ -476,7 +477,7 @@ namespace {
 /// A complex in the bulk layout of src/geom/alpha_complex.hpp: the builder's
 /// arrays and, over the simplices kept (at or below the cutoff, up to the
 /// dimension cap), the documented order (value, then dimension, then
-/// lexicographic on the decreasing vertex lists; alpha_complex.hpp,
+/// lexicographic on the increasing vertex lists; alpha_complex.hpp,
 /// filtration_order). The weighted alpha complex and the Delaunay–Čech
 /// complex (src/geom/delaunay_cech.hpp) are held this way: their flat and
 /// fused forms read it, and persistence runs the reducer of
@@ -488,7 +489,7 @@ struct BulkComplex {
   tdageom::AlphaFiltrationOrder order;
 
   std::size_t size() const { return order.order.size(); }
-  /// Simplex r: its dimension, and its vertices in decreasing order.
+  /// Simplex r: its dimension, and its vertices in increasing order.
   int dimension(std::size_t r) const {
     int d = 0;
     std::size_t i = 0;
@@ -501,7 +502,7 @@ struct BulkComplex {
     std::size_t i = 0;
     order.locate(order.order[r], d, i);
     const int* row = &filtration.simplices[d][i * (std::size_t(d) + 1)];
-    for (int j = d; j >= 0; --j) *out++ = row[j];
+    for (int j = 0; j <= d; ++j) *out++ = row[j];
     return filtration.values[d][i];
   }
 };
@@ -1926,7 +1927,7 @@ emscripten::val ripsRepresentativesFromDistanceMatrixFlat(const emscripten::val&
 // manual free).
 // Outputs: one plain JS object per call whose arrays are produced by
 // typed_memory_view(...).slice(), i.e. one bulk copy out of the wasm heap:
-//   simplices: { vertices: Int32Array (concatenated, decreasing within a
+//   simplices: { vertices: Int32Array (concatenated, increasing within a
 //                simplex), offsets: Uint32Array (n + 1, CSR),
 //                filtrations: Float64Array (n) }
 //   pairs:     Float64Array [dimension, birth, death] * m
@@ -1937,7 +1938,7 @@ emscripten::val ripsRepresentativesFromDistanceMatrixFlat(const emscripten::val&
 // k-fold, full Čech, ellipsoidal Čech and witness complexes and the explicit
 // ones by its explicit path (rust/tda-core/src/complex), weighted alpha and
 // Delaunay–Čech by their bulk builders; all in the documented order (value,
-// then dimension, then lexicographic on the decreasing vertex lists).
+// then dimension, then lexicographic on the increasing vertex lists).
 // Fused (*Pipeline): build + persistence in one call on the builder's own
 // complex; the complex leaves wasm only when with_simplices is true.
 

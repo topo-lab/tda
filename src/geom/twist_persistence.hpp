@@ -106,7 +106,8 @@ struct FilteredComplex {
   std::vector<double> values;
   /// Size size() + 1; the facets of k are facets[facet_offsets[k] ..
   /// facet_offsets[k + 1]), as cell indices, facet j omitting the j-th
-  /// largest vertex.
+  /// vertex in one vertex order fixed for the whole complex (the signs
+  /// (-1)^j then give a boundary; any such order gives the same pairs).
   std::vector<std::uint32_t> facet_offsets;
   std::vector<std::uint32_t> facets;
 

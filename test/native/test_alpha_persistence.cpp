@@ -82,7 +82,7 @@ bool same_pairs(const std::vector<tdageom::DiagramPair>& a,
     return false;
   }
   // As multisets, value bits included: the documented order of the alpha
-  // complex (value, dimension, colex) is not the simplex tree's, so the pairs
+  // complex (value, dimension, lexicographic) is not the simplex tree's, so the pairs
   // of one dimension come in another order.
   const auto by_value = [](const tdageom::DiagramPair& x, const tdageom::DiagramPair& y) {
     if (x.dimension != y.dimension) return x.dimension < y.dimension;
@@ -194,25 +194,26 @@ const int kFields[] = {2, 3, 5, 11};
 
 // F13: the bulk order holds GUDHI's simplices, values bits included, in the
 // documented order (value, then dimension, then lexicographic on the
-// decreasing vertex lists), simplex for simplex.
+// increasing vertex lists), simplex for simplex.
 TEST(alpha_order_is_the_documented_order_of_gudhis_simplices) {
   for (const auto& in : alpha_inputs()) {
     for (const double cut : in.cuts) {
       ST st = reference_tree(in.coords, cut);
       struct S {
-        std::vector<int> desc;
+        std::vector<int> asc;
         double value;
       };
       std::vector<S> theirs;
       for (auto sh : st.filtration_simplex_range()) {
         S s{{}, st.filtration(sh)};
-        for (auto v : st.simplex_vertex_range(sh)) s.desc.push_back(int(v));
+        // The simplex tree lists a simplex's vertices decreasing.
+        for (auto v : st.simplex_vertex_range(sh)) s.asc.insert(s.asc.begin(), int(v));
         theirs.push_back(std::move(s));
       }
       std::stable_sort(theirs.begin(), theirs.end(), [](const S& a, const S& b) {
         if (a.value != b.value) return a.value < b.value;
-        if (a.desc.size() != b.desc.size()) return a.desc.size() < b.desc.size();
-        return a.desc < b.desc;
+        if (a.asc.size() != b.asc.size()) return a.asc.size() < b.asc.size();
+        return a.asc < b.asc;
       });
       const auto f = tdageom::weighted_alpha_filtration_3d(in.coords);
       const auto order = tdageom::filtration_order(f, cut);
@@ -223,9 +224,9 @@ TEST(alpha_order_is_the_documented_order_of_gudhis_simplices) {
         std::size_t i = 0;
         order.locate(order.order[r], d, i);
         std::vector<int> mine;
-        for (std::size_t j = std::size_t(d) + 1; j-- > 0;)
+        for (std::size_t j = 0; j <= std::size_t(d); ++j)
           mine.push_back(f.simplices[d][i * (std::size_t(d) + 1) + j]);
-        same = mine == theirs[r].desc && std::memcmp(&f.values[d][i], &theirs[r].value, sizeof(double)) == 0;
+        same = mine == theirs[r].asc && std::memcmp(&f.values[d][i], &theirs[r].value, sizeof(double)) == 0;
       }
       if (!same) std::printf("  %s (cut %g): order differs at %zu\n", in.name.c_str(), cut, r);
       CHECK(same);
