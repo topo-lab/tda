@@ -20,28 +20,24 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology, materialize, flatten } from '../dist/persistent_cohomology.js';
+import { load, unload, isLoaded, alphaComplex, persistence, volumeOptimalCycles, materialize, flatten } from '@topolab/tda-wasm';
 
-// Since the integration of the flat API the volume-optimal-cycle methods take
-// the complex as typed arrays and return typed arrays (VolumeOptimalCycles);
-// these checks were written for Simplex[] in and objects out, so the calls go
-// through flatten() and materialize(). Expected values are unchanged.
+// volumeOptimalCycles takes the complex as typed arrays and returns typed
+// arrays (VolumeOptimalCycles); these checks were written for Simplex[] in
+// and objects out, so the calls go through flatten() and materialize(). The
+// 0.2 ambientDim n is `dim: n - 1`, the homology dimension; the objects carry
+// `dim` (was `dimension`). Expected values are unchanged.
 const asComplex = (simplices) => (Array.isArray(simplices) ? flatten(simplices) : simplices);
-const mergeTree = (g, simplices, ambientDim) =>
-  materialize(g.computeVolumeOptimalCyclesMergeTree(asComplex(simplices), ambientDim));
-const singleCycle = (g, simplices, ambientDim, birth, death) =>
-  materialize(g.computeVolumeOptimalCycle(asComplex(simplices), ambientDim, birth, death))[0];
+const mergeTree = (simplices, ambientDim) =>
+  materialize(volumeOptimalCycles(asComplex(simplices), { dim: ambientDim - 1 }));
+const singleCycle = (simplices, ambientDim, birth, death) =>
+  materialize(volumeOptimalCycles(asComplex(simplices), { dim: ambientDim - 1, pair: [birth, death] }))[0];
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-let shared;
+/** The module, loaded afresh when a test before unloaded it. */
 async function instance() {
-  if (!shared || !shared.isInitialized()) {
-    if (shared) shared.dispose();
-    shared = new GudhiPersistentCohomology();
-    await shared.initialize();
-  }
-  return shared;
+  if (!isLoaded()) await load();
 }
 
 /* ------------------------------------------------------------------ *
@@ -50,29 +46,30 @@ async function instance() {
  * ------------------------------------------------------------------ */
 
 test('volume_optimal_cycle - rejects non-positive ambient dimension (merge tree)', async () => {
-  const gudhi = await instance();
+  await instance();
+  // ambientDim 0 is dim -1
   assert.throws(
-    () => mergeTree(gudhi, 
+    () => mergeTree(
       [{ vertices: [0], filtration: 0 }], 0
     ),
-    /ambientDim/i
+    { name: 'RangeError', message: 'dim must be an integer from 0 to 2147483646, got -1' }
   );
-  gudhi.dispose();
+  unload();
 });
 
 test('volume_optimal_cycle - single simplex with no pair returns empty array', async () => {
-  const gudhi = await instance();
+  await instance();
   assert.deepStrictEqual(
-    mergeTree(gudhi, 
+    mergeTree(
       [{ vertices: [0], filtration: 0 }], 2
     ),
     []
   );
-  gudhi.dispose();
+  unload();
 });
 
 test('volume_optimal_cycle - zero-persistence pair does NOT emit a cycle', async () => {
-  const gudhi = await instance();
+  await instance();
   // A single triangle with its 3 edges and 1 face: the only (n-1) pair is
   // the face's birth/death, which is a zero-persistence pair in many alpha
   // constructions (face takes coface value). The API must return empty results
@@ -87,32 +84,32 @@ test('volume_optimal_cycle - zero-persistence pair does NOT emit a cycle', async
     { vertices: [0, 2], filtration: 2 },
     { vertices: [0, 1, 2], filtration: 2 },
   ];
-  const cycles = mergeTree(gudhi, triangle, 2);
+  const cycles = mergeTree(triangle, 2);
   // No positive-lifetime pair exists here (the only H1 pair has birth=death=2),
   // so the result must be empty.
   assert.strictEqual(cycles.length, 0,
     `expected empty result for zero-persistence pair, got ${cycles.length}`);
-  gudhi.dispose();
+  unload();
 });
 
 test('volume_optimal_cycle - non-finite death is rejected', async () => {
-  const gudhi = await instance();
+  await instance();
   assert.throws(
-    () => singleCycle(gudhi, 
+    () => singleCycle(
       [{ vertices: [0], filtration: 0 }], 2, 0, Number.POSITIVE_INFINITY
     ),
-    /finite|infinite/i
+    { name: 'RangeError', message: 'pair[1] must be finite, got Infinity' }
   );
-  gudhi.dispose();
+  unload();
 });
 
 test('volume_optimal_cycle - empty single-query throws', async () => {
-  const gudhi = await instance();
+  await instance();
   assert.throws(
-    () => singleCycle(gudhi, [], 2, 0, 1),
-    /empty/i
+    () => singleCycle([], 2, 0, 1),
+    { name: 'RangeError', message: 'complex must hold at least one simplex to find the cycle of a pair' }
   );
-  gudhi.dispose();
+  unload();
 });
 
 /* ------------------------------------------------------------------ *
@@ -120,7 +117,7 @@ test('volume_optimal_cycle - empty single-query throws', async () => {
  * ------------------------------------------------------------------ */
 
 test('volume_optimal_cycle - fixture pair count matches WASM output', async () => {
-  const gudhi = await instance();
+  await instance();
   const fixturesDir = process.env.TDA_HOMCLOUD_ORACLE_DIR || join(__dirname, 'fixtures', 'homcloud_volume_optimal');
   for (const file of [
     'triangle_cavity_r2.json',
@@ -135,7 +132,7 @@ test('volume_optimal_cycle - fixture pair count matches WASM output', async () =
     const simplices = fix.filtration.simplices || fix.filtration.simplices || fix.simplices;
     assert.ok(simplices && simplices.length > 0, `fixture ${file} has simplices`);
 
-    const ours = mergeTree(gudhi, simplices, fix.ambient_dim || 2);
+    const ours = mergeTree(simplices, fix.ambient_dim || 2);
     const found = ours.filter((r) => r.found);
     assert.strictEqual(
       found.length,
@@ -154,7 +151,7 @@ test('volume_optimal_cycle - fixture pair count matches WASM output', async () =
         `fixture ${file}: missing pair birth=${expected.birth} death=${expected.death}`
       );
       assert.strictEqual(
-        hit.dimension,
+        hit.dim,
         expected.degree,
         `fixture ${file}: dimension mismatch`
       );
@@ -165,7 +162,7 @@ test('volume_optimal_cycle - fixture pair count matches WASM output', async () =
       );
     }
   }
-  gudhi.dispose();
+  unload();
 });
 
 /* ------------------------------------------------------------------ *
@@ -173,28 +170,27 @@ test('volume_optimal_cycle - fixture pair count matches WASM output', async () =
  * ------------------------------------------------------------------ */
 
 test('volume_optimal_cycle - alpha complex finite pairs agree with persistence', async () => {
-  const gudhi = await instance();
-  const points = [
-    { x: 0, y: 0, z: 0, weight: 0 },
-    { x: 1, y: 0, z: 0, weight: 0 },
-    { x: 0, y: 1, z: 0, weight: 0 },
-    { x: 0, y: 0, z: 1, weight: 0 },
-  ];
-  const alpha = { simplices: materialize(gudhi.computeWeightedAlphaComplex(points)) };
+  await instance();
+  // unweighted: no weights option
+  const points = { coords: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1), d: 3 };
+  const alpha = { simplices: materialize(alphaComplex(points)) };
   const simplices = alpha.simplices.map((s) => ({
     vertices: s.vertices,
     filtration: s.filtration,
   }));
 
-  const persistence = materialize(gudhi.computePersistence(flatten(simplices), 2))
-    .filter((p) => p.dimension === 2 && p.death !== null && p.death > p.birth);
-  const cycles = mergeTree(gudhi, simplices, 3);
+  const h2 = persistence(flatten(simplices), { coeff: 2 }).pairs[2];
+  const finiteH2 = [];
+  for (let i = 0; i < h2.length; i += 2) {
+    if (h2[i + 1] !== null && h2[i + 1] > h2[i]) finiteH2.push({ birth: h2[i], death: h2[i + 1] });
+  }
+  const cycles = mergeTree(simplices, 3);
 
   assert.strictEqual(
-    cycles.filter((c) => c.found && c.dimension === 2).length,
-    persistence.length,
+    cycles.filter((c) => c.found && c.dim === 2).length,
+    finiteH2.length,
     'alpha complex H2 pair count mismatch'
   );
 
-  gudhi.dispose();
+  unload();
 });

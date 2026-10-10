@@ -1,4 +1,4 @@
-describe('WASM handle lifecycle', () => {
+describe('repeated compute', () => {
   it('keeps exact topology and persistence through repeated recompute and clear cycles', () => {
     cy.visit('/', {
       onBeforeLoad(win) {
@@ -8,8 +8,9 @@ describe('WASM handle lifecycle', () => {
     const counts = () => cy.get('.stats-section > .stats-grid').first().find('.stat-value');
     counts().first().should('have.text', '4');
     cy.get('.persistence-pair').should('have.length', 8).invoke('text').then(expectedPairs => {
-      // This runs the real generated loader/binary, including persistence on the
-      // same result vector that the UI reads and subsequently releases.
+      // This runs the real package and binary: every preset change calls
+      // alphaPersistence again on the one loaded module, and the tetrahedron's
+      // counts and pairs must come back identical each time.
       for (let cycle = 0; cycle < 8; cycle++) {
         cy.contains('button', 'Cube').click();
         counts().first().should('have.text', '8');

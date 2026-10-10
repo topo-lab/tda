@@ -1,5 +1,9 @@
 //! Flag complexes by clique enumeration over a sorted neighbour graph.
 //!
+//! The graph and the blocks number the vertices backwards (vertex `p` of `n`
+//! is ordinal `n - 1 - p`; see `mod.rs`), so that a row of decreasing
+//! ordinals is the increasing vertex list; below, "vertex" is an ordinal.
+//!
 //! The graph keeps, for every vertex `u`, its neighbours `v < u` in
 //! increasing order with the edge value. Cliques are enumerated by their
 //! largest vertex `u` (increasing), then by their next largest vertex
@@ -25,7 +29,7 @@
 //! cliques are counted first, and a complex above the limit is refused
 //! without being built.
 
-use super::{alloc, too_many, with_capacity, Block, Complex, MAX_DIMENSION, MAX_SIMPLICES};
+use super::{alloc, too_many, with_capacity, Block, Complex, Ids, MAX_DIMENSION, MAX_SIMPLICES};
 use crate::rips::graph::{euclidean, grid_pairs, point};
 use crate::Error;
 
@@ -322,7 +326,11 @@ fn build(g: LowerGraph, max_dim: usize) -> Result<Complex, Error> {
         blk.ranks.shrink_to_fit();
         blk.index_first(g.n)?;
     }
-    Ok(Complex::from_blocks(None, Some(g.table), blocks))
+    Ok(Complex::from_blocks(
+        Ids::Reversed(g.n),
+        Some(g.table),
+        blocks,
+    ))
 }
 
 fn check_threshold(threshold: f64) -> Result<(), Error> {
@@ -380,7 +388,8 @@ impl Complex {
                     if edges.len() >= MAX_SIMPLICES {
                         overflow.set(true);
                     } else {
-                        edges.push((u as u32, v as u32, d));
+                        // Ordinals: n - 1 - v > n - 1 - u.
+                        edges.push(((n - 1 - v) as u32, (n - 1 - u) as u32, d));
                     }
                 }
             };
@@ -438,7 +447,7 @@ impl Complex {
                     if edges.len() >= MAX_SIMPLICES {
                         return Err(too_many("the Rips complex", edges.len() + n));
                     }
-                    edges.push((u as u32, v as u32, d));
+                    edges.push(((n - 1 - v) as u32, (n - 1 - u) as u32, d));
                 }
             }
         }
@@ -469,7 +478,9 @@ impl Complex {
                 )));
             }
             if max_dim >= 1 {
-                lower.push(if a > b { (a, b, w) } else { (b, a, w) });
+                // Ordinals: n - 1 - min(a, b) > n - 1 - max(a, b).
+                let (hi, lo) = (a.max(b), a.min(b));
+                lower.push(((n - 1) as u32 - lo, (n - 1) as u32 - hi, w));
             }
         }
         build(LowerGraph::from_edges(n, &lower)?, max_dim)

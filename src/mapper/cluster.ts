@@ -93,13 +93,14 @@ export function thresholdComponents(epsilon: number): Clusterer {
  */
 export function makeClusterer(options: MapperClusterOptions): ResolvedClusterer {
   if (options === null || typeof options !== 'object') {
-    throw new Error('cluster must be an object with a method field');
+    throw new TypeError('cluster must be an object with a method field');
   }
   switch (options.method) {
     case 'threshold_components': {
       const epsilon = options.epsilon;
-      if (typeof epsilon !== 'number' || !Number.isFinite(epsilon) || epsilon <= 0) {
-        throw new Error(`epsilon must be a positive finite number, got ${epsilon}`);
+      if (typeof epsilon !== 'number') throw new TypeError(`cluster.epsilon must be a number, got ${typeof epsilon}`);
+      if (!Number.isFinite(epsilon) || epsilon <= 0) {
+        throw new RangeError(`cluster.epsilon must be a positive finite number, got ${epsilon}`);
       }
       return {
         method: 'threshold_components',
@@ -109,8 +110,8 @@ export function makeClusterer(options: MapperClusterOptions): ResolvedClusterer 
     }
     default: {
       const method = (options as { method?: unknown }).method;
-      throw new Error(
-        `Unknown cluster method ${JSON.stringify(method)}; expected 'threshold_components'`
+      throw new RangeError(
+        `cluster.method must be "threshold_components", got ${JSON.stringify(method)}`
       );
     }
   }

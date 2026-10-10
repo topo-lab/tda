@@ -1,18 +1,16 @@
-import { before, after, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GudhiPersistentCohomology, materialize } from '../dist/index.js';
+import { load, kFoldCoverComplex, materialize, pointCloud } from '@topolab/tda-wasm';
 const fixture=JSON.parse(readFileSync(process.env.TDA_KFOLD_ORACLE_FILE || new URL('./fixtures/python_kfold_live.json',import.meta.url),'utf8'));
-let engine;
-before(async()=>{engine=new GudhiPersistentCohomology();await engine.initialize();});
-after(()=>engine.dispose());
+await load();
 function key(vertices) {
   const intersection=vertices[0].filter(v=>vertices.every(s=>s.includes(v)));
   const union=[...new Set(vertices.flat())].sort((a,b)=>a-b);
   return JSON.stringify([intersection.sort((a,b)=>a-b),union.filter(v=>!intersection.includes(v))]);
 }
 fixture.cases.forEach((c,i)=>test(`fresh rhomboidtiling mosaic cells k=${c.k} #${i}`,()=>{
-  const result=engine.computeKFoldCoverComplex(c.points.flat(),c.k,c.cutoff);
+  const result=kFoldCoverComplex(pointCloud(c.points),{k:c.k,maxSquaredRadius:c.cutoff});
   const expected=new Map(c.cells.map(cell=>[key(cell.vertices),cell.filtration]));
   const represented=new Set();
   for(const simplex of materialize(result)) {

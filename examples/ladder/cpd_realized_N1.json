@@ -2,7 +2,7 @@
   "schema": "topoLab.cpd.v1",
   "title": "Connected persistence diagram of a filtration whose H_1 is the non-interval N1 of CL(4)",
   "synthetic": false,
-  "provenance": "Computed, not drawn: a 349-simplex 2-complex built so that its H_1 is N1 (the representative in cl4_courses.json; loops for basis vectors, discs for relations), H_1 over GF(5) by tda-wasm/ladder. The filtration is constructed, not measured from data.",
+  "provenance": "Computed, not drawn: a 349-simplex 2-complex built so that its H_1 is N1 (the representative in cl4_courses.json; loops for basis vectors, discs for relations), H_1 over GF(5) by @topolab/tda-wasm/ladder. The filtration is constructed, not measured from data.",
   "generator": "examples/ladder/realized_n1_cpd.mjs (examples/ladder/cpd_realized_N1.json)",
   "todo": "",
   "citation": "Hiraoka, Nakashima, Obayashi, Xu, \"Refinement of Interval Approximations for Fully Commutative Quivers\", arXiv:2310.03649: Definition 3.16 (ξ-compressed multiplicity), Example 3.14 and Remark 4.9 (source-sink assignment ξss), Definition 3.25 and Remark 3.26 (interval approximation by Möbius inversion), Definition 4.5 (δ̃), Definition 4.7 (connected persistence diagram), Proposition 4.6 (rows are the row diagrams), Proposition 6.2 (a negative multiplicity witnesses a non-interval summand), (4.2).",

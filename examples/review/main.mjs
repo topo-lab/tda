@@ -1,14 +1,17 @@
 /**
- * Review page orchestration: load datasets, initialize the WASM wrapper once,
+ * Review page orchestration: load datasets, load the WASM module once,
  * precompute every complex + its persistence ONCE, then drive all panels from
  * one shared t slider. Slider moves only re-filter precomputed simplices —
  * nothing is recomputed per tick.
+ *
+ * `@topolab/tda-wasm` resolves through the import map in index.html to the
+ * built package (dist/index.js); load() fetches dist/tda.wasm next to it.
  */
 
-import { GudhiPersistentCohomology, materialize, flatten } from '../../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
 import { PANELS, DATASET_ORDER, CHIP_TEXT } from './panels.mjs';
 import { sortedFiniteSimplices, displayMaxFiltration } from './lib/filtration.mjs';
-import { barcodeLayout, cursorX } from './lib/barcode.mjs';
+import { barcodeLayout, cursorX, diagramPairs } from './lib/barcode.mjs';
 import { createSvgPanel } from './render2d.mjs';
 import { createCanvasPanel } from './render3d.mjs';
 
@@ -93,11 +96,11 @@ function buildBarcode(pairs, dims, displayMax) {
 
 /**
  * The list with every face lowered to the smallest value among its cofaces.
- * computePersistence takes monotone complexes only, and the Čech builders can
- * emit a face one ulp above a coface where the input's ties are not exact in
- * double precision; this is the lowering computeCechPipeline applies to the
- * full Čech complex (points in dimension 4 and up; below, it computes on the
- * Delaunay–Čech complex) and the old computePersistence applied to every list.
+ * persistence() takes monotone complexes only, and the Čech builders can emit
+ * a face one ulp above a coface where the input's ties are not exact in double
+ * precision; this is the lowering cechPersistence applies to the full Čech
+ * complex (points in dimension 4 and up; below, it computes on the
+ * Delaunay–Čech complex).
  */
 function lowerToCofaceMinimum(simplices) {
   const key = (vs) => [...vs].sort((a, b) => a - b).join(',');
@@ -139,7 +142,7 @@ function buildPanel(spec, computed, persistence) {
 
   // Slider range: this panel's own [0, max finite filtration] (with the
   // documented near-degenerate-alpha guard in displayMaxFiltration).
-  const sorted = sortedFiniteSimplices(computed.result.simplices);
+  const sorted = sortedFiniteSimplices(computed.simplices);
   const displayMax = displayMaxFiltration(sorted, persistence.pairs);
   section.dataset.displayMax = String(displayMax);
 
@@ -202,9 +205,8 @@ async function boot() {
     }),
   );
 
-  say('initializing WASM module...');
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
+  say('loading WASM module...');
+  await tda.load();
 
   const grid = document.getElementById('grid');
   const panels = [];
@@ -221,14 +223,14 @@ async function boot() {
     for (const spec of PANELS.filter((p) => p.dataset === dsName)) {
       say(`computing ${spec.id}...`);
       // Precompute complex + persistence once; slider moves never recompute.
-      const computed = spec.build(gudhi, ds);
-      // Builders return typed arrays (the Čech ones still return objects); the
-      // panels read { vertices, filtration } objects.
-      if (!computed.result.simplices) computed.result.simplices = materialize(computed.result);
-      const finite = computed.result.simplices.filter((s) => Number.isFinite(s.filtration));
-      const persistence = {
-        pairs: materialize(gudhi.computePersistence(flatten(lowerToCofaceMinimum(finite)))),
-      };
+      const computed = spec.build(tda, ds);
+      // Builders return typed arrays; the panels read { vertices, filtration }
+      // objects.
+      computed.simplices = tda.materialize(computed.result);
+      const finite = computed.simplices.filter((s) => Number.isFinite(s.filtration));
+      const diagram = tda.persistence(tda.flatten(lowerToCofaceMinimum(finite), computed.result.scale));
+      // The barcode reads { dimension, birth, death } objects.
+      const persistence = { pairs: diagramPairs(diagram) };
       const panel = buildPanel(spec, computed, persistence);
       cells.appendChild(panel.section);
       panels.push(panel);

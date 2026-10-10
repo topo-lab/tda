@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Interactive demo of GUDHI weighted alpha complex computation in WebAssembly" />
-    <title>GUDHI WASM Alpha Complex Demo</title>
+    <meta name="description" content="The weighted alpha complex of five points, computed by @topolab/tda-wasm in WebAssembly" />
+    <title>Weighted Alpha Complex · tda-wasm</title>
     <style>
       :root {
         --bg-primary: #0f172a;
@@ -172,8 +172,8 @@
   <body>
     <div class="container">
       <header>
-        <h1>GUDHI WASM Alpha Complex</h1>
-        <p class="subtitle">Topological Data Analysis in Your Browser</p>
+        <h1>Weighted Alpha Complex</h1>
+        <p class="subtitle">@topolab/tda-wasm in a browser page</p>
       </header>
 
       <div class="card">
@@ -186,13 +186,14 @@
       <div class="card">
         <h2>About This Demo</h2>
         <p style="color: var(--text-secondary); margin-bottom: 1rem;">
-          This demo computes a weighted alpha complex from 3D points using GUDHI (Geometry Understanding in Higher Dimensions)
-          compiled to WebAssembly. The alpha complex is a fundamental structure in topological data analysis.
+          This page loads <code>@topolab/tda-wasm</code> from <code>../../dist</code> and computes the weighted alpha
+          complex of five 3D points with <code>alphaComplex</code>. Filtration values are squared radii; a vertex
+          enters at minus its weight.
         </p>
         <div class="info-grid">
           <div class="info-item">
             <h3>Technology</h3>
-            <p>GUDHI + Emscripten</p>
+            <p>C++ compiled to WebAssembly with Emscripten</p>
           </div>
           <div class="info-item">
             <h3>Algorithm</h3>
@@ -211,8 +212,8 @@
 
       <footer>
         <p>
-          Built with <a href="https://gudhi.inria.fr/" target="_blank" rel="noopener">GUDHI</a> and
-          <a href="https://emscripten.org/" target="_blank" rel="noopener">Emscripten</a>
+          Built with <a href="https://emscripten.org/" target="_blank" rel="noopener">Emscripten</a> and
+          <a href="https://github.com/BrunoLevy/geogram.psm.Delaunay" target="_blank" rel="noopener">Geogram's Delaunay PSM</a>
         </p>
       </footer>
     </div>

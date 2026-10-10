@@ -102,41 +102,48 @@ field and in order (`test/native/test_volume_optimal_fast.cpp` against the
 frozen copy in `test/native/volume_optimal_reference.hpp`;
 `test/witness_voc.test.mjs` against a recording of the old build).
 
-### WASM / TypeScript (`GudhiPersistentCohomology`)
+### TypeScript (`@topolab/tda-wasm`)
 
 ```ts
-computeVolumeOptimalCycle(
-  complex: ComplexLike, ambientDim: number,
-  birth: number, death: number
-): VolumeOptimalCycles;          // one result: the pair, or the target with found[0] = 0
+import * as tda from '@topolab/tda-wasm';
+await tda.load();
 
-computeVolumeOptimalCyclesMergeTree(
-  complex: ComplexLike, ambientDim: number
-): VolumeOptimalCycles;          // every finite pair, by (birth, death)
+tda.volumeOptimalCycles(
+  complex: ComplexLike, { dim: number, pair?: [birth, death] }
+): VolumeOptimalCycles;   // with pair: one result, the pair or the target with found[0] = 0;
+                          // without: every finite pair, by (birth, death)
 
-materialize(cycles): VolumeOptimalCycleResult[];
+tda.materialize(cycles): VolumeOptimalCycle[];
 ```
 
+`dim` is the homology dimension `n − 1` of a triangulation of a convex
+domain in \(\mathbb{R}^n\) (the C++ functions above take `ambient_dim = dim + 1`).
 The complex is typed arrays, `{ vertices, offsets, filtrations }`: a builder's
 result goes in as it is, for example
-`computeVolumeOptimalCyclesMergeTree(gudhi.computeWeightedAlphaComplex(points), 3)`,
-and `flatten()` turns a `Simplex[]` into one (vertex ids must be integers that
-fit an `int`). The complex crosses into wasm as one copy per array, and the
-results come back as typed arrays, `VolumeOptimalCycles`: `dimension` (n − 1),
-`births`, `deaths`, `found`, and per result `r` the volume n-simplices in rows
-`volumeOffsets[r] .. volumeOffsets[r + 1]` of `volumeVertices` (n + 1 ids a
-row), the boundary (n−1)-simplices in rows `boundaryOffsets[r] ..
-boundaryOffsets[r + 1]` of `boundaryVertices` (n ids a row), and the cycle's
-distinct vertices `cycleVertices[cycleVertexOffsets[r] ..
-cycleVertexOffsets[r + 1]]`. `materialize()` shapes them into
-`VolumeOptimalCycleResult` objects. (Until the integration of the flat API the
-methods also took a `Simplex[]` or anything with `.flat` and returned the
-objects.)
+`tda.volumeOptimalCycles(tda.alphaComplex(points), { dim: 2 })` for the
+cavities of a 3D alpha complex, and `flatten()` turns a `Simplex[]` into one
+(vertex ids must be integers that fit an `int`). The complex crosses into
+wasm as one copy per array, and the results come back as typed arrays,
+`VolumeOptimalCycles`: `dim` (n − 1), `births`, `deaths`, `found`, and per
+result `r` the volume n-simplices in rows `volumeOffsets[r] ..
+volumeOffsets[r + 1]` of `volumeVertices` (n + 1 ids a row), the boundary
+(n−1)-simplices in rows `boundaryOffsets[r] .. boundaryOffsets[r + 1]` of
+`boundaryVertices` (n ids a row), and the cycle's distinct vertices
+`cycleVertices[cycleVertexOffsets[r] .. cycleVertexOffsets[r + 1]]`.
+`materialize()` shapes them into `VolumeOptimalCycle` objects (`dim`,
+`birth`, `death`, `cycleVertices`, `cycleSimplices`, `volumeSimplices`,
+`found`). A `pair` must be finite (a `RangeError` otherwise). (Until the
+integration of the flat API the methods also took a `Simplex[]` or anything
+with `.flat` and returned the objects. Until 0.3.0 the one-pair and
+every-pair calls were two methods that took `ambientDim = dim + 1`, and the
+result and its objects named the dimension `dimension` and carried
+`method: "merge_tree"`.)
 
-`computePersistence` returns only `(dimension, birth, death)` (a Float64Array). Birth/death **simplex handles** are available
-separately via the existing `getPersistentPairs` binding when needed; the
-merge-tree path does not require them because Algorithm 3 recovers pairs from
-the filtration alone.
+`persistence` returns the pairs of each dimension as values only
+(`pairs[k] = [birth, death, …]`). The birth and death simplices are not part
+of the public API; the module's `getPersistentPairs` binding, an internal
+hook the oracle tests use, gives them. The merge-tree path does not require
+them because Algorithm 3 recovers pairs from the filtration alone.
 
 Vertex indices from `cycleVertices` can later fill optional `representative`
 fields in a filtration-record schema; that schema is out of scope for this MVP.
@@ -147,7 +154,7 @@ fields in a filtration-record schema; that schema is out of scope for this MVP.
 |------|--------|
 | Merge-tree / Alexander duality for \(D_{n-1}\) in \(\mathbb{R}^n\) | **Implemented** |
 | Cycle vertex list + volume \(n\)-simplices + cycle \((n-1)\)-simplices | **Implemented** |
-| WASM + TS wrappers + native/Node tests | **Implemented** |
+| WASM + TypeScript function + native/Node tests | **Implemented** |
 | General-\(q\) \(\ell^1\) LP volume-optimal cycles (Obayashi §4) | **Deferred** (no GPL solver; in-house LP not shipped) |
 | Stable volumes (arXiv:2109.11711) | **Deferred** (stub / docs only) |
 | Explorer UI wiring | **Out of scope** |
@@ -228,4 +235,4 @@ non-Gabriel face takes its coface's value. On the engine's own 150-point
 H2 pair; the merge tree returns one volume-optimal cycle for it, whose optimal
 volume is 400 of those 507 tetrahedra and whose cycle is 296 triangles.
 `test/volume_optimal.test.mjs` pins the returned pairs against
-`computePersistence` on the same filtration, so this cannot drift.
+`persistence` on the same filtration, so this cannot drift.

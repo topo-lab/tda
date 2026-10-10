@@ -26,15 +26,14 @@ export function evaluateLens(
   filter: MapperFilterOptions
 ): EvaluatedLens {
   if (filter === null || typeof filter !== 'object') {
-    throw new Error('filter must be an object with a method field');
+    throw new TypeError('filter must be an object with a method field');
   }
   switch (filter.method) {
     case 'coordinate': {
       const axis = filter.axis;
+      if (typeof axis !== 'number') throw new TypeError(`filter.axis must be a number, got ${typeof axis}`);
       if (!Number.isInteger(axis) || axis < 0 || axis >= dimension) {
-        throw new Error(
-          `Filter axis must be an integer in [0, ${dimension}), got ${axis}`
-        );
+        throw new RangeError(`filter.axis must be an integer from 0 to ${dimension - 1}, got ${axis}`);
       }
       const values = new Array<number>(numPoints);
       for (let p = 0; p < numPoints; p++) {
@@ -45,25 +44,24 @@ export function evaluateLens(
     case 'user': {
       const supplied = filter.values;
       if (supplied === null || typeof supplied !== 'object' || typeof supplied.length !== 'number') {
-        throw new Error('Filter values must be an array-like of numbers');
+        throw new TypeError('filter.values must be an array of numbers');
       }
       if (supplied.length !== numPoints) {
-        throw new Error(
-          `Filter values length (${supplied.length}) must equal the number of points (${numPoints})`
+        throw new RangeError(
+          `filter.values must have one value per point (${numPoints}), got length ${supplied.length}`
         );
       }
       const values = new Array<number>(numPoints);
       for (let p = 0; p < numPoints; p++) {
         const v = supplied[p];
-        if (typeof v !== 'number' || !Number.isFinite(v)) {
-          throw new Error('All filter values must be finite numbers');
-        }
+        if (typeof v !== 'number') throw new TypeError(`filter.values[${p}] must be a number, got ${typeof v}`);
+        if (!Number.isFinite(v)) throw new RangeError(`filter.values[${p}] must be finite, got ${v}`);
         values[p] = v;
       }
       const params: Record<string, unknown> = {};
       if (filter.name !== undefined) {
         if (typeof filter.name !== 'string') {
-          throw new Error(`Filter name must be a string when given, got ${String(filter.name)}`);
+          throw new TypeError(`filter.name must be a string when given, got ${String(filter.name)}`);
         }
         params.name = filter.name;
       }
@@ -71,8 +69,8 @@ export function evaluateLens(
     }
     default: {
       const method = (filter as { method?: unknown }).method;
-      throw new Error(
-        `Unknown filter method ${JSON.stringify(method)}; expected 'coordinate' or 'user'`
+      throw new RangeError(
+        `filter.method must be "coordinate" or "user", got ${JSON.stringify(method)}`
       );
     }
   }

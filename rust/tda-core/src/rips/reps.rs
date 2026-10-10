@@ -70,7 +70,8 @@ fn entry_limit<F: Field>() -> usize {
 fn too_large(d: usize, what: &str) -> Error {
     Error::TooLarge(format!(
         "the {what} of dimension {d} outgrew {} MiB: representatives are computed without the edge collapse; \
-         use a threshold below the enclosing radius, or fewer points (computeRipsPersistence gives the diagram alone)",
+         use a maxEdgeLength below the enclosing radius, or fewer points (ripsPersistence without \
+         representatives gives the diagram alone)",
         WORKING_BYTES >> 20
     ))
 }

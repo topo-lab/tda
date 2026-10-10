@@ -22,7 +22,7 @@
 //      the listed simplices containing them; unsorted, repeated vertices,
 //      duplicates, negative and large ids ...................... random lists
 //  T5  zero-length pairs kept, or a pair at +Infinity mishandled ... infinite values
-//  T6  fields: Z/2, Z/3, Z/5, Z/7, Z/11, Z/46337; torsion (RP^2) ........ all
+//  T6  fields: Z/2, Z/3, Z/5, Z/7, Z/11, Z/46337, Z/(2^31 - 1); torsion (RP^2) all
 //  T7  calling twice on one tree (a held complex) gives the same pairs ...... repeat
 //  T8  NaN refused before the tree is sorted (the sort has no order for it) . nan
 //  T9  an empty tree gives no pairs; a vertex-only tree its components .... small
@@ -316,6 +316,18 @@ TEST(rp2_torsion_and_disjoint_components) {
       const auto cx = filtered_complex_of(b);
       CHECK(same_pairs(tdageom::persistence_diagram(cx, field), want, why));
       CHECK(same_pairs(tdageom::persistence_diagram_cohomology(cx, field), want, why));
+    }
+    // The largest field, 2^31 - 1, past GUDHI's limit: the torsion of RP^2 is
+    // 2-torsion only, so every odd prime gives GUDHI's Z/3 diagram.
+    {
+      ST a = tree_of(list);
+      ST b = tree_of(list);
+      std::string why;
+      const auto want = gudhi_pairs(a, 3);
+      const auto cx = filtered_complex_of(b);
+      CHECK(same_pairs(tdageom::persistence_diagram(cx, 2147483647), want, why));
+      CHECK(same_pairs(tdageom::persistence_diagram_cohomology(cx, 2147483647), want, why));
+      CHECK(same_pairs(tdageom::persistence_diagram_auto(cx, 2147483647), want, why));
     }
   }
 }

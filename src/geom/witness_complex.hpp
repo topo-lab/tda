@@ -6,7 +6,7 @@
 //     every l in s and every l' in L \ s (V. de Silva and G. Carlsson,
 //     "Topological estimation using witness complexes", Symposium on
 //     Point-Based Graphics 2004).
-//   * Relaxed by a >= 0 (the package's maxAlphaSquare, a squared length):
+//   * Relaxed by a >= 0 (the package's maxSquaredRelaxation, a squared length):
 //     s is a-witnessed by w when d(w, l) <= d(w, l') + a for every l in s and
 //     every l' in L \ s (the relaxed witness of J.-D. Boissonnat, L. J. Guibas
 //     and S. Y. Oudot, "Manifold reconstruction in arbitrary dimensions using
@@ -14,8 +14,8 @@
 //     distances).
 //   * The complex at a holds every simplex that is a-witnessed and whose faces
 //     all are; the filtration value of s is the smallest a at which s is in
-//     it. The output is the complex at maxAlphaSquare, up to
-//     maxSimplexDimension, with those values.
+//     it. The output is the complex at maxSquaredRelaxation, up to
+//     maxSimplexDim, with those values.
 //
 // Value of one simplex. For one witness w write D = max over l in s of
 // d(w, l) and m = min over l' in L \ s of d(w, l'). w a-witnesses s exactly
@@ -25,7 +25,7 @@
 // the second term because a simplex enters no earlier than its faces; it is
 // computed dimension by dimension, every facet's value final before its
 // cofaces are reached. Over the witnesses whose relaxation allows s at all
-// (D - maxAlphaSquare <= m, tested in that form; a NaN maxAlphaSquare allows
+// (D - maxSquaredRelaxation <= m, tested in that form; a NaN maxSquaredRelaxation allows
 // nothing).
 //
 // Enumeration. Order w's landmarks by (d(w, l), landmark id): positions 0, 1,

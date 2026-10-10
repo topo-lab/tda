@@ -1,10 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import type {
-  SimplexData,
-  PersistencePair,
-  GudhiAlphaModule,
-} from '../alpha_wasm';
-import wasmUrl from '../../../dist/persistent_cohomology.wasm?url';
+import { load, alphaPersistence, materialize } from '@topolab/tda-wasm';
+import type { Diagram, Simplex } from '@topolab/tda-wasm';
 
 interface Point3D {
   x: number;
@@ -13,8 +9,15 @@ interface Point3D {
   weight: number;
 }
 
+/** One interval of the diagram, for the list in the persistence panel. */
+export interface PersistencePair {
+  dim: number;
+  birth: number;
+  death: number;
+}
+
 interface UseAlphaComplexResult {
-  simplices: SimplexData[];
+  simplices: Simplex[];
   persistence: PersistencePair[];
   isLoading: boolean;
   error: string | null;
@@ -32,51 +35,43 @@ interface UseAlphaComplexResult {
   };
 }
 
+/** The diagram's pairs as one list, H0 first, in the diagram's order within a dimension. */
+function pairsOf(diagram: Diagram): PersistencePair[] {
+  const pairs: PersistencePair[] = [];
+  diagram.pairs.forEach((p, dim) => {
+    for (let i = 0; i < p.length; i += 2) pairs.push({ dim, birth: p[i], death: p[i + 1] });
+  });
+  return pairs;
+}
+
 export function useAlphaComplex(points: Point3D[]): UseAlphaComplexResult {
   const [computedPoints, setComputedPoints] = useState<Point3D[] | null>(null);
-  const [module, setModule] = useState<GudhiAlphaModule | null>(null);
-  const [simplices, setSimplices] = useState<SimplexData[]>([]);
+  const [ready, setReady] = useState(false);
+  const [simplices, setSimplices] = useState<Simplex[]>([]);
   const [persistence, setPersistence] = useState<PersistencePair[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Load WASM module on mount
+  // Load the module on mount. load() reads tda.wasm next to the package's code;
+  // Vite serves that file in development and emits it as an asset in a build.
   useEffect(() => {
     let mounted = true;
 
-    async function loadModule() {
-      try {
-        // The generated loader and URL-imported binary must come from the same build.
-        const createModule = (
-          await import('../../../dist/persistent_cohomology.mjs')
-        ).default;
-
-        const wasmModule = await createModule({
-          locateFile: (path: string) => {
-            // Resolve only the binary; a dynamic URL glob also imports declarations.
-            return path.endsWith('.wasm') ? wasmUrl : path;
-          },
-          onRuntimeInitialized: () => {
-            console.log('✓ GUDHI WASM module initialized');
-          },
-        });
-
+    load().then(
+      () => {
         if (mounted) {
-          setModule(wasmModule);
+          setReady(true);
           setIsLoading(false);
         }
-      } catch (err) {
-        console.error('Failed to load WASM module:', err);
+      },
+      (err: unknown) => {
+        console.error('Failed to load the WebAssembly module:', err);
         if (mounted) {
-          setError(
-            err instanceof Error ? err.message : 'Failed to load WASM module'
-          );
+          setError(err instanceof Error ? err.message : 'Failed to load the WebAssembly module');
           setIsLoading(false);
         }
       }
-    }
-
-    loadModule();
+    );
 
     return () => {
       mounted = false;
@@ -85,9 +80,9 @@ export function useAlphaComplex(points: Point3D[]): UseAlphaComplexResult {
 
   const computeComplex = useCallback(
     (points: Point3D[]) => {
-      // The caller's effect runs on mount, before the module resolves, and again once
-      // `module` changes this callback. A load failure is reported by the loader itself.
-      if (!module) return;
+      // The caller's effect runs on mount, before the module is loaded, and again once
+      // `ready` changes this callback. A load failure is reported by the loader itself.
+      if (!ready) return;
 
       setComputedPoints(points);
       if (points.length === 0) {
@@ -98,90 +93,25 @@ export function useAlphaComplex(points: Point3D[]): UseAlphaComplexResult {
       }
 
       try {
-        // Convert points to Emscripten VectorDouble
-        const coordsVector = new module.VectorDouble();
-        try {
-          for (const point of points) {
-            coordsVector.push_back(point.x);
-            coordsVector.push_back(point.y);
-            coordsVector.push_back(point.z);
-            coordsVector.push_back(point.weight);
-          }
-
-          console.log(`Computing alpha complex for ${points.length} points...`);
-          const resultVector =
-            module.computeWeightedAlphaComplex3D(coordsVector);
-
-          try {
-            // Convert owned Embind handles to JavaScript data before releasing them.
-            const result: SimplexData[] = [];
-            for (let i = 0; i < resultVector.size(); i++) {
-              const simplex = resultVector.get(i);
-              try {
-                const vertexVector = simplex.vertices;
-                try {
-                  const vertices: number[] = [];
-                  for (let j = 0; j < vertexVector.size(); j++) {
-                    vertices.push(vertexVector.get(j));
-                  }
-                  result.push({
-                    vertices,
-                    filtration: simplex.filtration,
-                  });
-                } finally {
-                  vertexVector.delete();
-                }
-              } finally {
-                simplex.delete();
-              }
-            }
-
-            setSimplices(result);
-            console.log(`✓ Computed ${result.length} simplices`);
-
-            // Now compute persistence
-            if (result.length > 0) {
-              try {
-                // Reuse the original vector; rebuilding it creates needless owned copies.
-                const pairsVector = module.computePersistence(resultVector, 2);
-                try {
-                  const pairs: PersistencePair[] = [];
-                  for (let i = 0; i < pairsVector.size(); i++) {
-                    const pair = pairsVector.get(i);
-                    pairs.push({
-                      dimension: pair.dimension,
-                      birth: pair.birth,
-                      death: pair.death,
-                    });
-                  }
-                  setPersistence(pairs);
-                  console.log(`✓ Computed ${pairs.length} persistence pairs`);
-                } finally {
-                  pairsVector.delete();
-                }
-              } catch (persErr) {
-                console.warn('Could not compute persistence:', persErr);
-                setPersistence([]);
-              }
-            } else {
-              setPersistence([]);
-            }
-
-            setError(null);
-          } finally {
-            resultVector.delete();
-          }
-        } finally {
-          coordsVector.delete();
-        }
+        const cloud = {
+          coords: Float64Array.from(points.flatMap((p) => [p.x, p.y, p.z])),
+          d: 3,
+        };
+        const weights = Float64Array.from(points, (p) => p.weight);
+        // One call builds the weighted alpha complex and reduces it; `complex: true`
+        // returns the complex with the diagram, for drawing.
+        const diagram = alphaPersistence(cloud, { weights, complex: true });
+        setSimplices(materialize(diagram.complex!));
+        setPersistence(pairsOf(diagram));
+        setError(null);
       } catch (err) {
-        console.error('Error computing alpha complex:', err);
+        console.error('Error computing the alpha complex:', err);
         setError(err instanceof Error ? err.message : 'Computation failed');
         setSimplices([]);
         setPersistence([]);
       }
     },
-    [module]
+    [ready]
   );
 
   // A new point set renders before its compute effect. Never index the new
@@ -199,9 +129,9 @@ export function useAlphaComplex(points: Point3D[]): UseAlphaComplexResult {
 
   // Persistence statistics
   const persistenceStats = {
-    h0: currentPersistence.filter((p) => p.dimension === 0).length,
-    h1: currentPersistence.filter((p) => p.dimension === 1).length,
-    h2: currentPersistence.filter((p) => p.dimension === 2).length,
+    h0: currentPersistence.filter((p) => p.dim === 0).length,
+    h1: currentPersistence.filter((p) => p.dim === 1).length,
+    h2: currentPersistence.filter((p) => p.dim === 2).length,
   };
 
   return {

@@ -1,6 +1,6 @@
 {
-  "name": "tda-wasm",
-  "version": "0.2.0",
+  "name": "@topolab/tda-wasm",
+  "version": "0.3.0",
   "private": true,
   "description": "WebAssembly TDA toolkit: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology (a C++ reducer and a Rust core), zigzag persistence, exact diagram distances and persistence representations. No GUDHI, Boost, Eigen or CGAL header is compiled. Not published to the public package registry.",
   "main": "dist/index.js",
@@ -10,21 +10,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    },
-    "./persistent_cohomology": {
-      "types": "./dist/persistent_cohomology.d.ts",
-      "import": "./dist/persistent_cohomology.js",
-      "default": "./dist/persistent_cohomology.js"
-    },
-    "./persistent_cohomology_types": {
-      "types": "./dist/persistent_cohomology_types.d.ts",
-      "import": "./dist/persistent_cohomology_types.js",
-      "default": "./dist/persistent_cohomology_types.js"
-    },
-    "./types": {
-      "types": "./dist/types.d.ts",
-      "import": "./dist/types.js",
-      "default": "./dist/types.js"
     },
     "./mapper": {
       "types": "./dist/mapper/index.d.ts",
@@ -36,7 +21,8 @@
       "import": "./dist/ladder.js",
       "default": "./dist/ladder.js"
     },
-    "./dist/*": "./dist/*",
+    "./tda.wasm": "./dist/tda.wasm",
+    "./ladder.wasm": "./dist/ladder/tda_ladder_bg.wasm",
     "./package.json": "./package.json"
   },
   "type": "module",
@@ -48,15 +34,13 @@
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
     "prepublishOnly": "npm run build && npm run typecheck && npm test",
-    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md LICENSE THIRD_PARTY_LICENSES.md third_party/geogram_delaunay/LICENSE",
+    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md docs/MIGRATION-0.3.md LICENSE THIRD_PARTY_LICENSES.md third_party/geogram_delaunay/LICENSE",
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
     "review:serve": "node examples/review/serve.mjs",
     "review:e2e": "cypress run",
-    "test": "node --test test/*.test.mjs test/*.test.js",
-    "test:types": "node --test test/types.test.js",
-    "test:wrapper": "node --test test/index.test.js",
+    "test": "node scripts/sync-ot-diagram.mjs --check && node --test test/*.test.mjs",
     "test:persistence": "node --test test/persistence.test.mjs",
     "test:rips": "node --test test/rips.test.mjs",
     "test:ellipsoid": "node --test test/ellipsoid.test.mjs",
@@ -65,7 +49,7 @@
     "test:ladder": "node --test test/ladder.test.mjs",
     "test:ladder:rust": "cd ladder && cargo fmt --all --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && node ../scripts/gen_cl4_data.mjs --check",
     "coverage": "npm run coverage:ts && npm run coverage:cpp",
-    "coverage:ts": "c8 --all --src=src --exclude='node_modules/**' --exclude='test/**' --exclude='dist/persistent_cohomology.mjs' --reporter=text --reporter=json --reporter=json-summary --reports-dir=coverage/ts --temp-directory=coverage/ts/tmp node --test test/*.test.mjs test/*.test.js",
+    "coverage:ts": "c8 --all --src=src --exclude='node_modules/**' --exclude='test/**' --exclude='dist/tda.mjs' --reporter=text --reporter=json --reporter=json-summary --reports-dir=coverage/ts --temp-directory=coverage/ts/tmp node --test test/*.test.mjs",
     "coverage:cpp": "scripts/coverage_cpp.sh",
     "typecheck": "tsc --noEmit",
     "docs": "typedoc",
@@ -90,7 +74,6 @@
     "bottleneck-distance",
     "wasserstein-distance",
     "optimal-transport",
-    "greedy-wasserstein",
     "betti-numbers",
     "persistence-landscapes",
     "persistence-images",
@@ -134,6 +117,7 @@
     "README.md",
     "CHANGELOG.md",
     "docs/NUMERICAL_CONTRACTS.md",
+    "docs/MIGRATION-0.3.md",
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
     "third_party/geogram_delaunay/LICENSE"

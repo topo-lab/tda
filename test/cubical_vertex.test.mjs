@@ -1,52 +1,55 @@
 /**
- * Vertex lower-star (V-filtration) cubical persistence tests.
+ * Vertex lower-star (V-construction) cubical persistence tests:
+ * `cubicalPersistence(image, { construction: 'V' })`.
  *
- * The production implementation is independent C++17 primal/dual union-find.
+ * The production implementation is an independent primal/dual union-find,
+ * in the Rust core since 2026-10-05 (C++17 before).
  * These fixtures pin positive-length barcodes; zero-length pairs are omitted.
+ * Images are `{ values, shape: [height, width] }`, row-major.
  */
-import { before, after, describe, test } from 'node:test';
+import { describe, test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
 
-/** Sorted pair objects; persistence methods return a Float64Array [dimension, birth, death] * m. */
-function sortedPairs(pairs) {
-  return (pairs instanceof Float64Array ? materialize(pairs) : pairs)
-    .map(({ dimension, birth, death }) => ({ dimension, birth, death }))
-    .sort((a, b) =>
-      a.dimension - b.dimension || a.birth - b.birth || a.death - b.death
-    );
+await tda.load();
+
+/** Sorted pair objects `{ dimension, birth, death }`, read off a diagram's per-dimension arrays. */
+function sortedPairs(diagram) {
+  const out = [];
+  diagram.pairs.forEach((pairs, dimension) => {
+    for (let i = 0; i < pairs.length; i += 2) out.push({ dimension, birth: pairs[i], death: pairs[i + 1] });
+  });
+  return out.sort((a, b) =>
+    a.dimension - b.dimension || a.birth - b.birth || a.death - b.death
+  );
 }
 
-describe('computeCubicalPersistenceFromVertices2D', () => {
-  let gudhi;
+/** The V-construction diagram of a row-major width × height image. */
+const vertexPersistence = (values, width, height) =>
+  tda.cubicalPersistence({ values: Float64Array.from(values), shape: [height, width] }, { construction: 'V' });
 
-  before(async () => {
-    gudhi = new GudhiPersistentCohomology();
-    await gudhi.initialize();
-  });
-
-  after(() => gudhi.dispose());
-
+describe("cubicalPersistence, construction 'V'", () => {
   test('a delayed centre creates exactly one H1 interval', () => {
-    const result = gudhi.computeCubicalPersistenceFromVertices2D([
+    const result = vertexPersistence([
       0, 0, 0,
       0, 5, 0,
       0, 0, 0,
     ], 3, 3);
 
-    assert.ok(result instanceof Float64Array, 'pairs come back as a Float64Array');
+    assert.ok(result.pairs.every((p) => p instanceof Float64Array), 'each dimension\'s pairs come back as a Float64Array');
+    assert.strictEqual(result.scale, 'value');
     assert.deepStrictEqual(sortedPairs(result), [
       { dimension: 0, birth: 0, death: Infinity },
       { dimension: 1, birth: 0, death: 5 },
     ]);
     // one pair per dimension, one essential (was result.pairsByDimension / essentialCount)
-    const list = materialize(result);
+    const list = sortedPairs(result);
     assert.deepStrictEqual(list.map((p) => p.dimension).sort(), [0, 1]);
     assert.strictEqual(list.filter((p) => p.death === Infinity).length, 1);
   });
 
   test('axis adjacency does not connect diagonal vertices early', () => {
-    const result = gudhi.computeCubicalPersistenceFromVertices2D([
+    const result = vertexPersistence([
       0, 2,
       2, 1,
     ], 2, 2);
@@ -57,10 +60,12 @@ describe('computeCubicalPersistenceFromVertices2D', () => {
   });
 
   test('two delayed centres preserve H1 multiplicity and non-square layout', () => {
+    // 5 wide, 3 tall: shape [3, 5]; the delayed vertices are (row 1, column 1)
+    // and (row 1, column 3).
     const values = new Float64Array(15);
     values[6] = 3;
     values[8] = 5;
-    const result = gudhi.computeCubicalPersistenceFromVertices2D(values, 5, 3);
+    const result = tda.cubicalPersistence({ values, shape: [3, 5] }, { construction: 'V' });
     assert.deepStrictEqual(sortedPairs(result), [
       { dimension: 0, birth: 0, death: Infinity },
       { dimension: 1, birth: 0, death: 3 },
@@ -68,36 +73,48 @@ describe('computeCubicalPersistenceFromVertices2D', () => {
     ]);
   });
 
-  test('Array and Float64Array inputs produce identical results', () => {
+  test('values must be a Float64Array; equal input gives identical results', () => {
+    // 0.2 accepted an Array as well as a Float64Array; 0.3 takes the
+    // Float64Array only and names the field it refuses.
     const values = [0, 4, 1, 3, 2, 5, 0, 2, 4, 1, 3, 0];
-    const fromArray = gudhi.computeCubicalPersistenceFromVertices2D(values, 4, 3);
-    const fromTyped = gudhi.computeCubicalPersistenceFromVertices2D(
-      Float64Array.from(values), 4, 3
+    assert.throws(
+      () => tda.cubicalPersistence({ values, shape: [3, 4] }, { construction: 'V' }),
+      { name: 'TypeError', message: /^image\.values must be a Float64Array, got an array$/ }
     );
-    assert.deepStrictEqual(fromTyped, fromArray);
+    const first = vertexPersistence(values, 4, 3);
+    const second = tda.cubicalPersistence({ values: Float64Array.from(values), shape: [3, 4] }, { construction: 'V' });
+    assert.deepStrictEqual(second, first);
   });
 
   test('constant plateaus omit all zero-length intervals', () => {
-    const result = gudhi.computeCubicalPersistenceFromVertices2D(
-      new Float64Array(12).fill(7), 4, 3
+    const result = tda.cubicalPersistence(
+      { values: new Float64Array(12).fill(7), shape: [3, 4] }, { construction: 'V' }
     );
-    assert.deepStrictEqual(materialize(result), [
-      { dimension: 0, birth: 7, death: Infinity },
-    ]);
+    // H0 holds the one essential class; every other dimension is empty.
+    assert.deepStrictEqual(result.pairs[0], Float64Array.of(7, Infinity));
+    for (let k = 1; k < result.pairs.length; k++) {
+      assert.strictEqual(result.pairs[k].length, 0, `H${k} must be empty`);
+    }
   });
 
-  test('rejects invalid dimensions, sizes, and values', () => {
+  test('rejects invalid shapes, sizes, and values', () => {
+    const range = (message) => ({ name: 'RangeError', message });
     assert.throws(
-      () => gudhi.computeCubicalPersistenceFromVertices2D([], 0, 1),
-      /positive integer/
+      () => tda.cubicalPersistence({ values: new Float64Array(0), shape: [1, 0] }, { construction: 'V' }),
+      range(/^image\.shape\[1\] must be an integer from 1 to 4294967295, got 0$/)
     );
     assert.throws(
-      () => gudhi.computeCubicalPersistenceFromVertices2D([0], 2, 1),
-      /does not match/
+      () => tda.cubicalPersistence({ values: Float64Array.of(0), shape: [1, 2] }, { construction: 'V' }),
+      range(/^image\.values must have one value per cell of the shape \(2\), got length 1$/)
     );
     assert.throws(
-      () => gudhi.computeCubicalPersistenceFromVertices2D([NaN], 1, 1),
-      /finite/
+      () => tda.cubicalPersistence({ values: Float64Array.of(NaN), shape: [1, 1] }, { construction: 'V' }),
+      range(/^image\.values\[0\] must be finite, got NaN$/)
+    );
+    // The V-construction is 2-D only.
+    assert.throws(
+      () => tda.cubicalPersistence({ values: new Float64Array(8), shape: [2, 2, 2] }, { construction: 'V' }),
+      range(/^construction 'V' takes a 2-D image \(image\.shape of length 2\), got 3 axes$/)
     );
   });
 });

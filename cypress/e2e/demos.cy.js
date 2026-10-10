@@ -121,7 +121,8 @@ describe('standalone browser examples', () => {
 // which would bypass the failure injected here.
 describe('module load failure', () => {
   it('reports a failed module fetch instead of staying on the loading pulse', () => {
-    cy.intercept('**/persistent_cohomology.mjs', { forceNetworkError: true });
+    // The Emscripten glue that dist/load.js imports: without it the package cannot be imported.
+    cy.intercept('**/dist/tda.mjs', { forceNetworkError: true });
     cy.visit('/examples/web/index.html');
     cy.get('#out').should('contain.text', 'Error').and('not.have.class', 'loading')
       .and('have.attr', 'role', 'alert');

@@ -1,11 +1,13 @@
 # Third-Party Licenses
 
-The WebAssembly binary distributed with this package
-(`dist/persistent_cohomology.wasm`) is compiled from this package's own C++
-(`src/persistent_cohomology.cpp`, `src/geom/`), the vendored Geogram Delaunay
-PSM (below) and the Rust crates in `rust/` (this package's own code except the
-network simplex pivot, which is derived from LEMON; see "LEMON" and "Rust
-core" below), with Emscripten's runtime libraries and the Rust standard
+The WebAssembly binary distributed with this package (`dist/tda.wasm`,
+exported as `@topolab/tda-wasm/tda.wasm`) is compiled from this package's own
+C++ (`src/persistent_cohomology.cpp`, `src/geom/`), the vendored Geogram
+Delaunay PSM (below) and the Rust crates in `rust/`: `rust/tda-core` and
+`rust/tda-core-c`, this package's own code, and `rust/ot-diagram`, the
+diagram-distance code of ot-wasm's `ot-core` (Topolab's own) copied verbatim,
+whose network simplex pivot is derived from LEMON (see "LEMON" and "Rust
+core" below); with Emscripten's runtime libraries and the Rust standard
 library. Nothing else is linked or included: no GUDHI, Boost, Eigen or CGAL
 header is compiled (GUDHI and Boost since 2026-10-05; `scripts/build_ph.sh`
 lists every header the preprocessor reaches and stops on any under `gudhi/` or
@@ -37,7 +39,7 @@ unlicensed and was not built — see below.
   a project of Inria.
 - **Source:** https://gudhi.inria.fr/
 - **Shipped code derived from GUDHI:** `src/geom/sampling.hpp` (in the npm
-  package and compiled into `dist/persistent_cohomology.wasm`), whose
+  package and compiled into `dist/tda.wasm`), whose
   `choose_n_farthest_points` is an edited port of GUDHI 3.11.0's
   `include/gudhi/choose_n_farthest_points.h` (Siargey Kachanovich and Marc
   Glisse, "Copyright (C) 2016 Inria"): the same `dist_to_L` and
@@ -78,9 +80,11 @@ unlicensed and was not built — see below.
   its top cells in the IEEE total order). Farthest-point subsampling is the
   edited port above.
   Conventions kept for compatibility are not code: the bitmap numbering of
-  cubical cells, the simplex-tree order of the weighted alpha and
-  Delaunay–Čech output, the coefficient-field limit and messages of
-  `Field_Zp`, and Rips distances summed in GUDHI's operand order.
+  cubical cells and Rips distances summed in GUDHI's operand order. Two more
+  were dropped in 0.3.0: the weighted alpha and Delaunay–Čech complexes are
+  listed in the documented order instead of the simplex tree's, and the
+  coefficient fields go past `Field_Zp`'s limit of 46337 to any prime up to
+  2^31 − 1, refused with this package's own messages.
 - **Development-time use, not distributed:** Python gudhi 3.12.0 in the
   fixture generators, oracle checks and benchmarks (`scripts/`, `benchmarks/`);
   GUDHI 3.11.0's C++ headers in three native tests
@@ -208,37 +212,40 @@ Contact: Bruno Levy
 ```
 
 
-## LEMON — the network simplex pivot of the Rust core (Boost Software License 1.0)
+## LEMON — the network simplex pivot of the diagram distances (Boost Software License 1.0)
 
 Source: LEMON 1.3.1, `lemon/network_simplex.h`, class `NetworkSimplex`
 (<https://lemon.cs.elte.hu/>). The network simplex in
-`rust/tda-core/src/diagram/emd.rs`, behind `computeWassersteinDistance*`, was
-ported from ot-wasm (commit `d7a97ba`, `crates/ot-core/src/emd.rs`), whose
-pivot is a Rust translation of that class. The functions of `NetworkSimplex`
-in `emd.rs` that follow it:
+`rust/ot-diagram/src/emd.rs`, behind `diagramWasserstein`, is a verbatim copy
+of ot-wasm's `crates/ot-core/src/emd.rs` (Topolab's own; commit `24b6ee2`,
+recorded with the SHA-256 of every copied file in
+`rust/ot-diagram/UPSTREAM.json` and checked by
+`scripts/sync-ot-diagram.mjs --check`), whose pivot is a Rust translation of
+parts of that class. The parts of `emd.rs` that follow it, as its header
+lists them:
 
 | `emd.rs` | LEMON 1.3.1 `NetworkSimplex` |
 |---|---|
-| `init` (artificial root, one artificial arc per node, `art_cost`) | the equal-supply branch of `init` (`ART_COST`) |
-| `find_entering_arc`, `find_entering_arc_exact` (scan order, block size `max(√arcs, 10)`, restart at `next_arc`) | `BlockSearchPivotRule::findEnteringArc` |
-| `find_join_node` | `findJoinNode` |
+| `find_entering_arc` (the scan: block size `max(√arcs, 10)`, restart at `next_arc`) | `BlockSearchPivotRule::findEnteringArc` |
+| the walk to `join` in `certify` | `findJoinNode` |
 | `find_leaving_arc` | `findLeavingArc`, specialised to uncapacitated arcs |
-| `change_flow`, `exchange_arcs` | `changeFlow` |
+| `change_flow` (the flow update) | `changeFlow` |
 | `update_tree_structure` | `updateTreeStructure` |
-| `update_potential` | `updatePotential` |
-| `pivot`, `run` | the pivot loop and the feasibility check of `start` |
+| `update_potential` (its double-double branch is new) | `updatePotential` |
 | tree arrays `parent`, `pred`, `pred_dir`, `thread`, `rev_thread`, `succ_num`, `last_succ`, `dirty_revs`; `STATE_TREE`, `STATE_LOWER`, `DIR_UP`, `DIR_DOWN` | `_parent`, `_pred`, `_pred_dir`, `_thread`, `_rev_thread`, `_succ_num`, `_last_succ`, `_dirty_revs`; the same constants |
 
-Not taken from LEMON: the pricing copy of the costs and the row-segment
-minimum of `find_entering_arc`, the qualification rule of
-`find_entering_arc_exact`, `recompute_potentials` and `run_exact`, the
-diagonal-matching start (`init_diagonal`) and the pruned arcs of
-`diagonal_matching`, `check_invariants`, `extract`, and the LP-duality
-certificate `verify`.
+Not taken from LEMON, as `emd.rs` states: the feasible start (no big-M
+artificial costs), the integer masses, the cycle sums that certify pivots,
+the double-double potentials, the full pass, the diagonal matching
+(`init_diagonal`, `diagonal_matching`) and the LP-duality certificate
+`verify`. The other copied files, `rust/ot-diagram/src/persistence.rs`
+(the Wasserstein and bottleneck distances), `emd/assignment.rs` (linear
+assignment, written from Jonker and Volgenant 1987), `util.rs` and
+`error.rs`, take nothing from LEMON.
 
 `emd.rs` is not in the npm package, and the `.wasm` is object code, for which
 BSL-1.0 does not require the notice; the package stays MIT. The notice and
-the licence text are reproduced here anyway, and the crate `tda-core` is
+the licence text are reproduced here anyway, and the crate `ot-diagram` is
 licensed `MIT AND BSL-1.0`.
 
 The notice of `lemon/network_simplex.h`:
@@ -303,7 +310,7 @@ clause of its `CONTRIBUTING.txt`; master `01add51ff64aaf40889483260cc5c3b7d0f2a1
 with a hand back-port of the `tight-representative-cycles` branch,
 `f5452008659775f4d8d7b57b60e3b11349b9bb90`) was compiled into the module for
 the representative-cycle methods. It is gone: the representatives
-(`computeRipsPersistenceWithRepresentatives*`) are computed by the Rust core
+(`ripsPersistence` with `representatives`) are computed by the Rust core
 (see "Rust core" below), which links no Ripser code, so no Ripser file ships
 and its licence text is no longer reproduced. The Rust core's cycles reduce
 past the pivot ("exhaustive reduction"), the idea of that upstream branch,
@@ -415,9 +422,8 @@ licence position is the reason, and recording that is the point.
 
 ## Not vendored: zigzag persistence reference implementations
 
-`computeZigzagPersistence` and `computeFilteredZigzagPersistence`
-(`src/geom/zigzag_fast.hpp`; until 2026-10-05 the opt-in `*Fast` twins of
-GUDHI's engine) implement the FastZigzag conversion, written from the paper
+`zigzagPersistence` (`src/geom/zigzag_fast.hpp`; until 2026-10-05 the
+opt-in `*Fast` twins of GUDHI's engine) implements the FastZigzag conversion, written from the paper
 (Dey–Hou) after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the
 read-back follows its value convention, and no code is copied. Nothing
 below ships in the `.wasm`, is redistributed, or is transcribed into this repo.
@@ -591,25 +597,35 @@ installed or run.
   Only the generated numerical data is committed, and data produced by a
   program is not a derivative work of that program.
 
-## Rust core (linked into `dist/persistent_cohomology.wasm`)
+## Rust core (linked into `dist/tda.wasm`)
 
 - **Own code:** `rust/tda-core` (Rips persistence and its representative
-  cycles and cocycles, cubical persistence, exact diagram distances) and
-  `rust/tda-core-c` (its C ABI for the Emscripten module), part of this
-  package. `tda-core-c` is MIT; `tda-core` is `MIT AND BSL-1.0`, because the
-  network simplex pivot in `rust/tda-core/src/diagram/emd.rs` is derived from
-  LEMON (see "LEMON" above). Neither has runtime dependencies (`tda-core` uses
-  `serde_json` in its tests only). The algorithms are written from the papers
-  cited in the module docs (Bauer's Ripser paper, de Silva–Morozov–
-  Vejdemo-Johansson for the cohomology/homology duality the representative
-  cycles rest on, Boissonnat–Pritam and
-  Glisse–Pritam for edge collapse, union-find with Alexander duality for
-  cubical complexes, Kerber–Morozov–Nigmetov for the bottleneck distance),
-  except that pivot; the diagram distances are ported from ot-wasm
-  (Topolab's own). No code from GPL, LGPL, AGPL or academic-only
-  implementations (PHAT, CubicalRipser, giotto-ph, HomCloud, FZZ) was read or
-  used. GUDHI, POT, Hera, ripser.py and CubicalRipser are used only as
-  black-box test oracles.
+  cycles and cocycles, cubical persistence, the Rips, flag, explicit and
+  cubical complexes) and `rust/tda-core-c` (its C ABI for the Emscripten
+  module, which also calls `ot-diagram`), part of this package, both MIT, with
+  no dependencies beyond each other and `ot-diagram`. The algorithms are
+  written from the papers cited in the module docs (Bauer's Ripser paper, de
+  Silva–Morozov–Vejdemo-Johansson for the cohomology/homology duality the
+  representative cycles rest on, Boissonnat–Pritam and Glisse–Pritam for edge
+  collapse, union-find with Alexander duality for cubical complexes).
+- **`rust/ot-diagram`:** the exact Wasserstein and bottleneck distances of
+  `diagramWasserstein` and `diagramBottleneck`. Every file but `lib.rs` is a
+  verbatim copy of ot-wasm's `crates/ot-core/src/` (`persistence.rs`,
+  `emd.rs`, `emd/assignment.rs`, `util.rs`, `error.rs` at commit `24b6ee2`;
+  ot-wasm is Topolab's own, MIT), so `@topolab/tda-wasm` and
+  `@topolab/ot-wasm` run the same code. `rust/ot-diagram/UPSTREAM.json`
+  records the commit and each file's SHA-256, and
+  `scripts/sync-ot-diagram.mjs --check` (run by `npm test` and CI) fails when
+  a copy differs. ot-core's bottleneck distance follows Efrat–Itai–Katz and
+  Kerber–Morozov–Nigmetov; its network simplex pivot is derived from LEMON, so
+  the crate is `MIT AND BSL-1.0` (see "LEMON" above). No runtime dependencies
+  (`serde_json` in its tests only). Until 0.3.0 `rust/tda-core/src/diagram`
+  held tda-wasm's own port of the same code (from ot-wasm `d7a97ba`); it is
+  removed.
+- No code from GPL, LGPL, AGPL or academic-only implementations (PHAT,
+  CubicalRipser, giotto-ph, HomCloud, FZZ) was read or used in these crates.
+  GUDHI, POT, Hera, ripser.py and CubicalRipser are used only as black-box
+  test oracles.
 - **Rust standard library** (`core`, `alloc`, `std`, for
   `wasm32-unknown-emscripten`) — MIT OR Apache-2.0, linked into the `.wasm` by
   the Rust compiler (1.98.1).
@@ -626,8 +642,8 @@ installed or run.
 
 Emscripten links its own C and C++ runtime into every binary it produces.
 These are not dependencies this package chooses or vendors, but they are
-present in the distributed `dist/persistent_cohomology.wasm` and
-`dist/persistent_cohomology.mjs`, so they are listed here:
+present in the distributed `dist/tda.wasm` and `dist/tda.mjs`, so they are
+listed here:
 
 - **musl libc** — MIT. Emscripten's C standard library, derived from musl.
   Source: https://musl.libc.org/ and `emscripten/system/lib/libc/musl`.

@@ -1,9 +1,9 @@
 # Representatives of Rips bars
 
-`computeRipsPersistenceWithRepresentatives*` return a Vietoris–Rips diagram
-and, for every pair of the dimensions you ask for, a chain that stands for it:
-a **cycle** to draw, or a **cocycle**. Both come from the Rust core
-(`rust/tda-core/src/rips/reps.rs`), inside the one wasm module. Until
+`ripsPersistence` with the `representatives` option returns a Vietoris–Rips
+diagram and, for every pair of the dimensions you ask for, a chain that
+stands for it: a **cycle** to draw, or a **cocycle**. Both come from the Rust
+core (`rust/tda-core/src/rips/reps.rs`), inside the one wasm module. Until
 2026-10-05 the cycles came from a vendored copy of Ripser
 (`computeRipsPersistenceRipserWithRepresentatives*`, `third_party/ripser`);
 that copy is gone, see "History" below.
@@ -11,49 +11,54 @@ that copy is gone, see "History" below.
 ## API
 
 ```ts
-gudhi.computeRipsPersistenceWithRepresentatives(
-  points,          // number[] or Float64Array, row-major
-  dimension,       // coordinates per point
-  maxDim,          // homology up to this dimension, 0..9
-  threshold?,      // diameter cutoff; Infinity (default) = enclosing radius
-  modulus?,        // prime in [2, 46337], default 2
-  options?         // { kind?: 'cycles' | 'cocycles', dimensions?: number[] }
-): RipsRepresentatives
+import * as tda from '@topolab/tda-wasm';
+await tda.load();
 
-gudhi.computeRipsPersistenceWithRepresentativesFromDistanceMatrix(
-  distanceMatrix, numPoints, maxDim, threshold?, modulus?, options?
-): RipsRepresentatives
-
-materialize(result)        // RipsRepresentative[]
-materialize(result.pairs)  // PersistencePair[]
+const result = tda.ripsPersistence(
+  points,   // a point cloud { coords: Float64Array, d } or a distance matrix { distances: Float64Array }
+  {
+    maxDim: 1,                // homology up to this dimension, 0..9; default 1
+    maxEdgeLength: Infinity,  // diameter cutoff; Infinity (default) = enclosing radius
+    coeff: 2,                 // prime from 2 to 2^31 − 1; default 2
+    representatives: { kind: 'cycles', dims: [1] }  // or true for the defaults
+  }
+);
+result.pairs                          // the diagram: pairs[k] = [birth, death, …] for H_k
+result.representatives                // RipsRepresentatives
+tda.materialize(result.representatives)  // RipsRepresentative[]
 ```
 
 - `kind: 'cycles'` (default): one representative per **finite** pair.
   `kind: 'cocycles'`: one per pair, essential pairs included.
-- `dimensions`: default `0..maxDim`; dimensions above `maxDim` are ignored;
-  `[]` returns the diagram alone.
-- The result is typed arrays, `RipsRepresentatives`: `kind`; `pairs`,
-  `computeRipsPersistence`'s diagram as a Float64Array `[dimension, birth,
-  death] * m`; and the representatives: representative `i` stands for pair
-  `pairIndex[i]` (increasing in `i`; the pair is `pairs[3 p .. 3 p + 2]`), its
-  simplices are `simplexOffsets[i] .. simplexOffsets[i+1]` (with
-  `coefficients` at the same positions) and its vertex ids, `dimension + 1`
-  per simplex, are `vertices[vertexOffsets[i] .. vertexOffsets[i+1]]`
-  (`vertices` an Int32Array of point indices).
-- `materialize(result)` builds the objects: a representative is `{ pairIndex,
-  dimension, birth, death, simplices, coefficients, vertices }`;
-  `materialize(result.pairs)[pairIndex]` is its bar; `simplices` are vertex
-  lists, ascending (a simplex is oriented by that order), in filtration
-  order; `coefficients` are in `(-modulus/2, modulus/2]` (all 1 over Z/2);
-  `vertices` are the distinct vertices touched.
+- `dims`: default `0..maxDim`; each entry must be an integer from 0 to
+  `maxDim` (a `RangeError` otherwise); `[]` returns no representatives.
+- `result.representatives` is typed arrays, `RipsRepresentatives`: `kind`;
+  `dims`, `pairIndex`, `births` and `deaths`, one entry per representative:
+  representative `i` stands for pair `pairIndex[i]` of dimension `dims[i]`,
+  the pair `result.pairs[dims[i]][2 p]`, `result.pairs[dims[i]][2 p + 1]`
+  with `p = pairIndex[i]` (its birth and death are also `births[i]` and
+  `deaths[i]`); representatives come in the order of the pairs, by dimension,
+  then by `pairIndex`. The simplices of representative `i` are `simplexOffsets[i] ..
+  simplexOffsets[i+1]` (with `coefficients` at the same positions) and its
+  vertex ids, `dims[i] + 1` per simplex, are
+  `vertices[vertexOffsets[i] .. vertexOffsets[i+1]]` (`vertices` an
+  Int32Array of point indices).
+- `materialize(result.representatives)` builds the objects: a representative
+  is `{ dim, pairIndex, birth, death, simplices, coefficients, vertices }`;
+  `simplices` are vertex lists, ascending (a simplex is oriented by that
+  order), in filtration order; `coefficients` are in `(-coeff/2, coeff/2]`
+  (all 1 over Z/2); `vertices` are the distinct vertices touched.
 - Until the integration of the flat API (integrate/engine-2026-10) the result
-  was an object: the pairs as `PersistencePair[]` with `dimension`,
+  was an object: the pairs as objects with their dimension,
   `pairsByDimension`, `essentialCount`, `representatives` materialized on
   first read, and the typed arrays as the non-enumerable `flatPairs` and
-  `flatRepresentatives`.
+  `flatRepresentatives`. From then until 0.3.0 the typed-array result
+  carried the diagram itself as `pairs`, flat `[dimension, birth, death] * m`,
+  and `pairIndex` counted pairs across dimensions.
 
-The pairs are `computeRipsPersistence`'s, as a multiset, every value bit (the
-order within a dimension may differ). Distances are computed in double in
+The diagram is the one `ripsPersistence` returns without `representatives`,
+as a multiset in each dimension, every value bit (the order within a
+dimension may differ). Distances are computed in double in
 GUDHI's order; a distance matrix is read on its strict lower triangle,
 `Infinity` entries being absent edges.
 
@@ -95,8 +100,8 @@ before `τ`.
   component that edge merges into the other, as it was just before (union by
   size: the smaller one), and of the whole component for an essential class.
 
-Both are computed on the **uncollapsed** filtration. `computeRipsPersistence`
-collapses edges first where that pays (maxDim 2 and up, and long-lived
+Both are computed on the **uncollapsed** filtration. `ripsPersistence`
+without `representatives` collapses edges first where that pays (maxDim 2 and up, and long-lived
 classes in dense filtrations): the collapsed complex has the same diagram but
 other simplices, and its cocycles are not cocycles of the Rips complex. So on
 such input the representative call does the reduction the collapse saves (the
@@ -106,7 +111,8 @@ such input the representative call does the reduction the collapse saves (the
 can fill a working column with tens of millions of entries. Working columns
 are compacted (equal entries summed) as they grow and bounded at 256 MiB, the
 columns one dimension stores at twice that; past the bound the call is
-refused with `input too large` instead of running the module out of memory.
+refused with an `Error` (`input too large: …`) instead of running the module
+out of memory.
 When only cycles are asked for in dimensions 1 and up, the refusal is not
 final: the cycles are computed again on the collapsed filtration. Its
 complexes are subcomplexes of the Rips complexes, homotopy equivalent through
@@ -114,7 +120,7 @@ the inclusions, so its cycles are cycles of the Rips complex and represent
 the same bars (`rust/tda-core/src/rips/reps.rs` checks them against the
 uncollapsed cocycles). A 2,000-point noisy circle at the enclosing radius:
 cocycles refused after 0.5 s, cycles in 1.4 s through the collapse
-(`computeRipsPersistence` 1.3 s); the removed Ripser path ran out of memory
+(`ripsPersistence` without `representatives` 1.3 s); the removed Ripser path ran out of memory
 there (`std::bad_alloc` after 6.3 s).
 
 ## What is checked
@@ -157,7 +163,8 @@ recorded first, from the build whose methods still ran the vendored Ripser
 check of every cycle that build returned. All 2,816 old cycles pass the same
 checks (590 bars by linear algebra). The new diagrams equal the recorded
 ones, every value bit, on all 79 inputs the old method accepted (it refused
-one point), and equal `computeRipsPersistence`'s on all 83.
+one point), and equal those of `ripsPersistence` without `representatives`
+on all 83.
 
 Against ripser.py 0.6.15 (`ripser_py.json`, written by `ripser_py.py` from
 the same distance matrices; ripser.py rounds them to float32): on ten inputs
@@ -174,7 +181,7 @@ not determined.
 
 In Rust, `rust/tda-core/tests/rips_representatives.rs` builds the explicit
 complex of 1,240 random small inputs (points and distance matrices, ties,
-fields 2 to 46337) and checks the same conditions with dense ranks, plus the
+fields 2, 3, 5, 7, 46337 and 2^31 − 1) and checks the same conditions with dense ranks, plus the
 distance-matrix path and dimension subsets against the full call. Unit tests
 in `reps.rs` check that compacting at every step changes no output, that the
 memory bound refuses instead of aborting, and that the cycles of the
@@ -184,14 +191,15 @@ invertibly with the uncollapsed cocycles, bar value by bar value.
 ## What is not claimed
 
 - Not shortest, minimal or canonical. A shorter homologous cycle may exist;
-  a different threshold, field or `maxDim` may give a different loop for the
+  a different `maxEdgeLength`, `coeff` or `maxDim` may give a different loop for the
   same bar; for a cloud with several holes the cycles are one of many valid
   bases. The cycles are not the old Ripser build's (both pass the same
   checks) and the cocycles are not ripser.py's (cohomologous at the birth
   where that is determined).
 - No cycle for an essential class (cocycles do have one).
 - Not every input: past the 256 MiB bound cocycles are refused (cycles fall
-  back to the collapse); `computeRipsPersistence` still gives the diagram.
+  back to the collapse); `ripsPersistence` without `representatives` still
+  gives the diagram.
 - The pairing of a cocycle and a cycle of different bars is not zero in
   general; it is zero when the cycle's bar is born strictly earlier (the
   cycle lies below the cocycle's support).
@@ -253,6 +261,10 @@ cocycles.
   itself moved to the Rust core.
 - 2026-10-05: representatives moved to the Rust core, cocycles added, the
   vendored Ripser removed with its build flags and the four Ripser files the
-  package shipped. `persistent_cohomology.wasm` went from 1,588,901 to
-  1,566,706 bytes (gzip -9 571,178 -> 565,633; brotli 424,860 -> 421,038).
-  Migration table in CHANGELOG.md.
+  package shipped. The module (`persistent_cohomology.wasm` then; `tda.wasm`
+  since 0.3.0) went from 1,588,901 to 1,566,706 bytes (gzip -9 571,178 ->
+  565,633; brotli 424,860 -> 421,038). Migration table in CHANGELOG.md.
+- 0.3.0: the representatives are the `representatives` option of
+  `ripsPersistence` (`{ kind, dims }`), indexed within each dimension's
+  pairs (`dims`, `pairIndex`, `births`, `deaths`); coefficient fields up to
+  2^31 − 1. Migration table in docs/MIGRATION-0.3.md.

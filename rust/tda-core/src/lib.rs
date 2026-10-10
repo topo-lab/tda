@@ -17,16 +17,12 @@
 //!   tree: flag (Vietoris–Rips) complexes by clique enumeration, explicit
 //!   complexes validated and ordered, and the cells of cubical complexes,
 //!   all in one documented order, with facets for persistence.
-//! * [`diagram`]: exact distances between persistence diagrams, the
-//!   Wasserstein distance `W_q` (network simplex on the diagonal-augmented
-//!   transport problem) and the bottleneck distance (k-d tree augmenting
-//!   paths over the candidate values), ported from ot-wasm.
 //!
-//! Everything is written from the papers, except the network simplex pivot
-//! of the Wasserstein distance, which is derived from LEMON 1.3.1 (Boost
-//! Software License 1.0; see `diagram/emd.rs`). Filtration values are taken
-//! from the input (cubical) or computed in double precision in GUDHI's order
-//! (Rips), so the diagrams are bit-identical to GUDHI's.
+//! Everything is written from the papers. The distances between persistence
+//! diagrams are not here: they are ot-wasm's, copied verbatim into the crate
+//! `ot-diagram` (rust/ot-diagram), which `tda-core-c` calls. Filtration
+//! values are taken from the input (cubical) or computed in double precision
+//! in GUDHI's order (Rips), so the diagrams are bit-identical to GUDHI's.
 //!
 //! Diagrams contain off-diagonal pairs only (`death > birth`); essential
 //! classes have `death = f64::INFINITY`.
@@ -35,7 +31,6 @@
 
 pub mod complex;
 pub mod cubical;
-pub mod diagram;
 mod field;
 mod heap;
 mod pivots;

@@ -4,6 +4,315 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `@topolab/tda-wasm` 0.3.0, the approved public API (2026-10-10)
+
+The API of the 2026-10 review (rows s1–s5, g1–g14, u1–u4, t01–t26, l1–l4,
+m1–m2, p1–p5, approved 2026-10-10), with no aliases or deprecated names: every
+0.2 call has a row in [docs/MIGRATION-0.3.md](docs/MIGRATION-0.3.md) (old
+call, new call).
+
+- **Package.** `@topolab/tda-wasm` 0.3.0, `"private": true` until the first
+  publish. Entry points `.`, `./mapper`, `./ladder`, `./tda.wasm`,
+  `./ladder.wasm` and `./package.json`; `./persistent_cohomology`,
+  `./persistent_cohomology_types`, `./types` and `./dist/*` are gone, and
+  every built file but the two binaries is private. The module is built as
+  `dist/tda.{mjs,wasm}` (was `dist/persistent_cohomology.*`).
+  `test/exports.test.mjs` pins the exports of each entry point and the
+  README's list of them.
+- **Module.** `load(source?)`, `unload()`, `isLoaded()`, `version()`, then
+  plain functions (`ot-wasm`'s lifecycle: a load in progress is shared, a
+  failed one is dropped and can be retried, `unload()` overtakes a load in
+  flight). `load()` reads `tda.wasm` from the file in Node and by `fetch`
+  in a browser, or takes a URL, bytes, a `Response` or a
+  `WebAssembly.Module`, and writes nothing to `globalThis` (0.2 set
+  `require`, `__filename` and `__dirname` in Node, which the Emscripten glue
+  does not need). `GudhiPersistentCohomology`, `GudhiAlphaComplex`,
+  `getDefaultInstance`, `initialize`, `isInitialized` and `dispose` are gone.
+- **Names.** Functions are named for what they return (`xComplex`,
+  `xPersistence`, `diagramX`); variants are options. `coeff` (was
+  `coeffField`, `modulus`, `prime`), `d` / `dim` / `maxDim` /
+  `maxSimplexDim`, one cutoff per scale (`maxEdgeLength`, `maxRadius`,
+  `maxSquaredRadius`, `maxSquaredRelaxation`, `maxEpsilon`, `stepSize` and
+  `maxSteps`), `neighbors`, `axes`, `normals`, `growth`, `landmarks`.
+- **Data.** Point clouds `{ coords: Float64Array, d }` (`pointCloud(rows)`),
+  distance matrices `{ distances }`, images and volumes `{ values, shape }`
+  in NumPy's order (a `dimensions` list of 0.2 is reversed). Complexes
+  `{ vertices, offsets, filtrations, scale }`; diagrams
+  `{ pairs, scale, coeff }` with `pairs[k]` the pairs of `H_k` as
+  `[birth, death, …]`. Every result is plain data that survives
+  `postMessage` (`test/plain_data.test.mjs`).
+- **Removed.** The complex handles (`build…Handle`, `ComplexHandle`,
+  `complexHandleCount`; `xPersistence(…, { complex: true })` returns the
+  complex), the greedy Wasserstein methods (the cost of a greedy matching,
+  not the Wasserstein distance), the diagram helpers (`lifetime`,
+  `isEssential`, `filterPairsByLifetime`, `groupPairsByDimension`,
+  `getEssentialFeatures`, `createPersistenceDiagram`), the coordinate helpers,
+  `simplexVertices`, `flatComplexStats`, `materialize(pairs)`, the
+  validators, `ValidationError`, the Rips and Delaunay–Čech pipelines
+  (`ripsPersistence` and `cechPersistence` give their diagrams), and the raw
+  embind exports nothing calls (`computeWeightedAlphaComplex3D` and the
+  vector forms of the landscape, image, zigzag and Betti functions).
+- **Errors.** A bad argument is a `TypeError` (wrong type) or a `RangeError`
+  (out of range) naming the parameter; input an engine refuses is a
+  `RangeError` with the engine's message (C++ `std::invalid_argument` and
+  `std::domain_error`, the Rust core's "invalid input"); a size limit or an
+  engine failure is an `Error`. The "… computation failed: " prefixes are
+  gone.
+- **Diagram distances** (row u1, "both"): `diagramWasserstein(D, E,
+  { order, internalP })` (`order` required, `internalP` default `Infinity`)
+  and `diagramBottleneck(D, E)`, on one homology dimension's pairs, return
+  `{ distance, matching }`: `@topolab/ot-wasm`'s signatures, defaults,
+  checks and messages, and its code: `rust/ot-diagram` is a verbatim copy of
+  ot-core's `persistence.rs`, `emd.rs`, `emd/assignment.rs`, `util.rs` and
+  `error.rs` at ot-wasm 24b6ee2, checked by `scripts/sync-ot-diagram.mjs
+  --check` in `npm test`. tda-core's own port (from ot-wasm d7a97ba) is
+  removed, and with it its refusal of transport problems above 2^24 arcs,
+  which ot-core does not have.
+- **Coefficient fields:** any prime up to 2^31 − 1 (was 46337, GUDHI's
+  32-bit limit). The Rust core now multiplies in 64 bits and computes
+  inverses by Fermat above 2^16; the C++ reducer already multiplied in 64
+  bits. 2^31 − 1 is prime and the largest `int` an embind argument carries;
+  every field operation is exact up to it (sums below 2^32, products below
+  2^62). Tested at the bound in Rust (Rips, cubical volumes,
+  representatives against brute force), natively (RP^2 against GUDHI's
+  Z/3) and through the wasm.
+- **Order.** Every simplex lists its vertex ids in increasing order (0.2
+  listed them decreasing, as GUDHI's C++ simplex tree does), in complexes
+  and in messages, and every complex comes in one documented order: value,
+  then dimension, then lexicographic on the increasing vertex lists (0.2: a
+  simplex tree's order for the alpha and Delaunay–Čech complexes, colex for
+  the others). A function that takes simplices accepts each simplex's
+  vertices in any order and sorts them; a vertex listed twice is a
+  `RangeError` (`flatten` included). Every set of simplices and every value
+  is unchanged; diagrams are unchanged as multisets, and the order of the
+  pairs within a dimension follows the new order where values tie.
+- **Scales.** `ellipsoidCechComplex` reports the radius (half the 0.2
+  values), the scale of every Čech complex; its cutoff is `maxRadius`.
+- **Betti numbers and curves** are read off a diagram in TypeScript
+  (`bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`).
+  `persistenceLandscape` returns every layer up to `layers`;
+  `persistenceImage` returns `{ values, shape: [rows, columns], bounds }`.
+  `zigzagPersistence(ops)` returns the bars on operation indices and, when
+  every operation has a value, on the values, from one reduction.
+  `volumeOptimalCycles(complex, { dim, pair })` (`dim` is the homology
+  dimension, 0.2's `ambientDim − 1`).
+- **`./ladder`:** `load` / `unload` / `isLoaded` / `version` (the crates are
+  versioned 0.3.0, so `version()` is the package's), `{ dim, coeff }`,
+  `ripsThinningLadder({ coords, d }, { keep, edgeLengths, maxSimplexDim })`,
+  `intervalName`; the engine's "invalid input" is a `RangeError`.
+- **`./mapper`:** `mapper({ coords, d }, options)` and `MAPPER_SCHEMA_ID`;
+  the pipeline steps are internal. Records name the engine
+  `@topolab/tda-wasm`.
+- **Coupled alpha:** `coupledAlphaComplex(points, { colors,
+  maxSquaredRadius, maxSimplexDim })`. There is no `coupledAlphaPersistence`:
+  the whole complex has the diagram of `alphaPersistence` of all the points,
+  and its use is the inclusion of the survivors' subcomplex. The 161 research
+  records of 2026-10-09 (10,886 simplices) replay through the new call with
+  the same simplices and value bits.
+- **Size.** The release `dist/tda.wasm` is 1,591,401 bytes (gzip -9:
+  572,668; brotli -q 11: 427,570), 24,664 fewer than 0.2 with the issue #21
+  fix (1,616,065), with Emscripten 4.0.15 and Rust 1.98.1; the glue
+  `dist/tda.mjs` is 106,727 bytes. The ladder engine
+  `dist/ladder/tda_ladder_bg.wasm` is 179,426 bytes.
+- **Fixed on the way:** the wasm stack pointer is restored after a C++
+  exception reaches JavaScript (a few thousand refused calls trapped the 0.2
+  module); the k-fold cover's refusals of its input are `RangeError`s;
+  `bettiNumbers` counts the essential classes at `t = Infinity`.
+
+#### Inherited conventions
+
+Kept, because they are good practice or forced by the mathematics: alpha,
+coupled alpha and k-fold values on the squared-radius scale (weighted alpha
+values are negative at the vertices, where no radius exists); `death =
+Infinity` for essential classes; `internalP = Infinity` (GUDHI's L∞ ground
+metric) as the default; GUDHI's bitmap numbering of cubical cells (the same
+integers, row-major in NumPy's order); the strict lower triangle of a
+distance matrix (GUDHI and Ripser read it); a Rips filtration cut at the
+enclosing radius by default and `maxDim` 1 by default (ripser.py); the
+T-construction by default for images; zero-length pairs left out.
+
+Dropped: GUDHI's coefficient cap of 46337 (now any prime up to 2^31 − 1);
+GUDHI's simplex-tree order for the alpha and Delaunay–Čech complexes (now
+the documented filtration order); the decreasing vertex order within a
+simplex and the colex order of equal values (GUDHI's C++ simplex tree and
+Ripser's combinatorial numbering use them inside; GUDHI's Python interface
+and Dionysus list a simplex's vertices increasing, so 0.2's lists came out
+reversed next to theirs); a default Wasserstein order (GUDHI 1, Dionysus and
+giotto-tda 2: `order` is required); GUDHI's long names and the class; the
+flat `[dimension, birth, death]` list (now one array per dimension, as
+ripser's `dgms`) and the matching of all dimensions together in the
+distances; GUDHI's fastest-axis-first `dimensions` of images (now NumPy's
+`shape`); twice the radius on the ellipsoidal Čech complex (the reference
+implementation's conversion to the Rips scale); the zigzag's `-1` death
+index and snake_case fields; `ambientDim` for volume-optimal cycles;
+`ValidationError` and its codes; the writes of `require`, `__filename` and
+`__dirname` to `globalThis` in Node.
+
+#### Migration table
+
+##### What changes everywhere
+
+| 0.2 | 0.3 |
+|---|---|
+| package `tda-wasm` | `@topolab/tda-wasm` (`"private": true` until the first publish) |
+| `new GudhiPersistentCohomology()`, `await g.initialize(options)`, then methods | `import * as tda from '@topolab/tda-wasm'; await tda.load(source?)`, then plain functions |
+| flat coordinates and a `dimension` argument; `Point3D[]`; `[x, y, z, w]` | a point cloud `{ coords: Float64Array, d }`; `pointCloud(rows)` converts nested arrays; alpha weights are the `weights` option |
+| pairs `Float64Array [dimension, birth, death] * m` | a diagram `{ pairs, scale, coeff }`, `pairs[k] = [birth, death, …]` for `H_k`, one array per dimension (empty ones included) |
+| `{ vertices, offsets, filtrations }` | the same arrays plus `scale`, the quantity the values measure |
+| `coeffField`, `modulus`, `prime`, `p` | `coeff`, any prime up to `2^31 − 1` (was 46337) |
+| `dimension` (coordinates per point) | `points.d` |
+| `maxSimplexDimension` | `maxSimplexDim` |
+| `threshold` (Rips), `maxFiltration` (ellipsoid), `maxEps` (wing), `maxAlphaSquare` (witness) | `maxEdgeLength`, `maxEdgeLength` / `maxRadius`, `maxEpsilon`, `maxSquaredRelaxation` |
+| `dimensions` / `width, height(, depth)` of an image, fastest axis first | `{ values: Float64Array, shape }`, NumPy's order: `shape` is `[height, width]` (`[depth, height, width]`), so reverse a `dimensions` list |
+| `ValidationError` (an `Error` named so), `Error` with a prefix such as `"Rips complex computation failed: "` | `TypeError` (wrong type) or `RangeError` (out of range) naming the parameter; `Error` with the engine's own message for a failure inside an engine |
+| alpha and Delaunay–Čech complexes in a simplex tree's order; the others by value, dimension, then colex (largest vertices compared first) | every complex in one order: value, then dimension, then lexicographic on the increasing vertex lists (smallest vertices compared first) |
+| each simplex's vertices decreasing (`[2, 1, 0]`) in every complex, and in messages | increasing (`[0, 1, 2]`), as GUDHI's Python interface and Dionysus list them; inputs may list them in any order (sorted), a vertex listed twice is a `RangeError`; `flatten` sorts each list |
+| `withSimplices: true` and `{ pairs, complex, extras }` | `complex: true` and the diagram with a `complex` field (the builder's result, extras included) |
+| `dist/persistent_cohomology.{mjs,wasm}`, `tda-wasm/dist/*` | `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm`; every other built file is private |
+| `tda-wasm/persistent_cohomology`, `tda-wasm/persistent_cohomology_types`, `tda-wasm/types` | `@topolab/tda-wasm` |
+
+##### Loading
+
+| 0.2 | 0.3 |
+|---|---|
+| `new GudhiPersistentCohomology()` + `await g.initialize(options)` | `await load(source?)` |
+| `await getDefaultInstance(options)` | `await load(source?)` |
+| `initialize({ wasmBinary })`, `initialize({ locateFile })` | `load(bytes)`, `load(url)` (also a `Response` or a `WebAssembly.Module`) |
+| `g.isInitialized()` | `isLoaded()` |
+| `g.dispose()` | `unload()` |
+| (none) | `version()` |
+| `GudhiAlphaComplex` | removed: `load()` and the functions |
+
+##### Complexes
+
+| 0.2 | 0.3 |
+|---|---|
+| `computeRipsComplex(points, dimension, maxEdgeLength, maxSimplexDimension)` | `ripsComplex({ coords, d }, { maxEdgeLength, maxSimplexDim })` |
+| `computeRipsComplexFromDistanceMatrix(matrix, numPoints, maxEdgeLength, maxSimplexDimension)` | `ripsComplex({ distances }, { maxEdgeLength, maxSimplexDim })` |
+| `computeCechComplex(points, dimension, maxRadius, maxSimplexDimension)` | `cechComplex(points, { maxRadius, maxSimplexDim })` |
+| `computeDelaunayCechComplex(points, dimension, maxRadius, maxSimplexDimension)` | `delaunayCechComplex(points, { maxRadius, maxSimplexDim })` |
+| `computeWeightedAlphaComplex(points, maxSquaredRadius)` | `alphaComplex({ coords, d: 3 }, { weights, maxSquaredRadius })` |
+| `computeCoupledAlphaComplex2D(points, colors, maxSquaredRadius, maxSimplexDimension)` | `coupledAlphaComplex({ coords, d: 2 }, { colors, maxSquaredRadius, maxSimplexDim })` |
+| `computeEuclideanWitnessComplex(points, dimension, numLandmarks, maxAlphaSquare, maxSimplexDimension)` | `witnessComplex(points, { landmarks, maxSquaredRelaxation, maxSimplexDim })` |
+| `computeKFoldCoverComplex(points, k, maxSquaredRadius, maxSimplexDimension)` | `kFoldCoverComplex({ coords, d: 3 }, { k, maxSquaredRadius, maxSimplexDim })` |
+| `computeEllipsoidRipsComplex(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration)` | `ellipsoidRipsComplex(points, { neighbors, axes, maxEdgeLength, maxSimplexDim })` |
+| `computeEllipsoidCechComplex(points, dimension, neighborhoodSize, axesMode, maxSimplexDimension, maxFiltration)` | `ellipsoidCechComplex(points, { neighbors, axes, maxRadius, maxSimplexDim })`: values are the radius, half the 0.2 values; pass `maxRadius: maxFiltration / 2` |
+| `computeEllipsoidGeometry(points, dimension, neighborhoodSize, axesMode)` | `ellipsoids(points, { neighbors, axes })` |
+| `computeWingComplex(points2d, q, theta, normalsOrK, maxSimplexDimension, maxEps)` | `wingComplex({ coords, d: 2 }, { q, theta, normals, maxEpsilon, maxSimplexDim })` |
+| `computeWingGeometry(points2d, q, theta, normalsOrK)` | `wings(points, { q, theta, normals })` |
+| `computeBoxFiltration(points, dimension, stepSize, alpha, maxSteps, maxSimplexDimension, includeBoxes)` | `boxFiltration(points, { stepSize, growth, maxSteps, maxSimplexDim, boxes })`; the result's `alpha` is `growth` |
+| `computeCubicalComplex(dimensions, data)` | `cubicalComplex({ values, shape: [...dimensions].reverse() })`; the result's `dimensions` (of each cell) is `dims`, its `shape` NumPy's order |
+| `computeCubicalComplex2D(imageData, width, height)` | `cubicalComplex({ values, shape: [height, width] })` |
+| `computeCubicalComplex3D(volumeData, width, height, depth)` | `cubicalComplex({ values, shape: [depth, height, width] })` |
+| `build…Handle(…)`, `ComplexHandle`, `handle.persistence()`, `handle.simplices()`, `handle.dispose()`, `complexHandleCount()` | removed: `xComplex(…)` returns plain arrays; `persistence(complex)`; `xPersistence(…, { complex: true })` |
+
+##### Persistence
+
+| 0.2 | 0.3 |
+|---|---|
+| `computePersistence(complex, coeffField)` | `persistence(complex, { coeff })` |
+| `computeRipsPersistence(points, dimension, maxDim, threshold, modulus)` | `ripsPersistence({ coords, d }, { maxDim, maxEdgeLength, coeff })` (`maxDim` defaults to 1) |
+| `computeRipsPersistenceFromDistanceMatrix(matrix, numPoints, maxDim, threshold, modulus)` | `ripsPersistence({ distances }, { maxDim, maxEdgeLength, coeff })` |
+| `computeRipsPersistenceWithRepresentatives(points, dimension, maxDim, threshold, modulus, { kind, dimensions })` | `ripsPersistence(points, { maxDim, maxEdgeLength, coeff, representatives: { kind, dims } })`; the result's `representatives` |
+| `computeRipsPersistenceWithRepresentativesFromDistanceMatrix(…)` | `ripsPersistence({ distances }, { …, representatives })` |
+| `computeRipsPipeline(points, dimension, maxEdgeLength, maxSimplexDimension, coeffField, options)` | `ripsPersistence(points, { maxDim: maxSimplexDimension - 1, maxEdgeLength, coeff })`, and `ripsComplex` for the complex |
+| `computeCechPipeline(points, dimension, maxRadius, maxSimplexDimension, coeffField, options)` | `cechPersistence(points, { maxRadius, maxSimplexDim, coeff, complex })` |
+| `computeDelaunayCechPipeline(…)` | `cechPersistence(…)` (the same diagram; for points in dimension 1 to 3 it is computed on the Delaunay–Čech complex) |
+| `computeWeightedAlphaPipeline(points, maxSquaredRadius, coeffField, options)` | `alphaPersistence(points, { weights, maxSquaredRadius, coeff, complex })` |
+| `computeKFoldCoverPipeline(points, k, maxSquaredRadius, maxSimplexDimension, coeffField, options)` | `kFoldCoverPersistence(points, { k, maxSquaredRadius, maxSimplexDim, coeff, complex })`; the mosaic and the diagnostics come with `complex` |
+| `computeEllipsoidRipsPipeline(…, coeffField, options)` | `ellipsoidRipsPersistence(points, { neighbors, axes, maxEdgeLength, maxSimplexDim, coeff, complex })` |
+| `computeEllipsoidCechPipeline(…, coeffField, options)` | `ellipsoidCechPersistence(points, { neighbors, axes, maxRadius, maxSimplexDim, coeff, complex })` (radius scale) |
+| `computeWingPipeline(…, coeffField, options)` | `wingPersistence(points, { q, theta, normals, maxEpsilon, maxSimplexDim, coeff, complex })` |
+| `computeBoxFiltrationPipeline(…, coeffField, options)` | `boxFiltrationPersistence(points, { stepSize, growth, maxSteps, maxSimplexDim, boxes, coeff, complex })` |
+| `computeCubicalPersistence(dimensions, data, coeffField)` | `cubicalPersistence({ values, shape: [...dimensions].reverse() }, { coeff })` |
+| `computeCubicalPersistence2D(imageData, width, height)` | `cubicalPersistence({ values, shape: [height, width] })` |
+| `computeCubicalPersistenceFromVertices2D(vertexData, width, height)` | `cubicalPersistence({ values, shape: [height, width] }, { construction: 'V' })` |
+| `computeZigzagPersistence(operations)` → `{ bars: { dimension, birth_index, death_index }[] }` | `zigzagPersistence(ops).indexPairs[k]`, `[birth, death, …]`, `Infinity` (was -1) for a bar alive after the last operation |
+| `computeFilteredZigzagPersistence(operations)` → `{ bars: { dimension, birth_value, death_value }[] }` | `zigzagPersistence(ops).pairs[k]`, present when every operation has a value |
+| `createInsertOp(cellId, boundary, dimension, filtration)` | `insertOp(cell, boundary, dim, value?)` → `{ type: 'insert', cell, boundary, dim, value }` |
+| `createRemoveOp(cellId, filtration)` | `removeOp(cell, value?)` → `{ type: 'remove', cell, value }` |
+| `computeVolumeOptimalCycle(complex, ambientDim, birth, death)` | `volumeOptimalCycles(complex, { dim: ambientDim - 1, pair: [birth, death] })` |
+| `computeVolumeOptimalCyclesMergeTree(complex, ambientDim)` | `volumeOptimalCycles(complex, { dim: ambientDim - 1 })`; the result's `dimension` is `dim`, `method` is removed |
+
+##### Reading diagrams
+
+| 0.2 | 0.3 |
+|---|---|
+| `computeBettiNumbers(complex, value, coeffField)` | `bettiNumbers(persistence(complex, { coeff }), value)` (read off the diagram, no module needed; one entry per dimension of the diagram) |
+| `computeBettiCurve(complex, values, coeffField)` | `bettiCurve(persistence(complex, { coeff }), values)` |
+| `computePersistenceLandscape(pairs, level, evaluationPoints)` | `persistenceLandscape(D.pairs[k], { grid, layers })[level - 1]`: one dimension's pairs, every layer up to `layers` |
+| `computePersistenceImage(pairs, resolution, bounds, sigma, weightPower)` → `{ image, width, height, bounds }` | `persistenceImage(D.pairs[k], { resolution, bounds, sigma, weightPower })` → `{ values, shape: [rows, columns], bounds }`; a two-element `resolution` is `[rows, columns]` (was `[width, height]`), `bounds` defaults to `'auto'` |
+| `computeBottleneckDistance(pairs1, pairs2)` (every dimension matched together) | `diagramBottleneck(D.pairs[k], E.pairs[k]).distance`, one dimension at a time |
+| `computeBottleneckDistanceForDimension(pairs1, pairs2, k)` | `diagramBottleneck(D.pairs[k], E.pairs[k]).distance` |
+| `computeWassersteinDistance(pairs1, pairs2, q = 2)` (every dimension matched together) | `diagramWasserstein(D.pairs[k], E.pairs[k], { order: q }).distance`, one dimension at a time; `order` has no default |
+| `computeWassersteinDistanceForDimension(pairs1, pairs2, k, q = 2)` | `diagramWasserstein(D.pairs[k], E.pairs[k], { order: q }).distance` (`internalP` defaults to `Infinity`, the 0.2 metric) |
+| `computeWassersteinDistanceGreedy`, `computeWassersteinDistanceForDimensionGreedy` | removed (the cost of a greedy matching, not the Wasserstein distance): `diagramWasserstein` |
+
+##### Helpers
+
+| 0.2 | 0.3 |
+|---|---|
+| `materialize(complex)` | `materialize(complex)` |
+| `materialize(pairs)` → `PersistencePair[]` | removed: `D.pairs[k]` lists the pairs of `H_k` |
+| `materialize(cycles)` → `VolumeOptimalCycleResult[]` | `materialize(cycles)` → `VolumeOptimalCycle[]` (`dim`, no `method`) |
+| `materialize(representatives)` → `RipsRepresentative[]` | `materialize(result.representatives)` (`dim` for `dimension`; `pairIndex` within the pairs of that dimension) |
+| `flatten(simplices)` | `flatten(simplices, scale?)` (the complex carries `scale`, `'value'` by default) |
+| `simplexVertices(complex, i)` | `Array.from(c.vertices.subarray(c.offsets[i], c.offsets[i + 1]))` |
+| `flatComplexStats(complex)` | removed: the counts come from `offsets` |
+| `lifetime`, `isEssential`, `filterPairsByLifetime`, `groupPairsByDimension`, `getEssentialFeatures`, `createPersistenceDiagram` | removed: a diagram is already grouped by dimension; each of the others is a line on `D.pairs[k]` |
+| `pointsToCoordinates`, `coordinatesToPoints`, `validateCoordinates` | `pointCloud(rows)`; the functions check their input |
+| `validateCubicalInput`, `validateZigzagOperations`, `operationsToFlat`, `ZigzagOpType` | removed: the functions check their input |
+| `handleFinalizerStats` | removed |
+
+##### Types
+
+| 0.2 | 0.3 |
+|---|---|
+| `Point3D`, `WeightedPoint3D` | `PointCloud` and the `weights` option |
+| `FlatSimplices`, `ComplexResult` | `Complex` |
+| `ComplexLike` | `ComplexLike` (with an optional `scale`) |
+| `CubicalCells` | `CubicalComplex` |
+| `KFoldCoverResult`, `KFoldExtras` | `KFoldCoverComplex` |
+| `BoxFiltrationResult`, `BoxExtras` | `BoxFiltration` |
+| `EllipsoidAxesMode` | `EllipsoidAxes` |
+| `PersistencePair`, `PersistenceDiagram`, `Diagram` (pairs in either form) | `Diagram` (`{ pairs, scale, coeff }`) |
+| `PipelineOptions`, `PipelineResult` | `BuilderPersistenceOptions`, `BuilderPersistence` (`persistence()` takes `PersistenceOptions`, `{ coeff }`) |
+| `RipsRepresentativesOptions`, `RipsRepresentativeKind` | `RepresentativesOptions` (`kind`, `dims`) |
+| `RipsRepresentatives` (with `pairs`) | `RipsRepresentatives` (with `dims`, `pairIndex`, `births`, `deaths`) in `RipsPersistence` |
+| `VolumeOptimalCycleResult` | `VolumeOptimalCycle` |
+| `ZigzagOperation`, `ZigzagBar`, `FilteredZigzagBar`, `ZigzagPersistenceResult`, `FilteredZigzagPersistenceResult` | `ZigzagOp` (`InsertOp`, `RemoveOp`), `ZigzagPersistence` |
+| `ModuleOptions` | `LoadSource` |
+| `ValidationError` | `TypeError`, `RangeError` |
+| `GudhiPersistentCohomologyModule`, `GudhiAlphaModule`, `RawRipsRepresentatives`, `HandleModule` | removed (the module is private) |
+
+##### `@topolab/tda-wasm/ladder`
+
+| 0.2 | 0.3 |
+|---|---|
+| `tda-wasm/ladder` | `@topolab/tda-wasm/ladder` |
+| `await initLadder(source)` | `await load(source?)`; also `unload()`, `isLoaded()` |
+| `ladderVersion()` | `version()` (the package version) |
+| `ladderIntervalName(iv)` | `intervalName(iv)` |
+| `{ dimension, prime }` (`LadderOptions`) | `{ dim, coeff }` |
+| `ripsThinningLadder(points: number[][], { keep, thresholds, maxDim })` | `ripsThinningLadder({ coords, d }, { keep, edgeLengths, maxSimplexDim })` |
+| `IntervalApproximation.dimension`, `.prime`; `CL4Decomposition.dimension`, `.prime` | `.dim`, `.coeff` |
+| `TypeError` for every refusal | `TypeError` (wrong type), `RangeError` (out of range, or the engine's "invalid input"), `Error` (an engine failure) |
+| `generator: "tda-wasm/ladder 0.1.0 …"` in a CPD record | `"@topolab/tda-wasm/ladder 0.3.0 …"` |
+
+`ripsThinningLadder`, `intervalApproximation`, `connectedPersistenceDiagram`,
+`decomposeCL4`, `courseRank`, `cl4Catalogue`, `clnCatalogue` and
+`flattenLadderFiltration` keep their names.
+
+##### `@topolab/tda-wasm/mapper`
+
+| 0.2 | 0.3 |
+|---|---|
+| `computeMapper(points, dimension, options)` (root or `tda-wasm/mapper`) | `mapper({ coords, d }, options)` from `@topolab/tda-wasm/mapper` only |
+| `buildIntervalCover`, `buildNerve`, `evaluateLens`, `lensRange`, `makeClusterer`, `pullBack`, `squaredDistance`, `thresholdComponents`, `validateCoverOptions`, `MAPPER_ENGINE`, `MAPPER_MILESTONE`, `MAPPER_NOTES` | internal |
+| `MAPPER_SCHEMA_ID` and the record types | unchanged |
+| `provenance.engine: "tda-wasm"` in a record | `"@topolab/tda-wasm"` |
+| `Error` for every refusal | `TypeError` / `RangeError` naming the option (`cover.intervals`, `filter.axis`, `cluster.epsilon`, …) |
+
 ### Fixed: Geogram calls with a global `module` binding (2026-10-10)
 
 - **Every call that reached Geogram threw when a global `module` existed**

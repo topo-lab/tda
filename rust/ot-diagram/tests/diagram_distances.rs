@@ -1,15 +1,16 @@
-//! Exact diagram distances (`tda_core::diagram`) against the oracle fixture
-//! ported with them from ot-wasm (test/fixtures/diagram_distances/
-//! persistence.json, unchanged from ot-wasm d7a97ba: GUDHI 3.12.0
+//! Exact diagram distances (`ot_diagram::persistence`, the copy of ot-core's
+//! module) against the oracle fixture test/fixtures/diagram_distances/
+//! persistence.json (from ot-wasm d7a97ba: GUDHI 3.12.0
 //! `wasserstein_distance` with POT's exact solver and `bottleneck_distance`
 //! (e = 0), Hera's bottleneck (delta = 0), and a brute force over every
-//! partial matching for n, m <= 4).
+//! partial matching for n, m <= 4). ot-wasm runs ot-core's own unit tests;
+//! these run the copy as tda-wasm links it.
 //!
 //! FAILURE LIST, written before the tests. "how" says what catches it.
-//!  D1  the port changed a value (an expression, the summation order, the
-//!      simplex's pivoting): Wasserstein off GUDHI/POT or the brute force by
-//!      more than 1e-12 relative, bottleneck off GUDHI, Hera or the brute
-//!      force by more than 4 ulp (ot-wasm's own tolerances) .... fixture tests
+//!  D1  the copy computes another value than the oracles: Wasserstein off
+//!      GUDHI/POT or the brute force by more than 1e-12 relative, bottleneck
+//!      off GUDHI, Hera or the brute force by more than 4 ulp (ot-wasm's own
+//!      tolerances) ............................................ fixture tests
 //!  D2  essential points: a kind matched across kinds, unsorted matching,
 //!      a count mismatch not giving +inf, (-inf, +inf) points .... fixture
 //!      (cases with +-inf), essential_points
@@ -18,37 +19,22 @@
 //!  D4  symmetry and identity: d(X, X) != 0, d(X, Y) != d(Y, X)
 //!      (bit-exact for the bottleneck, 1e-12 for W_q) ......... symmetric_and_zero_on_identical
 //!  D5  empty diagrams, one side empty, all points on the diagonal .. small_cases
-//!  D6  invalid input accepted, or refused with a message that does not say
-//!      which diagram, which point and which values ............ error_messages
-//!  D7  checks in a different order than ot-wasm's (diagram 1, diagram 2,
-//!      then order, then internal_p) ........................... checks_run_in_order
-//!  D8  the size guard: allocating before refusing, refusing when there is
-//!      no transport problem (one side has no finite point), refusing when
-//!      the essential parts already give +inf, wrapping (n+1)(m+1) on
-//!      32-bit ............................ size_guard (here) and the unit
-//!      test transport_size_guard_boundary in src/diagram/mod.rs
-//!  D9  a transport cost overflowing to +inf: the simplex's tolerance becomes
-//!      infinite and it returns its starting basis, which is not optimal;
-//!      refused instead ........................................ overflowing_costs
-//!  D10 the simplex's own failures (pivot limit, infeasible supplies)
-//!      ........................... unit tests in src/diagram/emd.rs
-//!  D11 (found while porting; in ot-wasm d7a97ba) the simplex entered an
-//!      arc only if its reduced cost was below -1e-12 * max cost, and costs
-//!      are q-th powers: at q = 3, points within ~1e-4 of the diagonal were
-//!      left on it, so W_3(X, X) of the fixture's noisy n = 300 diagram was
-//!      1.38e-4, not 0. Fixed here by a final pricing pass that takes any arc
-//!      whose reduced cost is negative beyond the rounding error of computing
-//!      it ........................ self_distance_is_zero, shifted_copy_bound
-//!  D12 (found routing tda-wasm onto this port; in ot-wasm d7a97ba) that
-//!      tolerance was scaled by the largest cost of ANY arc, including the
-//!      pruned far pairs that are never priced: one pair 1e6 apart costs 1e18
-//!      at q = 3, the tolerance became 1e6, no improving arc entered and the
-//!      all-to-the-diagonal start was returned (W_3 = 1.562 for a true 1.005).
-//!      Now scaled by the largest PRICED cost .......... far_pairs_do_not_set_the_tolerance
+//!  D6  invalid input accepted, or refused with another message than
+//!      ot-core's ............................................. error_messages
+//!  D7  checks in another order than ot-core's (diagram 1, diagram 2, then
+//!      order, then internal_p) ............................... checks_run_in_order
+//!  D8  a transport cost overflowing to +inf: the simplex would stop at its
+//!      starting basis, which is not optimal; refused instead .. overflowing_costs
+//!  D9  points near the diagonal left on it, or a far pair hiding the
+//!      optimum (W_3(X, X) was 1.38e-4 on the fixture's noisy n = 300
+//!      diagram in ot-wasm d7a97ba, and a pair 1e6 apart gave W_3 = 1.562
+//!      for a true 1.005) ...... self_distance_is_zero, shifted_copy_bound,
+//!      far_pairs_do_not_set_the_tolerance
+//!  D10 the simplex's own failures (pivot limit) ... ot-core's unit tests
 
+use ot_diagram::persistence::{bottleneck, wasserstein, DiagramMatching, Pair as MatchedPair};
+use ot_diagram::OtError;
 use serde_json::Value;
-use tda_core::diagram::{bottleneck, wasserstein, MatchedPair, MAX_WASSERSTEIN_ARCS};
-use tda_core::Error;
 
 const INF: f64 = f64::INFINITY;
 
@@ -495,62 +481,63 @@ fn essential_points() {
     }
 }
 
-fn invalid(r: Result<tda_core::diagram::DiagramMatching, Error>) -> String {
+fn invalid(r: Result<DiagramMatching, OtError>) -> String {
     match r {
-        Err(Error::InvalidInput(m)) => m,
-        other => panic!("expected InvalidInput, got {other:?}"),
+        Err(e) => e.to_string(),
+        Ok(m) => panic!("expected an error, got {m:?}"),
     }
 }
 
 #[test]
 fn error_messages() {
     let ok = [0.0, 1.0];
-    let point = |which: u8, k: usize, b: &str, d: &str| {
+    let point = |which: &str| {
         format!(
-            "diagram {which}, point {k}: ({b}, {d}) is not a persistence pair (need birth <= \
-             death, no NaN, birth != +inf, death != -inf)"
+            "{which}: diagram points need birth <= death, no NaN, birth < +inf and death > -inf"
         )
     };
-    let bad: [(&[f64], &str, &str); 6] = [
-        (&[0.0, 1.0, 0.5, 0.25], "0.5", "0.25"),
-        (&[f64::NAN, 1.0], "NaN", "1.0"),
-        (&[0.0, f64::NAN], "0.0", "NaN"),
-        (&[INF, INF], "inf", "inf"),
-        (&[-INF, -INF], "-inf", "-inf"),
-        (&[0.0, -INF], "0.0", "-inf"),
+    let bad: [&[f64]; 6] = [
+        &[0.0, 1.0, 0.5, 0.25],
+        &[f64::NAN, 1.0],
+        &[0.0, f64::NAN],
+        &[INF, INF],
+        &[-INF, -INF],
+        &[0.0, -INF],
     ];
-    for (d, b, e) in bad {
-        let k = d.len() / 2 - 1;
-        assert_eq!(invalid(bottleneck(d, &ok)), point(1, k, b, e));
-        assert_eq!(invalid(bottleneck(&ok, d)), point(2, k, b, e));
-        assert_eq!(invalid(wasserstein(d, &ok, 2.0, INF)), point(1, k, b, e));
-        assert_eq!(invalid(wasserstein(&ok, d, 2.0, INF)), point(2, k, b, e));
+    for d in bad {
+        assert_eq!(invalid(bottleneck(d, &ok)), point("dgm1"));
+        assert_eq!(invalid(bottleneck(&ok, d)), point("dgm2"));
+        assert_eq!(invalid(wasserstein(d, &ok, 2.0, INF)), point("dgm1"));
+        assert_eq!(invalid(wasserstein(&ok, d, 2.0, INF)), point("dgm2"));
+        assert_eq!(
+            bottleneck(d, &ok).unwrap_err(),
+            OtError::InvalidDiagram("dgm1")
+        );
     }
-    let odd = |which: u8, len: usize| {
-        format!(
-            "diagram {which} has odd length {len}; a diagram is flat (birth, death) pairs [b0, \
-             d0, b1, d1, ...]"
-        )
-    };
-    assert_eq!(invalid(bottleneck(&[0.0, 1.0, 2.0], &ok)), odd(1, 3));
-    assert_eq!(invalid(wasserstein(&ok, &[0.0], 1.0, INF)), odd(2, 1));
+    assert_eq!(
+        invalid(bottleneck(&[0.0, 1.0, 2.0], &ok)),
+        "dgm1: expected length 2, got 3"
+    );
+    assert_eq!(
+        invalid(wasserstein(&ok, &[0.0], 1.0, INF)),
+        "dgm2: expected length 0, got 1"
+    );
     for q in [0.5, 0.0, -1.0, f64::NAN, INF, -INF] {
         assert_eq!(
-            invalid(wasserstein(&ok, &ok, q, INF)),
-            format!("order (q) must be finite and >= 1, got {q:?}")
+            wasserstein(&ok, &ok, q, INF)
+                .unwrap_err()
+                .message_with(|v| format!("{v}")),
+            format!("invalid parameter order={q}")
         );
     }
     for p in [0.5, 0.0, f64::NAN, -INF] {
         assert_eq!(
-            invalid(wasserstein(&ok, &ok, 2.0, p)),
-            format!("internal_p must be >= 1 or +inf, got {p:?}")
+            wasserstein(&ok, &ok, 2.0, p)
+                .unwrap_err()
+                .message_with(|v| format!("{v}")),
+            format!("invalid parameter internal_p={p}")
         );
     }
-    // Display adds the kind, as for every tda_core error
-    assert_eq!(
-        wasserstein(&ok, &ok, 0.5, INF).unwrap_err().to_string(),
-        "invalid input: order (q) must be finite and >= 1, got 0.5"
-    );
 }
 
 #[test]
@@ -559,76 +546,10 @@ fn checks_run_in_order() {
     let bad1 = [1.0, 0.0];
     let bad2 = [f64::NAN, 0.0];
     // diagram 1 before diagram 2 before the parameters
-    assert!(invalid(wasserstein(&bad1, &bad2, 0.5, 0.5)).starts_with("diagram 1, point 0"));
-    assert!(invalid(wasserstein(&ok, &bad2, 0.5, 0.5)).starts_with("diagram 2, point 0"));
-    assert!(invalid(wasserstein(&ok, &ok, 0.5, 0.5)).starts_with("order (q)"));
-    assert!(invalid(wasserstein(&ok, &ok, 1.0, 0.5)).starts_with("internal_p"));
-    // the first bad point of a diagram is the one named
-    assert!(
-        invalid(bottleneck(&[0.0, 1.0, 3.0, 2.0, 5.0, 4.0], &ok)).starts_with("diagram 1, point 1")
-    );
-}
-
-fn grid_diagram(n: usize, seed: u64) -> Vec<f64> {
-    let mut s = seed;
-    let mut next = || {
-        s ^= s << 13;
-        s ^= s >> 7;
-        s ^= s << 17;
-        (s >> 11) as f64 / (1u64 << 53) as f64
-    };
-    (0..n)
-        .flat_map(|_| {
-            let b = next();
-            [b, b + next() * next()]
-        })
-        .collect()
-}
-
-#[test]
-fn size_guard() {
-    // (4096 + 1)(4095 + 1) > 2^24: refused at once, nothing built
-    let x = grid_diagram(4096, 1);
-    let y = grid_diagram(4095, 2);
-    let t = std::time::Instant::now();
-    match wasserstein(&x, &y, 2.0, INF) {
-        Err(Error::TooLarge(m)) => {
-            assert!(m.contains("between 4096 and 4095 finite points"), "{m}");
-            assert!(
-                m.contains(&format!("limit of {MAX_WASSERSTEIN_ARCS} arcs")),
-                "{m}"
-            );
-            assert!(m.contains("bottleneck") && m.contains("greedy"), "{m}");
-        }
-        other => panic!("expected TooLarge, got {other:?}"),
-    }
-    assert!(
-        t.elapsed().as_millis() < 500,
-        "the refusal must come before any work"
-    );
-    // the bottleneck has no such limit
-    assert!(bottleneck(&x, &y).unwrap().distance.is_finite());
-    // no transport problem when one side has no finite point: no limit either
-    let r = wasserstein(&x, &[0.0, INF], 1.0, INF).unwrap();
-    assert!(r.distance.is_infinite()); // essential counts differ: +inf, not TooLarge
-    let mut x_ess = x.clone();
-    x_ess.extend([0.0, INF]);
-    let y_ess = [0.25, INF];
-    let r = wasserstein(&x_ess, &y_ess, 1.0, INF).unwrap();
-    let to_diag: f64 = x.chunks(2).map(|p| (p[1] - p[0]) * 0.5).sum();
-    assert!(
-        close(r.distance, to_diag + 0.25, 1e-12),
-        "{} vs {}",
-        r.distance,
-        to_diag + 0.25
-    );
-    // essential counts differ with huge finite parts: +inf, no refusal
-    let mut y_more = y.clone();
-    y_more.extend([0.0, INF]);
-    assert!(wasserstein(&x, &y_more, 2.0, INF)
-        .unwrap()
-        .distance
-        .is_infinite());
+    assert!(invalid(wasserstein(&bad1, &bad2, 0.5, 0.5)).starts_with("dgm1:"));
+    assert!(invalid(wasserstein(&ok, &bad2, 0.5, 0.5)).starts_with("dgm2:"));
+    assert!(invalid(wasserstein(&ok, &ok, 0.5, 0.5)).starts_with("invalid parameter order="));
+    assert!(invalid(wasserstein(&ok, &ok, 1.0, 0.5)).starts_with("invalid parameter internal_p="));
 }
 
 #[test]
@@ -636,16 +557,10 @@ fn overflowing_costs() {
     // L-infinity costs of these points are finite, their squares are not
     let x = [0.0, 1e200, 1.0, 3e200];
     let y = [0.0, 2e200];
-    match wasserstein(&x, &y, 2.0, INF) {
-        Err(Error::TooLarge(m)) => {
-            assert_eq!(
-                m,
-                "exact Wasserstein: a transport cost overflowed to inf (order 2.0, internal_p \
-                 inf); the diagrams' coordinates are too large for this order, rescale them"
-            );
-        }
-        other => panic!("expected TooLarge, got {other:?}"),
-    }
+    assert_eq!(
+        wasserstein(&x, &y, 2.0, INF).unwrap_err(),
+        OtError::InvalidCost
+    );
     // order 1 does not overflow, and the bottleneck never squares anything
     assert!(wasserstein(&x, &y, 1.0, INF).unwrap().distance.is_finite());
     assert_eq!(bottleneck(&x, &y).unwrap().distance, 1e200);

@@ -1,6 +1,10 @@
 /**
  * Mapper M1: the one-dimensional cubical cover and its pull-back.
  *
+ * buildIntervalCover, pullBack and lensRange are internal steps of
+ * `mapper` (the only export of @topolab/tda-wasm/mapper besides the schema
+ * id); these unit tests import them from the built internal module.
+ *
  * The endpoint rule under test is the one written above buildIntervalCover
  * in src/mapper/cover.ts:
  *
@@ -13,7 +17,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { buildIntervalCover, pullBack, lensRange } from '../dist/mapper/index.js';
+import { buildIntervalCover, pullBack, lensRange } from '../dist/mapper/cover.js';
 
 const REL = 1e-12;
 /** |a − b| within REL of `scale` (default: the magnitudes themselves, floor 1). */
@@ -162,12 +166,16 @@ test('lensRange - min and max of the values', () => {
 });
 
 test('cover - argument validation', () => {
-  assert.throws(() => buildIntervalCover(0, 0, 3, 0.2), /Cover range must have positive length, got \[0, 0\]/);
-  assert.throws(() => buildIntervalCover(1, 0, 3, 0.2), /Cover range must have positive length/);
-  assert.throws(() => buildIntervalCover(0, Infinity, 3, 0.2), /Cover range must be finite/);
-  assert.throws(() => buildIntervalCover(0, 1, 0, 0.2), /intervals must be a positive integer, got 0/);
-  assert.throws(() => buildIntervalCover(0, 1, 2.5, 0.2), /intervals must be a positive integer, got 2.5/);
-  assert.throws(() => buildIntervalCover(0, 1, 3, 1), /overlap must lie in \[0, 1\), got 1/);
-  assert.throws(() => buildIntervalCover(0, 1, 3, -0.1), /overlap must lie in \[0, 1\), got -0.1/);
-  assert.throws(() => buildIntervalCover(0, 1, 3, NaN), /overlap must lie in \[0, 1\), got NaN/);
+  const range = (message) => ({ name: 'RangeError', message });
+  const type = (message) => ({ name: 'TypeError', message });
+  assert.throws(() => buildIntervalCover(0, 0, 3, 0.2), range(/^Cover range must have positive length, got \[0, 0\]/));
+  assert.throws(() => buildIntervalCover(1, 0, 3, 0.2), range(/^Cover range must have positive length, got \[1, 0\]/));
+  assert.throws(() => buildIntervalCover(0, Infinity, 3, 0.2), range(/^Cover range must be finite, got \[0, Infinity\]$/));
+  assert.throws(() => buildIntervalCover(0, 1, 0, 0.2), range(/^cover\.intervals must be a positive integer, got 0$/));
+  assert.throws(() => buildIntervalCover(0, 1, 2.5, 0.2), range(/^cover\.intervals must be a positive integer, got 2\.5$/));
+  assert.throws(() => buildIntervalCover(0, 1, '3', 0.2), type(/^cover\.intervals must be a number, got string$/));
+  assert.throws(() => buildIntervalCover(0, 1, 3, 1), range(/^cover\.overlap must lie in \[0, 1\), got 1$/));
+  assert.throws(() => buildIntervalCover(0, 1, 3, -0.1), range(/^cover\.overlap must lie in \[0, 1\), got -0\.1$/));
+  assert.throws(() => buildIntervalCover(0, 1, 3, NaN), range(/^cover\.overlap must lie in \[0, 1\), got NaN$/));
+  assert.throws(() => buildIntervalCover(0, 1, 3, undefined), type(/^cover\.overlap must be a number, got undefined$/));
 });

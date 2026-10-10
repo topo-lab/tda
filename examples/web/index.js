@@ -1,29 +1,4 @@
 /**
- * Validates coordinates array
- * @param {number[]} coords - Flat array [x, y, z, weight, ...]
- * @throws {Error} If validation fails
- */
-function validateCoords(coords) {
-  if (!Array.isArray(coords)) {
-    throw new Error('coords must be an array');
-  }
-
-  if (coords.length === 0) {
-    throw new Error('coords array cannot be empty');
-  }
-
-  if (coords.length % 4 !== 0) {
-    throw new Error(
-      `coords length must be multiple of 4, got ${coords.length}`
-    );
-  }
-
-  if (!coords.every(c => typeof c === 'number' && isFinite(c))) {
-    throw new Error('All coordinates must be finite numbers');
-  }
-}
-
-/**
  * Updates output element with results or error
  * @param {string} message - Message to display
  * @param {boolean} isError - Whether this is an error message
@@ -67,56 +42,27 @@ async function main() {
     updateOutput('Loading WASM module...', false);
 
     // Imported inside the try so a failed fetch is reported in the output panel.
-    const { default: createModule } = await import('../../dist/persistent_cohomology.mjs');
-    const Module = await createModule({
-      locateFile: (p) => new URL(`../../dist/${p}`, import.meta.url).toString(),
-      onRuntimeInitialized: () => {
-        console.log('✓ WASM module initialized');
-      }
-    });
+    const tda = await import('../../dist/index.js');
+    // load() fetches tda.wasm next to dist/index.js.
+    await tda.load();
 
-    // Weighted points: [x, y, z, weight, ...]
-    const coords = [
-      1, -1, -1, 4.0,   // Point 0
-      -1, 1, -1, 4.0,   // Point 1
-      -1, -1, 1, 4.0,   // Point 2
-      1, 1, 1, 4.0,     // Point 3
-      2, 2, 2, 1.0,     // Point 4
+    // Points as rows (x, y, z) and one weight per point (a squared radius)
+    const rows = [
+      [1, -1, -1],   // Point 0
+      [-1, 1, -1],   // Point 1
+      [-1, -1, 1],   // Point 2
+      [1, 1, 1],     // Point 3
+      [2, 2, 2],     // Point 4
     ];
+    const weights = [4.0, 4.0, 4.0, 4.0, 1.0];
 
-    validateCoords(coords);
+    updateOutput(`Computing alpha complex for ${rows.length} points...`, false);
 
-    updateOutput(`Computing alpha complex for ${coords.length / 4} points...`, false);
+    // pointCloud(rows) is { coords: Float64Array, d: 3 }; the function checks its input.
+    const complex = tda.alphaComplex(tda.pointCloud(rows), { weights });
 
-    // Convert JS array to Emscripten VectorDouble
-    const vectorCoords = new Module.VectorDouble();
-    for (const coord of coords) {
-      vectorCoords.push_back(coord);
-    }
-
-    const simplicesVector = Module.computeWeightedAlphaComplex3D(vectorCoords);
-
-    // Clean up input vector
-    vectorCoords.delete();
-
-    // Convert VectorSimplexData to JS array
-    const simplices = [];
-    for (let i = 0; i < simplicesVector.size(); i++) {
-      const simplex = simplicesVector.get(i);
-      const vertices = [];
-      for (let j = 0; j < simplex.vertices.size(); j++) {
-        vertices.push(simplex.vertices.get(j));
-      }
-      simplices.push({
-        vertices,
-        filtration: simplex.filtration
-      });
-    }
-
-    // Clean up result vector
-    simplicesVector.delete();
-
-    updateOutput(formatResults(simplices), false);
+    // The complex is typed arrays; materialize() gives { vertices, filtration } objects.
+    updateOutput(formatResults(tda.materialize(complex)), false);
 
   } catch (err) {
     console.error('Error:', err);

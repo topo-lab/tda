@@ -58,11 +58,10 @@ export function mosaicVertexPositions(mosaicVertices, points, dimension) {
 /**
  * Page-side unit normal estimate per 2D point, from local PCA over the k
  * nearest neighbours (including the point itself): the normal is the minor
- * principal direction. Used only to DRAW the wing panels' normal arrows —
- * computeWingComplex(k) estimates osculating-circle normals internally and
- * does not expose them, so the arrows are an independent re-estimate (see the
- * panel caption). Deterministic; sign is normalized to non-negative x (or
- * non-negative y when x is ~0).
+ * principal direction. An independent re-estimate, not used by the page: the
+ * wing panels draw the normals wings() returns, the ones wingComplex built
+ * from (see the panel note). Deterministic; sign is normalized to
+ * non-negative x (or non-negative y when x is ~0).
  */
 export function estimateNormals2D(points, k) {
   const n = points.length / 2;

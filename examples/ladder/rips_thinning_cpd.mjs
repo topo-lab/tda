@@ -6,19 +6,19 @@
  * The thinning model of arXiv:2310.03649 §5.2 with Vietoris–Rips complexes:
  * the upper row of CL(n) is the Rips filtration of a point cloud P, the lower
  * row the Rips filtration of a thinned cloud P' ⊆ P, both at the same n
- * radii; Rips(P', r) is the full subcomplex of Rips(P, r) on P', so the rows
- * nest and every square commutes. The diagram is computed, not drawn by
+ * edge lengths; Rips(P', ℓ) is the full subcomplex of Rips(P, ℓ) on P', so
+ * the rows nest and every square commutes. The diagram is computed, not drawn by
  * hand: n(n+1)/2 zigzag persistence computations give the ξss-compressed
  * multiplicities of every interval, Möbius inversion gives δ, and δ̃ is
  * written out with exclusive deaths (Definition 4.7).
  *
  * Data: test/fixtures/datasets/dogbone_2d.json (66 points, mulberry32 seed 13:
  * two lobes of radius 0.55 joined by a thin neck), thinned by keeping every
- * other point in stored order. The same cloud at n = 4 radii is also
+ * other point in stored order. The same cloud at n = 4 edge lengths is also
  * decomposed exactly over CL(4).
  *
  *   npm run build && node examples/ladder/rips_thinning_cpd.mjs
- *     [--n 8] [--rmax 1.3] [--dimension 1] [--prime 2]
+ *     [--n 8] [--max-edge-length 1.3] [--dim 1] [--coeff 2]
  *     [--out examples/ladder/cpd_dogbone_thinning.json]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -26,12 +26,12 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import {
-  initLadder,
+  load,
   ripsThinningLadder,
   intervalApproximation,
   connectedPersistenceDiagram,
   decomposeCL4,
-} from '../../dist/ladder.js';
+} from '@topolab/tda-wasm/ladder';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -40,44 +40,44 @@ const arg = (name, fallback) => {
   return i >= 0 ? process.argv[i + 1] : fallback;
 };
 const n = Number(arg('n', 8));
-const rmax = Number(arg('rmax', 1.3));
-const dimension = Number(arg('dimension', 1));
-const prime = Number(arg('prime', 2));
+const maxEdgeLength = Number(arg('max-edge-length', 1.3));
+const dim = Number(arg('dim', 1));
+const coeff = Number(arg('coeff', 2));
 const out = arg('out', join(here, 'cpd_dogbone_thinning.json'));
 
 const dataset = 'dogbone_2d';
 const data = JSON.parse(readFileSync(join(root, 'test/fixtures/datasets', `${dataset}.json`), 'utf8'));
-const points = [];
-for (let i = 0; i < data.points.length; i += data.dimension) points.push(data.points.slice(i, i + data.dimension));
-const keep = points.map((_, i) => i % 2 === 0);
-const thresholds = Array.from({ length: n }, (_, i) => +((rmax * (i + 1)) / n).toFixed(6));
+const points = { coords: Float64Array.from(data.points), d: data.dimension };
+const count = points.coords.length / points.d;
+const keep = Array.from({ length: count }, (_, i) => i % 2 === 0);
+const edgeLengths = Array.from({ length: n }, (_, i) => +((maxEdgeLength * (i + 1)) / n).toFixed(6));
 
-await initLadder();
+await load();
 
 let t0 = performance.now();
-const ladder = ripsThinningLadder(points, { keep, thresholds, maxDim: dimension + 1 });
+const ladder = ripsThinningLadder(points, { keep, edgeLengths, maxSimplexDim: dim + 1 });
 const buildMs = performance.now() - t0;
 t0 = performance.now();
-const approx = intervalApproximation(ladder, { dimension, prime });
+const approx = intervalApproximation(ladder, { dim, coeff });
 const approxMs = performance.now() - t0;
 
 const kept = keep.filter(Boolean).length;
 const record = connectedPersistenceDiagram(approx, {
-  title: `Connected persistence diagram of a Rips thinning ladder on CL(${n}): the ${dataset} cloud and every other point of it, H_${dimension}`,
+  title: `Connected persistence diagram of a Rips thinning ladder on CL(${n}): the ${dataset} cloud and every other point of it, H_${dim}`,
   provenance:
-    `Computed, not drawn: tda-wasm/ladder on test/fixtures/datasets/${dataset}.json (${points.length} points) ` +
-    `and the ${kept} points of even index, Vietoris–Rips complexes up to dimension ${dimension + 1} at the radii ` +
-    `${thresholds.join(', ')} (a simplex enters at the first radius not below its diameter), H_${dimension} over GF(${prime}).`,
+    `Computed, not drawn: @topolab/tda-wasm/ladder on test/fixtures/datasets/${dataset}.json (${count} points) ` +
+    `and the ${kept} points of even index, Vietoris–Rips complexes up to dimension ${dim + 1} at the edge lengths ` +
+    `${edgeLengths.join(', ')} (a simplex enters at the first edge length not below its diameter), H_${dim} over GF(${coeff}).`,
   rows: {
-    1: `the lower row — the thinned cloud (every other point, ${kept} of ${points.length})`,
-    2: `the upper row — the full ${dataset} cloud (${points.length} points)`,
+    1: `the lower row — the thinned cloud (every other point, ${kept} of ${count})`,
+    2: `the upper row — the full ${dataset} cloud (${count} points)`,
   },
   generator: `examples/ladder/rips_thinning_cpd.mjs (${relative(root, out)})`,
 });
 writeFileSync(out, `${JSON.stringify(record, null, 2)}\n`);
 
 const show = (p) => `(${p.birth}, ${p.death})×${p.multiplicity}`;
-console.log(`${dataset}: ${points.length} points, ${kept} kept; ${ladder.lower.length} simplices; CL(${n}), H_${dimension} over GF(${prime})`);
+console.log(`${dataset}: ${count} points, ${kept} kept; ${ladder.lower.length} simplices; CL(${n}), H_${dim} over GF(${coeff})`);
 console.log(`  build ${buildMs.toFixed(1)} ms, approximation ${approxMs.toFixed(1)} ms (${(n * (n + 1)) / 2} zigzags)`);
 console.log(`  upper row  T2: ${record.upper.map(show).join(' ') || '—'}`);
 console.log(`  lower row  T1: ${record.lower.map(show).join(' ') || '—'}`);
@@ -86,11 +86,11 @@ console.log(`  negative δ (Proposition 6.2): ${approx.hasNegative}`);
 console.log(`  wrote ${relative(process.cwd(), out)}`);
 
 // The same cloud on CL(4): the exact decomposition.
-const t4 = [0.25, 0.5, 0.75, 1.0].map((x) => +(x * rmax).toFixed(6));
-const ladder4 = ripsThinningLadder(points, { keep, thresholds: t4, maxDim: dimension + 1 });
+const lengths4 = [0.25, 0.5, 0.75, 1.0].map((x) => +(x * maxEdgeLength).toFixed(6));
+const ladder4 = ripsThinningLadder(points, { keep, edgeLengths: lengths4, maxSimplexDim: dim + 1 });
 t0 = performance.now();
-const dec = decomposeCL4(ladder4, { dimension, prime });
+const dec = decomposeCL4(ladder4, { dim, coeff });
 const decMs = performance.now() - t0;
-console.log(`CL(4) at radii ${t4.join(', ')}: ${ladder4.lower.length} simplices, decomposition ${decMs.toFixed(1)} ms (76 zigzags)`);
+console.log(`CL(4) at edge lengths ${lengths4.join(', ')}: ${ladder4.lower.length} simplices, decomposition ${decMs.toFixed(1)} ms (76 zigzags)`);
 for (const s of dec.summands) console.log(`  ${s.name}  ×${s.multiplicity}`);
 console.log(`  interval-decomposable: ${dec.isIntervalDecomposable}`);

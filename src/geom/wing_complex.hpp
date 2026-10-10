@@ -668,7 +668,7 @@ inline std::vector<WingNormalFit> resolve_wing_normals(
   }
   if (normals_or_k.size() != points_xy.size()) {
     throw std::invalid_argument(
-        "resolve_wing_normals: normalsOrK must be length 1 (k) or 2n "
+        "resolve_wing_normals: normals must be length 1 (k) or 2n "
         "(supplied unit normals)");
   }
   std::vector<WingNormalFit> out(static_cast<std::size_t>(n));

@@ -2,16 +2,16 @@
  * Compare every interval and simplex value, never just counts. No Python needed
  * during npm test. Fixture null death means +infinity; interval order is ignored.
  */
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GudhiPersistentCohomology, materialize, flatten, thresholdComponents, makeClusterer, computeMapper, buildIntervalCover, lensRange, evaluateLens, pullBack, buildNerve, squaredDistance } from '../dist/index.js';
+import * as tda from '@topolab/tda-wasm';
+import { mapper } from '@topolab/tda-wasm/mapper';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 
 const fixtures = JSON.parse(readFileSync(process.env.TDA_PYTHON_ORACLE_FILE || new URL('./fixtures/python_oracles.json', import.meta.url), 'utf8'));
-let engine;
-before(async () => { engine = new GudhiPersistentCohomology(); await engine.initialize(); });
-after(() => engine.dispose());
+await tda.load();
+
 function close(actual, expected, label, tolerance = 1e-8) {
   if (expected === Infinity) { assert.equal(actual, expected, label); return; }
   assert.ok(Number.isFinite(actual), `${label}: nonfinite ${actual}`);
@@ -20,6 +20,14 @@ function close(actual, expected, label, tolerance = 1e-8) {
 function numbers(actual, expected, label, tolerance) {
   assert.equal(actual.length, expected.length, `${label}: length`);
   expected.forEach((value, i) => close(actual[i], value, `${label}[${i}]`, tolerance));
+}
+/** A diagram { pairs } as the fixture's { dimension, birth, death } list. */
+function intervals(diagram) {
+  const out = [];
+  diagram.pairs.forEach((p, dimension) => {
+    for (let i = 0; i < p.length; i += 2) out.push({ dimension, birth: p[i], death: p[i + 1] });
+  });
+  return out;
 }
 function pairs(actual, expected, label, tolerance = 1e-8) {
   const sort = a => a.map(p => ({dimension:p.dimension, birth:p.birth, death:p.death === null ? Infinity : p.death}))
@@ -35,100 +43,126 @@ function complex(actual, expected, label) {
   assert.equal(a.size, expected.length, `${label}: simplex count`);
   for (const simplex of expected) { assert.ok(a.has(key(simplex)), `${label}: missing ${key(simplex)}`); close(a.get(key(simplex)), simplex.filtration, `${label}: ${key(simplex)}`); }
 }
-function vectorValues(vector) {
-  try { return Array.from({length:vector.size()}, (_,i) => vector.get(i)); }
-  finally { vector.delete(); }
+/** Entries past `expected`'s length must be 0 (one entry per diagram dimension against Python's per complex dimension). */
+function padded(actual, expected, label) {
+  const extra = Array.from(actual).slice(expected.length);
+  assert.ok(extra.every((b) => b === 0), `${label}: entries past Python's are 0, got ${Array.from(actual)}`);
+  return [...Array.from(actual).slice(0, expected.length), ...Array(Math.max(0, expected.length - actual.length)).fill(0)];
 }
+/**
+ * GUDHI's persistent_betti_numbers(from, to) read off a diagram: per
+ * dimension, the intervals born at or before `from` that die after `to`.
+ */
+function persistentBetti(diagram, from, to) {
+  return diagram.pairs.map((p) => {
+    let n = 0;
+    for (let i = 0; i < p.length; i += 2) if (p[i] <= from && p[i + 1] > to) n++;
+    return n;
+  });
+}
+const cloud = (flat, d) => ({ coords: Float64Array.from(flat), d });
 
 fixtures.rips.forEach((c, i) => test(`Python Rips, persistence and Betti #${i}`, () => {
-  const result = engine.computeRipsComplex(c.points, c.dimension, c.threshold, 3);
-  complex(materialize(result), c.simplices, 'computeRipsComplex');
-  pairs(materialize(engine.computePersistence(result, c.field)), c.pairs, 'computeRipsComplex');
-  complex(materialize(engine.computeRipsComplexFromDistanceMatrix(c.matrix, c.points.length / c.dimension, c.threshold, 3)), c.simplices, 'computeRipsComplexFromDistanceMatrix');
+  const points = cloud(c.points, c.dimension);
+  const result = tda.ripsComplex(points, { maxEdgeLength: c.threshold, maxSimplexDim: 3 });
+  complex(tda.materialize(result), c.simplices, 'ripsComplex');
+  pairs(intervals(tda.persistence(result, { coeff: c.field })), c.pairs, 'ripsComplex');
+  const matrix = { distances: Float64Array.from(c.matrix) };
+  complex(tda.materialize(tda.ripsComplex(matrix, { maxEdgeLength: c.threshold, maxSimplexDim: 3 })), c.simplices, 'ripsComplex of the distance matrix');
   const expected = c.pairs.filter(p => p.dimension <= 2);
   // Rips persistence (the Rust core, collapsed and uncollapsed) computes in
-  // double; GUDHI's Python build is the oracle.
-  pairs(materialize(engine.computeRipsPersistence(c.points, c.dimension, 2, c.threshold, c.field)), expected, 'Rips persistence points');
-  pairs(materialize(engine.computeRipsPersistenceFromDistanceMatrix(c.matrix, c.points.length / c.dimension, 2, c.threshold, c.field)), expected, 'Rips persistence matrix');
-  pairs(materialize(engine.computeRipsPersistenceWithRepresentatives(c.points, c.dimension, 2, c.threshold, c.field, { dimensions: [] }).pairs), expected, 'Rips persistence with representatives');
-  pairs(materialize(engine.computeRipsPipeline(c.points, c.dimension, c.threshold, 3, c.field).pairs), c.pairs, 'pipeline');
+  // double; GUDHI's Python build is the oracle. ripsPersistence with maxDim 2
+  // is also the 0.2 Rips Pipeline of maxSimplexDimension 3 (dimensions 0 to
+  // 2; the full diagram of the complex is the persistence() check above).
+  pairs(intervals(tda.ripsPersistence(points, { maxDim: 2, maxEdgeLength: c.threshold, coeff: c.field })), expected, 'Rips persistence points');
+  pairs(intervals(tda.ripsPersistence(matrix, { maxDim: 2, maxEdgeLength: c.threshold, coeff: c.field })), expected, 'Rips persistence matrix');
+  pairs(intervals(tda.ripsPersistence(points, { maxDim: 2, maxEdgeLength: c.threshold, coeff: c.field, representatives: { dims: [] } })), expected, 'Rips persistence with representatives');
   // The oracle's own complex (GUDHI's get_filtration: closed and monotone), as typed arrays.
-  const oracleComplex = flatten(c.simplices);
+  const oracleComplex = tda.flatten(c.simplices);
+  const diagram = tda.persistence(oracleComplex, { coeff: c.field });
   // One curve per dimension; the fixture holds one Betti vector per level.
-  const curves = engine.computeBettiCurve(oracleComplex, c.levels, c.field);
-  assert.deepEqual(c.levels.map((_, j) => curves.map(curve => curve[j])), c.betti);
+  const curves = tda.bettiCurve(diagram, c.levels);
+  assert.deepEqual(c.levels.map((_, j) => padded(curves.map(curve => curve[j]), c.betti[j], `curve at ${c.levels[j]}`)), c.betti);
   c.levels.forEach((t, j) => {
-    const actual = Array.from(engine.computeBettiNumbers(oracleComplex, t, c.field));
-    // The snapshot API stops at the active complex's dimension; Python's
-    // persistent_betti_numbers stops at the full complex's dimension.
-    numbers([...actual, ...Array(c.betti[j].length - actual.length).fill(0)], c.betti[j], 'Betti');
+    // One entry per dimension of the diagram; Python's persistent_betti_numbers
+    // stops at the full complex's dimension.
+    numbers(padded(tda.bettiNumbers(diagram, t), c.betti[j], `Betti at ${t}`), c.betti[j], 'Betti');
   });
-  const simplices = engine.buildVectorSimplexData(c.simplices);
-  try {
-    const module = engine.module;
-    assert.deepEqual(vectorValues(module.computePersistentBettiNumbers(simplices, 0, c.threshold, c.field)), c.persistent_betti);
-    c.persistent_betti.forEach((value, d) => assert.equal(module.computePersistentBettiNumber(simplices, d, 0, c.threshold, c.field), value));
-  } finally { simplices.delete(); }
+  // GUDHI's persistent_betti_numbers(0, threshold), read off the diagram
+  // (the 0.2 raw computePersistentBettiNumbers is gone).
+  assert.deepEqual(padded(persistentBetti(diagram, 0, c.threshold), c.persistent_betti, 'persistent Betti'), c.persistent_betti);
 }));
 
 fixtures.alpha.forEach((c, i) => test(`Python weighted alpha #${i}`, () => {
-  const points = c.points.map(([x,y,z], j) => ({x,y,z,weight:c.weights[j]}));
-  const result = engine.computeWeightedAlphaComplex(points);
-  complex(materialize(result), c.simplices, 'weighted alpha');
-  pairs(materialize(engine.computePersistence(result)), c.pairs, 'weighted alpha');
-  if (c.weights.every(w => w === 0)) pairs(materialize(engine.computeWeightedAlphaPipeline(points).pairs), c.pairs, 'alpha pipeline');
+  const points = cloud(c.points.flat(), 3);
+  const result = tda.alphaComplex(points, { weights: c.weights });
+  complex(tda.materialize(result), c.simplices, 'weighted alpha');
+  pairs(intervals(tda.persistence(result)), c.pairs, 'weighted alpha');
+  pairs(intervals(tda.alphaPersistence(points, { weights: c.weights })), c.pairs, 'alphaPersistence');
 }));
 
 fixtures.cubical_top.forEach((c, i) => test(`Python cubical top cells and axis layout #${i}`, () => {
-  const result = engine.computeCubicalComplex(c.dimensions, c.data);
+  // GUDHI's dimensions list the fastest axis first; a 0.3 shape is NumPy's order.
+  const image = { values: Float64Array.from(c.data), shape: [...c.dimensions].reverse() };
+  const result = tda.cubicalComplex(image);
+  assert.deepEqual(result.shape, [...c.dimensions].reverse());
   numbers(Array.from(result.filtrations).sort((a,b) => a-b), [...c.cells].sort((a,b) => a-b), 'cubical cells');
-  pairs(materialize(engine.computeCubicalPersistence(c.dimensions, c.data, c.field)), c.pairs, 'cubical persistence');
-  const [width,height,depth] = c.dimensions;
-  const specialized = depth === undefined ? engine.computeCubicalComplex2D(c.data, width, height) : engine.computeCubicalComplex3D(c.data, width, height, depth);
-  assert.deepEqual(specialized, result);
-  if (depth === undefined) pairs(materialize(engine.computeCubicalPersistence2D(c.data, width, height)), c.pairs, '2D persistence');
+  pairs(intervals(tda.cubicalPersistence(image, { coeff: c.field })), c.pairs, 'cubical persistence');
 }));
 fixtures.cubical_vertex.forEach((c, i) => test(`Python cubical vertices, ties and degenerate axes #${i}`, () => {
-  for (const input of [c.data, Float64Array.from(c.data)]) pairs(materialize(engine.computeCubicalPersistenceFromVertices2D(input, c.width, c.height)), c.pairs, 'vertex persistence');
+  const image = { values: Float64Array.from(c.data), shape: [c.height, c.width] };
+  pairs(intervals(tda.cubicalPersistence(image, { construction: 'V' })), c.pairs, 'vertex persistence');
 }));
 fixtures.cech.forEach((c, i) => test(`Python exhaustive enclosing-ball Cech #${i}`, () => {
-  const result = engine.computeCechComplex(c.points, c.dimension, 100, 2);
-  complex(materialize(result), c.simplices, 'Cech radii');
+  const result = tda.cechComplex(cloud(c.points, c.dimension), { maxRadius: 100, maxSimplexDim: 2 });
+  complex(tda.materialize(result), c.simplices, 'Cech radii');
   // Independent floating ball solves can split an exact zero-length interval
   // by roundoff. Only this geometric comparison ignores lifetimes <= 1e-10.
   const positive = a => a.filter(p => p.death === null || p.death - p.birth > 1e-10);
   // The full complex's diagram, as the old two-call path computed it: the
   // list closed as insert_simplex_and_subfaces closed it (a face one ulp above
-  // a coface lowered to it), since computePersistence refuses such a complex
-  // as not monotone. computeCechPipeline is no stand-in since it computes on
+  // a coface lowered to it), since persistence() refuses such a complex
+  // as not monotone. cechPersistence is no stand-in since it computes on
   // the Delaunay–Čech complex (points in dimension 1 to 3), which lacks the
   // classes this 2-skeleton's truncation creates.
-  pairs(positive(materialize(engine.computePersistence(closeLikeGudhi(materialize(result))))), positive(c.pairs), 'Cech persistence');
+  pairs(positive(intervals(tda.persistence(closeLikeGudhi(tda.materialize(result))))), positive(c.pairs), 'Cech persistence');
 }));
 fixtures.witness.forEach((c, i) => test(`Python Euclidean weak witness #${i}`, () => {
-  const result = engine.computeEuclideanWitnessComplex(c.points, c.dimension, c.landmarks, 0.8, 2);
-  complex(materialize(result), c.simplices, 'witness');
-  pairs(materialize(engine.computePersistence(result)), c.pairs, 'witness persistence');
+  const result = tda.witnessComplex(cloud(c.points, c.dimension), { landmarks: c.landmarks, maxSquaredRelaxation: 0.8, maxSimplexDim: 2 });
+  complex(tda.materialize(result), c.simplices, 'witness');
+  pairs(intervals(tda.persistence(result)), c.pairs, 'witness persistence');
 }));
 fixtures.representations.forEach((c, i) => test(`Python GUDHI landscapes and images with explicit conventions #${i}`, () => {
-  const diagram = c.diagram.map(([birth,death]) => ({dimension:1,birth,death}));
-  c.landscapes.forEach((expected, level) => numbers(engine.computePersistenceLandscape(diagram, level+1, c.evaluation), expected, 'landscape', 1e-12));
-  numbers(engine.computePersistenceImage(diagram, [6,4], c.bounds, c.sigma, c.power).image, c.image, 'persistence image', 1e-12);
+  const diagram = Float64Array.from(c.diagram.flat());
+  const layers = tda.persistenceLandscape(diagram, { grid: c.evaluation, layers: c.landscapes.length });
+  assert.equal(layers.length, c.landscapes.length);
+  c.landscapes.forEach((expected, level) => numbers(layers[level], expected, 'landscape', 1e-12));
+  // The 0.2 resolution [width 6, height 4] is [rows 4, columns 6]: the same row-major pixels.
+  const image = tda.persistenceImage(diagram, { resolution: [4, 6], bounds: c.bounds, sigma: c.sigma, weightPower: c.power });
+  assert.deepEqual(image.shape, [4, 6]);
+  numbers(image.values, c.image, 'persistence image', 1e-12);
 }));
 fixtures.mapper_components.forEach((c, i) => test(`Python SciPy Mapper single-linkage components #${i}`, () => {
-  const context = {points:c.points,dimension:c.dimension};
-  assert.deepEqual(thresholdComponents(c.epsilon)(c.members, context), c.clusters);
-  assert.deepEqual(makeClusterer({method:'threshold_components',epsilon:c.epsilon}).clusterer(c.members, context), c.clusters);
+  // threshold_components on `members`: the Mapper graph of those points
+  // under one interval is one node per component (indices into the subset).
+  const subset = c.members.flatMap((m) => c.points.slice(m * c.dimension, (m + 1) * c.dimension));
+  const record = mapper(cloud(subset, c.dimension), {
+    filter: { method: 'coordinate', axis: 0 }, cover: { intervals: 1, overlap: 0 }, cluster: { method: 'threshold_components', epsilon: c.epsilon },
+  });
+  assert.deepEqual(record.nodes.map((node) => node.members.map((j) => c.members[j])), c.clusters);
 }));
 fixtures.distances.forEach((c, i) => test(`Python GUDHI bottleneck and independent SciPy diagram OT #${i}`, () => {
-  const decode = a => a.map(p => ({...p,death:p.death === null ? Infinity : p.death}));
-  const a = decode(c.a), b = decode(c.b);
+  // One dimension at a time: the 0.2 functions that matched every dimension
+  // together (the fixture's dimension null) are gone.
+  const pairsOf = (list, d) => Float64Array.from(list.filter(p => p.dimension === d).flatMap(p => [p.birth, p.death === null ? Infinity : p.death]));
   for (const expected of c.expected) {
     const d = expected.dimension;
-    const bottleneck = d === null ? engine.computeBottleneckDistance(a,b) : engine.computeBottleneckDistanceForDimension(a,b,d);
+    if (d === null) continue;
+    const a = pairsOf(c.a, d), b = pairsOf(c.b, d);
+    const bottleneck = tda.diagramBottleneck(a, b).distance;
     close(bottleneck, expected.bottleneck === null ? Infinity : expected.bottleneck, 'bottleneck', 1e-12);
     [1,2,3].forEach((q,j) => {
-      const distance = d === null ? engine.computeWassersteinDistance(a,b,q) : engine.computeWassersteinDistanceForDimension(a,b,d,q);
+      const distance = tda.diagramWasserstein(a, b, { order: q }).distance;
       const oracle = expected.wasserstein[j] === null ? Infinity : expected.wasserstein[j];
       if (oracle === Infinity) assert.equal(distance, Infinity);
       // Exact (network simplex) against an independent exact LP.
@@ -138,18 +172,10 @@ fixtures.distances.forEach((c, i) => test(`Python GUDHI bottleneck and independe
 }));
 fixtures.mapper.forEach((c,i) => test(`Python KeplerMapper full pipeline with matched closed cover #${i}`, () => {
   const options = {filter:{method:'coordinate',axis:0}, cover:{intervals:c.intervals,overlap:c.overlap},cluster:{method:'threshold_components',epsilon:c.epsilon}};
-  const record = computeMapper(c.points,2,options);
+  const record = mapper(cloud(c.points, 2), options);
   assert.deepEqual(record.nodes,c.nodes);
   assert.deepEqual(record.edges,c.edges);
   assert.deepEqual(record.lens.values,c.lens);
-  const lens = evaluateLens(c.points,2,c.lens.length,options.filter);
-  assert.deepEqual(lens.values,c.lens);
-  const range = lensRange(lens.values);
-  const cover = buildIntervalCover(range.min,range.max,c.intervals,c.overlap);
-  cover.sets.forEach((set,j) => numbers(set.bounds[0],c.bounds[j],'cover',1e-12));
-  const pulled = pullBack(lens.values,cover);
-  const clusterer = makeClusterer(options.cluster).clusterer;
-  const clusters = pulled.map(members => clusterer(members,{points:c.points,dimension:2}));
-  assert.deepEqual(buildNerve(clusters,c.lens.length),{nodes:c.nodes,edges:c.edges});
-  close(squaredDistance(c.points,2,0,1), (c.points[0]-c.points[2])**2+(c.points[1]-c.points[3])**2,'squared distance',1e-12);
+  assert.equal(record.cover.sets.length, c.bounds.length);
+  record.cover.sets.forEach((set,j) => numbers(set.bounds[0],c.bounds[j],'cover',1e-12));
 }));

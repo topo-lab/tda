@@ -1,31 +1,22 @@
 /**
- * The README API Reference is generated from src/persistent_cohomology.ts.
- * These tests fail when it is stale, so a new or renamed wrapper method cannot
- * land without the reference following it.
+ * The README API Reference is generated from the entry points (src/index.ts,
+ * src/ladder.ts, src/mapper/index.ts) by scripts/gen-api-reference.mjs.
+ * These tests fail when it is stale, so a new or renamed export cannot land
+ * without the reference following it; test/exports.test.mjs pins the export
+ * lists themselves.
  */
 
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  generate,
-  spliceReadme,
-  BEGIN_MARKER,
-  END_MARKER
-} from '../scripts/gen-api-reference.mjs';
+import { generate, spliceReadme, BEGIN_MARKER, END_MARKER, ENTRY_POINTS } from '../scripts/gen-api-reference.mjs';
 
-const readmePath = new URL('../README.md', import.meta.url);
-const readme = readFileSync(readmePath, 'utf8');
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
 test('README API Reference matches the generated output', () => {
   const { section } = generate();
-  const expected = spliceReadme(readme, section);
-  assert.equal(
-    readme,
-    expected,
-    'README.md API Reference is stale. Run `npm run docs:api` and commit the result.'
-  );
+  assert.equal(readme, spliceReadme(readme, section), 'README.md API Reference is stale. Run `npm run docs:api` and commit the result.');
 });
 
 test('README API Reference carries the generated-section markers exactly once', () => {
@@ -34,52 +25,22 @@ test('README API Reference carries the generated-section markers exactly once', 
   assert.ok(readme.indexOf(BEGIN_MARKER) < readme.indexOf(END_MARKER));
 });
 
-test('every public wrapper method appears in the README', () => {
-  const { section, count } = generate();
-  // 68 until the flat API merged the seven *Flat twins and computePersistenceFlat
-  // into the methods they shadowed (2026-10-05); 65 with computeDelaunayCechComplex
-  // and its Flat, Pipeline and Handle forms; 62 since the integration merged
-  // the three Čech builders' *Flat twins into them; 60 since GUDHI left the
-  // module and computeZigzagPersistenceFast / computeFilteredZigzagPersistenceFast
-  // were folded into computeZigzagPersistence / computeFilteredZigzagPersistence;
-  // 61 with computeCoupledAlphaComplex2D (2026-10-10).
-  assert.equal(count, 61, 'public method count changed; update this expectation deliberately');
-
+test('every function of every entry point has a section with its signature', () => {
+  const { section, counts } = generate();
+  assert.deepEqual(counts, { '@topolab/tda-wasm': 103, '@topolab/tda-wasm/ladder': 29, '@topolab/tda-wasm/mapper': 21 });
   const documented = [...section.matchAll(/^##### `([A-Za-z0-9_]+)\(/gm)].map((m) => m[1]);
-  assert.equal(documented.length, count);
-  assert.equal(new Set(documented).size, count, 'a method is documented twice');
-
-  for (const name of documented) {
-    assert.ok(readme.includes(`##### \`${name}(`), `${name} is missing from README.md`);
-  }
+  const listed = ENTRY_POINTS.flatMap((e) => e.groups.flatMap((g) => g.functions));
+  assert.deepEqual(documented, listed);
+  // load, unload, isLoaded and version appear once per module with a wasm binary
+  assert.equal(documented.filter((n) => n === 'load').length, 2);
 });
 
-test('the reference covers the methods the hand-written section used to omit', () => {
-  // These were public and undocumented before the reference was generated
-  // (computeRipsPersistence* replaced computeRipsPersistenceRipser* and
-  // computeRipsComplexPersistence on 2026-10-05, and
-  // computeRipsPersistenceWithRepresentatives* replaced
-  // computeRipsPersistenceRipserWithRepresentatives* the same day).
-  const previouslyMissing = [
-    'computeRipsPersistence',
-    'computeRipsPersistenceFromDistanceMatrix',
-    'computeRipsPersistenceWithRepresentatives',
-    'computeRipsPersistenceWithRepresentativesFromDistanceMatrix',
-    'computeVolumeOptimalCycle',
-    'computeVolumeOptimalCyclesMergeTree'
-  ];
-  for (const name of previouslyMissing) {
-    assert.ok(readme.includes(`##### \`${name}(`), `${name} is missing from README.md`);
-  }
-});
-
-test('the README does not document methods the wrapper does not have', () => {
-  // These three exist on the raw WASM module interface only; the hand-written
-  // section listed them as if they were wrapper methods.
-  for (const name of ['filterByLifetime', 'getPersistencePairsByDimension', 'getEssentialPairs']) {
-    assert.ok(
-      !readme.includes(`##### \`${name}(`),
-      `${name} is not a method of GudhiPersistentCohomology`
-    );
+test('the reference names no 0.2 method', () => {
+  const { section } = generate();
+  for (const old of [
+    'GudhiPersistentCohomology', 'computePersistence(', 'computeRipsPersistence', 'buildRipsComplexHandle', 'initialize(',
+    'coeffField', 'maxSimplexDimension', 'computeMapper', 'initLadder', 'Greedy'
+  ]) {
+    assert.ok(!section.includes(old), `the generated reference mentions ${old}`);
   }
 });

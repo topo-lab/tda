@@ -1,18 +1,32 @@
 /**
- * Mapper instrument (MIT clean-room; Singh–Mémoli–Carlsson 2007).
+ * `@topolab/tda-wasm/mapper`: the Mapper graph of a point cloud
+ * (Singh–Mémoli–Carlsson 2007), as a `topolab.mapper.v1` record. Pure
+ * TypeScript, no WebAssembly: nothing to load. See src/mapper/README.md,
+ * docs/MAPPER_INSTRUMENT.md and docs/MAPPER_RECORD.md.
  *
- * Pure TypeScript, no WASM, no link into src/geom: this directory can stand
- * alone. See src/mapper/README.md and docs/MAPPER_INSTRUMENT.md.
+ * @packageDocumentation
  */
 
-export * from './types.js';
-export { computeMapper, MAPPER_ENGINE, MAPPER_MILESTONE, MAPPER_NOTES } from './compute.js';
-export { buildIntervalCover, lensRange, pullBack, validateCoverOptions } from './cover.js';
-export type { IntervalCover } from './cover.js';
-export { evaluateLens } from './lens.js';
-export type { EvaluatedLens } from './lens.js';
-export { squaredDistance } from './distance.js';
-export { thresholdComponents, makeClusterer } from './cluster.js';
-export type { Clusterer, ClusterContext, ResolvedClusterer } from './cluster.js';
-export { buildNerve } from './nerve.js';
-export type { Nerve } from './nerve.js';
+export { mapper } from './compute.js';
+export { MAPPER_SCHEMA_ID } from './types.js';
+export type {
+  MapperSchemaId,
+  MapperRecordV1,
+  MapperLens,
+  MapperCover,
+  MapperCoverSet,
+  MapperCluster,
+  MapperNerveSummary,
+  MapperNode,
+  MapperEdge,
+  MapperProvenance,
+  MapperOptions,
+  MapperFilterOptions,
+  MapperCoordinateFilter,
+  MapperUserFilter,
+  MapperCoverOptions,
+  MapperClusterOptions,
+  MapperThresholdComponentsCluster,
+  MapperProvenanceOptions
+} from './types.js';
+export type { PointCloud } from '../check.js';

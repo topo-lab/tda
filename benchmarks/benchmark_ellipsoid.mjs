@@ -10,11 +10,13 @@
  *   t-uda/ellphi 0.1.2 (MIT, C++ backend called from Python)   ~17 us/pair
  *
  * Methodology matches benchmark_wasm.mjs: 2 warmup iterations, median of 5.
+ * Point clouds are built as { coords: Float64Array, d } outside the timer.
  *
- * Usage: node benchmarks/benchmark_ellipsoid.mjs [--json out.json]
+ * Usage: node benchmarks/benchmark_ellipsoid.mjs [--json out.json] [--quick]
+ * --quick runs the first case only (a check that the script runs).
  */
 
-import { GudhiPersistentCohomology, flatComplexStats } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
 import { writeFileSync } from 'node:fs';
 
 const WARMUP = 2;
@@ -47,6 +49,15 @@ function uniform(n, dim, seed) {
   return pts;
 }
 
+/** The number of simplices of dimension `k` of a complex. */
+function countOfDim(complex, k) {
+  let count = 0;
+  for (let i = 0; i + 1 < complex.offsets.length; i++) {
+    if (complex.offsets[i + 1] - complex.offsets[i] === k + 1) count++;
+  }
+  return count;
+}
+
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
@@ -75,40 +86,42 @@ const CASES = [
   { name: 'uniform 3D n=300 k=17 q=8', points: uniform(300, 3, 0xB6), dim: 3, k: 17, q: 8 },
   // With no cutoff the proximity graph is complete, so flag expansion dominates
   // the dim-2 column above (it is enumerating every triple). These two show the
-  // realistic shape, where maxFiltration keeps the graph sparse and the pair
+  // realistic shape, where maxEdgeLength keeps the graph sparse and the pair
   // phase gets to skip work through the pruning bound.
+  // (`q` is the `axes` option, `k` the `neighbors` option, `cap` `maxEdgeLength`.)
   { name: 'uniform 3D n=300 k=17 q=2 cap 0.5', points: uniform(300, 3, 0xB5), dim: 3, k: 17, q: 2, cap: 0.5 },
   { name: 'circle 2D n=200 k=17 q=2 cap 0.3', points: noisyCircle(200, 0xC3), dim: 2, k: 17, q: 2, cap: 0.3 },
 ];
 
-const gudhi = new GudhiPersistentCohomology();
-await gudhi.initialize();
+await tda.load();
+const cases = process.argv.includes('--quick') ? CASES.slice(0, 1) : CASES;
 
 const results = [];
 console.log('| case | points | pairs | fit (ms) | edges (ms) | us/pair | edges kept | dim 2 (ms) | dim-2 simplices |');
 console.log('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
 
-for (const c of CASES) {
+for (const c of cases) {
   const n = c.points.length / c.dim;
   const pairs = (n * (n - 1)) / 2;
+  const cloud = { coords: Float64Array.from(c.points), d: c.dim };
+  const shape = { neighbors: c.k, axes: c.q };
+  const cutoff = c.cap === undefined ? {} : { maxEdgeLength: c.cap };
 
-  // maxSimplexDimension 1 stops after the edge stream, so this isolates fitting
+  // maxSimplexDim 1 stops after the edge stream, so this isolates fitting
   // plus the pair phase from flag expansion.
   const edgesMs = timed(() =>
-    gudhi.computeEllipsoidRipsComplex(c.points, c.dim, c.k, c.q, 1, c.cap)
+    tda.ellipsoidRipsComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 1 })
   );
   const dim2Ms = timed(() =>
-    gudhi.computeEllipsoidRipsComplex(c.points, c.dim, c.k, c.q, 2, c.cap)
+    tda.ellipsoidRipsComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 2 })
   );
-  const geometryMs = timed(() =>
-    gudhi.computeEllipsoidGeometry(c.points, c.dim, c.k, c.q)
-  );
+  const geometryMs = timed(() => tda.ellipsoids(cloud, shape));
   const pairPhaseMs = edgesMs - geometryMs;
   const usPerPair = (pairPhaseMs * 1000) / pairs;
 
-  const edgeResult = gudhi.computeEllipsoidRipsComplex(c.points, c.dim, c.k, c.q, 1, c.cap);
-  const dim2Result = gudhi.computeEllipsoidRipsComplex(c.points, c.dim, c.k, c.q, 2, c.cap);
-  const edgesKept = flatComplexStats(edgeResult).dimensionCounts[1] ?? 0;
+  const edgeResult = tda.ellipsoidRipsComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 1 });
+  const dim2Result = tda.ellipsoidRipsComplex(cloud, { ...shape, ...cutoff, maxSimplexDim: 2 });
+  const edgesKept = countOfDim(edgeResult, 1);
   const dim2Count = dim2Result.filtrations.length;
 
   results.push({
@@ -144,10 +157,10 @@ if (jsonFlag !== -1 && process.argv[jsonFlag + 1]) {
       warmup: WARMUP,
       runs: RUNS,
       note: 'us_per_pair is (edges_ms - fit_ms) / pairs; the fitting phase is ' +
-            'measured separately via computeEllipsoidGeometry',
+            'measured separately via ellipsoids(); max_filtration is the maxEdgeLength cutoff',
     },
     results,
   }, null, 2));
 }
 
-gudhi.dispose();
+tda.unload();

@@ -245,7 +245,7 @@ impl FlatFiltration {
 
 /// The Rips thinning ladder: upper row the Rips filtration of `points`
 /// (`count × dim`), lower row that of the points with `inLower[i] ≠ 0`, at
-/// the strictly increasing `thresholds`, simplices up to `maxDim`.
+/// the strictly increasing edge lengths `thresholds` (the API's `edgeLengths`), simplices up to `max_dim` (`maxSimplexDim`).
 #[wasm_bindgen(js_name = ripsThinningLadder)]
 pub fn rips_thinning_ladder(
     points: &[f64],

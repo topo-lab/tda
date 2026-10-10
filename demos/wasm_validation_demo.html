@@ -325,7 +325,7 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 4 tetrahedra</pre>
   </div>
 
   <script type="module">
-    let Module = null;
+    let tda = null;
     const statusEl = document.getElementById('status');
     const runTestBtn = document.getElementById('runTestBtn');
     const resultsEl = document.getElementById('results');
@@ -334,13 +334,10 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 4 tetrahedra</pre>
     async function initModule() {
       try {
         // Imported inside the try so a failed fetch is reported in the status line.
-        const { default: createModule } = await import('../dist/persistent_cohomology.mjs');
-        Module = await createModule({
-          locateFile: (path) => new URL(`../dist/${path}`, import.meta.url).toString(),
-          onRuntimeInitialized: () => {
-            console.log('✓ WASM module initialized');
-          }
-        });
+        const api = await import('../dist/index.js');
+        // load() fetches tda.wasm next to dist/index.js.
+        await api.load();
+        tda = api;
 
         statusEl.textContent = '✓ WASM module loaded and ready - Click button to run test';
         statusEl.className = 'status success';
@@ -375,40 +372,12 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 4 tetrahedra</pre>
       }
     };
 
-    // Convert points to flat coordinate array
-    function pointsToCoords(points) {
-      const coords = [];
-      for (const p of points) {
-        coords.push(p.x, p.y, p.z, p.weight);
-      }
-      return coords;
-    }
-
-    // Compute using WASM
-    function computeWASM(coords) {
-      const vectorCoords = new Module.VectorDouble();
-      for (const c of coords) {
-        vectorCoords.push_back(c);
-      }
-
-      const simplicesVector = Module.computeWeightedAlphaComplex3D(vectorCoords);
-      vectorCoords.delete();
-
-      const simplices = [];
-      for (let i = 0; i < simplicesVector.size(); i++) {
-        const simplex = simplicesVector.get(i);
-        const vertices = [];
-        for (let j = 0; j < simplex.vertices.size(); j++) {
-          vertices.push(simplex.vertices.get(j));
-        }
-        simplices.push({
-          vertices,
-          filtration: simplex.filtration
-        });
-      }
-
-      simplicesVector.delete();
-      return simplices;
+    // Compute using WASM: a point cloud { coords, d: 3 } and one weight per point
+    function computeWASM(points) {
+      const cloud = tda.pointCloud(points.map(p => [p.x, p.y, p.z]));
+      const complex = tda.alphaComplex(cloud, { weights: points.map(p => p.weight) });
+      // { vertices, filtration } objects, in the complex's order
+      return tda.materialize(complex);
     }
 
     // Analyze simplices
@@ -434,7 +403,7 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 4 tetrahedra</pre>
 
     // Run validation test
     window.runValidationTest = function() {
-      if (!Module) {
+      if (!tda) {
         alert('WASM module not loaded yet');
         return;
       }
@@ -446,11 +415,8 @@ Breakdown: 5 vertices + 10 edges + 10 triangles + 4 tetrahedra</pre>
 
         setTimeout(() => {
           try {
-            // Prepare data
-            const coords = pointsToCoords(GUDHI_EXAMPLE_DATA.points);
-
             console.log('Computing with WASM...');
-            const simplices = computeWASM(coords);
+            const simplices = computeWASM(GUDHI_EXAMPLE_DATA.points);
 
             console.log('Analyzing results...');
             const results = analyzeSimplices(simplices);

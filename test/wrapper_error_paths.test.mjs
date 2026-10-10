@@ -1,321 +1,307 @@
+/**
+ * The error contract, end to end through the real module. (The 0.2 file
+ * tested how the wrapper decoded C++ exceptions by injecting a fake module;
+ * 0.3 has no injectable module, so every case here goes through
+ * dist/tda.wasm. Gone with the fake: the 0.2 "... computation failed: "
+ * prefixes, the allocation-failure and vector-release cases of the fake
+ * module, whose real counterpart is test/memory.test.mjs, and the
+ * initialize() callback, which load() does not take.)
+ *
+ * FAILURE LIST
+ *  E1  an input the engine refuses (a C++ std::invalid_argument or
+ *      std::domain_error, a Rust "invalid input: ...") does not reach the
+ *      caller as a RangeError carrying the engine's own message, exactly
+ *      (no prefix), on xComplex and on xPersistence
+ *  E2  an engine size limit (a Rust "input too large: ...") is a RangeError
+ *      or a TypeError instead of an Error
+ *  E3  the exception is not decoded once and freed once, or many failing
+ *      calls in a row grow the module's memory or break it, so that a later
+ *      valid call fails or answers wrongly
+ *  E4  a public function lets a wrong type or an out-of-range value through,
+ *      or refuses it with another class, or with a message that does not
+ *      name the parameter (one case of each per function, table-driven)
+ *  E5  load(): a bad source not a TypeError, bad bytes not refused, a failed
+ *      load kept (a later load() must still work)
+ * Before load() (the not-loaded Error, and the functions that need no
+ * module): test/not_loaded.test.mjs, a process that never loads.
+ */
 import { test } from 'node:test';
-import assert from 'node:assert';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
-import { createInsertOp } from '../dist/types.js';
+import assert from 'node:assert/strict';
+import * as tda from '@topolab/tda-wasm';
+import { module as engine } from '../dist/load.js';
 
-const point = { x: 0, y: 0, z: 0, weight: 0 };
-const simplex = { vertices: [0], filtration: 0 };
-// The functions that take a complex take it as typed arrays.
-const complex = { vertices: Int32Array.of(0), offsets: Uint32Array.of(0, 1), filtrations: Float64Array.of(0) };
-const pair = { dimension: 0, birth: 0, death: 1 };
+// The module's WebAssembly.Memory, read from each instance load() creates (E3).
+let wasmMemory;
+const instantiate = WebAssembly.instantiate;
+WebAssembly.instantiate = async (...args) => {
+  const result = await instantiate.apply(WebAssembly, args);
+  const instance = result instanceof WebAssembly.Instance ? result : result.instance;
+  wasmMemory = Object.values(instance.exports).find((e) => e instanceof WebAssembly.Memory);
+  return result;
+};
 
-test('all direct WASM-backed methods reject use before initialization', () => {
-  const gudhi = new GudhiPersistentCohomology();
-  const calls = [
-    () => gudhi.computeWeightedAlphaComplex([point]),
-    () => gudhi.computeRipsComplex([0, 0, 1, 0], 2, 1),
-    () => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1),
-    () => gudhi.computeRipsPersistence([0, 0, 1, 0], 2, 1),
-    () => gudhi.computeRipsPersistenceFromDistanceMatrix([0, 1, 1, 0], 2, 1),
-    () => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1),
-    () => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 1),
-    () => gudhi.computeEllipsoidRipsComplex([0, 0, 1, 0], 2, 2, 1),
-    () => gudhi.computeEllipsoidCechComplex([0, 0, 1, 0], 2, 2, 1),
-    () => gudhi.computeEllipsoidGeometry([0, 0, 1, 0], 2, 2, 1),
-    () => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3),
-    () => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3),
-    () => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5),
-    () => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0),
-    () => gudhi.computeVolumeOptimalCycle(complex, 1, 0, 1),
-    () => gudhi.computeVolumeOptimalCyclesMergeTree(complex, 1),
-    () => gudhi.computePersistence(complex),
-    () => gudhi.computeBettiNumbers(complex, 0),
-    () => gudhi.computeBottleneckDistance([], []),
-    () => gudhi.computeBottleneckDistanceForDimension([], [], 0),
-    () => gudhi.computeWassersteinDistance([], []),
-    () => gudhi.computeWassersteinDistanceForDimension([], [], 0),
-    () => gudhi.computeWassersteinDistanceGreedy([], []),
-    () => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0),
-    () => gudhi.computeBettiCurve(complex, [0]),
-    () => gudhi.computePersistenceLandscape([pair], 1, [0]),
-    () => gudhi.computePersistenceImage([pair], 1, 'auto'),
-    () => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]),
-    () => gudhi.computeFilteredZigzagPersistence([createInsertOp(0, [], 0)]),
-    () => gudhi.computeCubicalComplex([1, 1], [0]),
-    () => gudhi.computeCubicalComplex2D([0], 1, 1),
-    () => gudhi.computeCubicalComplex3D([0], 1, 1, 1),
-    () => gudhi.computeCubicalPersistence([1, 1], [0]),
-    () => gudhi.computeCubicalPersistence2D([0], 1, 1),
-    () => gudhi.computeCubicalPersistenceFromVertices2D([0], 1, 1),
-  ];
+await tda.load();
 
-  for (const call of calls) {
-    assert.throws(call, /Module not initialized/);
+const cloud = (flat, d) => ({ coords: Float64Array.from(flat), d });
+const coplanar = (() => {
+  const flat = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) flat.push(i, j, 0);
+  return cloud(flat, 3);
+})();
+const sixPoints = cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0.3, 0.6, 0.2], 3);
+const hugeWeights = [1.7e308, 0, 1.7e308, 0, 1.7e308, 0];
+const notClosed = { vertices: Int32Array.of(1, 0), offsets: Uint32Array.of(0, 2), filtrations: Float64Array.of(1) };
+const removesUnknown = () => [tda.insertOp(0, [], 0), tda.removeOp(3)];
+/** 170 points in the unit disk: every clique of 4 is a simplex, 34.4 million in all. */
+const crowd = cloud(Array.from({ length: 340 }, (_, i) => (i % 2 === 0 ? Math.cos(i) : Math.sin(i))), 2);
+const TOO_LARGE = 'input too large: the flag complex would have more than 33554432 simplices (33554433 or more); lower the threshold or the simplex dimension';
+
+/** E1: refusals by the engine, with the engine's own text. */
+const REFUSED = [
+  ['Rust "invalid input": persistence of a complex that is not closed', () => tda.persistence(notClosed),
+    'invalid input: the complex is not closed: simplex 0 [0, 1] has the vertex 1, which is not a simplex of the complex'],
+  ['C++ std::invalid_argument: a k-fold cover of coplanar points', () => tda.kFoldCoverComplex(coplanar, { k: 1 }),
+    'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
+  ['C++ std::invalid_argument, through xPersistence', () => tda.kFoldCoverPersistence(coplanar, { k: 1 }),
+    'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
+  ['C++ std::invalid_argument: a zigzag that removes a cell not in the complex', () => tda.zigzagPersistence(removesUnknown()),
+    'zigzag: operation 1 removes cell 3, which is not in the complex'],
+  ['C++ std::domain_error: alpha weights beyond the range of a double', () => tda.alphaComplex(sixPoints, { weights: hugeWeights }),
+    'weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order'],
+  ['C++ std::domain_error, through xPersistence', () => tda.alphaPersistence(sixPoints, { weights: hugeWeights }),
+    'weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order'],
+];
+
+test('E1: an input the engine refuses is a RangeError with the engine\'s own message, no prefix', () => {
+  for (const [what, run, message] of REFUSED) {
+    assert.throws(run, (e) => {
+      assert.equal(e.constructor, RangeError, `${what}: ${e.constructor.name} ${e.message}`);
+      assert.equal(e.message, message, what);
+      return true;
+    });
   }
 });
 
-class FakeVector {
-  static instances = [];
-
-  constructor() {
-    this.values = [];
-    this.deleted = false;
-    FakeVector.instances.push(this);
-  }
-
-  push_back(value) {
-    this.values.push(value);
-  }
-
-  size() {
-    return this.values.length;
-  }
-
-  get(index) {
-    return this.values[index];
-  }
-
-  delete() {
-    this.deleted = true;
-  }
-}
-
-class FakeSimplexData {
-  constructor() {
-    this.vertices = null;
-    this.filtration = 0;
-    this.deleted = false;
-  }
-
-  delete() {
-    this.deleted = true;
-  }
-}
-
-function throwingModule() {
-  const fail = () => {
-    throw new Error('backend failed');
-  };
-
-  return {
-    VectorDouble: FakeVector,
-    VectorInt: FakeVector,
-    VectorUnsigned: FakeVector,
-    VectorSimplexData: FakeVector,
-    VectorPersistencePair: FakeVector,
-    SimplexData: FakeSimplexData,
-    weightedAlphaComplexFlat: fail,
-    ripsComplexFlat: fail,
-    ripsComplexFromMatrixFlat: fail,
-    ripsPersistenceFlat: fail,
-    ripsPersistenceFromDistanceMatrixFlat: fail,
-    cechComplexFlat: fail,
-    kFoldCoverComplexFlat: fail,
-    ellipsoidRipsComplexFlat: fail,
-    ellipsoidCechComplexFlat: fail,
-    computeEllipsoidGeometry: fail,
-    wingComplexFlat: fail,
-    computeWingGeometry: fail,
-    boxFiltrationFlat: fail,
-    euclideanWitnessComplexFlat: fail,
-    volumeOptimalCycleFlat: fail,
-    volumeOptimalCyclesFlat: fail,
-    persistenceFlat: fail,
-    bettiNumbersFlat: fail,
-    bettiCurveFlat: fail,
-    bottleneckDistanceFlat: fail,
-    wassersteinDistanceFlat: fail,
-    computeWassersteinDistanceGreedy: fail,
-    computeWassersteinDistanceForDimensionGreedy: fail,
-    computePersistenceLandscape: fail,
-    persistenceLandscapeFlat: fail,
-    computePersistenceImage: fail,
-    computeZigzagPersistenceFromFlat: fail,
-    computeFilteredZigzagPersistenceFromFlat: fail,
-    cubicalComplexFlat: fail,
-    cubicalPersistenceFlat: fail,
-    cubicalVertexPersistenceFlat: fail,
-  };
-}
-
-test('wrapper catch paths add context and release temporary vectors', () => {
-  const gudhi = new GudhiPersistentCohomology();
-  gudhi.module = throwingModule();
-  gudhi.initialized = true;
-  FakeVector.instances = [];
-
-  const cases = [
-    [() => gudhi.computeWeightedAlphaComplex([point]), /Alpha complex computation failed: backend failed/],
-    [() => gudhi.computeRipsComplex([0, 0, 1, 0], 2, 1), /Rips complex computation failed: backend failed/],
-    [() => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1), /Rips complex from distance matrix computation failed: backend failed/],
-    [() => gudhi.computeRipsPersistence([0, 0, 1, 0], 2, 1), /Rips persistence failed: backend failed/],
-    [() => gudhi.computeRipsPersistenceFromDistanceMatrix([0, 1, 1, 0], 2, 1), /Rips persistence from distance matrix failed: backend failed/],
-    [() => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1), /Čech complex computation failed: backend failed/],
-    [() => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 1), /k-fold cover complex computation failed: backend failed/],
-    [() => gudhi.computeEllipsoidRipsComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoid complex computation failed: backend failed/],
-    [() => gudhi.computeEllipsoidCechComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoidal Čech complex computation failed: backend failed/],
-    [() => gudhi.computeEllipsoidGeometry([0, 0, 1, 0], 2, 2, 1), /Ellipsoid geometry computation failed: backend failed/],
-    [() => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing complex computation failed: backend failed/],
-    [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: backend failed/],
-    [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: backend failed/],
-    [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
-    [() => gudhi.computeVolumeOptimalCycle(complex, 1, 0, 1), /Volume-optimal cycle computation failed: backend failed/],
-    [() => gudhi.computeVolumeOptimalCyclesMergeTree(complex, 1), /Volume-optimal cycles \(merge-tree\) failed: backend failed/],
-    [() => gudhi.computePersistence(complex), /Persistence computation failed: backend failed/],
-    [() => gudhi.computeBettiNumbers(complex, 0), /Betti numbers computation failed: backend failed/],
-    [() => gudhi.computeBottleneckDistance([], []), /Bottleneck distance computation failed: backend failed/],
-    [() => gudhi.computeBottleneckDistanceForDimension([], [], 0), /Bottleneck distance computation failed: backend failed/],
-    [() => gudhi.computeWassersteinDistance([], []), /Wasserstein distance computation failed: backend failed/],
-    [() => gudhi.computeWassersteinDistanceForDimension([], [], 0), /Wasserstein distance computation failed: backend failed/],
-    [() => gudhi.computeWassersteinDistanceGreedy([], []), /Greedy Wasserstein distance computation failed: backend failed/],
-    [() => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0), /Greedy Wasserstein distance computation failed: backend failed/],
-    [() => gudhi.computeBettiCurve(complex, [0]), /Betti curve computation failed: backend failed/],
-    [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: backend failed/],
-    [() => gudhi.computePersistenceImage([pair], 1, { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 }), /Persistence image computation failed: backend failed/],
-    [() => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]), /Zigzag persistence computation failed: backend failed/],
-    [() => gudhi.computeFilteredZigzagPersistence([createInsertOp(0, [], 0)]), /Filtered zigzag persistence computation failed: backend failed/],
-  ];
-
-  for (const [call, expected] of cases) {
-    assert.throws(call, expected);
-  }
-
-  assert.ok(FakeVector.instances.length > 0);
-  assert.ok(FakeVector.instances.every(vector => vector.deleted), 'all allocated vectors should be deleted');
-});
-
-test('cubical wrappers pass typed arrays (no embind vector to leak) and keep the backend error', () => {
-  const gudhi = new GudhiPersistentCohomology();
-  gudhi.module = throwingModule();
-  gudhi.initialized = true;
-  FakeVector.instances = [];
-
-  const calls = [
-    [() => gudhi.computeCubicalComplex([1, 1], [0]), /Cubical complex computation failed: backend failed/],
-    [() => gudhi.computeCubicalComplex2D([0], 1, 1), /Cubical complex computation failed: backend failed/],
-    [() => gudhi.computeCubicalComplex3D([0], 1, 1, 1), /Cubical complex computation failed: backend failed/],
-    [() => gudhi.computeCubicalPersistence([1, 1], [0]), /backend failed/],
-    [() => gudhi.computeCubicalPersistence2D([0], 1, 1), /backend failed/],
-    [() => gudhi.computeCubicalPersistenceFromVertices2D([0], 1, 1), /backend failed/],
-  ];
-
-  for (const [call, expected] of calls) {
-    assert.throws(call, expected);
-  }
-
-  assert.strictEqual(FakeVector.instances.length, 0, 'the cubical wrappers allocate no embind vector');
-});
-
-test('WASM allocation failures keep method context and do not mask the original error', () => {
-  class AllocationFailure {
-    constructor() {
-      throw new Error('WASM allocation failed');
-    }
-  }
-
-  const gudhi = new GudhiPersistentCohomology();
-  const module = throwingModule();
-  module.VectorDouble = AllocationFailure;
-  module.VectorInt = AllocationFailure;
-  module.VectorUnsigned = AllocationFailure;
-  module.VectorSimplexData = AllocationFailure;
-  module.VectorPersistencePair = AllocationFailure;
-  module.SimplexData = AllocationFailure;
-  gudhi.module = module;
-  gudhi.initialized = true;
-
-  const cases = [
-    // The typed-array builders and the persistence of a complex allocate no
-    // embind vector: their failure is the backend's, with the same context.
-    [() => gudhi.computeWeightedAlphaComplex([point]), /Alpha complex computation failed: backend failed/],
-    [() => gudhi.computeRipsComplex([0, 0, 1, 0], 2, 1), /Rips complex computation failed: backend failed/],
-    [() => gudhi.computeRipsComplexFromDistanceMatrix([0, 1, 1, 0], 2, 1), /Rips complex from distance matrix computation failed: backend failed/],
-    [() => gudhi.computeCechComplex([0, 0, 1, 0], 2, 1), /Čech complex computation failed: backend failed/],
-    [() => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 1), /k-fold cover complex computation failed: backend failed/],
-    [() => gudhi.computeEllipsoidRipsComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoid complex computation failed: backend failed/],
-    [() => gudhi.computeEllipsoidCechComplex([0, 0, 1, 0], 2, 2, 1), /Ellipsoidal Čech complex computation failed: backend failed/],
-    [() => gudhi.computeEllipsoidGeometry([0, 0, 1, 0], 2, 2, 1), /Ellipsoid geometry computation failed: WASM allocation failed/],
-    [() => gudhi.computeWingComplex([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing complex computation failed: backend failed/],
-    [() => gudhi.computeWingGeometry([0, 0, 1, 0], 0, Math.PI / 2, 3), /Wing geometry computation failed: WASM allocation failed/],
-    [() => gudhi.computeBoxFiltration([0, 0, 1, 0], 2, 0.5, 0.5), /Box filtration computation failed: backend failed/],
-    // The witness complex and the volume-optimal cycles pass typed arrays and
-    // allocate no embind vector: their failure is the backend's, with the same
-    // context.
-    [() => gudhi.computeEuclideanWitnessComplex([0, 0], 2, 1, 0), /Euclidean witness complex computation failed: backend failed/],
-    [() => gudhi.computeVolumeOptimalCycle(complex, 1, 0, 1), /Volume-optimal cycle computation failed: backend failed/],
-    [() => gudhi.computeVolumeOptimalCyclesMergeTree(complex, 1), /Volume-optimal cycles \(merge-tree\) failed: backend failed/],
-    [() => gudhi.computePersistence(complex), /Persistence computation failed: backend failed/],
-    [() => gudhi.computeBettiNumbers(complex, 0), /Betti numbers computation failed: backend failed/],
-    // The exact distances pass typed arrays and allocate no embind vector:
-    // their failure is the backend's, with the same context.
-    [() => gudhi.computeBottleneckDistance([], []), /Bottleneck distance computation failed: backend failed/],
-    [() => gudhi.computeBottleneckDistanceForDimension([], [], 0), /Bottleneck distance computation failed: backend failed/],
-    [() => gudhi.computeWassersteinDistance([], []), /Wasserstein distance computation failed: backend failed/],
-    [() => gudhi.computeWassersteinDistanceForDimension([], [], 0), /Wasserstein distance computation failed: backend failed/],
-    [() => gudhi.computeWassersteinDistanceGreedy([], []), /Greedy Wasserstein distance computation failed: WASM allocation failed/],
-    [() => gudhi.computeWassersteinDistanceForDimensionGreedy([], [], 0), /Greedy Wasserstein distance computation failed: WASM allocation failed/],
-    [() => gudhi.computeBettiCurve(complex, [0]), /Betti curve computation failed: backend failed/],
-    // The landscape passes one Float64Array of pairs since 2026-10-05
-    // (persistenceLandscapeFlat): no embind vector, the backend's failure.
-    [() => gudhi.computePersistenceLandscape([pair], 1, [0]), /Persistence landscape computation failed: backend failed/],
-    [() => gudhi.computePersistenceImage([pair], 1, { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 }), /Persistence image computation failed: WASM allocation failed/],
-    // Zigzag passes one Float64Array of records since the zigzag methods were
-    // folded (2026-10-05): no embind vector, the backend's failure.
-    [() => gudhi.computeZigzagPersistence([createInsertOp(0, [], 0)]), /Zigzag persistence computation failed: backend failed/],
-    [() => gudhi.computeFilteredZigzagPersistence([createInsertOp(0, [], 0)]), /Filtered zigzag persistence computation failed: backend failed/],
-  ];
-
-  for (const [call, expected] of cases) {
-    assert.throws(call, expected);
-  }
-});
-
-test('simplex-vector construction failure releases the partially built vector', () => {
-  class ThrowingVectorInt extends FakeVector {
-    push_back() {
-      throw new Error('vector fill failed');
-    }
-  }
-
-  const gudhi = new GudhiPersistentCohomology();
-  const module = throwingModule();
-  module.VectorInt = ThrowingVectorInt;
-  gudhi.module = module;
-  gudhi.initialized = true;
-  FakeVector.instances = [];
-
-  // No public method fills an embind simplex vector any more: computePersistence
-  // (flat API) and the volume-optimal cycles (feat/witness-voc) pass typed
-  // arrays, so their failure is the backend's and they allocate nothing. The
-  // helper remains for the raw exports the tests drive (getPersistentPairs,
-  // computePersistentBettiNumbers); its cleanup is checked directly.
-  assert.throws(() => gudhi.buildVectorSimplexData([simplex]), /vector fill failed/);
-  assert.ok(FakeVector.instances.length > 0);
-  assert.ok(FakeVector.instances.every(vector => vector.deleted));
-
-  FakeVector.instances = [];
-  assert.throws(() => gudhi.computePersistence(complex), /Persistence computation failed: backend failed/);
-  assert.throws(() => gudhi.computeVolumeOptimalCycle(complex, 1, 0, 1), /Volume-optimal cycle computation failed: backend failed/);
-  assert.strictEqual(FakeVector.instances.length, 0, 'no embind vector allocated');
-});
-
-test('initialize wraps malformed WASM binary failures', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await assert.rejects(
-    gudhi.initialize({ wasmBinary: new Uint8Array([0]) }),
-    /Failed to initialize the tda-wasm module/
-  );
-});
-
-test('initialize invokes the runtime callback supplied by the caller', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  let callbackCount = 0;
-  await gudhi.initialize({
-    onRuntimeInitialized() {
-      callbackCount++;
-    },
+// The exactly cospherical refusal of the k-fold cover is thrown as a
+// std::invalid_argument (src/geom/kfold_cover.hpp, "degenerate input": the
+// input is what is refused), which the wrapper turns into a RangeError.
+test('E1: a k-fold cover of exactly cospherical input is refused with a RangeError', () => {
+  const grid = [];
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let l = 0; l < 5; l++) grid.push(i, j, l);
+  assert.throws(() => tda.kFoldCoverComplex(cloud(grid, 3), { k: 2 }), (e) => {
+    assert.match(e.message, /^kfold_cover_complex_3d: degenerate input: .*exactly cospherical points/);
+    assert.equal(e.constructor, RangeError, `${e.constructor.name}: ${e.message}`);
+    return true;
   });
+});
 
-  assert.strictEqual(callbackCount, 1);
-  gudhi.dispose();
+test('E2: an engine size limit is an Error, not a RangeError', () => {
+  for (const run of [() => tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 3 })]) {
+    assert.throws(run, (e) => {
+      assert.equal(e.constructor, Error, `${e.constructor.name}: ${e.message}`);
+      assert.equal(e.message, TOO_LARGE);
+      return true;
+    });
+  }
+  // The same input under the limit is computed.
+  assert.equal(tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 2 }).filtrations.length, 170 + 14365 + 804440);
+});
+
+/** E3: failing calls, one of each kind, with their class and message. */
+const FAILING = [
+  [() => tda.persistence(notClosed), { name: 'RangeError', message: REFUSED[0][2] }],
+  [() => tda.kFoldCoverComplex(coplanar, { k: 1 }), { name: 'RangeError', message: REFUSED[1][2] }],
+  [() => tda.zigzagPersistence(removesUnknown()), { name: 'RangeError', message: REFUSED[3][2] }],
+  [() => tda.alphaComplex(sixPoints, { weights: hugeWeights }), { name: 'RangeError', message: REFUSED[4][2] }],
+];
+
+test('E3: each C++ exception is decoded once and freed once', () => {
+  const m = engine();
+  const get = m.getExceptionMessage;
+  const decrement = m.decrementExceptionRefcount;
+  let got = 0;
+  let freed = 0;
+  m.getExceptionMessage = (e) => { got++; return get(e); };
+  m.decrementExceptionRefcount = (e) => { freed++; return decrement(e); };
+  let thrown = 0;
+  try {
+    for (const [run, want] of FAILING) {
+      for (let i = 0; i < 20; i++, thrown++) assert.throws(run, want);
+    }
+    assert.throws(() => tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 3 }), { name: 'Error', message: TOO_LARGE });
+    thrown++;
+  } finally {
+    m.getExceptionMessage = get;
+    m.decrementExceptionRefcount = decrement;
+  }
+  assert.equal(got, thrown, 'getExceptionMessage once per exception');
+  assert.equal(freed, thrown, 'decrementExceptionRefcount once per exception');
+});
+
+const P2 = tda.pointCloud([[0, 0], [1, 0], [0, 1], [1, 1.2]]);
+const P3 = tda.pointCloud([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1.2]]);
+const C = tda.flatten([{ vertices: [0], filtration: 0 }, { vertices: [1], filtration: 0 }, { vertices: [1, 0], filtration: 1 }]);
+const D = { pairs: [Float64Array.of(0, 1, 0, Infinity)], scale: 'value', coeff: 2 };
+const H = Float64Array.of(0, 1, 0.5, 2);
+const img = { values: Float64Array.of(0, 1, 1, 2), shape: [2, 2] };
+const ell = { neighbors: 3, axes: 2 };
+const wing = { q: 0.5, theta: 1, normals: 2 };
+const box = { stepSize: 0.25, growth: 0.5 };
+
+/**
+ * E4: per function, [the wrong type, its TypeError message] and [a value
+ * out of range, its RangeError message] (null: the function has no range
+ * to check). insertOp and removeOp build the operation as given; the
+ * operation is checked by zigzagPersistence, which their rows call.
+ */
+const ARGUMENT_CHECKS = {
+  ripsComplex: [[() => tda.ripsComplex(P2, { maxEdgeLength: '1' }), 'maxEdgeLength must be a number, got string 1'],
+    [() => tda.ripsComplex(P2, { maxEdgeLength: 0 }), 'maxEdgeLength must be positive, got 0']],
+  cechComplex: [[() => tda.cechComplex(P2, { maxRadius: '1' }), 'maxRadius must be a number, got string 1'],
+    [() => tda.cechComplex(P2, { maxRadius: 1, maxSimplexDim: -1 }), 'maxSimplexDim must be an integer from 0 to 2147483647, got -1']],
+  cechPersistence: [[() => tda.cechPersistence(P2, { maxRadius: 1, coeff: '3' }), 'coeff must be a number, got string 3'],
+    [() => tda.cechPersistence(P2, { maxRadius: 1, coeff: 4 }), 'coeff must be a prime from 2 to 2147483647, got 4']],
+  delaunayCechComplex: [[() => tda.delaunayCechComplex({ coords: [0, 0, 1, 1], d: 2 }, { maxRadius: 1 }), 'points must be a point cloud { coords: Float64Array, d: number }, got an object'],
+    [() => tda.delaunayCechComplex(tda.pointCloud([[0, 0, 0, 0], [1, 0, 0, 0]]), { maxRadius: 1 }), 'points.d must be 1 or 2 or 3, got 4']],
+  alphaComplex: [[() => tda.alphaComplex(P3, { weights: 'heavy' }), 'weights must be a Float64Array or an array of numbers, got string heavy'],
+    [() => tda.alphaComplex(P3, { weights: [-1, 0, 0, 0, 0] }), 'weights[0] must be finite and non-negative, got -1']],
+  alphaPersistence: [[() => tda.alphaPersistence(P3, { complex: 'yes' }), 'complex must be a boolean, got string yes'],
+    [() => tda.alphaPersistence(P3, { maxSquaredRadius: -1 }), 'maxSquaredRadius must be positive, got -1']],
+  coupledAlphaComplex: [[() => tda.coupledAlphaComplex(P2, { colors: 3 }), 'colors must be an array of 0s and 1s, got number 3'],
+    [() => tda.coupledAlphaComplex(P2, { colors: [0, 1, 2, 0] }), 'colors[2] must be 0 or 1, got 2']],
+  witnessComplex: [[() => tda.witnessComplex(P2, { landmarks: '2', maxSquaredRelaxation: 1 }), 'landmarks must be a number, got string 2'],
+    [() => tda.witnessComplex(P2, { landmarks: 0, maxSquaredRelaxation: 1 }), 'landmarks must be an integer from 1 to 2147483647, got 0']],
+  kFoldCoverComplex: [[() => tda.kFoldCoverComplex(P3, { k: '1' }), 'k must be a number, got string 1'],
+    [() => tda.kFoldCoverComplex(P3, { k: 0 }), 'k must be an integer from 1 to 2147483647, got 0']],
+  kFoldCoverPersistence: [[() => tda.kFoldCoverPersistence(P3, { k: 1, maxSquaredRadius: 'all' }), 'maxSquaredRadius must be a number, got string all'],
+    [() => tda.kFoldCoverPersistence(P3, { k: 1, maxSimplexDim: 1.5 }), 'maxSimplexDim must be an integer from 0 to 2147483647, got 1.5']],
+  ellipsoids: [[() => tda.ellipsoids(P2, { neighbors: 3, axes: 'round' }), "axes must be a number or 'pca', got string round"],
+    [() => tda.ellipsoids(P2, { neighbors: 1, axes: 2 }), 'neighbors must be an integer from 2 to 2147483647, got 1']],
+  ellipsoidRipsComplex: [[() => tda.ellipsoidRipsComplex(P2, { ...ell, maxEdgeLength: '1' }), 'maxEdgeLength must be a number, got string 1'],
+    [() => tda.ellipsoidRipsComplex(P2, { neighbors: 3, axes: 0.5 }), "axes must be a finite ratio >= 1 or 'pca', got 0.5"]],
+  ellipsoidRipsPersistence: [[() => tda.ellipsoidRipsPersistence(P2, { neighbors: '3', axes: 2 }), 'neighbors must be a number, got string 3'],
+    [() => tda.ellipsoidRipsPersistence(P2, { ...ell, coeff: 1 }), 'coeff must be a prime from 2 to 2147483647, got 1']],
+  ellipsoidCechComplex: [[() => tda.ellipsoidCechComplex(P2, { ...ell, maxRadius: '1' }), 'maxRadius must be a number, got string 1'],
+    [() => tda.ellipsoidCechComplex(P2, { ...ell, maxRadius: -1 }), 'maxRadius must be positive, got -1']],
+  ellipsoidCechPersistence: [[() => tda.ellipsoidCechPersistence(P2, { ...ell, maxSimplexDim: '2' }), 'maxSimplexDim must be a number, got string 2'],
+    [() => tda.ellipsoidCechPersistence(P2, { ...ell, maxSimplexDim: -1 }), 'maxSimplexDim must be an integer from 0 to 2147483647, got -1']],
+  wings: [[() => tda.wings(P2, { ...wing, q: '0.5' }), 'q must be a number, got string 0.5'],
+    [() => tda.wings(P2, { ...wing, theta: 2 }), 'theta must lie in (0, π/2], got 2']],
+  wingComplex: [[() => tda.wingComplex(P2, { ...wing, normals: 'six' }), 'normals must be a Float64Array or an array of numbers, got string six'],
+    [() => tda.wingComplex(P2, { ...wing, normals: 1 }), 'normals must be an integer from 2 to 2147483647, got 1']],
+  wingPersistence: [[() => tda.wingPersistence(P2, { ...wing, maxEpsilon: '1' }), 'maxEpsilon must be a number, got string 1'],
+    [() => tda.wingPersistence(P2, { ...wing, maxEpsilon: 0 }), 'maxEpsilon must be positive, got 0']],
+  boxFiltration: [[() => tda.boxFiltration(P2, { ...box, boxes: 1 }), 'boxes must be a boolean, got number 1'],
+    [() => tda.boxFiltration(P2, { ...box, growth: 2 }), 'growth must lie in [0, 1], got 2']],
+  boxFiltrationPersistence: [[() => tda.boxFiltrationPersistence(P2, { ...box, stepSize: '0.25' }), 'stepSize must be a number, got string 0.25'],
+    [() => tda.boxFiltrationPersistence(P2, { ...box, stepSize: Infinity }), 'stepSize must be finite, got Infinity']],
+  cubicalComplex: [[() => tda.cubicalComplex({ values: [0, 1, 1, 2], shape: [2, 2] }), 'image.values must be a Float64Array, got an array'],
+    [() => tda.cubicalComplex({ values: img.values, shape: [2, 3] }), 'image.values must have one value per cell of the shape (6), got length 4']],
+  persistence: [[() => tda.persistence('x'), 'complex must be a complex { vertices, offsets, filtrations } (Int32Array, Uint32Array, Float64Array or arrays of numbers), got string x'],
+    [() => tda.persistence({ vertices: [0.5], offsets: [0, 1], filtrations: [0] }), 'complex.vertices[0] must be an integer from -2147483648 to 2147483647, got 0.5']],
+  ripsPersistence: [[() => tda.ripsPersistence([0, 1]), 'points must be a point cloud { coords: Float64Array, d: number } or a distance matrix { distances: Float64Array }, got an array'],
+    [() => tda.ripsPersistence(P2, { maxDim: 10 }), 'maxDim must be an integer from 0 to 9, got 10']],
+  cubicalPersistence: [[() => tda.cubicalPersistence(img, { construction: 1 }), 'construction must be a string, got number 1'],
+    [() => tda.cubicalPersistence(img, { construction: 'X' }), 'construction must be "T" or "V", got "X"']],
+  zigzagPersistence: [[() => tda.zigzagPersistence('x'), 'ops must be an array of operations, got string x'],
+    [() => tda.zigzagPersistence([]), 'ops must hold at least one operation']],
+  insertOp: [[() => tda.zigzagPersistence([tda.insertOp('a', [], 0)]), 'ops[0].cell must be a number, got string a'],
+    [() => tda.zigzagPersistence([tda.insertOp(0, [], -1)]), 'ops[0].dim must be an integer from 0 to 2147483647, got -1']],
+  removeOp: [[() => tda.zigzagPersistence([tda.insertOp(0, [], 0), tda.removeOp('a')]), 'ops[1].cell must be a number, got string a'],
+    [() => tda.zigzagPersistence([tda.insertOp(0, [], 0), tda.removeOp(0.5)]), 'ops[1].cell must be an integer from -2147483648 to 2147483647, got 0.5']],
+  volumeOptimalCycles: [[() => tda.volumeOptimalCycles(C, { dim: '0' }), 'dim must be a number, got string 0'],
+    [() => tda.volumeOptimalCycles(C, { dim: 0, pair: [0, Infinity] }), 'pair[1] must be finite, got Infinity']],
+  bettiNumbers: [[() => tda.bettiNumbers(D, '1'), 't must be a number, got string 1'],
+    [() => tda.bettiNumbers(D, NaN), 't must not be NaN']],
+  bettiCurve: [[() => tda.bettiCurve(D, 'x'), 'grid must be a Float64Array or an array of numbers, got string x'],
+    [() => tda.bettiCurve(D, [0, NaN]), 'grid[1] must not be NaN']],
+  persistenceLandscape: [[() => tda.persistenceLandscape(H, { grid: 'x' }), 'grid must be a Float64Array or an array of numbers, got string x'],
+    [() => tda.persistenceLandscape(H, { grid: [0, 1], layers: 0 }), 'layers must be an integer from 1 to 2147483647, got 0']],
+  persistenceImage: [[() => tda.persistenceImage(H, { resolution: 'big' }), 'resolution must be a positive integer or [rows, columns], got string big'],
+    [() => tda.persistenceImage(H, { resolution: 4, sigma: 0 }), 'sigma must be positive, got 0']],
+  diagramWasserstein: [[() => tda.diagramWasserstein(H, H, { order: '2' }), 'order must be a number, got string 2'],
+    [() => tda.diagramWasserstein(H, H, { order: 0.5 }), 'invalid parameter order=0.5']],
+  diagramBottleneck: [[() => tda.diagramBottleneck('x', H), 'D must be a Float64Array or an array of numbers, got string x'],
+    [() => tda.diagramBottleneck(Float64Array.of(2, 1), H), 'D: diagram points need birth <= death, no NaN, birth < +inf and death > -inf']],
+  pointCloud: [[() => tda.pointCloud(3), 'rows must be an array of rows, got number 3'],
+    [() => tda.pointCloud([]), 'rows must hold at least one point']],
+  materialize: [[() => tda.materialize(3), 'materialize takes a complex, volume-optimal cycles or Rips representatives, got number 3'], null],
+  flatten: [[() => tda.flatten('x'), 'simplices must be an array of { vertices, filtration }, got string x'],
+    [() => tda.flatten([{ vertices: [0.5], filtration: 0 }]), 'simplices[0].vertices[0] must be an integer from -2147483648 to 2147483647, got 0.5']],
+};
+
+test('E4 (table) covers every function of the package root', () => {
+  // load, unload, isLoaded and version: load's argument is E5; the others take none.
+  assert.deepEqual(Object.keys(ARGUMENT_CHECKS).sort(), Object.keys(tda).filter((k) => !['load', 'unload', 'isLoaded', 'version'].includes(k)).sort());
+});
+
+for (const [name, [wrongType, outOfRange]] of Object.entries(ARGUMENT_CHECKS)) {
+  test(`E4: ${name} checks its arguments`, () => {
+    const [run, message] = wrongType;
+    assert.throws(run, (e) => {
+      assert.equal(e.constructor, TypeError, `${name}: ${e.constructor.name} ${e.message}`);
+      assert.equal(e.message, message);
+      return true;
+    });
+    if (outOfRange === null) return;
+    const [runRange, rangeMessage] = outOfRange;
+    assert.throws(runRange, (e) => {
+      assert.equal(e.constructor, RangeError, `${name}: ${e.constructor.name} ${e.message}`);
+      assert.equal(e.message, rangeMessage);
+      return true;
+    });
+  });
+}
+
+test('E5: load() refuses a bad source with a TypeError and bad bytes, and keeps no failed load', async () => {
+  // While loaded, load() returns the load already done and ignores its argument.
+  await tda.load(42);
+  assert.equal(tda.isLoaded(), true);
+  tda.unload();
+  assert.equal(tda.isLoaded(), false);
+  await assert.rejects(tda.load(42), { name: 'TypeError', message: 'source must be a URL, a Request, a Response, the bytes or a WebAssembly.Module' });
+  assert.equal(tda.isLoaded(), false);
+  await assert.rejects(tda.load(new Uint8Array([0])), (e) => e instanceof WebAssembly.CompileError);
+  assert.equal(tda.isLoaded(), false);
+  assert.throws(() => tda.persistence(C), { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' });
+  await tda.load();
+  assert.equal(tda.isLoaded(), true);
+  assert.deepEqual(Array.from(tda.persistence(C).pairs[0]), [0, 1, 0, Infinity]);
+});
+
+// Last: on a fresh module, and reloaded after. Each C++ exception that
+// reaches JavaScript leaves the WebAssembly stack pointer 16 to 32 bytes
+// lower; src/load.ts's call() restores it (stackSave / stackRestore, which
+// the build exports), or after about 2,000 to 4,000 refused calls the
+// 64 KiB stack would be exhausted, the module would trap ("memory access
+// out of bounds") and every later call would fail.
+test('E3: many failing calls in a row neither grow the memory nor break the module', async () => {
+  tda.unload();
+  await tda.load();
+  try {
+    const memory = wasmMemory;
+    const before = memory.buffer.byteLength;
+    const rounds = 2500;
+    for (let i = 0; i < rounds; i++) {
+      for (const [run, want] of FAILING) {
+        let error;
+        try {
+          run();
+        } catch (e) {
+          error = e;
+        }
+        assert.ok(error?.name === want.name && error.message === want.message,
+          `after ${i * FAILING.length} failing calls, a refused call threw ${error?.constructor.name}: ${error?.message} instead of its ${want.name}`);
+      }
+    }
+    assert.equal(memory.buffer.byteLength, before, `the module's memory grew over ${rounds * FAILING.length} failing calls`);
+    // A later valid call still works and gives the right answer.
+    assert.deepEqual(Array.from(tda.persistence(C).pairs[0]), [0, 1, 0, Infinity]);
+    // The loop of the four sides is born at 1.2 and filled by the shorter
+    // diagonal, (1, 0)-(0, 1), at sqrt(2).
+    assert.deepEqual(Array.from(tda.ripsPersistence(P2).pairs[1]), [1.2, Math.SQRT2]);
+  } finally {
+    tda.unload();
+    await tda.load();
+  }
 });

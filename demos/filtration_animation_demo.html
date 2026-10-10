@@ -392,7 +392,6 @@
   </div>
 
   <script type="module">
-    let Module = null;
     let allSimplices = [];
     let allPoints = [];
 
@@ -432,43 +431,19 @@
     async function init() {
       try {
         // Imported inside the try so a failed fetch is reported in the status line.
-        const { default: createModule } = await import('../dist/persistent_cohomology.mjs');
-        Module = await createModule({
-          locateFile: (path) => new URL(`../dist/${path}`, import.meta.url).toString()
-        });
+        const tda = await import('../dist/index.js');
+        // load() fetches tda.wasm next to dist/index.js.
+        await tda.load();
 
         statusEl.textContent = '✓ Computing alpha complex...';
         statusEl.className = 'status success';
 
-        // Compute alpha complex
-        const coords = [];
-        for (const p of points) {
-          coords.push(p.x, p.y, p.z, p.weight);
-        }
+        // Compute alpha complex: a point cloud { coords, d: 3 } and one weight per point
+        const cloud = tda.pointCloud(points.map(p => [p.x, p.y, p.z]));
+        const complex = tda.alphaComplex(cloud, { weights: points.map(p => p.weight) });
 
-        const vectorCoords = new Module.VectorDouble();
-        for (const c of coords) {
-          vectorCoords.push_back(c);
-        }
-
-        const simplicesVector = Module.computeWeightedAlphaComplex3D(vectorCoords);
-        vectorCoords.delete();
-
-        // Convert to JS array
-        allSimplices = [];
-        for (let i = 0; i < simplicesVector.size(); i++) {
-          const simplex = simplicesVector.get(i);
-          const vertices = [];
-          for (let j = 0; j < simplex.vertices.size(); j++) {
-            vertices.push(simplex.vertices.get(j));
-          }
-          allSimplices.push({
-            vertices,
-            filtration: simplex.filtration,
-            dimension: vertices.length - 1
-          });
-        }
-        simplicesVector.delete();
+        // { vertices, filtration } objects, with the dimension for the timeline
+        allSimplices = tda.materialize(complex).map(s => ({ ...s, dimension: s.vertices.length - 1 }));
 
         allPoints = points;
 

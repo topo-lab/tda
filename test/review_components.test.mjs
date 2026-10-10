@@ -2,6 +2,12 @@
  * Component tests for the review page's pure logic modules
  * (examples/review/lib/*.mjs). These are DOM-free by contract: importing the
  * page itself or anything DOM-touching here is a bug.
+ *
+ * The page computes diagrams with @topolab/tda-wasm 0.3 ({ pairs:
+ * Float64Array[] }, pairs[k] = [birth, death, …], death = Infinity for an
+ * essential class) and hands the barcode and the slider range the
+ * { dimension, birth, death } objects diagramPairs builds from them; the
+ * fixtures below are diagrams in that form.
  */
 
 import { test } from 'node:test';
@@ -21,7 +27,7 @@ import {
   mosaicVertexPositions,
   estimateNormals2D,
 } from '../examples/review/lib/geometry.mjs';
-import { barcodeLayout, cursorX } from '../examples/review/lib/barcode.mjs';
+import { barcodeLayout, cursorX, diagramPairs } from '../examples/review/lib/barcode.mjs';
 import {
   IDENTITY3,
   matMul3,
@@ -34,6 +40,8 @@ import {
 } from '../examples/review/lib/project3d.mjs';
 
 const S = (filtration, ...vertices) => ({ vertices, filtration });
+/** A diagram as persistence() returns it, from one [birth, death, …] list per dimension. */
+const D = (...perDimension) => ({ pairs: perDimension.map((p) => Float64Array.from(p)), scale: 'value', coeff: 2 });
 
 // ---------------------------------------------------------------- filtration
 
@@ -109,13 +117,15 @@ test('displayMaxFiltration guards against the alpha near-degenerate tail', () =>
   for (let i = 0; i < 200; i++) arr.push(S(i / 200, i));
   arr.push(S(7e7, 0, 1, 2, 3));
   const sorted = sortedFiniteSimplices(arr);
-  const pairs = [
-    { dimension: 1, birth: 0.1, death: 0.6 },
-    { dimension: 2, birth: 0.05, death: 0.9 },
-    { dimension: 0, birth: 0, death: null }, // essential: must not poison the max
-  ];
+  const pairs = diagramPairs(D(
+    [0, Infinity], // essential: must not poison the max
+    [0.1, 0.6],
+    [0.05, 0.9],
+  ));
   const dm = displayMaxFiltration(sorted, pairs);
   assert.ok(Math.abs(dm - 1.15 * 0.9) < 1e-12, `expected 1.035, got ${dm}`);
+  // 0.2's essential death (null) is still read the same way.
+  assert.strictEqual(displayMaxFiltration(sorted, pairs.map((p) => (p.death === Infinity ? { ...p, death: null } : p))), dm);
 });
 
 test('displayMaxFiltration handles empty and degenerate inputs', () => {
@@ -186,12 +196,22 @@ test('estimateNormals2D: circle sample gets near-radial normals', () => {
 
 // ------------------------------------------------------------------- barcode
 
-test('barcodeLayout maps births/deaths to pixels and flags essentials', () => {
-  const pairs = [
+test('diagramPairs lists a diagram as { dimension, birth, death }, dimension by dimension, in order', () => {
+  const pairs = diagramPairs(D([0, Infinity, 0, 1], [0.25, 0.75, 0.5, Infinity], []));
+  assert.deepStrictEqual(pairs, [
+    { dimension: 0, birth: 0, death: Infinity },
     { dimension: 0, birth: 0, death: 1 },
-    { dimension: 1, birth: 0.5, death: null }, // essential
     { dimension: 1, birth: 0.25, death: 0.75 },
-  ];
+    { dimension: 1, birth: 0.5, death: Infinity },
+  ]);
+  assert.deepStrictEqual(diagramPairs(D()), []);
+});
+
+test('barcodeLayout maps births/deaths to pixels and flags essentials', () => {
+  const pairs = diagramPairs(D(
+    [0, 1],
+    [0.5, Infinity, 0.25, 0.75], // the first is essential
+  ));
   const { bars, dimRows, hidden } = barcodeLayout(pairs, [0, 1], 1, 100, 60, 22);
   assert.strictEqual(bars.length, 3);
   const h0 = bars.filter((b) => b.dim === 0);
@@ -199,7 +219,7 @@ test('barcodeLayout maps births/deaths to pixels and flags essentials', () => {
   assert.strictEqual(h0[0].x1, 0);
   assert.strictEqual(h0[0].x2, 100);
   const ess = bars.find((b) => b.essential);
-  assert.ok(ess, 'null death must become an essential bar');
+  assert.ok(ess, 'an infinite death must become an essential bar');
   assert.strictEqual(ess.x2, 100, 'essential bars run to the right edge');
   assert.strictEqual(ess.death, null);
   const finiteH1 = bars.find((b) => b.dim === 1 && !b.essential);
@@ -209,23 +229,29 @@ test('barcodeLayout maps births/deaths to pixels and flags essentials', () => {
   for (let i = 1; i < bars.length; i++) assert.ok(bars[i].y > bars[i - 1].y);
   assert.deepStrictEqual(dimRows.map((r) => r.dim), [0, 1]);
   assert.deepStrictEqual(hidden, { 0: 0, 1: 0 });
+  // 0.2's essential death (null) lays out the same.
+  const legacy = pairs.map((p) => (p.death === Infinity ? { ...p, death: null } : p));
+  assert.deepStrictEqual(barcodeLayout(legacy, [0, 1], 1, 100, 60, 22).bars, bars);
 });
 
 test('barcodeLayout keeps the longest bars and counts the hidden rest', () => {
-  const pairs = [];
-  for (let i = 0; i < 50; i++) pairs.push({ dimension: 0, birth: 0, death: 0.01 + i * 0.001 });
-  pairs.push({ dimension: 0, birth: 0, death: 0.9 }); // the star of the show
-  const { bars, hidden } = barcodeLayout(pairs, [0], 1, 100, 40, 10);
+  const h0 = [];
+  for (let i = 0; i < 50; i++) h0.push(0, 0.01 + i * 0.001);
+  h0.push(0, 0.9); // the star of the show
+  const { bars, hidden } = barcodeLayout(diagramPairs(D(h0)), [0], 1, 100, 40, 10);
   assert.strictEqual(bars.length, 10);
   assert.strictEqual(hidden[0], 41);
   assert.ok(bars.some((b) => Math.abs(b.x2 - 90) < 1e-9), 'the longest bar must survive the cap');
 });
 
 test('barcodeLayout drops zero-length pairs and clamps beyond displayMax', () => {
-  const pairs = [
-    { dimension: 1, birth: 0.3, death: 0.3 }, // zero-length noise
-    { dimension: 1, birth: 0.2, death: 5 }, // dies past the display range
-  ];
+  const pairs = diagramPairs(D(
+    [],
+    [
+      0.3, 0.3, // zero-length noise
+      0.2, 5, // dies past the display range
+    ],
+  ));
   const { bars, hidden } = barcodeLayout(pairs, [1], 1, 100, 40, 22);
   assert.strictEqual(bars.length, 1);
   assert.strictEqual(hidden[1], 1);

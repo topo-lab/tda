@@ -1,5 +1,5 @@
 /**
- * GUDHI WASM Čech Complex Test
+ * Čech complex test
  *
  * Tests Čech complex computation using minimal enclosing ball (MEB) radius.
  * Čech complex is the nerve of balls centered at points with MEB-based filtration.
@@ -7,15 +7,17 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import { load, cechComplex, materialize } from '@topolab/tda-wasm';
 
-test('computeCechComplex - 2D triangle example', async () => {
+await load();
+
+/** A flat coordinate list as a point cloud of `d` coordinates per point. */
+const cloudOf = (flat, d) => ({ coords: Float64Array.from(flat), d });
+
+test('cechComplex - 2D triangle example', () => {
   console.log('\n' + '='.repeat(70));
   console.log('Čech Complex Test - 2D Triangle');
   console.log('='.repeat(70));
-
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
 
   // Three points forming an equilateral triangle
   // Distance between any two points is 2
@@ -33,12 +35,8 @@ test('computeCechComplex - 2D triangle example', async () => {
   console.log('Max radius: ' + max_radius);
   console.log('Max simplex dimension: ' + max_simplex_dimension);
 
-  const result = gudhi.computeCechComplex(
-    points,
-    dimension,
-    max_radius,
-    max_simplex_dimension
-  );
+  const result = cechComplex(cloudOf(points, dimension), { maxRadius: max_radius, maxSimplexDim: max_simplex_dimension });
+  assert.strictEqual(result.scale, 'radius');
 
   console.log('\n' + '-'.repeat(70));
   console.log('Results:');
@@ -71,17 +69,12 @@ test('computeCechComplex - 2D triangle example', async () => {
 
   // With max_radius = 2.0, should have edges (distance = 2)
   assert.ok(counts[1] > 0, 'Should have edges with radius 2.0');
-
-  gudhi.dispose();
 });
 
-test('computeCechComplex - 3D tetrahedron', async () => {
+test('cechComplex - 3D tetrahedron', () => {
   console.log('\n' + '='.repeat(70));
   console.log('Čech Complex Test - 3D Regular Tetrahedron');
   console.log('='.repeat(70));
-
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
 
   // Four points forming a regular tetrahedron with edge length 1
   const points = [
@@ -100,12 +93,7 @@ test('computeCechComplex - 3D tetrahedron', async () => {
   console.log('Max radius: ' + max_radius);
   console.log('Max simplex dimension: ' + max_simplex_dimension);
 
-  const result = gudhi.computeCechComplex(
-    points,
-    dimension,
-    max_radius,
-    max_simplex_dimension
-  );
+  const result = cechComplex(cloudOf(points, dimension), { maxRadius: max_radius, maxSimplexDim: max_simplex_dimension });
 
   console.log('\n' + '-'.repeat(70));
   console.log('Results:');
@@ -140,74 +128,50 @@ test('computeCechComplex - 3D tetrahedron', async () => {
 
   // For a tetrahedron with max_radius = 1.0, should have triangles
   assert.ok(counts[2] > 0, 'Should have triangular faces');
-
-  gudhi.dispose();
 });
 
-test('computeCechComplex - dimension validation', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
-  const points = [0, 0, 1, 1];
-
-  // Should throw for invalid dimension
+test('cechComplex - dimension validation', () => {
+  // points.d (was the dimension argument) must be a positive integer
   assert.throws(
-    () => gudhi.computeCechComplex(points, 0, 1.0, 2),
-    /Dimension must be positive/,
+    () => cechComplex(cloudOf([0, 0, 1, 1], 0), { maxRadius: 1.0, maxSimplexDim: 2 }),
+    { name: 'RangeError', message: 'points.d must be an integer from 1 to 4294967295, got 0' },
     'Should reject dimension = 0'
   );
 
   assert.throws(
-    () => gudhi.computeCechComplex(points, -1, 1.0, 2),
-    /Dimension must be positive/,
+    () => cechComplex(cloudOf([0, 0, 1, 1], -1), { maxRadius: 1.0, maxSimplexDim: 2 }),
+    { name: 'RangeError', message: 'points.d must be an integer from 1 to 4294967295, got -1' },
     'Should reject negative dimension'
   );
-
-  gudhi.dispose();
 });
 
-test('computeCechComplex - max radius validation', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
-  const points = [0, 0, 1, 1];
+test('cechComplex - max radius validation', () => {
+  const points = cloudOf([0, 0, 1, 1], 2);
   assert.throws(
-    () => gudhi.computeCechComplex(points, 2, 0, 2),
-    /Max radius must be positive/,
+    () => cechComplex(points, { maxRadius: 0, maxSimplexDim: 2 }),
+    { name: 'RangeError', message: 'maxRadius must be positive, got 0' },
     'Should reject a non-positive maximum radius'
   );
-
-  gudhi.dispose();
 });
 
-test('computeCechComplex - points length validation', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
+test('cechComplex - points length validation', () => {
   // Points length must be multiple of dimension
-  const points = [0, 0, 1];  // Length 3, dimension 2 = invalid
+  const points = cloudOf([0, 0, 1], 2);  // Length 3, dimension 2 = invalid
 
   assert.throws(
-    () => gudhi.computeCechComplex(points, 2, 1.0, 2),
-    /Points.*length.*must be multiple of dimension/,
+    () => cechComplex(points, { maxRadius: 1.0, maxSimplexDim: 2 }),
+    { name: 'RangeError', message: 'points.coords must hold a positive whole number of points of 2 coordinates, got length 3' },
     'Should reject mismatched points/dimension'
   );
-
-  gudhi.dispose();
 });
 
-test('computeCechComplex - minimum points validation', async () => {
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-
+test('cechComplex - minimum points validation', () => {
   // Need at least 2 points
-  const single_point = [0, 0];
+  const single_point = cloudOf([0, 0], 2);
 
   assert.throws(
-    () => gudhi.computeCechComplex(single_point, 2, 1.0, 2),
-    /Need at least 2 points/,
+    () => cechComplex(single_point, { maxRadius: 1.0, maxSimplexDim: 2 }),
+    { name: 'RangeError', message: 'points must hold at least 2 points, got 1' },
     'Should reject single point'
   );
-
-  gudhi.dispose();
 });

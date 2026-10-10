@@ -1,5 +1,5 @@
 /**
- * computeWeightedAlphaComplex — maxSquaredRadius cutoff.
+ * alphaComplex — the maxSquaredRadius cutoff.
  *
  * Alpha filtration values are squared radii, and near-degenerate input can
  * push the tail of the filtration out to an astronomically large value long
@@ -21,9 +21,11 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import { load, alphaComplex, persistence, materialize } from '@topolab/tda-wasm';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+await load();
 
 async function sphereDataset() {
   const raw = await readFile(
@@ -33,44 +35,31 @@ async function sphereDataset() {
   return JSON.parse(raw);
 }
 
-function asWeighted(points) {
+/** A flat [x, y, z, …] list as a point cloud (unweighted: no `weights`). */
+const cloudOf = (flat) => ({ coords: Float64Array.from(flat), d: 3 });
+
+function finiteBars(diagram, dim, maxDeath = Infinity) {
+  const p = diagram.pairs[dim] ?? new Float64Array(0);
   const out = [];
-  for (let i = 0; i < points.length / 3; i++) {
-    out.push({ x: points[3 * i], y: points[3 * i + 1], z: points[3 * i + 2], weight: 0 });
+  for (let i = 0; i < p.length; i += 2) {
+    if (Number.isFinite(p[i + 1]) && p[i + 1] <= maxDeath) out.push({ birth: p[i], death: p[i + 1] });
   }
-  return out;
+  return out.sort((a, b) => a.birth - b.birth || a.death - b.death);
 }
 
-let shared;
-async function instance() {
-  if (!shared) {
-    shared = new GudhiPersistentCohomology();
-    await shared.initialize();
-  }
-  return shared;
-}
-
-function finiteBars(pairs, dim, maxDeath = Infinity) {
-  return materialize(pairs)
-    .filter((p) => p.dimension === dim && Number.isFinite(p.death) && p.death <= maxDeath)
-    .map((p) => ({ birth: p.birth, death: p.death }))
-    .sort((a, b) => a.birth - b.birth || a.death - b.death);
-}
-
-test('computeWeightedAlphaComplex - maxSquaredRadius: 0/-1/NaN throw, omitted/Infinity unbounded', async () => {
-  const gudhi = await instance();
-  const points = asWeighted([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1]);
+test('alphaComplex - maxSquaredRadius: 0/-1/NaN throw, omitted/Infinity unbounded', () => {
+  const points = cloudOf([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1]);
 
   for (const bad of [0, -1, -0.5, NaN]) {
     assert.throws(
-      () => gudhi.computeWeightedAlphaComplex(points, bad),
-      /Max squared radius must be positive/,
+      () => alphaComplex(points, { maxSquaredRadius: bad }),
+      { name: 'RangeError', message: `maxSquaredRadius must be positive, got ${bad}` },
       `cutoff ${bad} must be rejected`
     );
   }
 
-  const omitted = materialize(gudhi.computeWeightedAlphaComplex(points));
-  const infinite = materialize(gudhi.computeWeightedAlphaComplex(points, Infinity));
+  const omitted = materialize(alphaComplex(points));
+  const infinite = materialize(alphaComplex(points, { maxSquaredRadius: Infinity }));
   assert.strictEqual(infinite.length, omitted.length);
   const omittedKeys = new Set(
     omitted.map((s) => `${s.vertices.slice().sort().join(',')}|${s.filtration}`)
@@ -83,13 +72,12 @@ test('computeWeightedAlphaComplex - maxSquaredRadius: 0/-1/NaN throw, omitted/In
   }
 });
 
-test('computeWeightedAlphaComplex - sphere_3d: maxSquaredRadius=2.0 caps the tail and preserves persistence below it', async () => {
-  const gudhi = await instance();
+test('alphaComplex - sphere_3d: maxSquaredRadius=2.0 caps the tail and preserves persistence below it', async () => {
   const { points } = await sphereDataset();
-  const weighted = asWeighted(points);
+  const cloud = cloudOf(points);
 
-  const full = gudhi.computeWeightedAlphaComplex(weighted);
-  const bounded = gudhi.computeWeightedAlphaComplex(weighted, 2.0);
+  const full = alphaComplex(cloud);
+  const bounded = alphaComplex(cloud, { maxSquaredRadius: 2.0 });
 
   // The tail this feature exists for: the unbounded run really does reach
   // into the millions on this cloud (measured ~7.03e7).
@@ -104,8 +92,8 @@ test('computeWeightedAlphaComplex - sphere_3d: maxSquaredRadius=2.0 caps the tai
 
   // The H2 void (measured birth 0.054158, death 0.904725) dies well below the
   // cutoff, so both runs must report it identically.
-  const fullPersistence = gudhi.computePersistence(full, 2);
-  const boundedPersistence = gudhi.computePersistence(bounded, 2);
+  const fullPersistence = persistence(full, { coeff: 2 });
+  const boundedPersistence = persistence(bounded, { coeff: 2 });
 
   const h2 = finiteBars(fullPersistence, 2);
   assert.strictEqual(h2.length, 1, `expected exactly one finite H2 bar, got ${h2.length}`);

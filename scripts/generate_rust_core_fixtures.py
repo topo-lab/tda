@@ -125,9 +125,12 @@ def cubicalripser(module, img):
 
 
 def cubical_case(name, img, with_v=True, with_cripser=True):
-    # Engine layout: x fastest. A numpy array of shape (..., height, width)
-    # in C order is exactly that; the diagram does not depend on how GUDHI
-    # orders the axes (axis permutations are isomorphisms of the grid).
+    # `values` is the image in C order (x fastest) and `extents` lists the
+    # axes fastest first, img.shape reversed; the package's `shape` is
+    # img.shape itself (NumPy's order), so a test passes
+    # `{ values, shape: [...extents].reverse() }`. The diagram does not depend
+    # on how GUDHI orders the axes (axis permutations are isomorphisms of the
+    # grid).
     case = {
         "name": name,
         "kind": "cubical",

@@ -402,18 +402,17 @@ TEST(values_are_exactly_monotone) {
   }
 }
 
-// F13, F16: the GUDHI simplex-tree order, against a transcription of GUDHI's
-// comparator (Simplex_tree.h, is_before_in_filtration: value, then reverse
-// lexicographic order on the decreasing vertex lists) run through
+// F13, F16: the documented order (value, then dimension, then lexicographic
+// on the increasing vertex lists), against that comparator run through
 // std::stable_sort. test_alpha_persistence.cpp checks the same order against
-// a real Gudhi::Simplex_tree.
-TEST(filtration_order_matches_gudhi_comparator) {
+// a real Gudhi::Simplex_tree's simplices.
+TEST(filtration_order_is_the_documented_order) {
   for (const auto& in : inputs()) {
     if (in.name == "huge_weights_nan") continue;
     const auto f = filtration_for(in);
     for (const double cut : {kInf, 0.05}) {
       struct S {
-        std::vector<int> desc;
+        std::vector<int> asc;
         double value;
       };
       std::vector<S> all;
@@ -422,25 +421,26 @@ TEST(filtration_order_matches_gudhi_comparator) {
         for (std::size_t i = 0; i < f.count(d); ++i) {
           if (f.values[d][i] > cut) continue;
           S s{{}, f.values[d][i]};
-          for (std::size_t j = m; j-- > 0;) s.desc.push_back(f.simplices[d][i * m + j]);
+          for (std::size_t j = 0; j < m; ++j) s.asc.push_back(f.simplices[d][i * m + j]);
           all.push_back(std::move(s));
         }
       }
       std::stable_sort(all.begin(), all.end(), [](const S& a, const S& b) {
         if (a.value != b.value) return a.value < b.value;
-        return std::lexicographical_compare(a.desc.begin(), a.desc.end(), b.desc.begin(),
-                                            b.desc.end());
+        if (a.asc.size() != b.asc.size()) return a.asc.size() < b.asc.size();
+        return std::lexicographical_compare(a.asc.begin(), a.asc.end(), b.asc.begin(),
+                                            b.asc.end());
       });
-      const auto order = tdageom::reverse_lex_filtration_order(f, cut);
+      const auto order = tdageom::filtration_order(f, cut);
       bool same = order.order.size() == all.size();
       for (std::size_t r = 0; same && r < all.size(); ++r) {
         int d = 0;
         std::size_t i = 0;
         order.locate(order.order[r], d, i);
         const std::size_t m = std::size_t(d) + 1;
-        std::vector<int> desc;
-        for (std::size_t j = m; j-- > 0;) desc.push_back(f.simplices[d][i * m + j]);
-        same = desc == all[r].desc &&
+        std::vector<int> asc;
+        for (std::size_t j = 0; j < m; ++j) asc.push_back(f.simplices[d][i * m + j]);
+        same = asc == all[r].asc &&
                std::memcmp(&f.values[d][i], &all[r].value, sizeof(double)) == 0 &&
                order.rank[order.order[r]] == r;
       }
@@ -450,8 +450,8 @@ TEST(filtration_order_matches_gudhi_comparator) {
   }
 }
 
-// F16: a NaN value has no place in that order (GUDHI's comparator is then not
-// a strict weak order and std::stable_sort is undefined), so ordering refuses,
+// F16: a NaN value has no place in that order (the comparator is then not a
+// strict weak order and std::stable_sort is undefined), so ordering refuses,
 // naming the problem. The lexicographic C++ entry point keeps returning the
 // NaN values exactly as the old builder did (checked above).
 TEST(nan_values_are_refused_by_the_ordering) {
@@ -462,7 +462,7 @@ TEST(nan_values_are_refused_by_the_ordering) {
   CHECK(has_nan);
   std::string message;
   try {
-    tdageom::reverse_lex_filtration_order(f, kInf);
+    tdageom::filtration_order(f, kInf);
   } catch (const std::domain_error& e) {
     message = e.what();
   }

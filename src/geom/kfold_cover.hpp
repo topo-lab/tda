@@ -537,7 +537,7 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
     sort_unique_keys(flat, j);
     const std::size_t count = flat.size() / std::size_t(j);
     if (count < 4) {
-      throw std::runtime_error(
+      throw std::invalid_argument(
           "kfold_cover_complex_3d: the order-" + std::to_string(j) +
           " Delaunay mosaic has only " + std::to_string(count) +
           " vertices; k is too large for this point set");
@@ -602,7 +602,7 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
           subset + "})");
     }
     if (rt.tets.empty()) {
-      throw std::runtime_error(
+      throw std::invalid_argument(
           "kfold_cover_complex_3d: the order-" + std::to_string(j) +
           " mosaic produced no cells (degenerate input?)");
     }
@@ -1288,7 +1288,7 @@ inline KFoldCoverComplex kfold_cover_complex_3d(
     // independent of the last bit of any lifted coordinate.
     const std::string why(hidden.what());
     if (n > detail_kfold::exact_fallback_max_points()) {
-      throw std::runtime_error(
+      throw std::invalid_argument(
           "kfold_cover_complex_3d: the level sweep cannot certify the mosaic: " +
           why + ". The cloud is cospherical to within double precision (or "
           "exactly), so the lifted sites cannot resolve the order-k cells, and "
@@ -1301,7 +1301,7 @@ inline KFoldCoverComplex kfold_cover_complex_3d(
     tops = detail_kfold::discover_top_rhomboids_brute_force(
         pts, n, k, &exactly_degenerate);
     if (exactly_degenerate) {
-      throw std::runtime_error(
+      throw std::invalid_argument(
           "kfold_cover_complex_3d: degenerate input: " + why +
           ". The input contains exactly cospherical points (an exact zero "
           "in-sphere sign), so the order-" + std::to_string(k) +

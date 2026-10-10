@@ -6,11 +6,11 @@ keep field naming parallel where it helps (top-level `schema`, `provenance`,
 stable id strings) but **do not fork** Mapper into the filtration record —
 Mapper is a separate instrument class.
 
-- **Status:** M2 — emitted by `computeMapper` (`src/mapper/compute.ts`);
+- **Status:** M2 — emitted by `mapper` (`src/mapper/compute.ts`);
   every field below is written by that function. No separate runtime
   validator: the emitter is the only producer and its output is pinned in
   `test/mapper_record.test.mjs`.
-- **Types:** `src/mapper/types.ts` (record and `computeMapper` options)
+- **Types:** `src/mapper/types.ts` (record and `mapper` options)
 - **Algorithm and scope:** [`MAPPER_INSTRUMENT.md`](./MAPPER_INSTRUMENT.md)
 - **Decisions taken at M2** where this document was silent or ambiguous are
   listed at the end, with the reason for each.
@@ -18,8 +18,9 @@ Mapper is a separate instrument class.
 ## Design rules
 
 1. Top-level `"schema": "topolab.mapper.v1"` is mandatory.
-2. Point membership is by **zero-based indices** into the caller’s point array
-   (same convention intended for filtration-record representatives).
+2. Point membership is by **zero-based indices** into the caller’s point cloud
+   (point `i` is `coords[i·d .. (i + 1)·d)`; the same convention intended for
+   filtration-record representatives).
 3. The MVP nerve is a **1-skeleton**: `nodes` + `edges`. Higher faces stay out
    of v1 until a deliberate schema bump.
 4. Every run records `lens`, `cover`, and `cluster` so a playhead or replay can
@@ -75,7 +76,7 @@ Mapper is a separate instrument class.
     { "source": 0, "target": 1, "weight": 1 }
   ],
   "provenance": {
-    "engine": "tda-wasm",
+    "engine": "@topolab/tda-wasm",
     "instrument": "mapper",
     "milestone": "M2",
     "version": null,
@@ -102,7 +103,7 @@ Constant: `"topolab.mapper.v1"`.
 | `method` | string | Lens id. Shipped: `"coordinate"` (one ambient axis) and `"user"` (caller-supplied channel). `"pca1"`, `"density"` and the like are not shipped; compute them on the caller's side and pass them as `"user"` with a `name`. |
 | `dimension` | number | Ambient dimension of the lens image (`1` for MVP) |
 | `params` | object | `{ "axis": k }` for `coordinate`; `{ "name": "…" }` for `user` when the caller gave one, else `{}` |
-| `values` | number[] \| null | Materialized \(f(x_i)\), length \(n\). `computeMapper` always emits it (a playhead needs it to paint the cover). A consumer may strip it from a compact export; the schema keeps it optional for that reason only. |
+| `values` | number[] \| null | Materialized \(f(x_i)\), length \(n\). `mapper` always emits it (a playhead needs it to paint the cover). A consumer may strip it from a compact export; the schema keeps it optional for that reason only. |
 
 For `dimension > 1`, `values` may become a flattened row-major length \(n \cdot d\)
 array in a later revision; MVP stays scalar.
@@ -116,7 +117,7 @@ array in a later revision; MVP stays scalar.
 | `intervals` | number \| number[] | Bin count per axis (`number` when `dimension === 1`); a positive integer |
 | `overlap` | number \| number[] | Overlap fraction \(g \in [0, 1)\) per axis. `0` is allowed: intervals then meet at shared endpoints, and a point exactly on one belongs to both. |
 | `range` | object | `{ min: number[], max: number[] }` — the lens range \([\min f, \max f]\); always derived from the data, never caller-supplied |
-| `sets` | array | The cover sets, each `{ id, bounds }` where `bounds` is per-axis `[lo, hi]`, **closed**. `computeMapper` always emits them; empty sets (no point pulled back) are still listed. |
+| `sets` | array | The cover sets, each `{ id, bounds }` where `bounds` is per-axis `[lo, hi]`, **closed**. `mapper` always emits them; empty sets (no point pulled back) are still listed. |
 
 Endpoint rule (the contract, pinned by `test/mapper_cover.test.mjs`; the same
 text sits above `buildIntervalCover` in `src/mapper/cover.ts`): with
@@ -175,7 +176,7 @@ Undirected 1-skeleton. `source < target`, sorted by `(source, target)`.
 |-------|------|---------|
 | `source` | number | Node id |
 | `target` | number | Node id |
-| `weight` | number | Intersection size (number of shared points), \(\ge 1\). `computeMapper` always emits it; the schema keeps it optional for compact re-exports. |
+| `weight` | number | Intersection size (number of shared points), \(\ge 1\). `mapper` always emits it; the schema keeps it optional for compact re-exports. |
 
 Two clusters of the same cover set never share a point (they partition its
 pull-back), so an edge always joins two different cover sets.
@@ -184,11 +185,11 @@ pull-back), so an edge always joins two different cover sets.
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `engine` | string | `"tda-wasm"` |
+| `engine` | string | `"@topolab/tda-wasm"` |
 | `instrument` | string | `"mapper"` |
 | `milestone` | string | Engine milestone that produced the record; `"M2"` now |
 | `version` | string \| null | Package or application version. The engine does not know it (no `package.json` at runtime in a browser), so it is `null` unless the caller passes `options.provenance.version`. |
-| `gitDescribe` | string \| null | Build id, `null` unless the caller passes `options.provenance.gitDescribe`. A value that is a local absolute path (`/…` or `C:\…`) is refused with an error rather than written. |
+| `gitDescribe` | string \| null | Build id, `null` unless the caller passes `options.provenance.gitDescribe`. A value that is a local absolute path (`/…` or `C:\…`) is refused with a `RangeError` rather than written. |
 | `notes` | string | Fixed honesty line (see the example above) |
 
 ## Non-goals for v1
@@ -208,16 +209,17 @@ follows. Each is pinned by a test in `test/mapper_record.test.mjs` or
 |----------|----------|-----|
 | Is `overlap = 0` legal? (M0 said \((0,1)\)) | Yes: \(g \in [0, 1)\). | A playhead scrubbing overlap wants to reach zero and watch the edges vanish; at \(g = 0\) the intervals share endpoints exactly and a point on one is in both, which is the closed-interval rule stated once rather than a special case. |
 | Interval endpoints | The rule under `cover` above; `hi_{N-1}` is pinned to \(\max\), `hi_i` is written as `lo_{i+1} + gℓ`. | The union must be the whole range and the overlap must be exactly \(g\ell\) in the presence of rounding; the formula makes both hold by construction. |
-| Constant lens (\(\max f = \min f\)) | Throws: `Lens values are all equal (v); Mapper needs a lens with a range to cover`. | Every interval would be the same point and every cluster would appear \(N\) times; that picture says nothing about the data, so the instrument refuses rather than draws it. |
+| Constant lens (\(\max f = \min f\)) | Throws a `RangeError`: `filter: the lens values are all equal (v); Mapper needs a lens with a range to cover`. | Every interval would be the same point and every cluster would appear \(N\) times; that picture says nothing about the data, so the instrument refuses rather than draws it. |
 | Are `lens.values`, `cover.sets`, `edges[].weight` emitted? | Always. | A playhead paints the cover on the lens axis and sizes edges by overlap; making the consumer recompute them would invite a second, divergent implementation. |
 | `lens.params` for `user` | `{ name }` when the caller gives one, else `{}`. | The record should say which channel ran; a label is the least the caller can supply, and an empty object is honest when none was given. |
 | Node and edge order | Nodes by (cover set, smallest member); edges `source < target`, sorted. | Deterministic ids make two runs byte-identical and let a viewer diff records across playhead positions. |
 | `provenance.version` / `gitDescribe` | `null` unless supplied by the caller; a local absolute path is refused. | The engine cannot read `package.json` in a browser, and a hard-coded string drifts; refusing paths enforces the M0 rule instead of trusting it. |
 | Lenses beyond `coordinate` and `user` | Not shipped. | Any scalar channel can be supplied as `user`; shipping a PCA or density lens inside the engine would add a second place where a modelling choice hides. |
-| Compute language | TypeScript only, no WASM, no link into `src/geom`. | Nothing in the pipeline needs the C++ side; a pure-TS module needs no `initialize()`, runs identically in browser, worker and Node, and can be split into its own package. |
+| Compute language | TypeScript only, no WASM, no link into `src/geom`. | Nothing in the pipeline needs the C++ side; a pure-TS module needs no `load()`, runs identically in browser, worker and Node, and can be split into its own package. |
 
 ## TypeScript
 
-See `src/mapper/types.ts` for the record types and the `computeMapper`
-options, and `src/mapper/index.ts` for the exported surface (also reachable
-as `tda-wasm/mapper`).
+See `src/mapper/types.ts` for the record types and the `mapper` options
+(`MapperOptions`), and `src/mapper/index.ts` for the exported surface:
+`mapper`, `MAPPER_SCHEMA_ID` and the record and option types, imported from
+`@topolab/tda-wasm/mapper` (the package root does not export them).

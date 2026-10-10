@@ -10,19 +10,12 @@
  * every filtration value, the alternating sum of Betti numbers must equal the
  * alternating sum of active simplex counts.
  */
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
 
-let gudhi;
-
-before(async () => {
-  gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-});
-
-after(() => gudhi.dispose());
+await tda.load();
 
 function randomIntegerCloud(numPoints, dimension, random) {
   return Array.from(
@@ -47,7 +40,7 @@ function distanceMatrix(points, dimension) {
 }
 
 function normalizedSimplices(result) {
-  return materialize(result)
+  return tda.materialize(result)
     .map((simplex) => ({
       key: [...simplex.vertices].sort((a, b) => a - b).join(','),
       filtration: simplex.filtration,
@@ -65,6 +58,14 @@ function assertSameFilteredComplex(actual, expected, context) {
     );
   }
 }
+
+/** A diagram as `{ dimension, birth, death }` objects, dimension after dimension. */
+const pairObjects = (D) =>
+  D.pairs.flatMap((p, dimension) => {
+    const out = [];
+    for (let i = 0; i < p.length; i += 2) out.push({ dimension, birth: p[i], death: p[i + 1] });
+    return out;
+  });
 
 function alternatingSum(values) {
   return values.reduce((sum, value, dimension) =>
@@ -100,11 +101,11 @@ test('tie-heavy clouds agree across point/matrix Rips builders and the Rust Rips
     const positiveThreshold = threshold > 0 ? threshold : 0.25;
     const maxDimension = trial % 4;
 
+    const cloud = { coords: Float64Array.from(points), d: dimension };
+    const distances = { distances: Float64Array.from(matrix) };
     const complexes = [
-      gudhi.computeRipsComplex(points, dimension, positiveThreshold, maxDimension),
-      gudhi.computeRipsComplexFromDistanceMatrix(
-        matrix, numPoints, positiveThreshold, maxDimension
-      ),
+      tda.ripsComplex(cloud, { maxEdgeLength: positiveThreshold, maxSimplexDim: maxDimension }),
+      tda.ripsComplex(distances, { maxEdgeLength: positiveThreshold, maxSimplexDim: maxDimension }),
     ];
     const results = complexes.map(normalizedSimplices);
     assertSameFilteredComplex(results[1], results[0], `trial ${trial}, matrix builder`);
@@ -113,9 +114,10 @@ test('tie-heavy clouds agree across point/matrix Rips builders and the Rust Rips
     // engine from points and from the matrix, and GUDHI's complex.
     if (maxDimension >= 1) {
       const key = (pairs) => pairs.map((p) => `${p.dimension}:${p.birth}:${p.death}`).sort();
-      const fromComplex = key(materialize(gudhi.computePersistence(complexes[0], 2)).filter((p) => p.dimension < maxDimension));
-      const fromPoints = key(materialize(gudhi.computeRipsPersistence(points, dimension, maxDimension - 1, positiveThreshold)));
-      const fromMatrix = key(materialize(gudhi.computeRipsPersistenceFromDistanceMatrix(matrix, numPoints, maxDimension - 1, positiveThreshold)));
+      const fromComplex = key(pairObjects(tda.persistence(complexes[0], { coeff: 2 })).filter((p) => p.dimension < maxDimension));
+      const opts = { maxDim: maxDimension - 1, maxEdgeLength: positiveThreshold };
+      const fromPoints = key(pairObjects(tda.ripsPersistence(cloud, opts)));
+      const fromMatrix = key(pairObjects(tda.ripsPersistence(distances, opts)));
       assert.deepStrictEqual(fromPoints, fromComplex, `trial ${trial}: Rips persistence from points`);
       assert.deepStrictEqual(fromMatrix, fromComplex, `trial ${trial}: Rips persistence from the matrix`);
     }
@@ -130,17 +132,22 @@ test('Rips Betti numbers obey barcode counting and Euler-Poincare over F2 and F3
   ];
 
   for (const [cloudIndex, cloud] of clouds.entries()) {
-    const flat = gudhi.computeRipsComplex(
-      cloud.points, cloud.dimension, cloud.threshold, 3
+    const flat = tda.ripsComplex(
+      { coords: Float64Array.from(cloud.points), d: cloud.dimension },
+      { maxEdgeLength: cloud.threshold, maxSimplexDim: 3 }
     );
-    const complex = materialize(flat);
+    const complex = tda.materialize(flat);
 
     for (const coefficientField of [2, 3]) {
-      const persistence = materialize(gudhi.computePersistence(flat, coefficientField));
+      const diagram = tda.persistence(flat, { coeff: coefficientField });
+      assert.strictEqual(diagram.coeff, coefficientField);
+      const persistence = pairObjects(diagram);
       for (const filtration of [0, cloud.threshold / 2, cloud.threshold]) {
-        const betti = Array.from(gudhi.computeBettiNumbers(
-          flat, filtration, coefficientField
-        ));
+        // One entry per dimension of the diagram (the 0.2 computeBettiNumbers
+        // stopped at the top dimension of the subcomplex at t; the extra
+        // entries are zeros, which the Euler sum below does not see).
+        const betti = Array.from(tda.bettiNumbers(diagram, filtration));
+        assert.strictEqual(betti.length, diagram.pairs.length);
         const activePairs = persistence.filter(
           (pair) => pair.birth <= filtration && filtration < pair.death
         );
@@ -159,6 +166,7 @@ test('Rips Betti numbers obey barcode counting and Euler-Poincare over F2 and F3
           const dimension = simplex.vertices.length - 1;
           simplexCounts[dimension] = (simplexCounts[dimension] ?? 0) + 1;
         }
+        assert.ok(simplexCounts.length <= betti.length);
         for (let dimension = 0; dimension < betti.length; dimension++) {
           simplexCounts[dimension] ??= 0;
         }

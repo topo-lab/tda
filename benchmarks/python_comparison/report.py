@@ -158,6 +158,11 @@ REPLACED.update({
 })
 
 
+def is_routed(public):
+    """A results file recorded on the engine-routing API or later (0.2 builds: `computeRipsPersistence` present)."""
+    return "computeRipsPersistence" in set((public or {}).get("classMethods", []))
+
+
 def is_flat(public):
     """The typed-array API (feat/flat-api and the integration): Rips persistence present, computePersistenceFlat gone."""
     have = set((public or {}).get("classMethods", []))
@@ -244,8 +249,9 @@ def fmt_ratio(r):
 
 
 def gen_api_groups(dist):
-    """GROUPS of scripts/gen-api-reference.mjs in the measured tree (else this
-    tree), and the file's path relative to its tree (no local directory)."""
+    """The groups of the package root in scripts/gen-api-reference.mjs of the
+    measured tree (else this tree), and the file's path relative to its tree
+    (no local directory)."""
     dist = pathlib.Path(dist)
     if not dist.is_absolute():  # recorded relative to the checkout (run_bench.portable)
         dist = HERE.parents[1] / dist
@@ -253,9 +259,14 @@ def gen_api_groups(dist):
         f = root / "scripts" / "gen-api-reference.mjs"
         if f.exists():
             src = f.read_text()
-            body = src[src.index("const GROUPS"):src.index("];\n", src.index("const GROUPS"))]
+            # ENTRY_POINTS: the first entry point is the package root; its groups end where the next begins
+            start = src.find("specifier: '@topolab/tda-wasm'")
+            if start < 0:
+                continue
+            stop = src.find("specifier:", start + 1)
+            body = src[start:stop if stop > 0 else len(src)]
             out = []
-            for m in re.finditer(r"title:\s*'([^']+)'.*?methods:\s*\[(.*?)\]", body, re.S):
+            for m in re.finditer(r"title:\s*'([^']+)'.*?functions:\s*\[(.*?)\]", body, re.S):
                 out.append((m.group(1), re.findall(r"'([A-Za-z0-9_]+)'", m.group(2))))
             return out, str(f.relative_to(root))
     return [], None
@@ -396,7 +407,7 @@ def main():
                 if pp is None:
                     continue
                 prev.setdefault((p["ours"], p["py"], g["id"].split(".")[0]), {})[g["size"]] = (p.get("ratio_median"), pp, p)
-    routed_now = cases.is_routed(R["public"])
+    routed_now = is_routed(R["public"])
 
     def previous_cell(o, pyid, fam, sizes):
         """Earlier ratios for this row, and CHANGED / NEW when the comparison itself changed."""
@@ -416,7 +427,7 @@ def main():
         if hit != o:
             reasons.append(REPLACED.get(hit, f"continues `{hit}`"))
         base = o.split(":")[0]
-        if routed_now and not cases.is_routed(P_["public"]) and base in ENGINE_NOTES and hit == o:
+        if routed_now and not is_routed(P_["public"]) and base in ENGINE_NOTES and hit == o:
             reasons.append(ENGINE_NOTES[base])
         if is_flat(R["public"]) and not is_flat(P_["public"]) and base in FLAT_NOTES and hit == o:
             reasons.append(FLAT_NOTES[base])
@@ -443,9 +454,11 @@ def main():
 
     api_groups, api_src = gen_api_groups(meta["dist"])
     public = R.get("public", {})
-    cls = public.get("classMethods", [])
+    # 0.3: the package root's functions; results recorded on 0.2 builds list class methods
+    cls = public.get("functions", public.get("classMethods", []))
     rust = public.get("rustCore", [])
     ladder = public.get("ladder", [])
+    mapper = public.get("mapper", [])
     family_of = {}
     for title, methods in api_groups:
         for m in methods:
@@ -544,7 +557,8 @@ def main():
       "Other jobs and agents were running; every implementation is single-threaded and the rounds alternate, so a load "
       "spike lands on both sides. Each group's load before and after is in the JSON.")
     w(f"- Ours: Node {nw['node']} (V8 {nw['v8']}), flags `{' '.join(nw['execArgv'])}`. "
-      f"Build `{meta['dist']}`: {git_info(meta.get('dist_git'), meta['dist'])}; `initialize()` took {fmt_ms(nw.get('initMs'))} ms. "
+      f"Build `{meta['dist']}`: {git_info(meta.get('dist_git'), meta['dist'])}; "
+      f"`{'load' if 'version' in nw else 'initialize'}()` took {fmt_ms(nw.get('initMs'))} ms. "
       f"wasm sha256: " + ", ".join(f"`{k}` {v[:12]}" for k, v in meta.get("dist_files", {}).items()) + ".")
     if meta.get("rust_core"):
         w(f"- Rust core: `{meta['rust_core']}`: {git_info(meta.get('rust_core_git'), pathlib.Path(meta['rust_core']).parent)}; version "
@@ -723,16 +737,22 @@ def main():
     w("")
     w("## Coverage")
     w("")
-    w(f"- Class methods of `GudhiPersistentCohomology` in the measured build: {len(cls)} public "
-      f"(read from `persistent_cohomology.d.ts`; grouped as in `{api_src or 'scripts/gen-api-reference.mjs'}`). "
+    what = ("Functions of `@topolab/tda-wasm` in the measured build: {n} (read from `dist/index.d.ts`"
+            if "functions" in public else
+            "Class methods of `GudhiPersistentCohomology` in the measured build: {n} public (read from `persistent_cohomology.d.ts`")
+    w(f"- {what.format(n=len(cls))}; grouped as in `{api_src or 'scripts/gen-api-reference.mjs'}`). "
       f"Timed against a counterpart: {sum(1 for f in cls if covered.get(f))}; no counterpart: "
       f"{sum(1 for f in cls if f in cases.NO_COUNTERPART)}; not covered: {sum(1 for f in cls if f not in covered and f not in cases.NO_COUNTERPART)}.")
     if rust:
         w(f"- Rust core exports: {len(rust)} ({', '.join(f'`{f}`' for f in rust)}); timed: "
           f"{', '.join(f'`{f}`' for f in rust if covered.get(f))}.")
     if ladder:
-        w(f"- Ladder engine (`{meta.get('ladder')}`), listed only (timed by `benchmarks/benchmark_ladder.mjs`): "
+        where = f"`{meta['ladder']}`" if meta.get("ladder") else "`@topolab/tda-wasm/ladder`"
+        w(f"- Ladder engine ({where}), listed only (timed by `benchmarks/benchmark_ladder.mjs`): "
           + ", ".join(f"`{f}`" for f in ladder) + ".")
+    if mapper:
+        w("- Mapper (`@topolab/tda-wasm/mapper`, pure TypeScript), listed only (not timed by this harness): "
+          + ", ".join(f"`{f}`" for f in mapper) + ".")
     if notcov:
         w(f"- **NOT COVERED** (public in this build, but neither timed nor listed as having no counterpart): "
           + ", ".join(f"`{f}`" for f in notcov) + ". Add them to `adapter.mjs` and `cases.py`.")
@@ -745,12 +765,12 @@ def main():
     if extra:
         w("## Supplementary: ours with the input complex given")
         w("")
-        w("The volume-optimal-cycle rows above time points in, cycles out (`computeWeightedAlphaComplex` plus the VOC "
-          "call), because HomCloud's PH-tree path only takes points. The VOC call alone, on an alpha complex built "
-          "outside the timer:")
+        w("The volume-optimal-cycle rows above time points in, cycles out (the alpha complex plus the "
+          "volume-optimal-cycle call), because HomCloud's PH-tree path only takes points. The volume-optimal-cycle "
+          "call alone, on an alpha complex built outside the timer:")
         w("")
         for k, short, st in extra:
-            w(f"- `{k.split(':')[0]}`, {short}: {fmt_ms(st['min'])} / {fmt_ms(st['median'])} ms.")
+            w(f"- {pretty(k)}, {short}: {fmt_ms(st['min'])} / {fmt_ms(st['median'])} ms.")
         w("")
     pathlib.Path(args.out).write_text("\n".join(L) + "\n")
     print(f"wrote {args.out}: {len(rows)} rows, {n_cmp} comparisons, {len(disagreements)} disagreements")

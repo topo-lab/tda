@@ -6,8 +6,9 @@ for every input. Experimental status remains attached to the named APIs.
 
 ## Persistence and pair identity
 
-`getPersistentPairs` returns the actual birth/death simplices of the pairing
-of the documented index filtration (value, dimension, colex; dimension 0 by
+The module's `getPersistentPairs` binding (internal, not part of the public
+API; the pair-identity tests call it) returns the actual birth/death
+simplices of the pairing of the documented index filtration (value, dimension, lexicographic on the increasing vertex lists; dimension 0 by
 the elder rule), computed by this package's reducer since 2026-10-05 (GUDHI's
 cohomology reduction before). A death with infinite filtration has no death
 simplex. Returned vertices are sorted. Pairing can depend on the simplex
@@ -20,43 +21,64 @@ filtration; most pairings are GUDHI's own, the others differ only in which of
 two equally valued simplices is paired.
 
 Ordinary simplex persistence, cubical top-cell persistence and 2D vertex
-lower-star persistence use different constructions. Alpha uses squared radii;
-Rips uses edge length; ellipsoid birth values use twice the intersection radius.
+lower-star persistence use different constructions. Every complex and diagram
+carries the quantity its values measure as `scale`. Alpha uses squared radii
+(`'squaredRadius'`); Rips uses edge length (`'edgeLength'`); Čech and
+Delaunay–Čech use the radius (`'radius'`); the Rips-type ellipsoid complex uses
+twice the touch radius (`'edgeLength'`), the ellipsoidal Čech complex the
+intersection radius itself (`'radius'`; twice it until 0.3.0).
 The zigzag engine uses F2; 2D cubical persistence (T and V) does not depend
-on the field. General simplicial cohomology accepts its documented prime coefficient
-field. Compare constructions, units, coefficient fields, top-dimensional and
+on the field. Every function that takes `coeff` accepts any prime from 2 to
+2^31 − 1. Compare constructions, units, coefficient fields, top-dimensional and
 essential bars explicitly when using another package.
 
 ## Diagram distances
 
-Wasserstein is exact since 2026-10-05: `computeWassersteinDistance(a, b, q)` and
-its dimension-filtered variant solve the transport problem with the diagonal as
-one extra node on each side (L-infinity ground metric) by the network simplex
-of the Rust core; Hera's auction and its `relativeError` option are gone. The
-result is the rooted q-distance, not its q-th power. Tests compare it with the
-independent exact SciPy assignment value at 1e-12 relative on 24 diagram pairs,
-with GUDHI 3.12 + POT's exact solver on ot-wasm's fixture, and with a brute
-force over partial matchings; the values Hera returned before were above the
-exact ones by up to 3.7e-4 relatively at its default bound (measured on the
-routing oracle, `test/engine_routing.test.mjs`). Above 2^24 transport arcs
-(about 4,095 points a side) the call is refused. `q = Infinity` uses the
-bottleneck path. Essential bars require the documented compatible dimensions
-and counts. Pairs that are not persistence pairs (NaN, death below birth, a
-birth of +Infinity, a death of -Infinity) are refused by every distance
-method.
+`diagramWasserstein(D, E, { order, internalP })` and `diagramBottleneck(D, E)`
+each take the pairs of one homology dimension (`D.pairs[k]`, `[birth, death,
+…]`) and return the distance and an optimal matching. Since 0.3.0 they run
+ot-wasm's ot-core code, copied verbatim into `rust/ot-diagram`
+(`UPSTREAM.json` records the ot-wasm commit and each file's SHA-256;
+`node scripts/sync-ot-diagram.mjs --check`, run by `npm test`, fails on any
+difference), so they return what the functions of the same names in
+`@topolab/ot-wasm` return, with ot-core's checks and messages.
 
-The explicitly named `*Greedy` methods are heuristic matching costs. They have
-no optimality guarantee and must not be used as an exact Wasserstein metric.
+Wasserstein is exact since 2026-10-05: the transport problem with the
+diagonal as one extra node on each side, solved by ot-core's network simplex;
+Hera's auction and its `relativeError` option were removed on 2026-10-05. The
+ground metric is `L_internalP`, default `Infinity` (the L-infinity metric of
+earlier releases). `order` is required, finite and at least 1; `order:
+Infinity` is refused (the bottleneck distance is `diagramBottleneck`). The
+result is the rooted q-distance, not its q-th power. Tests compare it with the
+independent exact SciPy assignment value at 1e-12 relative on 24 diagram
+pairs, and (`rust/ot-diagram/tests`) with GUDHI 3.12 + POT's exact solver on
+ot-wasm's fixture and with a brute force over partial matchings; the values
+Hera returned before were above the exact ones by up to 3.7e-4 relatively at
+its default bound (measured on the routing oracle,
+`test/engine_routing.test.mjs`). Against the port the package ran from
+2026-10-05 until 0.3.0, Wasserstein values can differ in the last bits; the
+bottleneck values are the same bit for bit. There is no size limit: the solver
+builds the dense (n + 1) x (m + 1) cost matrix, so a very large problem is
+attempted and may exhaust the module's memory (until 0.3.0 a problem above
+2^24 transport arcs was refused). Essential points are matched among their own
+kind (death `Infinity`; birth `-Infinity`; both); differing counts give
+`Infinity`. Pairs that are not persistence pairs (NaN, death below birth, a
+birth of +Infinity, a death of -Infinity) are refused with a `RangeError` by
+both functions.
+
+The greedy approximations (`computeWassersteinDistanceGreedy` and its
+per-dimension form), the cost of a greedy matching rather than a distance,
+were removed in 0.3.0.
 
 ## Experimental geometry and inverse persistence
 
 | API family | Current independent evidence | Boundary of the claim |
 |---|---|---|
-| Zigzag, index and filtered variants | 24 Dionysus 2.2.3 sequences with 80 operations each, including actual removal and reinsertion; both entry points compare full intervals (the four entry points of the two former backends until 2026-10-05) | F2, valid face/coface operations (others are refused); this adds a deletion oracle to the older insert-only GUDHI fixture |
+| Zigzag, on operation indices and on values | 24 Dionysus 2.2.3 sequences with 80 operations each, including actual removal and reinsertion; both forms of `zigzagPersistence`'s result (`indexPairs`, and `pairs` when every operation has a value) compare full intervals (the four entry points of the two former backends until 2026-10-05) | F2, valid face/coface operations (others are refused); this adds a deletion oracle to the older insert-only GUDHI fixture |
 | Ellipsoid Čech | Independent NumPy PCA; SciPy constrained minimax primal points and independently fitted dual certificates on all 336 simplices in six 2D/3D complexes; 90 edges also compare to Ellphi 0.1.2 | Numerical radii, ambient dimension 2/3 and shipped size limits; the nerve differs from the ellipsoid flag construction |
 | Ellipsoid flag | All 336 simplices in the same six complexes compare to exhaustive flag expansion of the fresh Ellphi pair births | Pairwise-intersection flag, not a nerve; PCA is compared by shape matrix because frame signs are nonunique |
 | Wing flag complex | GEOS/Shapely polygon intersections for 60 pairs, bisection births and exhaustive flag expansion for 224 simplices in four complexes | Supplied normals, 2D; these comparisons do not validate a normal estimator or a nerve lemma |
-| Delaunay–Čech, and Čech persistence for points in dimension 1-3 | The full Čech complex of the same points: the same diagram below `maxSimplexDimension`, value bits included, on 213 seeded runs and 54 exactly degenerate ones (lattices, repeated, collinear and coplanar points); GUDHI 3.12 `DelaunayCechComplex` (`exact` and `fast`) on 18 inputs: the same pairs per dimension, values within 1e-13 of the cloud's extent (8.4e-15 measured) | Radii, not squared; inputs whose ties double precision cannot represent agree to a few ulps (4 measured), not bit for bit; on lattices the triangulation may differ from CGAL's and keeps flat hull cells |
+| Delaunay–Čech, and Čech persistence for points in dimension 1-3 | The full Čech complex of the same points: the same diagram below `maxSimplexDim`, value bits included, on 213 seeded runs and 54 exactly degenerate ones (lattices, repeated, collinear and coplanar points); GUDHI 3.12 `DelaunayCechComplex` (`exact` and `fast`) on 18 inputs: the same pairs per dimension, values within 1e-13 of the cloud's extent (8.4e-15 measured) | Radii, not squared; inputs whose ties double precision cannot represent agree to a few ulps (4 measured), not bit for bit; on lattices the triangulation may differ from CGAL's and keeps flat hull cells |
 | Fixed-k cover | 12 fresh cases, n=7/8, k=1/2/3, every simplex mapped to an independently computed rhomboidtiling cell and filtration | Unweighted 3D fixed-k slice; existing degeneracy and enumeration limits remain |
 | Volume-optimal merge tree | Fresh HomCloud 5.4.0 LP results for four fixtures; exhaustive F2 filling-chain minimization on 12 convex polygon triangulations; closure and invalid-input tests | Obayashi's codimension-one merge tree on convex triangulations; not general-dimensional LP optimization |
 
@@ -68,10 +90,10 @@ derived from the reported births are compared using a 6e-6 relative allowance, r
 the implementation's numerical enclosure and floating-point slack. Corrupted
 higher-simplex births and an empty verification payload must fail.
 
-Volume inputs now reject missing faces, reversed face filtration, or simplices
-above the ambient dimension; duplicate simplices use their earliest birth.
-Vertex indices alone cannot prove a geometric embedding is convex. The caller
-must satisfy that precondition. Ambient dimension must be an integer.
+Volume inputs reject missing faces, reversed face filtration, or simplices
+above the ambient dimension `dim + 1`; duplicate simplices use their earliest
+birth. Vertex indices alone cannot prove a geometric embedding is convex. The
+caller must satisfy that precondition. `dim` must be a non-negative integer.
 
 ## Reproduce against fresh references
 

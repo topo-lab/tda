@@ -8,12 +8,27 @@ cost to build.
 Every timing below was measured on this machine and this build. Nothing is
 copied from a paper's own tables.
 
-> **Status, 2026-10-05.** GUDHI is out of the module. `computeZigzagPersistence`
-> and `computeFilteredZigzagPersistence` now run the FastZigzag conversion of
-> §5, reduced by persistent cohomology — the experiment §5.7 named — and the
-> opt-in `*Fast` twins are folded into them. §6 records the change and its
-> measurements; §1 to §5 are kept as the record of how it was decided, and
-> describe the GUDHI path in the present tense of their date.
+> **Status, 0.3.0.** One function, `zigzagPersistence(ops)`, with the
+> operations made by `insertOp(cell, boundary, dim, value?)` and
+> `removeOp(cell, value?)`. It returns the bars of `H_k` on operation indices
+> as `indexPairs[k] = [birth, death, …]` (`Infinity` for a class alive after
+> the last operation) and, when every operation has a value, on those values
+> as `pairs[k]`; one reduction gives both. Since 2026-10-05, when GUDHI left
+> the module, it runs the FastZigzag conversion of §5, reduced by persistent
+> cohomology — the experiment §5.7 named — and the opt-in `*Fast` twins were
+> folded in and removed that day. §6 records that change and its
+> measurements.
+>
+> §1 to §5 (2026-09-09 and 2026-09-10) are kept as the record of how it was
+> decided. They describe the GUDHI path in the present tense of their date,
+> with the API and the files of that date: the two methods
+> `computeZigzagPersistence` and `computeFilteredZigzagPersistence` returning
+> bars as objects, `ZigzagOperation`, `createInsertOp` / `createRemoveOp`,
+> `validateZigzagOperations`, `computePersistence` (then GUDHI's persistent
+> cohomology on a simplex tree), `src/persistent_cohomology.ts` and
+> `dist/persistent_cohomology.wasm`. None of these exists in 0.3.0;
+> `docs/MIGRATION-0.3.md` maps each name to its replacement. §4's conventions
+> still bind a further backend and are written for the 0.3 API.
 
 ---
 
@@ -333,8 +348,8 @@ why, because the idea is attractive and wrong.**
 Ripser is not a persistence reducer that takes a boundary matrix. Its entry
 points take a point cloud or a dense distance matrix
 (`computeRipsPersistenceRipser`, `computeRipsPersistenceRipserFromDistanceMatrix`
-at the time of this study; since 2026-10-05 Rips persistence is
-`computeRipsPersistence*`, the Rust core, which has the same property),
+at the time of this study, removed on 2026-10-05; since then Rips persistence
+is the Rust core, `ripsPersistence` since 0.3.0, which has the same property),
 and its speed comes precisely from *not* being given a complex: it enumerates
 Vietoris–Rips cofacets implicitly from the distance data and exploits apparent
 and emergent pairs that exist because the filtration is Vietoris–Rips. Hand it
@@ -523,8 +538,10 @@ under 10% of the call on most cases and the algorithm is all of the rest.
 > and the harness was changed the way this section recommends: every check now
 > loops over `BACKENDS` rather than using `BACKENDS[0]`, and the filtered
 > comparisons loop over `FILTERED_BACKENDS`. What the section still says, and
-> what a *third* backend still has to satisfy, is the conventions and the
-> tolerance below. Those are unchanged.
+> what a further backend still has to satisfy, is the conventions and the
+> tolerance below. Those are unchanged in substance; since 0.3.0 they are
+> stated in the shapes `zigzagPersistence` returns (`Infinity`, not a negative
+> index, for an essential bar).
 
 `test/zigzag_differential.test.mjs` is written to take further backends. It had
 one when this was written, so it compared the shipped backend against its other
@@ -536,14 +553,16 @@ making the comparison mean something is the rest of this section.
 In the `before()` hook:
 
 ```js
-BACKENDS.push({ name: '<new backend>', run: (ops) => g.computeZigzagNew(ops).bars });
-FILTERED_BACKENDS.push({ name: '<new backend, filtered>', run: (ops) => g.computeFilteredZigzagNew(ops).bars });
+BACKENDS.push({ name: '<new backend>', run: (ops) => newZigzag(ops).indexPairs });
+FILTERED_BACKENDS.push({ name: '<new backend, filtered>', run: (ops) => newZigzag(ops).pairs });
 ```
 
-`run` takes the `ZigzagOperation[]` and returns an array of bars in the **index
-form**: objects with `dimension`, `birth_index` and `death_index`, the last
-negative for an essential bar. Every case then runs for every backend, and
-`same()` compares every pair.
+`run` takes the operations (`ZigzagOp[]`, made by `insertOp` and `removeOp`)
+and returns the bars in the shape `zigzagPersistence` returns them: in the
+**index form**, one array per dimension, `indexPairs[k] = [birth, death, …]`,
+the death `Infinity` for an essential bar; in the value form, `pairs[k]` on
+the operations' values. Every case then runs for every backend, and `same()`
+compares every pair.
 
 ### Which checks reach a second backend, and which do not
 
@@ -565,16 +584,18 @@ form) now gets every oracle for free, and nothing further needs doing here.
 1. **Indices are operation indices.** Birth and death are positions in the
    input `ops` array, counting removals, from 0. Not cell ids, not step
    numbers, not "insertion number".
-2. **Essential bars are reported, with a negative death index.** A backend that
-   omits them fails the Betti check immediately: essential classes are alive.
+2. **Essential bars are reported, with death `Infinity`** (a negative death
+   index before 0.3.0). A backend that omits them fails the Betti check
+   immediately: essential classes are alive.
 3. **Zero-length bars are reported in the index form.** They are dropped only
-   when mapping to filtration values (`valueForm`), and the harness does that
-   itself.
+   when mapping to filtration values (`valueForm`, and `pairs` in
+   `zigzagPersistence`), and the harness does that itself.
 4. **Multiplicity matters.** `same()` compares sorted lists element by element,
    so a repeated bar must be repeated.
 5. **Boundary order is not input.** The reversal test requires it.
-6. **Ids may repeat after removal**, and removals carry an empty boundary and
-   `dimension: 0`.
+6. **Ids may repeat after removal**, and a removal carries only its cell id
+   and, optionally, its value (`removeOp(cell, value?)`: no boundary, no
+   dimension).
 7. **Z/2.** The oracle is a Z/2 rank computation. A backend over another field
    agrees on these fixtures — they are Rips complexes of small planar and
    spherical clouds, where nothing torsional appears — but the harness would
@@ -601,8 +622,8 @@ one operation.
 
 ### Cost of running it
 
-The ten fixtures are built from committed clouds through `computeRipsComplex`
-and are small by design — the largest is the `sphere_3d` sliding window. The
+The ten fixtures are built from committed clouds through `ripsComplex` and
+are small by design — the largest is the `sphere_3d` sliding window. The
 whole file runs in a few seconds. Scale lives in
 `benchmarks/benchmark_zigzag.mjs`, which shares the same generators
 (`test/fixtures/zigzag_filtrations.mjs`), so a second backend is timed on
@@ -1039,20 +1060,27 @@ that was only acceptable if the conversion stopped losing on the shape where
   C++. That port is not linked into the main module: it computes one homology
   dimension per call over its own cell-complex type, and it lives in the
   separate `dist/ladder` binary.
-- **One method each.** `computeZigzagPersistence` and
-  `computeFilteredZigzagPersistence` run it; the `*Fast` twins and their raw
-  exports are gone. The raw exports `computeZigzagPersistenceFromFlat` /
-  `computeFilteredZigzagPersistenceFromFlat` take the records as an array or a
-  `Float64Array` and return one `Float64Array` `[dimension, birth, death] * m`.
+- **One engine.** On 2026-10-05 the index and the filtered method both ran
+  it, and the `*Fast` twins and their raw exports were removed. Since 0.3.0
+  one function, `zigzagPersistence`, returns the index pairs and, when every
+  operation has a value, the value pairs, from one reduction: the internal
+  export `zigzagPersistenceFlat(records, withValues)` takes the records as a
+  `Float64Array` and returns `{ indices, values? }`, each a `Float64Array`
+  `[dimension, birth, death] * m` (`-1` for the death index of a class alive
+  after the last operation, which `zigzagPersistence` turns into `Infinity`).
 - **The input contract is checked**, closing the "invalid input past the
   validator" gap of §1: an operation inserting a cell with a face that is not
   in the complex, a cell already in it, a vertex with faces, an edge without
   two faces, a face of the wrong dimension or listed twice, or removing a cell
-  that is absent or still has a coface, is refused with a message naming the
-  operation (`test/native/test_zigzag_fast.cpp`, `r_contract_refusals`). The
-  filtered method refuses values that are not monotone or are NaN; it keeps
-  GUDHI's conventions otherwise (filtration values copied through, endpoints
-  swapped on non-increasing values, bars of length zero dropped).
+  that is absent or still has a coface, is refused with a `RangeError` naming
+  the operation (`test/native/test_zigzag_fast.cpp`, `r_contract_refusals`).
+  When the operations have values, values that are not monotone or are NaN
+  are refused, and so is a list in which some operations have a value and
+  others not; GUDHI's conventions are kept otherwise (values copied through,
+  endpoints swapped on non-increasing values, bars of length zero dropped).
+  An empty list is a `RangeError`; an argument of the wrong type (`ops[i].cell`
+  not an integer, a boundary that is not an array) a `TypeError` or
+  `RangeError` naming it.
 
 ### Is it right?
 
@@ -1061,7 +1089,7 @@ The same checks as §5.5, now against recordings of the engine that is gone:
 zigzags (removals, re-insertions, ties, the documentation examples) with the
 barcodes recorded from GUDHI's engine before the change;
 `test/zigzag_differential.test.mjs` (33 assertions: the Betti oracle at
-sampled operations, insert-only against `computePersistence`, reversed
+sampled operations, insert-only against `persistence`, reversed
 boundaries), `test/python_zigzag.test.mjs` (24 Dionysus 2 sequences with true
 removals) and `test/zigzag_ground_truth.test.mjs` (GUDHI's documentation
 examples) all pass. On the 19 filtrations below, of up to 589,528 operations,

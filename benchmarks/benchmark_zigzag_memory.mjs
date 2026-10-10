@@ -10,11 +10,11 @@
  * Usage:
  *   node --expose-gc benchmarks/benchmark_zigzag_memory.mjs <case> [dist]
  *     case = a case index into CASES below
- *     dist = the build to load (default ../dist). Until 2026-10-05 there were
- *            two backends, GUDHI's and the `*Fast` conversion, and a third
- *            argument chose one; a build from before that date can still be
- *            measured through `dist`, its GUDHI backend being the one
- *            `computeFilteredZigzagPersistence` ran.
+ *     dist = the dist/ of the 0.3 build to load (default this tree's). Until
+ *            2026-10-05 there were two backends, GUDHI's and the `*Fast`
+ *            conversion, and a third argument chose one; builds from before
+ *            the 0.3 API (`computeFilteredZigzagPersistence`) are no longer
+ *            loadable here.
  *
  * It prints one JSON line. Run each combination in its own process; a second
  * measurement in the same process is meaningless because the WASM linear
@@ -25,9 +25,7 @@ import { resolve } from 'node:path';
 import { loadCloud, noisyCircle, windowZigzag, updownZigzag, insertOnly } from '../test/fixtures/zigzag_filtrations.mjs';
 
 const dist = process.argv[3] ? resolve(process.argv[3]) : null;
-const { GudhiPersistentCohomology, materialize } = await import(
-  dist ? pathToFileURL(`${dist}/persistent_cohomology.js`).href : '../dist/persistent_cohomology.js'
-);
+const tda = await import(dist ? pathToFileURL(`${dist}/index.js`).href : '@topolab/tda-wasm');
 
 const fixture = (file) => ({ name: file.replace('.json', ''), cloud: () => loadCloud(file) });
 const circle = (n) => ({ name: `circle n=${n}`, cloud: () => noisyCircle(n, 42) });
@@ -46,10 +44,10 @@ const caseIndex = Number(process.argv[2] ?? 0);
 const c = CASES[caseIndex];
 if (!c) throw new Error(`no case ${caseIndex}`);
 
-const g = new GudhiPersistentCohomology();
-await g.initialize();
+await tda.load();
 const cloud = c.src.cloud();
-const complex = { simplices: materialize(g.computeRipsComplex(cloud.pts, cloud.dim, c.r, 2)) };
+const points = { coords: Float64Array.from(cloud.pts), d: cloud.dim };
+const complex = { simplices: tda.materialize(tda.ripsComplex(points, { maxEdgeLength: c.r, maxSimplexDim: 2 })) };
 const zz =
   c.shape === 'window' ? windowZigzag(complex.simplices, cloud.n, c.w)
   : c.shape === 'updown' ? updownZigzag(complex.simplices, c.rLo, c.cycles)
@@ -58,7 +56,7 @@ const zz =
 if (global.gc) global.gc();
 const before = process.memoryUsage().rss;
 const t0 = performance.now();
-const result = g.computeFilteredZigzagPersistence(zz.ops);
+const result = tda.zigzagPersistence(zz.ops);
 const ms = performance.now() - t0;
 const after = process.memoryUsage().rss;
 
@@ -70,8 +68,8 @@ console.log(JSON.stringify({
   build: dist ?? 'dist',
   ops: zz.ops.length,
   simplices: complex.simplices.length,
-  bars: result.bars.length,
+  bars: result.pairs.reduce((n, p) => n + p.length / 2, 0),
   ms: Number(ms.toFixed(1)),
   rss_growth_mb: Number(((after - before) / (1 << 20)).toFixed(1)),
 }));
-g.dispose();
+tda.unload();

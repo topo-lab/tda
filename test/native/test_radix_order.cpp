@@ -1,6 +1,6 @@
 // Native TDD for detail_alpha::radix_sort_by_key (src/geom/alpha_complex.hpp),
 // the sort behind the filtration order of the alpha and Delaunay–Čech
-// builders (reverse_lex_filtration_order).
+// builders (filtration_order).
 //
 // Since 2026-10-05 it picks a strategy by size (insertion sort up to 64 keys,
 // 8-bit LSD passes below 2^16 keys, 16-bit passes above) instead of always

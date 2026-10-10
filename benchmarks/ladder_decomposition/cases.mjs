@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Writes the ladder filtrations both engines decompose, one JSON file per
- * case, so that tda-wasm/ladder and commutazzio read byte-identical inputs:
+ * case, so that @topolab/tda-wasm/ladder and commutazzio read byte-identical
+ * inputs:
  * `{ name, family, n, simplices, lower, upper }`, simplices listed faces
  * first, entry columns 1..n with 0 for "never". Every case has n ≤ 4: the
  * CL(4) decomposition is the only computation compared.
@@ -25,14 +26,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initLadder, ripsThinningLadder, cl4Catalogue } from '../../dist/ladder.js';
+import { pointCloud } from '@topolab/tda-wasm';
+import { load, ripsThinningLadder, cl4Catalogue } from '@topolab/tda-wasm/ladder';
 import { exampleXa, exampleXb, realizeModule, recordArrows, lcg } from '../../test/fixtures/ladder_filtrations.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const outDir = process.argv[2] ?? join(here, 'data');
 mkdirSync(outDir, { recursive: true });
-await initLadder();
+await load();
 
 const cases = [];
 const add = (name, family, f) => {
@@ -62,7 +64,7 @@ const dogPts = [];
 for (let i = 0; i < dog.points.length; i += dog.dimension) dogPts.push(dog.points.slice(i, i + dog.dimension));
 const dogKeep = dogPts.map((_, i) => i % 2 === 0);
 const rmax = 1.3;
-add('dogbone_thinning_n4', 'dogbone', ripsThinningLadder(dogPts, { keep: dogKeep, thresholds: [0.25, 0.5, 0.75, 1].map((x) => +(x * rmax).toFixed(6)), maxDim: 2 }));
+add('dogbone_thinning_n4', 'dogbone', ripsThinningLadder(pointCloud(dogPts), { keep: dogKeep, edgeLengths: [0.25, 0.5, 0.75, 1].map((x) => +(x * rmax).toFixed(6)), maxSimplexDim: 2 }));
 
 // Random ladders: a random 2-complex on v vertices (edges with probability
 // pe, triangles over present edges with probability pt), random upper entry
@@ -162,8 +164,8 @@ for (const [count, rm] of [[60, 1.2], [120, 1.2], [200, 0.6]]) {
   const pts = noisyCircle(count);
   const keep = pts.map((_, i) => i % 2 === 0);
   for (const n of [4]) {
-    const thresholds = Array.from({ length: n }, (_, i) => +((rm * (i + 1)) / n).toFixed(6));
-    add(`rips_circle${count}_n${n}`, 'rips', ripsThinningLadder(pts, { keep, thresholds, maxDim: 2 }));
+    const edgeLengths = Array.from({ length: n }, (_, i) => +((rm * (i + 1)) / n).toFixed(6));
+    add(`rips_circle${count}_n${n}`, 'rips', ripsThinningLadder(pointCloud(pts), { keep, edgeLengths, maxSimplexDim: 2 }));
   }
 }
 

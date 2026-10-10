@@ -2,19 +2,18 @@
  * Mapper M1: clustering inside a pull-back and the nerve, on hand-built toys
  * whose answer is known by inspection and stated in each test.
  *
+ * The pipeline steps are internal to @topolab/tda-wasm/mapper (its public
+ * entry is `mapper`); these unit tests import them from the built internal
+ * modules.
+ *
  * The toys are the oracle. No other Mapper implementation is consulted.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import {
-  buildIntervalCover,
-  pullBack,
-  lensRange,
-  thresholdComponents,
-  makeClusterer,
-  buildNerve,
-} from '../dist/mapper/index.js';
+import { buildIntervalCover, pullBack, lensRange } from '../dist/mapper/cover.js';
+import { thresholdComponents, makeClusterer } from '../dist/mapper/cluster.js';
+import { buildNerve } from '../dist/mapper/nerve.js';
 
 /** Run the M1 pipeline by hand: lens values in, nerve out. */
 function nerveOf(points, dimension, values, intervals, overlap, epsilon) {
@@ -87,11 +86,14 @@ test('makeClusterer - names what ran and validates epsilon', () => {
   assert.strictEqual(r.method, 'threshold_components');
   assert.deepStrictEqual(r.params, { epsilon: 0.25 });
   assert.strictEqual(typeof r.clusterer, 'function');
-  assert.throws(() => makeClusterer({ method: 'threshold_components', epsilon: 0 }), /epsilon must be a positive finite number, got 0/);
-  assert.throws(() => makeClusterer({ method: 'threshold_components', epsilon: Infinity }), /epsilon must be a positive finite number, got Infinity/);
-  assert.throws(() => makeClusterer({ method: 'threshold_components' }), /epsilon must be a positive finite number, got undefined/);
-  assert.throws(() => makeClusterer({ method: 'kmeans', k: 3 }), /Unknown cluster method "kmeans"/);
-  assert.throws(() => makeClusterer(null), /cluster must be an object/);
+  const range = (message) => ({ name: 'RangeError', message });
+  const type = (message) => ({ name: 'TypeError', message });
+  assert.throws(() => makeClusterer({ method: 'threshold_components', epsilon: 0 }), range(/^cluster\.epsilon must be a positive finite number, got 0$/));
+  assert.throws(() => makeClusterer({ method: 'threshold_components', epsilon: Infinity }), range(/^cluster\.epsilon must be a positive finite number, got Infinity$/));
+  assert.throws(() => makeClusterer({ method: 'threshold_components', epsilon: NaN }), range(/^cluster\.epsilon must be a positive finite number, got NaN$/));
+  assert.throws(() => makeClusterer({ method: 'threshold_components' }), type(/^cluster\.epsilon must be a number, got undefined$/));
+  assert.throws(() => makeClusterer({ method: 'kmeans', k: 3 }), range(/^cluster\.method must be "threshold_components", got "kmeans"$/));
+  assert.throws(() => makeClusterer(null), type(/^cluster must be an object with a method field$/));
 });
 
 test('nerve - points on a line with the coordinate lens give a path', () => {

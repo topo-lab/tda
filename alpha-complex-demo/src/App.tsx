@@ -102,8 +102,8 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>GUDHI Alpha Complex Visualizer</h1>
-        <p className="subtitle">Interactive 3D Topological Data Analysis with Persistent Homology</p>
+        <h1>Alpha Complex Visualizer</h1>
+        <p className="subtitle">Weighted alpha complexes of 3D points and their persistence diagrams</p>
       </header>
 
       <div className="container">
@@ -182,7 +182,7 @@ function App() {
                 <div className="persistence-list">
                   {persistence.slice(0, 10).map((pair, i) => (
                     <div key={i} className="persistence-pair">
-                      <span className={`dim dim-${pair.dimension}`}>H{pair.dimension}</span>
+                      <span className={`dim dim-${pair.dim}`}>H{pair.dim}</span>
                       <span className="birth">{pair.birth.toFixed(3)}</span>
                       <span className="arrow">→</span>
                       <span className="death">{pair.death === Infinity ? '∞' : pair.death.toFixed(3)}</span>
@@ -282,9 +282,9 @@ function App() {
           <section className="control-section">
             <h3>About</h3>
             <p className="info-text">
-              This demo uses GUDHI (Geometry Understanding in Higher Dimensions) compiled to
-              WebAssembly for computing weighted alpha complexes and persistent homology
-              from 3D point clouds.
+              The complex and its persistence diagram come from one alphaPersistence call of
+              @topolab/tda-wasm, which runs as WebAssembly in this page. Filtration values are
+              squared radii; a vertex enters at minus its weight.
             </p>
             <p className="info-text">
               <strong>H₀</strong> counts connected components, <strong>H₁</strong> counts loops,

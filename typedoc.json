@@ -2,11 +2,12 @@
   "$schema": "https://typedoc.org/schema.json",
   "entryPoints": [
     "src/index.ts",
-    "src/ladder.ts"
+    "src/ladder.ts",
+    "src/mapper/index.ts"
   ],
   "entryPointStrategy": "resolve",
   "out": "docs/api",
-  "name": "tda-wasm API",
+  "name": "@topolab/tda-wasm",
   "readme": "none",
   "includeVersion": true,
   "excludeInternal": true,

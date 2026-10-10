@@ -1,6 +1,7 @@
 /**
- * tda-wasm/ladder: the commutative-ladder engine through its TypeScript
- * wrapper (dist/ladder.js over dist/ladder/, built by scripts/build_ladder.sh).
+ * @topolab/tda-wasm/ladder: the commutative-ladder engine through its
+ * TypeScript wrapper (dist/ladder.js over dist/ladder/, built by
+ * scripts/build_ladder.sh).
  *
  * The Rust crate carries the mathematical oracles (dense representations,
  * Hom-dimension decompositions, random zigzags); these tests check the wasm
@@ -12,15 +13,20 @@
  *   - Rips persistence (the Rust core of the main module) for the row diagrams of
  *     a Rips thinning ladder (Proposition 4.6: δ̃ on a row is that row's
  *     persistence diagram),
- *   - the topoLab.cpd.v1 rules of the TDA Explorer's record parser (parseCpdRecord).
+ *   - the topoLab.cpd.v1 rules of the TDA Explorer's record parser (parseCpdRecord);
+ * and the module's lifecycle (load, unload, isLoaded, version) and refusals
+ * (TypeError for a wrong type, RangeError for a value out of range or input
+ * the engine refuses as "invalid input: …").
  */
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  initLadder,
-  ladderVersion,
+  load,
+  unload,
+  isLoaded,
+  version,
   intervalApproximation,
   connectedPersistenceDiagram,
   decomposeCL4,
@@ -28,10 +34,10 @@ import {
   cl4Catalogue,
   ripsThinningLadder,
   flattenLadderFiltration,
-  ladderIntervalName,
+  intervalName,
   clnCatalogue,
-} from '../dist/ladder.js';
-import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
+} from '@topolab/tda-wasm/ladder';
+import * as tda from '@topolab/tda-wasm';
 import {
   exampleXa,
   exampleXb,
@@ -42,8 +48,40 @@ import {
 } from './fixtures/ladder_filtrations.mjs';
 
 const record = JSON.parse(readFileSync(new URL('../ladder/fixtures/cl4_courses.json', import.meta.url), 'utf8'));
+const PACKAGE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const NOT_LOADED = { name: 'Error', message: '@topolab/tda-wasm/ladder is not loaded: await load() first' };
 
-await initLadder();
+/** What a call throws (or `null`), recorded so the state of a fresh import can be checked inside a test. */
+function outcome(f) {
+  try {
+    f();
+    return null;
+  } catch (e) {
+    return { name: e.name, message: e.message };
+  }
+}
+
+/** Every function that needs the engine, on valid input. */
+const ENGINE_CALLS = {
+  version: () => version(),
+  cl4Catalogue: () => cl4Catalogue(),
+  clnCatalogue: () => clnCatalogue(3),
+  intervalApproximation: () => intervalApproximation(exampleXa(), { dim: 1 }),
+  decomposeCL4: () => decomposeCL4(exampleXa(), { dim: 1 }),
+  courseRank: () => courseRank(exampleXa(), [[3, 1], [3, 2]], { dim: 1 }),
+  ripsThinningLadder: () => ripsThinningLadder(tda.pointCloud([[0, 0], [1, 0]]), { keep: [true, false], edgeLengths: [0.5, 2] }),
+};
+
+// The state a fresh import starts in, before anything in this file loads the engine.
+const fresh = {
+  loaded: isLoaded(),
+  calls: Object.fromEntries(Object.entries(ENGINE_CALLS).map(([name, f]) => [name, outcome(f)])),
+};
+
+before(async () => {
+  await load();
+  await tda.load();
+});
 
 /** The checks of the TDA Explorer's parseCpdRecord. */
 function assertCpdRecord(r) {
@@ -80,8 +118,51 @@ function assertCpdRecord(r) {
   }
 }
 
-test('the engine loads and reports its version', () => {
-  assert.match(ladderVersion(), /^\d+\.\d+\.\d+$/);
+test('a fresh import is not loaded, and every function that needs the engine says so', () => {
+  assert.equal(fresh.loaded, false);
+  for (const [name, got] of Object.entries(fresh.calls)) assert.deepEqual(got, NOT_LOADED, name);
+  // The pure helpers need no engine.
+  assert.equal(flattenLadderFiltration(exampleXa()).n, 4);
+  assert.equal(intervalName({ upper: [1, 2], lower: [2, 3] }), '[1,2]_2 ⊔ [2,3]_1');
+});
+
+test('load, unload, isLoaded, version: a failed load is retryable, unload then load works', async () => {
+  assert.equal(isLoaded(), true);
+  assert.equal(version(), PACKAGE_VERSION);
+  assert.equal(PACKAGE_VERSION, '0.3.0');
+  // While loaded, load() returns the settled load and ignores its source.
+  await load(new Uint8Array([0, 1, 2, 3]));
+  assert.equal(isLoaded(), true);
+
+  unload();
+  assert.equal(isLoaded(), false);
+  for (const [name, f] of Object.entries(ENGINE_CALLS)) assert.throws(f, NOT_LOADED, name);
+  unload(); // a second unload is harmless
+  assert.equal(isLoaded(), false);
+
+  // A load that fails (bytes that are not a module, a source of the wrong
+  // type) rejects and is not kept: the next load() with a good source works.
+  await assert.rejects(load(new Uint8Array([0, 1, 2, 3])), WebAssembly.CompileError);
+  assert.equal(isLoaded(), false);
+  await assert.rejects(load(42), { name: 'TypeError', message: 'source must be a URL, a Request, a Response, the bytes or a WebAssembly.Module' });
+  assert.equal(isLoaded(), false);
+  assert.throws(() => version(), NOT_LOADED);
+
+  // The engine's bytes as a source (the package export ./ladder.wasm).
+  const bytes = readFileSync(new URL('../dist/ladder/tda_ladder_bg.wasm', import.meta.url));
+  await load(bytes);
+  assert.equal(isLoaded(), true);
+  assert.equal(version(), PACKAGE_VERSION);
+  assert.equal(cl4Catalogue().indecomposables.length, 76);
+
+  // unload then load (the default source) works again; caches are rebuilt.
+  unload();
+  assert.equal(isLoaded(), false);
+  await load();
+  assert.equal(isLoaded(), true);
+  assert.equal(cl4Catalogue().courses.length, 76);
+  assert.equal(clnCatalogue(2).length, 11);
+  assert.equal(decomposeCL4(exampleXa(), { dim: 1 }).summands.length, 1);
 });
 
 test('the CL(4) catalogue is the Explorer record', () => {
@@ -101,18 +182,23 @@ test('the CL(4) catalogue is the Explorer record', () => {
     assert.equal(x.name, dv.name);
     assert.deepEqual(x.dimensionVector, [...dv.bottom, ...dv.top]);
   }
-  for (const x of intervals) assert.equal(ladderIntervalName(x.interval), x.name);
+  for (const x of intervals) assert.equal(intervalName(x.interval), x.name);
 });
 
 test('Example 4.10: coupled in X_a, not in X_b', () => {
-  for (const prime of [2, 3, 32749]) {
-    const a = intervalApproximation(exampleXa(), { dimension: 1, prime });
-    const b = intervalApproximation(exampleXb(), { dimension: 1, prime });
+  for (const coeff of [2, 3, 32749]) {
+    const a = intervalApproximation(exampleXa(), { dim: 1, coeff });
+    const b = intervalApproximation(exampleXb(), { dim: 1, coeff });
     assert.equal(a.hasNegative, false);
+    assert.equal(a.dim, 1);
+    assert.equal(a.coeff, coeff);
     const ra = connectedPersistenceDiagram(a, { title: 'X_a', provenance: 'arXiv:2310.03649 Example 4.10, filtration X_a' });
     const rb = connectedPersistenceDiagram(b, { title: 'X_b', provenance: 'arXiv:2310.03649 Example 4.10, filtration X_b' });
     assertCpdRecord(ra);
     assertCpdRecord(rb);
+    assert.equal(ra.generator, `@topolab/tda-wasm/ladder ${PACKAGE_VERSION} (connectedPersistenceDiagram)`);
+    assert.equal(ra.homologyDimension, 1);
+    assert.match(ra.multiplicity, new RegExp(`^Computed over GF\\(${coeff}\\)\\.`));
     for (const r of [ra, rb]) {
       assert.deepEqual(r.upper.map(({ birth, death, multiplicity }) => [birth, death, multiplicity]), [[3, 4, 1]]);
       assert.deepEqual(r.lower.map(({ birth, death, multiplicity }) => [birth, death, multiplicity]), [[3, 4, 1]]);
@@ -122,23 +208,25 @@ test('Example 4.10: coupled in X_a, not in X_b', () => {
     ]);
     assert.deepEqual(rb.couplings, []);
     // CL(4) exactly: X_a is the interval [3,3]_2 ⊔ [3,3]_1, X_b two one-row intervals.
-    const da = decomposeCL4(exampleXa(), { dimension: 1, prime });
-    const db = decomposeCL4(exampleXb(), { dimension: 1, prime });
+    const da = decomposeCL4(exampleXa(), { dim: 1, coeff });
+    const db = decomposeCL4(exampleXb(), { dim: 1, coeff });
+    assert.equal(da.dim, 1);
+    assert.equal(da.coeff, coeff);
     assert.deepEqual(da.summands.map((s) => [s.name, s.multiplicity]), [['[3,3]_2 ⊔ [3,3]_1', 1]]);
     assert.deepEqual(db.summands.map((s) => [s.name, s.multiplicity]).sort(), [['[3,3]_1', 1], ['[3,3]_2', 1]]);
-    assert.equal(courseRank(exampleXa(), [[3, 1], [3, 2]], { dimension: 1, prime }), 1);
-    assert.equal(courseRank(exampleXb(), [[3, 1], [3, 2]], { dimension: 1, prime }), 0);
+    assert.equal(courseRank(exampleXa(), [[3, 1], [3, 2]], { dim: 1, coeff }), 1);
+    assert.equal(courseRank(exampleXb(), [[3, 1], [3, 2]], { dim: 1, coeff }), 0);
   }
 });
 
 test("the record's 21 bricks, realized as filtrations, decompose back exactly over GF(5) and GF(32749)", () => {
   for (const module of record.nonIntervalModules) {
     const f = realizeModule(4, module.dims, recordArrows(module));
-    for (const prime of [5, 32749]) {
-      const d = decomposeCL4(f, { dimension: 1, prime });
-      assert.deepEqual(d.summands.map((s) => [s.name, s.multiplicity]), [[module.name, 1]], `${module.name} over GF(${prime})`);
+    for (const coeff of [5, 32749]) {
+      const d = decomposeCL4(f, { dim: 1, coeff });
+      assert.deepEqual(d.summands.map((s) => [s.name, s.multiplicity]), [[module.name, 1]], `${module.name} over GF(${coeff})`);
       assert.equal(d.isIntervalDecomposable, false);
-      const a = intervalApproximation(f, { dimension: 1, prime });
+      const a = intervalApproximation(f, { dim: 1, coeff });
       assert.ok(a.delta.length === 55);
     }
   }
@@ -149,7 +237,7 @@ test("over GF(2) the record's N1 maps split, and the engine says so", () => {
   // realization is not N1 there; the decomposition must still add up.
   const n1 = record.nonIntervalModules[0];
   const f = realizeModule(4, n1.dims, recordArrows(n1));
-  const d = decomposeCL4(f, { dimension: 1, prime: 2 });
+  const d = decomposeCL4(f, { dim: 1, coeff: 2 });
   assert.ok(!d.summands.some((s) => s.name === 'N1' && s.multiplicity === 1 && d.summands.length === 1));
   const total = new Array(8).fill(0);
   for (const s of d.summands) s.dimensionVector.forEach((x, i) => (total[i] += s.multiplicity * x));
@@ -175,10 +263,10 @@ test('sums of bricks and intervals decompose additively', () => {
     });
     shift += max + 1;
   }
-  const d = decomposeCL4({ n: 4, simplices, lower, upper }, { dimension: 1, prime: 7 });
+  const d = decomposeCL4({ n: 4, simplices, lower, upper }, { dim: 1, coeff: 7 });
   assert.deepEqual(d.summands.map((s) => [s.name, s.multiplicity]), [['N3', 1], ['N17', 2]]);
   // H_0: one component per part, alive everywhere.
-  const d0 = decomposeCL4({ n: 4, simplices, lower, upper }, { dimension: 0, prime: 7 });
+  const d0 = decomposeCL4({ n: 4, simplices, lower, upper }, { dim: 0, coeff: 7 });
   assert.deepEqual(d0.summands.map((s) => [s.name, s.multiplicity]), [['[1,4]_2 ⊔ [1,4]_1', 3]]);
 });
 
@@ -203,13 +291,13 @@ test("CL(3): the record's N1 and N9 restricted to columns 2–4, realized, decom
   for (const name of ['N1', 'N9']) {
     const m = restrictRecordModule(record.nonIntervalModules.find((x) => x.name === name), 2);
     const f = realizeModule(m.n, m.dims, m.arrows);
-    for (const prime of [5, 32749, 2147483647]) {
-      const d = decomposeCL4(f, { dimension: 1, prime });
+    for (const coeff of [5, 32749, 2147483647]) {
+      const d = decomposeCL4(f, { dim: 1, coeff });
       assert.equal(d.n, 3);
       assert.deepEqual(
         d.summands.map((s) => [s.name, s.cl4Name, s.multiplicity, s.dimensionVector]),
         [[name === 'N1' ? 'N[121/011]' : 'N[110/121]', name, 1, m.dims]],
-        `${name} over GF(${prime})`,
+        `${name} over GF(${coeff})`,
       );
       assert.equal(d.isIntervalDecomposable, false);
     }
@@ -219,94 +307,136 @@ test("CL(3): the record's N1 and N9 restricted to columns 2–4, realized, decom
 test('CL(1)…CL(3) from data agree with the interval approximation on the same ladder (Theorem 3.24)', () => {
   // CL(1): a hollow triangle in both rows.
   const hollow = { n: 1, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2]], lower: [1, 1, 1, 1, 1, 1], upper: [1, 1, 1, 1, 1, 1] };
-  for (const prime of [2, 3, 2147483647]) {
-    assert.deepEqual(decomposeCL4(hollow, { dimension: 1, prime }).summands.map((s) => [s.name, s.multiplicity]), [['[1,1]_2 ⊔ [1,1]_1', 1]]);
+  for (const coeff of [2, 3, 2147483647]) {
+    assert.deepEqual(decomposeCL4(hollow, { dim: 1, coeff }).summands.map((s) => [s.name, s.multiplicity]), [['[1,1]_2 ⊔ [1,1]_1', 1]]);
   }
   // Rips thinning ladders on CL(2) and CL(3): interval-decomposable here, so
   // the exact decomposition must equal δ computed on CL(n) itself.
   const { points, keep } = twoCircles();
-  for (const thresholds of [[0.45, 1.1], [0.3, 0.75, 1.6]]) {
-    const f = ripsThinningLadder(points, { keep, thresholds, maxDim: 2 });
-    for (const prime of [2, 3, 2147483647]) {
-      for (const dimension of [0, 1]) {
-        const d = decomposeCL4(f, { dimension, prime });
-        assert.equal(d.n, thresholds.length);
+  for (const edgeLengths of [[0.45, 1.1], [0.3, 0.75, 1.6]]) {
+    const f = ripsThinningLadder(tda.pointCloud(points), { keep, edgeLengths, maxSimplexDim: 2 });
+    for (const coeff of [2, 3, 2147483647]) {
+      for (const dim of [0, 1]) {
+        const d = decomposeCL4(f, { dim, coeff });
+        assert.equal(d.n, edgeLengths.length);
         assert.ok(d.isIntervalDecomposable);
-        const a = intervalApproximation(f, { dimension, prime });
-        const fromDelta = a.intervals.flatMap((iv, i) => (a.delta[i] !== 0 ? [[ladderIntervalName(iv), a.delta[i]]] : [])).sort();
+        const a = intervalApproximation(f, { dim, coeff });
+        const fromDelta = a.intervals.flatMap((iv, i) => (a.delta[i] !== 0 ? [[intervalName(iv), a.delta[i]]] : [])).sort();
         const fromDecomposition = d.summands.map((s) => [s.name, s.multiplicity]).sort();
-        assert.deepEqual(fromDecomposition, fromDelta, `CL(${f.n}) H_${dimension} over GF(${prime})`);
+        assert.deepEqual(fromDecomposition, fromDelta, `CL(${f.n}) H_${dim} over GF(${coeff})`);
       }
     }
   }
 });
 
-/** Row diagram of a Rips filtration from computeRipsPersistence, in ladder indices (death exclusive). */
-function rowDiagram(gudhi, points, thresholds, q) {
-  const flat = points.flat();
-  const pairs = materialize(gudhi.computeRipsPersistence(flat, 2, q, thresholds[thresholds.length - 1], 2));
-  const n = thresholds.length;
+/** Row diagram of a Rips filtration from ripsPersistence, in ladder indices (death exclusive). */
+function rowDiagram(points, edgeLengths, q) {
+  const D = tda.ripsPersistence(tda.pointCloud(points), { maxDim: q, maxEdgeLength: edgeLengths[edgeLengths.length - 1], coeff: 2 });
+  const pairs = D.pairs[q];
+  const n = edgeLengths.length;
   const index = (value) => {
-    const i = thresholds.findIndex((t) => value <= t);
+    const i = edgeLengths.findIndex((t) => value <= t);
     return i < 0 ? n + 1 : i + 1;
   };
   const counts = new Map();
-  for (const p of pairs) {
-    if (p.dimension !== q) continue;
-    const b = index(p.birth);
-    const d = Number.isFinite(p.death) ? index(p.death) : n + 1;
+  for (let k = 0; k < pairs.length; k += 2) {
+    const b = index(pairs[k]);
+    const d = Number.isFinite(pairs[k + 1]) ? index(pairs[k + 1]) : n + 1;
     if (b < d) counts.set(`${b},${d}`, (counts.get(`${b},${d}`) ?? 0) + 1);
   }
   return [...counts.entries()].map(([k, m]) => [...k.split(',').map(Number), m]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
 }
 
-test('Rips thinning ladder: the cPD rows are the Rips diagrams of the two clouds (Proposition 4.6)', async () => {
+test('Rips thinning ladder: the cPD rows are the Rips diagrams of the two clouds (Proposition 4.6)', () => {
   const { points, keep } = twoCircles();
-  const thresholds = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.1, 1.3, 1.6, 2.1];
-  // No pairwise distance sits on a threshold (a margin against rounding).
+  const edgeLengths = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.1, 1.3, 1.6, 2.1];
+  // No pairwise distance sits on an edge length (a margin against rounding).
   for (let i = 0; i < points.length; i++)
     for (let j = i + 1; j < points.length; j++) {
       const dist = Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
-      for (const t of thresholds) assert.ok(Math.abs(dist - t) > 1e-5);
+      for (const t of edgeLengths) assert.ok(Math.abs(dist - t) > 1e-5);
     }
-  const f = ripsThinningLadder(points, { keep, thresholds, maxDim: 2 });
+  const f = ripsThinningLadder(tda.pointCloud(points), { keep, edgeLengths, maxSimplexDim: 2 });
   const flat = flattenLadderFiltration(f);
-  assert.equal(flat.n, thresholds.length);
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
-  try {
-    for (const q of [0, 1]) {
-      const a = intervalApproximation(f, { dimension: q, prime: 2 });
-      const r = connectedPersistenceDiagram(a, {
-        title: `Rips thinning ladder, H_${q}`,
-        provenance: 'test/fixtures/ladder_filtrations.mjs twoCircles()',
-        rows: { 1: 'the thinned cloud', 2: 'the full cloud' },
-      });
-      assertCpdRecord(r);
-      const kept = points.filter((_, i) => keep[i]);
-      const rows = (side) => r[side].map((p) => [p.birth, p.death, p.multiplicity]);
-      assert.deepEqual(rows('upper'), rowDiagram(gudhi, points, thresholds, q), `upper row H_${q}`);
-      assert.deepEqual(rows('lower'), rowDiagram(gudhi, kept, thresholds, q), `lower row H_${q}`);
-      if (q === 1) {
-        // The big circle survives the thinning: some coupling joins a long
-        // upper H_1 class to a long lower one.
-        assert.ok(r.couplings.some((c) => c.multiplicity > 0 && c.upper.death - c.upper.birth >= 3 && c.lower.death - c.lower.birth >= 2));
-      }
+  assert.equal(flat.n, edgeLengths.length);
+  for (const q of [0, 1]) {
+    const a = intervalApproximation(f, { dim: q, coeff: 2 });
+    const r = connectedPersistenceDiagram(a, {
+      title: `Rips thinning ladder, H_${q}`,
+      provenance: 'test/fixtures/ladder_filtrations.mjs twoCircles()',
+      rows: { 1: 'the thinned cloud', 2: 'the full cloud' },
+    });
+    assertCpdRecord(r);
+    const kept = points.filter((_, i) => keep[i]);
+    const rows = (side) => r[side].map((p) => [p.birth, p.death, p.multiplicity]);
+    assert.deepEqual(rows('upper'), rowDiagram(points, edgeLengths, q), `upper row H_${q}`);
+    assert.deepEqual(rows('lower'), rowDiagram(kept, edgeLengths, q), `lower row H_${q}`);
+    if (q === 1) {
+      // The big circle survives the thinning: some coupling joins a long
+      // upper H_1 class to a long lower one.
+      assert.ok(r.couplings.some((c) => c.multiplicity > 0 && c.upper.death - c.upper.birth >= 3 && c.lower.death - c.lower.birth >= 2));
     }
-  } finally {
-    gudhi.dispose?.();
   }
 });
 
-test('invalid input is refused with a message', () => {
+test('coeff: the prime 2147483647 is accepted, 2147483659 and non-primes are refused', () => {
   const xa = exampleXa();
+  const a2 = intervalApproximation(xa, { dim: 1, coeff: 2 });
+  const aBig = intervalApproximation(xa, { dim: 1, coeff: 2147483647 });
+  assert.equal(aBig.coeff, 2147483647);
+  assert.deepEqual([...aBig.delta], [...a2.delta]);
+  assert.deepEqual([...aBig.deltaTilde], [...a2.deltaTilde]);
+  const dBig = decomposeCL4(xa, { dim: 1, coeff: 2147483647 });
+  assert.equal(dBig.coeff, 2147483647);
+  assert.deepEqual(dBig.summands.map((s) => [s.name, s.multiplicity]), [['[3,3]_2 ⊔ [3,3]_1', 1]]);
+  assert.equal(courseRank(xa, [[3, 1], [3, 2]], { dim: 1, coeff: 2147483647 }), 1);
+  for (const coeff of [2147483659, 4, 1, 0, -3, 2.5, NaN, Infinity]) {
+    const refused = { name: 'RangeError', message: `coeff must be a prime from 2 to 2147483647, got ${coeff}` };
+    assert.throws(() => intervalApproximation(xa, { dim: 1, coeff }), refused);
+    assert.throws(() => decomposeCL4(xa, { dim: 1, coeff }), refused);
+    assert.throws(() => courseRank(xa, [[3, 1], [3, 2]], { dim: 1, coeff }), refused);
+  }
+  assert.throws(() => intervalApproximation(xa, { dim: 1, coeff: '2' }), { name: 'TypeError', message: 'coeff must be a number, got string 2' });
+});
+
+test('invalid input is refused with a message naming it', () => {
+  const xa = exampleXa();
+  const range = (message) => ({ name: 'RangeError', message });
+  const type = (message) => ({ name: 'TypeError', message });
+  // Input the engine refuses: RangeError with its "invalid input: …" message.
   const noA = { n: 4, simplices: xa.simplices.slice(1), lower: xa.lower.slice(1), upper: xa.upper.slice(1) };
-  assert.throws(() => intervalApproximation(noA, { dimension: 1 }), /not closed/);
-  assert.throws(() => intervalApproximation({ ...xa, simplices: xa.simplices.slice(1) }, { dimension: 1 }), /16 simplices but 17/);
+  assert.throws(() => intervalApproximation(noA, { dim: 1 }), range(/^invalid input: the complex is not closed: simplex \[0, 4\] has face \[0\], which is not listed$/));
+  assert.throws(() => intervalApproximation({ ...xa, simplices: xa.simplices.slice(1) }, { dim: 1 }), range(/^invalid input: 16 simplices but 17 lower and 17 upper entries$/));
   const bad = { ...xa, lower: xa.lower.map((v, i) => (i === 5 ? 1 : v)) };
-  assert.throws(() => intervalApproximation(bad, { dimension: 1 }), /upper row must contain the lower row/);
-  assert.throws(() => intervalApproximation(xa, { dimension: 1, prime: 4 }), /GF\(p\) for a prime/);
-  assert.throws(() => decomposeCL4({ ...xa, n: 5 }, { dimension: 1 }), /CL\(4\)/);
-  assert.throws(() => courseRank(xa, [[3, 2], [3, 1]], { dimension: 1 }), /alternating zigzag course/);
-  assert.throws(() => intervalApproximation({ ...xa, lower: [1.5] }, { dimension: 1 }), TypeError);
+  assert.throws(() => intervalApproximation(bad, { dim: 1 }), range(/^invalid input: simplex 5 enters the lower row \(column 1\) before the upper row \(2\); the upper row must contain the lower row$/));
+  assert.throws(() => courseRank(xa, [[3, 2], [3, 1]], { dim: 1 }), range(/^invalid input: labels .* are not an alternating zigzag course \(step 0\)$/));
+  // Checks of the wrapper.
+  assert.throws(() => decomposeCL4({ ...xa, n: 5 }, { dim: 1 }), range(/^n must be at most 4 \(CL\(1\)…CL\(3\) embed in CL\(4\)\), got 5$/));
+  assert.throws(() => intervalApproximation({ ...xa, n: 0 }, { dim: 1 }), range(/^n must be an integer from 1 to 2147483647, got 0$/));
+  assert.throws(() => clnCatalogue(5), range(/^n must be an integer from 1 to 4, got 5$/));
+  assert.throws(() => intervalApproximation({ ...xa, lower: [1.5] }, { dim: 1 }), range(/^lower\[0\] must be an integer from 0 to 4294967295, got 1\.5$/));
+  assert.throws(() => intervalApproximation({ ...xa, lower: ['1'] }, { dim: 1 }), type(/^lower\[0\] must be a number, got string 1$/));
+  assert.throws(() => intervalApproximation(null, { dim: 1 }), type(/^filtration must be a ladder filtration, got null$/));
+  assert.throws(() => intervalApproximation({ n: 4, lower: [], upper: [] }, { dim: 1 }), type(/^filtration must give its simplices as `simplices` or as `offsets` and `vertices`$/));
+  assert.throws(() => intervalApproximation(xa, { dim: -1 }), range(/^dim must be an integer from 0 to 2147483647, got -1$/));
+  assert.throws(() => intervalApproximation(xa, {}), type(/^dim must be a number, got undefined$/));
+  assert.throws(() => intervalApproximation(xa, null), type(/^opts must be an object, got null$/));
+  // The 0.2 option names are not read: `dim` is missing.
+  assert.throws(() => intervalApproximation(xa, { dimension: 1, prime: 2 }), type(/^dim must be a number, got undefined$/));
+  assert.throws(() => courseRank(xa, 'x', { dim: 1 }), type(/^labels must be an array of \[column, row\] pairs, got string x$/));
+  // ripsThinningLadder.
+  const { points, keep } = twoCircles();
+  const cloud = tda.pointCloud(points);
+  assert.throws(() => ripsThinningLadder(points, { keep, edgeLengths: [0.45, 1.1] }), type(/^points must be a point cloud \{ coords: Float64Array, d: number \}, got an array$/));
+  assert.throws(() => ripsThinningLadder({ coords: Float64Array.of(0, NaN), d: 2 }, { keep: [true], edgeLengths: [1] }), range(/^points\.coords\[1\] must be finite, got NaN$/));
+  assert.throws(() => ripsThinningLadder(cloud, { keep: [true], edgeLengths: [0.45, 1.1] }), range(/^keep must have one entry per point \(38\), got length 1$/));
+  assert.throws(() => ripsThinningLadder(cloud, { edgeLengths: [0.45, 1.1] }), type(/^keep must be an array of booleans, got undefined$/));
+  assert.throws(() => ripsThinningLadder(cloud, { keep }), type(/^edgeLengths must be an array of numbers, got undefined$/));
+  // The 0.2 names (thresholds, maxDim) are not read.
+  assert.throws(() => ripsThinningLadder(cloud, { keep, thresholds: [0.45, 1.1], maxDim: 2 }), type(/^edgeLengths must be an array of numbers, got undefined$/));
+  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [1], maxSimplexDim: -1 }), range(/^maxSimplexDim must be an integer from 0 to 8, got -1$/));
+  // Refused by the engine (its message still says "thresholds" for the edge lengths).
+  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [1.1, 0.45] }), range(/^edgeLengths must be strictly increasing, but edgeLengths\[1\] = 0\.45 follows 1\.1$/));
+  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [] }), range(/^edgeLengths must hold at least one edge length$/));
+  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [NaN] }), range(/^edgeLengths\[0\] must be finite, got NaN$/));
 });

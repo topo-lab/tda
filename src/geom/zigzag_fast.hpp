@@ -35,7 +35,7 @@
 // that names the copies of its faces that are live at b(c). The result is a
 // Delta-complex: two copies can carry the same vertex set, which is exactly
 // why this path cannot reuse the simplex-tree reducer behind
-// `computePersistence`.
+// `persistence`.
 //
 // Step 2 -- CONE / EXTENDED PERSISTENCE. Build one ordinary filtration of
 // 1 + 2*M cells (M = number of copies) over an apex vertex w:

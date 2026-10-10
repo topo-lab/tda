@@ -7,9 +7,8 @@
  * Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel sets,
  * compatibly with the inclusions, so their persistence diagrams are the same;
  * the critical simplices are Delaunay simplices, so the critical values are
- * enclosing-ball radii of the same vertex sets. computeCechPipeline and
- * buildCechComplexHandle use that for points in dimension 1 to 3; the new
- * computeDelaunayCechComplex{,Flat,Pipeline,Handle} expose the complex.
+ * enclosing-ball radii of the same vertex sets. cechPersistence uses that for
+ * points in dimension 1 to 3; delaunayCechComplex exposes the complex.
  *
  * FAILURE LIST, written before the code. "how" names the check.
  *  E1  the Delaunay–Čech diagram is not the full Čech diagram: a pair lost,
@@ -19,14 +18,12 @@
  *  E2  a class in dimension >= the point dimension (impossible for a union of
  *      balls in R^d), or the truncation classes of maxSimplexDimension < d
  *      reported in a lower dimension ........................... dimension scan
- *  E3  the forms disagree: computeCechPipeline, computeDelaunayCechPipeline,
- *      buildDelaunayCechComplexHandle / buildCechComplexHandle persistence,
- *      computeDelaunayCechComplex{,Flat} + computePersistence (the same
- *      complex in the same order, the same pairs in the same order; since the
- *      flat API computePersistence lists its pairs in the documented order,
- *      so the two-call rows compare the same multiset, and the two builder
- *      forms are one: computeDelaunayCechComplex returns the typed arrays,
- *      materialize() the objects) ...................................... digests
+ *  E3  the forms disagree: cechPersistence with `complex: true`, and
+ *      delaunayCechComplex + persistence(), on the typed arrays and on
+ *      flatten(materialize()) of them (the same complex in the same order,
+ *      the same pairs in the same order). The 0.2 Delaunay–Čech pipeline and
+ *      the complex handles are gone with the 0.3 API: cechPersistence is the
+ *      one fused call ................................................. digests
  *  E4  degenerate input: duplicates, all points equal, collinear and coplanar
  *      sets, integer, dyadic and BCC lattices are compared bit for bit; inputs
  *      whose ties double precision cannot represent (decimal or rotated
@@ -38,30 +35,37 @@
  *      by scripts/generate_delaunay_cech_oracle.py): another complex, other
  *      counts per dimension, another diagram beyond rounding (1e-13 of the
  *      cloud's extent, absolute) ............................... fixture
- *  E6  points in R^4 must keep the full Čech complex on the Čech Pipeline and
- *      Handle ...................................................... digests
+ *  E6  points in R^4 must keep the full Čech complex in cechPersistence .. digests
  *  E7  a call that is not reproducible (cocircular grids, duplicates) .. repeats
- *  E8  validation: dimension 0 or above 3 (Delaunay–Čech methods), length not
+ *  E8  validation: dimension 0 or above 3 (delaunayCechComplex), length not
  *      a multiple, non-finite coordinates, radius <= 0 or NaN, negative or
- *      fractional maxSimplexDimension, invalid fields; the messages ..... errors
- *  E9  a handle left in the wasm heap ................... complexHandleCount
+ *      fractional maxSimplexDim, invalid fields; RangeErrors naming the
+ *      parameter ........................................................ errors
+ *  E9  (a handle left in the wasm heap: the handles are gone with the 0.3 API)
+ *  E10 a complex out of the documented order (value, then dimension, then
+ *      lexicographic on the increasing vertex lists; the founder's decision)
+ *      ........................................................ every output
  *
  * Each run writes a report (path printed at the end): every comparison with
  * its counts, and the measured deviations.
  *
- * Merged with the flat API (feat/flat-api): the calls moved to its shapes
- * (typed-array results, `pairs` Float64Arrays, materialize() / flatten() for
- * objects); the expected values did not change. The full Čech two-call
- * diagram is computed as computePersistence computed it before the flat API,
- * the list closed as insert_simplex_and_subfaces closed it (fullCechPairs).
+ * Moved to the 0.3 API: point clouds `{ coords, d }`, diagrams
+ * `{ pairs: [birth, death, …] per dimension }` (concatenated here as
+ * `[dimension, birth, death] * m`, dimension after dimension, the form the
+ * comparisons below were written for); the expected values did not change.
+ * The full Čech two-call diagram is computed as computePersistence computed
+ * it before the flat API, the list closed as insert_simplex_and_subfaces
+ * closed it (fullCechPairs).
  */
-import { after, before, describe, test } from 'node:test';
+import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology, materialize, flatten } from '../dist/persistent_cohomology.js';
+import {
+  load, cechComplex, cechPersistence, delaunayCechComplex, persistence, materialize, flatten,
+} from '@topolab/tda-wasm';
 import { complexDigest, pairsDigest, simplicesToFlat, triples, sortTriples, multisetDigest } from './fixtures/engine_routing/digest.mjs';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 
@@ -70,6 +74,44 @@ const here = dirname(fileURLToPath(import.meta.url));
 const GUDHI = JSON.parse(readFileSync(process.env.TDA_DCECH_ORACLE_FILE ?? join(here, 'fixtures', 'delaunay_cech', 'gudhi_oracle.json'), 'utf8'));
 const REPORT_PATH = process.env.TDA_WASM_DCECH_REPORT ?? join(tmpdir(), 'tda-wasm-delaunay-cech-report.json');
 const report = { ran: new Date().toISOString(), checks: 0, general: [], degenerate: [], gudhi: [], routing: [] };
+
+await load();
+
+/** A flat coordinate list as a point cloud of `dim` coordinates per point. */
+const pc = (points, dim) => ({ coords: Float64Array.from(points), d: dim });
+
+/** A diagram's pairs as `[dimension, birth, death] * m`, dimension after dimension. */
+const triplets = (D) => Float64Array.from(D.pairs.flatMap((p, k) => {
+  const o = [];
+  for (let i = 0; i < p.length; i += 2) o.push(k, p[i], p[i + 1]);
+  return o;
+}));
+
+/**
+ * The documented order (E10): each simplex's vertices strictly increasing,
+ * and every simplex strictly after the one before it by value (-0 equal to
+ * +0), then dimension, then lexicographic order of the increasing vertex
+ * lists.
+ */
+function assertDocumentedOrder(flat, what) {
+  const row = (i) => flat.vertices.subarray(flat.offsets[i], flat.offsets[i + 1]);
+  for (let i = 0; i + 1 < flat.offsets.length; i++) {
+    const y = row(i);
+    for (let j = 1; j < y.length; j++) assert.ok(y[j - 1] < y[j], `${what}: the vertices of simplex ${i} are not increasing`);
+    if (i === 0) continue;
+    const a = flat.filtrations[i - 1], b = flat.filtrations[i];
+    if (a < b) continue;
+    assert.ok(a === b, `${what}: values out of order at simplex ${i}`);
+    const x = row(i - 1);
+    if (x.length !== y.length) {
+      assert.ok(x.length < y.length, `${what}: dimension out of order at simplex ${i}`);
+      continue;
+    }
+    let c = 0;
+    for (let j = 0; j < x.length && c === 0; j++) c = x[j] - y[j];
+    assert.ok(c < 0, `${what}: lexicographic order broken at simplex ${i}`);
+  }
+}
 
 // ---- inputs ----------------------------------------------------------------
 
@@ -201,20 +243,7 @@ function extent(points, dim) {
   return e;
 }
 
-function pairsOfHandle(handle, p) {
-  try {
-    return { complex: handle.simplices(), pairs: handle.persistence(p) };
-  } finally {
-    handle.dispose();
-  }
-}
-
 describe('Delaunay–Čech persistence', () => {
-  let g;
-  before(async () => {
-    g = new GudhiPersistentCohomology();
-    await g.initialize();
-  });
   after(() => {
     writeFileSync(REPORT_PATH, JSON.stringify(report, null, 1) + '\n');
     console.log(`# Delaunay–Čech report: ${REPORT_PATH} (${report.checks} checks)`);
@@ -229,39 +258,32 @@ describe('Delaunay–Čech persistence', () => {
    * input's ties are not exact, so the list is closed that way first.
    */
   function fullCechPairs(points, dim, r, k, p) {
-    return g.computePersistence(closeLikeGudhi(materialize(g.computeCechComplex(points, dim, r, k))), p);
+    const full = cechComplex(pc(points, dim), { maxRadius: r, maxSimplexDim: k });
+    return triplets(persistence(closeLikeGudhi(materialize(full)), { coeff: p }));
   }
 
   /** Full Čech two-call diagram vs every Delaunay–Čech form; returns the summary. */
   function compareAll(points, dim, r, k, p) {
     const full = fullCechPairs(points, dim, r, k, p);
-    const pipe = g.computeCechPipeline(points, dim, r, k, p, { withSimplices: true });
-    const dcPipe = g.computeDelaunayCechPipeline(points, dim, r, k, p, { withSimplices: true });
-    // computeDelaunayCechComplex{,Flat} are one method since the flat API: the
-    // typed arrays, and their objects through materialize().
-    const flat = g.computeDelaunayCechComplex(points, dim, r, k);
+    const pipe = cechPersistence(pc(points, dim), { maxRadius: r, maxSimplexDim: k, coeff: p, complex: true });
+    assert.equal(pipe.pairs.length, k + 1, 'cechPersistence: one array per dimension 0 to maxSimplexDim');
+    assert.equal(pipe.scale, 'radius');
+    // delaunayCechComplex returns the typed arrays, materialize() the objects
+    const flat = delaunayCechComplex(pc(points, dim), { maxRadius: r, maxSimplexDim: k });
+    assertDocumentedOrder(flat, 'delaunayCechComplex');
     const object = { simplices: materialize(flat) };
-    const twoCallFlat = g.computePersistence(flat, p);
-    const twoCall = g.computePersistence(flatten(object.simplices), p);
-    const handle = pairsOfHandle(g.buildDelaunayCechComplexHandle(points, dim, r, k), p);
-    const cechHandle = pairsOfHandle(g.buildCechComplexHandle(points, dim, r, k), p);
+    const twoCallFlat = triplets(persistence(flat, { coeff: p }));
+    const twoCall = triplets(persistence(flatten(object.simplices, 'radius'), { coeff: p }));
     // E3: one complex, one diagram, one order
     const cx = complexDigest(flat);
-    for (const [what, c] of [['Pipeline', pipe.complex], ['Delaunay Pipeline', dcPipe.complex], ['Handle', handle.complex], ['Čech Handle', cechHandle.complex]]) {
-      assert.equal(complexDigest(c), cx, `${what}: complex`);
-    }
+    assert.equal(complexDigest(pipe.complex), cx, 'cechPersistence: complex');
     assert.equal(complexDigest(simplicesToFlat(object.simplices)), cx, 'object: complex');
-    const ordered = pairsDigest(Float64Array.from(pipe.pairs));
-    for (const [what, pairs] of [['Delaunay Pipeline', dcPipe.pairs], ['Handle', handle.pairs], ['Čech Handle', cechHandle.pairs]]) {
-      assert.equal(pairsDigest(Float64Array.from(pairs)), ordered, `${what}: pairs and their order`);
-    }
-    // computePersistence lists the documented order (flat API): the same multiset
-    const multiset = multisetDigest(pipe.pairs);
+    const del = triplets(pipe);
+    const ordered = pairsDigest(del);
     for (const [what, pairs] of [['two calls (flat)', twoCallFlat], ['two calls (object)', twoCall]]) {
-      assert.equal(multisetDigest(pairs), multiset, `${what}: pairs`);
+      assert.equal(pairsDigest(pairs), ordered, `${what}: pairs and their order`);
     }
-    report.checks += 8;
-    const del = pipe.pairs;
+    report.checks += 5;
     return { full, del, cells: flat.filtrations.length };
   }
 
@@ -422,7 +444,7 @@ describe('Delaunay–Čech persistence', () => {
     const integerLattice = new Set(['integer_grid_2d_6x6', 'integer_grid_3d_3x3x3']);
     for (const c of GUDHI.cases) {
       const r = c.maxRadius ?? Infinity;
-      const complex = { simplices: materialize(g.computeDelaunayCechComplex(c.points, c.dimension, r, c.dimension)) };
+      const complex = { simplices: materialize(delaunayCechComplex(pc(c.points, c.dimension), { maxRadius: r, maxSimplexDim: c.dimension })) };
       const perDim = (list) => list.reduce((acc, s) => { acc[s.vertices.length - 1] = (acc[s.vertices.length - 1] ?? 0) + 1; return acc; }, []);
       const ours = perDim(complex.simplices);
       const entry = { case: `${c.name} r=${c.maxRadius ?? 'inf'}`, ours, gudhi: c.counts.exact };
@@ -459,7 +481,7 @@ describe('Delaunay–Čech persistence', () => {
       }
       entry.fields = {};
       for (const p of GUDHI.fields) {
-        const mine = sortTriples(triples(g.computeDelaunayCechPipeline(c.points, c.dimension, r, c.dimension, p).pairs));
+        const mine = sortTriples(triples(triplets(cechPersistence(pc(c.points, c.dimension), { maxRadius: r, maxSimplexDim: c.dimension, coeff: p }))));
         for (const precision of GUDHI.precisions) {
           const theirs = sortTriples(c.pairs[precision][p].map(([d, b, e]) => [d, b, e === null ? Infinity : e]));
           assert.deepEqual(counts(mine), counts(theirs), `${entry.case} Z/${p} ${precision}: pairs per dimension`);
@@ -474,21 +496,17 @@ describe('Delaunay–Čech persistence', () => {
   });
 
   // ---- E6: dimension 4 keeps the full Čech complex -------------------------------------
-  test('E6: points in R^4: the Čech Pipeline and Handle keep the full Čech complex', () => {
+  test('E6: points in R^4: cechPersistence keeps the full Čech complex', () => {
     const points = cloud(14, 4, 4444);
     for (const p of [2, 3]) {
-      const flat = g.computeCechComplex(points, 4, 0.7, 3);
-      // computePersistence lists the documented order (flat API): the same multiset
+      const flat = cechComplex(pc(points, 4), { maxRadius: 0.7, maxSimplexDim: 3 });
+      // the full Čech complex lowered and closed as GUDHI closed it: the same multiset
       const twoCall = fullCechPairs(points, 4, 0.7, 3, p);
-      const pipe = g.computeCechPipeline(points, 4, 0.7, 3, p, { withSimplices: true });
+      const pipe = cechPersistence(pc(points, 4), { maxRadius: 0.7, maxSimplexDim: 3, coeff: p, complex: true });
       assert.equal(complexDigest(pipe.complex), complexDigest(flat));
-      assert.equal(multisetDigest(pipe.pairs), multisetDigest(twoCall));
-      const handle = pairsOfHandle(g.buildCechComplexHandle(points, 4, 0.7, 3), p);
-      assert.equal(complexDigest(handle.complex), complexDigest(flat));
-      assert.equal(pairsDigest(Float64Array.from(handle.pairs)), pairsDigest(Float64Array.from(pipe.pairs)));
-      assert.equal(multisetDigest(handle.pairs), multisetDigest(twoCall));
+      assert.equal(multisetDigest(triplets(pipe)), multisetDigest(twoCall));
       report.routing.push({ case: `R^4, 14 points, r=0.7, k=3, Z/${p}`, simplices: flat.filtrations.length, pairs: twoCall.length / 3 });
-      report.checks += 4;
+      report.checks += 2;
     }
   });
 
@@ -500,12 +518,13 @@ describe('Delaunay–Čech persistence', () => {
       [(() => { const p = cloud(60, 3, 818); for (let i = 0; i < 12; i++) p.push(...p.slice(3 * i, 3 * i + 3)); return p; })(), 3, 0.3],
     ];
     for (const [points, dim, r] of inputs) {
-      const first = g.computeDelaunayCechPipeline(points, dim, r, dim, 2, { withSimplices: true });
-      const cx = complexDigest(first.complex), pd = pairsDigest(Float64Array.from(first.pairs));
+      const opts = { maxRadius: r, maxSimplexDim: dim, coeff: 2, complex: true };
+      const first = cechPersistence(pc(points, dim), opts);
+      const cx = complexDigest(first.complex), pd = pairsDigest(triplets(first));
       for (let call = 0; call < 20; call++) {
-        const again = g.computeDelaunayCechPipeline(points, dim, r, dim, 2, { withSimplices: true });
+        const again = cechPersistence(pc(points, dim), opts);
         assert.equal(complexDigest(again.complex), cx);
-        assert.equal(pairsDigest(Float64Array.from(again.pairs)), pd);
+        assert.equal(pairsDigest(triplets(again)), pd);
       }
       report.checks += 40;
     }
@@ -513,41 +532,69 @@ describe('Delaunay–Čech persistence', () => {
 
   // ---- E8: validation -------------------------------------------------------------------
   test('E8: invalid input is refused with a message', () => {
-    const forms = [
-      ['computeDelaunayCechComplex', (...a) => g.computeDelaunayCechComplex(...a)],
-      ['computeDelaunayCechPipeline', (...a) => g.computeDelaunayCechPipeline(...a)],
-      ['buildDelaunayCechComplexHandle', (...a) => g.buildDelaunayCechComplexHandle(...a)],
-    ];
-    for (const [name, call] of forms) {
-      assert.throws(() => call([0, 0, 0, 0], 4, 1), /dimension 1, 2 or 3, got 4/, name);
-      assert.throws(() => call([0, 0, 1, 1], 0, 1), /Dimension must be positive, got 0/, name);
-      assert.throws(() => call([0, 0, 1], 2, 1), /must be multiple of dimension/, name);
-      assert.throws(() => call([], 2, 1), /Need at least 1 point/, name);
-      assert.throws(() => call([0, NaN, 1, 1], 2, 1), /finite/, name);
-      assert.throws(() => call([0, 0, 1, 1], 2, 0), /Max radius must be positive, got 0/, name);
-      assert.throws(() => call([0, 0, 1, 1], 2, NaN), /Max radius must be positive, got NaN/, name);
-      assert.throws(() => call([0, 0, 1, 1], 2, 1, -1), /maxSimplexDimension must be a non-negative integer, got -1/, name);
-      assert.throws(() => call([0, 0, 1, 1], 2, 1, 1.5), /maxSimplexDimension must be a non-negative integer, got 1.5/, name);
-      report.checks += 9;
-    }
-    assert.throws(() => g.computeDelaunayCechPipeline([0, 0, 1, 1], 2, 1, 2, 4), /homology_coeff_field must be a prime number|prime/);
-    assert.throws(() => g.computeCechPipeline([0, 0, 1, 1], 2, NaN, 2), /Max radius must be positive, got NaN/);
-    // one point is a complex (one essential class); the Čech methods keep their two
-    const one = materialize(g.computeDelaunayCechPipeline([0.5, 0.5], 2, 1, 2, 2).pairs);
-    assert.deepEqual(one.map((q) => [q.dimension, q.birth, q.death]), [[0, 0, Infinity]]);
-    assert.throws(() => g.computeCechPipeline([0.5, 0.5], 2, 1, 2), /Need at least 2 points/);
+    const range = (message) => ({ name: 'RangeError', message });
+    // delaunayCechComplex (the 0.2 Delaunay–Čech complex, pipeline and handle
+    // forms): points in dimension 1 to 3, at least one point
+    const dc = (points, dim, r, k) => delaunayCechComplex(pc(points, dim), k === undefined ? { maxRadius: r } : { maxRadius: r, maxSimplexDim: k });
+    assert.throws(() => dc([0, 0, 0, 0], 4, 1), range('points.d must be 1 or 2 or 3, got 4'));
+    assert.throws(() => dc([0, 0, 1, 1], 0, 1), range('points.d must be an integer from 1 to 4294967295, got 0'));
+    assert.throws(() => dc([0, 0, 1], 2, 1), range('points.coords must hold a positive whole number of points of 2 coordinates, got length 3'));
+    assert.throws(() => dc([], 2, 1), range('points.coords must hold a positive whole number of points of 2 coordinates, got length 0'));
+    assert.throws(() => dc([0, NaN, 1, 1], 2, 1), range('points.coords[1] must be finite, got NaN'));
+    assert.throws(() => dc([0, 0, 1, 1], 2, 0), range('maxRadius must be positive, got 0'));
+    assert.throws(() => dc([0, 0, 1, 1], 2, NaN), range('maxRadius must be positive, got NaN'));
+    assert.throws(() => dc([0, 0, 1, 1], 2, 1, -1), range('maxSimplexDim must be an integer from 0 to 2147483647, got -1'));
+    assert.throws(() => dc([0, 0, 1, 1], 2, 1, 1.5), range('maxSimplexDim must be an integer from 0 to 2147483647, got 1.5'));
+    assert.throws(() => delaunayCechComplex({ coords: [0, 0, 1, 1], d: 2 }, { maxRadius: 1 }), { name: 'TypeError', message: /^points must be a point cloud/ });
+    report.checks += 10;
+    // cechPersistence (the 0.2 Čech and Delaunay–Čech pipelines): the same
+    // checks, any dimension, at least two points, a prime field
+    const cp = (points, dim, opts) => cechPersistence(pc(points, dim), opts);
+    assert.throws(() => cp([0, 0, 1], 2, { maxRadius: 1 }), range('points.coords must hold a positive whole number of points of 2 coordinates, got length 3'));
+    assert.throws(() => cp([0, NaN, 1, 1], 2, { maxRadius: 1 }), range('points.coords[1] must be finite, got NaN'));
+    assert.throws(() => cp([0, 0, 1, 1], 2, { maxRadius: 0 }), range('maxRadius must be positive, got 0'));
+    assert.throws(() => cp([0, 0, 1, 1], 2, { maxRadius: NaN }), range('maxRadius must be positive, got NaN'));
+    assert.throws(() => cp([0, 0, 1, 1], 2, { maxRadius: 1, maxSimplexDim: -1 }), range('maxSimplexDim must be an integer from 0 to 2147483647, got -1'));
+    assert.throws(() => cp([0, 0, 1, 1], 2, { maxRadius: 1, maxSimplexDim: 2, coeff: 4 }), range('coeff must be a prime from 2 to 2147483647, got 4'));
+    // one point is a complex (one essential class); the Čech functions keep their two
+    const one = delaunayCechComplex(pc([0.5, 0.5], 2), { maxRadius: 1, maxSimplexDim: 2 });
+    assert.deepEqual(Array.from(triplets(persistence(one, { coeff: 2 }))), [0, 0, Infinity]);
+    assert.throws(() => cp([0.5, 0.5], 2, { maxRadius: 1, maxSimplexDim: 2 }), range('points must hold at least 2 points, got 1'));
+    assert.throws(() => cechComplex(pc([0.5, 0.5], 2), { maxRadius: 1, maxSimplexDim: 2 }), range('points must hold at least 2 points, got 1'));
     // +Infinity: the whole triangulation
-    const all = g.computeDelaunayCechComplex(cloud(30, 2, 5), 2, Infinity, 2);
+    const all = delaunayCechComplex(pc(cloud(30, 2, 5), 2), { maxRadius: Infinity, maxSimplexDim: 2 });
     const vertices = materialize(all).filter((s) => s.vertices.length === 1).length;
     assert.equal(vertices, 30);
-    report.checks += 5;
+    report.checks += 10;
   });
 
-  // ---- E9: handles ----------------------------------------------------------------------
-  test('E9: every handle is freed', () => {
-    const h = g.buildDelaunayCechComplexHandle(cloud(20, 2, 9), 2, 0.3, 2);
-    assert.equal(g.complexHandleCount(), 1);
-    h.dispose();
-    assert.equal(g.complexHandleCount(), 0);
+  // ---- E10: the documented order ----------------------------------------------------------
+  test('E10: every delaunayCechComplex output is in the documented order (value, then dimension, then lexicographic vertices)', () => {
+    // The founder's decision "return complexes in filtration order (value,
+    // then dimension, then lexicographic vertices)", on every input of this
+    // file at every radius, Infinity included, and on the complex
+    // cechPersistence returns.
+    const inputs = [];
+    for (const spec of GENERAL) {
+      for (const r of [...spec.radii, Infinity]) inputs.push([`${spec.dim}D n=${spec.n}`, cloud(spec.n, spec.dim, 100 * spec.dim + 10 * spec.n + 1), spec.dim, r]);
+    }
+    for (const c of DEGENERATE) for (const r of [...c.radii, Infinity]) inputs.push([c.name, c.points, c.dim, r]);
+    for (const c of GUDHI.cases) inputs.push([c.name, c.points, c.dimension, c.maxRadius ?? Infinity]);
+    for (const [name, points, dim, r] of inputs) {
+      const what = `${name} r=${r}`;
+      const flat = delaunayCechComplex(pc(points, dim), { maxRadius: r });
+      assertDocumentedOrder(flat, what);
+      // the order is the one documented, not merely some order: sorting by it changes nothing
+      const sorted = materialize(flat).map((s, i) => ({ ...s, i })).sort((a, b) =>
+        (a.filtration < b.filtration ? -1 : a.filtration > b.filtration ? 1 : 0) ||
+        a.vertices.length - b.vertices.length ||
+        (() => { for (let j = 0; j < a.vertices.length; j++) if (a.vertices[j] !== b.vertices[j]) return a.vertices[j] - b.vertices[j]; return 0; })());
+      assert.ok(sorted.every((s, i) => s.i === i), `${what}: sorting by the documented order moves a simplex`);
+      if (points.length / dim >= 2) {
+        assertDocumentedOrder(cechPersistence(pc(points, dim), { maxRadius: r, complex: true }).complex, `${what} (cechPersistence)`);
+      }
+    }
+    report.documentedOrder = inputs.length;
+    report.checks += inputs.length;
   });
 });

@@ -69,10 +69,16 @@ pub fn reduce_cells(cells: &[Cell], p: i64, max_dim: u32) -> Vec<Pair> {
             v
         })
         .collect();
+    // a^(p - 2) by square and multiply: every product of two residues is
+    // below 2^62 for p <= 2^31 - 1.
     let inv = |a: i64| {
-        let mut r = 1i64;
-        for _ in 0..(p - 2) {
-            r = r * a % p;
+        let (mut b, mut e, mut r) = (a.rem_euclid(p), p - 2, 1i64);
+        while e > 0 {
+            if e & 1 == 1 {
+                r = r * b % p;
+            }
+            b = b * b % p;
+            e >>= 1;
         }
         r
     };

@@ -387,7 +387,7 @@ fn offsets_3d(w2: isize, h2: isize, all: bool) -> Vec<isize> {
 
 /// Persistence of a 3D volume, T-construction (values on voxels, x
 /// fastest, then y, then z), with coefficients in Z/`modulus` (a prime up to
-/// 46337, [`crate::MAX_MODULUS`]; only H1 can depend on it). Returns the off-diagonal H0, H1 and H2
+/// 2^31 - 1, [`crate::MAX_MODULUS`]; only H1 can depend on it). Returns the off-diagonal H0, H1 and H2
 /// pairs.
 pub fn cubical_3d(
     values: &[f64],

@@ -18,9 +18,14 @@
 //! Panics abort the module (there is no unwinding across the C ABI); the
 //! engines validate their input and do not panic on it.
 
+use ot_diagram::persistence::DiagramMatching;
+use ot_diagram::OtError;
 use tda_core::{Error, Pair};
 
-/// Status of a call: [`STATUS_OK`], [`STATUS_INVALID_INPUT`] or [`STATUS_TOO_LARGE`].
+/// Status of a call: [`STATUS_OK`], [`STATUS_INVALID_INPUT`],
+/// [`STATUS_TOO_LARGE`] or [`STATUS_FAILED`]. The C++ side throws
+/// `std::invalid_argument` for the second (a `RangeError` in JavaScript) and
+/// `std::length_error` or `std::runtime_error` for the others (an `Error`).
 pub type Status = u32;
 /// The call succeeded; `data` holds the output.
 pub const STATUS_OK: Status = 0;
@@ -28,6 +33,8 @@ pub const STATUS_OK: Status = 0;
 pub const STATUS_INVALID_INPUT: Status = 1;
 /// The input is valid but exceeds an implementation limit; `error` says which.
 pub const STATUS_TOO_LARGE: Status = 2;
+/// The engine failed on valid input (the exact solver's pivot limit).
+pub const STATUS_FAILED: Status = 3;
 
 /// Output of every call. Exactly one of `data` (on success) and `error` (on
 /// failure) is non-null, unless the output is empty, in which case both may
@@ -66,7 +73,11 @@ fn err(e: Error) -> TdaResult {
         Error::InvalidInput(_) => STATUS_INVALID_INPUT,
         Error::TooLarge(_) => STATUS_TOO_LARGE,
     };
-    let message = e.to_string().into_bytes().into_boxed_slice();
+    failure(status, e.to_string())
+}
+
+fn failure(status: Status, message: String) -> TdaResult {
+    let message = message.into_bytes().into_boxed_slice();
     let error_len = message.len();
     TdaResult {
         data: core::ptr::null_mut(),
@@ -457,17 +468,112 @@ pub unsafe extern "C" fn tda_rips_reps_matrix(
     }))
 }
 
-fn distance(r: Result<tda_core::diagram::DiagramMatching, Error>) -> TdaResult {
+/// A number as JavaScript's `String(x)` spells it (`Infinity`, `NaN`,
+/// `1e-7`, `0.5`, `1e+21`): the shortest digits that round-trip, as Rust's
+/// `{:e}` gives them, laid out by the rules of ECMAScript's
+/// `Number::toString`. ot-wasm spells the numbers of its messages with
+/// `String(x)`, so the diagram distances' messages here are its, character
+/// for character.
+pub fn js_number(v: f64) -> String {
+    if v.is_nan() {
+        return "NaN".into();
+    }
+    if v.is_infinite() {
+        return if v > 0.0 { "Infinity" } else { "-Infinity" }.into();
+    }
+    if v == 0.0 {
+        return "0".into();
+    }
+    let sci = format!("{:e}", v.abs());
+    let (mantissa, exp) = sci.split_once('e').expect("{:e} has an exponent");
+    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    let k = digits.len() as i64;
+    // v = 0.d1 d2 ... dk x 10^n
+    let n = exp.parse::<i64>().expect("{:e} exponent is an integer") + 1;
+    let body = if k <= n && n <= 21 {
+        format!("{digits}{}", "0".repeat((n - k) as usize))
+    } else if 0 < n && n <= 21 {
+        format!("{}.{}", &digits[..n as usize], &digits[n as usize..])
+    } else if -6 < n && n <= 0 {
+        format!("0.{}{digits}", "0".repeat((-n) as usize))
+    } else {
+        let e = n - 1;
+        let sign = if e < 0 { '-' } else { '+' };
+        if k == 1 {
+            format!("{digits}e{sign}{}", e.abs())
+        } else {
+            format!("{}.{}e{sign}{}", &digits[..1], &digits[1..], e.abs())
+        }
+    };
+    if v < 0.0 {
+        format!("-{body}")
+    } else {
+        body
+    }
+}
+
+/// ot-core's parameter names in the diagram distances, as the TypeScript API
+/// (and ot-wasm's `api::DIAGRAMS`) calls them.
+fn diagram_name(name: &'static str) -> &'static str {
+    match name {
+        "dgm1" => "D",
+        "dgm2" => "E",
+        "internal_p" => "internalP",
+        other => other,
+    }
+}
+
+/// An ot-core error of `diagramWasserstein` or `diagramBottleneck` as
+/// ot-wasm reports it (`api::Failure`): the message with the API's names and
+/// JavaScript's spelling of numbers, a `RangeError` (status
+/// [`STATUS_INVALID_INPUT`]) unless the exact solver itself failed.
+fn diagram_failure(e: OtError) -> TdaResult {
+    let status = if matches!(e, OtError::IterationLimit | OtError::Infeasible) {
+        STATUS_FAILED
+    } else {
+        STATUS_INVALID_INPUT
+    };
+    let renamed = match e {
+        OtError::Shape {
+            expected,
+            got,
+            what,
+        } => OtError::Shape {
+            expected,
+            got,
+            what: diagram_name(what),
+        },
+        OtError::Empty(w) => OtError::Empty(diagram_name(w)),
+        OtError::InvalidWeights(w) => OtError::InvalidWeights(diagram_name(w)),
+        OtError::InvalidParameter(w, v) => OtError::InvalidParameter(diagram_name(w), v),
+        OtError::InvalidDiagram(w) => OtError::InvalidDiagram(diagram_name(w)),
+        other => other,
+    };
+    failure(status, renamed.message_with(js_number))
+}
+
+/// `[distance, i0, j0, i1, j1, ...]`, `-1` for the diagonal (no pairs when
+/// the distance is `+inf`): ot-wasm's `pack_matching`.
+fn matching(r: Result<DiagramMatching, OtError>) -> TdaResult {
     match r {
-        Ok(m) => ok(vec![m.distance]),
-        Err(e) => err(e),
+        Ok(m) => {
+            let idx = |k: Option<usize>| k.map_or(-1.0, |k| k as f64);
+            let mut out = Vec::with_capacity(1 + 2 * m.matching.len());
+            out.push(m.distance);
+            for (i, j) in m.matching {
+                out.push(idx(i));
+                out.push(idx(j));
+            }
+            ok(out)
+        }
+        Err(e) => diagram_failure(e),
     }
 }
 
 /// Exact bottleneck distance between two diagrams given as flat
 /// `[birth, death, ...]` slices (`L_inf` ground metric; essential points
-/// matched among their own kind). Output: one value. See
-/// [`tda_core::diagram::bottleneck`].
+/// matched among their own kind), with an optimal matching. Output:
+/// `[distance, i0, j0, ...]`. See [`ot_diagram::persistence::bottleneck`].
 ///
 /// # Safety
 /// `(a, a_len)` and `(b, b_len)` as for [`input`].
@@ -480,12 +586,13 @@ pub unsafe extern "C" fn tda_bottleneck(
 ) -> TdaResult {
     // SAFETY: forwarded caller contract.
     let (a, b) = unsafe { (input(a, a_len), input(b, b_len)) };
-    distance(tda_core::diagram::bottleneck(a, b))
+    matching(ot_diagram::persistence::bottleneck(a, b))
 }
 
 /// Exact Wasserstein distance `W_order` between two diagrams given as flat
-/// `[birth, death, ...]` slices, ground metric `L_internal_p`. Output: one
-/// value. See [`tda_core::diagram::wasserstein`].
+/// `[birth, death, ...]` slices, ground metric `L_internal_p`, with an
+/// optimal matching. Output: `[distance, i0, j0, ...]`. See
+/// [`ot_diagram::persistence::wasserstein`].
 ///
 /// # Safety
 /// `(a, a_len)` and `(b, b_len)` as for [`input`].
@@ -500,7 +607,9 @@ pub unsafe extern "C" fn tda_wasserstein(
 ) -> TdaResult {
     // SAFETY: forwarded caller contract.
     let (a, b) = unsafe { (input(a, a_len), input(b, b_len)) };
-    distance(tda_core::diagram::wasserstein(a, b, order, internal_p))
+    matching(ot_diagram::persistence::wasserstein(
+        a, b, order, internal_p,
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -527,8 +636,8 @@ pub struct TdaComplexResult {
     pub status: Status,
 }
 
-/// The arrays of a prepared complex, in the documented order
-/// (value, dimension, colex). Valid until the complex is prepared again or
+/// The arrays of a prepared complex, in the documented order (value,
+/// dimension, lexicographic on the increasing vertex lists). Valid until the complex is prepared again or
 /// freed. `vertices` and `facets` are null unless prepared.
 #[repr(C)]
 pub struct TdaComplexView {
@@ -540,10 +649,11 @@ pub struct TdaComplexView {
     pub values: *const f64,
     /// CSR offsets (`len + 1`) into `vertices` and `facets`.
     pub offsets: *const u32,
-    /// Vertex ids per simplex, decreasing (`offsets[len]`), or null.
+    /// Vertex ids per simplex, increasing (`offsets[len]`), or null.
     pub vertices: *const i32,
-    /// Facet positions per simplex, GUDHI's boundary order (`offsets[len]`;
-    /// `u32::MAX` in a vertex's slot), or null.
+    /// Facet positions per simplex: facet `j` omits the `j`-th vertex of the
+    /// increasing list (`offsets[len]`; `u32::MAX` in a vertex's slot), or
+    /// null.
     pub facets: *const u32,
 }
 
@@ -961,20 +1071,44 @@ mod tests {
         let b = [0.1, 0.9];
         // SAFETY: a and b outlive the calls.
         let bn = take(unsafe { tda_bottleneck(a.as_ptr(), a.len(), b.as_ptr(), b.len()) }).unwrap();
-        assert_eq!(bn, vec![0.125]);
+        assert_eq!((bn[0], bn.len()), (0.125, 5), "{bn:?}");
         // SAFETY: as above.
         let w = take(unsafe {
             tda_wasserstein(a.as_ptr(), a.len(), b.as_ptr(), b.len(), 1.0, f64::INFINITY)
         })
         .unwrap();
-        assert_eq!(w.len(), 1);
+        assert_eq!(w.len(), 5);
         assert!((w[0] - 0.225).abs() < 1e-15, "{w:?}");
         let bad = [1.0, 0.0];
         // SAFETY: as above.
         let e = take(unsafe { tda_bottleneck(bad.as_ptr(), bad.len(), b.as_ptr(), b.len()) })
             .unwrap_err();
         assert_eq!(e.0, STATUS_INVALID_INPUT);
-        assert!(e.1.contains("diagram 1, point 0"), "{}", e.1);
+        assert_eq!(
+            e.1,
+            "D: diagram points need birth <= death, no NaN, birth < +inf and death > -inf"
+        );
+        // SAFETY: as above.
+        let e = take(unsafe { tda_wasserstein(b.as_ptr(), b.len(), b.as_ptr(), 1, 1.0, 1.0) })
+            .unwrap_err();
+        assert_eq!(
+            (e.0, e.1.as_str()),
+            (STATUS_INVALID_INPUT, "E: expected length 0, got 1")
+        );
+        for (order, internal_p, message) in [
+            (0.5, 1.0, "invalid parameter order=0.5"),
+            (f64::INFINITY, 1.0, "invalid parameter order=Infinity"),
+            (1e-7, 1.0, "invalid parameter order=1e-7"),
+            (1.0, f64::NAN, "invalid parameter internalP=NaN"),
+            (1.0, -0.0, "invalid parameter internalP=0"),
+        ] {
+            // SAFETY: as above.
+            let e = take(unsafe {
+                tda_wasserstein(a.as_ptr(), a.len(), b.as_ptr(), b.len(), order, internal_p)
+            })
+            .unwrap_err();
+            assert_eq!((e.0, e.1.as_str()), (STATUS_INVALID_INPUT, message));
+        }
         // SAFETY: empty diagrams with null pointers are allowed.
         let z = take(unsafe {
             tda_wasserstein(
@@ -988,6 +1122,30 @@ mod tests {
         })
         .unwrap();
         assert_eq!(z, vec![0.0]);
+    }
+
+    #[test]
+    fn numbers_are_spelled_as_javascript_spells_them() {
+        for (v, js) in [
+            (0.5, "0.5"),
+            (1.0, "1"),
+            (-2.0, "-2"),
+            (1e-7, "1e-7"),
+            (1.5e-7, "1.5e-7"),
+            (0.000001, "0.000001"),
+            (123.456, "123.456"),
+            (1e21, "1e+21"),
+            (1.25e22, "1.25e+22"),
+            (1e20, "100000000000000000000"),
+            (0.1 + 0.2, "0.30000000000000004"),
+            (f64::MAX, "1.7976931348623157e+308"),
+            (5e-324, "5e-324"),
+            (-0.0, "0"),
+            (f64::NAN, "NaN"),
+            (f64::NEG_INFINITY, "-Infinity"),
+        ] {
+            assert_eq!(js_number(v), js, "{v:e}");
+        }
     }
 
     #[derive(Debug)]

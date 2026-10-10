@@ -1,7 +1,9 @@
 /**
- * tda-wasm side of the comparison: a persistent worker driven by run_bench.py.
+ * @topolab/tda-wasm side of the comparison: a persistent worker driven by run_bench.py.
  *
- *   node --expose-gc js_worker.mjs --dist <dir> [--rust-core <rust_core.js>] [--ladder <tda_ladder.js>]
+ *   node --expose-gc js_worker.mjs --dist <dir>
+ *
+ * `<dir>` is a build's dist/ (index.js, tda.wasm and the declaration files).
  *
  * Same JSON-lines protocol as py_worker.py (hello / setup / run / summarize /
  * teardown, plus `public` for the coverage list). The API calls themselves
@@ -9,10 +11,11 @@
  * closure, and reads results for the agreement check.
  *
  * Timing rule: `run` times exactly the closure from adapter.mjs `prepare`,
- * which is one API call (two for the volume-optimal-cycle rows, which take
- * points in) and returns the API's own result object or typed arrays. A full
- * gc() runs before every timed call, outside the timer. A handle that is not
- * kept is disposed right after the timer stops.
+ * which is one API call (two for the rows whose Python counterpart starts one
+ * step earlier: the volume-optimal-cycle rows take points in, the Betti rows a
+ * complex, the Rips complex-and-diagram row builds the complex) and returns
+ * the API's own result. A full gc() runs before every timed call, outside the
+ * timer. Results are plain objects of typed arrays: nothing to release.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -30,7 +33,7 @@ for (const k of ['log', 'info', 'warn', 'debug']) console[k] = (...a) => process
 
 const argv = process.argv.slice(2);
 const opt = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
-const paths = { dist: opt('--dist'), rustCore: opt('--rust-core'), ladder: opt('--ladder') };
+const paths = { dist: opt('--dist') };
 if (!paths.dist) throw new Error('--dist <dir> is required');
 if (typeof globalThis.gc !== 'function') throw new Error('run node with --expose-gc');
 
@@ -91,21 +94,22 @@ function complexRows(impl, n, dimOf, vertsOf, filtOf) {
   return { kind: 'complex', ...writeRows(impl, 'complex', sorted, 6) };
 }
 const sortedVerts = (a) => Array.from(a).sort((x, y) => x - y);
-function fromObjects(impl, simplices) {
-  return complexRows(impl, simplices.length, (i) => simplices[i].vertices.length - 1,
-    (i) => sortedVerts(simplices[i].vertices), (i) => simplices[i].filtration);
-}
 function fromFlat(impl, flat) {
   const { offsets, vertices, filtrations } = flat;
   return complexRows(impl, filtrations.length, (i) => offsets[i + 1] - offsets[i] - 1,
     (i) => sortedVerts(vertices.subarray(offsets[i], offsets[i + 1])), (i) => filtrations[i]);
 }
+/** A diagram `{ pairs }` (one `[birth, death, …]` array per dimension) as rows [dim, birth, death]. */
 function diagramRows(impl, pairs, tag = 'diagram') {
-  const rows = new Float64Array(3 * pairs.length);
-  pairs.forEach((p, i) => { rows[3 * i] = p.dimension; rows[3 * i + 1] = p.birth; rows[3 * i + 2] = p.death; });
+  let m = 0;
+  for (const p of pairs) m += p.length / 2;
+  const rows = new Float64Array(3 * m);
+  let at = 0;
+  pairs.forEach((p, k) => {
+    for (let i = 0; i < p.length; i += 2) { rows[at++] = k; rows[at++] = p[i]; rows[at++] = p[i + 1]; }
+  });
   return { kind: 'diagram', ...writeRows(impl, tag, rows, 3) };
 }
-const flatDiagram = (impl, f) => ({ kind: 'diagram', ...writeRows(impl, 'diagram', Float64Array.from(f), 3) });
 function kfoldSummary(impl, flat, mosaicVertices, diagnostics) {
   const radii = new Map();
   const counts = {};
@@ -127,77 +131,44 @@ const sortedSimplices = (list) => list.map((s) => [...s].sort((a, b) => a - b)).
   for (let j = 0; j < Math.min(a.length, b.length); j++) if (a[j] !== b[j]) return a[j] - b[j];
   return a.length - b.length;
 });
+/** Bars `[birth, death, …]` per dimension as rows [dim, birth, death]. */
+function barRows(impl, perDim) {
+  return { ...diagramRows(impl, perDim, 'bars'), kind: 'bars' };
+}
 
-// Readers accept both API generations: the object API of 07d79435 and the
-// flat API (typed arrays as results; local change for the flat-API branch).
-const flatOfResult = (r) => r.flat ?? (r.offsets ? r : flatOfObjects(r.simplices));
-const pairsOfResult = (r) => (r instanceof Float64Array ? r : r.flatPairs ?? r.pairs);
-const diagramOf = (impl, r) => {
-  const p = pairsOfResult(r);
-  return p instanceof Float64Array ? flatDiagram(impl, p) : diagramRows(impl, p);
-};
 const READERS = {
-  complexObjects: (impl, r) => (r.simplices ? fromObjects(impl, r.simplices) : fromFlat(impl, flatOfResult(r))),
-  complexFlat: (impl, r) => fromFlat(impl, flatOfResult(r)),
-  handle: (impl, h) => { try { return fromFlat(impl, flatOfResult(h.simplices())); } finally { h.dispose(); } },
-  pipeline: (impl, r) => flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs),
-  pipelineWithSimplices: (impl, r) => ({
-    kind: 'complex+diagram', complex: fromFlat(impl, flatOfResult(r.complex)), diagram: flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs)
-  }),
-  complexAndPersistence: (impl, r) => ({
-    kind: 'complex+diagram', complex: fromObjects(impl, r.complex.simplices), diagram: diagramRows(impl, r.persistence.pairs)
-  }),
-  persistence: (impl, r) => diagramOf(impl, r),
-  persistenceWithRepresentatives: (impl, r) => {
-    const byDim = [];
-    if (r.pairs instanceof Float64Array) {
-      // Integrated API (RipsRepresentatives): representative i stands for pair pairIndex[i].
-      const s = flatDiagram(impl, r.pairs);
-      for (const p of r.pairIndex) { const d = r.pairs[3 * p]; byDim[d] = (byDim[d] ?? 0) + 1; }
-      s.representatives = Array.from(byDim, (v) => v ?? 0);
-      return s;
-    }
+  complex: (impl, r) => fromFlat(impl, r),
+  complexAndDiagram: (impl, r) => ({ kind: 'complex+diagram', complex: fromFlat(impl, r.complex), diagram: diagramRows(impl, r.pairs) }),
+  diagram: (impl, r) => diagramRows(impl, r.pairs),
+  diagramWithRepresentatives: (impl, r) => {
     const s = diagramRows(impl, r.pairs);
-    for (const rep of r.representatives) byDim[rep.dimension] = (byDim[rep.dimension] ?? 0) + 1;
+    const byDim = [];
+    for (const d of r.representatives.dims) byDim[d] = (byDim[d] ?? 0) + 1;
     s.representatives = Array.from(byDim, (v) => v ?? 0);
     return s;
   },
-  flatPairs: (impl, f) => flatDiagram(impl, f),
-  betti: (impl, r) => ({ kind: 'ints', values: r.betti ?? Array.from(r) }),
-  // Old: one Betti vector per grid value; flat API: one Uint32Array curve per
-  // dimension. Both are written as grid x dimensions rows.
-  matrix: (impl, m) => {
-    if (m.length > 0 && ArrayBuffer.isView(m[0])) {
-      const dims = m.length, g = m[0].length;
-      const rows = new Float64Array(g * dims);
-      for (let d = 0; d < dims; d++) for (let i = 0; i < g; i++) rows[i * dims + d] = m[d][i];
-      return { kind: 'array', ...writeRows(impl, 'array', rows, dims) };
-    }
-    return { kind: 'array', ...writeRows(impl, 'array', Float64Array.from(m.flat()), m[0]?.length ?? 1) };
+  ints: (impl, r) => ({ kind: 'ints', values: Array.from(r) }),
+  // One Uint32Array curve per dimension, written as grid x dimensions rows.
+  curves: (impl, m) => {
+    const dims = m.length, g = dims ? m[0].length : 0;
+    const rows = new Float64Array(g * dims);
+    for (let d = 0; d < dims; d++) for (let i = 0; i < g; i++) rows[i * dims + d] = m[d][i];
+    return { kind: 'array', ...writeRows(impl, 'array', rows, Math.max(dims, 1)) };
   },
   vector: (impl, v) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(v), 1) }),
-  image: (impl, r) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(r.image), r.width) }),
-  scalar: (impl, v) => ({ kind: 'scalar', value: v }),
-  cubicalCells: (impl, r) => (r.simplices
-    ? complexRows(impl, r.simplices.length, () => 0, () => null, (i) => r.simplices[i].filtration)
-    : complexRows(impl, r.filtrations.length, () => 0, () => null, (i) => r.filtrations[i])),
-  zigzagIndex: (impl, r) => {
-    const rows = new Float64Array(3 * r.bars.length);
-    r.bars.forEach((b, i) => { rows[3 * i] = b.dimension; rows[3 * i + 1] = b.birth_index; rows[3 * i + 2] = b.death_index < 0 ? Infinity : b.death_index; });
-    return { kind: 'bars', ...writeRows(impl, 'bars', rows, 3) };
-  },
-  zigzagFiltered: (impl, r) => {
-    const rows = new Float64Array(3 * r.bars.length);
-    r.bars.forEach((b, i) => { rows[3 * i] = b.dimension; rows[3 * i + 1] = b.birth_value; rows[3 * i + 2] = b.death_value; });
-    return { kind: 'bars', ...writeRows(impl, 'bars', rows, 3) };
-  },
-  kfold: (impl, r) => kfoldSummary(impl, flatOfResult(r), r.mosaicVertices, r.diagnostics),
-  kfoldHandle: (impl, h) => { try { const s = h.simplices(); return kfoldSummary(impl, flatOfResult(s), h.extras.mosaicVertices, h.extras.diagnostics); } finally { h.dispose(); } },
-  kfoldPipeline: (impl, r) => ({ ...kfoldSummary(impl, null, r.extras.mosaicVertices, r.extras.diagnostics), diagram: flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs) }),
+  // Row-major [rows = persistence][columns = birth], as GUDHI's flat image.
+  image: (impl, r) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(r.values), r.shape[1]) }),
+  distance: (impl, r) => ({ kind: 'scalar', value: r.distance }),
+  cubicalCells: (impl, r) => complexRows(impl, r.filtrations.length, () => 0, () => null, (i) => r.filtrations[i]),
+  zigzagIndex: (impl, r) => barRows(impl, r.indexPairs),
+  zigzagValues: (impl, r) => barRows(impl, r.pairs),
+  kfold: (impl, r) => kfoldSummary(impl, r, r.mosaicVertices, r.diagnostics),
+  kfoldPersistence: (impl, r) => ({
+    ...kfoldSummary(impl, r.complex, r.complex.mosaicVertices, r.complex.diagnostics), diagram: diagramRows(impl, r.pairs)
+  }),
   voc: (impl, res) => {
-    // Integrated API: VolumeOptimalCycles (typed arrays); materialize() gives the result objects.
-    const list = res && res.births ? build.mod.materialize(res) : Array.isArray(res) ? res : [res];
-    const cycles = list.filter((c) => c.found !== false).map((c) => ({
+    const list = build.mod.materialize(res);
+    const cycles = list.filter((c) => c.found).map((c) => ({
       birth: c.birth, death: c.death, volume: sortedSimplices(c.volumeSimplices), boundary: sortedSimplices(c.cycleSimplices)
     }));
     cycles.sort((a, b) => a.birth - b.birth || a.death - b.death);
@@ -206,34 +177,23 @@ const READERS = {
     return { kind: 'voc', file: f, count: cycles.length, not_found: list.length - cycles.length };
   }
 };
-function flatOfObjects(simplices) {
-  const offsets = new Uint32Array(simplices.length + 1);
-  const vs = [];
-  const filtrations = new Float64Array(simplices.length);
-  simplices.forEach((s, i) => { vs.push(...s.vertices); offsets[i + 1] = vs.length; filtrations[i] = s.filtration; });
-  return { vertices: Int32Array.from(vs), offsets, filtrations };
-}
 
 // ---------------------------------------------------------------------------
 // protocol
 // ---------------------------------------------------------------------------
 const build = await loadBuild(paths);
 const state = { fns: new Map(), kept: new Map() };
-const isHandle = (r) => r && typeof r === 'object' && typeof r.dispose === 'function' && 'numSimplices' in r;
-const release = (r) => { if (isHandle(r) && !r.disposed) r.dispose(); };
 
 async function handle(req) {
   switch (req.cmd) {
     case 'hello':
       return {
         pid: process.pid, node: process.version, v8: process.versions.v8, execArgv: process.execArgv,
-        paths, initMs: build.initMs, rustCoreInitMs: build.rcInitMs,
-        rustCoreVersion: build.rc?.rustCoreVersion ? build.rc.rustCoreVersion() : null
+        paths, initMs: build.initMs, version: build.mod.version()
       };
     case 'public':
-      return publicFunctions(paths);
+      return { ...publicFunctions(paths), version: build.mod.version() };
     case 'setup': {
-      for (const r of state.kept.values()) release(r);
       state.fns.clear(); state.kept.clear();
       globalThis.gc();
       const t0 = performance.now();
@@ -247,26 +207,21 @@ async function handle(req) {
     }
     case 'run': {
       // `reps` > 1 (the size sweeps): the closure runs reps times back to back
-      // and the reply is the time per call. Each result is released when the
+      // and the reply is the time per call. Each result is dropped when the
       // next one has been returned (inside the timer, as Python's reference
-      // count frees the previous result); the last one is kept or released
+      // count frees the previous result); the last one is kept or dropped
       // after the timer stops, as for a single call.
       const e = state.fns.get(req.impl);
       const reps = req.reps ?? 1;
-      if (state.kept.has(req.impl)) { release(state.kept.get(req.impl)); state.kept.delete(req.impl); }
+      state.kept.delete(req.impl);
       globalThis.gc();
       const c0 = process.cpuUsage();
       const t0 = performance.now();
       let res = e.fn();
-      for (let r = 1; r < reps; r++) {
-        const next = e.fn();
-        release(res);
-        res = next;
-      }
+      for (let r = 1; r < reps; r++) res = e.fn();
       const t1 = performance.now();
       const c = process.cpuUsage(c0);
       if (req.keep) state.kept.set(req.impl, res);
-      else release(res);
       res = null;
       return { ms: (t1 - t0) / reps, cpu_ms: (c.user + c.system) / 1000 / reps, reps };
     }
@@ -278,7 +233,6 @@ async function handle(req) {
       return { summary: READERS[e.result](req.impl, res) };
     }
     case 'teardown':
-      for (const r of state.kept.values()) release(r);
       state.fns.clear(); state.kept.clear();
       globalThis.gc();
       return {};

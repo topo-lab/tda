@@ -74,8 +74,12 @@ export function createSvgPanel(computed, width, height) {
   const tf = fitTransform(bounds, width, height, 16);
   const toPx = (v) => [r2(tf.ox + tf.scale * positions[2 * v]), r2(tf.oy - tf.scale * positions[2 * v + 1])];
 
-  const sorted = sortedFiniteSimplices(computed.result.simplices);
+  const sorted = sortedFiniteSimplices(computed.simplices);
   const byDim = splitByDimension(sorted, 2);
+  // The ellipsoid at value f: semi-axes radiusAt(f) * semiAxes, the radius
+  // being f itself on the Čech scale ('radius') and f / 2 on the Rips scale
+  // ('edgeLength').
+  const radiusAt = computed.result.scale === 'radius' ? (f) => f : (f) => f / 2;
 
   // Ellipsoid glyphs sit under the complex so edges stay readable.
   let glyphEls = null;
@@ -149,8 +153,7 @@ export function createSvgPanel(computed, width, height) {
       for (let i = np; i < shownPts; i++) ptEls[i].setAttribute('display', 'none');
       shownPts = np;
       if (glyphEls && glyphsVisible) {
-        // At filtration f the ellipsoid has semi-axes (f/2) * semiAxes.
-        const s = tf.scale * (tFilt / 2);
+        const s = tf.scale * radiusAt(tFilt);
         for (const { e, a0, a1 } of glyphEls) {
           e.setAttribute('rx', r2(s * a0));
           e.setAttribute('ry', r2(s * a1));

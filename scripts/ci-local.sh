@@ -158,7 +158,7 @@ echo "native: $(grep -h -E '^[0-9]+ test\(s\), [0-9]+ failure' "$LOGS/native.log
 for v in 24 22; do
   echo "node $v: $(grep -h -E '^(# |ℹ )(tests|pass|fail|skipped) [0-9]+' "$LOGS/test_node$v.log" | sed -E 's/^(# |ℹ )//' | tr '\n' ' ')"
 done
-for f in dist/*.wasm; do [ -f "$f" ] && echo "$f: $(wc -c < "$f" | tr -d ' ') bytes"; done
+for f in dist/*.wasm dist/ladder/*.wasm; do [ -f "$f" ] && echo "$f: $(wc -c < "$f" | tr -d ' ') bytes"; done
 if [ "$fail" = 0 ] && [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then cd / && rm -rf "$CLONE"; fi
 if [ "$fail" = 0 ]; then echo "ci-local: all steps passed"; else echo "ci-local: FAILED; the clone is kept at $CLONE"; fi
 exit "$fail"
