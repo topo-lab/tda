@@ -2,18 +2,18 @@
  * GUDHI out of the WebAssembly module, end to end through the public API,
  * against the oracle recorded from the engine BEFORE the change
  * (test/fixtures/no_gudhi/oracle.json, written by record.mjs from a build of
- * integrate/engine-2026-10 at f99fed34; inputs from inputs.mjs).
+ * integrate/engine-2026-10 at f99fed34 through the 0.2 API; inputs from
+ * inputs.mjs). The calls are the 0.3 API's; the recorded values are compared
+ * as recorded.
  *
  * What GUDHI served in that build, and what replaced it:
  *   Simplex_tree   held the k-fold, Rips-type ellipsoid, ellipsoidal Čech,
  *                  wing, box, full Čech and witness complexes, ordered them
- *                  and fed the reducer (simplex_tree_view.hpp), and was one of
- *                  the three kinds of complex a handle held. Now: the Rust
+ *                  and fed the reducer (simplex_tree_view.hpp). Now: the Rust
  *                  core's flag builder from edges (ellipsoid-Rips, wing, box)
  *                  and its explicit-complex path (k-fold, ellipsoidal Čech,
  *                  full Čech, witness), in the documented order (value,
- *                  dimension, colex); a handle holds a Rust complex or the
- *                  bulk (alpha, Delaunay–Čech) complex.
+ *                  dimension, colex).
  *   Persistent_cohomology  getPersistentPairs, computePersistentBettiNumbers
  *                  and cubical grids other than 2D and 3D. Now: the reducer
  *                  of src/geom/twist_persistence.hpp (with simplex
@@ -21,25 +21,39 @@
  *                  cells.
  *   Zigzag_persistence  computeZigzagPersistence and
  *                  computeFilteredZigzagPersistence. Now: the FastZigzag
- *                  conversion (src/geom/zigzag_fast.hpp), the only zigzag
- *                  path; the *Fast methods are folded into these two.
+ *                  conversion (src/geom/zigzag_fast.hpp) behind the one
+ *                  zigzagPersistence.
  *   transcriptions the reducer's dimension-0 pass (GUDHI's union-find and its
  *                  pair order), the weak witness enumeration and the
  *                  enclosing-ball value rule are rewritten from their
  *                  definitions.
  *
+ * The 0.3 calls of the 0.2 forms: a builder's complex is xComplex(points,
+ * opts); its "Pipeline" is xPersistence(points, { ...opts, coeff }), with
+ * `complex: true` for the old Pipeline with simplices; the "two-call" form is
+ * persistence(xComplex(...), { coeff }). The Rips Pipeline is
+ * ripsPersistence(points, { maxDim: maxSimplexDim - 1 }), which does not
+ * report the classes the truncated complex has in dimension maxSimplexDim:
+ * its diagram is compared on dimensions 0 to maxDim (the two-call form still
+ * compares every dimension). The ellipsoidal Čech values are the radius now,
+ * half the recorded ones (the cutoff is maxRadius = maxFiltration / 2):
+ * complexes and diagrams of that family are doubled (exact) before they are
+ * compared. Diagrams { pairs } are turned back into the recorded
+ * [dimension, birth, death] form (triplesOf). The handles are gone, and with
+ * them the Handle leg of every builder case (B6, B7).
+ *
  * What "the same" means: complexes are compared as SETS (vertex ids, value
- * bits); the simplex order of the builders that went through the simplex tree
- * is now the documented one. Diagrams are compared as MULTISETS of (dimension,
- * birth, death) with every value bit; their order is now documented (per
- * dimension, finite pairs by death simplex, then essential classes by birth
- * simplex, dimension 0 included). Zigzag barcodes are compared as sorted lists.
- * Refusals keep their messages. Three differences are expected and checked
- * as such, nothing else:
- *   - computePersistence's refusal of a full Čech complex with an inversion
- *     names the simplices by their position in the list it was given, and
- *     that list (the builder's output) is in the documented order now: the
- *     same message with other positions (normalizeIndices).
+ * bits); the simplex order of every builder is the documented one (B9).
+ * Diagrams are compared as MULTISETS of (dimension, birth, death) with every
+ * value bit; their order is documented (per dimension, finite pairs by death
+ * simplex, then essential classes by birth simplex, dimension 0 included).
+ * Zigzag barcodes are compared as sorted lists. Three differences are
+ * expected and checked as such, nothing else:
+ *   - persistence()'s refusal of a full Čech complex with an inversion names
+ *     the simplices by their position in the list it was given, and that list
+ *     (the builder's output) is in the documented order now: the same message
+ *     with other positions (normalizeIndices), without the 0.2 wrapper's
+ *     "Persistence computation failed: " prefix.
  *   - a birth or death at a zero where the input holds both -0 and +0: the
  *     elder rule takes the older of two equal values by filtration order,
  *     GUDHI's union-find by the edge's endpoint labels, and a cubical cell
@@ -58,6 +72,21 @@
  *     test/fixtures/witness_voc/reference.mjs), and its diagrams are those of
  *     the plain column reduction of that complex (pairing.mjs), every field.
  *
+ * Coefficient fields: every case runs over its recorded fields; where they
+ * include 46337 (the 0.2 maximum) it also runs over 2147483647 (the 0.3
+ * maximum), against the recording over 46337, provided the recordings over
+ * 11 and 46337 agree (so no torsion of the inputs separates two large
+ * primes; a case where they differ is listed in the report instead). The
+ * plain column reduction of pairing.mjs computes in doubles, exact while
+ * p² < 2^53, so the pairing over 2147483647 is checked against its pairing
+ * over 46337 on the same condition.
+ *
+ * Refusals: an input the engine refuses keeps the engine's text (the
+ * recording without the 0.2 wrapper's prefix such as "k-fold cover complex
+ * computation failed: ") and is a RangeError; an argument the 0.3 API checks
+ * itself is a TypeError or RangeError naming the parameter, with the 0.3
+ * text written here (the recorded 0.2 wrapper texts no longer exist).
+ *
  * FAILURE LIST, written before the code. "how" names the check.
  * Builders without the simplex tree
  *  B1  a simplex lost, gained or duplicated, or a value bit moved: the flag
@@ -66,68 +95,76 @@
  *      witness), the dimension caps 0 and 1 ............ set digests, counts
  *  B2  the full Čech complex's one-ulp facet/coface inversions refused or
  *      lowered in the complex itself (36 to 38 recorded) ... set digest, count
- *  B3  the Čech Pipeline / Handle above dimension 3 no longer lowering those
+ *  B3  cechPersistence above dimension 3 no longer lowering those
  *      inversions before reducing ................ multisets on the 4D grids
- *  B4  any builder's Pipeline, Handle or two-call diagram moved, in any field
- *      (top-dimension and essential classes, zero-length pairs) ... multisets
+ *  B4  any builder's xPersistence or persistence(xComplex) diagram moved, in
+ *      any field (top-dimension and essential classes, zero-length pairs) ... multisets
  *  B5  the extras (k-fold mosaic and diagnostics, box grid, extents and
- *      diagnostics) moved .......................................... digests
- *  B6  Pipeline with simplices or Handle.simplices() not the builder's
- *      complex ................................................... set digests
- *  B7  handle life cycle: numSimplices, repeated persistence(), invalid
- *      fields, dispose(), count back to 0 ............. recorded, live checks
- *  B8  builder refusals change text or leak a handle ........... messages
+ *      diagnostics) moved, on xComplex or on xPersistence's complex ... digests
+ *  B6  xPersistence's `complex` not the builder's complex (set digest, and
+ *      the builder's result itself), or present without `complex: true` ... set digests
+ *  B7  (handle life cycle: gone with the handles, which 0.3 does not have)
+ *  B8  builder refusals change class or text, on xComplex or xPersistence;
+ *      a field refused that 0.3 accepts (46349, 2147483647) or accepted that
+ *      it refuses ................................................. messages
  *  B9  output not in the documented order or not a filtration order where
- *      the input was one (face before coface, values non-decreasing) ... live
+ *      the input was one (face before coface, values non-decreasing), alpha
+ *      and Delaunay–Čech included now; the wrong scale ............... live
  * Reducer, dimension 0 (elder rule, rewritten)
  *  R1  H0 pairs moved on ties (tied vertex values, tied edge values, signed
  *      zeros, infinities) ......................... multisets, every field
  *  R2  essential H0 classes miscounted or misvalued with many components ... multisets
  *  R3  pairs not in the documented order ........................ live order check
- *  R4  Betti numbers and curves moved .............................. arrays
- * Raw exports getPersistentPairs, computePersistentBettiNumbers(+Number)
+ *  R4  Betti numbers and curves moved (read off the diagram now, one entry
+ *      per dimension of the diagram: the recorded arrays plus zeros), at
+ *      t = +Infinity too (the essential classes) and on a diagram with a
+ *      class born at +Infinity ..................................... arrays
+ * Raw export getPersistentPairs (the oracle hook, not the API)
  *  X1  the insert_simplex_and_subfaces reading lost (missing faces at the
  *      smallest listed coface value, repeats, repeated vertices, unsorted
  *      lists) ............................... diagram multisets per field
  *  X2  simplex pairs not THE persistence pairing of the documented index
  *      filtration (birth/death simplices, dimensions, no reuse) ... a separate
  *      JS column reduction of the same filtration, every field
- *  X3  persistent Betti numbers moved ............................ arrays
+ *  X3  (persistent Betti numbers: gone with computePersistentBettiNumbers,
+ *      a function of the diagram X1 compares)
  *  X4  invalid fields and empty input .................. messages, results
  * Cubical persistence of any dimension
  *  C1  1D, 4D, 5D and 6D grids (random, ties, plateaus, extents of 1, signed
- *      zeros) not GUDHI's multiset, any field up to 46337 ....... multisets
+ *      zeros) not GUDHI's multiset, any field up to 2147483647 ... multisets
  *  C2  the 2D and 3D controls moved .............................. multisets
- *  C3  refusals change text ...................................... messages
- * Zigzag (one method each)
+ *  C3  refusals change class or text ............................. messages
+ * Zigzag (one function)
  *  Z1  index barcode not the recorded one (GUDHI's = FastZigzag's) . sorted lists
- *  Z2  filtered barcode not the recorded one (bits of the values) .. sorted lists
- *  Z3  numOperations, refusals ...................................... values, messages
- *  Z4  the *Fast twins still exported .......................... API check
+ *  Z2  value barcode not the recorded one (bits of the values) ..... sorted lists
+ *  Z3  refusals ........................................... class, messages
+ *  Z4  more than the one zigzag function exported ................ API check
  *  Z5  input that is not a zigzag of cell complexes read some way instead of
  *      refused (a face not in the complex, a cell inserted twice, a face
- *      removed before its coface, non-monotone or NaN filtered values;
+ *      removed before its coface, non-monotone or NaN values;
  *      test/native/test_zigzag_fast.cpp pins the engine's side) ...... messages
  * Rips representatives (not touched; the task asks that they stay valid)
  *  P1  a representative cycle with a non-zero boundary, a cocycle with a
- *      non-zero coboundary, or pairs other than computeRipsPersistence's ... live checks
+ *      non-zero coboundary, a representative off its pair, or pairs other
+ *      than ripsPersistence's without representatives ......... live checks
  *
  * Each run writes a report (path printed at the end): what was compared, and
  * how many getPersistentPairs pairings are the recorded GUDHI pairing as well.
  */
-import { after, before, describe, test } from 'node:test';
+import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology, flatten, materialize } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
+import { module as engine } from '../dist/load.js';
 import {
   FIELDS, INVALID_FIELDS, builderCases, builderErrorCases, explicitComplexCases, BETTI_VALUES,
-  rawListCases, PERSISTENT_BETTI_WINDOWS, cubicalCases, cubicalErrorCases, zigzagCases, zigzagErrorCases,
+  rawListCases, cubicalCases, cubicalErrorCases, zigzagCases, zigzagErrorCases,
   representativeCases,
 } from './fixtures/no_gudhi/inputs.mjs';
-import { diagramSummary, bitsOf, errorMessage, triples } from './fixtures/engine_routing/digest.mjs';
+import { diagramSummary, bitsOf, errorMessage, triples, restrictByDim } from './fixtures/engine_routing/digest.mjs';
 import { setDigest, setListing, countsByDimension, closureAndMonotonicity, closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 import { createHash } from 'node:crypto';
 import { referencePairing } from './fixtures/no_gudhi/pairing.mjs';
@@ -136,36 +173,92 @@ import { farthestPointLandmarks, slotOrderLandmarks, witnessComplex } from './fi
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = JSON.parse(readFileSync(join(here, 'fixtures', 'no_gudhi', 'oracle.json'), 'utf8'));
 const REPORT_PATH = process.env.TDA_WASM_NO_GUDHI_REPORT ?? join(tmpdir(), 'tda-wasm-no-gudhi-report.json');
-const report = { oracle: oracle.recordedWith, ran: new Date().toISOString(), checks: 0, rawPairings: { cases: 0, sameAsGudhi: 0, differ: [] } };
+const report = { oracle: oracle.recordedWith, ran: new Date().toISOString(), checks: 0, rawPairings: { cases: 0, sameAsGudhi: 0, differ: [] }, largestField: { checked: 0, skipped: [] } };
 
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 
+await tda.load();
+
+/** The 0.3 maximum field, checked against the recording over the 0.2 maximum. */
+const P_MAX = 2147483647;
+const P_RECORDED = 46337;
+
+/** A diagram { pairs } as the recorded flat [dimension, birth, death] * m (dimension after dimension). */
+function triplesOf(D, factor = 1) {
+  const out = [];
+  D.pairs.forEach((p, k) => {
+    for (let i = 0; i < p.length; i += 2) out.push(k, factor * p[i], factor * p[i + 1]);
+  });
+  return Float64Array.from(out);
+}
+
+/** A complex with every value multiplied by `factor` (2 for the ellipsoidal Čech radius: exact). */
+const scaled = (c, factor) => (factor === 1 ? c : { ...c, filtrations: c.filtrations.map((v) => factor * v) });
+
+/** Coordinates as a point cloud. */
+const pc = (flat, d) => ({ coords: Float64Array.from(flat), d });
+/** An options object without its undefined entries (the defaults apply). */
+const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+/**
+ * The builder families: the 0.3 complex and persistence functions, the 0.2
+ * positional arguments (inputs.mjs) as their (points, options), the scale of
+ * their values, and the factor that brings them to the recorded values.
+ */
 const FAMILIES = {
-  kfold: { arity: 4, flat: 'computeKFoldCoverComplex', pipeline: 'computeKFoldCoverPipeline', handle: 'buildKFoldCoverComplexHandle' },
-  ellipsoidRips: { arity: 6, flat: 'computeEllipsoidRipsComplex', pipeline: 'computeEllipsoidRipsPipeline', handle: 'buildEllipsoidRipsComplexHandle' },
-  ellipsoidCech: { arity: 6, flat: 'computeEllipsoidCechComplex', pipeline: 'computeEllipsoidCechPipeline', handle: 'buildEllipsoidCechComplexHandle' },
-  wing: { arity: 6, flat: 'computeWingComplex', pipeline: 'computeWingPipeline', handle: 'buildWingComplexHandle' },
-  box: { arity: 7, flat: 'computeBoxFiltration', pipeline: 'computeBoxFiltrationPipeline', handle: 'buildBoxFiltrationHandle' },
-  cech: { arity: 4, flat: 'computeCechComplex', pipeline: 'computeCechPipeline', handle: 'buildCechComplexHandle' },
-  witness: { arity: 5, flat: 'computeEuclideanWitnessComplex' },
-  alpha: { arity: 2, flat: 'computeWeightedAlphaComplex', pipeline: 'computeWeightedAlphaPipeline', handle: 'buildWeightedAlphaComplexHandle' },
-  delaunayCech: { arity: 4, flat: 'computeDelaunayCechComplex', pipeline: 'computeDelaunayCechPipeline', handle: 'buildDelaunayCechComplexHandle' },
-  rips: { arity: 4, flat: 'computeRipsComplex', pipeline: 'computeRipsPipeline', handle: 'buildRipsComplexHandle' },
+  kfold: {
+    complex: tda.kFoldCoverComplex, persistence: tda.kFoldCoverPersistence, scale: 'squaredRadius',
+    args: ([p, k, r2, dim]) => [pc(p, 3), defined({ k, maxSquaredRadius: r2, maxSimplexDim: dim })],
+  },
+  ellipsoidRips: {
+    complex: tda.ellipsoidRipsComplex, persistence: tda.ellipsoidRipsPersistence, scale: 'edgeLength',
+    args: ([p, d, neighbors, axes, dim, f]) => [pc(p, d), defined({ neighbors, axes, maxSimplexDim: dim, maxEdgeLength: f })],
+  },
+  ellipsoidCech: {
+    complex: tda.ellipsoidCechComplex, persistence: tda.ellipsoidCechPersistence, scale: 'radius', factor: 2,
+    args: ([p, d, neighbors, axes, dim, f]) => [pc(p, d), defined({ neighbors, axes, maxSimplexDim: dim, maxRadius: f === undefined ? undefined : f / 2 })],
+  },
+  wing: {
+    complex: tda.wingComplex, persistence: tda.wingPersistence, scale: 'epsilon',
+    args: ([p, q, theta, normals, dim, eps]) => [pc(p, 2), defined({ q, theta, normals, maxSimplexDim: dim, maxEpsilon: eps })],
+  },
+  box: {
+    complex: tda.boxFiltration, persistence: tda.boxFiltrationPersistence, scale: 'growthRadius',
+    args: ([p, d, stepSize, growth, maxSteps, dim, boxes]) => [pc(p, d), defined({ stepSize, growth, maxSteps, maxSimplexDim: dim, boxes })],
+  },
+  cech: {
+    complex: tda.cechComplex, persistence: tda.cechPersistence, scale: 'radius',
+    args: ([p, d, maxRadius, dim]) => [pc(p, d), defined({ maxRadius, maxSimplexDim: dim })],
+  },
+  witness: {
+    complex: tda.witnessComplex, scale: 'squaredRelaxation',
+    args: ([p, d, landmarks, a, dim]) => [pc(p, d), defined({ landmarks, maxSquaredRelaxation: a, maxSimplexDim: dim })],
+  },
+  alpha: {
+    complex: tda.alphaComplex, persistence: tda.alphaPersistence, scale: 'squaredRadius',
+    args: ([pts, r2]) => [pc(pts.flatMap((q) => [q.x, q.y, q.z]), 3), defined({ weights: pts.map((q) => q.weight), maxSquaredRadius: r2 })],
+  },
+  delaunayCech: {
+    // The 0.2 Delaunay–Čech Pipeline is cechPersistence (computed on this complex for points in dimension 1 to 3).
+    complex: tda.delaunayCechComplex, persistence: tda.cechPersistence, scale: 'radius',
+    args: ([p, d, maxRadius, dim]) => [pc(p, d), defined({ maxRadius, maxSimplexDim: dim })],
+  },
+  rips: {
+    complex: tda.ripsComplex, scale: 'edgeLength', ripsPipeline: true,
+    args: ([p, d, maxEdgeLength, dim]) => [pc(p, d), defined({ maxEdgeLength, maxSimplexDim: dim })],
+  },
 };
-const padded = (fam, args) => Array.from({ length: fam.arity }, (_, i) => args[i]);
 /** Families whose complexes went through GUDHI's simplex tree, so their simplex order changed. */
 const TREE_FAMILIES = new Set(['kfold', 'ellipsoidRips', 'ellipsoidCech', 'wing', 'box', 'cech', 'witness']);
 
-let g;
-let module;
-
-/** { error } or { value } of a call. */
+/** { value } or { error: { name, message } } of a call (a raw C++ exception decoded and freed). */
 function attempt(run) {
-  let value;
-  const error = errorMessage(module, () => {
-    value = run();
-  });
-  return error === null ? { value } : { error };
+  try {
+    return { value: run() };
+  } catch (error) {
+    if (error instanceof Error) return { error: { name: error.name, message: error.message } };
+    return { error: { name: 'C++', message: errorMessage(engine(), () => { throw error; }) } };
+  }
 }
 
 /** Every -0 read as +0 (pairs flat). */
@@ -184,6 +277,25 @@ function bothZeros(values) {
   }
   return neg && pos;
 }
+
+/**
+ * The fields a case runs over: its recorded ones, and 2147483647 where they
+ * include 46337 and the recordings over 11 and 46337 agree (see the top of
+ * this file). `summaries[p]` are the recorded diagram summaries.
+ */
+function fieldsOf(name, fields, summaries) {
+  if (!fields.includes(P_RECORDED)) return fields;
+  const a = summaries[11], b = summaries[P_RECORDED];
+  const agree = a && b && (a.error !== undefined ? a.error === b.error : a.multiset === b.multiset);
+  if (!agree) {
+    report.largestField.skipped.push(name);
+    return fields;
+  }
+  report.largestField.checked++;
+  return [...fields, P_MAX];
+}
+/** The recorded field standing for `p`. */
+const recordedField = (p) => (p === P_MAX ? P_RECORDED : p);
 
 /** The diagram (flat pairs) of the plain column reduction of a complex. */
 function referenceDiagram(flat, p) {
@@ -231,15 +343,26 @@ function witnessRecord(c, rec) {
 /** Positions of simplices in a message, which follow the order of the list given. */
 const normalizeIndices = (message) => message?.replace(/simplex \d+/g, 'simplex #');
 
+/** A recorded 0.2 refusal without the wrapper's prefix: the engine's own text. */
+function engineText(recorded, prefix) {
+  assert.ok(recorded.startsWith(prefix), `the recording "${recorded}" starts with "${prefix}"`);
+  return recorded.slice(prefix.length);
+}
+
 /**
  * A diagram (flat pairs) against a recorded summary: same multiset, every
  * bit; with `signedZeroInput` the input holds both -0 and +0, and a birth or
- * death at a zero may carry the other sign (see the top of this file).
+ * death at a zero may carry the other sign (see the top of this file). With
+ * `upTo`, only dimensions 0 to upTo are compared (and none above may appear).
  */
-function assertDiagram(flatPairs, recorded, what, { signedZeroInput = false } = {}) {
+function assertDiagram(flatPairs, recorded, what, { signedZeroInput = false, upTo } = {}) {
   report.checks++;
   assert.ok(recorded && !recorded.error, `${what}: the recording holds an error (${recorded?.error}), got pairs`);
   const got = diagramSummary(flatPairs, { full: true });
+  if (upTo !== undefined) {
+    assert.deepEqual(got.byDim, restrictByDim(recorded.byDim, upTo), `${what}: dimensions 0 to ${upTo}`);
+    return;
+  }
   if (got.multiset === recorded.multiset) {
     assert.equal(got.count, recorded.count, what);
     assert.deepEqual(got.byDim, recorded.byDim, what);
@@ -268,18 +391,27 @@ function assertDiagram(flatPairs, recorded, what, { signedZeroInput = false } = 
   assert.fail(`${what}: diagram differs from the recording (${detail})`);
 }
 
-/** The same error, or the same diagram. */
-function assertDiagramOrError(run, recorded, what, { signedZeroInput = false, positionsMoved = false } = {}) {
+/**
+ * The same refusal, or the same diagram. `run` returns a diagram; a
+ * recorded refusal is that of the 0.2 persistence call, "Persistence
+ * computation failed: " and the engine's text, now a RangeError with the
+ * engine's text.
+ */
+function assertDiagramOrError(run, recorded, what, { signedZeroInput = false, positionsMoved = false, factor = 1, coeff } = {}) {
   const r = attempt(run);
   if (recorded.error !== undefined) {
     report.checks++;
-    if (positionsMoved) assert.equal(normalizeIndices(r.error), normalizeIndices(recorded.error), `${what}: refusal`);
-    else assert.equal(r.error, recorded.error, `${what}: refusal`);
+    assert.equal(r.error?.name, 'RangeError', `${what}: refusal class (${r.error?.message})`);
+    const want = engineText(recorded.error, 'Persistence computation failed: ');
+    if (positionsMoved) assert.equal(normalizeIndices(r.error.message), normalizeIndices(want), `${what}: refusal`);
+    else assert.equal(r.error.message, want, `${what}: refusal`);
     return null;
   }
-  assert.equal(r.error, undefined, `${what}: unexpected refusal ${r.error}`);
-  assertDiagram(r.value, recorded, what, { signedZeroInput });
-  return r.value;
+  assert.equal(r.error, undefined, `${what}: unexpected refusal ${r.error?.message}`);
+  if (coeff !== undefined) assert.equal(r.value.coeff, coeff, `${what}: coeff`);
+  const flat = triplesOf(r.value, factor);
+  assertDiagram(flat, recorded, what, { signedZeroInput });
+  return flat;
 }
 
 /** A complex against a recorded summary: the same set of (simplex, value bits). */
@@ -370,11 +502,20 @@ function assertPairOrder(flatPairs, what) {
   }
 }
 
-before(async () => {
-  g = new GudhiPersistentCohomology();
-  await g.initialize();
-  module = g.module;
-});
+/**
+ * The extras of a builder's result as recorded: every field beside the
+ * complex arrays hashed (the 0.2 names: the box filtration's `growth` was
+ * `alpha`; `scale` is new and checked on its own).
+ */
+function extrasOf(result) {
+  const out = {};
+  for (const [k, v] of Object.entries(result)) {
+    if (k === 'vertices' || k === 'offsets' || k === 'filtrations' || k === 'scale') continue;
+    out[k === 'growth' ? 'alpha' : k] = sha(JSON.stringify(v, (_key, x) => (ArrayBuffer.isView(x) ? Array.from(x) : typeof x === 'number' && !Number.isFinite(x) ? String(x) : x)));
+  }
+  return out;
+}
+
 after(() => {
   writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 1)}\n`);
   console.log(`# no-GUDHI oracle report: ${REPORT_PATH} (${report.checks} checks)`);
@@ -397,115 +538,130 @@ describe('the oracle and the generators describe the same cases', () => {
 // ---------------------------------------------------------------------------
 describe('builders without the simplex tree (B1-B9)', () => {
   for (const c of builderCases()) {
-    test(`${c.name}: complex, two-call, Pipeline and Handle reproduce the recording`, () => {
+    test(`${c.name}: complex, persistence of the complex, xPersistence and its complex reproduce the recording`, () => {
       const fam = FAMILIES[c.builder];
-      const args = padded(fam, c.args);
+      const factor = fam.factor ?? 1;
+      const [points, opts] = fam.args(c.args);
       const rec = c.builder === 'witness' ? witnessRecord(c, oracle.builders[c.name]) : oracle.builders[c.name];
-      const flat = attempt(() => g[fam.flat](...args));
-      if (rec.complexError !== undefined) {
-        assert.equal(flat.error, rec.complexError, 'complex refusal');
-        return;
-      }
-      assert.equal(flat.error, undefined, `complex: ${flat.error}`);
-      const complex = flat.value;
+      assert.equal(rec.complexError, undefined, 'every recorded builder case has a complex');
+      const built = attempt(() => fam.complex(points, opts));
+      assert.equal(built.error, undefined, `complex: ${built.error?.message}`);
+      const complex = built.value;
+      assert.equal(complex.scale, fam.scale, `${c.name}: scale`);
+      const recordedScale = scaled(complex, factor);
       // B1, B2: the same set of simplices and value bits; inversions kept as built.
-      assertComplexSet(complex, rec.complex, `${c.name} complex`);
+      assertComplexSet(recordedScale, rec.complex, `${c.name} complex`);
       const cm = closureAndMonotonicity(complex);
       assert.equal(cm.missing, rec.complex.missingFacets, `${c.name}: closed`);
       assert.equal(cm.inversions, rec.complex.inversions, `${c.name}: inversions as built`);
-      // B9: the documented order (a filtration order where the values allow one).
+      // B9: the documented order (a filtration order where the values allow one), every family.
       assertFiltrationOrder(complex, `${c.name} complex`, { allowInversions: cm.inversions > 0 });
-      if (TREE_FAMILIES.has(c.builder) || c.builder === 'rips') assertDocumentedOrder(complex, `${c.name} complex`);
+      assertDocumentedOrder(complex, `${c.name} complex`);
       // B5: extras.
-      const extras = {};
-      for (const [k, v] of Object.entries(complex)) {
-        if (k === 'vertices' || k === 'offsets' || k === 'filtrations') continue;
-        extras[k] = sha(JSON.stringify(v, (_key, x) => (ArrayBuffer.isView(x) ? Array.from(x) : typeof x === 'number' && !Number.isFinite(x) ? String(x) : x)));
+      assert.deepEqual(extrasOf(complex), rec.extras, `${c.name}: extras`);
+      // B4: the diagram of the complex (or its refusal: a complex with inversions).
+      const fields = fieldsOf(c.name, c.fields, rec.twoCall);
+      for (const p of fields) {
+        const pairs = assertDiagramOrError(() => tda.persistence(complex, { coeff: p }), rec.twoCall[recordedField(p)], `${c.name} persistence(complex) Z/${p}`,
+          { positionsMoved: TREE_FAMILIES.has(c.builder), factor, coeff: p });
+        if (pairs) assertPairOrder(pairs, `${c.name} persistence(complex) Z/${p}`);
       }
-      assert.deepEqual(extras, rec.extras, `${c.name}: extras`);
-      // B4: the two-call diagram (or its refusal: a complex with inversions).
-      for (const p of c.fields) {
-        const pairs = assertDiagramOrError(() => g.computePersistence(complex, p), rec.twoCall[p], `${c.name} two-call Z/${p}`,
-          { positionsMoved: TREE_FAMILIES.has(c.builder) });
-        if (pairs) assertPairOrder(pairs, `${c.name} two-call Z/${p}`);
-      }
-      if (!fam.pipeline) return;
-      // B3, B4: Pipeline per field.
-      for (const p of c.fields) {
-        const r = attempt(() => g[fam.pipeline](...args, p, {}));
-        const want = rec.pipeline[p];
-        if (want.error !== undefined) {
-          assert.equal(r.error, want.error, `${c.name} Pipeline Z/${p} refusal`);
-          continue;
+      if (fam.ripsPipeline) {
+        // B4: the 0.2 Rips Pipeline is ripsPersistence with maxDim =
+        // maxSimplexDim - 1, compared on dimensions 0 to maxDim (its order
+        // within a dimension is the Rust engine's, not the reducer's).
+        const maxDim = opts.maxSimplexDim - 1;
+        for (const p of fieldsOf(`${c.name} ripsPersistence`, c.fields, Object.fromEntries(Object.entries(rec.pipeline).map(([k, v]) => [k, v.pairs])))) {
+          const D = tda.ripsPersistence(points, { maxDim, maxEdgeLength: opts.maxEdgeLength, coeff: p });
+          assert.equal(D.pairs.length, maxDim + 1, `${c.name} ripsPersistence Z/${p}: dimensions 0 to maxDim`);
+          assertDiagram(triplesOf(D), rec.pipeline[recordedField(p)].pairs, `${c.name} ripsPersistence Z/${p}`, { upTo: maxDim });
         }
-        assert.equal(r.error, undefined, `${c.name} Pipeline Z/${p}: ${r.error}`);
-        assertDiagram(r.value.pairs, want.pairs, `${c.name} Pipeline Z/${p}`);
-        assertPairOrder(r.value.pairs, `${c.name} Pipeline Z/${p}`);
-      }
-      // B6: Pipeline with simplices.
-      const w = attempt(() => g[fam.pipeline](...args, 2, { withSimplices: true }));
-      if (rec.pipelineWithSimplices.error !== undefined) {
-        assert.equal(w.error, rec.pipelineWithSimplices.error);
-      } else {
-        assert.equal(w.error, undefined, `${c.name} Pipeline withSimplices: ${w.error}`);
+        // B6: the complex the Pipeline held is the builder's.
         report.checks++;
-        assert.equal(setDigest(w.value.complex), rec.pipelineWithSimplices.complexSet, `${c.name} Pipeline complex`);
-        assertDiagram(w.value.pairs, rec.pipelineWithSimplices.pairs, `${c.name} Pipeline withSimplices`);
-      }
-      // B6, B7: Handle.
-      const before = g.complexHandleCount();
-      const h = attempt(() => g[fam.handle](...args));
-      if (rec.handle.error !== undefined) {
-        assert.equal(h.error, rec.handle.error);
-        assert.equal(g.complexHandleCount(), before);
+        assert.equal(setDigest(complex), rec.pipelineWithSimplices.complexSet, `${c.name} Pipeline complex`);
         return;
       }
-      assert.equal(h.error, undefined, `${c.name} Handle: ${h.error}`);
-      const handle = h.value;
-      try {
-        assert.equal(handle.numSimplices, rec.handle.numSimplices, `${c.name} Handle numSimplices`);
-        report.checks++;
-        assert.equal(setDigest(handle.simplices()), rec.handle.simplicesSet, `${c.name} Handle simplices`);
-        for (const p of c.fields) {
-          const pairs = assertDiagramOrError(() => handle.persistence(p), rec.handle.persistence[p], `${c.name} Handle Z/${p}`);
-          if (pairs) assertPairOrder(pairs, `${c.name} Handle Z/${p}`);
-        }
-        const once = handle.persistence(2);
-        const twice = handle.persistence(2);
-        assert.deepEqual(Array.from(twice), Array.from(once), `${c.name} Handle persistence repeated`);
-      } finally {
-        handle.dispose();
+      if (!fam.persistence) return;
+      // B3, B4: xPersistence per field.
+      const pipelineFields = fieldsOf(`${c.name} xPersistence`, c.fields, Object.fromEntries(Object.entries(rec.pipeline).map(([k, v]) => [k, v.error !== undefined ? v : v.pairs])));
+      for (const p of pipelineFields) {
+        const want = rec.pipeline[recordedField(p)];
+        assert.equal(want.error, undefined, `${c.name}: the recorded Pipeline Z/${p} has pairs`);
+        const r = attempt(() => fam.persistence(points, { ...opts, coeff: p }));
+        assert.equal(r.error, undefined, `${c.name} xPersistence Z/${p}: ${r.error?.message}`);
+        assert.equal('complex' in r.value, false, `${c.name} xPersistence Z/${p}: no complex unless asked for`);
+        assert.equal(r.value.coeff, p);
+        assert.equal(r.value.scale, fam.scale);
+        const flat = triplesOf(r.value, factor);
+        assertDiagram(flat, want.pairs, `${c.name} xPersistence Z/${p}`);
+        assertPairOrder(flat, `${c.name} xPersistence Z/${p}`);
       }
-      assert.equal(g.complexHandleCount(), before, `${c.name}: handle freed`);
-      for (const p of INVALID_FIELDS.slice(0, 2)) {
-        const h2 = g[fam.handle](...args);
-        try {
-          assert.equal(attempt(() => h2.persistence(p)).error ?? null, rec.handle[`invalidField_${p}`], `${c.name} Handle field ${p}`);
-        } finally {
-          h2.dispose();
-        }
-      }
-      assert.equal(g.complexHandleCount(), before);
+      // B6: xPersistence with complex: true.
+      const w = attempt(() => fam.persistence(points, { ...opts, coeff: 2, complex: true }));
+      assert.equal(rec.pipelineWithSimplices.error, undefined, `${c.name}: the recorded Pipeline with simplices has pairs`);
+      assert.equal(w.error, undefined, `${c.name} xPersistence complex: true: ${w.error?.message}`);
+      report.checks++;
+      assert.equal(setDigest(scaled(w.value.complex, factor)), rec.pipelineWithSimplices.complexSet, `${c.name} xPersistence complex`);
+      assertDiagram(triplesOf(w.value, factor), rec.pipelineWithSimplices.pairs, `${c.name} xPersistence complex: true`);
+      // The complex is exactly what the builder returns: for the Čech
+      // complex of points in dimension 1 to 3, the Delaunay–Čech complex's.
+      const same = c.builder === 'cech' && points.d <= 3 ? tda.delaunayCechComplex(points, opts) : complex;
+      assert.deepEqual(w.value.complex, same, `${c.name}: xPersistence's complex is the builder's`);
+      assert.deepEqual(extrasOf(w.value.complex), c.builder === 'cech' ? {} : rec.extras, `${c.name}: xPersistence's extras`);
     });
   }
 
-  test('B8: builder refusals keep their text on every form, and leak no handle', () => {
+  /**
+   * B8: the 0.3 refusal of each recorded refusal. `engine(prefix)`: the
+   * engine's own text, the recording without the 0.2 prefix; a string: the
+   * 0.3 argument check's text.
+   */
+  const engineRefusal = (prefix) => ({ prefix });
+  const REFUSALS = {
+    kfold_coplanar: engineRefusal('k-fold cover complex computation failed: '),
+    kfold_duplicate_point: engineRefusal('k-fold cover complex computation failed: '),
+    kfold_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
+    kfold_too_few_points: 'points must hold at least k + 3 points (k = 2), got 4',
+    kfold_bad_k: 'k must be an integer from 1 to 2147483647, got 0',
+    ellipsoid_rips_bad_dimension: 'points.d must be 2 or 3, got 4',
+    ellipsoid_rips_bad_k: 'neighbors must be an integer from 2 to 2147483647, got 1',
+    ellipsoid_rips_bad_ratio: "axes must be a finite ratio >= 1 or 'pca', got 0.5",
+    ellipsoid_cech_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
+    ellipsoid_cech_bad_cutoff: 'maxRadius must be positive, got -0.5',
+    wing_odd_length: 'points.coords must hold a positive whole number of points of 2 coordinates, got length 3',
+    wing_bad_q: 'q must lie in [0, 1], got 2',
+    wing_bad_normals_length: 'normals must have two coordinates per point (16), got length 3',
+    wing_bad_max_eps: 'maxEpsilon must be positive, got -1',
+    box_bad_dimension: 'points.d must be 2 or 3, got 4',
+    box_bad_step: 'stepSize must be positive, got 0',
+    box_bad_alpha: 'growth must lie in [0, 1], got 1.5',
+    box_tiny_step: engineRefusal('Box filtration computation failed: '),
+    cech_one_point: 'points must hold at least 2 points, got 1',
+    cech_bad_radius: 'maxRadius must be positive, got 0',
+    cech_4d_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
+    witness_zero_landmarks: 'landmarks must be an integer from 1 to 2147483647, got 0',
+    witness_negative_alpha: 'maxSquaredRelaxation must be non-negative, got -1',
+    witness_negative_dim: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1',
+    witness_nan: 'points.coords[2] must be finite, got NaN',
+  };
+
+  test('B8: builder refusals: the engine keeps its text, the argument checks name the parameter, on xComplex and xPersistence', () => {
+    assert.deepEqual(Object.keys(REFUSALS), builderErrorCases().map((e) => e.name));
     for (const e of builderErrorCases()) {
       const fam = FAMILIES[e.builder];
-      const args = padded(fam, e.args);
+      const [points, opts] = fam.args(e.args);
       const rec = oracle.builderErrors[e.name];
-      const before = fam.handle ? g.complexHandleCount() : 0;
-      assert.equal(attempt(() => g[fam.flat](...args)).error ?? null, rec.flat, `${e.name} complex`);
-      if (fam.pipeline) assert.equal(attempt(() => g[fam.pipeline](...args, 2, {})).error ?? null, rec.pipeline, `${e.name} Pipeline`);
-      if (fam.handle) {
-        assert.equal(attempt(() => { const h = g[fam.handle](...args); h.dispose(); }).error ?? null, rec.handle, `${e.name} Handle`);
-        assert.equal(g.complexHandleCount(), before, `${e.name}: no handle leaked`);
-      }
+      assert.ok(typeof rec.flat === 'string', `${e.name}: refused in the recording`);
+      if (fam.persistence) assert.equal(rec.pipeline, rec.flat, `${e.name}: the recorded Pipeline refusal is the complex's`);
+      const want = REFUSALS[e.name];
+      const message = typeof want === 'string' ? want : engineText(rec.flat, want.prefix);
+      assert.throws(() => fam.complex(points, opts), { name: 'RangeError', message }, `${e.name} complex`);
+      if (fam.persistence) assert.throws(() => fam.persistence(points, { ...opts, coeff: 2 }), { name: 'RangeError', message }, `${e.name} xPersistence`);
       report.checks++;
     }
   });
 
-  test('B8: invalid fields on every Pipeline keep their text', () => {
+  test('B8: fields on every xPersistence: the 0.3 range (46349 and 2147483647 accepted, 2147483659 and non-primes refused)', () => {
     const small = {
       kfold: [[0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1], 1, undefined, 3],
       ellipsoidRips: [[0, 0, 1, 0, 0, 1, 1, 1], 2, 3, 2, 2, undefined],
@@ -516,9 +672,16 @@ describe('builders without the simplex tree (B1-B9)', () => {
     };
     for (const [name, a] of Object.entries(small)) {
       const fam = FAMILIES[name];
-      const args = padded(fam, a);
-      for (const p of INVALID_FIELDS) {
-        assert.equal(attempt(() => g[fam.pipeline](...args, p, {})).error ?? null, oracle.builderInvalidFields[name][String(p)], `${name} field ${p}`);
+      const [points, opts] = fam.args(a);
+      for (const p of [...INVALID_FIELDS, 2147483659, P_MAX]) {
+        assert.ok(p === P_MAX || p === 2147483659 || typeof oracle.builderInvalidFields[name][String(p)] === 'string', `${name} field ${p}: refused in the recording`);
+        if (p === 46349 || p === P_MAX) {
+          const D = fam.persistence(points, { ...opts, coeff: p });
+          assert.equal(D.coeff, p, `${name} field ${p} accepted`);
+          assert.deepEqual(triplesOf(D), triplesOf(fam.persistence(points, { ...opts, coeff: 3 })), `${name} field ${p}: the diagram over Z/3 (no torsion)`);
+        } else {
+          assert.throws(() => fam.persistence(points, { ...opts, coeff: p }), { name: 'RangeError', message: `coeff must be a prime from 2 to 2147483647, got ${p}` }, `${name} field ${p}`);
+        }
         report.checks++;
       }
     }
@@ -528,33 +691,97 @@ describe('builders without the simplex tree (B1-B9)', () => {
 // ---------------------------------------------------------------------------
 // R1-R4: explicit complexes (the dimension-0 pass and the pair order)
 // ---------------------------------------------------------------------------
+
+/** Betti numbers read off a diagram against a recorded 0.2 array: the same entries, then zeros (one entry per dimension of the diagram). */
+function assertBetti(got, recorded, what) {
+  assert.ok(Array.isArray(recorded), `${what}: the recording holds numbers (${JSON.stringify(recorded)})`);
+  assert.ok(got.length >= recorded.length, `${what}: ${got.length} entries, recorded ${recorded.length}`);
+  assert.deepEqual(got.slice(0, recorded.length), recorded, what);
+  assert.ok(got.slice(recorded.length).every((b) => b === 0), `${what}: entries past the recorded ones are 0, got ${JSON.stringify(got)}`);
+}
+
+/**
+ * Betti numbers and curves of a case at the BETTI_VALUES positions `at`
+ * against the recording (the curves restricted to those positions).
+ */
+function assertBettiAt(c, rec, at) {
+  const flat = tda.flatten(c.simplices);
+  for (const p of [2, 3]) {
+    const D = tda.persistence(flat, { coeff: p });
+    for (const i of at) assertBetti(Array.from(tda.bettiNumbers(D, BETTI_VALUES[i])), rec.betti[p][i], `${c.name} Betti Z/${p} at ${BETTI_VALUES[i]}`);
+    const curves = tda.bettiCurve(D, BETTI_VALUES).map((u) => at.map((i) => u[i]));
+    const want = rec.curve[p];
+    assert.ok(Array.isArray(want) && curves.length >= want.length, `${c.name} curve Z/${p}: ${curves.length} curves, recorded ${want.length}`);
+    assert.deepEqual(curves.slice(0, want.length), want.map((u) => at.map((i) => u[i])), `${c.name} curve Z/${p}`);
+    assert.ok(curves.slice(want.length).every((u) => u.every((b) => b === 0)), `${c.name} curve Z/${p}: curves past the recorded ones are 0`);
+    report.checks += 2;
+  }
+}
+const AT_PLUS_INFINITY = BETTI_VALUES.flatMap((t, i) => (t === Infinity ? [i] : []));
+const BELOW_PLUS_INFINITY = BETTI_VALUES.flatMap((t, i) => (t === Infinity ? [] : [i]));
+
+/** Whether persistence() of the case gives a class born at +Infinity (a vertex valued +Infinity). */
+const bornAtInfinity = (c) => tda.persistence(tda.flatten(c.simplices)).pairs.some((p) => p.some((x, i) => i % 2 === 0 && x === Infinity));
+
 describe('explicit complexes: dimension 0 by the elder rule (R1-R4)', () => {
   for (const c of explicitComplexCases()) {
-    test(`${c.name}: persistence, Betti numbers and Betti curves reproduce the recording`, () => {
+    test(`${c.name}: persistence reproduces the recording`, () => {
       const rec = oracle.explicit[c.name];
-      const flat = flatten(c.simplices);
-      for (const p of c.fields) {
-        const pairs = assertDiagramOrError(() => g.computePersistence(flat, p), rec.persistence[p], `${c.name} Z/${p}`,
-          { signedZeroInput: bothZeros(c.simplices.map((s) => s.filtration)) });
+      const flat = tda.flatten(c.simplices);
+      for (const p of fieldsOf(c.name, c.fields, rec.persistence)) {
+        const pairs = assertDiagramOrError(() => tda.persistence(flat, { coeff: p }), rec.persistence[recordedField(p)], `${c.name} Z/${p}`,
+          { signedZeroInput: bothZeros(c.simplices.map((s) => s.filtration)), coeff: p });
         if (pairs) assertPairOrder(pairs, `${c.name} Z/${p}`);
       }
-      for (const p of [2, 3]) {
-        const betti = BETTI_VALUES.map((t) => {
-          const r = attempt(() => Array.from(g.computeBettiNumbers(flat, t, p)));
-          return r.error !== undefined ? { error: r.error } : r.value;
-        });
-        assert.deepEqual(betti, rec.betti[p], `${c.name} Betti Z/${p}`);
-        const r = attempt(() => g.computeBettiCurve(flat, BETTI_VALUES, p).map((u) => Array.from(u)));
-        assert.deepEqual(r.error !== undefined ? { error: r.error } : r.value, rec.curve[p], `${c.name} curve Z/${p}`);
-        report.checks += 2;
-      }
+    });
+    // R4 at every recorded value below +Infinity; +Infinity in the test after
+    // these. persistence() gives the pair (+Infinity, +Infinity) for a vertex
+    // valued +Infinity (infinite_values_components), a pair bettiNumbers and
+    // bettiCurve read like any other.
+    test(`${c.name}: Betti numbers and Betti curves reproduce the recording`, () => {
+      assertBettiAt(c, oracle.explicit[c.name], BELOW_PLUS_INFINITY);
     });
   }
+  // The recorded 0.2 Betti numbers at t = +Infinity are the ranks of the
+  // homology of the whole complex: the essential classes, which bettiNumbers
+  // and bettiCurve count at every t >= birth, t = +Infinity included
+  // (ten_components_tied_vertices: [4, 0]).
+  test('R4 at t = +Infinity: the Betti numbers and curves count the essential classes', () => {
+    for (const c of explicitComplexCases()) assertBettiAt(c, oracle.explicit[c.name], AT_PLUS_INFINITY);
+  });
 });
 
 // ---------------------------------------------------------------------------
-// X1-X4: raw exports
+// X1, X2, X4: the raw export getPersistentPairs
 // ---------------------------------------------------------------------------
+
+/** An embind VectorSimplexData of `{ vertices, filtration }[]` (the raw export's input). */
+function vectorSimplexData(simplices) {
+  const m = engine();
+  const out = new m.VectorSimplexData();
+  try {
+    for (const s of simplices) {
+      const data = new m.SimplexData();
+      try {
+        const vertices = new m.VectorInt();
+        try {
+          for (const v of s.vertices) vertices.push_back(v);
+          data.vertices = vertices;
+        } finally {
+          vertices.delete();
+        }
+        data.filtration = s.filtration;
+        out.push_back(data);
+      } finally {
+        data.delete();
+      }
+    }
+    return out;
+  } catch (error) {
+    out.delete();
+    throw error;
+  }
+}
 
 function simplexPairsOf(vector) {
   const out = [];
@@ -569,73 +796,48 @@ function simplexPairsOf(vector) {
   } finally { vector.delete(); }
   return out;
 }
-function intVector(v) {
-  try { return Array.from({ length: v.size() }, (_, i) => v.get(i)); } finally { v.delete(); }
-}
 const pairKey = (p) => `${p.dimension}|${p.birth_simplex.join(',')}|${p.death_simplex.join(',')}|${p.birth}|${p.death}`;
 
-describe('raw exports by the reducer (X1-X4)', () => {
+describe('the raw export getPersistentPairs by the reducer (X1, X2, X4)', () => {
   for (const c of rawListCases()) {
-    test(`${c.name}: getPersistentPairs and persistent Betti numbers`, () => {
+    test(`${c.name}: getPersistentPairs`, () => {
       const rec = oracle.raw[c.name];
-      let vec;
-      try {
-        vec = g.buildVectorSimplexData(c.simplices);
-      } catch (error) {
-        assert.equal(String(error.message ?? error), rec.buildError);
-        return;
-      }
+      assert.equal(rec.buildError, undefined, 'every recorded raw list was built');
+      const vec = vectorSimplexData(c.simplices);
       try {
         // The complex as insert_simplex_and_subfaces read the list.
         const closed = closeLikeGudhi(c.simplices);
-        for (const p of c.fields) {
-          const r = attempt(() => simplexPairsOf(module.getPersistentPairs(vec, p)));
-          if (rec.pairs[p]?.error !== undefined) {
-            assert.equal(r.error, rec.pairs[p].error, `${c.name} Z/${p} refusal`);
-            continue;
-          }
-          assert.equal(r.error, undefined, `${c.name} Z/${p}: ${r.error}`);
+        for (const p of fieldsOf(c.name, c.fields, rec.diagram)) {
+          const q = recordedField(p);
+          assert.equal(rec.pairs[q]?.error, undefined, `${c.name} Z/${q}: the recording has pairs`);
+          const r = attempt(() => simplexPairsOf(engine().getPersistentPairs(vec, p)));
+          assert.equal(r.error, undefined, `${c.name} Z/${p}: ${r.error?.message}`);
           const got = r.value;
           // X1: the diagram is the recorded one, every bit.
           const flat = new Float64Array(3 * got.length);
-          got.forEach((q, i) => { flat[3 * i] = q.dimension; flat[3 * i + 1] = q.birthTime; flat[3 * i + 2] = q.deathTime; });
-          assertDiagram(flat, rec.diagram[p], `${c.name} getPersistentPairs Z/${p}`,
+          got.forEach((s, i) => { flat[3 * i] = s.dimension; flat[3 * i + 1] = s.birthTime; flat[3 * i + 2] = s.deathTime; });
+          assertDiagram(flat, rec.diagram[q], `${c.name} getPersistentPairs Z/${p}`,
             { signedZeroInput: bothZeros(c.simplices.map((s) => s.filtration)) });
-          // X2: the pairing is THE pairing of the documented index filtration.
-          const want = referencePairing(closed, p).map((q) => `${q.dimension}|${q.birth.join(',')}|${q.death.join(',')}`).sort();
-          const have = got.map((q) => `${q.dimension}|${q.birth_simplex.join(',')}|${q.death_simplex.join(',')}`).sort();
+          // X2: the pairing is THE pairing of the documented index filtration
+          // (the reference reduction is exact in doubles up to Z/46337).
+          const want = referencePairing(closed, q).map((s) => `${s.dimension}|${s.birth.join(',')}|${s.death.join(',')}`).sort();
+          const have = got.map((s) => `${s.dimension}|${s.birth_simplex.join(',')}|${s.death_simplex.join(',')}`).sort();
           assert.deepEqual(have, want, `${c.name} Z/${p}: simplex pairs`);
-          for (const q of got) {
-            assert.equal(q.birth_simplex.length, q.dimension + 1);
-            if (q.deathTime === Infinity) assert.deepEqual(q.death_simplex, []);
-            else { assert.equal(q.death_simplex.length, q.dimension + 2); assert.ok(q.deathTime > q.birthTime); }
+          for (const s of got) {
+            assert.equal(s.birth_simplex.length, s.dimension + 1);
+            if (s.deathTime === Infinity) assert.deepEqual(s.death_simplex, []);
+            else { assert.equal(s.death_simplex.length, s.dimension + 2); assert.ok(s.deathTime > s.birthTime); }
           }
           for (let i = 1; i < got.length; i++) assert.ok(got[i - 1].dimension <= got[i].dimension, `${c.name}: grouped by dimension`);
           report.checks += 2;
           // How often the pairing is also the recorded GUDHI pairing (ties may differ).
-          if (Array.isArray(rec.pairs[p])) {
+          if (Array.isArray(rec.pairs[q]) && p === q) {
             report.rawPairings.cases++;
-            const gudhi = rec.pairs[p].map(pairKey).sort();
+            const gudhi = rec.pairs[q].map(pairKey).sort();
             const ours = got.map(pairKey).sort();
             if (JSON.stringify(gudhi) === JSON.stringify(ours)) report.rawPairings.sameAsGudhi++;
             else report.rawPairings.differ.push(`${c.name} Z/${p}`);
           }
-        }
-        // X3: persistent Betti numbers.
-        for (const p of [2, 3]) {
-          const betti = PERSISTENT_BETTI_WINDOWS.map(([b, d]) => {
-            const r = attempt(() => intVector(module.computePersistentBettiNumbers(vec, b, d, p)));
-            return r.error !== undefined ? { error: r.error } : r.value;
-          });
-          assert.deepEqual(betti, rec.persistentBetti[p], `${c.name} persistent Betti Z/${p}`);
-          const one = PERSISTENT_BETTI_WINDOWS.map(([b, d]) =>
-            [-1, 0, 1, 2, 3, 7].map((dim) => {
-              const r = attempt(() => module.computePersistentBettiNumber(vec, dim, b, d, p));
-              return r.error !== undefined ? { error: r.error } : r.value;
-            })
-          );
-          assert.deepEqual(one, rec.persistentBettiNumber[p], `${c.name} persistent Betti number Z/${p}`);
-          report.checks += 2;
         }
       } finally {
         vec.delete();
@@ -644,17 +846,24 @@ describe('raw exports by the reducer (X1-X4)', () => {
   }
 
   test('X4: empty input and invalid fields', () => {
-    const vec = g.buildVectorSimplexData([]);
+    const vec = vectorSimplexData([]);
     try {
-      assert.deepEqual(attempt(() => simplexPairsOf(module.getPersistentPairs(vec, 2))).value, oracle.rawErrors.emptyPairs.value);
-      assert.deepEqual(attempt(() => intVector(module.computePersistentBettiNumbers(vec, 0, 1, 2))).value, oracle.rawErrors.emptyBetti.value);
+      assert.deepEqual(attempt(() => simplexPairsOf(engine().getPersistentPairs(vec, 2))).value, oracle.rawErrors.emptyPairs.value);
     } finally { vec.delete(); }
-    const tri = g.buildVectorSimplexData([{ vertices: [0, 1, 2], filtration: 1 }]);
+    const tri = vectorSimplexData([{ vertices: [0, 1, 2], filtration: 1 }]);
     try {
-      for (const p of [4, 1, 0, -3, 46349]) {
-        assert.equal(attempt(() => simplexPairsOf(module.getPersistentPairs(tri, p))).error ?? null, oracle.rawErrors[`pairs_field_${p}`], `pairs field ${p}`);
-        assert.equal(attempt(() => intVector(module.computePersistentBettiNumbers(tri, 0, 1, p))).error ?? null, oracle.rawErrors[`betti_field_${p}`], `Betti field ${p}`);
-        report.checks += 2;
+      for (const p of [4, 1, 0, -3]) {
+        assert.equal(typeof oracle.rawErrors[`pairs_field_${p}`], 'string', `field ${p}: refused in the recording`);
+        assert.deepEqual(attempt(() => simplexPairsOf(engine().getPersistentPairs(tri, p))).error,
+          { name: 'C++', message: `coefficient field must be a prime, got ${p}` }, `pairs field ${p}`);
+        report.checks++;
+      }
+      // Refused by the 0.2 build (its maximum was 46337), accepted now.
+      for (const p of [46349, P_MAX]) {
+        const got = attempt(() => simplexPairsOf(engine().getPersistentPairs(tri, p)));
+        assert.equal(got.error, undefined, `pairs field ${p}: ${got.error?.message}`);
+        assert.deepEqual(got.value.map((s) => [s.dimension, s.birthTime, s.deathTime]), [[0, 1, Infinity]], `pairs field ${p}`);
+        report.checks++;
       }
     } finally { tri.delete(); }
   });
@@ -663,58 +872,94 @@ describe('raw exports by the reducer (X1-X4)', () => {
 // ---------------------------------------------------------------------------
 // C1-C3: cubical persistence of any dimension
 // ---------------------------------------------------------------------------
+
+/** The 0.2 (dims fastest axis first, data) as a 0.3 image (shape in NumPy's order). */
+const image = (dims, data) => ({ values: Float64Array.from(data), shape: [...dims].reverse() });
+
 describe('cubical persistence of any dimension (C1-C3)', () => {
   for (const c of cubicalCases()) {
     test(`${c.name} (${c.dims.join('x')}): the recorded multiset, every field`, () => {
       const rec = oracle.cubical[c.name];
-      for (const p of c.fields) {
-        const pairs = assertDiagramOrError(() => g.computeCubicalPersistence(c.dims, c.data, p), rec.fields[p], `${c.name} Z/${p}`,
-          { signedZeroInput: bothZeros(c.data) });
-        if (pairs) {
-          const typed = g.computeCubicalPersistence(c.dims, Float64Array.from(c.data), p);
-          assert.deepEqual(Array.from(typed), Array.from(pairs), `${c.name}: typed input`);
-        }
+      for (const p of fieldsOf(c.name, c.fields, rec.fields)) {
+        const pairs = assertDiagramOrError(() => tda.cubicalPersistence(image(c.dims, c.data), { coeff: p }), rec.fields[recordedField(p)], `${c.name} Z/${p}`,
+          { signedZeroInput: bothZeros(c.data), coeff: p });
+        if (pairs) assert.equal(tda.cubicalPersistence(image(c.dims, c.data), { coeff: p }).pairs.length, c.dims.length + 1, `${c.name}: H0 to H${c.dims.length}`);
       }
     });
   }
-  test('C3: refusals keep their text', () => {
+  const CUBICAL_REFUSALS = {
+    empty_dims: 'image.shape must have from 1 to 16 axes, got 0',
+    zero_extent_4d: 'image.shape[2] must be an integer from 1 to 4294967295, got 0',
+    size_mismatch_1d: 'image.values must have one value per cell of the shape (5), got length 3',
+    size_mismatch_4d: 'image.values must have one value per cell of the shape (16), got length 15',
+    nan_1d: 'image.values[1] must be finite, got NaN',
+    nan_4d: 'image.values[15] must be finite, got NaN',
+    fractional_extent: 'image.shape[1] must be an integer from 1 to 4294967295, got 2.5',
+  };
+  test('C3: refusals name the parameter', () => {
+    assert.deepEqual(Object.keys(CUBICAL_REFUSALS), cubicalErrorCases().map((e) => e.name));
     for (const e of cubicalErrorCases()) {
-      assert.equal(attempt(() => g.computeCubicalPersistence(e.dims, e.data, 2)).error ?? null, oracle.cubicalErrors[e.name], e.name);
+      assert.equal(typeof oracle.cubicalErrors[e.name], 'string', `${e.name}: refused in the recording`);
+      assert.throws(() => tda.cubicalPersistence(image(e.dims, e.data), { coeff: 2 }), { name: 'RangeError', message: CUBICAL_REFUSALS[e.name] }, e.name);
       report.checks++;
     }
-    for (const p of INVALID_FIELDS) {
-      assert.equal(attempt(() => g.computeCubicalPersistence([5], [1, 0, 2, 0, 1], p)).error ?? null, oracle.cubicalErrors[`field_${p}_1d`], `1D field ${p}`);
-      assert.equal(attempt(() => g.computeCubicalPersistence([2, 2, 2, 2], new Array(16).fill(0).map((_, i) => i % 3), p)).error ?? null, oracle.cubicalErrors[`field_${p}_4d`], `4D field ${p}`);
-      report.checks += 2;
+    const line = image([5], [1, 0, 2, 0, 1]);
+    const hyper = image([2, 2, 2, 2], new Array(16).fill(0).map((_, i) => i % 3));
+    for (const p of [...INVALID_FIELDS, 2147483659, P_MAX]) {
+      for (const [name, grid] of [['1d', line], ['4d', hyper]]) {
+        if (p === 46349 || p === P_MAX) {
+          // Refused by the 0.2 build, accepted now: the diagram over Z/3 (cubical grids of these sizes have no torsion).
+          assert.deepEqual(triplesOf(tda.cubicalPersistence(grid, { coeff: p })), triplesOf(tda.cubicalPersistence(grid, { coeff: 3 })), `${name} field ${p}`);
+        } else {
+          if (p !== 2147483659) assert.equal(typeof oracle.cubicalErrors[`field_${p}_${name}`], 'string', `${name} field ${p}: refused in the recording`);
+          assert.throws(() => tda.cubicalPersistence(grid, { coeff: p }), { name: 'RangeError', message: `coeff must be a prime from 2 to 2147483647, got ${p}` }, `${name} field ${p}`);
+        }
+        report.checks++;
+      }
     }
   });
 });
 
 // ---------------------------------------------------------------------------
-// Z1-Z4: zigzag, one method each
+// Z1-Z5: zigzag, one function
 // ---------------------------------------------------------------------------
-const indexForm = (bars) => bars.map((b) => [b.dimension, b.birth_index, b.death_index]).sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2]);
-const valueForm = (bars) =>
-  bars.map((b) => [b.dimension, b.birth_value, b.death_value])
-    .sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2])
-    .map(([d, b, e]) => [d, bitsOf(b), bitsOf(e)]);
+
+/** The 0.2 operations ({ op_type, cell_id, boundary, dimension, filtration }) as 0.3 ones, with or without their values. */
+function opsOf(ops, withValues) {
+  return ops.map((o) => {
+    const value = withValues ? o.filtration : undefined;
+    if (o.op_type === 0) return tda.insertOp(o.cell_id, o.boundary, o.dimension, value);
+    if (o.op_type === 1) return tda.removeOp(o.cell_id, value);
+    // Neither an insertion nor a removal (the 0.2 op_type 2).
+    return withValues ? { type: 'replace', cell: o.cell_id, value } : { type: 'replace', cell: o.cell_id };
+  });
+}
+/** Per-dimension bars as the recorded sorted [dimension, birth, death] lists (index form: -1 for a bar alive at the end). */
+const indexForm = (indexPairs) => indexPairs.flatMap((p, k) => {
+  const out = [];
+  for (let i = 0; i < p.length; i += 2) out.push([k, p[i], p[i + 1] === Infinity ? -1 : p[i + 1]]);
+  return out;
+}).sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2]);
+const valueForm = (pairs) => pairs.flatMap((p, k) => {
+  const out = [];
+  for (let i = 0; i < p.length; i += 2) out.push([k, p[i], p[i + 1]]);
+  return out;
+}).sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2]).map(([d, b, e]) => [d, bitsOf(b), bitsOf(e)]);
 const listOrDigest = (list) => (list.length <= 60 ? list : { count: list.length, digest: sha(JSON.stringify(list)) });
 
-describe('zigzag persistence, one method each (Z1-Z4)', () => {
-  test('Z4: the *Fast twins are folded into computeZigzagPersistence and computeFilteredZigzagPersistence', () => {
-    assert.equal(typeof g.computeZigzagPersistence, 'function');
-    assert.equal(typeof g.computeFilteredZigzagPersistence, 'function');
-    assert.equal(g.computeZigzagPersistenceFast, undefined);
-    assert.equal(g.computeFilteredZigzagPersistenceFast, undefined);
+describe('zigzag persistence, one function (Z1-Z5)', () => {
+  test('Z4: one zigzag function is exported', () => {
+    assert.deepEqual(Object.keys(tda).filter((k) => /zigzag/i.test(k)), ['zigzagPersistence']);
   });
   for (const c of zigzagCases()) {
     test(`${c.name}: the recorded barcodes`, () => {
       const rec = oracle.zigzag[c.name];
-      const idx = g.computeZigzagPersistence(c.ops);
-      const fil = g.computeFilteredZigzagPersistence(c.ops);
-      assert.deepEqual(listOrDigest(indexForm(idx.bars)), rec.index, `${c.name} index barcode`);
-      assert.deepEqual(listOrDigest(valueForm(fil.bars)), rec.filtered, `${c.name} filtered barcode`);
-      assert.deepEqual([idx.numOperations, fil.numOperations], rec.numOperationsReported);
+      const idx = tda.zigzagPersistence(opsOf(c.ops, false));
+      const fil = tda.zigzagPersistence(opsOf(c.ops, true));
+      assert.equal(idx.pairs, undefined, `${c.name}: no value pairs without values`);
+      assert.deepEqual(listOrDigest(indexForm(idx.indexPairs)), rec.index, `${c.name} index barcode`);
+      assert.deepEqual(fil.indexPairs, idx.indexPairs, `${c.name}: the index barcode does not depend on the values`);
+      assert.deepEqual(listOrDigest(valueForm(fil.pairs)), rec.filtered, `${c.name} value barcode`);
       report.checks += 3;
     });
   }
@@ -722,31 +967,45 @@ describe('zigzag persistence, one method each (Z1-Z4)', () => {
     const ins = (cell, boundary, dimension, filtration = 0) => ({ op_type: 0, cell_id: cell, boundary, dimension, filtration });
     const rem = (cell, filtration = 0) => ({ op_type: 1, cell_id: cell, boundary: [], dimension: 0, filtration });
     const refused = [
-      [[ins(0, [], 0), ins(1, [], 0), rem(1), ins(2, [0, 1], 1)], /operation 3 inserts cell 2 with the face 1, which is not in the complex/],
-      [[ins(0, [], 0), ins(0, [], 0)], /operation 1 inserts cell 0, which is already in the complex/],
-      [[ins(0, [], 0), ins(1, [], 0), ins(2, [0, 1], 1), rem(0)], /operation 3 removes cell 0 while its coface 2 is still in the complex/],
-      [[ins(0, [], 0), ins(1, [], 0), ins(2, [0, 1], 2)], /cell 2 of dimension 2 with the face 0 of dimension 0/],
+      [[ins(0, [], 0), ins(1, [], 0), rem(1), ins(2, [0, 1], 1)], 'zigzag: operation 3 inserts cell 2 with the face 1, which is not in the complex'],
+      [[ins(0, [], 0), ins(0, [], 0)], 'zigzag: operation 1 inserts cell 0, which is already in the complex'],
+      [[ins(0, [], 0), ins(1, [], 0), ins(2, [0, 1], 1), rem(0)], 'zigzag: operation 3 removes cell 0 while its coface 2 is still in the complex'],
+      [[ins(0, [], 0), ins(1, [], 0), ins(2, [0, 1], 2)], 'zigzag: operation 2 inserts cell 2 of dimension 2 with the face 0 of dimension 0'],
     ];
     for (const [ops, message] of refused) {
-      assert.throws(() => g.computeZigzagPersistence(ops), message);
-      assert.throws(() => g.computeFilteredZigzagPersistence(ops), message);
+      assert.throws(() => tda.zigzagPersistence(opsOf(ops, false)), { name: 'RangeError', message });
+      assert.throws(() => tda.zigzagPersistence(opsOf(ops, true)), { name: 'RangeError', message });
       report.checks += 2;
     }
     const wiggle = [ins(0, [], 0, 0), ins(1, [], 0, 2), ins(2, [0, 1], 1, 1)];
-    assert.throws(() => g.computeFilteredZigzagPersistence(wiggle), /filtration values must be monotone/);
-    assert.ok(g.computeZigzagPersistence(wiggle).bars.length > 0, 'the index form ignores the values');
-    assert.throws(() => g.computeFilteredZigzagPersistence([ins(0, [], 0, NaN)]), /NaN filtration value/);
+    assert.throws(() => tda.zigzagPersistence(opsOf(wiggle, true)), {
+      name: 'RangeError',
+      message: 'zigzag: filtration values must be monotone (all non-decreasing or all non-increasing); operation 2 goes from 2.000000 to 1.000000 after the values went the other way',
+    });
+    assert.ok(tda.zigzagPersistence(opsOf(wiggle, false)).indexPairs[0].length > 0, 'the index form ignores the values');
+    assert.throws(() => tda.zigzagPersistence(opsOf([ins(0, [], 0, NaN)], true)), { name: 'RangeError', message: 'zigzag: operation 0 has a NaN filtration value' });
     const down = [ins(0, [], 0, 3), ins(1, [], 0, 2), ins(2, [0, 1], 1, 1)];
-    assert.deepEqual(g.computeFilteredZigzagPersistence(down).bars.map((b) => [b.dimension, b.birth_value, b.death_value]).sort(),
-      [[0, 1, 2], [0, 3, Infinity]].sort(), 'non-increasing values: endpoints swapped');
+    assert.deepEqual(valueForm(tda.zigzagPersistence(opsOf(down, true)).pairs).map(([d, b, e]) => [d, b, e]),
+      valueForm([Float64Array.of(1, 2, 3, Infinity)]), 'non-increasing values: endpoints swapped');
     report.checks += 4;
   });
 
-  test('Z3: refusals keep their text', () => {
+  const ZIGZAG_REFUSALS = {
+    empty: 'ops must hold at least one operation',
+    bad_op_type: 'ops[0].type must be "insert" or "remove", got "replace"',
+    unknown_face: 'zigzag: operation 1 inserts the edge 1 with 1 face; an edge has two vertices',
+    remove_unknown: 'zigzag: operation 1 removes cell 3, which is not in the complex',
+    negative_dimension: 'ops[0].dim must be an integer from 0 to 2147483647, got -1',
+    fractional_cell_id: 'ops[0].cell must be an integer from -2147483648 to 2147483647, got 0.5',
+  };
+  test('Z3: refusals, with and without values', () => {
+    assert.deepEqual(Object.keys(ZIGZAG_REFUSALS), zigzagErrorCases().map((e) => e.name));
     for (const e of zigzagErrorCases()) {
       const rec = oracle.zigzagErrors[e.name];
-      assert.equal(attempt(() => g.computeZigzagPersistence(e.ops)).error ?? null, rec.index, `${e.name} index`);
-      assert.equal(attempt(() => g.computeFilteredZigzagPersistence(e.ops)).error ?? null, rec.filtered, `${e.name} filtered`);
+      assert.ok(typeof rec.index === 'string' && typeof rec.filtered === 'string', `${e.name}: refused in the recording`);
+      const want = { name: 'RangeError', message: ZIGZAG_REFUSALS[e.name] };
+      assert.throws(() => tda.zigzagPersistence(opsOf(e.ops, false)), want, `${e.name} index`);
+      assert.throws(() => tda.zigzagPersistence(opsOf(e.ops, true)), want, `${e.name} values`);
       report.checks += 2;
     }
   });
@@ -757,7 +1016,8 @@ describe('zigzag persistence, one method each (Z1-Z4)', () => {
 // ---------------------------------------------------------------------------
 describe('Rips representatives stay valid (P1)', () => {
   for (const c of representativeCases()) {
-    test(`${c.name}: pairs = computeRipsPersistence, every ${c.kind === 'cycles' ? 'cycle has zero boundary' : 'cocycle is supported in its bar'}`, () => {
+    const fields = [...c.fields, P_MAX];
+    test(`${c.name}: pairs = ripsPersistence's, every ${c.kind === 'cycles' ? 'cycle has zero boundary' : 'cocycle is supported in its bar'}, Z/${fields.join(', Z/')}`, () => {
       const dist = (a, b) => {
         let s = 0;
         for (let d = 0; d < c.dim; d++) { const t = c.points[a * c.dim + d] - c.points[b * c.dim + d]; s += t * t; }
@@ -768,25 +1028,31 @@ describe('Rips representatives stay valid (P1)', () => {
         for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) m = Math.max(m, dist(ids[i], ids[j]));
         return m;
       };
-      for (const p of c.fields) {
-        const r = g.computeRipsPersistenceWithRepresentatives(c.points, c.dim, c.maxDim, c.threshold, p, { kind: c.kind });
-        const plain = g.computeRipsPersistence(c.points, c.dim, c.maxDim, c.threshold, p);
-        assert.equal(diagramSummary(r.pairs).multiset, diagramSummary(plain).multiset, `${c.name} Z/${p}: pairs`);
-        const reps = materialize(r);
+      const points = pc(c.points, c.dim);
+      for (const p of fields) {
+        const r = tda.ripsPersistence(points, { maxDim: c.maxDim, maxEdgeLength: c.threshold, coeff: p, representatives: { kind: c.kind } });
+        const plain = tda.ripsPersistence(points, { maxDim: c.maxDim, maxEdgeLength: c.threshold, coeff: p });
+        assert.equal(diagramSummary(triplesOf(r)).multiset, diagramSummary(triplesOf(plain)).multiset, `${c.name} Z/${p}: pairs`);
+        assert.equal(r.representatives.kind, c.kind);
+        const reps = tda.materialize(r.representatives);
         assert.ok(reps.length > 0, `${c.name}: some representatives`);
+        const P = BigInt(p);
         for (const rep of reps) {
-          assert.ok(rep.simplices.every((ids) => ids.length === rep.dimension + 1), `${c.name}: simplex sizes`);
+          assert.equal(rep.birth, r.pairs[rep.dim][2 * rep.pairIndex], `${c.name} Z/${p}: the representative's birth is its pair's`);
+          assert.equal(rep.death, r.pairs[rep.dim][2 * rep.pairIndex + 1], `${c.name} Z/${p}: the representative's death is its pair's`);
+          assert.ok(rep.simplices.every((ids) => ids.length === rep.dim + 1), `${c.name}: simplex sizes`);
           if (c.kind === 'cycles') {
+            // The boundary over Z/p, in BigInt (products reach 2^62 at p = 2147483647).
             const bd = new Map();
             rep.simplices.forEach((ids, i) => {
               if (ids.length < 2) return;
-              const coef = ((rep.coefficients[i] % p) + p) % p;
+              const coef = BigInt(((rep.coefficients[i] % p) + p) % p);
               for (let j = 0; j < ids.length; j++) {
                 const face = ids.filter((_, t) => t !== j).join(',');
-                bd.set(face, ((bd.get(face) ?? 0) + (j % 2 === 0 ? 1 : p - 1) * coef) % p);
+                bd.set(face, ((bd.get(face) ?? 0n) + (j % 2 === 0 ? 1n : P - 1n) * coef) % P);
               }
             });
-            for (const [face, v] of bd) assert.equal(v, 0, `${c.name} Z/${p}: boundary of the [${rep.birth}, ${rep.death}) cycle has ${face}`);
+            for (const [face, v] of bd) assert.equal(v, 0n, `${c.name} Z/${p}: boundary of the [${rep.birth}, ${rep.death}) cycle has ${face}`);
             const top = Math.max(...rep.simplices.map(diameter));
             assert.equal(top, rep.birth, `${c.name}: a cycle of the bar born at ${rep.birth}`);
           } else {

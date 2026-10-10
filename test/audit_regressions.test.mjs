@@ -4,8 +4,11 @@
  * failure into a plausible answer, and a failure must say what it was.
  *
  *  - C++ exceptions used to reach JS as an opaque WebAssembly.Exception, so
- *    every wrapper error read "...computation failed: undefined".
- *  - coeffField / modulus: non-prime (and non-integer) fields.
+ *    every wrapper error read "...computation failed: undefined". Now: the
+ *    engine's own message, as a RangeError for a refused input; and the
+ *    built module carries the helpers that read it (the 0.2 test simulated a
+ *    dist built without them; 0.3 builds the glue and the wrapper together).
+ *  - coeff (0.2 coeffField / modulus): non-prime (and non-integer) fields.
  *  - non-finite input: a missing alpha weight produced all-NaN filtrations; a
  *    NaN coordinate silently became an isolated vertex (or dropped the point).
  *  - k-fold cover on the Explorer's bundled sphere at k >= 4 (oracle: the exact
@@ -20,18 +23,19 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology, flatten, materialize } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
+import { module as engine } from '../dist/load.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const gudhi = new GudhiPersistentCohomology();
-await gudhi.initialize();
+await tda.load();
 
-const tetra = [
-  { x: 0, y: 0, z: 0, weight: 0 },
-  { x: 1, y: 0, z: 0, weight: 0 },
-  { x: 0, y: 1, z: 0, weight: 0 },
-  { x: 0, y: 0, z: 1, weight: 0 },
-];
+const cloud = (flat, d) => ({ coords: Float64Array.from(flat), d });
+const tetra = cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 3);
+const coplanar = (() => {
+  const flat = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) flat.push(i, j, 0);
+  return cloud(flat, 3);
+})();
 
 // ---------------------------------------------------------------------------
 // C++ exception messages
@@ -40,76 +44,75 @@ const tetra = [
 test('a C++ exception reaches the caller with its own message, not "undefined"', () => {
   // Coplanar cloud: the C++ builder throws std::invalid_argument about the
   // affine rank; the wrapper has no pre-check for it.
-  const flat = [];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) flat.push(i, j, 0);
-  assert.throws(
-    () => gudhi.computeKFoldCoverComplex(flat, 1),
-    (e) => /full 3D affine rank/.test(e.message) && !/undefined/.test(e.message)
-  );
-  // A negative weight is refused by the C++ alpha builder.
-  assert.throws(
-    () => gudhi.computeWeightedAlphaComplex([{ ...tetra[0], weight: -0.1 }, ...tetra.slice(1)]),
-    (e) => /Alpha complex computation failed: \S/.test(e.message) && !/undefined/.test(e.message)
-  );
+  assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), {
+    name: 'RangeError',
+    message: 'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
+  });
+  // Weights beyond the range of the power-sphere arithmetic: the C++ alpha
+  // builder throws std::domain_error. (A negative weight, the 0.2 example,
+  // is refused by the TypeScript check now, before the engine.)
+  const six = cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0.3, 0.6, 0.2], 3);
+  assert.throws(() => tda.alphaComplex(six, { weights: [1.7e308, 0, 1.7e308, 0, 1.7e308, 0] }), {
+    name: 'RangeError',
+    message: 'weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order',
+  });
+  assert.throws(() => tda.alphaComplex(tetra, { weights: [-0.1, 0, 0, 0] }), { name: 'RangeError', message: 'weights[0] must be finite and non-negative, got -0.1' });
 });
 
-test('a dist built without the exception helpers says so instead of "undefined"', async () => {
-  const older = new GudhiPersistentCohomology();
-  await older.initialize();
-  // Simulate a binary linked without -s EXPORT_EXCEPTION_HANDLING_HELPERS.
-  older.module.getExceptionMessage = undefined;
-  const flat = [];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) flat.push(i, j, 0);
-  assert.throws(
-    () => older.computeKFoldCoverComplex(flat, 1),
-    (e) => /cannot read its message/.test(e.message) && /EXPORT_EXCEPTION_HANDLING_HELPERS/.test(e.message) && !/undefined/.test(e.message)
-  );
+test('the built module carries the exception helpers the messages are read with', () => {
+  // A module linked without -s EXPORT_EXCEPTION_HANDLING_HELPERS could only
+  // report an opaque WebAssembly.Exception (the 0.2 "undefined" messages).
+  const m = engine();
+  assert.strictEqual(typeof m.getExceptionMessage, 'function');
+  assert.strictEqual(typeof m.decrementExceptionRefcount, 'function');
+  // Without the helper the call still fails, and does not read "undefined".
+  const saved = m.getExceptionMessage;
+  m.getExceptionMessage = undefined;
+  try {
+    assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), (e) => e instanceof Error && e.message.length > 0 && !/undefined/.test(e.message));
+  } finally {
+    m.getExceptionMessage = saved;
+  }
+  assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), { name: 'RangeError', message: /full 3D affine rank/ });
 });
 
 // ---------------------------------------------------------------------------
 // Coefficient fields
 // ---------------------------------------------------------------------------
 
-const edge = flatten([
+const edge = tda.flatten([
   { vertices: [0], filtration: 0 },
   { vertices: [1], filtration: 0 },
   { vertices: [0, 1], filtration: 1 },
 ]);
 
 test('a non-prime or non-integer coefficient field is rejected with the reason', () => {
-  for (const bad of [0, 1, 4, 6, 9, -3, 2.5, 2.9, NaN, Infinity, 46349 /* > 46337 */, '3']) {
-    for (const call of [
-      () => gudhi.computePersistence(edge, bad),
-      () => gudhi.computeBettiNumbers(edge, 1, bad),
-      () => gudhi.computeBettiCurve(edge, [1], bad),
-      () => gudhi.computeCubicalPersistence([2, 2], [0, 1, 1, 2], bad),
-      () => gudhi.computeCubicalPersistence([2, 2, 2], [0, 1, 1, 2, 3, 1, 0, 2], bad),
-    ]) {
-      assert.throws(
-        call,
-        (e) => e.name === 'ValidationError' && /prime integer/.test(e.message) && /coeffField/.test(e.message),
-        `coeffField=${String(bad)} must be rejected`
-      );
+  const three = cloud([0, 0, 1, 0, 0, 1], 2);
+  // Betti numbers are read off a diagram now, so the field reaches them
+  // through persistence() (0.2 computeBettiNumbers / computeBettiCurve took it).
+  const calls = (coeff) => [
+    () => tda.persistence(edge, { coeff }),
+    () => tda.cubicalPersistence({ values: Float64Array.of(0, 1, 1, 2), shape: [2, 2] }, { coeff }),
+    () => tda.cubicalPersistence({ values: Float64Array.of(0, 1, 1, 2, 3, 1, 0, 2), shape: [2, 2, 2] }, { coeff }),
+    () => tda.ripsPersistence(three, { coeff }),
+    // The representatives take the same fields (the vendored Ripser they
+    // replaced kept a byte-sized field, [2, 251]).
+    () => tda.ripsPersistence(three, { coeff, representatives: true }),
+  ];
+  for (const bad of [0, 1, 4, 6, 9, -3, 2.5, 2.9, NaN, Infinity, 2147483649, 2147483659 /* > 2^31 - 1 */]) {
+    for (const call of calls(bad)) {
+      assert.throws(call, { name: 'RangeError', message: `coeff must be a prime from 2 to 2147483647, got ${bad}` }, `coeff=${String(bad)} must be rejected`);
     }
   }
-  for (const bad of [4, 9, 2.9, NaN, 46349]) {
-    assert.throws(
-      () => gudhi.computeRipsPersistence([0, 0, 1, 0, 0, 1], 2, 1, Infinity, bad),
-      (e) => e.name === 'ValidationError' && /modulus must be a prime integer in \[2, 46337\]/.test(e.message)
-    );
-  }
-  // The representative methods take the same fields (the vendored Ripser
-  // they replaced kept a byte-sized field, [2, 251]).
-  for (const bad of [4, 9, 2.9, NaN, 46349]) {
-    assert.throws(
-      () => gudhi.computeRipsPersistenceWithRepresentatives([0, 0, 1, 0, 0, 1], 2, 1, Infinity, bad),
-      (e) => e.name === 'ValidationError' && /modulus must be a prime integer in \[2, 46337\]/.test(e.message)
-    );
-  }
-  assert.equal(materialize(gudhi.computeRipsPersistenceWithRepresentatives([0, 0, 1, 0, 0, 1], 2, 1, Infinity, 257).pairs).length, 3);
-  // valid primes still reach the engine
-  for (const p of [2, 3, 5, 7]) {
-    assert.ok(gudhi.computePersistence(edge, p).length >= 3, 'at least one [dimension, birth, death] pair');
+  for (const call of calls('3')) assert.throws(call, { name: 'TypeError', message: 'coeff must be a number, got string 3' });
+  const reps = tda.ripsPersistence(three, { coeff: 257, representatives: true });
+  assert.equal(reps.pairs.reduce((n, p) => n + p.length / 2, 0), 3);
+  // valid primes still reach the engine, up to 2^31 - 1 (46349 was refused by 0.2)
+  for (const p of [2, 3, 5, 7, 46349, 2147483647]) {
+    const D = tda.persistence(edge, { coeff: p });
+    assert.strictEqual(D.coeff, p);
+    assert.deepStrictEqual(Array.from(D.pairs[0]), [0, 1, 0, Infinity], 'one finite and one essential pair');
+    for (const call of calls(p)) call();
   }
 });
 
@@ -117,42 +120,38 @@ test('a non-prime or non-integer coefficient field is rejected with the reason',
 // Non-finite input
 // ---------------------------------------------------------------------------
 
-test('weighted alpha: a missing or non-finite field is rejected, naming the point and field', () => {
-  const plain = tetra.map(({ x, y, z }) => ({ x, y, z }));
-  assert.throws(
-    () => gudhi.computeWeightedAlphaComplex(plain),
-    (e) => e.name === 'ValidationError' && /points\[0\]\.weight must be a finite number, got undefined/.test(e.message) && /weight: 0/.test(e.message)
-  );
-  assert.throws(
-    () => gudhi.computeWeightedAlphaComplex([tetra[0], tetra[1], tetra[2], { ...tetra[3], x: NaN }]),
-    /points\[3\]\.x must be a finite number, got NaN/
-  );
-  assert.throws(
-    () => gudhi.computeWeightedAlphaComplex([tetra[0], tetra[1], tetra[2], { ...tetra[3], weight: Infinity }]),
-    /points\[3\]\.weight must be a finite number, got Infinity/
-  );
-  // the honest spelling of "unweighted" still works and is fully finite
-  const ok = gudhi.computeWeightedAlphaComplex(tetra);
-  assert.strictEqual(ok.filtrations.length, 15);
-  assert.ok(ok.filtrations.every((f) => Number.isFinite(f)));
+test('weighted alpha: a missing or non-finite weight or coordinate is rejected, naming it', () => {
+  assert.throws(() => tda.alphaComplex(tetra, { weights: [0, 0, 0] }), { name: 'RangeError', message: 'weights must have one weight per point (4), got length 3' });
+  // A hole in the array is refused, never read as a weight.
+  // eslint-disable-next-line no-sparse-arrays
+  assert.throws(() => tda.alphaComplex(tetra, { weights: [0, , 0, 0] }), { name: 'TypeError', message: 'weights[1] must be a number, got undefined' });
+  assert.throws(() => tda.alphaComplex(tetra, { weights: [0, NaN, 0, 0] }), { name: 'RangeError', message: 'weights[1] must be finite and non-negative, got NaN' });
+  assert.throws(() => tda.alphaComplex(tetra, { weights: [0, 0, 0, Infinity] }), { name: 'RangeError', message: 'weights[3] must be finite and non-negative, got Infinity' });
+  assert.throws(() => tda.alphaComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, NaN, 0, 1], 3)), { name: 'RangeError', message: 'points.coords[9] must be finite, got NaN' });
+  // the honest spelling of "unweighted" (no weights) still works and is fully finite
+  for (const ok of [tda.alphaComplex(tetra), tda.alphaComplex(tetra, { weights: [0, 0, 0, 0] })]) {
+    assert.strictEqual(ok.filtrations.length, 15);
+    assert.ok(ok.filtrations.every((f) => Number.isFinite(f)));
+  }
 });
 
 test('point-cloud builders reject NaN/Infinity coordinates instead of dropping the point', () => {
-  const nan3 = [0, 0, 0, 1, 0, 0, 0, 1, 0, NaN, 0, 1];
-  const inf3 = [0, 0, 0, 1, 0, 0, 0, 1, 0, Infinity, 0, 1];
-  const msg = /points\[9\] must be a finite number/;
-  assert.throws(() => gudhi.computeRipsComplex(nan3, 3, 2), msg);
-  assert.throws(() => gudhi.computeRipsComplex(inf3, 3, 2), /points\[9\] must be a finite number, got Infinity/);
-  assert.throws(() => gudhi.computeCechComplex(nan3, 3, 2), msg);
-  assert.throws(() => gudhi.computeKFoldCoverComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0], 1), /points\[12\]/);
-  assert.throws(() => gudhi.computeEuclideanWitnessComplex([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0, 2, 2, 2], 3, 3, 4), /points\[12\]/);
-  assert.throws(() => gudhi.computeRipsPersistence(nan3, 3, 1), msg);
+  const nan3 = cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, NaN, 0, 1], 3);
+  const inf3 = cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, Infinity, 0, 1], 3);
+  const msg = { name: 'RangeError', message: 'points.coords[9] must be finite, got NaN' };
+  assert.throws(() => tda.ripsComplex(nan3, { maxEdgeLength: 2 }), msg);
+  assert.throws(() => tda.ripsComplex(inf3, { maxEdgeLength: 2 }), { name: 'RangeError', message: 'points.coords[9] must be finite, got Infinity' });
+  assert.throws(() => tda.cechComplex(nan3, { maxRadius: 2 }), msg);
+  assert.throws(() => tda.kFoldCoverComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0], 3), { k: 1 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
+  assert.throws(() => tda.witnessComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, NaN, 0, 0, 2, 2, 2], 3), { landmarks: 3, maxSquaredRelaxation: 4 }), { name: 'RangeError', message: /points\.coords\[12\]/ });
+  assert.throws(() => tda.ripsPersistence(nan3), msg);
 });
 
 test('distance matrices reject NaN but keep Infinity as "no edge"', () => {
-  assert.throws(() => gudhi.computeRipsComplexFromDistanceMatrix([0, NaN, NaN, 0], 2, 2), /distanceMatrix\[1\] must be a number and not NaN/);
-  assert.throws(() => gudhi.computeRipsPersistenceFromDistanceMatrix([0, NaN, NaN, 0], 2, 1), /distanceMatrix\[1\]/);
-  const disconnected = gudhi.computeRipsComplexFromDistanceMatrix([0, Infinity, Infinity, 0], 2, 5);
+  const nan = { distances: Float64Array.of(0, NaN, NaN, 0) };
+  assert.throws(() => tda.ripsComplex(nan, { maxEdgeLength: 2 }), { name: 'RangeError', message: 'points.distances[1] must not be NaN' });
+  assert.throws(() => tda.ripsPersistence(nan), { name: 'RangeError', message: 'points.distances[1] must not be NaN' });
+  const disconnected = tda.ripsComplex({ distances: Float64Array.of(0, Infinity, Infinity, 0) }, { maxEdgeLength: 5 });
   assert.strictEqual(disconnected.filtrations.length, 2, 'two isolated vertices, no edge');
 });
 
@@ -169,7 +168,7 @@ test('k-fold cover of the bundled sphere matches the exact oracle at every k', (
   // be certified and the exact path answers.
   const want = { 1: [590, false], 2: [1754, false], 3: [2894, false], 4: [4010, true], 5: [4984, true] };
   for (const [k, [count, fallback]] of Object.entries(want)) {
-    const r = gudhi.computeKFoldCoverComplex(pts, Number(k), 0.25, 2);
+    const r = tda.kFoldCoverComplex(cloud(pts, 3), { k: Number(k), maxSquaredRadius: 0.25, maxSimplexDim: 2 });
     assert.strictEqual(r.filtrations.length, count, `k=${k} simplex count`);
     assert.strictEqual(r.diagnostics.usedExactFallback, fallback, `k=${k} usedExactFallback`);
     assert.strictEqual(r.diagnostics.intervalAnomalies, 0);
@@ -178,11 +177,12 @@ test('k-fold cover of the bundled sphere matches the exact oracle at every k', (
 });
 
 test('an exactly degenerate lattice is still refused, and the message says why', () => {
+  // The class of this refusal is pinned in test/wrapper_error_paths.test.mjs.
   const grid = [];
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let l = 0; l < 5; l++) grid.push(i, j, l);
   assert.throws(
-    () => gudhi.computeKFoldCoverComplex(grid, 2),
-    (e) => /degenerate input/.test(e.message) && /exactly cospherical/.test(e.message) && /perturb the points/.test(e.message)
+    () => tda.kFoldCoverComplex(cloud(grid, 3), { k: 2 }),
+    (e) => e instanceof Error && /degenerate input/.test(e.message) && /exactly cospherical/.test(e.message) && /perturb the points/.test(e.message)
   );
 });
 

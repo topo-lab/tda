@@ -175,7 +175,7 @@ test('the distance-matrix Rips complex validates its input', () => {
     { name: 'RangeError', message: 'maxSimplexDim must be an integer from 0 to 2147483647, got -1' });
   // Negative distances used to be taken (an edge valued below its vertices): the engine refuses them.
   assert.throws(() => rips([0, -1, -1, 0], { maxEdgeLength: 1 }),
-    { name: 'RangeError', message: /^invalid input: distance \(1, 0\) must be a non-negative number, got -1$/ });
+    { name: 'RangeError', message: /^points\.distances\[2\] \(row 1, column 0\) must be non-negative or Infinity, got -1$/ });
   assert.throws(() => rips([0, NaN, NaN, 0], { maxEdgeLength: 1 }),
     { name: 'RangeError', message: 'points.distances[1] must not be NaN' });
   assert.throws(() => tda.ripsComplex({ distances: [0, 1, 1, 0] }, { maxEdgeLength: 1 }),

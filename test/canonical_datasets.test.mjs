@@ -12,10 +12,13 @@
  * a reviewer can see what the builder actually did, not just that it passed.
  *
  * Filtration conventions in play here:
- *   - Rips, ellipsoid-Rips, ellipsoid-Čech, wing: edge-length / Rips-comparable
- *     scale. Both ellipsoid builders return 2x the birth radius on purpose, so
- *     their values are directly comparable with each other and with Rips edge
- *     lengths. (`computeCechComplex`, the Euclidean one, returns the radius.)
+ *   - Rips, ellipsoid-Rips, wing: edge-length / Rips-comparable scale
+ *     (ellipsoid-Rips values are twice the birth radius, scale 'edgeLength').
+ *   - ellipsoid-Čech returns the radius itself (scale 'radius', half the
+ *     ellipsoid-Rips value of a shared simplex; its cutoff is maxRadius). The
+ *     tests here double its values (exact) so that they compare with the
+ *     ellipsoid-Rips ones and with the measured numbers quoted below, which
+ *     were taken on that doubled scale.
  *   - alpha and k-fold cover: SQUARED radii. Lifetimes on those two are
  *     therefore not comparable with the Rips-scale ones.
  *
@@ -28,35 +31,53 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GudhiPersistentCohomology, materialize, flatten, flatComplexStats } from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+await tda.load();
 
 async function dataset(name) {
   const raw = await readFile(join(__dirname, 'fixtures', 'datasets', `${name}.json`), 'utf-8');
   return JSON.parse(raw);
 }
 
-let shared;
-async function instance() {
-  if (!shared) {
-    shared = new GudhiPersistentCohomology();
-    await shared.initialize();
-  }
-  return shared;
+/** Flat coordinates as a point cloud. */
+const cloud = (points, d) => ({ coords: Float64Array.from(points), d });
+
+/** The ellipsoid-Čech complex on the ellipsoid-Rips (edge-length) scale: every radius doubled, exactly. */
+function ellipsoidCechDoubled(points, d, { neighbors, axes, maxSimplexDim, maxEdgeLength }) {
+  const c = tda.ellipsoidCechComplex(cloud(points, d), { neighbors, axes, maxSimplexDim, maxRadius: maxEdgeLength / 2 });
+  assert.strictEqual(c.scale, 'radius');
+  return { ...c, filtrations: c.filtrations.map((r) => 2 * r), scale: 'edgeLength' };
 }
 
-/** Finite bars of one homology dimension, longest-lived first (pairs as computePersistence returns them). */
-function bars(pairs, dim) {
-  return materialize(pairs)
-    .filter((pair) => pair.dimension === dim && Number.isFinite(pair.death))
-    .map((pair) => ({ birth: pair.birth, death: pair.death, life: pair.death - pair.birth }))
-    .sort((lhs, rhs) => rhs.life - lhs.life);
+/** Finite bars of one homology dimension, longest-lived first (from a diagram { pairs }). */
+function bars(diagram, dim) {
+  const p = diagram.pairs[dim] ?? new Float64Array(0);
+  const out = [];
+  for (let i = 0; i < p.length; i += 2) {
+    if (Number.isFinite(p[i + 1])) out.push({ birth: p[i], death: p[i + 1], life: p[i + 1] - p[i] });
+  }
+  return out.sort((lhs, rhs) => rhs.life - lhs.life);
 }
 
 /** Bars that never die (death = Infinity). */
-function essential(pairs, dim) {
-  return materialize(pairs).filter((pair) => pair.dimension === dim && !Number.isFinite(pair.death));
+function essential(diagram, dim) {
+  const p = diagram.pairs[dim] ?? new Float64Array(0);
+  const out = [];
+  for (let i = 0; i < p.length; i += 2) if (!Number.isFinite(p[i + 1])) out.push({ birth: p[i], death: p[i + 1] });
+  return out;
+}
+
+/** Simplex count per dimension of a complex. */
+function dimensionCounts(complex) {
+  const counts = {};
+  for (let i = 0; i + 1 < complex.offsets.length; i++) {
+    const d = complex.offsets[i + 1] - complex.offsets[i] - 1;
+    counts[d] = (counts[d] ?? 0) + 1;
+  }
+  return counts;
 }
 
 const spectrum = (list, howMany = 5) => list
@@ -88,36 +109,26 @@ function assertProminent(label, list, { threshold, count, minGap = 3 }) {
   return above;
 }
 
-const asWeighted = (points) => {
-  const out = [];
-  for (let i = 0; i < points.length / 3; i++) {
-    out.push({ x: points[3 * i], y: points[3 * i + 1], z: points[3 * i + 2], weight: 0 });
-  }
-  return out;
-};
-
 /* ------------------------------------------------------------------ *
  * noisy_circle_2d: one loop, and every 2D builder must find exactly it.
  * ------------------------------------------------------------------ */
 
 test('noisy_circle_2d - Rips finds exactly one H1 loop', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('noisy_circle_2d');
   // maxEdgeLength 2.5 is above the loop's death (1.641) so the bar is finite.
-  const complex = gudhi.computeRipsComplex(points, 2, 2.5, 2);
-  const h1 = bars(gudhi.computePersistence(complex, 2), 1);
+  const complex = tda.ripsComplex(cloud(points, 2), { maxEdgeLength: 2.5, maxSimplexDim: 2 });
+  const h1 = bars(tda.persistence(complex, { coeff: 2 }), 1);
   // Measured: the ONLY finite H1 bar is 1.3637 [0.278, 1.641]. Nothing else at all.
   assertProminent('noisy_circle_2d/rips H1', h1, { threshold: 0.5, count: 1 });
   assert.strictEqual(h1.length, 1, `expected a single finite H1 bar, got ${h1.length}: ${spectrum(h1)}`);
-  assert.strictEqual(essential(gudhi.computePersistence(complex, 2), 1).length, 0);
+  assert.strictEqual(essential(tda.persistence(complex, { coeff: 2 }), 1).length, 0);
   assert.ok(h1[0].life > 1.0 && h1[0].life < 1.8, `loop lifetime ${h1[0].life.toFixed(4)} left the measured band (1.3637)`);
 });
 
 test('noisy_circle_2d - ellipsoid-Rips finds exactly one H1 loop and holds it longer than Rips', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('noisy_circle_2d');
-  const complex = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 3.5);
-  const h1 = bars(gudhi.computePersistence(complex, 2), 1);
+  const complex = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 3.5 });
+  const h1 = bars(tda.persistence(complex, { coeff: 2 }), 1);
   // Measured (k=8, q=2): 2.1810 [0.278, 2.459], then 0.0469 and 0.0118 -> 46.5x gap.
   const [loop] = assertProminent('noisy_circle_2d/ellipsoid H1', h1, { threshold: 0.5, count: 1 });
   // Same birth as Rips (0.278: the widest sampling gap is isotropic), but the
@@ -126,19 +137,19 @@ test('noisy_circle_2d - ellipsoid-Rips finds exactly one H1 loop and holds it lo
 });
 
 test('noisy_circle_2d - ellipsoid-Cech (the nerve) finds one H1 loop and holds it much longer than the flag complex', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('noisy_circle_2d');
-  // The cutoff has to clear the nerve's loop death (3.585), which is well past
-  // the flag complex's (2.459) — with a 3.5 cutoff the loop never dies and the
-  // bar comes out essential.
-  const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 4.5);
-  const h1 = bars(gudhi.computePersistence(nerve, 2), 1);
+  // The cutoff has to clear the nerve's loop death (3.585 doubled, a radius
+  // of 1.79), which is well past the flag complex's (2.459) — with a 3.5
+  // cutoff (a radius of 1.75) the loop never dies and the bar comes out
+  // essential.
+  const nerve = ellipsoidCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 });
+  const h1 = bars(tda.persistence(nerve, { coeff: 2 }), 1);
   // Measured (k=8, q=2): 3.3067 [0.278, 3.585], then 0.0474 and 0.0256 -> 69.8x gap.
   const [loop] = assertProminent('noisy_circle_2d/ellipsoid-Cech H1', h1, { threshold: 0.5, count: 1 });
-  assert.strictEqual(essential(gudhi.computePersistence(nerve, 2), 1).length, 0);
+  assert.strictEqual(essential(tda.persistence(nerve, { coeff: 2 }), 1).length, 0);
 
-  const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 4.5);
-  const flagH1 = bars(gudhi.computePersistence(flag, 2), 1);
+  const flag = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 });
+  const flagH1 = bars(tda.persistence(flag, { coeff: 2 }), 1);
   // Same birth, because the 1-skeletons are identical by construction: the
   // loop is born when an EDGE finally fails to appear across the widest gap,
   // and MIR of a pair is exactly the pairwise touch radius.
@@ -158,16 +169,15 @@ test('noisy_circle_2d - Cech vs flag triangle births: equal for most triples, up
   // builders emit the SAME simplices (every pair of ellipsoids eventually
   // touches, and every family eventually shares a point), so the entire
   // difference is in the values.
-  const gudhi = await instance();
   const { points } = await dataset('noisy_circle_2d');
-  const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 4.5);
-  const flag = { simplices: materialize(gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 4.5)) };
-  assert.strictEqual(materialize(nerve).length, flag.simplices.length,
+  const nerve = ellipsoidCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 });
+  const flag = { simplices: tda.materialize(tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 4.5 })) };
+  assert.strictEqual(tda.materialize(nerve).length, flag.simplices.length,
     'with a non-binding cutoff the two complexes must have the same simplices');
 
   const flagValue = new Map(flag.simplices.map((s) => [s.vertices.join(','), s.filtration]));
   const ratios = [];
-  for (const s of materialize(nerve)) {
+  for (const s of tda.materialize(nerve)) {
     if (s.vertices.length !== 3) continue;
     const want = flagValue.get(s.vertices.join(','));
     // The flag value is the max over the triangle's edges, and a common point
@@ -194,11 +204,10 @@ test('noisy_circle_2d - Cech vs flag triangle births: equal for most triples, up
 });
 
 test('noisy_circle_2d - wing complex finds exactly one H1 loop', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('noisy_circle_2d');
   // q = 1/3, theta = pi/2, k = 8 estimated normals.
-  const complex = gudhi.computeWingComplex(points, 1 / 3, Math.PI / 2, 8, 2, 2.0);
-  const h1 = bars(gudhi.computePersistence(complex, 2), 1);
+  const complex = tda.wingComplex(cloud(points, 2), { q: 1 / 3, theta: Math.PI / 2, normals: 8, maxSimplexDim: 2, maxEpsilon: 2.0 });
+  const h1 = bars(tda.persistence(complex, { coeff: 2 }), 1);
   // Measured: 0.9687 [0.136, 1.105], then 0.0220 / 0.0065 / 0.0058 / 0.0005 -> 44x gap.
   const [loop] = assertProminent('noisy_circle_2d/wing H1', h1, { threshold: 0.3, count: 1 });
   // The wing pair-birth rule fires much earlier than a ball intersection, so the
@@ -212,16 +221,15 @@ test('noisy_circle_2d - wing complex finds exactly one H1 loop', async () => {
  * ------------------------------------------------------------------ */
 
 test('ellipse_2d - Rips and ellipsoid-Rips both find exactly one H1 loop', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('ellipse_2d');
 
-  const rips = gudhi.computeRipsComplex(points, 2, 3.0, 2);
-  const ripsH1 = bars(gudhi.computePersistence(rips, 2), 1);
+  const rips = tda.ripsComplex(cloud(points, 2), { maxEdgeLength: 3.0, maxSimplexDim: 2 });
+  const ripsH1 = bars(tda.persistence(rips, { coeff: 2 }), 1);
   // Measured: 0.9853 [0.290, 1.276], then 0.0061 -> 161x gap.
   const [ripsLoop] = assertProminent('ellipse_2d/rips H1', ripsH1, { threshold: 0.3, count: 1 });
 
-  const ell = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 5.0);
-  const ellH1 = bars(gudhi.computePersistence(ell, 2), 1);
+  const ell = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 5.0 });
+  const ellH1 = bars(tda.persistence(ell, { coeff: 2 }), 1);
   // Measured (k=8, q=2): 2.1171 [0.322, 2.439], then 0.0213 -> 99x gap.
   const [ellLoop] = assertProminent('ellipse_2d/ellipsoid H1', ellH1, { threshold: 0.5, count: 1 });
 
@@ -242,12 +250,11 @@ test('ellipse_2d - ellipsoid-Cech barely moves the loop, unlike on the circle', 
   // Figure 2 situation), so the nerve buys almost nothing; on the noisy circle
   // the same comparison gains a factor 1.52. Anyone reaching for the nerve to
   // "get longer bars" should see both numbers.
-  const gudhi = await instance();
   const { points } = await dataset('ellipse_2d');
-  const nerve = gudhi.computeEllipsoidCechComplex(points, 2, 8, 2, 2, 5.0);
-  const flag = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 5.0);
-  const nerveH1 = bars(gudhi.computePersistence(nerve, 2), 1);
-  const flagH1 = bars(gudhi.computePersistence(flag, 2), 1);
+  const nerve = ellipsoidCechDoubled(points, 2, { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 5.0 });
+  const flag = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 5.0 });
+  const nerveH1 = bars(tda.persistence(nerve, { coeff: 2 }), 1);
+  const flagH1 = bars(tda.persistence(flag, { coeff: 2 }), 1);
   // Measured (k=8, q=2): nerve 2.1431 [0.322, 2.465], flag 2.1171 [0.322, 2.439].
   const [loop] = assertProminent('ellipse_2d/ellipsoid-Cech H1', nerveH1, { threshold: 0.5, count: 1 });
   assert.ok(loop.life >= flagH1[0].life,
@@ -302,10 +309,9 @@ function assertDogboneShape(label, h1, { lobeThreshold, neckThreshold, neckRatio
 }
 
 test('dogbone_2d - Rips: two lobe loops plus the real neck-corridor loop', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('dogbone_2d');
-  const complex = gudhi.computeRipsComplex(points, 2, 2.0, 2);
-  const h1 = bars(gudhi.computePersistence(complex, 2), 1);
+  const complex = tda.ripsComplex(cloud(points, 2), { maxEdgeLength: 2.0, maxSimplexDim: 2 });
+  const h1 = bars(tda.persistence(complex, { coeff: 2 }), 1);
   // Measured: 0.7745 [0.165, 0.940]  0.7432 [0.200, 0.943]  0.2597 [0.130, 0.390]  0.0239
   assertDogboneShape('dogbone_2d/rips H1', h1, {
     lobeThreshold: 0.5, neckThreshold: 0.1, neckRatioRange: [2.2, 3.6]
@@ -313,10 +319,9 @@ test('dogbone_2d - Rips: two lobe loops plus the real neck-corridor loop', async
 });
 
 test('dogbone_2d - ellipsoid-Rips: same three features, lobes stretched', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('dogbone_2d');
-  const complex = gudhi.computeEllipsoidRipsComplex(points, 2, 8, 2, 2, 3.0);
-  const h1 = bars(gudhi.computePersistence(complex, 2), 1);
+  const complex = tda.ellipsoidRipsComplex(cloud(points, 2), { neighbors: 8, axes: 2, maxSimplexDim: 2, maxEdgeLength: 3.0 });
+  const h1 = bars(tda.persistence(complex, { coeff: 2 }), 1);
   // Measured (k=8, q=2): 1.3071 [0.190, 1.497]  1.2672 [0.215, 1.483]  0.5159 [0.168, 0.684]
   // and nothing else at all (3 finite bars total).
   assertDogboneShape('dogbone_2d/ellipsoid H1', h1, {
@@ -326,10 +331,9 @@ test('dogbone_2d - ellipsoid-Rips: same three features, lobes stretched', async 
 });
 
 test('dogbone_2d - wing complex: same three features', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('dogbone_2d');
-  const complex = gudhi.computeWingComplex(points, 1 / 3, Math.PI / 2, 8, 2, 3.0);
-  const h1 = bars(gudhi.computePersistence(complex, 2), 1);
+  const complex = tda.wingComplex(cloud(points, 2), { q: 1 / 3, theta: Math.PI / 2, normals: 8, maxSimplexDim: 2, maxEpsilon: 3.0 });
+  const h1 = bars(tda.persistence(complex, { coeff: 2 }), 1);
   // Measured (q=1/3, theta=pi/2, k=8): 0.5557 [0.111, 0.667]  0.5297 [0.103, 0.633]
   // 0.2131 [0.080, 0.294], 3 finite bars total. The wing pins are stable here,
   // so the builder is included rather than skipped: it reproduces the same
@@ -345,10 +349,9 @@ test('dogbone_2d - wing complex: same three features', async () => {
  * ------------------------------------------------------------------ */
 
 test('sphere_3d - alpha complex finds exactly one H2 void', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('sphere_3d');
-  const complex = gudhi.computeWeightedAlphaComplex(asWeighted(points));
-  const persistence = gudhi.computePersistence(complex, 2);
+  const complex = tda.alphaComplex(cloud(points, 3));
+  const persistence = tda.persistence(complex, { coeff: 2 });
   const h2 = bars(persistence, 2);
   const h1 = bars(persistence, 1);
   // Measured (squared radii): the only H2 bar is 0.8506 [0.054, 0.905], i.e. the
@@ -364,19 +367,18 @@ test('sphere_3d - alpha complex finds exactly one H2 void', async () => {
 });
 
 test('sphere_3d - ellipsoid-Rips carries one H2 class and no spurious loop', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('sphere_3d');
-  const complex = gudhi.computeEllipsoidRipsComplex(points, 3, 8, 2, 3, 1.0);
-  const persistence = gudhi.computePersistence(complex, 2);
+  const complex = tda.ellipsoidRipsComplex(cloud(points, 3), { neighbors: 8, axes: 2, maxSimplexDim: 3, maxEdgeLength: 1.0 });
+  const persistence = tda.persistence(complex, { coeff: 2 });
   const h2 = bars(persistence, 2);
   const h1 = bars(persistence, 1);
-  // Measured (k=8, q=2, maxSimplexDimension 3, maxFiltration 1.0): H2 = zero
+  // Measured (k=8, q=2, maxSimplexDim 3, maxEdgeLength 1.0): H2 = zero
   // finite bars and exactly ONE essential class. That is the correct answer for
   // a flag complex capped at dimension 3: filling a 2-sphere's void needs
   // simplices above dimension 3, so the void cannot die inside this window.
   // Plain Rips on the same cloud behaves identically (1 essential H2, longest
   // H1 0.1512), so this is the flag-complex convention, not an ellipsoid bug.
-  assert.strictEqual(h2.length, 0, `expected no finite H2 bar at maxSimplexDimension 3, got ${spectrum(h2)}`);
+  assert.strictEqual(h2.length, 0, `expected no finite H2 bar at maxSimplexDim 3, got ${spectrum(h2)}`);
   assert.strictEqual(
     essential(persistence, 2).length, 1,
     'expected exactly one (essential) H2 class for the sphere void'
@@ -391,20 +393,19 @@ test('sphere_3d - ellipsoid-Rips carries one H2 class and no spurious loop', asy
 });
 
 test('sphere_3d - k-fold cover at k=1 reproduces the alpha complex void exactly', async () => {
-  const gudhi = await instance();
   const { points } = await dataset('sphere_3d');
-  const alpha = gudhi.computeWeightedAlphaComplex(asWeighted(points));
-  const kfold = gudhi.computeKFoldCoverComplex(points, 1, undefined, 3);
+  const alpha = tda.alphaComplex(cloud(points, 3));
+  const kfold = tda.kFoldCoverComplex(cloud(points, 3), { k: 1, maxSimplexDim: 3 });
 
   // Order-1 mosaic vertices are singletons of the input, in input order.
   assert.strictEqual(kfold.mosaicVertices.length, points.length / 3);
   assert.ok(kfold.mosaicVertices.every((set, i) => set.length === 1 && set[0] === i));
-  assert.deepStrictEqual(flatComplexStats(kfold).dimensionCounts, flatComplexStats(alpha).dimensionCounts);
+  assert.deepStrictEqual(dimensionCounts(kfold), dimensionCounts(alpha));
   assert.strictEqual(kfold.diagnostics.octahedra, 0);
   assert.strictEqual(kfold.diagnostics.intervalAnomalies, 0);
 
-  const alphaH2 = bars(gudhi.computePersistence(alpha, 2), 2);
-  const kfoldH2 = bars(gudhi.computePersistence(kfold, 2), 2);
+  const alphaH2 = bars(tda.persistence(alpha, { coeff: 2 }), 2);
+  const kfoldH2 = bars(tda.persistence(kfold, { coeff: 2 }), 2);
   assertProminent('sphere_3d/kfold(k=1) H2', kfoldH2, { threshold: 0.1, count: 1 });
   assert.strictEqual(kfoldH2.length, 1);
   // Both filtrations are squared radii, and k=1 is the alpha complex, so the
@@ -442,26 +443,24 @@ async function ringPoints() {
   return { joint: points, dense: points.slice(0, DENSE_RING), sparse: points.slice(DENSE_RING) };
 }
 
-const kfoldH1 = (gudhi, points, k) => bars(
-  gudhi.computePersistence(gudhi.computeKFoldCoverComplex(points, k, undefined, 3), 2), 1
+const kfoldH1 = (points, k) => bars(
+  tda.persistence(tda.kFoldCoverComplex(cloud(points, 3), { k, maxSimplexDim: 3 }), { coeff: 2 }), 1
 );
 
 test('dense_ring_sparse_ring_3d - k=1 sees each ring as one clean loop in isolation', async () => {
-  const gudhi = await instance();
   const { dense, sparse } = await ringPoints();
   // Measured: 0.8145 [0.0207, 0.8353] then 0.0018 -> 450x.
-  const [denseLoop] = assertProminent('dense ring/kfold(k=1) H1', kfoldH1(gudhi, dense, 1), { threshold: 0.1, count: 1 });
+  const [denseLoop] = assertProminent('dense ring/kfold(k=1) H1', kfoldH1(dense, 1), { threshold: 0.1, count: 1 });
   // Measured: 0.1269 [0.0161, 0.1430] then 0.0019 -> 67x.
-  const [sparseLoop] = assertProminent('sparse ring/kfold(k=1) H1', kfoldH1(gudhi, sparse, 1), { threshold: 0.02, count: 1 });
+  const [sparseLoop] = assertProminent('sparse ring/kfold(k=1) H1', kfoldH1(sparse, 1), { threshold: 0.02, count: 1 });
   // Squared radii, so the r = 1 ring's loop dies ~ (1)^2 and the r = 0.45 ring's
   // ~ (0.45)^2 * 0.7: measured deaths 0.8353 and 0.1430.
   assert.ok(denseLoop.death > 5 * sparseLoop.death, `${denseLoop.death.toFixed(4)} vs ${sparseLoop.death.toFixed(4)}`);
 });
 
 test('dense_ring_sparse_ring_3d - k=1 on the joint cloud yields two loop bars', async () => {
-  const gudhi = await instance();
   const { joint } = await ringPoints();
-  const h1 = kfoldH1(gudhi, joint, 1);
+  const h1 = kfoldH1(joint, 1);
   // Measured: 0.1269 [0.0161, 0.1430]  0.0653 [0.0207, 0.0860]  0.0379 [0.0442, 0.0821]
   // 0.0252  0.0169 ... (226 finite bars). The two loop bars are identifiable by
   // their births, which match the isolated runs exactly: 0.0161 = sparse ring,
@@ -480,13 +479,12 @@ test('dense_ring_sparse_ring_3d - k=1 on the joint cloud yields two loop bars', 
 });
 
 test('dense_ring_sparse_ring_3d - raising k to 3 degrades the sparse ring and spares the dense one', async () => {
-  const gudhi = await instance();
   const { joint, dense, sparse } = await ringPoints();
 
-  const dense1 = kfoldH1(gudhi, dense, 1)[0];
-  const dense3 = kfoldH1(gudhi, dense, 3)[0];
-  const sparse1 = kfoldH1(gudhi, sparse, 1)[0];
-  const sparse3 = kfoldH1(gudhi, sparse, 3)[0];
+  const dense1 = kfoldH1(dense, 1)[0];
+  const dense3 = kfoldH1(dense, 3)[0];
+  const sparse1 = kfoldH1(sparse, 1)[0];
+  const sparse3 = kfoldH1(sparse, 3)[0];
 
   // THE DISCRIMINATING FACT, measured on the isolated rings:
   //   dense  loop: 0.8145 [0.0207, 0.8353] (k=1) -> 0.8243 [0.0260, 0.8503] (k=3)
@@ -520,8 +518,8 @@ test('dense_ring_sparse_ring_3d - raising k to 3 degrades the sparse ring and sp
   // is the surviving bar; at k=3 the dense ring's cycle is the elder (0.0260 <
   // 0.0491) and the sparse one becomes the bar that gets killed by the annulus
   // fill. The longest joint bar therefore changes which ring it belongs to.
-  const joint1 = kfoldH1(gudhi, joint, 1);
-  const joint3 = kfoldH1(gudhi, joint, 3);
+  const joint1 = kfoldH1(joint, 1);
+  const joint3 = kfoldH1(joint, 3);
   assert.ok(
     Math.abs(joint1[0].birth - sparse1.birth) < 1e-9,
     `at k=1 the longest joint bar should be born with the sparse ring: ${joint1[0].birth.toFixed(4)} vs ${sparse1.birth.toFixed(4)}`

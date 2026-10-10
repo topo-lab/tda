@@ -652,10 +652,17 @@ describe('Rips representatives: the Rust core against the oracle and the input',
     assert.equal(pairList(tda.ripsPersistence({ coords: Float64Array.of(0, 0, 1, 0), d: 2 }, { representatives: true })).pairs.length, 2);
   });
 
-  test('engine refusals reach the caller with the engine\'s message (F26)', () => {
-    // Invalid input: a RangeError with the Rust core's own message, no prefix.
+  test('engine refusals reach the caller with the engine\'s message (F26)', async () => {
+    // The TypeScript check refuses a negative distance first, naming the entry.
     assert.throws(
       () => tda.ripsPersistence({ distances: Float64Array.of(0, -1, -1, 0) }, { representatives: true }),
+      { name: 'RangeError', message: 'points.distances[2] (row 1, column 0) must be non-negative or Infinity, got -1' }
+    );
+    // The engine's own refusal, through the wrapper's call(): a RangeError with
+    // the Rust core's message, no prefix.
+    const { call } = await import('../dist/load.js');
+    assert.throws(
+      () => call((m) => m.ripsRepresentativesFromDistanceMatrixFlat(Float64Array.of(0, -1, -1, 0), 2, 1, Infinity, 2, 0, 3)),
       { name: 'RangeError', message: 'invalid input: distance (1, 0) must be non-negative, got -1' }
     );
   });

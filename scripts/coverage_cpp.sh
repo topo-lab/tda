@@ -3,8 +3,8 @@ set -euo pipefail
 
 readonly ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 readonly COVERAGE_DIR="$ROOT_DIR/coverage/cpp"
-readonly RAW_PROFILE="$COVERAGE_DIR/persistent_cohomology.profraw"
-readonly INDEXED_PROFILE="$COVERAGE_DIR/persistent_cohomology.profdata"
+readonly RAW_PROFILE="$COVERAGE_DIR/tda.profraw"
+readonly INDEXED_PROFILE="$COVERAGE_DIR/tda.profdata"
 readonly REPORT_FILE="$COVERAGE_DIR/report.txt"
 readonly ALL_REPORT_FILE="$COVERAGE_DIR/report-all.txt"
 readonly ANNOTATED_FILE="$COVERAGE_DIR/annotated.txt"
@@ -38,18 +38,20 @@ trap restore_release_build EXIT
 
 cd "$ROOT_DIR"
 npm run build:ts
+# The coverage build writes dist/tda.mjs and dist/tda.wasm (EXPORT_NAME
+# createTdaModule), which the driver loads through the package's load().
 BUILD_MODE=coverage "$ROOT_DIR/scripts/build_ph.sh"
 node test/cpp_coverage_driver.mjs "$RAW_PROFILE"
 "$LLVM_PROFDATA" merge -sparse "$RAW_PROFILE" -o "$INDEXED_PROFILE"
 "$LLVM_COV" report \
-  "$ROOT_DIR/dist/persistent_cohomology.wasm" \
+  "$ROOT_DIR/dist/tda.wasm" \
   -instr-profile="$INDEXED_PROFILE" > "$ALL_REPORT_FILE"
 "$LLVM_COV" report \
-  "$ROOT_DIR/dist/persistent_cohomology.wasm" \
+  "$ROOT_DIR/dist/tda.wasm" \
   -instr-profile="$INDEXED_PROFILE" \
   -ignore-filename-regex="$FIRST_PARTY_IGNORE_REGEX" | tee "$REPORT_FILE"
 "$LLVM_COV" show \
-  "$ROOT_DIR/dist/persistent_cohomology.wasm" \
+  "$ROOT_DIR/dist/tda.wasm" \
   -instr-profile="$INDEXED_PROFILE" \
   -ignore-filename-regex="$FIRST_PARTY_IGNORE_REGEX" \
   -path-equivalence="tda-wasm/tda-wasm,$ROOT_DIR" \

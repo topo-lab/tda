@@ -1,25 +1,23 @@
+// Drives the C++ of the module for LLVM source coverage (scripts/coverage_cpp.sh
+// runs it against a BUILD_MODE=coverage build and passes the path of the raw
+// profile to write). Through the public API first, with assertions where an
+// independent oracle exists, then the raw module's error paths. Against a
+// release build every check runs and the script stops at the end, where the
+// coverage build alone has getCoverageProfile.
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 
-import {
-  GudhiPersistentCohomology,
-  createInsertOp,
-  createRemoveOp,
-  flatComplexStats,
-  materialize
-} from '../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
+import { module as loadedModule } from '../dist/load.js';
 
-const outputPath = resolve(process.argv[2] ?? 'coverage/cpp/persistent_cohomology.profraw');
-const gudhi = new GudhiPersistentCohomology();
-await gudhi.initialize();
+const outputPath = resolve(process.argv[2] ?? 'coverage/cpp/tda.profraw');
+await tda.load();
 
+const cloud = (flat, d) => ({ coords: Float64Array.from(flat), d });
 const simplexKey = (vertices) => [...vertices].sort((a, b) => a - b).join(',');
-// Builders return typed arrays; the Čech and witness builders still return
-// { simplices }.
-const simplicesOf = (result) => result.simplices ?? materialize(result);
-const simplexMap = (result) => new Map(
-  simplicesOf(result).map((simplex) => [simplexKey(simplex.vertices), simplex.filtration])
+const simplexMap = (complex) => new Map(
+  tda.materialize(complex).map((simplex) => [simplexKey(simplex.vertices), simplex.filtration])
 );
 const assertComplexClose = (actual, expected, scale = 1, tolerance = 1e-11) => {
   const actualByKey = simplexMap(actual);
@@ -33,68 +31,77 @@ const assertComplexClose = (actual, expected, scale = 1, tolerance = 1e-11) => {
     );
   }
 };
+/** Simplex counts per dimension, from the offsets. */
+const dimensionCounts = (complex) => {
+  const counts = [];
+  for (let i = 0; i + 1 < complex.offsets.length; i++) {
+    const d = complex.offsets[i + 1] - complex.offsets[i] - 1;
+    while (counts.length <= d) counts.push(0);
+    counts[d]++;
+  }
+  return counts;
+};
 
-const alphaPoints = [
-  { x: 0, y: 0, z: 0, weight: 0 },
-  { x: 1, y: 0, z: 0, weight: 0 },
-  { x: 0, y: 1, z: 0, weight: 0 },
-  { x: 0, y: 0, z: 1, weight: 0 }
-];
-const alpha = gudhi.computeWeightedAlphaComplex(alphaPoints);
+const alphaPoints = tda.pointCloud([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+const alpha = tda.alphaComplex(alphaPoints);
 
 // Intrinsic-dimension dispatch: exact 1D edge births and a planar alpha
 // complex exercise different regular-triangulation paths than the tetrahedron.
-const collinearAlpha = gudhi.computeWeightedAlphaComplex([
-  { x: 0, y: 0, z: 0, weight: 0 },
-  { x: 1, y: 0, z: 0, weight: 0 },
-  { x: 3, y: 0, z: 0, weight: 0 },
-  { x: 6, y: 0, z: 0, weight: 0 }
-]);
+const collinearAlpha = tda.alphaComplex(tda.pointCloud([[0, 0, 0], [1, 0, 0], [3, 0, 0], [6, 0, 0]]));
 assert.deepStrictEqual(
-  simplicesOf(collinearAlpha)
+  tda.materialize(collinearAlpha)
     .filter((simplex) => simplex.vertices.length === 2)
     .map((simplex) => simplex.filtration),
   [0.25, 1, 2.25]
 );
-const planarAlpha = gudhi.computeWeightedAlphaComplex([
-  { x: 0, y: 0, z: 0, weight: 0 },
-  { x: 1, y: 0, z: 0, weight: 0 },
-  { x: 1, y: 1, z: 0, weight: 0 },
-  { x: 0, y: 1, z: 0, weight: 0 },
-  { x: 0.2, y: 0.4, z: 0, weight: 0 }
-]);
-const planarStats = flatComplexStats(planarAlpha);
-assert.strictEqual(planarStats.dimension, 2);
+const planarAlpha = tda.alphaComplex(tda.pointCloud([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0.2, 0.4, 0]]));
+const planarCounts = dimensionCounts(planarAlpha);
+assert.strictEqual(planarCounts.length - 1, 2);
 assert.strictEqual(
-  planarStats.dimensionCounts[0] - planarStats.dimensionCounts[1] + planarStats.dimensionCounts[2],
+  planarCounts[0] - planarCounts[1] + planarCounts[2],
   1,
   'the planar alpha complex must have disk Euler characteristic'
 );
+// Weights, a cutoff, and the fused call with its complex
+const weightedAlpha = tda.alphaComplex(alphaPoints, { weights: [0.1, 0, 0.2, 0.05], maxSquaredRadius: 0.5 });
+assert.deepStrictEqual(tda.alphaPersistence(alphaPoints, { weights: [0.1, 0, 0.2, 0.05], maxSquaredRadius: 0.5, complex: true }).complex, weightedAlpha);
 
-const square = [0, 0, 1, 0, 1, 1, 0, 1];
-const squareDistances = [
-  0, 1, Math.sqrt(2), 1,
-  1, 0, 1, Math.sqrt(2),
-  Math.sqrt(2), 1, 0, 1,
-  1, Math.sqrt(2), 1, 0
-];
+const square = cloud([0, 0, 1, 0, 1, 1, 0, 1], 2);
+const squareDistances = {
+  distances: Float64Array.of(
+    0, 1, Math.sqrt(2), 1,
+    1, 0, 1, Math.sqrt(2),
+    Math.sqrt(2), 1, 0, 1,
+    1, Math.sqrt(2), 1, 0
+  )
+};
 for (const maxDimension of [0, 1, 3]) {
-  gudhi.computeRipsComplex(square, 2, 1.5, maxDimension);
-  gudhi.computeRipsComplexFromDistanceMatrix(squareDistances, 4, 1.5, maxDimension);
-  gudhi.computeRipsPersistence(square, 2, maxDimension, 1.5);
-  gudhi.computeRipsPersistenceFromDistanceMatrix(squareDistances, 4, maxDimension, 1.5);
+  tda.ripsComplex(square, { maxEdgeLength: 1.5, maxSimplexDim: maxDimension });
+  tda.ripsComplex(squareDistances, { maxEdgeLength: 1.5, maxSimplexDim: maxDimension });
+  tda.ripsPersistence(square, { maxDim: maxDimension, maxEdgeLength: 1.5 });
+  tda.ripsPersistence(squareDistances, { maxDim: maxDimension, maxEdgeLength: 1.5 });
+}
+// Representatives (cycles and cocycles) of both input forms, over Z/2 and Z/3
+for (const representatives of [true, { kind: 'cocycles' }]) {
+  for (const coeff of [2, 3]) {
+    const withReps = tda.ripsPersistence(square, { maxDim: 1, coeff, representatives });
+    assert.strictEqual(tda.materialize(withReps.representatives).length, withReps.representatives.pairIndex.length);
+    tda.ripsPersistence(squareDistances, { maxDim: 1, coeff, representatives });
+  }
 }
 
-gudhi.computeCechComplex(square, 2, 1.0, 2);
-const tetrahedron = [
+tda.cechComplex(square, { maxRadius: 1.0, maxSimplexDim: 2 });
+const tetrahedron = cloud([
   0, 0, 0,
   1, 0, 0,
   0.5, Math.sqrt(3) / 2, 0,
   0.5, Math.sqrt(3) / 6, Math.sqrt(2 / 3)
-];
-const tetraCech = gudhi.computeCechComplex(tetrahedron, 3, 1.0, 3);
+], 3);
+const tetraCech = tda.cechComplex(tetrahedron, { maxRadius: 1.0, maxSimplexDim: 3 });
 const tetraBirth = simplexMap(tetraCech).get('0,1,2,3');
 assert.ok(Math.abs(tetraBirth - Math.sqrt(6) / 4) < 1e-12);
+tda.cechPersistence(tetrahedron, { maxRadius: 1.0, maxSimplexDim: 3, complex: true });
+tda.delaunayCechComplex(tetrahedron, { maxRadius: Infinity });
 
 // Independent-builder checks for the high-cost geometry paths.  These are
 // assertions, not coverage-only calls: k=1 is the alpha complex, isotropic
@@ -107,18 +114,12 @@ const random = () => {
   ) & ((1n << 64n) - 1n);
   return Number(randomState >> 11n) / Number(1n << 53n);
 };
-const generic3d = Array.from({ length: 36 }, () => random() * 2 - 1);
-const genericWeighted = [];
-for (let i = 0; i < generic3d.length; i += 3) {
-  genericWeighted.push({
-    x: generic3d[i], y: generic3d[i + 1], z: generic3d[i + 2], weight: 0
-  });
-}
-const genericAlpha = gudhi.computeWeightedAlphaComplex(genericWeighted);
-const kOne = gudhi.computeKFoldCoverComplex(generic3d, 1);
+const generic3d = cloud(Array.from({ length: 36 }, () => random() * 2 - 1), 3);
+const genericAlpha = tda.alphaComplex(generic3d);
+const kOne = tda.kFoldCoverComplex(generic3d, { k: 1 });
 const alphaByKey = simplexMap(genericAlpha);
 let comparableKOne = 0;
-for (const simplex of simplicesOf(kOne)) {
+for (const simplex of tda.materialize(kOne)) {
   const inputKey = simplexKey(
     simplex.vertices.map((vertex) => kOne.mosaicVertices[vertex][0])
   );
@@ -130,57 +131,53 @@ for (const simplex of simplicesOf(kOne)) {
   comparableKOne++;
 }
 assert.ok(comparableKOne > genericAlpha.filtrations.length * 0.9);
-const kTwo = gudhi.computeKFoldCoverComplex(generic3d, 2, undefined, 3);
+const kTwo = tda.kFoldCoverComplex(generic3d, { k: 2, maxSimplexDim: 3 });
 assert.ok(kTwo.diagnostics.octahedra > 0);
 assert.strictEqual(kTwo.diagnostics.intervalAnomalies, 0);
+tda.kFoldCoverPersistence(generic3d, { k: 2, maxSquaredRadius: 1, complex: true });
 
-const ellipsoidPoints2d = [0, 0, 1, 0, 1, 1, 0, 1, 0.5, 0.2];
-const isotropicRips = gudhi.computeEllipsoidRipsComplex(
-  ellipsoidPoints2d, 2, 3, 1, 2, 2
-);
-const euclideanRips = gudhi.computeRipsComplex(ellipsoidPoints2d, 2, 2, 2);
+const ellipsoidPoints2d = cloud([0, 0, 1, 0, 1, 1, 0, 1, 0.5, 0.2], 2);
+const isotropicRips = tda.ellipsoidRipsComplex(ellipsoidPoints2d, { neighbors: 3, axes: 1, maxSimplexDim: 2, maxEdgeLength: 2 });
+const euclideanRips = tda.ripsComplex(ellipsoidPoints2d, { maxEdgeLength: 2, maxSimplexDim: 2 });
 assertComplexClose(isotropicRips, euclideanRips);
-const isotropicCech = gudhi.computeEllipsoidCechComplex(
-  ellipsoidPoints2d, 2, 3, 1, 2, 2
-);
-const euclideanCech = gudhi.computeCechComplex(ellipsoidPoints2d, 2, 1, 2);
-assertComplexClose(isotropicCech, euclideanCech, 2);
+// The ellipsoidal Čech values are the radius: axes 1 is the Čech complex itself.
+const isotropicCech = tda.ellipsoidCechComplex(ellipsoidPoints2d, { neighbors: 3, axes: 1, maxSimplexDim: 2, maxRadius: 1 });
+const euclideanCech = tda.cechComplex(ellipsoidPoints2d, { maxRadius: 1, maxSimplexDim: 2 });
+assertComplexClose(isotropicCech, euclideanCech);
 
-const anisotropicRips = gudhi.computeEllipsoidRipsComplex(
-  generic3d, 3, 4, 'pca', 2, 2
-);
-const anisotropicCech = gudhi.computeEllipsoidCechComplex(
-  generic3d, 3, 4, 'pca', 2, 2
-);
+const anisotropicRips = tda.ellipsoidRipsComplex(generic3d, { neighbors: 4, axes: 'pca', maxSimplexDim: 2, maxEdgeLength: 2 });
+const anisotropicCech = tda.ellipsoidCechComplex(generic3d, { neighbors: 4, axes: 'pca', maxSimplexDim: 2, maxRadius: 1 });
 const anisotropicRipsByKey = simplexMap(anisotropicRips);
-for (const simplex of simplicesOf(anisotropicCech)) {
+for (const simplex of tda.materialize(anisotropicCech)) {
   const key = simplexKey(simplex.vertices);
   assert.ok(anisotropicRipsByKey.has(key), `ellipsoid nerve escaped flag complex at ${key}`);
-  assert.ok(simplex.filtration + 1e-11 >= anisotropicRipsByKey.get(key));
+  // radius against the Rips scale (twice a radius)
+  assert.ok(2 * simplex.filtration + 1e-11 >= anisotropicRipsByKey.get(key));
 }
-const ellipsoidGeometry = gudhi.computeEllipsoidGeometry(generic3d, 3, 4, 'pca');
-assert.strictEqual(ellipsoidGeometry.length, generic3d.length / 3);
+tda.ellipsoidRipsPersistence(generic3d, { neighbors: 4, axes: 2, maxEdgeLength: 2, complex: true });
+tda.ellipsoidCechPersistence(generic3d, { neighbors: 4, axes: 2, maxRadius: 1, complex: true });
+const ellipsoidGeometry = tda.ellipsoids(generic3d, { neighbors: 4, axes: 'pca' });
+assert.strictEqual(ellipsoidGeometry.length, generic3d.coords.length / 3);
 for (const geometry of ellipsoidGeometry) {
   for (const axis of geometry.frame) {
     assert.ok(Math.abs(axis.reduce((sum, value) => sum + value * value, 0) - 1) < 1e-10);
   }
 }
 
-// At alpha=1 the box filtration is exactly the l-infinity Rips filtration on
+// At growth 1 the box filtration is exactly the l-infinity Rips filtration on
 // the chosen step grid.  Check every simplex birth against that oracle.
 const boxStep = 0.25;
-const boxAlphaOne = gudhi.computeBoxFiltration(
-  ellipsoidPoints2d, 2, boxStep, 1, undefined, 2, true
-);
-for (const simplex of simplicesOf(boxAlphaOne)) {
+const boxGrowthOne = tda.boxFiltration(ellipsoidPoints2d, { stepSize: boxStep, growth: 1, maxSimplexDim: 2, boxes: true });
+const p2 = ellipsoidPoints2d.coords;
+for (const simplex of tda.materialize(boxGrowthOne)) {
   let expectedBirth = 0;
   for (let i = 0; i < simplex.vertices.length; i++) {
     for (let j = i + 1; j < simplex.vertices.length; j++) {
       const a = simplex.vertices[i] * 2;
       const b = simplex.vertices[j] * 2;
       const distance = Math.max(
-        Math.abs(ellipsoidPoints2d[a] - ellipsoidPoints2d[b]),
-        Math.abs(ellipsoidPoints2d[a + 1] - ellipsoidPoints2d[b + 1])
+        Math.abs(p2[a] - p2[b]),
+        Math.abs(p2[a + 1] - p2[b + 1])
       );
       expectedBirth = Math.max(
         expectedBirth,
@@ -190,141 +187,134 @@ for (const simplex of simplicesOf(boxAlphaOne)) {
   }
   assert.strictEqual(simplex.filtration, expectedBirth);
 }
-assert.strictEqual(boxAlphaOne.boxes.length, boxAlphaOne.numSteps + 1);
-const boxAlphaZero = gudhi.computeBoxFiltration(
-  ellipsoidPoints2d, 2, boxStep, 0, undefined, 2
-);
-assert.ok(simplicesOf(boxAlphaZero).every((simplex) => simplex.vertices.length === 1));
-const box3d = gudhi.computeBoxFiltration(generic3d.slice(0, 18), 3, 0.5, 0.5, 3, 2);
-assert.ok(simplicesOf(box3d).every((simplex) =>
+assert.strictEqual(boxGrowthOne.boxes.length, boxGrowthOne.numSteps + 1);
+const boxGrowthZero = tda.boxFiltration(ellipsoidPoints2d, { stepSize: boxStep, growth: 0, maxSimplexDim: 2 });
+assert.ok(tda.materialize(boxGrowthZero).every((simplex) => simplex.vertices.length === 1));
+const box3d = tda.boxFiltration(cloud(generic3d.coords.slice(0, 18), 3), { stepSize: 0.5, growth: 0.5, maxSteps: 3, maxSimplexDim: 2 });
+assert.ok(tda.materialize(box3d).every((simplex) =>
   Math.abs(simplex.filtration / 0.5 - Math.round(simplex.filtration / 0.5)) < 1e-12
 ));
+tda.boxFiltrationPersistence(ellipsoidPoints2d, { stepSize: boxStep, growth: 0.5, boxes: true, complex: true });
 const squareNormals = [0, 1, 1, 0, 0, -1, -1, 0];
-gudhi.computeWingComplex(square, 0, Math.PI / 2, squareNormals, 2);
-gudhi.computeWingComplex(square, 0.3, Math.PI / 4, 3, 2);
-gudhi.computeWingGeometry(square, 0, Math.PI / 2, squareNormals);
-gudhi.computeWingGeometry(square, 0.3, Math.PI / 4, 3);
-gudhi.computeEuclideanWitnessComplex([0, 0, 3, 0, 0, 4], 2, 3, 9.0, 2);
+tda.wingComplex(square, { q: 0, theta: Math.PI / 2, normals: squareNormals, maxSimplexDim: 2 });
+tda.wingComplex(square, { q: 0.3, theta: Math.PI / 4, normals: 3, maxSimplexDim: 2 });
+tda.wingPersistence(square, { q: 0.3, theta: Math.PI / 4, normals: 3, maxSimplexDim: 2, complex: true });
+tda.wings(square, { q: 0, theta: Math.PI / 2, normals: squareNormals });
+tda.wings(square, { q: 0.3, theta: Math.PI / 4, normals: 3 });
+tda.witnessComplex(cloud([0, 0, 3, 0, 0, 4], 2), { landmarks: 3, maxSquaredRelaxation: 9.0, maxSimplexDim: 2 });
 // Witness rows on the kd-tree (2D, more than 64 landmarks) and grown on demand.
 const witnessCloud = [];
 for (let i = 0; i < 160; i++) witnessCloud.push((i * 37) % 101 / 101, (i * 53) % 97 / 97);
-gudhi.computeEuclideanWitnessComplex(witnessCloud, 2, 80, 0.01, 3);
-gudhi.computeVolumeOptimalCyclesMergeTree(gudhi.computeWeightedAlphaComplex(alphaPoints), 3);
-gudhi.computeVolumeOptimalCycle(alpha, 3, 0, 1);
+tda.witnessComplex(cloud(witnessCloud, 2), { landmarks: 80, maxSquaredRelaxation: 0.01, maxSimplexDim: 3 });
+tda.coupledAlphaComplex(cloud([0, 0, 1, 0, 0, 1, 1, 1, 0.5, 0.4], 2), { colors: [0, 0, 1, 0, 1] });
+tda.volumeOptimalCycles(tda.alphaComplex(alphaPoints), { dim: 2 });
+tda.volumeOptimalCycles(alpha, { dim: 2, pair: [0, 1] });
 
-const persistence = gudhi.computePersistence(alpha);
-gudhi.computeBettiNumbers(alpha, 0.5);
-gudhi.computeWeightedAlphaPipeline(alphaPoints, undefined, 2, { withSimplices: true });
-gudhi.computeRipsPipeline(square, 2, 1.5, 2, 2, { withSimplices: true });
+const persistence = tda.persistence(alpha);
+tda.bettiNumbers(persistence, 0.5);
+tda.persistence(alpha, { coeff: 2147483647 });
 
-const diagramA = [
-  { dimension: 0, birth: 0.0, death: 1.0 },
-  { dimension: 1, birth: 0.5, death: 2.0 },
-  { dimension: 1, birth: 1.0, death: 1.5 },
-  { dimension: 2, birth: 0.0, death: Infinity }
-];
-const diagramB = [
-  { dimension: 0, birth: 0.0, death: 1.1 },
-  { dimension: 1, birth: 0.6, death: 2.1 },
-  { dimension: 1, birth: 0.9, death: 1.4 },
-  { dimension: 2, birth: 0.0, death: Infinity }
-];
-gudhi.computeBottleneckDistance(diagramA, diagramB);
-gudhi.computeBottleneckDistanceForDimension(diagramA, diagramB, 1);
-gudhi.computeWassersteinDistance(diagramA, diagramB, 1);
-gudhi.computeWassersteinDistance(diagramA, diagramB, 2);
-gudhi.computeWassersteinDistance(diagramA, diagramB, Infinity);
-gudhi.computeWassersteinDistanceForDimension(diagramA, diagramB, 1, 2);
-gudhi.computeWassersteinDistanceGreedy(diagramA, diagramB, 1);
-gudhi.computeWassersteinDistanceGreedy(diagramA, diagramB, Infinity);
-gudhi.computeWassersteinDistanceForDimensionGreedy(diagramA, diagramB, 1, 2);
+// One homology dimension per distance call
+const diagramA = { 0: [0.0, 1.0], 1: [0.5, 2.0, 1.0, 1.5], 2: [0.0, Infinity] };
+const diagramB = { 0: [0.0, 1.1], 1: [0.6, 2.1, 0.9, 1.4], 2: [0.0, Infinity] };
+for (const k of [0, 1, 2]) {
+  tda.diagramBottleneck(diagramA[k], diagramB[k]);
+  tda.diagramWasserstein(diagramA[k], diagramB[k], { order: 1 });
+  tda.diagramWasserstein(diagramA[k], diagramB[k], { order: 2 });
+  tda.diagramWasserstein(diagramA[k], diagramB[k], { order: 2, internalP: 2 });
+}
+assert.throws(() => tda.diagramWasserstein(diagramA[1], diagramB[1], { order: Infinity }), RangeError);
 
-gudhi.computeBettiCurve(alpha, [-1, 0, 0.5, 2]);
-gudhi.computePersistenceLandscape(diagramA, 1, [0, 0.5, 1, 1.5, 2]);
-gudhi.computePersistenceLandscape([{ dimension: 0, birth: 0, death: Infinity }], 2, [0, 1]);
-gudhi.computePersistenceImage(diagramA, 8, 'auto', 0.2, 1);
-gudhi.computePersistenceImage(diagramA, [6, 4], {
-  birthMin: -1,
-  birthMax: 2,
-  persMin: 0,
-  persMax: 3
-}, 0.3, 2);
+tda.bettiCurve(persistence, [-1, 0, 0.5, 2]);
+const pairsA = [...diagramA[0], ...diagramA[1], ...diagramA[2]];
+tda.persistenceLandscape(pairsA, { grid: [0, 0.5, 1, 1.5, 2] });
+tda.persistenceLandscape([0, Infinity], { grid: [0, 1], layers: 2 });
+tda.persistenceImage(pairsA, { resolution: 8, bounds: 'auto', sigma: 0.2, weightPower: 1 });
+tda.persistenceImage(pairsA, {
+  resolution: [4, 6],
+  bounds: { birthMin: -1, birthMax: 2, persMin: 0, persMax: 3 },
+  sigma: 0.3,
+  weightPower: 2
+});
 
 const zigzagOperations = [
-  createInsertOp(0, [], 0, 0.0),
-  createInsertOp(1, [], 0, 0.1),
-  createInsertOp(2, [0, 1], 1, 0.2),
-  createRemoveOp(2, 0.3)
+  tda.insertOp(0, [], 0, 0.0),
+  tda.insertOp(1, [], 0, 0.1),
+  tda.insertOp(2, [0, 1], 1, 0.2),
+  tda.removeOp(2, 0.3)
 ];
-gudhi.computeZigzagPersistence(zigzagOperations);
-gudhi.computeFilteredZigzagPersistence(zigzagOperations);
+tda.zigzagPersistence(zigzagOperations);
+tda.zigzagPersistence(zigzagOperations.map(({ value, ...op }) => op));
 
-const image2D = [0, 1, 1, 0];
-gudhi.computeCubicalComplex([2, 2], image2D);
-gudhi.computeCubicalComplex2D(image2D, 2, 2);
-gudhi.computeCubicalComplex3D([0, 1, 1, 0, 1, 0, 0, 1], 2, 2, 2);
-gudhi.computeCubicalPersistence([2, 2], image2D);
-gudhi.computeCubicalPersistence2D(image2D, 2, 2);
-gudhi.computeCubicalPersistenceFromVertices2D([
-  0, 0, 0,
-  0, 5, 0,
-  0, 0, 0,
-], 3, 3);
+const image2D = Float64Array.of(0, 1, 1, 0);
+tda.cubicalComplex({ values: image2D, shape: [2, 2] });
+tda.cubicalComplex({ values: Float64Array.of(0, 1, 1, 0, 1, 0, 0, 1), shape: [2, 2, 2] });
+tda.cubicalPersistence({ values: image2D, shape: [2, 2] });
+tda.cubicalPersistence({ values: Float64Array.of(0, 1, 1, 0, 1, 0, 0, 1), shape: [2, 2, 2] }, { coeff: 3 });
+tda.cubicalPersistence({ values: Float64Array.of(3, 1, 2, 0, 5), shape: [5] });
+tda.cubicalPersistence({
+  values: Float64Array.of(
+    0, 0, 0,
+    0, 5, 0,
+    0, 0, 0
+  ),
+  shape: [3, 3]
+}, { construction: 'V' });
 
-const module = gudhi.module;
+// ---- The raw module: entry points and error paths the API's checks never reach ----
+const module = loadedModule();
 const makeDoubleVector = (values = []) => {
   const vector = new module.VectorDouble();
   for (const value of values) vector.push_back(value);
   return vector;
 };
-const vectorSimplices = gudhi.buildVectorSimplexData(materialize(alpha));
-const vectorPairs = new module.VectorPersistencePair();
-for (const pair of materialize(persistence)) {
-  vectorPairs.push_back(pair);
-}
+/** `{ vertices, filtration }[]` as the embind VectorSimplexData getPersistentPairs takes (the caller deletes it). */
+const makeSimplexVector = (simplices) => {
+  const out = new module.VectorSimplexData();
+  for (const simplex of simplices) {
+    const data = new module.SimplexData();
+    const vertices = new module.VectorInt();
+    for (const v of simplex.vertices) vertices.push_back(v);
+    data.vertices = vertices;
+    vertices.delete();
+    data.filtration = simplex.filtration;
+    out.push_back(data);
+    data.delete();
+  }
+  return out;
+};
 
-const temporaryHandles = [
-  module.filterByLifetime(vectorPairs, 0),
-  module.getPersistencePairsByDimension(vectorPairs, -1),
-  module.getPersistencePairsByDimension(vectorPairs, 0),
-  module.getEssentialPairs(vectorPairs),
-  module.computePersistentBettiNumbers(vectorSimplices, 0, 1, 2),
-  module.getPersistentPairs(vectorSimplices, 2)
-];
-module.computePersistentBettiNumber(vectorSimplices, 0, 0, 1, 2);
-module.computePersistentBettiNumber(vectorSimplices, -1, 0, 1, 2);
-module.outputDiagram(vectorPairs);
-
-for (const handle of temporaryHandles) {
-  handle.delete();
-}
+const vectorSimplices = makeSimplexVector(tda.materialize(alpha));
+const persistentPairs = module.getPersistentPairs(vectorSimplices, 2);
+assert.strictEqual(persistentPairs.size(), persistence.pairs.reduce((n, p) => n + p.length / 2, 0));
+persistentPairs.delete();
+module.getPersistentPairs(vectorSimplices, 3).delete();
 vectorSimplices.delete();
 
+/** A C++ exception from the module (not a JavaScript error), freed once seen. */
 const expectNativeError = (callback) => {
   try {
     callback();
-  } catch {
+  } catch (error) {
+    if (!(error instanceof WebAssembly.Exception)) throw new Error(`Expected a native validation error, got ${error}`);
+    module.decrementExceptionRefcount(error);
     return;
   }
   throw new Error('Expected native validation error');
 };
 
-const emptyDoubles = makeDoubleVector();
-const malformedAlpha = makeDoubleVector([0, 0, 0]);
-const negativeAlphaWeight = makeDoubleVector([0, 0, 0, -1]);
-expectNativeError(() => module.computeWeightedAlphaComplex3D(emptyDoubles));
-expectNativeError(() => module.computeWeightedAlphaComplex3D(malformedAlpha));
-expectNativeError(() => module.computeWeightedAlphaComplex3D(negativeAlphaWeight));
+expectNativeError(() => module.weightedAlphaComplexFlat(new Float64Array(0), 0));
+expectNativeError(() => module.weightedAlphaComplexFlat(Float64Array.of(0, 0, 0), 0));
+expectNativeError(() => module.weightedAlphaComplexFlat(Float64Array.of(0, 0, 0, -1), 0));
 
 const malformedPoints = makeDoubleVector([0, 0, 1]);
 const onePoint = makeDoubleVector([0, 0]);
-const validDistanceMatrix = makeDoubleVector(squareDistances);
 expectNativeError(() => module.ripsComplexFlat(new Float64Array(0), 0, 1, 2));
 expectNativeError(() => module.ripsComplexFlat(new Float64Array(0), 2, 1, 2));
 expectNativeError(() => module.ripsComplexFlat(Float64Array.of(0, 0, 1), 2, 1, 2));
 expectNativeError(() => module.ripsComplexFromMatrixFlat(new Float64Array(0), 1, 1, 2));
 expectNativeError(() => module.ripsComplexFromMatrixFlat(new Float64Array(0), 2, 1, 2));
-expectNativeError(() => module.ripsComplexFromMatrixFlat(Float64Array.from(squareDistances), 4, 1, -1));
+expectNativeError(() => module.ripsComplexFromMatrixFlat(squareDistances.distances, 4, 1, -1));
 expectNativeError(() => module.cechComplexFlat(new Float64Array(0), 0, 1, 2));
 expectNativeError(() => module.cechComplexFlat(new Float64Array(0), 2, 1, 2));
 expectNativeError(() => module.cechComplexFlat(Float64Array.of(0, 0, 1), 2, 1, 2));
@@ -354,7 +344,7 @@ expectNativeError(() => module.cubicalComplexFlat([], Float64Array.of(0)));
 expectNativeError(() => module.cubicalComplexFlat([1], new Float64Array(0)));
 expectNativeError(() => module.cubicalComplexFlat([0], Float64Array.of(0)));
 expectNativeError(() => module.cubicalComplexFlat([2, 2], Float64Array.of(0)));
-// cubicalPersistenceFlat: 2D/3D go to the Rust core, other ranks to GUDHI.
+// cubicalPersistenceFlat: 2D/3D go to the Rust core, other ranks to the reducer.
 expectNativeError(() => module.cubicalPersistenceFlat([], [0], 2));
 expectNativeError(() => module.cubicalPersistenceFlat([1], [], 2));
 expectNativeError(() => module.cubicalPersistenceFlat([0], [0], 2));
@@ -362,101 +352,64 @@ expectNativeError(() => module.cubicalPersistenceFlat([2, 2], [0], 2));
 expectNativeError(() => module.cubicalPersistenceFlat([2, 2, 2], [0], 2));
 expectNativeError(() => module.cubicalVertexPersistenceFlat([0], 2, 2));
 
-const emptySimplices = new module.VectorSimplexData();
 const noVertices = new Int32Array(0);
-expectNativeError(() => module.persistenceFlat(noVertices, Uint32Array.of(0), new Float64Array(0), 2));
 expectNativeError(() => module.persistenceFlat(Int32Array.of(0), Uint32Array.of(0, 1), Float64Array.of(Number.NaN), 2));
 expectNativeError(() => module.persistenceFlat(Int32Array.of(0, 1), Uint32Array.of(0, 2), Float64Array.of(0), 2));
-module.bettiNumbersFlat(noVertices, Uint32Array.of(0), new Float64Array(0), 0, 2);
-const emptyPersistentBetti = module.computePersistentBettiNumbers(emptySimplices, 0, 1, 2);
-const emptyPersistentPairs = module.getPersistentPairs(emptySimplices, 2);
-emptyPersistentBetti.delete();
-emptyPersistentPairs.delete();
+expectNativeError(() => module.persistenceFlat(Int32Array.of(0), Uint32Array.of(0, 1), Float64Array.of(0), 4));
+const emptySimplices = new module.VectorSimplexData();
+module.getPersistentPairs(emptySimplices, 2).delete();
+try {
+  module.persistenceFlat(noVertices, Uint32Array.of(0), new Float64Array(0), 2);
+} catch (error) {
+  // the API answers the empty complex itself; the engine may refuse it
+  if (!(error instanceof WebAssembly.Exception)) throw error;
+  module.decrementExceptionRefcount(error);
+}
 
-const evaluationPoints = makeDoubleVector([0, 0.5, 2]);
-const emptyEvaluationPoints = makeDoubleVector();
-expectNativeError(() => module.bettiCurveFlat(noVertices, Uint32Array.of(0), new Float64Array(0), Float64Array.of(0, 0.5, 2), 2));
-const secondVectorSimplices = gudhi.buildVectorSimplexData(materialize(alpha));
-module.bettiCurveFlat(alpha.vertices, alpha.offsets, alpha.filtrations, new Float64Array(0), 2);
-const emptyLandscape = module.computePersistenceLandscape(vectorPairs, 1, emptyEvaluationPoints);
-const invalidLevelLandscape = module.computePersistenceLandscape(vectorPairs, 0, evaluationPoints);
-const outsideEvaluationPoint = makeDoubleVector([-10]);
-const outsideLandscape = module.computePersistenceLandscape(vectorPairs, 1, outsideEvaluationPoint);
-emptyLandscape.delete();
-invalidLevelLandscape.delete();
-outsideLandscape.delete();
+const tentPair = Float64Array.of(0, 2);
+module.persistenceLandscapeFlat(Float64Array.of(0, 1, 0.5, 1.5), 1, new Float64Array(0));
+expectNativeError(() => module.persistenceLandscapeFlat(tentPair, 0, Float64Array.of(0, 0.5, 2)));
+expectNativeError(() => module.persistenceLandscapeFlat(Float64Array.of(0, 1, 2), 1, Float64Array.of(0)));
+module.persistenceLandscapeFlat(tentPair, 1, Float64Array.of(-10));
+module.persistenceLandscapeFlat(tentPair, 2, Float64Array.of(1));
+module.persistenceImageFlat(new Float64Array(0), 2, 2, 0, 1, 0, 1, 1, 1);
+expectNativeError(() => module.persistenceImageFlat(tentPair, 0, 2, 0, 1, 0, 1, 1, 1));
+module.persistenceImageFlat(tentPair, 2, 2, 1, 0, 0, 1, 1, 1);
+module.persistenceImageFlat(Float64Array.of(1, 1, 0, Infinity), 2, 2, 0, 1, 0, 1, 1, 1);
 
-const rawEmptyPairs = new module.VectorPersistencePair();
-const nonPositivePair = new module.VectorPersistencePair();
-nonPositivePair.push_back({ dimension: 0, birth: 1, death: 1 });
-const singleFinitePair = new module.VectorPersistencePair();
-singleFinitePair.push_back({ dimension: 0, birth: 0, death: 2 });
-const midpoint = makeDoubleVector([1]);
-const unavailableLandscapeLevel = module.computePersistenceLandscape(singleFinitePair, 2, midpoint);
-unavailableLandscapeLevel.delete();
-module.computePersistenceImage(rawEmptyPairs, 2, 2, 0, 1, 0, 1, 1, 1);
-module.computePersistenceImage(vectorPairs, 0, 2, 0, 1, 0, 1, 1, 1);
-module.computePersistenceImage(vectorPairs, 2, 2, 1, 0, 0, 1, 1, 1);
-module.computePersistenceImage(nonPositivePair, 2, 2, 0, 1, 0, 1, 1, 1);
+module.diagramWassersteinFlat(Float64Array.of(0, 0.2), Float64Array.of(10, 12), 2, Infinity);
+module.diagramBottleneckFlat(Float64Array.of(0, 0.2, 0, Infinity), Float64Array.of(10, 12, 1, Infinity));
+expectNativeError(() => module.diagramWassersteinFlat(Float64Array.of(0, 0.2), Float64Array.of(10, 12), 0, Infinity));
+expectNativeError(() => module.diagramBottleneckFlat(Float64Array.of(1, 0), Float64Array.of(0, 1)));
 
-const greedyDiagram1 = new module.VectorPersistencePair();
-const greedyDiagram2 = new module.VectorPersistencePair();
-greedyDiagram1.push_back({ dimension: 0, birth: 0, death: 0.2 });
-greedyDiagram2.push_back({ dimension: 0, birth: 10, death: 12 });
-module.wassersteinDistanceFlat(Float64Array.of(0, 0.2), Float64Array.of(10, 12), 2);
-module.computeWassersteinDistanceGreedy(greedyDiagram1, greedyDiagram2, 2);
-module.computeWassersteinDistanceGreedy(greedyDiagram1, greedyDiagram2, Infinity);
-expectNativeError(() => module.wassersteinDistanceFlat(Float64Array.of(0, 0.2), Float64Array.of(10, 12), 0));
-expectNativeError(() => module.bottleneckDistanceFlat(Float64Array.of(1, 0), Float64Array.of(0, 1)));
-expectNativeError(() => module.computeWassersteinDistanceGreedy(greedyDiagram1, greedyDiagram2, 0));
-
-const emptyOperations = new module.VectorZigzagOperation();
-const emptyZigzag = module.computeZigzagPersistence(emptyOperations);
-const emptyFilteredZigzag = module.computeFilteredZigzagPersistence(emptyOperations);
-emptyZigzag.delete();
-emptyFilteredZigzag.delete();
-const emptyBoundary = new module.VectorInt();
-module.createInsertOperation(100, emptyBoundary, 0, 1);
-module.createRemoveOperation(100, 2);
-// The flat zigzag entry points take the records as an array or Float64Array
-// and refuse a record cut short (2026-10-05).
-module.computeZigzagPersistenceFromFlat([]);
-module.computeFilteredZigzagPersistenceFromFlat(new Float64Array(0));
-expectNativeError(() => module.computeZigzagPersistenceFromFlat([0, 1, 0]));
-expectNativeError(() => module.computeFilteredZigzagPersistenceFromFlat(Float64Array.of(0, 1, 0, 0)));
+// The flat zigzag entry point takes the records as an array or Float64Array
+// and refuses a record cut short.
+module.zigzagPersistenceFlat([], false);
+module.zigzagPersistenceFlat(new Float64Array(0), true);
+expectNativeError(() => module.zigzagPersistenceFlat([0, 1, 0], false));
+expectNativeError(() => module.zigzagPersistenceFlat(Float64Array.of(0, 1, 0, 0), true));
+assert.strictEqual(typeof module.version(), 'string');
 
 for (const handle of [
-  emptyDoubles,
-  malformedAlpha,
-  negativeAlphaWeight,
   malformedPoints,
   onePoint,
-  validDistanceMatrix,
-  emptySimplices,
-  secondVectorSimplices,
-  evaluationPoints,
-  emptyEvaluationPoints,
-  outsideEvaluationPoint,
-  vectorPairs,
-  rawEmptyPairs,
-  nonPositivePair,
-  singleFinitePair,
-  midpoint,
-  greedyDiagram1,
-  greedyDiagram2,
-  emptyOperations,
-  emptyBoundary,
-  truncatedFlat,
-  missingBoundarySizeFlat
+  kVec,
+  nanPoints,
+  emptySimplices
 ]) {
   handle.delete();
 }
 
-const profile = module.getCoverageProfile();
-const profileBytes = new Uint8Array(profile.size());
-for (let index = 0; index < profile.size(); index += 1) {
-  profileBytes[index] = profile.get(index);
+if (typeof module.getCoverageProfile !== 'function') {
+  console.error('every check passed; this module has no getCoverageProfile (build it with BUILD_MODE=coverage scripts/build_ph.sh), so no profile was written');
+  process.exitCode = 1;
+} else {
+  const profile = module.getCoverageProfile();
+  const profileBytes = new Uint8Array(profile.size());
+  for (let index = 0; index < profile.size(); index += 1) {
+    profileBytes[index] = profile.get(index);
+  }
+  profile.delete();
+  await writeFile(outputPath, profileBytes);
 }
-profile.delete();
-await writeFile(outputPath, profileBytes);
-gudhi.dispose();
+tda.unload();

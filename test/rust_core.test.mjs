@@ -229,7 +229,7 @@ describe('Rust core input validation and result shape', () => {
     rejects(() => tda.ripsPersistence({ distances: Float64Array.of(0, 1, 1) }), 'RangeError',
       'points.distances must hold n × n entries for a positive integer n, got length 3');
     rejects(() => tda.ripsPersistence({ distances: Float64Array.of(0, -1, -1, 0) }), 'RangeError',
-      'invalid input: distance (1, 0) must be non-negative, got -1');
+      'points.distances[2] (row 1, column 0) must be non-negative or Infinity, got -1');
     // Coordinates and distances are Float64Arrays.
     rejects(() => tda.ripsPersistence({ coords: [0, 1], d: 1 }), 'TypeError',
       'points must be a point cloud { coords: Float64Array, d: number }, got an object');
