@@ -510,7 +510,7 @@ struct BulkComplex {
 /// @param max_squared_radius Drop simplices born after this SQUARED radius
 ///        (alpha filtration values ARE squared radii). Non-positive is the
 ///        binding-level sentinel for "keep everything", the same convention
-///        computeKFoldCoverComplex and computeEllipsoidRipsComplex use for
+///        kFoldCoverComplex and ellipsoidRipsComplex use for
 ///        their cutoffs. A caller who wants a real cutoff of 0 (an empty
 ///        complex) is asking for nothing, so the TypeScript wrapper rejects a
 ///        non-positive cutoff outright and sends the sentinel only for an
@@ -573,7 +573,7 @@ BulkComplex buildWeightedAlpha3D(
 /// @param k Cover multiplicity, k >= 1. k = 1 is the ordinary alpha complex.
 /// @param max_squared_radius Drop simplices born after this SQUARED radius.
 ///        Non-positive is the binding-level sentinel for "keep everything",
-///        the same convention computeEllipsoidRipsComplex uses for
+///        the same convention ellipsoidRipsComplex uses for
 ///        max_filtration. A caller who wants a real cutoff of 0 (an empty
 ///        complex) is asking for nothing, so the TypeScript wrapper rejects a
 ///        non-positive cutoff outright and sends the sentinel only for an
@@ -601,7 +601,7 @@ KFoldBuilt buildKFold(
   }
   if (max_simplex_dim < 0) {
     throw std::invalid_argument(
-        "maxSimplexDimension must be non-negative, got " +
+        "maxSimplexDim must be non-negative, got " +
         std::to_string(max_simplex_dim));
   }
 
@@ -674,7 +674,7 @@ rustcore::Complex buildCech(
 
 /// The Delaunay–Čech complex (src/geom/delaunay_cech.hpp): every face of the
 /// Delaunay triangulation valued by the radius of the smallest ball enclosing
-/// its vertices (the value rule of computeCechComplex, so a simplex of both
+/// its vertices (the value rule of cechComplex, so a simplex of both
 /// complexes has the same value bit for bit), the simplices of dimension <=
 /// max_simplex_dimension valued <= max_radius, in the documented order.
 /// Its persistence is that of the Čech complex (Bauer and Edelsbrunner,
@@ -691,7 +691,7 @@ BulkComplex buildDelaunayCech(
   if (dimension > 3) {
     throw std::invalid_argument(
         "Delaunay–Čech complex needs points in dimension 1, 2 or 3, got " +
-        std::to_string(dimension) + " (computeCechComplex takes any dimension)");
+        std::to_string(dimension) + " (cechComplex takes any dimension)");
   }
   if (points.size() % std::size_t(dimension) != 0) {
     throw std::invalid_argument(
@@ -896,7 +896,7 @@ rustcore::Complex buildEllipsoidCech(
                                      axes_ratio, max_radius > 0 ? 2 * max_radius : max_radius);
   if (max_simplex_dimension < 0) {
     throw std::invalid_argument(
-        "maxSimplexDimension must be non-negative, got " +
+        "maxSimplexDim must be non-negative, got " +
         std::to_string(max_simplex_dimension));
   }
   options.max_simplex_dimension = max_simplex_dimension;
@@ -1613,7 +1613,7 @@ emscripten::val volumeOptimalCycleFlat(const emscripten::val& vertices,
                                        int ambient_dim, double birth, double death) {
   const VocInput input(vertices, offsets, filtrations);
   if (input.filtrations.empty()) {
-    throw std::invalid_argument("computeVolumeOptimalCycle: empty complex");
+    throw std::invalid_argument("volumeOptimalCycles: empty complex");
   }
   return vocBatchToVal(tdageom::volume_optimal_cycle_merge_tree_flat(
       input.view(), ambient_dim, birth, death));
@@ -2167,7 +2167,7 @@ rustcore::Complex ripsFromPoints(const emscripten::val& points, int dimension,
   const std::vector<double> p = flatabi::doublesIn(points);
   return rustcore::Complex(tda_complex_flag_points(
       p.data(), p.size(), rustcore::u32(dimension, "dimension"), max_edge_length,
-      rustcore::u32(max_simplex_dimension, "maxSimplexDimension")));
+      rustcore::u32(max_simplex_dimension, "maxSimplexDim")));
 }
 
 rustcore::Complex ripsFromMatrix(const emscripten::val& matrix, int num_points,
@@ -2175,7 +2175,7 @@ rustcore::Complex ripsFromMatrix(const emscripten::val& matrix, int num_points,
   const std::vector<double> m = flatabi::doublesIn(matrix);
   return rustcore::Complex(tda_complex_flag_matrix(
       m.data(), m.size(), rustcore::u32(num_points, "numPoints"), max_edge_length,
-      rustcore::u32(max_simplex_dimension, "maxSimplexDimension")));
+      rustcore::u32(max_simplex_dimension, "maxSimplexDim")));
 }
 
 }  // namespace
@@ -2393,7 +2393,7 @@ emscripten::val cubicalPersistenceFlat(const emscripten::val& dimensions_in,
   }
   if (dims.size() == 3) {
     return rustcore::Result(tda_cubical_3d(values.data(), values.size(), dims[0], dims[1], dims[2],
-                                           rustcore::u32(coeff_field, "coeffField")))
+                                           rustcore::u32(coeff_field, "coeff")))
         .toFloat64Array();
   }
   return flatabi::pairsOf(cubicalPersistenceAnyDimension(dims, values, coeff_field));
