@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the tda-wasm WebAssembly module (dist/persistent_cohomology.{mjs,wasm})
+# Build the tda-wasm WebAssembly module (dist/tda.{mjs,wasm}; the package
+# exports the binary as @topolab/tda-wasm/tda.wasm)
 # from three sources, and nothing else:
 # - src/persistent_cohomology.cpp and the headers of src/geom (this package:
 #   alpha, Čech, Delaunay–Čech, witness, ellipsoid, wing, box, k-fold, the
@@ -175,6 +176,15 @@ COMPILE_FLAGS=(
     -Wpedantic
 )
 
+# The package version, returned by the module's version(): the wrapper and
+# the tests can then tell which binary they loaded.
+readonly PACKAGE_VERSION="$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$ROOT_DIR/package.json")"
+if [ -z "$PACKAGE_VERSION" ]; then
+    log_error "No version in package.json"
+    exit 1
+fi
+COMPILE_FLAGS+=("-DTDA_WASM_VERSION=\"$PACKAGE_VERSION\"")
+
 if [ "$BUILD_MODE" = "coverage" ]; then
     COMPILE_FLAGS+=(-DTDA_WASM_COVERAGE=1 -fprofile-instr-generate -fcoverage-mapping)
 fi
@@ -187,7 +197,7 @@ COMPILE_FLAGS+=("-ffile-prefix-map=$ROOT_DIR=tda-wasm")
 # The module reaches no GUDHI and no Boost header: list every header the
 # preprocessor opens for the two C++ translation units (em++ -M, the same
 # flags as the build) and stop if one is under a gudhi/ or boost/ directory.
-DEPENDENCIES="$(em++ -M -std="$CXX_STANDARD" -DGEO_STATIC_LIBS "$SRC_FILE" \
+DEPENDENCIES="$(em++ -M -std="$CXX_STANDARD" -DGEO_STATIC_LIBS -DTDA_WASM_VERSION='"0"' "$SRC_FILE" \
     "$ROOT_DIR/third_party/geogram_delaunay/Delaunay_psm.cpp" 2>&1)" || {
     log_error "Dependency listing failed:"
     echo "$DEPENDENCIES" >&2
@@ -216,7 +226,7 @@ LINK_FLAGS=(
     -s WASM=1
     -s MODULARIZE=1
     -s EXPORT_ES6=1
-    -s EXPORT_NAME=createTdaWasmModule
+    -s EXPORT_NAME=createTdaModule
     -s ENVIRONMENT=web,worker,node
     -s ALLOW_MEMORY_GROWTH=1
     # Without these helpers a C++ throw reaches JS as an opaque
@@ -231,7 +241,7 @@ LINK_FLAGS=(
     -s NODEJS_CATCH_REJECTION=0
     --no-entry
     --bind
-    -o "$DIST_DIR/persistent_cohomology.mjs"
+    -o "$DIST_DIR/tda.mjs"
 )
 
 log_info "Compiling the tda-wasm module with $CXX_STANDARD standard..."
@@ -242,15 +252,15 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
     # Debug builds end many lines of the generated module with spaces (480 on
     # 2026-10-10; release builds none). Strip them, so copies of the module
     # committed in other repositories pass whitespace checks.
-    perl -pi -e 's/[ \t]+$//' "$DIST_DIR/persistent_cohomology.mjs"
+    perl -pi -e 's/[ \t]+$//' "$DIST_DIR/tda.mjs"
     log_info "✓ Build successful!"
     log_info "Output files:"
-    log_info "  - $DIST_DIR/persistent_cohomology.mjs"
-    log_info "  - $DIST_DIR/persistent_cohomology.wasm"
+    log_info "  - $DIST_DIR/tda.mjs"
+    log_info "  - $DIST_DIR/tda.wasm"
 
     # Show file sizes
     if command -v ls &> /dev/null; then
-        wasm_size=$(ls -lh "$DIST_DIR/persistent_cohomology.wasm" | awk '{print $5}')
+        wasm_size=$(ls -lh "$DIST_DIR/tda.wasm" | awk '{print $5}')
         log_info "WASM size: $wasm_size"
     fi
 

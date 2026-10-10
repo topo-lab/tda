@@ -9,7 +9,11 @@
  * the code derived from GUDHI and CGAL (src/geom/sampling.hpp, two pieces of
  * the Geogram PSM).
  *
- * Compiled with Emscripten to run in browsers and Node.js
+ * Compiled with Emscripten to run in browsers and Node.js. Internal: the
+ * package's API is the TypeScript of src/ (src/index.ts), which validates
+ * every argument before it reaches these functions. A std::invalid_argument
+ * or std::domain_error thrown here (or by the Rust core's input checks)
+ * reaches JavaScript as a RangeError, any other exception as an Error.
  */
 
 #include <algorithm>
@@ -24,7 +28,6 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
-#include <variant>
 #include <vector>
 #include <utility>
 
@@ -156,14 +159,24 @@ TdaRepsResult tda_rips_reps_matrix(const double* matrix, std::size_t len, std::u
 
 namespace rustcore {
 
-/// Owns a TdaResult; throws std::invalid_argument with the Rust message on failure.
+/// Throws the exception a Rust status stands for (rust/tda-core-c, STATUS_*):
+/// 1 (invalid input) std::invalid_argument, 2 (too large) std::length_error,
+/// anything else std::runtime_error.
+[[noreturn]] inline void throwStatus(std::uint32_t status, std::string message) {
+  if (status == 1) throw std::invalid_argument(message);
+  if (status == 2) throw std::length_error(message);
+  throw std::runtime_error(message);
+}
+
+/// Owns a TdaResult; throws (throwStatus) with the Rust message on failure.
 class Result {
  public:
   explicit Result(TdaResult r) : r_(r) {
     if (r_.status != 0) {
       std::string message(r_.error, r_.error_len);
+      const std::uint32_t status = r_.status;
       tda_result_free(&r_);
-      throw std::invalid_argument(message);
+      throwStatus(status, std::move(message));
     }
   }
   ~Result() { tda_result_free(&r_); }
@@ -181,8 +194,8 @@ class Result {
   TdaResult r_;
 };
 
-/// Owns a TdaRepsResult; throws std::invalid_argument with the Rust message
-/// on failure. toVal() copies it out as one JS object of typed arrays:
+/// Owns a TdaRepsResult; throws (throwStatus) with the Rust message on
+/// failure. toVal() copies it out as one JS object of typed arrays:
 ///   pairs: Float64Array [dimension, birth, death] * m
 ///   pairIndex: Uint32Array, simplexOffsets / vertexOffsets: Uint32Array
 ///   (count + 1 each), vertices: Int32Array (point indices, below 2^31, the
@@ -193,8 +206,9 @@ class RepsResult {
   explicit RepsResult(TdaRepsResult r) : r_(r) {
     if (r_.status != 0) {
       std::string message(r_.error, r_.error_len);
+      const std::uint32_t status = r_.status;
       tda_reps_result_free(&r_);
-      throw std::invalid_argument(message);
+      throwStatus(status, std::move(message));
     }
   }
   ~RepsResult() { tda_reps_result_free(&r_); }
@@ -240,11 +254,11 @@ inline std::uint32_t u32(int value, const char* name) {
   return static_cast<std::uint32_t>(value);
 }
 
-/// Throws std::invalid_argument with the Rust message of a failed constructor.
-inline void throwRustError(char* error, std::size_t error_len) {
+/// Throws (throwStatus) the Rust message of a failed constructor.
+[[noreturn]] inline void throwRustError(std::uint32_t status, char* error, std::size_t error_len) {
   std::string message(error, error_len);
   tda_error_free(error, error_len);
-  throw std::invalid_argument(message);
+  throwStatus(status, std::move(message));
 }
 
 /// Owns a TdaComplex (rust/tda-core/src/complex): a filtered simplicial
@@ -253,7 +267,7 @@ inline void throwRustError(char* error, std::size_t error_len) {
 class Complex {
  public:
   explicit Complex(TdaComplexResult r) {
-    if (r.status != 0) throwRustError(r.error, r.error_len);
+    if (r.status != 0) throwRustError(r.status, r.error, r.error_len);
     c_ = r.complex;
   }
   ~Complex() { tda_complex_free(c_); }
@@ -286,7 +300,7 @@ class Complex {
 
 inline std::optional<Complex> Complex::lowered() {
   const TdaComplexResult r = tda_complex_lowered(c_);
-  if (r.status != 0) throwRustError(r.error, r.error_len);
+  if (r.status != 0) throwRustError(r.status, r.error, r.error_len);
   if (r.complex == nullptr) return std::nullopt;
   return Complex(r);
 }
@@ -354,7 +368,7 @@ struct ComplexPrefix {
 class Cubical {
  public:
   explicit Cubical(TdaCubicalResult r) {
-    if (r.status != 0) throwRustError(r.error, r.error_len);
+    if (r.status != 0) throwRustError(r.status, r.error, r.error_len);
     c_ = r.cells;
   }
   ~Cubical() { tda_cubical_free(c_); }
@@ -461,34 +475,19 @@ namespace {
 
 /// A complex in the bulk layout of src/geom/alpha_complex.hpp: the builder's
 /// arrays and, over the simplices kept (at or below the cutoff, up to the
-/// dimension cap), the simplex-tree order (value, then reverse lexicographic
-/// order of the decreasing vertex lists; alpha_complex.hpp,
-/// reverse_lex_filtration_order). The weighted alpha complex and the Delaunay–Čech
-/// complex (src/geom/delaunay_cech.hpp) are held this way: their flat, fused
-/// and handle forms all read it, and persistence runs the reducer of
+/// dimension cap), the documented order (value, then dimension, then
+/// lexicographic on the decreasing vertex lists; alpha_complex.hpp,
+/// filtration_order). The weighted alpha complex and the Delaunay–Čech
+/// complex (src/geom/delaunay_cech.hpp) are held this way: their flat and
+/// fused forms read it, and persistence runs the reducer of
 /// src/geom/twist_persistence.hpp in that order. Both builders emit exactly
 /// monotone values (an ascending repair sweep), so the cutoff keeps the
 /// complex closed.
 struct BulkComplex {
   tdageom::AlphaFiltration filtration;
   tdageom::AlphaFiltrationOrder order;
-  /// A handle's complex (bulkHandleResult) is ordered on first use, as a
-  /// simplex tree sorts its filtration only when one is asked for: `deferred`
-  /// until then, with the cutoff, the dimension cap and the number of
-  /// simplices the order will hold (counted, with the order's checks, when
-  /// the complex was built; filtration_order_size).
-  bool deferred = false;
-  double cutoff = std::numeric_limits<double>::infinity();
-  int max_dimension = 3;
-  std::size_t kept = 0;
 
-  /// Builds the order of a deferred complex (no-op otherwise).
-  void ensure_order() {
-    if (!deferred) return;
-    order = tdageom::reverse_lex_filtration_order(filtration, cutoff, max_dimension);
-    deferred = false;
-  }
-  std::size_t size() const { return deferred ? kept : order.order.size(); }
+  std::size_t size() const { return order.order.size(); }
   /// Simplex r: its dimension, and its vertices in decreasing order.
   int dimension(std::size_t r) const {
     int d = 0;
@@ -518,8 +517,7 @@ struct BulkComplex {
 ///        omitted argument.
 BulkComplex buildWeightedAlpha3D(
     const std::vector<double>& coords,
-    double max_squared_radius,
-    bool defer_order = false) {
+    double max_squared_radius) {
 
   if (coords.size() % kCoordsPerPoint3D != 0) {
     throw std::invalid_argument(
@@ -555,39 +553,8 @@ BulkComplex buildWeightedAlpha3D(
   // weak order (undefined behaviour).
   BulkComplex built;
   built.filtration = tdageom::weighted_alpha_filtration_3d(coords);
-  if (defer_order) {
-    built.kept = tdageom::filtration_order_size(built.filtration, threshold);
-    built.deferred = true;
-    built.cutoff = threshold;
-    return built;
-  }
-  built.order = tdageom::reverse_lex_filtration_order(built.filtration, threshold);
+  built.order = tdageom::filtration_order(built.filtration, threshold);
   return built;
-}
-
-/// A bulk complex as an embind vector of {vertices, filtration} (for
-/// computeWeightedAlphaComplex3D): the simplex-tree order, each simplex's
-/// vertices in decreasing order.
-std::vector<SimplexData> simplexDataOf(const BulkComplex& built) {
-  std::vector<SimplexData> result;
-  result.reserve(built.size());
-  for (std::size_t r = 0; r < built.size(); ++r) {
-    std::vector<int> vertices;
-    vertices.reserve(std::size_t(built.dimension(r)) + 1);
-    const double value = built.vertices(r, std::back_inserter(vertices));
-    result.emplace_back(std::move(vertices), value);
-  }
-  return result;
-}
-
-/// The weighted alpha complex as an embind vector of {vertices, filtration}:
-/// the raw module export the bundled demos (alpha-complex-demo, demos/*.html,
-/// examples/web) call directly. The class method returns typed arrays
-/// (weightedAlphaComplexFlat).
-std::vector<SimplexData> computeWeightedAlphaComplex3D(
-    const std::vector<double>& coords,
-    double max_squared_radius = 0.0) {
-  return simplexDataOf(buildWeightedAlpha3D(coords, max_squared_radius));
 }
 
 //=============================================================================
@@ -688,7 +655,7 @@ void validateCechPoints(const std::vector<double>& points, int dimension) {
 /// by that radius), in the documented order. Points are flattened:
 /// [x0, y0, z0, x1, y1, z1, ...]. Where the input's ties are not exact in
 /// double precision a face can come out one ulp above a coface; it is kept
-/// as built (the Pipeline and Handle lower it before reducing).
+/// as built (the Pipeline lowers it before reducing).
 rustcore::Complex buildCech(
     const std::vector<double>& points,
     int dimension,
@@ -709,16 +676,15 @@ rustcore::Complex buildCech(
 /// Delaunay triangulation valued by the radius of the smallest ball enclosing
 /// its vertices (the value rule of computeCechComplex, so a simplex of both
 /// complexes has the same value bit for bit), the simplices of dimension <=
-/// max_simplex_dimension valued <= max_radius, in the simplex-tree order.
+/// max_simplex_dimension valued <= max_radius, in the documented order.
 /// Its persistence is that of the Čech complex (Bauer and Edelsbrunner,
-/// Trans. AMS 2017); the Čech Pipeline and Handle use it for points in
-/// dimension 1 to 3. Repeated points keep their first copy.
+/// Trans. AMS 2017); cechPipeline uses it for points in dimension 1 to 3.
+/// Repeated points keep their first copy.
 BulkComplex buildDelaunayCech(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
-    int max_simplex_dimension,
-    bool defer_order = false) {
+    int max_simplex_dimension) {
   if (dimension <= 0) {
     throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
   }
@@ -745,27 +711,19 @@ BulkComplex buildDelaunayCech(
   }
   BulkComplex built;
   built.filtration = tdageom::delaunay_cech_filtration(points, dimension).filtration;
-  if (defer_order) {
-    built.kept = tdageom::delaunay_cech_order_size(built.filtration, max_radius, max_simplex_dimension);
-    built.deferred = true;
-    built.cutoff = max_radius;
-    built.max_dimension = max_simplex_dimension;
-    return built;
-  }
   built.order = tdageom::delaunay_cech_order(built.filtration, max_radius, max_simplex_dimension);
   return built;
 }
 
 
-/// The Čech Pipeline and Handle on points in dimension 1 to 3: the Čech
-/// entry points' own checks and messages first, then the Delaunay–Čech
-/// complex, whose persistence is the Čech complex's.
+/// The Čech persistence on points in dimension 1 to 3: the Čech checks and
+/// messages first, then the Delaunay–Čech complex, whose persistence is the
+/// Čech complex's.
 BulkComplex buildCechAsDelaunayCech(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
-    int max_simplex_dimension,
-    bool defer_order = false) {
+    int max_simplex_dimension) {
   validateCechPoints(points, dimension);
   if (max_radius <= 0) {
     throw std::invalid_argument("cech_complex: max_radius must be positive");
@@ -773,7 +731,7 @@ BulkComplex buildCechAsDelaunayCech(
   if (max_simplex_dimension < 0) {
     throw std::invalid_argument("cech_complex: max_simplex_dimension must be non-negative");
   }
-  return buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension, defer_order);
+  return buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension);
 }
 
 //=============================================================================
@@ -899,9 +857,12 @@ rustcore::Complex buildEllipsoidRips(
 //=============================================================================
 // src/geom/ellipsoid_cech.hpp, implementing arXiv:2606.01548 (Giunti, Hill,
 // Ye). Same ellipsoids as the Rips-type builder above -- same local-PCA fitting,
-// same pairwise solver for the 1-skeleton, same 2 * radius filtration scale --
-// but a simplex enters only when the ellipsoids of ALL its vertices share a
-// common point. Ellipsoids are convex, so every subfamily intersection is
+// same pairwise solver for the 1-skeleton -- but a simplex enters only when the
+// ellipsoids of ALL its vertices share a common point. The geometry module
+// values simplices at 2 * radius, the Rips-type builder's scale; this entry
+// point reports the radius itself, the scale of every Čech-type complex of
+// the package (the values halved and the cutoff doubled, both exact in
+// binary floating point). Ellipsoids are convex, so every subfamily intersection is
 // convex, the cover is good at every radius, and the nerve lemma applies: this
 // output IS a nerve and may be labelled one.
 //
@@ -920,22 +881,19 @@ rustcore::Complex buildEllipsoidRips(
 ///        dimension dimension - 1. Pass a value <= 0 to take the semi-axes from
 ///        the normalized local singular values instead (paper Appendix 8.1).
 /// @param max_simplex_dimension Maximal dimension of simplices to construct.
-/// @param max_filtration Cutoff on the emitted filtration value (the
-///        Rips-comparable 2 * radius scale, same units and same convention as
-///        computeEllipsoidRipsComplex). Non-positive means no cutoff. Note that
-///        computeCechComplex, the Euclidean MEB-based builder, emits the RADIUS
-///        instead, so comparing the two means dividing this one by two.
+/// @param max_radius Cutoff on the radius at which a simplex enters (the
+///        scale of the Čech complex). Non-positive means no cutoff.
 rustcore::Complex buildEllipsoidCech(
     const std::vector<double>& points,
     int dimension,
     int neighborhood_size,
     double axes_ratio,
     int max_simplex_dimension,
-    double max_filtration) {
+    double max_radius) {
 
   tdageom::EllipsoidCechOptions options;
   options.fit = makeEllipsoidOptions(points, dimension, neighborhood_size,
-                                     axes_ratio, max_filtration);
+                                     axes_ratio, max_radius > 0 ? 2 * max_radius : max_radius);
   if (max_simplex_dimension < 0) {
     throw std::invalid_argument(
         "maxSimplexDimension must be non-negative, got " +
@@ -943,8 +901,9 @@ rustcore::Complex buildEllipsoidCech(
   }
   options.max_simplex_dimension = max_simplex_dimension;
 
-  const tdageom::EllipsoidCechResult complex =
+  tdageom::EllipsoidCechResult complex =
       tdageom::ellipsoid_cech_complex(points, dimension, options);
+  for (auto& simplex : complex.simplices) simplex.filtration /= 2;
   return rustcore::builderComplex(simplexListOf(complex.simplices));
 }
 
@@ -1432,53 +1391,6 @@ std::vector<PersistencePair> cubicalPersistenceAnyDimension(
 // PERSISTENT HOMOLOGY
 //=============================================================================
 
-/// Filter persistence pairs by minimum lifetime
-std::vector<PersistencePair> filterByLifetime(
-    const std::vector<PersistencePair>& pairs,
-    double min_lifetime) {
-
-  std::vector<PersistencePair> result;
-
-  for (const auto& pair : pairs) {
-    if (pair.lifetime() >= min_lifetime) {
-      result.push_back(pair);
-    }
-  }
-
-  return result;
-}
-
-/// Get persistence pairs for specific dimension
-std::vector<PersistencePair> getPersistencePairsByDimension(
-    const std::vector<PersistencePair>& pairs,
-    int dimension) {
-
-  std::vector<PersistencePair> result;
-
-  for (const auto& pair : pairs) {
-    if (dimension < 0 || pair.dimension == dimension) {
-      result.push_back(pair);
-    }
-  }
-
-  return result;
-}
-
-/// Get only essential (infinite lifetime) features
-std::vector<PersistencePair> getEssentialPairs(
-    const std::vector<PersistencePair>& pairs) {
-
-  std::vector<PersistencePair> result;
-
-  for (const auto& pair : pairs) {
-    if (pair.is_essential()) {
-      result.push_back(pair);
-    }
-  }
-
-  return result;
-}
-
 namespace {
 
 /// Hash of a vertex list (the closure below keys faces by them).
@@ -1499,9 +1411,9 @@ struct VertexListHash {
 /// simplices that contain it (its own listing included; on equal values the
 /// first listing's bits), a vertex listed twice in a simplex counts once,
 /// and an empty simplex is ignored. Monotone and closed by construction, so
-/// the Rust core accepts it as it is. This is how the raw exports
-/// getPersistentPairs and computePersistentBettiNumbers have always read
-/// their input (GUDHI's insert_simplex_and_subfaces did the same).
+/// the Rust core accepts it as it is. This is how the raw export
+/// getPersistentPairs (an internal test hook) has always read its input
+/// (GUDHI's insert_simplex_and_subfaces did the same).
 rustcore::SimplexList closeSimplexList(const std::vector<SimplexData>& simplices) {
   rustcore::SimplexList out;
   std::unordered_map<std::vector<int>, std::size_t, VertexListHash> index;
@@ -1562,69 +1474,6 @@ ListDiagram diagramOfSimplexList(const std::vector<SimplexData>& simplices, int 
 }
 
 }  // namespace
-
-/// Persistent Betti numbers of the complex a simplex list spans (each
-/// listed simplex brings its faces; see closeSimplexList): for every
-/// dimension d from 0 to the complex's top dimension, the number of
-/// d-classes born at or before birth_filtration and dying after
-/// death_filtration (or never). Empty for an empty list.
-std::vector<int> computePersistentBettiNumbers(
-    const std::vector<SimplexData>& simplices,
-    double birth_filtration,
-    double death_filtration,
-    int coeff_field = 2) {
-
-  if (simplices.empty()) {
-    return std::vector<int>();
-  }
-  const ListDiagram d = diagramOfSimplexList(simplices, coeff_field);
-  std::vector<int> persistent_betti(static_cast<std::size_t>(d.top + 1), 0);
-  for (const auto& pair : d.pairs) {
-    if (pair.birth <= birth_filtration && (std::isinf(pair.death) || pair.death > death_filtration)) {
-      ++persistent_betti[static_cast<std::size_t>(pair.dimension)];
-    }
-  }
-  return persistent_betti;
-}
-
-/// Compute persistent Betti number for specific dimension within filtration bounds
-int computePersistentBettiNumber(
-    const std::vector<SimplexData>& simplices,
-    int dimension,
-    double birth_filtration,
-    double death_filtration,
-    int coeff_field = 2) {
-
-  auto betti_numbers = computePersistentBettiNumbers(
-      simplices, birth_filtration, death_filtration, coeff_field);
-
-  if (dimension < 0 || dimension >= static_cast<int>(betti_numbers.size())) {
-    return 0;
-  }
-
-  return betti_numbers[dimension];
-}
-
-/// Output persistence diagram in GUDHI format
-/// Format: "dimension birth death" per line
-std::string outputDiagram(const std::vector<PersistencePair>& pairs) {
-  std::string result;
-
-  for (const auto& pair : pairs) {
-    result += std::to_string(pair.dimension) + " ";
-    result += std::to_string(pair.birth) + " ";
-
-    if (std::isinf(pair.death)) {
-      result += "inf";
-    } else {
-      result += std::to_string(pair.death);
-    }
-
-    result += "\n";
-  }
-
-  return result;
-}
 
 /// Structure to hold simplex pair information (birth and death simplices)
 struct SimplexPair {
@@ -1781,187 +1630,36 @@ emscripten::val volumeOptimalCyclesFlat(const emscripten::val& vertices,
 }
 
 //=============================================================================
-// DIAGRAM DISTANCES (Rust core, rust/tda-core/src/diagram: exact)
+// DIAGRAM DISTANCES (rust/ot-diagram: ot-wasm's code, copied verbatim)
 //=============================================================================
-// Diagrams cross as flat [birth, death, ...] Float64Arrays; the TypeScript
-// wrapper validates the pairs (with their indices) and selects a dimension
-// before the call. The Rust side checks them again.
+// One homology dimension's diagram per argument, as flat [birth, death, ...]
+// arrays; the result is [distance, i0, j0, i1, j1, ...] with -1 for the
+// diagonal, ot-wasm's packing. Arguments out of range are refused by the
+// copied code with ot-wasm's messages (rust/tda-core-c, diagram_failure).
 
-namespace {
-
-std::vector<double> flatDiagram(const std::vector<PersistencePair>& pairs) {
-  std::vector<double> out;
-  out.reserve(2 * pairs.size());
-  for (const auto& p : pairs) {
-    out.push_back(p.birth);
-    out.push_back(p.death);
-  }
-  return out;
+/// Exact bottleneck distance (L-infinity ground metric) with an optimal
+/// matching. Essential points match only their own kind, by sorted finite
+/// coordinate; different counts give +infinity and no matching.
+emscripten::val diagramBottleneckFlat(const emscripten::val& d, const emscripten::val& e) {
+  const std::vector<double> a = rustcore::doubles(d);
+  const std::vector<double> b = rustcore::doubles(e);
+  return rustcore::Result(tda_bottleneck(a.data(), a.size(), b.data(), b.size())).toFloat64Array();
 }
 
-double rustBottleneck(const std::vector<double>& a, const std::vector<double>& b) {
-  const rustcore::Result r(tda_bottleneck(a.data(), a.size(), b.data(), b.size()));
-  return r.data()[0];
-}
-
-double rustBottleneck(const std::vector<PersistencePair>& pairs1,
-                      const std::vector<PersistencePair>& pairs2) {
-  return rustBottleneck(flatDiagram(pairs1), flatDiagram(pairs2));
-}
-
-}  // namespace
-
-/// Exact bottleneck distance (L-infinity ground metric). Essential points
-/// match only their own kind, by sorted finite coordinate; different counts
-/// give +infinity.
-double bottleneckDistanceFlat(const emscripten::val& diagram1, const emscripten::val& diagram2) {
-  return rustBottleneck(rustcore::doubles(diagram1), rustcore::doubles(diagram2));
-}
-
-/// Exact q-Wasserstein distance W_q (L-infinity ground metric, as Hera's and
-/// GUDHI's default), by the network simplex on the diagonal-augmented
-/// transport problem; q = +infinity is the bottleneck distance.
-double wassersteinDistanceFlat(const emscripten::val& diagram1, const emscripten::val& diagram2,
-                               double q) {
-  const std::vector<double> a = rustcore::doubles(diagram1);
-  const std::vector<double> b = rustcore::doubles(diagram2);
-  if (std::isinf(q) && q > 0) return rustBottleneck(a, b);
-  const rustcore::Result r(tda_wasserstein(a.data(), a.size(), b.data(), b.size(), q,
-                                           std::numeric_limits<double>::infinity()));
-  return r.data()[0];
-}
-
-/// Compute q-Wasserstein distance using the retained greedy approximation.
-/// For q=infinity, delegates to bottleneck distance.
-double computeWassersteinDistanceGreedy(
-    const std::vector<PersistencePair>& pairs1,
-    const std::vector<PersistencePair>& pairs2,
-    double q = 2.0) {
-
-  if (!(q >= 1.0)) {
-    throw std::invalid_argument("Wasserstein exponent q must be at least 1");
-  }
-
-  if (std::isinf(q)) {
-    return rustBottleneck(pairs1, pairs2);
-  }
-
-  std::vector<std::pair<double, double>> diagram1;
-  std::vector<std::pair<double, double>> diagram2;
-
-  for (const auto& p : pairs1) {
-    diagram1.emplace_back(p.birth, p.death);
-  }
-
-  for (const auto& p : pairs2) {
-    diagram2.emplace_back(p.birth, p.death);
-  }
-
-  double total_cost = 0.0;
-  std::vector<bool> matched2(diagram2.size(), false);
-
-  // Match each point in diagram1 to nearest unmatched point in diagram2 or diagonal
-  for (const auto& p1 : diagram1) {
-    double min_cost = std::numeric_limits<double>::max();
-    int best_match = -1;
-
-    // Try matching to each unmatched point in diagram2
-    for (size_t j = 0; j < diagram2.size(); ++j) {
-      if (!matched2[j]) {
-        const auto& p2 = diagram2[j];
-        // L^infinity distance in birth-death plane
-        double cost = std::max(std::abs(p1.first - p2.first),
-                                std::abs(p1.second - p2.second));
-        if (cost < min_cost) {
-          min_cost = cost;
-          best_match = static_cast<int>(j);
-        }
-      }
-    }
-
-    // Try matching to diagonal (cost = persistence/2)
-    double diag_cost = std::abs(p1.second - p1.first) / 2.0;
-    if (diag_cost < min_cost) {
-      min_cost = diag_cost;
-      best_match = -1;
-    }
-
-    if (best_match >= 0) {
-      matched2[best_match] = true;
-    }
-
-    total_cost += std::pow(min_cost, q);
-  }
-
-  // Match remaining points in diagram2 to diagonal
-  for (size_t j = 0; j < diagram2.size(); ++j) {
-    if (!matched2[j]) {
-      const auto& p2 = diagram2[j];
-      double diag_cost = std::abs(p2.second - p2.first) / 2.0;
-      total_cost += std::pow(diag_cost, q);
-    }
-  }
-
-  return std::pow(total_cost, 1.0 / q);
-}
-
-/// Compute greedy q-Wasserstein distance for a specific dimension.
-double computeWassersteinDistanceForDimensionGreedy(
-    const std::vector<PersistencePair>& pairs1,
-    const std::vector<PersistencePair>& pairs2,
-    int dimension,
-    double q = 2.0) {
-
-  std::vector<PersistencePair> filtered1;
-  std::vector<PersistencePair> filtered2;
-
-  for (const auto& p : pairs1) {
-    if (p.dimension == dimension) {
-      filtered1.push_back(p);
-    }
-  }
-
-  for (const auto& p : pairs2) {
-    if (p.dimension == dimension) {
-      filtered2.push_back(p);
-    }
-  }
-
-  return computeWassersteinDistanceGreedy(filtered1, filtered2, q);
+/// Exact Wasserstein distance W_order with ground metric L_internal_p and an
+/// optimal matching, by the network simplex on the diagonal-augmented
+/// transport problem.
+emscripten::val diagramWassersteinFlat(const emscripten::val& d, const emscripten::val& e,
+                                       double order, double internal_p) {
+  const std::vector<double> a = rustcore::doubles(d);
+  const std::vector<double> b = rustcore::doubles(e);
+  return rustcore::Result(tda_wasserstein(a.data(), a.size(), b.data(), b.size(), order, internal_p))
+      .toFloat64Array();
 }
 
 //=============================================================================
 // PERSISTENCE REPRESENTATIONS
 //=============================================================================
-
-/// Compute persistence landscape values at specified points
-/// Returns landscape function values for a given level: at every point t, the
-/// level-th largest of min(t - birth, death - t) over the finite pairs with
-/// birth < t < death (0 when there are fewer). The kernel is
-/// src/geom/landscape.hpp; the TypeScript wrapper calls persistenceLandscapeFlat.
-/// @param pairs Persistence pairs
-/// @param level Landscape level (1 = first landscape, 2 = second, etc.)
-/// @param evaluation_points Points at which to evaluate the landscape
-/// @return Vector of landscape values at evaluation points
-std::vector<double> computePersistenceLandscape(
-    const std::vector<PersistencePair>& pairs,
-    int level,
-    const std::vector<double>& evaluation_points) {
-
-  if (pairs.empty() || evaluation_points.empty() || level < 1) {
-    return std::vector<double>(evaluation_points.size(), 0.0);
-  }
-  std::vector<double> bd;
-  bd.reserve(2 * pairs.size());
-  for (const auto& p : pairs) {
-    if (p.birth < p.death && !std::isinf(p.death)) {
-      bd.push_back(p.birth);
-      bd.push_back(p.death);
-    }
-  }
-  return tdageom::persistence_landscape(bd.data(), bd.size() / 2, static_cast<std::size_t>(level),
-                                        evaluation_points.data(), evaluation_points.size());
-}
 
 /// Landscape values from typed arrays: `tent_pairs` is [birth, death] * n with
 /// every pair finite and birth < death (the wrapper filters and validates),
@@ -1978,151 +1676,49 @@ emscripten::val persistenceLandscapeFlat(const emscripten::val& tent_pairs, int 
   return emscripten::val(emscripten::typed_memory_view(out.size(), out.data())).call<emscripten::val>("slice");
 }
 
-/// Compute persistence image representation
-/// Converts persistence diagram to a 2D image using Gaussian kernels
-/// @param pairs Persistence pairs
-/// @param resolution_x Number of pixels in birth (x) direction
-/// @param resolution_y Number of pixels in persistence (y) direction
-/// @param birth_min Minimum birth value for grid
-/// @param birth_max Maximum birth value for grid
-/// @param pers_min Minimum persistence value for grid (usually 0)
-/// @param pers_max Maximum persistence value for grid
-/// @param sigma Gaussian kernel bandwidth (standard deviation)
-/// @param weight_power Weighting function exponent: w(persistence) = persistence^weight_power
-/// @return Flattened 2D image as JavaScript array (row-major order)
-emscripten::val computePersistenceImage(
-    const std::vector<PersistencePair>& pairs,
-    int resolution_x,
-    int resolution_y,
-    double birth_min,
-    double birth_max,
-    double pers_min,
-    double pers_max,
-    double sigma = 1.0,
-    double weight_power = 1.0) {
-
-  using emscripten::val;
-
-  if (pairs.empty() || resolution_x <= 0 || resolution_y <= 0) {
-    return val::array();
+/// The persistence image (Adams et al., JMLR 18, 2017) of one dimension's
+/// pairs `bd` ([birth, death] * n): every finite pair with death > birth adds
+/// (death - birth)^weight_power times a Gaussian of standard deviation sigma
+/// centred at (birth, death - birth), evaluated at the pixel centres of a
+/// rows x cols grid over [birth_min, birth_max] x [pers_min, pers_max].
+/// Row-major, row r at persistence pers_min + (r + 1/2) (pers_max -
+/// pers_min) / rows (row 0 the lowest), column c at birth birth_min + (c +
+/// 1/2) (birth_max - birth_min) / cols. The wrapper validates every argument.
+emscripten::val persistenceImageFlat(const emscripten::val& pairs, int rows, int cols,
+                                     double birth_min, double birth_max, double pers_min,
+                                     double pers_max, double sigma, double weight_power) {
+  const std::vector<double> bd = emscripten::convertJSArrayToNumberVector<double>(pairs);
+  if (rows <= 0 || cols <= 0 || bd.size() % 2 != 0) {
+    throw std::invalid_argument("persistenceImageFlat: rows, cols must be positive and pairs [birth, death] * n");
   }
-
-  if (birth_max <= birth_min || pers_max <= pers_min) {
-    return val::array();
-  }
-
-  // Calculate pixel sizes
-  double dx = (birth_max - birth_min) / resolution_x;
-  double dy = (pers_max - pers_min) / resolution_y;
-
-  // Initialize image (flattened 2D array)
-  std::vector<double> image(resolution_x * resolution_y, 0.0);
-
-  // Precompute constant factor for Gaussian kernel
+  const double dx = (birth_max - birth_min) / cols;
+  const double dy = (pers_max - pers_min) / rows;
+  std::vector<double> image(std::size_t(rows) * std::size_t(cols), 0.0);
   const double gaussian_factor = 1.0 / (2.0 * sigma * sigma);
-
-  // For each persistence pair, add its contribution to the image
-  for (const auto& pair : pairs) {
-    double birth = pair.birth;
-    double death = pair.death;
-
-    // Skip infinite death (essential features)
-    if (std::isinf(death)) {
-      continue;
-    }
-
-    // Calculate persistence
-    double persistence = death - birth;
-
-    // Skip very small persistence (noise)
-    if (persistence <= 0.0) {
-      continue;
-    }
-
-    // Apply weighting function
-    double weight = std::pow(persistence, weight_power);
-
-    // Transform to (birth, persistence) coordinates
-    double point_x = birth;
-    double point_y = persistence;
-
-    // For each pixel in the grid
-    for (int iy = 0; iy < resolution_y; ++iy) {
-      // Calculate y coordinate of pixel center
-      double pixel_y = pers_min + (iy + 0.5) * dy;
-
-      for (int ix = 0; ix < resolution_x; ++ix) {
-        // Calculate x coordinate of pixel center
-        double pixel_x = birth_min + (ix + 0.5) * dx;
-
-        // Compute squared distance
-        double dist_x = pixel_x - point_x;
-        double dist_y = pixel_y - point_y;
-        double dist_sq = dist_x * dist_x + dist_y * dist_y;
-
-        // Compute Gaussian kernel value
-        double gaussian_value = std::exp(-dist_sq * gaussian_factor);
-
-        // Add weighted contribution to this pixel
-        int pixel_idx = iy * resolution_x + ix;
-        image[pixel_idx] += weight * gaussian_value;
+  for (std::size_t k = 0; k + 1 < bd.size(); k += 2) {
+    const double birth = bd[k];
+    const double death = bd[k + 1];
+    if (std::isinf(death)) continue;
+    const double persistence = death - birth;
+    if (persistence <= 0.0) continue;
+    const double weight = std::pow(persistence, weight_power);
+    for (int iy = 0; iy < rows; ++iy) {
+      const double pixel_y = pers_min + (iy + 0.5) * dy;
+      for (int ix = 0; ix < cols; ++ix) {
+        const double pixel_x = birth_min + (ix + 0.5) * dx;
+        const double dist_x = pixel_x - birth;
+        const double dist_y = pixel_y - persistence;
+        image[std::size_t(iy) * std::size_t(cols) + std::size_t(ix)] +=
+            weight * std::exp(-(dist_x * dist_x + dist_y * dist_y) * gaussian_factor);
       }
     }
   }
-
-  // Convert to JavaScript array
-  val result = val::array();
-  for (double value : image) {
-    result.call<void>("push", value);
-  }
-
-  return result;
+  return emscripten::val(emscripten::typed_memory_view(image.size(), image.data())).call<emscripten::val>("slice");
 }
 
 //=============================================================================
 // ZIGZAG PERSISTENCE
 //=============================================================================
-
-/// Zigzag persistence bar (birth index, death index, dimension)
-struct ZigzagBar {
-  int dimension;
-  int birth_index;    // Operation index when feature was born
-  int death_index;    // Operation index when feature died (-1 for infinite)
-
-  ZigzagBar() noexcept : dimension(0), birth_index(0), death_index(-1) {}
-  ZigzagBar(int dim, int birth, int death) noexcept
-      : dimension(dim), birth_index(birth), death_index(death) {}
-
-  ZigzagBar(const ZigzagBar&) = default;
-  ZigzagBar(ZigzagBar&&) noexcept = default;
-  ZigzagBar& operator=(const ZigzagBar&) = default;
-  ZigzagBar& operator=(ZigzagBar&&) noexcept = default;
-  ~ZigzagBar() = default;
-
-  bool is_infinite() const { return death_index < 0; }
-};
-
-/// Filtered zigzag persistence bar (birth filtration, death filtration, dimension)
-struct FilteredZigzagBar {
-  int dimension;
-  double birth_value;   // Filtration value when feature was born
-  double death_value;   // Filtration value when feature died (Inf for infinite)
-
-  FilteredZigzagBar() noexcept : dimension(0), birth_value(0.0), death_value(0.0) {}
-  FilteredZigzagBar(int dim, double birth, double death) noexcept
-      : dimension(dim), birth_value(birth), death_value(death) {}
-
-  FilteredZigzagBar(const FilteredZigzagBar&) = default;
-  FilteredZigzagBar(FilteredZigzagBar&&) noexcept = default;
-  FilteredZigzagBar& operator=(const FilteredZigzagBar&) = default;
-  FilteredZigzagBar& operator=(FilteredZigzagBar&&) noexcept = default;
-  ~FilteredZigzagBar() = default;
-
-  bool is_infinite() const { return std::isinf(death_value); }
-  double lifetime() const {
-    return is_infinite() ? std::numeric_limits<double>::infinity() : (death_value - birth_value);
-  }
-};
 
 /// Zigzag operation types
 enum class ZigzagOpType {
@@ -2153,28 +1749,9 @@ struct ZigzagOperation {
 // One zigzag engine: the FastZigzag conversion (src/geom/zigzag_fast.hpp)
 //-----------------------------------------------------------------------------
 
-/// Zigzag persistence of a sequence of insertions and removals, by the
-/// FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag
-/// Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary
-/// filtration of the cone over a non-repetitive copy of it, whose pairs (by
-/// the cohomology reduction of src/geom/twist_persistence.hpp) are read back
-/// as zigzag intervals. Bars in operation indices: birth_index is the
-/// operation after which the class exists, death_index the operation after
-/// which it no longer does, -1 for a class alive after the last operation.
-/// Over Z/2. Input that is not a zigzag of cell complexes is refused
-/// (zigzag_fast.hpp names the operation).
-std::vector<ZigzagBar> computeZigzagPersistence(
-    const std::vector<ZigzagOperation>& operations) {
-
-  std::vector<ZigzagBar> result;
-  if (operations.empty()) return result;
-  const auto bars = tda_zigzag_fast::compute(operations);
-  result.reserve(bars.size());
-  for (const auto& b : bars) result.emplace_back(b.dimension, b.birth_index, b.death_index);
-  return result;
-}
-
 namespace {
+
+/// The filtration values of a filtered zigzag must be monotonenamespace {
 
 /// The filtration values of a filtered zigzag must be monotone (all
 /// non-decreasing or all non-increasing) and not NaN: a bar's endpoints are
@@ -2202,48 +1779,9 @@ void checkMonotoneFiltration(const std::vector<ZigzagOperation>& operations) {
 
 }  // namespace
 
-/// The filtered form: each endpoint is the filtration value the caller gave
-/// the operation, copied through (never arithmetic on it); a bar alive after
-/// the last operation dies at +infinity. On non-increasing values the two
-/// endpoints are swapped so that birth <= death. A bar is kept only if
-/// death - birth > 0 (a bar between two operations of one value has length
-/// zero and is not a class of the filtered zigzag).
-std::vector<FilteredZigzagBar> computeFilteredZigzagPersistence(
-    const std::vector<ZigzagOperation>& operations) {
-
-  std::vector<FilteredZigzagBar> result;
-  if (operations.empty()) return result;
-  checkMonotoneFiltration(operations);
-  const auto bars = tda_zigzag_fast::compute(operations);
-  const double inf = std::numeric_limits<double>::infinity();
-  result.reserve(bars.size());
-  for (const auto& b : bars) {
-    double birth = operations[static_cast<std::size_t>(b.birth_index)].filtration;
-    double death = b.death_index < 0 ? inf : operations[static_cast<std::size_t>(b.death_index)].filtration;
-    if (birth > death) std::swap(birth, death);
-    if (!(death - birth > 0.0)) continue;
-    result.emplace_back(b.dimension, birth, death);
-  }
-  return result;
-}
-
-/// Helper function to create a zigzag insert operation
-ZigzagOperation createInsertOperation(
-    int cell_id,
-    const std::vector<int>& boundary,
-    int dimension,
-    double filtration = 0.0) {
-  return ZigzagOperation(0, cell_id, std::vector<int>(boundary), dimension, filtration);
-}
-
-/// Helper function to create a zigzag remove operation
-ZigzagOperation createRemoveOperation(
-    int cell_id,
-    double filtration = 0.0) {
-  return ZigzagOperation(1, cell_id, std::vector<int>(), 0, filtration);
-}
-
 namespace {
+
+/// Flat operation records [op_type, cell_id, dimension, filtration,namespace {
 
 /// Flat operation records [op_type, cell_id, dimension, filtration,
 /// boundary_size, boundary...] (a JS array or a Float64Array) as operations.
@@ -2299,34 +1837,54 @@ emscripten::val float64ArrayOf(const std::vector<double>& values) {
 
 }  // namespace
 
-/// Zigzag persistence from flat records (see zigzagOperationsOf): the bars
-/// as one Float64Array [dimension, birth_index, death_index] * m, death_index
-/// -1 for a bar alive after the last operation.
-emscripten::val computeZigzagPersistenceFromFlat(const emscripten::val& operations_data) {
-  const auto bars = computeZigzagPersistence(zigzagOperationsOf(operations_data));
-  std::vector<double> flat;
-  flat.reserve(3 * bars.size());
-  for (const auto& bar : bars) {
-    flat.push_back(bar.dimension);
-    flat.push_back(bar.birth_index);
-    flat.push_back(bar.death_index);
+/// Zigzag persistence of a sequence of insertions and removals given as flat
+/// records (see zigzagOperationsOf), by the FastZigzag conversion of Dey and
+/// Hou ("Fast Computation of Zigzag Persistence", ESA 2022,
+/// arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone
+/// over a non-repetitive copy of it, whose pairs (by the cohomology reduction
+/// of src/geom/twist_persistence.hpp) are read back as zigzag intervals. Over
+/// Z/2. Input that is not a zigzag of cell complexes is refused
+/// (zigzag_fast.hpp names the operation).
+///
+/// Returns { indices: Float64Array [dimension, birth_index, death_index] * m }
+/// (birth_index the operation after which the class exists, death_index the
+/// operation after which it no longer does, -1 for a class alive after the
+/// last operation) and, with `with_values`, values: Float64Array
+/// [dimension, birth, death] * m' on the operations' filtration values: each
+/// endpoint the value of the operation, copied through (never arithmetic on
+/// it), +infinity for a class alive after the last operation, the two
+/// swapped on non-increasing values so that birth <= death, and a bar of
+/// length zero (between two operations of one value) left out. The values
+/// must be monotone and not NaN (checkMonotoneFiltration).
+emscripten::val zigzagPersistenceFlat(const emscripten::val& operations_data, bool with_values) {
+  const std::vector<ZigzagOperation> operations = zigzagOperationsOf(operations_data);
+  if (with_values) checkMonotoneFiltration(operations);
+  const auto bars = tda_zigzag_fast::compute(operations);
+  std::vector<double> indices;
+  indices.reserve(3 * bars.size());
+  for (const auto& b : bars) {
+    indices.push_back(b.dimension);
+    indices.push_back(b.birth_index);
+    indices.push_back(b.death_index);
   }
-  return float64ArrayOf(flat);
-}
-
-/// Filtered zigzag persistence from flat records: one Float64Array
-/// [dimension, birth, death] * m, death +Infinity for a bar alive after the
-/// last operation.
-emscripten::val computeFilteredZigzagPersistenceFromFlat(const emscripten::val& operations_data) {
-  const auto bars = computeFilteredZigzagPersistence(zigzagOperationsOf(operations_data));
-  std::vector<double> flat;
-  flat.reserve(3 * bars.size());
-  for (const auto& bar : bars) {
-    flat.push_back(bar.dimension);
-    flat.push_back(bar.birth_value);
-    flat.push_back(bar.death_value);
+  emscripten::val out = emscripten::val::object();
+  out.set("indices", float64ArrayOf(indices));
+  if (with_values) {
+    const double inf = std::numeric_limits<double>::infinity();
+    std::vector<double> values;
+    values.reserve(3 * bars.size());
+    for (const auto& b : bars) {
+      double birth = operations[static_cast<std::size_t>(b.birth_index)].filtration;
+      double death = b.death_index < 0 ? inf : operations[static_cast<std::size_t>(b.death_index)].filtration;
+      if (birth > death) std::swap(birth, death);
+      if (!(death - birth > 0.0)) continue;
+      values.push_back(b.dimension);
+      values.push_back(birth);
+      values.push_back(death);
+    }
+    out.set("values", float64ArrayOf(values));
   }
-  return float64ArrayOf(flat);
+  return out;
 }
 
 
@@ -2381,23 +1939,15 @@ emscripten::val ripsRepresentativesFromDistanceMatrixFlat(const emscripten::val&
 // Every simplicial complex is held without a simplex tree: the Rips, Rips-type
 // ellipsoid, wing and box complexes by the Rust core's flag builder, the
 // k-fold, full Čech, ellipsoidal Čech and witness complexes and the explicit
-// ones by its explicit path (rust/tda-core/src/complex), all in the
-// documented order (value, dimension, colex); weighted alpha and Delaunay–Čech
-// by their bulk builders, in the simplex-tree order (value, then reverse
-// lexicographic).
+// ones by its explicit path (rust/tda-core/src/complex), weighted alpha and
+// Delaunay–Čech by their bulk builders; all in the documented order (value,
+// then dimension, then lexicographic on the decreasing vertex lists).
 // Fused (*Pipeline): build + persistence in one call on the builder's own
 // complex; the complex leaves wasm only when with_simplices is true.
-// Handles (*Handle + complexHandle*): the complex stays in wasm under an
-// integer id until complexHandleFree(id).
 
 namespace flatabi {
 
 using emscripten::val;
-
-/// Marks an exception thrown by the persistence stage of a fused or handle
-/// call, so the wrapper can report it under the same prefix the two-call path
-/// uses ("Persistence computation failed: ...").
-constexpr const char* kPersistenceStage = "[persistence] ";
 
 template <typename T>
 val copyOut(const std::vector<T>& v) {
@@ -2419,8 +1969,8 @@ val pairsOf(const std::vector<PersistencePair>& pairs) {
   return copyOut(flat);
 }
 
-/// A bulk complex (weighted alpha, Delaunay–Čech) in the simplex-tree
-/// order, same layout as simplicesOf.
+/// A bulk complex (weighted alpha, Delaunay–Čech) in the documented order,
+/// same layout as simplicesOf.
 val simplicesOf(const BulkComplex& built) {
   const std::size_t n = built.size();
   std::vector<std::int32_t> vertices;
@@ -2450,20 +2000,16 @@ val simplicesOf(const BulkComplex& built) {
 /// and output_is_a_filtration_and_general_position_needs_no_repair in
 /// test/native/test_delaunay_cech.cpp).
 val pairsOf(const BulkComplex& built, int coeff_field) {
-  try {
-    const tdageom::AlphaOrderedView view(built.filtration, built.order);
-    const std::vector<tdageom::DiagramPair> pairs = tdageom::persistence_diagram(view, coeff_field);
-    std::vector<double> flat;
-    flat.reserve(pairs.size() * 3);
-    for (const auto& pair : pairs) {
-      flat.push_back(static_cast<double>(pair.dimension));
-      flat.push_back(pair.birth);
-      flat.push_back(pair.death);
-    }
-    return copyOut(flat);
-  } catch (const std::exception& error) {
-    throw std::runtime_error(std::string(kPersistenceStage) + error.what());
+  const tdageom::AlphaOrderedView view(built.filtration, built.order);
+  const std::vector<tdageom::DiagramPair> pairs = tdageom::persistence_diagram(view, coeff_field);
+  std::vector<double> flat;
+  flat.reserve(pairs.size() * 3);
+  for (const auto& pair : pairs) {
+    flat.push_back(static_cast<double>(pair.dimension));
+    flat.push_back(pair.birth);
+    flat.push_back(pair.death);
   }
+  return copyOut(flat);
 }
 
 /// A Rust complex as flat arrays, in the documented order.
@@ -2490,19 +2036,15 @@ std::vector<tdageom::DiagramPair> diagramOf(rustcore::Complex& complex, int coef
 }
 
 val pairsOf(rustcore::Complex& complex, int coeff_field) {
-  try {
-    const std::vector<tdageom::DiagramPair> pairs = diagramOf(complex, coeff_field);
-    std::vector<double> flat;
-    flat.reserve(pairs.size() * 3);
-    for (const auto& pair : pairs) {
-      flat.push_back(static_cast<double>(pair.dimension));
-      flat.push_back(pair.birth);
-      flat.push_back(pair.death);
-    }
-    return copyOut(flat);
-  } catch (const std::exception& error) {
-    throw std::runtime_error(std::string(kPersistenceStage) + error.what());
+  const std::vector<tdageom::DiagramPair> pairs = diagramOf(complex, coeff_field);
+  std::vector<double> flat;
+  flat.reserve(pairs.size() * 3);
+  for (const auto& pair : pairs) {
+    flat.push_back(static_cast<double>(pair.dimension));
+    flat.push_back(pair.birth);
+    flat.push_back(pair.death);
   }
+  return copyOut(flat);
 }
 
 /// Persistence of a builder's complex, after lowering every face valued above
@@ -2514,12 +2056,7 @@ val pairsOf(rustcore::Complex& complex, int coeff_field) {
 /// before 2026-10-05 (insert_simplex_and_subfaces lowered the face). Flag and
 /// validated explicit complexes have no such face and are reduced as they are.
 val pairsOfBuilder(rustcore::Complex& complex, int coeff_field) {
-  std::optional<rustcore::Complex> low;
-  try {
-    low = complex.lowered();
-  } catch (const std::exception& error) {
-    throw std::runtime_error(std::string(kPersistenceStage) + error.what());
-  }
+  std::optional<rustcore::Complex> low = complex.lowered();
   return pairsOf(low ? *low : complex, coeff_field);
 }
 
@@ -2581,7 +2118,7 @@ void addExtras(val& out, const BoxBuilt& built, bool include_box_extents) {
   out.set("numIterationCapHits", static_cast<double>(f.num_iteration_cap_hits));
 }
 
-// ---- the three result shapes ----------------------------------------------
+// ---- the two result shapes ------------------------------------------------
 
 template <typename Built>
 val flatResult(Built built, bool extra_flag = false) {
@@ -2605,34 +2142,6 @@ val pipelineResult(Built built, int coeff_field, bool with_simplices,
   return out;
 }
 
-/// What a handle keeps in the wasm heap: a Rust complex (every builder but
-/// two), or the bulk complex and its order (weighted alpha, Delaunay–Čech).
-using HeldComplex = std::variant<BulkComplex, rustcore::Complex>;
-
-std::unordered_map<int, std::unique_ptr<HeldComplex>>& handleRegistry() {
-  static std::unordered_map<int, std::unique_ptr<HeldComplex>> registry;
-  return registry;
-}
-int g_next_handle = 1;
-
-HeldComplex& held(int id) {
-  auto& registry = handleRegistry();
-  const auto it = registry.find(id);
-  if (it == registry.end()) {
-    throw std::invalid_argument("complex handle " + std::to_string(id) +
-                                " is unknown or has been freed");
-  }
-  return *it->second;
-}
-
-val registerHandle(val out, std::unique_ptr<HeldComplex> complex, double num_simplices) {
-  const int id = g_next_handle++;
-  handleRegistry().emplace(id, std::move(complex));
-  out.set("id", id);
-  out.set("numSimplices", num_simplices);
-  return out;
-}
-
 /// The fused result of a bulk complex: same shape as pipelineResult.
 val bulkPipelineResult(const BulkComplex& built, int coeff_field, bool with_simplices) {
   val out = val::object();
@@ -2645,29 +2154,11 @@ val bulkPipelineResult(const BulkComplex& built, int coeff_field, bool with_simp
   return out;
 }
 
-val bulkHandleResult(BulkComplex built) {
-  auto complex = std::make_unique<HeldComplex>(std::in_place_type<BulkComplex>, std::move(built));
-  const double num_simplices = static_cast<double>(std::get<BulkComplex>(*complex).size());
-  return registerHandle(val::object(), std::move(complex), num_simplices);
-}
-
-template <typename Built>
-val handleResult(Built built, bool extra_flag = false) {
-  val out = val::object();
-  addExtras(out, built, extra_flag);
-  rustcore::Complex& complex = complexOf(built);
-  const double num_simplices = static_cast<double>(complex.size());
-  return registerHandle(
-      out, std::make_unique<HeldComplex>(std::in_place_type<rustcore::Complex>, std::move(complex)),
-      num_simplices);
-}
-
 }  // namespace flatabi
 
-// ---- builders: flat / pipeline / handle -----------------------------------
-// The three forms of a builder share its build* function, so they validate
-// the same way and hold the same complex; only the input copy and the result
-// shape differ.
+// ---- builders: flat / pipeline ---------------------------------------------
+// The two forms of a builder share its build* function, so they validate the
+// same way and hold the same complex; only the result shape differs.
 
 namespace {
 
@@ -2696,25 +2187,14 @@ emscripten::val ripsComplexFlat(const emscripten::val& points, int dimension,
   rustcore::Complex complex = ripsFromPoints(points, dimension, max_edge_length, max_simplex_dimension);
   return flatabi::simplicesOf(complex);
 }
-emscripten::val ripsPipeline(const emscripten::val& points, int dimension,
-                             double max_edge_length, int max_simplex_dimension,
-                             int coeff_field, bool with_simplices) {
-  return flatabi::pipelineResult(ripsFromPoints(points, dimension, max_edge_length, max_simplex_dimension),
-                                 coeff_field, with_simplices);
-}
-emscripten::val ripsHandle(const emscripten::val& points, int dimension,
-                           double max_edge_length, int max_simplex_dimension) {
-  return flatabi::handleResult(ripsFromPoints(points, dimension, max_edge_length, max_simplex_dimension));
-}
 /// The Vietoris-Rips complex of a dense distance matrix (strict lower triangle).
 emscripten::val ripsComplexFromMatrixFlat(const emscripten::val& matrix, int num_points,
                                           double max_edge_length, int max_simplex_dimension) {
   rustcore::Complex complex = ripsFromMatrix(matrix, num_points, max_edge_length, max_simplex_dimension);
   return flatabi::simplicesOf(complex);
 }
-// Weighted alpha: one builder (buildWeightedAlpha3D) for the flat, fused and
-// handle forms and for computeWeightedAlphaComplex3D, same result shapes as
-// the tree builders.
+// Weighted alpha: one builder (buildWeightedAlpha3D) for the flat and fused
+// forms.
 emscripten::val weightedAlphaComplexFlat(const emscripten::val& coords,
                                          double max_squared_radius) {
   return flatabi::simplicesOf(
@@ -2727,12 +2207,6 @@ emscripten::val weightedAlphaPipeline(const emscripten::val& coords,
       buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius), coeff_field,
       with_simplices);
 }
-emscripten::val weightedAlphaHandle(const emscripten::val& coords,
-                                    double max_squared_radius) {
-  return flatabi::bulkHandleResult(
-      buildWeightedAlpha3D(flatabi::doublesIn(coords), max_squared_radius, /*defer_order=*/true));
-}
-
 emscripten::val kFoldCoverComplexFlat(const emscripten::val& points, int k,
                                       double max_squared_radius, int max_simplex_dim) {
   return flatabi::flatResult(buildKFold(flatabi::doublesIn(points), k,
@@ -2745,20 +2219,13 @@ emscripten::val kFoldCoverPipeline(const emscripten::val& points, int k,
       buildKFold(flatabi::doublesIn(points), k, max_squared_radius, max_simplex_dim),
       coeff_field, with_simplices);
 }
-emscripten::val kFoldCoverHandle(const emscripten::val& points, int k,
-                                 double max_squared_radius, int max_simplex_dim) {
-  return flatabi::handleResult(buildKFold(flatabi::doublesIn(points), k,
-                                          max_squared_radius, max_simplex_dim));
-}
-
 emscripten::val cechComplexFlat(const emscripten::val& points, int dimension,
                                 double max_radius, int max_simplex_dimension) {
   return flatabi::flatResult(buildCech(flatabi::doublesIn(points), dimension,
                                        max_radius, max_simplex_dimension));
 }
-// The Čech Pipeline and Handle: the Delaunay–Čech complex for points in
-// dimension 1 to 3 (same diagram, a far smaller complex), the full Čech
-// complex above.
+// The Čech Pipeline: the Delaunay–Čech complex for points in dimension 1 to 3
+// (same diagram, a far smaller complex), the full Čech complex above.
 emscripten::val cechPipeline(const emscripten::val& points, int dimension,
                              double max_radius, int max_simplex_dimension,
                              int coeff_field, bool with_simplices) {
@@ -2772,36 +2239,11 @@ emscripten::val cechPipeline(const emscripten::val& points, int dimension,
       buildCech(pts, dimension, max_radius, max_simplex_dimension), coeff_field,
       with_simplices);
 }
-emscripten::val cechHandle(const emscripten::val& points, int dimension,
-                           double max_radius, int max_simplex_dimension) {
-  std::vector<double> pts = flatabi::doublesIn(points);
-  if (dimension >= 1 && dimension <= 3) {
-    return flatabi::bulkHandleResult(
-        buildCechAsDelaunayCech(pts, dimension, max_radius, max_simplex_dimension, /*defer_order=*/true));
-  }
-  return flatabi::handleResult(buildCech(pts, dimension, max_radius, max_simplex_dimension));
-}
-
 emscripten::val delaunayCechComplexFlat(const emscripten::val& points, int dimension,
                                         double max_radius, int max_simplex_dimension) {
   return flatabi::simplicesOf(buildDelaunayCech(flatabi::doublesIn(points), dimension,
                                                 max_radius, max_simplex_dimension));
 }
-emscripten::val delaunayCechPipeline(const emscripten::val& points, int dimension,
-                                     double max_radius, int max_simplex_dimension,
-                                     int coeff_field, bool with_simplices) {
-  return flatabi::bulkPipelineResult(
-      buildDelaunayCech(flatabi::doublesIn(points), dimension, max_radius,
-                        max_simplex_dimension),
-      coeff_field, with_simplices);
-}
-emscripten::val delaunayCechHandle(const emscripten::val& points, int dimension,
-                                   double max_radius, int max_simplex_dimension) {
-  return flatabi::bulkHandleResult(buildDelaunayCech(flatabi::doublesIn(points), dimension,
-                                                     max_radius, max_simplex_dimension,
-                                                     /*defer_order=*/true));
-}
-
 emscripten::val ellipsoidRipsComplexFlat(const emscripten::val& points, int dimension,
                                          int neighborhood_size, double axes_ratio,
                                          int max_simplex_dimension, double max_filtration) {
@@ -2818,14 +2260,6 @@ emscripten::val ellipsoidRipsPipeline(const emscripten::val& points, int dimensi
                              axes_ratio, max_simplex_dimension, max_filtration),
       coeff_field, with_simplices);
 }
-emscripten::val ellipsoidRipsHandle(const emscripten::val& points, int dimension,
-                                    int neighborhood_size, double axes_ratio,
-                                    int max_simplex_dimension, double max_filtration) {
-  return flatabi::handleResult(buildEllipsoidRips(
-      flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
-      max_simplex_dimension, max_filtration));
-}
-
 emscripten::val ellipsoidCechComplexFlat(const emscripten::val& points, int dimension,
                                          int neighborhood_size, double axes_ratio,
                                          int max_simplex_dimension, double max_filtration) {
@@ -2842,14 +2276,6 @@ emscripten::val ellipsoidCechPipeline(const emscripten::val& points, int dimensi
                              axes_ratio, max_simplex_dimension, max_filtration),
       coeff_field, with_simplices);
 }
-emscripten::val ellipsoidCechHandle(const emscripten::val& points, int dimension,
-                                    int neighborhood_size, double axes_ratio,
-                                    int max_simplex_dimension, double max_filtration) {
-  return flatabi::handleResult(buildEllipsoidCech(
-      flatabi::doublesIn(points), dimension, neighborhood_size, axes_ratio,
-      max_simplex_dimension, max_filtration));
-}
-
 emscripten::val wingComplexFlat(const emscripten::val& points2d, double q, double theta,
                                 const emscripten::val& normals_or_k,
                                 int max_simplex_dimension, double max_eps) {
@@ -2866,14 +2292,6 @@ emscripten::val wingPipeline(const emscripten::val& points2d, double q, double t
                 flatabi::doublesIn(normals_or_k), max_simplex_dimension, max_eps),
       coeff_field, with_simplices);
 }
-emscripten::val wingHandle(const emscripten::val& points2d, double q, double theta,
-                           const emscripten::val& normals_or_k,
-                           int max_simplex_dimension, double max_eps) {
-  return flatabi::handleResult(buildWing(flatabi::doublesIn(points2d), q, theta,
-                                         flatabi::doublesIn(normals_or_k),
-                                         max_simplex_dimension, max_eps));
-}
-
 emscripten::val boxFiltrationFlat(const emscripten::val& points, int dimension,
                                   double step_size, double alpha, int max_steps,
                                   int max_simplex_dim, bool include_box_extents) {
@@ -2891,15 +2309,6 @@ emscripten::val boxFiltrationPipeline(const emscripten::val& points, int dimensi
                max_simplex_dim),
       coeff_field, with_simplices, include_box_extents);
 }
-emscripten::val boxFiltrationHandle(const emscripten::val& points, int dimension,
-                                    double step_size, double alpha, int max_steps,
-                                    int max_simplex_dim, bool include_box_extents) {
-  return flatabi::handleResult(
-      buildBox(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
-               max_simplex_dim),
-      include_box_extents);
-}
-
 // Euclidean witness complex: the typed arrays are its only form.
 emscripten::val euclideanWitnessComplexFlat(const emscripten::val& points, int dimension,
                                             int num_landmarks, double max_alpha_square,
@@ -2918,36 +2327,6 @@ emscripten::val coupledAlphaComplex2DFlat(const emscripten::val& points,
                                                  flatabi::doublesIn(colors),
                                                  max_squared_radius, max_simplex_dimension));
 }
-
-// ---- handles ---------------------------------------------------------------
-
-emscripten::val complexHandleSimplices(int id) {
-  flatabi::HeldComplex& complex = flatabi::held(id);
-  if (auto* bulk = std::get_if<BulkComplex>(&complex)) bulk->ensure_order();
-  return std::visit([](auto& c) { return flatabi::simplicesOf(c); }, complex);
-}
-emscripten::val complexHandlePersistence(int id, int coeff_field) {
-  flatabi::HeldComplex& complex = flatabi::held(id);
-  emscripten::val out = emscripten::val::object();
-  if (auto* rust = std::get_if<rustcore::Complex>(&complex)) {
-    if (rust->size() == 0) {
-      out.set("empty", true);
-      return out;
-    }
-    out.set("pairs", flatabi::pairsOfBuilder(*rust, coeff_field));
-    return out;
-  }
-  BulkComplex& bulk = std::get<BulkComplex>(complex);
-  if (bulk.size() == 0) {
-    out.set("empty", true);
-    return out;
-  }
-  bulk.ensure_order();
-  out.set("pairs", flatabi::pairsOf(bulk, coeff_field));
-  return out;
-}
-bool complexHandleFree(int id) { return flatabi::handleRegistry().erase(id) > 0; }
-int complexHandleCount() { return static_cast<int>(flatabi::handleRegistry().size()); }
 
 // ---- persistence on flat input ---------------------------------------------
 
@@ -2980,73 +2359,6 @@ emscripten::val persistenceFlat(const emscripten::val& vertices_in,
   rustcore::Complex complex = explicitComplex(vertices_in, offsets_in, filtrations_in);
   if (complex.size() == 0) throw std::invalid_argument("Cannot compute persistence from empty complex");
   return flatabi::pairsOf(complex, coeff_field);
-}
-
-/// Betti numbers at `value`: the persistence of the subcomplex of the
-/// simplices valued <= value (a prefix of the documented order), counted
-/// per dimension. Uint32Array of length (top dimension of that subcomplex)
-/// + 1; empty when no simplex is <= value.
-emscripten::val bettiNumbersFlat(const emscripten::val& vertices_in,
-                                 const emscripten::val& offsets_in,
-                                 const emscripten::val& filtrations_in,
-                                 double value, int coeff_field) {
-  tdageom::validate_coefficient_field(coeff_field);
-  rustcore::Complex complex = explicitComplex(vertices_in, offsets_in, filtrations_in);
-  std::vector<std::uint32_t> betti;
-  if (complex.size() > 0) {
-    complex.prepare(false, true);
-    const TdaComplexView v = complex.view();
-    const std::size_t count =
-        static_cast<std::size_t>(std::upper_bound(v.values, v.values + v.len, value) - v.values);
-    int top = -1;
-    for (std::size_t k = 0; k < count; ++k) top = std::max(top, static_cast<int>(v.dims[k]));
-    betti.assign(static_cast<std::size_t>(top + 1), 0);
-    if (count > 0) {
-      for (const auto& pair : flatabi::diagramOf(complex, coeff_field, count)) {
-        if (std::isinf(pair.death)) ++betti[static_cast<std::size_t>(pair.dimension)];
-      }
-    }
-  }
-  return flatabi::copyOut(betti);
-}
-
-/// Betti curves on a grid from ONE persistence computation: for each
-/// dimension d (0 .. top dimension) and grid value t, the number of pairs of
-/// dimension d with birth <= t < death, by binary search in the sorted
-/// births and deaths (O((pairs + grid) log pairs)). Uint32Array of
-/// (top + 1) * grid.length, dimension-major.
-emscripten::val bettiCurveFlat(const emscripten::val& vertices_in,
-                               const emscripten::val& offsets_in,
-                               const emscripten::val& filtrations_in,
-                               const emscripten::val& grid_in, int coeff_field) {
-  tdageom::validate_coefficient_field(coeff_field);
-  rustcore::Complex complex = explicitComplex(vertices_in, offsets_in, filtrations_in);
-  if (complex.size() == 0) {
-    throw std::invalid_argument("Cannot compute Betti curve from empty simplicial complex");
-  }
-  const std::vector<double> grid = flatabi::doublesIn(grid_in);
-  const std::vector<tdageom::DiagramPair> pairs = flatabi::diagramOf(complex, coeff_field);
-  const TdaComplexView v = complex.view();
-  int top = 0;
-  for (std::size_t k = 0; k < v.len; ++k) top = std::max(top, static_cast<int>(v.dims[k]));
-  const std::size_t dims = static_cast<std::size_t>(top) + 1;
-  std::vector<std::vector<double>> births(dims), deaths(dims);
-  for (const auto& pair : pairs) {
-    births[static_cast<std::size_t>(pair.dimension)].push_back(pair.birth);
-    if (!std::isinf(pair.death)) deaths[static_cast<std::size_t>(pair.dimension)].push_back(pair.death);
-  }
-  std::vector<std::uint32_t> out(dims * grid.size(), 0);
-  for (std::size_t d = 0; d < dims; ++d) {
-    std::sort(births[d].begin(), births[d].end());
-    std::sort(deaths[d].begin(), deaths[d].end());
-    for (std::size_t i = 0; i < grid.size(); ++i) {
-      const double t = grid[i];
-      const auto born = std::upper_bound(births[d].begin(), births[d].end(), t) - births[d].begin();
-      const auto dead = std::upper_bound(deaths[d].begin(), deaths[d].end(), t) - deaths[d].begin();
-      out[d * grid.size() + i] = static_cast<std::uint32_t>(born - dead);
-    }
-  }
-  return flatabi::copyOut(out);
 }
 
 /// Every cell of the T-construction cubical complex (values on the top
@@ -3126,6 +2438,16 @@ emscripten::val ripsPersistenceFromDistanceMatrixFlat(const emscripten::val& mat
       .toFloat64Array();
 }
 
+// ---- version ----------------------------------------------------------------
+
+#ifndef TDA_WASM_VERSION
+#error "TDA_WASM_VERSION (the package version) is set by scripts/build_ph.sh"
+#endif
+
+/// The package version this module was built as (package.json's, passed by
+/// scripts/build_ph.sh), so a wrapper can tell which binary it loaded.
+std::string version() { return TDA_WASM_VERSION; }
+
 } // namespace tda_wasm
 
 //=============================================================================
@@ -3137,19 +2459,12 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
   using namespace emscripten;
   using namespace tda_wasm;
 
-  // SimplexData - use class_ to expose constructor
+  // getPersistentPairs (an internal test hook, not part of the package API)
+  // takes and returns embind objects.
   class_<SimplexData>("SimplexData")
     .constructor<>()
     .property("vertices", &SimplexData::vertices)
     .property("filtration", &SimplexData::filtration);
-
-  // PersistencePair
-  value_object<PersistencePair>("PersistencePair")
-    .field("dimension", &PersistencePair::dimension)
-    .field("birth", &PersistencePair::birth)
-    .field("death", &PersistencePair::death);
-
-  // SimplexPair - use class_ to expose constructor
   class_<SimplexPair>("SimplexPair")
     .constructor<>()
     .property("dimension", &SimplexPair::dimension)
@@ -3157,15 +2472,9 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
     .property("death_simplex", &SimplexPair::death_simplex)
     .property("birth_time", &SimplexPair::birth_time)
     .property("death_time", &SimplexPair::death_time);
-
-
-  // Vectors
   register_vector<int>("VectorInt");
-  register_vector<std::vector<int>>("VectorVectorInt");
-  register_vector<unsigned>("VectorUnsigned");
   register_vector<double>("VectorDouble");
   register_vector<SimplexData>("VectorSimplexData");
-  register_vector<PersistencePair>("VectorPersistencePair");
   register_vector<SimplexPair>("VectorSimplexPair");
 
 #ifdef TDA_WASM_COVERAGE
@@ -3173,119 +2482,50 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
   function("getCoverageProfile", &getCoverageProfile);
 #endif
 
-  // Alpha complex as embind objects, for the bundled demos (the class uses weightedAlphaComplexFlat)
-  function("computeWeightedAlphaComplex3D", &computeWeightedAlphaComplex3D);
+  function("version", &version);
 
-  // Rips persistence with representatives (cycles or cocycles; the Rust core;
-  // the complex itself is ripsComplexFlat)
-  function("ripsRepresentativesFlat", &ripsRepresentativesFlat);
-  function("ripsRepresentativesFromDistanceMatrixFlat", &ripsRepresentativesFromDistanceMatrixFlat);
-
-  // Ellipsoid geometry (the ellipsoids both ellipsoid complexes fit)
-  function("computeEllipsoidGeometry", &computeEllipsoidGeometry);
-  // Wing geometry (the wings computeWingComplex builds)
-  function("computeWingGeometry", &computeWingGeometry);
-
-  // Euclidean Witness Complex (weak witness variant only), typed arrays
-  function("euclideanWitnessComplexFlat", &euclideanWitnessComplexFlat);
-
-  // Planar coupled alpha complex (two colours), typed arrays
-  function("coupledAlphaComplex2DFlat", &coupledAlphaComplex2DFlat);
-
-  // Persistent Homology
-  function("filterByLifetime", &filterByLifetime);
-  function("getPersistencePairsByDimension", &getPersistencePairsByDimension);
-  function("getEssentialPairs", &getEssentialPairs);
-
-  // New Persistent Cohomology Methods
-  function("computePersistentBettiNumbers", &computePersistentBettiNumbers);
-  function("computePersistentBettiNumber", &computePersistentBettiNumber);
-  function("outputDiagram", &outputDiagram);
-  function("getPersistentPairs", &getPersistentPairs);
-  function("volumeOptimalCycleFlat", &volumeOptimalCycleFlat);
-  function("volumeOptimalCyclesFlat", &volumeOptimalCyclesFlat);
-
-  // Diagram distances (Rust core, exact) and the retained greedy approximation
-  function("bottleneckDistanceFlat", &bottleneckDistanceFlat);
-  function("wassersteinDistanceFlat", &wassersteinDistanceFlat);
-  function("computeWassersteinDistanceGreedy", &computeWassersteinDistanceGreedy);
-  function("computeWassersteinDistanceForDimensionGreedy", &computeWassersteinDistanceForDimensionGreedy);
-
-  // Persistence Representations
-  function("computePersistenceLandscape", &computePersistenceLandscape);
-  function("persistenceLandscapeFlat", &persistenceLandscapeFlat);
-  function("computePersistenceImage", &computePersistenceImage);
-
-  // Zigzag Persistence Data Structures
-  value_object<ZigzagBar>("ZigzagBar")
-    .field("dimension", &ZigzagBar::dimension)
-    .field("birth_index", &ZigzagBar::birth_index)
-    .field("death_index", &ZigzagBar::death_index);
-
-  value_object<FilteredZigzagBar>("FilteredZigzagBar")
-    .field("dimension", &FilteredZigzagBar::dimension)
-    .field("birth_value", &FilteredZigzagBar::birth_value)
-    .field("death_value", &FilteredZigzagBar::death_value);
-
-  value_object<ZigzagOperation>("ZigzagOperation")
-    .field("op_type", &ZigzagOperation::op_type)
-    .field("cell_id", &ZigzagOperation::cell_id)
-    .field("boundary", &ZigzagOperation::boundary)
-    .field("dimension", &ZigzagOperation::dimension)
-    .field("filtration", &ZigzagOperation::filtration);
-
-  register_vector<ZigzagBar>("VectorZigzagBar");
-  register_vector<FilteredZigzagBar>("VectorFilteredZigzagBar");
-  register_vector<ZigzagOperation>("VectorZigzagOperation");
-
-  // Zigzag Persistence Functions
-  function("computeZigzagPersistence", &computeZigzagPersistence);
-  function("computeFilteredZigzagPersistence", &computeFilteredZigzagPersistence);
-  function("computeZigzagPersistenceFromFlat", &computeZigzagPersistenceFromFlat);
-  function("computeFilteredZigzagPersistenceFromFlat", &computeFilteredZigzagPersistenceFromFlat);
-  function("createInsertOperation", &createInsertOperation);
-  function("createRemoveOperation", &createRemoveOperation);
-
-  // Flat typed-array ABI
+  // Complexes as typed arrays, and build + persistence in one call
   function("ripsComplexFlat", &ripsComplexFlat);
   function("ripsComplexFromMatrixFlat", &ripsComplexFromMatrixFlat);
-  function("ripsPipeline", &ripsPipeline);
-  function("ripsHandle", &ripsHandle);
   function("weightedAlphaComplexFlat", &weightedAlphaComplexFlat);
   function("weightedAlphaPipeline", &weightedAlphaPipeline);
-  function("weightedAlphaHandle", &weightedAlphaHandle);
   function("kFoldCoverComplexFlat", &kFoldCoverComplexFlat);
   function("kFoldCoverPipeline", &kFoldCoverPipeline);
-  function("kFoldCoverHandle", &kFoldCoverHandle);
   function("cechComplexFlat", &cechComplexFlat);
   function("cechPipeline", &cechPipeline);
-  function("cechHandle", &cechHandle);
   function("delaunayCechComplexFlat", &delaunayCechComplexFlat);
-  function("delaunayCechPipeline", &delaunayCechPipeline);
-  function("delaunayCechHandle", &delaunayCechHandle);
   function("ellipsoidRipsComplexFlat", &ellipsoidRipsComplexFlat);
   function("ellipsoidRipsPipeline", &ellipsoidRipsPipeline);
-  function("ellipsoidRipsHandle", &ellipsoidRipsHandle);
   function("ellipsoidCechComplexFlat", &ellipsoidCechComplexFlat);
   function("ellipsoidCechPipeline", &ellipsoidCechPipeline);
-  function("ellipsoidCechHandle", &ellipsoidCechHandle);
   function("wingComplexFlat", &wingComplexFlat);
   function("wingPipeline", &wingPipeline);
-  function("wingHandle", &wingHandle);
   function("boxFiltrationFlat", &boxFiltrationFlat);
   function("boxFiltrationPipeline", &boxFiltrationPipeline);
-  function("boxFiltrationHandle", &boxFiltrationHandle);
-  function("complexHandleSimplices", &complexHandleSimplices);
-  function("complexHandlePersistence", &complexHandlePersistence);
-  function("complexHandleFree", &complexHandleFree);
-  function("complexHandleCount", &complexHandleCount);
-  function("persistenceFlat", &persistenceFlat);
-  function("bettiNumbersFlat", &bettiNumbersFlat);
-  function("bettiCurveFlat", &bettiCurveFlat);
+  function("euclideanWitnessComplexFlat", &euclideanWitnessComplexFlat);
+  function("coupledAlphaComplex2DFlat", &coupledAlphaComplex2DFlat);
   function("cubicalComplexFlat", &cubicalComplexFlat);
+
+  // Drawing geometry
+  function("computeEllipsoidGeometry", &computeEllipsoidGeometry);
+  function("computeWingGeometry", &computeWingGeometry);
+
+  // Persistence
+  function("persistenceFlat", &persistenceFlat);
   function("cubicalPersistenceFlat", &cubicalPersistenceFlat);
   function("cubicalVertexPersistenceFlat", &cubicalVertexPersistenceFlat);
-
   function("ripsPersistenceFlat", &ripsPersistenceFlat);
   function("ripsPersistenceFromDistanceMatrixFlat", &ripsPersistenceFromDistanceMatrixFlat);
+  function("ripsRepresentativesFlat", &ripsRepresentativesFlat);
+  function("ripsRepresentativesFromDistanceMatrixFlat", &ripsRepresentativesFromDistanceMatrixFlat);
+  function("zigzagPersistenceFlat", &zigzagPersistenceFlat);
+  function("volumeOptimalCycleFlat", &volumeOptimalCycleFlat);
+  function("volumeOptimalCyclesFlat", &volumeOptimalCyclesFlat);
+  function("getPersistentPairs", &getPersistentPairs);
+
+  // Diagrams: distances (rust/ot-diagram), landscape, image
+  function("diagramBottleneckFlat", &diagramBottleneckFlat);
+  function("diagramWassersteinFlat", &diagramWassersteinFlat);
+  function("persistenceLandscapeFlat", &persistenceLandscapeFlat);
+  function("persistenceImageFlat", &persistenceImageFlat);
 }
