@@ -113,14 +113,15 @@ Group on Combinatorial Optimization (EGRES), https://lemon.cs.elte.hu/.
 - **License:** BSD-3-Clause
 - **Pinned commit:** `0bcf18b30d828a6840cf573220f88d2fdcf18631`
 - **Source:** https://github.com/BrunoLevy/geogram.psm.Delaunay
-- **Copyright:** Bruno Levy
+- **Copyright:** the compiled sources carry "Copyright (c) 2000-2022 Inria";
+  the PSM repository's `LICENSE` reads "Copyright (c) 2022, Bruno Levy". Both
+  notices are in `THIRD_PARTY_LICENSES.md`.
 - **Used for:** `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
   ("BPOW"/"BPOW2d") weighted regular triangulations and robust predicates,
   backing the weighted alpha complex and the k-fold cover mosaic.
-- *(reference incomplete in source: `THIRD_PARTY_LICENSES.md` credits Geogram
-  only to "Bruno Levy" via the GitHub source repository; no accompanying
-  paper is cited anywhere in this repository, so none is given here beyond
-  the software citation above.)*
+- *(reference incomplete in source: no accompanying paper is cited anywhere
+  in this repository, so none is given here beyond the software citation
+  above.)*
 
 ### Maria, C., Boissonnat, J.-D., Glisse, M., & Yvinec, M. (2014) — GUDHI — **no longer compiled in; one ported file**
 
