@@ -2,7 +2,7 @@
 
 This page collects every citation this repository actually makes: the
 software `tda-wasm` compiles or vendors, the papers whose algorithms are
-implemented from scratch in `src/geom` and `src/mapper`, and the external
+implemented in `src/geom` and `src/mapper`, and the external
 tools used only to generate or check test fixtures (never shipped in the
 `.wasm`). It exists so that a claim on the README's Features table, in
 `WASM_HONESTY.md`, or in a source-file header can be traced back to its
@@ -172,8 +172,9 @@ Software – ICMS 2014, LNCS 8592, Springer.
 
 ## (b) Algorithms implemented from papers in `src/geom` (and `src/mapper`)
 
-One entry per README Features-table row backed by original code following a
-published paper, sorted alphabetically by first author. Entries marked
+One entry per README Features-table row backed by this package's code
+following a published paper, sorted alphabetically by first author (where
+the code derives from another implementation, the entry says so). Entries marked
 **not implemented** are cited in the source only as background or deferred
 future work — they are listed because the repository cites them, not because
 the feature ships.
