@@ -394,8 +394,9 @@ licence position is the reason, and recording that is the point.
 
 `computeZigzagPersistence` and `computeFilteredZigzagPersistence`
 (`src/geom/zigzag_fast.hpp`; until 2026-10-05 the opt-in `*Fast` twins of
-GUDHI's engine) are a clean-room implementation of the FastZigzag conversion
-from its published paper. Nothing
+GUDHI's engine) implement the FastZigzag conversion, written from the paper
+(Dey–Hou) after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the
+read-back follows its value convention, and no code is copied. Nothing
 below ships in the `.wasm`, is redistributed, or is transcribed into this repo.
 They are recorded here because the decision of which route to take was made
 against them, and because one of them cannot be used at all.
@@ -453,9 +454,14 @@ complex, the box filtration and the volume-optimal cycles.
   4. **Amount of foreign code.** The two useful headers plus the reducer are
      ~1058 lines, against 400 lines of our own that fit our types exactly and
      that the whole differential harness can hold to account.
-- **How it was used:** read as prior art. Nothing is copied from it, and the
-  read-back rule in `src/geom/zigzag_fast.hpp` was verified against GUDHI's
-  documented example and a Betti-number oracle, not against Dionysus.
+- **How it was used:** `zigzag-cone.h` was read as prior art before
+  `src/geom/zigzag_fast.hpp` was written from the paper; the read-back
+  follows its value convention, and no code is copied from it. The
+  read-back rule was verified against GUDHI's documented example and a
+  Betti-number oracle, and since 2026-10-04 also against the output of
+  Dionysus 2.2.3's `zigzag_homology_persistence` on 24 sequences with
+  removals and reinsertions (`test/fixtures/python_zigzag.json`, recorded out
+  of tree; `test/python_zigzag.test.mjs`).
 
 ### FZZ / FastZigzag (Dey and Hou) — NO LICENCE, must not be used
 
@@ -496,16 +502,21 @@ rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
 
 ## Not vendored: commutative ladder reference implementations
 
-- **commutazzio** (github.com/CommutativeGrid/commutazzio) — GPL-3.0, and it
-  calls FZZ/fzzpy.
+- **commutazzio** (github.com/CommutativeGrid/commutazzio) — its licence
+  statements disagree: `setup.py` and the MIT notice at the head of `LICENSE`
+  say MIT; the README and the GPL-3.0 text that makes up the rest of
+  `LICENSE` say GPL-3.0. It calls FZZ/fzzpy.
 - **RuCPD** (bitbucket tda-homcloud/rucpd) — GPL-3.0-or-later, submodules FZZ.
 - **FZZ / fzzpy** — academic research use only (see above).
 
 None of them is a dependency, and no code from any of them is included in
-this repository. None was read, installed or run while `ladder/` was
-written: the engine is written from arXiv:2310.03649, arXiv:1404.7588,
-arXiv:2111.15058 and arXiv:2204.11080, and its oracles are this package's own
-(dense linear algebra, Hom dimensions, the Rips engine for the row diagrams).
+this repository. None was installed or run while `ladder/` was written, and
+no source of any of them was read; of commutazzio, the README and `LICENSE`
+were read for the licence facts above. The engine is written from
+arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and arXiv:2204.11080 (its
+zigzag conversion is ported from `src/geom/zigzag_fast.hpp`, above), and its
+oracles are this package's own (dense linear algebra, Hom dimensions, the
+Rips engine for the row diagrams).
 
 commutazzio was then run as an external benchmark comparison
 (`benchmarks/ladder_commutazzio/`, 2026-10-05): commutazzio 0.5.2, with
