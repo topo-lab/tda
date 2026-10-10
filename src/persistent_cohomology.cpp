@@ -4,8 +4,10 @@
  * the vendored Geogram Delaunay PSM), the Rust core (rust/, linked in as a
  * static library) builds flag, explicit and cubical complexes and computes
  * Rips and 2D/3D cubical persistence, representatives and diagram distances.
- * No GUDHI, Boost, Eigen or CGAL code is compiled in (scripts/build_ph.sh
- * checks the headers the preprocessor reaches).
+ * No GUDHI, Boost, Eigen or CGAL header is compiled (scripts/build_ph.sh
+ * checks the headers the preprocessor reaches); THIRD_PARTY_LICENSES.md lists
+ * the code derived from GUDHI and CGAL (src/geom/sampling.hpp, two pieces of
+ * the Geogram PSM).
  *
  * Compiled with Emscripten to run in browsers and Node.js
  */

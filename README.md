@@ -2364,7 +2364,7 @@ npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp 
 ### WASM Module Size
 
 - **Measured release size (2026-10-05, without GUDHI):** 1,577,501 bytes (gzip -9: 563,065; brotli -q 11: 420,366) with Emscripten 4.0.15 and Rust 1.98.1 (assertions and stack instrumentation are debug-only). With the landscape kernel and the size-specialized ball and power-sphere code of feat/sweep-and-landscape: 1,596,231 bytes (gzip -9: 569,077; brotli -q 11: 423,994). The build it replaced, with GUDHI's simplex tree, persistent cohomology, bitmap cubical complex and zigzag compiled in (integrate/engine-2026-10 at 33d94e62, same toolchain), was 1,699,409 bytes (gzip -9: 609,918; brotli -q 11: 447,471). The Rust core was a separate 215,312-byte module (`dist/rs`) until earlier on 2026-10-05; the build before that change was 1,366,224 bytes plus that module. On 2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message helpers, without which every C++ error reaches JS with no message.
-- Contains this package's C++ (`src/`, `src/geom`), the vendored Geogram Delaunay PSM and the Rust core (`rust/`): the builders in the Features table, the persistence reducer, zigzag, the Rust core (complexes, Rips and 2D/3D cubical persistence, exact diagram distances), and the manual C++ implementations (the greedy Wasserstein fallback, representations). No GUDHI, Boost, Eigen or CGAL code
+- Contains this package's C++ (`src/`, `src/geom`), the vendored Geogram Delaunay PSM and the Rust core (`rust/`): the builders in the Features table, the persistence reducer, zigzag, the Rust core (complexes, Rips and 2D/3D cubical persistence, exact diagram distances), and the manual C++ implementations (the greedy Wasserstein fallback, representations). No GUDHI, Boost, Eigen or CGAL header is compiled; `THIRD_PARTY_LICENSES.md` lists the code derived from GUDHI and CGAL
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets
 
@@ -2560,7 +2560,7 @@ took 75.5 ms and the V-construction 69.8 ms (minimum,
 
 `src/geom/` holds the permissive geometry that used to come from CGAL:
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
-values, the Čech and Delaunay–Čech complexes, an exact bottleneck distance, farthest-point
+values, the Čech and Delaunay–Čech complexes, farthest-point
 subsampling, the weak witness complex, the Rips-type ellipsoid complex, the
 ellipsoidal Čech complex (the nerve over the same ellipsoids), a 2D wing complex
 (flag / Rips-type, never a nerve) and the box filtration (a nerve, by Helly for
@@ -2581,8 +2581,8 @@ plus agreement with two external implementations (reasoning in
 `test/native/gen_ellipsoid_fixture.py`); the Čech one uses an independent primal
 verifier applied to every simplex of a real complex, the source paper's own
 printed Section 2.4 number, and the isotropic reduction to the Čech complex.
-Alpha, Čech, bottleneck, sampling and witness are pinned to fixtures generated
-from the old CGAL-backed binary — see `test/native/`. The wing complex and the
+Alpha, Čech, sampling and witness are pinned to fixtures generated from the
+old CGAL-backed binary — see `test/native/`. The wing complex and the
 box filtration have no such oracle (neither has a reference implementation);
 they are pinned to independent native tests in `test/native/test_wing.cpp` and
 `test/native/test_box.cpp`. The box filtration's oracles are an arrangement-
@@ -2742,8 +2742,9 @@ Earlier releases (v0.1.x) were GPL-3.0-or-later because the binary statically
 linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
 weighted triangulation now comes from the BSD-licensed Geogram Delaunay PSM,
 and the remaining geometry (min enclosing balls, alpha filtration values,
-Čech complex, 2D wing complex, bottleneck distance, farthest-point
-subsampling and the weak witness complex) is MIT code in `src/geom/`. No CGAL
+Čech complex, 2D wing complex, farthest-point subsampling and the weak
+witness complex) is MIT code in `src/geom/`, and the bottleneck distance is
+in the Rust core (`rust/tda-core/src/diagram/mod.rs`). No CGAL
 header is included or compiled. Since 2026-10-05 no GUDHI header is either:
 the simplex tree, persistent cohomology, bitmap cubical complex and zigzag
 persistence GUDHI provided are replaced by this package's C++ and Rust core.

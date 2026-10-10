@@ -15,8 +15,9 @@ lists every header the preprocessor reaches and stops on any under `gudhi/` or
 licensed MIT (see LICENSE). The optional commutative-ladder engine is a second
 binary, `dist/ladder/`.
 
-CGAL is no longer used, in any path, and since 2026-10-05 GUDHI is not
-compiled (see below). The weighted (regular) triangulation comes
+No CGAL header is compiled, in any path (two pieces of the Geogram PSM come
+from CGAL code; see "Geogram"), and since 2026-10-05 GUDHI is not compiled
+(see below). The weighted (regular) triangulation comes
 from the Geogram Delaunay PSM; the min-enclosing-ball, Čech,
 farthest-point-subsampling, weak-witness, Rips-type-ellipsoid,
 ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are code in
@@ -144,6 +145,25 @@ SOFTWARE.
   (`GEO::random_shuffle` seeds one engine per thread once;
   `GEO::Numeric::random_reset()` copies a pristine engine state), marked
   `tda-wasm patch` and listed in `third_party/geogram_delaunay/README.md`.
+- **Code from CGAL:** two pieces of the PSM come from CGAL code whose
+  copyright holder, Inria, is also Geogram's; the PSM carries them under the
+  BSD-3 notice below.
+  - `in_sphere_3d_filter_optim` (`Delaunay_psm.cpp`, lines 19598–19672) is
+    the static filter of CGAL's `Side_of_oriented_sphere_3`, with the same
+    error bound and the same underflow and overflow guards. Upstream
+    Geogram's `predicates.cpp` says it "was optimized by hand by Sylvain
+    Pion"; the PSM leaves that comment out. It is compiled in, but no path of
+    the module calls it: the 3D weighted triangulation ("BPOW") decides with
+    `orient_3dlifted_SOS`, and the k-fold cover's exact fallback with
+    `side4_3d`. Only the native test oracle
+    `kfold_cover_complex_3d_brute_force` reaches it, through
+    `in_sphere_3d_SOS`.
+  - `HilbertSort3d` follows CGAL's `Hilbert_sort_median_3` (the same
+    recursive median split). Geogram credits it, and `HilbertSort2d`, with
+    "The implementation of spatial sort is inspired by the use of
+    std::nth_element() and the recursive template in the spatial sort package
+    of CGAL". The weighted alpha complex uses both: Geogram puts the points in
+    BRIO order with them before inserting.
 
 The notice at the head of `Delaunay_psm.cpp` and `Delaunay_psm.h`:
 
@@ -519,13 +539,11 @@ zigzag conversion is ported from `src/geom/zigzag_fast.hpp`, above), and its
 oracles are this package's own (dense linear algebra, Hom dimensions, the
 Rips engine for the row diagrams).
 
-commutazzio was then run as an external benchmark comparison
-(`benchmarks/ladder_commutazzio/`, 2026-10-05): commutazzio 0.5.2, with
-fzzpy (which compiles FZZ) and cpes, installed by
-`benchmarks/ladder_commutazzio/install_commutazzio.sh` into a separate
-virtual environment outside this repository and called as a black box through
-its public API. Only the comparison scripts and their results are committed.
-RuCPD was not installed or run.
+commutazzio 0.5.2, with fzzpy (which compiles FZZ), was run afterwards
+(2026-10-05) for a comparison with the engine, in a virtual environment
+outside this repository and through its public API. That comparison was
+removed from this repository on 2026-10-10 (CHANGELOG.md). RuCPD was not
+installed or run.
 
 ## rhomboidtiling — test-fixture generator only, NOT distributed
 
