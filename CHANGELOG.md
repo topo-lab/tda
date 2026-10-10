@@ -490,8 +490,8 @@ New since `main`, with no predecessor:
   complex for points in dimension 1 to 3. The diagram is the Čech diagram below
   `maxSimplexDimension`, without the truncation classes.
 
-**What downstream code has to change.** From the changes that code using
-the previous API needed on 2026-10-05.
+**What downstream code has to change.** Collected from code that used the
+previous API, on 2026-10-05.
 
 - Builder results are typed arrays. Code that read `.simplices` or
   `.dimension` uses `materialize(complex)` or `flatComplexStats(complex)`; the
