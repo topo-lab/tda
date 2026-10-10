@@ -165,9 +165,9 @@ Multiparameter Persistent Homology"*).
 
 - **Feature:** Box Filtration (2D/3D, a nerve by Helly for boxes).
   `src/geom/box_filtration.hpp`.
-- First public implementation: the paper's own reference repository
-  (`github.com/pragup/Box-Filteration`) is deleted (404), so nothing was
-  ported — written from the definitions (Def. 2.1, §2.1.1, Lemma 2.24).
+- Written from the definitions (Def. 2.1, §2.1.1, Lemma 2.24): the paper's
+  own reference repository (`github.com/pragup/Box-Filteration`) returned 404
+  when checked on 2026-09-01, so nothing was ported.
 
 ### Bauer, U., & Edelsbrunner, H. (2017) — The Morse theory of Čech and Delaunay complexes
 
@@ -368,7 +368,9 @@ Interval Approximations for Fully Commutative Quivers*.
   (Defs 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3
   Alg 3), the thinning and clique models (§5.2, §5.3.1). Implemented from the
   paper; its authors' code (commutazzio, RuCPD — GPL-3, depending on FZZ) was
-  not read, installed or run.
+  not read, installed or run while the engine was written, and none of it is
+  included. commutazzio was run afterwards as an external benchmark
+  comparison (`benchmarks/ladder_commutazzio/`).
 
 ### Kaczynski, T., Mischaikow, K., & Mrozek, M. (2004) — Computational Homology
 
@@ -436,9 +438,9 @@ wing complexes*. AIMS Mathematics, 11(1), 785–809.
 doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). CC BY 4.0.
 
 - **Feature:** Wing Complex (2D, flag/Rips-type). `src/geom/wing_complex.hpp`.
-- First public implementation — no reference code exists (the authors'
-  construction lives in an unreleased fork of `a-zeg/ellipsoids`). 3D is
-  open research and is not implemented.
+- Written from the paper; no reference code was available on 2026-08-31 (the
+  authors' construction lives in an unreleased fork of `a-zeg/ellipsoids`).
+  3D is open research and is not implemented.
 
 ### Welzl, E. (1991) — smallest enclosing ball
 

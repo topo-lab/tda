@@ -241,8 +241,8 @@ export interface GudhiPersistentCohomologyModule {
   ellipsoidCechComplexFlat(points: any, dimension: number, neighborhoodSize: number, axesRatio: number, maxSimplexDimension: number, maxFiltration: number): any;
   computeEllipsoidGeometry(points: any, dimension: number, neighborhoodSize: number, axesRatio: number): any;
 
-  // Wing Complex (src/geom; 2D flag / Rips-type, first public implementation
-  // of Weng–Zhao 2026). normalsOrK is either [k] or a flat 2n normal array.
+  // Wing Complex (src/geom; 2D flag / Rips-type, written from Weng–Zhao
+  // 2026). normalsOrK is either [k] or a flat 2n normal array.
   wingComplexFlat(points2d: any, q: number, theta: number, normalsOrK: any, maxSimplexDimension: number, maxEps: number): any;
   // Flat 19 doubles per point: point, unit normal, normal provenance,
   // osculating radius, kNN scale, six unit-scale hexagon offsets. Same normal
@@ -250,7 +250,7 @@ export interface GudhiPersistentCohomologyModule {
   computeWingGeometry(points2d: any, q: number, theta: number, normalsOrK: any): any;
 
   // Box filtration (src/geom; 2D/3D nerve by the Helly property of boxes,
-  // first public implementation of Alvarado–Gupta–Krishnamoorthy 2024)
+  // written from Alvarado–Gupta–Krishnamoorthy 2024)
   boxFiltrationFlat(points: any, dimension: number, stepSize: number, alpha: number, maxSteps: number, maxSimplexDimension: number, includeBoxExtents: boolean): any;
 
   // Euclidean Witness Complex (weak witness variant only; src/geom

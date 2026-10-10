@@ -1,8 +1,8 @@
 /**
  * GUDHI WASM 2D wing complex (flag / Rips-type, never a nerve).
  *
- * First public implementation of Weng–Zhao, AIMS Mathematics 11(1):785–809,
- * 2026, doi:10.3934/math.2026034. Pair births are analytic; this file only
+ * Written from Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026,
+ * doi:10.3934/math.2026034. Pair births are analytic; this file only
  * checks the JS wrapper + WASM export. Native ASan/UBSan oracles live in
  * test/native/test_wing.cpp.
  *

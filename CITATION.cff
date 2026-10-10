@@ -1,10 +1,9 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below. For the algorithms it implements and the software it vendors, see docs/REFERENCES.md."
+message: "If you use this software, please cite it as below. Version 0.2.0 is unreleased (no tag, release or published package yet), so also give the commit you used. For the algorithms it implements and the software it vendors, see docs/REFERENCES.md."
 type: software
 title: "tda-wasm"
 abstract: "Topological data analysis in WebAssembly for the browser and Node.js: selected algorithms in the package's own C++ and Rust core, checked against GUDHI and other reference libraries in its tests."
-version: "0.2.0"
-date-released: 2026-09-17
+version: "0.2.0 (unreleased)"
 license: MIT
 repository-code: "https://github.com/topo-lab/tda-wasm"
 url: "https://github.com/topo-lab/tda-wasm#readme"

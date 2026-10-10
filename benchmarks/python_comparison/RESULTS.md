@@ -211,8 +211,8 @@ The order-k mosaic is the same (identical vertex sets), and every radius ours re
 - `computeEllipsoidRipsComplex`, `computeEllipsoidRipsPipeline`, `buildEllipsoidRipsComplexHandle`: no fair Python counterpart. The paper's reference implementation (a-zeg/ellipsoids, Python) carries no licence and finds each birth radius by bisection to a 1e-3 tolerance, a different precision class from ours (double precision, certified); t-uda/ellphi (MIT) solves the pairwise birth only, not the complex. Both are used as fixture oracles, run out of tree (WASM_HONESTY.md).
 - `computeEllipsoidCechComplex`, `computeEllipsoidCechPipeline`, `buildEllipsoidCechComplexHandle`: no Python counterpart to run: the paper's own implementation (shill1729/ellph) carries no licence and depends on ALGLIB (GPL/commercial); it has never been run here (WASM_HONESTY.md).
 - `computeEllipsoidGeometry`: returns the ellipsoids the ellipsoid complexes fit, for rendering; no Python library exposes this step (the reference code above fits the same matrices internally).
-- `computeWingComplex`, `computeWingGeometry`, `computeWingPipeline`, `buildWingComplexHandle`: first public implementation (Weng-Zhao 2026); no other implementation exists to compare with.
-- `computeBoxFiltration`, `computeBoxFiltrationPipeline`, `buildBoxFiltrationHandle`: first public implementation: the repository the paper advertises is deleted (WASM_HONESTY.md), so there is nothing to compare with.
+- `computeWingComplex`, `computeWingGeometry`, `computeWingPipeline`, `buildWingComplexHandle`: written from Weng-Zhao 2026; the authors' code is in an unreleased fork of a-zeg/ellipsoids (as of 2026-08-31), so there is no implementation to compare with.
+- `computeBoxFiltration`, `computeBoxFiltrationPipeline`, `buildBoxFiltrationHandle`: written from the paper: the repository the paper names returned 404 when checked on 2026-09-01 (WASM_HONESTY.md), so there is nothing to compare with.
 - `complexHandleCount`: bookkeeping for wasm-heap handles (leak checks); nothing to compute.
 - `dispose`: module lifecycle teardown; nothing to compute.
 
