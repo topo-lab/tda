@@ -98,9 +98,10 @@ oracle only (`test/fixtures/rips_representatives/ripser_py.json`).
 
 ## Not vendored: ellipsoid-complex reference implementations
 
-None of the following ships in the `.wasm`, is redistributed, or is transcribed
-into this repo. They are recorded here because they were consulted, because two
-of them are run out of tree to generate test-fixture data
+None of the following ships in the `.wasm` or is redistributed, and no code
+from any of them is in this repository. They are recorded here because they
+were consulted, because two of them are run out of tree to generate
+test-fixture data
 (`test/native/gen_ellipsoid_fixture.py`), because one was evaluated for
 vendoring and rejected, and because the third could not be used at all — its
 licence position is the reason, and recording that is the point.
@@ -153,11 +154,21 @@ licence position is the reason, and recording that is the point.
 - **Pinned commit:** `d19c40cea6856c8434ba9fd98e1da5c1d5c0f217`
 - **What it is:** the reference implementation accompanying arXiv:2408.11450, the
   paper `src/geom/ellipsoid_complex.hpp` implements.
-- **How it is used:** read for understanding, and *run* out of tree to record
-  fixture numbers. Algorithms are not copyrightable; our implementation is
-  written from the paper, with the paper's propositions cited at each step. No
-  line of it is copied, and nothing from it is redistributed here — the recorded
-  fixture values are measurements of a computation, not its code.
+- **How it is used:** only as an external oracle. It is *run* out of tree by
+  `test/native/gen_ellipsoid_fixture.py` to record fixture numbers (the shape
+  matrices `sigma` and the births `filtration_a` in
+  `test/native/ellipsoid_fixture.hpp`); the recorded values are measurements of
+  a computation, not its code. Its source was read to match its fitting
+  conventions (the neighbourhood counts the point itself, the long axis
+  normalized to 1, the `1e-4` floor on the semi-axes, every axis 1 for a
+  degenerate neighbourhood, the factor 2 to the Rips scale), so that the
+  numbers are comparable.
+  `src/geom/ellipsoid_complex.hpp` is written from the paper, with the paper's
+  propositions cited at each step, and contains no code from this repository.
+  A test-only helper, `ellipsoid_pair_birth_gh12`, followed its
+  `find_intersection_radius` statement by statement; it was deleted on
+  2026-10-10, and the test that used it now checks the K-function's sign
+  change at the solver's enclosure instead.
 - **Reproducing the fixtures** needs a local clone at that commit; the steps are
   in the header of `test/native/gen_ellipsoid_fixture.py`. Fixture regeneration
   is a maintainer task, not part of `npm test` or CI.
