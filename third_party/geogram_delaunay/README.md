@@ -13,8 +13,8 @@ Replaces CGAL's GPL-3 dD Triangulations package.
 
 ## Local patches
 
-Two, both in the random-number helpers, neither changing what a triangulation
-is (tda-wasm, 2026-10-05):
+Three, none changing what a triangulation is. Two are in the random-number
+helpers (tda-wasm, 2026-10-05):
 
 - `GEO::random_shuffle` (the BRIO insertion order of the weighted alpha path):
   one `std::mt19937` per thread, seeded once from `std::random_device`, instead
@@ -30,3 +30,30 @@ is (tda-wasm, 2026-10-05):
 
 Both edits are in `Delaunay_psm.h` and `Delaunay_psm.cpp` (the shuffle is
 defined in both), marked `tda-wasm patch`.
+
+The third removes Geogram's node.js file-system mount from `GEO::initialize()`
+(tda-wasm, 2026-10-10, issue #21). Upstream, the library singleton's
+constructor ran this `EM_ASM` block:
+
+```js
+if(typeof module !== 'undefined' && this.module !== module) {
+    FS.mkdir('/working');
+    FS.mkdir('/root');
+    FS.mount(NODEFS, { root: '.' }, '/working');
+    FS.mount(NODEFS, { root: '/' }, '/root');
+}
+```
+
+Emscripten emits it as an arrow function in the ES module, where `this` is
+undefined, so every call that reached `GEO::initialize()` threw "Cannot read
+properties of undefined (reading 'module')" whenever a global `module` existed
+(Vitest's module runner, CommonJS wrappers, some bundler shims). No host
+directory was mounted: in the ES module the body cannot run (with a global
+`module` the test throws first), and the module is not linked with NODEFS
+(`scripts/build_ph.sh` has never passed `-lnodefs.js` or `NODERAWFS`). Had the
+test passed, `FS.mount(NODEFS, …)` would have thrown a ReferenceError after
+creating the two directories in the in-memory file system. The block is
+deleted, not guarded: a library does not mount the host's working directory or
+root directory. It was the only `EM_ASM`, `EM_JS` or `emscripten_run_script`
+in `Delaunay_psm.cpp`, `Delaunay_psm.h`, `src/` and `rust/`. The edit is in
+`Delaunay_psm.cpp`, marked `tda-wasm patch`.
