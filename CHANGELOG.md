@@ -16,8 +16,8 @@ All notable changes and fixes to this project are documented in this file.
   vendored licence files next to `dist/`.
 - Benchmark results and their generators record paths relative to the
   checkout or as placeholders (`<dist>`, `<python env>`), and
-  `test/no_local_paths.test.mjs` fails on a tracked file that contains
-  `/Users/` or `/private/tmp/`. `RHOMBOID_ORACLE` (the Python comparison's
+  `test/no_local_paths.test.mjs` fails on a tracked file that contains a
+  macOS home or temporary directory path. `RHOMBOID_ORACLE` (the Python comparison's
   k-fold rows) and `HOMCLOUD_PYTHON` (HomCloud fixtures and the two live
   HomCloud tests) have no local default any more.
 - Docs: SECURITY.md and CONTRIBUTING.md; install is build-from-source plus
