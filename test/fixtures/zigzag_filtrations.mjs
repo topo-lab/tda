@@ -29,7 +29,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createInsertOp, createRemoveOp } from '../../dist/types.js';
+import { insertOp, removeOp } from '@topolab/tda-wasm';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'datasets');
 
@@ -104,11 +104,11 @@ export function windowZigzag(simplices, n, w) {
   let maxSize = 0;
   let t = 0;
   const ins = (i) => {
-    ops.push(createInsertOp(i, bd[i], dimOf(simplices, i), t));
+    ops.push(insertOp(i, bd[i], dimOf(simplices, i), t));
     if (++size > maxSize) maxSize = size;
   };
   const rem = (i) => {
-    ops.push(createRemoveOp(i, t));
+    ops.push(removeOp(i, t));
     size--;
   };
   for (let v = 0; v < w; v++) for (const i of facesFirst(byMax.get(v) ?? [])) ins(i);
@@ -126,14 +126,14 @@ export function updownZigzag(simplices, rLo, cycles) {
   const order = filtrationOrder(simplices);
   const ops = [];
   let t = 0;
-  for (const i of order) ops.push(createInsertOp(i, bd[i], dimOf(simplices, i), t));
+  for (const i of order) ops.push(insertOp(i, bd[i], dimOf(simplices, i), t));
   const upper = order.filter((i) => simplices[i].filtration > rLo);
   for (let c = 0; c < cycles; c++) {
     t++;
-    for (let j = upper.length - 1; j >= 0; j--) ops.push(createRemoveOp(upper[j], t));
+    for (let j = upper.length - 1; j >= 0; j--) ops.push(removeOp(upper[j], t));
     if (c + 1 < cycles) {
       t++;
-      for (const i of upper) ops.push(createInsertOp(i, bd[i], dimOf(simplices, i), t));
+      for (const i of upper) ops.push(insertOp(i, bd[i], dimOf(simplices, i), t));
     }
   }
   return { ops, maxSize: simplices.length, lowSize: simplices.length - upper.length, steps: t + 1 };
@@ -142,7 +142,7 @@ export function updownZigzag(simplices, rLo, cycles) {
 export function insertOnly(simplices) {
   const bd = boundaries(simplices);
   const ops = filtrationOrder(simplices).map((i) =>
-    createInsertOp(i, bd[i], dimOf(simplices, i), simplices[i].filtration)
+    insertOp(i, bd[i], dimOf(simplices, i), simplices[i].filtration)
   );
   return { ops, maxSize: simplices.length, steps: ops.length };
 }
