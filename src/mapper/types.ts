@@ -1,6 +1,6 @@
 /**
  * Types for the Mapper instrument: the `topolab.mapper.v1` record (output)
- * and the options `computeMapper` accepts (input).
+ * and the options `mapper` accepts (input).
  *
  * Source of truth for record field meanings: docs/MAPPER_RECORD.md
  * Algorithm and scope: docs/MAPPER_INSTRUMENT.md
@@ -18,7 +18,7 @@ export interface MapperLens {
   method: string;
   dimension: number;
   params: Record<string, unknown>;
-  /** Materialized lens values, length n (always emitted by computeMapper). */
+  /** Materialized lens values, length n (always emitted by mapper). */
   values?: number[] | null;
 }
 
@@ -60,7 +60,7 @@ export interface MapperNode {
 export interface MapperEdge {
   source: number;
   target: number;
-  /** |members(source) ∩ members(target)|; always emitted by computeMapper. */
+  /** |members(source) ∩ members(target)|; always emitted by mapper. */
   weight?: number;
 }
 
@@ -86,13 +86,13 @@ export interface MapperRecordV1 {
 }
 
 // ---------------------------------------------------------------------------
-// Options (input to computeMapper)
+// Options (input to mapper)
 // ---------------------------------------------------------------------------
 
 /** Lens: one ambient coordinate, `f(x) = x[axis]`. */
 export interface MapperCoordinateFilter {
   method: 'coordinate';
-  /** Zero-based coordinate axis in [0, dimension). */
+  /** Zero-based coordinate axis, from 0 to `d − 1`. */
   axis: number;
 }
 

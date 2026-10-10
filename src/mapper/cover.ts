@@ -64,10 +64,10 @@ export function buildIntervalCover(
   overlap: number
 ): IntervalCover {
   if (!Number.isFinite(min) || !Number.isFinite(max)) {
-    throw new Error(`Cover range must be finite, got [${min}, ${max}]`);
+    throw new RangeError(`Cover range must be finite, got [${min}, ${max}]`);
   }
   if (!(max > min)) {
-    throw new Error(
+    throw new RangeError(
       `Cover range must have positive length, got [${min}, ${max}] ` +
       `(a constant lens has no cover to scrub)`
     );
@@ -95,15 +95,17 @@ export function buildIntervalCover(
 }
 
 /**
- * Argument checks shared by `buildIntervalCover` and `computeMapper`, so the
- * cover parameters are rejected with the same message from either entry.
+ * Argument checks shared by `buildIntervalCover` and `mapper`, so the cover
+ * parameters are rejected with the same message from either entry.
  */
 export function validateCoverOptions(intervals: number, overlap: number): void {
+  if (typeof intervals !== 'number') throw new TypeError(`cover.intervals must be a number, got ${typeof intervals}`);
   if (!Number.isInteger(intervals) || intervals < 1) {
-    throw new Error(`intervals must be a positive integer, got ${intervals}`);
+    throw new RangeError(`cover.intervals must be a positive integer, got ${intervals}`);
   }
-  if (typeof overlap !== 'number' || !(overlap >= 0 && overlap < 1)) {
-    throw new Error(`overlap must lie in [0, 1), got ${overlap}`);
+  if (typeof overlap !== 'number') throw new TypeError(`cover.overlap must be a number, got ${typeof overlap}`);
+  if (!(overlap >= 0 && overlap < 1)) {
+    throw new RangeError(`cover.overlap must lie in [0, 1), got ${overlap}`);
   }
 }
 
