@@ -4,6 +4,29 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: repository prepared for publication (2026-10-10)
+
+- `package.json`: `"private": true` until the package is published (it
+  blocks `npm publish`; `npm pack` still works), and `engines` is `>=22`
+  (was `>=18`). CI tests Node 22 and 24 instead of Node 20, which reached end
+  of life on 2026-04-30; `npm test` passes on both.
+- CI: third-party actions pinned by commit SHA, the binaryen download
+  checked against its SHA-256, the TypeDoc reference built on every run, and
+  the tag release bundle carries LICENSE, THIRD_PARTY_LICENSES.md and the
+  vendored licence files next to `dist/`.
+- Benchmark results and their generators record paths relative to the
+  checkout or as placeholders (`<dist>`, `<python env>`), and
+  `test/no_local_paths.test.mjs` fails on a tracked file that contains
+  `/Users/` or `/private/tmp/`. `RHOMBOID_ORACLE` (the Python comparison's
+  k-fold rows) and `HOMCLOUD_PYTHON` (HomCloud fixtures and the two live
+  HomCloud tests) have no local default any more.
+- Docs: SECURITY.md and CONTRIBUTING.md; install is build-from-source plus
+  the packed-tarball route; "first public implementation" (wing complex, box
+  filtration) replaced by the dated facts the repository records; the
+  commutazzio statements agree (not used while `ladder/` was written, run
+  afterwards as an external benchmark, never included or depended on);
+  CITATION.cff marks 0.2.0 unreleased.
+
 ### Fixed: oracle inputs that depended on the Node version (2026-10-10)
 
 The landscape and size-sweep oracles (`test/landscape.test.mjs`,
