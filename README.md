@@ -2409,11 +2409,12 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
 
 ### WASM module size
 
-- **0.3.0 (built 2026-10-10 15:48 UTC, release mode):** `dist/tda.wasm` is
-  1,592,010 bytes (gzip -9: 572,123; brotli -q 11: 426,451) with Emscripten
+- **0.3.0 (built 2026-10-11, release mode):** `dist/tda.wasm` is
+  1,591,958 bytes (gzip -9: 572,155; brotli -q 11: 426,580) with Emscripten
   4.0.15 and Rust 1.98.1; the ladder engine `dist/ladder/tda_ladder_bg.wasm`
   is 179,426 bytes. The 0.2 module with the planar coupled alpha builder
-  (2026-10-10, same toolchain) was 1,616,124 bytes; 0.3 removed the complex handles, the
+  and without Geogram's node.js mount block (2026-10-10, same toolchain) was
+  1,616,065 bytes; 0.3 removed the complex handles, the
   greedy Wasserstein approximation, the Rips and Delaunay–Čech pipelines and
   the embind-vector entry points, and copied in ot-wasm's diagram distances.
 - **Earlier builds:** the build without GUDHI measured 1,577,501 bytes

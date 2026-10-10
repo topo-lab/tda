@@ -104,6 +104,11 @@ call, new call).
   and its use is the inclusion of the survivors' subcomplex. The 161 research
   records of 2026-10-09 (10,886 simplices) replay through the new call with
   the same simplices and value bits.
+- **Size.** The release `dist/tda.wasm` is 1,591,958 bytes (gzip -9:
+  572,155; brotli -q 11: 426,580), 24,107 fewer than 0.2 with the issue #21
+  fix (1,616,065), with Emscripten 4.0.15 and Rust 1.98.1; the glue
+  `dist/tda.mjs` is 106,727 bytes. The ladder engine
+  `dist/ladder/tda_ladder_bg.wasm` is 179,426 bytes.
 - **Fixed on the way:** the wasm stack pointer is restored after a C++
   exception reaches JavaScript (a few thousand refused calls trapped the 0.2
   module); the k-fold cover's refusals of its input are `RangeError`s;
