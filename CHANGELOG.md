@@ -4,6 +4,32 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: planar coupled alpha complex (2026-10-10)
+
+- **`computeCoupledAlphaComplex2D(points, colors, maxSquaredRadius?,
+  maxSimplexDimension = 3)`**: the coupled alpha complex of a planar
+  two-colour cloud (Reani–Bobrowski, arXiv:2105.08113, Definition 3.1), as
+  typed arrays in the documented order, valued by squared radius. Colour 0
+  marks the survivors: their full sub-complex is their own alpha complex, and
+  the whole complex has the homotopy type of the union of all the balls, so
+  one call gives both rows of a survivor-to-original commutative ladder for
+  `tda-wasm/ladder`. A bounded solver written in this repository
+  (`src/geom/coupled_alpha_2d.hpp`): at most 24 points, dimension 0 to 3,
+  floating point with a 1e-12 relative tolerance. The cutoff is inclusive and
+  0 is a real cutoff. Written on 2026-10-09 on an unmerged branch and ported
+  to the typed-array API; the port gives the same simplices and value bits as
+  the original build.
+- Tests: `test/native/test_coupled_alpha.cpp` (7, ASan/UBSan: a disk and
+  halfspace arrangement feasibility oracle on every subset of four clouds,
+  F2 image ranks of the inclusion maps against the Čech backend) and
+  `test/coupled_alpha.test.mjs` (7, including the CL(4) decomposition of
+  the two-row ladder). Docs: `docs/COUPLED_ALPHA_2D.md`, REFERENCES.md,
+  WASM_HONESTY.md row "Coupled alpha".
+- **Size:** `persistent_cohomology.wasm` grows by 19,893 bytes to 1,616,124
+  (gzip -9 +9,611, brotli -q 11 +6,508; measured against main the same day,
+  same toolchain). The builder's `long double` is binary128 in software in
+  WebAssembly.
+
 ### Fixed: provenance notices and statements (2026-10-10)
 
 - **Deleted `ellipsoid_pair_birth_gh12`** (`src/geom/ellipsoid_complex.hpp`,

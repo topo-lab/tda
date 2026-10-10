@@ -19,6 +19,7 @@ Topological data analysis in WebAssembly for the browser and Node.js: **selected
 | **Wing Complex** | Experimental | `src/geom` | 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `computeWingGeometry` returns the wings themselves — including the normals the builder estimated — so a renderer never re-estimates them. 3D is open research and is not implemented. |
 | **Box Filtration** | Experimental | `src/geom` | 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size π — a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-Fold Cover Complex** | Stable | `src/geom` + Geogram | **Exact (order-k Delaunay nerve).** Order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : |B(x,r) ∩ X| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is rejected, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
+| **Coupled Alpha Complex (2D)** | Experimental | `src/geom` | **True nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 sub-complex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`tda-wasm/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
 | **Euclidean Witness Complex** | Experimental | `src/geom` | *Weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not wired up. Landmarks via deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck Distance** | Stable | Rust core | Exact bottleneck distance between persistence diagrams (augmenting paths over a k-d tree) |
 | **Rips Complex** | Experimental | Rust core | `computeRipsComplex*` build the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `computeRipsPersistence*` compute the diagram directly, no complex, with GUDHI's values. `computeRipsPersistenceWithRepresentatives*` (Rust core) return the same pairs plus a representative per bar: a **cycle** (homology, finite bars) or a **cocycle** (cohomology, every bar). See `docs/RIPS_REPRESENTATIVES.md`, WASM_HONESTY.md |
@@ -1123,7 +1124,7 @@ interface FilteredZigzagBar {
 
 ### Methods of `GudhiPersistentCohomology`
 
-All 60 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
+All 61 public methods, grouped by capability. Every method except `initialize`, `isInitialized` and `dispose` throws if the module has not been initialized.
 
 #### Simplicial complexes
 
@@ -1527,7 +1528,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representat
 
 #### Alpha complexes
 
-Weighted alpha complex over the Geogram kernel. Filtration values are squared radii. For the complex and its persistence in one call, use `computeWeightedAlphaPipeline` below.
+Weighted alpha complex over the Geogram kernel, and the planar coupled alpha complex of a two-colour cloud. Filtration values are squared radii. For the weighted alpha complex and its persistence in one call, use `computeWeightedAlphaPipeline` below.
 
 ##### `computeWeightedAlphaComplex(points, maxSquaredRadius?)`
 
@@ -1545,6 +1546,25 @@ Parameters:
 Returns `ComplexResult`
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha cutoff**, **Geometry provenance**
+
+##### `computeCoupledAlphaComplex2D(points, colors, maxSquaredRadius?, maxSimplexDimension?)`
+
+```typescript
+computeCoupledAlphaComplex2D(points: number[] | Float64Array, colors: ArrayLike<number>, maxSquaredRadius?: number, maxSimplexDimension: number = 3): ComplexResult
+```
+
+The coupled alpha complex of a planar two-colour point cloud, as typed arrays: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells; Reani and Bobrowski, "A Coupled Alpha Complex", Definition 3.1). A simplex is born at the smallest squared radius at which its vertices' sets meet. Colour 0 marks the survivors and colour 1 the deleted points: the simplices whose vertices all have colour 0 form the ordinary alpha complex of the survivors, with that complex's values up to rounding (restricting the alpha complex of the whole cloud does not give it), and the whole complex has, at every radius, the homotopy type of the union of all the balls. The inclusion of the first into the second models the inclusion of the survivors' offset into the whole cloud's, so the two rows of a commutative ladder come from one call. See docs/COUPLED_ALPHA_2D.md.
+
+Parameters:
+
+- `points: number[] | Float64Array` — Flat planar coordinates [x0, y0, x1, y1, ...], unweighted (a plain array or a Float64Array).
+- `colors: ArrayLike<number>` — One colour per point, each exactly 0 (survivor) or 1 (deleted).
+- `maxSquaredRadius: number` (optional) — Inclusive cutoff on the squared radius. Omit (or pass Infinity) for no bound; 0 is a real cutoff, keeping the vertices and the simplices of coincident points.
+- `maxSimplexDimension: number` (optional, default `3`) — Largest simplex dimension, an integer 0 to 3 (default 3).
+
+Returns `ComplexResult`
+
+Honesty: `WASM_HONESTY.md` § Implementation facts: **Coupled alpha**, **Flat typed-array ABI**
 
 #### Cubical complexes
 
@@ -2364,6 +2384,7 @@ npm run coverage:cpp          # LLVM coverage for src/persistent_cohomology.cpp 
 ### WASM Module Size
 
 - **Measured release size (2026-10-05, without GUDHI):** 1,577,501 bytes (gzip -9: 563,065; brotli -q 11: 420,366) with Emscripten 4.0.15 and Rust 1.98.1 (assertions and stack instrumentation are debug-only). With the landscape kernel and the size-specialized ball and power-sphere code of feat/sweep-and-landscape: 1,596,231 bytes (gzip -9: 569,077; brotli -q 11: 423,994). The build it replaced, with GUDHI's simplex tree, persistent cohomology, bitmap cubical complex and zigzag compiled in (integrate/engine-2026-10 at f99fed34, same toolchain), was 1,699,409 bytes (gzip -9: 609,918; brotli -q 11: 447,471). The Rust core was a separate 215,312-byte module (`dist/rs`) until earlier on 2026-10-05; the build before that change was 1,366,224 bytes plus that module. On 2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message helpers, without which every C++ error reaches JS with no message.
+- **With the planar coupled alpha builder (2026-10-10):** 1,616,124 bytes (gzip -9: 578,691; brotli -q 11: 430,687), same toolchain. Main without it, built and measured the same day on the same machine, was 1,596,231 bytes (gzip -9: 569,080; brotli -q 11: 424,179), so the builder adds 19,893 bytes (gzip +9,611, brotli +6,508). Its `long double` arithmetic is binary128 in software in WebAssembly.
 - Contains this package's C++ (`src/`, `src/geom`), the vendored Geogram Delaunay PSM and the Rust core (`rust/`): the builders in the Features table, the persistence reducer, zigzag, the Rust core (complexes, Rips and 2D/3D cubical persistence, exact diagram distances), and the manual C++ implementations (the greedy Wasserstein fallback, representations). No GUDHI, Boost, Eigen or CGAL header is compiled; `THIRD_PARTY_LICENSES.md` lists the code derived from GUDHI and CGAL
 - Optimized with `-O3` and size optimization flags
 - Memory growth enabled for large datasets

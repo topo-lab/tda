@@ -21,6 +21,7 @@ reducer) was removed with GUDHI on 2026-10-05; its adapter now lives in
 | `alpha_complex.hpp` | `alpha_cutoff.test.mjs` | `test_alpha.cpp`. `regular_triangulation.hpp` is the Geogram path underneath. |
 | `box_filtration.hpp` | `box.test.mjs`, `degeneracy_regression.test.mjs` | `test_box.cpp` holds the independent oracles (arrangement vertices, all-subset nerve, Lemma 2.24). There is no Python box oracle. |
 | `cech_complex.hpp` | `cech.test.mjs`, `delaunay_cech.test.mjs` (the full Čech diagram as the oracle) | `test_cech.cpp`; `test_delaunay_cech.cpp` (the value rule, against the frozen previous builder `cech_reference.hpp`) |
+| `coupled_alpha_2d.hpp` | `coupled_alpha.test.mjs` (analytic values, the survivor sub-complex against the weighted alpha builder, the CL(4) ladder) | `test_coupled_alpha.cpp` holds the independent oracles (disk/halfspace arrangement feasibility for every subset, F2 image ranks against the Čech backend) |
 | `delaunay_cech.hpp` | `delaunay_cech.test.mjs` (against the full Čech complex and GUDHI's `DelaunayCechComplex`) | `test_delaunay_cech.cpp`; GUDHI fixture generator `scripts/generate_delaunay_cech_oracle.py` |
 | `ellipsoid_cech.hpp` | `ellipsoid_cech.test.mjs` | `test_ellipsoid_cech.cpp`; fixture generator `gen_ellipsoid_fixture.py` |
 | `ellipsoid_complex.hpp` | `ellipsoid.test.mjs` | `test_ellipsoid.cpp`; same fixture generator |

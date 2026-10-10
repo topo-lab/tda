@@ -209,6 +209,24 @@ complexes*. Transactions of the American Mathematical Society, 369(5),
   covered by the triangulation's symbolic perturbation (`WASM_HONESTY.md`, row
   "Delaunay–Čech").
 
+### Biswas, R., Cultrera di Montesano, S., Draganov, O., Edelsbrunner, H., & Saghafian, M. — Chromatic Alpha Complexes
+
+Biswas, R., Cultrera di Montesano, S., Draganov, O., Edelsbrunner, H., &
+Saghafian, M. *Chromatic Alpha Complexes*.
+[arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
+
+- **Feature:** Coupled Alpha Complex (2D), for its theorems only: Lemmas
+  3.4–3.5 and Theorem 3.8, the nerve and homotopy statements for the
+  sub-complex/complex inclusions that `docs/COUPLED_ALPHA_2D.md` relies on.
+  No construction from this paper is implemented.
+- Its authors' package `chromatic_tda` (AGPL-3.0-or-later) was not installed
+  or run. One file of it, the 97-line public wrapper
+  `chromatic_tda/entities/chromatic_alpha_complex.py` (a constructor and the
+  docstring of its sub-complex selectors; no geometry), was read while the
+  research plan that asked for this builder was written, to learn which
+  selector names the survivor sub-complex. No code from it is in this
+  repository.
+
 ### Canova, Kališnik, Moser, Rieck, & Žegarac — Persistent Homology via Ellipsoids
 
 Canova, Kališnik, Moser, Rieck, & Žegarac. *Persistent Homology via
@@ -444,6 +462,20 @@ Obayashi, I. (2023). *Stable volumes for persistent homology*.
 - Cited as a possible future extension of Volume-optimal cycles; explicitly
   **not implemented** (API mention / stub only —
   `docs/VOLUME_OPTIMAL_CYCLE.md`, `src/geom/volume_optimal_cycle.hpp`).
+
+### Reani, Y., & Bobrowski, O. (2021) — A Coupled Alpha Complex
+
+Reani, Y., & Bobrowski, O. (2021). *A Coupled Alpha Complex*.
+[arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
+
+- **Feature:** Coupled Alpha Complex (2D), `computeCoupledAlphaComplex2D`.
+  `src/geom/coupled_alpha_2d.hpp`, `docs/COUPLED_ALPHA_2D.md`.
+- Implemented from Definition 3.1 and the radius function of §4.2, Eq. (7):
+  each point's closed ball cut by its own colour's Voronoi cell, a simplex
+  born at the smallest radius at which its cells meet. The paper's scalable
+  lifted-Delaunay algorithm is not implemented; the builder enumerates every
+  candidate minimizer of the planar convex problem instead, bounded to 24
+  points. No implementation of the paper was installed, run or read.
 
 ### Singh, G., Mémoli, F., & Carlsson, G. (2007) — Topological Methods for the Analysis of High Dimensional Data Sets
 

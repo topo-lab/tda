@@ -259,6 +259,10 @@ export interface GudhiPersistentCohomologyModule {
   // { vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array }.
   euclideanWitnessComplexFlat(points: ArrayLike<number>, dimension: number, numLandmarks: number, maxAlphaSquare: number, maxSimplexDimension: number): any;
 
+  // Planar coupled alpha complex of a two-colour cloud (src/geom/coupled_alpha_2d.hpp,
+  // written from Reani and Bobrowski). Flat result, squared-radius values.
+  coupledAlphaComplex2DFlat(points: ArrayLike<number>, colors: ArrayLike<number>, maxSquaredRadius: number, maxSimplexDimension: number): any;
+
   // Persistence of an explicit complex (Rust core validation and order,
   // src/geom/twist_persistence.hpp reduction): flat pairs; Betti numbers as
   // Uint32Array; Betti curves as one Uint32Array of (top + 1) * grid values.

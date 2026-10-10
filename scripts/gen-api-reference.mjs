@@ -90,10 +90,11 @@ const GROUPS = [
   {
     title: 'Alpha complexes',
     blurb:
-      'Weighted alpha complex over the Geogram kernel. Filtration values are ' +
-      'squared radii. For the complex and its persistence in one call, use ' +
-      '`computeWeightedAlphaPipeline` below.',
-    methods: ['computeWeightedAlphaComplex']
+      'Weighted alpha complex over the Geogram kernel, and the planar coupled ' +
+      'alpha complex of a two-colour cloud. Filtration values are squared ' +
+      'radii. For the weighted alpha complex and its persistence in one call, ' +
+      'use `computeWeightedAlphaPipeline` below.',
+    methods: ['computeWeightedAlphaComplex', 'computeCoupledAlphaComplex2D']
   },
   {
     title: 'Cubical complexes',
@@ -333,6 +334,7 @@ const HONESTY = [
   ['computeDelaunayCechComplex', ['Delaunay–Čech', 'Geometry provenance', 'Flat typed-array ABI']],
   ['computeWeightedAlphaComplex', ['Alpha', 'Alpha cutoff', 'Geometry provenance']],
   ['computeKFoldCoverComplex', ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses']],
+  ['computeCoupledAlphaComplex2D', ['Coupled alpha', 'Flat typed-array ABI']],
   ['computeRipsComplex', ['Rips', 'Emission order']],
   ['computeRipsComplexFromDistanceMatrix', ['Rips', 'Emission order']],
   ['computeRipsPersistenceWithRepresentatives*', ['Rips', 'Rips representatives']],
