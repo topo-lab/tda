@@ -522,6 +522,21 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   former CGAL-backed binary" — no CGAL version or academic citation is
   given anywhere in `README.md` or `WASM_HONESTY.md`.)*
 
+### Dionysus 2 (PyPI `dionysus` 2.2.3) — modified BSD
+
+- **License:** modified (3-clause) BSD (`THIRD_PARTY_LICENSES.md`, where it
+  is listed as evaluated for vendoring and not vendored).
+- **Version:** 2.2.3
+- **Source:** https://github.com/mrzv/dionysus
+- **Used for:** the zigzag oracle since 2026-10-04.
+  `scripts/generate_zigzag_oracles.py` runs its
+  `zigzag_homology_persistence` out of tree on 24 sequences with removals and
+  reinsertions and commits the barcodes as `test/fixtures/python_zigzag.json`,
+  which `test/python_zigzag.test.mjs` checks; `scripts/check_python_oracles.py`
+  regenerates them into a temporary directory for the live check. Its
+  `zigzag-cone.h` was also read as prior art for `src/geom/zigzag_fast.hpp`
+  (part b); no code is copied from it.
+
 ### geoo89/rhomboidtiling — MIT (CGAL-bound at link time)
 
 - **License:** MIT, but requires CGAL to build (hence GPL/LGPL at link
@@ -594,8 +609,7 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 
 Software the repository explicitly evaluated and **rejected** for vendoring,
 and that was never used to generate any fixture data —
-`shill1729/ellph` (no license; not built, not consulted for numbers),
-Dionysus 2 (modified BSD; read as prior art only, no fixture or oracle use),
+`shill1729/ellph` (no license; not built, not consulted for numbers)
 and FZZ/FastZigzag's own reference code (no license; "please do not
 redistribute"; not read) — is documented in
 [`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md) but is intentionally

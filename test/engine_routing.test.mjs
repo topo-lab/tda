@@ -2,7 +2,7 @@
  * Engine routing, end to end through the public API, against the oracle
  * recorded from the engine BEFORE the persistence methods were routed
  * (test/fixtures/engine_routing/oracle.json, written by record.mjs from a
- * build of feat/engine-routing at 8651b51c; inputs from inputs.mjs).
+ * build of feat/engine-routing at a1794308; inputs from inputs.mjs).
  *
  * What was routed, and what "the same" means here:
  *   computeRipsPersistence(+FromDistanceMatrix)  Rust core. Replaces

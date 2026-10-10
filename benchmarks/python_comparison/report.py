@@ -71,7 +71,7 @@ INVESTIGATIONS = [
             "1.7e-14 and 8.9e-14 away, above the tolerance of these rows (1e-12 of the largest finite value: "
             "1.9e-14, 4.7e-15, 2.7e-15). Every diagram has the same counts in every dimension. So these rows flag "
             "an inaccuracy of GUDHI's 'safe' mode, as at 100,000 points (\"Alpha diagram at 100,000 points against "
-            "GUDHI 'safe'\"), not of ours; they are the same on b880a127 and after the size-sweep changes, which "
+            "GUDHI 'safe'\"), not of ours; they are the same on a0addb98 and after the size-sweep changes, which "
             "did not change a value. The complex half of the rows that also return the complex (`withSimplices`) "
             "is the value difference explained under \"Alpha complex: filtration values of near-degenerate hull "
             "simplices\".")
@@ -182,7 +182,7 @@ FLAT_NOTES = {
     "computeCubicalPersistence": "returns the Float64Array (was a persistence object)",
     "computeCubicalPersistence2D": "returns the Float64Array (was a persistence object)",
     "computeCubicalPersistenceFromVertices2D": "returns the Float64Array (was a persistence object)",
-    "computeRipsPersistence": "returns the Float64Array; H1 collapse budget by the data's shape (feat/rust-representatives 007b8ef4)",
+    "computeRipsPersistence": "returns the Float64Array; H1 collapse budget by the data's shape (feat/rust-representatives f0031241)",
     "computeRipsPersistenceFromDistanceMatrix": "returns the Float64Array; H1 collapse budget by the data's shape",
     "computeRipsPipeline": "the Rust flag complex fed to the reducer, no simplex tree; returns { pairs, complex, extras }",
     "buildRipsComplexHandle": "holds the Rust flag complex (no simplex tree)",
@@ -194,7 +194,7 @@ FLAT_NOTES = {
     "computeVolumeOptimalCycle": "typed arrays in and out, hash-table merge tree (feat/witness-voc); the alpha complex goes in as it comes",
 }
 
-# Same name, different engine behind it on the engine-routing build (commits b722f349, 35100070, 6ac9bb7f).
+# Same name, different engine behind it on the engine-routing build (commits aa306c4e, e28c1b30, b42a6348).
 ENGINE_NOTES = {
     "computeRipsPersistence": "Rust core",
     "computeCubicalPersistence": "now the Rust core (was GUDHI's bitmap)",

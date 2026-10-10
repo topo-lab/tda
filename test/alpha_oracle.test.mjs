@@ -7,7 +7,7 @@
  * paths.
  *
  * Oracle: test/fixtures/alpha_oracle/oracle.json, written by record.mjs from
- * a build of feat/flat-abi at 683055fd; inputs from inputs.mjs (seeded,
+ * a build of feat/flat-abi at 6d655514; inputs from inputs.mjs (seeded,
  * platform-independent). For every case it holds the sha256 of the full
  * simplex stream (every simplex, its position, its vertex order, every value
  * bit) and of the diagram (every pair, its position, every bit) per field.
@@ -102,7 +102,7 @@
  * reduces in the builder's order, so a diagram whose dimension-0 classes moved
  * (a cutoff leaving several components) is compared as a MULTISET: every
  * recorded diagram now carries one (`multiset`, added by add_multisets.mjs
- * from the integration build at 33d94e62, whose ordered digests are the
+ * from the integration build at f99fed34, whose ordered digests are the
  * recording), and the pairs must be in the documented order. A diagram whose
  * order did not move still matches its ordered digest; the report counts both.
  */

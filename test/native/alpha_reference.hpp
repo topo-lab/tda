@@ -1,6 +1,6 @@
 // FROZEN REFERENCE. Do not edit, do not "fix".
 //
-// This is src/geom/alpha_complex.hpp as it stood at 683055fd (feat/flat-abi,
+// This is src/geom/alpha_complex.hpp as it stood at 6d655514 (feat/flat-abi,
 // 2026-10-04), the builder that the bulk rewrite replaced. The bit-identity
 // tests in test_alpha_fast.cpp compare the shipped builder against it.
 //

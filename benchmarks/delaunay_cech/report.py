@@ -33,7 +33,7 @@ def main():
                f"Python {r['python']['version']}, GUDHI {r['python']['gudhi']}, NumPy {r['python']['numpy']}, "
                f"single-threaded variables {', '.join(f'{k}={v}' for k, v in r['python']['threads_env'].items())}.")
     out.append("- This build: feat/delaunay-cech (the commit that adds this file); before: feat/engine-routing "
-               "at 3580c3c8, the commit it starts from. Both release builds, one Node process.")
+               "at 07d79435, the commit it starts from. Both release builds, one Node process.")
     out.append("- Inputs: `torus3d_200` and `torus3d_2000` of benchmarks/python_comparison, byte for byte "
                "(SHA-256 " + ", ".join(f"{k} `{v['sha256'][:12]}`" for k, v in r["inputs"].items()) + "); "
                "radius <= 0.35 and <= 0.15, simplices up to dimension 3, Z/2.")

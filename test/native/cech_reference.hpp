@@ -1,4 +1,4 @@
-// FROZEN copy of src/geom/cech_complex.hpp as of feat/engine-routing 3580c3c8,
+// FROZEN copy of src/geom/cech_complex.hpp as of feat/engine-routing 07d79435,
 // before the facet-reuse rule (2026-10-05). Do not edit: test_delaunay_cech.cpp
 // compares the current builder against it (same simplices, values moved by
 // rounding only), the way alpha_reference.hpp pins the alpha builder.

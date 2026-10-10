@@ -83,19 +83,19 @@
   },
   "dist_git": {
    "branch": "integrate/engine-2026-10",
-   "commit": "8a27b76d4269a38eb348545bfd4ee9e32831f8a1",
+   "commit": "8bfceee8e775e381fee79b6180b9fc916ef9079a",
    "subject": "One typed-array API: \u010cech builders, witness, volume-optimal cycles, Rips representatives",
    "dirty": true
   },
   "harness_git": {
    "branch": "integrate/engine-2026-10",
-   "commit": "8a27b76d4269a38eb348545bfd4ee9e32831f8a1",
+   "commit": "8bfceee8e775e381fee79b6180b9fc916ef9079a",
    "subject": "One typed-array API: \u010cech builders, witness, volume-optimal cycles, Rips representatives",
    "dirty": true
   },
   "ladder_git": {
    "branch": "integrate/engine-2026-10",
-   "commit": "8a27b76d4269a38eb348545bfd4ee9e32831f8a1",
+   "commit": "8bfceee8e775e381fee79b6180b9fc916ef9079a",
    "subject": "One typed-array API: \u010cech builders, witness, volume-optimal cycles, Rips representatives",
    "dirty": true
   },

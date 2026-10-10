@@ -1,7 +1,7 @@
 // The integration's API step (one typed-array API for the Čech builders, the
 // witness complex, the volume-optimal cycles and the Rips representatives)
 // changes result SHAPES only. This compares the harmonised build (new) with
-// the merged build before it (base: a dist built from 0e5d872c) on the same
+// the merged build before it (base: a dist built from 08fdb7d9) on the same
 // inputs: every typed array bit for bit, every object deep-equal (old object
 // result against materialize() of the new one), every refusal message equal.
 //

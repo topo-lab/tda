@@ -1,7 +1,7 @@
 // Adds `orderedPositiveZeros` to the cubical-complex cases whose input holds
 // both -0 and +0: the recorded digest of the cells, their order and their
 // values with every -0 read as +0. Run once (2026-10-05) against a build of
-// integrate/engine-2026-10 at 33d94e62, which reproduces each case's recorded
+// integrate/engine-2026-10 at f99fed34, which reproduces each case's recorded
 // `ordered` digest (checked here before anything is written): since then the
 // sign of such a zero comes from the definition (the IEEE total-order minimum
 // over a cell's top cells), not from GUDHI's propagation order, so the test

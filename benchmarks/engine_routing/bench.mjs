@@ -5,7 +5,7 @@
  *   node benchmarks/engine_routing/bench.mjs <before-dist> <after-dist> [case-regex]
  *
  * <before-dist> is a build of the tree before the routing (the 2026-10-05 run
- * used feat/engine-routing at 8651b51c, the build the oracle was recorded
+ * used feat/engine-routing at a1794308, the build the oracle was recorded
  * from); <after-dist> is this tree's dist/. Both modules are loaded in one
  * Node process (two instances, two wasm memories) and called with the same
  * inputs, built once in plain JS outside the timers (cases.mjs; a complex

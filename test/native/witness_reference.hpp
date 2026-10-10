@@ -1,7 +1,7 @@
 // FROZEN REFERENCE. Do not edit, do not "fix".
 //
 // This is src/geom/sampling.hpp and src/geom/witness_complex.hpp as they
-// stood at 3580c3c8 (feat/engine-routing, 2026-10-05), the witness path that
+// stood at 07d79435 (feat/engine-routing, 2026-10-05), the witness path that
 // the kd-tree / hash-map rewrite replaced. test_witness_fast.cpp compares the
 // shipped builder against it, simplex for simplex and bit for bit. The only
 // change is the namespace (tdageom -> witness_reference), so both can be

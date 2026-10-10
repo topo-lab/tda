@@ -6,7 +6,7 @@
 // Rust core: run it against a build whose
 // computeRipsPersistenceRipserWithRepresentatives(+FromDistanceMatrix) still
 // run the vendored Ripser (the 2026-10-05 recording used a build of
-// feat/engine-routing at 3580c3c8), never against the build under test.
+// feat/engine-routing at 07d79435), never against the build under test.
 //
 // For every case of inputs.mjs it records the diagram (every pair, exact
 // doubles, sorted) and the result of checking every representative cycle

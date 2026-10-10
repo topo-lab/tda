@@ -26,7 +26,7 @@ const data = {};
 
 const MAX_SIMPLEX_DIM = 3;
 const FIELD = 2;
-// Both API generations: the base build (3580c3c8) has computeCechComplexFlat
+// Both API generations: the base build (07d79435) has computeCechComplexFlat
 // (`.flat`) and Pipelines returning `.persistence.flatPairs`; since the
 // integration of the flat API computeCechComplex returns the typed arrays and
 // a Pipeline returns `{ pairs }`.

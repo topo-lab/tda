@@ -4,7 +4,7 @@
 //
 // The oracle is meant to describe the engine BEFORE a change, so run this
 // against a build of the unmodified tree (the 2026-10-04 recording used a
-// build of feat/flat-abi at 683055fd), never against the build under test.
+// build of feat/flat-abi at 6d655514), never against the build under test.
 // Every path (legacy object method, Flat, Pipeline, Handle, and the two-call
 // computeWeightedAlphaComplex + computePersistence) is run, and the recorder
 // refuses to write anything if they disagree with each other on that build.

@@ -2,7 +2,7 @@
  * GUDHI out of the WebAssembly module, end to end through the public API,
  * against the oracle recorded from the engine BEFORE the change
  * (test/fixtures/no_gudhi/oracle.json, written by record.mjs from a build of
- * integrate/engine-2026-10 at 33d94e62; inputs from inputs.mjs).
+ * integrate/engine-2026-10 at f99fed34; inputs from inputs.mjs).
  *
  * What GUDHI served in that build, and what replaced it:
  *   Simplex_tree   held the k-fold, Rips-type ellipsoid, ellipsoidal Čech,

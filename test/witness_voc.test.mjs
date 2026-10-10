@@ -2,7 +2,7 @@
  * Euclidean witness complex and volume-optimal cycles, end to end through the
  * public API, against the oracle recorded from the engine BEFORE they were
  * rewritten for speed (test/fixtures/witness_voc/oracle.json, written by
- * record.mjs from a build of feat/engine-routing at 3580c3c8; inputs from
+ * record.mjs from a build of feat/engine-routing at 07d79435; inputs from
  * inputs.mjs).
  *
  * What changed, and what "the same" means here:

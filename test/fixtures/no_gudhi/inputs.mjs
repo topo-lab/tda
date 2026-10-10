@@ -2,7 +2,7 @@
 //
 // The oracle (oracle.json, written by record.mjs) describes the engine BEFORE
 // GUDHI was taken out of the WebAssembly module: the integration build
-// `integrate/engine-2026-10` at 33d94e62, where GUDHI's simplex tree still
+// `integrate/engine-2026-10` at f99fed34, where GUDHI's simplex tree still
 // held the k-fold, ellipsoid, wing, box, Čech, ellipsoidal Čech and witness
 // complexes (and every handle of them), GUDHI's Persistent_cohomology served
 // getPersistentPairs, computePersistentBettiNumbers and cubical grids that

@@ -83,19 +83,19 @@
   },
   "dist_git": {
    "branch": "feat/engine-routing",
-   "commit": "3580c3c81b091427795c775df0acdf611b3af826",
+   "commit": "07d79435a0b124080b1bf1ac587a46d61c15ef07",
    "subject": "Engine routing, step 5: before/after timings, peak memory, size; libc fix",
    "dirty": false
   },
   "harness_git": {
    "branch": "bench/python-comparison",
-   "commit": "3f97204f058b5d1eb398c2b66b404da61322d1a0",
+   "commit": "942b38ae128e9bd572d283d9f1d4494f2399482b",
    "subject": "bench: time every public function against its Python counterpart",
    "dirty": true
   },
   "ladder_git": {
    "branch": "feat/engine-routing",
-   "commit": "3580c3c81b091427795c775df0acdf611b3af826",
+   "commit": "07d79435a0b124080b1bf1ac587a46d61c15ef07",
    "subject": "Engine routing, step 5: before/after timings, peak memory, size; libc fix",
    "dirty": false
   },

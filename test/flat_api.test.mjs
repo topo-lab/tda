@@ -1,7 +1,7 @@
 /**
  * The flat API, end to end through the public API, against the oracle recorded
  * from the object API BEFORE it (test/fixtures/flat_api/oracle.json, written
- * by record.mjs from a build of feat/engine-routing at 3580c3c8; inputs from
+ * by record.mjs from a build of feat/engine-routing at 07d79435; inputs from
  * inputs.mjs).
  *
  * What changed, and what "the same" means here:

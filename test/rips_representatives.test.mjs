@@ -6,7 +6,7 @@
  * Oracles:
  *   - test/fixtures/rips_representatives/oracle.json, recorded by record.mjs
  *     from a build whose representative methods still ran the vendored
- *     Ripser (feat/engine-routing at 3580c3c8): every diagram, and the check
+ *     Ripser (feat/engine-routing at 07d79435): every diagram, and the check
  *     of every cycle that build returned (all 2816 passed).
  *   - The input itself, through check.mjs: every representative is checked
  *     as a cycle or cocycle of the bar it claims, with linear algebra over
@@ -230,7 +230,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
   after(() => g.dispose());
 
   test('the oracle was recorded from the Ripser build, and every cycle it returned passed', () => {
-    assert.match(ORACLE.recordedWith, /3580c3c8/);
+    assert.match(ORACLE.recordedWith, /07d79435/);
     assert.equal(ORACLE.summary.problems, 0);
     assert.equal(ORACLE.summary.cases, cases().length);
   });

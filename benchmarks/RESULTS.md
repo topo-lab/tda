@@ -28,7 +28,7 @@ now, and only one of them is this release's doing:
    transport instead of greedy matching, and the `persistence_dim_max` fix
    (issues #2/#3) means the persistence rows now count many more pairs.
 2. **The 2026-06 run predates the release-flag optimization.** Commit
-   `12a188dc` (SIMD, `ASSERTIONS=0`, native WASM exceptions) landed on
+   `cbbca1b0` (SIMD, `ASSERTIONS=0`, native WASM exceptions) landed on
    2026-06-12, one day *after* that measurement.
 
 So the only row below where an old-vs-new ratio isolates a single change is
@@ -44,7 +44,7 @@ same Node:
 | Build | Median ms | vs CGAL v0.1.0 |
 |---|---:|---:|
 | v0.1.0, CGAL 6.1 (2026-06-11, pre release-flag optimization) | 39.42 | 1.00x |
-| v0.2.0 CGAL-free, before the sweep rewrite (commit `cbc5b5d6`) | 40.60 | 1.03x |
+| v0.2.0 CGAL-free, before the sweep rewrite (commit `6e861033`) | 40.60 | 1.03x |
 | v0.2.0 CGAL-free, after the sweep rewrite | 22.85 | **0.58x** |
 
 The middle row is the honest answer to "did dropping CGAL cost us alpha

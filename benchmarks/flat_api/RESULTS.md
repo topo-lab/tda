@@ -1,7 +1,7 @@
 # The flat API: timings before and after, and against Python
 
 Measured 2026-10-05 with the comparison harness of branch
-`bench/python-comparison` (db3889f9, `benchmarks/python_comparison/`),
+`bench/python-comparison` (678877aa, `benchmarks/python_comparison/`),
 patched by [`python_comparison.patch`](python_comparison.patch): adapter
 rows for the flat API (the builders' typed results; `computePersistence`
 and the Betti functions given the flat complex; `:typed` rows that pass
@@ -15,7 +15,7 @@ answers compared outside the timer.
 
 | Run | Build | wasm sha256 | Started - finished | 1-min load |
 |---|---|---|---|---|
-| before | `feat/engine-routing` 3580c3c8 (the object API and its `*Flat` twins) | 3d0f2b40f61b | 07:06 - 07:28 | 9.9 - 51.4 |
+| before | `feat/engine-routing` 07d79435 (the object API and its `*Flat` twins) | 3d0f2b40f61b | 07:06 - 07:28 | 9.9 - 51.4 |
 | after | this branch, step 2 (a build of the working tree before edits that touch no measured path: the raw `computeWeightedAlphaComplex3D` export restored for the bundled demos; comments, docs and scripts) | c32ab401167f | 07:28 - 07:45 | 6.7 - 18.7 |
 
 Apple M2 Ultra (24 cores), macOS 26.6.2, Node v24.4.0; Python 3.13.4,
@@ -134,7 +134,7 @@ engines added while GUDHI's simplex tree stays for the other builders.
 
 ## Every row
 
-`python compare.py results/before-3580c3c8.json results/after-flat-api.json --json results.json`
+`python compare.py results/before-07d79435.json results/after-flat-api.json --json results.json`
 (raw run files are not kept; [`results.json`](results.json) has every row's
 min, median and ratio, and each run's meta). DIS rows disagree in both runs
 for reasons the harness's RESULTS.md investigated (alpha values up to 2.8e-9
@@ -277,13 +277,13 @@ against CGAL's exact constructions); their counts and digests did not change.
 ## Reproduce
 
 ```sh
-git -C <tda-wasm> worktree add <wt> bench/python-comparison      # db3889f9
+git -C <tda-wasm> worktree add <wt> bench/python-comparison      # 678877aa
 cd <wt>/benchmarks/python_comparison
 git -C <wt> apply <this branch>/benchmarks/flat_api/python_comparison.patch
 python gen_inputs.py                                             # as on that branch
 ONLY='^(rips_tree|rips_tree_dm|rips_thr|ripser|ripser_dm|alpha|persistence|cubical_cells_2d|cubical_cells_3d|cubical_T2d|cubical_V2d|cubical_T3d|kfold|voc)\.'
-python run_bench.py --dist <3580c3c8 dist> --label before-3580c3c8 --only "$ONLY"
+python run_bench.py --dist <07d79435 dist> --label before-07d79435 --only "$ONLY"
 python run_bench.py --dist <this branch dist> --label after-flat-api --only "$ONLY"
-python <this branch>/benchmarks/flat_api/compare.py results/before-3580c3c8.json results/after-flat-api.json --json results.json
+python <this branch>/benchmarks/flat_api/compare.py results/before-07d79435.json results/after-flat-api.json --json results.json
 python <this branch>/benchmarks/flat_api/headline.py results.json
 ```

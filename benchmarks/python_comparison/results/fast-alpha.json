@@ -84,13 +84,13 @@
   },
   "dist_git": {
    "branch": "feat/fast-alpha",
-   "commit": "6ef3a905b79825c1d35b39a8fbbe52e6c6e2beb6",
+   "commit": "432f4b439df066aaf0d2efcfd397a2e72a4e9803",
    "subject": "docs: measured weighted-alpha numbers, honesty rows, corrected reproducibility",
    "dirty": false
   },
   "harness_git": {
    "branch": "bench/python-comparison",
-   "commit": "6ef3a905b79825c1d35b39a8fbbe52e6c6e2beb6",
+   "commit": "432f4b439df066aaf0d2efcfd397a2e72a4e9803",
    "subject": "docs: measured weighted-alpha numbers, honesty rows, corrected reproducibility",
    "dirty": false
   },
@@ -99,14 +99,14 @@
   },
   "rust_core_git": {
    "branch": "feat/rust-core",
-   "commit": "aa3da51ea8f7533ed96926539f3103949d4e6c63",
+   "commit": "06394716d01309f14a857b462420fe14fa4d3048",
    "subject": "bench: time only each library's own call; summaries outside the timer",
    "dirty": false
   },
   "ladder_git": {
-   "branch": "bench/ladder-commutazzio",
-   "commit": "e49b5144d2454e7f0c388a3483f0d1ee956c3646",
-   "subject": "bench(ladder): harness comparing tda-wasm/ladder with commutazzio",
+   "branch": "a benchmark branch, since deleted",
+   "commit": "removed from history in the 2026-10-10 rewrite",
+   "subject": "removed from history in the 2026-10-10 rewrite",
    "dirty": true
   },
   "finished": "2026-10-05T04:50:24",

@@ -2,7 +2,7 @@
 // points given as a pointer and a count, the form the alpha sweep calls
 // (alpha_complex.hpp, sphere_of) since 2026-10-05, with its linear solve
 // specialized by size. It must return the frozen copy below (the
-// std::vector form as it was at b880a127) bit for bit: centre and r2.
+// std::vector form as it was at a0addb98) bit for bit: centre and r2.
 //
 // Failure list, written before the change:
 //   P1 a pivot chosen differently: ties in |A[r][col]| (the original keeps

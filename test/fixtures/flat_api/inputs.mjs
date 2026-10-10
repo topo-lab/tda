@@ -2,7 +2,7 @@
 //
 // The oracle (oracle.json, written by record.mjs) describes the engine BEFORE
 // the builders were moved off GUDHI's simplex tree and before the public API
-// switched to typed arrays: a build of feat/engine-routing at 3580c3c8. Every
+// switched to typed arrays: a build of feat/engine-routing at 07d79435. Every
 // case here is run through that build's public API and its outputs are
 // recorded; the test runs the same cases through the new API.
 //
