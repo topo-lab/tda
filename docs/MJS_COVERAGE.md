@@ -32,7 +32,7 @@ reducer) was removed with GUDHI on 2026-10-05; its adapter now lives in
 | `spheres.hpp` | none dedicated | Welzl ball used by alpha / k-fold. Native: `test_spheres.cpp`. |
 | `spheres_nd.hpp` | `cech.test.mjs` (via `computeCechComplex`) | N-dimensional MEB. Native: `test_spheres.cpp`, `test_cech.cpp`. |
 | `volume_optimal_cycle.hpp` | `volume_optimal.test.mjs`, `volume_optimal_regression.test.mjs`, `volume_optimal_exhaustive.test.mjs`, `witness_voc.test.mjs` (oracle recorded from the build before the 2026-10-05 rewrite) | `test_volume_optimal.cpp`; `test_volume_optimal_fast.cpp` against the frozen pre-rewrite copy in `volume_optimal_reference.hpp`. Experimental; scope in `VOLUME_OPTIMAL_CYCLE.md`. |
-| `wing_complex.hpp` | `wing.test.mjs`, `wing_geometric_regression.test.mjs` | `test_wing.cpp`. First public implementation; no external reference code. |
+| `wing_complex.hpp` | `wing.test.mjs`, `wing_geometric_regression.test.mjs` | `test_wing.cpp`. Written from the paper; no external reference code. |
 | `witness_complex.hpp` | `witness.test.mjs`, `witness_voc.test.mjs` (oracle recorded from the build before the 2026-10-05 rewrite, and a brute force of the definition, `fixtures/witness_voc/reference.mjs`), `no_gudhi.test.mjs`, `python_oracles.test.mjs` | `test_witness.cpp` (CGAL-binary fixture); `test_witness_fast.cpp` against the frozen pre-rewrite copy in `witness_reference.hpp`. Weak witness only. |
 | `zigzag_fast.hpp` | `zigzag.test.mjs`, `zigzag_differential.test.mjs`, `zigzag_ground_truth.test.mjs`, `python_zigzag.test.mjs` (Dionysus 2), `no_gudhi.test.mjs` (barcodes recorded from GUDHI's engine) | `test_zigzag_fast.cpp` (the input contract's refusals too) |
 

@@ -28,7 +28,7 @@ Five S/L runs and two size sweeps are recorded:
 | `adapter.mjs` | **The only file that names tda-wasm API calls**: a map from implementation id to a `prepare` that converts inputs (outside the timer) and returns the closure to time. Also lists the build's public functions from its `.d.ts` files. |
 | `js_worker.mjs` | Our side: a persistent Node worker. Loads the build once, times closures from `adapter.mjs`, reads results for the agreement check. |
 | `py_worker.py` | Python side: a persistent worker with every Python call. |
-| `run_bench.py` | Orchestrator: starts both workers, interleaves the runs, checks agreement, writes `results/<label>.json`. `--plan sweep` runs the size sweeps. |
+| `run_bench.py` | Orchestrator: starts both workers, interleaves the runs, checks agreement, writes `results/<label>.json`. `--plan sweep` runs the size sweeps. Paths are recorded relative to this checkout; a build or Python environment outside it is recorded as `<dist>`, `<rust-core dist>`, `<ladder dist>` or `<python env>`. |
 | `report.py` | Renders `RESULTS.md` from a results JSON. Hand-written investigation notes for disagreements live in its `INVESTIGATIONS` list; a disagreement no entry covers is printed as NOT YET INVESTIGATED. |
 | `sweep_report.py` | Renders `SWEEP.md` from a sweep results JSON: per function a table of size, ours, every counterpart and the ratios, the crossover size where a ratio crosses 1, and every (function, size) where ours is not faster. |
 | `investigate.py` | The checks behind those notes: our alpha values and diagrams against GUDHI `precision='exact'`, our k-fold radii against the exact reference. Reads the output files a run leaves in `tmp/<label>/`. |
@@ -37,9 +37,9 @@ Five S/L runs and two size sweeps are recorded:
 
 ```sh
 S=<scratch dir>
-~/anaconda3/envs/AI/bin/python -m venv --system-site-packages $S/benchvenv   # gudhi, ripser, cripser, persim, POT come from AI
+<python> -m venv --system-site-packages $S/benchvenv   # a Python 3.13 with gudhi, ripser, cripser, persim and POT installed
 CPATH=/opt/homebrew/include LIBRARY_PATH=/opt/homebrew/lib $S/benchvenv/bin/pip install dionysus homcloud==5.4.0 PuLP==3.3.0
-export PATH=/Users/hina/.nvm/versions/node/v24.4.0/bin:$PATH
+# node on PATH: the recorded runs used Node v24.4.0
 
 $S/benchvenv/bin/python gen_inputs.py
 $S/benchvenv/bin/python run_bench.py --label <label> \
@@ -55,8 +55,8 @@ $S/benchvenv/bin/python sweep_report.py results/<label>.json [--previous results
 
 `--dist` is the build under test; nothing else in the harness depends on which
 build it is. The k-fold rows need the `geoo89/rhomboidtiling` CLI (built by
-`scripts/prepare_rhomboid_oracle.py`); set `RHOMBOID_ORACLE` if it is not at
-`/private/tmp/topolab-rhomboid-provenance-20261004/oracle`. On the M2 Ultra a full
+`scripts/prepare_rhomboid_oracle.py --work-dir <dir>`); set `RHOMBOID_ORACLE` to
+the `oracle` binary it builds in `<dir>`. On the M2 Ultra a full
 run took 40 minutes on the fast-alpha build (40 groups) and 30 minutes on the
 engine-routing build (43 groups).
 

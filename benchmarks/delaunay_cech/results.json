@@ -24,8 +24,8 @@
    "--expose-gc",
    "--max-old-space-size=32000"
   ],
-  "newDist": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt8/tda-wasm/dist",
-  "baseDist": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt8/tda-wasm-base/dist"
+  "newDist": "<new dist>",
+  "baseDist": "<base dist>"
  },
  "inputs": {
   "torus3d_200": {

@@ -12,7 +12,7 @@
   "runs": 9,
   "warmup": 2,
   "before": {
-   "dir": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/nog/base/dist",
+   "dir": "<before dist>",
    "wasm_bytes": 1699409,
    "build": {
     "date": "2026-10-05T01:26:06Z",
@@ -25,7 +25,7 @@
    }
   },
   "after": {
-   "dir": "/private/tmp/claude-501/-Users-hina-Documents-topolab/8d8b1edb-0c00-4a6b-b2b9-8697d9e0ac67/scratchpad/wt13/tda-wasm/dist",
+   "dir": "<after dist>",
    "wasm_bytes": 1577501,
    "build": {
     "date": "2026-10-05T03:41:15Z",

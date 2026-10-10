@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Generate ladder/tda-ladder/src/cl4_data.rs from ladder/fixtures/cl4_courses.json,
- * the Explorer's `topoLab.cl4-courses.v1` record (tda-explorer
- * public/ladders/cl4_courses.json, written by its scripts/gen-cl4-courses.mjs).
+ * the TDA Explorer's `topoLab.cl4-courses.v1` record (a verbatim copy of the
+ * record the Explorer bundles, written by the Explorer's own generator).
  *
  * The Rust engine embeds two things from that record:
  *   - the 21 non-interval bricks of CL(4) (dimension vectors of arXiv:2310.03649

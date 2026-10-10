@@ -244,8 +244,12 @@ def fmt_ratio(r):
 
 
 def gen_api_groups(dist):
-    """GROUPS of scripts/gen-api-reference.mjs in the measured tree (else this tree)."""
-    for root in (pathlib.Path(dist).resolve().parent, HERE.parents[1]):
+    """GROUPS of scripts/gen-api-reference.mjs in the measured tree (else this
+    tree), and the file's path relative to its tree (no local directory)."""
+    dist = pathlib.Path(dist)
+    if not dist.is_absolute():  # recorded relative to the checkout (run_bench.portable)
+        dist = HERE.parents[1] / dist
+    for root in (dist.resolve().parent, HERE.parents[1]):
         f = root / "scripts" / "gen-api-reference.mjs"
         if f.exists():
             src = f.read_text()
@@ -253,7 +257,7 @@ def gen_api_groups(dist):
             out = []
             for m in re.finditer(r"title:\s*'([^']+)'.*?methods:\s*\[(.*?)\]", body, re.S):
                 out.append((m.group(1), re.findall(r"'([A-Za-z0-9_]+)'", m.group(2))))
-            return out, str(f)
+            return out, str(f.relative_to(root))
     return [], None
 
 
@@ -547,7 +551,7 @@ def main():
           f"{nw.get('rustCoreVersion')}; `initRustCore()` took {fmt_ms(nw.get('rustCoreInitMs'))} ms; wasm sha256 "
           + ", ".join(f"`{k}` {v[:12]}" for k, v in meta.get("rust_core_files", {}).items()) + ".")
     vers = pyw["versions"]
-    w(f"- Python {vers['python']} (`{pyw['executable']}`, a venv over the `AI` conda env), single-threaded "
+    w(f"- Python {vers['python']} (`{pyw['executable']}`), single-threaded "
       f"({', '.join(f'{k}={v}' for k, v in pyw['threads_env'].items())}).")
     # Thread check: median CPU/wall per implementation over its measured runs.
     cw = {"py": [], "ours": []}

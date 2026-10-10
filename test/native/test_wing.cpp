@@ -1,7 +1,7 @@
 // Native tests for src/geom/wing_complex.hpp.
 //
-// This is the first public implementation of Weng–Zhao wing complexes, so
-// the oracles below are independent of the analytic 2×2 birth solver:
+// There is no reference implementation of Weng–Zhao wing complexes to compare
+// against, so the oracles below are independent of the analytic 2×2 birth solver:
 //   1. Circle closed form (Eq. 4.3 re-derived; α := θ).
 //   2. Theorems 1–2: 16 two-point sign cases at q=0.
 //   3. Brute-force convex-polygon pair intersection on an ε-bisection
