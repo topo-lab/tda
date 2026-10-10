@@ -29,8 +29,8 @@
 // computed on the input coordinates in the input dimension.
 //
 // Values: the value rule of the full Čech builder (cech_complex.hpp,
-// detail_cech::simplex_ball, from the definition of the smallest enclosing
-// ball), dimension by dimension: an edge's ball is its diametral ball; a
+// detail_cech::simplex_ball: the rule of GUDHI's MEB_filtration.h on this
+// package's own enclosing-ball code), dimension by dimension: an edge's ball is its diametral ball; a
 // higher simplex takes the ball of the first facet (omitting the last vertex,
 // then the one before, ...) whose ball contains the omitted vertex, and
 // otherwise the enclosing ball of its vertices from scratch. The

@@ -58,10 +58,13 @@
 //
 // Until 2026-10-05 this enumeration was a transcription of GUDHI 3.11's
 // Witness_complex::create_complex / add_all_faces_of_dimension and
-// all_faces_in; it is now written from the definitions above. Its output is
-// the same complex, simplex for simplex and bit for bit
-// (test/native/test_witness_fast.cpp against the frozen pre-rewrite builder,
-// test/witness_voc.test.mjs against the recorded engine).
+// all_faces_in; it is now written from the definitions above, and
+// facets_present keeps the design of GUDHI's all_faces_in (look up every
+// facet, keep the largest facet value). Its output is the same simplices with
+// the same values, bit for bit, emitted in another order
+// (test/native/test_witness_fast.cpp compares them sorted against the frozen
+// pre-rewrite builder; test/witness_voc.test.mjs compares the engine's
+// ordered result with the recording).
 #pragma once
 
 #include <algorithm>

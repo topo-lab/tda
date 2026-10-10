@@ -539,10 +539,10 @@ RuCPD was not installed or run.
   `test/fixtures/delaunay_cech/gudhi_oracle.json`, the external check of the
   Delaunay–Čech complex. `src/geom/delaunay_cech.hpp` builds on this
   package's own Geogram path and enclosing-ball code; its value rule is the
-  enclosing-ball rule stated and justified from the definition in
-  `src/geom/cech_complex.hpp` (the rule GUDHI's `MEB_filtration.h` uses
-  too). Only the generated numerical data is committed, and data produced by
-  a program is not a derivative work of that program.
+  rule of GUDHI's C++ `assign_MEB_filtration` (`MEB_filtration.h`, MIT),
+  stated and justified from the definition in `src/geom/cech_complex.hpp`.
+  Only the generated numerical data is committed, and data produced by a
+  program is not a derivative work of that program.
 
 ## Rust core (linked into `dist/persistent_cohomology.wasm`)
 
