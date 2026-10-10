@@ -58,11 +58,8 @@ def alpha(tmpdir, n):
     px = np.sort(h2x[:, 2] - h2x[:, 1])
     out["exact"] = {"h2_finite_pairs": int(len(h2x)), "h2_pairs_above_threshold": int((px > 1e-12 * last).sum()),
                     "h2_shortest_persistences": [float(x) for x in px[:6]]}
-    # ours: the Flat twin's file on the builds that had one, else the method's own (the typed-array API)
-    ours_complex = next(f for f in ("js__computeWeightedAlphaComplexFlat__complex.bin",
-                                    "js__computeWeightedAlphaComplex__complex.bin") if (tmpdir / f).exists())
     for name, cfile, dfile in (
-            ("ours", ours_complex, "js__computeWeightedAlphaPipeline__diagram.bin"),
+            ("ours", "js__alphaComplex__complex.bin", "js__alphaPersistence__diagram.bin"),
             ("gudhi_fast", "py__gudhi.alpha.fast.filtration__complex.bin", "py__gudhi.alpha.fast.persistence__diagram.bin"),
             ("gudhi_safe", "py__gudhi.alpha.safe.filtration__complex.bin", "py__gudhi.alpha.safe.persistence__diagram.bin")):
         C = keyed(np.fromfile(tmpdir / cfile).reshape(-1, 6))
@@ -90,7 +87,7 @@ def alpha(tmpdir, n):
 
 def kfold(tmpdir):
     tmpdir = pathlib.Path(tmpdir)
-    a = json.loads((tmpdir / "js__computeKFoldCoverComplexFlat__mosaic.json").read_text())
+    a = json.loads((tmpdir / "js__kFoldCoverComplex__mosaic.json").read_text())
     b = json.loads((tmpdir / "py__rhomboid.fslices__mosaic.json").read_text())
     assert a["vertices"] == b["vertices"], "mosaic vertex sets differ"
     ra = np.array([float(x) for x in a["radii"]])

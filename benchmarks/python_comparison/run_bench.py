@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Run the tda-wasm vs Python comparison and write results/<label>.json.
+"""Run the @topolab/tda-wasm vs Python comparison and write results/<label>.json.
 
-    python run_bench.py --dist <tda-wasm dist dir> [--rust-core <dist/rust_core.js>]
-                        [--ladder <dist/ladder/tda_ladder.js>] [--label NAME]
+    python run_bench.py --dist <@topolab/tda-wasm dist dir> [--label NAME] [--out-dir DIR]
                         [--only REGEX] [--python PY] [--node NODE]
+
+`--out-dir DIR` writes <label>.json, the per-group files and the worker log
+under DIR instead of results/ and tmp/ here.
 
 One Python worker (py_worker.py) and one Node worker (js_worker.mjs) stay up for
 the whole run; each loads its library once. For every group (one input at one
@@ -360,7 +362,12 @@ def compare(p, so, sp, group, py_sums):
             step = float(g[1] - g[0])
         return compare_array(so, sp, tol, p.get("py_scale", 1.0), step)
     if cmp == "ints":
-        return so["values"] == sp["values"], f"{so['values']} vs {sp['values']}"
+        # A dimension missing from one list (a diagram has one entry per dimension
+        # of the whole complex, GUDHI's Betti numbers one per dimension present at
+        # the value) reads as 0.
+        a, b = list(so["values"]), list(sp["values"])
+        n = max(len(a), len(b))
+        return a + [0] * (n - len(a)) == b + [0] * (n - len(b)), f"{so['values']} vs {sp['values']}"
     if cmp == "scalar":
         return compare_scalar(so, sp, tol, py_sums.get(p.get("ref")))
     if cmp == "bars":
@@ -526,9 +533,8 @@ def run_group(g, py, js, outdir, log, sweep=False, skip=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dist", required=True)
-    ap.add_argument("--rust-core")
-    ap.add_argument("--ladder")
     ap.add_argument("--label", default=None, help="results/<label>.json (default: run, or sweep with --plan sweep)")
+    ap.add_argument("--out-dir", help="write <label>.json, tmp/ and the worker log here instead of results/ and tmp/")
     ap.add_argument("--plan", choices=("sl", "sweep"), default="sl",
                     help="sl: the S/L groups (RESULTS.md); sweep: the size sweeps (SWEEP.md)")
     ap.add_argument("--keep-tmp", action="store_true", help="sweep: keep the per-group result files (deleted by default)")
@@ -542,12 +548,13 @@ def main():
     if args.label is None:
         args.label = "sweep" if sweep else "run"
 
-    outdir = HERE / "results"
-    outdir.mkdir(exist_ok=True)
-    tmp = HERE / "tmp" / args.label
+    outdir = pathlib.Path(args.out_dir).resolve() if args.out_dir else HERE / "results"
+    outdir.mkdir(parents=True, exist_ok=True)
+    tmproot = outdir / "tmp" if args.out_dir else HERE / "tmp"
+    tmp = tmproot / args.label
     tmp.mkdir(parents=True, exist_ok=True)
     out = outdir / f"{args.label}.json"
-    logf = open(HERE / "tmp" / f"{args.label}.workers.log", "a")
+    logf = open(tmproot / f"{args.label}.workers.log", "a")
 
     def log(msg):
         line = f"[{datetime.datetime.now():%H:%M:%S}] {msg}"
@@ -557,10 +564,6 @@ def main():
     py = Worker("python", [args.python, str(HERE / "py_worker.py")], env, logf)
     js_argv = [args.node, "--expose-gc", "--max-old-space-size=32000", str(HERE / "js_worker.mjs"),
                "--dist", str(pathlib.Path(args.dist).resolve())]
-    if args.rust_core:
-        js_argv += ["--rust-core", str(pathlib.Path(args.rust_core).resolve())]
-    if args.ladder:
-        js_argv += ["--ladder", str(pathlib.Path(args.ladder).resolve())]
     js = Worker("node", js_argv, env, logf)
     hp, hj = py.call({"cmd": "hello"}), js.call({"cmd": "hello"})
     public = js.call({"cmd": "public"})
@@ -568,7 +571,7 @@ def main():
                "cpu": subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip(),
                "ncpu": os.cpu_count()}
     result = {"meta": {"label": args.label, "started": datetime.datetime.now().isoformat(timespec="seconds"),
-                       "dist": str(pathlib.Path(args.dist).resolve()), "rust_core": args.rust_core, "ladder": args.ladder,
+                       "dist": str(pathlib.Path(args.dist).resolve()),
                        "python_worker": hp, "node_worker": hj, "system": sysinfo, "load_start": os.getloadavg(),
                        "plan": args.plan,
                        "protocol": {"runs": RUNS, "few_runs": FEW_RUNS, "few_runs_above_ms": FEW_RUNS_ABOVE_MS,
@@ -580,17 +583,11 @@ def main():
               "public": public, "groups": []}
     result["meta"]["dist_git"] = git_state(pathlib.Path(args.dist).resolve())
     result["meta"]["harness_git"] = git_state(HERE)
-    if args.rust_core:
-        rs = pathlib.Path(args.rust_core).resolve().parent / "rs"
-        result["meta"]["rust_core_files"] = {f.name: _sha(f) for f in rs.glob("*.wasm")}
-        result["meta"]["rust_core_git"] = git_state(pathlib.Path(args.rust_core).resolve().parent)
-    if args.ladder:
-        result["meta"]["ladder_git"] = git_state(pathlib.Path(args.ladder).resolve().parent)
-    roots = path_roots(args.dist, args.rust_core, args.ladder, args.python)
+    roots = path_roots(args.dist, args.python)
     groups = [g for g in cases.plan(public, cases.SWEEP_GROUPS if sweep else None)
               if not args.only or re.search(args.only, g["id"])]
     over_cap = {}  # (family, side, impl) -> the size at which the implementation went over the cap
-    result["meta"]["api"] = "engine-routing" if cases.is_routed(public) else "fast-alpha"
+    result["meta"]["api"] = f"@topolab/tda-wasm {public.get('version')}"
     log(f"{len(groups)} groups; dist {args.dist}; load {os.getloadavg()}")
     for g in groups:
         t0 = time.time()
@@ -619,7 +616,7 @@ def main():
     log(f"wrote {out}")
 
 
-def path_roots(dist, rust_core=None, ladder=None, python=None):
+def path_roots(dist, python=None):
     """(absolute prefix, shown as) pairs for portable(): a path in this checkout
     is recorded relative to its root, a build or Python environment outside it
     by a placeholder, so a results file names no local directory."""
@@ -635,8 +632,6 @@ def path_roots(dist, rust_core=None, ladder=None, python=None):
 
     roots = {}
     for p, placeholder in ((dist, "<dist>"),
-                           (rust_core and pathlib.Path(rust_core).parent, "<rust-core dist>"),
-                           (ladder and pathlib.Path(ladder).parent, "<ladder dist>"),
                            (python and pathlib.Path(python).parent.parent, "<python env>"),
                            (repo, ""), (pathlib.Path.home(), "~")):
         if p:

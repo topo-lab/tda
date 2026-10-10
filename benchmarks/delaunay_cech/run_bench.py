@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
 """Čech persistence: the Delaunay–Čech pipeline against GUDHI and against the
-full-Čech pipeline it replaces.
+full Čech complex.
 
     python gen_inputs.py
     python run_bench.py <new dist> <base dist> [--rounds-small N] [--rounds-large N]
+                        [--data DIR] [--out results.json]
+
+<new dist> and <base dist> are dist/ directories of the 0.3 API (index.js,
+tda.wasm). The recorded run (results.json, RESULTS.md) compared the 0.2
+methods of this build with the build before the Delaunay–Čech change
+(feat/engine-routing at 07d79435), whose pipeline computed on the full Čech
+complex; with the 0.3 API both builds take the same calls, so base is
+another 0.3 build and the comparison checks that it changed no answer.
+`--data` defaults to ./data, `--out` to ./results.json.
 
 Inputs: the 200- and 2,000-point noisy tori of benchmarks/python_comparison
 (same bytes, checked by gen_inputs.py), radius <= 0.35 and <= 0.15, simplices
@@ -16,11 +25,11 @@ returns, nothing else:
              (radii, as ours are) + compute_persistence(homology_coeff_field=2,
              persistence_dim_max=True) + persistence_intervals_in_dimension(d)
              for every d
-  new        computeCechPipeline(points, 3, r, 3, 2) on the build under test:
-             the Delaunay–Čech complex and its diagram
-  base       the same call on the build before the change: the full Čech complex
-  *Flat      computeCechComplexFlat(points, 3, r, 3), the full Čech complex
-             itself, on both builds (its value rule changed)
+  new        cechPersistence(points, { maxRadius: r, maxSimplexDim: 3, coeff: 2 })
+             on the build under test: the Delaunay–Čech complex and its diagram
+  base       the same call on the other build
+  *Complex   cechComplex(points, { maxRadius: r, maxSimplexDim: 3 }), the full
+             Čech complex itself, on both builds
 Protocol: one persistent Python process (this one, single-threaded BLAS/OpenMP
 variables set before numpy loads) and one persistent Node worker holding both
 builds; a full garbage collection before every timed call, outside the timer;
@@ -30,8 +39,8 @@ Reported: min and median wall time, CPU time / wall time, the 1-minute load
 average at the start, the end and its maximum over the rounds. The answers
 are compared after the timed rounds: the new diagram against GUDHI's (pairs
 per dimension, bottleneck), against the full Čech complex of the same build
-through computeCechComplexFlat + computePersistenceFlat (below dimension 3,
-bit for bit), and against the old pipeline.
+through cechComplex + persistence (below dimension 3, bit for bit), and
+against the other build's pipeline.
 """
 import os
 
@@ -68,8 +77,8 @@ CASES = [
     {"id": "S", "data": "torus3d_200", "n": 200, "r": 0.35},
     {"id": "L", "data": "torus3d_2000", "n": 2000, "r": 0.15},
 ]
-IMPLS = ["gudhi", "new.computeCechPipeline", "base.computeCechPipeline",
-         "new.computeCechComplexFlat", "base.computeCechComplexFlat"]
+IMPLS = ["gudhi", "new.cechPersistence", "base.cechPersistence",
+         "new.cechComplex", "base.cechComplex"]
 
 
 class NodeWorker:
@@ -195,18 +204,20 @@ def main():
     if len(args) < 2:
         raise SystemExit(__doc__)
     new_dist, base_dist = args[0], args[1]
+    data_dir = pathlib.Path(args[args.index("--data") + 1]).resolve() if "--data" in args else DATA
+    out_path = pathlib.Path(args[args.index("--out") + 1]).resolve() if "--out" in args else HERE / "results.json"
     rounds = {"S": 9, "L": 7}
     if "--rounds-small" in args:
         rounds["S"] = int(args[args.index("--rounds-small") + 1])
     if "--rounds-large" in args:
         rounds["L"] = int(args[args.index("--rounds-large") + 1])
 
-    manifest = json.loads((DATA / "manifest.json").read_text())
+    manifest = json.loads((data_dir / "manifest.json").read_text())
     worker = NodeWorker(new_dist, base_dist)
     points = {}
     for name, entry in manifest.items():
-        points[name] = np.fromfile(DATA / entry["file"], dtype=np.float64).reshape(entry["shape"])
-        worker.ask(cmd="load", name=name, file=str(DATA / entry["file"]))
+        points[name] = np.fromfile(data_dir / entry["file"], dtype=np.float64).reshape(entry["shape"])
+        worker.ask(cmd="load", name=name, file=str(data_dir / entry["file"]))
 
     results = {
         "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -256,11 +267,11 @@ def main():
         # agreement, outside the timer
         _, _, intervals = run("gudhi")
         theirs = triples_of_intervals(intervals)
-        mine = triples_of_flat(run("new.computeCechPipeline", summary=True)[2]["pairs"])
-        old = triples_of_flat(run("base.computeCechPipeline", summary=True)[2]["pairs"])
+        mine = triples_of_flat(run("new.cechPersistence", summary=True)[2]["pairs"])
+        old = triples_of_flat(run("base.cechPersistence", summary=True)[2]["pairs"])
         full_new = triples_of_flat(worker.ask(cmd="fullCechDiagram", data=case["data"], r=r)["pairs"])
-        flat_new = run("new.computeCechComplexFlat", summary=True)[2]["simplices"]
-        flat_base = run("base.computeCechComplexFlat", summary=True)[2]["simplices"]
+        flat_new = run("new.cechComplex", summary=True)[2]["simplices"]
+        flat_base = run("base.cechComplex", summary=True)[2]["simplices"]
         extent = float(np.max(x.max(axis=0) - x.min(axis=0)))
         tol = 1e-13 * extent
         below3 = lambda t: [p for p in t if p[0] < 3]
@@ -297,8 +308,8 @@ def main():
         print(json.dumps(agreement), file=sys.stderr)
 
     worker.ask(cmd="quit")
-    (HERE / "results.json").write_text(json.dumps(results, indent=1) + "\n")
-    print(f"wrote {HERE / 'results.json'}", file=sys.stderr)
+    out_path.write_text(json.dumps(results, indent=1) + "\n")
+    print(f"wrote {out_path}", file=sys.stderr)
 
 
 if __name__ == "__main__":

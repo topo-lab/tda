@@ -1,5 +1,5 @@
-"""Timings of the CL(4) decomposition in tda-wasm/ladder (wasm in Node) and in
-commutazzio (CPython) on identical inputs.
+"""Timings of the CL(4) decomposition in @topolab/tda-wasm/ladder (wasm in Node)
+and in commutazzio (CPython) on identical inputs.
 
     <venv>/bin/python benchmarks/ladder_decomposition/bench.py [--rounds 5] [--warmup 1] [--settle 0.5]
 
@@ -10,8 +10,8 @@ Protocol, per case and per prime:
   * same computation: the decomposition of H_1 over GF(p), p as stated;
   * bare calls: commutazzio `inv.total_decomposition_computation(dim=1,
     prime=p)` on a fresh `inv = CLInvariants(clf)` constructed outside the
-    timer (reported as setup_ms); ours `decomposeCL4(flat, {dimension: 1,
-    prime: p})`. Each worker times its own call (perf_counter_ns /
+    timer (reported as setup_ms); ours `decomposeCL4(flat, {dim: 1,
+    coeff: p})`. Each worker times its own call (perf_counter_ns /
     performance.now()) and converts the result to JSON after the timer stops;
   * warmups: `--warmup` untimed calls per engine before the timed rounds;
   * alternated rounds: `--rounds` rounds, the engine that goes first alternates

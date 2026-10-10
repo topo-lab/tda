@@ -1,14 +1,14 @@
 /**
  * What representatives cost, on the committed fixtures.
  *
- * Times five calls on the same input:
- *   pairs_ms        computeRipsPersistence (the diagram alone; it uses the
+ * Times five ripsPersistence calls on the same input:
+ *   pairs_ms        no representatives (the diagram alone; it uses the
  *                   edge collapse where that pays, at maxDim >= 2)
- *   cycles_ms       computeRipsPersistenceWithRepresentatives, cycles of every
+ *   cycles_ms       representatives: { kind: 'cycles' }, cycles of every
  *                   dimension (H0..maxDim)
- *   cycles_h1_ms    the same, { dimensions: [1] } (what the Explorer draws)
+ *   cycles_h1_ms    { kind: 'cycles', dims: [1] } (what the Explorer draws)
  *   cocycles_ms     { kind: 'cocycles' }, every dimension
- *   cocycles_h1_ms  { kind: 'cocycles', dimensions: [1] }
+ *   cocycles_h1_ms  { kind: 'cocycles', dims: [1] }
  *
  * The representatives are computed on the uncollapsed filtration (the
  * collapse changes the complex they live in), so at maxDim 2 the ratio to
@@ -17,10 +17,12 @@
  * the copy of the reduction columns the cohomology pass already has.
  *
  * Methodology as benchmark_zigzag.mjs: 2 warmup iterations, median of 5, a
- * fresh module instance per fixture. The numbers are read in
- * docs/RIPS_REPRESENTATIVES.md.
+ * fresh module instance per fixture (unload() then load()). The numbers are
+ * read in docs/RIPS_REPRESENTATIVES.md.
  *
- * Usage: node benchmarks/benchmark_rips_representatives.mjs [--dist dir] [--json out.json]
+ * Usage: node benchmarks/benchmark_rips_representatives.mjs [--dist dir] [--json out.json] [--quick]
+ * --dist is a 0.3 build's dist/ (default this tree's); --quick runs the first
+ * case only (a check that the script runs).
  */
 
 import { performance } from 'node:perf_hooks';
@@ -36,7 +38,7 @@ const arg = (name) => {
   return i === -1 ? undefined : process.argv[i + 1];
 };
 const DIST = resolve(arg('--dist') ?? join(__dirname, '..', 'dist'));
-const { GudhiPersistentCohomology } = await import(pathToFileURL(join(DIST, 'persistent_cohomology.js')).href);
+const tda = await import(pathToFileURL(join(DIST, 'index.js')).href);
 
 const WARMUP = 2;
 const RUNS = 5;
@@ -61,15 +63,10 @@ function readBuildInfo() {
   }
 }
 
-/**
- * Finite pairs of a computeRipsPersistence result: a Float64Array
- * [dimension, birth, death] * m since the flat API, `{ pairs }` before (an
- * older build passed with --dist).
- */
-function finitePairs(result) {
-  if (!(result instanceof Float64Array)) return result.pairs.filter((pair) => Number.isFinite(pair.death)).length;
+/** The finite pairs of a diagram, every dimension. */
+function finitePairs(diagram) {
   let n = 0;
-  for (let i = 2; i < result.length; i += 3) if (Number.isFinite(result[i])) n++;
+  for (const p of diagram.pairs) for (let i = 1; i < p.length; i += 2) if (Number.isFinite(p[i])) n++;
   return n;
 }
 
@@ -95,7 +92,7 @@ function load(file) {
   const raw = JSON.parse(readFileSync(join(DIR, file), 'utf8'));
   const dim = raw.dimension ?? 2;
   const points = raw.points ?? raw.coords;
-  return { points, dim, n: points.length / dim };
+  return { points: { coords: Float64Array.from(points), d: dim }, n: points.length / dim };
 }
 
 const results = [];
@@ -104,19 +101,20 @@ const f = (x, d = 2) => x.toFixed(d);
 console.log('| fixture | n | maxDim | threshold | finite pairs | pairs_ms | cycles_ms | cycles_h1_ms | cocycles_ms | cocycles_h1_ms | cycles/pairs | cocycles/pairs |');
 console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
 
-for (const testCase of CASES) {
-  const { points, dim, n } = load(testCase.file);
-  const gudhi = new GudhiPersistentCohomology();
-  await gudhi.initialize();
+const cases = process.argv.includes('--quick') ? CASES.slice(0, 1) : CASES;
+for (const testCase of cases) {
+  const { points, n } = load(testCase.file);
+  tda.unload();
+  await tda.load();
   const { maxDim, threshold } = testCase;
-  const reps = (options) => () =>
-    gudhi.computeRipsPersistenceWithRepresentatives(points, dim, maxDim, threshold, 2, options);
+  const options = { maxDim, maxEdgeLength: threshold, coeff: 2 };
+  const reps = (representatives) => () => tda.ripsPersistence(points, { ...options, representatives });
 
-  const pairsRun = timed(() => gudhi.computeRipsPersistence(points, dim, maxDim, threshold, 2));
+  const pairsRun = timed(() => tda.ripsPersistence(points, options));
   const cycles = timed(reps({ kind: 'cycles' }));
-  const cyclesH1 = timed(reps({ kind: 'cycles', dimensions: [1] }));
+  const cyclesH1 = timed(reps({ kind: 'cycles', dims: [1] }));
   const cocycles = timed(reps({ kind: 'cocycles' }));
-  const cocyclesH1 = timed(reps({ kind: 'cocycles', dimensions: [1] }));
+  const cocyclesH1 = timed(reps({ kind: 'cocycles', dims: [1] }));
 
   const finite = finitePairs(pairsRun.result);
   const row = {
@@ -140,14 +138,14 @@ for (const testCase of CASES) {
     `${f(cycles.ms)} | ${f(cyclesH1.ms)} | ${f(cocycles.ms)} | ${f(cocyclesH1.ms)} | ` +
     `${f(row.cycles_over_pairs)}x | ${f(row.cocycles_over_pairs)}x |`
   );
-  gudhi.dispose();
 }
+tda.unload();
 
 const out = arg('--json');
 if (out) {
   writeFileSync(out, JSON.stringify({
     metadata: {
-      package: 'tda-wasm',
+      package: '@topolab/tda-wasm',
       date: new Date().toISOString(),
       node: process.version,
       cpu: os.cpus()[0]?.model ?? 'unknown',
@@ -157,8 +155,8 @@ if (out) {
       warmup: WARMUP,
       runs: RUNS,
       build: readBuildInfo(),
-      note: 'medians of the full wrapper call including JS marshalling (representative objects not materialized); ' +
-            'cycles_ms / cocycles_ms ask for H0..maxDim, *_h1_ms for [1]'
+      note: 'medians of the full ripsPersistence call including JS marshalling (representative objects not materialized); ' +
+            'cycles_ms / cocycles_ms ask for H0..maxDim, *_h1_ms for dims [1]'
     },
     results
   }, null, 2) + '\n');

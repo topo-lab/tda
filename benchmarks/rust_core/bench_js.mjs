@@ -1,45 +1,47 @@
 #!/usr/bin/env node
 /**
  * wasm side of the same-input comparison (Node, V8). Requires `npm run build`
- * (dist/persistent_cohomology.*, which links the Rust core) and
+ * (dist/tda.wasm, which links the Rust core) and
  * `python benchmarks/rust_core/gen_inputs.py`.
  *
- * Since the engine routing (2026-10-05) the class methods ARE the Rust core:
- * computeRipsPersistence, computeCubicalPersistence2D (T),
- * computeCubicalPersistenceFromVertices2D (V) and computeCubicalPersistence
- * (3D). The GUDHI, vendored-Ripser and C++ union-find variants this script
- * timed before (RESULTS.md) no longer exist in the package.
+ * Since the engine routing (2026-10-05) these functions ARE the Rust core;
+ * with the 0.3 API they are ripsPersistence, cubicalPersistence (T) and
+ * cubicalPersistence with construction 'V'. The GUDHI, vendored-Ripser and
+ * C++ union-find variants this script timed before (RESULTS.md) no longer
+ * exist in the package.
  *
- *   node benchmarks/rust_core/bench_js.mjs [case-regex]
+ *   node benchmarks/rust_core/bench_js.mjs [case-regex] [--data DIR] [--out results_js.json]
+ *
+ * `--data` defaults to ./data, `--out` to ./results_js.json.
  *
  * Protocol as bench_py.py: per case, 2 unmeasured warmups per variant, then
  * 9 measured rounds with the variants interleaved round-robin (order
  * alternating); a variant slower than 1 s per call is capped at 3 measured
  * runs (2 if slower than 5 s). Only the call is timed, returning the API's
- * own result: the Float64Array from the Rust core, the result object from
- * the engine's class methods (their embind marshalling is part of their
- * API, so it stays inside). The input is converted once outside the timer
- * to the type each API takes (Float64Array for the Rust core, number[] for
- * the class methods). The diagram summary used for the agreement check is
- * computed once, outside the timer, from the first warmup's output.
+ * own result (a diagram of per-dimension Float64Arrays). The input is
+ * converted once outside the timer to the point cloud or image the API
+ * takes. The diagram summary used for the agreement check is computed once,
+ * outside the timer, from the first warmup's output.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GudhiPersistentCohomology } from '../../dist/persistent_cohomology.js';
+import * as tda from '@topolab/tda-wasm';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const D = join(HERE, 'data');
+const argv = process.argv.slice(2);
+const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? resolve(argv[i + 1]) : undefined; };
+const positional = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--')));
+const D = opt('--data') ?? join(HERE, 'data');
 const MAN = JSON.parse(readFileSync(join(D, 'manifest.json'), 'utf8'));
 const load = (n) => {
   const b = readFileSync(join(D, `${n}.bin`));
   return new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 };
-const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
+const only = positional[0] ? new RegExp(positional[0]) : null;
 
-const g = new GudhiPersistentCohomology();
-await g.initialize();
+await tda.load();
 
 function summary(triples, maxdim) {
   const out = {};
@@ -54,7 +56,8 @@ function summary(triples, maxdim) {
   }
   return out;
 }
-const unflat = (f) => { const o = []; for (let i = 0; i < f.length; i += 3) o.push([f[i], f[i + 1], f[i + 2]]); return o; };
+/** A diagram as [dimension, birth, death] rows. */
+const unflat = (D) => D.pairs.flatMap((p, k) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([k, p[i], p[i + 1]]); return o; });
 
 function interleaved(variants) {
   // variants: [label, call, summarize]; only call() is timed.
@@ -90,7 +93,7 @@ function interleaved(variants) {
   return res;
 }
 
-const outPath = join(HERE, 'results_js.json');
+const outPath = opt('--out') ?? join(HERE, 'results_js.json');
 const R = {
   node: process.version,
   results: only && existsSync(outPath) ? JSON.parse(readFileSync(outPath, 'utf8')).results : {}
@@ -104,7 +107,7 @@ function record(key, variants) {
   writeFileSync(outPath, JSON.stringify(R, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v), 1));
 }
 
-const flatSummary = (maxdim) => (f) => summary(unflat(f), maxdim);
+const diagramSummary = (maxdim) => (D) => summary(unflat(D), maxdim);
 
 for (const [key, name, thr, maxdim] of [
   ['rips2d_200_inf', 'rips2d_200', Infinity, 1],
@@ -112,28 +115,25 @@ for (const [key, name, thr, maxdim] of [
   ['rips3d_sphere500_t05_H2', 'sphere3d_500', 0.5, 2],
   ['rips2d_circle800_inf', 'circle2d_800', Infinity, 1]
 ]) {
-  const flat = load(name);
-  const dim = MAN[name].shape[1];
+  const points = { coords: load(name), d: MAN[name].shape[1] };
   record(key, [
-    ['computeRipsPersistence (Rust core, wasm)', () => g.computeRipsPersistence(flat, dim, maxdim, thr, 2), flatSummary(maxdim)]
+    ['ripsPersistence (Rust core, wasm)', () => tda.ripsPersistence(points, { maxDim: maxdim, maxEdgeLength: thr, coeff: 2 }), diagramSummary(maxdim)]
   ]);
 }
 
 for (const name of ['cubical_256', 'cubical_1024']) {
-  const flat = load(name);
-  const [H, W] = MAN[name].shape;
+  const image = { values: load(name), shape: MAN[name].shape };
   record(name, [
-    ['computeCubicalPersistence2D T (Rust core, wasm)', () => g.computeCubicalPersistence2D(flat, W, H), flatSummary(1)],
-    ['computeCubicalPersistenceFromVertices2D V (Rust core, wasm)', () => g.computeCubicalPersistenceFromVertices2D(flat, W, H), flatSummary(1)]
+    ['cubicalPersistence T (Rust core, wasm)', () => tda.cubicalPersistence(image), diagramSummary(1)],
+    ["cubicalPersistence construction 'V' (Rust core, wasm)", () => tda.cubicalPersistence(image, { construction: 'V' }), diagramSummary(1)]
   ]);
 }
 
 for (const name of ['volume_64_noise', 'volume_64_smooth']) {
-  const flat = load(name);
-  const [Dz, H, W] = MAN[name].shape;
+  const volume = { values: load(name), shape: MAN[name].shape };
   record(name, [
-    ['computeCubicalPersistence 3D T (Rust core, wasm)', () => g.computeCubicalPersistence([W, H, Dz], flat, 2), flatSummary(2)]
+    ['cubicalPersistence 3D T (Rust core, wasm)', () => tda.cubicalPersistence(volume, { coeff: 2 }), diagramSummary(2)]
   ]);
 }
-g.dispose();
+tda.unload();
 console.log('done');

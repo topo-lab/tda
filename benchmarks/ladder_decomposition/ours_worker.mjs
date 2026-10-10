@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * tda-wasm/ladder (wasm in Node) over the same line protocol as cz_worker.py.
+ * @topolab/tda-wasm/ladder (wasm in Node) over the same line protocol as
+ * cz_worker.py.
  *
- *   {"op": "decomp", "case": NAME, "dim": q, "prime": p}   decomposeCL4 (n ≤ 4)
+ *   {"op": "decomp", "case": NAME, "dim": q, "prime": p}   decomposeCL4 (n ≤ 4),
+ *                                                         { dim: q, coeff: p }
  *   {"op": "ping"}
  *
  * Each case is read and flattened to typed arrays once, outside the timer;
@@ -15,10 +17,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
-import { initLadder, decomposeCL4, flattenLadderFiltration } from '../../dist/ladder.js';
+import { load, decomposeCL4, flattenLadderFiltration } from '@topolab/tda-wasm/ladder';
 
 const data = process.argv[2];
-await initLadder();
+await load();
 const cache = new Map();
 const buildMs = new Map();
 // The case as typed arrays, built once per case (timed separately as
@@ -33,11 +35,11 @@ const filtration = (name) => {
   return cache.get(name);
 };
 
-function decomp(name, dimension, prime) {
+function decomp(name, dim, prime) {
   const f = filtration(name);
   const c0 = process.cpuUsage();
   const t0 = performance.now();
-  const d = decomposeCL4(f, { dimension, prime });
+  const d = decomposeCL4(f, { dim, coeff: prime });
   const ms = performance.now() - t0;
   const c = process.cpuUsage(c0);
   const mult = {};
