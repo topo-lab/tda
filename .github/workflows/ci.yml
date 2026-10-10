@@ -200,7 +200,7 @@ jobs:
           licences=$(grep -o 'third_party/[A-Za-z0-9_./-]*LICEN[CS]E[A-Za-z0-9_.-]*' THIRD_PARTY_LICENSES.md | sort -u)
           test -n "$licences"
           tar czf tda-wasm-dist.tar.gz dist LICENSE THIRD_PARTY_LICENSES.md $licences
-          for f in dist/persistent_cohomology.wasm LICENSE THIRD_PARTY_LICENSES.md $licences; do
+          for f in dist/tda.wasm dist/ladder/tda_ladder_bg.wasm LICENSE THIRD_PARTY_LICENSES.md $licences; do
             tar tzf tda-wasm-dist.tar.gz | grep -qx "$f"
           done
           gh release upload "$GITHUB_REF_NAME" tda-wasm-dist.tar.gz --repo "$GH_REPO" --clobber

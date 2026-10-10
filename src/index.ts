@@ -30,8 +30,8 @@ export type {
   Diagram,
   DistanceMatrix,
   Grid,
-  Persistence,
-  PersistenceOptions,
+  BuilderPersistence,
+  BuilderPersistenceOptions,
   Scale,
   Simplex
 } from './types.js';
@@ -101,7 +101,7 @@ export {
   volumeOptimalCycles
 } from './persistence.js';
 export type {
-  CoeffOptions,
+  PersistenceOptions,
   RipsPersistence,
   RipsPersistenceOptions,
   RipsRepresentatives,

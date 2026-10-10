@@ -29,8 +29,8 @@ import type {
   CubicalComplex,
   DistanceMatrix,
   Grid,
-  Persistence,
-  PersistenceOptions,
+  BuilderPersistence,
+  BuilderPersistenceOptions,
   Scale
 } from './types.js';
 import { coeff as checkCoeff } from './check.js';
@@ -44,7 +44,7 @@ function complexOf(raw: Raw, scale: Scale): Complex {
 }
 
 /** Options shared by the `…Persistence` functions: `coeff` and `complex`. */
-function fused(o: Partial<PersistenceOptions>): { coeff: number; complex: boolean } {
+function fused(o: Partial<BuilderPersistenceOptions>): { coeff: number; complex: boolean } {
   return { coeff: checkCoeff(o.coeff), complex: boolOption(o.complex, 'complex', false) };
 }
 
@@ -60,7 +60,7 @@ function persistenceOf<C extends Complex>(
   top: number,
   withComplex: boolean,
   shape: (simplices: Raw) => C
-): Persistence<C> {
+): BuilderPersistence<C> {
   const diagram = diagramOf(raw.empty ? new Float64Array(0) : raw.pairs, top, scale, coeff);
   if (!withComplex) return diagram;
   return { ...diagram, complex: shape(Object.assign({}, raw, raw.simplices ?? emptyComplex())) };
@@ -173,7 +173,7 @@ export function cechComplex(points_: PointCloud, opts: CechComplexOptions): Comp
 }
 
 /** Options of {@link cechPersistence}. */
-export interface CechPersistenceOptions extends CechComplexOptions, PersistenceOptions {}
+export interface CechPersistenceOptions extends CechComplexOptions, BuilderPersistenceOptions {}
 
 /**
  * The persistence of the Čech complex of a point cloud ({@link cechComplex}),
@@ -186,7 +186,7 @@ export interface CechPersistenceOptions extends CechComplexOptions, PersistenceO
  * Čech complex has classes only the truncation creates, the Delaunay–Čech
  * complex none once `maxSimplexDim` reaches the point dimension.
  */
-export function cechPersistence(points_: PointCloud, opts: CechPersistenceOptions): Persistence {
+export function cechPersistence(points_: PointCloud, opts: CechPersistenceOptions): BuilderPersistence {
   module();
   const o = options<CechPersistenceOptions>(opts, 'opts');
   points(points_, 'points', { min: 2 });
@@ -282,10 +282,10 @@ export function alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): C
 }
 
 /** Options of {@link alphaPersistence}. */
-export interface AlphaPersistenceOptions extends AlphaComplexOptions, PersistenceOptions {}
+export interface AlphaPersistenceOptions extends AlphaComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link alphaComplex}, built and reduced in one call: homology up to dimension 3. */
-export function alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOptions): Persistence {
+export function alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOptions): BuilderPersistence {
   module();
   const o = options<AlphaPersistenceOptions>(opts, 'opts');
   const { coords, cutoff } = alphaArgs(points_, o);
@@ -503,10 +503,10 @@ export function kFoldCoverComplex(points_: PointCloud, opts: KFoldCoverComplexOp
 }
 
 /** Options of {@link kFoldCoverPersistence}. */
-export interface KFoldCoverPersistenceOptions extends KFoldCoverComplexOptions, PersistenceOptions {}
+export interface KFoldCoverPersistenceOptions extends KFoldCoverComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link kFoldCoverComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function kFoldCoverPersistence(points_: PointCloud, opts: KFoldCoverPersistenceOptions): Persistence<KFoldCoverComplex> {
+export function kFoldCoverPersistence(points_: PointCloud, opts: KFoldCoverPersistenceOptions): BuilderPersistence<KFoldCoverComplex> {
   module();
   const o = options<KFoldCoverPersistenceOptions>(opts, 'opts');
   const { k, cutoff, cap } = kFoldArgs(points_, o);
@@ -628,10 +628,10 @@ export function ellipsoidRipsComplex(points_: PointCloud, opts: EllipsoidRipsCom
 }
 
 /** Options of {@link ellipsoidRipsPersistence}. */
-export interface EllipsoidRipsPersistenceOptions extends EllipsoidRipsComplexOptions, PersistenceOptions {}
+export interface EllipsoidRipsPersistenceOptions extends EllipsoidRipsComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link ellipsoidRipsComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function ellipsoidRipsPersistence(points_: PointCloud, opts: EllipsoidRipsPersistenceOptions): Persistence {
+export function ellipsoidRipsPersistence(points_: PointCloud, opts: EllipsoidRipsPersistenceOptions): BuilderPersistence {
   module();
   const o = options<EllipsoidRipsPersistenceOptions>(opts, 'opts');
   const { neighbors, ratio } = ellipsoidArgs(points_, o);
@@ -675,10 +675,10 @@ export function ellipsoidCechComplex(points_: PointCloud, opts: EllipsoidCechCom
 }
 
 /** Options of {@link ellipsoidCechPersistence}. */
-export interface EllipsoidCechPersistenceOptions extends EllipsoidCechComplexOptions, PersistenceOptions {}
+export interface EllipsoidCechPersistenceOptions extends EllipsoidCechComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link ellipsoidCechComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function ellipsoidCechPersistence(points_: PointCloud, opts: EllipsoidCechPersistenceOptions): Persistence {
+export function ellipsoidCechPersistence(points_: PointCloud, opts: EllipsoidCechPersistenceOptions): BuilderPersistence {
   module();
   const o = options<EllipsoidCechPersistenceOptions>(opts, 'opts');
   const { neighbors, ratio } = ellipsoidArgs(points_, o);
@@ -826,10 +826,10 @@ export function wingComplex(points_: PointCloud, opts: WingComplexOptions): Comp
 }
 
 /** Options of {@link wingPersistence}. */
-export interface WingPersistenceOptions extends WingComplexOptions, PersistenceOptions {}
+export interface WingPersistenceOptions extends WingComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link wingComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function wingPersistence(points_: PointCloud, opts: WingPersistenceOptions): Persistence {
+export function wingPersistence(points_: PointCloud, opts: WingPersistenceOptions): BuilderPersistence {
   module();
   const o = options<WingPersistenceOptions>(opts, 'opts');
   const { q, theta, normals } = wingArgs(points_, o);
@@ -973,10 +973,10 @@ export function boxFiltration(points_: PointCloud, opts: BoxFiltrationOptions): 
 }
 
 /** Options of {@link boxFiltrationPersistence}. */
-export interface BoxFiltrationPersistenceOptions extends BoxFiltrationOptions, PersistenceOptions {}
+export interface BoxFiltrationPersistenceOptions extends BoxFiltrationOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link boxFiltration}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function boxFiltrationPersistence(points_: PointCloud, opts: BoxFiltrationPersistenceOptions): Persistence<BoxFiltration> {
+export function boxFiltrationPersistence(points_: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration> {
   module();
   const o = options<BoxFiltrationPersistenceOptions>(opts, 'opts');
   const a = boxArgs(points_, o);

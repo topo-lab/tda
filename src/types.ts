@@ -10,7 +10,7 @@ export type { PointCloud };
 
 /**
  * The quantity a filtration's values measure, carried by every complex and
- * diagram:
+ * diagram.
  *
  * - `'edgeLength'`: an edge length, twice a ball radius (Rips, ellipsoid
  *   Rips; cutoff `maxEdgeLength`);
@@ -135,14 +135,14 @@ export interface Diagram {
   coeff: number;
 }
 
-/** The result of an `…Persistence` function of a builder: the diagram, and with `complex: true` the complex it was computed from. */
-export interface Persistence<C extends Complex = Complex> extends Diagram {
+/** The result of a builder's `…Persistence` function: the diagram, and with `complex: true` the complex it was computed from. */
+export interface BuilderPersistence<C extends Complex = Complex> extends Diagram {
   /** The complex, as the builder returns it; present only with `complex: true`. */
   complex?: C;
 }
 
 /** Options every builder's `…Persistence` function takes beside the builder's own. */
-export interface PersistenceOptions {
+export interface BuilderPersistenceOptions {
   /** The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2. */
   coeff?: number;
   /** Also return the complex, as the builder returns it. Default `false`. */

@@ -89,7 +89,7 @@ export function complexArgs(
 }
 
 /** Options of {@link persistence}. */
-export interface CoeffOptions {
+export interface PersistenceOptions {
   /** The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2. */
   coeff?: number;
 }
@@ -113,9 +113,9 @@ export interface CoeffOptions {
  * their death simplex, then the essential classes in the order of their
  * birth simplex: an order that depends on the complex only.
  */
-export function persistence(complex: ComplexLike, opts?: CoeffOptions): Diagram {
+export function persistence(complex: ComplexLike, opts?: PersistenceOptions): Diagram {
   module();
-  const o = options<CoeffOptions>(opts, 'opts');
+  const o = options<PersistenceOptions>(opts, 'opts');
   const c = complexArgs(complex, 'complex');
   const coeff = checkCoeff(o.coeff);
   if (c.filtrations.length === 0) return diagramOf(new Float64Array(0), c.top, c.scale, coeff);

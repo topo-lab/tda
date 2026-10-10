@@ -29,67 +29,77 @@ test('packed package imports by name and runs its bundled WASM', () => {
       { cwd: packageRoot, encoding: 'utf8' }
     );
     const [{ filename, files }] = JSON.parse(output);
+    assert.strictEqual(filename, 'topolab-tda-wasm-0.3.0.tgz');
     const packagedPaths = new Set(files.map(file => file.path));
 
     for (const required of [
       'package.json',
       'dist/index.js',
       'dist/index.d.ts',
-      'dist/persistent_cohomology.js',
-      'dist/persistent_cohomology.wasm',
+      'dist/load.js',
+      'dist/tda.mjs',
+      'dist/tda.wasm',
       'dist/ladder.js',
       'dist/ladder.d.ts',
       'dist/ladder/tda_ladder.js',
       'dist/ladder/tda_ladder.d.ts',
       'dist/ladder/tda_ladder_bg.wasm',
+      'dist/mapper/index.js',
+      'docs/MIGRATION-0.3.md',
     ]) {
       assert.ok(packagedPaths.has(required), `${required} must be present in npm pack output`);
+    }
+    // The 0.2 file names are gone.
+    for (const gone of ['dist/persistent_cohomology.js', 'dist/persistent_cohomology.wasm', 'dist/flat_abi.js']) {
+      assert.ok(!packagedPaths.has(gone), `${gone} must not be in the package`);
     }
 
     execFileSync('tar', ['-xzf', join(scratch, filename), '-C', scratch]);
     const fixture = join(scratch, 'consumer');
-    const nodeModules = join(fixture, 'node_modules');
-    mkdirSync(nodeModules, { recursive: true });
-    renameSync(join(scratch, 'package'), join(nodeModules, 'tda-wasm'));
+    const scope = join(fixture, 'node_modules', '@topolab');
+    mkdirSync(scope, { recursive: true });
+    renameSync(join(scratch, 'package'), join(scope, 'tda-wasm'));
+    const installed = join(scope, 'tda-wasm');
 
     const consumer = `
-      import { GudhiPersistentCohomology, materialize } from 'tda-wasm';
-      const gudhi = new GudhiPersistentCohomology();
-      await gudhi.initialize();
-      const image = [
-        100, 100, 100, 100, 100,
-        100,   0,   0,   0, 100,
-        100,   0, 100,   0, 100,
-        100,   0,   0,   0, 100,
-        100, 100, 100, 100, 100,
-      ];
-      const result = gudhi.computeCubicalPersistence2D(image, 5, 5);
-      if (!(result instanceof Float64Array)) throw new Error('pairs are not a Float64Array');
-      const loop = materialize(result).find(pair =>
-        pair.dimension === 1 && pair.birth === 0 && pair.death === 100
-      );
-      if (!loop) throw new Error('packaged WASM did not recover the expected H1 interval');
-      const vertexResult = gudhi.computeCubicalPersistenceFromVertices2D([
-        0, 0, 0,
-        0, 5, 0,
-        0, 0, 0,
-      ], 3, 3);
-      const vertexLoop = materialize(vertexResult).find(pair =>
-        pair.dimension === 1 && pair.birth === 0 && pair.death === 5
-      );
-      if (!vertexLoop) throw new Error('packaged WASM did not expose vertex cubical persistence');
+      import * as tda from '@topolab/tda-wasm';
+      import { readFileSync } from 'node:fs';
+      import { fileURLToPath } from 'node:url';
+      await tda.load();
+      if (tda.version() !== '0.3.0') throw new Error('version ' + tda.version());
+      const image = {
+        values: Float64Array.from([
+          100, 100, 100, 100, 100,
+          100,   0,   0,   0, 100,
+          100,   0, 100,   0, 100,
+          100,   0,   0,   0, 100,
+          100, 100, 100, 100, 100,
+        ]),
+        shape: [5, 5],
+      };
+      const D = tda.cubicalPersistence(image);
+      if (!(D.pairs[1] instanceof Float64Array) || D.pairs[1][0] !== 0 || D.pairs[1][1] !== 100) {
+        throw new Error('packaged WASM did not recover the expected H1 interval: ' + JSON.stringify(D));
+      }
+      const V = tda.cubicalPersistence({ values: Float64Array.from([0, 0, 0, 0, 5, 0, 0, 0, 0]), shape: [3, 3] }, { construction: 'V' });
+      if (V.pairs[1][0] !== 0 || V.pairs[1][1] !== 5) throw new Error('packaged WASM did not expose vertex cubical persistence');
       // The Rust core is linked into the same module: Rips and an exact distance.
-      const square = materialize(gudhi.computeRipsPersistence([0, 0, 1, 0, 1, 1, 0, 1], 2, 1));
-      if (square.length !== 5 || square[4].death !== Math.SQRT2) {
+      const square = tda.ripsPersistence(tda.pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]));
+      if (square.pairs[0].length !== 8 || square.pairs[1][1] !== Math.SQRT2) {
         throw new Error('packaged WASM did not compute the Rips diagram of the square: ' + JSON.stringify(square));
       }
-      if (gudhi.computeWassersteinDistance([{ dimension: 1, birth: 0, death: 1 }], [], 2) !== 0.5) {
+      if (tda.diagramWasserstein([0, 1], [], { order: 2 }).distance !== 0.5) {
         throw new Error('packaged WASM did not compute the exact Wasserstein distance');
       }
-      gudhi.dispose();
+      // The binary is exported at @topolab/tda-wasm/tda.wasm and loads from bytes.
+      const bytes = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/tda.wasm')));
+      tda.unload();
+      await tda.load(bytes);
+      if (!tda.isLoaded()) throw new Error('load(bytes) failed');
 
-      const ladder = await import('tda-wasm/ladder');
-      await ladder.initLadder();
+      const ladder = await import('@topolab/tda-wasm/ladder');
+      await ladder.load();
+      if (ladder.version() !== '0.3.0') throw new Error('ladder version ' + ladder.version());
       // A hollow triangle in both rows, filled at column 2 in the upper row
       // only: one H_1 class, coupled across the rows.
       const hollow = {
@@ -98,12 +108,22 @@ test('packed package imports by name and runs its bundled WASM', () => {
         lower: [1, 1, 1, 1, 1, 1, 0],
         upper: [1, 1, 1, 1, 1, 1, 2],
       };
-      const approx = ladder.intervalApproximation(hollow, { dimension: 1 });
+      const approx = ladder.intervalApproximation(hollow, { dim: 1 });
       const record = ladder.connectedPersistenceDiagram(approx, { title: 'smoke', provenance: 'package smoke test' });
       const c = record.couplings[0];
       if (record.couplings.length !== 1 || c.upper.death !== 2 || c.lower.death !== 3 || record.upper[0].death !== 2 || record.lower[0].death !== 3) {
         throw new Error('packaged ladder engine did not compute the expected diagram: ' + JSON.stringify(record));
       }
+      const ladderBytes = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/ladder.wasm')));
+      if (ladderBytes.length < 1000) throw new Error('ladder.wasm');
+
+      const { mapper } = await import('@topolab/tda-wasm/mapper');
+      const m = mapper(tda.pointCloud([[0, 0], [1, 0], [2, 0], [3, 0]]), {
+        filter: { method: 'coordinate', axis: 0 },
+        cover: { intervals: 2, overlap: 0.5 },
+        cluster: { method: 'threshold_components', epsilon: 1.5 },
+      });
+      if (m.schema !== 'topolab.mapper.v1' || m.provenance.engine !== '@topolab/tda-wasm') throw new Error('mapper record');
       console.log('package smoke ok');
     `;
     const smokeOutput = execFileSync(
@@ -116,25 +136,32 @@ test('packed package imports by name and runs its bundled WASM', () => {
     const typeConsumer = join(fixture, 'consumer.ts');
     writeFileSync(typeConsumer, `
       import {
-        GudhiPersistentCohomology,
+        load,
         flatten,
         materialize,
-        type FlatSimplices,
-        type PersistencePair,
-      } from 'tda-wasm';
-      import type { Simplex } from 'tda-wasm/types';
-      import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from 'tda-wasm/ladder';
+        persistence,
+        pointCloud,
+        type Complex,
+        type Diagram,
+        type PointCloud,
+        type Simplex,
+      } from '@topolab/tda-wasm';
+      import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from '@topolab/tda-wasm/ladder';
+      import { mapper, type MapperRecordV1 } from '@topolab/tda-wasm/mapper';
 
-      const gudhi = new GudhiPersistentCohomology();
+      void load();
       const simplices: Simplex[] = [{ vertices: [0], filtration: 0 }];
-      const complex: FlatSimplices = flatten(simplices);
-      const pairs: Float64Array = gudhi.computePersistence(complex);
-      const objects: PersistencePair[] = materialize(pairs);
-      console.log(objects);
+      const complex: Complex = flatten(simplices);
+      const diagram: Diagram = persistence(complex, { coeff: 3 });
+      const h0: Float64Array | undefined = diagram.pairs[0];
+      const objects: Simplex[] = materialize(complex);
+      const cloud: PointCloud = pointCloud([[0, 1]]);
+      console.log(h0, objects, cloud);
       const f: LadderFiltration = { n: 1, simplices: [[0]], lower: [1], upper: [1] };
-      const delta: Int32Array = intervalApproximation(f, { dimension: 0 }).delta;
+      const delta: Int32Array = intervalApproximation(f, { dim: 0 }).delta;
       const schema: CpdRecordV1['schema'] = 'topoLab.cpd.v1';
-      console.log(delta, schema);
+      const record: MapperRecordV1 | null = typeof mapper === 'function' ? null : null;
+      console.log(delta, schema, record);
     `);
     execFileSync(
       resolve(packageRoot, 'node_modules/typescript/bin/tsc'),
@@ -144,13 +171,16 @@ test('packed package imports by name and runs its bundled WASM', () => {
         '--target', 'ES2022',
         '--module', 'NodeNext',
         '--moduleResolution', 'NodeNext',
+        '--lib', 'ES2022,DOM',
+        '--types', 'node',
+        '--typeRoots', resolve(packageRoot, 'node_modules/@types'),
         typeConsumer,
       ],
       { cwd: fixture, encoding: 'utf8' }
     );
 
-    for (const wasmPath of ['tda-wasm/dist/persistent_cohomology.wasm', 'tda-wasm/dist/ladder/tda_ladder_bg.wasm']) {
-      const wasm = readFileSync(join(nodeModules, wasmPath));
+    for (const wasmPath of ['dist/tda.wasm', 'dist/ladder/tda_ladder_bg.wasm']) {
+      const wasm = readFileSync(join(installed, wasmPath));
       for (const privatePathMarker of ['/Users/', '/home/runner/work/', '\\Users\\']) {
         assert.strictEqual(
           wasm.includes(Buffer.from(privatePathMarker)),
@@ -160,10 +190,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       }
     }
 
-    const buildInfo = JSON.parse(readFileSync(
-      join(nodeModules, 'tda-wasm/dist/build_info.json'),
-      'utf8'
-    ));
+    const buildInfo = JSON.parse(readFileSync(join(installed, 'dist/build_info.json'), 'utf8'));
     // No GUDHI library in the package since 2026-10-05 (src/geom/sampling.hpp
     // is an edited port of one GUDHI function, not a library use): not in
     // the build record, not in the module (no GUDHI or Boost name or header
@@ -172,11 +199,11 @@ test('packed package imports by name and runs its bundled WASM', () => {
     assert.strictEqual('gudhi_version' in buildInfo, false);
     assert.strictEqual('gudhi_include_dir' in buildInfo, false);
     assert.match(buildInfo.sources, /no GUDHI, Boost, Eigen or CGAL/);
-    const packagedWasm = readFileSync(join(nodeModules, 'tda-wasm/dist/persistent_cohomology.wasm')).toString('latin1');
+    const packagedWasm = readFileSync(join(installed, 'dist/tda.wasm')).toString('latin1');
     assert.doesNotMatch(packagedWasm, /gudhi|boost/i, 'the packaged module names neither GUDHI nor Boost');
     for (const path of packagedPaths) {
       if (!/\.(c|cc|cpp|h|hh|hpp)$/.test(path)) continue;
-      const text = readFileSync(join(nodeModules, 'tda-wasm', path), 'utf8');
+      const text = readFileSync(join(installed, path), 'utf8');
       assert.doesNotMatch(text, /#\s*include\s*[<"](gudhi|boost)\//, `${path} includes a GUDHI or Boost header`);
     }
   } finally {
