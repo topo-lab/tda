@@ -1,18 +1,21 @@
 # Mapper
 
-What `computeMapper` computes, how, and what it does not claim.
+What `mapper` computes, how, and what it does not claim.
 
 - **Status:** experimental; compute and record shipped
-- **Compute:** `computeMapper` in `src/mapper/compute.ts`, pure TypeScript
-  (no WASM binding, no link into `src/geom`); also importable as
-  `tda-wasm/mapper`
+- **Compute:** `mapper(points, options)` in `src/mapper/compute.ts`, pure
+  TypeScript (no WASM binding, no link into `src/geom`), exported as
+  `@topolab/tda-wasm/mapper` only (the package root does not export it)
+- **Errors:** a wrong type is a `TypeError` and a value out of range a
+  `RangeError`, each naming the option (`cover.intervals`, `filter.axis`,
+  `cluster.epsilon`, …)
 - **Schema:** [`MAPPER_RECORD.md`](./MAPPER_RECORD.md) (`topolab.mapper.v1`)
 
 Why TypeScript and not C++ with an embind binding: nothing in the pipeline
 needs the geometry kernel. The parameters a caller varies are the cover
 (resolution and overlap) and the cluster scale, and every change is a full
 recompute; a pure-TS path recomputes without copying the cloud into WASM
-memory, needs no `initialize()`, behaves identically in browser, worker and
+memory, needs no `load()`, behaves identically in browser, worker and
 Node, and could be split into its own package. Cost is \(O(nN)\) for the
 pull-back plus \(O(m^2)\) distances per pull-back of \(m\) points.
 
@@ -43,8 +46,9 @@ Reference (mathematics and pipeline only — **no third-party code**):
 
 Classic Mapper, as implemented:
 
-1. **Input.** Finite point set \(X = \{x_1,\ldots,x_n\} \subset \mathbb{R}^D\).
-   Distance-matrix input and weights are not supported.
+1. **Input.** Finite point set \(X = \{x_1,\ldots,x_n\} \subset \mathbb{R}^D\),
+   a point cloud `{ coords, d }` of at least 2 points with finite
+   coordinates. Distance-matrix input and weights are not supported.
 2. **Lens.** A **scalar** map \(f \colon X \to \mathbb{R}\): either one ambient
    coordinate (`coordinate`, with `axis`) or a caller-supplied channel of
    length \(n\) (`user`, optionally with a `name`). PCA, density and other
@@ -93,7 +97,9 @@ inverted index from points to nodes.
 `src/mapper` holds `types.ts` (record and options), `lens.ts`, `cover.ts`,
 `distance.ts`, `cluster.ts`, `nerve.ts`, `compute.ts` and `index.ts`. The
 distance primitive is written there rather than imported from `src/geom`, so
-the directory has no dependency on the rest of the engine.
+the directory's one import from the rest of the package is the point-cloud
+type and check of `src/check.ts` (pure TypeScript, shared by every function
+that takes a point cloud).
 
 ## Shipped and not shipped
 
@@ -103,7 +109,7 @@ the directory has no dependency on the rest of the engine.
 | Scalar lens (`coordinate`, `user`), interval cover with overlap | **Shipped** |
 | Clustering by `threshold_components` | **Shipped** |
 | 1-skeleton nerve with member point indices | **Shipped** |
-| `computeMapper`, exported as `tda-wasm/mapper` and from the root | **Shipped**; no WASM binding by design |
+| `mapper`, exported as `@topolab/tda-wasm/mapper` (not from the root) | **Shipped**; no WASM binding by design |
 | Node fixture (`test/fixtures/mapper/two_circles_2d.json`) with the nerve pinned | **Shipped**; no native fixture because there is no native code |
 | A second named clusterer | **Open** (the step is replaceable; no second method yet) |
 | `pca1` / `density` lenses inside the library | **Not planned**: pass any channel as `user` |

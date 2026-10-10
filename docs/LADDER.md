@@ -1,4 +1,4 @@
-# Commutative ladders: `tda-wasm/ladder`
+# Commutative ladders: `@topolab/tda-wasm/ladder`
 
 Persistence modules over the commutative ladder CL(n), computed from data:
 
@@ -17,7 +17,9 @@ The engine is the Rust workspace [`ladder/`](../ladder) (crate `tda-ladder`:
 pure Rust, `#![forbid(unsafe_code)]`, no runtime dependencies; crate
 `tda-ladder-wasm`: the wasm-bindgen surface), built by
 `scripts/build_ladder.sh` into `dist/ladder/` and wrapped by
-[`src/ladder.ts`](../src/ladder.ts), exported as `tda-wasm/ladder`.
+[`src/ladder.ts`](../src/ladder.ts), exported as `@topolab/tda-wasm/ladder`
+(its binary as `@topolab/tda-wasm/ladder.wasm`), a module of its own beside
+the package root's.
 
 The mathematics is from
 
@@ -62,6 +64,12 @@ refuses input that violates:
   than every column);
 - vertices distinct within a simplex, no simplex listed twice, columns in `0..=n`,
   `p` a prime below 2^31.
+
+The wrapper checks types and ranges first: a wrong type is a `TypeError`, a
+value out of range (`coeff` not a prime from 2 to 2^31 − 1, `dim` negative,
+`n` above 4 for `decomposeCL4`) a `RangeError`, each naming the parameter.
+Input the engine refuses is a `RangeError` carrying the engine's message
+(`invalid input: …`); any other engine failure is an `Error`.
 
 Vertices of CL(n) are written `[column, row]` with row 1 the lower row, as in
 the Explorer records. Interval ends are **inclusive** inside the engine;
@@ -174,22 +182,34 @@ have none. The CL(4) names stay available (`cl4Name`, `cl4Index`).
 - **Field.** The papers fix an arbitrary field; the engine takes any GF(p),
   `p < 2^31`; results can depend on `p` (they do for the record's N1 over GF(2)).
 
-## API (`tda-wasm/ladder`)
+## API (`@topolab/tda-wasm/ladder`)
 
 ```ts
-import { initLadder, intervalApproximation, connectedPersistenceDiagram,
-         decomposeCL4, courseRank, cl4Catalogue, clnCatalogue, ripsThinningLadder } from 'tda-wasm/ladder';
+import { load, intervalApproximation, connectedPersistenceDiagram,
+         decomposeCL4, courseRank, cl4Catalogue, clnCatalogue, ripsThinningLadder } from '@topolab/tda-wasm/ladder';
 
-await initLadder();                       // Node reads dist/ladder/*.wasm; browsers fetch it
+await load();                       // Node reads ladder.wasm from the package; browsers fetch it
 const f = { n: 4, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]],
             lower: [1, 1, 1, 2, 2, 3, 0], upper: [1, 1, 1, 1, 1, 2, 4] };
-const a = intervalApproximation(f, { dimension: 1, prime: 2 });   // c, δ, δ̃ per interval
+const a = intervalApproximation(f, { dim: 1, coeff: 2 });          // c, δ, δ̃ per interval
 const record = connectedPersistenceDiagram(a, { title: '…', provenance: '…' }); // topoLab.cpd.v1
-const d = decomposeCL4(f, { dimension: 1 });                     // n ≤ 4: summands on CL(n) (+ CL(4) names)
+const d = decomposeCL4(f, { dim: 1 });                           // n ≤ 4: summands on CL(n) (+ CL(4) names)
 clnCatalogue(3);                                                 // CL(3)'s 29 indecomposables via CL(4)
-courseRank(f, [[2, 1], [2, 2]], { dimension: 1 });               // any alternating course
-const ladder = ripsThinningLadder(points, { keep, thresholds }); // the §5.2 model with Rips
+courseRank(f, [[2, 1], [2, 2]], { dim: 1 });                     // any alternating course
+const ladder = ripsThinningLadder(points, { keep, edgeLengths }); // points { coords, d }: the §5.2 model with Rips
 ```
+
+`load(source?)` takes the binary from a URL, a `Response`, its bytes or a
+compiled `WebAssembly.Module` instead, and writes nothing to `globalThis`;
+`unload()` drops the engine, `isLoaded()` says whether it is loaded, and
+`version()` is the package version. The options are `{ dim, coeff }`
+(`coeff` defaults to 2), and the results carry `dim` and `coeff`.
+`intervalName(iv)` writes an interval as `[b,d]_1`, `[b,d]_2` or
+`[b2,d2]_2 ⊔ [b1,d1]_1`. `ripsThinningLadder` takes a point cloud
+`{ coords, d }`, the strictly increasing edge lengths `ℓ_1 < … < ℓ_n` (a
+simplex enters at the first `ℓ_i` at least its diameter) and `maxSimplexDim`
+(default 2). A record's `generator` is `@topolab/tda-wasm/ladder <version>
+(connectedPersistenceDiagram)` unless the caller gives one.
 
 `flattenLadderFiltration` gives the typed-array form every function also
 accepts (`offsets`, `vertices`, `lower`, `upper` as `Uint32Array`).
@@ -251,12 +271,12 @@ record passes the `topoLab.cpd.v1` rules of the Explorer's parser.
 
 `node examples/ladder/rips_thinning_cpd.mjs` — the committed `dogbone_2d`
 cloud (66 points: two lobes and a neck) and every other point of it, Rips
-complexes at 8 radii, H_1 over GF(2) →
+complexes at 8 edge lengths, H_1 over GF(2) →
 [`examples/ladder/cpd_dogbone_thinning.json`](../examples/ladder/cpd_dogbone_thinning.json).
 Upper row: the neck loop `(1,3)` and the two lobe loops `(2,6)×2`; lower row:
 `(2,6)`, `(2,7)`; couplings join each lobe to a lower class, one of which dies
 a column later in the thinned cloud; the neck loop has no partner. The same
-cloud at 4 radii decomposes over CL(4) as `[1,1]_2 ⊕ [1,2]_2⊔[1,2]_1 ⊕
+cloud at 4 edge lengths decomposes over CL(4) as `[1,1]_2 ⊕ [1,2]_2⊔[1,2]_1 ⊕
 [1,2]_2⊔[1,3]_1` (interval-decomposable).
 
 `node examples/ladder/realized_n1_cpd.mjs` — point clouds rarely produce
@@ -280,15 +300,15 @@ thinning ladders of noisy circles; results in
 `benchmarks/benchmark_results_ladder.json`. The cost is `n(n+1)/2` zigzags (76
 for CL(4)), each roughly linear in the insertions and removals of its walk
 (about `2–3 |K|`). Measured 2026-10-04, Apple silicon, Node 24, wasm (median
-of 3, H_1 over GF(2), every other point kept):
+of 3, H_1 over GF(2), every other point kept; ℓ is the largest edge length):
 
 | cloud | simplices | CL(4) | CL(8) | CL(16) | CL(4) decomposition |
 |---|---:|---:|---:|---:|---:|
-| noisy circle, 60 points, r ≤ 1.2 | 4,573 | 17 ms | 53 ms | 219 ms | 112 ms |
-| dogbone_2d, 66 points, r ≤ 1.3 | 17,158 | 224 ms | 625 ms | 2.3 s | 0.96 s |
-| noisy circle, 120 points, r ≤ 1.2 | 36,270 | 1.0 s | 0.98 s | 4.2 s | 2.9 s |
-| noisy circle, 200 points, r ≤ 0.6 | 37,622 | 294 ms | 834 ms | 3.5 s | 1.7 s |
-| noisy circle, 300 points, r ≤ 0.45 | 70,200 | 584 ms | 1.8 s | 7.3 s | 3.4 s |
+| noisy circle, 60 points, ℓ ≤ 1.2 | 4,573 | 17 ms | 53 ms | 219 ms | 112 ms |
+| dogbone_2d, 66 points, ℓ ≤ 1.3 | 17,158 | 224 ms | 625 ms | 2.3 s | 0.96 s |
+| noisy circle, 120 points, ℓ ≤ 1.2 | 36,270 | 1.0 s | 0.98 s | 4.2 s | 2.9 s |
+| noisy circle, 200 points, ℓ ≤ 0.6 | 37,622 | 294 ms | 834 ms | 3.5 s | 1.7 s |
+| noisy circle, 300 points, ℓ ≤ 0.45 | 70,200 | 584 ms | 1.8 s | 7.3 s | 3.4 s |
 
 GF(3) costs 7–20 % more than GF(2). Native release builds are about 1.7×
 faster (70,200 simplices: CL(8) 1.0 s, CL(16) 4.2 s, decomposition 1.9 s).

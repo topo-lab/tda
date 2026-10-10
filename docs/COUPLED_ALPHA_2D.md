@@ -1,34 +1,32 @@
 # Planar coupled alpha complex
 
-`computeCoupledAlphaComplex2D(points, colors, maxSquaredRadius?,
-maxSimplexDimension = 3)` builds the coupled alpha complex of a planar
-two-colour point cloud, following [Reani–Bobrowski, Definition 3.1 and §4.2,
+`coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim = 3 })`
+builds the coupled alpha complex of a planar two-colour point cloud, following [Reani–Bobrowski, Definition 3.1 and §4.2,
 Eq. (7)](https://arxiv.org/abs/2105.08113). It is this repository's own
 bounded solver of the convex problem that defines each birth, not the
 paper's scalable lifted-Delaunay algorithm. No implementation of the paper
 was installed, run or read (see [REFERENCES.md](REFERENCES.md)).
 
 ```js
-import { GudhiPersistentCohomology, materialize } from 'tda-wasm';
+import * as tda from '@topolab/tda-wasm';
 
-const api = new GudhiPersistentCohomology();
-await api.initialize();
+await tda.load();
 const colors = [0, 0, 0, 0, 1];
-const upper = api.computeCoupledAlphaComplex2D(
-  [1, 0, 0, 1, -1, 0, 0, -1, 0, 0],   // [x, y] per point
-  colors, undefined, 2
-);
-const lower = materialize(upper).filter((s) => s.vertices.every((v) => colors[v] === 0));
+const points = tda.pointCloud([[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]]);
+const upper = tda.coupledAlphaComplex(points, { colors, maxSimplexDim: 2 });
+const lower = tda.materialize(upper).filter((s) => s.vertices.every((v) => colors[v] === 0));
 // Over F2, the survivors' H1 is [0.5, 1); the whole complex has no H1.
 ```
 
 ## What it computes
 
-Points are flat unweighted Euclidean coordinates `[x0, y0, x1, y1, ...]`
-(a plain array or a `Float64Array`). Colour 0 marks the survivors and
+Points are an unweighted planar point cloud `{ coords, d: 2 }` (`coords` a
+`Float64Array` `[x0, y0, x1, y1, ...]`; `pointCloud(rows)` converts nested
+arrays). `colors` holds one 0 or 1 per point: colour 0 marks the survivors and
 colour 1 the deleted points. Vertex ids are input indices, coincident points
-included. The result is the usual typed-array complex in the documented
-order (value, dimension, colex; `src/flat_abi.ts`).
+included. The result is a complex `{ vertices, offsets, filtrations, scale:
+'squaredRadius' }` in the documented order (value, dimension, colex;
+`Complex` in `src/types.ts`).
 
 At radius `r`, point `p` stands for the convex set
 `B(p, r) ∩ Vor(p, points of p's colour)`. A simplex is born at the minimum,
@@ -55,13 +53,13 @@ whole complex has, at every radius, the homotopy type of the union of all
 the balls, and the inclusion of the colour-0 sub-complex models the
 inclusion of the survivors' union into it. See
 [Chromatic Alpha Complexes, Lemmas 3.4–3.5 and Theorem 3.8](https://arxiv.org/abs/2212.03128)
-for the compatible nerve and homotopy statements. The method emits the
+for the compatible nerve and homotopy statements. The function emits the
 complex; it does not compute the maps itself. Those come from persistence
 of the two sub-complexes, or from the commutative-ladder engine below.
 
-## Use with `tda-wasm/ladder`
+## Use with `@topolab/tda-wasm/ladder`
 
-One call gives both rows of a commutative ladder. Take radii
+One call gives both rows of a commutative ladder. Take squared radii
 `t_1 < … < t_n`. A simplex enters the upper row at the first column `c`
 with value `≤ t_c`, and the lower row at the same column if all its
 vertices have colour 0 (never otherwise). The rows then nest and every
@@ -69,32 +67,33 @@ square commutes, which is the input `decomposeCL4` and
 `intervalApproximation` take ([LADDER.md](LADDER.md)):
 
 ```js
-import { initLadder, decomposeCL4 } from 'tda-wasm/ladder';
+import { load, decomposeCL4 } from '@topolab/tda-wasm/ladder';
 
-await initLadder();
-const thresholds = [0.25, 0.5, 0.75, 1];
+await load();
+const columns = [0.25, 0.5, 0.75, 1];   // t_1 < … < t_4, squared radii
 const n = upper.filtrations.length;
 const up = new Uint32Array(n), low = new Uint32Array(n);
 for (let i = 0; i < n; i++) {
-  up[i] = thresholds.findIndex((t) => upper.filtrations[i] <= t) + 1;  // 0 = never
+  up[i] = columns.findIndex((t) => upper.filtrations[i] <= t) + 1;  // 0 = never
   let survivors = true;
   for (let j = upper.offsets[i]; j < upper.offsets[i + 1]; j++) survivors &&= colors[upper.vertices[j]] === 0;
   low[i] = survivors ? up[i] : 0;
 }
-decomposeCL4({ n: 4, offsets: upper.offsets, vertices: upper.vertices, lower: low, upper: up }, { dimension: 1 });
+decomposeCL4({ n: 4, offsets: upper.offsets, vertices: upper.vertices, lower: low, upper: up }, { dim: 1 });
 // one summand, [2,3]_1: a loop of the survivors that the deleted point fills
 ```
 
 ## Conventions and limits
 
-The cutoff and every value are **squared radii**, as in
-`computeWeightedAlphaComplex`. The Čech builders report radii: square them
-before comparing. The cutoff is inclusive. Zero is a real cutoff (the
-vertices, and the simplices of coincident points); omission or `Infinity`
-means no bound. Unlike the weighted alpha and k-fold builders, there is no
-non-positive "keep everything" sentinel.
+The cutoff `maxSquaredRadius` and every value are **squared radii** (scale
+`'squaredRadius'`), as in `alphaComplex`. The Čech builders report radii
+(scale `'radius'`): square them before comparing. The cutoff is inclusive.
+Zero is a real cutoff (the vertices, and the simplices of coincident
+points); omission or `Infinity` means no bound, and a negative or NaN cutoff
+is a `RangeError`. `alphaComplex` and `kFoldCoverComplex` take only a
+positive cutoff.
 
-At most 24 points, and a simplex dimension cap of 0 to 3, so there are at
+At most 24 points (more is a `RangeError`), and a `maxSimplexDim` of 0 to 3, so there are at
 most 12,950 candidate subsets. Dimension 3 holds the whole nerve for generic
 planar input. Exact duplicates or cocircular closed-cell ties can create
 higher-dimensional faces, and those are not emitted. Dimension 2 preserves

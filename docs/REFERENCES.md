@@ -1,8 +1,8 @@
 # References and provenance
 
 This page collects every citation this repository actually makes: the
-software `tda-wasm` compiles or vendors, the papers whose algorithms are
-implemented in `src/geom` and `src/mapper`, and the external
+software `@topolab/tda-wasm` compiles or vendors, the papers whose
+algorithms are implemented in `src/geom` and `src/mapper`, and the external
 tools used only to generate or check test fixtures (never shipped in the
 `.wasm`). It exists so that a claim on the README's Features table, in
 `WASM_HONESTY.md`, or in a source-file header can be traced back to its
@@ -42,8 +42,8 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
   routing earlier that day, the pairs-only `computeRipsPersistenceRipser*`).
 - **Source:** https://github.com/Ripser/ripser
 - **Used for:** the paper is what the Rust core's Rips persistence and its
-  representatives (`computeRipsPersistence*`,
-  `computeRipsPersistenceWithRepresentatives*`) are written from:
+  representatives (`ripsPersistence`, with and without `representatives`)
+  are written from:
   cohomology with clearing, implicit coboundaries, apparent and emergent
   pairs; the cocycles are its reduction columns. The cycles' exhaustive
   reduction is the idea of the `tight-representative-cycles` branch. See
@@ -57,8 +57,8 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
 de Silva, V., Morozov, D., Vejdemo-Johansson, M. (2011). *Dualities in
 persistent (co)homology*. Inverse Problems, 27(12), 124003.
 
-- **Used for:** the representative cycles of
-  `computeRipsPersistenceWithRepresentatives*`: homology and cohomology have
+- **Used for:** the representative cycles of `ripsPersistence`
+  (`representatives: { kind: 'cycles' }`): homology and cohomology have
   the same pairs, so the cohomology pass's death simplices are the only
   boundary columns the cycle pass reduces.
 
@@ -88,12 +88,18 @@ Persistence Diagrams*. ACM Journal of Experimental Algorithmics, 22, 1.4.
 
 - **Status:** no longer vendored or compiled (removed 2026-10-05). Until then
   its BSD-3-Clause components (`afeff7fd1a0e16e371060dbda03bd6cec230ecd0`)
-  computed `computeWassersteinDistance*` by an auction with a relative error
-  bound. The exact Wasserstein and bottleneck distances that replaced it are
-  ported from ot-wasm (`rust/tda-core/src/diagram`; the network simplex pivot
-  of the Wasserstein distance is derived from LEMON, below); the bottleneck
+  computed the Wasserstein distance by an auction with a relative error
+  bound. The exact Wasserstein and bottleneck distances that replaced it were
+  ported from ot-wasm that day; since 0.3.0 `diagramWasserstein` and
+  `diagramBottleneck` run ot-wasm's ot-core code itself, its files copied
+  verbatim into `rust/ot-diagram` (`UPSTREAM.json` records the ot-wasm commit
+  and each file's SHA-256; `scripts/sync-ot-diagram.mjs --check` checks the
+  copies), the same code as `@topolab/ot-wasm`'s. The network simplex pivot
+  of the Wasserstein distance is derived from LEMON (below); the bottleneck
   search follows this paper's §3 (candidate values, augmenting paths over a
-  k-d tree). Hera's values remain a test oracle only (ot-wasm's fixture).
+  k-d tree). Hera's values remain a test oracle only (ot-wasm's fixture,
+  `test/fixtures/diagram_distances/persistence.json`, checked by
+  `rust/ot-diagram/tests/diagram_distances.rs`).
 
 ### LEMON (EGRES) — network simplex
 
@@ -103,10 +109,10 @@ Group on Combinatorial Optimization (EGRES), https://lemon.cs.elte.hu/.
 - **License:** Boost Software License 1.0 ("Copyright (C) 2003-2013 Egervary
   Jeno Kombinatorikus Optimalizalasi Kutatocsoport")
 - **Used for:** the network simplex pivot of the exact Wasserstein distance,
-  `rust/tda-core/src/diagram/emd.rs`, a Rust translation of parts of
-  `lemon/network_simplex.h` (class `NetworkSimplex`), ported from ot-wasm.
-  The functions it follows, the notice and the licence text are in
-  `THIRD_PARTY_LICENSES.md`.
+  `rust/ot-diagram/src/emd.rs`, a Rust translation of parts of
+  `lemon/network_simplex.h` (class `NetworkSimplex`); the file is ot-wasm's
+  `crates/ot-core/src/emd.rs`, copied verbatim. The functions it follows,
+  the notice and the licence text are in `THIRD_PARTY_LICENSES.md`.
 
 ### Lévy, B. — Geogram (Delaunay PSM)
 
@@ -158,9 +164,8 @@ Software – ICMS 2014, LNCS 8592, Springer.
   transcription was deleted. The alpha complex's filtration algorithm
   (Edelsbrunner) was reimplemented without CGAL before, from the same
   function GUDHI computes. GUDHI is otherwise a test oracle (part (c)).
-- **Zigzag provenance before 2026-10-05** (the algorithm behind the former
-  GUDHI-native `computeZigzagPersistence` / `computeFilteredZigzagPersistence`
-  backend): Maria, C., & Oudot, S. Y. (2015). *Zigzag Persistence via
+- **Zigzag provenance before 2026-10-05** (the algorithm behind the
+  GUDHI-native zigzag backend, removed that day): Maria, C., & Oudot, S. Y. (2015). *Zigzag Persistence via
   Reflections and Transpositions*. SODA 2015, pp. 181–199. DOI
   10.1137/1.9781611973730.14. `gudhi/zigzag_persistence.h` and
   `gudhi/filtered_zigzag_persistence.h` are by Clément Maria and Hannah
@@ -198,8 +203,8 @@ Bauer, U., & Edelsbrunner, H. (2017). *The Morse theory of Čech and Delaunay
 complexes*. Transactions of the American Mathematical Society, 369(5),
 3741–3762.
 
-- **Feature:** Delaunay–Čech complex (`computeDelaunayCechComplex*`), and the
-  Čech Pipeline and Handle for points in dimension 1 to 3.
+- **Feature:** Delaunay–Čech complex (`delaunayCechComplex`), and
+  `cechPersistence` for points in dimension 1 to 3.
   `src/geom/delaunay_cech.hpp`.
 - Used for its theorem only: for a finite point set in general position the
   Čech, Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel
@@ -248,7 +253,8 @@ EuroCG 2011.
   (persistence of alpha complexes, simplex lists, every builder's complex,
   cubical grids of 1 or 4 and more axes and the raw pair exports). Until
   2026-10-05 also the `Reducer` of `src/geom/zigzag_fast.hpp` (the opt-in
-  `*Fast` zigzag methods); the zigzag engine now reduces by cohomology.
+  `*Fast` zigzag methods, removed that day); the zigzag engine now reduces by
+  cohomology.
 - *(reference incomplete in source: cited only as "Chen and Kerber,
   'Persistent homology computation with a twist,' EuroCG 2011" —
   `src/geom/zigzag_fast.hpp:361` — no given names or identifier.)*
@@ -258,7 +264,7 @@ EuroCG 2011.
 de Silva, V., & Carlsson, G. (2004). *Topological estimation using witness
 complexes*. Symposium on Point-Based Graphics 2004.
 
-- **Feature:** Euclidean Witness Complex (`computeEuclideanWitnessComplex`):
+- **Feature:** Euclidean Witness Complex (`witnessComplex`):
   the weak witness relation, written from this definition in
   `src/geom/witness_complex.hpp` since 2026-10-05 (a transcription of
   GUDHI's enumeration before). The relaxation is that of Boissonnat, Guibas
@@ -272,11 +278,10 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
 2022, LIPIcs vol. 244, 43:1–43:15. DOI 10.4230/LIPIcs.ESA.2022.43.
 [arXiv:2204.11080](https://arxiv.org/abs/2204.11080). CC BY 4.0.
 
-- **Feature:** Zigzag Persistence, the only zigzag engine since 2026-10-05
-  (`computeZigzagPersistence`, `computeFilteredZigzagPersistence`; the
-  opt-in `*Fast` methods before). Implemented in `src/geom/zigzag_fast.hpp`:
-  converts the zigzag to one ordinary filtration and reduces it over Z/2 by
-  persistent cohomology. Written from the CC BY 4.0 paper, after reading
+- **Feature:** Zigzag Persistence (`zigzagPersistence`), the only zigzag
+  engine since 2026-10-05 (before that day the opt-in `*Fast` methods, removed
+  then). Implemented in `src/geom/zigzag_fast.hpp`: converts the zigzag to
+  one ordinary filtration and reduces it over Z/2 by persistent cohomology. Written from the CC BY 4.0 paper, after reading
   Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the read-back follows
   its value convention, and no code is copied. No FastZigzag/FZZ source code
   was used (its own repository is not redistributable — see
@@ -355,7 +360,8 @@ Mosaics and Alpha Shapes*. [arXiv:2011.03617](https://arxiv.org/abs/2011.03617).
 - **Feature:** k-Fold Cover Complex (combinatorics: Algorithm 1, Theorem 5;
   radii: §6 Lemmas 6–7). `src/geom/kfold_cover.hpp`.
 - Theorem 5 (level-by-level construction) is proved for unweighted points
-  only; this is why `computeKFoldCoverComplex` rejects weighted input.
+  only; this is why `kFoldCoverComplex` and `kFoldCoverPersistence` take
+  unweighted points (they have no `weights` option).
 - *(reference incomplete in source: no year or venue is given for this
   arXiv preprint anywhere in the repository — only the identifier and the
   in-repo shorthand "EO'20".)*
@@ -403,7 +409,7 @@ Hiraoka, Y., Nakashima, K., Obayashi, I., & Xu, C. (2023). *Refinement of
 Interval Approximations for Fully Commutative Quivers*.
 [arXiv:2310.03649](https://arxiv.org/abs/2310.03649) (v2). CC BY 4.0.
 
-- **Feature:** commutative ladders, `tda-wasm/ladder` (`ladder/`,
+- **Feature:** commutative ladders, `@topolab/tda-wasm/ladder` (`ladder/`,
   `src/ladder.ts`, `docs/LADDER.md`): intervals (4.2), essential vertices
   (Def 3.3), the source-sink assignment (Ex 3.14, Ex 4.3), compressed
   multiplicities (Def 3.16), the interval approximation and its Möbius
@@ -449,8 +455,8 @@ Obayashi, I. (2018). *Volume Optimal Cycle: Tightest representative cycle of
 a generator on persistent homology*. SIAM Journal on Applied Algebra and
 Geometry. [arXiv:1712.05103](https://arxiv.org/abs/1712.05103).
 
-- **Feature:** Volume-optimal cycles (`computeVolumeOptimalCycle`,
-  `computeVolumeOptimalCyclesMergeTree`). `src/geom/volume_optimal_cycle.hpp`.
+- **Feature:** Volume-optimal cycles (`volumeOptimalCycles`).
+  `src/geom/volume_optimal_cycle.hpp`.
 - Shipped scope: §5 merge-tree / Alexander-duality path for (n−1)-homology
   on convex triangulations in Rⁿ only (Algorithm 3, Theorem 9). Clean-room —
   no HomCloud source was opened, translated, or ported (HomCloud is
@@ -470,7 +476,7 @@ Obayashi, I. (2023). *Stable volumes for persistent homology*.
 Reani, Y., & Bobrowski, O. (2021). *A Coupled Alpha Complex*.
 [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
 
-- **Feature:** Coupled Alpha Complex (2D), `computeCoupledAlphaComplex2D`.
+- **Feature:** Coupled Alpha Complex (2D), `coupledAlphaComplex`.
   `src/geom/coupled_alpha_2d.hpp`, `docs/COUPLED_ALPHA_2D.md`.
 - Implemented from Definition 3.1 and the radius function of §4.2, Eq. (7):
   each point's closed ball cut by its own colour's Voronoi cell, a simplex
@@ -485,9 +491,10 @@ Singh, G., Mémoli, F., & Carlsson, G. (2007). *Topological Methods for the
 Analysis of High Dimensional Data Sets and 3D Object Recognition*. Point
 Based Graphics (Eurographics Symposium on Point-Based Graphics), 2007.
 
-- **Feature:** Mapper (`computeMapper`, `src/mapper/`). MIT clean-room
-  implementation of classic Mapper, specialized to a scalar lens and a
-  clustered pull-back cover; no third-party code. See
+- **Feature:** Mapper (`mapper` from `@topolab/tda-wasm/mapper`,
+  `src/mapper/`). MIT clean-room implementation of classic Mapper,
+  specialized to a scalar lens and a clustered pull-back cover; no
+  third-party code. See
   [`docs/MAPPER_INSTRUMENT.md`](./MAPPER_INSTRUMENT.md) and
   [`docs/MAPPER_RECORD.md`](./MAPPER_RECORD.md).
 
@@ -507,7 +514,7 @@ doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). CC BY 4.0.
 Welzl, E. (1991). *Smallest enclosing disks (balls and ellipsoids)*. New
 Results and New Trends in Computer Science, LNCS 555.
 
-- **Feature:** Čech Complex (`computeCechComplex`), min-enclosing-ball
+- **Feature:** Čech Complex (`cechComplex`), min-enclosing-ball
   computations. `src/geom/spheres.hpp`, `src/geom/spheres_nd.hpp`,
   `src/geom/cech_complex.hpp`. The lemma behind the algorithm (a point
   outside the smallest ball of the others lies on the boundary of the

@@ -26,7 +26,11 @@ makes the wrapper or module read or write outside the data it was given, and
 anything in the build or CI that could put code into `dist/` that is not
 built from this repository.
 
-Inputs above the documented limits are refused with an error (for example the
-exact Wasserstein solver above 2^24 transport arcs, see WASM_HONESTY.md);
-an input that exhausts memory or time below those limits is a bug, and a
-public issue is fine for it.
+Inputs above the documented limits are refused with an error (for example a
+Rips complex above 2^25 simplices, refused as `input too large`; see
+WASM_HONESTY.md); an input that exhausts memory or time below those limits is
+a bug, and a public issue is fine for it. One documented exception: the exact
+Wasserstein distance (`diagramWasserstein`) has no size limit. It builds the
+dense (n + 1) × (m + 1) transport problem of n and m finite points, so a very
+large problem is attempted and may exhaust memory (WASM_HONESTY.md, row
+"Wasserstein: size limit").
