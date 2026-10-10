@@ -153,7 +153,7 @@
   </div>
 
   <script type="module">
-    import { GudhiPersistentCohomology, flatten, materialize } from '../dist/persistent_cohomology.js';
+    import { load, isLoaded, volumeOptimalCycles, flatten, materialize } from '../dist/index.js';
 
     const PRESETS = {
       triangle: {
@@ -209,7 +209,6 @@
       },
     };
 
-    const gudhi = new GudhiPersistentCohomology();
     let cycles = [];
     let currentPreset = 'triangle';
 
@@ -347,7 +346,7 @@
       list.forEach((c, i) => {
         const opt = document.createElement('option');
         opt.value = String(i);
-        opt.textContent = `#${i} dim=${c.dimension} birth=${c.birth} death=${c.death}`;
+        opt.textContent = `#${i} dim=${c.dim} birth=${c.birth} death=${c.death}`;
         pairSelect.appendChild(opt);
       });
     }
@@ -361,9 +360,8 @@
         return;
       }
       metaEl.textContent = [
-        `method: ${cycle.method}`,
         `found: ${cycle.found}`,
-        `dimension: ${cycle.dimension}`,
+        `dim: ${cycle.dim}`,
         `birth: ${cycle.birth}`,
         `death: ${cycle.death}`,
         `cycleVertices: [${(cycle.cycleVertices || []).join(', ')}]`,
@@ -373,10 +371,11 @@
     }
 
     async function ensureInit() {
-      if (!gudhi.isInitialized || !gudhi.isInitialized()) {
+      if (!isLoaded()) {
         statusEl.textContent = 'Loading WASM…';
         statusEl.className = 'status';
-        await gudhi.initialize();
+        // load() fetches tda.wasm next to dist/index.js; a second call returns the same promise.
+        await load();
       }
     }
 
@@ -386,10 +385,11 @@
         await ensureInit();
         currentPreset = presetSelect.value;
         const preset = PRESETS[currentPreset];
-        // typed arrays in (flatten) and out (materialize gives the objects)
-        cycles = materialize(gudhi.computeVolumeOptimalCyclesMergeTree(
+        // typed arrays in (flatten) and out (materialize gives the objects);
+        // H_(n-1) of a triangulation in R^n
+        cycles = materialize(volumeOptimalCycles(
           flatten(preset.simplices),
-          preset.ambientDim
+          { dim: preset.ambientDim - 1 }
         ));
         fillPairSelect(cycles);
         statusEl.textContent = `OK — ${cycles.length} finite volume-optimal cycle(s).`;

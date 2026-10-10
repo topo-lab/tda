@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GUDHI WASM Alpha Complex Demo</title>
+    <title>Weighted Alpha Complex · tda-wasm</title>
     <script src="./vendor/chart.umd.min.js"></script>
     <style>
         :root {
@@ -226,8 +226,8 @@
 <body>
     <div class="container">
         <header>
-            <h1>GUDHI Alpha Complex: WebAssembly Demo</h1>
-            <p class="subtitle">Real-time weighted alpha complex computation in your browser</p>
+            <h1>Weighted Alpha Complex: WebAssembly Demo</h1>
+            <p class="subtitle">The weighted alpha complex of six points, computed in this page</p>
         </header>
 
         <div class="demo-card">
@@ -271,81 +271,55 @@
         <div class="demo-card">
             <h2>About This Demo</h2>
             <p style="color: var(--text-secondary); margin-bottom: 1rem;">
-                This demo showcases GUDHI's weighted alpha complex computation compiled to WebAssembly,
-                running directly in your browser. The same C++ code that runs natively can now execute
-                client-side with near-native performance.
+                This page loads <code>@topolab/tda-wasm</code> from <code>../dist</code>, computes the weighted
+                alpha complex of six points with <code>alphaComplex</code> and counts its simplices by dimension.
+                The computation runs in the page; no server is involved.
             </p>
             <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
                 <strong>Test Data:</strong> 6 points with coordinates (x, y, z) and weights
                 <br>
-                <strong>Algorithm:</strong> Weighted Alpha Complex computation
+                <strong>Algorithm:</strong> Weighted alpha complex over a regular triangulation (Geogram's exact predicates)
                 <br>
-                <strong>Technology:</strong> GUDHI and the permissive src/geom geometry module compiled to WebAssembly via Emscripten
+                <strong>Technology:</strong> the C++ src/geom module and vendored Geogram code, compiled to WebAssembly with Emscripten
                 <br>
-                <strong>Performance:</strong> Near-native speed with no server round-trip
+                <strong>Filtration values:</strong> squared radii; a vertex enters at minus its weight
             </div>
         </div>
 
         <footer>
             <p>
-                Built with <a href="https://gudhi.inria.fr/" target="_blank" rel="noopener">GUDHI</a> and
-                <a href="https://emscripten.org/" target="_blank" rel="noopener">Emscripten</a>
+                Built with <a href="https://emscripten.org/" target="_blank" rel="noopener">Emscripten</a> and
+                <a href="https://github.com/BrunoLevy/geogram.psm.Delaunay" target="_blank" rel="noopener">Geogram's Delaunay PSM</a>
             </p>
         </footer>
     </div>
 
     <script type="module">
-        import createModule from '../dist/persistent_cohomology.mjs';
+        import * as tda from '../dist/index.js';
 
-        // Sample data for demo
+        // Sample data for demo: one row (x, y, z) per point, and its weight
         const samplePoints = [
-            1, -1, -1, 4.0,   // Point 0
-            -1, 1, -1, 4.0,   // Point 1
-            -1, -1, 1, 4.0,   // Point 2
-            1, 1, 1, 4.0,     // Point 3
-            2, 2, 2, 1.0,     // Point 4
-            0, 0, 0, 2.0,     // Point 5
+            [1, -1, -1],   // Point 0
+            [-1, 1, -1],   // Point 1
+            [-1, -1, 1],   // Point 2
+            [1, 1, 1],     // Point 3
+            [2, 2, 2],     // Point 4
+            [0, 0, 0],     // Point 5
         ];
+        const sampleWeights = [4.0, 4.0, 4.0, 4.0, 1.0, 2.0];
 
         let wasmResults = null;
 
-        // Initialize WASM module
-        const Module = await createModule({
-            locateFile: (p) => new URL(`../dist/${p}`, import.meta.url).toString(),
-        });
-
         // Run WASM computation
         async function runWasmDemo() {
-            const startTime = performance.now();
-
             try {
-                // Convert JS array to Emscripten VectorDouble
-                const vectorCoords = new Module.VectorDouble();
-                for (const coord of samplePoints) {
-                    vectorCoords.push_back(coord);
-                }
+                // Load the module (tda.wasm next to dist/index.js) once, before any function.
+                await tda.load();
+                const startTime = performance.now();
 
-                const simplicesVector = Module.computeWeightedAlphaComplex3D(vectorCoords);
-
-                // Clean up input vector
-                vectorCoords.delete();
-
-                // Convert VectorSimplexData to JS array
-                const simplices = [];
-                for (let i = 0; i < simplicesVector.size(); i++) {
-                    const simplex = simplicesVector.get(i);
-                    const vertices = [];
-                    for (let j = 0; j < simplex.vertices.size(); j++) {
-                        vertices.push(simplex.vertices.get(j));
-                    }
-                    simplices.push({
-                        vertices,
-                        filtration: simplex.filtration
-                    });
-                }
-
-                // Clean up result vector
-                simplicesVector.delete();
+                // The complex as typed arrays; materialize() gives { vertices, filtration } objects.
+                const complex = tda.alphaComplex(tda.pointCloud(samplePoints), { weights: sampleWeights });
+                const simplices = tda.materialize(complex);
 
                 // Analyze results
                 const verticesSet = new Set();

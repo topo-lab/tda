@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { SimplexData } from '../alpha_wasm';
+import type { Simplex } from '@topolab/tda-wasm';
 
 interface Point3D {
   x: number;
@@ -20,7 +20,7 @@ interface CanvasView {
 
 interface AlphaComplexCanvasProps {
   points: Point3D[];
-  simplices: SimplexData[];
+  simplices: Simplex[];
   showVertices?: boolean;
   showEdges?: boolean;
   showTriangles?: boolean;
@@ -81,9 +81,9 @@ export function AlphaComplexCanvas({
   // Split and bound the simplices once per list; rotation redraws at pointer rate and
   // must not rescan them for every triangle and edge.
   const layers = useMemo(() => {
-    const vertices: SimplexData[] = [];
-    const edges: SimplexData[] = [];
-    const triangles: SimplexData[] = [];
+    const vertices: Simplex[] = [];
+    const edges: Simplex[] = [];
+    const triangles: Simplex[] = [];
     let maxFiltration = -Infinity;
     let maxEdgeFiltration = -Infinity;
     for (const simplex of simplices) {

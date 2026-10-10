@@ -217,7 +217,7 @@
 <body>
   <div class="container">
     <h1>🔬 Alpha Complex Visualization</h1>
-    <p class="subtitle">WebAssembly-powered topological computation on circle and sphere samples</p>
+    <p class="subtitle">Weighted alpha complexes of points sampled on a circle and a sphere, computed in WebAssembly</p>
 
     <div id="status" class="status loading">Loading WASM module...</div>
 
@@ -256,8 +256,9 @@
     <div class="about">
       <h2>About This Demo</h2>
       <p>
-        This demo uses <strong>GUDHI's weighted alpha complex</strong> compiled to WebAssembly via Emscripten.
-        It computes the alpha complex for point samples on geometric shapes (circle and sphere) and visualizes
+        This demo computes the <strong>weighted alpha complex</strong> with <code>alphaComplex</code> from
+        <code>@topolab/tda-wasm</code> (C++ compiled to WebAssembly with Emscripten, over a regular triangulation
+        with Geogram's exact predicates) for point samples on geometric shapes (circle and sphere) and visualizes
         the results using Plotly.
       </p>
       <p><strong>What's shown:</strong></p>
@@ -267,14 +268,14 @@
         <li><strong>Dimension Analysis:</strong> Count of 0-simplices (vertices), 1-simplices (edges), 2-simplices (triangles), and 3-simplices (tetrahedra)</li>
       </ul>
       <p>
-        <strong>Note:</strong> This WASM module only includes alpha complex computation. Persistent homology
-        is NOT compiled to WASM in this build.
+        <strong>Note:</strong> This page shows the complex only. Its persistence diagram is one more call,
+        <code>alphaPersistence</code> with the same points and weights.
       </p>
     </div>
   </div>
 
   <script type="module">
-    let Module = null;
+    let tda = null;
     const statusEl = document.getElementById('status');
     const computeBtn = document.getElementById('computeBtn');
     const resultsEl = document.getElementById('results');
@@ -283,13 +284,10 @@
     async function initModule() {
       try {
         // Imported inside the try so a failed fetch is reported in the status line.
-        const { default: createModule } = await import('../dist/persistent_cohomology.mjs');
-        Module = await createModule({
-          locateFile: (path) => new URL(`../dist/${path}`, import.meta.url).toString(),
-          onRuntimeInitialized: () => {
-            console.log('✓ WASM module initialized');
-          }
-        });
+        const api = await import('../dist/index.js');
+        // load() fetches tda.wasm next to dist/index.js.
+        await api.load();
+        tda = api;
 
         statusEl.textContent = '✓ WASM module loaded and ready';
         statusEl.className = 'status success';
@@ -332,40 +330,12 @@
       return points;
     }
 
-    // Convert points to flat coordinate array
-    function pointsToCoords(points) {
-      const coords = [];
-      for (const p of points) {
-        coords.push(p.x, p.y, p.z, p.weight);
-      }
-      return coords;
-    }
-
-    // Compute alpha complex using WASM
-    function computeWASM(coords) {
-      const vectorCoords = new Module.VectorDouble();
-      for (const c of coords) {
-        vectorCoords.push_back(c);
-      }
-
-      const simplicesVector = Module.computeWeightedAlphaComplex3D(vectorCoords);
-      vectorCoords.delete();
-
-      const simplices = [];
-      for (let i = 0; i < simplicesVector.size(); i++) {
-        const simplex = simplicesVector.get(i);
-        const vertices = [];
-        for (let j = 0; j < simplex.vertices.size(); j++) {
-          vertices.push(simplex.vertices.get(j));
-        }
-        simplices.push({
-          vertices,
-          filtration: simplex.filtration
-        });
-      }
-
-      simplicesVector.delete();
-      return simplices;
+    // Compute the weighted alpha complex: a point cloud { coords, d: 3 } and one weight per point
+    function computeWASM(points) {
+      const cloud = tda.pointCloud(points.map(p => [p.x, p.y, p.z]));
+      const complex = tda.alphaComplex(cloud, { weights: points.map(p => p.weight) });
+      // { vertices, filtration } objects, in the complex's order
+      return tda.materialize(complex);
     }
 
     // Analyze simplices by dimension
@@ -500,7 +470,7 @@
 
     // Main computation function
     window.computeAlphaComplex = function() {
-      if (!Module) {
+      if (!tda) {
         alert('WASM module not loaded yet');
         return;
       }
@@ -525,8 +495,7 @@
             resultsEl.style.display = 'grid';
             if (geometry === 'circle' || geometry === 'both') {
               const circlePoints = generateCircle(numPoints, radius, weight);
-              const circleCoords = pointsToCoords(circlePoints);
-              const circleSimplices = computeWASM(circleCoords);
+              const circleSimplices = computeWASM(circlePoints);
               visualize(
                 circlePoints,
                 circleSimplices,
@@ -537,8 +506,7 @@
 
             if (geometry === 'sphere' || geometry === 'both') {
               const spherePoints = generateSphere(numPoints, radius, weight);
-              const sphereCoords = pointsToCoords(spherePoints);
-              const sphereSimplices = computeWASM(sphereCoords);
+              const sphereSimplices = computeWASM(spherePoints);
               visualize(
                 spherePoints,
                 sphereSimplices,
