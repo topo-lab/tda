@@ -4,11 +4,22 @@
 // The oracle is witness_fixture.hpp, generated from the CGAL-backed WASM build
 // by gen_witness_fixture.mjs: identical simplices, filtrations within 1e-9.
 // The fixture drives the same entry point the WASM bindings call
-// (euclidean_weak_witness_complex), so landmark selection is exercised too.
+// (euclidean_weak_witness_complex), so landmark selection is exercised too,
+// except where the farthest-point sampling meets an exact tie: since
+// 2026-10-05 a tie goes to the smallest index (src/geom/sampling.hpp, from the
+// definition), while the CGAL-backed build broke it by GUDHI's slot order.
+// Three fixtures meet such a tie (grid2d_25_l9_a1_d2: the same nine grid
+// points in another order; duplicate_points_10: a coincident copy of a point;
+// three_points: the same points in another order). On those the enumeration
+// is checked on the recorded build's landmarks (reproduced by the frozen
+// pre-rewrite sampler, witness_reference.hpp), and the complex on our
+// landmarks is checked to be the recorded one relabeled (landmark positions
+// matched by coordinates); test_sampling.cpp checks the sampler itself.
 #include "tdd.hpp"
 
 #include "../../src/geom/witness_complex.hpp"
 #include "witness_fixture.hpp"
+#include "witness_reference.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -46,10 +57,49 @@ struct Rng {
 }  // namespace
 
 TEST(witness_matches_cgal_oracle_fixture) {
+  int on_recorded_landmarks = 0;
   for (const auto& c : witness_fixture_cases()) {
-    auto got = euclidean_weak_witness_complex(
-        c.points, c.dim, c.num_landmarks, c.max_alpha_square,
-        c.max_simplex_dimension);
+    // The landmarks the recorded build chose (GUDHI's tie rule), and ours.
+    const auto recorded = witness_reference::choose_n_farthest_points(
+        c.points, c.dim, std::size_t(c.num_landmarks), 0);
+    const auto ours = tdageom::choose_n_farthest_points(c.points, c.dim, std::size_t(c.num_landmarks), 0);
+    std::vector<WitnessSimplex> got;
+    if (ours == recorded) {
+      got = euclidean_weak_witness_complex(c.points, c.dim, c.num_landmarks, c.max_alpha_square,
+                                           c.max_simplex_dimension);
+    } else {
+      ++on_recorded_landmarks;
+      got = weak_witness_complex_from_table(tdageom::nearest_landmark_table(c.points, c.dim, recorded),
+                                            c.max_alpha_square, c.max_simplex_dimension);
+      // Our landmarks are the recorded ones up to coincident points: relabel
+      // our complex through the coordinate match and expect the recording.
+      const auto coords = [&](int i) {
+        return std::vector<double>(c.points.begin() + std::ptrdiff_t(i) * c.dim,
+                                   c.points.begin() + std::ptrdiff_t(i + 1) * c.dim);
+      };
+      std::vector<int> to_recorded(ours.size(), -1);
+      std::vector<char> taken(recorded.size(), 0);
+      for (std::size_t i = 0; i < ours.size(); ++i) {
+        for (std::size_t j = 0; j < recorded.size(); ++j) {
+          if (!taken[j] && coords(ours[i]) == coords(recorded[j])) {
+            to_recorded[i] = int(j);
+            taken[j] = 1;
+            break;
+          }
+        }
+        CHECK(to_recorded[i] >= 0);
+      }
+      auto relabeled = euclidean_weak_witness_complex(c.points, c.dim, c.num_landmarks,
+                                                      c.max_alpha_square, c.max_simplex_dimension);
+      for (auto& s : relabeled)
+        for (auto& v : s.vertices) v = to_recorded[std::size_t(v)];
+      normalize(relabeled);
+      CHECK(relabeled.size() == c.simplices.size());
+      for (std::size_t i = 0; i < relabeled.size() && i < c.simplices.size(); ++i) {
+        CHECK(relabeled[i].vertices == c.simplices[i]);
+        CHECK_CLOSE(relabeled[i].filtration, c.filtrations[i], 1e-9);
+      }
+    }
     normalize(got);
 
     if (got.size() != c.simplices.size()) {
@@ -71,6 +121,8 @@ TEST(witness_matches_cgal_oracle_fixture) {
       CHECK_CLOSE(got[i].filtration, c.filtrations[i], 1e-9);
     }
   }
+  // Exactly the three exact-tie fixtures take other landmarks now.
+  CHECK(on_recorded_landmarks == 3);
 }
 
 TEST(witness_filtration_is_monotone) {

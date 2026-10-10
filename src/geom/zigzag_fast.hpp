@@ -64,7 +64,16 @@
 //   * every d(w*c) also contains c, which lives in the earlier base block, and
 //     possibly {w} at position 0.
 //
-// Step 3 -- Z/2 REDUCTION of that boundary matrix (see `Reducer` below).
+// Step 3 -- Z/2 PERSISTENCE of that filtration, by the cohomology reduction
+// of src/geom/twist_persistence.hpp (coboundary columns youngest first, with
+// clearing; dimension 0 by the elder rule), which gives the pairs of the index
+// filtration and the cells of each pair. Measured natively on the sliding-
+// window zigzags of benchmarks/python_comparison (16,616 and 212,698
+// operations): 1.8 and 106 ms, against 29 and 687 ms for the homology
+// reduction with the twist that this file used before 2026-10-05 and 26 and
+// 958 ms for GUDHI's Zigzag_persistence; the top-dimensional cone block that
+// needs 74-1228 column additions per column in homology (docs/ZIGZAG_BACKEND.md)
+// is never reduced in cohomology.
 //
 // Step 4 -- READ BACK. See `read_back_pair`.
 //
@@ -118,7 +127,7 @@
 // values mean a relative pair among cells that are never removed; those carry
 // no zigzag interval and are the pairs the rule discards.
 //
-// The output convention matches the shipped GUDHI backend exactly: birth and
+// The output convention (the one GUDHI's zigzag backend had, kept): birth and
 // death are operation indices into the input array counting insertions and
 // removals alike from 0, death < 0 marks an essential bar, and zero-length
 // bars (impossible here, since birth != death always) would be reported.
@@ -137,9 +146,14 @@
 //     apex machinery of arXiv:2502.17704 and is not implemented.
 //   * Not preserved: coefficient fields other than Z/2 (as with the shipped
 //     GUDHI backend).
-//   * A boundary id that is not live when its coface is inserted is skipped,
-//     which mirrors the shipped backend's behaviour on the same (invalid)
-//     input rather than diagnosing it.
+//   * The input must describe a zigzag of cell complexes, and anything else
+//     is refused with std::invalid_argument naming the operation (since
+//     2026-10-05; the face was skipped before, and GUDHI's backend read such
+//     input some other way): every face of an inserted cell is in the complex
+//     at that moment and has one dimension less, listed once; a vertex has no
+//     face, an edge exactly two, every other cell at least one; a cell is not
+//     inserted while it is in the complex, nor removed while it is not or
+//     while one of its cofaces is.
 #ifndef TDA_GEOM_ZIGZAG_FAST_HPP
 #define TDA_GEOM_ZIGZAG_FAST_HPP
 
@@ -147,9 +161,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include "twist_persistence.hpp"
 
 namespace tda_zigzag_fast {
 
@@ -182,31 +200,7 @@ struct Copy {
 
 constexpr int kNeverRemoved = -1;
 
-/// x <- x XOR y, both sorted ascending and duplicate-free. `scratch` is reused
-/// across calls so the reduction does not allocate per column addition.
-inline void symmetric_difference(std::vector<Index>& x,
-                                 const std::vector<Index>& y,
-                                 std::vector<Index>& scratch) {
-  scratch.clear();
-  scratch.reserve(x.size() + y.size());
-  std::size_t a = 0;
-  std::size_t b = 0;
-  while (a < x.size() && b < y.size()) {
-    if (x[a] < y[b]) {
-      scratch.push_back(x[a++]);
-    } else if (y[b] < x[a]) {
-      scratch.push_back(y[b++]);
-    } else {
-      ++a;
-      ++b;
-    }
-  }
-  while (a < x.size()) scratch.push_back(x[a++]);
-  while (b < y.size()) scratch.push_back(y[b++]);
-  x.swap(scratch);
-}
-
-/// The cone filtration of a zigzag operation sequence, plus its Z/2 reduction.
+/// The cone filtration of a zigzag operation sequence.
 class Cone {
  public:
   /// Number of copies (spells) the operation sequence produced.
@@ -215,44 +209,103 @@ class Cone {
   /// Number of cells in the cone filtration: 1 + 2 * copies().
   Index size() const { return 1 + 2 * copies(); }
 
-  /// Step 1: split every cell id into its spells.
+  /// Step 1: split every cell id into its spells, checking the input
+  /// contract (see the top of this file).
   template <class Op>
   void build_copies(const std::vector<Op>& ops) {
     const std::size_t nops = ops.size();
     copies_.reserve(nops);
     boundaries_.reserve(nops * 3);
     removed_at_.assign(nops, kNone);
+    live_cofaces_.reserve(nops);
 
     std::unordered_map<int, Index> live;
     live.reserve(nops * 2);
+    const auto refuse = [](std::size_t t, const std::string& what) {
+      throw std::invalid_argument("zigzag: operation " + std::to_string(t) + " " + what);
+    };
 
     for (std::size_t t = 0; t < nops; ++t) {
       const Op& op = ops[t];
       if (op.op_type == 0) {
+        const int dim = op.dimension;
+        if (dim < 0) {
+          refuse(t, "inserts cell " + std::to_string(op.cell_id) + " of dimension " + std::to_string(dim));
+        }
+        if (live.count(op.cell_id) != 0) {
+          refuse(t, "inserts cell " + std::to_string(op.cell_id) + ", which is already in the complex");
+        }
+        const std::size_t faces = op.boundary.size();
+        if (dim == 0 && faces != 0) {
+          refuse(t, "inserts the vertex " + std::to_string(op.cell_id) + " with faces");
+        }
+        if (dim == 1 && faces != 2) {
+          refuse(t, "inserts the edge " + std::to_string(op.cell_id) + " with " + std::to_string(faces) +
+                        (faces == 1 ? " face" : " faces") + "; an edge has two vertices");
+        }
+        if (dim >= 2 && faces == 0) {
+          refuse(t, "inserts cell " + std::to_string(op.cell_id) + " of dimension " + std::to_string(dim) +
+                        " with no face");
+        }
         const Index begin = static_cast<Index>(boundaries_.size());
         for (int face_id : op.boundary) {
           const auto it = live.find(face_id);
-          if (it != live.end()) boundaries_.push_back(it->second);
+          if (it == live.end()) {
+            refuse(t, "inserts cell " + std::to_string(op.cell_id) + " with the face " + std::to_string(face_id) +
+                          ", which is not in the complex");
+          }
+          const int face_dim = copies_[it->second].dimension;
+          if (face_dim != dim - 1) {
+            refuse(t, "inserts cell " + std::to_string(op.cell_id) + " of dimension " + std::to_string(dim) +
+                          " with the face " + std::to_string(face_id) + " of dimension " +
+                          std::to_string(face_dim));
+          }
+          boundaries_.push_back(it->second);
         }
+        // Face copy indices come from the caller in arbitrary order; the
+        // boundary is read sorted.
+        std::sort(boundaries_.begin() + begin, boundaries_.end());
+        for (std::size_t k = begin + 1; k < boundaries_.size(); ++k) {
+          if (boundaries_[k] == boundaries_[k - 1]) {
+            refuse(t, "inserts cell " + std::to_string(op.cell_id) + ", which lists the face " +
+                          std::to_string(ops[copies_[boundaries_[k]].birth].cell_id) + " twice");
+          }
+        }
+        for (std::size_t k = begin; k < boundaries_.size(); ++k) ++live_cofaces_[boundaries_[k]];
         Copy c;
-        c.dimension = op.dimension;
+        c.dimension = dim;
         c.birth = static_cast<int>(t);
         c.death = kNeverRemoved;
         c.bnd_begin = begin;
         c.bnd_len = static_cast<Index>(boundaries_.size() - begin);
-        // Face copy indices come from the caller in arbitrary order; the
-        // reduction needs sorted columns.
-        std::sort(boundaries_.begin() + begin, boundaries_.end());
         live[op.cell_id] = static_cast<Index>(copies_.size());
         copies_.push_back(c);
+        live_cofaces_.push_back(0);
         if (c.dimension > max_dim_) max_dim_ = c.dimension;
       } else {
         const auto it = live.find(op.cell_id);
-        if (it != live.end()) {
-          copies_[it->second].death = static_cast<int>(t);
-          removed_at_[t] = it->second;
-          live.erase(it);
+        if (it == live.end()) {
+          refuse(t, "removes cell " + std::to_string(op.cell_id) + ", which is not in the complex");
         }
+        const Index c = it->second;
+        if (live_cofaces_[c] != 0) {
+          // Name one coface: the latest inserted one still in the complex.
+          int coface = -1;
+          for (Index k = static_cast<Index>(copies_.size()); k-- > 0 && coface < 0;) {
+            const Copy& other = copies_[k];
+            if (other.death != kNeverRemoved) continue;
+            for (Index j = 0; j < other.bnd_len; ++j) {
+              if (boundaries_[other.bnd_begin + j] == c) coface = ops[std::size_t(other.birth)].cell_id;
+            }
+          }
+          refuse(t, "removes cell " + std::to_string(op.cell_id) + " while its coface " + std::to_string(coface) +
+                        " is still in the complex");
+        }
+        const Copy& removed = copies_[c];
+        for (Index j = 0; j < removed.bnd_len; ++j) --live_cofaces_[boundaries_[removed.bnd_begin + j]];
+        copies_[c].death = static_cast<int>(t);
+        removed_at_[t] = c;
+        live.erase(it);
       }
     }
   }
@@ -334,22 +387,18 @@ class Cone {
   }
 
   int max_cell_dimension() const { return max_dim_ + 1; }
-  int max_copy_dimension() const { return max_dim_; }
 
-  /// Positions of the cells of dimension `d`, ascending.
-  std::vector<std::vector<Index>> by_dimension() const {
-    const Index m = copies();
-    std::vector<std::vector<Index>> buckets(static_cast<std::size_t>(max_dim_) + 2);
-    buckets[0].push_back(0);
-    for (Index c = 0; c < m; ++c) buckets[copies_[c].dimension].push_back(1 + c);
-    for (Index r = 0; r < m; ++r) {
-      buckets[copies_[cone_copy_[r]].dimension + 1].push_back(1 + m + r);
-    }
-    return buckets;
+  /// The longest boundary in the cone filtration (a cone cell has one face
+  /// more than its base cell).
+  int max_boundary_size() const {
+    Index m = 2;
+    for (const Copy& c : copies_) m = std::max<Index>(m, c.bnd_len + 1);
+    return static_cast<int>(m);
   }
 
  private:
   std::vector<Copy> copies_;
+  std::vector<Index> live_cofaces_; // copy -> number of its cofaces in the complex
   std::vector<Index> boundaries_;   // pool of face copy indices
   std::vector<Index> removed_at_;   // operation index -> copy removed there
   std::vector<Index> cone_rank_;    // copy -> its rank inside the cone block
@@ -357,54 +406,26 @@ class Cone {
   int max_dim_ = 0;
 };
 
-/// Standard Z/2 boundary-matrix reduction with the twist (clearing)
-/// optimisation of Chen and Kerber, "Persistent homology computation with a
-/// twist", EuroCG 2011: columns are reduced by decreasing dimension, and the
-/// column of a cell already known to be a creator is skipped, since its
-/// reduced form is zero. Columns are sorted index vectors; a column addition
-/// is one merge. Only the columns of the dimension being reduced are held, so
-/// peak memory is the largest single dimension rather than the whole matrix.
-class Reducer {
+/// The cone filtration as src/geom/twist_persistence.hpp reads a filtered
+/// cell complex: a cell's value is its position, so the reduction pairs the
+/// index filtration (the read-back below works on the cells of each pair).
+class ConeView {
  public:
-  explicit Reducer(Index n) : pairs_(n, kNone), pivot_(n, kNone), cleared_(n, 0), columns_(n) {}
-
-  void reduce(const Cone& cone, const std::vector<std::vector<Index>>& by_dim) {
-    std::vector<Index> column;
-    std::vector<Index> scratch;
-    for (int d = static_cast<int>(by_dim.size()) - 1; d >= 1; --d) {
-      for (const Index p : by_dim[static_cast<std::size_t>(d)]) {
-        if (cleared_[p]) continue;  // a creator: its reduced column is zero
-        cone.boundary(p, column);
-        while (!column.empty()) {
-          const Index low = column.back();
-          const Index owner = pivot_[low];
-          if (owner == kNone) break;
-          symmetric_difference(column, columns_[owner], scratch);
-        }
-        if (!column.empty()) {
-          const Index low = column.back();
-          pivot_[low] = p;
-          pairs_[low] = p;
-          pairs_[p] = low;
-          cleared_[low] = 1;
-          columns_[p] = std::move(column);
-        }
-      }
-      // Column additions never cross dimensions, so nothing from this
-      // dimension is needed again.
-      for (const Index p : by_dim[static_cast<std::size_t>(d)]) {
-        std::vector<Index>().swap(columns_[p]);
-      }
-    }
+  explicit ConeView(const Cone& cone) : cone_(cone), max_boundary_(cone.max_boundary_size()) {}
+  std::uint32_t size() const { return cone_.size(); }
+  int dimension(std::uint32_t k) const { return cone_.dimension_of(k); }
+  double value(std::uint32_t k) const { return static_cast<double>(k); }
+  int max_boundary_size() const { return max_boundary_; }
+  int boundary(std::uint32_t k, std::uint32_t* out) const {
+    cone_.boundary(k, scratch_);
+    std::copy(scratch_.begin(), scratch_.end(), out);
+    return static_cast<int>(scratch_.size());
   }
 
-  Index pair(Index i) const { return pairs_[i]; }
-
  private:
-  std::vector<Index> pairs_;
-  std::vector<Index> pivot_;
-  std::vector<char> cleared_;
-  std::vector<std::vector<Index>> columns_;
+  const Cone& cone_;
+  int max_boundary_;
+  mutable std::vector<Index> scratch_;
 };
 
 }  // namespace detail
@@ -424,17 +445,13 @@ std::vector<Bar> compute(const std::vector<Op>& ops) {
   if (cone.copies() == 0) return bars;
   cone.order();
 
-  const Index n = cone.size();
-  const auto by_dim = cone.by_dimension();
-
-  detail::Reducer reducer(n);
-  reducer.reduce(cone, by_dim);
-
   // Position 0 is the apex. The cone is contractible, so the apex carries the
   // one class that never dies and is never paired; every other cell is.
-  for (Index i = 1; i < n; ++i) {
-    const Index j = reducer.pair(i);
-    if (j == kNone || j < i) continue;  // unpaired, or already seen as (j, i)
+  const detail::ConeView view(cone);
+  for (const tdageom::DiagramPair& pair : tdageom::persistence_diagram_cohomology(view, 2)) {
+    if (pair.death_simplex == tdageom::kNoSimplex) continue;  // the apex
+    const Index i = pair.birth_simplex;
+    const Index j = pair.death_simplex;
 
     const long long vi = cone.value_of(i);
     const long long vj = cone.value_of(j);

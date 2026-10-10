@@ -13,27 +13,40 @@ export interface PersistencePair {
   death: number;
 }
 
-export interface GudhiAlphaModule {
-  // Alpha Complex
-  computeWeightedAlphaComplex3D(coords: any): any;
-
-  // Rips Complex
-  computeRipsComplex(points: any, dimension: number, maxEdgeLength: number, maxSimplexDimension?: number): any;
-
-  // Persistence
-  computePersistence(simplices: any, coeffField?: number): any;
-  computeBettiNumbers(simplices: any, filtrationValue: number, coeffField?: number): any;
-
-  // Vectors
-  VectorDouble: any;
-  VectorInt: any;
-  VectorSimplexData: any;
-  VectorPersistencePair: any;
+/** Embind vectors are owned handles and must be deleted after use. */
+export interface EmbindVector<T> {
+  size(): number;
+  get(index: number): T;
+  push_back(value: T): void;
+  delete(): void;
 }
 
-declare function createModule(options?: {
+/** Both the simplex and each vertices getter result are owned copies. */
+export interface EmbindSimplexData {
+  vertices: EmbindVector<number>;
+  filtration: number;
+  delete(): void;
+}
+
+/** The subset of the generated module used by this demo. */
+export interface GudhiAlphaModule {
+  VectorDouble: new () => EmbindVector<number>;
+  computeWeightedAlphaComplex3D(
+    coords: EmbindVector<number>
+  ): EmbindVector<EmbindSimplexData>;
+  computePersistence(
+    simplices: EmbindVector<EmbindSimplexData>,
+    coeffField?: number
+  ): EmbindVector<PersistencePair>;
+}
+
+export interface ModuleOptions {
   locateFile?: (path: string) => string;
   onRuntimeInitialized?: () => void;
-}): Promise<GudhiAlphaModule>;
+}
+
+declare function createModule(
+  options?: ModuleOptions
+): Promise<GudhiAlphaModule>;
 
 export default createModule;

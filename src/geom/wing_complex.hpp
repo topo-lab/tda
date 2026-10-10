@@ -760,8 +760,8 @@ inline std::vector<WingEdge> wing_edge_births(
 
 // Flag (Rips-type) expansion of the wing edge-weight stream. Filtration of
 // a simplex is the max pairwise birth (Eq. 3.8). Native tests use this;
-// the WASM path inserts the same edges into GUDHI's Simplex_tree and
-// calls expansion(), which is the same clique completion.
+// the WASM path hands the same edges to the Rust core's flag builder
+// (rust/tda-core/src/complex/flag.rs), which is the same clique completion.
 inline std::vector<WingSimplex> wing_complex(
     const std::vector<double>& points_xy, double q, double theta,
     const std::vector<double>& normals_or_k, int max_simplex_dimension,

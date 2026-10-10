@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { AlphaComplexCanvas } from './components/AlphaComplexCanvas';
 import { useAlphaComplex } from './hooks/useAlphaComplex';
 import './App.css';
@@ -43,7 +43,7 @@ function App() {
   const [showTriangles, setShowTriangles] = useState(true);
   const [filtrationThreshold, setFiltrationThreshold] = useState(Infinity);
 
-  const { simplices, persistence, isLoading, error, computeComplex, stats, persistenceStats } = useAlphaComplex();
+  const { simplices, persistence, isLoading, error, computeComplex, stats, persistenceStats } = useAlphaComplex(points);
 
   // Compute on points change
   useEffect(() => {
@@ -51,6 +51,7 @@ function App() {
   }, [points, computeComplex]);
 
   const loadPreset = (preset: keyof typeof PRESET_EXAMPLES) => {
+    setFiltrationThreshold(Infinity);
     if (preset === 'random') {
       const count = 6;
       const randomPoints: Point3D[] = [];
@@ -69,6 +70,7 @@ function App() {
   };
 
   const addRandomPoint = () => {
+    setFiltrationThreshold(Infinity);
     setPoints(prev => [
       ...prev,
       {
@@ -81,12 +83,21 @@ function App() {
   };
 
   const clearPoints = () => {
+    setFiltrationThreshold(Infinity);
     setPoints([]);
   };
 
-  const maxFiltration = simplices.length > 0
-    ? Math.max(...simplices.map(s => s.filtration))
-    : 1;
+  // Only changes with the simplices, not with every toggle or slider move.
+  const [minFiltration, maxFiltration] = useMemo(() => {
+    if (simplices.length === 0) return [0, 1];
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const s of simplices) {
+      if (s.filtration < lo) lo = s.filtration;
+      if (s.filtration > hi) hi = s.filtration;
+    }
+    return [lo, hi];
+  }, [simplices]);
 
   return (
     <div className="app">
@@ -99,14 +110,14 @@ function App() {
         <div className="main-content">
           <div className="canvas-section">
             {isLoading && (
-              <div className="loading">
+              <div className="loading" role="status">
                 <div className="spinner"></div>
                 <p>Loading WASM module...</p>
               </div>
             )}
 
             {error && (
-              <div className="error">
+              <div className="error" role="alert">
                 <strong>Error:</strong> {error}
               </div>
             )}
@@ -123,7 +134,7 @@ function App() {
             )}
 
             <div className="canvas-hint">
-              🖱️ Click and drag to rotate
+              Drag or focus the view and use arrow keys to rotate
             </div>
           </div>
 
@@ -149,6 +160,7 @@ function App() {
             </div>
 
             <h3>Persistent Homology</h3>
+            <p className="info-text">Interval counts across the full filtration, not Betti numbers at the selected threshold.</p>
             <div className="stats-grid">
               <div className="stat-card persistence">
                 <div className="stat-value">{persistenceStats.h0}</div>
@@ -247,9 +259,10 @@ function App() {
               </span>
               <input
                 type="range"
-                min="0"
+                min={minFiltration}
                 max={maxFiltration}
-                step={maxFiltration / 100}
+                step={(maxFiltration - minFiltration) / 100 || 0.01}
+                disabled={simplices.length === 0}
                 value={filtrationThreshold === Infinity ? maxFiltration : filtrationThreshold}
                 onChange={(e) => {
                   const val = parseFloat(e.target.value);

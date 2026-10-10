@@ -1,0 +1,625 @@
+//! Filtered simplicial and cubical complexes as flat arrays, built and
+//! ordered without a simplex tree.
+//!
+//! * [`Complex::flag_from_points`], [`Complex::flag_from_matrix`],
+//!   [`Complex::flag_from_edges`]: flag (clique) complexes, the Vietoris–Rips
+//!   complex among them, by clique enumeration over a sorted neighbour graph
+//!   (`flag.rs`). Values are GUDHI's to the bit: distances in GUDHI's order
+//!   and a simplex at the maximum of its edges.
+//! * [`Complex::from_flat`]: an explicit complex given as CSR arrays,
+//!   validated (closed, monotone, no repeated simplex or vertex) and put in
+//!   the order below (`explicit.rs`); [`Complex::from_flat_with`] can keep a
+//!   builder's face/coface inversions, and [`Complex::lowered`] gives the
+//!   copy with each face lowered to its smallest coface, for persistence.
+//! * [`cubical_cells`]: every cell of a T-construction cubical complex in
+//!   bitmap order (`cubical.rs`).
+//!
+//! # The simplex order
+//!
+//! A [`Complex`] lists its simplices in one total order, a filtration order
+//! (every face before its cofaces):
+//!
+//! 1. by filtration value (`-0` equal to `+0`);
+//! 2. then by dimension;
+//! 3. then by colex order of the vertex ids: the largest vertices compared
+//!    first, then the next largest, and so on (within one dimension this is
+//!    GUDHI's reverse lexicographic order, and the order of the combinatorial
+//!    number system).
+//!
+//! The vertex ids of a simplex are listed in decreasing order (as GUDHI's
+//! simplex tree lists them). A face comes before every coface: its value is
+//! no larger (the complexes are monotone) and, at an equal value, its
+//! dimension is smaller. The order depends on the complex only, not on the
+//! order its simplices or their vertices were given in.
+//!
+//! # Facets
+//!
+//! For persistence every simplex of dimension `d >= 1` also gets its `d + 1`
+//! facets, as positions in that order, in GUDHI's boundary order: facet `j`
+//! omits the `j`-th largest vertex (for an edge `{a < b}`, `[a, b]`).
+
+mod cubical;
+mod explicit;
+mod flag;
+
+pub use cubical::{cubical_cells, CubicalCells};
+
+use crate::sort::f64_key;
+use crate::Error;
+
+/// Most simplices a complex may have (about 2^25 = 33.5 million). A complex
+/// that size needs well over a gigabyte at every stage (the enumeration, the
+/// order, the facets), which is past what a 32-bit WebAssembly memory can
+/// hold next to anything else; larger requests are refused up front.
+pub const MAX_SIMPLICES: usize = 1 << 25;
+
+/// Largest simplex dimension (vertex lists are at most 255 long).
+pub const MAX_DIMENSION: usize = 254;
+
+const NONE: u32 = u32::MAX;
+
+/// Whether an explicit complex must be monotone (no face valued above one of
+/// its cofaces); see [`Complex::from_flat_with`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Monotonicity {
+    /// Refuse a face valued above a coface, naming both (a caller's complex).
+    Require,
+    /// Accept it and keep both values (a builder's own complex, whose values
+    /// come from separate arithmetic per simplex).
+    Keep,
+}
+
+/// The simplices of one dimension in colex order.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Block {
+    /// Vertices per simplex (dimension + 1).
+    pub width: usize,
+    /// `width` vertex ordinals per simplex, strictly decreasing.
+    pub verts: Vec<u32>,
+    /// Value per simplex (explicit complexes; empty when `ranks` is used).
+    pub values: Vec<f64>,
+    /// Rank of each simplex's value in [`Complex::table`] (flag complexes;
+    /// empty when `values` is used). Equal values have equal ranks.
+    pub ranks: Vec<u32>,
+    /// For `width >= 2`: `first[m]` is the first simplex whose largest vertex
+    /// is `>= m` (length `num_vertices + 1`).
+    pub first: Vec<u32>,
+    /// The facets as local indices into the block below, `width` per
+    /// simplex in GUDHI's boundary order; empty until computed.
+    pub facets: Vec<u32>,
+    /// For `width >= 2`, when it fits: every row but its first (largest)
+    /// vertex packed into one key, `tail_bits` per vertex, so that a facet
+    /// is found by a binary search on integers. Empty otherwise.
+    pub tails: Vec<u64>,
+    pub tail_bits: u32,
+}
+
+impl Block {
+    fn new(width: usize) -> Self {
+        Block {
+            width,
+            ..Block::default()
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.verts.len() / self.width
+    }
+
+    #[inline(always)]
+    pub fn row(&self, i: usize) -> &[u32] {
+        &self.verts[i * self.width..(i + 1) * self.width]
+    }
+
+    /// Fills `first` (and `tails` when they fit) from the (sorted) rows.
+    fn index_first(&mut self, nv: usize) -> Result<(), Error> {
+        let w = self.width;
+        if w < 2 {
+            return Ok(());
+        }
+        let mut first = alloc(nv + 1, 0u32)?;
+        for i in 0..self.len() {
+            first[self.verts[i * w] as usize + 1] += 1;
+        }
+        for m in 0..nv {
+            first[m + 1] += first[m];
+        }
+        self.first = first;
+        let bits = vertex_bits(nv);
+        if bits * (w as u32 - 1) <= 64 {
+            let mut tails = with_capacity(self.len())?;
+            for i in 0..self.len() {
+                tails.push(pack(&self.verts[i * w + 1..(i + 1) * w], bits));
+            }
+            self.tails = tails;
+            self.tail_bits = bits;
+        }
+        Ok(())
+    }
+
+    /// Local index of `face` (decreasing ordinals, length `self.width`).
+    #[inline]
+    fn find(&self, face: &[u32]) -> Option<u32> {
+        let w = self.width;
+        debug_assert_eq!(face.len(), w);
+        if w == 1 {
+            // The vertex block holds every ordinal, in order.
+            return Some(face[0]);
+        }
+        let m = face[0] as usize;
+        let (mut lo, mut hi) = (self.first[m] as usize, self.first[m + 1] as usize);
+        let tail = &face[1..];
+        if !self.tails.is_empty() {
+            let key = pack(tail, self.tail_bits);
+            return self.tails[lo..hi]
+                .binary_search(&key)
+                .ok()
+                .map(|i| (lo + i) as u32);
+        }
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            let row = &self.verts[mid * w + 1..(mid + 1) * w];
+            match row.cmp(tail) {
+                core::cmp::Ordering::Less => lo = mid + 1,
+                core::cmp::Ordering::Greater => hi = mid,
+                core::cmp::Ordering::Equal => return Some(mid as u32),
+            }
+        }
+        None
+    }
+}
+
+/// Bits that hold a vertex ordinal below `nv`.
+pub(crate) fn vertex_bits(nv: usize) -> u32 {
+    usize::BITS - (nv.max(2) - 1).leading_zeros()
+}
+
+/// Ordinals packed big-endian, `bits` each: lexicographic order of the
+/// slices is the order of the keys.
+#[inline(always)]
+pub(crate) fn pack(ordinals: &[u32], bits: u32) -> u64 {
+    let mut k = 0u64;
+    for &o in ordinals {
+        k = (k << bits) | u64::from(o);
+    }
+    k
+}
+
+/// Why [`find_facets`] stopped.
+pub(crate) enum FacetError {
+    /// Facet `j` of simplex `i` of the upper block is not in the lower one.
+    Missing(usize, usize),
+    /// The output could not be allocated.
+    OutOfMemory(Error),
+}
+
+/// Facets of every simplex of `upper` as local indices into `lower`.
+pub(crate) fn find_facets(lower: &Block, upper: &Block) -> Result<Vec<u32>, FacetError> {
+    let w = upper.width;
+    let mut out = with_capacity(upper.verts.len()).map_err(FacetError::OutOfMemory)?;
+    let mut face = [0u32; MAX_DIMENSION + 1];
+    for i in 0..upper.len() {
+        let row = upper.row(i);
+        for j in 0..w {
+            let mut k = 0;
+            for (t, &v) in row.iter().enumerate() {
+                if t != j {
+                    face[k] = v;
+                    k += 1;
+                }
+            }
+            match lower.find(&face[..w - 1]) {
+                Some(f) => out.push(f),
+                None => return Err(FacetError::Missing(i, j)),
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The arrays in the documented order (see the module documentation).
+#[derive(Clone, Debug, Default)]
+struct Canon {
+    /// Global index (block offset + local index) -> position in the order.
+    pos: Vec<u32>,
+    dims: Vec<u8>,
+    values: Vec<f64>,
+    offsets: Vec<u32>,
+    vertices: Option<Vec<i32>>,
+    facets: Option<Vec<u32>>,
+}
+
+/// A filtered simplicial complex, simplices in the documented order once
+/// [`Complex::prepare`] has run.
+#[derive(Clone, Debug)]
+pub struct Complex {
+    /// Vertex ordinal -> vertex id (increasing), or `None` when the ids are the ordinals.
+    ids: Option<Vec<i32>>,
+    /// The distinct values in increasing order, when the blocks hold ranks
+    /// into it instead of values.
+    table: Option<Vec<f64>>,
+    /// Per dimension, in colex order.
+    blocks: Vec<Block>,
+    canon: Option<Canon>,
+}
+
+/// A `Vec` of `n` copies of `value`, or [`Error::TooLarge`] if the memory is
+/// not there.
+pub(crate) fn alloc<T: Clone>(n: usize, value: T) -> Result<Vec<T>, Error> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(n).map_err(|_| out_of_memory(n))?;
+    v.resize(n, value);
+    Ok(v)
+}
+
+/// An empty `Vec` with room for `n` elements, or [`Error::TooLarge`].
+pub(crate) fn with_capacity<T>(n: usize) -> Result<Vec<T>, Error> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(n).map_err(|_| out_of_memory(n))?;
+    Ok(v)
+}
+
+pub(crate) fn out_of_memory(n: usize) -> Error {
+    Error::TooLarge(format!("out of memory allocating {n} elements"))
+}
+
+pub(crate) fn too_many(what: &str, count: usize) -> Error {
+    Error::TooLarge(format!(
+        "{what} would have more than {MAX_SIMPLICES} simplices ({count} or more); \
+         lower the threshold or the simplex dimension"
+    ))
+}
+
+impl Complex {
+    fn from_blocks(ids: Option<Vec<i32>>, table: Option<Vec<f64>>, blocks: Vec<Block>) -> Self {
+        Complex {
+            ids,
+            table,
+            blocks,
+            canon: None,
+        }
+    }
+
+    /// Number of simplices.
+    pub fn len(&self) -> usize {
+        self.blocks.iter().map(Block::len).sum()
+    }
+
+    /// Whether the complex has no simplex.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Number of simplices of each dimension.
+    pub fn counts(&self) -> Vec<usize> {
+        self.blocks.iter().map(Block::len).collect()
+    }
+
+    /// Computes the documented order and, on request, the vertex lists and
+    /// the facets in it. Idempotent; later calls only add what is missing.
+    pub fn prepare(&mut self, vertices: bool, facets: bool) -> Result<(), Error> {
+        if self.canon.is_none() {
+            self.canon = Some(self.order()?);
+        }
+        if facets && self.canon.as_ref().is_some_and(|c| c.facets.is_none()) {
+            self.compute_local_facets()?;
+            let f = self.canonical_facets()?;
+            self.canon.as_mut().unwrap().facets = Some(f);
+        }
+        if vertices && self.canon.as_ref().is_some_and(|c| c.vertices.is_none()) {
+            let v = self.canonical_vertices()?;
+            self.canon.as_mut().unwrap().vertices = Some(v);
+        }
+        Ok(())
+    }
+
+    /// The copy that persistence reads when a face is valued above one of
+    /// its cofaces: every face lowered to the smallest value among its
+    /// cofaces, taken from the top dimension down (so a vertex under an edge
+    /// under a triangle takes the triangle's value), the copy in the
+    /// documented order of the lowered values. `None` when no face is valued
+    /// above a coface (`-0` and `+0` are equal), which is always the case for
+    /// a flag complex (a simplex at the largest value of its edges) and for a
+    /// complex accepted with [`Monotonicity::Require`]. The persistence of
+    /// the lowered copy is that of the sublevel sets of the function
+    /// `min(f(face), f(coface) for every coface)`, the smallest filtration
+    /// that keeps each simplex no later than any of its cofaces. Computes the
+    /// facets of `self` if it has none; `self` is otherwise unchanged.
+    pub fn lowered(&mut self) -> Result<Option<Complex>, Error> {
+        if self.table.is_some() {
+            return Ok(None);
+        }
+        self.compute_local_facets()?;
+        let mut inverted = false;
+        'blocks: for d in 1..self.blocks.len() {
+            let (lower, upper) = (&self.blocks[d - 1], &self.blocks[d]);
+            let w = upper.width;
+            for i in 0..upper.len() {
+                let v = upper.values[i];
+                for &f in &upper.facets[i * w..(i + 1) * w] {
+                    if lower.values[f as usize] > v {
+                        inverted = true;
+                        break 'blocks;
+                    }
+                }
+            }
+        }
+        if !inverted {
+            return Ok(None);
+        }
+        let mut blocks = self.blocks.clone();
+        for d in (1..blocks.len()).rev() {
+            let (lo, hi) = blocks.split_at_mut(d);
+            let (lower, upper) = (&mut lo[d - 1], &hi[0]);
+            let w = upper.width;
+            for i in 0..upper.len() {
+                let v = upper.values[i];
+                for &f in &upper.facets[i * w..(i + 1) * w] {
+                    let fv = &mut lower.values[f as usize];
+                    if *fv > v {
+                        *fv = v;
+                    }
+                }
+            }
+        }
+        Ok(Some(Complex::from_blocks(self.ids.clone(), None, blocks)))
+    }
+
+    fn canon(&self) -> &Canon {
+        self.canon
+            .as_ref()
+            .expect("Complex::prepare must run before the ordered arrays are read")
+    }
+
+    /// Dimension of each simplex, in the documented order.
+    pub fn dims(&self) -> &[u8] {
+        &self.canon().dims
+    }
+
+    /// Value of each simplex, in the documented order (non-decreasing).
+    pub fn values(&self) -> &[f64] {
+        &self.canon().values
+    }
+
+    /// CSR offsets (length `len() + 1`): simplex `k` owns
+    /// `vertices()[offsets[k]..offsets[k + 1]]` and, for dimension `>= 1`,
+    /// `facets()[offsets[k]..offsets[k + 1]]`.
+    pub fn offsets(&self) -> &[u32] {
+        &self.canon().offsets
+    }
+
+    /// Vertex ids per simplex, decreasing; empty unless prepared with `vertices`.
+    pub fn vertices(&self) -> &[i32] {
+        self.canon().vertices.as_deref().unwrap_or(&[])
+    }
+
+    /// Facets per simplex as positions in the order, GUDHI's boundary order
+    /// (facet `j` omits the `j`-th largest vertex); `u32::MAX` in the slot of
+    /// a vertex. Empty unless prepared with `facets`.
+    pub fn facets(&self) -> &[u32] {
+        self.canon().facets.as_deref().unwrap_or(&[])
+    }
+
+    fn bases(&self) -> Vec<usize> {
+        let mut bases = Vec::with_capacity(self.blocks.len() + 1);
+        let mut at = 0;
+        bases.push(0);
+        for b in &self.blocks {
+            at += b.len();
+            bases.push(at);
+        }
+        bases
+    }
+
+    /// Stable sort of the simplices, given block by block (dimension, then
+    /// colex), by value: the documented order. A counting sort when the
+    /// blocks hold value ranks, a radix sort of the values otherwise.
+    fn order(&self) -> Result<Canon, Error> {
+        let n = self.len();
+        if n >= NONE as usize {
+            return Err(too_many("the complex", n));
+        }
+        let mut pos = alloc(n, 0u32)?;
+        if let Some(table) = &self.table {
+            let mut start = alloc(table.len() + 1, 0u32)?;
+            for b in &self.blocks {
+                for &r in &b.ranks {
+                    start[r as usize + 1] += 1;
+                }
+            }
+            for r in 0..table.len() {
+                start[r + 1] += start[r];
+            }
+            let mut g = 0usize;
+            for b in &self.blocks {
+                for &r in &b.ranks {
+                    let at = &mut start[r as usize];
+                    pos[g] = *at;
+                    *at += 1;
+                    g += 1;
+                }
+            }
+        } else {
+            let mut keys: Vec<u64> = with_capacity(n)?;
+            let mut order: Vec<u32> = with_capacity(n)?;
+            for b in &self.blocks {
+                for &v in &b.values {
+                    keys.push(f64_key(v));
+                    order.push(order.len() as u32);
+                }
+            }
+            radix_sort_fallible(&mut keys, &mut order)?;
+            drop(keys);
+            for (k, &g) in order.iter().enumerate() {
+                pos[g as usize] = k as u32;
+            }
+        }
+        let mut dims = alloc(n, 0u8)?;
+        let mut values = alloc(n, 0.0f64)?;
+        let mut offsets = alloc(n + 1, 0u32)?;
+        let mut g = 0usize;
+        for (d, b) in self.blocks.iter().enumerate() {
+            for i in 0..b.len() {
+                let k = pos[g] as usize;
+                dims[k] = d as u8;
+                values[k] = match &self.table {
+                    Some(t) => t[b.ranks[i] as usize],
+                    None => b.values[i],
+                };
+                offsets[k + 1] = (d + 1) as u32;
+                g += 1;
+            }
+        }
+        let mut total = 0u64;
+        for o in offsets.iter_mut() {
+            total += u64::from(*o);
+            if total >= u64::from(NONE) {
+                return Err(too_many("the complex", n));
+            }
+            *o = total as u32;
+        }
+        Ok(Canon {
+            pos,
+            dims,
+            values,
+            offsets,
+            vertices: None,
+            facets: None,
+        })
+    }
+
+    /// Facets as local indices, for every block that does not have them
+    /// yet. A flag complex or a validated explicit one is closed, so nothing
+    /// can be missing here.
+    fn compute_local_facets(&mut self) -> Result<(), Error> {
+        for d in 1..self.blocks.len() {
+            if !self.blocks[d].facets.is_empty() || self.blocks[d].len() == 0 {
+                continue;
+            }
+            let (lo, hi) = self.blocks.split_at_mut(d);
+            match find_facets(&lo[d - 1], &hi[0]) {
+                Ok(f) => hi[0].facets = f,
+                Err(FacetError::OutOfMemory(e)) => return Err(e),
+                Err(FacetError::Missing(i, j)) => {
+                    return Err(Error::InvalidInput(format!(
+                        "internal: facet {j} of simplex {i} of dimension {d} is missing"
+                    )))
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn canonical_facets(&self) -> Result<Vec<u32>, Error> {
+        let c = self.canon();
+        let n = self.len();
+        let mut facets = alloc(c.offsets[n] as usize, NONE)?;
+        let bases = self.bases();
+        for (d, b) in self.blocks.iter().enumerate().skip(1) {
+            let w = b.width;
+            let below = bases[d - 1];
+            for i in 0..b.len() {
+                let k = c.pos[bases[d] + i] as usize;
+                let at = c.offsets[k] as usize;
+                for j in 0..w {
+                    facets[at + j] = c.pos[below + b.facets[i * w + j] as usize];
+                }
+            }
+        }
+        Ok(facets)
+    }
+
+    fn canonical_vertices(&self) -> Result<Vec<i32>, Error> {
+        let c = self.canon();
+        let n = self.len();
+        let mut out = alloc(c.offsets[n] as usize, 0i32)?;
+        let bases = self.bases();
+        for (d, b) in self.blocks.iter().enumerate() {
+            let w = b.width;
+            for i in 0..b.len() {
+                let k = c.pos[bases[d] + i] as usize;
+                let at = c.offsets[k] as usize;
+                let row = b.row(i);
+                match &self.ids {
+                    None => {
+                        for j in 0..w {
+                            out[at + j] = row[j] as i32;
+                        }
+                    }
+                    Some(ids) => {
+                        for j in 0..w {
+                            out[at + j] = ids[row[j] as usize];
+                        }
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// [`crate::sort::radix_sort`] with its scratch memory allocated fallibly.
+pub(crate) fn radix_sort_fallible<T: Copy + Default>(
+    keys: &mut Vec<u64>,
+    vals: &mut Vec<T>,
+) -> Result<(), Error> {
+    const BITS: u32 = 11;
+    const RADIX: usize = 1 << BITS;
+    const MASK: u64 = (RADIX as u64) - 1;
+    let n = keys.len();
+    if n < 2 {
+        return Ok(());
+    }
+    let first = keys[0];
+    let mut varying = 0u64;
+    let mut sorted = true;
+    for w in keys.windows(2) {
+        sorted &= w[0] <= w[1];
+    }
+    if sorted {
+        return Ok(());
+    }
+    for &k in keys.iter() {
+        varying |= k ^ first;
+    }
+    let mut shifts = [0u32; 6];
+    let mut passes = 0;
+    for p in 0..6 {
+        let s = p * BITS;
+        if (varying >> s) & MASK != 0 {
+            shifts[passes] = s;
+            passes += 1;
+        }
+    }
+    let shifts = &shifts[..passes];
+    let mut hist = vec![0u32; passes * RADIX];
+    for &k in keys.iter() {
+        for (i, &s) in shifts.iter().enumerate() {
+            hist[i * RADIX + ((k >> s) & MASK) as usize] += 1;
+        }
+    }
+    let mut tk = alloc(n, 0u64)?;
+    let mut tv = alloc(n, T::default())?;
+    for (i, &s) in shifts.iter().enumerate() {
+        let h = &mut hist[i * RADIX..(i + 1) * RADIX];
+        let mut sum = 0u32;
+        for c in h.iter_mut() {
+            let t = *c;
+            *c = sum;
+            sum += t;
+        }
+        for (&k, &v) in keys.iter().zip(vals.iter()) {
+            let b = ((k >> s) & MASK) as usize;
+            let pos = h[b] as usize;
+            h[b] += 1;
+            tk[pos] = k;
+            tv[pos] = v;
+        }
+        core::mem::swap(keys, &mut tk);
+        core::mem::swap(vals, &mut tv);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

@@ -1840,8 +1840,12 @@ namespace GEO {
     inline void random_shuffle(
         const ITERATOR& begin, const ITERATOR& end
     ) {
-	std::random_device rng;
-	std::mt19937 urng(rng());
+	// tda-wasm patch (2026-10-05, see README.md): one engine per thread,
+	// seeded once from std::random_device, instead of a random_device and
+	// a freshly seeded mt19937 at every call (under Emscripten every
+	// random_device read is a call out to JS crypto). The shuffles stay
+	// uniformly random from call to call.
+	static thread_local std::mt19937 urng(std::random_device{}());
 	std::shuffle(begin, end, urng);
     }
 
@@ -8915,7 +8919,11 @@ namespace GEO {
         }
 
         void random_reset() {
-            random_engine = std::mt19937_64();
+            // tda-wasm patch (2026-10-05, see README.md): the state of a
+            // default-constructed engine, copied from one made once, instead
+            // of seeding a new engine at every call. The same state.
+            static const std::mt19937_64 pristine;
+            random_engine = pristine;
         }
 
         int32 random_int32() {

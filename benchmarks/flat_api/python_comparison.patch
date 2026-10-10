@@ -1,0 +1,279 @@
+diff --git a/benchmarks/python_comparison/adapter.mjs b/benchmarks/python_comparison/adapter.mjs
+index 16e07dd..256b33d 100644
+--- a/benchmarks/python_comparison/adapter.mjs
++++ b/benchmarks/python_comparison/adapter.mjs
+@@ -113,6 +113,16 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+ // the map
+ // ---------------------------------------------------------------------------
+ const C = (b) => b.g;
++/** The flat API (typed arrays in and out) is the build without computePersistenceFlat. */
++const isFlat = (b) => typeof b.g.computePersistenceFlat !== 'function';
++/** Point3D[] or, for the `:typed` rows, Float64Array [x, y, z, 0]*. */
++const coords4 = (t) => {
++  const out = new Float64Array((t.length / 3) * 4);
++  for (let i = 0, j = 0; i < t.length; i += 3, j += 4) { out[j] = t[i]; out[j + 1] = t[i + 1]; out[j + 2] = t[i + 2]; }
++  return out;
++};
++/** The flat API's object helper, for the rows whose callee still takes objects (VOC). */
++const materializeOf = (b) => b.mod.materialize;
+ const R = (b) => {
+   if (!b.rc) throw new Error('Rust core not loaded (pass --rust-core)');
+   return b.rc;
+@@ -124,6 +134,11 @@ export const OURS = {
+     prepare: (b, x, p) => { const pts = arr(x.points); return () => C(b).computeRipsComplex(pts, p.dim, p.thr, p.maxSimplexDim); },
+     result: 'complexObjects'
+   },
++  'computeRipsComplex:typed': {
++    api: ['computeRipsComplex'],
++    prepare: (b, x, p) => () => C(b).computeRipsComplex(x.points, p.dim, p.thr, p.maxSimplexDim),
++    result: 'complexObjects'
++  },
+   computeRipsComplexManual: {
+     prepare: (b, x, p) => { const pts = arr(x.points); return () => C(b).computeRipsComplexManual(pts, p.dim, p.thr, p.maxSimplexDim); },
+     result: 'complexObjects'
+@@ -148,6 +163,11 @@ export const OURS = {
+     prepare: (b, x, p) => { const dm = arr(x.dm); return () => C(b).computeRipsComplexFromDistanceMatrix(dm, p.n, p.thr, p.maxSimplexDim); },
+     result: 'complexObjects'
+   },
++  'computeRipsComplexFromDistanceMatrix:typed': {
++    api: ['computeRipsComplexFromDistanceMatrix'],
++    prepare: (b, x, p) => () => C(b).computeRipsComplexFromDistanceMatrix(x.dm, p.n, p.thr, p.maxSimplexDim),
++    result: 'complexObjects'
++  },
+   computeRipsComplexFromDistanceMatrixManual: {
+     prepare: (b, x, p) => { const dm = arr(x.dm); return () => C(b).computeRipsComplexFromDistanceMatrixManual(dm, p.n, p.thr, p.maxSimplexDim); },
+     result: 'complexObjects'
+@@ -231,6 +251,11 @@ export const OURS = {
+     prepare: (b, x) => { const pts = point3D(x.points); return () => C(b).computeWeightedAlphaComplex(pts); },
+     result: 'complexObjects'
+   },
++  'computeWeightedAlphaComplex:typed': {
++    api: ['computeWeightedAlphaComplex'],
++    prepare: (b, x) => { const pts = coords4(x.points); return () => C(b).computeWeightedAlphaComplex(pts); },
++    result: 'complexObjects'
++  },
+   computeWeightedAlphaComplexFlat: {
+     prepare: (b, x) => { const pts = point3D(x.points); return () => C(b).computeWeightedAlphaComplexFlat(pts); },
+     result: 'complexFlat'
+@@ -277,7 +302,10 @@ export const OURS = {
+ 
+   // --- persistence of a given complex, Betti numbers and curve -------------------
+   computePersistence: {
+-    prepare: (b, x, p) => { const s = simplicesOf(x.complex); return () => C(b).computePersistence(s, p.coeff); },
++    prepare: (b, x, p) => {
++      if (isFlat(b)) { const f = flatComplexOf(x.complex); return () => C(b).computePersistence(f, p.coeff); }
++      const s = simplicesOf(x.complex); return () => C(b).computePersistence(s, p.coeff);
++    },
+     result: 'persistence'
+   },
+   computePersistenceFlat: {
+@@ -285,13 +313,17 @@ export const OURS = {
+     result: 'persistence'
+   },
+   computeBettiNumbers: {
+-    prepare: (b, x, p) => { const s = simplicesOf(x.complex); return () => C(b).computeBettiNumbers(s, p.value, p.coeff); },
++    prepare: (b, x, p) => {
++      if (isFlat(b)) { const f = flatComplexOf(x.complex); return () => C(b).computeBettiNumbers(f, p.value, p.coeff); }
++      const s = simplicesOf(x.complex); return () => C(b).computeBettiNumbers(s, p.value, p.coeff);
++    },
+     result: 'betti'
+   },
+   computeBettiCurve: {
+     prepare: (b, x, p) => {
+-      const s = simplicesOf(x.complex);
+       const grid = arr(x.grid);
++      if (isFlat(b)) { const f = flatComplexOf(x.complex); return () => C(b).computeBettiCurve(f, grid, p.coeff); }
++      const s = simplicesOf(x.complex);
+       return () => C(b).computeBettiCurve(s, grid, p.coeff);
+     },
+     result: 'matrix'
+@@ -355,6 +387,21 @@ export const OURS = {
+     prepare: (b, x, p) => { const v = arr(x.grid); return () => C(b).computeCubicalComplex3D(v, p.shape[2], p.shape[1], p.shape[0]); },
+     result: 'cubicalCells'
+   },
++  'computeCubicalComplex2D:typed': {
++    api: ['computeCubicalComplex2D'],
++    prepare: (b, x, p) => () => C(b).computeCubicalComplex2D(x.grid, p.shape[1], p.shape[0]),
++    result: 'cubicalCells'
++  },
++  'computeCubicalComplex:typed': {
++    api: ['computeCubicalComplex'],
++    prepare: (b, x, p) => { const dims = [...p.shape].reverse(); return () => C(b).computeCubicalComplex(dims, x.grid); },
++    result: 'cubicalCells'
++  },
++  'computeCubicalComplex3D:typed': {
++    api: ['computeCubicalComplex3D'],
++    prepare: (b, x, p) => () => C(b).computeCubicalComplex3D(x.grid, p.shape[2], p.shape[1], p.shape[0]),
++    result: 'cubicalCells'
++  },
+   // No coefficient argument: the routed build dropped it, and Z/2 is the default of both builds.
+   computeCubicalPersistence2D: {
+     prepare: (b, x, p) => { const v = arr(x.grid); return () => C(b).computeCubicalPersistence2D(v, p.shape[1], p.shape[0]); },
+@@ -450,6 +497,7 @@ export const OURS = {
+     api: ['computeVolumeOptimalCyclesMergeTree', 'computeWeightedAlphaComplex'],
+     prepare: (b, x) => {
+       const pts = point3D(x.points);
++      if (isFlat(b)) { const m = materializeOf(b); return () => C(b).computeVolumeOptimalCyclesMergeTree(m(C(b).computeWeightedAlphaComplex(pts)), 3); }
+       return () => C(b).computeVolumeOptimalCyclesMergeTree(C(b).computeWeightedAlphaComplex(pts).simplices, 3);
+     },
+     result: 'voc'
+@@ -458,6 +506,7 @@ export const OURS = {
+     api: ['computeVolumeOptimalCycle', 'computeWeightedAlphaComplex'],
+     prepare: (b, x, p) => {
+       const pts = point3D(x.points);
++      if (isFlat(b)) { const m = materializeOf(b); return () => C(b).computeVolumeOptimalCycle(m(C(b).computeWeightedAlphaComplex(pts)), 3, p.birth, p.death); }
+       return () => C(b).computeVolumeOptimalCycle(C(b).computeWeightedAlphaComplex(pts).simplices, 3, p.birth, p.death);
+     },
+     result: 'voc'
+@@ -467,7 +516,8 @@ export const OURS = {
+   'computeVolumeOptimalCyclesMergeTree:complexIn': {
+     api: ['computeVolumeOptimalCyclesMergeTree'],
+     prepare: (b, x) => {
+-      const s = C(b).computeWeightedAlphaComplex(point3D(x.points)).simplices;
++      const a = C(b).computeWeightedAlphaComplex(point3D(x.points));
++      const s = isFlat(b) ? materializeOf(b)(a) : a.simplices;
+       return () => C(b).computeVolumeOptimalCyclesMergeTree(s, 3);
+     },
+     result: 'voc'
+@@ -475,7 +525,8 @@ export const OURS = {
+   'computeVolumeOptimalCycle:complexIn': {
+     api: ['computeVolumeOptimalCycle'],
+     prepare: (b, x, p) => {
+-      const s = C(b).computeWeightedAlphaComplex(point3D(x.points)).simplices;
++      const a = C(b).computeWeightedAlphaComplex(point3D(x.points));
++      const s = isFlat(b) ? materializeOf(b)(a) : a.simplices;
+       return () => C(b).computeVolumeOptimalCycle(s, 3, p.birth, p.death);
+     },
+     result: 'voc'
+diff --git a/benchmarks/python_comparison/cases.py b/benchmarks/python_comparison/cases.py
+index 2b7c991..71c7dad 100644
+--- a/benchmarks/python_comparison/cases.py
++++ b/benchmarks/python_comparison/cases.py
+@@ -105,6 +105,8 @@ REPLACES_RCP = "routed API: `computeRipsPipeline(..., {withSimplices: true})` re
+ REPLACES_ACP = "routed API: `computeWeightedAlphaPipeline(pts, undefined, 2, {withSimplices: true})` replaces the removed `computeAlphaComplexPersistence`"
+ TYPED = "routed API: the same method given a Float64Array (it takes a plain array or a Float64Array; the plain-array row is the other one)"
+ 
++TYPED_FLAT = "flat-API branch: the same method given a Float64Array (plain-array row is the other one)"
++
+ # --- Rips, GUDHI simplex-tree builders -------------------------------------------
+ for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
+     prm = {"dim": 3, "thr": thr, "maxSimplexDim": 3, "coeff": 2}
+@@ -112,6 +114,7 @@ for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
+                     f"{n}-point noisy torus in R^3, edge length <= {thr}, simplices up to dim 3",
+                     {"points": f"torus3d_{n}"}, prm, [
+                         pair("computeRipsComplex", "gudhi.rips.filtration", "complex"),
++                        pair("computeRipsComplex:typed", "gudhi.rips.filtration", "complex", note=TYPED_FLAT),
+                         pair("computeRipsComplexManual", "gudhi.rips.filtration", "complex", api="old"),
+                         pair("computeRipsComplexFlat", "gudhi.rips.filtration", "complex"),
+                         pair("buildRipsComplexHandle", "gudhi.rips.tree", "complex"),
+@@ -124,6 +127,7 @@ for size, n, thr in (("S", 200, 0.7), ("L", 2000, 0.3)):
+                     f"{n}x{n} distance matrix of the same torus, edge length <= {thr}, dim <= 3",
+                     {"dm": f"dm_torus3d_{n}"}, {**prm, "n": n}, [
+                         pair("computeRipsComplexFromDistanceMatrix", "gudhi.rips_dm.filtration", "complex"),
++                        pair("computeRipsComplexFromDistanceMatrix:typed", "gudhi.rips_dm.filtration", "complex", note=TYPED_FLAT),
+                         pair("computeRipsComplexFromDistanceMatrixManual", "gudhi.rips_dm.filtration", "complex", api="old"),
+                     ]))
+ 
+@@ -181,6 +185,7 @@ for size, n in (("S", 300), ("L", 100000)):
+     for prec in ("fast", "safe"):
+         prs += [
+             pair("computeWeightedAlphaComplex", f"gudhi.alpha.{prec}.filtration", "complex"),
++            pair("computeWeightedAlphaComplex:typed", f"gudhi.alpha.{prec}.filtration", "complex", note=TYPED_FLAT),
+             pair("computeWeightedAlphaComplexFlat", f"gudhi.alpha.{prec}.filtration", "complex"),
+             pair("buildWeightedAlphaComplexHandle", f"gudhi.alpha.{prec}.tree", "complex"),
+             pair("computeWeightedAlphaPipeline", f"gudhi.alpha.{prec}.persistence", "diagram"),
+@@ -307,6 +312,7 @@ for size, s2, s3 in (("S", 64, 16), ("L", 512, 64)):
+                     {"grid": f"img2d_{s2}"}, {"shape": [s2, s2]}, [
+                         pair("computeCubicalComplex2D", "gudhi.cubical.cells", "complex", "exact",
+                              note="ours also returns the cells in filtration order; GUDHI returns grid order"),
++                        pair("computeCubicalComplex2D:typed", "gudhi.cubical.cells", "complex", "exact", note=TYPED_FLAT),
+                     ]))
+     GROUPS.append(G(f"cubical_cells_3d.{size}", "Cubical complexes", size, f"{s3}^3 smooth volume, all cells",
+                     {"grid": f"vol3d_{s3}"}, {"shape": [s3, s3, s3]}, [
+@@ -314,6 +320,8 @@ for size, s2, s3 in (("S", 64, 16), ("L", 512, 64)):
+                              note="ours also returns the cells in filtration order; GUDHI returns grid order"),
+                         pair("computeCubicalComplex3D", "gudhi.cubical.cells", "complex", "exact",
+                              note="ours also returns the cells in filtration order; GUDHI returns grid order"),
++                        pair("computeCubicalComplex:typed", "gudhi.cubical.cells", "complex", "exact", note=TYPED_FLAT),
++                        pair("computeCubicalComplex3D:typed", "gudhi.cubical.cells", "complex", "exact", note=TYPED_FLAT),
+                     ]))
+ for size, s2, s3 in (("S", 64, 16), ("L", 1024, 128)):
+     GROUPS.append(G(f"cubical_T2d.{size}", "Cubical complexes", size, f"{s2}x{s2} smooth image, T-construction (values on pixels)",
+diff --git a/benchmarks/python_comparison/js_worker.mjs b/benchmarks/python_comparison/js_worker.mjs
+index fc5306e..4d3aabb 100644
+--- a/benchmarks/python_comparison/js_worker.mjs
++++ b/benchmarks/python_comparison/js_worker.mjs
+@@ -128,18 +128,26 @@ const sortedSimplices = (list) => list.map((s) => [...s].sort((a, b) => a - b)).
+   return a.length - b.length;
+ });
+ 
++// Readers accept both API generations: the object API of 3580c3c8 and the
++// flat API (typed arrays as results; local change for the flat-API branch).
++const flatOfResult = (r) => r.flat ?? (r.offsets ? r : flatOfObjects(r.simplices));
++const pairsOfResult = (r) => (r instanceof Float64Array ? r : r.flatPairs ?? r.pairs);
++const diagramOf = (impl, r) => {
++  const p = pairsOfResult(r);
++  return p instanceof Float64Array ? flatDiagram(impl, p) : diagramRows(impl, p);
++};
+ const READERS = {
+-  complexObjects: (impl, r) => fromObjects(impl, r.simplices),
+-  complexFlat: (impl, r) => fromFlat(impl, r.flat),
+-  handle: (impl, h) => { try { return fromFlat(impl, h.simplices().flat); } finally { h.dispose(); } },
+-  pipeline: (impl, r) => flatDiagram(impl, r.persistence.flatPairs),
++  complexObjects: (impl, r) => (r.simplices ? fromObjects(impl, r.simplices) : fromFlat(impl, flatOfResult(r))),
++  complexFlat: (impl, r) => fromFlat(impl, flatOfResult(r)),
++  handle: (impl, h) => { try { return fromFlat(impl, flatOfResult(h.simplices())); } finally { h.dispose(); } },
++  pipeline: (impl, r) => flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs),
+   pipelineWithSimplices: (impl, r) => ({
+-    kind: 'complex+diagram', complex: fromFlat(impl, r.complex.flat), diagram: flatDiagram(impl, r.persistence.flatPairs)
++    kind: 'complex+diagram', complex: fromFlat(impl, flatOfResult(r.complex)), diagram: flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs)
+   }),
+   complexAndPersistence: (impl, r) => ({
+     kind: 'complex+diagram', complex: fromObjects(impl, r.complex.simplices), diagram: diagramRows(impl, r.persistence.pairs)
+   }),
+-  persistence: (impl, r) => diagramRows(impl, r.pairs),
++  persistence: (impl, r) => diagramOf(impl, r),
+   persistenceWithRepresentatives: (impl, r) => {
+     const s = diagramRows(impl, r.pairs);
+     const byDim = [];
+@@ -148,12 +156,24 @@ const READERS = {
+     return s;
+   },
+   flatPairs: (impl, f) => flatDiagram(impl, f),
+-  betti: (impl, r) => ({ kind: 'ints', values: r.betti }),
+-  matrix: (impl, m) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(m.flat()), m[0]?.length ?? 1) }),
++  betti: (impl, r) => ({ kind: 'ints', values: r.betti ?? Array.from(r) }),
++  // Old: one Betti vector per grid value; flat API: one Uint32Array curve per
++  // dimension. Both are written as grid x dimensions rows.
++  matrix: (impl, m) => {
++    if (m.length > 0 && ArrayBuffer.isView(m[0])) {
++      const dims = m.length, g = m[0].length;
++      const rows = new Float64Array(g * dims);
++      for (let d = 0; d < dims; d++) for (let i = 0; i < g; i++) rows[i * dims + d] = m[d][i];
++      return { kind: 'array', ...writeRows(impl, 'array', rows, dims) };
++    }
++    return { kind: 'array', ...writeRows(impl, 'array', Float64Array.from(m.flat()), m[0]?.length ?? 1) };
++  },
+   vector: (impl, v) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(v), 1) }),
+   image: (impl, r) => ({ kind: 'array', ...writeRows(impl, 'array', Float64Array.from(r.image), r.width) }),
+   scalar: (impl, v) => ({ kind: 'scalar', value: v }),
+-  cubicalCells: (impl, r) => complexRows(impl, r.simplices.length, () => 0, () => null, (i) => r.simplices[i].filtration),
++  cubicalCells: (impl, r) => (r.simplices
++    ? complexRows(impl, r.simplices.length, () => 0, () => null, (i) => r.simplices[i].filtration)
++    : complexRows(impl, r.filtrations.length, () => 0, () => null, (i) => r.filtrations[i])),
+   zigzagIndex: (impl, r) => {
+     const rows = new Float64Array(3 * r.bars.length);
+     r.bars.forEach((b, i) => { rows[3 * i] = b.dimension; rows[3 * i + 1] = b.birth_index; rows[3 * i + 2] = b.death_index < 0 ? Infinity : b.death_index; });
+@@ -164,9 +184,9 @@ const READERS = {
+     r.bars.forEach((b, i) => { rows[3 * i] = b.dimension; rows[3 * i + 1] = b.birth_value; rows[3 * i + 2] = b.death_value; });
+     return { kind: 'bars', ...writeRows(impl, 'bars', rows, 3) };
+   },
+-  kfold: (impl, r) => kfoldSummary(impl, r.flat ?? flatOfObjects(r.simplices), r.mosaicVertices, r.diagnostics),
+-  kfoldHandle: (impl, h) => { try { const s = h.simplices(); return kfoldSummary(impl, s.flat, h.extras.mosaicVertices, h.extras.diagnostics); } finally { h.dispose(); } },
+-  kfoldPipeline: (impl, r) => ({ ...kfoldSummary(impl, null, r.extras.mosaicVertices, r.extras.diagnostics), diagram: flatDiagram(impl, r.persistence.flatPairs) }),
++  kfold: (impl, r) => kfoldSummary(impl, flatOfResult(r), r.mosaicVertices, r.diagnostics),
++  kfoldHandle: (impl, h) => { try { const s = h.simplices(); return kfoldSummary(impl, flatOfResult(s), h.extras.mosaicVertices, h.extras.diagnostics); } finally { h.dispose(); } },
++  kfoldPipeline: (impl, r) => ({ ...kfoldSummary(impl, null, r.extras.mosaicVertices, r.extras.diagnostics), diagram: flatDiagram(impl, r.persistence ? r.persistence.flatPairs : r.pairs) }),
+   voc: (impl, res) => {
+     const list = Array.isArray(res) ? res : [res];
+     const cycles = list.filter((c) => c.found !== false).map((c) => ({

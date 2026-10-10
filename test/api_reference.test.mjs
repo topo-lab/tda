@@ -36,7 +36,13 @@ test('README API Reference carries the generated-section markers exactly once', 
 
 test('every public wrapper method appears in the README', () => {
   const { section, count } = generate();
-  assert.equal(count, 46, 'public method count changed; update this expectation deliberately');
+  // 68 until the flat API merged the seven *Flat twins and computePersistenceFlat
+  // into the methods they shadowed (2026-10-05); 65 with computeDelaunayCechComplex
+  // and its Flat, Pipeline and Handle forms; 62 since the integration merged
+  // the three Čech builders' *Flat twins into them; 60 since GUDHI left the
+  // module and computeZigzagPersistenceFast / computeFilteredZigzagPersistenceFast
+  // were folded into computeZigzagPersistence / computeFilteredZigzagPersistence.
+  assert.equal(count, 60, 'public method count changed; update this expectation deliberately');
 
   const documented = [...section.matchAll(/^##### `([A-Za-z0-9_]+)\(/gm)].map((m) => m[1]);
   assert.equal(documented.length, count);
@@ -48,14 +54,16 @@ test('every public wrapper method appears in the README', () => {
 });
 
 test('the reference covers the methods the hand-written section used to omit', () => {
-  // These eight were public and undocumented before the reference was generated.
+  // These were public and undocumented before the reference was generated
+  // (computeRipsPersistence* replaced computeRipsPersistenceRipser* and
+  // computeRipsComplexPersistence on 2026-10-05, and
+  // computeRipsPersistenceWithRepresentatives* replaced
+  // computeRipsPersistenceRipserWithRepresentatives* the same day).
   const previouslyMissing = [
-    'computeAlphaComplexPersistence',
-    'computeRipsComplexPersistence',
-    'computeRipsPersistenceRipser',
-    'computeRipsPersistenceRipserFromDistanceMatrix',
-    'computeRipsPersistenceRipserWithRepresentatives',
-    'computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix',
+    'computeRipsPersistence',
+    'computeRipsPersistenceFromDistanceMatrix',
+    'computeRipsPersistenceWithRepresentatives',
+    'computeRipsPersistenceWithRepresentativesFromDistanceMatrix',
     'computeVolumeOptimalCycle',
     'computeVolumeOptimalCyclesMergeTree'
   ];

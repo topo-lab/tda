@@ -23,6 +23,7 @@
       top: 0;
       z-index: 10;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 14px;
       padding: 10px 18px;
@@ -30,7 +31,7 @@
       border-bottom: 1px solid var(--line);
     }
     .topbar h1 { font-size: 16px; margin: 0 12px 0 0; font-weight: 650; }
-    #t-slider { flex: 1; max-width: 480px; }
+    #t-slider { flex: 1; min-width: 80px; max-width: 480px; }
     #t-value { font-variant-numeric: tabular-nums; min-width: 46px; }
     #play {
       font: inherit;
@@ -59,6 +60,7 @@
     }
     .panel {
       width: 372px;
+      max-width: 100%;
       background: #fff;
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -87,16 +89,22 @@
     .dim-label { font-size: 10px; font-weight: 700; }
     .axis-label { font-size: 9px; }
     .barcode-caption { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    @media (max-width: 600px) {
+      .topbar h1 { flex-basis: 100%; }
+      #status { flex-basis: 100%; margin-left: 0; }
+      #grid { padding: 12px; }
+      .topbar { gap: 8px; padding: 10px 12px; }
+    }
   </style>
 </head>
 <body>
   <div class="topbar">
     <h1>tda-wasm builders review</h1>
-    <label for="t-slider">t</label>
+    <label for="t-slider">Filtration t</label>
     <input id="t-slider" type="range" min="0" max="1" step="0.001" value="0.5">
     <span id="t-value">0.500</span>
     <button id="play" type="button">play</button>
-    <span id="status">booting...</span>
+    <span id="status" role="status">booting...</span>
   </div>
   <div id="grid"></div>
   <script type="module" src="./main.mjs"></script>

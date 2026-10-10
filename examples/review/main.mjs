@@ -5,7 +5,7 @@
  * nothing is recomputed per tick.
  */
 
-import { GudhiPersistentCohomology } from '../../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize, flatten } from '../../dist/persistent_cohomology.js';
 import { PANELS, DATASET_ORDER, CHIP_TEXT } from './panels.mjs';
 import { sortedFiniteSimplices, displayMaxFiltration } from './lib/filtration.mjs';
 import { barcodeLayout, cursorX } from './lib/barcode.mjs';
@@ -89,6 +89,29 @@ function buildBarcode(pairs, dims, displayMax) {
       cursor.setAttribute('x2', x);
     },
   };
+}
+
+/**
+ * The list with every face lowered to the smallest value among its cofaces.
+ * computePersistence takes monotone complexes only, and the Čech builders can
+ * emit a face one ulp above a coface where the input's ties are not exact in
+ * double precision; this is the lowering computeCechPipeline applies to the
+ * full Čech complex (points in dimension 4 and up; below, it computes on the
+ * Delaunay–Čech complex) and the old computePersistence applied to every list.
+ */
+function lowerToCofaceMinimum(simplices) {
+  const key = (vs) => [...vs].sort((a, b) => a - b).join(',');
+  const value = new Map(simplices.map((s) => [key(s.vertices), s.filtration]));
+  const byDimDesc = [...simplices].sort((a, b) => b.vertices.length - a.vertices.length);
+  for (const s of byDimDesc) {
+    const v = value.get(key(s.vertices));
+    if (s.vertices.length < 2) continue;
+    for (let skip = 0; skip < s.vertices.length; skip++) {
+      const face = key(s.vertices.filter((_, j) => j !== skip));
+      if (value.get(face) > v) value.set(face, v);
+    }
+  }
+  return simplices.map((s) => ({ vertices: s.vertices, filtration: value.get(key(s.vertices)) }));
 }
 
 function buildPanel(spec, computed, persistence) {
@@ -199,9 +222,13 @@ async function boot() {
       say(`computing ${spec.id}...`);
       // Precompute complex + persistence once; slider moves never recompute.
       const computed = spec.build(gudhi, ds);
-      const persistence = gudhi.computePersistence(
-        computed.result.simplices.filter((s) => Number.isFinite(s.filtration)),
-      );
+      // Builders return typed arrays (the Čech ones still return objects); the
+      // panels read { vertices, filtration } objects.
+      if (!computed.result.simplices) computed.result.simplices = materialize(computed.result);
+      const finite = computed.result.simplices.filter((s) => Number.isFinite(s.filtration));
+      const persistence = {
+        pairs: materialize(gudhi.computePersistence(flatten(lowerToCofaceMinimum(finite)))),
+      };
       const panel = buildPanel(spec, computed, persistence);
       cells.appendChild(panel.section);
       panels.push(panel);

@@ -15,7 +15,7 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -36,15 +36,15 @@ async function dataset(name) {
 /** Simplex key -> filtration value, vertices sorted. */
 function byKey(result) {
   const map = new Map();
-  for (const s of result.simplices) {
+  for (const s of materialize(result)) {
     map.set([...s.vertices].sort((a, b) => a - b).join(','), s.filtration);
   }
   return map;
 }
 
-/** Finite bars of one homology dimension, longest-lived first. */
+/** Finite bars of one homology dimension, longest-lived first (pairs: Float64Array). */
 function bars(persistence, dim) {
-  return persistence.pairs
+  return materialize(persistence)
     .filter((pair) => pair.dimension === dim && Number.isFinite(pair.death))
     .map((pair) => ({ birth: pair.birth, death: pair.death, life: pair.death - pair.birth }))
     .sort((lhs, rhs) => rhs.life - lhs.life);
@@ -85,7 +85,7 @@ test('computeBoxFiltration - every emitted simplex is a nerve simplex at its own
   const result = gudhi.computeBoxFiltration(points, 3, 0.2, 0.5, undefined, 3, true);
   assert.strictEqual(result.diagnostics.iterationCapHits, 0);
 
-  for (const simplex of result.simplices) {
+  for (const simplex of materialize(result)) {
     if (simplex.vertices.length < 2) continue;
     const step = Math.round(simplex.filtration / result.stepSize);
     const boxes = result.boxes[step];
@@ -155,7 +155,7 @@ test('computeBoxFiltration - filtration values and bar endpoints lie on the π g
   const step = 0.15;
   const result = gudhi.computeBoxFiltration(points, 2, step, 0.5, 6, 2);
 
-  for (const simplex of result.simplices) {
+  for (const simplex of materialize(result)) {
     assert.ok(
       onGrid(simplex.filtration, step),
       `simplex ${simplex.vertices} born off-grid at ${simplex.filtration} (π = ${step})`
@@ -165,8 +165,8 @@ test('computeBoxFiltration - filtration values and bar endpoints lie on the π g
 
   // The consequence users have to plan for: diagrams are grids, so a diagram
   // computed at one π cannot be compared bar-for-bar with one at another.
-  const persistence = gudhi.computePersistence(result.simplices, 2);
-  for (const pair of persistence.pairs) {
+  const persistence = gudhi.computePersistence(result, 2);
+  for (const pair of materialize(persistence)) {
     assert.ok(onGrid(pair.birth, step), `birth ${pair.birth} off-grid`);
     assert.ok(onGrid(pair.death, step), `death ${pair.death} off-grid`);
   }
@@ -178,12 +178,13 @@ test('computeBoxFiltration - two calls agree exactly, including the boxes', asyn
   const first = gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, 5, 2, true);
   const second = gudhi.computeBoxFiltration(points, 2, 0.1, 0.5, 5, 2, true);
 
-  assert.strictEqual(first.simplices.length, second.simplices.length);
-  for (let i = 0; i < first.simplices.length; i++) {
-    assert.deepStrictEqual(first.simplices[i].vertices, second.simplices[i].vertices);
+  assert.strictEqual(first.filtrations.length, second.filtrations.length);
+  assert.deepStrictEqual(first.offsets, second.offsets);
+  assert.deepStrictEqual(first.vertices, second.vertices);
+  for (let i = 0; i < first.filtrations.length; i++) {
     // Bit-identical, not close: the step logic is integer and the intersection
     // tests are exact interval comparisons with no epsilon anywhere.
-    assert.strictEqual(first.simplices[i].filtration, second.simplices[i].filtration);
+    assert.strictEqual(first.filtrations[i], second.filtrations[i]);
   }
   assert.deepStrictEqual(first.boxes, second.boxes);
   assert.deepStrictEqual(first.diagnostics, second.diagnostics);
@@ -220,7 +221,7 @@ test('computeBoxFiltration - α = 0 never grows, so the complex stays discrete',
   const result = gudhi.computeBoxFiltration(points, 2, 0.25, 0, undefined, 2, true);
 
   assert.strictEqual(result.numEdges, 0);
-  assert.strictEqual(result.simplices.length, 4);
+  assert.strictEqual(result.filtrations.length, 4);
   for (let step = 0; step <= result.numSteps; step++) {
     for (const box of result.boxes[step]) {
       assert.deepStrictEqual(box.lower, box.upper, 'an α = 0 box grew');
@@ -298,12 +299,12 @@ test('computeBoxFiltration - collinear, single-point and empty clouds are accept
   assert.strictEqual(collinear.diagnostics.iterationCapHits, 0);
 
   const single = gudhi.computeBoxFiltration([1, 2, 3], 3, 0.5, 0.5, undefined, 2);
-  assert.strictEqual(single.simplices.length, 1);
+  assert.strictEqual(single.filtrations.length, 1);
   assert.strictEqual(single.numSteps, 0);
   assert.strictEqual(single.numEdges, 0);
 
   const empty = gudhi.computeBoxFiltration([], 2, 0.5, 0.5, undefined, 2);
-  assert.strictEqual(empty.simplices.length, 0);
+  assert.strictEqual(empty.filtrations.length, 0);
 });
 
 test('computeBoxFiltration - the wrapper rejects bad arguments before the WASM call', async () => {
@@ -337,7 +338,7 @@ test('noisy_circle_2d - box filtration finds exactly one H1 loop', async () => {
   const { points } = await dataset('noisy_circle_2d');
   const step = 0.1;
   const result = gudhi.computeBoxFiltration(points, 2, step, 0.5, undefined, 2);
-  const h1 = bars(gudhi.computePersistence(result.simplices, 2), 1);
+  const h1 = bars(gudhi.computePersistence(result, 2), 1);
 
   // Measured (π = 0.1, α = 0.5): exactly one finite H1 bar, 0.5 [0.3, 0.8] —
   // born at step 3, dead at step 8, five steps long, and nothing else at all.
@@ -356,7 +357,7 @@ test('dogbone_2d - box filtration finds the two lobes and the neck corridor', as
   const { points } = await dataset('dogbone_2d');
   const step = 0.1;
   const result = gudhi.computeBoxFiltration(points, 2, step, 0.5, undefined, 2);
-  const h1 = bars(gudhi.computePersistence(result.simplices, 2), 1);
+  const h1 = bars(gudhi.computePersistence(result, 2), 1);
 
   // Measured (π = 0.1, α = 0.5): 0.2 [0.3, 0.5], 0.2 [0.3, 0.5], 0.1 [0.2, 0.3].
   // The same three features Rips, ellipsoid-Rips and wing all report — two
@@ -378,11 +379,11 @@ test('dogbone_2d - a coarser π loses the neck, a finer one keeps all three', as
   // corridor is born and dies inside one step and vanishes from the diagram,
   // while at π = 0.05 all three features are back and twice as long in steps.
   const coarse = gudhi.computeBoxFiltration(points, 2, 0.3, 0.5, undefined, 2);
-  const coarseH1 = bars(gudhi.computePersistence(coarse.simplices, 2), 1);
+  const coarseH1 = bars(gudhi.computePersistence(coarse, 2), 1);
   assert.strictEqual(coarseH1.length, 2, `π = 0.3 should show only the lobes: ${spectrum(coarseH1)}`);
 
   const fine = gudhi.computeBoxFiltration(points, 2, 0.05, 0.5, undefined, 2);
-  const fineH1 = bars(gudhi.computePersistence(fine.simplices, 2), 1);
+  const fineH1 = bars(gudhi.computePersistence(fine, 2), 1);
   assert.strictEqual(fineH1.length, 3, `π = 0.05 should show all three: ${spectrum(fineH1)}`);
   assert.deepStrictEqual(
     fineH1.map((bar) => Math.round(bar.life / 0.05)), [4, 4, 2],

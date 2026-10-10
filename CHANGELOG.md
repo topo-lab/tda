@@ -4,7 +4,1603 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: oracle inputs that depended on the Node version (2026-10-10)
+
+The landscape and size-sweep oracles (`test/landscape.test.mjs`,
+`test/sweep_sizes.test.mjs`) compare outputs bit for bit, and their random
+inputs took values from V8's `Math.log`, `Math.sin`, `Math.cos` and `**`. Those
+are not correctly rounded and changed between V8 versions: on the same
+arguments Node 20 differs from Node 22 and 24 in log, sin, cos, exp and pow,
+and Node 22 from Node 24 in pow. On Node 20, the CI's Node, 8 tests failed
+with the module unchanged. The generators now read those values from frozen
+files (`test/fixtures/landscape/exp_draws.json`,
+`test/fixtures/sweep_sizes/frozen.json`), written by each directory's
+`freeze.mjs` on Node 24, which recorded the oracles; the random streams are
+unchanged, so the recorded outputs still hold. Both files pass, 293 of 293,
+on Node 20, 22 and 24 (`test/fixtures/frozen_math/f64.mjs` explains the rule).
+
+### Fixed: `using` on complex handles in engines without Symbol.dispose (2026-10-06)
+
+A `ComplexHandle` carried its dispose method only under `Symbol.dispose`, and
+only when the engine defined it as this module loaded. Released Safari and
+Safari on iOS have no Symbol.dispose (MDN compatibility data, 2026-10), and
+code that esbuild (so Vite) or Babel compiles from `using` looks the method up
+under `Symbol.for("Symbol.dispose")` there: `using handle = ...` threw "Object
+not disposable" and the complex stayed in wasm memory until the finalizer ran,
+if it ran. A Symbol.dispose that an app polyfills after importing this package
+(as the TypeScript documentation's `Symbol.dispose ??= Symbol(...)` in an
+entry module does) was not honoured either. Handles now carry the method under
+`Symbol.for("Symbol.dispose")` always and under Symbol.dispose whenever one
+exists when the handle is created (`src/dispose_keys.ts`). Verified with
+esbuild 0.28's own output for a Safari 18 target (before: "Object not
+disposable", one live handle; after: freed); `test/dispose_symbol.test.mjs`
+runs TypeScript's emitted `using` code and esbuild's lookup against stand-ins
+for an engine without Symbol.dispose and with a late polyfill (4 of 5 cases
+fail before the fix).
+
+### Size sweeps against Python; persistence landscapes and the builders' small-input costs (2026-10-05, feat/sweep-and-landscape)
+
+**Size sweeps.** The Python comparison (`benchmarks/python_comparison`) timed
+every function at two sizes, S and L. `run_bench.py --plan sweep` runs every
+family at 6 to 9 roughly log-spaced sizes, from tiny inputs (10 points, 10
+pairs, 8x8 images, 4^3 volumes, 27 zigzag operations), where the fixed cost of
+a call dominates, to L or beyond (162 groups): the same generators, seed and
+protocol, the S and L inputs as points of each sweep, scale parameters on the
+power law through their S and L values, calls under 25 ms timed in batches on
+both sides, 5 rounds over 1 s and 3 over 3 s, a 10 s cap per call.
+`sweep_report.py` renders SWEEP.md: per function a table of size, ours, every
+counterpart and the ratios, the crossover where a ratio crosses 1, and every
+(function, size) not faster. The S/L report (RESULTS.md) is kept.
+
+**What the first sweep found (b880a127).** On b880a127
+(`results/sweep-b880a127.json`; its report is SWEEP.md as of d7252b96): 676
+like-for-like comparisons (function x counterpart x size), ours faster in 650
+and slower in 26, all on small inputs: every weighted alpha form at 10 points
+against GUDHI 'fast' and 'safe' (x0.17 to x0.59) and the handle and the complex
+at 30 (x0.71, x0.99); the Delaunay–Čech builders, with the Čech handle and
+Pipeline, at 10 and 20 points (x0.14 to x0.60) and the handles at 50 (x0.74,
+x0.78). The landscape's S/L loss (one call after a full garbage collection) did
+not show in batches (x1.28 to x2.45 over its sweep). Two calls refused at 2,000
+points of complete Rips (the cocycle representatives' 256 MiB working-column
+bound), where ripser.py takes 8 s; they still do.
+
+**Persistence landscapes.** `computePersistenceLandscape` was the one S/L loss
+of b880a127 (x0.86 against GUDHI at 200 pairs and 100 points;
+`benchmarks/landscape/RESULTS.md` has the profile). At 10 to 200 pairs most of
+a call was the boundary: one embind `push_back` per pair object and per grid
+point, the result read back one element at a time; from 1,000 pairs on, the C++
+loop, which at every grid point collected every pair's tent into a fresh vector
+and sorted it (O(g (n + m log m)); 39.9 ms of 41.7 ms at 10,000 pairs and 1,000
+points). The kernel is now `src/geom/landscape.hpp`, written from the
+definition (lambda_k(t) = the k-th largest of max(0, min(t - b, d - t))): the
+points sorted once (only when they are not ascending), each pair's tent laid on
+its run of points (two binary searches), the k largest tents per point kept in
+two arrays (k <= 2) or a descending buffer (k <= 16), and above that one sweep
+of the points with an active list and `std::nth_element`. The wrapper validates
+as before (same messages, same precedence, the same refusal of non-iterable
+points), keeps the pairs that carry a tent in one Float64Array (flat pairs read
+in place) and makes one call, `persistenceLandscapeFlat` (new module export,
+added to `REQUIRED_MODULE_EXPORTS`); the module's vector export
+`computePersistenceLandscape` runs the same kernel. The values are the old ones
+bit for bit: each is one tent `min(fl(t - b), fl(d - t))`, and the
+`(d - b) / 2` term the old loop also took into the minimum never decided one
+(rounding is monotone and halving exact). The kernel alone, 10,000 pairs x
+1,000 points, level 2: 46.4 -> 1.39 ms in wasm (26.9 -> 1.35 ms natively). The
+same algorithm as plain TypeScript was measured too and not shipped: with no
+boundary, its path without the checks was 13 to 21% faster than the whole call
+up to 200 pairs (about what the checks cost), 1.2x to 1.5x slower from 1,000
+pairs on, and slower on the first calls of a process, before V8 optimizes it
+(120 to 155 us against 100 to 135 us at 200 pairs; the S/L protocol times those
+calls). Tests: `test/landscape.test.mjs` against a recording of b880a127 (167
+calls in both diagram forms, levels 1 to 2^31 - 1, ties, unsorted and repeated
+points, overflow, subnormal gaps, signed zeros; 47 refusals; 40 calls of the
+vector export), `test/native/test_landscape.cpp` against the point-by-point
+definition (ASan/UBSan). `test/wrapper_error_paths.test.mjs`: the landscape
+allocates no embind vector any more, so with a failing module its error is the
+backend's.
+
+**Weighted alpha and Delaunay–Čech on small inputs.** The sweep found the
+weighted alpha builders slower than GUDHI on small inputs, crossing over at 15
+to 61 points (about 30 for the complex against GUDHI 'fast', 61 for the
+handle), and the Delaunay–Čech builders (with the Čech handle and Pipeline,
+which hold the same complex for points in dimension 1 to 3) at 41 to 84 points.
+Profiled in wasm with function names:
+
+- The filtration order's radix sort (`alpha_complex.hpp`) ran 16-bit passes at
+  every call, zeroing and prefix-summing a 65,536-entry table per pass: about
+  0.1 ms per call whatever the size, most of a 10-point call. Now insertion
+  sort up to 64 keys, a sort of (key, position) up to 384, 8-bit passes below
+  2^16 keys and 16-bit passes above, on the digits that vary; every branch is
+  the stable sort by key, so the permutation is the same
+  (`test/native/test_radix_order.cpp`, run on the old sort first).
+- The Čech ball and the power sphere of a simplex (`spheres_nd.hpp`,
+  `spheres.hpp`): the small linear solve specialized by size, with the pivot
+  rows swapped in place of a permutation array (moving values, never changing
+  one), the circumsphere by its number of points, Welzl's recursion unrolled up
+  to 4 points, the alpha sweep's power spheres on a stack array instead of a
+  vector per call: the same operations in the same order (`test_cech.cpp`
+  compares the small and generic balls bit for bit;
+  `test/native/test_power_sphere_fast.cpp` holds the former `power_sphere` and
+  compares 60,000 cases). The vertices of a ball's simplex are put in
+  coordinate order by insertion sort for up to 8 (a total order, so the same
+  order).
+- Geogram, two patches in the random-number helpers
+  (`third_party/geogram_delaunay/README.md`): the BRIO shuffle of the alpha
+  path seeds one engine per thread once instead of a `std::random_device` (a
+  call out to JS crypto under Emscripten) and a fresh `mt19937` per call;
+  `random_reset()` copies a pristine engine state instead of seeding one.
+  Neither changes what a triangulation is.
+- Handles: a handle of the weighted alpha, Delaunay–Čech or Čech complex puts
+  its simplices in filtration order on first use (`simplices()` or
+  `persistence()`), as a simplex tree sorts its filtration only when asked;
+  `numSimplices` and the order's refusals (a NaN value, more than 2^32 - 1
+  simplices) come at build time with the same messages
+  (`filtration_order_size`).
+
+The same simplices, value bits and orders: `test/sweep_sizes.test.mjs` against
+a recording of b880a127 (19 alpha and 15 Delaunay–Čech inputs, every form,
+orders included), and the alpha, Delaunay–Čech, no-GUDHI and flat-API oracles.
+The module grew from 1,577,501 to 1,596,231 bytes (gzip -9: 563,065 to
+569,077): the landscape kernel and the size-specialized ball and power-sphere
+code.
+
+**After.** `results/sweep.json` (SWEEP.md, with the ratios of b880a127 beside
+them): ours faster in all 676 comparisons, none within 10%. The smallest
+ratios: the Čech and Delaunay–Čech handles at 10 points against GUDHI's simplex
+tree (x1.14, x1.16), the Rips handle at 2,000 points (x1.26), the alpha handle
+at 10 points, `computeBettiNumbers` at 10 and 3D cubical persistence against
+tcripser at 4^3 (x1.29); median x5.4 (was x5.1). In the S/L runs
+(`results/sweep-and-landscape.json`, RESULTS.md, with a column for run
+`no-gudhi`): faster in 172 of 172 like-for-like comparisons (was 171), none
+within 10%; `computePersistenceLandscape` x2.11 at S (was x0.86) and x41.9 at L
+(was x1.84), the Čech and Delaunay–Čech handles x1.45 to x1.56 (were x1.27 to
+x1.41); the smallest ratio is the Rips handle at S (x1.18, code unchanged). The
+exact Wasserstein distance still refuses the 5,000-pair diagrams (2^24 arcs).
+
+### No GUDHI in the module (2026-10-05, feat/no-gudhi)
+
+GUDHI, and the Boost headers it brings, are out of everything compiled into the
+npm package. GUDHI stays where it is useful: Python gudhi 3.12 and the GUDHI
+3.11 C++ headers as development-time oracles in tests, fixture generators and
+benchmarks, none of them shipped. The main class keeps its name,
+`GudhiPersistentCohomology`.
+
+**What GUDHI served, and what replaced it.** The inventory of
+integrate/engine-2026-10 (33d94e62), every GUDHI or Boost use it compiled:
+
+| GUDHI / Boost piece | served | now |
+|---|---|---|
+| `Simplex_tree` | the k-fold, Rips-type ellipsoid, ellipsoidal Čech, wing, box, full Čech and witness complexes (built, ordered, fed to the reducer through `simplex_tree_view.hpp`, held by handles); the closure of the raw exports' simplex lists (`insert_simplex_and_subfaces`) | ellipsoid-Rips, wing and box: the Rust core's flag builder from their edges (`rust/tda-core/src/complex/flag.rs`); k-fold, ellipsoidal Čech, full Čech, witness: the Rust core's explicit-complex path, keeping a builder's own facet/coface inversions (`Monotonicity::Keep`) and lowering them for persistence (`Complex::lowered`); a handle holds a Rust complex or the alpha / Delaunay–Čech arrays; the raw exports close their list themselves (`closeSimplexList`), as `insert_simplex_and_subfaces` did |
+| `Persistent_cohomology` | `getPersistentPairs`, `computePersistentBettiNumbers(+Number)`; cubical grids neither 2D nor 3D | the reducer of `src/geom/twist_persistence.hpp`, which now reports the cells of each pair and takes any cell complex; cubical grids of 1 or 4 to 16 axes run it on the Rust core's cells with the cubical boundary (`CubicalCellsView`) |
+| `Bitmap_cubical_complex` | the same N-D cubical grids | the Rust core's cells (`cubical_cells`, already behind `computeCubicalComplex*`) |
+| `Zigzag_persistence`, `Filtered_zigzag_persistence_with_storage` (and a `BOOST_VERSION` override) | `computeZigzagPersistence`, `computeFilteredZigzagPersistence` | the FastZigzag conversion (`src/geom/zigzag_fast.hpp`, the former opt-in `*Fast` path), now reduced by persistent cohomology; the `*Fast` twins are folded in |
+| Boost (through GUDHI's headers) | everything above | nothing |
+| transcriptions in `src/geom` and `rust/` | the weak witness enumeration (`Witness_complex.h`, `all_faces_in.h`, `Active_witness*.h`), farthest-point sampling (`choose_n_farthest_points.h`), the dimension-0 union-find and its pair order (`Persistent_cohomology.h`), the enclosing-ball value rule (`MEB_filtration.h`), the cubical lower-star propagation for the sign of a zero (`Bitmap_cubical_complex_base.h`) | written from their definitions: de Silva–Carlsson 2004 with Boissonnat–Guibas–Oudot 2009, Gonzalez 1985, Edelsbrunner–Harer (the elder rule), the definition of the smallest enclosing ball with Welzl's lemma (same arithmetic, the same values), and the IEEE total-order minimum |
+| build and CI | `GUDHI_INCLUDE_DIR` / `BOOST_INCLUDE_DIR` / `EIGEN_INCLUDE_DIR` detection, header staging and `-I`, `apt install libboost-dev`, the GUDHI 3.11.0 tarball, `gudhi_version` in `build_info.json`, GUDHI's licence text | gone; `scripts/build_ph.sh` lists every header the preprocessor reaches (`em++ -M`: 1,009 paths, all in Emscripten's sysroot, Clang's builtins, `src/geom` and Geogram) and stops on any under `gudhi/` or `boost/`; `test/package_smoke.test.mjs` checks the packed `.wasm` and sources |
+
+Conventions kept for compatibility are not code and stay: the bitmap numbering
+of cubical cells, the simplex-tree order of weighted alpha and Delaunay–Čech,
+the coefficient-field limit 46337 and the messages of `Field_Zp`, and Rips
+distances in GUDHI's operand order.
+
+**What the package contains.** `dist/` (`persistent_cohomology.wasm` and its
+loader, the compiled wrapper, types and Mapper, `build_info.json`, the separate
+ladder engine `dist/ladder/`), `src/` (the TypeScript sources,
+`src/persistent_cohomology.cpp` and `src/geom/`, which include only the C++
+standard library, emscripten's `bind.h` / `val.h`, each other and Geogram),
+README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_LICENSES.md,
+`docs/NUMERICAL_CONTRACTS.md` and Geogram's LICENSE. The wasm module is compiled
+from `src/` (MIT), `third_party/geogram_delaunay` (BSD-3) and the Rust core
+(`rust/`, MIT, no runtime crates). The one repository file derived from GUDHI
+code, the frozen witness reference `test/native/witness_reference.hpp`, is
+test-only and carries GUDHI's MIT notice itself.
+
+**Migration.**
+
+| before | now |
+|---|---|
+| `computeZigzagPersistenceFast(ops)`, `computeFilteredZigzagPersistenceFast(ops)` | `computeZigzagPersistence(ops)`, `computeFilteredZigzagPersistence(ops)`: the same barcodes (60 public methods, was 62) |
+| raw `computeZigzagPersistenceFastFromFlat`, `computeFilteredZigzagPersistenceFastFromFlat` | removed |
+| raw `computeZigzagPersistenceFromFlat(VectorDouble)`, `computeFilteredZigzagPersistenceFromFlat(VectorDouble)` → embind vector of bars | take the records as an array or `Float64Array`, return one `Float64Array` `[dimension, birth, death] * m` |
+| zigzag input that is not a zigzag of cell complexes gave a diagram rather than an error (a boundary id never inserted was skipped, and a removed cell's id kept its mapping, so a coface could name a face no longer present) | refused with a message naming the operation: a face not in the complex, a cell inserted twice or removed while absent, a cell removed while a coface is present, a vertex with faces, an edge without two faces, a face listed twice or of the wrong dimension, a negative dimension |
+| filtered zigzag values assumed monotone, not checked | values that are not monotone (some steps up, some down) or NaN are refused; non-increasing values still give swapped endpoints |
+| zigzag bars in GUDHI's order | the same bars in the engine's order (compare them as sets) |
+| `computeKFoldCoverComplex`, `computeEllipsoidRipsComplex`, `computeEllipsoidCechComplex`, `computeWingComplex`, `computeBoxFiltration`, `computeCechComplex`, `computeEuclideanWitnessComplex` (and, where they have them, their Pipelines' `complex` and Handles' `simplices()`) in the simplex-tree order | the same simplices and value bits in the documented order (value with -0 = +0, dimension, colex of the decreasing vertex lists), as the Rips builders and `computePersistence` |
+| pairs of dimension 0 in the order of GUDHI's union-find (essential classes in an `unordered_map`'s order) | every dimension in the documented order: finite pairs by death simplex, then essential classes by birth simplex; the multiset of pairs is unchanged |
+| `getPersistentPairs`: GUDHI's pairing | the pairing of the documented index filtration (the elder rule in dimension 0): the same diagram; on tied values the pair can name another, equally valued simplex (12 of the 144 listings of `test/fixtures/python_pairs.json`, cases 12 and 13 in every field) |
+| `getPersistentPairs`, `computePersistentBettiNumbers(+Number)` | the same values; a NaN value and a simplex of more than 24 vertices are refused (the closure lists every face) |
+| `computeCubicalPersistence` on 1D or 4D+ grids: GUDHI's bitmap, any number of axes | the same diagrams in the documented order; more than 16 axes refused (3^17 cells at the least) |
+| a cubical cell whose smallest top cells carry both -0 and +0: the sign GUDHI's propagation left (the first such coface it visited) | -0 (the minimum in the IEEE total order, as the 2D/3D engines order pixels); `computeCubicalComplex*` and N-D persistence, on grids holding both signs of zero only |
+| witness landmarks: on an exact tie, GUDHI's slot order | the smallest index (the greedy permutation); the same landmarks without exact ties; on grids and repeated points the complex can differ (8 of 42 recorded cases, 6 of them the same points in another order) |
+| refusal of an explicit complex that is not closed: "... (list every face; GUDHI's insert_simplex_and_subfaces added missing faces, this does not)" | "... (list every face: missing faces are not added)" |
+| initialization failure: "Failed to initialize GUDHI Comprehensive module: ..." | "Failed to initialize the tda-wasm module: ..." |
+| the Emscripten factory `createGudhiPersistentCohomologyModule` (`dist/persistent_cohomology.mjs`) | `createTdaWasmModule` |
+| `dist/build_info.json` `gudhi_version` | no such field; `sources` names what the module is built from |
+| build: GUDHI headers required, Boost and Eigen detected | none needed; `GUDHI_INCLUDE_DIR`, `BOOST_INCLUDE_DIR`, `EIGEN_INCLUDE_DIR` are ignored |
+| `src/geom/simplex_tree_view.hpp` (shipped in `src/`) | removed |
+
+**Checked.** Before anything changed, `test/fixtures/no_gudhi/oracle.json` was
+recorded from the integration build (wasm sha256 d377975a44ce) through the
+public API: 48 builder cases (complex sets with value bits, extras, two-call /
+Pipeline / Handle diagrams per field 2, 3, 5, 11, 46337, handle life cycles,
+refusals), 9 explicit complexes, 35 simplex lists for the raw exports, 17
+cubical grids of 1 to 6 axes, 9 zigzags and their refusals.
+`test/no_gudhi.test.mjs` (129 tests, 2,160 checks) compares this build with it;
+every difference above is checked against an independent reference rather than
+waved through: the recording read with -0 as +0 where an input holds both signs
+(5 diagrams), the definition's witness complex by brute force and the plain
+column reduction's diagrams where the landmarks part (`witness_grid_ties`), the
+plain column reduction for every raw pairing (150 of 150 are the recorded
+GUDHI pairing there). The suites that pinned GUDHI's orders compare what is
+meant to stay: `engine_routing` (re-sorted complexes, multisets),
+`alpha_oracle` (multiset digests added from the integration build),
+`flat_api` (every cubical value bit against the definition, the two
+signed-zero grids against the recording with -0 read as +0), `witness_voc`
+(40 cases against a brute force of the definition; the 8 tie cases against the
+definition on both landmark rules), `exact_simplex_pairs`,
+`delaunay_cech`, `rips_representatives`, `ladder`. Natively, the GUDHI-oracle
+tests (`test_tree_persistence.cpp`, `test_alpha_persistence.cpp`,
+`test_cubical_axes.cpp`) still run where GUDHI is installed, and
+`test_sampling.cpp`, `test_witness*.cpp` and `test_zigzag_fast.cpp` check the
+rewrites.
+
+No GUDHI or Boost header is reachable from the wasm build: the build runs with
+no include directory but the sources', lists every header the two translation
+units reach (`em++ -M`: 1,009 paths, 969 in Emscripten's sysroot, 21 Clang
+builtins, the 17 of `src/geom` and Geogram's, spelled two ways) and stops on a
+`gudhi/` or `boost/` one (a probe including `<boost/version.hpp>` fails to
+compile without `-I`, and is caught with it). The new binary holds no `gudhi`
+or `boost` string in any case (the integration build held 72 `gudhi_wasm`
+names, 12 `Gudhi` symbols, 27 Boost names and 4 `gudhi/include` paths). The
+module is 1,577,501 bytes (1,699,409 before; gzip -9 563,065
+against 609,918).
+
+**Zigzag.** The 19 filtrations of `benchmarks/benchmark_zigzag.mjs` (up to
+589,528 operations), timed through the public methods on the build before and
+after (`benchmarks/no_gudhi/`, `docs/ZIGZAG_BACKEND.md` §6): faster than
+GUDHI's engine on every case, 3.5x to 16.6x (filtered) and 5.4x to 16.6x
+(index), 7.2 s to 0.79 s on the largest; faster than the removed `*Fast` path
+on every case (1.2x to 86x), including the sliding windows where it was up to
+5.8x slower than GUDHI. The same 76 barcodes. The cohomology reduction is what
+removed that regression (the experiment §5.7 of that document had named).
+
+**Čech and Delaunay–Čech handles.** The two losses of the integrated run,
+`buildCechComplexHandle` and `buildDelaunayCechComplexHandle` at 200 points
+against GUDHI's `DelaunayCechComplex(...).create_simplex_tree` (x0.78, x0.81),
+never involved GUDHI's tree: most of their time was the enclosing-ball code,
+whose every Welzl step allocated vectors. `src/geom/spheres_nd.hpp` now runs the
+same algorithm on the stack for dimensions 1 to 3 (`min_enclosing_ball_small`,
+operation for operation, so every value is the same bit for bit; compared on
+34,406 point sets and supports in `test/native/test_cech.cpp`, the rare
+branches included). The handle at 200 points takes 1.49 ms instead of 2.33; the
+module grows by 14,089 bytes (1,577,501 bytes).
+
+**Against Python.** `benchmarks/python_comparison` was re-run on this build: run
+`no-gudhi`, in `results/no-gudhi.json`; `RESULTS.md` has a column for the
+previous run, `integrated`. Same input files, same protocol.
+
+- 172 like-for-like comparisons (176 before: the four `*Fast` zigzag rows are
+  gone with the methods): ours is faster in 171, slower in 1, within 10% in 0.
+  `integrated` had 170 faster, 2 slower, 4 within 10%.
+- The two losses of `integrated` are wins: `buildCechComplexHandle` x1.28 and
+  `buildDelaunayCechComplexHandle` x1.27 at 200 points (x0.78, x0.81 before),
+  x1.40 and x1.41 at 2,000.
+- The one loss is `computePersistenceLandscape` at 200 pairs against GUDHI's
+  `Landscape`: x0.86 (0.336 against 0.288 ms). The landscape code did not
+  change; re-run back to back, the build before takes 0.36 to 0.51 ms there
+  and this one 0.38 to 0.40, against GUDHI's 0.27 to 0.28 (`integrated` showed
+  x1.22 because GUDHI's side ran under load then).
+- Our own medians against `integrated`: 139 implementations x sizes compared,
+  none more than 10% slower except the Rips-persistence group at 2,000 points
+  (141 to 162 ms, 13%). That group ran during a load spike (load 6.6 to 13.6)
+  that slowed the Python side by 33%; re-run twice on each build back to back,
+  137.5 / 137.7 ms before and 136.8 / 137.4 ms after. The Rust core's Rips code
+  did not change.
+- Zigzag against Dionysus 2: x243 and x439 (index), x264 and x444 (filtered);
+  before, x27 and x52 (index), x27 and x54 (filtered).
+- Failed by design, as before: the exact Wasserstein distance at 5,000 pairs a
+  side (more than 2^24 arcs). All 23 disagreements fall under the three
+  entries investigated before.
+
+**Without a Python case.** The functions this harness cannot time, before
+against after in one Node process, runs alternating (`benchmarks/no_gudhi/`,
+`RESULTS.md`): the ellipsoid (Rips-type and Čech), wing and box complexes,
+Pipelines and Handles, cubical grids of 1, 4 and 5 axes, the 4D Čech complex,
+`getPersistentPairs` and `computePersistentBettiNumbers`. 37 cases; the outputs
+are equal (complex sets with value bits, diagram multisets with value bits,
+handle sizes); none is slower by more than 10%. The complexes are 1.07x to
+1.77x faster, the pipelines 1.14x to 2.01x (the reducer on the Rust complex
+instead of the tree), N-D cubical persistence 2.0x to 5.3x, the raw exports
+1.2x to 1.6x. The handles time the build alone: the box handles are 1.17x and
+1.52x faster (the flag builder), the others build the same complex in about the
+same time, 0.96x to 1.09x; the three closest, re-run four more times, gave
+0.97x to 1.05x.
+
+**Gates on the final state, all passing:**
+
+- `test/native/run.sh`: 292 tests in 22 binaries, the three GUDHI-oracle
+  binaries included (run here, where GUDHI 3.11.0's headers are installed).
+- `npm ci` (`CYPRESS_INSTALL_BINARY=0`), `npm run build` (the header check
+  included), `build:ts`, `typecheck`, `npm test`: 1,562 tests in 62 suites.
+- `docs:api:check`: 60 methods.
+- `rust/`: fmt, clippy `-D warnings`, 82 tests. `npm run test:ladder:rust`: 57
+  tests.
+- The module: 1,577,501 bytes, sha256 3e15272b4a5d (the build every
+  measurement above used).
+
+### Integration: the 2026-10 engine branches on one typed-array API (2026-10-05)
+
+`integrate/engine-2026-10` is `feat/flat-api` (c26ae146) with `feat/delaunay-cech`
+(7862e2ac), `feat/witness-voc` (4d0b1438), `feat/rust-representatives` (9031250e,
+then 007b8ef4), `bench/python-comparison` (db3889f9) and `bench/ladder-commutazzio`
+(5413b13d) merged into it, one merge commit each. The sections below this one
+describe each branch as it was written before the merge. Where their migration
+notes disagree with the table in this section, this section is right: the shapes
+they give for the Čech, witness, volume-optimal-cycle and representative methods
+were intermediate.
+
+**One API.** The methods the flat API left to other branches follow its
+conventions now. Typed arrays are the result, each X and its `XFlat` twin are one
+method, and `materialize()` builds objects on request.
+
+- `computeCechComplex`, `computeDelaunayCechComplex` and `computeEllipsoidCechComplex`
+  return `{ vertices, offsets, filtrations }`. Their `*Flat` twins are merged into
+  them: 62 public methods.
+- `computeEuclideanWitnessComplex` returns the typed arrays themselves. Before, it
+  returned them in `.flat`, with a lazy `.simplices`.
+- `computeVolumeOptimalCycle` and `computeVolumeOptimalCyclesMergeTree` take a
+  complex as typed arrays, the same way `computePersistence` does. A `Simplex[]`
+  goes through `flatten()`. They return `VolumeOptimalCycles`: births, deaths,
+  found, and CSR volume, boundary and cycle-vertex arrays. `materialize()` gives
+  the `VolumeOptimalCycleResult[]`.
+- `computeRipsPersistenceWithRepresentatives(+FromDistanceMatrix)` return
+  `RipsRepresentatives`: kind, pairs (Float64Array), pairIndex, simplexOffsets,
+  vertexOffsets, vertices and coefficients. `vertices` is an Int32Array of the same
+  point indices; it was a Uint32Array, and every other vertex array of the API is
+  an Int32Array. `materialize(result)` gives the representatives,
+  `materialize(result.pairs)` the pairs.
+- Nothing returns the object types any more, so these are removed:
+  `AlphaComplexResult`, `PersistenceResult`, `FlatRipsRepresentatives`,
+  `RipsRepresentativesResult` (now `RipsRepresentatives`), `VolumeOptimalCycleInput`,
+  and the flat API's deprecated aliases `LazyComplexResult` and
+  `PipelineFlatResult`. The raw exports `computeCechComplex`,
+  `computeDelaunayCechComplex` and `computeEllipsoidCechComplex` (embind vectors)
+  are removed too. `computeWeightedAlphaComplex3D` stays for the bundled demos.
+
+**Nothing regressed.**
+
+- Every oracle passes on the merged build:
+  - `test/engine_routing.test.mjs`: 119 tests, 1,893 checks.
+  - `test/alpha_oracle.test.mjs`: 48 tests, 755 digests.
+  - `test/flat_api.test.mjs`: 142 tests, 5.99 million simplices, 249 diagrams.
+  - `test/delaunay_cech.test.mjs`: 29 tests, 3,408 checks.
+  - `test/witness_voc.test.mjs`: 61 tests, 592 checks.
+  - `test/rips_representatives.test.mjs`: 97 tests; 2,816 cycles and 2,915
+    cocycles checked against the input.
+  - `test/ladder.test.mjs`: 11 tests.
+  - The native `src/geom` suite against its CGAL-recorded fixtures: 288 tests in
+    22 binaries.
+- The API step changed shapes only. `benchmarks/integration/compare_api_step.mjs`
+  runs the build before it (0e5d872c) and the build after it on 341 inputs.
+  1,489 arrays (2.87 million values) are equal bit for bit, every object of the old
+  result is deep-equal to `materialize()` of the new one, and 27 refusals have the
+  same message.
+- Where an oracle test asserted an old shape, its calls were moved and its expected
+  values were not touched. Two semantic conflicts needed more than a call change:
+  - The flat API's oracle pins the old Čech value bits, which feat/delaunay-cech
+    changed on purpose (one radius per shared ball). The Čech cases are checked
+    the way feat/delaunay-cech checks the same recording: counts and H0 as
+    recorded, and the Pipeline / Handle against the full complex's diagram below
+    `maxSimplexDimension`.
+  - `test/python_oracles.test.mjs` had swapped `computePersistence` of the Čech
+    complex for `computeCechPipeline`. Since feat/delaunay-cech, the Pipeline
+    computes on the Delaunay–Čech complex, so the test now closes the full complex
+    the way `insert_simplex_and_subfaces` did instead.
+- Gates on the final state, all passing:
+  - `test/native/run.sh`: 288 tests in 22 binaries.
+  - `npm ci`, `npm run build`, `build:ts`, `typecheck`, and `npm test` (1,431
+    tests).
+  - `docs:api:check`: 62 methods.
+  - `rust/`: fmt, clippy -D warnings, 76 tests.
+  - `npm run test:ladder:rust`: 57 tests.
+- The module is 1,699,409 bytes (1,700,987 before the API step).
+
+**Against Python.** `benchmarks/python_comparison` was re-run on this build: run
+`integrated`, in `results/integrated.json`. Its `RESULTS.md` has a column for the
+previous run, `engine-routing` (3580c3c8). The input files are the same byte for
+byte, and the protocol is unchanged.
+
+- 176 like-for-like comparisons: ours is faster in 170, slower in 2 and within
+  10% in 4. `engine-routing` made 148: 115 faster, 27 slower, 6 within 10%.
+- Of the 27 earlier losses, 26 are wins now. The other is `computeCechPipeline`
+  at 200 points, within 10% now (x1.07; it was x0.03).
+- The two losses are `buildCechComplexHandle` and
+  `buildDelaunayCechComplexHandle` against GUDHI's
+  `DelaunayCechComplex(...).create_simplex_tree(...)` at 200 points: x0.78 and
+  x0.81 (2.65 and 2.58 ms against 2.08 ms). Both hold the Delaunay–Čech complex,
+  so both count as like-for-like now. Before, `buildCechComplexHandle` held the
+  full Čech complex and was timed for reference only.
+- Within 10%: the same two handles at 2,000 points (x0.99 and x1.00), and
+  `computeCechPipeline` and `computeDelaunayCechPipeline` at 200 points (x1.07
+  and x1.10).
+- Timed but not counted: `computeCechComplex` (the full Čech complex) against
+  GUDHI's Delaunay–Čech complex, x0.02 to x0.09. These are different complexes:
+  53,606 against 3,239 simplices at 200 points.
+- One call fails by design: the exact Wasserstein distance at 5,000 pairs a
+  side needs more than 2^24 arcs.
+- All 23 disagreements fall under the three entries investigated before: alpha
+  values of near-degenerate hull simplices, GUDHI 'safe' at 100,000 points, and
+  the k-fold vertex radii.
+
+**Migration from `main` (0.2.0, 5bb0cd0c).** Every method that was removed or
+renamed, and every result shape that changed. The objects are what `materialize()`
+returns.
+
+| `main` | now |
+|---|---|
+| `computeRipsComplex(points, d, r, k)`, `computeRipsComplexFromDistanceMatrix(D, n, r, k)`, `computeWeightedAlphaComplex(points)`, `computeCechComplex(points, d, r, k)`, `computeEllipsoidRipsComplex(...)`, `computeEllipsoidCechComplex(...)`, `computeWingComplex(...)`, `computeEuclideanWitnessComplex(...)` returning `{ simplices, vertices, dimension, dimensionCounts }` (`AlphaComplexResult`) | the same call returns `{ vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array }` (`ComplexResult`; simplex i is `vertices[offsets[i] .. offsets[i + 1])`, ids decreasing). `materialize(complex)` gives the `Simplex[]`, `flatComplexStats(complex)` gives `{ vertices, dimension, dimensionCounts }`. The point arguments take a plain array or a Float64Array (Rips, Čech, Delaunay–Čech, witness, k-fold); `computeWeightedAlphaComplex` takes `Point3D[]` or a Float64Array `[x, y, z, weight] * n` |
+| `computeKFoldCoverComplex(...)`, `computeBoxFiltration(...)` (`KFoldCoverResult`, `BoxFiltrationResult` with `simplices`) | the typed arrays plus the same extras as plain fields (k-fold `mosaicVertices`, `diagnostics`; box `numSteps`, `stepSize`, `alpha`, `maxBirthStep`, `numEdges`, `diagnostics`, opt-in `boxes`) |
+| `computeRipsComplexManual`, `computeRipsComplexFromDistanceMatrixManual` | `computeRipsComplex`, `computeRipsComplexFromDistanceMatrix` (the same complex on a symmetric matrix; the Manual pair read the upper triangle) |
+| `computeRipsComplexPersistence(points, d, r, k, p)` → `{ complex, persistence }` | `computeRipsPipeline(points, d, r, k, p, { withSimplices: true })` → `{ pairs, complex, extras }`, or `computeRipsPersistence(points, d, k - 1, r, p)` for the diagram alone (without the never-dying H_k classes of the truncated complex) |
+| `computeAlphaComplexPersistence(points, p)` | `computeWeightedAlphaPipeline(points, undefined, p, { withSimplices: true })` |
+| `computeRipsPersistenceRipser(points, d, maxDim, threshold?, modulus?)`, `computeRipsPersistenceRipserFromDistanceMatrix(...)` (vendored Ripser, float32) | `computeRipsPersistence(...)`, `computeRipsPersistenceFromDistanceMatrix(...)`: the Rust core, doubles, a Float64Array |
+| `computeRipsPersistenceRipserWithRepresentatives(points, d, maxDim, threshold, modulus, representativeDims)` and `...FromDistanceMatrix` → `{ pairs, representatives: RipserRepresentativeCycle[] }` | `computeRipsPersistenceWithRepresentatives(points, d, maxDim, threshold, modulus, { kind: 'cycles', dimensions: representativeDims })` and `...FromDistanceMatrix` (1 point / a 1 x 1 matrix accepted; modulus up to 46337) → `RipsRepresentatives`. `materialize(result)` gives `RipsRepresentative[]` (the old fields plus `pairIndex`; representatives in pair order, simplices in filtration order, an H0 cycle is the death edge's two ends) and `materialize(result.pairs)` the pairs. `{ kind: 'cocycles' }` returns cocycles, essential pairs included |
+| `computePersistence(simplices: Simplex[], p)` → `{ pairs, dimension, pairsByDimension, essentialCount }` (`PersistenceResult`) | `computePersistence(complex, p)` → Float64Array `[dimension, birth, death] * m`. The complex is a builder's result as it comes, or `flatten(simplices)`. It must be closed (every face listed) and monotone (no face above a coface); otherwise it is refused, where `insert_simplex_and_subfaces` used to fill and lower it silently. For a full Čech complex with one-ulp inversions, use `computeCechPipeline`. Pair order: per dimension, finite pairs by death simplex, then the essential ones |
+| `computeBettiNumbers(simplices, t, p)` → `{ filtration, betti }` (`BettiNumbers`) | `computeBettiNumbers(complex, t, p)` → Uint32Array |
+| `computeBettiCurve(simplices, grid, p)` → `number[][]`, one vector per grid value | `computeBettiCurve(complex, grid, p)` → `Uint32Array[]`, one curve per dimension (`[d][i]`) |
+| `computeCubicalPersistence(dims, data, p)`, `computeCubicalPersistence2D(img, w, h, p)`, `computeCubicalPersistenceFromVertices2D(...)` → `PersistenceResult` | → Float64Array. `computeCubicalPersistence2D` has no field argument (its diagram does not depend on the field); 2D and 3D grids run the Rust core |
+| `computeCubicalComplex(dims, data)`, `...2D`, `...3D` → `{ simplices, dimensions, totalCells, ... }` (`CubicalComplexResult`) | → `{ shape, cells: Uint32Array, dimensions: Uint8Array, filtrations: Float64Array }` (`CubicalCells`). `shape` is the old `dimensions` (the grid extents); `dimensions[i]` is now cell i's dimension; `cells[i]` is the old `simplices[i].vertices[0]` |
+| `computeBottleneckDistance(a, b, epsilon?)`, `...ForDimension(a, b, d, epsilon?)` | `computeBottleneckDistance(a, b)`, `...ForDimension(a, b, d)`: exact (Rust core), no `epsilon` |
+| `computeWassersteinDistance(a, b, q)`, `...ForDimension` (Hera, 1%) | the same calls, exact (network simplex). They refuse more than 2^24 arcs (4,095 points a side); `*Greedy` is unchanged |
+| distances, `computePersistenceLandscape`, `computePersistenceImage` take `PersistencePair[]` | they also take a Float64Array of pairs |
+| `computeVolumeOptimalCycle(simplices: Simplex[], n, b, d)` → `VolumeOptimalCycleResult` | `computeVolumeOptimalCycle(complex, n, b, d)` → `VolumeOptimalCycles` (one result); `materialize(result)[0]` is the old object. The complex is a builder's result as it comes (`computeWeightedAlphaComplex(points)`) or `flatten(simplices)` |
+| `computeVolumeOptimalCyclesMergeTree(simplices, n)` → `VolumeOptimalCycleResult[]` | `computeVolumeOptimalCyclesMergeTree(complex, n)` → `VolumeOptimalCycles`; `materialize(result)` is the old array |
+| types `AlphaComplexResult`, `PersistenceResult`, `BettiNumbers`, `CubicalComplexResult`, `RipserRepresentativeCycle`, `RipserRepresentativesResult` | `ComplexResult` / `FlatSimplices` (+ `flatComplexStats`), a Float64Array of pairs (`PersistencePair[]` from `materialize`), `Uint32Array`, `CubicalCells`, `RipsRepresentative`, `RipsRepresentatives` |
+| raw module exports `computeRipsComplex`, `computeRipsComplexFromDistanceMatrix`, the two `...Manual`, `computeKFoldCoverComplex`, `computeEllipsoidRipsComplex`, `computeEllipsoidCechComplex`, `computeWingComplex`, `computeBoxFiltration`, `computeCechComplex`, `computeEuclideanWitnessComplex`, `computeCubicalComplex(2D/3D)`, `computeCubicalPersistence(2D, FromVertices2D)`, `computePersistence`, `computeBettiNumbers`, `computeBettiCurve`, `computeBottleneckDistance(ForDimension)`, `computeWassersteinDistance(ForDimension)`, `computeVolumeOptimalCycle(s)`, the four `computeRipsPersistenceRipser*`, and the embind classes `VolumeOptimalCycleResult`, `KFoldCoverData`, `BoxFiltrationData` | `ripsComplexFlat`, `ripsComplexFromMatrixFlat`, `kFoldCoverComplexFlat`, `ellipsoidRipsComplexFlat`, `ellipsoidCechComplexFlat`, `wingComplexFlat`, `boxFiltrationFlat`, `cechComplexFlat`, `delaunayCechComplexFlat`, `euclideanWitnessComplexFlat`, `cubicalComplexFlat`, `cubicalPersistenceFlat`, `cubicalVertexPersistenceFlat`, `persistenceFlat`, `bettiNumbersFlat`, `bettiCurveFlat`, `bottleneckDistanceFlat`, `wassersteinDistanceFlat`, `volumeOptimalCycleFlat`, `volumeOptimalCyclesFlat`, `ripsPersistenceFlat`, `ripsPersistenceFromDistanceMatrixFlat`, `ripsRepresentativesFlat`, `ripsRepresentativesFromDistanceMatrixFlat`, and the `*Pipeline` / `*Handle` exports (typed arrays in and out). `computeWeightedAlphaComplex3D` is unchanged |
+| unreleased only (`feat/flat-abi` to `feat/engine-routing`): `computeRipsComplexFlat`, `computeWeightedAlphaComplexFlat`, `computeKFoldCoverComplexFlat`, `computeEllipsoidRipsComplexFlat`, `computeEllipsoidCechComplexFlat`, `computeWingComplexFlat`, `computeBoxFiltrationFlat`, `computeCechComplexFlat`, `computeDelaunayCechComplexFlat`, `computePersistenceFlat`, `computeCubicalPersistenceFlat`, `computeCubicalPersistenceFromVertices2DFlat`; `.flat`, `.flatPairs`, `.flatRepresentatives`; Pipelines returning `{ complex, extras, persistence }` | the method without `Flat` (its arrays are the result); the result itself; `.pairs`; the result itself; Pipelines return `{ pairs, complex, extras }` and `ComplexHandle.persistence()` returns a Float64Array |
+
+New since `main`, with no predecessor:
+- `computeDelaunayCechComplex` and the `*Pipeline` / `build*Handle` forms of every
+  simplicial builder (`complexHandleCount` for leak checks).
+- `materialize`, `flatten`, `flatComplexStats` and `simplexVertices`.
+- `computeCechPipeline` / `buildCechComplexHandle` compute on the Delaunay–Čech
+  complex for points in dimension 1 to 3. The diagram is the Čech diagram below
+  `maxSimplexDimension`, without the truncation classes.
+
+**What each consumer has to change.** From a survey of their working trees on
+2026-10-05.
+
+- **tda-viz-react** (`fix/animation-quality-2026-10`, `file:../tda-wasm`):
+  - `src/compute/TdaEngine.ts`:
+    - The eight builder calls return typed arrays.
+    - `computePersistence(simplices)` becomes `computePersistence(complex)`, then
+      `materialize()` where `PersistencePair[]` is needed.
+    - `computeBettiNumbers` returns a Uint32Array.
+    - `computeCubicalPersistence*` return a Float64Array.
+    - `computePipeline` reads `pairs` and `complex` instead of `persistence` and
+      `complex.simplices`.
+    - The type imports `BettiNumbers` and `PersistenceResult` no longer exist.
+  - `src/compute/rips.worker.ts` can post the three typed arrays and the
+    Float64Array as transferables.
+  - `src/types/engine.ts` re-exports `AlphaComplexResult`, `BettiNumbers` and
+    `PersistenceResult` as its public API, and the TDA Explorer imports through
+    it. Define them locally or move to the typed forms. The same goes for
+    `filterRealHomology` in `src/state/honesty.ts`.
+  - `src/engine/buildFiltration.ts` reads `.simplices` and `.dimension` of every
+    builder (`materialize`, `flatComplexStats`), and the box and k-fold extras,
+    which are unchanged fields.
+  - The fixture script `scripts/generate-fixtures.mjs` and the five site scripts
+    need the same changes. `site/scripts/generate-hero3d-data.mjs` calls the
+    removed `computeAlphaComplexPersistence`; use `computeWeightedAlphaPipeline(...,
+    { withSimplices: true })`.
+  - The test side needs the new shapes too:
+    - `__mocks__/tda-wasm.ts`, which uses the old shapes throughout.
+    - The inline mock in `rips.worker.test.ts`. Its `persistenceCalls` assertion
+      expects an Array argument.
+    - The hand-built persistence objects in three tests.
+    - `pipeline.integration.test.ts`, which reads `pairsByDimension` and
+      `betti.betti`.
+  - The built `dist/assets/rips.worker-*.js` bundles an old wrapper (it still has
+    `computeRipsComplexPersistence`), and Storybook embeds an old `.wasm`. Rebuild
+    both.
+  - Branch `feat/fused-build` calls the Pipelines with `{ withSimplices: true }`
+    and reads `.complex.flat` and `.persistence.flatPairs`. Those become
+    `.complex` and `.pairs`. It also calls `computeCubicalPersistenceFlat` and
+    `computeCubicalPersistenceFromVertices2DFlat`, which are removed: call the
+    methods without `Flat`.
+- **topo-camera** (`main`; vendored tda-wasm in `vendor/tda-wasm`, tda-wasm
+  cbc5b5d6 of 2026-08-27):
+  - Its one call, `computeRipsComplexPersistence(points, dim, maxEdge,
+    min(maxH + 1, 3), 2)` in `src/services/tda/tdaWorker.ts`, is removed. It
+    becomes `materialize(gudhi.computeRipsPersistence(points, dim, Math.min(maxH, 2),
+    maxEdge, 2))`, which gives the `{ dimension, birth, death }` pairs that
+    `result.persistence.pairs` held. It also leaves out the never-dying top
+    classes of the truncated complex.
+  - Re-vendor with `npm run vendor:tda-wasm`. It packs whatever branch
+    `../tda-wasm` has checked out.
+  - `ARCHITECTURE.md`, `PROJECT.md` and `CODEX_TASKS.md` quote the old call.
+- **topoScope `scripts/export-experience-package.mjs`** (`restart/v1`; imports
+  `../../tda-wasm/dist/persistent_cohomology.js`):
+  - Representatives:
+    - The two `computeRipsPersistenceRipserWithRepresentatives*` calls (`..., 2,
+      threshold, 2, [1, 2]`) become `computeRipsPersistenceWithRepresentatives*(...,
+      2, threshold, 2, { kind: 'cycles', dimensions: [1, 2] })`.
+    - `rips.representatives` becomes `materialize(rips)`: the same `dimension`,
+      `birth`, `death` and `simplices`, now in pair order with simplices in
+      filtration order.
+    - `rips.pairs` becomes `materialize(rips.pairs)`.
+  - The alpha path:
+    - `computePersistence(alpha.simplices, 2)` becomes `computePersistence(alpha,
+      2)` (a Float64Array).
+    - `computeVolumeOptimalCyclesMergeTree(alpha.simplices, 3)` becomes
+      `materialize(computeVolumeOptimalCyclesMergeTree(alpha, 3))`.
+    - `alpha.simplices.filter(...)` becomes `materialize(alpha).filter(...)`.
+  - `scripts/lib/periodic-alpha.mjs`:
+    - It reads `complex.simplices`; use `materialize(complex)`.
+    - It hands its own `Simplex[]` to `computePersistence`. Use
+      `computePersistence(flatten(list), 2)`. The list must be closed and
+      monotone or it is refused, and the quotient code does not check closure.
+  - The same goes for `scripts/export-scalar-package.mjs` (`result.pairs` of
+    `computeCubicalPersistence`) and `scripts/test/periodic-alpha.test.mjs`.
+  - The producer evidence hashes the dist, so the recorded wasm and wrapper hashes
+    change with the rebuild.
+- **TDA Explorer** (`fix/animation-quality-2026-10`):
+  - It reaches tda-wasm only through tda-viz-react, so it needs the rebuilt
+    tda-viz-react, including its worker bundle.
+  - It also needs `npm run copy:wasm`: `public/wasm/persistent_cohomology.wasm`
+    is from 2026-10-01. The new binary (about 1.70 MB) is under
+    `vite.standalone.ts`'s 2,000,000-byte limit.
+  - `src/instrument/pairs.ts` builds a `PersistenceResult`-shaped object by hand
+    for tda-viz-react's `filterRealHomology`. Once tda-viz-react defines that
+    type itself, or drops it, `pairs.ts` follows.
+
+### Typed arrays as the primary API; Rips, cubical and explicit complexes without GUDHI's simplex tree (2026-10-05)
+
+Breaking, by decision (no backward compatibility for this release): result
+shapes, removed methods, input semantics of the explicit-complex functions
+and the order of simplices and pairs change as listed below. Every new result
+was checked first against an oracle recorded from the object API it replaces
+(`test/fixtures/flat_api/`, recorded from a build of `feat/engine-routing` at
+3580c3c8, wasm sha256 3d0f2b40f61b; `test/flat_api.test.mjs`).
+
+**1. Typed arrays are the primary form.**
+
+- Builders return the complex as typed arrays:
+  `{ vertices: Int32Array, offsets: Uint32Array, filtrations: Float64Array }`
+  (CSR: simplex i is `vertices[offsets[i] .. offsets[i + 1])`, vertex ids
+  decreasing; `FlatSimplices`), plus the builder's extras as plain fields
+  (k-fold `mosaicVertices` and `diagnostics`; box `numSteps`, `stepSize`,
+  `alpha`, `maxBirthStep`, `numEdges`, `diagnostics`, opt-in `boxes`). This is
+  `computeRipsComplex`, `computeRipsComplexFromDistanceMatrix`,
+  `computeWeightedAlphaComplex`, `computeKFoldCoverComplex`,
+  `computeEllipsoidRipsComplex`, `computeWingComplex` and
+  `computeBoxFiltration`.
+- Each of those merged with its `*Flat` twin (`computeRipsComplexFlat`,
+  `computeWeightedAlphaComplexFlat`, `computeKFoldCoverComplexFlat`,
+  `computeEllipsoidRipsComplexFlat`, `computeWingComplexFlat`,
+  `computeBoxFiltrationFlat`: removed; the twin's arrays are the result), and
+  `computePersistenceFlat` merged into `computePersistence`. 68 public methods
+  become 61.
+- Every persistence method returns its pairs as one `Float64Array`
+  `[dimension, birth, death] * m`: `computePersistence`,
+  `computeRipsPersistence(+FromDistanceMatrix)`,
+  `computeCubicalPersistence(+2D, FromVertices2D)`, the Pipelines
+  (`{ pairs, complex, extras }`, was `{ complex, extras, persistence }`) and
+  `ComplexHandle.persistence()`. `ComplexHandle.simplices()` returns the typed
+  arrays.
+- The functions that take a complex (`computePersistence`,
+  `computeBettiNumbers`, `computeBettiCurve`) take those arrays (or the same as
+  number arrays, checked and converted). The distances, the landscape and the
+  image take a Float64Array of pairs or `PersistencePair[]`.
+  `computeWeightedAlphaComplex` (and its Pipeline and Handle) take `Point3D[]`
+  or a Float64Array `[x, y, z, weight] * n`.
+- `materialize(complex)` / `materialize(pairs)` build `Simplex[]` /
+  `PersistencePair[]` on request; `flatten(simplices)` turns a `Simplex[]` into
+  a complex (refusing ids that are not 32-bit integers); `flatComplexStats`
+  counts vertices and simplices per dimension.
+- `computeCubicalComplex(2D/3D)` return `{ shape, cells: Uint32Array,
+  dimensions: Uint8Array, filtrations: Float64Array }` (`CubicalCells`):
+  `shape` is the old `dimensions` (grid extents), `dimensions` the per-cell
+  dimension, `cells[i]` the old `simplices[i].vertices[0]` (GUDHI's bitmap
+  position).
+- Not merged, because another branch owns them: the Čech and ellipsoidal
+  Čech builders and the witness builder still return `{ simplices }` objects
+  (their `*Flat` / Pipeline / Handle forms return the new shapes), the
+  volume-optimal-cycle methods still take a `Simplex[]`, and the Ripser
+  representative methods still return objects.
+
+**2. Built without GUDHI's simplex tree** (`rust/tda-core/src/complex`, linked
+into the module; the C++ entry points read the Rust arrays through views).
+
+- Rips complexes (points and distance matrix, and their Pipeline and
+  Handle): clique enumeration over a sorted lower-neighbour graph, values
+  carried as ranks so the final sort by value is a counting sort. Same SET of
+  simplices and every value bit as GUDHI's `Rips_complex` (107 complexes, up
+  to 679,120 simplices, 6.0 million simplices compared per test run). The
+  Pipeline and Handle feed the Rust complex to the reducer directly; a Handle
+  holds the enumeration and computes the order and facets on first use.
+- Cubical complexes: pixels sorted once, each claims the cells of its closure;
+  GUDHI's cells, values and order exactly (28 grids, 1D to 5D), the sign of a
+  zero included (a transcription of GUDHI's `impose_lower_star_filtration`
+  decides it when a grid holds both signs).
+- Explicit complexes (`computePersistence`, `computeBettiNumbers`,
+  `computeBettiCurve`): validated, ordered and given their facets by the Rust
+  core, reduced by `src/geom/twist_persistence.hpp`. The other builders (k-fold,
+  ellipsoid, wing, box, Čech) still order their output with GUDHI's tree.
+
+**The simplex order.** The Rips builders and the functions that take a
+complex use one documented order, a filtration order: by value (-0 equal to
++0), then by dimension, then by colex order of the vertex ids (largest vertex
+first, then the next largest; GUDHI's reverse lexicographic order within one
+dimension). Vertex ids of a simplex are listed decreasing. The order depends
+on the complex only, so `computePersistence` returns the same Float64Array for
+any listing of the same complex. Weighted alpha and the tree-based builders
+keep GUDHI's order (value, then reverse lexicographic across dimensions);
+cubical cells keep GUDHI's bitmap order (value, dimension, position).
+
+**3. Explicit-complex input semantics (behaviour change).** `computePersistence`
+and the Betti functions take a closed (every face listed, vertices included),
+monotone (no face above a coface) complex in which no simplex is listed twice,
+no simplex lists a vertex twice, none is empty and no value is NaN; anything
+else is refused with a message naming the simplex (and the missing face, or
+both values). They used to read the list as GUDHI's
+`insert_simplex_and_subfaces` does (missing faces implied, a face lowered to
+its smallest coface, repeats merged, empty simplices skipped, silently). On
+every closed monotone complex the diagram is the old one, every bit (249
+diagrams over fields 2 to 46337 per run). The Čech builder's output carries
+one-ulp facet/coface inversions and is now refused: use `computeCechPipeline`
+(which lowers them as before). Vertex ids are any 32-bit integers; -1 (GUDHI's
+null vertex, refused since the routing) is an ordinary id again.
+
+**4. Betti numbers and curves from one persistence computation.**
+`computeBettiNumbers` reduces only the prefix of the documented order valued
+`<= t` and counts the essential classes: a `Uint32Array` (length = top
+dimension of that subcomplex + 1). `computeBettiCurve` reduces the whole
+complex once and reads each dimension's curve off its sorted births and deaths
+by binary search, O((pairs + grid) log pairs): one `Uint32Array` per dimension
+(was one vector per grid value). Same values on every oracle case (1,344
+numbers, 76 curves per run).
+
+**5. Weighted alpha:** `computeWeightedAlphaComplex` returns the arrays the
+removed `computeWeightedAlphaComplexFlat` returned, order included (ordered
+digests of `test/alpha_oracle.test.mjs` unchanged); no object is built.
+
+**Other behaviour changes, all documented in WASM_HONESTY.md:**
+
+- Pair order of `computePersistence` and of the Rips Pipeline / Handle: per
+  dimension, finite pairs by death simplex then essential classes, in the
+  documented order (was GUDHI's order). Multisets unchanged.
+- Rips builders: one point and a 1 x 1 matrix now give a single vertex
+  (refused before); a NaN threshold and a fractional simplex-dimension cap are
+  refused (NaN built the vertices only; embind truncated the cap); negative
+  matrix entries are refused (GUDHI took them, and such an edge came before
+  its vertices); a `-0` matrix entry is read as `+0`; complexes above 2^25
+  simplices are refused as `input too large` before anything is built (the
+  simplex tree used to grow until wasm memory ran out).
+- A list made only of empty simplices used to give an empty diagram and empty
+  Betti curves; it is an empty complex now, refused like an empty list.
+- Low-level module exports removed with the object methods:
+  `computeRipsComplex`, `computeRipsComplexFromDistanceMatrix`,
+  `computeKFoldCoverComplex`, `computeEllipsoidRipsComplex`,
+  `computeWingComplex`, `computeBoxFiltration`, `computeCubicalComplex(2D/3D)`,
+  `computePersistence`, `computeBettiNumbers`, `computeBettiCurve`; new:
+  `ripsComplexFromMatrixFlat`, `bettiNumbersFlat`, `bettiCurveFlat`,
+  `cubicalComplexFlat` (and `ripsComplexFlat` / `persistenceFlat` now run the
+  Rust core). `computeWeightedAlphaComplex3D` (an embind vector of objects)
+  stays, for the bundled demos that call the raw module
+  (`alpha-complex-demo`, `demos/*.html`, `examples/web`).
+- Types removed: `BettiNumbers`, `CubicalComplexResult`; `LazyComplexResult`
+  is kept as a deprecated alias of `ComplexResult` (the Čech methods'
+  declarations use it), `PipelineFlatResult` likewise of `PipelineResult`;
+  `KFoldCoverResult` and `BoxFiltrationResult` now extend `FlatSimplices`.
+- Repository scripts and examples moved to the new shapes:
+  `scripts/check_box_oracle.mjs` and `scripts/check_geometry_oracles.mjs`
+  (the CI oracle job; their Python verifiers read `materialize()`d lists),
+  `test/cpp_coverage_driver.mjs`, `examples/node`, `examples/review`,
+  `benchmarks/benchmark_wasm.mjs`, `benchmark_ellipsoid.mjs`,
+  `benchmark_zigzag_memory.mjs` and `rust_core/bench_js.mjs`.
+
+**Measured** (`benchmarks/flat_api/RESULTS.md`, every row and the
+commands): the comparison harness of `bench/python-comparison` (db3889f9)
+with `benchmarks/flat_api/python_comparison.patch`, same inputs, bare calls,
+Python and wasm rounds alternating, both answers compared outside the timer;
+one run on the build before (3580c3c8) and one on this branch, Apple M2
+Ultra, Node v24.4.0, GUDHI 3.12.0, other agents' work running. Median
+milliseconds; in parentheses Python median / tda-wasm median of the same run
+(> 1 = tda-wasm faster). S / L: Rips of 200 / 2,000 torus points (59,660 /
+2,185,446 simplices, also the input of `computePersistence` and the Betti
+functions), cubical 64^2 / 512^2 and 16^3 / 64^3, alpha 300 / 100,000 points,
+k-fold 100 / 1,000 points, VOC 200 / 5,000 points.
+
+| Method | Size | Python median (before / after run) | Before: object form | Before: `*Flat` twin | After |
+|---|---|---:|---:|---:|---:|
+| `computeRipsComplex` | S | 16.7 / 17.1 | 70.5 (0.24x) | 10.3 (1.62x) | 2.32 (7.40x) |
+| `computeRipsComplex` | L | 1,218 / 961 | 3,677 (0.33x) | 732 (1.66x) | 88.4 (10.87x) |
+| `computeRipsComplexFromDistanceMatrix` | S | 15.8 / 16.6 | 72.9 (0.22x) |  | 2.24 (7.44x) |
+| `computeRipsComplexFromDistanceMatrix` | L | 1,234 / 993 | 3,483 (0.35x) |  | 99.0 (10.03x) |
+| `computeRipsPipeline` | S | 31.8 / 32.6 | 29.6 (1.07x) |  | 7.51 (4.34x) |
+| `computeRipsPipeline` | L | 2,684 / 1,987 | 2,010 (1.33x) |  | 312 (6.38x) |
+| `computeRipsPipeline(..., { withSimplices: true })` | S | 40.5 / 43.3 | 33.6 (1.21x) |  | 7.79 (5.55x) |
+| `computeRipsPipeline(..., { withSimplices: true })` | L | 3,094 / 2,583 | 2,316 (1.34x) |  | 349 (7.40x) |
+| `buildRipsComplexHandle` | S | 2.17 / 2.17 | 2.25 (0.96x) |  | 1.81 (1.19x) |
+| `buildRipsComplexHandle` | L | 80.4 / 74.4 | 83.8 (0.96x) |  | 56.9 (1.31x) |
+| `computePersistence` | S | 50.7 / 45.5 | 105 (0.48x) | 42.2 (1.20x) | 10.3 (4.43x) |
+| `computePersistence` | L | 3,173 / 3,114 | 5,054 (0.63x) | 2,822 (1.12x) | 454 (6.86x) |
+| `computeBettiNumbers` | S | 20.8 / 18.9 | 77.4 (0.27x) |  | 8.83 (2.14x) |
+| `computeBettiNumbers` | L | 1,249 / 1,195 | 3,433 (0.36x) |  | 391 (3.06x) |
+| `computeBettiCurve` | S | 103 / 95.0 | 99.6 (1.04x) |  | 10.2 (9.29x) |
+| `computeBettiCurve` | L | 5,889 / 5,318 | 6,227 (0.95x) |  | 456 (11.67x) |
+| `computeCubicalComplex2D` | S | 1.74 / 1.73 | 16.0 (0.11x) |  | 0.39 (4.43x) |
+| `computeCubicalComplex2D` | L | 70.8 / 67.2 | 1,150 (0.06x) |  | 22.4 (3.00x) |
+| `computeCubicalComplex` (3D) | S | 2.14 / 2.19 | 35.0 (0.06x) |  | 0.58 (3.74x) |
+| `computeCubicalComplex` (3D) | L | 103 / 108 | 2,417 (0.04x) |  | 36.8 (2.93x) |
+| `computeWeightedAlphaComplex` | S | 6.35 / 6.66 | 34.7 (0.18x) | 5.85 (1.08x) | 2.93 (2.27x) |
+| `computeWeightedAlphaComplex` | L | 5,523 / 5,416 | 4,278 (1.29x) | 1,489 (3.71x) | 1,437 (3.77x) |
+| `computeKFoldCoverComplex` | S | 554 / 557 | 147 (3.77x) | 99.2 (5.58x) | 97.7 (5.70x) |
+| `computeKFoldCoverComplex` | L | 8,054 / 7,875 | 2,018 (3.99x) | 1,458 (5.52x) | 1,394 (5.65x) |
+| `computeVolumeOptimalCycle` (alpha + VOC) | S | 19.7 / 18.5 | 22.4 (0.88x) |  | 15.8 (1.18x) |
+| `computeVolumeOptimalCycle` (alpha + VOC) | L | 1,017 / 968 | 790 (1.29x) |  | 600 (1.61x) |
+
+- Faster than the Python counterpart on every changed method: Rips builders
+  7.4x to 10.9x (the object form was 0.22x to 0.35x), Rips Pipeline 4.3x to
+  7.4x, `computePersistence` 4.4x and 6.9x, Betti numbers 2.1x and 3.1x,
+  Betti curve 9.3x and 11.7x, cubical cells 2.9x to 4.5x (against GUDHI's
+  `all_cells()`, which does not sort), weighted alpha 2.3x and 3.8x; the Rips
+  handle 1.2x and 1.3x against GUDHI's tree alone. The k-fold reference is
+  the `rhomboidtiling` C++ CLI and the VOC reference HomCloud's PH trees,
+  not GUDHI.
+- Run-to-run noise: methods this branch did not change moved 1% to 25% in
+  ratio between the two runs; the ratios compare two sides of one run.
+- Objects on request: `materialize()` of the 2,185,446-simplex complex takes
+  148 ms (min), of its 1,512,319 pairs 87 ms; `flatten()` back 56 ms.
+- Module size: `persistent_cohomology.wasm` 1,588,901 -> 1,662,717 bytes
+  (gzip -9 571,178 -> 597,300; brotli 424,860 -> 439,522): the Rust complex
+  engines are added and GUDHI's simplex tree stays for the other builders.
+  `dist/persistent_cohomology.js` 150,550 -> 136,031 bytes.
+
+**Migration (tda-viz-react, topo-camera, TDA Explorer).** Superseded by the
+integration's table at the top of this section (the Čech, witness,
+volume-optimal-cycle and representative rows below describe shapes the
+integration replaced).
+
+| Old | New |
+|---|---|
+| `g.computeXComplex(...).simplices` (Rips, alpha, k-fold, ellipsoid Rips, wing, box) | `materialize(g.computeXComplex(...))`, or read the typed arrays |
+| `.vertices` (count), `.dimension`, `.dimensionCounts` of a complex | `flatComplexStats(complex)` |
+| `g.computeXComplexFlat(...)`, `.flat` | `g.computeXComplex(...)` (the result is the flat arrays) |
+| `g.computePersistence(complex.simplices, p).pairs` | `materialize(g.computePersistence(complex, p))` (pass the builder's result itself) |
+| `g.computePersistence(hand-made Simplex[])` | `g.computePersistence(flatten(simplices))`, listing every face, faces not above cofaces |
+| `g.computePersistence(g.computeCechComplex(...).simplices)` | `g.computeCechPipeline(..., { withSimplices: true })` |
+| `g.computePersistenceFlat(c)` | `g.computePersistence(c)` |
+| `persistence.pairsByDimension`, `.essentialCount`, `.dimension` | count the Float64Array: `pairs[3 i]` is the dimension, `pairs[3 i + 2] === Infinity` an essential class |
+| `pipeline.persistence.pairs` / `.flatPairs`; `pipeline.complex.simplices` / `.flat` | `materialize(pipeline.pairs)` / `pipeline.pairs`; `materialize(pipeline.complex)` / `pipeline.complex` |
+| `handle.persistence(p).pairs`; `handle.simplices().flat` | `materialize(handle.persistence(p))`; `handle.simplices()` |
+| `g.computeRipsPersistence(...).pairs`, `g.computeCubicalPersistence*(...).pairs` | `materialize(...)` (or use the Float64Array) |
+| `g.computeBettiNumbers(simplices, t).betti` | `Array.from(g.computeBettiNumbers(complex, t))` |
+| `g.computeBettiCurve(simplices, grid)[i][d]` | `g.computeBettiCurve(complex, grid)[d][i]` |
+| `g.computeCubicalComplex(dims, data).simplices[i].vertices[0]` / `.filtration`; `.dimensions`; `.totalCells` | `.cells[i]` / `.filtrations[i]`; `.shape`; `.cells.length` (`.dimensions[i]` is now the cell's dimension) |
+| `g.computeVolumeOptimalCycle(g.computeWeightedAlphaComplex(pts).simplices, ...)` | `g.computeVolumeOptimalCycle(materialize(g.computeWeightedAlphaComplex(pts)), ...)` |
+
+- **tda-viz-react** (`src/compute/TdaEngine.ts`, `rips.worker.ts`,
+  `engine/buildFiltration.ts`, the fixture and site scripts, `__mocks__`):
+  every builder result goes from `.simplices` to the typed arrays, and
+  `computePersistence(complex.simplices)` becomes `computePersistence(complex)`
+  then `materialize()` where `PersistencePair[]` is needed (`createFiltration`,
+  the renderers and `filterRealHomology` read objects; `Nerve2D` / `Nerve3D`
+  can read the arrays directly). `computePipeline` for Čech must use
+  `computeCechPipeline` (the strict path refuses Čech's one-ulp inversions).
+  `rips.worker.ts` can post the three typed arrays back as transferables
+  instead of a cloned `Simplex[]`. Alpha's `.dimension` comes from
+  `flatComplexStats`. The mock (`__mocks__/tda-wasm.ts`) and the
+  argument-pinning tests need the new shapes; `computeBettiNumbers` (only its
+  pipeline integration test calls it) returns a Uint32Array.
+- **topo-camera** (paused; vendored tda-wasm from 2026-08-28): its one call,
+  `computeRipsComplexPersistence`, was removed by the engine routing; when it
+  is re-vendored, `materialize(g.computeRipsPersistence(points, dim, maxH,
+  maxEdge))` gives the `{ dimension, birth, death }` pairs it reads.
+- **TDA Explorer** calls tda-wasm only through tda-viz-react; it needs the
+  rebuilt tda-viz-react (and its worker bundle) and `npm run copy:wasm`. Its
+  `pairs.ts` builds a `PersistenceResult`-shaped object by hand; that type is
+  still exported (the Ripser representative methods return it).
+
+### Čech persistence on the Delaunay–Čech complex (2026-10-05)
+
+- **New: `computeDelaunayCechComplex(points, dimension, maxRadius,
+  maxSimplexDimension = 3)`**, with `computeDelaunayCechComplexFlat`,
+  `computeDelaunayCechPipeline` and `buildDelaunayCechComplexHandle`, for
+  points in dimension 1, 2 or 3 (`src/geom/delaunay_cech.hpp`): every face of
+  the Delaunay triangulation, valued by the radius of the smallest ball
+  enclosing its vertices. The triangulation is the alpha builder's (Geogram,
+  here with equal weights, and its explicit lower-rank paths for collinear and
+  coplanar input), with a Morton insertion order, Geogram's reorder off and
+  its RNG reset (2D included) and repeated points merged onto their first copy
+  before Geogram sees them, so the complex is a pure function of the input.
+  Values are exactly monotone (a value below a facet's is raised to it; no
+  such repair on any general-position cloud measured), so `maxRadius` leaves a
+  closed complex; `Infinity` keeps the whole triangulation.
+- **Changed: `computeCechPipeline` and `buildCechComplexHandle`** compute on
+  the Delaunay–Čech complex for points in dimension 1 to 3 (on the full Čech
+  complex above). By Bauer and Edelsbrunner (Trans. AMS 369, 2017) the two
+  filtrations have the same diagram; here it is the diagram of
+  `computeCechComplex` + `computePersistence` in every dimension below
+  `maxSimplexDimension`, value bits included, on 213 seeded comparisons (1D to
+  3D, several radii, fields 2, 3 and 5) and on the benchmark tori. In
+  dimension `maxSimplexDimension` itself the truncated full complex has
+  classes only the truncation creates (1,348,941 in H3 on 2,000 points at
+  radius 0.15); they are no longer reported, nor is anything in dimensions at
+  or above the dimension of the points. `{ withSimplices: true }` and
+  `simplices()` return the Delaunay–Čech complex. **Migration:** to read the
+  full Čech complex, call `computeCechComplex` or `computeCechComplexFlat`
+  (unchanged); the diagram needs no change.
+- **Changed: the full Čech builder's value rule** (`computeCechComplex*`, and
+  the Čech Pipeline / Handle above dimension 3). A coface takes the enclosing
+  ball of the first facet whose ball contains the vertex it omits (GUDHI's
+  MEB filtration rule), not only its expansion parent's, and a ball computed
+  from scratch takes its points in coordinate order, so one ball has one
+  radius. The old rule rounded a shared ball twice: on `sphere_3d` (150
+  points, radius <= 0.5, dimension 3) 2,008 facet/coface inversions and 1
+  class one ulp long, on the 200-point torus at radius 0.35 1,515 inversions
+  and 27 classes no longer than 8 ulps; now 0 and 0 on both, and none on 16
+  general-position clouds. Same simplices; 18,234 of 58,953 values moved, by
+  at most 6.6e-16 relatively; the CGAL-recorded fixtures pass unchanged.
+  Inputs whose ties are not exact in double precision (a rotated or
+  0.1-spaced grid, points on a circle) still have inversions, and classes a
+  few ulps long in dimension >= the point dimension (WASM_HONESTY.md, row
+  "Čech: filtration monotonicity").
+- `computeCechComplex`, `computeCechComplexFlat`, `computeCechPipeline` and
+  `buildCechComplexHandle` refuse a NaN `maxRadius` (it returned the vertices
+  only).
+- Measured (`benchmarks/delaunay_cech/RESULTS.md`): the inputs of
+  benchmarks/python_comparison, byte for byte, radius <= 0.35 and <= 0.15,
+  simplices up to dimension 3, Z/2; the library call alone, min / median
+  milliseconds over 9 and 7 alternated rounds after warmup; Apple M2 Ultra,
+  Node v24.4.0, Python 3.13.4, single-threaded; 1-minute load 11.2-14.9 on 24
+  cores.
+
+  | Call | 200 points | 2,000 points |
+  |---|---:|---:|
+  | GUDHI 3.12 `DelaunayCechComplex(precision='fast')` + `create_simplex_tree(r**2, output_squared_values=False)` + `compute_persistence(2, persistence_dim_max=True)` + intervals | 2.80 / 3.04 | 36.59 / 39.02 |
+  | `computeCechPipeline`, after (Delaunay–Čech) | 2.76 / 2.85 | 27.79 / 28.78 |
+  | `computeCechPipeline`, before (full Čech) | 98.98 / 103.73 | 4,747 / 4,918 |
+  | `computeCechComplexFlat` (full Čech), after | 35.01 / 38.69 | 1,564 / 1,624 |
+  | `computeCechComplexFlat` (full Čech), before | 84.74 / 88.41 | 3,618 / 3,681 |
+
+  The pipeline is 36x (200 points) and 171x (2,000 points) faster than before
+  by median, and 1.07x and 1.36x faster than GUDHI's by median (1.01x and
+  1.32x by minimum). Its complex has 3,239
+  and 41,718 simplices against 53,606 and 1,994,733; the diagrams have the
+  same pairs per dimension as GUDHI's (H0 2,000, H1 2,623, H2 303 at 2,000
+  points), within 2.5e-15.
+- Degenerate input is handled by the triangulation's symbolic perturbation,
+  with no fallback: bit for bit the full Čech diagram on integer, dyadic and
+  BCC lattices, repeated points, all points equal, and collinear and coplanar
+  sets; within 4 ulps (bit for bit in 20 of 28 runs) where the input's ties
+  are not exact in double precision. On lattices the triangulation can keep
+  flat cells along collinear hull points (10 flat triangles on a 6x6 integer
+  grid) that GUDHI's does not; they leave the diagram unchanged.
+- Tests: `test/delaunay_cech.test.mjs` (failure list E1-E9; writes a report),
+  `test/native/test_delaunay_cech.cpp` (D1-D10, against a frozen copy of the
+  previous Čech builder, `test/native/cech_reference.hpp`), GUDHI 3.12
+  `DelaunayCechComplex` diagrams in precision `exact` and `fast` on 18 inputs
+  (`test/fixtures/delaunay_cech/gudhi_oracle.json`, from
+  `scripts/generate_delaunay_cech_oracle.py`): the same pairs per dimension
+  everywhere, values within 8.4e-15 of the cloud's extent. The Čech cases of
+  `test/engine_routing.test.mjs` now check the recorded simplex counts and H0
+  diagrams, and the Pipeline / Handle diagrams against the full complex.
+- `src/geom/alpha_complex.hpp` shares its affine-rank detection and its face
+  tables with the new builder, and `gudhi_filtration_order` takes a
+  dimension cap; `src/geom/regular_triangulation.hpp` gains optional
+  repeated-site merging and a deterministic 2D order. Alpha and the k-fold
+  cover do not use either option, and their native tests still pin them bit
+  for bit.
+
+### Witness complex and volume-optimal cycles: faster, typed arrays (2026-10-05)
+
+Both were slower than their Python counterparts in the same-input comparison
+(`bench/python-comparison`, db3889f9): the witness complex at 0.86x and 0.52x
+of GUDHI's speed, the volume-optimal cycles at 0.77x / 0.78x of HomCloud's on
+200 points. Profiled first, natively and in wasm (function-level profile of a
+`--profiling-funcs` build): on 10,000 points / 300 landmarks, 64% of the
+witness call sorted every landmark for every witness (`nearest_landmark_table`),
+22% looked simplices up in a `std::map<std::vector<int>, double>`, 6% was
+farthest-point sampling; on 300 points the map lookups were 55% and the embind
+object list 28%. A volume-optimal-cycle call on 200 points spent 6.1 ms
+building an embind `VectorSimplexData`, 6.4 ms in the merge tree (`std::map`
+keyed by vertex vectors: ordering, face-closure check, incidence), and the
+points-in benchmark row another 9.5 ms in `computeWeightedAlphaComplex`'s
+object list.
+
+- **`computeEuclideanWitnessComplex`** returns typed arrays as its primary
+  result (`LazyComplexResult`: `.flat` = `{ vertices, offsets, filtrations }`
+  in GUDHI's filtration order; `.simplices`, `vertices`, `dimension`,
+  `dimensionCounts` as before, `.simplices` built on first read) and takes a
+  plain array or a `Float64Array`. In `src/geom/witness_complex.hpp`, each
+  witness's nearest landmarks come from `src/geom/kdtree.hpp` (2D and 3D, more
+  than 64 landmarks) or a scan of all landmarks (otherwise), in (squared
+  distance, landmark id) order and only as far as the enumeration reads them,
+  eight at first and doubled on demand (GUDHI's `Active_witness` lists are lazy
+  in the same way); simplices sit in a hash table per dimension keyed by the
+  sorted vertex tuple; farthest-point sampling keeps the remaining points'
+  coordinates in slot order and updates and scans in one pass.
+- **`computeVolumeOptimalCycle` / `computeVolumeOptimalCyclesMergeTree`** take
+  `Simplex[]`, `FlatSimplices` or a flat builder result (anything with
+  `.flat`), packed into three typed arrays in JS and copied into wasm once each;
+  the results come back as typed arrays and are shaped into the same
+  `VolumeOptimalCycleResult` objects. `src/geom/volume_optimal_cycle.hpp`
+  orders, deduplicates and checks the complex on flat arrays with a hash table
+  per dimension, reuses the n-cells' facet lookups for their incidence, and
+  builds the volume and boundary of the returned pairs only: the single-pair
+  method no longer builds every pair's volume.
+- **`src/geom/kdtree.hpp`**: leaves of up to 16 points with their coordinates
+  copied in leaf order (Friedman, Bentley and Finkel 1977), and the k nearest
+  kept in a sorted buffer instead of a heap; same API, same results and order
+  (`test_kdtree.cpp` unchanged), 1.7x faster k-nearest queries in wasm on the
+  witness's landmark queries (300 landmarks, k = 8). Its first user is the
+  witness builder.
+- **Same results.** Recorded from the unmodified engine first
+  (`test/fixtures/witness_voc/oracle.json`, from a build of 3580c3c8) and
+  compared in `test/witness_voc.test.mjs`: 42 witness complexes (grids,
+  duplicated and identical points, dimensions 1 to 8, relaxation 0 to +Infinity
+  and NaN, up to 10,000 points / 300 landmarks) as the same set of simplices
+  with the same value bits, and in fact the same list, order and statistics;
+  15 volume-optimal-cycle inputs (up to the 142,347-simplex alpha complex of
+  5,000 points, shuffled, duplicated, tied, two congruent cavities) with every
+  result, value bit, volume simplex and boundary simplex in the same order,
+  through all three input forms; the same refusal messages. Natively,
+  `test_witness_fast.cpp` and `test_volume_optimal_fast.cpp` compare the new
+  C++ with frozen copies of the old (`witness_reference.hpp`,
+  `volume_optimal_reference.hpp`) on 190 witness configurations, farthest-point
+  sampling landmark for landmark, and alpha complexes, shuffles and refusals
+  for the merge tree. In the timing runs below the harness's own checks pass on
+  every row: GUDHI's complexes (the same simplices, values within 1.4e-13
+  relatively) and HomCloud's pairs, volumes and boundaries (all 7,407 at 5,000
+  points).
+- **Timings**, `benchmarks/python_comparison` protocol (same input files,
+  interleaved rounds, gc outside the timer; median ms, Python time / ours in
+  brackets), before (3580c3c8) and after this change, measured back to back on
+  the Apple M2 Ultra with other work running (load 10-18):
+
+  | Function | Input | Before | After | Python |
+  |---|---|---:|---:|---:|
+  | `computeEuclideanWitnessComplex` | 300 points, 30 landmarks | 2.67 (0.78x) | 0.65 (3.22x) | GUDHI 2.08 |
+  | same | 10,000 points, 300 landmarks | 172.2 (0.53x) | 20.4 (4.54x) | GUDHI 92.3 |
+  | `computeVolumeOptimalCyclesMergeTree`, points in through `computeWeightedAlphaComplex` | 200 points | 26.1 (0.75x) | 10.4 (1.87x) | HomCloud PH trees 19.4 |
+  | same, through `computeWeightedAlphaComplexFlat` | 200 points | - | 2.80 (6.93x) | same |
+  | `computeVolumeOptimalCycle`, through `computeWeightedAlphaComplex` | 200 points | 25.2 (0.70x) | 13.2 (1.31x) | HomCloud PH trees 17.4 |
+  | same, through `computeWeightedAlphaComplexFlat` | 200 points | - | 2.57 (6.76x) | same |
+  | `computeVolumeOptimalCyclesMergeTree`, through `computeWeightedAlphaComplex` | 5,000 points | 863 (1.34x) | 257 (4.41x) | HomCloud PH trees 1,131 |
+  | same, through `computeWeightedAlphaComplexFlat` | 5,000 points | - | 84.1 (13.4x) | same |
+  | `computeVolumeOptimalCycle`, through `computeWeightedAlphaComplex` | 5,000 points | 787 (1.11x) | 241 (3.83x) | HomCloud PH trees 924 |
+  | same, through `computeWeightedAlphaComplexFlat` | 5,000 points | - | 71.5 (12.9x) | same |
+
+  Against HomCloud's LP (`optimal_volume()`), the single-pair rows go from
+  1.69x / 1.52x to 3.18x / 4.81x through `computeWeightedAlphaComplex` and
+  16.4x / 16.2x through the flat builder. The volume-optimal-cycle call alone
+  (complex built outside the timer): 200 points 15.7 -> 0.91 ms (`Simplex[]`
+  in) / 0.81 ms (typed arrays in) for all pairs, 15.0 -> 0.70 / 0.63 ms for
+  one; 5,000 points 648 -> 30.0 / 27.4 ms and 540 -> 21.9 / 18.0 ms. Through
+  `computeWeightedAlphaComplex` most of the remaining time is that method's
+  object list (9-10 ms at 200 points, 205 ms at 5,000), which this change does
+  not touch.
+- Module size: `persistent_cohomology.wasm` 1,588,901 -> 1,609,647 bytes
+  (gzip -9 571,178 -> 577,189; brotli 424,860 -> 428,680).
+- **Behaviour changes**: a `Simplex[]` vertex id that is not an integer in the
+  `int` range is refused with a message by the volume-optimal-cycle methods
+  (embind truncated 1.5 to 1 and wrapped 2^31); a vertex set listed twice with
+  values +0 and -0 keeps the one listed first (the old code kept whichever
+  `std::sort` placed first). The C++ witness builder refuses non-finite
+  coordinates (the wrapper always did).
+- **Migration** (superseded by the integration's table at the top of this
+  section: the witness now returns the typed arrays themselves and the
+  volume-optimal-cycle methods take and return typed arrays):
+  - `computeEuclideanWitnessComplex(...)` returns `LazyComplexResult`. Code
+    that reads `.simplices`, `.vertices`, `.dimension` or `.dimensionCounts`
+    keeps working; JSON, spread and structured clone see the same enumerable
+    shape. Read `.flat` for the typed arrays, and pass a `Float64Array` to skip
+    the plain-array copy.
+  - `computeVolumeOptimalCycle(s)(MergeTree)`: no change needed for `Simplex[]`
+    input. Pass `computeWeightedAlphaComplexFlat(points)` (or any `.flat`) as it
+    is instead of its `.simplices`. Vertex ids must be integers that fit an
+    `int`.
+  - Raw module exports: `computeEuclideanWitnessComplex`,
+    `computeVolumeOptimalCycle`, `computeVolumeOptimalCyclesMergeTree` and the
+    embind classes `VolumeOptimalCycleResult`, `VectorVolumeOptimalCycleResult`
+    are removed; `euclideanWitnessComplexFlat`, `volumeOptimalCycleFlat` and
+    `volumeOptimalCyclesFlat` replace them.
+  - C++ (`src/geom/`): `euclidean_weak_witness_complex_by_dimension` returns a
+    `WitnessComplex` (per-dimension flat arrays; `euclidean_weak_witness_complex`
+    still returns `WitnessSimplex`es); `weak_witness_complex_from_table`
+    requires non-negative landmark ids; `volume_optimal_cycles_merge_tree_flat`
+    and `volume_optimal_cycle_merge_tree_flat` take a `FlatComplexView` and
+    return a `VolumeOptimalCycleBatch`, with the nested-vector functions kept
+    as wrappers; `KDTree::build` copies the coordinates, so the caller's array
+    need not outlive the tree.
+
+### Rips H1: the edge collapse only where it pays (2026-10-05)
+
+At `maxDim` 1, `computeRipsPersistence*` reduce the uncollapsed filtration
+and fall back to the edge-collapsed one when one working column outgrows a
+budget. That budget was `max(2^20, 2m)` heap entries (m edges) on every
+input. On the benchmark torus (1,000 points, no threshold) it ran out 12 ms
+into a reduction that would have finished in about 100 ms (native), and the
+collapse and collapsed reduction that replaced it took 205 ms by themselves:
+the collapse keeps 11% of that torus's 404,484 edges (52% of a 10D cloud's)
+at a high cost per edge, so the fallback threw away a run that needed no
+help and paid more for the second one. The collapse pays where the data is
+low-dimensional at large scale: on a noisy circle it keeps 11,550 of 298,585
+edges, and the uncollapsed reduction runs to seconds.
+
+The budget now depends on that shape, read in O(1) off the sorted edge
+lengths (`rust/tda-core/src/rips/mod.rs`, `auto_limit`). If the number of
+pairs within distance r grows at least like r^2.2 between the 5% and 25%
+quantiles (`q25 / q05 <= 2.078`, a large-scale correlation-dimension
+estimate of 2.2 or more), the uncollapsed run may grow its working column to
+128 MiB (2^24 heap entries over Z/2, 2^23 over Z/p) before the collapse takes
+over; otherwise the old budget stays. Measured estimates: noisy circles and
+thin annuli 1.0-1.6, squares and spheres 1.8-2.1, tori with a thin tube (at
+most a quarter of the ring radius) 1.9-2.2, where the collapse wins; fatter
+tori and Klein bottles 2.2-2.4, cubes 2.6, 10D clouds 6.6.
+
+The diagrams do not change, every bit: the policy only picks which of two
+exact computations runs. `cargo test` checks both against brute force; the
+before/after runs below compared the sorted diagrams of the two builds bit
+for bit on 41 point clouds (native and wasm) and on the benchmark torus's
+distance matrices; the routing oracle passes.
+
+Complete Rips (no threshold), H0-H1 unless noted, before -> after; medians
+of alternated runs on a shared machine (21 rounds for these rows):
+
+| Input | wasm (`computeRipsPersistence`) | native (`tda-core`) |
+|---|---|---|
+| 2D uniform, 200 points | 0.8 -> 0.8 ms | 0.6 -> 0.6 ms |
+| 2D uniform, 1,000 points, threshold 0.15 | 3.2 -> 3.3 | 2.4 -> 2.4 |
+| sphere, 500 points, threshold 0.5, H0-H2 | 1.6 -> 1.5 | 1.2 -> 1.2 |
+| noisy circle, 800 points | 169 -> 169 | 115 -> 114 |
+| torus (R 1, r 0.4), 200 points | 1.9 -> 1.9 | 1.3 -> 1.2 |
+| torus, 1,000 points | 314 -> 138 | 236 -> 101 |
+| the same as a 1,000 x 1,000 matrix (`...FromDistanceMatrix`, 7 rounds) | 320 -> 144 | |
+| 10D uniform cloud, 300 points | 3.8 -> 3.7 | 2.8 -> 2.8 |
+| 10D uniform cloud, 1,000 points | 840 -> 100 | 653 -> 78 |
+| 10D uniform cloud, 150 points, H0-H2 | 8.2 -> 8.3 | 6.1 -> 6.1 |
+
+A wider sweep (3 to 7 rounds, wasm) finds where the choice loses: on fat tori
+whose uncollapsed reduction is about as slow as the collapse, or outgrows
+128 MiB and is then abandoned later than before. Torus with r = 0.3 and
+1,000 points +17%; r = 0.4 with 600 points +19%; r = 0.4 and 0.3 with 1,500
+points +20% and +37%; a Klein bottle of 1,000 points in R^4 +22%; the
+2,000-point benchmark torus without threshold +4%. It wins on tori with
+r = 0.35 to 0.6 (-23% to -83%), a noisier torus (-38%), a noisy circle in
+R^10 (-20%) and the 10D cloud of 2,000 points (4,546 -> 314 ms). Thin tori,
+cylinders, annuli, figure-eights, spheres, squares, cubes and 4D or 6D clouds
+take the same path as before. Memory: process RSS after one call (wasm)
+grows from 96 to 184 MiB on the 1,000-point torus and reaches about 400 MiB
+at most in the sweep (the Klein bottle, the 1,500-point torus), where the
+old policy stayed under 170 MiB; the radix heap's buckets hold two to three
+times the entries the budget counts. A 64 MiB budget would halve that and
+still fix the benchmark torus (5.5 M entries at most), but costs +58% on the
+r = 0.3 torus and +29% on the Klein bottle (native).
+
+### Rips representatives in the Rust core; the vendored Ripser removed (2026-10-05)
+
+Representatives of Rips bars are computed by the Rust core
+(`rust/tda-core/src/rips/reps.rs`), and the vendored Ripser that served them
+(`third_party/ripser/`, its build flags and the four Ripser files the package
+shipped) is gone. Backward compatibility was not kept: the methods are
+renamed and take an options object. (The result shape in the table below,
+`RipsRepresentativesResult` with lazy `representatives` and non-enumerable
+typed arrays, was replaced by the integration: the methods return
+`RipsRepresentatives`, typed arrays, and `materialize()` gives the objects;
+see the integration's table at the top of this section.)
+
+| Before | After |
+|---|---|
+| `computeRipsPersistenceRipserWithRepresentatives(points: number[], dimension, maxDim, threshold?, modulus?, representativeDims?)` | `computeRipsPersistenceWithRepresentatives(points: number[] \| Float64Array, dimension, maxDim, threshold?, modulus?, { kind?, dimensions? })` |
+| `computeRipsPersistenceRipserWithRepresentativesFromDistanceMatrix(distanceMatrix: number[], numPoints >= 2, ...)` | `computeRipsPersistenceWithRepresentativesFromDistanceMatrix(distanceMatrix: number[] \| Float64Array, numPoints >= 1, ..., { kind?, dimensions? })` |
+| 6th argument `representativeDims` | `options.dimensions` (same default `0..maxDim`, same "above maxDim ignored") |
+| cycles only | `options.kind`: `'cycles'` (default, finite pairs) or `'cocycles'` (every pair, essential ones included) |
+| `modulus` a prime in [2, 251] | a prime in [2, 46337], as `computeRipsPersistence` |
+| `RipserRepresentativeCycle { dimension, birth, death, simplices, coefficients, vertices }` | `RipsRepresentative { pairIndex, dimension, birth, death, simplices, coefficients, vertices }`; `pairs[pairIndex]` is its bar |
+| `RipserRepresentativesResult { pairs, dimension, pairsByDimension, essentialCount, representatives }` | `RipsRepresentativesResult`: the same fields plus `kind`; `representatives` materialized on first read; non-enumerable `flatPairs` and `flatRepresentatives` (`pairIndex`, `simplexOffsets`, `vertexOffsets`, `vertices`, `coefficients` typed arrays) |
+| representatives in Ripser's emission order; simplices in its order | representatives in pair order; simplices in filtration order |
+| H0 cycle: the roots of the two components the death edge joins | H0 cycle: the two ends of the death edge (its boundary) |
+| one point refused | accepted (one essential class; it has a cocycle) |
+| errors "Ripser representative cycles failed: ..." / "... from distance matrix failed: ..." | "Rips persistence with representatives failed: ..." / "Rips persistence with representatives from distance matrix failed: ..." |
+| validation "representativeDims must be an array of integers" / "representativeDims entries must be non-negative integers" | "dimensions must be an array of integers" / "dimensions entries must be non-negative integers"; also "kind must be 'cycles' or 'cocycles'", "options must be an object" |
+| module exports `computeRipsPersistenceRipserWithRepresentatives(FromDistanceMatrix)` (embind objects) | `ripsRepresentativesFlat`, `ripsRepresentativesFromDistanceMatrixFlat` (typed arrays) |
+| `docs/RIPSER.md`, `test/ripser*.test.mjs`, `benchmarks/benchmark_ripser_representatives.mjs` | `docs/RIPS_REPRESENTATIVES.md`, `test/rips_representatives*.test.mjs` + `test/rips_square.test.mjs`, `benchmarks/benchmark_rips_representatives.mjs` |
+
+- **Cocycles** are the cohomology reduction's own columns (what ripser.py's
+  `do_cocycles` returns). **Cycles** come from a homology reduction over the
+  boundary columns of the cohomology pass's death simplices, exhaustive past
+  the pivot like Ripser's `tight-representative-cycles` branch. Both run on
+  the uncollapsed filtration; `computeRipsPersistence`'s edge collapse would
+  change the complex they live in.
+- **Checked, oracle first.** `test/fixtures/rips_representatives/oracle.json`
+  was recorded from the Ripser build (3580c3c8) before any change: the
+  diagrams of 80 inputs, and the check of all 2,816 cycles that build
+  returned (every one passed). `test/rips_representatives.test.mjs` then
+  requires, on those inputs plus three in fields 257 and 46337: the recorded
+  diagrams every bit (79 inputs; the 80th, one point, the old method
+  refused) and `computeRipsPersistence`'s; and of every representative,
+  against the input (`check.mjs`): a cycle has zero boundary over Z/p, lives
+  at the birth, and is in Z(K_<b) + B(K_d) but not in Z(K_<b) + B(K_<d)
+  (linear algebra over Z/p, 590 bars); a cocycle has zero coboundary below
+  the death, a non-zero one at the death value, and lives in [birth, death];
+  per bar value the pairings <cocycle, cycle> form an invertible matrix.
+  ripser.py 0.6.15's cocycles (`ripser_py.json`) pass the same checker,
+  pair invertibly with our cycles, and 205 are cohomologous to ours at the
+  birth. `rust/tda-core/tests/rips_representatives.rs` repeats the checks
+  against the explicit complex of 1,240 random small inputs.
+- **Bounded memory.** Without the collapse a long-lived class in a dense
+  filtration can fill a working column with tens of millions of entries.
+  Working columns are compacted as they grow and bounded at 256 MiB; past it
+  cocycles are refused (`input too large`; the Rust allocator would have
+  aborted the module), and cycles are recomputed on the collapsed filtration
+  (its cycles are cycles of the Rips complex, of the same bars). A 2,000-point
+  noisy circle at the enclosing radius: cycles in 1.4 s, cocycles refused in
+  0.5 s; the Ripser path threw `std::bad_alloc` after 6.3 s.
+- **Faster than ripser.py with cocycles.** Same inputs and protocol as
+  `benchmarks/python_comparison` on `bench/python-comparison` (complete Rips,
+  H0-H1, H1 representatives; ratio = ripser.py `do_cocycles=True` / ours,
+  medians): 200-point torus 5.77 (cycles) / 6.25 (cocycles), its 200 x 200
+  matrix 5.46 / 5.95, 1,000 points 5.97 / 5.96, 1,000 x 1,000 matrix
+  5.64 / 5.69. The Ripser path was 0.78, 0.67, 0.70 and 0.73 in the same rows.
+  Against that path on the fixtures (`benchmarks/benchmark_rips_representatives.mjs`,
+  every dimension): 4.0x (60-point circle) to 22x (240-point rings, H0-H2);
+  the 150-point sphere at the enclosing radius, H0-H2, 269 -> 65 ms.
+- Module size: `persistent_cohomology.wasm` 1,588,901 -> 1,566,706 bytes
+  (gzip -9 571,178 -> 565,633; brotli 424,860 -> 421,038).
+
+### Engine routing: timings, memory and module size (2026-10-05)
+
+Measured with `benchmarks/engine_routing/` (protocol, medians and every case
+in its `RESULTS.md`): each routed method on the build before the routing
+(`8651b51c`) and on the routed build, same inputs, one Node process, rounds
+alternating between the builds, after checking that both return the same
+answer. Minimum milliseconds; Apple M2 Ultra, Node v24.4.0, other work
+running.
+
+| Method (before -> after) | Input | Before | After |
+|---|---|---:|---:|
+| `computeRipsComplexPersistence` -> `computeRipsPersistence` | 200 points in 2D, complete, H0-H1 | 5,196 | 0.94 |
+| same | 1,000 points, threshold 0.1 | 333.3 | 2.01 |
+| same | 400-point sphere, threshold 0.5, H0-H2 | 372.4 | 1.07 |
+| `computeRipsComplexPersistence` -> `computeRipsPipeline(..., { withSimplices: true })` | 200 points, complete 2-skeleton | 4,813 | 659.3 |
+| `computeRipsPersistenceRipser` -> `computeRipsPersistence` | 200 / 1,000 points / 400-point sphere | 6.58 / 14.0 / 19.3 | 0.79 / 2.00 / 1.02 |
+| `computeRipsPersistenceRipserFromDistanceMatrix` -> `computeRipsPersistenceFromDistanceMatrix` | 300 x 300 | 22.7 | 2.57 |
+| `computeRipsComplexManual` / `...FromDistanceMatrixManual` -> `computeRipsComplex` / `...FromDistanceMatrix` | 100 points, k = 2 | 188.9 / 184.3 | 186.5 / 185.9 |
+| `computeRipsPersistenceRipserWithRepresentatives` (float -> double) | 200 points | 8.72 | 8.74 |
+| `computeCubicalPersistence2D` (T) | 256^2 / 1024^2 | 78.9 / 2,179 | 4.15 / 75.5 |
+| `computeCubicalPersistenceFromVertices2D` (V) | 256^2 / 1024^2 | 17.4 / 362.1 | 4.17 / 69.8 |
+| `computeCubicalPersistence`, 3D | 64^3 over Z/2 / Z/3 | 1,242 / 1,405 | 197.5 / 238.0 |
+| `computeCubicalPersistenceFlat` -> `computeCubicalPersistence` | 1024^2 | 2,287 | 83.3 |
+| `computeCubicalPersistenceFromVertices2DFlat` -> `computeCubicalPersistenceFromVertices2D` | 1024^2 | 313.0 | 70.4 |
+| `computeBottleneckDistance` | 200 / 1,000 / 2,000 points a side | 12.8 / 486.3 / 1,989 | 0.35 / 9.67 / 29.5 |
+| `computeWassersteinDistance`, q = 1 (Hera 1% -> exact) | 200 / 1,000 / 2,000 | 8.86 / 95.2 / 326.4 | 0.84 / 25.3 / 117.2 |
+| `computeWassersteinDistance`, q = 2 (Hera 1% -> exact) | 200 / 1,000 / 2,000 | 26.5 / 315.2 / 1,119 | 0.87 / 27.0 / 122.6 |
+| `computeWassersteinDistanceGreedy`, q = Infinity | 1,000 | 474.8 | 10.1 |
+| `computeAlphaComplexPersistence` -> `computeWeightedAlphaPipeline(..., { withSimplices: true })` | 10,000 points in 3D | 1,015 | 131.3 |
+| `computePersistence`, Z/2 / Z/46337 | Rips 2-skeleton of 100 points, 166,750 simplices | 290.0 / 1,012 | 258.4 / 259.9 |
+| `computePersistenceFlat` | same | 115.9 | 81.9 |
+| `computeBettiCurve` (8 values) / `computeBettiNumbers` | same | 264.3 / 158.3 | 238.8 / 163.3 |
+| `buildRipsComplexHandle(...).persistence()` (persistence only) | 200 points, complete 2-skeleton | 900.7 | 441.7 |
+| `computeRipsPipeline` | same | 1,044 | 688.9 |
+| `computeCechPipeline` | 150-point sphere, r <= 0.5, k = 3 | 234.1 | 216.5 |
+| `computeEllipsoidRipsPipeline` / `computeEllipsoidCechPipeline` | circle, 300 / 120 points | 57.8 / 16.7 | 42.9 / 16.1 |
+| `computeWingPipeline` / `computeBoxFiltrationPipeline` / `computeKFoldCoverPipeline` | circle 200 / circle 100 / 40 points | 85.2 / 116.9 / 10.6 | 67.1 / 99.3 / 10.3 |
+
+- Slower after the routing: `computeBettiNumbers`, by 3% in this run and
+  -2% to +11% over six pairs of single-instance processes; it reduces only
+  the subcomplex at the value (3 ms in either build), and the simplex
+  validation added in this release is a pass over the whole list (2 ms for
+  166,750 simplices). The `*Manual` replacements, the representative-cycle
+  method and the k-fold pipeline are within 1% either way.
+- Peak wasm memory (fresh process per call; both builds start at 16.2-16.3
+  MiB): lower or unchanged everywhere except the exact Wasserstein distance,
+  which holds the dense transport problem: 35 MiB at 1,000 points a side and
+  138 MiB at 2,000, where Hera stayed in the initial 16 MiB. Lower, for
+  example: Rips through GUDHI at 200 points 470 -> 16 MiB, the Rips pipeline
+  and handle at 200 points 434 -> 212 MiB, cubical 1024^2 T 208 -> 49 MiB,
+  3D 64^3 89 -> 45 MiB (Z/2) and 76 MiB (Z/3), bottleneck at 2,000 points
+  111 -> 16 MiB, `computePersistence` 70 -> 41 MiB.
+- Module size: `persistent_cohomology.wasm` 1,366,224 -> 1,588,901 bytes
+  (gzip -9 481,888 -> 571,178; brotli 352,019 -> 424,860). The separate Rust
+  module it absorbs (`dist/rs`, 215,312 bytes of wasm and 9,234 of JS) is
+  gone, so the wasm a page loads grows by 7,365 bytes (gzip 8,504, brotli
+  8,268) when it used both.
+- The build links the Rust core without its copies of libc and libm: Rust's
+  `compiler_builtins` carries weak `memcpy`, `memmove`, `memset`, `memcmp`,
+  `bcmp`, `strlen` and libm functions (`floor`, `fmod`, `sqrt`, `fma`,
+  `cbrt`, ...), which wasm-ld found before emscripten's system libraries, so
+  the C++ of the module called them too since the Rust core was linked
+  (measured in wasm: 1 MiB copies 27% slower than emscripten's `memcpy`,
+  small copies alike). No value changed: a link trace shows that the libm
+  functions the module calls are `floor`, `sqrt`, `fabs` (inside libc's own
+  `pow`, `hypot` and argument reduction) and `fmax` (Rust core), exact in
+  either implementation. `scripts/build_ph.sh` now deletes those 79 members
+  from the archive it links; C++ and Rust both use emscripten's libc and
+  libm.
+
+### Persistence of explicit complexes through the twist reducer (2026-10-05)
+
+- `computePersistence`, `computePersistenceFlat`, `computeBettiNumbers`,
+  `computeBettiCurve` and the Pipeline / Handle persistence of every
+  simplex-tree builder (Rips complex, Čech, ellipsoid Rips and Čech, wing,
+  box, k-fold) no longer run GUDHI's `Persistent_cohomology`. They reduce the
+  same simplex tree with `src/geom/twist_persistence.hpp` (until now used by
+  alpha only), read through `src/geom/simplex_tree_view.hpp` in GUDHI's
+  filtration order with GUDHI's keys and boundary order. The tree is built as
+  before (`insert_simplex_and_subfaces`: implied faces, the smallest value
+  among the listed cofaces, duplicates and vertex order folded in; the
+  builders' trees with faces above a coface lowered first), so the semantics
+  are GUDHI's.
+- Two reductions with the same output: the homology one (clearing by
+  decreasing dimension, Chen-Kerber) and a cohomology one (coboundary
+  matrices by increasing dimension, youngest column first, clearing from
+  below, as in Ripser). `persistence_diagram_auto` takes cohomology when the
+  top dimension has more simplices than the one below (a Rips or other flag
+  skeleton) and homology otherwise (alpha keeps homology). Measured natively
+  on a complete Rips 2-skeleton of 200 points (1,333,500 simplices): reading
+  the tree 451 ms, then homology 2,777 ms, cohomology 45 ms, GUDHI's
+  cohomology 930 ms (Z/2); on a 10,000-point alpha complex homology 21 ms,
+  cohomology 32 ms. Both agree with GUDHI pair for pair and in order on every
+  native trial.
+- Same pairs, same values, same order. Checked against the oracle recorded
+  before the change: 26 simplex lists (non-closed, non-monotone, duplicates,
+  unsorted, repeated vertices, large and negative ids, empty simplices,
+  +/-Infinity, signed zeros, torsion, a 6-simplex closure, random complexes
+  of up to 3,000 top simplices) over fields 2, 3, 5, 11 and 46337, the
+  complexes of 13 builders over the same fields through the two-call path,
+  Pipeline and Handle, and Betti numbers and curves. Natively,
+  `test/native/test_tree_persistence.cpp` compares the reducer with GUDHI on
+  the same trees: 2,010 random lists, fields 2 to 11 and 46337, bit for bit
+  and in order.
+- Refused now, with a message: a vertex id of -1 (GUDHI's null vertex; it was
+  an exception with no message), a NaN value (GUDHI sorted it with a
+  comparator that is then no order: the recording shows garbage pairs, and a
+  trap on a reused instance), a non-integer vertex id (embind truncated 1.5 to
+  1). Vertex ids are integers that fit an `int`; values may be +/-Infinity.
+- GUDHI's cohomology remains for cubical grids other than 2D and 3D and for
+  the raw exports `getPersistentPairs` and `computePersistentBettiNumbers`.
+
+### Engine routing: one module, the Rust core behind the class methods, exact diagram distances (2026-10-05)
+
+- **One wasm module.** The Rust persistence core (`rust/tda-core`) is linked
+  into `dist/persistent_cohomology.wasm` through a thin C-ABI static library,
+  `rust/tda-core-c` (built for `wasm32-unknown-emscripten` by
+  `scripts/build_ph.sh`, `panic = "abort"`, `+simd128`; the only unsafe Rust).
+  It shares the module's one linear memory and malloc, so Rips, cubical and
+  distance computations need no second wasm memory. The separate wasm-bindgen
+  module and its TypeScript API (`dist/rs/`, `src/rust_core.ts`,
+  `tda-wasm/rust_core`, `initRustCore`, `rustRipsPersistence*`,
+  `rustCubicalPersistence2D/3D`, `flatPairsToPersistenceResult`,
+  `npm run build:rust`) are removed: the class methods cover them. Building the
+  wasm now needs cargo and the `wasm32-unknown-emscripten` Rust target.
+- **Routed methods** (the diagrams were recorded from the unmodified engine
+  first, `test/fixtures/engine_routing/oracle.json`, and every routed result is
+  compared with that recording in `test/engine_routing.test.mjs`):
+  - `computeRipsPersistence(points, dimension, maxDim, threshold?, modulus?)`
+    and `computeRipsPersistenceFromDistanceMatrix(...)`, new, Rust core. Same
+    multiset of pairs, every value bit, as GUDHI's `Rips_complex` +
+    persistence on dimensions 0..maxDim (18 point clouds, 6 distance matrices,
+    finite, infinite and tiny thresholds, fields 2 to 46337). They replace
+    `computeRipsComplexPersistence` and `computeRipsPersistenceRipser*`.
+  - `computeCubicalPersistence` on 2D and 3D grids, `computeCubicalPersistence2D`
+    and `computeCubicalPersistenceFromVertices2D`: Rust core, GUDHI's (T) and the
+    former C++ union-find's (V) multiset of pairs on 27 grids (11 images T,
+    8 volumes, 8 images V), fields 2 to 46337;
+    1D and 4D grids stay on GUDHI with the same pairs in the same order.
+  - `computeBottleneckDistance(ForDimension)`: an exact solver ported from
+    ot-wasm, with the same value bits as the C++ solver it replaces on every
+    oracle case, and within 1e-9 of the CGAL-backed GUDHI values that pinned
+    that solver (moved from the native suite to
+    `test/fixtures/diagram_distances/cgal_bottleneck.json`).
+  - `computeWassersteinDistance(ForDimension)`: exact, ported from ot-wasm
+    (network simplex on the diagonal-augmented transport problem), instead of
+    Hera's auction. Checked against GUDHI 3.12 + POT's exact solver (ot-wasm's
+    fixture, `test/fixtures/diagram_distances/persistence.json`, 1e-12
+    relative), SciPy's assignment solver (1e-12) and a brute force.
+  - `computeWeightedAlphaPipeline(points, undefined, p, { withSimplices: true })`
+    returns the complex and the pairs (order included) that the removed
+    `computeAlphaComplexPersistence` returned, on 16 alpha cases, fields 2 and 3.
+- **Behaviour changes** (measured on the oracle):
+  - Wasserstein values: Hera at its default 1% bound was above the exact value
+    by up to 2.1e-4 relatively at q = 1, 4.2e-5 at q = 2, 3.7e-4 at q = 3 (it
+    returned the exact value in 39 of 52, 43 of 52 and 37 of 46 comparisons);
+    at Hera's 1e-6 bound the two agree to 4.3e-16. The exact solver refuses
+    diagrams whose dense transport problem exceeds 2^24 arcs (about 4,095
+    points a side, 533 MiB), which Hera approximated.
+  - Rips persistence values are doubles: the float32 values of the removed
+    Ripser methods differ from them by at most 4.4e-8 (5.8e-8 relatively) over
+    7,700 pairs. The vendored Ripser that remains (representative cycles) was
+    switched to double too, so its pairs equal `computeRipsPersistence`'s; the
+    README octagon's representative lists the same edges in another order.
+  - `computeRipsPersistence` reports H_0..H_maxDim only; the removed
+    `computeRipsComplexPersistence(..., k)` also reported the never-dying
+    H_k classes of the truncated k-skeleton (`computeRipsPipeline` still does).
+  - Pair order within a dimension, for the routed Rips and cubical methods, is
+    the Rust core's instead of GUDHI's.
+  - Rips: one point and a 1 x 1 matrix are accepted (one essential class); a
+    threshold of 0 is accepted; negative distances are refused (they were
+    accepted); coefficient fields go up to 46337 (were 251 on the Ripser path;
+    the Rust field was widened, with brute-force checks at 257, 1009 and
+    46337); `maxDim` above 9 is refused.
+  - Distances: pairs that are not persistence pairs (NaN, death below birth, a
+    birth of +Infinity, a death of -Infinity) are refused on every distance
+    method, greedy included, naming the pair. The old engine returned numbers
+    for them (bottleneck 0.5 for a NaN birth) or aborted inside Hera.
+  - Error messages of the routed methods: the Rips methods keep the removed
+    Ripser methods' texts (the field message now says [2, 46337]); the
+    distance and cubical methods keep theirs; Rust-side errors arrive as
+    "Rips persistence failed: invalid input: ..." and similar.
+- **Two defects of ot-wasm's solver (d7a97ba) fixed in the port**, found by
+  this oracle; they remain in ot-wasm. Its pricing tolerance was 1e-12 of the
+  largest cost of any arc, so a far pair that is never priced could make it
+  huge: two diagrams with one pair 10^6 apart gave W_3 = 1.562 for a true
+  1.005 (q = 1 and 2 happened to pass). It also ignored improvements below
+  that tolerance, so W_3(X, X) was 1.4e-4 on a 300-point diagram. Here the
+  tolerance is scaled by the largest priced cost, and a final pass from
+  recomputed potentials enters every arc whose reduced cost is negative beyond
+  its own rounding; W_q(X, X) = 0 for q up to 7 and the brute force agrees on
+  diagrams with far outliers (`rust/tda-core/tests/diagram_distances.rs`).
+  Measured natively it costs 10% (q = 1, 2) to 30% (q = 3).
+- **Removed**, with their replacements: `computeRipsComplexManual`,
+  `computeRipsComplexFromDistanceMatrixManual` (same complex as
+  `computeRipsComplex*` on symmetric input, recorded); `computeRipsComplexPersistence`;
+  `computeRipsPersistenceRipser*`; `computeAlphaComplexPersistence`;
+  `computeCubicalPersistenceFlat` and `computeCubicalPersistenceFromVertices2DFlat`
+  (their object twins now return `flatPairs`); the `epsilon` parameter of the
+  bottleneck methods (it was ignored); the `options` / `relativeError`
+  parameter of the Wasserstein methods and the `WassersteinOptions` type; the
+  `coeffField` parameter of `computeCubicalPersistence2D` (a 2D diagram does not
+  depend on it). Raw module exports removed with them: the Manual Rips
+  builders, `computeRipsPersistenceRipser*`, `computeCubicalPersistence*`
+  (object-returning), `computeBottleneckDistance*`, `computeWassersteinDistance*`
+  except the greedy ones; added `ripsPersistenceFlat`,
+  `ripsPersistenceFromDistanceMatrixFlat`, `bottleneckDistanceFlat`,
+  `wassersteinDistanceFlat`. Hera (`third_party/hera`), `src/geom/bottleneck.hpp`
+  and `src/geom/vertex_cubical_persistence.hpp` are deleted, with their native
+  tests (12 of 270).
+
+### Weighted alpha: bulk builder and a direct reducer (2026-10-05)
+
+- `src/geom/alpha_complex.hpp` keeps each dimension of the weighted alpha
+  filtration as one sorted array of vertex tuples with a facet table, found by
+  sorting each dimension's facets once, instead of enumerating every face of
+  every cell and binary-searching each facet. The triangulation, the sweep
+  order and the sweep's floating-point operations are unchanged.
+- The four alpha entry points (`computeWeightedAlphaComplex`,
+  `computeWeightedAlphaComplexFlat`, `computeWeightedAlphaPipeline`,
+  `buildWeightedAlphaComplexHandle`) no longer build a GUDHI simplex tree. The
+  fused and handle paths compute persistence with
+  `src/geom/twist_persistence.hpp` instead of GUDHI's annotation-matrix
+  cohomology: Z/2 and Z/p column reduction with clearing (Chen and Kerber,
+  EuroCG 2011), with dimension 0 transcribed from GUDHI 3.11.0's union-find
+  so that the essential bars keep GUDHI's order. The reducer takes any
+  explicit filtered boundary; only alpha used it at this point (every
+  simplicial persistence does since the entry above).
+- Same output: same simplices, same order, same per-simplex vertex order, same
+  value bits, and the same pairs in the same order.
+  `test/alpha_oracle.test.mjs` checks sha256 digests recorded from an
+  unmodified build of `feat/flat-abi` (683055fd) on 42 seeded inputs (affine
+  ranks 0-3, hidden points, cubic/FCC/BCC lattices, cutoffs, +Infinity values,
+  up to 10,000 points) on all four entry points and coefficient fields 2, 3, 5
+  and 11 (46337 on the small inputs): 755 digests per run. Natively, the new
+  builder is compared with a frozen copy of the old one on a shared
+  triangulation, and the reducer and the order with GUDHI itself
+  (`test/native/test_alpha_fast.cpp`, `test/native/test_alpha_persistence.cpp`).
+- Behaviour change: input whose alpha values include NaN is refused on every
+  alpha entry point. Such values come from finite input (weights near 1e200 on
+  a cloud of extent 1e-100), and the simplex tree sorted them with a
+  comparator that is then not a strict weak order, which is undefined
+  behaviour; on the unmodified build the fused call on such a cloud once
+  trapped with "memory access out of bounds".
+- Measured 2026-10-05 (Apple M2 Ultra, load average 8-16 from other jobs;
+  Node 24.4.0, release build, emsdk 4.0.15; GUDHI 3.12.0 Python with
+  single-thread environment variables). Inputs: 10,000 and 100,000 points
+  uniform in the unit cube (`alpha3d_*.bin`, float64), the same file on both
+  sides. Python times `AlphaComplex(points, precision).create_simplex_tree()`,
+  `compute_persistence(homology_coeff_field=2, persistence_dim_max=True)` and
+  `persistence_intervals_in_dimension(0..2)`; ours times the API call only,
+  with `Point3D[]` built outside the timer. Warmups, then 7 rounds (10k) or 5
+  (100k) alternating which side goes first; two runs, min and median per run,
+  in ms:
+
+  | Call | 10,000 points (run 1; run 2) | 100,000 points (run 1; run 2) |
+  |---|---|---|
+  | GUDHI `precision='fast'` | 368 / 445; 398 / 407 | 6,733 / 7,656; 7,065 / 7,743 |
+  | GUDHI `precision='safe'` | 579 / 677; 636 / 658 | 9,859 / 10,586; 9,491 / 10,287 |
+  | `computeWeightedAlphaPipeline`, before | 422 / 453; 423 / 535 | 9,687 / 10,035; 9,994 / 10,380 |
+  | `computeWeightedAlphaPipeline`, after | 114 / 125; 115 / 135 | 1,791 / 1,820; 1,774 / 1,833 |
+  | `computeWeightedAlphaComplex`, before | 619 / 627; 628 / 636 | 9,315 / 9,701; 9,459 / 9,738 |
+  | `computeWeightedAlphaComplex`, after | 400 / 406; 396 / 412 | 4,320 / 4,487; 4,499 / 4,564 |
+
+  Diagrams, checked outside the timer: before and after are bit-identical.
+  Against GUDHI, the finite pairs per dimension and the total persistence
+  agree at 10,000 points (9,999 / 27,672 / 16,029; total persistence
+  6.573412979997446 here, 6.573412979997537 'fast', 6.573412979997563
+  'safe'). At 100,000 points the counts differ by one
+  bar shorter than 1e-17: ours has an H2 bar of length 2.6e-18 that 'fast'
+  does not, and 'safe' has an H1 bar of length 3.3e-19 that ours does not
+  ('fast' and 'safe' differ from each other by both).
+- Peak wasm memory of one call on a fresh module (linear memory grows in
+  steps and never shrinks), 100,000 points: Pipeline and Handle 585.9 ->
+  225.3 MiB, `computeWeightedAlphaComplex` 587.9 -> 326.8 MiB; 10,000 points:
+  72.3 -> 23.4 MiB and 72.7 -> 35.1 MiB.
+- WASM_HONESTY.md: rows "Alpha: bulk builder", "Alpha persistence" and
+  "Alpha: NaN values"; the handle row now says alpha handles hold the bulk
+  arrays; the Reproducibility row is corrected (3D lattices reproduced in
+  6,000 calls each; exact duplicate points and cocircular input on the 2D path
+  do not, which predates this change).
+
+### Typed-array results, fused build + persistence, complex handles (2026-10-04)
+
+- Every simplicial builder (Rips, Čech, weighted alpha, k-fold cover,
+  ellipsoid-Rips, ellipsoid-Čech, wing, box) gains three forms:
+  `compute*Flat` returns the complex as typed arrays (`.flat`: `vertices`
+  Int32Array, `offsets` Uint32Array of length n + 1, `filtrations`
+  Float64Array) and builds `.simplices` objects only on first read;
+  `compute*Pipeline` builds the complex and its persistence in one wasm call
+  and copies the complex out only with `{ withSimplices: true }`;
+  `build*Handle` keeps the simplex tree in wasm (`persistence()`,
+  `simplices()`, `dispose()`). Also `computePersistenceFlat`,
+  `computeCubicalPersistenceFlat`, `computeCubicalPersistenceFromVertices2DFlat`
+  and `complexHandleCount`: 28 public methods in all. The object methods are
+  unchanged.
+- Same output, bit for bit: identical simplices (order, per-simplex vertex
+  order, values) and pairs against a build of the unmodified engine on 25
+  complexes of 16,497 to 1,442,227 simplices and 6 cubical grids (fields Z/2
+  and Z/3), and identical error messages on 123 invalid-input cases.
+- Why: the object ABI crosses the JS/wasm boundary once per simplex and per
+  vertex. One `buildFiltration`-style Rips build at 200 points (complete
+  2-skeleton) made 27,884,192 JS-to-wasm calls; the fused call makes one. At
+  that size the simplex tree takes 11 ms to build; timed phase by phase,
+  `computeRipsComplex` took 1,659 ms, of which 1,374 ms was converting
+  simplices into objects.
+- Measured, this build against the unmodified engine (Apple M2 Ultra, Node
+  24.4.0, 2 warmups + median of 7 runs, interleaved): Rips 2D n=200 complete:
+  complex 1,533 -> 247 ms, complex + persistence 4,745 -> 1,089 ms fused,
+  persistence of an existing complex 3,074 -> 1,393 ms from typed arrays and
+  878 ms from a handle; Rips 2D n=1000, r=0.1: complex + persistence 314 ->
+  60 ms; weighted alpha 3D n=10k: 1,317 -> 523 ms; Čech `sphere_3d`
+  (150 points, r <= 0.5): 430 -> 201 ms. Cubical persistence: 1.1-1.4x.
+- The fused and handle paths compute persistence on the builder's own simplex
+  tree after lowering any face valued above one of its cofaces, which is the
+  filtration `computePersistence` has always used (its rebuild with
+  `insert_simplex_and_subfaces` does the same). `computeCechComplex` emits such
+  faces at the one-ulp level; see WASM_HONESTY.md, "Čech: filtration
+  monotonicity".
+- Handles hold wasm memory until `dispose()` (or `using`). A
+  `FinalizationRegistry` frees a forgotten handle only when the collector runs,
+  and wasm memory never shrinks.
+- The legacy builders now share their construction with the new forms
+  (`extractSimplexData(build*Tree(...))`); their output is unchanged.
+- `persistent_cohomology.wasm`: 1,297,581 -> 1,322,540 bytes.
+
+### Numerical validation (2026-10-04)
+
+- Exact GUDHI simplex handles replace filtration-value guesses in
+  `getPersistentPairs`; 72 Python pair-identity comparisons cover ties and
+  coefficient fields 2, 3 and 11.
+- Expose Hera's relative-error tolerance without changing legacy raw exports.
+- Add fresh Dionysus removal/reinsertion, Ellphi/SciPy/GEOS geometry,
+  HomCloud volume, exhaustive filling-chain and rhomboidtiling reference checks.
+- Validate volume filtration closure, dimension and duplicate births, including
+  integer controls on empty input. Convex embedding remains a precondition.
+- Document numerical contracts and add an optional manual fresh-oracle CI job.
+
+### Fixed
+Pre-production audit of 2026-09-26; each item is pinned by
+`test/audit_regressions.test.mjs` or `test/native/test_kfold.cpp`.
+- **C++ errors reached callers as "...computation failed: undefined".** The
+  module is built with `-fwasm-exceptions`, so a C++ `throw` arrives in JS as a
+  `WebAssembly.Exception` with no `.message`, and every wrapper formatted it as
+  `undefined` (36 call sites). `scripts/build_ph.sh` now links with
+  `-s EXPORT_EXCEPTION_HANDLING_HELPERS=1` and the wrapper decodes the
+  exception with `getExceptionMessage` and frees it with
+  `decrementExceptionRefcount`, so the `what()` text reaches the caller. Cost:
+  `persistent_cohomology.wasm` grows from 1,217,003 to 1,288,039 bytes (the
+  demangler). A `dist/` built without the helpers still loads; it reports that
+  a C++ exception was thrown and could not be read.
+- **k-fold cover of the Explorer's bundled sphere failed at k >= 4 in WASM and
+  succeeded natively.** The 100 points lie on the unit sphere to ~1e-10, so the
+  level sweep's double-precision lifted sites cannot resolve the order-4 cells.
+  The sweep carried one candidate that is not a mosaic vertex (`{63,68,81,91}`)
+  into level 4, and whether Geogram then reported it redundant depended on the
+  last bit of the lifted coordinates: a native arm64 build contracts `a*b+c`
+  into FMA and returned 4,010 simplices, the WASM build has no FMA and threw
+  "degenerate input". The exact brute-force enumeration (exact in-sphere signs
+  on the input points) gives 4,010 simplices and one fewer mosaic vertex than
+  the sweep. The build now stops the sweep when a level reports a redundant
+  site and decides with exact predicates: an exactly zero in-sphere sign means
+  exactly cospherical input and is refused as before (unjittered lattices, the
+  rectangle); otherwise the exact enumeration answers, reported through the new
+  `diagnostics.usedExactFallback`; above 128 points the call throws with a
+  message that says why. `test/native/run.sh` now compiles with
+  `-ffp-contract=off` so the native suite sees the arithmetic the WASM has.
+  Latency: k = 4 on the 100-point sphere takes about 5 s in Node (2 s native)
+  because the exact path is O(n^5).
+- **`coeffField` / `modulus` were not checked before crossing into WASM.** A
+  non-prime field was rejected by C++ with the lost message; a non-integer such
+  as `2.9` was silently truncated to `2` by the `int` conversion, and `NaN`
+  became `0`. `computePersistence`, `computeBettiNumbers`, `computeBettiCurve`,
+  `computeCubicalPersistence`, `computeCubicalPersistence2D` and the four
+  Ripser methods now reject anything that is not a prime integer in the
+  engine's range (GUDHI `[2, 46337]`, Ripser `[2, 251]`) with a
+  `ValidationError`. The Ripser message used to say "prime" while only checking
+  `>= 2`.
+- **Non-finite input produced plausible-looking output.** A point without a
+  `weight` gave a weighted alpha complex whose filtrations were all NaN; a NaN
+  `x` returned a one-simplex complex; a NaN or infinite coordinate in
+  `computeRipsComplex`, `computeRipsComplexManual`, `computeCechComplex`, the
+  ellipsoid builders, `computeEuclideanWitnessComplex`,
+  `computeKFoldCoverComplex` or the Ripser point methods silently left that
+  point isolated. They now throw a `ValidationError` naming the index (for
+  alpha, `points[i].weight must be a finite number ... pass weight: 0 for an
+  unweighted alpha complex`). Distance matrices reject NaN only: `Infinity`
+  still means "no edge". `computeBoxFiltration` and the wing builders already
+  validated and are unchanged.
+- **The npm tarball omitted the license files `THIRD_PARTY_LICENSES.md` points
+  at.** `files` and the `prepare:release` tarball now include the Geogram, Hera
+  and Ripser license and provenance files that the compiled binary embeds.
+
 ### Added
+- **Rust persistence core** (`rust/tda-core`, `rust/tda-core-wasm`, shipped as
+  `dist/rs/` and wrapped by `src/rust_core.ts`, also importable as
+  `tda-wasm/rust_core`). A second, independent WebAssembly module built with
+  wasm-bindgen (`npm run build:rust`, `scripts/build_rust.sh`):
+  - `rustRipsPersistence` / `rustRipsPersistenceFromDistanceMatrix`:
+    Vietoris–Rips persistence, H0 by union-find, higher dimensions by
+    cohomology with clearing, implicit coboundaries and apparent/emergent
+    pairs over a filtration refined by edge rank, edge collapse before H2
+    and up (and for H1 when the plain reduction blows up), any prime field
+    up to 251. Distances are computed in double precision in GUDHI's order,
+    so diagrams are bit-identical to `computeRipsComplexPersistence`.
+  - `rustCubicalPersistence2D` (T- and V-construction) and
+    `rustCubicalPersistence3D` (T, any prime field up to 251): union-find
+    with Alexander duality, and cohomology with oriented coboundaries for H1
+    of volumes. Bit-identical to the GUDHI bitmap path at the same field.
+  - `test/rust_core.test.mjs` checks exact equality against the GUDHI paths,
+    the vendored Ripser path (through `Math.fround`) and committed GUDHI
+    3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 fixtures
+    (`scripts/generate_rust_core_fixtures.py`); `cargo test` compares against
+    a brute-force boundary-matrix reduction on random inputs.
+  - Same-input timings against GUDHI, ripser.py and CubicalRipser
+    (`tcripser` for the T-construction, `cripser` for V) in
+    `benchmarks/rust_core/RESULTS.md`, timing only each library's own call.
+    On those inputs no native library is faster than the Rust core in wasm;
+    the smallest margin is against CubicalRipser on the large cubical inputs,
+    1.9x by minimum (1024x1024 V-construction and 64^3 noise) and 1.8x by
+    median (64^3 noise); against GUDHI RipsPersistence it is 3.7x to 19x.
+  - CI builds and tests the crates (Rust 1.98.1, wasm-bindgen-cli 0.2.128,
+    binaryen 132). `npm run build` now also needs those tools.
+- **Commutative ladders: `tda-wasm/ladder`.** A new Rust engine (`ladder/`:
+  crate `tda-ladder`, pure Rust, `forbid(unsafe_code)`, no runtime
+  dependencies; crate `tda-ladder-wasm`, wasm-bindgen 0.2.128), built by
+  `scripts/build_ladder.sh` into `dist/ladder/` and wrapped by
+  `src/ladder.ts`. From a ladder filtration (each simplex's entry column in
+  the lower and the upper row) it computes, over any GF(p): the exact
+  indecomposable decomposition of `H_q` on CL(n) for n ≤ 4 — on CL(4) the
+  multiplicities of all 76 indecomposables, 55 intervals and N1…N21, from the
+  76 alternating zigzag courses of the Explorer's `cl4_courses.json`; CL(1)–
+  CL(3) by extension by zero into CL(4) (fully faithful, so exact), with the
+  summands reported on CL(n); and on CL(n) the
+  source-sink interval approximation and its connected persistence diagram as
+  a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649,
+  Defs 3.16, 3.25, 4.5, 4.7). Everything is computed by zigzag persistence of
+  subcomplexes — FastZigzag (Dey–Hou) ported to Rust over GF(p) with signed
+  cones, reduced by cohomology with clearing — `n(n+1)/2` zigzags for all
+  intervals of CL(n), 76 for CL(4); the decomposition is solved exactly and
+  refused unless it is a non-negative integer vector. The record's 21 bricks
+  split over GF(2) (19) and GF(3) (7), so the engine uses representatives
+  certified to be bricks over every field. Oracles: dense homology
+  representations, Hom-dimension decompositions, filtrations realizing given
+  modules, Ripser row diagrams. See `docs/LADDER.md`; worked example
+  `examples/ladder/rips_thinning_cpd.mjs`; timings
+  `benchmarks/benchmark_ladder.mjs`. `npm run build` now also builds the
+  ladder engine (Rust 1.98.1, the CI pin shared with `rust/`,
+  `wasm32-unknown-unknown`, wasm-bindgen-cli
+  0.2.128, optionally binaryen's wasm-opt); CI installs them.
 - **Generated README API Reference.** `scripts/gen-api-reference.mjs` reads
   `src/persistent_cohomology.ts` with the TypeScript compiler API and emits the
   README's method reference: all **46** public methods of

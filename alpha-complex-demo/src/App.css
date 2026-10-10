@@ -34,6 +34,7 @@
 
 .main-content {
   flex: 1;
+  min-width: 0;
 }
 
 .canvas-section {
@@ -50,6 +51,7 @@
 
 .controls {
   width: 320px;
+  flex-shrink: 0;
   background: #1e293b;
   border: 1px solid #475569;
   border-radius: 12px;
@@ -68,7 +70,7 @@
 }
 
 .control-section h3 {
-  color: #3b82f6;
+  color: #60a5fa;
   font-size: 1.1rem;
   margin-bottom: 1rem;
   font-weight: 600;
@@ -87,49 +89,49 @@
   border-radius: 6px;
   color: #f1f5f9;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s;
   font-size: 0.95rem;
   font-weight: 500;
 }
 
 .button-group button:hover {
-  background: #3b82f6;
-  border-color: #3b82f6;
+  background: #2563eb;
+  border-color: #2563eb;
 }
 
 .btn-primary {
-  background: #3b82f6 !important;
-  border-color: #3b82f6 !important;
+  background: #2563eb !important;
+  border-color: #2563eb !important;
 }
 
 .btn-primary:hover {
-  background: #2563eb !important;
+  background: #1d4ed8 !important;
 }
 
 .btn-danger {
-  background: #dc2626 !important;
-  border-color: #dc2626 !important;
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
 }
 
 .btn-danger:hover {
-  background: #b91c1c !important;
+  background: #991b1b !important;
 }
 
 .btn-secondary {
-  background: #64748b !important;
-  border-color: #64748b !important;
+  background: #475569 !important;
+  border-color: #475569 !important;
   width: 100%;
   padding: 0.75rem 1rem;
   border-radius: 6px;
   color: #f1f5f9;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s;
   font-size: 0.95rem;
   margin-top: 0.5rem;
 }
 
 .btn-secondary:hover {
-  background: #475569 !important;
+  background: #334155 !important;
 }
 
 .checkbox-label {
@@ -168,8 +170,23 @@
   height: 6px;
   border-radius: 3px;
   background: #334155;
-  outline: none;
   cursor: pointer;
+}
+
+.alpha-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Fixed so the backing store's rounded pixel size cannot feed back into the layout. */
+  aspect-ratio: 4 / 3;
+  touch-action: none;
+  cursor: grab;
+}
+
+.alpha-canvas:active { cursor: grabbing; }
+.alpha-canvas:focus-visible, .slider:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 4px;
 }
 
 .slider::-webkit-slider-thumb {
@@ -352,6 +369,10 @@
 }
 
 @media (max-width: 1200px) {
+  .main-content { display: contents; }
+  .canvas-section { order: 0; }
+  .controls { order: 1; }
+  .stats-section { order: 2; }
   .container {
     flex-direction: column;
   }
@@ -367,11 +388,21 @@
 }
 
 @media (max-width: 768px) {
+  .container { padding: 1rem; gap: 1rem; }
+  .controls { padding: 1rem; }
   .header h1 {
     font-size: 2rem;
   }
 
   .stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .stat-card { padding: 1rem; }
+  .stat-label { font-size: 0.8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  /* .app button outranks .button-group button and .btn-secondary, so this wins by specificity. */
+  .app button { transition: none; }
 }

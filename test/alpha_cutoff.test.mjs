@@ -21,7 +21,7 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GudhiPersistentCohomology } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, materialize } from '../dist/persistent_cohomology.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -50,8 +50,8 @@ async function instance() {
   return shared;
 }
 
-function finiteBars(persistence, dim, maxDeath = Infinity) {
-  return persistence.pairs
+function finiteBars(pairs, dim, maxDeath = Infinity) {
+  return materialize(pairs)
     .filter((p) => p.dimension === dim && Number.isFinite(p.death) && p.death <= maxDeath)
     .map((p) => ({ birth: p.birth, death: p.death }))
     .sort((a, b) => a.birth - b.birth || a.death - b.death);
@@ -69,13 +69,13 @@ test('computeWeightedAlphaComplex - maxSquaredRadius: 0/-1/NaN throw, omitted/In
     );
   }
 
-  const omitted = gudhi.computeWeightedAlphaComplex(points);
-  const infinite = gudhi.computeWeightedAlphaComplex(points, Infinity);
-  assert.strictEqual(infinite.simplices.length, omitted.simplices.length);
+  const omitted = materialize(gudhi.computeWeightedAlphaComplex(points));
+  const infinite = materialize(gudhi.computeWeightedAlphaComplex(points, Infinity));
+  assert.strictEqual(infinite.length, omitted.length);
   const omittedKeys = new Set(
-    omitted.simplices.map((s) => `${s.vertices.slice().sort().join(',')}|${s.filtration}`)
+    omitted.map((s) => `${s.vertices.slice().sort().join(',')}|${s.filtration}`)
   );
-  for (const s of infinite.simplices) {
+  for (const s of infinite) {
     assert.ok(
       omittedKeys.has(`${s.vertices.slice().sort().join(',')}|${s.filtration}`),
       'omitted and Infinity must produce identical simplex streams'
@@ -93,19 +93,19 @@ test('computeWeightedAlphaComplex - sphere_3d: maxSquaredRadius=2.0 caps the tai
 
   // The tail this feature exists for: the unbounded run really does reach
   // into the millions on this cloud (measured ~7.03e7).
-  const fullMax = Math.max(...full.simplices.map((s) => s.filtration));
+  const fullMax = full.filtrations.reduce((m, f) => (f > m ? f : m), -Infinity);
   assert.ok(fullMax > 1e6, `expected the unbounded max to exceed 1e6, got ${fullMax}`);
 
   // Bounded output never exceeds the cutoff.
-  assert.ok(bounded.simplices.length < full.simplices.length);
-  for (const s of bounded.simplices) {
-    assert.ok(s.filtration <= 2.0 + 1e-9, `filtration ${s.filtration} exceeds the 2.0 cutoff`);
+  assert.ok(bounded.filtrations.length < full.filtrations.length);
+  for (const f of bounded.filtrations) {
+    assert.ok(f <= 2.0 + 1e-9, `filtration ${f} exceeds the 2.0 cutoff`);
   }
 
   // The H2 void (measured birth 0.054158, death 0.904725) dies well below the
   // cutoff, so both runs must report it identically.
-  const fullPersistence = gudhi.computePersistence(full.simplices, 2);
-  const boundedPersistence = gudhi.computePersistence(bounded.simplices, 2);
+  const fullPersistence = gudhi.computePersistence(full, 2);
+  const boundedPersistence = gudhi.computePersistence(bounded, 2);
 
   const h2 = finiteBars(fullPersistence, 2);
   assert.strictEqual(h2.length, 1, `expected exactly one finite H2 bar, got ${h2.length}`);

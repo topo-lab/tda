@@ -1,12 +1,14 @@
 /**
  * Differential harness for zigzag persistence backends.
  *
- * The engine has two zigzag backends (docs/ZIGZAG_BACKEND.md): the shipped
- * GUDHI 3.11 Zigzag_persistence, and the FastZigzag conversion path of
- * src/geom/zigzag_fast.hpp. Each has an index entry point and a filtered one,
- * and every check below runs for every backend. What this file pins, on the
- * same generated filtrations that benchmarks/benchmark_zigzag.mjs times, is
- * everything a backend has to reproduce:
+ * Since 2026-10-05 the engine has one zigzag backend, the FastZigzag
+ * conversion of src/geom/zigzag_fast.hpp (GUDHI 3.11's Zigzag_persistence,
+ * the other one until then, is out of the module; on these filtrations the
+ * two agreed bar for bar, and test/no_gudhi.test.mjs keeps GUDHI's recorded
+ * bars as an oracle). It has an index entry point and a filtered one, and
+ * every check below runs for every backend listed. What this file pins, on
+ * the same generated filtrations that benchmarks/benchmark_zigzag.mjs times,
+ * is everything a backend has to reproduce:
  *
  *   1. the index-based entry point and the filtered entry point agree, bar for
  *      bar, on every fixture (with filtration = operation index the agreement
@@ -33,7 +35,7 @@
  */
 import { before, after, describe, test } from 'node:test';
 import assert from 'node:assert';
-import { GudhiPersistentCohomology, createInsertOp, createRemoveOp } from '../dist/persistent_cohomology.js';
+import { GudhiPersistentCohomology, createInsertOp, createRemoveOp, materialize } from '../dist/persistent_cohomology.js';
 import { loadCloud, windowZigzag, updownZigzag, insertOnly } from './fixtures/zigzag_filtrations.mjs';
 
 // ---------------------------------------------------------------------------
@@ -164,12 +166,10 @@ describe('zigzag backends agree on the generated fixtures', () => {
   before(async () => {
     g = new GudhiPersistentCohomology();
     await g.initialize();
-    // Index-form backends. A third backend goes here.
-    BACKENDS.push({ name: 'gudhi-zigzag (index path)', run: (ops) => g.computeZigzagPersistence(ops).bars });
-    BACKENDS.push({ name: 'fastzigzag (index path)', run: (ops) => g.computeZigzagPersistenceFast(ops).bars });
+    // Index-form backends. Another backend goes here.
+    BACKENDS.push({ name: 'fastzigzag (index path)', run: (ops) => g.computeZigzagPersistence(ops).bars });
     // Value-form backends, compared against every index backend mapped to values.
-    FILTERED_BACKENDS.push({ name: 'gudhi-zigzag (filtered path)', run: (ops) => g.computeFilteredZigzagPersistence(ops).bars });
-    FILTERED_BACKENDS.push({ name: 'fastzigzag (filtered path)', run: (ops) => g.computeFilteredZigzagPersistenceFast(ops).bars });
+    FILTERED_BACKENDS.push({ name: 'fastzigzag (filtered path)', run: (ops) => g.computeFilteredZigzagPersistence(ops).bars });
   });
   after(() => g.dispose());
 
@@ -177,12 +177,14 @@ describe('zigzag backends agree on the generated fixtures', () => {
     const k = label(c);
     if (!built.has(k)) {
       const cloud = loadCloud(c.file);
-      const complex = g.computeRipsComplex(cloud.pts, cloud.dim, c.r, 2);
+      // The builder returns typed arrays; the fixtures take { vertices, filtration }[].
+      const flat = g.computeRipsComplex(cloud.pts, cloud.dim, c.r, 2);
+      const simplices = materialize(flat);
       const zz =
-        c.shape === 'window' ? windowZigzag(complex.simplices, cloud.n, c.w)
-        : c.shape === 'updown' ? updownZigzag(complex.simplices, c.rLo, c.cycles)
-        : insertOnly(complex.simplices);
-      built.set(k, { ...zz, simplices: complex.simplices });
+        c.shape === 'window' ? windowZigzag(simplices, cloud.n, c.w)
+        : c.shape === 'updown' ? updownZigzag(simplices, c.rLo, c.cycles)
+        : insertOnly(simplices);
+      built.set(k, { ...zz, simplices, flat });
     }
     return built.get(k);
   };
@@ -244,8 +246,8 @@ describe('zigzag backends agree on the generated fixtures', () => {
 
     if (c.shape === 'insert') {
       test(`${label(c)}: equals computePersistence on the same filtration`, () => {
-        const { ops, simplices } = build(c);
-        const standard = g.computePersistence(simplices, 2).pairs
+        const { ops, flat } = build(c);
+        const standard = materialize(g.computePersistence(flat, 2))
           .map((p) => ({ d: p.dimension, b: p.birth, x: p.death === null || !Number.isFinite(p.death) ? Infinity : p.death }))
           .filter((p) => p.x !== p.b)
           .sort((p, q) => p.d - q.d || p.b - q.b || p.x - q.x);

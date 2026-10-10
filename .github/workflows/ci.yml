@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# One Rust toolchain for both Rust workspaces (rust/ and ladder/): the
+# maintainer's, so clippy's lint set does not drift under -D warnings.
+env:
+  RUST_TOOLCHAIN: "1.98.1"
+
 jobs:
   build-test:
     runs-on: ubuntu-latest
@@ -21,28 +26,47 @@ jobs:
           node-version: 20
           cache: npm
 
-      # Boost only. Eigen is not needed: no translation unit includes an Eigen
-      # header and none reaches the .wasm (see THIRD_PARTY_LICENSES.md).
-      - name: Install Boost headers
-        run: sudo apt-get update && sudo apt-get install -y libboost-dev
+      # Rust persistence core (rust/) and ladder engine (ladder/). The core is
+      # linked into the Emscripten module (wasm32-unknown-emscripten, by
+      # build:wasm); the ladder engine is its own wasm-bindgen module
+      # (wasm32-unknown-unknown).
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: wasm32-unknown-unknown, wasm32-unknown-emscripten
+          components: rustfmt, clippy
 
-      # CI compiles against GUDHI 3.11.0 headers. Ground-truth JSON for
-      # rips/bottleneck/zigzag was generated with Python GUDHI 3.12.0 — not
-      # the same version. Node matrix is 20 only (docs engines field is >=18).
-      # emsdk 4.0.15 matches the maintainer toolchain. Headers are staged
-      # outside /usr/include because passing the system include dir to em++
-      # conflicts with the Emscripten sysroot.
-      # Only GUDHI and Boost are staged; the alpha, Cech, bottleneck, witness
-      # and k-fold cover geometry is src/geom over the vendored Geogram
-      # Delaunay PSM, which needs no extra headers.
-      - name: Stage GUDHI headers
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            ladder
+
+      - name: Rust core - fmt, clippy, tests (native)
+        working-directory: rust
         run: |
-          mkdir -p headers
-          curl --fail --show-error --location --retry 3 -o gudhi.tar.gz "https://github.com/GUDHI/gudhi-devel/releases/download/tags%2Fgudhi-release-3.11.0/gudhi.3.11.0.tar.gz"
-          tar xzf gudhi.tar.gz
-          cp -r gudhi.3.11.0/include/gudhi headers/
-          cp -r /usr/include/boost headers/
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --release --locked
 
+      # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
+      # ladder/Cargo.lock (0.2.128). apt's binaryen is too old for the
+      # externref table wasm-bindgen emits, so wasm-opt comes from the binaryen
+      # release (the maintainer toolchain is version 132).
+      - name: Install wasm-bindgen-cli 0.2.128 and binaryen 132
+        run: |
+          cargo install wasm-bindgen-cli --locked --version 0.2.128
+          curl --fail --show-error --location --retry 3 -o "$RUNNER_TEMP/binaryen.tar.gz" https://github.com/WebAssembly/binaryen/releases/download/version_132/binaryen-version_132-x86_64-linux.tar.gz
+          tar xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/binaryen-version_132/bin" >> "$GITHUB_PATH"
+
+      # No GUDHI, Boost or Eigen: the module is src/ + the vendored Geogram
+      # Delaunay PSM + rust/ (scripts/build_ph.sh stops if the preprocessor
+      # reaches a gudhi/ or boost/ header). The three native tests that use
+      # GUDHI as a development-time oracle skip themselves without its
+      # headers. Fixtures recorded with Python GUDHI 3.12.0 are committed;
+      # Node matrix is 20 only (docs engines field is >=18); emsdk 4.0.15
+      # matches the maintainer toolchain.
       - name: Native geometry tests (ASan/UBSan)
         run: test/native/run.sh
 
@@ -52,14 +76,12 @@ jobs:
 
       - run: npm ci
 
-      # Both include dirs must point at headers/, never at /usr/include:
-      # -I/usr/include puts the host glibc headers ahead of the Emscripten
-      # sysroot and the build dies in stdint.h (run 32740401696).
       - name: Build WASM from source
         run: npm run build:wasm
-        env:
-          GUDHI_INCLUDE_DIR: ${{ github.workspace }}/headers
-          BOOST_INCLUDE_DIR: ${{ github.workspace }}/headers
+
+      # The commutative-ladder engine (ladder/, Rust) ships in dist/ladder.
+      - name: Build the ladder engine
+        run: npm run build:ladder
 
       - name: Build TypeScript wrapper
         run: npm run build:ts
@@ -73,6 +95,51 @@ jobs:
         with:
           name: dist
           path: dist/
+
+  # Optional fresh external references. Normal CI uses the deterministic
+  # committed fixtures; this read-only job regenerates into temporary dirs.
+  oracle-check:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build-test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      # Development-time oracles only (the rhomboidtiling reference is CGAL
+      # and Boost; nothing here reaches the package).
+      - name: Install external oracle build and LP dependencies
+        run: sudo apt-get update && sudo apt-get install -y libcgal-dev libboost-dev libgmp-dev libmpfr-dev coinor-cbc
+      - run: python -m pip install -r scripts/requirements-oracles-extended.txt
+      - name: Build pinned rhomboidtiling reference outside the checkout
+        run: python scripts/prepare_rhomboid_oracle.py --work-dir "$RUNNER_TEMP/rhomboid-oracle"
+      - name: Compare live references through the built WASM
+        run: python scripts/check_python_oracles.py --extended --rhomboid "$RUNNER_TEMP/rhomboid-oracle/oracle"
+
+  # The Rust ladder engine on its own: formatting, lints as errors, the unit
+  # and oracle tests, and the check that the embedded CL(4) data still matches
+  # ladder/fixtures/cl4_courses.json.
+  ladder-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: cargo fmt --check, clippy -D warnings, cargo test, record check
+        run: npm run test:ladder:rust
 
   # Only the existing tag-release path needs write permission. Builds and PR
   # tests retain a read-only token; no release is created by this workflow.

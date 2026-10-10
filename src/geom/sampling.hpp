@@ -1,16 +1,27 @@
-// CGAL-free subsampling utilities for the witness complex path.
+// Subsampling for the witness complex path.
 //
-//   choose_n_farthest_points — port of GUDHI's algorithm of the same name
-//     (GUDHI is MIT), operating on flat coordinates with squared Euclidean
-//     distance instead of a CGAL kernel functor. The swap-remove bookkeeping
-//     is replicated exactly so landmark selection (including tie-breaking)
-//     matches GUDHI's output bit for bit.
+//   choose_n_farthest_points — farthest-point sampling (T. F. Gonzalez,
+//     "Clustering to minimize the maximum intercluster distance", Theoret.
+//     Comput. Sci. 38, 1985; the greedy permutation): the first landmark is
+//     the starting point, and each next one is a point not chosen yet whose
+//     distance to the landmarks chosen so far is largest; among several such
+//     points, the one with the smallest index. Distances are squared
+//     Euclidean, each computed as (point - landmark) per coordinate, squared,
+//     summed in coordinate order, and a point's distance to the chosen set
+//     is lowered with every new landmark (so it is the minimum over them).
+//     Until 2026-10-05 this was a port of GUDHI's choose_n_farthest_points,
+//     whose swap-remove bookkeeping broke ties by a slot order of its own; the
+//     distances are the same, so only inputs with exactly equal largest
+//     distances (grids, repeated points) can get other landmarks.
 //   nearest_landmark_table — per-witness landmarks sorted by squared
-//     distance, the input GUDHI's kernel-free Witness_complex consumes.
+//     distance (ties by landmark id). The witness builder reads the same rows
+//     lazily (witness_complex.hpp, NearestLandmarkRows); this full table is
+//     their reference.
 #pragma once
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -28,9 +39,45 @@ inline double dist2(const double* a, const double* b, int dim) {
 }
 }  // namespace detail_sampling
 
-// Returns indices (into the point array) of `n_landmarks` points chosen by
-// farthest-point sampling seeded at `starting_point`. Clamped to the number
-// of points.
+namespace detail_sampling {
+
+// One round of farthest-point sampling over the slots [0, size) of the points
+// not chosen yet: lower each slot's distance to the chosen set by its distance
+// to `latest`, and return the slot of the largest distance, the smallest
+// point index (`index[slot]`) among equal ones. `coords` holds coordinate d of
+// slot r at coords[d * stride + r]. D is the dimension when fixed at compile
+// time, 0 when it is `dim`.
+template <int D>
+inline std::size_t farthest_point_round(const double* coords, std::size_t stride, std::size_t size,
+                                        int dim, const double* latest, double* dist_to_L,
+                                        const std::uint32_t* index) {
+  const int dims = D > 0 ? D : dim;
+  std::size_t best = 0;
+  double best_dist = 0;
+  for (std::size_t r = 0; r < size; ++r) {
+    double d2 = 0;
+    for (int d = 0; d < dims; ++d) {
+      const double diff = coords[std::size_t(d) * stride + r] - latest[d];
+      d2 += diff * diff;
+    }
+    double di = dist_to_L[r];
+    if (d2 < di) {
+      di = d2;
+      dist_to_L[r] = d2;
+    }
+    if (r == 0 || di > best_dist || (di == best_dist && index[r] < index[best])) {
+      best_dist = di;
+      best = r;
+    }
+  }
+  return best;
+}
+
+}  // namespace detail_sampling
+
+// Indices (into the point array) of `n_landmarks` points chosen by
+// farthest-point sampling from `starting_point` (see the top of this file),
+// clamped to the number of points.
 inline std::vector<int> choose_n_farthest_points(
     const std::vector<double>& pts, int dim, std::size_t n_landmarks,
     std::size_t starting_point) {
@@ -54,48 +101,54 @@ inline std::vector<int> choose_n_farthest_points(
   landmarks.push_back(int(starting_point));
   if (final_size == 1) return landmarks;
 
-  // Mirrors GUDHI: `points` maps remaining slots to input indices; the
-  // latest landmark's slot is filled by swapping in the last slot.
-  std::vector<std::size_t> points(n);
+  // One slot per point not chosen yet: its index, its coordinates (by axis)
+  // and its distance to the chosen set. A chosen point's slot is filled with
+  // the last slot's point; the slot order never decides anything, since a
+  // tie goes to the smallest point index.
+  std::vector<double> coords(n * std::size_t(dim));
   std::vector<double> dist_to_L(n);
+  std::vector<std::uint32_t> index(n);
+  std::size_t size = 0;
   for (std::size_t i = 0; i < n; ++i) {
-    points[i] = i;
-    dist_to_L[i] = detail_sampling::dist2(point(i), point(starting_point), dim);
+    if (i == starting_point) continue;
+    for (int d = 0; d < dim; ++d) coords[std::size_t(d) * n + size] = point(i)[d];
+    dist_to_L[size] = detail_sampling::dist2(point(i), point(starting_point), dim);
+    index[size] = static_cast<std::uint32_t>(i);
+    ++size;
   }
-  std::size_t curr_max_w = starting_point;
-
+  std::size_t latest = starting_point;
   for (std::size_t nb = 1; nb < final_size; ++nb) {
-    const std::size_t latest_landmark = points[curr_max_w];
-    const std::size_t last = points.size() - 1;
-    if (curr_max_w != last) {
-      points[curr_max_w] = points[last];
-      dist_to_L[curr_max_w] = dist_to_L[last];
+    const double* at = point(latest);
+    std::size_t r;
+    switch (dim) {
+      case 1:
+        r = detail_sampling::farthest_point_round<1>(coords.data(), n, size, dim, at, dist_to_L.data(), index.data());
+        break;
+      case 2:
+        r = detail_sampling::farthest_point_round<2>(coords.data(), n, size, dim, at, dist_to_L.data(), index.data());
+        break;
+      case 3:
+        r = detail_sampling::farthest_point_round<3>(coords.data(), n, size, dim, at, dist_to_L.data(), index.data());
+        break;
+      default:
+        r = detail_sampling::farthest_point_round<0>(coords.data(), n, size, dim, at, dist_to_L.data(), index.data());
+        break;
     }
-    points.pop_back();
-
-    std::size_t i = 0;
-    for (const auto p : points) {
-      const double curr_dist =
-          detail_sampling::dist2(point(p), point(latest_landmark), dim);
-      if (curr_dist < dist_to_L[i]) dist_to_L[i] = curr_dist;
-      ++i;
+    latest = index[r];
+    landmarks.push_back(int(latest));
+    --size;
+    if (r != size) {
+      index[r] = index[size];
+      dist_to_L[r] = dist_to_L[size];
+      for (int d = 0; d < dim; ++d) coords[std::size_t(d) * n + r] = coords[std::size_t(d) * n + size];
     }
-    curr_max_w = 0;
-    double curr_max_dist = dist_to_L[curr_max_w];
-    for (i = 1; i < points.size(); ++i) {
-      if (dist_to_L[i] > curr_max_dist) {
-        curr_max_dist = dist_to_L[i];
-        curr_max_w = i;
-      }
-    }
-    landmarks.push_back(int(points[curr_max_w]));
   }
   return landmarks;
 }
 
 // For each witness, all landmarks as (landmark id, squared distance) sorted
-// ascending by distance. Landmark ids are positions in `landmarks`, matching
-// what Gudhi::witness_complex::Witness_complex expects.
+// ascending by distance, ties by landmark id. Landmark ids are positions in
+// `landmarks`.
 inline std::vector<std::vector<std::pair<int, double>>> nearest_landmark_table(
     const std::vector<double>& pts, int dim, const std::vector<int>& landmarks) {
   if (dim <= 0 || pts.size() % std::size_t(dim) != 0) {
