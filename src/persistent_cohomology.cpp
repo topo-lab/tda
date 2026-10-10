@@ -30,11 +30,13 @@
 
 // Permissive geometry module (no CGAL): weighted alpha, Čech, Delaunay–Čech,
 // bottleneck, Rips-type ellipsoid, Euclidean weak witness complex, the 2D wing
-// complex (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic), and
-// the box filtration (a nerve, by the Helly property of boxes).
+// complex (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic), the
+// box filtration (a nerve, by the Helly property of boxes), and the planar
+// coupled alpha complex of a two-colour cloud.
 #include "geom/alpha_complex.hpp"
 #include "geom/box_filtration.hpp"
 #include "geom/cech_complex.hpp"
+#include "geom/coupled_alpha_2d.hpp"
 #include "geom/delaunay_cech.hpp"
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
@@ -1263,6 +1265,44 @@ rustcore::Complex buildWitness(
     }
   }
   return rustcore::builderComplex(list);
+}
+
+//=============================================================================
+// PLANAR COUPLED ALPHA COMPLEX (bounded nerve, squared-radius filtration)
+//=============================================================================
+
+/// The coupled alpha complex of a planar two-colour cloud
+/// (src/geom/coupled_alpha_2d.hpp; Reani and Bobrowski, Definition 3.1): the
+/// nerve of each point's closed ball cut by its own colour's Voronoi cell,
+/// valued by squared radius, in the documented order. Colour 0 is the
+/// survivor cloud; its full subcomplex has the ordinary alpha values of that
+/// cloud. Vertex ids are input indices.
+///
+/// @param coords Flat [x, y] per point, at most 24 points.
+/// @param colors One colour per point, each exactly 0 or 1 (read as doubles
+///        and checked, so 0.5 is refused rather than truncated to 0).
+/// @param max_squared_radius Inclusive cutoff on the SQUARED radius; 0 is a
+///        real cutoff (vertices and coincident points only) and +Infinity
+///        keeps everything. No non-positive "keep everything" sentinel.
+/// @param max_simplex_dimension 0 to 3.
+rustcore::Complex buildCoupledAlpha2D(
+    const std::vector<double>& coords,
+    const std::vector<double>& colors,
+    double max_squared_radius,
+    int max_simplex_dimension) {
+
+  std::vector<int> labels;
+  labels.reserve(colors.size());
+  for (std::size_t i = 0; i < colors.size(); ++i) {
+    if (colors[i] != 0.0 && colors[i] != 1.0) {
+      throw std::invalid_argument(
+          "coupled_alpha_complex_2d: colors must be 0 or 1, got " +
+          std::to_string(colors[i]) + " at point " + std::to_string(i));
+    }
+    labels.push_back(static_cast<int>(colors[i]));
+  }
+  return rustcore::builderComplex(simplexListOf(tdageom::coupled_alpha_complex_2d(
+      coords, labels, max_squared_radius, max_simplex_dimension)));
 }
 
 //=============================================================================
@@ -2869,6 +2909,16 @@ emscripten::val euclideanWitnessComplexFlat(const emscripten::val& points, int d
                                           max_simplex_dimension));
 }
 
+// Planar coupled alpha complex: the typed arrays are its only form.
+emscripten::val coupledAlphaComplex2DFlat(const emscripten::val& points,
+                                          const emscripten::val& colors,
+                                          double max_squared_radius,
+                                          int max_simplex_dimension) {
+  return flatabi::flatResult(buildCoupledAlpha2D(flatabi::doublesIn(points),
+                                                 flatabi::doublesIn(colors),
+                                                 max_squared_radius, max_simplex_dimension));
+}
+
 // ---- handles ---------------------------------------------------------------
 
 emscripten::val complexHandleSimplices(int id) {
@@ -3138,6 +3188,9 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
 
   // Euclidean Witness Complex (weak witness variant only), typed arrays
   function("euclideanWitnessComplexFlat", &euclideanWitnessComplexFlat);
+
+  // Planar coupled alpha complex (two colours), typed arrays
+  function("coupledAlphaComplex2DFlat", &coupledAlphaComplex2DFlat);
 
   // Persistent Homology
   function("filterByLifetime", &filterByLifetime);

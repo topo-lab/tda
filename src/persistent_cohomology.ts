@@ -117,6 +117,7 @@ const REQUIRED_MODULE_EXPORTS = [
   'computeEllipsoidGeometry',
   'computeWingGeometry',
   'euclideanWitnessComplexFlat',
+  'coupledAlphaComplex2DFlat',
   // Persistence
   'persistenceFlat',
   'bettiNumbersFlat',
@@ -765,6 +766,80 @@ export class GudhiPersistentCohomology {
     this.flatModule();
     const threshold = this.kFoldArgs(points, k, maxSquaredRadius);
     return this.runFlat(FLAT_ENTRIES.kfold, [points, k, threshold, maxSimplexDimension], kFoldExtras);
+  }
+
+  /**
+   * The coupled alpha complex of a planar two-colour point cloud, as typed
+   * arrays: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)`
+   * (closed balls cut by each colour's own Voronoi cells; Reani and Bobrowski,
+   * "A Coupled Alpha Complex", Definition 3.1). A simplex is born at the
+   * smallest squared radius at which its vertices' sets meet. Colour 0 marks
+   * the survivors and colour 1 the deleted points: the simplices whose
+   * vertices all have colour 0 form the ordinary alpha complex of the
+   * survivors, with that complex's values up to rounding (restricting the
+   * alpha complex of the whole cloud does not give it), and the whole
+   * complex has, at every radius, the homotopy
+   * type of the union of all the balls. The inclusion of the first into the
+   * second models the inclusion of the survivors' offset into the whole
+   * cloud's, so the two rows of a commutative ladder come from one call. See
+   * docs/COUPLED_ALPHA_2D.md.
+   *
+   * Filtration values are SQUARED radii, as in `computeWeightedAlphaComplex`
+   * (the Čech builders report radii). Vertex ids are input indices, coincident
+   * points included; simplices in the documented order (value, dimension,
+   * colex; see src/flat_abi.ts). No flag completion and no perturbation.
+   *
+   * Bounded by design: at most 24 points and simplices up to dimension 3
+   * (12,950 candidate subsets at most), each birth found by enumerating every
+   * candidate minimizer of a planar convex problem in long double. Dimension
+   * 3 holds the whole nerve for generic input; exact duplicates or
+   * cocircular ties can add higher faces, which are not emitted. Dimension 2
+   * suffices for H0, H1 and their inclusion maps. Cell membership uses a
+   * relative tolerance of 1e-12 after the input is translated and scaled to
+   * unit size, so decisions closer than that to a tie are not exact.
+   *
+   * @param points Flat planar coordinates [x0, y0, x1, y1, ...], unweighted (a plain array or a Float64Array).
+   * @param colors One colour per point, each exactly 0 (survivor) or 1 (deleted).
+   * @param maxSquaredRadius Inclusive cutoff on the squared radius. Omit (or
+   *        pass Infinity) for no bound; 0 is a real cutoff, keeping the
+   *        vertices and the simplices of coincident points.
+   * @param maxSimplexDimension Largest simplex dimension, an integer 0 to 3 (default 3).
+   */
+  computeCoupledAlphaComplex2D(
+    points: number[] | Float64Array,
+    colors: ArrayLike<number>,
+    maxSquaredRadius?: number,
+    maxSimplexDimension: number = 3
+  ): ComplexResult {
+    const module = this.flatModule();
+    requireFiniteNumbers(points, 'points');
+    if (!points || points.length % 2 !== 0) {
+      throw validationError(
+        `points length (${points?.length}) must be even (x, y per point; the coupled alpha complex is planar)`
+      );
+    }
+    const numPoints = points.length / 2;
+    if (!colors || colors.length !== numPoints) {
+      throw validationError(`colors needs one entry per point (${numPoints}), got ${colors?.length}`);
+    }
+    for (let i = 0; i < colors.length; i++) {
+      if (colors[i] !== 0 && colors[i] !== 1) {
+        throw validationError(`colors[${i}] must be 0 or 1, got ${String(colors[i])}`);
+      }
+    }
+    if (numPoints > 24) {
+      throw validationError(`The coupled alpha complex takes at most 24 points, got ${numPoints}`);
+    }
+    const cutoff = maxSquaredRadius === undefined ? Infinity : maxSquaredRadius;
+    if (typeof cutoff !== 'number' || !(cutoff >= 0)) {
+      throw validationError(`maxSquaredRadius must be a non-negative number, got ${String(maxSquaredRadius)}`);
+    }
+    if (!Number.isInteger(maxSimplexDimension) || maxSimplexDimension < 0 || maxSimplexDimension > 3) {
+      throw validationError(`maxSimplexDimension must be an integer from 0 to 3, got ${maxSimplexDimension}`);
+    }
+    return this.callFlat('Coupled alpha complex computation failed', () =>
+      flatOf(module.coupledAlphaComplex2DFlat(points, colors, cutoff, maxSimplexDimension))
+    );
   }
 
   /**

@@ -41,8 +41,9 @@ test('every public wrapper method appears in the README', () => {
   // and its Flat, Pipeline and Handle forms; 62 since the integration merged
   // the three Čech builders' *Flat twins into them; 60 since GUDHI left the
   // module and computeZigzagPersistenceFast / computeFilteredZigzagPersistenceFast
-  // were folded into computeZigzagPersistence / computeFilteredZigzagPersistence.
-  assert.equal(count, 60, 'public method count changed; update this expectation deliberately');
+  // were folded into computeZigzagPersistence / computeFilteredZigzagPersistence;
+  // 61 with computeCoupledAlphaComplex2D (2026-10-10).
+  assert.equal(count, 61, 'public method count changed; update this expectation deliberately');
 
   const documented = [...section.matchAll(/^##### `([A-Za-z0-9_]+)\(/gm)].map((m) => m[1]);
   assert.equal(documented.length, count);
