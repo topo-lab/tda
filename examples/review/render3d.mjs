@@ -26,8 +26,11 @@ export function createCanvasPanel(computed, width, height) {
   const bounds = dataBounds(positions, 3);
   const view = fitView(bounds, width, height, 14);
   const nPts = positions.length / 3;
-  const sorted = sortedFiniteSimplices(computed.result.simplices);
+  const sorted = sortedFiniteSimplices(computed.simplices);
   const byDim = splitByDimension(sorted, 2);
+  // The ellipsoid at value f: semi-axes radiusAt(f) * semiAxes ('radius'
+  // scale: f; 'edgeLength' scale: f / 2).
+  const radiusAt = computed.result.scale === 'radius' ? (f) => f : (f) => f / 2;
 
   // Start slightly tilted so depth is visible before the first drag.
   let rot = dragRotate(dragRotate(IDENTITY3, 40, 0), 0, 28);
@@ -45,7 +48,7 @@ export function createCanvasPanel(computed, width, height) {
   }
 
   function drawGlyphs(tFilt) {
-    // Three principal ellipses per fitted ellipsoid, scaled to (f/2)*semiAxes.
+    // Three principal ellipses per fitted ellipsoid, scaled to radiusAt(f) * semiAxes.
     ctx.strokeStyle = 'rgba(217, 70, 239, 0.35)';
     ctx.lineWidth = 0.6;
     const SEG = 18;
@@ -53,8 +56,8 @@ export function createCanvasPanel(computed, width, height) {
     for (const geo of glyphs) {
       const c = geo.center;
       for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) {
-        const ra = (tFilt / 2) * geo.semiAxes[a];
-        const rb = (tFilt / 2) * geo.semiAxes[b];
+        const ra = radiusAt(tFilt) * geo.semiAxes[a];
+        const rb = radiusAt(tFilt) * geo.semiAxes[b];
         const ea = geo.frame[a];
         const eb = geo.frame[b];
         for (let s = 0; s <= SEG; s++) {

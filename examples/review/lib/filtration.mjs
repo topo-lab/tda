@@ -74,7 +74,7 @@ export function bucketize(sortedSimplices, numBuckets) {
  * Slider range for one panel: [0, displayMax].
  *
  * Default is the max finite filtration, as specified. One guard: the alpha
- * complex has no filtration cutoff parameter and keeps near-degenerate
+ * panel passes no maxSquaredRadius, so its complex keeps near-degenerate
  * simplices whose squared circumradii are astronomically large but finite
  * (observed 7e7 on sphere_3d, versus p90 = 0.88 — the k-fold builder clamps
  * exactly these cells to +Infinity, the alpha path does not). Mapping the

@@ -1,8 +1,23 @@
 /**
  * Barcode layout as pure box math (DOM-free; the page turns these boxes into
- * SVG rects/lines). Persistence pairs come from computePersistence:
- * { dimension, birth, death } with death === null for essential classes.
+ * SVG rects/lines). Persistence pairs are { dimension, birth, death } objects
+ * (diagramPairs builds them from a diagram), death === null or Infinity for
+ * essential classes.
  */
+
+/**
+ * The pairs of a diagram { pairs: Float64Array[] } (pairs[k] = [birth, death,
+ * …] for H_k, as persistence() returns it) as { dimension, birth, death }
+ * objects, dimension by dimension, in the diagram's order. Essential classes
+ * keep death = Infinity.
+ */
+export function diagramPairs(diagram) {
+  const out = [];
+  diagram.pairs.forEach((p, dimension) => {
+    for (let i = 0; i < p.length; i += 2) out.push({ dimension, birth: p[i], death: p[i + 1] });
+  });
+  return out;
+}
 
 const lifetime = (p, displayMax) =>
   (p.death === null || !Number.isFinite(p.death) ? displayMax : p.death) - p.birth;
