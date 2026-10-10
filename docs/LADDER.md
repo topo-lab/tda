@@ -35,8 +35,8 @@ The mathematics is from
   2022, [arXiv:2204.11080](https://arxiv.org/abs/2204.11080).
 
 No implementation of these papers was installed or run while the engine was
-written, and no source of one was read: of commutazzio, only its README and
-LICENSE were read, for licence facts. Its licence statements disagree
+written, and none of their source was read: of commutazzio, only the README
+and LICENSE were read, for licence facts. Its licence statements disagree
 (`setup.py` and the MIT notice at the head of `LICENSE` say MIT; the README
 and the GPL-3.0 text in the rest of `LICENSE` say GPL-3.0); RuCPD is GPL-3;
 both depend on FZZ, which is academic-use only. No code from them is

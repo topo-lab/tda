@@ -174,10 +174,10 @@ Software – ICMS 2014, LNCS 8592, Springer.
 
 One entry per README Features-table row backed by this package's code
 following a published paper, sorted alphabetically by first author (where
-the code derives from another implementation, the entry says so). Entries marked
-**not implemented** are cited in the source only as background or deferred
-future work — they are listed because the repository cites them, not because
-the feature ships.
+the code derives from another implementation, the entry says so). Entries
+marked **not implemented** are cited in the source only as background or
+deferred future work — they are listed because the repository cites them, not
+because the feature ships.
 
 ### Alvarado, E., Gupta, P., & Krishnamoorthy, B. — Box Filtration
 

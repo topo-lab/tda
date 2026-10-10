@@ -44,8 +44,9 @@ unlicensed and was not built — see below.
   the points not chosen yet. Since 2026-10-05 an exact tie goes to the
   smallest index, and the distance update and the search for the farthest
   point are one pass over coordinates kept per axis. The file carries GUDHI's
-  notice; the licence text is reproduced below. No other shipped file
-  contains GUDHI code.
+  notice; the licence text is reproduced below. No other shipped file is
+  ported from GUDHI; the designs of GUDHI's that shipped code follows are
+  listed next.
 - **Designs followed, code written here:** the value rule of the Čech and
   Delaunay–Čech builders (`src/geom/cech_complex.hpp`, `detail_cech`) is the
   rule of GUDHI's `assign_MEB_filtration` (`include/gudhi/MEB_filtration.h`):
