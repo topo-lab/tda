@@ -218,7 +218,8 @@ export function cases() {
     (a, b) => (sameDiagram(a, b) === true && sameComplex(a.complex, b.complex) === true) || 'complex or diagram');
 
   // Persistence of explicit complexes (simplex lists and typed arrays; the
-  // reducer of src/geom/twist_persistence.hpp).
+  // reducer of src/geom/twist_persistence.hpp, since 2026-10-11 its Rust
+  // port, rust/tda-core/src/persistence).
   const ripsList = () => ripsSimplices(cloud(100, 2, 100));
   add('persistence Rips n=100 (166,750 simplices), from a list', ripsList,
     ['persistence(flatten(simplices))', (t, s) => t.persistence(t.flatten(s))],

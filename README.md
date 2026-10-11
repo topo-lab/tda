@@ -28,7 +28,7 @@ replacement.
 | **Persistent homology** | Stable | Rust core + own reducer | `persistence(complex, { coeff })` of any explicit complex given as typed arrays (closed and monotone, checked and put in the documented order by the Rust core; no simplex tree), and each builder's `…Persistence` function, reduced by this package's (co)homology reducer with clearing: GUDHI's diagram, every value bit. Coefficient fields `Z/p` for every prime `p` up to 2^31 − 1 |
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
-| **Zigzag persistence** | Stable | `src/geom` | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
+| **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Since 2026-10-11 the C++ engine's Rust port (`rust/tda-core/src/zigzag.rs`), with the same pairs, order, value bits and JavaScript error texts. The C++ engine and reducer stay in `test/native` as oracles for one release, not in the module. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
 | **Čech complex** | Stable | `src/geom` | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. Delaunay–Čech simplices in the documented order since 0.3 |
 | **Ellipsoid complex (Rips-type)** | Experimental | `src/geom` | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | `src/geom` | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
@@ -1315,7 +1315,8 @@ console.log(record.nodes.map((n) => n.size));   // [9, 3, 3, 3, 3, 9]
 
 ### Rust persistence core
 
-Rips persistence, cubical persistence of 2D and 3D grids, the Rips complex,
+Zigzag persistence, the persistence reducer for every complex, Rips
+persistence, cubical persistence of 2D and 3D grids, the Rips complex,
 the flag expansion of the Rips-type ellipsoid, wing and box complexes, the
 checks and the documented order of explicit complexes (for `persistence`, and
 for the k-fold, full Čech, ellipsoidal Čech and witness builders) and the cells
@@ -2422,6 +2423,13 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
 
 ### WASM module size
 
+- **With the Rust zigzag engine (built 2026-10-12, release mode):**
+  `dist/tda.wasm` is 1,591,627 bytes (gzip -9: 584,408; brotli -q 11:
+  439,223), against main `333ecb76` below: 25,159 fewer bytes, gzip -9
+  5,003 fewer, brotli -q 11 2,220 fewer. Emscripten 4.0.15 and Rust 1.98.1,
+  the same toolchain for both rebuilt versions. The C++ reducer and zigzag
+  engine are no longer compiled into the module; they stay in `test/native`
+  as oracles for one release. The ladder engine's code is unchanged.
 - **With the Rust persistence reducer (built 2026-10-11, release mode):**
   `dist/tda.wasm` is 1,616,786 bytes (gzip -9: 589,411; brotli -q 11:
   441,443), 25,385 more than the 0.3.0 build below (gzip -9: +16,743;
@@ -2770,7 +2778,7 @@ tda-wasm/
 │   ├── ladder.ts                  # @topolab/tda-wasm/ladder
 │   ├── mapper/                    # @topolab/tda-wasm/mapper (TypeScript only)
 │   ├── persistent_cohomology.cpp  # the embind entry points of tda.wasm
-│   └── geom/                      # permissive geometry and the reducers (C++)
+│   └── geom/                      # permissive geometry (C++)
 ├── dist/                          # build outputs (not committed)
 │   ├── tda.mjs, tda.wasm          # the Emscripten module
 │   ├── ladder/                    # the ladder engine (wasm-bindgen)

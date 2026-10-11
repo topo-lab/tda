@@ -19,6 +19,15 @@ copied from a paper's own tables.
 > folded in and removed that day. §6 records that change and its
 > measurements.
 >
+> Since 2026-10-11 the module runs that engine's Rust port,
+> `rust/tda-core/src/zigzag.rs`, reduced by the Rust reducer
+> `rust/tda-core/src/persistence`: the same bars, order, values and error
+> texts. The C++ files this document names, `src/geom/zigzag_fast.hpp` and
+> `src/geom/twist_persistence.hpp`, are now `test/native/zigzag_fast.hpp`
+> and `test/native/twist_persistence.hpp`, the native tests' oracles for one
+> release, and are not in the module. `benchmarks/rust_zigzag/README.md`
+> records the port's differential run and timings.
+>
 > §1 to §5 (2026-09-09 and 2026-09-10) are kept as the record of how it was
 > decided. They describe the GUDHI path in the present tense of their date,
 > with the API and the files of that date: the two methods

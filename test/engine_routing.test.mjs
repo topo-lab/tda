@@ -92,7 +92,9 @@
  * Persistence of an explicit complex (computePersistence, computePersistenceFlat,
  * computeBettiNumbers, computeBettiCurve, and the Pipeline / Handle persistence
  * of every builder): GUDHI's Persistent_cohomology replaced by the twist
- * reducer of src/geom/twist_persistence.hpp, reading the same simplex tree.
+ * reducer of src/geom/twist_persistence.hpp, reading the same simplex tree
+ * (since 2026-10-11 its Rust port, rust/tda-core/src/persistence, reduces in
+ * the module; the C++ is test/native/twist_persistence.hpp, an oracle).
  * Failure list, written before that change:
  *  U1  closure: missing faces implied by insert_simplex_and_subfaces (a face
  *      enters at the minimum over the listed simplices containing it), in any
@@ -170,8 +172,9 @@
  * the Rips complex, so U5 compares them as it compares the Rips complex:
  * re-sorted into GUDHI's order, byte for byte the recorded stream, and their
  * Pipeline / Handle pairs as multisets. Dimension 0 is the elder rule with the
- * documented pair order (src/geom/twist_persistence.hpp); the weighted alpha
- * rows, whose complex keeps its order, still match their ordered digests.
+ * documented pair order (the reducer; since 2026-10-11 the Rust port,
+ * rust/tda-core/src/persistence); the weighted alpha rows, whose complex
+ * keeps its order, still match their ordered digests.
  *
  * The 0.3 API (2026-10-11, docs/MIGRATION-0.3.md); the oracle is unchanged:
  *   - every call is a plain function after load(): ripsPersistence,

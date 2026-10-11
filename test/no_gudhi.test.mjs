@@ -18,10 +18,12 @@
  *                  and cubical grids other than 2D and 3D. Now: the reducer
  *                  of src/geom/twist_persistence.hpp (with simplex
  *                  identities), on the Rust explicit complex or the Rust cubical
- *                  cells.
+ *                  cells; since 2026-10-11 its Rust port,
+ *                  rust/tda-core/src/persistence.
  *   Zigzag_persistence  computeZigzagPersistence and
  *                  computeFilteredZigzagPersistence. Now: the FastZigzag
- *                  conversion (src/geom/zigzag_fast.hpp) behind the one
+ *                  conversion (src/geom/zigzag_fast.hpp; since 2026-10-11 its
+ *                  Rust port, rust/tda-core/src/zigzag.rs) behind the one
  *                  zigzagPersistence.
  *   transcriptions the reducer's dimension-0 pass (GUDHI's union-find and its
  *                  pair order), the weak witness enumeration and the

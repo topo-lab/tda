@@ -23,7 +23,8 @@
  *       recording is compared bit for bit as before, and the definition too.
  *   computePersistence, computeBettiNumbers, computeBettiCurve  a flat
  *       complex in, validated (closed, monotone) and ordered by the Rust core,
- *       reduced by src/geom/twist_persistence.hpp: no simplex tree. Same
+ *       reduced by src/geom/twist_persistence.hpp (since 2026-10-11 its
+ *       Rust port, rust/tda-core/src/persistence): no simplex tree. Same
  *       diagram (multiset, every bit) as the old path on the same complex;
  *       the old implicit closure is gone (closed input is required).
  *   Every builder returns typed arrays; every persistence method returns
