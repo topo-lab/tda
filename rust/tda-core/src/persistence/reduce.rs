@@ -64,6 +64,7 @@ impl<'c, C: FilteredCells + ?Sized> Reader<'c, C> {
     }
 
     /// The facets of cell `k` (dimension `d >= 1`), checked.
+    #[inline]
     fn read(&mut self, k: u32, d: u8) -> Result<&[u32], Error> {
         let facets = self.cx.facets(k, &mut self.buf);
         let m = facets.len();
@@ -77,14 +78,10 @@ impl<'c, C: FilteredCells + ?Sized> Reader<'c, C> {
             m == usize::from(d) + 1
         };
         if !count_ok {
-            return Err(invalid(format!(
-                "filtered complex: cell {k} of dimension {d} lists {m} facets"
-            )));
+            return Err(wrong_count(k, d, m));
         }
         if facets.iter().any(|&f| f >= k) {
-            return Err(invalid(format!(
-                "filtered complex: a facet of cell {k} does not precede it in the filtration order"
-            )));
+            return Err(not_preceding(k));
         }
         Ok(facets)
     }
@@ -216,24 +213,38 @@ impl ElderRule {
         self.vertices.push(k);
     }
 
-    /// Edge `k` between the vertices `a` and `b`: true if it merged two
-    /// components (the pair (oldest vertex of the younger one, `k`) is
-    /// appended to `pairs` unless its length is zero), false if `a` and `b`
-    /// were connected already (the edge creates a 1-cycle).
+    /// The slots of the endpoints `a` and `b` of edge `k`, or the C++'s
+    /// error naming the first of them that is not a vertex.
+    #[inline]
+    fn slots(&self, k: u32, a: u32, b: u32) -> Result<(u32, u32), Error> {
+        let (sa, sb) = (self.slot_of[a as usize], self.slot_of[b as usize]);
+        if sa == NONE || sb == NONE {
+            return Err(not_a_vertex(k, if sa == NONE { a } else { b }));
+        }
+        Ok((sa, sb))
+    }
+
+    /// Edge `k` between the vertices of slots `sa` and `sb`
+    /// ([`ElderRule::slots`]): true if it merged two components (the pair
+    /// (oldest vertex of the younger one, `k`) is appended to `pairs` unless
+    /// its length is zero), false if they were connected already (the edge
+    /// creates a 1-cycle). No `Result` here: in the module (WebAssembly) the
+    /// slot lookup was not inlined and returned its `Result` through
+    /// memory, which cost this function and the lookup 86 ms a call on a 1D
+    /// grid of a million pixels, against 67 ms without.
+    #[inline]
     fn add_edge<C: FilteredCells + ?Sized>(
         &mut self,
         k: u32,
-        a: u32,
-        b: u32,
+        sa: u32,
+        sb: u32,
         cx: &C,
         pairs: &mut Vec<DiagramPair>,
-    ) -> Result<bool, Error> {
-        let sa = self.slot(a, k)?;
+    ) -> bool {
         let mut ra = self.find(sa);
-        let sb = self.slot(b, k)?;
         let mut rb = self.find(sb);
         if ra == rb {
-            return Ok(false);
+            return false;
         }
         // The younger component dies: its oldest vertex is the later one.
         if self.oldest[ra as usize] > self.oldest[rb as usize] {
@@ -257,7 +268,7 @@ impl ElderRule {
         self.parent[rb] = ra as u32;
         self.size[ra] += self.size[rb];
         self.oldest[ra] = self.oldest[ra].min(self.oldest[rb]);
-        Ok(true)
+        true
     }
 
     /// One essential class per component left, born at its oldest vertex,
@@ -278,17 +289,8 @@ impl ElderRule {
         }
     }
 
-    fn slot(&self, vertex: u32, edge: u32) -> Result<u32, Error> {
-        let s = self.slot_of[vertex as usize];
-        if s == NONE {
-            return Err(invalid(format!(
-                "filtered complex: edge {edge} lists cell {vertex}, which is not a vertex, as a facet"
-            )));
-        }
-        Ok(s)
-    }
-
     /// Path halving.
+    #[inline]
     fn find(&mut self, mut s: u32) -> u32 {
         while self.parent[s as usize] != s {
             let grand = self.parent[self.parent[s as usize] as usize];
@@ -297,6 +299,34 @@ impl ElderRule {
         }
         s
     }
+}
+
+/// Cell `k` of dimension `d` lists `m` facets, not the count its kind has
+/// (the C++ text).
+#[cold]
+#[inline(never)]
+fn wrong_count(k: u32, d: u8, m: usize) -> Error {
+    invalid(format!(
+        "filtered complex: cell {k} of dimension {d} lists {m} facets"
+    ))
+}
+
+/// A facet of cell `k` does not precede it (the C++ text).
+#[cold]
+#[inline(never)]
+fn not_preceding(k: u32) -> Error {
+    invalid(format!(
+        "filtered complex: a facet of cell {k} does not precede it in the filtration order"
+    ))
+}
+
+/// Edge `edge` lists `vertex`, which is not a vertex (the C++ text).
+#[cold]
+#[inline(never)]
+fn not_a_vertex(edge: u32, vertex: u32) -> Error {
+    invalid(format!(
+        "filtered complex: edge {edge} lists cell {vertex}, which is not a vertex, as a facet"
+    ))
 }
 
 // ---- reduced columns ------------------------------------------------------------
@@ -577,8 +607,8 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                 }
                 1 => {
                     let facets = reader.read(k, 1)?;
-                    let (a, b) = (facets[0], facets[1]);
-                    if !h0.add_edge(k, a, b, cx, &mut finite[0])? {
+                    let (sa, sb) = h0.slots(k, facets[0], facets[1])?;
+                    if !h0.add_edge(k, sa, sb, cx, &mut finite[0]) {
                         positive[k as usize] = true;
                     }
                 }
@@ -817,8 +847,8 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
                 0 => h0.add_vertex(k),
                 1 => {
                     let facets = reader.reread(k);
-                    let (a, b) = (facets[0], facets[1]);
-                    if h0.add_edge(k, a, b, cx, &mut finite[0])? {
+                    let (sa, sb) = h0.slots(k, facets[0], facets[1])?;
+                    if h0.add_edge(k, sa, sb, cx, &mut finite[0]) {
                         death[k as usize] = true;
                     }
                 }

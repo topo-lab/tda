@@ -26,20 +26,22 @@ pub struct CubicalView<'a> {
     rank: Vec<u32>,
 }
 
-/// Number of odd coordinates of bitmap position `cell`, and their axes as
-/// bits (a grid of at most 2^32 - 1 cells has at most 20 axes).
+/// The axes along which bitmap position `cell` has an odd coordinate, as
+/// bits (a grid of at most 2^32 - 1 cells has at most 20 axes). Axis 0 has
+/// stride 1, so its coordinate is what the other axes leave: one division
+/// per axis but the first.
 #[inline]
 fn open_axes(mult: &[u32], cell: u32) -> u32 {
     let mut rest = cell;
     let mut odd = 0u32;
-    for a in (0..mult.len()).rev() {
+    for a in (1..mult.len()).rev() {
         let c = rest / mult[a];
-        rest %= mult[a];
+        rest -= c * mult[a];
         if c % 2 == 1 {
             odd |= 1 << a;
         }
     }
-    odd
+    odd | (rest & 1)
 }
 
 impl<'a> CubicalView<'a> {
@@ -127,27 +129,32 @@ impl FilteredCells for CubicalView<'_> {
         self.cells.values[k as usize]
     }
 
+    #[inline]
     fn facets<'b>(&'b self, k: u32, buf: &'b mut Vec<u32>) -> &'b [u32] {
-        buf.clear();
         let cell = self.cells.cells[k as usize];
         let odd = open_axes(&self.mult, cell);
-        let mut open = 0u32;
-        for (a, &m) in self.mult.iter().enumerate() {
+        // Two facets per open axis, written through a slice (no push).
+        let m = 2 * odd.count_ones() as usize;
+        buf.resize(m, 0);
+        let out = &mut buf[..m];
+        let mut j = 0;
+        for (a, &stride) in self.mult.iter().enumerate() {
             if odd & (1 << a) == 0 {
                 continue;
             }
-            let upper = self.rank[(cell + m) as usize];
-            let lower = self.rank[(cell - m) as usize];
-            if open % 2 == 0 {
-                buf.push(upper);
-                buf.push(lower);
+            let upper = self.rank[(cell + stride) as usize];
+            let lower = self.rank[(cell - stride) as usize];
+            // Q_i^+, Q_i^- for even i, Q_i^-, Q_i^+ for odd i.
+            let (first, second) = if j % 4 == 0 {
+                (upper, lower)
             } else {
-                buf.push(lower);
-                buf.push(upper);
-            }
-            open += 1;
+                (lower, upper)
+            };
+            out[j] = first;
+            out[j + 1] = second;
+            j += 2;
         }
-        buf
+        out
     }
 
     fn is_cell_complex(&self) -> bool {
