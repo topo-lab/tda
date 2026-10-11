@@ -17,6 +17,12 @@
 //!   tree: flag (Vietoris–Rips) complexes by clique enumeration, explicit
 //!   complexes validated and ordered, and the cells of cubical complexes,
 //!   all in one documented order, with facets for persistence.
+//! * [`persistence`]: the persistence of any filtered cell complex over
+//!   Z/p, by homology with the twist or cohomology with clearing (Chen and
+//!   Kerber; Bauer), dimension 0 by the elder rule.
+//! * [`zigzag`]: zigzag persistence over Z/2 by the FastZigzag conversion
+//!   (Dey and Hou, ESA 2022) to one ordinary filtration of a cone, reduced
+//!   by [`persistence`].
 //!
 //! Everything is written from the papers. The distances between persistence
 //! diagrams are not here: they are ot-wasm's, copied verbatim into the crate
@@ -37,6 +43,7 @@ pub mod persistence;
 mod pivots;
 pub mod rips;
 mod sort;
+pub mod zigzag;
 
 pub use field::MAX_MODULUS;
 

@@ -381,6 +381,12 @@ fn api_split() {
         let Outcome::Bars { indices, values } = &c.outcome else {
             continue;
         };
+        // A raw case went to the module's export, not through the API.
+        if c.name.starts_with("raw_") {
+            assert!(c.api_index.is_empty(), "{}", c.name);
+            continue;
+        }
+        assert!(!c.api_index.is_empty(), "{}: no API result", c.name);
         let top = api_top(&c.records);
         assert_eq!(split(indices, top, true), c.api_index, "{}", c.name);
         if let Some(v) = values {
@@ -719,7 +725,9 @@ fn repetitive() {
             "after {t}"
         );
     }
-    assert_eq!(bars.iter().filter(|b| b.dimension == 0).count(), 5);
+    // v0 for good, v1 until the edge, then one class per removal of the
+    // edge, the last one alive at the end.
+    assert_eq!(bars.iter().filter(|b| b.dimension == 0).count(), 6);
 }
 
 // ---- Z8: the input contract, in the C++'s words ------------------------------------------
