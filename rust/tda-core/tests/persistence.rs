@@ -79,8 +79,9 @@
 //!      there (an input failing one of those gets the C++ text)
 //!      ................................................ wrong_dimension_facets
 //!  P14 general cell complexes: the count rule above, the alternating signs
-//!      of facet j, cubical cells ......... polygon_cells, fixtures_reproduced
-//!                                                       (cubical), random_cubical
+//!      of facet j, facets listed in any order, cubical cells .. polygon_cells,
+//!      facets_listed_in_decreasing_order, fixtures_reproduced (cubical),
+//!      random_cubical
 //!  P15 small and degenerate complexes: empty, one vertex, vertices only, the
 //!      elder rule's ties (equal values, the later vertex dies) and its
 //!      essential classes in the order of their oldest vertex .... small_complexes
@@ -1398,6 +1399,35 @@ fn polygon_cells() {
     }
 }
 
+#[test]
+fn facets_listed_in_decreasing_order() {
+    // A bigon: vertices 0 and 1, edges 2 and 3 between them (each listed
+    // [1, 0]), and a 2-cell on both edges, listed in either order (boundary
+    // e2 - e3 or e3 - e2): a disk. Every reduction sorts a column before
+    // reducing it, so the order of the list does not matter; read unsorted,
+    // [3, 2] would take edge 2, which killed a component, as its pivot.
+    let want: [Tuple; 3] = [
+        (0, 0.0, 1.0, 1, Some(2)),
+        (0, 0.0, INF, 0, None),
+        (1, 1.5, 2.0, 3, Some(4)),
+    ];
+    for facets in [vec![2, 3], vec![3, 2]] {
+        let c = cells_of(&vec![
+            (0, 0.0, vec![]),
+            (0, 0.0, vec![]),
+            (1, 1.0, vec![1, 0]),
+            (1, 1.5, vec![1, 0]),
+            (2, 2.0, facets.clone()),
+        ]);
+        for p in [2, 3, 5] {
+            for path in PATHS {
+                let dg = run(&c.cellular(), p, path).unwrap();
+                assert_eq!(tuples(&dg), want, "{facets:?} Z/{p} {path:?}");
+            }
+        }
+    }
+}
+
 // ---- P5: zero-length pairs ----------------------------------------------------------
 
 #[test]
@@ -1564,9 +1594,19 @@ fn auto_pick() {
     with_view(case("vertices_only"), |cx| {
         assert!(!top_outnumbers_below(cx))
     });
-    // Counts (2, 1): no. (6, 15, 20): yes. (4, 6, 4, 1): no.
+    // Counts (2, 1): no. (3, 3): no, the comparison is strict, as the C++'s.
+    // (6, 15, 20): yes. (4, 6, 4, 1): no.
     let edge = Cells::new(&[(0, 0.0, &[]), (0, 0.0, &[]), (1, 1.0, &[0, 1])]);
     assert!(!top_outnumbers_below(&edge.simplicial()));
+    let hollow = Cells::new(&[
+        (0, 0.0, &[]),
+        (0, 0.0, &[]),
+        (0, 0.0, &[]),
+        (1, 1.0, &[0, 1]),
+        (1, 1.0, &[0, 2]),
+        (1, 1.0, &[1, 2]),
+    ]);
+    assert!(!top_outnumbers_below(&hollow.simplicial()));
     let (v, o, f) = closure(&[&[0, 1, 2, 3, 4, 5]], &|s: &[i32]| s.len() as f64);
     let (v2, o2, f2) = {
         // The 2-skeleton of the 5-simplex.

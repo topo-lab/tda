@@ -132,6 +132,40 @@ fn repeated_facet(k: u32, d: u8, f: u32) -> Error {
     ))
 }
 
+/// Sorts a simplex's facets (or keys made from them). A simplex has `d + 1`
+/// facets, three or four in most complexes, in no particular order: up to
+/// four are put in order by a sorting network of branch-free
+/// compare-exchanges (`min` and `max` compile to conditional selects, where
+/// the comparisons of a general sort are unpredictable on such input), more
+/// by the general sort. libc++'s `std::sort`, which the C++ reducer calls,
+/// sorts a few integers by the same networks.
+#[inline(always)]
+fn sort_small<T: Copy + Ord>(v: &mut [T]) {
+    #[inline(always)]
+    fn cx<T: Copy + Ord>(v: &mut [T], i: usize, j: usize) {
+        let (a, b) = (v[i], v[j]);
+        v[i] = a.min(b);
+        v[j] = a.max(b);
+    }
+    match v.len() {
+        0 | 1 => {}
+        2 => cx(v, 0, 1),
+        3 => {
+            cx(v, 0, 1);
+            cx(v, 1, 2);
+            cx(v, 0, 1);
+        }
+        4 => {
+            cx(v, 0, 1);
+            cx(v, 2, 3);
+            cx(v, 0, 2);
+            cx(v, 1, 3);
+            cx(v, 1, 2);
+        }
+        _ => v.sort_unstable(),
+    }
+}
+
 /// The smallest entry of a sorted list that occurs more than once.
 fn first_repeat(sorted: impl Iterator<Item = u32>) -> Option<u32> {
     let mut last = None;
@@ -267,13 +301,18 @@ impl ElderRule {
 
 // ---- reduced columns ------------------------------------------------------------
 
-/// The reduced columns of one dimension, packed one after another.
+/// No stored column (an offset no store reaches).
+const NO_COLUMN: usize = usize::MAX;
+
+/// The reduced columns of one dimension, packed one after another, each
+/// after a header entry holding its length, and found by the offset of that
+/// header: the pivot table maps a row straight to its column, two dependent
+/// loads per reduction step (the C++'s table of column starts takes three).
 struct ColumnStore<E> {
     rows: Vec<u32>,
-    /// Empty over Z/2.
+    /// Over Z/p, parallel to `rows` (the header's slot holds a copy of the
+    /// first coefficient); empty over Z/2.
     coefficients: Vec<E>,
-    /// Per stored column, plus a sentinel.
-    start: Vec<usize>,
 }
 
 impl<E: Copy> ColumnStore<E> {
@@ -281,92 +320,190 @@ impl<E: Copy> ColumnStore<E> {
         ColumnStore {
             rows: Vec::new(),
             coefficients: Vec::new(),
-            start: vec![0],
         }
     }
 
-    /// Stores a column; returns its index.
-    fn add(&mut self, rows: &[u32], coefficients: &[E]) -> u32 {
-        self.rows.extend_from_slice(rows);
-        self.coefficients.extend_from_slice(coefficients);
-        self.start.push(self.rows.len());
-        (self.start.len() - 2) as u32
+    /// Stores a nonempty column; returns its offset.
+    fn add(&mut self, rows: &[u32], coefficients: &[E]) -> usize {
+        let at = self.rows.len();
+        // A column has fewer entries than the complex has cells.
+        append(&mut self.rows, rows.len() as u32, rows);
+        if let Some(&c) = coefficients.first() {
+            append(&mut self.coefficients, c, coefficients);
+        }
+        at
+    }
+
+    /// The entries of the column at offset `at`: `rows[s..e]`.
+    #[inline]
+    fn range(&self, at: usize) -> (usize, usize) {
+        let len = self.rows[at] as usize;
+        (at + 1, at + 1 + len)
+    }
+}
+
+/// Appends `head` then `tail` to `v`, growing it as libc++'s vector grows: a
+/// new block of twice the capacity (or of what is needed), the old one copied
+/// and freed. `Vec`'s own growth calls `realloc`, and on macOS that cost the
+/// column store of a Rips 2-skeleton's cohomology over Z/3 (19,700 columns,
+/// 3.9 million entries) 3.5 ms a call against 2.3 ms this way, with about
+/// 1,600 more minor page faults a call.
+fn append<T: Copy>(v: &mut Vec<T>, head: T, tail: &[T]) {
+    let need = 1 + tail.len();
+    if v.capacity() - v.len() < need {
+        let mut grown = Vec::with_capacity(v.capacity().saturating_mul(2).max(v.len() + need));
+        grown.extend_from_slice(v);
+        *v = grown;
+    }
+    v.push(head);
+    v.extend_from_slice(tail);
+}
+
+/// The column being reduced, or the scratch the next one is merged into:
+/// its entries are `rows[..len]` and, over Z/p, `coefs[..len]` (over Z/2 the
+/// coefficients are `()`, which take no memory). The vectors only grow, and
+/// are zero-filled when they do, so a merge writes through slices and a
+/// local index. A `push` would reload and store the vector's length at every
+/// entry, since a `u32` stored through the buffer may alias the length (Rust
+/// has no type-based alias analysis), and that cost a tenth of the time of a
+/// Rips 2-skeleton's homology over Z/2 (1.56 s against 1.42 s), which merges
+/// a column of about 14 entries with one of about 3, forty million times.
+/// The C++ keeps its end pointer in a register.
+struct Work<E> {
+    rows: Vec<u32>,
+    coefs: Vec<E>,
+    len: usize,
+}
+
+impl<E: Copy> Work<E> {
+    fn new() -> Self {
+        Work {
+            rows: Vec::new(),
+            coefs: Vec::new(),
+            len: 0,
+        }
+    }
+
+    /// Room for `n` entries (`fill` for new coefficient slots).
+    #[inline(always)]
+    fn ensure(&mut self, n: usize, fill: E) {
+        if self.rows.len() < n {
+            self.grow(n, fill);
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn grow(&mut self, n: usize, fill: E) {
+        self.rows.resize(n, 0);
+        self.coefs.resize(n, fill);
     }
 
     #[inline]
-    fn range(&self, c: u32) -> (usize, usize) {
-        (self.start[c as usize], self.start[c as usize + 1])
+    fn rows(&self) -> &[u32] {
+        &self.rows[..self.len]
+    }
+
+    #[inline]
+    fn coefs(&self) -> &[E] {
+        &self.coefs[..self.len]
     }
 }
 
-/// `col += factor * column owner`, the factor cancelling the entry of `col`
-/// at the pivot (its last entry for homology, its first for cohomology).
-/// Both columns are sorted ascending without a repeated row (a cell listing
-/// a facet twice is refused before any column is built from it), so the
-/// pivot cancels and the reduction terminates; the C++'s merge.
+/// `out = a + factor * b` for the sorted columns `a` (`rows`, `coefs`) and
+/// `b` (column `owner` of `store`), the factor cancelling the entry of `a`
+/// at the pivot (its last entry for homology, its first for cohomology),
+/// zero sums dropped: the C++'s merge. Both columns are without a repeated
+/// row (a checked view's cell listing a facet twice is refused before any
+/// column is built from it; a trusted view lists none), so the pivot
+/// cancels and the reduction terminates.
 #[allow(clippy::too_many_arguments)]
+#[inline(always)]
 fn add_scaled<F: Field>(
     f: &F,
-    col: &mut Vec<u32>,
-    coef: &mut Vec<F::E>,
+    rows: &[u32],
+    coefs: &[F::E],
     store: &ColumnStore<F::E>,
-    owner: u32,
+    owner: usize,
     col_pivot: F::E,
     stored_pivot: F::E,
-    scratch: &mut Vec<u32>,
-    scratch_coef: &mut Vec<F::E>,
+    out: &mut Work<F::E>,
 ) {
     let factor = f.mul(f.neg(col_pivot), f.inv(stored_pivot));
-    let (a, b) = store.range(owner);
-    let (rows, coefficients) = (&store.rows[a..b], &store.coefficients[a..b]);
-    scratch.clear();
-    scratch_coef.clear();
-    let (mut i, mut j) = (0, 0);
-    while i < col.len() || j < rows.len() {
-        if j == rows.len() || (i < col.len() && col[i] < rows[j]) {
-            scratch.push(col[i]);
-            scratch_coef.push(coef[i]);
+    let (s, e) = store.range(owner);
+    let (b_rows, b_coefs) = (&store.rows[s..e], &store.coefficients[s..e]);
+    out.ensure(rows.len() + b_rows.len(), col_pivot);
+    let (out_rows, out_coefs) = (&mut out.rows[..], &mut out.coefs[..]);
+    let (mut i, mut j, mut k) = (0, 0, 0);
+    while i < rows.len() && j < b_rows.len() {
+        let (x, y) = (rows[i], b_rows[j]);
+        if x < y {
+            out_rows[k] = x;
+            out_coefs[k] = coefs[i];
+            k += 1;
             i += 1;
-        } else if i == col.len() || rows[j] < col[i] {
-            scratch.push(rows[j]);
-            scratch_coef.push(f.mul(factor, coefficients[j]));
+        } else if y < x {
+            out_rows[k] = y;
+            out_coefs[k] = f.mul(factor, b_coefs[j]);
+            k += 1;
             j += 1;
         } else {
-            let c = f.add(coef[i], f.mul(factor, coefficients[j]));
+            let c = f.add(coefs[i], f.mul(factor, b_coefs[j]));
             if !f.is_zero(c) {
-                scratch.push(col[i]);
-                scratch_coef.push(c);
+                out_rows[k] = x;
+                out_coefs[k] = c;
+                k += 1;
             }
             i += 1;
             j += 1;
         }
     }
-    core::mem::swap(col, scratch);
-    core::mem::swap(coef, scratch_coef);
+    while i < rows.len() {
+        out_rows[k] = rows[i];
+        out_coefs[k] = coefs[i];
+        k += 1;
+        i += 1;
+    }
+    while j < b_rows.len() {
+        out_rows[k] = b_rows[j];
+        out_coefs[k] = f.mul(factor, b_coefs[j]);
+        k += 1;
+        j += 1;
+    }
+    out.len = k;
 }
 
 /// `out = a Δ b` for sorted `a` and `b` (`std::set_symmetric_difference`).
-fn symmetric_difference(a: &[u32], b: &[u32], out: &mut Vec<u32>) {
-    out.clear();
-    let (mut i, mut j) = (0, 0);
-    while i < a.len() && j < b.len() {
-        match a[i].cmp(&b[j]) {
-            core::cmp::Ordering::Less => {
-                out.push(a[i]);
-                i += 1;
-            }
-            core::cmp::Ordering::Greater => {
-                out.push(b[j]);
-                j += 1;
-            }
-            core::cmp::Ordering::Equal => {
-                i += 1;
-                j += 1;
-            }
+/// Driven by `b`, the stored column, which is usually several times shorter
+/// than the column being reduced (about 3 entries against 14 on a Rips
+/// 2-skeleton, 5 against 24 on an alpha complex): for each entry of `b`, the
+/// run of `a` below it is copied by a loop with one comparison per entry,
+/// then the entry cancels or is inserted. Inlined into the reductions, as
+/// the C++ template is.
+#[inline(always)]
+fn symmetric_difference<E: Copy>(a: &[u32], b: &[u32], out: &mut Work<E>, fill: E) {
+    out.ensure(a.len() + b.len(), fill);
+    let buf = &mut out.rows[..];
+    let (mut i, mut k) = (0, 0);
+    for &y in b {
+        while i < a.len() && a[i] < y {
+            buf[k] = a[i];
+            k += 1;
+            i += 1;
+        }
+        if i < a.len() && a[i] == y {
+            i += 1;
+        } else {
+            buf[k] = y;
+            k += 1;
         }
     }
-    out.extend_from_slice(&a[i..]);
-    out.extend_from_slice(&b[j..]);
+    while i < a.len() {
+        buf[k] = a[i];
+        k += 1;
+        i += 1;
+    }
+    out.len = k;
 }
 
 /// The diagram in the documented order from the per-dimension lists.
@@ -453,90 +590,91 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
 
     // ---- dimensions >= 1: twist reduction, top dimension first ------------
     let f = make();
+    let one = f.one();
     // Row -> the reduced column holding it as pivot.
-    let mut pivot_of = alloc(n as usize, NONE)?;
-    let (mut col, mut scratch): (Vec<u32>, Vec<u32>) = (Vec::new(), Vec::new());
-    let (mut coef, mut scratch_coef): (Vec<F::E>, Vec<F::E>) = (Vec::new(), Vec::new());
-    let mut entries: Vec<(u32, bool)> = Vec::new();
+    let mut pivot_of = alloc(n as usize, NO_COLUMN)?;
+    let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
+    let mut entries: Vec<u64> = Vec::new();
     for d in (2..=top).rev() {
         let mut store = ColumnStore::new();
         for k in 0..n {
             if usize::from(cx.dimension(k)) != d {
                 continue;
             }
-            if pivot_of[k as usize] != NONE {
+            if pivot_of[k as usize] != NO_COLUMN {
                 continue; // cleared: positive, paired one dimension up
             }
             let facets = reader.read(k, d as u8)?;
             if extra_checks {
                 check_facet_dimensions(cx, k, d as u8, facets)?;
             }
+            let m = facets.len();
+            col.ensure(m, one);
             if F::IS_Z2 {
-                col.clear();
-                col.extend_from_slice(facets);
-                col.sort_unstable();
+                col.rows[..m].copy_from_slice(facets);
+                sort_small(&mut col.rows[..m]);
+                col.len = m;
                 if extra_checks {
-                    if let Some(r) = first_repeat(col.iter().copied()) {
+                    if let Some(r) = first_repeat(col.rows().iter().copied()) {
                         return Err(repeated_facet(k, d as u8, r));
                     }
                 }
-                while let Some(&low) = col.last() {
+                while let Some(&low) = col.rows().last() {
                     let owner = pivot_of[low as usize];
-                    if owner == NONE {
+                    if owner == NO_COLUMN {
                         break;
                     }
                     let (a, b) = store.range(owner);
-                    symmetric_difference(&col, &store.rows[a..b], &mut scratch);
+                    symmetric_difference(col.rows(), &store.rows[a..b], &mut scratch, one);
                     core::mem::swap(&mut col, &mut scratch);
                 }
-                coef.clear();
             } else {
                 // Facet j carries (-1)^j. The C++ sorts (row, coefficient)
-                // pairs, 1 before p - 1: here (row, j odd) pairs, the same
-                // order, which a trusted view listing a facet twice (not
-                // refused below) also needs to reduce as the C++ does.
+                // pairs, 1 before p - 1: here the keys `row << 1 | (j odd)`,
+                // the same order, which a trusted view listing a facet twice
+                // (not refused below) also needs to reduce as the C++ does.
                 entries.clear();
                 for (j, &facet) in facets.iter().enumerate() {
-                    entries.push((facet, j % 2 == 1));
+                    entries.push((u64::from(facet) << 1) | (j as u64 & 1));
                 }
-                entries.sort_unstable();
+                sort_small(&mut entries[..]);
                 if extra_checks {
-                    if let Some(r) = first_repeat(entries.iter().map(|e| e.0)) {
+                    if let Some(r) = first_repeat(entries.iter().map(|&e| (e >> 1) as u32)) {
                         return Err(repeated_facet(k, d as u8, r));
                     }
                 }
-                col.clear();
-                coef.clear();
-                for &(row, odd) in &entries {
-                    col.push(row);
-                    coef.push(f.sign(odd));
+                for (t, &e) in entries.iter().enumerate() {
+                    col.rows[t] = (e >> 1) as u32;
+                    col.coefs[t] = f.sign(e & 1 == 1);
                 }
-                while let Some(&low) = col.last() {
+                col.len = m;
+                while let Some(&low) = col.rows().last() {
                     let owner = pivot_of[low as usize];
-                    if owner == NONE {
+                    if owner == NO_COLUMN {
                         break;
                     }
                     let (_, b) = store.range(owner);
                     let stored_pivot = store.coefficients[b - 1];
-                    let col_pivot = coef[coef.len() - 1];
+                    let col_pivot = col.coefs[col.len - 1];
                     add_scaled(
                         &f,
-                        &mut col,
-                        &mut coef,
+                        col.rows(),
+                        col.coefs(),
                         &store,
                         owner,
                         col_pivot,
                         stored_pivot,
                         &mut scratch,
-                        &mut scratch_coef,
                     );
+                    core::mem::swap(&mut col, &mut scratch);
                 }
             }
-            let Some(&low) = col.last() else {
+            let Some(&low) = col.rows().last() else {
                 positive[k as usize] = true;
                 continue;
             };
-            pivot_of[low as usize] = store.add(&col, &coef);
+            let coefs: &[F::E] = if F::IS_Z2 { &[] } else { col.coefs() };
+            pivot_of[low as usize] = store.add(col.rows(), coefs);
             if cx.value(k) - cx.value(low) > 0.0 {
                 finite[d - 1].push(DiagramPair {
                     dimension: (d - 1) as u32,
@@ -553,7 +691,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     let mut essential: Vec<Vec<DiagramPair>> = vec![Vec::new(); top + 1];
     for k in 0..n {
         let d = usize::from(cx.dimension(k));
-        if d >= 1 && positive[k as usize] && pivot_of[k as usize] == NONE {
+        if d >= 1 && positive[k as usize] && pivot_of[k as usize] == NO_COLUMN {
             essential[d].push(essential_pair(cx, d, k));
         }
     }
@@ -644,20 +782,21 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
             }
             let mut smallest_repeat: Option<u32> = None;
             for (j, &facet) in reader.reread(k).iter().enumerate() {
-                let at = &mut fill[facet as usize];
+                // The slot, taken into a register before the stores below
+                // (which the compiler cannot tell apart from `fill`).
+                let slot = &mut fill[facet as usize];
+                let at = *slot as usize;
+                *slot += 1;
                 // k increases: each list ascending, and a facet listed twice
                 // by k finds k just before it.
-                if extra_checks
-                    && *at > cof_start[facet as usize]
-                    && cof_rows[*at as usize - 1] == k
+                if extra_checks && at > cof_start[facet as usize] as usize && cof_rows[at - 1] == k
                 {
                     smallest_repeat = Some(smallest_repeat.map_or(facet, |r| r.min(facet)));
                 }
                 if !F::IS_Z2 {
-                    cof_odd[*at as usize] = j % 2 == 1;
+                    cof_odd[at] = j % 2 == 1;
                 }
-                cof_rows[*at as usize] = k;
-                *at += 1;
+                cof_rows[at] = k;
             }
             if let (Some(r), true, None) = (smallest_repeat, d >= 2, &repeated) {
                 repeated = Some((k, repeated_facet(k, d, r)));
@@ -696,11 +835,11 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
 
     // ---- dimensions 1 .. top - 1: coboundary columns, youngest first ---------
     let f = make();
+    let one = f.one();
     let mut essential_cells: Vec<Vec<u32>> = vec![Vec::new(); top + 1];
     // Row -> the stored column holding it as pivot.
-    let mut pivot_of = alloc(n as usize, NONE)?;
-    let (mut col, mut scratch): (Vec<u32>, Vec<u32>) = (Vec::new(), Vec::new());
-    let (mut coef, mut scratch_coef): (Vec<F::E>, Vec<F::E>) = (Vec::new(), Vec::new());
+    let mut pivot_of = alloc(n as usize, NO_COLUMN)?;
+    let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
     for d in 1..top {
         let mut store = ColumnStore::new();
         for k in (0..n).rev() {
@@ -711,49 +850,52 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
                 cof_start[k as usize] as usize,
                 cof_start[k as usize + 1] as usize,
             );
-            col.clear();
-            col.extend_from_slice(&cof_rows[a..b]);
+            let m = b - a;
+            col.ensure(m, one);
+            col.rows[..m].copy_from_slice(&cof_rows[a..b]);
+            col.len = m;
             if F::IS_Z2 {
-                coef.clear();
-                while let Some(&front) = col.first() {
+                while let Some(&front) = col.rows().first() {
                     let owner = pivot_of[front as usize];
-                    if owner == NONE {
+                    if owner == NO_COLUMN {
                         break;
                     }
                     let (s, e) = store.range(owner);
-                    symmetric_difference(&col, &store.rows[s..e], &mut scratch);
+                    symmetric_difference(col.rows(), &store.rows[s..e], &mut scratch, one);
                     core::mem::swap(&mut col, &mut scratch);
                 }
             } else {
-                coef.clear();
-                coef.extend(cof_odd[a..b].iter().map(|&odd| f.sign(odd)));
-                while let Some(&front) = col.first() {
+                for (c, &odd) in col.coefs[..m].iter_mut().zip(&cof_odd[a..b]) {
+                    *c = f.sign(odd);
+                }
+                while let Some(&front) = col.rows().first() {
                     let owner = pivot_of[front as usize];
-                    if owner == NONE {
+                    if owner == NO_COLUMN {
                         break;
                     }
                     let (s, _) = store.range(owner);
                     let stored_pivot = store.coefficients[s];
-                    let col_pivot = coef[0];
+                    let col_pivot = col.coefs[0];
                     add_scaled(
                         &f,
-                        &mut col,
-                        &mut coef,
+                        col.rows(),
+                        col.coefs(),
                         &store,
                         owner,
                         col_pivot,
                         stored_pivot,
                         &mut scratch,
-                        &mut scratch_coef,
                     );
+                    core::mem::swap(&mut col, &mut scratch);
                 }
             }
-            let Some(&tau) = col.first() else {
+            let Some(&tau) = col.rows().first() else {
                 essential_cells[d].push(k);
                 continue;
             };
             death[tau as usize] = true;
-            pivot_of[tau as usize] = store.add(&col, &coef);
+            let coefs: &[F::E] = if F::IS_Z2 { &[] } else { col.coefs() };
+            pivot_of[tau as usize] = store.add(col.rows(), coefs);
             if cx.value(tau) - cx.value(k) > 0.0 {
                 finite[d].push(DiagramPair {
                     dimension: d as u32,
@@ -793,15 +935,17 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
 /// truncated flag complex, such as a Rips 2-skeleton, does by far): the
 /// pick of [`persistence_diagram_auto`].
 pub fn top_outnumbers_below<C: FilteredCells + ?Sized>(cx: &C) -> bool {
-    let mut count: Vec<u64> = Vec::new();
+    // A local array, one counter per possible dimension: no bounds check
+    // (a u8 indexes it) and no length to reload after each store.
+    let mut count = [0u64; 256];
+    let mut top = 0;
     for k in 0..cx.num_cells() {
-        let d = usize::from(cx.dimension(k));
-        if count.len() <= d {
-            count.resize(d + 1, 0);
-        }
-        count[d] += 1;
+        let d = cx.dimension(k);
+        count[usize::from(d)] += 1;
+        top = top.max(d);
     }
-    count.len() >= 2 && count[count.len() - 1] > count[count.len() - 2]
+    let top = usize::from(top);
+    top >= 1 && count[top] > count[top - 1]
 }
 
 /// The diagram by whichever reduction suits the complex (both give the same
