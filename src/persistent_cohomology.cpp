@@ -1,11 +1,11 @@
 /**
  * The tda-wasm WebAssembly module: embind entry points over this package's
- * own engines. Builders live in src/geom (over the vendored Geogram Delaunay
- * PSM), with the C++ persistence reducer, which the bulk alpha and
- * Delaunay–Čech complexes and zigzag still use; the Rust core (rust/, linked
- * in as a static library) builds flag, explicit and cubical complexes and
- * computes their persistence, Rips and 2D/3D cubical persistence,
- * representatives and diagram distances.
+ * own engines. Builders and zigzag live in src/geom (over the vendored
+ * Geogram Delaunay PSM; zigzag with the C++ persistence reducer,
+ * src/geom/twist_persistence.hpp); the Rust core (rust/, linked in as a
+ * static library) builds flag, explicit and cubical complexes, computes the
+ * persistence of every complex but zigzag's, Rips and 2D/3D cubical
+ * persistence, representatives and diagram distances.
  * No GUDHI, Boost, Eigen or CGAL header is compiled (scripts/build_ph.sh
  * checks the headers the preprocessor reaches); THIRD_PARTY_LICENSES.md lists
  * the code derived from GUDHI and CGAL (src/geom/sampling.hpp, two pieces of
@@ -47,7 +47,6 @@
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
 #include "geom/landscape.hpp"
-#include "geom/twist_persistence.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
 #include "geom/volume_optimal_cycle.hpp"
@@ -136,12 +135,27 @@ TdaCubicalView tda_cubical_view(const TdaCubical* cells);
 void tda_cubical_free(TdaCubical* cells);
 
 // Persistence (rust/tda-core/src/persistence): the reducer on a complex or on
-// cubical cells above. Its errors carry its texts without a prefix (those of
-// the C++ reducer, src/geom/twist_persistence.hpp, which zigzag still uses).
+// cubical cells above, or on a complex a C++ builder ordered. Its errors carry
+// its texts without a prefix (those of the C++ reducer,
+// src/geom/twist_persistence.hpp, which zigzag still uses).
 TdaResult tda_validate_coefficient_field(std::int32_t field);
 TdaResult tda_complex_persistence(TdaComplex* complex, std::int32_t field, std::uint32_t with_cells);
 TdaResult tda_cubical_persistence(const TdaCubical* cells, const std::uint32_t* shape, std::size_t ndim,
                                   std::int32_t field);
+// A complex a C++ builder ordered itself (src/geom/alpha_complex.hpp), read
+// in place: tdageom::AlphaFiltration and tdageom::AlphaFiltrationOrder.
+struct TdaRankedComplex {
+  const std::uint32_t* order;
+  std::size_t order_len;
+  const std::uint32_t* rank;
+  std::size_t rank_len;
+  std::uint32_t base[5];
+  const double* values[4];
+  std::size_t values_len[4];
+  const std::uint32_t* facets[4];
+  std::size_t facets_len[4];
+};
+TdaResult tda_ranked_persistence(const TdaRankedComplex* complex, std::int32_t field);
 
 // Rips representatives (rust/tda-core/src/rips/reps.rs).
 struct TdaRepsResult {
@@ -467,8 +481,8 @@ namespace {
 /// lexicographic on the increasing vertex lists; alpha_complex.hpp,
 /// filtration_order). The weighted alpha complex and the Delaunay–Čech
 /// complex (src/geom/delaunay_cech.hpp) are held this way: their flat and
-/// fused forms read it, and persistence runs the reducer of
-/// src/geom/twist_persistence.hpp in that order. Both builders emit exactly
+/// fused forms read it, and persistence runs the Rust reducer on these
+/// arrays in that order (flatabi::pairsOf). Both builders emit exactly
 /// monotone values (an ascending repair sweep), so the cutoff keeps the
 /// complex closed.
 struct BulkComplex {
@@ -1896,23 +1910,31 @@ val simplicesOf(const BulkComplex& built) {
   return out;
 }
 
-/// Persistence of a bulk complex by the direct reducer. No lowering step:
-/// both builders' ascending repair sweeps already make every face's value <=
-/// every coface's, exactly, so LowerToCofaceMinimum would change nothing
-/// (pinned by values_are_exactly_monotone in test/native/test_alpha_fast.cpp
-/// and output_is_a_filtration_and_general_position_needs_no_repair in
+/// Persistence of a bulk complex by the Rust reducer, read in place in the
+/// builder's own arrays (tda_ranked_persistence: homology with the twist, as
+/// the C++ reducer's AlphaOrderedView was reduced, every check made). No
+/// lowering step: both builders' ascending repair sweeps already make every
+/// face's value <= every coface's, exactly, so LowerToCofaceMinimum would
+/// change nothing (pinned by values_are_exactly_monotone in
+/// test/native/test_alpha_fast.cpp and
+/// output_is_a_filtration_and_general_position_needs_no_repair in
 /// test/native/test_delaunay_cech.cpp).
 val pairsOf(const BulkComplex& built, int coeff_field) {
-  const tdageom::AlphaOrderedView view(built.filtration, built.order);
-  const std::vector<tdageom::DiagramPair> pairs = tdageom::persistence_diagram(view, coeff_field);
-  std::vector<double> flat;
-  flat.reserve(pairs.size() * 3);
-  for (const auto& pair : pairs) {
-    flat.push_back(static_cast<double>(pair.dimension));
-    flat.push_back(pair.birth);
-    flat.push_back(pair.death);
+  const tdageom::AlphaFiltration& f = built.filtration;
+  const tdageom::AlphaFiltrationOrder& o = built.order;
+  TdaRankedComplex c{};
+  c.order = o.order.data();
+  c.order_len = o.order.size();
+  c.rank = o.rank.data();
+  c.rank_len = o.rank.size();
+  for (int d = 0; d < 5; ++d) c.base[d] = o.base[d];
+  for (int d = 0; d < 4; ++d) {
+    c.values[d] = f.values[d].data();
+    c.values_len[d] = f.values[d].size();
+    c.facets[d] = f.facets[d].data();
+    c.facets_len[d] = f.facets[d].size();
   }
-  return copyOut(flat);
+  return rustcore::Result(tda_ranked_persistence(&c, coeff_field)).toFloat64Array();
 }
 
 /// A Rust complex as flat arrays, in the documented order.
