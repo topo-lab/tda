@@ -100,16 +100,30 @@ impl Zp {
     /// `p` must be an odd prime `<= MAX_MODULUS` (checked by the callers).
     pub(crate) fn new(p: u32) -> Self {
         let inverse = if p < INVERSE_TABLE_LIMIT {
-            let mut t = vec![0u32; p as usize];
-            for a in 1..p {
-                t[a as usize] = pow_mod(a, p - 2, p);
-            }
-            t
+            inverse_table(p)
         } else {
             Vec::new()
         };
         Zp { p, inverse }
     }
+}
+
+/// The inverses of `1 .. p` for a prime `p < INVERSE_TABLE_LIMIT`, `t[0] = 0`,
+/// by the recurrence of src/geom/twist_persistence.hpp: `p = (p / i) * i +
+/// p % i`, so `i^-1 = -(p / i) * (p % i)^-1 (mod p)`, one product per entry
+/// (Fermat's `a^(p - 2)` costs about 2 log2(p) of them). In `u64`: every
+/// product is below `p^2 < 2^32`.
+fn inverse_table(p: u32) -> Vec<u32> {
+    let q = u64::from(p);
+    let mut t = vec![0u32; p as usize];
+    if p > 1 {
+        t[1] = 1;
+    }
+    for i in 2..p {
+        let r = u64::from(t[(p % i) as usize]);
+        t[i as usize] = ((q - u64::from(p / i) * r % q) % q) as u32;
+    }
+    t
 }
 
 impl Field for Zp {
@@ -254,13 +268,36 @@ mod tests {
             let mut e = vec![0, 1, 2, 3, p / 2, p / 2 + 1, p - 3, p - 2, p - 1];
             let mut x = 0x2545_F491u64;
             for _ in 0..40 {
-                x = x * 6_364_136_223_846_793_005 % (1 << 61) + 1;
+                // Wrapping, as release builds (the CI test profile) compute it.
+                x = x.wrapping_mul(6_364_136_223_846_793_005) % (1 << 61) + 1;
                 e.push((x % u64::from(p)) as u32);
             }
             check(p, &e);
         }
         assert!(Zp::new(65537).inverse.is_empty());
         assert_eq!(Zp::new(65521).inverse.len(), 65521);
+    }
+
+    #[test]
+    fn the_table_is_fermats() {
+        // The recurrence gives Fermat's inverse for every element, up to the
+        // last prime with a table; past it there is no table and inv() is
+        // Fermat's.
+        for p in [3u32, 5, 7, 11, 13, 251, 257, 46337, 65521] {
+            let f = Zp::new(p);
+            assert_eq!(f.inverse.len(), p as usize, "p={p}");
+            assert_eq!(f.inverse[0], 0);
+            for a in 1..p {
+                assert_eq!(f.inverse[a as usize], pow_mod(a, p - 2, p), "p={p} a={a}");
+            }
+        }
+        for p in [65537u32, MAX_MODULUS] {
+            let f = Zp::new(p);
+            assert!(f.inverse.is_empty(), "p={p}");
+            for a in [1, 2, 3, p / 2, p - 2, p - 1] {
+                assert_eq!(f.inv(a), pow_mod(a, p - 2, p), "p={p} a={a}");
+            }
+        }
     }
 
     #[test]
