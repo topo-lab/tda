@@ -1426,7 +1426,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CoupledAlphaComplexOptions` | interface | Options of `coupledAlphaComplex`. |
 | `cubicalComplex` | function | Every cell of the cubical complex of an image or a volume, T-construction (each value on a top-dimensional cell, every lower cell at the smallest value of the top cells containing it), by the Rust core: the cells, values and order of GUDHI's `Bitmap_cubical_complex`. |
 | `CubicalComplex` | interface | Every cell of a T-construction cubical complex, in the order (value, then cell dimension, then bitmap position). |
-| `cubicalPersistence` | function | The sublevel-set persistence diagram of an image or a volume, homology up to the number of axes. 2-D and 3-D grids run the Rust core (union-find with Alexander duality; H1 of volumes by a cohomology reduction over `Z/coeff`); other grids (up to 16 axes) run the reducer of src/geom/twist_persistence.hpp over the Rust core's cells. |
+| `cubicalPersistence` | function | The sublevel-set persistence diagram of an image or a volume, homology up to the number of axes. 2-D and 3-D grids run the Rust core (union-find with Alexander duality; H1 of volumes by a cohomology reduction over `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer (rust/tda-core/src/persistence) over its cells. |
 | `CubicalPersistenceOptions` | interface | Options of `cubicalPersistence`. |
 | `delaunayCechComplex` | function | The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). |
 | `DelaunayCechComplexOptions` | interface | Options of `delaunayCechComplex`. |
@@ -1816,7 +1816,7 @@ The persistence diagram of a filtered simplicial complex: one a builder returned
 
 The complex must be closed (every face of every simplex listed, its vertices included) and monotone (no face valued above a coface); no simplex may be listed twice or list a vertex twice, and no value may be NaN (`Infinity`, `-Infinity` and `-0` are fine). Anything else is a `RangeError` naming the simplex. Vertex ids are any 32-bit integers; vertex order within a simplex and simplex order do not matter.
 
-The Rust core puts the simplices in the documented order and the reducer of src/geom/twist_persistence.hpp computes the pairs over `Z/coeff`, in every dimension up to the complex's top one (an empty complex has an empty diagram). Within a dimension the finite pairs come in the order of their death simplex, then the essential classes in the order of their birth simplex: an order that depends on the complex only.
+The Rust core puts the simplices in the documented order and its reducer (rust/tda-core/src/persistence) computes the pairs over `Z/coeff`, in every dimension up to the complex's top one (an empty complex has an empty diagram). Within a dimension the finite pairs come in the order of their death simplex, then the essential classes in the order of their birth simplex: an order that depends on the complex only.
 
 Options (`PersistenceOptions`):
 
@@ -1979,7 +1979,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box fi
 cubicalPersistence(image: Grid, opts?: CubicalPersistenceOptions): Diagram
 ```
 
-The sublevel-set persistence diagram of an image or a volume, homology up to the number of axes. 2-D and 3-D grids run the Rust core (union-find with Alexander duality; H1 of volumes by a cohomology reduction over `Z/coeff`); other grids (up to 16 axes) run the reducer of src/geom/twist_persistence.hpp over the Rust core's cells. The T diagram is GUDHI's bitmap complex's in every case (its test oracle), up to the sign of a zero on input holding both -0 and +0; within a dimension the pairs come in the engine's order. In 2-D the field does not change the diagram.
+The sublevel-set persistence diagram of an image or a volume, homology up to the number of axes. 2-D and 3-D grids run the Rust core (union-find with Alexander duality; H1 of volumes by a cohomology reduction over `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer (rust/tda-core/src/persistence) over its cells. The T diagram is GUDHI's bitmap complex's in every case (its test oracle), up to the sign of a zero on input holding both -0 and +0; within a dimension the pairs come in the engine's order. In 2-D the field does not change the diagram.
 
 Options (`CubicalPersistenceOptions`):
 

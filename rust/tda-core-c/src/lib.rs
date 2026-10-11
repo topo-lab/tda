@@ -20,6 +20,9 @@
 
 use ot_diagram::persistence::DiagramMatching;
 use ot_diagram::OtError;
+use tda_core::persistence::{
+    persistence_diagram_auto, validate_coefficient_field, CubicalView, Diagram, FlatComplex,
+};
 use tda_core::{Error, Pair};
 
 /// Status of a call: [`STATUS_OK`], [`STATUS_INVALID_INPUT`],
@@ -1015,6 +1018,112 @@ pub unsafe extern "C" fn tda_cubical_free(cells: *mut TdaCubical) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Persistence (tda_core::persistence): the reducer, on a complex or on
+// cubical cells of this library, and its check of a coefficient field.
+// ---------------------------------------------------------------------------
+
+/// Like [`err`], but an invalid input's message is the payload alone, without
+/// the "invalid input: " its `Display` adds: the reducer's texts are those of
+/// the C++ reducer it replaced (src/geom/twist_persistence.hpp), which
+/// JavaScript has always shown as they are. A size limit keeps the prefix,
+/// as every other engine's does.
+fn err_payload(e: Error) -> TdaResult {
+    match e {
+        Error::InvalidInput(m) => failure(STATUS_INVALID_INPUT, m),
+        e @ Error::TooLarge(_) => err(e),
+    }
+}
+
+/// A diagram's pairs in its order, flattened as `[dim, birth, death, ...]`,
+/// or with `cells` as `[dim, birth, death, birth cell, death cell, ...]`
+/// (positions in the input order, below 2^32 and so exact; -1 for the death
+/// cell of an essential class).
+fn diagram_values(dg: &Diagram, cells: bool) -> Vec<f64> {
+    let stride = if cells { 5 } else { 3 };
+    let mut out = Vec::with_capacity(dg.len() * stride);
+    for p in dg.pairs() {
+        out.extend_from_slice(&[f64::from(p.dimension), p.birth, p.death]);
+        if cells {
+            out.push(f64::from(p.birth_cell));
+            out.push(p.death_cell.map_or(-1.0, f64::from));
+        }
+    }
+    out
+}
+
+/// Checks a coefficient field as the reducer does: a prime from 2 to
+/// 2^31 - 1, else "coefficient field must be a prime, got {field}" (status
+/// [`STATUS_INVALID_INPUT`], no prefix). Empty on success. For the C++ entry
+/// points that check the field before they build anything.
+#[no_mangle]
+pub extern "C" fn tda_validate_coefficient_field(field: i32) -> TdaResult {
+    match validate_coefficient_field(field) {
+        Ok(()) => ok(Vec::new()),
+        Err(e) => err_payload(e),
+    }
+}
+
+/// The persistence diagram of a complex over Z/`field`: the reducer's pick
+/// ([`persistence_diagram_auto`]) on the complex's own view
+/// ([`FlatComplex::from_complex`], trusted), flattened as
+/// `[dim, birth, death, ...]` per pair or, when `with_cells` is non-zero,
+/// `[dim, birth, death, birth simplex, death simplex, ...]` (positions in the
+/// documented order, -1 for no death simplex). Pairs by dimension; within
+/// one the finite pairs by death simplex, then the essential classes by
+/// birth simplex. Computes the order and the facets if the complex has not
+/// (a failure there reads as [`tda_complex_prepare`]'s); the reducer's
+/// errors carry its texts without a prefix ([`tda_validate_coefficient_field`]).
+///
+/// # Safety
+/// `complex` must be a live complex returned by this library.
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_persistence(
+    complex: *mut TdaComplex,
+    field: i32,
+    with_cells: u32,
+) -> TdaResult {
+    // SAFETY: the caller passes a live, exclusively used complex.
+    let c = unsafe { &mut (*complex).0 };
+    let view = match FlatComplex::from_complex(c) {
+        Ok(v) => v,
+        Err(e) => return err(e),
+    };
+    match persistence_diagram_auto(&view, field) {
+        Ok(dg) => ok(diagram_values(&dg, with_cells != 0)),
+        Err(e) => err_payload(e),
+    }
+}
+
+/// The persistence diagram over Z/`field` of cubical cells built by
+/// [`tda_cubical_cells`] on a grid of extents `shape[0..ndim]` (axis 0
+/// fastest, the shape they were built with): [`persistence_diagram_auto`] on
+/// their view ([`CubicalView`], trusted), flattened as `[dim, birth, death,
+/// ...]`, errors as for [`tda_complex_persistence`].
+///
+/// # Safety
+/// `cells` must be live cells returned by this library; `(shape, ndim)` as
+/// for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_cubical_persistence(
+    cells: *const TdaCubical,
+    shape: *const u32,
+    ndim: usize,
+    field: i32,
+) -> TdaResult {
+    // SAFETY: forwarded caller contract.
+    let (c, shape) = unsafe { (&(*cells).0, slice_of(shape, ndim)) };
+    let extents: Vec<usize> = shape.iter().map(|&s| s as usize).collect();
+    let view = match CubicalView::new(&extents, c) {
+        Ok(v) => v,
+        Err(e) => return err(e),
+    };
+    match persistence_diagram_auto(&view, field) {
+        Ok(dg) => ok(diagram_values(&dg, false)),
+        Err(e) => err_payload(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1372,6 +1481,154 @@ mod tests {
             let r = tda_cubical_cells(shape.as_ptr(), 2, values.as_ptr(), 1);
             assert_eq!(r.status, STATUS_INVALID_INPUT);
             tda_error_free(r.error, r.error_len);
+        }
+    }
+
+    /// A hollow triangle at 0, 1, 2 and its filled face at 3, as CSR arrays.
+    fn triangle(filled: bool) -> (Vec<i32>, Vec<u32>, Vec<f64>) {
+        let mut v = vec![0, 1, 2, 0, 1, 0, 2, 1, 2];
+        let mut o = vec![0u32, 1, 2, 3, 5, 7, 9];
+        let mut f = vec![0.0, 0.0, 0.0, 1.0, 2.0, 2.5];
+        if filled {
+            v.extend_from_slice(&[0, 1, 2]);
+            o.push(12);
+            f.push(3.0);
+        }
+        (v, o, f)
+    }
+
+    fn complex_of(v: &[i32], o: &[u32], f: &[f64]) -> *mut TdaComplex {
+        // SAFETY: the arrays outlive the call.
+        let r = unsafe {
+            tda_complex_from_flat(
+                v.as_ptr(),
+                v.len(),
+                o.as_ptr(),
+                o.len(),
+                f.as_ptr(),
+                f.len(),
+                0,
+            )
+        };
+        assert_eq!(r.status, STATUS_OK);
+        r.complex
+    }
+
+    #[test]
+    fn persistence_through_the_c_abi() {
+        let inf = f64::INFINITY;
+        let (v, o, f) = triangle(true);
+        let c = complex_of(&v, &o, &f);
+        for field in [2, 3, i32::MAX] {
+            // SAFETY: c is live until freed below.
+            let flat = take(unsafe { tda_complex_persistence(c, field, 0) }).unwrap();
+            #[rustfmt::skip]
+            assert_eq!(flat, vec![
+                0.0, 0.0, 1.0,
+                0.0, 0.0, 2.0,
+                0.0, 0.0, inf,
+                1.0, 2.5, 3.0,
+            ]);
+            // SAFETY: as above.
+            let cells = take(unsafe { tda_complex_persistence(c, field, 1) }).unwrap();
+            #[rustfmt::skip]
+            assert_eq!(cells, vec![
+                0.0, 0.0, 1.0, 1.0, 3.0,
+                0.0, 0.0, 2.0, 2.0, 4.0,
+                0.0, 0.0, inf, 0.0, -1.0,
+                1.0, 2.5, 3.0, 5.0, 6.0,
+            ]);
+        }
+        // The reducer's text, without the Display prefix, after the complex
+        // was prepared by the call.
+        for field in [0, 1, 4, -3, i32::MAX - 1] {
+            // SAFETY: as above.
+            let e = take(unsafe { tda_complex_persistence(c, field, 0) }).unwrap_err();
+            assert_eq!(
+                (e.0, e.1),
+                (
+                    STATUS_INVALID_INPUT,
+                    format!("coefficient field must be a prime, got {field}")
+                )
+            );
+            let e = take(tda_validate_coefficient_field(field)).unwrap_err();
+            assert_eq!(
+                (e.0, e.1),
+                (
+                    STATUS_INVALID_INPUT,
+                    format!("coefficient field must be a prime, got {field}")
+                )
+            );
+        }
+        assert_eq!(take(tda_validate_coefficient_field(46337)), Ok(Vec::new()));
+        // SAFETY: c is live and freed once.
+        unsafe { tda_complex_free(c) };
+
+        // The same diagram as the reducer on the complex's view, essential
+        // H1 included; an empty complex has an empty one.
+        let (v, o, f) = triangle(false);
+        let c = complex_of(&v, &o, &f);
+        // SAFETY: c is live until freed below.
+        let flat = take(unsafe { tda_complex_persistence(c, 3, 0) }).unwrap();
+        let mut core = tda_core::complex::Complex::from_flat(&v, &o, &f).unwrap();
+        let want =
+            persistence_diagram_auto(&FlatComplex::from_complex(&mut core).unwrap(), 3).unwrap();
+        assert_eq!(flat, diagram_values(&want, false));
+        assert_eq!(&flat[flat.len() - 3..], &[1.0, 2.5, inf]);
+        // SAFETY: c is live and freed once.
+        unsafe { tda_complex_free(c) };
+        let c = complex_of(&[], &[0], &[]);
+        // SAFETY: as above.
+        assert_eq!(
+            take(unsafe { tda_complex_persistence(c, 2, 1) }),
+            Ok(Vec::new())
+        );
+        // SAFETY: as above.
+        unsafe { tda_complex_free(c) };
+    }
+
+    #[test]
+    fn cubical_persistence_through_the_c_abi() {
+        // A 1D grid (one axis): two basins, the deeper one essential; and a
+        // 4D grid against the reducer on the same cells' view.
+        let shape = [5u32];
+        let values = [0.0, 3.0, 1.0, 4.0, 2.0];
+        // SAFETY: the arrays outlive the calls; the cells are freed.
+        unsafe {
+            let r = tda_cubical_cells(shape.as_ptr(), 1, values.as_ptr(), 5);
+            assert_eq!(r.status, STATUS_OK);
+            let flat = take(tda_cubical_persistence(r.cells, shape.as_ptr(), 1, 2)).unwrap();
+            #[rustfmt::skip]
+            assert_eq!(flat, vec![
+                0.0, 1.0, 3.0,
+                0.0, 2.0, 4.0,
+                0.0, 0.0, f64::INFINITY,
+            ]);
+            let e = take(tda_cubical_persistence(r.cells, shape.as_ptr(), 1, 9)).unwrap_err();
+            assert_eq!(
+                (e.0, e.1.as_str()),
+                (
+                    STATUS_INVALID_INPUT,
+                    "coefficient field must be a prime, got 9"
+                )
+            );
+            tda_cubical_free(r.cells);
+        }
+        let shape = [2u32, 3, 2, 2];
+        let values: Vec<f64> = (0..24).map(|i| ((i * 7) % 11) as f64).collect();
+        // SAFETY: as above.
+        unsafe {
+            let r = tda_cubical_cells(shape.as_ptr(), 4, values.as_ptr(), values.len());
+            assert_eq!(r.status, STATUS_OK);
+            for field in [2, 3] {
+                let flat =
+                    take(tda_cubical_persistence(r.cells, shape.as_ptr(), 4, field)).unwrap();
+                let view = CubicalView::new(&[2, 3, 2, 2], &(*r.cells).0).unwrap();
+                let want = persistence_diagram_auto(&view, field).unwrap();
+                assert_eq!(flat, diagram_values(&want, false));
+                assert!(!flat.is_empty());
+            }
+            tda_cubical_free(r.cells);
         }
     }
 }

@@ -1,9 +1,11 @@
 /**
  * The tda-wasm WebAssembly module: embind entry points over this package's
- * own engines. Builders and the persistence reducer live in src/geom (over
- * the vendored Geogram Delaunay PSM), the Rust core (rust/, linked in as a
- * static library) builds flag, explicit and cubical complexes and computes
- * Rips and 2D/3D cubical persistence, representatives and diagram distances.
+ * own engines. Builders live in src/geom (over the vendored Geogram Delaunay
+ * PSM), with the C++ persistence reducer, which the bulk alpha and
+ * Delaunay–Čech complexes and zigzag still use; the Rust core (rust/, linked
+ * in as a static library) builds flag, explicit and cubical complexes and
+ * computes their persistence, Rips and 2D/3D cubical persistence,
+ * representatives and diagram distances.
  * No GUDHI, Boost, Eigen or CGAL header is compiled (scripts/build_ph.sh
  * checks the headers the preprocessor reaches); THIRD_PARTY_LICENSES.md lists
  * the code derived from GUDHI and CGAL (src/geom/sampling.hpp, two pieces of
@@ -133,6 +135,14 @@ TdaCubicalResult tda_cubical_cells(const std::uint32_t* shape, std::size_t ndim,
 TdaCubicalView tda_cubical_view(const TdaCubical* cells);
 void tda_cubical_free(TdaCubical* cells);
 
+// Persistence (rust/tda-core/src/persistence): the reducer on a complex or on
+// cubical cells above. Its errors carry its texts without a prefix (those of
+// the C++ reducer, src/geom/twist_persistence.hpp, which zigzag still uses).
+TdaResult tda_validate_coefficient_field(std::int32_t field);
+TdaResult tda_complex_persistence(TdaComplex* complex, std::int32_t field, std::uint32_t with_cells);
+TdaResult tda_cubical_persistence(const TdaCubical* cells, const std::uint32_t* shape, std::size_t ndim,
+                                  std::int32_t field);
+
 // Rips representatives (rust/tda-core/src/rips/reps.rs).
 struct TdaRepsResult {
   double* pairs;
@@ -254,6 +264,10 @@ inline std::uint32_t u32(int value, const char* name) {
   return static_cast<std::uint32_t>(value);
 }
 
+/// Checks a coefficient field as the Rust reducer does (a prime up to
+/// 2^31 - 1), for entry points that check it before they build anything.
+inline void validateField(int field) { const Result r(tda_validate_coefficient_field(field)); }
+
 /// Throws (throwStatus) the Rust message of a failed constructor.
 [[noreturn]] inline void throwRustError(std::uint32_t status, char* error, std::size_t error_len) {
   std::string message(error, error_len);
@@ -289,6 +303,16 @@ class Complex {
     const Result r(tda_complex_prepare(c_, vertices ? 1 : 0, facets ? 1 : 0));
   }
   TdaComplexView view() const { return tda_complex_view(c_); }
+
+  /// The persistence diagram over Z/field by the Rust reducer
+  /// (rust/tda-core/src/persistence, on the complex's own view): per pair
+  /// [dimension, birth, death], with_cells adding the birth and the death
+  /// simplex (positions in the documented order, -1 for no death). Pairs by
+  /// dimension; within one the finite pairs by death simplex, then the
+  /// essential classes by birth simplex. Prepares the order and the facets.
+  Result persistence(int field, bool with_cells) {
+    return Result(tda_complex_persistence(c_, field, with_cells ? 1 : 0));
+  }
 
   /// The copy with every face lowered to the smallest value of its cofaces
   /// (rust/tda-core/src/complex/mod.rs, Complex::lowered), or nothing when no
@@ -347,24 +371,6 @@ inline Complex flagComplex(std::uint32_t n, const std::vector<std::uint32_t>& u,
   return Complex(tda_complex_flag_edges(n, u.data(), v.data(), w.data(), w.size(), max_dim));
 }
 
-/// The simplices `0 .. size - 1` of a prepared complex (a prefix in the
-/// documented order is a subcomplex), as twist_persistence.hpp reads a
-/// filtered complex.
-struct ComplexPrefix {
-  TdaComplexView view;
-  std::uint32_t count;
-  std::uint32_t size() const { return count; }
-  int dimension(std::uint32_t k) const { return view.dims[k]; }
-  double value(std::uint32_t k) const { return view.values[k]; }
-  int boundary(std::uint32_t k, std::uint32_t* out) const {
-    const int d = view.dims[k];
-    if (d == 0) return 0;
-    const std::uint32_t* f = view.facets + view.offsets[k];
-    std::copy(f, f + d + 1, out);
-    return d + 1;
-  }
-};
-
 /// Owns the cells of a cubical complex (rust/tda-core/src/complex/cubical.rs).
 class Cubical {
  public:
@@ -376,6 +382,13 @@ class Cubical {
   Cubical(const Cubical&) = delete;
   Cubical& operator=(const Cubical&) = delete;
   TdaCubicalView view() const { return tda_cubical_view(c_); }
+
+  /// The persistence diagram over Z/field of these cells, built on a grid of
+  /// extents `shape` (axis 0 fastest), by the Rust reducer: [dimension,
+  /// birth, death] per pair.
+  Result persistence(const std::vector<std::uint32_t>& shape, int field) const {
+    return Result(tda_cubical_persistence(c_, shape.data(), shape.size(), field));
+  }
 
  private:
   TdaCubical* c_ = nullptr;
@@ -408,32 +421,6 @@ struct SimplexData {
   SimplexData& operator=(const SimplexData&) = default;
   SimplexData& operator=(SimplexData&&) noexcept = default;
   ~SimplexData() = default;
-};
-
-/// Persistence pair (dimension, birth, death)
-struct PersistencePair {
-  int dimension;    // 0=components, 1=loops, 2=voids, etc.
-  double birth;     // When feature appears
-  double death;     // When feature disappears (Inf for essential features)
-
-  PersistencePair() noexcept : dimension(0), birth(0.0), death(0.0) {}
-  PersistencePair(int dim, double b, double d) noexcept
-      : dimension(dim), birth(b), death(d) {}
-
-  PersistencePair(const PersistencePair&) = default;
-  PersistencePair(PersistencePair&&) noexcept = default;
-  PersistencePair& operator=(const PersistencePair&) = default;
-  PersistencePair& operator=(PersistencePair&&) noexcept = default;
-  ~PersistencePair() = default;
-
-  // Lifetime (persistence) of the feature
-  double lifetime() const {
-    return std::isinf(death) ? std::numeric_limits<double>::infinity() : (death - birth);
-  }
-
-  bool is_essential() const {
-    return std::isinf(death);
-  }
 };
 
 #ifdef TDA_WASM_COVERAGE
@@ -1273,80 +1260,16 @@ rustcore::Complex buildCoupledAlpha2D(
 // (rust/tda-core/src/complex/cubical.rs, cubicalComplexFlat below): every cell
 // of the T-construction, valued by its smallest containing pixel, in the order
 // (value, dimension, bitmap position). 2D and 3D grids have their own engines
-// in the Rust core; every other number of axes is reduced here.
-
-namespace {
-
-/// The cells of a cubical complex as the reducer of
-/// src/geom/twist_persistence.hpp reads a filtered cell complex. A cell's
-/// facets are its two faces across each axis along which it is open (an odd
-/// bitmap coordinate). The cubical boundary is
-///   d(Q) = sum over the open axes a_0 < a_1 < ... of (-1)^i (Q_i^+ - Q_i^-),
-/// Q_i^+ and Q_i^- the faces at the upper and the lower end of axis a_i
-/// (Kaczynski, Mischaikow and Mrozek, "Computational Homology", Springer 2004,
-/// section 2.2), so listing Q_i^+, Q_i^- for even i and Q_i^-, Q_i^+ for odd i
-/// gives the reducer's alternating signs (facet j carries (-1)^j).
-class CubicalCellsView {
- public:
-  CubicalCellsView(const TdaCubicalView& v, const std::vector<unsigned>& extents)
-      : v_(v), rank_(), mult_(extents.size()) {
-    std::size_t total = 1;
-    for (std::size_t a = 0; a < extents.size(); ++a) {
-      mult_[a] = static_cast<std::uint32_t>(total);
-      total *= 2 * std::size_t(extents[a]) + 1;
-    }
-    rank_.assign(total, 0);
-    for (std::size_t k = 0; k < v_.len; ++k) rank_[v_.cells[k]] = static_cast<std::uint32_t>(k);
-  }
-
-  std::uint32_t size() const { return static_cast<std::uint32_t>(v_.len); }
-  int dimension(std::uint32_t k) const { return v_.dims[k]; }
-  double value(std::uint32_t k) const { return v_.values[k]; }
-  int max_boundary_size() const { return 2 * static_cast<int>(mult_.size()); }
-
-  int boundary(std::uint32_t k, std::uint32_t* out) const {
-    const std::uint32_t cell = v_.cells[k];
-    int m = 0;
-    int open = 0;
-    // Bitmap coordinates, axis 0 fastest: coordinate a is (cell / mult[a]) % (2 n_a + 1),
-    // read here from the last axis down.
-    std::uint32_t rest = cell;
-    std::uint32_t coordinate_odd = 0;  // bit a set when axis a is open
-    for (std::size_t a = mult_.size(); a-- > 0;) {
-      const std::uint32_t c = rest / mult_[a];
-      rest %= mult_[a];
-      if (c % 2 == 1) coordinate_odd |= 1u << a;
-    }
-    for (std::size_t a = 0; a < mult_.size(); ++a) {
-      if (!(coordinate_odd & (1u << a))) continue;
-      const std::uint32_t upper = rank_[cell + mult_[a]];
-      const std::uint32_t lower = rank_[cell - mult_[a]];
-      if (open % 2 == 0) {
-        out[m++] = upper;
-        out[m++] = lower;
-      } else {
-        out[m++] = lower;
-        out[m++] = upper;
-      }
-      ++open;
-    }
-    return m;
-  }
-
- private:
-  TdaCubicalView v_;
-  std::vector<std::uint32_t> rank_;  // bitmap position -> position in the order
-  std::vector<std::uint32_t> mult_;  // bitmap stride of each axis
-};
-
-}  // namespace
+// in the Rust core; every other number of axes goes to the Rust reducer.
 
 /// Persistence of a cubical complex of any dimension, T-construction (one
 /// value per top-dimensional cell; dimensions[0] is the fastest-varying axis
 /// of filtration_values, so a row-major image is {width, height}): the cells
-/// of the Rust core, reduced over Z/coeff_field by src/geom/twist_persistence.hpp.
-/// cubicalPersistenceFlat uses it for grids that are neither 2D nor 3D.
-std::vector<PersistencePair> cubicalPersistenceAnyDimension(
+/// of the Rust core, reduced over Z/coeff_field by the Rust reducer
+/// (rust/tda-core/src/persistence), as Float64Array [dimension, birth,
+/// death] * m. cubicalPersistenceFlat uses it for grids that are neither 2D
+/// nor 3D.
+emscripten::val cubicalPersistenceAnyDimension(
     const std::vector<unsigned>& dimensions,
     const std::vector<double>& filtration_values,
     int coeff_field) {
@@ -1375,17 +1298,12 @@ std::vector<PersistencePair> cubicalPersistenceAnyDimension(
     throw std::invalid_argument("A cubical grid can have at most 16 axes, got " +
                                 std::to_string(dimensions.size()));
   }
-  tdageom::validate_coefficient_field(coeff_field);
+  rustcore::validateField(coeff_field);
 
   const std::vector<std::uint32_t> shape(dimensions.begin(), dimensions.end());
   const rustcore::Cubical cubical(
       tda_cubical_cells(shape.data(), shape.size(), filtration_values.data(), filtration_values.size()));
-  const CubicalCellsView view(cubical.view(), dimensions);
-  const std::vector<tdageom::DiagramPair> pairs = tdageom::persistence_diagram_auto(view, coeff_field);
-  std::vector<PersistencePair> result;
-  result.reserve(pairs.size());
-  for (const auto& pair : pairs) result.emplace_back(pair.dimension, pair.birth, pair.death);
-  return result;
+  return cubical.persistence(shape, coeff_field).toFloat64Array();
 }
 
 //=============================================================================
@@ -1452,25 +1370,23 @@ rustcore::SimplexList closeSimplexList(const std::vector<SimplexData>& simplices
 
 /// The closed complex of a simplex list (closeSimplexList), in the documented
 /// order with its vertex lists and facets, and its diagram over Z/coeff_field
-/// with the cells of each pair.
+/// with the cells of each pair: [dimension, birth, death, birth simplex,
+/// death simplex (-1 for none)] per pair (rustcore::Complex::persistence).
 struct ListDiagram {
   std::optional<rustcore::Complex> complex;
-  std::vector<tdageom::DiagramPair> pairs;
-  int top = -1;
+  std::vector<double> pairs;
 };
 
 ListDiagram diagramOfSimplexList(const std::vector<SimplexData>& simplices, int coeff_field) {
   ListDiagram out;
   const rustcore::SimplexList list = closeSimplexList(simplices);
-  tdageom::validate_coefficient_field(coeff_field);
+  rustcore::validateField(coeff_field);
   if (list.size() == 0) return out;
   out.complex.emplace(tda_complex_from_flat(list.vertices.data(), list.vertices.size(), list.offsets.data(),
                                             list.offsets.size(), list.values.data(), list.values.size(), 0));
   out.complex->prepare(true, true);
-  const TdaComplexView v = out.complex->view();
-  for (std::size_t k = 0; k < v.len; ++k) out.top = std::max(out.top, static_cast<int>(v.dims[k]));
-  out.pairs = tdageom::persistence_diagram_auto(rustcore::ComplexPrefix{v, static_cast<std::uint32_t>(v.len)},
-                                                coeff_field);
+  const rustcore::Result r = out.complex->persistence(coeff_field, true);
+  out.pairs.assign(r.data(), r.data() + r.size());
   return out;
 }
 
@@ -1499,11 +1415,11 @@ struct SimplexPair {
 /// The persistence pairs of the complex a simplex list spans (each listed
 /// simplex brings its faces; see closeSimplexList) with the simplices that
 /// create and destroy each class: the pairing of the documented index
-/// filtration (src/geom/twist_persistence.hpp; dimension 0 by the elder
-/// rule), pairs of length zero left out. Vertex lists ascending; an
-/// essential class has an empty death simplex and death +infinity. Grouped
-/// by dimension; within a dimension the finite pairs by death simplex, then
-/// the essential classes by birth simplex.
+/// filtration (the Rust reducer, rust/tda-core/src/persistence; dimension 0
+/// by the elder rule), pairs of length zero left out. Vertex lists
+/// ascending; an essential class has an empty death simplex and death
+/// +infinity. Grouped by dimension; within a dimension the finite pairs by
+/// death simplex, then the essential classes by birth simplex.
 std::vector<SimplexPair> getPersistentPairs(
     const std::vector<SimplexData>& simplices,
     int coeff_field = 2) {
@@ -1520,12 +1436,13 @@ std::vector<SimplexPair> getPersistentPairs(
     std::sort(ids.begin(), ids.end());
     return ids;
   };
-  result.reserve(d.pairs.size());
-  for (const auto& pair : d.pairs) {
+  result.reserve(d.pairs.size() / 5);
+  for (std::size_t i = 0; i + 5 <= d.pairs.size(); i += 5) {
+    const double* pair = d.pairs.data() + i;
     std::vector<int> death_simplex;
-    if (pair.death_simplex != tdageom::kNoSimplex) death_simplex = vertices_of(pair.death_simplex);
-    result.emplace_back(pair.dimension, vertices_of(pair.birth_simplex), std::move(death_simplex), pair.birth,
-                        pair.death);
+    if (pair[4] >= 0) death_simplex = vertices_of(static_cast<std::uint32_t>(pair[4]));
+    result.emplace_back(static_cast<int>(pair[0]), vertices_of(static_cast<std::uint32_t>(pair[3])),
+                        std::move(death_simplex), pair[1], pair[2]);
   }
   return result;
 }
@@ -1955,17 +1872,6 @@ std::vector<double> doublesIn(const val& array) {
   return emscripten::convertJSArrayToNumberVector<double>(array);
 }
 
-val pairsOf(const std::vector<PersistencePair>& pairs) {
-  std::vector<double> flat;
-  flat.reserve(pairs.size() * 3);
-  for (const auto& pair : pairs) {
-    flat.push_back(static_cast<double>(pair.dimension));
-    flat.push_back(pair.birth);
-    flat.push_back(pair.death);
-  }
-  return copyOut(flat);
-}
-
 /// A bulk complex (weighted alpha, Delaunay–Čech) in the documented order,
 /// same layout as simplicesOf.
 val simplicesOf(const BulkComplex& built) {
@@ -2021,27 +1927,11 @@ val simplicesOf(rustcore::Complex& complex) {
   return out;
 }
 
-/// Persistence of the first `count` simplices of a Rust complex (all of
-/// them by default; a prefix in the documented order is a subcomplex), by
-/// the reducers of src/geom/twist_persistence.hpp.
-std::vector<tdageom::DiagramPair> diagramOf(rustcore::Complex& complex, int coeff_field,
-                                            std::size_t count = std::numeric_limits<std::size_t>::max()) {
-  complex.prepare(false, true);
-  const TdaComplexView v = complex.view();
-  const rustcore::ComplexPrefix prefix{v, static_cast<std::uint32_t>(std::min(count, v.len))};
-  return tdageom::persistence_diagram_auto(prefix, coeff_field);
-}
-
+/// Persistence of a Rust complex by the Rust reducer
+/// (rustcore::Complex::persistence): Float64Array [dimension, birth, death]
+/// * m.
 val pairsOf(rustcore::Complex& complex, int coeff_field) {
-  const std::vector<tdageom::DiagramPair> pairs = diagramOf(complex, coeff_field);
-  std::vector<double> flat;
-  flat.reserve(pairs.size() * 3);
-  for (const auto& pair : pairs) {
-    flat.push_back(static_cast<double>(pair.dimension));
-    flat.push_back(pair.birth);
-    flat.push_back(pair.death);
-  }
-  return copyOut(flat);
+  return complex.persistence(coeff_field, false).toFloat64Array();
 }
 
 /// Persistence of a builder's complex, after lowering every face valued above
@@ -2345,14 +2235,15 @@ rustcore::Complex explicitComplex(const emscripten::val& vertices_in,
 
 }  // namespace
 
-/// Persistence of a complex held as flat typed arrays: pairs as
-/// Float64Array [dimension, birth, death] * m (per dimension, finite pairs
-/// by death simplex, then the essential classes; see twist_persistence.hpp).
+/// Persistence of a complex held as flat typed arrays, by the Rust reducer:
+/// pairs as Float64Array [dimension, birth, death] * m (per dimension,
+/// finite pairs by death simplex, then the essential classes; see
+/// rust/tda-core/src/persistence).
 emscripten::val persistenceFlat(const emscripten::val& vertices_in,
                                 const emscripten::val& offsets_in,
                                 const emscripten::val& filtrations_in,
                                 int coeff_field) {
-  tdageom::validate_coefficient_field(coeff_field);
+  rustcore::validateField(coeff_field);
   rustcore::Complex complex = explicitComplex(vertices_in, offsets_in, filtrations_in);
   if (complex.size() == 0) throw std::invalid_argument("Cannot compute persistence from empty complex");
   return flatabi::pairsOf(complex, coeff_field);
@@ -2377,8 +2268,8 @@ emscripten::val cubicalComplexFlat(const emscripten::val& dimensions_in,
 /// Sublevel-set persistence of a grid, T-construction (values on the
 /// top-dimensional cells; dimensions[0] is the fastest-varying axis). 2D and
 /// 3D grids go to the Rust core (union-find with Alexander duality; H1 of
-/// volumes over Z/coeff_field), every other number of axes to the reducer of
-/// src/geom/twist_persistence.hpp over the Rust core's cells.
+/// volumes over Z/coeff_field), every other number of axes to the Rust
+/// reducer over the Rust core's cells.
 emscripten::val cubicalPersistenceFlat(const emscripten::val& dimensions_in,
                                        const emscripten::val& values_in,
                                        int coeff_field) {
@@ -2393,7 +2284,7 @@ emscripten::val cubicalPersistenceFlat(const emscripten::val& dimensions_in,
                                            rustcore::u32(coeff_field, "coeff")))
         .toFloat64Array();
   }
-  return flatabi::pairsOf(cubicalPersistenceAnyDimension(dims, values, coeff_field));
+  return cubicalPersistenceAnyDimension(dims, values, coeff_field);
 }
 
 /// Sublevel-set persistence of a 2D vertex lower star (V-construction: the
