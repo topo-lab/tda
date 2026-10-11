@@ -2422,6 +2422,13 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
 
 ### WASM module size
 
+- **With the Rust persistence reducer (built 2026-10-11, release mode):**
+  `dist/tda.wasm` is 1,616,786 bytes (gzip -9: 589,411; brotli -q 11:
+  441,443), 25,385 more than the 0.3.0 build below (gzip -9: +16,743;
+  brotli -q 11: +13,873): the Rust reducer, generic over the coefficient
+  field and over the three kinds of complex it reads, is added while the
+  C++ reducer stays for zigzag. Same toolchain; the ladder engine is
+  unchanged.
 - **0.3.0 (built 2026-10-11, release mode):** `dist/tda.wasm` is
   1,591,401 bytes (gzip -9: 572,668; brotli -q 11: 427,570) with Emscripten
   4.0.15 and Rust 1.98.1; the ladder engine `dist/ladder/tda_ladder_bg.wasm`

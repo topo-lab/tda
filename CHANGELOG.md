@@ -4,6 +4,59 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: persistence by the Rust reducer (2026-10-11)
+
+`persistence`, every builder's `…Persistence` function, `cubicalPersistence`
+of grids of 1 or 4 to 16 axes and the module's internal `getPersistentPairs`
+reduce with `tda_core::persistence` (`rust/tda-core/src/persistence`), a
+port of the C++ reducer `src/geom/twist_persistence.hpp`: the same pairs, in
+the same order, with the same error texts, over every prime field up to
+2^31 − 1.
+
+- **Wiring.** Four C ABI functions of `rust/tda-core-c`:
+  `tda_complex_persistence` (a complex the Rust core built; with the birth
+  and death simplices for `getPersistentPairs`), `tda_cubical_persistence`
+  (the core's cubical cells), `tda_ranked_persistence` (the weighted alpha
+  and Delaunay–Čech arrays of `alphaPersistence` and `cechPersistence` in
+  dimensions 1 to 3, read in place) and `tda_validate_coefficient_field`.
+  An invalid input's message reaches JavaScript as the C++ reducer wrote it
+  (the error's payload, without the "invalid input: " prefix), a
+  `RangeError` as before; the checks come in the same order. Zigzag still
+  reduces its cone filtrations with the C++ reducer, which also stays the
+  native tests' reducer (`test/native`) for one release.
+- **Pinned.** 180 diagrams recorded from the C++ reducer through the 0.3
+  API (30 complexes over fields 2, 3, 5, 7, 46337 and 2^31 − 1, in
+  `rust/tda-core/tests/fixtures/persistence`; checked against GUDHI up to
+  46337 and against an exact Python reduction at 2^31 − 1, development-time
+  oracles), reproduced bit for bit by homology, cohomology and the auto
+  pick; random complexes against a brute-force reduction; every `npm test`
+  oracle unchanged (2,001 passed on Node 24); differential runs against the
+  C++ reducer on 212,199 random complexes, valid and malformed, with
+  identical output.
+- **Two checks the C++ does not make,** on views that are not the core's
+  own (the Rust API's `FlatComplex`, the alpha and Delaunay–Čech arrays): a
+  facet of the wrong dimension (the C++ reads a stale pivot entry, out of
+  range) and a facet listed twice (the C++ can loop forever). The core's
+  complexes and cubical cells are trusted views (`FilteredCells::is_trusted`)
+  and skip them.
+- **Faster.** Natively (Apple M2 Ultra, medians of interleaved runs) 0.67
+  to 0.95 of the C++ reducer's time on a Rips 2-skeleton of 200 points and
+  an alpha complex of 10,000 points, by every path, over Z/2, Z/3 and
+  Z/(2^31 − 1). In the module, against the C++ path: `persistence` of Rips,
+  alpha, Delaunay–Čech, Čech and explicit complexes 0.28 to 0.95 (a
+  triangulated torus of 540,000 simplices over Z/3: 1,903 ms to 525 ms),
+  `alphaPersistence` and `cechPersistence` 0.91 to 0.98, `cubicalPersistence`
+  of 1 and 4 axes 0.55 to 0.98, tiny inputs 0.95 to 1.00. The field's table
+  of inverses (primes below 2^16) is filled by the C++'s recurrence, one
+  product an entry: setting up Z/46337 took 2.2 to 3.9 ms, now 0.10 ms (the
+  Rips engine shares the field code).
+- **Size.** `dist/tda.wasm` is 1,616,786 bytes (gzip -9: 589,411; brotli
+  -q 11: 441,443), 25,385 more than 0.3.0's 1,591,401: the Rust reducer is
+  added while the C++ one stays for zigzag.
+- **Fixed.** `field.rs`'s test of the largest fields overflowed in a debug
+  build (`cargo test` without `--release`); its random elements now come
+  from a wrapping multiplication, the same elements a release build drew.
+
 ### Changed: `@topolab/tda-wasm` 0.3.0, the approved public API (2026-10-10)
 
 The API of the 2026-10 review (rows s1–s5, g1–g14, u1–u4, t01–t26, l1–l4,

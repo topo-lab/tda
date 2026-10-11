@@ -73,7 +73,8 @@ unlicensed and was not built — see below.
 - **Since then** the builders hand their complexes to the Rust core
   (`rust/tda-core/src/complex/`), persistence of every complex, cubical grid
   and raw pair export is this package's reducer
-  (`src/geom/twist_persistence.hpp`), zigzag is the FastZigzag conversion
+  (`src/geom/twist_persistence.hpp`, since 2026-10-11 its Rust port
+  `rust/tda-core/src/persistence`), zigzag is the FastZigzag conversion
   (`src/geom/zigzag_fast.hpp`), the witness enumeration and the dimension-0
   union-find are written from their definitions, and the cubical lower-star
   transcription was deleted (2026-10-05; a cell's value is now the minimum of
