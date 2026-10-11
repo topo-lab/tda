@@ -261,6 +261,68 @@ impl Hasher for IdHasher {
 
 type LiveMap = HashMap<i32, u32, BuildHasherDefault<IdHasher>>;
 
+/// The copy of each cell id in the complex. Operations whose cell ids span
+/// at most about four times as many values as there are operations (ids
+/// numbered from some base, as the package's own complexes number them) use
+/// a table indexed by the id, others the hash map.
+enum Live {
+    Table { base: i64, copy: Vec<u32> },
+    Map(LiveMap),
+}
+
+impl Live {
+    fn new(ops: &ZigzagOps) -> Live {
+        let n = ops.len();
+        let lo = ops.cell.iter().copied().min().unwrap_or(0);
+        let hi = ops.cell.iter().copied().max().unwrap_or(0);
+        let span = i64::from(hi) - i64::from(lo) + 1;
+        if span <= 4 * n as i64 + 64 {
+            Live::Table {
+                base: i64::from(lo),
+                copy: vec![NONE; span as usize],
+            }
+        } else {
+            Live::Map(LiveMap::with_capacity_and_hasher(
+                n.min(1 << 20),
+                Default::default(),
+            ))
+        }
+    }
+
+    #[inline]
+    fn get(&self, id: i32) -> Option<u32> {
+        match self {
+            Live::Table { base, copy } => usize::try_from(i64::from(id) - base)
+                .ok()
+                .and_then(|i| copy.get(i))
+                .copied()
+                .filter(|&c| c != NONE),
+            Live::Map(map) => map.get(&id).copied(),
+        }
+    }
+
+    /// `id` is the cell id of an operation, so in the table's range.
+    #[inline]
+    fn insert(&mut self, id: i32, c: u32) {
+        match self {
+            Live::Table { base, copy } => copy[(i64::from(id) - *base) as usize] = c,
+            Live::Map(map) => {
+                map.insert(id, c);
+            }
+        }
+    }
+
+    #[inline]
+    fn remove(&mut self, id: i32) {
+        match self {
+            Live::Table { base, copy } => copy[(i64::from(id) - *base) as usize] = NONE,
+            Live::Map(map) => {
+                map.remove(&id);
+            }
+        }
+    }
+}
+
 /// Steps 1 and 2: the copies (spells) of the cell ids and the cone order.
 struct Cone {
     /// Per copy: dimension (checked non-negative), birth and death
@@ -305,7 +367,7 @@ impl Cone {
         let mut live_cofaces: Vec<u32> = Vec::new();
         // The copies removed, in the order of their removals.
         let mut removed: Vec<u32> = Vec::new();
-        let mut live = LiveMap::with_capacity_and_hasher(n.min(1 << 20), Default::default());
+        let mut live = Live::new(ops);
         let refuse = |t: usize, what: String| invalid(format!("zigzag: operation {t} {what}"));
         for t in 0..n {
             let id = ops.cell[t];
@@ -314,7 +376,7 @@ impl Cone {
                 if dim < 0 {
                     return Err(refuse(t, format!("inserts cell {id} of dimension {dim}")));
                 }
-                if live.contains_key(&id) {
+                if live.get(id).is_some() {
                     return Err(refuse(
                         t,
                         format!("inserts cell {id}, which is already in the complex"),
@@ -342,7 +404,7 @@ impl Cone {
                 }
                 let begin = cone.faces.len();
                 for &face in listed {
-                    let Some(&f) = live.get(&face) else {
+                    let Some(f) = live.get(face) else {
                         return Err(refuse(
                             t,
                             format!("inserts cell {id} with the face {face}, which is not in the complex"),
@@ -382,7 +444,7 @@ impl Cone {
                 live.insert(id, copy);
                 cone.max_dim = cone.max_dim.max(dim as u32);
             } else {
-                let Some(&c) = live.get(&id) else {
+                let Some(c) = live.get(id) else {
                     return Err(refuse(
                         t,
                         format!("removes cell {id}, which is not in the complex"),
@@ -416,7 +478,7 @@ impl Cone {
                 }
                 cone.death[c as usize] = t as u32;
                 removed.push(c);
-                live.remove(&id);
+                live.remove(id);
             }
         }
         cone.order(&removed);
