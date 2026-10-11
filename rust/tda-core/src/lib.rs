@@ -33,6 +33,7 @@ pub mod complex;
 pub mod cubical;
 mod field;
 mod heap;
+pub mod persistence;
 mod pivots;
 pub mod rips;
 mod sort;
