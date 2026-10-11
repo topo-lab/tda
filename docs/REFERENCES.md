@@ -49,8 +49,9 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
   reduction is the idea of the `tight-representative-cycles` branch. See
   [`docs/RIPS_REPRESENTATIVES.md`](./RIPS_REPRESENTATIVES.md). The paper's
   cohomology order (youngest column first, clearing from below) is also what
-  `persistence_diagram_cohomology` in `src/geom/twist_persistence.hpp` uses
-  on explicit complexes (no Ripser code).
+  `persistence_diagram_cohomology` in `src/geom/twist_persistence.hpp` and
+  its Rust port (`rust/tda-core/src/persistence`) use on explicit complexes
+  (no Ripser code).
 
 ### de Silva, V., Morozov, D., Vejdemo-Johansson, M. — duality
 
@@ -250,8 +251,10 @@ Chen, C., & Kerber, M. *Persistent homology computation with a twist*.
 EuroCG 2011.
 
 - **Feature:** the homology reduction of `src/geom/twist_persistence.hpp`
-  (persistence of alpha complexes, simplex lists, every builder's complex,
-  cubical grids of 1 or 4 and more axes and the raw pair exports). Until
+  and, since 2026-10-11, of its Rust port (`rust/tda-core/src/persistence`),
+  which reduces in the module what the C++ one did (persistence of alpha
+  complexes, simplex lists, every builder's complex, cubical grids of 1 or 4
+  and more axes and the raw pair exports). Until
   2026-10-05 also the `Reducer` of `src/geom/zigzag_fast.hpp` (the opt-in
   `*Fast` zigzag methods, removed that day); the zigzag engine now reduces by
   cohomology.
@@ -313,8 +316,8 @@ persistent (co)homology*. Inverse Problems 27(12), 124003.
   pairs of the cone filtration by reducing the anti-transposed coboundary
   matrix (the pairs equal those of homology); `ladder/tda-ladder/src/zigzag.rs`.
   The same duality lets `persistence_diagram_cohomology` in
-  `src/geom/twist_persistence.hpp` return the homology reduction's pairs
-  (used for flag skeletons).
+  `src/geom/twist_persistence.hpp` and its Rust port return the homology
+  reduction's pairs (used for flag skeletons).
 
 ### Edelsbrunner, H., & Harer, J. (2010) — the elder rule
 
@@ -322,7 +325,8 @@ Edelsbrunner, H., & Harer, J. (2010). *Computational Topology: An
 Introduction*. AMS, section VII.1.
 
 - **Feature:** dimension 0 of the reducer in `src/geom/twist_persistence.hpp`
-  (every persistence computation that goes through it): union-find with the
+  and of its Rust port (every persistence computation that goes through
+  them): union-find with the
   elder rule along the documented order, written from this definition since
   2026-10-05 (a transcription of GUDHI's union-find before). The pairing it
   reproduces is that of the index filtration: H. Edelsbrunner, D. Letscher and

@@ -106,8 +106,8 @@ export interface PersistenceOptions {
  * `RangeError` naming the simplex. Vertex ids are any 32-bit integers;
  * vertex order within a simplex and simplex order do not matter.
  *
- * The Rust core puts the simplices in the documented order and the reducer
- * of src/geom/twist_persistence.hpp computes the pairs over `Z/coeff`, in
+ * The Rust core puts the simplices in the documented order and its reducer
+ * (rust/tda-core/src/persistence) computes the pairs over `Z/coeff`, in
  * every dimension up to the complex's top one (an empty complex has an
  * empty diagram). Within a dimension the finite pairs come in the order of
  * their death simplex, then the essential classes in the order of their
@@ -328,8 +328,8 @@ export interface CubicalPersistenceOptions {
  * The sublevel-set persistence diagram of an image or a volume, homology up
  * to the number of axes. 2-D and 3-D grids run the Rust core (union-find
  * with Alexander duality; H1 of volumes by a cohomology reduction over
- * `Z/coeff`); other grids (up to 16 axes) run the reducer of
- * src/geom/twist_persistence.hpp over the Rust core's cells. The T diagram
+ * `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer
+ * (rust/tda-core/src/persistence) over its cells. The T diagram
  * is GUDHI's bitmap complex's in every case (its test oracle), up to the
  * sign of a zero on input holding both -0 and +0; within a dimension the
  * pairs come in the engine's order. In 2-D the field does not change the

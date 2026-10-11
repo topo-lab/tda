@@ -20,6 +20,10 @@
 
 use ot_diagram::persistence::DiagramMatching;
 use ot_diagram::OtError;
+use tda_core::persistence::{
+    persistence_diagram, persistence_diagram_auto, validate_coefficient_field, CubicalView,
+    Diagram, FilteredCells, FlatComplex,
+};
 use tda_core::{Error, Pair};
 
 /// Status of a call: [`STATUS_OK`], [`STATUS_INVALID_INPUT`],
@@ -1015,6 +1019,294 @@ pub unsafe extern "C" fn tda_cubical_free(cells: *mut TdaCubical) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Persistence (tda_core::persistence): the reducer, on a complex or on
+// cubical cells of this library, and its check of a coefficient field.
+// ---------------------------------------------------------------------------
+
+/// Like [`err`], but an invalid input's message is the payload alone, without
+/// the "invalid input: " its `Display` adds: the reducer's texts are those of
+/// the C++ reducer it replaced (src/geom/twist_persistence.hpp), which
+/// JavaScript has always shown as they are. A size limit keeps the prefix,
+/// as every other engine's does.
+fn err_payload(e: Error) -> TdaResult {
+    match e {
+        Error::InvalidInput(m) => failure(STATUS_INVALID_INPUT, m),
+        e @ Error::TooLarge(_) => err(e),
+    }
+}
+
+/// A diagram's pairs in its order, flattened as `[dim, birth, death, ...]`,
+/// or with `cells` as `[dim, birth, death, birth cell, death cell, ...]`
+/// (positions in the input order, below 2^32 and so exact; -1 for the death
+/// cell of an essential class).
+fn diagram_values(dg: &Diagram, cells: bool) -> Vec<f64> {
+    let stride = if cells { 5 } else { 3 };
+    let mut out = Vec::with_capacity(dg.len() * stride);
+    for p in dg.pairs() {
+        out.extend_from_slice(&[f64::from(p.dimension), p.birth, p.death]);
+        if cells {
+            out.push(f64::from(p.birth_cell));
+            out.push(p.death_cell.map_or(-1.0, f64::from));
+        }
+    }
+    out
+}
+
+/// Checks a coefficient field as the reducer does: a prime from 2 to
+/// 2^31 - 1, else "coefficient field must be a prime, got {field}" (status
+/// [`STATUS_INVALID_INPUT`], no prefix). Empty on success. For the C++ entry
+/// points that check the field before they build anything.
+#[no_mangle]
+pub extern "C" fn tda_validate_coefficient_field(field: i32) -> TdaResult {
+    match validate_coefficient_field(field) {
+        Ok(()) => ok(Vec::new()),
+        Err(e) => err_payload(e),
+    }
+}
+
+/// The persistence diagram of a complex over Z/`field`: the reducer's pick
+/// ([`persistence_diagram_auto`]) on the complex's own view
+/// ([`FlatComplex::from_complex`], trusted), flattened as
+/// `[dim, birth, death, ...]` per pair or, when `with_cells` is non-zero,
+/// `[dim, birth, death, birth simplex, death simplex, ...]` (positions in the
+/// documented order, -1 for no death simplex). Pairs by dimension; within
+/// one the finite pairs by death simplex, then the essential classes by
+/// birth simplex. Computes the order and the facets if the complex has not
+/// (a failure there reads as [`tda_complex_prepare`]'s); the reducer's
+/// errors carry its texts without a prefix ([`tda_validate_coefficient_field`]).
+///
+/// # Safety
+/// `complex` must be a live complex returned by this library.
+#[no_mangle]
+pub unsafe extern "C" fn tda_complex_persistence(
+    complex: *mut TdaComplex,
+    field: i32,
+    with_cells: u32,
+) -> TdaResult {
+    // SAFETY: the caller passes a live, exclusively used complex.
+    let c = unsafe { &mut (*complex).0 };
+    let view = match FlatComplex::from_complex(c) {
+        Ok(v) => v,
+        Err(e) => return err(e),
+    };
+    match persistence_diagram_auto(&view, field) {
+        Ok(dg) => ok(diagram_values(&dg, with_cells != 0)),
+        Err(e) => err_payload(e),
+    }
+}
+
+/// The persistence diagram over Z/`field` of cubical cells built by
+/// [`tda_cubical_cells`] on a grid of extents `shape[0..ndim]` (axis 0
+/// fastest, the shape they were built with): [`persistence_diagram_auto`] on
+/// their view ([`CubicalView`], trusted), flattened as `[dim, birth, death,
+/// ...]`, errors as for [`tda_complex_persistence`].
+///
+/// # Safety
+/// `cells` must be live cells returned by this library; `(shape, ndim)` as
+/// for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_cubical_persistence(
+    cells: *const TdaCubical,
+    shape: *const u32,
+    ndim: usize,
+    field: i32,
+) -> TdaResult {
+    // SAFETY: forwarded caller contract.
+    let (c, shape) = unsafe { (&(*cells).0, slice_of(shape, ndim)) };
+    let extents: Vec<usize> = shape.iter().map(|&s| s as usize).collect();
+    let view = match CubicalView::new(&extents, c) {
+        Ok(v) => v,
+        Err(e) => return err(e),
+    };
+    match persistence_diagram_auto(&view, field) {
+        Ok(dg) => ok(diagram_values(&dg, false)),
+        Err(e) => err_payload(e),
+    }
+}
+
+/// A complex that a C++ builder put in filtration order itself, read in
+/// place: the weighted alpha and Delaunay–Čech complexes
+/// (src/geom/alpha_complex.hpp, `AlphaFiltration` and
+/// `AlphaFiltrationOrder`, read as its `AlphaOrderedView` reads them). The
+/// simplices of dimension `d` have the ids `base[d] .. base[d + 1]`; the
+/// complex is the simplices `order[..]`, in filtration order. Every array
+/// comes with its length, which [`tda_ranked_persistence`] checks.
+#[repr(C)]
+pub struct TdaRankedComplex {
+    /// The id of each simplex of the complex, in filtration order.
+    pub order: *const u32,
+    /// Number of simplices in the complex (entries of `order`).
+    pub order_len: usize,
+    /// The position in `order` of each id, `u32::MAX` for a simplex left out.
+    pub rank: *const u32,
+    /// Entries of `rank`: the number of ids, `base[4]`.
+    pub rank_len: usize,
+    /// The first id of each dimension `0 ..= 3`, then the number of ids.
+    pub base: [u32; 5],
+    /// Per dimension `d`: the value of each of its simplices.
+    pub values: [*const f64; 4],
+    /// Entries of `values[d]`: `base[d + 1] - base[d]`.
+    pub values_len: [usize; 4],
+    /// Per dimension `d >= 1`: `d + 1` facets per simplex, as indices among
+    /// the simplices of dimension `d - 1`, the one at position `t` omitting
+    /// the `t`-th smallest vertex. `facets[0]` is not read.
+    pub facets: [*const u32; 4],
+    /// Entries of `facets[d]`: `(d + 1) (base[d + 1] - base[d])` for `d >= 1`.
+    pub facets_len: [usize; 4],
+}
+
+/// The [`FilteredCells`] of a [`TdaRankedComplex`]: simplex `r` is the id
+/// `order[r]`, and facet `j` omits its `j`-th largest vertex (the C++
+/// view's order). Untrusted: the reducer makes all its checks, which read
+/// the dimension of every facet of every reduced column. `dims` holds the
+/// dimension of each simplex of the order, filled once; with it, and the
+/// facets written through a slice, the reducer took 183 ms a call in the
+/// module on the bulk alpha complex of 50,000 points over Z/2, against
+/// 234 ms locating each id (profiled; the C++ reducer took 228 ms).
+struct RankedView<'a> {
+    order: &'a [u32],
+    rank: &'a [u32],
+    base: [u32; 5],
+    values: [&'a [f64]; 4],
+    facets: [&'a [u32]; 4],
+    dims: Vec<u8>,
+}
+
+/// The dimension of id `id` (ids `base[d] .. base[d + 1]`) and its index
+/// among that dimension's ids.
+#[inline]
+fn locate(base: &[u32; 5], id: u32) -> (usize, usize) {
+    let d = if id < base[1] {
+        0
+    } else if id < base[2] {
+        1
+    } else if id < base[3] {
+        2
+    } else {
+        3
+    };
+    (d, (id - base[d]) as usize)
+}
+
+impl FilteredCells for RankedView<'_> {
+    fn num_cells(&self) -> u32 {
+        self.order.len() as u32
+    }
+
+    #[inline]
+    fn dimension(&self, k: u32) -> u8 {
+        self.dims[k as usize]
+    }
+
+    #[inline]
+    fn value(&self, k: u32) -> f64 {
+        let (d, i) = locate(&self.base, self.order[k as usize]);
+        self.values[d][i]
+    }
+
+    #[inline]
+    fn facets<'b>(&'b self, k: u32, buf: &'b mut Vec<u32>) -> &'b [u32] {
+        let (d, i) = locate(&self.base, self.order[k as usize]);
+        let m = if d > 0 { d + 1 } else { 0 };
+        // Written through a resized slice (no push).
+        buf.resize(m, 0);
+        if d > 0 {
+            let row = &self.facets[d][i * m..(i + 1) * m];
+            let below = self.base[d - 1] as usize;
+            for (out, &f) in buf.iter_mut().zip(row.iter().rev()) {
+                *out = self.rank[below + f as usize];
+            }
+        }
+        buf
+    }
+}
+
+/// The slices of a [`TdaRankedComplex`], after checking their lengths and
+/// that every index the view reads is in range (a `u32::MAX` rank, a
+/// simplex left out, is refused by the reducer as a facet that does not
+/// precede its coface).
+///
+/// # Safety
+/// Each pointer with its length as for [`slice_of`].
+unsafe fn ranked_view(c: &TdaRankedComplex) -> Result<RankedView<'_>, String> {
+    let b = c.base;
+    if b[0] != 0 || b.windows(2).any(|w| w[0] > w[1]) {
+        return Err(format!("ranked complex: bases {b:?} not increasing from 0"));
+    }
+    let count = |d: usize| (b[d + 1] - b[d]) as usize;
+    let lengths_ok = c.order_len <= b[4] as usize
+        && c.rank_len == b[4] as usize
+        && (0..4).all(|d| c.values_len[d] == count(d))
+        && (1..4).all(|d| c.facets_len[d] == (d + 1) * count(d));
+    if !lengths_ok {
+        return Err(format!(
+            "ranked complex: array lengths do not match the bases {b:?}"
+        ));
+    }
+    // SAFETY: the caller's contract, the lengths checked above.
+    let mut view = unsafe {
+        RankedView {
+            order: slice_of(c.order, c.order_len),
+            rank: slice_of(c.rank, c.rank_len),
+            base: b,
+            values: [0, 1, 2, 3].map(|d| slice_of(c.values[d], c.values_len[d])),
+            facets: [0, 1, 2, 3].map(|d| {
+                if d == 0 {
+                    &[][..]
+                } else {
+                    slice_of(c.facets[d], c.facets_len[d])
+                }
+            }),
+            dims: Vec::new(),
+        }
+    };
+    if let Some(&id) = view.order.iter().find(|&&id| id >= b[4]) {
+        return Err(format!("ranked complex: id {id} of {} ids", b[4]));
+    }
+    for d in 1..4 {
+        if let Some(&f) = view.facets[d].iter().find(|&&f| f as usize >= count(d - 1)) {
+            return Err(format!(
+                "ranked complex: facet {f} of a {d}-simplex, of {} simplices of dimension {}",
+                count(d - 1),
+                d - 1
+            ));
+        }
+    }
+    view.dims = view
+        .order
+        .iter()
+        .map(|&id| locate(&b, id).0 as u8)
+        .collect();
+    Ok(view)
+}
+
+/// The persistence diagram over Z/`field` of a complex a C++ builder
+/// ordered ([`TdaRankedComplex`]): homology with the twist
+/// ([`persistence_diagram`]) on the complex in place, the reducer making all
+/// its checks, flattened as `[dim, birth, death, ...]`, errors as for
+/// [`tda_complex_persistence`].
+///
+/// # Safety
+/// `complex` must point to a [`TdaRankedComplex`] whose every pointer
+/// points to as many initialized elements as its length says, valid and
+/// unmodified for the duration of the call.
+#[no_mangle]
+pub unsafe extern "C" fn tda_ranked_persistence(
+    complex: *const TdaRankedComplex,
+    field: i32,
+) -> TdaResult {
+    // SAFETY: forwarded caller contract.
+    let view = match unsafe { ranked_view(&*complex) } {
+        Ok(v) => v,
+        Err(m) => return failure(STATUS_INVALID_INPUT, m),
+    };
+    match persistence_diagram(&view, field) {
+        Ok(dg) => ok(diagram_values(&dg, false)),
+        Err(e) => err_payload(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1373,5 +1665,269 @@ mod tests {
             assert_eq!(r.status, STATUS_INVALID_INPUT);
             tda_error_free(r.error, r.error_len);
         }
+    }
+
+    /// A hollow triangle at 0, 1, 2 and its filled face at 3, as CSR arrays.
+    fn triangle(filled: bool) -> (Vec<i32>, Vec<u32>, Vec<f64>) {
+        let mut v = vec![0, 1, 2, 0, 1, 0, 2, 1, 2];
+        let mut o = vec![0u32, 1, 2, 3, 5, 7, 9];
+        let mut f = vec![0.0, 0.0, 0.0, 1.0, 2.0, 2.5];
+        if filled {
+            v.extend_from_slice(&[0, 1, 2]);
+            o.push(12);
+            f.push(3.0);
+        }
+        (v, o, f)
+    }
+
+    fn complex_of(v: &[i32], o: &[u32], f: &[f64]) -> *mut TdaComplex {
+        // SAFETY: the arrays outlive the call.
+        let r = unsafe {
+            tda_complex_from_flat(
+                v.as_ptr(),
+                v.len(),
+                o.as_ptr(),
+                o.len(),
+                f.as_ptr(),
+                f.len(),
+                0,
+            )
+        };
+        assert_eq!(r.status, STATUS_OK);
+        r.complex
+    }
+
+    #[test]
+    fn persistence_through_the_c_abi() {
+        let inf = f64::INFINITY;
+        let (v, o, f) = triangle(true);
+        let c = complex_of(&v, &o, &f);
+        for field in [2, 3, i32::MAX] {
+            // SAFETY: c is live until freed below.
+            let flat = take(unsafe { tda_complex_persistence(c, field, 0) }).unwrap();
+            #[rustfmt::skip]
+            assert_eq!(flat, vec![
+                0.0, 0.0, 1.0,
+                0.0, 0.0, 2.0,
+                0.0, 0.0, inf,
+                1.0, 2.5, 3.0,
+            ]);
+            // SAFETY: as above.
+            let cells = take(unsafe { tda_complex_persistence(c, field, 1) }).unwrap();
+            #[rustfmt::skip]
+            assert_eq!(cells, vec![
+                0.0, 0.0, 1.0, 1.0, 3.0,
+                0.0, 0.0, 2.0, 2.0, 4.0,
+                0.0, 0.0, inf, 0.0, -1.0,
+                1.0, 2.5, 3.0, 5.0, 6.0,
+            ]);
+        }
+        // The reducer's text, without the Display prefix, after the complex
+        // was prepared by the call.
+        for field in [0, 1, 4, -3, i32::MAX - 1] {
+            // SAFETY: as above.
+            let e = take(unsafe { tda_complex_persistence(c, field, 0) }).unwrap_err();
+            assert_eq!(
+                (e.0, e.1),
+                (
+                    STATUS_INVALID_INPUT,
+                    format!("coefficient field must be a prime, got {field}")
+                )
+            );
+            let e = take(tda_validate_coefficient_field(field)).unwrap_err();
+            assert_eq!(
+                (e.0, e.1),
+                (
+                    STATUS_INVALID_INPUT,
+                    format!("coefficient field must be a prime, got {field}")
+                )
+            );
+        }
+        assert_eq!(take(tda_validate_coefficient_field(46337)), Ok(Vec::new()));
+        // SAFETY: c is live and freed once.
+        unsafe { tda_complex_free(c) };
+
+        // The same diagram as the reducer on the complex's view, essential
+        // H1 included; an empty complex has an empty one.
+        let (v, o, f) = triangle(false);
+        let c = complex_of(&v, &o, &f);
+        // SAFETY: c is live until freed below.
+        let flat = take(unsafe { tda_complex_persistence(c, 3, 0) }).unwrap();
+        let mut core = tda_core::complex::Complex::from_flat(&v, &o, &f).unwrap();
+        let want =
+            persistence_diagram_auto(&FlatComplex::from_complex(&mut core).unwrap(), 3).unwrap();
+        assert_eq!(flat, diagram_values(&want, false));
+        assert_eq!(&flat[flat.len() - 3..], &[1.0, 2.5, inf]);
+        // SAFETY: c is live and freed once.
+        unsafe { tda_complex_free(c) };
+        let c = complex_of(&[], &[0], &[]);
+        // SAFETY: as above.
+        assert_eq!(
+            take(unsafe { tda_complex_persistence(c, 2, 1) }),
+            Ok(Vec::new())
+        );
+        // SAFETY: as above.
+        unsafe { tda_complex_free(c) };
+    }
+
+    #[test]
+    fn cubical_persistence_through_the_c_abi() {
+        // A 1D grid (one axis): two basins, the deeper one essential; and a
+        // 4D grid against the reducer on the same cells' view.
+        let shape = [5u32];
+        let values = [0.0, 3.0, 1.0, 4.0, 2.0];
+        // SAFETY: the arrays outlive the calls; the cells are freed.
+        unsafe {
+            let r = tda_cubical_cells(shape.as_ptr(), 1, values.as_ptr(), 5);
+            assert_eq!(r.status, STATUS_OK);
+            let flat = take(tda_cubical_persistence(r.cells, shape.as_ptr(), 1, 2)).unwrap();
+            #[rustfmt::skip]
+            assert_eq!(flat, vec![
+                0.0, 1.0, 3.0,
+                0.0, 2.0, 4.0,
+                0.0, 0.0, f64::INFINITY,
+            ]);
+            let e = take(tda_cubical_persistence(r.cells, shape.as_ptr(), 1, 9)).unwrap_err();
+            assert_eq!(
+                (e.0, e.1.as_str()),
+                (
+                    STATUS_INVALID_INPUT,
+                    "coefficient field must be a prime, got 9"
+                )
+            );
+            tda_cubical_free(r.cells);
+        }
+        let shape = [2u32, 3, 2, 2];
+        let values: Vec<f64> = (0..24).map(|i| ((i * 7) % 11) as f64).collect();
+        // SAFETY: as above.
+        unsafe {
+            let r = tda_cubical_cells(shape.as_ptr(), 4, values.as_ptr(), values.len());
+            assert_eq!(r.status, STATUS_OK);
+            for field in [2, 3] {
+                let flat =
+                    take(tda_cubical_persistence(r.cells, shape.as_ptr(), 4, field)).unwrap();
+                let view = CubicalView::new(&[2, 3, 2, 2], &(*r.cells).0).unwrap();
+                let want = persistence_diagram_auto(&view, field).unwrap();
+                assert_eq!(flat, diagram_values(&want, false));
+                assert!(!flat.is_empty());
+            }
+            tda_cubical_free(r.cells);
+        }
+    }
+
+    #[test]
+    fn ranked_complexes_through_the_c_abi() {
+        // A filled triangle at 0, 1, 2 / 3, 4, 4.5 / 5, stored per dimension
+        // as a C++ builder stores it (vertex tuples sorted, facets as
+        // indices one dimension down, the one omitting the t-th smallest
+        // vertex at position t), the filtration order given by `order`.
+        // Ids: vertices 0..3, edges 3..6 ({0,1}, {0,2}, {1,2}), the
+        // triangle 6.
+        let values0 = [0.0, 1.0, 2.0];
+        let values1 = [3.0, 4.0, 4.5];
+        let values2 = [5.0];
+        let facets1 = [1u32, 0, 2, 0, 2, 1];
+        let facets2 = [2u32, 1, 0];
+        let order = [0u32, 1, 2, 3, 4, 5, 6];
+        let rank = [0u32, 1, 2, 3, 4, 5, 6];
+        let mut c = TdaRankedComplex {
+            order: order.as_ptr(),
+            order_len: 7,
+            rank: rank.as_ptr(),
+            rank_len: 7,
+            base: [0, 3, 6, 7, 7],
+            values: [
+                values0.as_ptr(),
+                values1.as_ptr(),
+                values2.as_ptr(),
+                core::ptr::null(),
+            ],
+            values_len: [3, 3, 1, 0],
+            facets: [
+                core::ptr::null(),
+                facets1.as_ptr(),
+                facets2.as_ptr(),
+                core::ptr::null(),
+            ],
+            facets_len: [0, 6, 3, 0],
+        };
+        let inf = f64::INFINITY;
+        for field in [2, 3] {
+            // SAFETY: the arrays outlive the call.
+            let flat = take(unsafe { tda_ranked_persistence(&c, field) }).unwrap();
+            #[rustfmt::skip]
+            assert_eq!(flat, vec![
+                0.0, 1.0, 3.0,
+                0.0, 2.0, 4.0,
+                0.0, 0.0, inf,
+                1.0, 4.5, 5.0,
+            ]);
+        }
+        // The same complex as the core builds it: the same diagram.
+        let v = [0, 1, 2, 0, 1, 0, 2, 1, 2, 0, 1, 2];
+        let o = [0u32, 1, 2, 3, 5, 7, 9, 12];
+        let f = [0.0, 1.0, 2.0, 3.0, 4.0, 4.5, 5.0];
+        let mut core = tda_core::complex::Complex::from_flat(&v, &o, &f).unwrap();
+        let want =
+            persistence_diagram_auto(&FlatComplex::from_complex(&mut core).unwrap(), 3).unwrap();
+        // SAFETY: as above.
+        assert_eq!(
+            take(unsafe { tda_ranked_persistence(&c, 3) }).unwrap(),
+            diagram_values(&want, false)
+        );
+        // The reducer's texts, without a prefix; an index out of range is
+        // refused before anything is read through it.
+        // SAFETY: as above.
+        let e = take(unsafe { tda_ranked_persistence(&c, 4) }).unwrap_err();
+        assert_eq!(
+            (e.0, e.1.as_str()),
+            (
+                STATUS_INVALID_INPUT,
+                "coefficient field must be a prime, got 4"
+            )
+        );
+        let bad = [1u32, 0, 2, 0, 2, 3];
+        c.facets[1] = bad.as_ptr();
+        // SAFETY: as above.
+        let e = take(unsafe { tda_ranked_persistence(&c, 2) }).unwrap_err();
+        assert_eq!(
+            (e.0, e.1.as_str()),
+            (
+                STATUS_INVALID_INPUT,
+                "ranked complex: facet 3 of a 1-simplex, of 3 simplices of dimension 0"
+            )
+        );
+        c.facets[1] = facets1.as_ptr();
+        c.values_len[2] = 2;
+        // SAFETY: as above (the lengths are checked before any read).
+        let e = take(unsafe { tda_ranked_persistence(&c, 2) }).unwrap_err();
+        assert_eq!(
+            (e.0, e.1.as_str()),
+            (
+                STATUS_INVALID_INPUT,
+                "ranked complex: array lengths do not match the bases [0, 3, 6, 7, 7]"
+            )
+        );
+        c.values_len[2] = 1;
+        // A triangle left out of the order: its edges stay, and the cycle
+        // they close is essential.
+        c.order_len = 6;
+        // SAFETY: as above.
+        let flat = take(unsafe { tda_ranked_persistence(&c, 2) }).unwrap();
+        assert_eq!(&flat[flat.len() - 3..], &[1.0, 4.5, inf]);
+        // A facet left out of the order (rank u32::MAX): the reducer's check.
+        let order = [0u32, 1, 3, 4, 5, 6];
+        let rank = [0u32, 1, u32::MAX, 2, 3, 4, 5];
+        c.order = order.as_ptr();
+        c.rank = rank.as_ptr();
+        // SAFETY: as above.
+        let e = take(unsafe { tda_ranked_persistence(&c, 2) }).unwrap_err();
+        assert_eq!(
+            (e.0, e.1.as_str()),
+            (
+                STATUS_INVALID_INPUT,
+                "filtered complex: a facet of cell 3 does not precede it in the filtration order"
+            )
+        );
     }
 }
