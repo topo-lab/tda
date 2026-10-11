@@ -153,4 +153,10 @@ impl FilteredCells for CubicalView<'_> {
     fn is_cell_complex(&self) -> bool {
         true
     }
+
+    /// The constructor checked that the cells are those of the grid, so
+    /// every cell's facets are its distinct faces one dimension down.
+    fn is_trusted(&self) -> bool {
+        true
+    }
 }

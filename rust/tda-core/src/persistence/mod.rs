@@ -127,6 +127,9 @@
 //!   reduction then loops forever (reproduced over Z/2 and Z/3). An edge may
 //!   still list one vertex twice (a loop: it closes a cycle).
 //!
+//! A trusted view ([`FilteredCells::is_trusted`]: the views of what the Rust
+//! core builds itself, which cannot hold either) skips both checks.
+//!
 //! And:
 //!
 //! * A view hands over its facets as a slice, so a simplicial cell listing
@@ -171,6 +174,21 @@ pub trait FilteredCells {
     /// `d`-simplex): the C++ `is_cell_complex`, there a view with
     /// `max_boundary_size()`.
     fn is_cell_complex(&self) -> bool {
+        false
+    }
+
+    /// Whether the view guarantees what the two checks of this port that
+    /// the C++ does not make look for: every facet of a cell of dimension
+    /// `d >= 2` has dimension `d - 1`, and no such cell lists a facet twice.
+    /// False (both checks made) by default; true for the views of what the
+    /// Rust core builds itself ([`FlatComplex::from_complex`] and its
+    /// prefixes, [`CubicalView`]), which then reduce exactly as the C++
+    /// does. The checks the C++ makes (facet counts, facets before their
+    /// coface, an edge's two vertices) are made either way. A view that
+    /// claims this wrongly can make the reduction panic or return
+    /// meaningless pairs (from a stale pivot entry, where the C++ reads out
+    /// of range) or loop forever (on a repeated row, as the C++ does).
+    fn is_trusted(&self) -> bool {
         false
     }
 }

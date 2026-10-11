@@ -106,6 +106,15 @@
 //!      hangs too). Refused here, naming the smallest repeated facet, with
 //!      the placement of P13; an edge may still list one vertex twice
 //!      ......................................... repeated_facets, facet_counts
+//!  P23 trusted views (FilteredCells::is_trusted): the views of what the Rust
+//!      core builds itself (FlatComplex::from_complex and its prefixes,
+//!      CubicalView) skip the two checks of P13 and P22 and reduce as the C++
+//!      does, on malformed input too wherever the C++ is defined (where it
+//!      reads out of range, from a stale pivot entry, the Rust panics or
+//!      returns meaningless pairs; a repeated row can loop forever in both);
+//!      every C++ check is still made; every other view keeps both checks;
+//!      trusted and checked views of the same arrays give the same
+//!      diagrams ............................................... trusted_views
 //!
 //! The C++ texts are compared as the payload of `Error::InvalidInput` (its
 //! `Display` adds "invalid input: "); each expected text of P8 to P12 was
@@ -1150,6 +1159,178 @@ fn repeated_facets() {
     let [h, c, a] = texts(&cleared.cellular(), 2);
     assert_eq!((h.as_str(), a.as_str()), ("(ok)", "(ok)"));
     assert_eq!(c, msg(13, 2, e(1, 2)));
+}
+
+// ---- P23: trusted views -------------------------------------------------------------
+
+/// A view that claims to be trusted, over any FlatComplex.
+struct Trusting<'a>(FlatComplex<'a>);
+
+impl FilteredCells for Trusting<'_> {
+    fn num_cells(&self) -> u32 {
+        self.0.num_cells()
+    }
+    fn dimension(&self, k: u32) -> u8 {
+        self.0.dimension(k)
+    }
+    fn value(&self, k: u32) -> f64 {
+        self.0.value(k)
+    }
+    fn facets<'b>(&'b self, k: u32, buf: &'b mut Vec<u32>) -> &'b [u32] {
+        self.0.facets(k, buf)
+    }
+    fn is_cell_complex(&self) -> bool {
+        self.0.is_cell_complex()
+    }
+    fn is_trusted(&self) -> bool {
+        true
+    }
+}
+
+type Tuple = (u32, f64, f64, u32, Option<u32>);
+
+fn tuples(dg: &Diagram) -> Vec<Tuple> {
+    dg.pairs()
+        .iter()
+        .map(|p| (p.dimension, p.birth, p.death, p.birth_cell, p.death_cell))
+        .collect()
+}
+
+#[test]
+fn trusted_views() {
+    // Which views are trusted.
+    let c = triangle_with(&[3, 4, 5]);
+    assert!(!c.simplicial().is_trusted() && !c.cellular().is_trusted());
+    let (v, o, f) = closure(&[&[0, 1, 2]], &|s: &[i32]| s.len() as f64);
+    let mut complex = Complex::from_flat(&v, &o, &f).unwrap();
+    let view = FlatComplex::from_complex(&mut complex).unwrap();
+    assert!(view.is_trusted() && view.prefix(3).is_trusted());
+    let grid = cubical_cells(&[2, 2], &[0.0, 1.0, 2.0, 3.0]).unwrap();
+    assert!(CubicalView::new(&[2, 2], &grid).unwrap().is_trusted());
+
+    // A trusted view skips the two extra checks and reduces as the C++
+    // does: main's C++ reducer on the malformed inputs of
+    // wrong_dimension_facets (a triangle listing a vertex; there homology
+    // and cohomology even disagree) and repeated_facets (a 2-cell listing
+    // edge 5 twice), recorded with its native build.
+    let wrong = triangle_with(&[3, 4, 2]);
+    let homology: [Tuple; 5] = [
+        (0, 0.0, 1.0, 1, Some(3)),
+        (0, 0.0, 1.0, 2, Some(4)),
+        (0, 0.0, INF, 0, None),
+        (1, 1.0, 2.0, 4, Some(6)),
+        (1, 1.0, INF, 5, None),
+    ];
+    let cohomology: [Tuple; 5] = [
+        (0, 0.0, 1.0, 1, Some(3)),
+        (0, 0.0, 1.0, 2, Some(4)),
+        (0, 0.0, INF, 0, None),
+        (1, 1.0, INF, 5, None),
+        (2, 2.0, INF, 6, None),
+    ];
+    let t = Trusting(wrong.simplicial());
+    assert_eq!(tuples(&run(&t, 2, Path::Homology).unwrap()), homology);
+    assert_eq!(tuples(&run(&t, 2, Path::Auto).unwrap()), homology);
+    assert_eq!(tuples(&run(&t, 2, Path::Cohomology).unwrap()), cohomology);
+    assert_eq!(
+        texts(&wrong.simplicial(), 2),
+        all("filtered complex: cell 6 of dimension 2 lists cell 2, of dimension 0, as a facet")
+    );
+    let repeated = triangle_with(&[3, 4, 5, 5]);
+    let want: [Tuple; 4] = [
+        (0, 0.0, 1.0, 1, Some(3)),
+        (0, 0.0, 1.0, 2, Some(4)),
+        (0, 0.0, INF, 0, None),
+        (1, 1.0, 2.0, 5, Some(6)),
+    ];
+    for p in [2, 3] {
+        for path in PATHS {
+            let dg = run(&Trusting(repeated.cellular()), p, path).unwrap();
+            assert_eq!(tuples(&dg), want, "Z/{p} {path:?}");
+        }
+    }
+    assert_eq!(
+        texts(&repeated.cellular(), 3),
+        all("filtered complex: cell 6 of dimension 2 lists cell 5 more than once as a facet")
+    );
+
+    // The C++ checks are made for a trusted view too.
+    let after = Cells::new(&[(0, 0.0, &[]), (1, 1.0, &[0, 2]), (0, 2.0, &[])]);
+    assert_eq!(
+        texts(&Trusting(after.simplicial()), 2),
+        all("filtered complex: a facet of cell 1 does not precede it in the filtration order")
+    );
+    assert_eq!(
+        texts(&Trusting(triangle_with(&[3, 4]).simplicial()), 2),
+        all("filtered complex: cell 6 of dimension 2 lists 2 facets")
+    );
+    let non_vertex = Cells::new(&[
+        (0, 0.0, &[]),
+        (0, 0.0, &[]),
+        (0, 0.0, &[]),
+        (1, 1.0, &[0, 1]),
+        (1, 1.0, &[0, 2]),
+        (1, 1.0, &[3, 2]),
+    ]);
+    assert_eq!(
+        texts(&Trusting(non_vertex.simplicial()), 2),
+        all("filtered complex: edge 5 lists cell 3, which is not a vertex, as a facet")
+    );
+
+    // Trusted and checked views of the same arrays: the same diagrams, on
+    // every fixture.
+    for case in fixtures() {
+        match &case.input {
+            Input::Simplicial {
+                vertices,
+                offsets,
+                filtrations,
+            } => {
+                let mut complex = Complex::from_flat(vertices, offsets, filtrations).unwrap();
+                complex.prepare(false, true).unwrap();
+                let checked = FlatComplex::simplicial(
+                    complex.dims(),
+                    complex.values(),
+                    complex.offsets(),
+                    complex.facets(),
+                )
+                .unwrap();
+                assert!(!checked.is_trusted());
+                let trusted = Trusting(checked);
+                for p in [2, 3] {
+                    for path in PATHS {
+                        same_diagram(
+                            &run(&checked, p, path).unwrap(),
+                            &run(&trusted, p, path).unwrap(),
+                        )
+                        .unwrap_or_else(|e| panic!("{} Z/{p} {path:?}: {e}", case.name));
+                    }
+                }
+            }
+            Input::Cubical { cells, .. } => {
+                let trusted = CubicalView::new(&case.extents(), cells).unwrap();
+                let mut buf = Vec::new();
+                let (mut offsets, mut facets) = (vec![0u32], Vec::new());
+                for k in 0..trusted.num_cells() {
+                    if trusted.dimension(k) > 0 {
+                        facets.extend_from_slice(trusted.facets(k, &mut buf));
+                    }
+                    offsets.push(facets.len() as u32);
+                }
+                let checked =
+                    FlatComplex::cellular(&cells.dims, &cells.values, &offsets, &facets).unwrap();
+                for p in [2, 3] {
+                    for path in PATHS {
+                        same_diagram(
+                            &run(&checked, p, path).unwrap(),
+                            &run(&trusted, p, path).unwrap(),
+                        )
+                        .unwrap_or_else(|e| panic!("{} Z/{p} {path:?}: {e}", case.name));
+                    }
+                }
+            }
+        }
+    }
 }
 
 // ---- P14: general cell complexes ---------------------------------------------------

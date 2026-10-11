@@ -99,7 +99,8 @@ impl<'c, C: FilteredCells + ?Sized> Reader<'c, C> {
 // simplicial complex, cubical complex or cone has, where the C++ would first
 // reduce with what they catch, after every check the C++ makes up to that
 // point: homology when it reads the cell (after the count and the order),
-// cohomology after the edges' vertices, before reducing.
+// cohomology after the edges' vertices, before reducing. A trusted view
+// (FilteredCells::is_trusted) skips both.
 
 /// Every facet of cell `k` (dimension `d >= 2`, facets already known to
 /// precede it) has dimension `d - 1`. The C++ reduces such a column anyway:
@@ -422,6 +423,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
         return Ok(Diagram::default());
     }
     let top = top_dimension(cx);
+    let extra_checks = !cx.is_trusted();
     let mut reader = Reader::new(cx);
     let mut finite: Vec<Vec<DiagramPair>> = vec![Vec::new(); top + 1];
     let mut positive = alloc(n as usize, false)?;
@@ -455,7 +457,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     let mut pivot_of = alloc(n as usize, NONE)?;
     let (mut col, mut scratch): (Vec<u32>, Vec<u32>) = (Vec::new(), Vec::new());
     let (mut coef, mut scratch_coef): (Vec<F::E>, Vec<F::E>) = (Vec::new(), Vec::new());
-    let mut entries: Vec<(u32, F::E)> = Vec::new();
+    let mut entries: Vec<(u32, bool)> = Vec::new();
     for d in (2..=top).rev() {
         let mut store = ColumnStore::new();
         for k in 0..n {
@@ -466,13 +468,17 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                 continue; // cleared: positive, paired one dimension up
             }
             let facets = reader.read(k, d as u8)?;
-            check_facet_dimensions(cx, k, d as u8, facets)?;
+            if extra_checks {
+                check_facet_dimensions(cx, k, d as u8, facets)?;
+            }
             if F::IS_Z2 {
                 col.clear();
                 col.extend_from_slice(facets);
                 col.sort_unstable();
-                if let Some(r) = first_repeat(col.iter().copied()) {
-                    return Err(repeated_facet(k, d as u8, r));
+                if extra_checks {
+                    if let Some(r) = first_repeat(col.iter().copied()) {
+                        return Err(repeated_facet(k, d as u8, r));
+                    }
                 }
                 while let Some(&low) = col.last() {
                     let owner = pivot_of[low as usize];
@@ -486,21 +492,24 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                 coef.clear();
             } else {
                 // Facet j carries (-1)^j. The C++ sorts (row, coefficient)
-                // pairs; with no row repeated (refused just below) the rows
-                // alone give that order.
+                // pairs, 1 before p - 1: here (row, j odd) pairs, the same
+                // order, which a trusted view listing a facet twice (not
+                // refused below) also needs to reduce as the C++ does.
                 entries.clear();
                 for (j, &facet) in facets.iter().enumerate() {
-                    entries.push((facet, f.sign(j % 2 == 1)));
+                    entries.push((facet, j % 2 == 1));
                 }
-                entries.sort_unstable_by_key(|e| e.0);
-                if let Some(r) = first_repeat(entries.iter().map(|e| e.0)) {
-                    return Err(repeated_facet(k, d as u8, r));
+                entries.sort_unstable();
+                if extra_checks {
+                    if let Some(r) = first_repeat(entries.iter().map(|e| e.0)) {
+                        return Err(repeated_facet(k, d as u8, r));
+                    }
                 }
                 col.clear();
                 coef.clear();
-                for &(row, c) in &entries {
+                for &(row, odd) in &entries {
                     col.push(row);
-                    coef.push(c);
+                    coef.push(f.sign(odd));
                 }
                 while let Some(&low) = col.last() {
                     let owner = pivot_of[low as usize];
@@ -584,6 +593,7 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
         return Ok(Diagram::default());
     }
     let top = top_dimension(cx);
+    let extra_checks = !cx.is_trusted();
     let mut reader = Reader::new(cx);
     let too_many = || {
         Error::TooLarge(format!(
@@ -605,7 +615,7 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
             continue;
         }
         let facets = reader.read(k, d)?;
-        if d >= 2 && wrong_dimension.is_none() {
+        if extra_checks && d >= 2 && wrong_dimension.is_none() {
             if let Err(e) = check_facet_dimensions(cx, k, d, facets) {
                 wrong_dimension = Some((k, e));
             }
@@ -637,7 +647,10 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
                 let at = &mut fill[facet as usize];
                 // k increases: each list ascending, and a facet listed twice
                 // by k finds k just before it.
-                if *at > cof_start[facet as usize] && cof_rows[*at as usize - 1] == k {
+                if extra_checks
+                    && *at > cof_start[facet as usize]
+                    && cof_rows[*at as usize - 1] == k
+                {
                     smallest_repeat = Some(smallest_repeat.map_or(facet, |r| r.min(facet)));
                 }
                 if !F::IS_Z2 {

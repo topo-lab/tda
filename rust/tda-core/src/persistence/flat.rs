@@ -19,6 +19,9 @@ pub struct FlatComplex<'a> {
     offsets: &'a [u32],
     facets: &'a [u32],
     cell_complex: bool,
+    /// Built by the Rust core ([`FlatComplex::from_complex`]): see
+    /// [`FilteredCells::is_trusted`].
+    trusted: bool,
 }
 
 impl<'a> FlatComplex<'a> {
@@ -93,35 +96,39 @@ impl<'a> FlatComplex<'a> {
             offsets,
             facets,
             cell_complex,
+            trusted: false,
         })
     }
 
     /// The simplices of a Rust-core complex in its documented order (value,
-    /// dimension, colex), with their facets in GUDHI's boundary order (what
-    /// `computePersistence` reduces). Prepares the complex's order and
-    /// facets if it has not been.
+    /// dimension, then lexicographic on the increasing vertex lists), with
+    /// their facets (what `persistence(complex)` reduces). Prepares the
+    /// complex's order and facets if it has not been. A trusted view
+    /// ([`FilteredCells::is_trusted`]): the core lists the `d + 1` distinct
+    /// facets of every `d`-simplex, each a `(d-1)`-simplex.
     pub fn from_complex(complex: &'a mut Complex) -> Result<FlatComplex<'a>, Error> {
         complex.prepare(false, true)?;
         let complex: &'a Complex = complex;
-        FlatComplex::simplicial(
+        let mut view = FlatComplex::simplicial(
             complex.dims(),
             complex.values(),
             complex.offsets(),
             complex.facets(),
-        )
+        )?;
+        view.trusted = true;
+        Ok(view)
     }
 
     /// The first `count` cells (all of them if there are fewer). A prefix of
     /// a filtration order is a subcomplex: in the documented order, the
-    /// simplices valued at most some value.
+    /// simplices valued at most some value. Trusted if `self` is.
     pub fn prefix(&self, count: u32) -> FlatComplex<'a> {
         let c = (count as usize).min(self.values.len());
         FlatComplex {
             dims: &self.dims[..c],
             values: &self.values[..c],
             offsets: &self.offsets[..c + 1],
-            facets: self.facets,
-            cell_complex: self.cell_complex,
+            ..*self
         }
     }
 }
@@ -150,5 +157,9 @@ impl FilteredCells for FlatComplex<'_> {
 
     fn is_cell_complex(&self) -> bool {
         self.cell_complex
+    }
+
+    fn is_trusted(&self) -> bool {
+        self.trusted
     }
 }
