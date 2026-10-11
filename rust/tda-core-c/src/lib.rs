@@ -1027,10 +1027,10 @@ pub unsafe extern "C" fn tda_cubical_free(cells: *mut TdaCubical) {
 
 /// Like [`err`], but an invalid input's message is the payload alone, without
 /// the "invalid input: " its `Display` adds: the texts of the reducer and of
-/// the zigzag engine are those of the C++ they replaced
-/// (src/geom/twist_persistence.hpp and src/geom/zigzag_fast.hpp), which
-/// JavaScript has always shown as they are. A size limit keeps the prefix,
-/// as every other engine's does.
+/// the zigzag engine are those of the C++ they replaced (now
+/// test/native/twist_persistence.hpp and test/native/zigzag_fast.hpp, the
+/// native tests' oracles), which JavaScript has always shown as they are. A
+/// size limit keeps the prefix, as every other engine's does.
 fn err_payload(e: Error) -> TdaResult {
     match e {
         Error::InvalidInput(m) => failure(STATUS_INVALID_INPUT, m),

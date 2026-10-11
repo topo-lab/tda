@@ -134,8 +134,8 @@ void tda_cubical_free(TdaCubical* cells);
 
 // Persistence (rust/tda-core/src/persistence): the reducer on a complex or on
 // cubical cells above, or on a complex a C++ builder ordered. Its errors carry
-// its texts without a prefix (those of the C++ reducer it replaced,
-// src/geom/twist_persistence.hpp).
+// its texts without a prefix (those of the C++ reducer it replaced, kept in
+// test/native as an oracle).
 TdaResult tda_validate_coefficient_field(std::int32_t field);
 TdaResult tda_complex_persistence(TdaComplex* complex, std::int32_t field, std::uint32_t with_cells);
 TdaResult tda_cubical_persistence(const TdaCubical* cells, const std::uint32_t* shape, std::size_t ndim,
@@ -158,7 +158,7 @@ TdaResult tda_ranked_persistence(const TdaRankedComplex* complex, std::int32_t f
 // Zigzag persistence (rust/tda-core/src/zigzag.rs): the flat records in, the
 // length of the bars on indices, those bars and the bars on values out. Its
 // errors carry its texts without a prefix (those of the C++ engine it
-// replaced, src/geom/zigzag_fast.hpp).
+// replaced, kept in test/native as an oracle).
 TdaResult tda_zigzag_persistence(const double* records, std::size_t len, std::uint32_t with_values);
 
 // Rips representatives (rust/tda-core/src/rips/reps.rs).

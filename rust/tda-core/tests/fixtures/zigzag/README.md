@@ -66,4 +66,6 @@ it reduces with as they are there) with Emscripten 4.0.15, rustc 1.98.1 and
 Node v24.4.0. The same lines head `cases.txt`. Every input comes from a
 seeded generator: a second run on the same build wrote the same bytes.
 Regenerate only from the generator, and only against a build of the C++
-engine.
+engine (main at `333ecb76`: since 2026-10-11 the module runs the Rust port,
+and the C++ engine and reducer are `test/native/zigzag_fast.hpp` and
+`test/native/twist_persistence.hpp`, outside the module).

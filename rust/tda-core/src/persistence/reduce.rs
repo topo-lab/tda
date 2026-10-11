@@ -1,6 +1,7 @@
 //! The reductions: dimension 0 by the elder rule, dimensions >= 1 by
 //! homology with the twist or by cohomology with clearing, and the pick
-//! between the two. A line-by-line port of src/geom/twist_persistence.hpp;
+//! between the two. A line-by-line port of the C++ reducer
+//! (test/native/twist_persistence.hpp, src/geom/ until 2026-10-11);
 //! the comments name the C++ where the two differ. Generic over the crate's
 //! [`Field`]: over Z/2 the columns carry no coefficients (the C++'s
 //! symmetric differences), over Z/p a `u32` per entry.

@@ -1,4 +1,5 @@
-// The reducer of src/geom/twist_persistence.hpp against GUDHI's
+// The C++ reducer (twist_persistence.hpp, here as the oracle of its Rust
+// port, rust/tda-core/src/persistence, which the module runs) against GUDHI's
 // Persistent_cohomology on the same simplex trees: GUDHI as a development-time
 // oracle only (the module links no GUDHI since 2026-10-05; this test is skipped
 // where GUDHI's and Boost's headers are not installed, as in CI). The tree is
@@ -35,7 +36,7 @@
 //      homology; either way the same output .................. dispatch test
 #include "tdd.hpp"
 
-#include "../../src/geom/twist_persistence.hpp"
+#include "twist_persistence.hpp"
 
 #include <gudhi/Persistent_cohomology.h>
 #include <gudhi/Simplex_tree.h>

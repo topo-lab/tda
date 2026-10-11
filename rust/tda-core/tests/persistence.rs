@@ -1,5 +1,6 @@
 //! The generic persistence reducer `tda_core::persistence`, the Rust port of
-//! src/geom/twist_persistence.hpp: `persistence_diagram` (homology with the
+//! the C++ reducer (src/geom/twist_persistence.hpp, since 2026-10-11
+//! test/native/twist_persistence.hpp): `persistence_diagram` (homology with the
 //! twist), `persistence_diagram_cohomology` (coboundary columns with
 //! clearing) and `persistence_diagram_auto`, over simplicial complexes and
 //! general cell complexes, Z/p for every prime p <= 2^31 - 1, the diagram
@@ -767,7 +768,8 @@ fn field_validation() {
         Err(e) => panic!("{e:?}"),
     };
     assert_eq!(MAX_FIELD as u32, MAX_MODULUS);
-    // main's C++ (validate_coefficient_field of src/geom/twist_persistence.hpp).
+    // main's C++ (validate_coefficient_field of the C++ reducer,
+    // test/native/twist_persistence.hpp since 2026-10-11).
     for p in [
         i32::MIN,
         -3,

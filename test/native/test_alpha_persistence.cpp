@@ -1,4 +1,5 @@
-// The direct reducer (src/geom/twist_persistence.hpp) and the documented
+// The C++ reducer (twist_persistence.hpp, here as the oracle of its Rust
+// port, rust/tda-core/src/persistence, which the module runs) and the documented
 // order of the bulk alpha filtration, against GUDHI itself:
 // Gudhi::Simplex_tree's simplices and
 // Gudhi::persistent_cohomology::Persistent_cohomology, the code the fused
@@ -9,7 +10,7 @@
 #include "tdd.hpp"
 
 #include "../../src/geom/alpha_complex.hpp"
-#include "../../src/geom/twist_persistence.hpp"
+#include "twist_persistence.hpp"
 #include "alpha_reference.hpp"
 
 #include <gudhi/Persistent_cohomology.h>

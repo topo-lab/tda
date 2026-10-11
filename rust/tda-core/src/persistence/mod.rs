@@ -1,6 +1,7 @@
 //! Persistence of an explicit filtered cell complex by boundary-matrix
-//! reduction over Z/p: the Rust port of src/geom/twist_persistence.hpp,
-//! same pairs, same order, same error texts.
+//! reduction over Z/p: the Rust port of the C++ reducer that was the
+//! module's (src/geom/twist_persistence.hpp, since 2026-10-11 in test/native
+//! as the native tests' oracle), same pairs, same order, same error texts.
 //!
 //! # Input
 //!

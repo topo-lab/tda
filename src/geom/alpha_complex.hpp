@@ -49,8 +49,10 @@
 // lexicographically on the increasing vertex lists, the order the Rust core
 // gives every other complex (until 2026-10-10 it was a simplex tree's: value,
 // then reverse lexicographic across dimensions; until 2026-10-11 the last
-// key was lexicographic on the decreasing lists); `AlphaOrderedView`
-// presents it to the reducer in twist_persistence.hpp.
+// key was lexicographic on the decreasing lists). The module hands these
+// arrays to the Rust reducer in place (tda_ranked_persistence);
+// `AlphaOrderedView` presents them to the C++ reducer that test/native keeps
+// as its oracle (test/native/twist_persistence.hpp).
 //
 // Optional cutoff: `max_squared_radius` (default +infinity, i.e. unbounded)
 // drops simplices whose filtration value exceeds it from the emitted stream.
@@ -819,8 +821,9 @@ inline std::size_t filtration_order_size(
   return kept;
 }
 
-/// The ordered alpha complex as the reducer in twist_persistence.hpp reads a
-/// filtered complex: simplex r is the r-th in the documented order
+/// The ordered alpha complex as the C++ reducer (test/native/
+/// twist_persistence.hpp, the native tests' oracle) reads a filtered
+/// complex: simplex r is the r-th in the documented order
 /// (filtration_order), and its facets are listed with facet j omitting the
 /// j-th largest vertex, as ranks.
 class AlphaOrderedView {
