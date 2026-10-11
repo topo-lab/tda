@@ -24,6 +24,7 @@ use tda_core::persistence::{
     persistence_diagram, persistence_diagram_auto, validate_coefficient_field, CubicalView,
     Diagram, FilteredCells, FlatComplex,
 };
+use tda_core::zigzag::zigzag_persistence;
 use tda_core::{Error, Pair};
 
 /// Status of a call: [`STATUS_OK`], [`STATUS_INVALID_INPUT`],
@@ -1025,8 +1026,9 @@ pub unsafe extern "C" fn tda_cubical_free(cells: *mut TdaCubical) {
 // ---------------------------------------------------------------------------
 
 /// Like [`err`], but an invalid input's message is the payload alone, without
-/// the "invalid input: " its `Display` adds: the reducer's texts are those of
-/// the C++ reducer it replaced (src/geom/twist_persistence.hpp), which
+/// the "invalid input: " its `Display` adds: the texts of the reducer and of
+/// the zigzag engine are those of the C++ they replaced
+/// (src/geom/twist_persistence.hpp and src/geom/zigzag_fast.hpp), which
 /// JavaScript has always shown as they are. A size limit keeps the prefix,
 /// as every other engine's does.
 fn err_payload(e: Error) -> TdaResult {
@@ -1303,6 +1305,43 @@ pub unsafe extern "C" fn tda_ranked_persistence(
     };
     match persistence_diagram(&view, field) {
         Ok(dg) => ok(diagram_values(&dg, false)),
+        Err(e) => err_payload(e),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Zigzag persistence (tda_core::zigzag).
+// ---------------------------------------------------------------------------
+
+/// Zigzag persistence of flat records `[op_type, cell_id, dimension,
+/// filtration, boundary_size, boundary...]` as the module's
+/// `zigzagPersistenceFlat` returns it ([`zigzag_persistence`]): `data` holds
+/// the length `l` of the bars on operation indices, then those bars
+/// (`[dimension, birth, death (-1: alive at the end)]`, `l` numbers), then,
+/// when `with_values` is non-zero, the bars on the operations' values
+/// (`[dimension, birth, death]`, the rest of `data`). Refusals carry the
+/// engine's texts without a prefix (they are those of the C++ engine it
+/// replaced), status [`STATUS_INVALID_INPUT`].
+///
+/// # Safety
+/// `(records, len)` as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_zigzag_persistence(
+    records: *const f64,
+    len: usize,
+    with_values: u32,
+) -> TdaResult {
+    // SAFETY: forwarded caller contract.
+    let records = unsafe { slice_of(records, len) };
+    match zigzag_persistence(records, with_values != 0) {
+        Ok(out) => {
+            let values = out.values.unwrap_or_default();
+            let mut data = Vec::with_capacity(1 + out.indices.len() + values.len());
+            data.push(out.indices.len() as f64);
+            data.extend_from_slice(&out.indices);
+            data.extend_from_slice(&values);
+            ok(data)
+        }
         Err(e) => err_payload(e),
     }
 }
@@ -1929,5 +1968,43 @@ mod tests {
                 "filtered complex: a facet of cell 3 does not precede it in the filtration order"
             )
         );
+    }
+
+    #[test]
+    fn zigzag_through_the_c_abi() {
+        // Two vertices and the edge between them, then the edge goes; the
+        // values non-decreasing.
+        let records = [
+            0.0, 0.0, 0.0, 0.5, 0.0, //
+            0.0, 1.0, 0.0, 0.5, 0.0, //
+            0.0, 2.0, 1.0, 1.0, 2.0, 0.0, 1.0, //
+            1.0, 2.0, 0.0, 2.0, 0.0,
+        ];
+        let want = zigzag_persistence(&records, true).unwrap();
+        // SAFETY: the records outlive the calls.
+        let data =
+            take(unsafe { tda_zigzag_persistence(records.as_ptr(), records.len(), 1) }).unwrap();
+        let l = data[0] as usize;
+        assert_eq!(&data[1..1 + l], &want.indices[..]);
+        assert_eq!(&data[1 + l..], &want.values.unwrap()[..]);
+        // SAFETY: as above.
+        let data =
+            take(unsafe { tda_zigzag_persistence(records.as_ptr(), records.len(), 0) }).unwrap();
+        assert_eq!(data.len(), 1 + data[0] as usize);
+        // The engine's text, without a prefix.
+        let bad = [1.0, 7.0, 0.0, 0.0, 0.0];
+        // SAFETY: as above.
+        let e = take(unsafe { tda_zigzag_persistence(bad.as_ptr(), bad.len(), 0) }).unwrap_err();
+        assert_eq!(
+            (e.0, e.1.as_str()),
+            (
+                STATUS_INVALID_INPUT,
+                "zigzag: operation 0 removes cell 7, which is not in the complex"
+            )
+        );
+        // No records: no bars, and no values without values asked for.
+        // SAFETY: an empty input with a null pointer is allowed.
+        let data = take(unsafe { tda_zigzag_persistence(core::ptr::null(), 0, 1) }).unwrap();
+        assert_eq!(data, vec![0.0]);
     }
 }

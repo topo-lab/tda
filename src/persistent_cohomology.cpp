@@ -1,11 +1,10 @@
 /**
  * The tda-wasm WebAssembly module: embind entry points over this package's
- * own engines. Builders and zigzag live in src/geom (over the vendored
- * Geogram Delaunay PSM; zigzag with the C++ persistence reducer,
- * src/geom/twist_persistence.hpp); the Rust core (rust/, linked in as a
- * static library) builds flag, explicit and cubical complexes, computes the
- * persistence of every complex but zigzag's, Rips and 2D/3D cubical
- * persistence, representatives and diagram distances.
+ * own engines. Builders live in src/geom (over the vendored Geogram
+ * Delaunay PSM); the Rust core (rust/, linked in as a static library) builds
+ * flag, explicit and cubical complexes and computes their persistence, zigzag
+ * persistence, Rips and 2D/3D cubical persistence, representatives and
+ * diagram distances.
  * No GUDHI, Boost, Eigen or CGAL header is compiled (scripts/build_ph.sh
  * checks the headers the preprocessor reaches); THIRD_PARTY_LICENSES.md lists
  * the code derived from GUDHI and CGAL (src/geom/sampling.hpp, two pieces of
@@ -50,7 +49,6 @@
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
 #include "geom/volume_optimal_cycle.hpp"
-#include "geom/zigzag_fast.hpp"
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -136,8 +134,8 @@ void tda_cubical_free(TdaCubical* cells);
 
 // Persistence (rust/tda-core/src/persistence): the reducer on a complex or on
 // cubical cells above, or on a complex a C++ builder ordered. Its errors carry
-// its texts without a prefix (those of the C++ reducer,
-// src/geom/twist_persistence.hpp, which zigzag still uses).
+// its texts without a prefix (those of the C++ reducer it replaced,
+// src/geom/twist_persistence.hpp).
 TdaResult tda_validate_coefficient_field(std::int32_t field);
 TdaResult tda_complex_persistence(TdaComplex* complex, std::int32_t field, std::uint32_t with_cells);
 TdaResult tda_cubical_persistence(const TdaCubical* cells, const std::uint32_t* shape, std::size_t ndim,
@@ -156,6 +154,12 @@ struct TdaRankedComplex {
   std::size_t facets_len[4];
 };
 TdaResult tda_ranked_persistence(const TdaRankedComplex* complex, std::int32_t field);
+
+// Zigzag persistence (rust/tda-core/src/zigzag.rs): the flat records in, the
+// length of the bars on indices, those bars and the bars on values out. Its
+// errors carry its texts without a prefix (those of the C++ engine it
+// replaced, src/geom/zigzag_fast.hpp).
+TdaResult tda_zigzag_persistence(const double* records, std::size_t len, std::uint32_t with_values);
 
 // Rips representatives (rust/tda-core/src/rips/reps.rs).
 struct TdaRepsResult {
@@ -1649,169 +1653,38 @@ emscripten::val persistenceImageFlat(const emscripten::val& pairs, int rows, int
 }
 
 //=============================================================================
-// ZIGZAG PERSISTENCE
+// ZIGZAG PERSISTENCE (Rust core)
 //=============================================================================
 
-/// Zigzag operation types
-enum class ZigzagOpType {
-  INSERT = 0,
-  REMOVE = 1
-};
-
-/// Zigzag operation descriptor
-struct ZigzagOperation {
-  int op_type;           // 0 = insert, 1 = remove
-  int cell_id;           // Unique cell identifier
-  std::vector<int> boundary;  // Boundary cell IDs (empty for vertices)
-  int dimension;         // Cell dimension
-  double filtration;     // Filtration value (for filtered zigzag)
-
-  ZigzagOperation() noexcept : op_type(0), cell_id(0), dimension(0), filtration(0.0) {}
-  ZigzagOperation(int type, int id, std::vector<int>&& bnd, int dim, double filt) noexcept
-      : op_type(type), cell_id(id), boundary(std::move(bnd)), dimension(dim), filtration(filt) {}
-
-  ZigzagOperation(const ZigzagOperation&) = default;
-  ZigzagOperation(ZigzagOperation&&) noexcept = default;
-  ZigzagOperation& operator=(const ZigzagOperation&) = default;
-  ZigzagOperation& operator=(ZigzagOperation&&) noexcept = default;
-  ~ZigzagOperation() = default;
-};
-
-//-----------------------------------------------------------------------------
-// One zigzag engine: the FastZigzag conversion (src/geom/zigzag_fast.hpp)
-//-----------------------------------------------------------------------------
-
-namespace {
-
-/// The filtration values of a filtered zigzag must be monotone (all
-/// non-decreasing or all non-increasing) and not NaN: a bar's endpoints are
-/// the values of the operations that create and destroy it, which mean
-/// nothing on a sequence that goes both ways.
-void checkMonotoneFiltration(const std::vector<ZigzagOperation>& operations) {
-  int direction = 0;  // +1 non-decreasing, -1 non-increasing, 0 not known yet
-  for (std::size_t i = 0; i < operations.size(); ++i) {
-    const double f = operations[i].filtration;
-    if (std::isnan(f)) {
-      throw std::invalid_argument("zigzag: operation " + std::to_string(i) + " has a NaN filtration value");
-    }
-    if (i == 0) continue;
-    const double before = operations[i - 1].filtration;
-    const int step = f > before ? 1 : f < before ? -1 : 0;
-    if (step != 0 && direction != 0 && step != direction) {
-      throw std::invalid_argument(
-          "zigzag: filtration values must be monotone (all non-decreasing or all non-increasing); "
-          "operation " + std::to_string(i) + " goes from " + std::to_string(before) + " to " +
-          std::to_string(f) + " after the values went the other way");
-    }
-    if (step != 0) direction = step;
-  }
-}
-
-}  // namespace
-
-namespace {
-
-/// Flat operation records [op_type, cell_id, dimension, filtration,
-/// boundary_size, boundary...] (a JS array or a Float64Array) as operations.
-/// A record cut short, or a non-integer where an integer belongs, is refused.
-std::vector<ZigzagOperation> zigzagOperationsOf(const emscripten::val& data_in) {
-  const std::vector<double> data = emscripten::convertJSArrayToNumberVector<double>(data_in);
-  std::vector<ZigzagOperation> operations;
-  const auto integer = [](double x, std::size_t record, const char* what) {
-    if (!(x == std::floor(x)) || x < double(std::numeric_limits<int>::min()) ||
-        x > double(std::numeric_limits<int>::max())) {
-      throw std::invalid_argument("zigzag: record " + std::to_string(record) + ": " + what +
-                                  " must be a 32-bit integer, got " + std::to_string(x));
-    }
-    return static_cast<int>(x);
-  };
-  std::size_t i = 0;
-  while (i < data.size()) {
-    const std::size_t record = operations.size();
-    if (i + 5 > data.size()) {
-      throw std::invalid_argument("zigzag: record " + std::to_string(record) + " is cut short (" +
-                                  std::to_string(data.size() - i) +
-                                  " numbers left; a record has op_type, cell_id, dimension, filtration, "
-                                  "boundary_size and the boundary)");
-    }
-    const int op_type = integer(data[i], record, "op_type");
-    const int cell_id = integer(data[i + 1], record, "cell_id");
-    const int dimension = integer(data[i + 2], record, "dimension");
-    const double filtration = data[i + 3];
-    const int boundary_size = integer(data[i + 4], record, "boundary_size");
-    i += 5;
-    if (op_type != 0 && op_type != 1) {
-      throw std::invalid_argument("zigzag: record " + std::to_string(record) + ": op_type must be 0 (insert) or 1 (remove), got " +
-                                  std::to_string(op_type));
-    }
-    if (boundary_size < 0 || static_cast<std::size_t>(boundary_size) > data.size() - i) {
-      throw std::invalid_argument("zigzag: record " + std::to_string(record) + " is cut short (boundary_size " +
-                                  std::to_string(boundary_size) + ", " + std::to_string(data.size() - i) +
-                                  " numbers left)");
-    }
-    std::vector<int> boundary;
-    boundary.reserve(static_cast<std::size_t>(boundary_size));
-    for (int j = 0; j < boundary_size; ++j) boundary.push_back(integer(data[i++], record, "a boundary id"));
-    operations.emplace_back(op_type, cell_id, std::move(boundary), op_type == 0 ? dimension : 0, filtration);
-  }
-  return operations;
-}
-
-/// A copy of `values` as a JS Float64Array.
-emscripten::val float64ArrayOf(const std::vector<double>& values) {
-  return emscripten::val(emscripten::typed_memory_view(values.size(), values.data()))
-      .call<emscripten::val>("slice");
-}
-
-}  // namespace
-
 /// Zigzag persistence of a sequence of insertions and removals given as flat
-/// records (see zigzagOperationsOf), by the FastZigzag conversion of Dey and
-/// Hou ("Fast Computation of Zigzag Persistence", ESA 2022,
-/// arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone
-/// over a non-repetitive copy of it, whose pairs (by the cohomology reduction
-/// of src/geom/twist_persistence.hpp) are read back as zigzag intervals. Over
-/// Z/2. Input that is not a zigzag of cell complexes is refused
-/// (zigzag_fast.hpp names the operation).
+/// records [op_type, cell_id, dimension, filtration, boundary_size,
+/// boundary...] (a JS array or a Float64Array), by the Rust core
+/// (rust/tda-core/src/zigzag.rs: the FastZigzag conversion of Dey and Hou,
+/// "Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080; the
+/// zigzag becomes one ordinary filtration of the cone over a non-repetitive
+/// copy of it, whose pairs are read back as zigzag intervals). Over Z/2.
+/// Records that are not a zigzag of cell complexes, or values that are not
+/// monotone or are NaN (checked when `with_values`), are refused with a
+/// message naming the record or the operation.
 ///
 /// Returns { indices: Float64Array [dimension, birth_index, death_index] * m }
 /// (birth_index the operation after which the class exists, death_index the
 /// operation after which it no longer does, -1 for a class alive after the
 /// last operation) and, with `with_values`, values: Float64Array
 /// [dimension, birth, death] * m' on the operations' filtration values: each
-/// endpoint the value of the operation, copied through (never arithmetic on
-/// it), +infinity for a class alive after the last operation, the two
-/// swapped on non-increasing values so that birth <= death, and a bar of
-/// length zero (between two operations of one value) left out. The values
-/// must be monotone and not NaN (checkMonotoneFiltration).
+/// endpoint the value of the operation, copied through, +infinity for a class
+/// alive after the last operation, the two swapped on non-increasing values so
+/// that birth <= death, and a bar of length zero left out.
 emscripten::val zigzagPersistenceFlat(const emscripten::val& operations_data, bool with_values) {
-  const std::vector<ZigzagOperation> operations = zigzagOperationsOf(operations_data);
-  if (with_values) checkMonotoneFiltration(operations);
-  const auto bars = tda_zigzag_fast::compute(operations);
-  std::vector<double> indices;
-  indices.reserve(3 * bars.size());
-  for (const auto& b : bars) {
-    indices.push_back(b.dimension);
-    indices.push_back(b.birth_index);
-    indices.push_back(b.death_index);
-  }
+  const std::vector<double> records = emscripten::convertJSArrayToNumberVector<double>(operations_data);
+  const rustcore::Result r(tda_zigzag_persistence(records.data(), records.size(), with_values ? 1 : 0));
+  const std::size_t l = static_cast<std::size_t>(r.data()[0]);
+  const auto copy = [&r](std::size_t from, std::size_t count) {
+    return emscripten::val(emscripten::typed_memory_view(count, r.data() + from)).call<emscripten::val>("slice");
+  };
   emscripten::val out = emscripten::val::object();
-  out.set("indices", float64ArrayOf(indices));
-  if (with_values) {
-    const double inf = std::numeric_limits<double>::infinity();
-    std::vector<double> values;
-    values.reserve(3 * bars.size());
-    for (const auto& b : bars) {
-      double birth = operations[static_cast<std::size_t>(b.birth_index)].filtration;
-      double death = b.death_index < 0 ? inf : operations[static_cast<std::size_t>(b.death_index)].filtration;
-      if (birth > death) std::swap(birth, death);
-      if (!(death - birth > 0.0)) continue;
-      values.push_back(b.dimension);
-      values.push_back(birth);
-      values.push_back(death);
-    }
-    out.set("values", float64ArrayOf(values));
-  }
+  out.set("indices", copy(1, l));
+  if (with_values) out.set("values", copy(1 + l, r.size() - 1 - l));
   return out;
 }
 
@@ -1912,7 +1785,7 @@ val simplicesOf(const BulkComplex& built) {
 
 /// Persistence of a bulk complex by the Rust reducer, read in place in the
 /// builder's own arrays (tda_ranked_persistence: homology with the twist, as
-/// the C++ reducer's AlphaOrderedView was reduced, every check made). No
+/// the C++ reducer reduced its AlphaOrderedView, every check made). No
 /// lowering step: both builders' ascending repair sweeps already make every
 /// face's value <= every coface's, exactly, so LowerToCofaceMinimum would
 /// change nothing (pinned by values_are_exactly_monotone in
