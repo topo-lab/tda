@@ -2460,10 +2460,29 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
 ### Performance
 
 The timings below were taken on 0.2 builds, on the dates given, through 0.2's
-API; 0.3 changed the calls around the same engines and has not been
-re-measured. Where the engine a 0.2 call ran is the one a 0.3 function runs,
-the 0.3 name is given; 0.2's complex handles, Rips pipeline and Betti entry
-points have no 0.3 counterpart and keep their 0.2 names.
+API, except the first paragraph. Where the engine a 0.2 call ran is the one a
+0.3 function runs, the 0.3 name is given; 0.2's complex handles, Rips
+pipeline and Betti entry points have no 0.3 counterpart and keep their 0.2
+names.
+
+**Every size, on 0.3 (2026-10-11).** The size sweep below, re-run through the
+0.3 API on `main` at 333ecb76 (persistence by the Rust reducer), with the same
+inputs and protocol (`results/sweep-2026-10-11.json`, rendered in
+[`SWEEP.md`](benchmarks/python_comparison/SWEEP.md)): faster in all 414
+like-for-like comparisons, none within 10%, median ×6.4. The smallest ratios
+are `bettiNumbers` on the smallest complexes (×1.14 on 219 simplices, ×1.20
+on 1,390; it computes the diagram, then reads it), 3D `cubicalPersistence`
+against tcripser at 4^3 (×1.23) and `persistence(ripsComplex(...))` at 10
+points (×1.39). Against the 0.2 run of 2026-10-05, ours took 1.4 to 1.9 times
+as long for `zigzagPersistence`, 1.3 to 2.0 times for `persistenceLandscape`
+(it computes every layer up to `layers`, here 2, where 0.2 computed the one
+asked for; GUDHI's counterpart computes both), 1.2 to 1.3 times for
+`bettiNumbers` (0.2 reduced only the subcomplex at the value) and 1.5 to 2.0
+times for the complex and its diagram (two calls where 0.2 had one), and 0.3
+to 1.0 times for
+`persistenceImage` and 0.6 to 0.9 times for `diagramWasserstein` above 30
+pairs; `persistence` on the Rust reducer took 0.94 to 1.05 times as long as
+on the C++ one.
 
 **Every size (2026-10-05).** The size sweep
 ([`benchmarks/python_comparison/SWEEP.md`](benchmarks/python_comparison/SWEEP.md))

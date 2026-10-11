@@ -4,6 +4,16 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Benchmarks: the size sweep against Python on 0.3 (2026-10-11)
+
+`benchmarks/python_comparison`: the size sweep re-run on `main` at 333ecb76
+through the 0.3 API, with the same inputs and protocol
+(`results/sweep-2026-10-11.json`; SWEEP.md, with the 0.2 run's ratios
+beside it). Ours is faster in all 414 like-for-like comparisons, none
+within 10%; the smallest ratio is `bettiNumbers` on 219 simplices (×1.14).
+`run_bench.py --merge-into` re-measures a subset (one engine's series) into
+an earlier sweep, and every group records the engine build it ran on.
+
 ### Changed: persistence by the Rust reducer (2026-10-11)
 
 `persistence`, every builder's `…Persistence` function, `cubicalPersistence`

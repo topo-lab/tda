@@ -39,7 +39,8 @@ SIZE_ORDER = ["S", "L", "L4000"]
 INVESTIGATIONS = [
     {
         "match": [("alpha.L", "computeWeightedAlphaPipeline", "gudhi.alpha.safe"),
-                  ("alpha.L", "computeAlphaComplexPersistence", "gudhi.alpha.safe")],
+                  ("alpha.L", "computeAlphaComplexPersistence", "gudhi.alpha.safe"),
+                  ("alpha.L", "alphaPersistence", "gudhi.alpha.safe")],
         "title": "Alpha diagram at 100,000 points against GUDHI 'safe': GUDHI 'safe' is the one that is off",
         "text": (
             "`python investigate.py alpha tmp/<label>/alpha.L 100000` compares each diagram with GUDHI's "
@@ -60,8 +61,12 @@ INVESTIGATIONS = [
     {
         # size sweep (SWEEP.md): the same at 1,000, 10,000 and 30,000 points ("alpha.n1000" is a prefix of
         # "alpha.n10000"); at the other sizes the diagrams agree
+        # 0.3 (sweep-2026-10-11): `alphaPersistence` (and `:complex`) give these rows the same detail, every
+        # count and deviation equal, as the 0.2 rows they continue
         "match": [("alpha.n1000", "computeWeightedAlphaPipeline", "gudhi.alpha.safe"),
-                  ("alpha.n30000", "computeWeightedAlphaPipeline", "gudhi.alpha.safe")],
+                  ("alpha.n30000", "computeWeightedAlphaPipeline", "gudhi.alpha.safe"),
+                  ("alpha.n1000", "alphaPersistence", "gudhi.alpha.safe"),
+                  ("alpha.n30000", "alphaPersistence", "gudhi.alpha.safe")],
         "title": "Alpha diagrams at 1,000, 10,000 and 30,000 points against GUDHI 'safe' (size sweep): GUDHI 'safe' is the one that is off",
         "text": (
             "`python investigate.py alpha tmp/<label>/alpha.n1000 1000` (and `alpha.n10000 10000`, `alpha.n30000 "
@@ -80,7 +85,10 @@ INVESTIGATIONS = [
         "match": [("alpha.", "computeWeightedAlphaComplex", "gudhi.alpha."),
                   ("alpha.", "buildWeightedAlphaComplexHandle", "gudhi.alpha."),
                   ("alpha.", "computeAlphaComplexPersistence", "gudhi.alpha."),
-                  ("alpha.", "computeWeightedAlphaPipeline:withSimplices", "gudhi.alpha.")],
+                  ("alpha.", "computeWeightedAlphaPipeline:withSimplices", "gudhi.alpha."),
+                  # 0.3 (sweep-2026-10-11): the same detail, every count and deviation equal, as the 0.2 rows
+                  ("alpha.", "alphaComplex", "gudhi.alpha."),
+                  ("alpha.", "alphaPersistence:complex", "gudhi.alpha.")],
         "title": "Alpha complex: filtration values of near-degenerate hull simplices (same simplices, same diagram)",
         "text": (
             "Every simplex is the same (matched by vertex set) and the diagrams agree with GUDHI's exact one (previous "

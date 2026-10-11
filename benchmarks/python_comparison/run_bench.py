@@ -2,10 +2,18 @@
 """Run the @topolab/tda-wasm vs Python comparison and write results/<label>.json.
 
     python run_bench.py --dist <@topolab/tda-wasm dist dir> [--label NAME] [--out-dir DIR]
-                        [--only REGEX] [--python PY] [--node NODE]
+                        [--only REGEX] [--merge-into RESULTS.json] [--python PY] [--node NODE]
 
 `--out-dir DIR` writes <label>.json, the per-group files and the worker log
 under DIR instead of results/ and tmp/ here.
+
+`--merge-into RESULTS.json` re-runs a subset of an earlier run (the groups
+`--only` selects) and writes them into that file: each of its groups the run
+measured again is replaced, every other group is kept as it was, and the
+merged run is listed under `meta.merged_runs` (build, wasm sha256, versions,
+load). Every group records the engine build it was measured on (`build`:
+commit of the dist's tree), so a report can tell which rows came from which
+build. The run's own <label>.json is written as usual.
 
 One Python worker (py_worker.py) and one Node worker (js_worker.mjs) stay up for
 the whole run; each loads its library once. For every group (one input at one
@@ -539,9 +547,18 @@ def main():
                     help="sl: the S/L groups (RESULTS.md); sweep: the size sweeps (SWEEP.md)")
     ap.add_argument("--keep-tmp", action="store_true", help="sweep: keep the per-group result files (deleted by default)")
     ap.add_argument("--only", help="regex on group ids")
+    ap.add_argument("--merge-into", help="a results JSON of the same plan: replace the groups this run measured in it, "
+                                         "keep the others (re-running a subset, e.g. --only '^zigzag\\.')")
     ap.add_argument("--python", default=os.environ.get("BENCH_PYTHON", sys.executable))
     ap.add_argument("--node", default=os.environ.get("BENCH_NODE", shutil.which("node") or "node"))
     args = ap.parse_args()
+    if args.merge_into:
+        target = json.loads(pathlib.Path(args.merge_into).read_text())
+        want = "sweep" if args.plan == "sweep" else "sl"
+        if target["meta"].get("plan", "sl") != want:
+            ap.error(f"--merge-into {args.merge_into}: a {target['meta'].get('plan', 'sl')} run, not {want}")
+        if not args.only:
+            ap.error("--merge-into needs --only (the groups to measure again)")
     global KEEP_TMP
     KEEP_TMP = args.keep_tmp
     sweep = args.plan == "sweep"
@@ -554,6 +571,8 @@ def main():
     tmp = tmproot / args.label
     tmp.mkdir(parents=True, exist_ok=True)
     out = outdir / f"{args.label}.json"
+    if args.merge_into and out.resolve() == pathlib.Path(args.merge_into).resolve():
+        ap.error("--merge-into names this run's own output; give the subset run another --label")
     logf = open(tmproot / f"{args.label}.workers.log", "a")
 
     def log(msg):
@@ -583,6 +602,7 @@ def main():
               "public": public, "groups": []}
     result["meta"]["dist_git"] = git_state(pathlib.Path(args.dist).resolve())
     result["meta"]["harness_git"] = git_state(HERE)
+    build = build_label(result["meta"]["dist_git"])
     roots = path_roots(args.dist, args.python)
     groups = [g for g in cases.plan(public, cases.SWEEP_GROUPS if sweep else None)
               if not args.only or re.search(args.only, g["id"])]
@@ -596,6 +616,7 @@ def main():
         skip = {(s, i): f"over the {CAP_MS / 1000:.0f} s cap at {over_cap[(fam, s, i)]}"
                 for s, ids in (("py", g["py"]), ("ours", g["ours"])) for i in ids if (fam, s, i) in over_cap}
         rec = run_group(g, py, js, tmp, log, sweep=sweep, skip=skip)
+        rec["build"] = build
         for k, r in rec.get("impls", {}).items():
             if r.get("over_cap"):
                 s, i = k.split(":", 1)
@@ -614,6 +635,38 @@ def main():
     py.close()
     js.close()
     log(f"wrote {out}")
+    if args.merge_into:
+        merge_into(pathlib.Path(args.merge_into), portable(result, roots), args.only, log)
+
+
+def build_label(dist_git):
+    """The engine build a group was measured on: the commit of the dist's tree (12 hex digits),
+    `+dirty` when that tree had uncommitted changes to tracked files."""
+    c = (dist_git or {}).get("commit") or "unknown"
+    return c[:12] + ("+dirty" if (dist_git or {}).get("dirty") else "")
+
+
+def merge_into(target_path, run, only, log):
+    """Replace the groups of `target_path` that `run` measured again; keep every other group.
+    The groups stay in the target's order (a group the target lacks is appended), and
+    meta.merged_runs records what was merged from which build."""
+    target = json.loads(target_path.read_text())
+    for g in target["groups"]:  # groups recorded before per-group builds were: the run's build
+        g.setdefault("build", build_label(target["meta"].get("dist_git")))
+    new = {g["id"]: g for g in run["groups"]}
+    replaced = [g["id"] for g in target["groups"] if g["id"] in new]
+    added = [i for i in new if i not in {g["id"] for g in target["groups"]}]
+    target["groups"] = [new.get(g["id"], g) for g in target["groups"]] + [new[i] for i in added]
+    m = run["meta"]
+    target["meta"].setdefault("merged_runs", []).append({
+        "label": m["label"], "only": only, "started": m["started"], "finished": m.get("finished"),
+        "build": build_label(m.get("dist_git")), "dist_git": m.get("dist_git"), "dist_files": m.get("dist_files"),
+        "harness_git": m.get("harness_git"), "api": m.get("api"),
+        "python_versions": m["python_worker"].get("versions"), "node": m["node_worker"].get("node"),
+        "v8": m["node_worker"].get("v8"), "load_start": m.get("load_start"), "load_end": m.get("load_end"),
+        "groups": replaced + added})
+    target_path.write_text(json.dumps(target, indent=1, default=str))
+    log(f"merged {len(replaced)} replaced + {len(added)} new groups into {target_path}")
 
 
 def path_roots(dist, python=None):
