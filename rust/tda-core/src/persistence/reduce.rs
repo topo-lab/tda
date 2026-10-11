@@ -37,7 +37,7 @@ fn top_dimension<C: FilteredCells + ?Sized>(cx: &C) -> usize {
     (0..cx.num_cells())
         .map(|k| cx.dimension(k))
         .max()
-        .map_or(0, usize::from)
+        .map_or(0, |d| d as usize)
 }
 
 // ---- reading boundaries -----------------------------------------------------
@@ -65,7 +65,7 @@ impl<'c, C: FilteredCells + ?Sized> Reader<'c, C> {
 
     /// The facets of cell `k` (dimension `d >= 1`), checked.
     #[inline]
-    fn read(&mut self, k: u32, d: u8) -> Result<&[u32], Error> {
+    fn read(&mut self, k: u32, d: u32) -> Result<&[u32], Error> {
         let facets = self.cx.facets(k, &mut self.buf);
         let m = facets.len();
         let count_ok = if self.cell_complex {
@@ -75,7 +75,7 @@ impl<'c, C: FilteredCells + ?Sized> Reader<'c, C> {
                 m >= 1
             }
         } else {
-            m == usize::from(d) + 1
+            m == d as usize + 1
         };
         if !count_ok {
             return Err(wrong_count(k, d, m));
@@ -106,7 +106,7 @@ impl<'c, C: FilteredCells + ?Sized> Reader<'c, C> {
 fn check_facet_dimensions<C: FilteredCells + ?Sized>(
     cx: &C,
     k: u32,
-    d: u8,
+    d: u32,
     facets: &[u32],
 ) -> Result<(), Error> {
     match facets.iter().find(|&&f| cx.dimension(f) != d - 1) {
@@ -123,7 +123,7 @@ fn check_facet_dimensions<C: FilteredCells + ?Sized>(
 /// rows, so a pivot can stop cancelling, and the reduction then loops
 /// forever (reproduced over Z/2 and Z/3). An edge may list one vertex twice
 /// (a loop; no column is built from an edge's facets).
-fn repeated_facet(k: u32, d: u8, f: u32) -> Error {
+fn repeated_facet(k: u32, d: u32, f: u32) -> Error {
     invalid(format!(
         "filtered complex: cell {k} of dimension {d} lists cell {f} more than once as a facet"
     ))
@@ -305,7 +305,7 @@ impl ElderRule {
 /// (the C++ text).
 #[cold]
 #[inline(never)]
-fn wrong_count(k: u32, d: u8, m: usize) -> Error {
+fn wrong_count(k: u32, d: u32, m: usize) -> Error {
     invalid(format!(
         "filtered complex: cell {k} of dimension {d} lists {m} facets"
     ))
@@ -628,15 +628,15 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     for d in (2..=top).rev() {
         let mut store = ColumnStore::new();
         for k in 0..n {
-            if usize::from(cx.dimension(k)) != d {
+            if cx.dimension(k) as usize != d {
                 continue;
             }
             if pivot_of[k as usize] != NO_COLUMN {
                 continue; // cleared: positive, paired one dimension up
             }
-            let facets = reader.read(k, d as u8)?;
+            let facets = reader.read(k, d as u32)?;
             if extra_checks {
-                check_facet_dimensions(cx, k, d as u8, facets)?;
+                check_facet_dimensions(cx, k, d as u32, facets)?;
             }
             let m = facets.len();
             col.ensure(m, one);
@@ -646,7 +646,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                 col.len = m;
                 if extra_checks {
                     if let Some(r) = first_repeat(col.rows().iter().copied()) {
-                        return Err(repeated_facet(k, d as u8, r));
+                        return Err(repeated_facet(k, d as u32, r));
                     }
                 }
                 while let Some(&low) = col.rows().last() {
@@ -670,7 +670,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                 sort_small(&mut entries[..]);
                 if extra_checks {
                     if let Some(r) = first_repeat(entries.iter().map(|&e| (e >> 1) as u32)) {
-                        return Err(repeated_facet(k, d as u8, r));
+                        return Err(repeated_facet(k, d as u32, r));
                     }
                 }
                 for (t, &e) in entries.iter().enumerate() {
@@ -720,7 +720,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     // ---- assemble in the documented order ------------------------------------
     let mut essential: Vec<Vec<DiagramPair>> = vec![Vec::new(); top + 1];
     for k in 0..n {
-        let d = usize::from(cx.dimension(k));
+        let d = cx.dimension(k) as usize;
         if d >= 1 && positive[k as usize] && pivot_of[k as usize] == NO_COLUMN {
             essential[d].push(essential_pair(cx, d, k));
         }
@@ -873,7 +873,7 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     for d in 1..top {
         let mut store = ColumnStore::new();
         for k in (0..n).rev() {
-            if usize::from(cx.dimension(k)) != d || death[k as usize] {
+            if cx.dimension(k) as usize != d || death[k as usize] {
                 continue; // cleared: killed a (d-1)-class
             }
             let (a, b) = (
@@ -941,7 +941,7 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     // ---- the top dimension: no cofacets; what is not a death is essential -----
     if top >= 1 {
         for k in 0..n {
-            if usize::from(cx.dimension(k)) == top && !death[k as usize] {
+            if cx.dimension(k) as usize == top && !death[k as usize] {
                 essential_cells[top].push(k);
             }
         }
@@ -965,17 +965,31 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
 /// truncated flag complex, such as a Rips 2-skeleton, does by far): the
 /// pick of [`persistence_diagram_auto`].
 pub fn top_outnumbers_below<C: FilteredCells + ?Sized>(cx: &C) -> bool {
-    // A local array, one counter per possible dimension: no bounds check
-    // (a u8 indexes it) and no length to reload after each store.
+    // A local array of counters for the dimensions below 256: no length to
+    // reload after each store. A complex with a cell of dimension 256 or
+    // more (a zigzag's cone over a very high-dimensional cell) has its top
+    // two dimensions counted in a second pass.
     let mut count = [0u64; 256];
-    let mut top = 0;
+    let mut top = 0u32;
     for k in 0..cx.num_cells() {
         let d = cx.dimension(k);
-        count[usize::from(d)] += 1;
+        count[(d as usize).min(255)] += 1;
         top = top.max(d);
     }
-    let top = usize::from(top);
-    top >= 1 && count[top] > count[top - 1]
+    if top < 256 {
+        let top = top as usize;
+        return top >= 1 && count[top] > count[top - 1];
+    }
+    let (mut at_top, mut below) = (0u64, 0u64);
+    for k in 0..cx.num_cells() {
+        let d = cx.dimension(k);
+        if d == top {
+            at_top += 1;
+        } else if d + 1 == top {
+            below += 1;
+        }
+    }
+    at_top > below
 }
 
 /// The diagram by whichever reduction suits the complex (both give the same

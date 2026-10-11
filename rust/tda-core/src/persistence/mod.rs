@@ -157,8 +157,9 @@ pub trait FilteredCells {
     /// Number of cells.
     fn num_cells(&self) -> u32;
 
-    /// Dimension of cell `k`.
-    fn dimension(&self, k: u32) -> u8;
+    /// Dimension of cell `k` (any a `u32` holds: a zigzag's cone can go past
+    /// 255).
+    fn dimension(&self, k: u32) -> u32;
 
     /// Filtration value of cell `k`.
     fn value(&self, k: u32) -> f64;
