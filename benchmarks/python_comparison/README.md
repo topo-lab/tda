@@ -7,7 +7,7 @@ on the same input files, and checks that the two outputs agree. Results are in
 or beyond; see [Size sweeps](#size-sweeps)); the raw numbers, per-run times and
 every agreement detail are in `results/<label>.json`.
 
-Five S/L runs and two size sweeps are recorded:
+Five S/L runs and three size sweeps are recorded:
 
 | run | build | results |
 |---|---|---|
@@ -18,6 +18,7 @@ Five S/L runs and two size sweeps are recorded:
 | `sweep-a0addb98` | `feat/no-gudhi` at a0addb98, every family at 6 to 9 sizes ([Size sweeps](#size-sweeps)) | `results/sweep-a0addb98.json` (its report is SWEEP.md as of commit 982283a3) |
 | `sweep` | `feat/sweep-and-landscape` (the landscape rewritten; the alpha and Delaunay–Čech builders' small-input costs) | `results/sweep.json`, rendered in SWEEP.md with the ratios of `sweep-a0addb98` beside it |
 | `sweep-and-landscape` | the same build, S and L | `results/sweep-and-landscape.json`, rendered in RESULTS.md with a column comparing every row with `no-gudhi` |
+| `sweep-2026-10-11` | `main` at 333ecb76 (the 0.3 API; persistence by the Rust reducer), every family at 6 to 9 sizes, the same inputs and protocol | `results/sweep-2026-10-11.json`, rendered in SWEEP.md with the ratios of `sweep` beside it (each 0.3 row beside the 0.2 row it continues: `PREVIOUS_02` in `sweep_report.py`) |
 
 ## Files
 
@@ -52,6 +53,31 @@ $S/benchvenv/bin/python report.py results/<label>.json [--previous results/<earl
 $S/benchvenv/bin/python run_bench.py --plan sweep --label <label> --dist <tda-wasm>/dist [--only '<regex>']
 $S/benchvenv/bin/python sweep_report.py results/<label>.json [--previous results/<earlier sweep>.json]   # -> SWEEP.md
 ```
+
+### Re-running a subset into an earlier sweep
+
+When one engine changes after a full sweep, its groups can be measured again on
+the new build and merged into the same results file, so SWEEP.md keeps one
+table per function. For example, the zigzag series (`zigzagPersistence`, with
+values and on operation indices) after an engine change:
+
+```sh
+$S/benchvenv/bin/python run_bench.py --plan sweep --dist <tda-wasm>/dist \
+    --label sweep-2026-10-11-zigzag --only '^zigzag\.' \
+    --merge-into results/sweep-2026-10-11.json
+$S/benchvenv/bin/python sweep_report.py results/sweep-2026-10-11.json --previous results/sweep.json
+```
+
+The subset run writes its own `results/<label>.json` (keep it or not), then
+replaces the matching groups of the `--merge-into` file and keeps every other
+group as it was. Every group records the engine build it was measured on
+(`build`, the commit of the dist's tree, `+dirty` with uncommitted changes),
+and the merged run is listed under `meta.merged_runs` with its wasm sha256,
+versions and load. SWEEP.md names the build of every table and of every row
+of the overview, and lists each merged run under Run, so rows from two builds
+are told apart. Measure the subset under the same conditions as the rest (the
+same Python environment and Node; check the load first): the merged rows are
+compared with Python on their own run only, but the file is read as one sweep.
 
 `--dist` is the build under test; nothing else in the harness depends on which
 build it is. The k-fold rows need the `geoo89/rhomboidtiling` CLI (built by
@@ -195,9 +221,11 @@ The protocol is the one below, with three additions for the range of sizes
 
 The agreement check runs at every size, outside the timer, with the S/L
 tolerances. The per-group result files are deleted after the check
-(`--keep-tmp` keeps them). Two sweeps are recorded: `results/sweep-a0addb98.json`
-(the no-GUDHI build, before the changes it found) and `results/sweep.json`
-(after); SWEEP.md renders the latter with the former's ratios beside it.
+(`--keep-tmp` keeps them). Three sweeps are recorded: `results/sweep-a0addb98.json`
+(the no-GUDHI build, before the changes it found), `results/sweep.json`
+(after; both on the 0.2 API) and `results/sweep-2026-10-11.json` (the 0.3
+API on `main`); SWEEP.md renders the last with the ratios of `sweep` beside
+it.
 
 ## Protocol
 

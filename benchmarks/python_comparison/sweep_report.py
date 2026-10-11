@@ -137,6 +137,85 @@ def load_series(R):
     return series
 
 
+# A sweep recorded on the 0.2 API (class methods; results/sweep.json, sweep-a0addb98.json):
+# (family, its implementation id) -> the 0.3 id that continues it with the same counterpart.
+# The 0.3 functions take typed arrays, so they continue the `:typed` rows where both forms
+# were timed; rows with no 0.3 successor (handles, greedy Wasserstein, the plain-array
+# forms) have no entry.
+PREVIOUS_02 = {
+    ("rips_tree", "computeRipsComplex:typed"): "ripsComplex",
+    ("rips_tree", "computeRipsPipeline:withSimplices"): "ripsComplex:persistence",
+    ("rips_tree_dm", "computeRipsComplexFromDistanceMatrix:typed"): "ripsComplex:distances",
+    ("ripser", "computeRipsPersistence:typed"): "ripsPersistence",
+    ("ripser", "computeRipsPersistenceWithRepresentatives"): "ripsPersistence:cycles",
+    ("ripser", "computeRipsPersistenceWithRepresentatives:cocycles"): "ripsPersistence:cocycles",
+    ("ripser_dm", "computeRipsPersistenceFromDistanceMatrix:typed"): "ripsPersistence:distances",
+    ("ripser_dm", "computeRipsPersistenceWithRepresentativesFromDistanceMatrix"): "ripsPersistence:distances,cycles",
+    ("ripser_dm", "computeRipsPersistenceWithRepresentativesFromDistanceMatrix:cocycles"): "ripsPersistence:distances,cocycles",
+    ("rips_thr", "computeRipsPersistence:typed"): "ripsPersistence",
+    ("alpha", "computeWeightedAlphaComplex:typed"): "alphaComplex",
+    ("alpha", "computeWeightedAlphaPipeline"): "alphaPersistence",
+    ("alpha", "computeWeightedAlphaPipeline:withSimplices"): "alphaPersistence:complex",
+    ("cech", "computeCechComplex:typed"): "cechComplex",
+    ("cech", "computeCechPipeline"): "cechPersistence",
+    ("cech", "computeDelaunayCechComplex:typed"): "delaunayCechComplex",
+    ("witness", "computeEuclideanWitnessComplex:typed"): "witnessComplex",
+    ("witness", "computeEuclideanWitnessComplex:objects"): "witnessComplex:objects",
+    ("persistence", "computePersistence"): "persistence",
+    ("persistence", "computeBettiNumbers"): "bettiNumbers",
+    ("persistence", "computeBettiCurve"): "bettiCurve",
+    ("landscape", "computePersistenceLandscape"): "persistenceLandscape",
+    ("image", "computePersistenceImage"): "persistenceImage",
+    ("bottleneck", "computeBottleneckDistance"): "diagramBottleneck:merged",
+    ("bottleneck", "computeBottleneckDistanceForDimension"): "diagramBottleneck",
+    ("wasserstein", "computeWassersteinDistance"): "diagramWasserstein:merged",
+    ("wasserstein", "computeWassersteinDistanceForDimension"): "diagramWasserstein",
+    ("cubical_cells_2d", "computeCubicalComplex2D:typed"): "cubicalComplex",
+    ("cubical_cells_3d", "computeCubicalComplex:typed"): "cubicalComplex",
+    ("cubical_T2d", "computeCubicalPersistence2D:typed"): "cubicalPersistence",
+    ("cubical_V2d", "computeCubicalPersistenceFromVertices2D:typed"): "cubicalPersistence:V",
+    ("cubical_T3d", "computeCubicalPersistence:typed"): "cubicalPersistence",
+    ("zigzag", "computeZigzagPersistence"): "zigzagPersistence:index",
+    ("zigzag", "computeFilteredZigzagPersistence"): "zigzagPersistence",
+    ("kfold", "computeKFoldCoverComplex:typed"): "kFoldCoverComplex",
+    ("kfold", "computeKFoldCoverPipeline"): "kFoldCoverPersistence:complex",
+    ("voc", "computeVolumeOptimalCyclesMergeTree:typed"): "volumeOptimalCycles",
+    ("voc", "computeVolumeOptimalCycle:typed"): "volumeOptimalCycles:pair",
+}
+
+
+def previous_ratios(P_):
+    """(our id, py id, family, x) -> ratio of an earlier sweep, under this API's ids."""
+    on_02 = "functions" not in (P_.get("public") or {})
+    out = {}
+    for g in P_["groups"]:
+        fam = g["id"].split(".")[0]
+        for p in g.get("pairs", []):
+            o = PREVIOUS_02.get((fam, p["ours"])) if on_02 else p["ours"]
+            if o is not None and g.get("x") is not None:
+                out[(o, p["py"], fam, g["x"])] = p.get("ratio_median")
+    return out
+
+
+def group_build(rec, meta):
+    """The engine build a group was measured on (run_bench.py records it per group; older files: the run's)."""
+    if rec.get("build"):
+        return rec["build"]
+    c = (meta.get("dist_git") or {}).get("commit") or "unknown"
+    return c[:12] + ("+dirty" if (meta.get("dist_git") or {}).get("dirty") else "")
+
+
+def builds_of(s, meta, py=None):
+    """The builds behind one series (in size order, without repeats)."""
+    xs = sorted(s["x"]) if py is None else sorted(s["pairs"][py])
+    out = []
+    for x in xs:
+        b = group_build(s["x"][x][1], meta)
+        if b not in out:
+            out.append(b)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("results")
@@ -150,10 +229,7 @@ def main():
     if args.previous:
         P_ = json.loads(pathlib.Path(args.previous).read_text())
         prev_meta = P_["meta"]
-        for (o, fam), s in load_series(P_).items():
-            for py, by_x in s["pairs"].items():
-                for x, (pp, p) in by_x.items():
-                    prev[(o, py, fam, x)] = p.get("ratio_median")
+        prev = previous_ratios(P_)
     sl = sl_ids()
 
     api_groups, _ = gen_api_groups(meta["dist"])
@@ -227,6 +303,23 @@ def main():
     w(f"- Ours: Node {nw['node']} (V8 {nw['v8']}), flags `{' '.join(nw['execArgv'])}`. Build `{meta['dist']}`: "
       f"{git_info(meta.get('dist_git'), meta['dist'])}; wasm sha256 "
       + ", ".join(f"`{k}` {v[:12]}" for k, v in meta.get("dist_files", {}).items()) + ".")
+    by_build = collections.OrderedDict()
+    for g in R["groups"]:
+        by_build.setdefault(group_build(g, meta), set()).add(g["id"].split(".")[0])
+    for mr in meta.get("merged_runs", []):
+        mloads = [v for v in ((mr.get("load_start") or [None])[0], (mr.get("load_end") or [None])[0]) if v is not None]
+        w(f"- Re-measured later and merged into this file (`run_bench.py --merge-into`): run `{mr['label']}` "
+          f"({mr['started']} to {mr.get('finished', '?')}), groups matching `{mr['only']}` ({len(mr['groups'])}), on "
+          f"engine build `{mr['build']}`: {git_info(mr.get('dist_git'))}; wasm sha256 "
+          + ", ".join(f"`{k}` {v[:12]}" for k, v in (mr.get("dist_files") or {}).items())
+          + f"; Node {mr.get('node')}"
+          + ("; Python libraries as above" if (mr.get("python_versions") or {}) == pyw["versions"] else
+             "; Python libraries that differ from the line below: " + ", ".join(
+                 f"{k} {v}" for k, v in (mr.get("python_versions") or {}).items() if pyw["versions"].get(k) != v))
+          + (f"; load {min(mloads):.1f} to {max(mloads):.1f}" if mloads else "") + ".")
+    w("- Engine build of each group (the commit of the measured build's tree; every table below names its own): "
+      + "; ".join(f"`{b}` for {', '.join(f'`{f}`' for f in sorted(fams))}" if len(by_build) > 1 else f"`{b}` for all"
+                  for b, fams in by_build.items()) + ".")
     vers = pyw["versions"]
     w(f"- Python {vers['python']} (`{pyw['executable']}`), single-threaded "
       f"({', '.join(f'{k}={v}' for k, v in pyw['threads_env'].items())}). Libraries: "
@@ -312,10 +405,10 @@ def main():
     w("## Overview: the worst size of every series")
     w("")
     w("One row per like-for-like (function, counterpart, input family): the smallest and the largest ratio over the "
-      "sizes, where they occur, and the crossover if the ratio crosses 1.")
+      "sizes, where they occur, the crossover if the ratio crosses 1, and the engine build the row was measured on.")
     w("")
-    w("| function | counterpart | sizes | worst ratio (at) | best ratio (at) | crossover |")
-    w("|---|---|---:|---:|---:|---|")
+    w("| function | counterpart | sizes | worst ratio (at) | best ratio (at) | crossover | build |")
+    w("|---|---|---:|---:|---:|---|---|")
 
     def fam_key(o):
         base = o.split(":")[0]
@@ -324,13 +417,17 @@ def main():
         unit = next(iter(series[(o, fam)]["x"].values()))[0]["unit"]
         crs = "; ".join(f"about {fmt_x(xx)} {unit} (ours slower {'below' if lo else 'above'})" for _, _, xx, lo in cr) or "none"
         w(f"| {pretty(o)} | {py} | {n} | **{fmt_ratio(worst[1])}** ({fmt_x(worst[0])}) | {fmt_ratio(best[1])} "
-          f"({fmt_x(best[0])}) | {crs} |")
+          f"({fmt_x(best[0])}) | {crs} | {', '.join(f'`{b}`' for b in builds_of(series[(o, fam)], meta, py))} |")
     w("")
     w("## Results by function")
     w("")
     w("Median time per call in milliseconds; **ratio** = Python median / ours median (above 1 ours is faster)"
       + (f", then in parentheses the ratio of run `{prev_meta['label']}` ({git_info(prev_meta.get('dist_git'), prev_meta['dist'])}) "
-         "at the same size" if args.previous else "")
+         "at the same size"
+         + (" (that run measured the 0.2 API; each row shows the 0.2 row it continues, with the same counterpart: "
+            "the typed-array form where both were timed, `PREVIOUS_02` in `sweep_report.py`; (-) where the 0.2 API "
+            "had no such row)" if "functions" not in (P_.get("public") or {}) else "")
+         if args.previous else "")
       + ". Counterparts marked *ref.* are timed for reference and not counted. **agreement**: `same` when every "
       "counterpart's output agreed at that size within its tolerance (RESULTS.md lists the tolerances), else what "
       "differed.")
@@ -354,6 +451,8 @@ def main():
                 pp = next(iter(s["pairs"][py].values()))[0]
                 w(f"- `{py}`{' (*ref.*)' if not like_for_like(pp) else ''}: {cases.PY.get(py, py)}"
                   + (f". Note: {pp['note']}" if pp.get("note") else ""))
+            w("")
+            w("Engine build: " + ", ".join(f"`{b}`" for b in builds_of(s, meta)) + ".")
             w("")
             head = "| size | input | ours |" + "".join(f" `{py}`{' *ref.*' if not like_for_like(next(iter(s['pairs'][py].values()))[0]) else ''} | ratio |" for py in pys) + " agreement |"
             w(head)
