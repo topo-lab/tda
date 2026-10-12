@@ -4,6 +4,42 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: `minPersistence`, GUDHI's `min_persistence` (2026-10-12)
+
+Values are computed in double precision, so on symmetric input (crystal
+lattices, regular grids, images with tied values) lengths equal in exact
+geometry differ by an ulp and the diagram holds bars about `1e-16` long. The
+new option `minPersistence` leaves out every finite pair with `death − birth
+<= minPersistence`; essential pairs are always kept.
+
+- **Where.** Every function that returns a diagram: `persistence`,
+  `ripsPersistence` (points and distance matrices), `cubicalPersistence`,
+  `zigzagPersistence` (new second argument `opts`, type
+  `ZigzagPersistenceOptions`) and every builder's `…Persistence`
+  (`alphaPersistence`, `cechPersistence`, `kFoldCoverPersistence`,
+  `ellipsoidRipsPersistence`, `ellipsoidCechPersistence`, `wingPersistence`,
+  `boxFiltrationPersistence`, through `BuilderPersistenceOptions`), and
+  `volumeOptimalCycles` without `pair`.
+- **Default 0: nothing changes.** At 0 the engines' pairs are returned as
+  before (the pairs of length zero were already left out); every fixture is
+  unchanged.
+- **Aligned.** Rips representatives (cycles and cocycles) and volume-optimal
+  cycles lose exactly the entries of the pairs left out; `pairIndex` is
+  renumbered against the pairs kept.
+- **Zigzag.** With values the bars of `pairs` are measured on the values and
+  `indexPairs` keeps every bar; without values the bars of `indexPairs` are
+  measured in operations (every bar is at least one long).
+- **Checked.** A finite number `>= 0`, else a `RangeError` naming
+  `minPersistence`; a non-number is a `TypeError`.
+- **One place.** The filter is in TypeScript, `src/diagram_of.ts` (`isLong`,
+  `longPairs`), applied to the engines' flat pairs before they are split by
+  dimension; `dist/tda.wasm` is unchanged.
+- **Example.** Rips of a 4 × 4 triangular lattice (`maxDim: 1`): 3 H1 bars of
+  length 1.1e-16 by default, none with `minPersistence: 1e-12`; a 2 × 2 × 2
+  FCC crystal of 32 points (`maxDim: 2`): 12 H1 bars of length 5.6e-17 by
+  default, none at `1e-12`, the 32 H0 and 4 H2 bars kept.
+  `test/min_persistence.test.mjs`.
+
 ### Changed: zigzag persistence by the Rust zigzag engine (2026-10-12)
 
 `zigzagPersistence` runs `tda_core::zigzag` (`rust/tda-core/src/zigzag.rs`),

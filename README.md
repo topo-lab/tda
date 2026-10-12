@@ -305,8 +305,9 @@ classes with `death = Infinity`, one array per dimension from 0 to the highest
 the call computes (empty arrays included): the complex's top dimension for
 `persistence`, `maxDim` for `ripsPersistence`, `maxSimplexDim` for a builder's
 `…Persistence` function (3 for `alphaPersistence`), the number of axes for
-`cubicalPersistence`. Pairs with `birth = death` are not listed. `coeff` is
-the field the diagram was computed over.
+`cubicalPersistence`. Pairs with `birth = death` are not listed, nor, with
+the `minPersistence` option, the finite pairs with `death − birth <=
+minPersistence` (below). `coeff` is the field the diagram was computed over.
 
 Within a dimension, `persistence` and the builders' `…Persistence` functions
 list the finite pairs in the order of their death simplex, then the essential
@@ -315,6 +316,41 @@ complex only; `ripsPersistence` and `cubicalPersistence` list them in their
 engine's order. The functions that read one dimension
 (`persistenceLandscape`, `persistenceImage`, `diagramWasserstein`,
 `diagramBottleneck`) take one array, `D.pairs[k]`.
+
+#### Bars one ulp long (`minPersistence`)
+
+Values are computed in double precision. On symmetric input (a crystal
+lattice, a regular grid, an image with tied values) lengths that are equal in
+exact geometry come out one or two ulps apart after rounding, and the diagram
+holds bars about `1e-16` long: a cycle born at one rounding of a length and
+filled at the next. They are real pairs of the filtration as computed, and
+GUDHI reports them too, but they are rounding artifacts of the data.
+
+Every function that returns a diagram (`persistence`, `ripsPersistence`,
+`cubicalPersistence`, `zigzagPersistence` and each builder's `…Persistence`)
+takes `minPersistence`, GUDHI's `min_persistence`: a finite pair is kept only
+when `death − birth > minPersistence`; essential pairs are always kept. The
+default 0 changes nothing. The representatives of `ripsPersistence` and the
+cycles of `volumeOptimalCycles` (which takes the option too) lose exactly the
+entries of the pairs left out. A threshold far above an ulp of the values and
+far below any bar that matters, such as `minPersistence: 1e-12` for lattice
+data at unit scale, removes the artifacts; scale it with the data.
+`zigzagPersistence` measures the bars on the operations' values when they
+have values (`indexPairs` then keeps every bar), and in operations otherwise.
+
+```js
+import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+
+await load();
+
+// A triangular lattice: every edge between neighbours has length 1 in exact geometry.
+const rows = [];
+for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) rows.push([i + j / 2, (j * Math.sqrt(3)) / 2]);
+const lattice = pointCloud(rows);
+
+console.log(Array.from(ripsPersistence(lattice).pairs[1])); // [0.9999999999999999, 1, 0.9999999999999999, 1, 0.9999999999999999, 1]
+console.log(ripsPersistence(lattice, { minPersistence: 1e-12 }).pairs[1].length); // 0
+```
 
 ### Scales and cutoffs
 
@@ -1103,7 +1139,10 @@ operation indices (a class exists after operation `birth` and no longer after
 operation `death`, `Infinity` when it is alive after the last operation), and,
 when every operation has a value, `pairs[k]`, the same bars on those values.
 The values must be monotone; giving some operations a value and others none is
-a `RangeError`. The JSON ground-truth fixture (`test/ground_truth.json` →
+a `RangeError`. `zigzagPersistence(ops, { minPersistence })` leaves out the
+finite bars no longer than `minPersistence`, measured on the values in
+`pairs` (with values `indexPairs` keeps every bar) and in operations in
+`indexPairs` without values. The JSON ground-truth fixture (`test/ground_truth.json` →
 `zigzag_persistence`) is **insert-only**; insertions and removals are covered
 by GUDHI's C++ documentation examples (`test/zigzag_ground_truth.test.mjs`), 24
 Dionysus 2 sequences (`test/python_zigzag.test.mjs`) and the barcodes the GUDHI
@@ -1505,6 +1544,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ZigzagOp` | type | One operation of a zigzag. |
 | `zigzagPersistence` | function | Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals (docs/ZIGZAG_BACKEND.md). |
 | `ZigzagPersistence` | interface | The diagram of a zigzag. |
+| `ZigzagPersistenceOptions` | interface | Options of `zigzagPersistence`. |
 
 #### Loading (`@topolab/tda-wasm`)
 
@@ -1822,6 +1862,7 @@ The Rust core puts the simplices in the documented order and its reducer (rust/t
 Options (`PersistenceOptions`):
 
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
 
@@ -1840,7 +1881,8 @@ Options (`RipsPersistenceOptions`):
 - `maxDim?: number` — The highest homology dimension, an integer from 0 to 9. Default 1.
 - `maxEdgeLength?: number` — Keep the simplices of diameter `<= maxEdgeLength`, non-negative. Default `Infinity`: the filtration is cut at the enclosing radius, past which every Rips complex is a cone, so no pair is lost.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
-- `representatives?: boolean | RepresentativesOptions` — Also return a representative of every pair (`true` for the default `RepresentativesOptions`). Default `false`.
+- `representatives?: boolean | RepresentativesOptions` — Also return a representative of every pair (`true` for the default `RepresentativesOptions`). Default `false`. The representatives of the pairs `minPersistence` leaves out are left out too.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representatives**, **Rust core**, **Rust core: limits**
 
@@ -1858,6 +1900,7 @@ Options (`CechPersistenceOptions`):
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**, **Čech: filtration monotonicity**
 
@@ -1875,6 +1918,7 @@ Options (`AlphaPersistenceOptions`):
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha persistence**
 
@@ -1893,6 +1937,7 @@ Options (`KFoldCoverPersistenceOptions`):
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3 (the mosaic's own dimension).
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**
 
@@ -1912,6 +1957,7 @@ Options (`EllipsoidRipsPersistenceOptions`):
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**
 
@@ -1931,6 +1977,7 @@ Options (`EllipsoidCechPersistenceOptions`):
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**
 
@@ -1951,6 +1998,7 @@ Options (`WingPersistenceOptions`):
 - `normals: number | Float64Array<ArrayBufferLike> | number[]` — The unit normal at every point, `[x0, y0, x1, y1, …]`, or the number of nearest neighbours (an integer `>= 2`) from which to estimate them by an osculating-circle fit. Required.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
 
@@ -1971,6 +2019,7 @@ Options (`BoxFiltrationPersistenceOptions`):
 - `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**
 
@@ -1986,18 +2035,23 @@ Options (`CubicalPersistenceOptions`):
 
 - `construction?: "T" | "V"` — `'T'` (default): each value sits on a top-dimensional cell (pixel, voxel) and every lower cell enters at the smallest value among the top cells containing it. `'V'` (2-D only): each value sits on a vertex and every cell enters at the largest value among its vertices. The names of Garin et al. 2020 and CubicalRipser.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
+- `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**, **Rust core**, **Rust core: limits**
 
-##### `zigzagPersistence(ops)`
+##### `zigzagPersistence(ops, opts?)`
 
 ```typescript
-zigzagPersistence(ops: ZigzagOp[]): ZigzagPersistence
+zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptions): ZigzagPersistence
 ```
 
 Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals (docs/ZIGZAG_BACKEND.md). Homology up to the highest cell dimension. Z/2 only; no representatives.
 
 The operations must describe a zigzag of cell complexes, or the call is refused with a `RangeError` naming the operation: every face of an inserted cell is in the complex at that moment and has one dimension less; a vertex has no face, an edge two; a cell is not inserted while it is in the complex, nor removed while it is not or while a coface of it is. When the operations have values, the values must be monotone (all non-decreasing or all non-increasing) and not NaN; either every operation has a value or none has.
+
+Options (`ZigzagPersistenceOptions`):
+
+- `minPersistence?: number` — Leave out the finite bars with `death − birth <= minPersistence`, measured in the units the bars are reported in (GUDHI's `min_persistence`); bars alive after the last operation are always kept. When every operation has a value, the bars of `pairs` are measured on those values and `indexPairs` keeps every bar; otherwise the bars of `indexPairs` are measured in operations (a bar is at least one operation long, so `1` leaves out the bars that last one operation). A finite number `>= 0`. Default 0: nothing more is left out.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag engine**, **Zigzag JSON**
 
@@ -2023,12 +2077,13 @@ Remove cell `cell`, at `value` if given.
 volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyclesOptions): VolumeOptimalCycles
 ```
 
-Experimental: volume-optimal cycles of `H_dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5; clean-room, no HomCloud code). Meaningful for triangulations of convex domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of that one finite pair (or the pair echoed with `found[0] === 0`); without, every finite pair's, sorted by birth then death. The engine orders and checks the complex itself (closed, values non-decreasing from face to coface; a simplex's vertices in any order, none listed twice). The general L1 problem and stable volumes are not implemented.
+Experimental: volume-optimal cycles of `H_dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5; clean-room, no HomCloud code). Meaningful for triangulations of convex domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of that one finite pair (or the pair echoed with `found[0] === 0`); without, every finite pair's (longer than `minPersistence`), sorted by birth then death. The engine orders and checks the complex itself (closed, values non-decreasing from face to coface; a simplex's vertices in any order, none listed twice). The general L1 problem and stable volumes are not implemented.
 
 Options (`VolumeOptimalCyclesOptions`):
 
 - `dim: number` — The homology dimension `n − 1` of a triangulation of a convex domain in R^n, a non-negative integer. Required.
 - `pair?: [number, number]` — One finite pair `[birth, death]`: find its cycle only. Default: every finite pair.
+- `minPersistence?: number` — Without `pair`, leave out the pairs with `death − birth <= minPersistence` and their cycles (GUDHI's `min_persistence`); `pair` itself is always answered. A finite number `>= 0`. Default 0.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Volume-optimal cycles**
 

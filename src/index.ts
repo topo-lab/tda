@@ -111,6 +111,7 @@ export type {
   RemoveOp,
   ZigzagOp,
   ZigzagPersistence,
+  ZigzagPersistenceOptions,
   VolumeOptimalCycles,
   VolumeOptimalCyclesOptions
 } from './persistence.js';

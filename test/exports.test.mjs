@@ -45,7 +45,7 @@ const ROOT_TYPES = [
   'RemoveOp', 'RepresentativesOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
   'RipsRepresentative', 'RipsRepresentatives', 'Scale', 'Simplex', 'Vec', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
   'VolumeOptimalCyclesOptions', 'WingComplexOptions', 'WingGeometry', 'WingNormalSource', 'WingOptions',
-  'WingPersistenceOptions', 'WitnessComplexOptions', 'ZigzagOp', 'ZigzagPersistence'
+  'WingPersistenceOptions', 'WitnessComplexOptions', 'ZigzagOp', 'ZigzagPersistence', 'ZigzagPersistenceOptions'
 ];
 const LADDER_VALUES = [
   'cl4Catalogue', 'clnCatalogue', 'connectedPersistenceDiagram', 'courseRank', 'decomposeCL4', 'flattenLadderFiltration',

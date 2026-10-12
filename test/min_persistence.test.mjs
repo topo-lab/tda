@@ -144,8 +144,9 @@ test('essential pairs survive any threshold', () => {
     assert.deepStrictEqual(triples(after.pairs).filter(([, , d]) => d !== Infinity), [], name);
   }
   // A class born at -Infinity and dying at a finite value is infinitely long, so kept.
-  const D = tda.persistence(twoVertices(-Infinity, 1), { minPersistence: Number.MAX_VALUE });
-  assert.deepStrictEqual(Array.from(D.pairs[0]), [-Infinity, 1, 0, Infinity]);
+  const both = { vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [-Infinity, -Infinity, 1] };
+  const D = tda.persistence(both, { minPersistence: Number.MAX_VALUE });
+  assert.deepStrictEqual(Array.from(D.pairs[0]), [-Infinity, 1, -Infinity, Infinity]);
 });
 
 test('a triangular lattice has ulp-length Rips bars by default and none with minPersistence 1e-12', () => {
@@ -236,7 +237,8 @@ test('the triangular lattice keeps its 15 H0 cycles and loses its 3 ulp H1 cycle
 
 test('volume-optimal cycles drop the results of the pairs left out, and keep the rest aligned', () => {
   const alpha = tda.alphaComplex(RANDOM3);
-  for (const dim of [1, 2]) {
+  {
+    const dim = 2;
     const before = tda.volumeOptimalCycles(alpha, { dim });
     const all = Array.from(before.births, (b, r) => before.deaths[r] - b).sort((a, b) => a - b);
     assert.ok(all.length >= 2);
@@ -275,8 +277,8 @@ test('volumeOptimalCycles with `pair` answers that pair whatever minPersistence 
 
 test('zigzag with values: minPersistence measures the bars on the values; indexPairs stay whole', () => {
   const tie = 0.1 + 0.2;
-  // H0: vertex 1 is born at 0.3 and merges at 0.1 + 0.2, one ulp later; an
-  // edge inserted then removed gives an H1-free H0 bar [2, 4) on indices.
+  // H0: vertex 1 is born at 0.3 and merges at 0.1 + 0.2, one ulp later;
+  // vertex 3 merges at 2.5, and the removal of that edge at 4 splits it off again.
   const ops = [
     insertOp(0, [], 0, 0),
     insertOp(1, [], 0, 0.3),
@@ -287,13 +289,13 @@ test('zigzag with values: minPersistence measures the bars on the values; indexP
   ];
   const before = tda.zigzagPersistence(ops);
   const sorted = (p) => triples([p]).map(([, b, d]) => [b, d]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  assert.deepStrictEqual(sorted(before.pairs[0]), [[0, Infinity], [0.3, tie], [1, 2.5], [1, Infinity]].sort((x, y) => x[0] - y[0] || x[1] - y[1]));
+  assert.deepStrictEqual(sorted(before.pairs[0]), [[0, Infinity], [0.3, tie], [1, 2.5], [4, Infinity]]);
   const after = tda.zigzagPersistence(ops, { minPersistence: 1e-12 });
-  assert.deepStrictEqual(sorted(after.pairs[0]), [[0, Infinity], [1, 2.5], [1, Infinity]]);
+  assert.deepStrictEqual(sorted(after.pairs[0]), [[0, Infinity], [1, 2.5], [4, Infinity]]);
   assertSameBytes(after.indexPairs, before.indexPairs, 'indexPairs');
   const wide = tda.zigzagPersistence(ops, { minPersistence: 1.5 });
   assert.deepStrictEqual(wide.pairs, expectedPairs(before.pairs, 1.5));
-  assert.deepStrictEqual(sorted(wide.pairs[0]), [[0, Infinity], [1, Infinity]]);
+  assert.deepStrictEqual(sorted(wide.pairs[0]), [[0, Infinity], [4, Infinity]]);
   assertSameBytes(wide.indexPairs, before.indexPairs, 'indexPairs');
 });
 

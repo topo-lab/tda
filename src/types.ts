@@ -128,7 +128,8 @@ export interface CubicalComplex {
  * `[birth, death, birth, death, …]`, essential classes with
  * `death = Infinity`, one array per homology dimension from 0 to the highest
  * the call computes (empty arrays included). Pairs of length zero are left
- * out.
+ * out, and with the `minPersistence` option every finite pair with
+ * `death − birth <= minPersistence`.
  */
 export interface Diagram {
   /** `pairs[k]`: the pairs of `H_k`, `[birth, death, …]`. */
@@ -151,4 +152,12 @@ export interface BuilderPersistenceOptions {
   coeff?: number;
   /** Also return the complex, as the builder returns it. Default `false`. */
   complex?: boolean;
+  /**
+   * Leave out the finite pairs with `death − birth <= minPersistence`
+   * (GUDHI's `min_persistence`); essential pairs are always kept. A finite
+   * number `>= 0`. Default 0: only the pairs of length zero are left out.
+   * `1e-12` removes the bars one ulp long that rounding leaves on symmetric
+   * input such as a lattice.
+   */
+  minPersistence?: number;
 }
