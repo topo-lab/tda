@@ -18,7 +18,7 @@ Five S/L runs and three size sweeps are recorded:
 | `sweep-a0addb98` | `feat/no-gudhi` at a0addb98, every family at 6 to 9 sizes ([Size sweeps](#size-sweeps)) | `results/sweep-a0addb98.json` (its report is SWEEP.md as of commit 982283a3) |
 | `sweep` | `feat/sweep-and-landscape` (the landscape rewritten; the alpha and Delaunay–Čech builders' small-input costs) | `results/sweep.json`, rendered in SWEEP.md with the ratios of `sweep-a0addb98` beside it |
 | `sweep-and-landscape` | the same build, S and L | `results/sweep-and-landscape.json`, rendered in RESULTS.md with a column comparing every row with `no-gudhi` |
-| `sweep-2026-10-11` | `main` at 333ecb76 (the 0.3 API; persistence by the Rust reducer), every family at 6 to 9 sizes, the same inputs and protocol | `results/sweep-2026-10-11.json`, rendered in SWEEP.md with the ratios of `sweep` beside it (each 0.3 row beside the 0.2 row it continues: `PREVIOUS_02` in `sweep_report.py`) |
+| `sweep-2026-10-11` | `main` at 333ecb76 (the 0.3 API; persistence by the Rust reducer), every family at 6 to 9 sizes, the same inputs and protocol; the zigzag groups re-measured on `main` at 859c62bb (the Rust zigzag engine) as run `sweep-2026-10-11-zigzag` and merged in | `results/sweep-2026-10-11.json`, rendered in SWEEP.md with the ratios of `sweep` beside it (each 0.3 row beside the 0.2 row it continues: `PREVIOUS_02` in `sweep_report.py`) |
 
 ## Files
 

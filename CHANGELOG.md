@@ -41,6 +41,18 @@ texts.
   (`ladder/tda-ladder/src/zigzag.rs`, GF(p), oriented boundaries); its code
   and results are unchanged (`docs/LADDER.md`).
 
+### Benchmarks: the zigzag rows of the 0.3 size sweep on the Rust engine (2026-10-12)
+
+`benchmarks/python_comparison`: the zigzag series (`zigzagPersistence` with
+values and on operation indices, 15 to 400 points) re-measured on `main` at
+859c62bb and merged into `results/sweep-2026-10-11.json`
+(`run_bench.py --merge-into`); SWEEP.md regenerated, naming build 859c62bb
+for the zigzag tables and 333ecb76 for every other. Against Dionysus 2:
+×2.37 to ×435 with values, ×2.76 to ×455 on indices (×2.21 to ×327 and
+×2.88 to ×335 on the C++ engine); ours took 0.65 to 1.03 times as long as
+on the C++ engine. Still faster in all 414 comparisons. Load (1 min) while
+the zigzag groups ran: 4.1 to 5.4.
+
 ### Benchmarks: the size sweep against Python on 0.3 (2026-10-11)
 
 `benchmarks/python_comparison`: the size sweep re-run on `main` at 333ecb76

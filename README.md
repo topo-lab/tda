@@ -2481,8 +2481,14 @@ like-for-like comparisons, none within 10%, median ×6.4. The smallest ratios
 are `bettiNumbers` on the smallest complexes (×1.14 on 219 simplices, ×1.20
 on 1,390; it computes the diagram, then reads it), 3D `cubicalPersistence`
 against tcripser at 4^3 (×1.23) and `persistence(ripsComplex(...))` at 10
-points (×1.39). Against the 0.2 run of 2026-10-05, ours took 1.4 to 1.9 times
-as long for `zigzagPersistence`, 1.3 to 2.0 times for `persistenceLandscape`
+points (×1.39). The `zigzagPersistence` rows were measured again on 2026-10-12
+on `main` at 859c62bb (the Rust zigzag engine) and merged into the same file
+(`run_bench.py --merge-into`; SWEEP.md names each row's build): ×2.37 to ×435
+with values and ×2.76 to ×455 on operation indices against Dionysus 2 (×2.21
+to ×327 and ×2.88 to ×335 on the C++ engine), ours taking 0.65 to 1.03 times
+as long as on the C++ engine. Against the 0.2 run of 2026-10-05, ours took 1.0
+to 1.7 times as long for `zigzagPersistence` (1.4 to 1.9 on the C++ engine of
+0.3), 1.3 to 2.0 times for `persistenceLandscape`
 (it computes every layer up to `layers`, here 2, where 0.2 computed the one
 asked for; GUDHI's counterpart computes both), 1.2 to 1.3 times for
 `bettiNumbers` (0.2 reduced only the subcomplex at the value) and 1.5 to 2.0
