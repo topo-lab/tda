@@ -4,6 +4,21 @@ These contracts describe the current source and built package. Passing a finite
 corpus establishes agreement on those cases; it does not establish correctness
 for every input. Experimental status remains attached to the named APIs.
 
+## Filtration monotonicity
+
+Every builder returns a non-decreasing filtration: no face is valued above a
+coface, so `persistence` (which stays strict, and refuses a non-monotone
+complex supplied by the caller) accepts every builder's output as built. Where
+rounding would put a face above a coface — equal exact values computed from
+different point subsets, on input whose ties double precision cannot represent —
+the builder raises the coface to its faces' values (a face is never lowered).
+A raised value is within a few ulps of the exact smallest-enclosing-ball radius
+(at most 7 ulps measured over the symmetric corpus of
+`test/monotone_filtration.test.mjs`; only the full Čech builder needs the
+raise). A consumer gets exact values whenever the geometry decides them: a
+simplex whose minimal ball is a face's ball takes that face's value bit for
+bit (`src/geom/cech_complex.hpp`, the value rule).
+
 ## Persistence and pair identity
 
 The module's `getPersistentPairs` binding (internal, not part of the public

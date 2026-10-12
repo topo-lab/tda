@@ -55,7 +55,9 @@
  *     the simplices by their position in the list it was given, and that list
  *     (the builder's output) is in the documented order now: the same message
  *     with other positions (normalizeIndices), without the 0.2 wrapper's
- *     "Persistence computation failed: " prefix.
+ *     "Persistence computation failed: " prefix. Since 2026-10-13 no builder
+ *     complex carries such an inversion (B2), so no recording holds this
+ *     refusal any longer; the normalization stays for the refusal checks.
  *   - a birth or death at a zero where the input holds both -0 and +0: the
  *     elder rule takes the older of two equal values by filtration order,
  *     GUDHI's union-find by the edge's endpoint labels, and a cubical cell
@@ -95,10 +97,14 @@
  *      builder's value (largest edge, vertices at 0, a repeated edge at its
  *      smallest value), the explicit path (k-fold, ellipsoidal Čech, full Čech,
  *      witness), the dimension caps 0 and 1 ............ set digests, counts
- *  B2  the full Čech complex's one-ulp facet/coface inversions refused or
- *      lowered in the complex itself (36 to 38 recorded) ... set digest, count
- *  B3  cechPersistence above dimension 3 no longer lowering those
- *      inversions before reducing ................ multisets on the 4D grids
+ *  B2  the full Čech complex's one-ulp facet/coface inversions (36 to 38 on
+ *      the recorded build): since 2026-10-13 the builder raises such a
+ *      coface to its faces' values instead, so none remain and the three
+ *      affected entries are re-recorded ......... set digest, count
+ *  B3  cechPersistence above dimension 3 computed on the raised complex: the
+ *      diagram is the lowered complex's (the classes between a face and its
+ *      coface are shorter than one ulp and drop out), re-recorded ...
+ *      .......................................... multisets on the 4D grids
  *  B4  any builder's xPersistence or persistence(xComplex) diagram moved, in
  *      any field (top-dimension and essential classes, zero-length pairs) ... multisets
  *  B5  the extras (k-fold mosaic and diagnostics, box grid, extents and

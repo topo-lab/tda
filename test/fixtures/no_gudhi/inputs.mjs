@@ -163,9 +163,13 @@ export function builderCases() {
   add('cech_4d_lattice_h01', 'cech', [lattice(3, 4, 0.1), 4, 0.1, 3], { fields: [2, 3] });
   add('cech_5d_cloud', 'cech', [cloud(14, 5, 1405), 5, 0.7, 2], { fields: [2, 3] });
   // A 0.1-spaced grid embedded in R^4: mathematically equal enclosing balls
-  // round apart, so the full Čech complex carries facet/coface inversions
-  // (38 and 14 on the recorded build) that the dimension->=4 Pipeline and
-  // Handle lower before reducing.
+  // round apart, so the full Čech complex carried facet/coface inversions
+  // (38 and 14 on the recorded build). Since 2026-10-13 the builder raises
+  // such a coface to its faces' values (at most a few ulps; a face is never
+  // lowered), so the complex is a filtration; these three entries were
+  // re-recorded on the fixed build (inversions 0, the two-call leg returns
+  // the diagram the refusal hid; the Pipeline diagrams are unchanged, the
+  // affected classes being shorter than one ulp).
   add('cech_4d_grid9_rotated', 'cech', [embeddedGrid(9, 0.1, (x, y) => [0.6 * x, 0.8 * x, 0.8 * y, -0.6 * y]), 4, 0.12, 3], { fields: [2, 3] });
   add('cech_4d_grid7_diagonal', 'cech', [embeddedGrid(7, 0.1, (x, y) => [x, y, x, y]), 4, 0.15, 3], { fields: [2, 3, 5] });
 
