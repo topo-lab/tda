@@ -33,7 +33,7 @@ import type {
   BuilderPersistenceOptions,
   Scale
 } from './types.js';
-import { coeff as checkCoeff } from './check.js';
+import { coeff as checkCoeff, minPersistence as checkMinPersistence } from './check.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
@@ -43,25 +43,35 @@ function complexOf(raw: Raw, scale: Scale): Complex {
   return { vertices: raw.vertices, offsets: raw.offsets, filtrations: raw.filtrations, scale };
 }
 
-/** Options shared by the `…Persistence` functions: `coeff` and `complex`. */
-function fused(o: Partial<BuilderPersistenceOptions>): { coeff: number; complex: boolean } {
-  return { coeff: checkCoeff(o.coeff), complex: boolOption(o.complex, 'complex', false) };
+/** Options shared by the `…Persistence` functions: `coeff`, `complex` and `minPersistence`. */
+interface Fused {
+  coeff: number;
+  complex: boolean;
+  minPersistence: number;
+}
+
+function fused(o: Partial<BuilderPersistenceOptions>): Fused {
+  return {
+    coeff: checkCoeff(o.coeff),
+    complex: boolOption(o.complex, 'complex', false),
+    minPersistence: checkMinPersistence(o.minPersistence)
+  };
 }
 
 /**
  * The result of a pipeline call (`{ pairs, simplices?, empty?, … }`) as a
- * diagram with homology up to `top`, and the complex (built by `shape`) when
- * asked for.
+ * diagram with homology up to `top` (without the pairs `minPersistence`
+ * leaves out), and the complex (built by `shape`) when asked for.
  */
 function persistenceOf<C extends Complex>(
   raw: Raw,
   scale: Scale,
-  coeff: number,
+  f: Fused,
   top: number,
   withComplex: boolean,
   shape: (simplices: Raw) => C
 ): BuilderPersistence<C> {
-  const diagram = diagramOf(raw.empty ? new Float64Array(0) : raw.pairs, top, scale, coeff);
+  const diagram = diagramOf(raw.empty ? new Float64Array(0) : raw.pairs, top, scale, f.coeff, f.minPersistence);
   if (!withComplex) return diagram;
   return { ...diagram, complex: shape(Object.assign({}, raw, raw.simplices ?? emptyComplex())) };
 }
@@ -203,7 +213,7 @@ export function cechPersistence(points_: PointCloud, opts: CechPersistenceOption
   const f = fused(o);
   const { coords, d } = points_;
   return call((m) =>
-    persistenceOf(m.cechPipeline(coords, d, maxRadius, cap, f.coeff, f.complex), 'radius', f.coeff, cap, f.complex,
+    persistenceOf(m.cechPipeline(coords, d, maxRadius, cap, f.coeff, f.complex), 'radius', f, cap, f.complex,
       (raw) => complexOf(raw, 'radius'))
   );
 }
@@ -299,7 +309,7 @@ export function alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOpt
   const { coords, cutoff } = alphaArgs(points_, o);
   const f = fused(o);
   return call((m) =>
-    persistenceOf(m.weightedAlphaPipeline(coords, cutoff, f.coeff, f.complex), 'squaredRadius', f.coeff, 3, f.complex,
+    persistenceOf(m.weightedAlphaPipeline(coords, cutoff, f.coeff, f.complex), 'squaredRadius', f, 3, f.complex,
       (raw) => complexOf(raw, 'squaredRadius'))
   );
 }
@@ -521,7 +531,7 @@ export function kFoldCoverPersistence(points_: PointCloud, opts: KFoldCoverPersi
   const { k, cutoff, cap } = kFoldArgs(points_, o);
   const f = fused(o);
   return call((m) =>
-    persistenceOf(m.kFoldCoverPipeline(points_.coords, k, cutoff, cap, f.coeff, f.complex), 'squaredRadius', f.coeff, cap,
+    persistenceOf(m.kFoldCoverPipeline(points_.coords, k, cutoff, cap, f.coeff, f.complex), 'squaredRadius', f, cap,
       f.complex, kFoldOf)
   );
 }
@@ -650,7 +660,7 @@ export function ellipsoidRipsPersistence(points_: PointCloud, opts: EllipsoidRip
   const { coords, d } = points_;
   return call((m) =>
     persistenceOf(m.ellipsoidRipsPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'edgeLength',
-      f.coeff, cap, f.complex, (raw) => complexOf(raw, 'edgeLength'))
+      f, cap, f.complex, (raw) => complexOf(raw, 'edgeLength'))
   );
 }
 
@@ -696,7 +706,7 @@ export function ellipsoidCechPersistence(points_: PointCloud, opts: EllipsoidCec
   const f = fused(o);
   const { coords, d } = points_;
   return call((m) =>
-    persistenceOf(m.ellipsoidCechPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'radius', f.coeff,
+    persistenceOf(m.ellipsoidCechPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'radius', f,
       cap, f.complex, (raw) => complexOf(raw, 'radius'))
   );
 }
@@ -847,7 +857,7 @@ export function wingPersistence(points_: PointCloud, opts: WingPersistenceOption
   const f = fused(o);
   return call((m) =>
     persistenceOf(m.wingPipeline(points_.coords, q, theta, normals, cap, maxEpsilon, f.coeff, f.complex), 'epsilon',
-      f.coeff, cap, f.complex, (raw) => complexOf(raw, 'epsilon'))
+      f, cap, f.complex, (raw) => complexOf(raw, 'epsilon'))
   );
 }
 
@@ -993,7 +1003,7 @@ export function boxFiltrationPersistence(points_: PointCloud, opts: BoxFiltratio
   const { coords, d } = points_;
   return call((m) =>
     persistenceOf(m.boxFiltrationPipeline(coords, d, a.stepSize, a.growth, a.maxSteps, a.cap, a.boxes, f.coeff, f.complex),
-      'growthRadius', f.coeff, a.cap, f.complex, boxOf(d, a.boxes))
+      'growthRadius', f, a.cap, f.complex, boxOf(d, a.boxes))
   );
 }
 

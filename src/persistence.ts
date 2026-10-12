@@ -9,6 +9,7 @@ import {
   finite,
   int,
   kind,
+  minPersistence as checkMinPersistence,
   nonNegative,
   num,
   oneOf,
@@ -17,7 +18,7 @@ import {
 } from './check.js';
 import type { PointCloud } from './check.js';
 import { distanceMatrix, gridArgs, isMatrix } from './complex.js';
-import { diagramOf } from './diagram_of.js';
+import { diagramOf, isLong, keepEntries, keepRows, longPairs } from './diagram_of.js';
 import type { ComplexLike, Diagram, DistanceMatrix, Grid, Scale } from './types.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -92,6 +93,14 @@ export function complexArgs(
 export interface PersistenceOptions {
   /** The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2. */
   coeff?: number;
+  /**
+   * Leave out the finite pairs with `death − birth <= minPersistence`
+   * (GUDHI's `min_persistence`); essential pairs are always kept. A finite
+   * number `>= 0`. Default 0: only the pairs of length zero are left out.
+   * `1e-12` removes the bars one ulp long that rounding leaves on symmetric
+   * input such as a lattice.
+   */
+  minPersistence?: number;
 }
 
 /**
@@ -118,8 +127,11 @@ export function persistence(complex: ComplexLike, opts?: PersistenceOptions): Di
   const o = options<PersistenceOptions>(opts, 'opts');
   const c = complexArgs(complex, 'complex');
   const coeff = checkCoeff(o.coeff);
+  const minPersistence = checkMinPersistence(o.minPersistence);
   if (c.filtrations.length === 0) return diagramOf(new Float64Array(0), c.top, c.scale, coeff);
-  return call((m) => diagramOf(m.persistenceFlat(c.vertices, c.offsets, c.filtrations, coeff), c.top, c.scale, coeff));
+  return call((m) =>
+    diagramOf(m.persistenceFlat(c.vertices, c.offsets, c.filtrations, coeff), c.top, c.scale, coeff, minPersistence)
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -152,8 +164,20 @@ export interface RipsPersistenceOptions {
   maxEdgeLength?: number;
   /** The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2. */
   coeff?: number;
-  /** Also return a representative of every pair (`true` for the default {@link RepresentativesOptions}). Default `false`. */
+  /**
+   * Also return a representative of every pair (`true` for the default
+   * {@link RepresentativesOptions}). Default `false`. The representatives of
+   * the pairs `minPersistence` leaves out are left out too.
+   */
   representatives?: boolean | RepresentativesOptions;
+  /**
+   * Leave out the finite pairs with `death − birth <= minPersistence`
+   * (GUDHI's `min_persistence`); essential pairs are always kept. A finite
+   * number `>= 0`. Default 0: only the pairs of length zero are left out.
+   * `1e-12` removes the bars one ulp long that rounding leaves on symmetric
+   * input such as a lattice.
+   */
+  minPersistence?: number;
 }
 
 /**
@@ -220,9 +244,17 @@ function representativeRequest(v: unknown, maxDim: number): { kind: 'cycles' | '
   return { kind: k, mask };
 }
 
-/** The engine's representatives as {@link RipsRepresentatives} against the per-dimension diagram. */
-function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: Float64Array; reps: RipsRepresentatives } {
-  const flat: Float64Array = raw.pairs;
+/**
+ * The engine's representatives as {@link RipsRepresentatives} against the
+ * per-dimension diagram, without the pairs `minPersistence` leaves out and
+ * their representatives.
+ */
+function representativesOf(
+  raw: Raw,
+  kindOf: 'cycles' | 'cocycles',
+  minPersistence: number
+): { diagram: Float64Array; reps: RipsRepresentatives } {
+  const { flat, kept } = longPairs(raw.pairs, minPersistence);
   const m = flat.length / 3;
   const within = new Uint32Array(m);
   const seen: number[] = [];
@@ -231,7 +263,17 @@ function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: 
     while (seen.length <= k) seen.push(0);
     within[p] = seen[k]!++;
   }
-  const index: Uint32Array = raw.pairIndex;
+  let index: Uint32Array = raw.pairIndex;
+  let simplexOffsets: Uint32Array = raw.simplexOffsets;
+  let vertexOffsets: Uint32Array = raw.vertexOffsets;
+  let vertices: Int32Array = raw.vertices;
+  let coefficients: Int32Array = raw.coefficients;
+  if (kept !== null) {
+    const keep = Array.from(index, (p) => kept[p]! >= 0);
+    ({ offsets: simplexOffsets, values: coefficients } = keepRows(simplexOffsets, coefficients, keep));
+    ({ offsets: vertexOffsets, values: vertices } = keepRows(vertexOffsets, vertices, keep));
+    index = Uint32Array.from(keepEntries(index, keep), (p) => kept[p]!);
+  }
   const count = index.length;
   const dims = new Uint8Array(count);
   const pairIndex = new Uint32Array(count);
@@ -252,10 +294,10 @@ function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: 
       pairIndex,
       births,
       deaths,
-      simplexOffsets: raw.simplexOffsets,
-      vertexOffsets: raw.vertexOffsets,
-      vertices: raw.vertices,
-      coefficients: raw.coefficients
+      simplexOffsets,
+      vertexOffsets,
+      vertices,
+      coefficients
     }
   };
 }
@@ -289,19 +331,20 @@ export function ripsPersistence(points_: PointCloud | DistanceMatrix, opts?: Rip
   const maxEdgeLength = o.maxEdgeLength === undefined ? Infinity : nonNegative(o.maxEdgeLength, 'maxEdgeLength');
   const coeff = checkCoeff(o.coeff);
   const request = representativeRequest(o.representatives, maxDim);
+  const minPersistence = checkMinPersistence(o.minPersistence);
   return call((m) => {
     const head = matrix ? [(points_ as DistanceMatrix).distances, n] : [(points_ as PointCloud).coords, (points_ as PointCloud).d];
     if (request === null) {
       const flat: Float64Array = matrix
         ? m.ripsPersistenceFromDistanceMatrixFlat(...head, maxDim, maxEdgeLength, coeff)
         : m.ripsPersistenceFlat(...head, maxDim, maxEdgeLength, coeff);
-      return diagramOf(flat, maxDim, 'edgeLength', coeff);
+      return diagramOf(flat, maxDim, 'edgeLength', coeff, minPersistence);
     }
     const kindCode = request.kind === 'cocycles' ? 1 : 0;
     const raw = matrix
       ? m.ripsRepresentativesFromDistanceMatrixFlat(...head, maxDim, maxEdgeLength, coeff, kindCode, request.mask)
       : m.ripsRepresentativesFlat(...head, maxDim, maxEdgeLength, coeff, kindCode, request.mask);
-    const { diagram, reps } = representativesOf(raw, request.kind);
+    const { diagram, reps } = representativesOf(raw, request.kind, minPersistence);
     return { ...diagramOf(diagram, maxDim, 'edgeLength', coeff), representatives: reps };
   });
 }
@@ -322,6 +365,14 @@ export interface CubicalPersistenceOptions {
   construction?: 'T' | 'V';
   /** The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2. */
   coeff?: number;
+  /**
+   * Leave out the finite pairs with `death − birth <= minPersistence`
+   * (GUDHI's `min_persistence`); essential pairs are always kept. A finite
+   * number `>= 0`. Default 0: only the pairs of length zero are left out.
+   * `1e-12` removes the bars one ulp long that rounding leaves on symmetric
+   * input such as a lattice.
+   */
+  minPersistence?: number;
 }
 
 /**
@@ -341,14 +392,17 @@ export function cubicalPersistence(image: Grid, opts?: CubicalPersistenceOptions
   const extents = gridArgs(image, 'image');
   const construction = o.construction === undefined ? 'T' : oneOf(o.construction, 'construction', ['T', 'V'] as const);
   const coeff = checkCoeff(o.coeff);
+  const minPersistence = checkMinPersistence(o.minPersistence);
   const top = image.shape.length;
   if (construction === 'V') {
     if (image.shape.length !== 2) {
       throw new RangeError(`construction 'V' takes a 2-D image (image.shape of length 2), got ${image.shape.length} axes`);
     }
-    return call((m) => diagramOf(m.cubicalVertexPersistenceFlat(image.values, image.shape[1], image.shape[0]), top, 'value', coeff));
+    return call((m) =>
+      diagramOf(m.cubicalVertexPersistenceFlat(image.values, image.shape[1], image.shape[0]), top, 'value', coeff, minPersistence)
+    );
   }
-  return call((m) => diagramOf(m.cubicalPersistenceFlat(extents, image.values, coeff), top, 'value', coeff));
+  return call((m) => diagramOf(m.cubicalPersistenceFlat(extents, image.values, coeff), top, 'value', coeff, minPersistence));
 }
 
 // ---------------------------------------------------------------------------
@@ -390,13 +444,29 @@ export function removeOp(cell: number, value?: number): RemoveOp {
   return value === undefined ? { type: 'remove', cell } : { type: 'remove', cell, value };
 }
 
+/** Options of {@link zigzagPersistence}. */
+export interface ZigzagPersistenceOptions {
+  /**
+   * Leave out the finite bars with `death − birth <= minPersistence`,
+   * measured in the units the bars are reported in (GUDHI's
+   * `min_persistence`); bars alive after the last operation are always
+   * kept. When every operation has a value, the bars of `pairs` are measured
+   * on those values and `indexPairs` keeps every bar; otherwise the bars of
+   * `indexPairs` are measured in operations (a bar is at least one operation
+   * long, so `1` leaves out the bars that last one operation). A finite
+   * number `>= 0`. Default 0: nothing more is left out.
+   */
+  minPersistence?: number;
+}
+
 /** The diagram of a zigzag. */
 export interface ZigzagPersistence {
   /**
    * `indexPairs[k]`: the bars of `H_k` on operation indices,
    * `[birth, death, …]`: the class exists after operation `birth` and no
    * longer after operation `death`, `Infinity` when it is alive after the
-   * last operation. In no particular order.
+   * last operation. In no particular order. Without values, the bars no
+   * longer than `minPersistence` operations are left out.
    */
   indexPairs: Float64Array[];
   /**
@@ -405,7 +475,7 @@ export interface ZigzagPersistence {
    * through), `Infinity` for a class alive after the last operation; on
    * non-increasing values the two endpoints are swapped so that
    * birth <= death, and a bar between two operations of one value (length
-   * zero) is left out.
+   * zero) is left out, as is a bar no longer than `minPersistence`.
    */
   pairs?: Float64Array[];
   /** Always `'value'`. */
@@ -431,8 +501,9 @@ export interface ZigzagPersistence {
  * non-decreasing or all non-increasing) and not NaN; either every operation
  * has a value or none has.
  */
-export function zigzagPersistence(ops: ZigzagOp[]): ZigzagPersistence {
+export function zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptions): ZigzagPersistence {
   module();
+  const o = options<ZigzagPersistenceOptions>(opts, 'opts');
   if (!Array.isArray(ops)) throw new TypeError(`ops must be an array of operations, got ${kind(ops)}`);
   if (ops.length === 0) throw new RangeError('ops must hold at least one operation');
   let length = 0;
@@ -471,12 +542,14 @@ export function zigzagPersistence(ops: ZigzagOp[]): ZigzagPersistence {
     for (const id of boundary) records[at++] = id;
   }
   const withValues = valued === ops.length;
+  const minPersistence = checkMinPersistence(o.minPersistence);
   return call((m) => {
     const raw = m.zigzagPersistenceFlat(records, withValues);
     const indices: Float64Array = raw.indices;
     for (let i = 2; i < indices.length; i += 3) if (indices[i] === -1) indices[i] = Infinity;
-    const result: ZigzagPersistence = { indexPairs: diagramOf(indices, top, 'value', 2).pairs, scale: 'value', coeff: 2 };
-    if (withValues) result.pairs = diagramOf(raw.values, top, 'value', 2).pairs;
+    const indexPairs = diagramOf(indices, top, 'value', 2, withValues ? 0 : minPersistence).pairs;
+    const result: ZigzagPersistence = { indexPairs, scale: 'value', coeff: 2 };
+    if (withValues) result.pairs = diagramOf(raw.values, top, 'value', 2, minPersistence).pairs;
     return result;
   });
 }
@@ -520,9 +593,38 @@ export interface VolumeOptimalCyclesOptions {
   dim: number;
   /** One finite pair `[birth, death]`: find its cycle only. Default: every finite pair. */
   pair?: [number, number];
+  /**
+   * Without `pair`, leave out the pairs with `death − birth <=
+   * minPersistence` and their cycles (GUDHI's `min_persistence`); `pair`
+   * itself is always answered. A finite number `>= 0`. Default 0.
+   */
+  minPersistence?: number;
 }
 
-function cyclesOf(raw: Raw): VolumeOptimalCycles {
+/** The engine's cycles, without those of the pairs `minPersistence` leaves out. */
+function cyclesOf(raw: Raw, minPersistence = 0): VolumeOptimalCycles {
+  if (minPersistence > 0) {
+    const births: Float64Array = raw.births;
+    const keep = Array.from(births, (b, r) => isLong(b, raw.deaths[r], minPersistence));
+    if (keep.includes(false)) {
+      const dim: number = raw.dimension;
+      const volume = keepRows(raw.volumeOffsets, raw.volumeVertices, keep, dim + 2);
+      const boundary = keepRows(raw.boundaryOffsets, raw.boundaryVertices, keep, dim + 1);
+      const cycle = keepRows(raw.cycleVertexOffsets, raw.cycleVertices, keep);
+      raw = {
+        dimension: dim,
+        births: keepEntries(births, keep),
+        deaths: keepEntries(raw.deaths, keep),
+        found: keepEntries(raw.found, keep),
+        volumeOffsets: volume.offsets,
+        volumeVertices: volume.values,
+        boundaryOffsets: boundary.offsets,
+        boundaryVertices: boundary.values,
+        cycleVertexOffsets: cycle.offsets,
+        cycleVertices: cycle.values
+      };
+    }
+  }
   return {
     dim: raw.dimension,
     births: raw.births,
@@ -543,10 +645,11 @@ function cyclesOf(raw: Raw): VolumeOptimalCycles {
  * clean-room, no HomCloud code). Meaningful for triangulations of convex
  * domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of
  * that one finite pair (or the pair echoed with `found[0] === 0`); without,
- * every finite pair's, sorted by birth then death. The engine orders and
- * checks the complex itself (closed, values non-decreasing from face to
- * coface; a simplex's vertices in any order, none listed twice). The
- * general L1 problem and stable volumes are not implemented.
+ * every finite pair's (longer than `minPersistence`), sorted by birth then
+ * death. The engine orders and checks the complex itself (closed, values
+ * non-decreasing from face to coface; a simplex's vertices in any order,
+ * none listed twice). The general L1 problem and stable volumes are not
+ * implemented.
  */
 export function volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyclesOptions): VolumeOptimalCycles {
   module();
@@ -558,6 +661,7 @@ export function volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyc
     if (!Array.isArray(o.pair) || o.pair.length !== 2) throw new TypeError(`pair must be [birth, death], got ${kind(o.pair)}`);
     pair = [finite(o.pair[0], 'pair[0]'), finite(o.pair[1], 'pair[1]')];
   }
+  const minPersistence = checkMinPersistence(o.minPersistence);
   if (c.filtrations.length === 0 && pair === null) {
     return cyclesOf({
       dimension: dim,
@@ -577,7 +681,8 @@ export function volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyc
     cyclesOf(
       pair === null
         ? m.volumeOptimalCyclesFlat(c.vertices, c.offsets, c.filtrations, dim + 1)
-        : m.volumeOptimalCycleFlat(c.vertices, c.offsets, c.filtrations, dim + 1, pair[0], pair[1])
+        : m.volumeOptimalCycleFlat(c.vertices, c.offsets, c.filtrations, dim + 1, pair[0], pair[1]),
+      pair === null ? minPersistence : 0
     )
   );
 }

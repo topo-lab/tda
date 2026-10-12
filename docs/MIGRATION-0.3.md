@@ -15,6 +15,7 @@ call, type and option to its replacement.
 | pairs `Float64Array [dimension, birth, death] * m` | a diagram `{ pairs, scale, coeff }`, `pairs[k] = [birth, death, …]` for `H_k`, one array per dimension (empty ones included) |
 | `{ vertices, offsets, filtrations }` | the same arrays plus `scale`, the quantity the values measure |
 | `coeffField`, `modulus`, `prime`, `p` | `coeff`, any prime up to `2^31 − 1` (was 46337) |
+| no option to drop short pairs (pairs of length zero left out) | the same by default; `minPersistence` (GUDHI's `min_persistence`, added after 0.3.0) on every function that returns a diagram, and on `volumeOptimalCycles`, also leaves out the finite pairs with `death − birth <= minPersistence`, with their representatives and cycles; `zigzagPersistence(ops, { minPersistence })` |
 | `dimension` (coordinates per point) | `points.d` |
 | `maxSimplexDimension` | `maxSimplexDim` |
 | `threshold` (Rips), `maxFiltration` (ellipsoid), `maxEps` (wing), `maxAlphaSquare` (witness) | `maxEdgeLength`, `maxEdgeLength` / `maxRadius`, `maxEpsilon`, `maxSquaredRelaxation` |

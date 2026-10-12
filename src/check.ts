@@ -178,6 +178,16 @@ export function coeff(v: unknown): number {
   return v as number;
 }
 
+/** The `minPersistence` option: a finite non-negative number, default 0. */
+export function minPersistence(v: unknown): number {
+  if (v === undefined) return 0;
+  num(v, 'minPersistence');
+  if (!Number.isFinite(v) || !((v as number) >= 0)) {
+    throw new RangeError(`minPersistence must be a finite non-negative number, got ${v}`);
+  }
+  return v as number;
+}
+
 /** An integer in `[min, max]` (a count or a dimension; `max` at most `2^31 - 1`, an embind `int`). */
 export function int(v: unknown, name: string, min: number, max = 0x7fffffff): number {
   return u32(v, name, min, max);

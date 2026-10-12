@@ -106,6 +106,7 @@ test('the README examples are where they were (one js block per entry)', () => {
       'Quick start',
       'Point clouds and distance matrices',
       'Images and volumes',
+      'Bars one ulp long (`minPersistence`)',
       'Errors',
       'Coefficient fields',
       'Rips complex and persistence',
