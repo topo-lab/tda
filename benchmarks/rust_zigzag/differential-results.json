@@ -1,0 +1,27 @@
+{
+  "seed": "0x5a17a6",
+  "frames": 82000,
+  "categories": {
+    "generated": 24000,
+    "mutations": 24000,
+    "arbitrary": 10000,
+    "compact": 12000,
+    "compact_mutations": 12000
+  },
+  "diagrams": 41755,
+  "errors": 40245,
+  "wasm_mismatches": 0,
+  "after_wasm_mismatches": 0,
+  "native_mismatches": 474,
+  "native_host_formatting": "Darwin libc drops the sign of negative NaN in std::to_string; Emscripten musl and Rust preserve it",
+  "native_host_formatting_nan_bits": [
+    "fff8000000000000"
+  ],
+  "native_host_formatting_example": {
+    "frame": 170,
+    "cpp": "zigzag: record 60: cell_id must be a 32-bit integer, got nan",
+    "rust": "zigzag: record 60: cell_id must be a 32-bit integer, got -nan"
+  },
+  "native_other_mismatches": 0,
+  "comparison": "ordered index/value IEEE-754 bits and UTF-8 error payloads"
+}

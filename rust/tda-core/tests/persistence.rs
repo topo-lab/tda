@@ -1,5 +1,6 @@
 //! The generic persistence reducer `tda_core::persistence`, the Rust port of
-//! src/geom/twist_persistence.hpp: `persistence_diagram` (homology with the
+//! the C++ reducer (src/geom/twist_persistence.hpp, since 2026-10-11
+//! test/native/twist_persistence.hpp): `persistence_diagram` (homology with the
 //! twist), `persistence_diagram_cohomology` (coboundary columns with
 //! clearing) and `persistence_diagram_auto`, over simplicial complexes and
 //! general cell complexes, Z/p for every prime p <= 2^31 - 1, the diagram
@@ -116,6 +117,8 @@
 //!      every C++ check is still made; every other view keeps both checks;
 //!      trusted and checked views of the same arrays give the same
 //!      diagrams ............................................... trusted_views
+//!  P24 a dimension past what a u8 holds (cells read with u32 dimensions: a
+//!      zigzag's cone over a cell of dimension 255 or more goes past 255) .. tall_cells
 //!
 //! The C++ texts are compared as the payload of `Error::InvalidInput` (its
 //! `Display` adds "invalid input: "); each expected text of P8 to P12 was
@@ -222,7 +225,7 @@ fn same_diagram(a: &Diagram, b: &Diagram) -> Result<(), String> {
 fn check_structure(cx: &dyn FilteredCells, dg: &Diagram) -> Result<(), String> {
     let n = cx.num_cells();
     let dims = (0..n)
-        .map(|k| usize::from(cx.dimension(k)) + 1)
+        .map(|k| cx.dimension(k) as usize + 1)
         .max()
         .unwrap_or(0);
     if dg.num_dimensions() != dims {
@@ -260,7 +263,7 @@ fn check_structure(cx: &dyn FilteredCells, dg: &Diagram) -> Result<(), String> {
         let mut last_essential: Option<u32> = None;
         for p in list.iter() {
             let b = p.birth_cell;
-            if p.dimension as usize != d || b >= n || usize::from(cx.dimension(b)) != d {
+            if p.dimension as usize != d || b >= n || cx.dimension(b) as usize != d {
                 return Err(format!(
                     "dimension {d}: {p:?} has the wrong dimension or birth cell"
                 ));
@@ -273,7 +276,7 @@ fn check_structure(cx: &dyn FilteredCells, dg: &Diagram) -> Result<(), String> {
                     if last_essential.is_some() {
                         return Err(format!("{p:?}: a finite pair after an essential class"));
                     }
-                    if k >= n || k <= b || usize::from(cx.dimension(k)) != d + 1 {
+                    if k >= n || k <= b || cx.dimension(k) as usize != d + 1 {
                         return Err(format!("{p:?}: bad death cell"));
                     }
                     if p.death.to_bits() != cx.value(k).to_bits() {
@@ -765,7 +768,8 @@ fn field_validation() {
         Err(e) => panic!("{e:?}"),
     };
     assert_eq!(MAX_FIELD as u32, MAX_MODULUS);
-    // main's C++ (validate_coefficient_field of src/geom/twist_persistence.hpp).
+    // main's C++ (validate_coefficient_field of the C++ reducer,
+    // test/native/twist_persistence.hpp since 2026-10-11).
     for p in [
         i32::MIN,
         -3,
@@ -1171,7 +1175,7 @@ impl FilteredCells for Trusting<'_> {
     fn num_cells(&self) -> u32 {
         self.0.num_cells()
     }
-    fn dimension(&self, k: u32) -> u8 {
+    fn dimension(&self, k: u32) -> u32 {
         self.0.dimension(k)
     }
     fn value(&self, k: u32) -> f64 {
@@ -1331,6 +1335,60 @@ fn trusted_views() {
                 }
             }
         }
+    }
+}
+
+// ---- P24: dimensions past 255 ----------------------------------------------------------
+
+/// The `top`-sphere with two cells in each dimension, cell `2k + side` of
+/// dimension `k` on the two cells of dimension `k - 1` (boundary `e0 - e1`,
+/// so a boundary of boundary is zero over every field), valued `k`.
+struct TallSphere {
+    top: u32,
+}
+
+impl FilteredCells for TallSphere {
+    fn num_cells(&self) -> u32 {
+        2 * (self.top + 1)
+    }
+    fn dimension(&self, k: u32) -> u32 {
+        k / 2
+    }
+    fn value(&self, k: u32) -> f64 {
+        f64::from(k / 2)
+    }
+    fn facets<'a>(&'a self, k: u32, buf: &'a mut Vec<u32>) -> &'a [u32] {
+        buf.clear();
+        let d = k / 2;
+        if d > 0 {
+            buf.extend_from_slice(&[2 * (d - 1), 2 * (d - 1) + 1]);
+        }
+        buf
+    }
+    fn is_cell_complex(&self) -> bool {
+        true
+    }
+}
+
+#[test]
+fn tall_cells() {
+    for top in [254u32, 255, 256, 300] {
+        let cx = TallSphere { top };
+        let cells = brute_cells(&cx);
+        for p in [2, 3] {
+            let want = reduce_cells(&cells, p, top);
+            for path in PATHS {
+                let dg = run(&cx, p as i32, path).unwrap();
+                assert_eq!(dg.num_dimensions(), top as usize + 1, "top {top}");
+                assert_same(
+                    to_pairs(&dg),
+                    want.clone(),
+                    &format!("top {top} Z/{p} {path:?}"),
+                );
+            }
+        }
+        // The pick counts the top two dimensions past 255 as below.
+        assert!(!top_outnumbers_below(&cx));
     }
 }
 
@@ -1892,7 +1950,7 @@ fn brute_cells(cx: &dyn FilteredCells) -> Vec<Cell> {
                     .collect()
             };
             Cell {
-                dim: u32::from(d),
+                dim: d,
                 value: cx.value(k),
                 boundary,
             }
@@ -1926,7 +1984,7 @@ fn random_simplicial() {
                     .unwrap_or_else(|e| panic!("case {case} Z/{p} {path:?}: {e}"));
             }
             if p <= 7 || p == MAX_FIELD {
-                let want = reduce_cells(&cells, i64::from(p), u32::from(top));
+                let want = reduce_cells(&cells, i64::from(p), top);
                 assert_same(
                     to_pairs(&h),
                     want,

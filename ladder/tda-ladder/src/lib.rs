@@ -23,7 +23,9 @@
 //! generalized rank invariants for 2-parameter persistence modules via zigzag
 //! persistence and its applications", arXiv:2111.15058; and Dey and Hou,
 //! "Fast computation of zigzag persistence", arXiv:2204.11080. The zigzag
-//! conversion is ported from this package's C++ (`src/geom/zigzag_fast.hpp`),
+//! conversion is ported from this package's C++ (`src/geom/zigzag_fast.hpp`,
+//! since 2026-10-11 `test/native/zigzag_fast.hpp`, the oracle of the main
+//! module's own Rust port, `rust/tda-core/src/zigzag.rs`),
 //! which was written from the Dey–Hou paper after reading Dionysus 2's
 //! `zigzag-cone.h` (BSD-3) as prior art; its read-back follows that header's
 //! value convention. No code from any implementation of those papers is

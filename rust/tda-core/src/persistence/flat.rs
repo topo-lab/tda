@@ -140,8 +140,8 @@ impl FilteredCells for FlatComplex<'_> {
     }
 
     #[inline]
-    fn dimension(&self, k: u32) -> u8 {
-        self.dims[k as usize]
+    fn dimension(&self, k: u32) -> u32 {
+        u32::from(self.dims[k as usize])
     }
 
     #[inline]

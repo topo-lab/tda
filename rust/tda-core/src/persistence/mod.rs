@@ -1,6 +1,7 @@
 //! Persistence of an explicit filtered cell complex by boundary-matrix
-//! reduction over Z/p: the Rust port of src/geom/twist_persistence.hpp,
-//! same pairs, same order, same error texts.
+//! reduction over Z/p: the Rust port of the C++ reducer that was the
+//! module's (src/geom/twist_persistence.hpp, since 2026-10-11 in test/native
+//! as the native tests' oracle), same pairs, same order, same error texts.
 //!
 //! # Input
 //!
@@ -157,8 +158,9 @@ pub trait FilteredCells {
     /// Number of cells.
     fn num_cells(&self) -> u32;
 
-    /// Dimension of cell `k`.
-    fn dimension(&self, k: u32) -> u8;
+    /// Dimension of cell `k` (any a `u32` holds: a zigzag's cone can go past
+    /// 255).
+    fn dimension(&self, k: u32) -> u32;
 
     /// Filtration value of cell `k`.
     fn value(&self, k: u32) -> f64;

@@ -1,5 +1,11 @@
 // Fast zigzag persistence by conversion to a standard (non-zigzag) filtration.
 //
+// A NATIVE-TEST ORACLE, NOT PART OF THE MODULE (since 2026-10-11): the module's
+// zigzag engine is this file's Rust port, rust/tda-core/src/zigzag.rs (the
+// same bars, in the same order, with the same error texts). This file (until
+// then src/geom/zigzag_fast.hpp) stays here for one release as the oracle of
+// test_zigzag_fast.cpp; nothing in src/ includes it.
+//
 // The FastZigzag conversion of
 //
 //   Tamal K. Dey and Tao Hou, "Fast Computation of Zigzag Persistence",
@@ -68,7 +74,7 @@
 //     possibly {w} at position 0.
 //
 // Step 3 -- Z/2 PERSISTENCE of that filtration, by the cohomology reduction
-// of src/geom/twist_persistence.hpp (coboundary columns youngest first, with
+// of twist_persistence.hpp (coboundary columns youngest first, with
 // clearing; dimension 0 by the elder rule), which gives the pairs of the index
 // filtration and the cells of each pair. Measured natively on the sliding-
 // window zigzags of benchmarks/python_comparison (16,616 and 212,698
@@ -409,7 +415,7 @@ class Cone {
   int max_dim_ = 0;
 };
 
-/// The cone filtration as src/geom/twist_persistence.hpp reads a filtered
+/// The cone filtration as twist_persistence.hpp reads a filtered
 /// cell complex: a cell's value is its position, so the reduction pairs the
 /// index filtration (the read-back below works on the cells of each pair).
 class ConeView {

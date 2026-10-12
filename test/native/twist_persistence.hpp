@@ -1,6 +1,14 @@
 // Persistence of an explicit filtered cell complex by boundary-matrix
 // reduction, over the prime field Z/p.
 //
+// A NATIVE-TEST ORACLE, NOT PART OF THE MODULE (since 2026-10-11): the module
+// reduces every complex with this reducer's Rust port,
+// rust/tda-core/src/persistence (the same pairs, in the same order, with the
+// same error texts), and its zigzag engine is rust/tda-core/src/zigzag.rs.
+// This file (until then src/geom/twist_persistence.hpp) stays here for one
+// release as the oracle of test_tree_persistence.cpp,
+// test_alpha_persistence.cpp and zigzag_fast.hpp; nothing in src/ includes it.
+//
 // Input: any type that lists cells in filtration order 0..size()-1 and gives,
 // per cell k, dimension(k), value(k) and boundary(k, out): the indices of its
 // facets. Every facet must come before its coface; anything else is refused.
@@ -12,9 +20,9 @@
 // two vertices per edge, and its facets listed so that the same alternating
 // signs give a boundary operator (boundary of boundary zero). `FilteredComplex`
 // below is the plain explicit form; src/geom/alpha_complex.hpp has a view
-// over the alpha builder's own arrays, src/persistent_cohomology.cpp views of
-// the Rust core's complexes and cubical cells. Nothing here is specific to
-// one builder.
+// over the alpha builder's own arrays (src/persistent_cohomology.cpp had views
+// of the Rust core's complexes and cubical cells until the Rust port replaced
+// this reducer in the module). Nothing here is specific to one builder.
 //
 // Output: the persistence diagram as pairs (dimension, birth, death) with the
 // cells that create and destroy each class (indices into the input order;

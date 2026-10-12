@@ -4,6 +4,43 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: zigzag persistence by the Rust zigzag engine (2026-10-12)
+
+`zigzagPersistence` runs `tda_core::zigzag` (`rust/tda-core/src/zigzag.rs`),
+a port of the C++ engine (the FastZigzag conversion of
+`src/geom/zigzag_fast.hpp` and the record reading and value checks of
+`zigzagPersistenceFlat`), whose cone filtration `tda_core::persistence`
+reduces: the same bars, in the same order, with the same values and error
+texts.
+
+- **Left the module.** The C++ zigzag engine and the C++ reducer
+  (`src/geom/twist_persistence.hpp`) are no longer compiled into
+  `dist/tda.wasm`. Both stay in `test/native` (`zigzag_fast.hpp`,
+  `twist_persistence.hpp`) for one release as the native tests' oracles.
+- **Pinned.** Fixtures recorded from the C++ engine through the 0.3 API
+  (`rust/tda-core/tests/fixtures/zigzag`), every `npm test` oracle
+  unchanged, and a differential run of 82,000 calls (valid zigzags with
+  random and with consecutive cell ids, their mutations and arbitrary
+  records, with and without values) against the baseline module of main
+  `333ecb76`: identical pairs, order, value bits and error texts
+  (`benchmarks/rust_zigzag/`). Natively the C++ prints a negative NaN in an
+  error text as `nan` (Darwin's libc), where the module always printed
+  `-nan`; the Rust prints `-nan`.
+- **Cell ids.** The engine looks up the cells in the complex in a table
+  indexed by the id when the ids span at most about four times as many
+  values as there are operations, and in a hash map otherwise.
+- **Faster.** On the 19 filtrations of `benchmarks/benchmark_zigzag.mjs`
+  (1,759 to 589,528 operations), with and without values, medians of 9
+  interleaved runs on an Apple M2 Ultra shared with other work (load
+  average 23 to 16): natively 0.53 to 0.91 of the C++'s time, 0.46 to 0.80
+  for the module's export and 0.55 to 0.85 through `zigzagPersistence`.
+- **Size.** `dist/tda.wasm` is 1,591,627 bytes (gzip -9: 584,408; brotli
+  -q 11: 439,223), 25,159 fewer than the build with the Rust reducer below
+  (gzip -9: −5,003; brotli -q 11: −2,220).
+- The commutative-ladder module keeps its own zigzag port
+  (`ladder/tda-ladder/src/zigzag.rs`, GF(p), oriented boundaries); its code
+  and results are unchanged (`docs/LADDER.md`).
+
 ### Benchmarks: the size sweep against Python on 0.3 (2026-10-11)
 
 `benchmarks/python_comparison`: the size sweep re-run on `main` at 333ecb76

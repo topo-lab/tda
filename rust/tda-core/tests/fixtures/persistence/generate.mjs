@@ -1,6 +1,7 @@
 // Records cases.txt for rust/tda-core/tests/persistence.rs: complexes built
 // through the public API of @topolab/tda-wasm 0.3 and the diagrams the C++
-// reducer (src/geom/twist_persistence.hpp) gives them.
+// reducer (src/geom/twist_persistence.hpp at 2bfbddcb; test/native since
+// 2026-10-11) gives them.
 //
 //   node rust/tda-core/tests/fixtures/persistence/generate.mjs [path/to/dist] ["<what was built>"]
 //

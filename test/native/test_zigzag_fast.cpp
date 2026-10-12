@@ -1,4 +1,5 @@
-// Native TDD for src/geom/zigzag_fast.hpp — the FastZigzag conversion path.
+// Native TDD for zigzag_fast.hpp — the C++ FastZigzag conversion, here as the
+// oracle of its Rust port (rust/tda-core/src/zigzag.rs), which the module runs.
 //
 // The oracles here are deliberately independent of any persistence code:
 //
@@ -40,7 +41,7 @@
 #include <string>
 #include <vector>
 
-#include "../../src/geom/zigzag_fast.hpp"
+#include "zigzag_fast.hpp"
 #include "tdd.hpp"
 
 namespace {

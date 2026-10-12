@@ -4,7 +4,8 @@
  * (src/geom/alpha_complex.hpp) and the direct reducer
  * (src/geom/twist_persistence.hpp) replaced the per-simplex builder, the
  * GUDHI simplex tree and GUDHI's annotation-matrix cohomology on the alpha
- * paths.
+ * paths. Since 2026-10-11 the reducer is its Rust port,
+ * rust/tda-core/src/persistence, reading the builder's arrays in place.
  *
  * Oracle: test/fixtures/alpha_oracle/oracle.json, written by record.mjs from
  * a build of feat/flat-abi at 6d655514; inputs from inputs.mjs (seeded,
@@ -69,7 +70,8 @@
  *  F20 alphaPersistence with and without `complex: true`; the complex it
  *      returns is alphaComplex's ...................................... oracle
  *  F21 (the complex handles: removed with the 0.3 API, nothing to check)
- * Reducer (src/geom/twist_persistence.hpp)
+ * Reducer (src/geom/twist_persistence.hpp; since 2026-10-11 its Rust port,
+ * rust/tda-core/src/persistence)
  *  F22 Z/2 pairs: same values, same order as GUDHI's cohomology, zero-
  *      length pairs dropped by GUDHI's rule (death - birth > 0) ...... oracle, native, live
  *  F23 Z/3, Z/5, Z/11 and Z/46337 the same; torsion (RP^2) ........... oracle, native, live

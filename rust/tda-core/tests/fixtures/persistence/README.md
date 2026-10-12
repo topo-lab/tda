@@ -56,7 +56,9 @@ from a build of tda-wasm at commit `2bfbddcb0cd15a5e9e95101d84a02e4a91f5019d`
 there) with Emscripten 4.0.15, rustc 1.98.1 and Node v24.4.0. The same lines
 head `cases.txt`. Every input comes from a seeded generator: a second run on
 the same build wrote the same bytes. Regenerate only from the generator, and
-only against a build of the C++ reducer.
+only against a build of the C++ reducer (main at `2bfbddcb`: since PR #25
+the module reduces with the Rust port, and since 2026-10-11 the C++ reducer
+is `test/native/twist_persistence.hpp`, outside the module).
 
 ## Independent check
 

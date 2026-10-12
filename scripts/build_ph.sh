@@ -6,12 +6,11 @@ set -euo pipefail
 # from three sources, and nothing else:
 # - src/persistent_cohomology.cpp and the headers of src/geom (this package:
 #   alpha, Čech, Delaunay–Čech, witness, ellipsoid, wing, box, k-fold,
-#   zigzag and the persistence reducer it reduces with, volume-optimal
-#   cycles);
+#   volume-optimal cycles);
 # - third_party/geogram_delaunay (BSD-3, the Delaunay triangulations);
-# - rust/ (this package: complexes and their persistence, Rips and cubical
-#   persistence, representatives, diagram distances), linked as a static
-#   library.
+# - rust/ (this package: complexes and their persistence, zigzag, Rips and
+#   cubical persistence, representatives, diagram distances), linked as a
+#   static library.
 # No GUDHI, Boost, Eigen or CGAL header is on the include path, and the build
 # stops if the preprocessor reaches any gudhi/ or boost/ header.
 

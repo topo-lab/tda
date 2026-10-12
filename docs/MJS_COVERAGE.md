@@ -18,6 +18,22 @@ into `rust/ot-diagram` (its oracle tests in `rust/ot-diagram/tests`).
 `simplex_tree_view.hpp` (the adapter that fed GUDHI's simplex tree to the
 reducer) was removed with GUDHI on 2026-10-05; its adapter now lives in
 `test/native/test_tree_persistence.cpp`, the one place a tree is still read.
+The persistence reducer `twist_persistence.hpp` and the zigzag engine
+`zigzag_fast.hpp` left `src/geom/` and the module on 2026-10-11 for their
+Rust ports, `rust/tda-core/src/persistence` and `rust/tda-core/src/zigzag.rs`
+(tested by `cargo test`, which reproduces the diagrams and refusals recorded
+from the C++ in `rust/tda-core/tests/fixtures`). Every suite that calls
+`persistence`, a builder's `…Persistence` function, `cubicalPersistence` of
+grids of 1 or 4 to 16 axes or `zigzagPersistence` exercises the ports
+(`alpha_oracle.test.mjs`, `engine_routing.test.mjs`, `no_gudhi.test.mjs`,
+`exact_simplex_pairs.test.mjs`, `zigzag.test.mjs`,
+`zigzag_differential.test.mjs`, `zigzag_ground_truth.test.mjs`,
+`zigzag_validation.test.mjs`, `python_zigzag.test.mjs` among them). The two
+C++ files stay in `test/native/` for one release as oracles:
+`test_alpha_persistence.cpp` and `test_tree_persistence.cpp` test the
+reducer (against GUDHI's own cohomology, a development-time oracle, and a
+plain column reduction), `test_zigzag_fast.cpp` the zigzag engine (the input
+contract's refusals too).
 
 | C++ file (`src/geom/`) | WASM `.mjs` | Native / notes |
 |---|---|---|
@@ -30,7 +46,6 @@ reducer) was removed with GUDHI on 2026-10-05; its adapter now lives in
 | `ellipsoid_complex.hpp` | `ellipsoid.test.mjs` | `test_ellipsoid.cpp`; same fixture generator |
 | `kdtree.hpp` | `witness.test.mjs`, `witness_voc.test.mjs` (through the witness builder's nearest landmarks, dims 2-3, more than 64 landmarks) | `test_kdtree.cpp`; `test_witness_fast.cpp` checks the witness rows it serves against the full sorted table. Written for ellipsoid kNN / pair search, not wired into the ellipsoid builders yet (TODO in `ellipsoid_complex.hpp`). No WASM export of its own. |
 | `kfold_cover.hpp` | `kfold.test.mjs` | `test_kfold.cpp` |
-| `twist_persistence.hpp` | Since 2026-10-11 the module reaches it through zigzag only (`zigzag.test.mjs`, `zigzag_differential.test.mjs`, `zigzag_ground_truth.test.mjs`, `zigzag_validation.test.mjs`, `python_zigzag.test.mjs`); `alpha_oracle.test.mjs`, `engine_routing.test.mjs`, `no_gudhi.test.mjs` (every builder, the raw pair exports, cubical grids of any dimension), `exact_simplex_pairs.test.mjs` and every suite that calls `persistence` or a builder's `…Persistence` function now exercise its Rust port (`rust/tda-core/src/persistence`, with its own `cargo test` suite) | `test_alpha_persistence.cpp`, `test_tree_persistence.cpp` (against GUDHI's own cohomology, a development-time oracle, and a plain column reduction) |
 | `regular_triangulation.hpp` | `global_module.test.mjs` (Geogram's initialization: each alpha / k-fold / Delaunay–Čech / Čech entry point as an engine's first call, with a global `module`, issue #21) | Used by the alpha / k-fold / Delaunay–Čech WASM paths. Direct tests: `test_delaunay.cpp`, plus cases in `test_kfold.cpp`, `test_edge_cases.cpp` and `test_delaunay_cech.cpp` (merged repeated sites, the 2D Morton order). |
 | `sampling.hpp` | none dedicated | No WASM export. Native: `test_sampling.cpp` (the greedy permutation checked against its definition, ties included), `test_witness_fast.cpp` (landmark for landmark against the frozen copy in `witness_reference.hpp` on clouds without exact ties). WASM-visible only as farthest-point landmark selection inside `witness.test.mjs`, `witness_voc.test.mjs` and `sampling_regression.test.mjs` (all through `witnessComplex`). |
 | `spheres.hpp` | none dedicated | Welzl ball used by alpha / k-fold. Native: `test_spheres.cpp`. |
@@ -38,7 +53,6 @@ reducer) was removed with GUDHI on 2026-10-05; its adapter now lives in
 | `volume_optimal_cycle.hpp` | `volume_optimal.test.mjs`, `volume_optimal_regression.test.mjs`, `volume_optimal_exhaustive.test.mjs`, `witness_voc.test.mjs` (oracle recorded from the build before the 2026-10-05 rewrite) | `test_volume_optimal.cpp`; `test_volume_optimal_fast.cpp` against the frozen pre-rewrite copy in `volume_optimal_reference.hpp`. Experimental; scope in `VOLUME_OPTIMAL_CYCLE.md`. |
 | `wing_complex.hpp` | `wing.test.mjs`, `wing_geometric_regression.test.mjs` | `test_wing.cpp`. Written from the paper; no external reference code. |
 | `witness_complex.hpp` | `witness.test.mjs`, `witness_voc.test.mjs` (oracle recorded from the build before the 2026-10-05 rewrite, and a brute force of the definition, `fixtures/witness_voc/reference.mjs`), `no_gudhi.test.mjs`, `python_oracles.test.mjs` | `test_witness.cpp` (CGAL-binary fixture); `test_witness_fast.cpp` against the frozen pre-rewrite copy in `witness_reference.hpp`. Weak witness only. |
-| `zigzag_fast.hpp` | `zigzag.test.mjs`, `zigzag_differential.test.mjs`, `zigzag_ground_truth.test.mjs`, `python_zigzag.test.mjs` (Dionysus 2), `no_gudhi.test.mjs` (barcodes recorded from GUDHI's engine) | `test_zigzag_fast.cpp` (the input contract's refusals too) |
 
 `.mjs` tests `await load()` before their first call; the loaded module is
 shared by every test in the process, so a test that calls `unload()` loads it

@@ -75,7 +75,9 @@ unlicensed and was not built — see below.
   and raw pair export is this package's reducer
   (`src/geom/twist_persistence.hpp`, since 2026-10-11 its Rust port
   `rust/tda-core/src/persistence`), zigzag is the FastZigzag conversion
-  (`src/geom/zigzag_fast.hpp`), the witness enumeration and the dimension-0
+  (`src/geom/zigzag_fast.hpp`, since 2026-10-11 its Rust port
+  `rust/tda-core/src/zigzag.rs`; the two C++ files are kept in `test/native/`
+  as test oracles and are not in the module), the witness enumeration and the dimension-0
   union-find are written from their definitions, and the cubical lower-star
   transcription was deleted (2026-10-05; a cell's value is now the minimum of
   its top cells in the IEEE total order). Farthest-point subsampling is the
@@ -423,10 +425,13 @@ licence position is the reason, and recording that is the point.
 
 ## Not vendored: zigzag persistence reference implementations
 
-`zigzagPersistence` (`src/geom/zigzag_fast.hpp`; until 2026-10-05 the
+`zigzagPersistence` (`rust/tda-core/src/zigzag.rs` since 2026-10-11, a port
+of this package's C++ `src/geom/zigzag_fast.hpp`, now
+`test/native/zigzag_fast.hpp`; until 2026-10-05 the
 opt-in `*Fast` twins of GUDHI's engine) implements the FastZigzag conversion, written from the paper
 (Dey–Hou) after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the
-read-back follows its value convention, and no code is copied. Nothing
+read-back follows its value convention, and no code is copied. The Rust port
+was written from this package's C++ alone. Nothing
 below ships in the `.wasm`, is redistributed, or is transcribed into this repo.
 They are recorded here because the decision of which route to take was made
 against them, and because one of them cannot be used at all.
@@ -505,7 +510,8 @@ complex, the box filtration and the volume-optimal cycles.
   line by line into any language. "Academic research use only" and "please do
   not redistribute" are each independently fatal for a product that ships a
   `.wasm`. It may be read; it was not. The *paper* is CC BY 4.0 and is what
-  `src/geom/zigzag_fast.hpp` implements.
+  `src/geom/zigzag_fast.hpp` (now `test/native/zigzag_fast.hpp`) and its
+  Rust port `rust/tda-core/src/zigzag.rs` implement.
 
 ### HomCloud, RuCPD, giotto-ph — copyleft, not usable here
 
@@ -545,7 +551,8 @@ this repository. None was installed or run, and no source of any of them was
 read, while `ladder/` was written; of commutazzio, the README and `LICENSE`
 were read for the licence facts above. The engine is written from
 arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and arXiv:2204.11080 (its
-zigzag conversion is ported from `src/geom/zigzag_fast.hpp`, above), and its
+zigzag conversion is ported from `src/geom/zigzag_fast.hpp`, above, now
+`test/native/zigzag_fast.hpp`), and its
 oracles are this package's own (dense linear algebra, Hom dimensions, the
 Rips engine for the row diagrams).
 

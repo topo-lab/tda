@@ -2,9 +2,9 @@
 
 This page collects every citation this repository actually makes: the
 software `@topolab/tda-wasm` compiles or vendors, the papers whose
-algorithms are implemented in `src/geom` and `src/mapper`, and the external
-tools used only to generate or check test fixtures (never shipped in the
-`.wasm`). It exists so that a claim on the README's Features table, in
+algorithms are implemented in `src/geom`, `rust/`, `ladder/` and `src/mapper`,
+and the external tools used only to generate or check test fixtures (never
+shipped in the `.wasm`). It exists so that a claim on the README's Features table, in
 `WASM_HONESTY.md`, or in a source-file header can be traced back to its
 source without re-reading the whole repository.
 
@@ -49,9 +49,10 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
   reduction is the idea of the `tight-representative-cycles` branch. See
   [`docs/RIPS_REPRESENTATIVES.md`](./RIPS_REPRESENTATIVES.md). The paper's
   cohomology order (youngest column first, clearing from below) is also what
-  `persistence_diagram_cohomology` in `src/geom/twist_persistence.hpp` and
-  its Rust port (`rust/tda-core/src/persistence`) use on explicit complexes
-  (no Ripser code).
+  `persistence_diagram_cohomology` in the Rust reducer
+  (`rust/tda-core/src/persistence`) and the C++ reducer it was ported from
+  (`test/native/twist_persistence.hpp`, `src/geom/` until 2026-10-11) use on
+  explicit complexes and zigzag cones (no Ripser code).
 
 ### de Silva, V., Morozov, D., Vejdemo-Johansson, M. — duality
 
@@ -250,17 +251,21 @@ Ellipsoids*. [arXiv:2408.11450](https://arxiv.org/abs/2408.11450).
 Chen, C., & Kerber, M. *Persistent homology computation with a twist*.
 EuroCG 2011.
 
-- **Feature:** the homology reduction of `src/geom/twist_persistence.hpp`
-  and, since 2026-10-11, of its Rust port (`rust/tda-core/src/persistence`),
-  which reduces in the module what the C++ one did (persistence of alpha
+- **Feature:** the homology reduction of the C++ reducer
+  (`src/geom/twist_persistence.hpp`; since 2026-10-11
+  `test/native/twist_persistence.hpp`, the native tests' oracle) and of its
+  Rust port (`rust/tda-core/src/persistence`), which since 2026-10-11
+  reduces everything in the module the C++ one did (persistence of alpha
   complexes, simplex lists, every builder's complex, cubical grids of 1 or 4
-  and more axes and the raw pair exports). Until
+  and more axes and the raw pair exports; zigzag's cones since the same day,
+  by cohomology). Until
   2026-10-05 also the `Reducer` of `src/geom/zigzag_fast.hpp` (the opt-in
   `*Fast` zigzag methods, removed that day); the zigzag engine now reduces by
   cohomology.
-- *(reference incomplete in source: cited only as "Chen and Kerber,
-  'Persistent homology computation with a twist,' EuroCG 2011" —
-  `src/geom/zigzag_fast.hpp:361` — no given names or identifier.)*
+- Cited in full (Chao Chen and Michael Kerber, 27th European Workshop on
+  Computational Geometry, 2011, pp. 197–200) in
+  `rust/tda-core/src/persistence/mod.rs` and
+  `test/native/twist_persistence.hpp`; no DOI or arXiv identifier.
 
 ### de Silva, V., & Carlsson, G. (2004) — Topological estimation using witness complexes
 
@@ -283,16 +288,23 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
 
 - **Feature:** Zigzag Persistence (`zigzagPersistence`), the only zigzag
   engine since 2026-10-05 (before that day the opt-in `*Fast` methods, removed
-  then). Implemented in `src/geom/zigzag_fast.hpp`: converts the zigzag to
-  one ordinary filtration and reduces it over Z/2 by persistent cohomology. Written from the CC BY 4.0 paper, after reading
+  then). Implemented in C++ in `src/geom/zigzag_fast.hpp`, and since
+  2026-10-11 in Rust in `rust/tda-core/src/zigzag.rs`, a port of that C++
+  (the same bars, order and error texts; the C++ stays in
+  `test/native/zigzag_fast.hpp` as the native tests' oracle): converts the
+  zigzag to one ordinary filtration and reduces it over Z/2 by persistent
+  cohomology. Written from the CC BY 4.0 paper, after reading
   Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the read-back follows
   its value convention, and no code is copied. No FastZigzag/FZZ source code
   was used (its own repository is not redistributable — see
-  `THIRD_PARTY_LICENSES.md`).
+  `THIRD_PARTY_LICENSES.md`); the Rust port was written from this package's
+  C++ alone.
 - **Feature:** the zigzag engine of the commutative-ladder module,
   `ladder/tda-ladder/src/zigzag.rs`: the same conversion ported from
   `src/geom/zigzag_fast.hpp` to Rust and extended to GF(p) by signed cone
-  boundaries, reduced by persistent cohomology with clearing.
+  boundaries, reduced by persistent cohomology with clearing. It is a
+  separate port from the main module's (its own crate and binary, GF(p),
+  one homology dimension per call).
 
 ### Dey, T. K., Kim, W., & Mémoli, F. (2022) — Generalized rank invariants via zigzag persistence
 
@@ -315,18 +327,20 @@ persistent (co)homology*. Inverse Problems 27(12), 124003.
 - **Feature:** the commutative-ladder zigzag engine finds the persistence
   pairs of the cone filtration by reducing the anti-transposed coboundary
   matrix (the pairs equal those of homology); `ladder/tda-ladder/src/zigzag.rs`.
-  The same duality lets `persistence_diagram_cohomology` in
-  `src/geom/twist_persistence.hpp` and its Rust port return the homology
-  reduction's pairs (used for flag skeletons).
+  The same duality lets `persistence_diagram_cohomology` in the Rust
+  reducer (`rust/tda-core/src/persistence`) and the C++ one it was ported
+  from (`test/native/twist_persistence.hpp`) return the homology
+  reduction's pairs (used for flag skeletons and zigzag's cones).
 
 ### Edelsbrunner, H., & Harer, J. (2010) — the elder rule
 
 Edelsbrunner, H., & Harer, J. (2010). *Computational Topology: An
 Introduction*. AMS, section VII.1.
 
-- **Feature:** dimension 0 of the reducer in `src/geom/twist_persistence.hpp`
-  and of its Rust port (every persistence computation that goes through
-  them): union-find with the
+- **Feature:** dimension 0 of the Rust reducer
+  (`rust/tda-core/src/persistence`, every persistence computation in the
+  module that goes through it, zigzag's cones included) and of the C++ one
+  it was ported from (`test/native/twist_persistence.hpp`): union-find with the
   elder rule along the documented order, written from this definition since
   2026-10-05 (a transcription of GUDHI's union-find before). The pairing it
   reproduces is that of the index filtration: H. Edelsbrunner, D. Letscher and
@@ -580,7 +594,8 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   which `test/python_zigzag.test.mjs` checks; `scripts/check_python_oracles.py`
   regenerates them into a temporary directory for the live check. Its
   `zigzag-cone.h` was also read as prior art for `src/geom/zigzag_fast.hpp`
-  (part b); no code is copied from it.
+  (part b; its Rust port `rust/tda-core/src/zigzag.rs` was written from that
+  C++ alone); no code is copied from it.
 
 ### geoo89/rhomboidtiling — MIT (CGAL-bound at link time)
 

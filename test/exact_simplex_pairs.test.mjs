@@ -5,8 +5,10 @@
  *
  * Since 2026-10-05 GUDHI is no longer in the module: the pairs are the
  * pairing of the documented index filtration (value, dimension,
- * lexicographic on the increasing vertex lists; see
- * src/geom/twist_persistence.hpp, dimension 0 by the elder rule), which is
+ * lexicographic on the increasing vertex lists; see the reducer,
+ * rust/tda-core/src/persistence since 2026-10-11 (the port of
+ * src/geom/twist_persistence.hpp, now test/native/twist_persistence.hpp),
+ * dimension 0 by the elder rule), which is
  * GUDHI's pairing wherever no two simplices tie in a way the two orders break
  * differently, and another valid pairing of the same diagram where they do
  * (case 12: vertices 1 and 2 both born at -3; GUDHI kills the class of 1,

@@ -120,8 +120,8 @@ impl FilteredCells for CubicalView<'_> {
     }
 
     #[inline]
-    fn dimension(&self, k: u32) -> u8 {
-        self.cells.dims[k as usize]
+    fn dimension(&self, k: u32) -> u32 {
+        u32::from(self.cells.dims[k as usize])
     }
 
     #[inline]
