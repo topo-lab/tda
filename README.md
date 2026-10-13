@@ -49,7 +49,8 @@ replacement.
 
 ## Installation
 
-The source checkout keeps `"private": true` to prevent accidental publication.
+The source checkout is not published to npm directly: it keeps `"private": true`
+to prevent accidental publication.
 `npm run prepare:publication` creates a separate reviewed archive for approval;
 see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 
