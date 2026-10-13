@@ -121,6 +121,7 @@
     "docs/MIGRATION-0.3.md",
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
-    "third_party/geogram_delaunay/LICENSE"
+    "third_party/geogram_delaunay/LICENSE",
+    "docs/PUBLICATION.md"
   ]
 }
