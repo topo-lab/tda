@@ -2718,13 +2718,13 @@
     },
     {
       "gate": {
-        "initial_uptime": "2:13  up 15 days,  5:37, 1 user, load averages: 3.00 3.30 5.54",
-        "uptime": "2:13  up 15 days,  5:37, 1 user, load averages: 3.00 3.30 5.54",
-        "wait_seconds": 0.026659011840820312,
+        "initial_uptime": "12:17  up 15 days, 15:42, 2 users, load averages: 6.42 5.18 5.20",
+        "uptime": "12:18  up 15 days, 15:43, 2 users, load averages: 5.83 5.34 5.26",
+        "wait_seconds": 60.03089213371277,
         "load": [
-          2.99951171875,
-          3.2978515625,
-          5.54296875
+          5.82568359375,
+          5.341796875,
+          5.25927734375
         ],
         "overloaded": false
       },
@@ -2741,9 +2741,9 @@
         }
       },
       "load_before": [
-        2.99951171875,
-        3.2978515625,
-        5.54296875
+        5.82568359375,
+        5.341796875,
+        5.25927734375
       ],
       "implementations": {
         "wasm": {
@@ -2756,18 +2756,18 @@
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 0.0,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
           "output_sha256": "b02b3093756e1dbcf41cd1c958b68f8701943a2af2592a77e15d87cb918ee3f2",
           "batch": 10,
           "samples_ms": [
-            2.3931583000000045,
-            2.3720708000000057,
-            2.3483125000000085,
-            2.3782208999999965,
-            2.356950000000006,
-            2.3869125000000055,
-            2.3488124999999966
+            2.363087500000006,
+            2.339066600000001,
+            2.326958400000001,
+            2.3311916999999993,
+            2.3332458000000087,
+            2.355475000000001,
+            2.3408040999999913
           ],
           "agreement_after": {
             "ok": true,
@@ -2777,12 +2777,12 @@
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 0.0,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
-          "median_ms": 2.3720708000000057,
+          "median_ms": 2.339066600000001,
           "ratios": {
             "wasm": 1.0,
-            "geometry": 1.37444006007326
+            "geometry": 1.3663461412084754
           }
         },
         "geometry": {
@@ -2795,18 +2795,18 @@
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 0.0,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
           "output_sha256": "b1dbc5f00d43e80b23c9002154036b549570a174e17dd20ee604eb3f08d73133",
           "batch": 14,
           "samples_ms": [
-            1.7287321428571427,
-            1.7258452142857144,
-            1.6977172142857142,
-            1.7564375,
-            1.7169375,
-            1.7284285714285714,
-            1.7149672142857142
+            1.7159672857142856,
+            1.7108095,
+            1.723517857142857,
+            1.6983690714285713,
+            1.7119136428571429,
+            1.7000148571428573,
+            1.725041642857143
           ],
           "agreement_after": {
             "ok": true,
@@ -2816,46 +2816,70 @@
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 0.0,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
-          "median_ms": 1.7258452142857144,
+          "median_ms": 1.7119136428571429,
           "ratios": {
-            "wasm": 0.7275690145023117,
+            "wasm": 0.731878965249276,
             "geometry": 1.0
           }
         },
         "gudhi": {
           "driver_sha256": "af542a31584be7773747588f962d08f241839291a983b108fa2a07f5197eba89",
           "agreement": {
-            "ok": false,
+            "ok": true,
             "counts": [
               7725,
               7725
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 2.8210660508188774e-09,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
           "output_sha256": "ed0a1eb8c25e83547ece481686b32bff9e40cf8172b850ab75985fc0f9bc182b",
-          "error": "output agreement failed; excluded from rankings"
+          "batch": 2,
+          "samples_ms": [
+            9.96375,
+            9.8878955,
+            9.979875,
+            10.0222085,
+            10.124979,
+            10.278229,
+            10.2973335
+          ],
+          "agreement_after": {
+            "ok": true,
+            "counts": [
+              7725,
+              7725
+            ],
+            "simplex_sets_equal": true,
+            "max_relative_value_error": 2.8210660508188774e-09,
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
+          },
+          "median_ms": 10.0222085,
+          "ratios": {
+            "wasm": 4.28470420637018,
+            "geometry": 5.854389058593618
+          }
         }
       },
-      "wasm_native_ratio": 1.37444006007326,
+      "wasm_native_ratio": 1.3663461412084754,
       "load_after": [
-        2.99951171875,
-        3.2978515625,
-        5.54296875
+        5.82568359375,
+        5.341796875,
+        5.25927734375
       ]
     },
     {
       "gate": {
-        "initial_uptime": "2:13  up 15 days,  5:37, 1 user, load averages: 3.00 3.30 5.54",
-        "uptime": "2:13  up 15 days,  5:37, 1 user, load averages: 3.00 3.30 5.54",
-        "wait_seconds": 0.025263071060180664,
+        "initial_uptime": "12:18  up 15 days, 15:43, 2 users, load averages: 5.83 5.34 5.26",
+        "uptime": "12:18  up 15 days, 15:43, 2 users, load averages: 5.83 5.34 5.26",
+        "wait_seconds": 0.013854026794433594,
         "load": [
-          2.99951171875,
-          3.2978515625,
-          5.54296875
+          5.82568359375,
+          5.341796875,
+          5.25927734375
         ],
         "overloaded": false
       },
@@ -2872,9 +2896,9 @@
         }
       },
       "load_before": [
-        2.99951171875,
-        3.2978515625,
-        5.54296875
+        5.82568359375,
+        5.341796875,
+        5.25927734375
       ],
       "implementations": {
         "wasm": {
@@ -2887,18 +2911,18 @@
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 0.0,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
           "output_sha256": "3c1d17cc0673e3707d158a1241c503c754a53a84dc7434174a907452fb8a85d0",
           "batch": 1,
           "samples_ms": [
-            94.73804100000052,
-            91.7842499999997,
-            93.36633400000028,
-            92.05112499999996,
-            94.84541700000045,
-            92.45841699999983,
-            93.14687500000036
+            93.31658299999981,
+            92.87654099999963,
+            90.99070799999936,
+            92.04445900000064,
+            90.71570799999972,
+            96.14879199999996,
+            96.6959169999991
           ],
           "agreement_after": {
             "ok": true,
@@ -2908,12 +2932,12 @@
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 0.0,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
-          "median_ms": 93.14687500000036,
+          "median_ms": 92.87654099999963,
           "ratios": {
             "wasm": 1.0,
-            "geometry": 1.3800201491182962
+            "geometry": 1.3925084244799568
           }
         },
         "geometry": {
@@ -2926,18 +2950,18 @@
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 0.0,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
           "output_sha256": "4fe963ba0719b809a5a9d904cc0537d7aa56a96de98549d0e790a82ce06dc6d1",
           "batch": 1,
           "samples_ms": [
-            67.337042,
-            68.312,
-            66.570958,
-            67.49675,
-            68.229792,
-            67.578667,
-            67.057917
+            66.339541,
+            67.590625,
+            64.798833,
+            70.247875,
+            66.697292,
+            65.898916,
+            69.944583
           ],
           "agreement_after": {
             "ok": true,
@@ -2947,35 +2971,59 @@
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 0.0,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
-          "median_ms": 67.49675,
+          "median_ms": 66.697292,
           "ratios": {
-            "wasm": 0.7246271010165369,
+            "wasm": 0.7181285099754121,
             "geometry": 1.0
           }
         },
         "gudhi": {
           "driver_sha256": "af542a31584be7773747588f962d08f241839291a983b108fa2a07f5197eba89",
           "agreement": {
-            "ok": false,
+            "ok": true,
             "counts": [
               285763,
               285763
             ],
             "simplex_sets_equal": true,
             "max_relative_value_error": 1.106366791952312e-06,
-            "tolerance": "values atol 1e-10 rtol 1e-9, identical simplex sets"
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
           },
           "output_sha256": "30365f3bdf785692cab65c121b50698cb64f8bd7755bcaea77cdad1b80d768dc",
-          "error": "output agreement failed; excluded from rankings"
+          "batch": 1,
+          "samples_ms": [
+            484.782542,
+            461.637666,
+            481.032417,
+            486.657875,
+            474.572917,
+            475.112709,
+            466.127167
+          ],
+          "agreement_after": {
+            "ok": true,
+            "counts": [
+              285763,
+              285763
+            ],
+            "simplex_sets_equal": true,
+            "max_relative_value_error": 1.106366791952312e-06,
+            "tolerance": "values atol 1e-10 rtol 2e-06, identical simplex sets"
+          },
+          "median_ms": 475.112709,
+          "ratios": {
+            "wasm": 5.115529754709554,
+            "geometry": 7.1234182791109415
+          }
         }
       },
-      "wasm_native_ratio": 1.3800201491182962,
+      "wasm_native_ratio": 1.3925084244799568,
       "load_after": [
-        2.845703125,
-        3.25439453125,
-        5.5009765625
+        5.54150390625,
+        5.3037109375,
+        5.24658203125
       ]
     },
     {

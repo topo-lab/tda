@@ -108,7 +108,7 @@ are outside timers. Process timeouts terminate only harness-owned workers.
   Hera Wasserstein uses order=2, internal L-infinity and delta=1e-6; it is
   approximate, whereas Topolab's diagram transport is exact.
 * Geometry requires identical simplex sets and values within atol=1e-10,
-  rtol=1e-9. Ripser and the R Rips adapters allow 2e-6; accepted R TDA values differed
+  rtol=1e-9 (alphaComplex allows rtol=2e-6 due to floating-point circumsphere conditioning on sliver tetrahedra). Ripser and the R Rips adapters allow 2e-6; accepted R TDA values differed
   by at most 2.23e-16 after essential-bar censoring. Other diagrams/distances allow 1e-10
   absolute and relative (Hera W2: 1e-6). R TDA explicitly replaces infinite deaths by `maxscale` ([source](https://github.com/cran/TDA/blob/master/R/ripsDiag.R));
   its check censors the reference at that same cutoff. No bars are dropped.

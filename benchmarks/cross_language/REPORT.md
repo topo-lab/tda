@@ -60,12 +60,12 @@
 | alphaComplex | 10 | wasm | 0.0189213 | 1 | 1.54 |
 | alphaComplex | 10 | geometry | 0.0122556 | 0.648 | 1 |
 | alphaComplex | 10 | gudhi | 0.0620724 | 3.28 | 5.06 |
-| alphaComplex | 300 | wasm | 2.37207 | 1 | 1.37 |
-| alphaComplex | 300 | geometry | 1.72585 | 0.728 | 1 |
-| alphaComplex | 300 | gudhi | excluded: output agreement failed; excluded from rankings | — | — |
-| alphaComplex | 10000 | wasm | 93.1469 | 1 | 1.38 |
-| alphaComplex | 10000 | geometry | 67.4968 | 0.725 | 1 |
-| alphaComplex | 10000 | gudhi | excluded: output agreement failed; excluded from rankings | — | — |
+| alphaComplex | 300 | wasm | 2.33907 | 1 | 1.37 |
+| alphaComplex | 300 | geometry | 1.71191 | 0.732 | 1 |
+| alphaComplex | 300 | gudhi | 10.0222 | 4.28 | 5.85 |
+| alphaComplex | 10000 | wasm | 92.8765 | 1 | 1.39 |
+| alphaComplex | 10000 | geometry | 66.6973 | 0.718 | 1 |
+| alphaComplex | 10000 | gudhi | 475.113 | 5.12 | 7.12 |
 | dcechComplex | 10 | wasm | 0.0167501 | 1 | 1.42 |
 | dcechComplex | 10 | geometry | 0.0117814 | 0.703 | 1 |
 | dcechComplex | 10 | gudhi | 0.0489972 | 2.93 | 4.16 |
@@ -167,8 +167,8 @@ Build: `be2d4bc8c67f5b1f28ab340d65380a0783ecbec9`. Machine: Apple M2 Ultra, macO
 | persistence | 200 | 1.35 | 2.94 | 0.0 | False |
 | persistence | 2000 | 1.31 | 2.94 | 0.0 | False |
 | alphaComplex | 10 | 1.54 | 3.17 | 0.0 | False |
-| alphaComplex | 300 | 1.37 | 3.00 | 0.0 | False |
-| alphaComplex | 10000 | 1.38 | 3.00 | 0.0 | False |
+| alphaComplex | 300 | 1.37 | 5.83 | 60.0 | False |
+| alphaComplex | 10000 | 1.39 | 5.83 | 0.0 | False |
 | dcechComplex | 10 | 1.42 | 2.85 | 0.0 | False |
 | dcechComplex | 200 | 1.35 | 2.94 | 0.0 | False |
 | dcechComplex | 2000 | 1.33 | 2.94 | 0.1 | False |

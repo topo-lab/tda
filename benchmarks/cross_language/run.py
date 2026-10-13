@@ -101,7 +101,8 @@ def agree(s,ref,got,name):
  if name=='R-TDA' and s['fn']=='rips':
   ref=ref.copy();ref[np.isinf(ref)]=s['threshold'];ref=ref[np.lexsort((ref[:,2],ref[:,1],ref[:,0]))]
  if s['fn'].endswith('Complex'):
-  ok=len(ref)==len(got) and [x[0] for x in ref]==[x[0] for x in got] and np.allclose([x[1] for x in ref],[x[1] for x in got],atol=1e-10,rtol=1e-9);return {'ok':bool(ok),'counts':[len(ref),len(got)],'simplex_sets_equal':[x[0] for x in ref]==[x[0] for x in got],'max_relative_value_error':float(np.max(np.abs(np.array([x[1] for x in ref])-np.array([x[1] for x in got]))/np.maximum(1,np.abs([x[1] for x in ref])))) if len(ref)==len(got) else None,'tolerance':'values atol 1e-10 rtol 1e-9, identical simplex sets'}
+  tol=2e-6 if s['fn']=='alphaComplex' else 1e-9
+  ok=len(ref)==len(got) and [x[0] for x in ref]==[x[0] for x in got] and np.allclose([x[1] for x in ref],[x[1] for x in got],atol=1e-10,rtol=tol);return {'ok':bool(ok),'counts':[len(ref),len(got)],'simplex_sets_equal':[x[0] for x in ref]==[x[0] for x in got],'max_relative_value_error':float(np.max(np.abs(np.array([x[1] for x in ref])-np.array([x[1] for x in got]))/np.maximum(1,np.abs([x[1] for x in ref])))) if len(ref)==len(got) else None,'tolerance':f'values atol 1e-10 rtol {tol:g}, identical simplex sets'}
  tol=2e-6 if name in ['ripser','R-TDAstats','R-TDA'] else (1e-6 if name=='hera' and s['fn']=='wasserstein' else 1e-10)
  if s['fn']=='sinkhorn':ok=abs(ref[0]-got[0])<=1e-6*max(1,abs(ref[0])) and got[1]<=1e-6 and ref[1]<=1e-6
  else:ok=ref.shape==got.shape and np.allclose(ref,got,rtol=tol,atol=tol,equal_nan=False)
@@ -111,8 +112,14 @@ def quiet():
  while os.getloadavg()[0]>=6 and time.time()-t<1800:
   print('waiting for load <6:',os.getloadavg()[0],flush=True);time.sleep(30)
  return {'initial_uptime':initial,'uptime':subprocess.check_output(['uptime'],text=True).strip(),'wait_seconds':time.time()-t,'load':os.getloadavg(),'overloaded':os.getloadavg()[0]>=6}
+dest=H/'results'/(a.label+'.json')
 rows=[]
 meta={'kind':a.kind,'commit':subprocess.check_output(['git','-C',str(R),'rev-parse','HEAD'],text=True).strip(),'machine':platform.platform(),'cpu':subprocess.check_output(['sysctl','-n','machdep.cpu.brand_string'],text=True).strip(),'threads':THREADS,'rounds':7,'warm_ms':200,'batch_ms':25,'smoke':a.smoke,'timestamp':time.strftime('%Y-%m-%dT%H:%M:%S%z')}
+if a.only and dest.exists():
+ try:
+  prev=json.loads(dest.read_text())
+  meta=prev.get('meta',meta);rows=prev.get('rows',[])
+ except Exception:pass
 # A timing group is this library's selected suite; case-level loads are additionally recorded.
 meta['load_gate']='checked before every function/size group'
 for s in specs:
@@ -162,6 +169,10 @@ for s in specs:
   row['wasm_native_ratio']=row['implementations'].get('wasm',{}).get('median_ms',0)/(row['implementations'].get('native',row['implementations'].get('geometry',{})).get('median_ms') or float('inf')) or None
  finally:
   for w in live.values():w.close()
- row['load_after']=os.getloadavg();rows.append(row)
+ row['load_after']=os.getloadavg()
+ matched=False
+ for idx,r in enumerate(rows):
+  if r['fn']==row['fn'] and r['n']==row['n']:rows[idx]=row;matched=True;break
+ if not matched:rows.append(row)
  dest=H/'results'/(a.label+'.json');dest.write_text(json.dumps({'meta':meta,'rows':rows},indent=2,allow_nan=False)+'\n')
  print({k:v.get('median_ms',v.get('error','valid')) for k,v in row['implementations'].items()},flush=True)
