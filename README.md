@@ -2841,6 +2841,7 @@ tda-wasm/
 │   ├── types.ts                   # Complex, Diagram, Grid, Scale, …
 │   ├── complex.ts                 # the builders and their …Persistence functions
 │   ├── persistence.ts             # persistence, Rips, cubical, zigzag, volume-optimal cycles
+│   ├── prepared.ts                # local prepared-complex prototype, not a package export
 │   ├── diagram.ts                 # Betti numbers, landscapes, images, distances
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten

@@ -21,6 +21,14 @@ let settled: Promise<unknown> = Promise.resolve();
 let engine: Engine | undefined;
 /** Incremented by every `unload()`, so a load it overtook drops its instance instead of keeping it. */
 let generation = 0;
+/** Owners of experimental native handles; ordinary calls retain no state. */
+const unloadCleanups = new Set<() => void>();
+
+/** @internal Register a native owner's cleanup, returning its unregister function. */
+export function onUnload(cleanup: () => void): () => void {
+  unloadCleanups.add(cleanup);
+  return () => { unloadCleanups.delete(cleanup); };
+}
 
 /**
  * Instantiates `module` for Emscripten (through its `instantiateWasm` hook,
@@ -84,6 +92,9 @@ export function load(source?: LoadSource): Promise<void> {
  * {@link load} is called again; a load in progress rejects.
  */
 export function unload(): void {
+  const cleanups = [...unloadCleanups];
+  unloadCleanups.clear();
+  for (const cleanup of cleanups) cleanup();
   generation++;
   ready = null;
   engine = undefined;
