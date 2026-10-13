@@ -261,9 +261,11 @@ interface and Dionysus list them, and every builder lists its
 simplices in one documented order: by value (-0 equal to +0), then by
 dimension, then lexicographically on the increasing vertex lists (the order
 Python's `sorted` gives the lists). Values never decrease and every face comes
-before its cofaces. One exception: where the input's ties are not exact in
-double precision the full Čech complex can carry a face one ulp above a coface
-(`cechComplex`, below). 0.2 listed each simplex's vertices decreasing (the
+before its cofaces. (Until 2026-10-13 there was one exception: where the
+input's ties are not exact in double precision the full Čech complex could
+carry a face one ulp above a coface; since then the builder raises such a
+coface to its faces' values, see `cechComplex` below.) 0.2 listed each
+simplex's vertices decreasing (the
 order GUDHI's C++ simplex tree and Ripser's combinatorial numbering use) and
 put the alpha and Delaunay–Čech complexes in a simplex tree's order; the set
 of simplices and every value are unchanged.
@@ -547,9 +549,10 @@ only the truncation creates (cycles the missing simplices would fill);
 or above the dimension of the points, where the Čech diagram is empty. With
 `complex: true` it returns the Delaunay–Čech complex for points in dimension 1
 to 3; for the full complex call `cechComplex`. Above dimension 3
-`cechPersistence` computes on the full complex, after lowering each face to its
-smallest coface where rounding put it one ulp above (`persistence` refuses
-such a complex). Repeated points keep their first copy. Degenerate input
+`cechPersistence` computes on the full complex, whose values are monotone as
+built (until 2026-10-13 it first lowered each face that rounding put one ulp
+above a coface, because `persistence` refuses such a complex; the builder now
+raises the coface instead, at most a few ulps). Repeated points keep their first copy. Degenerate input
 (lattices, cospherical, collinear, coplanar and repeated points) is handled by
 the triangulation's symbolic perturbation rather than a fallback; what that
 guarantees is in [WASM_HONESTY.md](WASM_HONESTY.md), row "Delaunay–Čech".
@@ -926,11 +929,9 @@ call; no simplex leaves WebAssembly. Each takes the builder's options plus
 `coeff` and `complex`. Its diagram has the pairs `persistence(xComplex(…))`
 has (as a multiset), and with `complex: true` the result also carries
 `complex`, exactly what `xComplex` returns, extras included; without it there
-is no `complex` field. Two differences: `cechPersistence` computes on the
-Delaunay–Čech complex for points in dimension 1 to 3 (see above), and above
-dimension 3 it lowers each face of the full Čech complex to its smallest
-coface where rounding put it one ulp above, where `persistence` would refuse
-the complex. The Rips complex has `ripsPersistence`, which builds no complex;
+is no `complex` field. One difference: `cechPersistence` computes on the
+Delaunay–Čech complex for points in dimension 1 to 3 (see above). The Rips
+complex has `ripsPersistence`, which builds no complex;
 for the witness and coupled alpha complexes call `persistence`.
 
 ```js
@@ -1637,7 +1638,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Emission order**
 cechComplex(points_: PointCloud, opts: CechComplexOptions): Complex
 ```
 
-The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. Where the input's ties are not exact in double precision a face can come out one ulp above a coface, which `persistence` refuses (WASM_HONESTY.md, row "Čech: filtration monotonicity").
+The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. The output is a filtration `persistence` accepts: where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered; WASM_HONESTY.md, row "Čech: filtration monotonicity").
 
 Options (`CechComplexOptions`):
 
@@ -1892,7 +1893,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representat
 cechPersistence(points_: PointCloud, opts: CechPersistenceOptions): BuilderPersistence<Complex>
 ```
 
-The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. For points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), and `complex: true` returns that complex; above dimension 3 on the full Čech complex, each face lowered to its smallest coface first (see `cechComplex`). Homology up to `maxSimplexDim`; in that top dimension a truncated full Čech complex has classes only the truncation creates, the Delaunay–Čech complex none once `maxSimplexDim` reaches the point dimension.
+The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. For points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), and `complex: true` returns that complex; above dimension 3 on the full Čech complex, whose values are monotone as built (see `cechComplex`). Homology up to `maxSimplexDim`; in that top dimension a truncated full Čech complex has classes only the truncation creates, the Delaunay–Čech complex none once `maxSimplexDim` reaches the point dimension.
 
 Options (`CechPersistenceOptions`):
 

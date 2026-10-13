@@ -50,6 +50,18 @@
 // rounding against the old builder (at most 6.6e-16 relatively on the
 // recorded CGAL fixtures and the native test clouds).
 //
+// Where the input's ties are not exact in double precision, mathematically
+// equal balls computed from different point subsets can still round apart,
+// and a facet can come out a few ulps above a coface. Since 2026-10-13 the
+// value of a kept simplex is raised to the largest value of its facets
+// (GUDHI's make_filtration_non_decreasing semantics; a face is never
+// lowered), so the complex is a filtration and `persistence` accepts it.
+// The raise only ever absorbs rounding disagreement between equal exact
+// radii: measured at most 7 ulps on the symmetric inputs of
+// test/monotone_filtration.test.mjs (the rule above keeps exact values
+// whenever a facet's ball is the simplex's ball; the raise fires only when
+// rounding defeats that rule).
+//
 // The complex is closed under faces: a candidate simplex is kept only if all
 // its facets were kept (its radius is never below a facet's in exact
 // arithmetic, so this only decides ties with rounding at max_radius).
@@ -328,11 +340,19 @@ inline std::vector<Simplex> cech_complex(
               return level.center(f);
             },
             center.data(), r2, scratch);
-        if (radius <= max_radius) {
+        // A filtration is non-decreasing along faces: where rounding puts a
+        // facet's value above this radius (equal exact balls, see the file
+        // header), take the largest facet value instead. Level values are
+        // already monotone in their own facets, so one level back suffices.
+        // The cutoff is unaffected: kept facets are within max_radius, so
+        // the raised value exceeds it only when the radius did.
+        double value = radius;
+        for (int j = 0; j < m; ++j) value = std::max(value, level.values[facet_row[std::size_t(j)]]);
+        if (value <= max_radius) {
           next.verts.insert(next.verts.end(), s.begin(), s.end());
           next.centers.insert(next.centers.end(), center.begin(), center.end());
           next.r2.push_back(r2);
-          next.values.push_back(radius);
+          next.values.push_back(value);
           check_budget(result.size() + next.size());
         }
       }

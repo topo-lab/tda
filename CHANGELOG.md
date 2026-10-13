@@ -4,6 +4,42 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: every builder returns a non-decreasing filtration (2026-10-13)
+
+The full Čech builder could emit a face a few ulps above its coface when the
+input's ties are not exact in double precision (a triangle and its longest
+edge can share one smallest enclosing ball, whose radius rounds differently
+computed from different point subsets), and the strict `persistence` then
+refused the builder's own complex — the failure webmcp-tda worked around by
+lowering faces itself. A kept simplex is now raised to the largest value of
+its faces (GUDHI's `make_filtration_non_decreasing` semantics; a face is
+never lowered), so every builder's output is a filtration `persistence`
+accepts.
+
+- **Only the full Čech complex moved.** A property test over random and
+  symmetric inputs (lattices, regular polygons, cube and FCC vertices,
+  duplicated distances; `test/monotone_filtration.test.mjs`) finds every
+  other builder already exactly monotone: Rips, Delaunay–Čech, alpha
+  (weighted and unweighted), k-fold cover, witness, ellipsoid Rips,
+  ellipsoid Čech, wing, box, coupled alpha 2D and cubical.
+- **Values move by at most a few ulps, upward only.** Measured against the
+  previous build over the symmetric corpus: 380 values change, all at former
+  inversion sites, by at most 7 ulps (the 9x9 lattice rotated 30 degrees);
+  the simplex sets are unchanged, and so are the persistence diagrams (the
+  classes between a face and its coface are shorter than one ulp and drop
+  out). The three no-GUDHI oracle entries that recorded the old values and
+  the two-call refusal (`cech_grid_9x9_h01`, `cech_4d_grid9_rotated`,
+  `cech_4d_grid7_diagonal`) are re-recorded on the fixed build; their
+  recorded `cechPersistence` diagrams are unchanged, bit for bit.
+- **The engine stays strict.** `persistence` still refuses a non-monotone
+  complex a caller supplies, with the same message; the builders' internal
+  lowering pass is now a guard that no longer fires.
+- **Tests.** `test/monotone_filtration.test.mjs`: the webmcp-tda reproducer
+  (the figure-eight cloud, the triangle [0, 1, 20] one ulp below its face
+  [1, 20]) and the property test over every builder, asserting
+  value(face) <= value(simplex) for every face and that `persistence` (for
+  cubical, `cubicalPersistence`) accepts the output as built.
+
 ### Added: `minPersistence`, GUDHI's `min_persistence` (2026-10-12)
 
 Values are computed in double precision, so on symmetric input (crystal

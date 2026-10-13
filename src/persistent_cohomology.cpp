@@ -372,9 +372,10 @@ struct SimplexList {
   std::size_t size() const { return values.size(); }
 };
 
-/// A builder's complex in the documented order (closed by construction;
-/// facet/coface inversions, which only the full Čech builder's rounding can
-/// produce, are kept as built: Complex::lowered gives the copy to reduce).
+/// A builder's complex in the documented order (closed by construction and,
+/// since 2026-10-13, monotone: the builders raise a simplex that rounding
+/// put below a face, so Complex::lowered finds nothing to lower; the keep
+/// flag stays so a builder can never fail its own checks here).
 inline Complex builderComplex(const SimplexList& list) {
   return Complex(tda_complex_from_flat(list.vertices.data(), list.vertices.size(), list.offsets.data(),
                                        list.offsets.size(), list.values.data(), list.values.size(), 1));
@@ -659,9 +660,9 @@ void validateCechPoints(const std::vector<double>& points, int dimension) {
 /// The full Čech complex of a point cloud (src/geom/cech_complex.hpp: every
 /// vertex set whose smallest enclosing ball has radius <= max_radius, valued
 /// by that radius), in the documented order. Points are flattened:
-/// [x0, y0, z0, x1, y1, z1, ...]. Where the input's ties are not exact in
-/// double precision a face can come out one ulp above a coface; it is kept
-/// as built (the Pipeline lowers it before reducing).
+/// [x0, y0, z0, x1, y1, z1, ...]. Since 2026-10-13 a simplex that rounding
+/// put below a face is raised to the largest value of its faces (a few ulps
+/// at most), so the complex is a filtration `persistence` accepts as built.
 rustcore::Complex buildCech(
     const std::vector<double>& points,
     int dimension,
@@ -1830,13 +1831,15 @@ val pairsOf(rustcore::Complex& complex, int coeff_field) {
 }
 
 /// Persistence of a builder's complex, after lowering every face valued above
-/// one of its cofaces to the smallest such value (rustcore::Complex::lowered;
-/// only the full Čech complex's rounding can produce such a face, where the
-/// input's ties are not exact in double precision). The persistence of the
-/// lowered complex is that of the smallest filtration keeping each simplex no
-/// later than its cofaces, which is how the two-call path read such a list
-/// before 2026-10-05 (insert_simplex_and_subfaces lowered the face). Flag and
-/// validated explicit complexes have no such face and are reduced as they are.
+/// one of its cofaces to the smallest such value (rustcore::Complex::lowered).
+/// Only the full Čech complex's rounding could produce such a face, where the
+/// input's ties are not exact in double precision, and since 2026-10-13 the
+/// builder raises such a coface instead, so the lowering is a guard that no
+/// longer fires. Before, the persistence of the lowered complex was that of
+/// the smallest filtration keeping each simplex no later than its cofaces,
+/// which is how the two-call path read such a list before 2026-10-05
+/// (insert_simplex_and_subfaces lowered the face). Flag and validated
+/// explicit complexes have no such face and are reduced as they are.
 val pairsOfBuilder(rustcore::Complex& complex, int coeff_field) {
   std::optional<rustcore::Complex> low = complex.lowered();
   return pairsOf(low ? *low : complex, coeff_field);

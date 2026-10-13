@@ -176,9 +176,11 @@ export interface CechComplexOptions {
  * `maxSimplexDim`, valued by that radius (exact geometry; scale
  * `'radius'`). It grows combinatorially; {@link cechPersistence} computes
  * its diagram from the far smaller Delaunay–Čech complex for points in
- * dimension 1 to 3. Where the input's ties are not exact in double precision
- * a face can come out one ulp above a coface, which {@link persistence}
- * refuses (WASM_HONESTY.md, row "Čech: filtration monotonicity").
+ * dimension 1 to 3. The output is a filtration {@link persistence} accepts:
+ * where the input's ties are not exact in double precision, rounding can put
+ * a face a few ulps above a coface, and the builder raises such a coface to
+ * its faces' values (a face is never lowered; WASM_HONESTY.md, row "Čech:
+ * filtration monotonicity").
  */
 export function cechComplex(points_: PointCloud, opts: CechComplexOptions): Complex {
   module();
@@ -198,8 +200,8 @@ export interface CechPersistenceOptions extends CechComplexOptions, BuilderPersi
  * built and reduced in one call. For points in dimension 1 to 3 it is
  * computed on the Delaunay–Čech complex, whose diagram is the Čech
  * complex's (Bauer and Edelsbrunner, Trans. AMS 2017), and `complex: true`
- * returns that complex; above dimension 3 on the full Čech complex, each
- * face lowered to its smallest coface first (see {@link cechComplex}).
+ * returns that complex; above dimension 3 on the full Čech complex, whose
+ * values are monotone as built (see {@link cechComplex}).
  * Homology up to `maxSimplexDim`; in that top dimension a truncated full
  * Čech complex has classes only the truncation creates, the Delaunay–Čech
  * complex none once `maxSimplexDim` reaches the point dimension.
