@@ -4,6 +4,14 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Release preparation (2026-10-13)
+
+- Guard diagram Wasserstein's dense cost matrix at 16,777,216 entries before
+  allocation; accepted results retain their exact-distance contract.
+- Prepare reviewed npm archives and exercise installed-package/worker imports
+  locally, without changing repository visibility or publishing anything.
+
+
 ### Fixed: every builder returns a non-decreasing filtration (2026-10-13)
 
 The full Čech builder could emit a face a few ulps above its coface when the

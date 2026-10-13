@@ -609,6 +609,36 @@ pub(crate) fn radix_sort_fallible<T: Copy + Default>(
     if n < 2 {
         return Ok(());
     }
+    // A few dozen keys do not repay zeroing several 2048-bin histograms.
+    // Keep equal keys in input order, which determines filtration tie order.
+    if n <= 48 {
+        for i in 1..n {
+            let (key, value) = (keys[i], vals[i]);
+            let mut j = i;
+            while j > 0 && keys[j - 1] > key {
+                keys[j] = keys[j - 1];
+                vals[j] = vals[j - 1];
+                j -= 1;
+            }
+            keys[j] = key;
+            vals[j] = value;
+        }
+        return Ok(());
+    }
+    if n <= 384 {
+        let mut order: Vec<usize> = with_capacity(n)?;
+        order.extend(0..n);
+        order.sort_unstable_by_key(|&i| (keys[i], i));
+        let mut sorted_keys = with_capacity(n)?;
+        let mut sorted_vals = with_capacity(n)?;
+        for i in order {
+            sorted_keys.push(keys[i]);
+            sorted_vals.push(vals[i]);
+        }
+        *keys = sorted_keys;
+        *vals = sorted_vals;
+        return Ok(());
+    }
     let first = keys[0];
     let mut varying = 0u64;
     let mut sorted = true;

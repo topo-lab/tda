@@ -72,3 +72,6 @@ rust/target/
 
 # Benchmark inputs and raw results (regenerate with gen_inputs.py)
 benchmarks/rust_core/data/
+
+# Local approval artifacts
+release/

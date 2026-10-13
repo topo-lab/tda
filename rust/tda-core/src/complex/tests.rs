@@ -15,6 +15,38 @@
 use super::*;
 use crate::rips::graph::euclidean;
 
+// Stable payload order at both small-sort cutovers, ties, extreme keys,
+// already-sorted input, and reverse order. Written before the optimization.
+#[test]
+fn small_fallible_sort_preserves_stable_payloads() {
+    for n in [0, 1, 2, 47, 48, 49, 127, 255, 256, 383, 384, 385, 1024] {
+        for reverse in [false, true] {
+            let mut keys: Vec<u64> = (0..n)
+                .map(|i| {
+                    if i % 7 == 0 {
+                        u64::MAX
+                    } else {
+                        ((i * 37) % 23) as u64
+                    }
+                })
+                .collect();
+            if reverse {
+                keys.reverse();
+            }
+            let mut expected: Vec<(u64, usize)> = keys
+                .iter()
+                .copied()
+                .enumerate()
+                .map(|(i, k)| (k, i))
+                .collect();
+            expected.sort_by_key(|&(k, _)| k);
+            let mut payload: Vec<usize> = (0..n).collect();
+            radix_sort_fallible(&mut keys, &mut payload).unwrap();
+            assert_eq!(keys.into_iter().zip(payload).collect::<Vec<_>>(), expected);
+        }
+    }
+}
+
 fn lcg(state: &mut u64) -> u64 {
     *state = state
         .wrapping_mul(6364136223846793005)
