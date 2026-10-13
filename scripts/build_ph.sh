@@ -171,6 +171,10 @@ COMPILE_FLAGS=(
     -fwasm-exceptions
     -frounding-math
     -fno-strict-aliasing
+    # Emit the JS invokers ahead of time: strict CSP can allow WASM without
+    # permitting eval()/new Function(). AOT retains the fast binding path.
+    -s DYNAMIC_EXECUTION=0
+    -s EMBIND_AOT=1
     -Wno-error
     -Wall
     -Wextra

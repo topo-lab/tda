@@ -95,6 +95,13 @@ package exports `@topolab/tda-wasm`, `@topolab/tda-wasm/ladder`,
 `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm`, and
 `@topolab/tda-wasm/package.json`; no other file of `dist/` is exported.
 
+### Content Security Policy
+
+The release loader uses ahead-of-time Embind invokers and disables dynamic
+JavaScript execution. A browser policy may allow `wasm-unsafe-eval` for WASM
+compilation without allowing JavaScript `unsafe-eval`. Allow the worker and
+asset origins used by your application.
+
 ### Loading the WebAssembly module
 
 Call `await load()` once per thread before the functions that need the module;

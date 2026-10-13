@@ -6,6 +6,10 @@ All notable changes and fixes to this project are documented in this file.
 
 ### Release preparation (2026-10-13)
 
+- Build Embind invokers ahead of time with dynamic JavaScript execution disabled,
+  so browser workers load under a CSP allowing WASM but refusing eval. A real
+  module regression runs with Node string code generation disabled.
+
 - Guard diagram Wasserstein's dense cost matrix at 16,777,216 entries before
   allocation; accepted results retain their exact-distance contract.
 - Prepare reviewed npm archives and exercise installed-package/worker imports
