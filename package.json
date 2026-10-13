@@ -2,7 +2,7 @@
   "name": "@topolab/tda-wasm",
   "version": "0.3.0",
   "private": true,
-  "description": "WebAssembly TDA toolkit: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology and zigzag persistence in Rust, exact diagram distances and persistence representations. No GUDHI, Boost, Eigen or CGAL header is compiled. Not published to the public package registry.",
+  "description": "WebAssembly TDA toolkit: alpha, \u010cech, Delaunay\u2013\u010cech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology and zigzag persistence in Rust, exact diagram distances and persistence representations. No GUDHI, Boost, Eigen or CGAL header is compiled.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -57,7 +57,8 @@
     "docs:api:check": "node scripts/gen-api-reference.mjs --check",
     "demo:e2e": "cypress run --config-file alpha-complex-demo/cypress.config.mjs",
     "demo:assets": "node scripts/vendor_demo_assets.mjs",
-    "test:rust": "cd rust && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --release"
+    "test:rust": "cd rust && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --release",
+    "prepare:publication": "node scripts/prepare-publication.mjs ."
   },
   "keywords": [
     "topological-data-analysis",
@@ -120,6 +121,7 @@
     "docs/MIGRATION-0.3.md",
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
-    "third_party/geogram_delaunay/LICENSE"
+    "third_party/geogram_delaunay/LICENSE",
+    "docs/PUBLICATION.md"
   ]
 }

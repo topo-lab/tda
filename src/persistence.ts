@@ -511,16 +511,22 @@ export function zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptio
   let top = -1;
   ops.forEach((op, i) => {
     if (op === null || typeof op !== 'object') throw new TypeError(`ops[${i}] must be an operation, got ${kind(op)}`);
-    oneOf(op.type, `ops[${i}].type`, ['insert', 'remove'] as const);
-    int(op.cell, `ops[${i}].cell`, INT32_MIN, INT32_MAX);
+    // Build parameter paths only on refusal, preserving the existing checks
+    // and messages without allocating a string for every valid cell/face.
+    const type: unknown = op.type;
+    if (type !== 'insert' && type !== 'remove') oneOf(type, `ops[${i}].type`, ['insert', 'remove'] as const);
+    if (!Number.isInteger(op.cell) || op.cell < INT32_MIN || op.cell > INT32_MAX) int(op.cell, `ops[${i}].cell`, INT32_MIN, INT32_MAX);
     if (op.value !== undefined) {
-      num(op.value, `ops[${i}].value`);
+      if (typeof op.value !== 'number') num(op.value, `ops[${i}].value`);
       valued++;
     }
     if (op.type === 'insert') {
       if (!Array.isArray(op.boundary)) throw new TypeError(`ops[${i}].boundary must be an array of cell ids, got ${kind(op.boundary)}`);
-      op.boundary.forEach((id, j) => int(id, `ops[${i}].boundary[${j}]`, INT32_MIN, INT32_MAX));
-      top = Math.max(top, int(op.dim, `ops[${i}].dim`, 0));
+      op.boundary.forEach((id, j) => {
+        if (!Number.isInteger(id) || id < INT32_MIN || id > INT32_MAX) int(id, `ops[${i}].boundary[${j}]`, INT32_MIN, INT32_MAX);
+      });
+      if (!Number.isSafeInteger(op.dim) || op.dim < 0 || op.dim > INT32_MAX) int(op.dim, `ops[${i}].dim`, 0);
+      top = Math.max(top, op.dim);
       length += 5 + op.boundary.length;
     } else {
       length += 5;

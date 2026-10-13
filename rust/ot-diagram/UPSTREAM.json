@@ -1,12 +1,12 @@
 {
   "repository": "https://github.com/topo-lab/ot-wasm",
-  "commit": "24b6ee25bb24944879750b5192a0adcdb3d0fc89",
+  "commit": "cda103c36f8afc09b4d16d5c61ebff4eda96815a",
   "path": "crates/ot-core/src",
   "files": {
     "error.rs": "72b8c5adbde1d5e22f1cbd5ddab38292df64dbe4e6b7760432c5528f6d7b139d",
     "util.rs": "898143f1e9d6d2c0a536b3b9ad3af993054e5da1b3b06fc28363e9e39168db74",
     "emd.rs": "ac2f167615cd8bdb602570342aaceed770f705339dcbf5b798ab204f3bf49832",
     "emd/assignment.rs": "4cd77ff4e56e07db46eb211742aeb65b4a08f1bc90258f4b959cd935c4934fb6",
-    "persistence.rs": "9c4f08775f88318bfd945e1397f590ac3dbb167064fd77d9a30e633b3c6d1212"
+    "persistence.rs": "27711c63344e663d0793eac79554f7506fa4f5d8f41848c8c6c5e8cc2b385028"
   }
 }

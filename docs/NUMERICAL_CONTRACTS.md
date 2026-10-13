@@ -142,3 +142,13 @@ GUDHI's, MIT; GUDHI 3.11.0's C++ headers are a native test oracle only).
 References: [GUDHI SimplexTree](https://gudhi.inria.fr/python/latest/simplex_tree_ref.html),
 [Dionysus API](https://www.mrzv.org/software/dionysus2/API.html),
 [rhomboidtiling](https://github.com/geoo89/rhomboidtiling).
+
+## Diagram Wasserstein memory budget
+
+The dense finite-point problem requires `(n + 1) * (m + 1)` cost entries.
+At most 16,777,216 entries are accepted (128 MiB of f64 costs, plus solver
+workspace). Larger requests throw `RangeError` before the matrix allocation.
+Essential-only and one-sided diagrams do not allocate that matrix and are
+not subject to this dense limit. Exactness is unchanged for accepted inputs.
+This is a fixed memory budget, not a promise that all accepted inputs fit on
+every device; use `unload()` to release an instance's high-water memory.

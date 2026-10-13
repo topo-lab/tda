@@ -275,6 +275,9 @@ export interface DiagramMatching {
 const unpackMatching = (out: Float64Array): DiagramMatching => ({ distance: out[0]!, matching: Int32Array.from(out.subarray(1)) });
 
 /**
+ * Dense finite-point costs are limited to 16,777,216 entries (128 MiB);
+ * larger requests throw `RangeError` before allocation.
+ *
  * The exact Wasserstein distance of order `order` between two persistence
  * diagrams of one homology dimension, each a flat `[birth, death, …]`
  * array. Essential points (`death = Infinity`) are matched among their own

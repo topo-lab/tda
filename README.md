@@ -13,8 +13,7 @@ tests compare against.
 
 > **Note:** This package is independent of GUDHI, a project of
 > [Inria](https://gudhi.inria.fr/), and is not affiliated with or endorsed by
-> the GUDHI team. Licensed **MIT** (see [License](#license)). It is not
-> published to npm.
+> the GUDHI team. Licensed **MIT** (see [License](#license)).
 
 Version 0.3.0 changed the whole API: [Migrating from 0.2](#migrating-from-02)
 and [`docs/MIGRATION-0.3.md`](docs/MIGRATION-0.3.md) map every 0.2 call to its
@@ -50,11 +49,10 @@ replacement.
 
 ## Installation
 
-The package is **not published to npm**: `package.json` has
-`"private": true`, so `npm publish` refuses it, and there is no release
-archive. Build it from a source checkout as below. The package tarball does
-not include the repository's build inputs (`third_party/` and the Rust crates
-in `rust/` and `ladder/`), so it is not a source-build route.
+The source checkout is not published to npm directly: it keeps `"private": true`
+to prevent accidental publication.
+`npm run prepare:publication` creates a separate reviewed archive for approval;
+see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 
 ### Build from source
 
@@ -96,6 +94,13 @@ package exports `@topolab/tda-wasm`, `@topolab/tda-wasm/ladder`,
 `@topolab/tda-wasm/mapper`, the two WebAssembly binaries
 `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm`, and
 `@topolab/tda-wasm/package.json`; no other file of `dist/` is exported.
+
+### Content Security Policy
+
+The release loader uses ahead-of-time Embind invokers and disables dynamic
+JavaScript execution. A browser policy may allow `wasm-unsafe-eval` for WASM
+compilation without allowing JavaScript `unsafe-eval`. Allow the worker and
+asset origins used by your application.
 
 ### Loading the WebAssembly module
 
@@ -1474,7 +1479,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `Diagram` | interface | A persistence diagram. |
 | `diagramBottleneck` | function | The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching. |
 | `DiagramMatching` | interface | Result of the diagram distances. |
-| `diagramWasserstein` | function | The exact Wasserstein distance of order `order` between two persistence diagrams of one homology dimension, each a flat `[birth, death, …]` array. |
+| `diagramWasserstein` | function | Dense finite-point costs are limited to 16,777,216 entries (128 MiB); larger requests throw `RangeError` before allocation. |
 | `DiagramWassersteinOptions` | interface | Options of `diagramWasserstein`. |
 | `DistanceMatrix` | interface | A dense `n × n` distance matrix, row-major; only the strict lower triangle (`distances[i·n + j]`, `i > j`) is read. |
 | `EllipsoidAxes` | type | The semi-axes of the ellipsoids: a tangent-to-normal ratio `q >= 1` (arXiv:2408.11450 §2.1; the `d − 1` tangent semi-axes have length 1, the normal one `1/q`), or `'pca'`, the semi-axes from the normalized local singular values with a 1e-4 floor (the paper's Appendix 8.1). |
@@ -2145,6 +2150,8 @@ Options (`PersistenceImageOptions`):
 ```typescript
 diagramWasserstein(D: Vec, E: Vec, opts: DiagramWassersteinOptions): DiagramMatching
 ```
+
+Dense finite-point costs are limited to 16,777,216 entries (128 MiB); larger requests throw `RangeError` before allocation.
 
 The exact Wasserstein distance of order `order` between two persistence diagrams of one homology dimension, each a flat `[birth, death, …]` array. Essential points (`death = Infinity`) are matched among their own kind by their finite coordinate; differing counts give `Infinity` (as GUDHI and Hera).
 
