@@ -2822,6 +2822,10 @@ into general position and remove duplicates first.
 
 ### Memory
 
+The rules below describe the published, plain-data API. This local branch also
+contains an unexported [prepared-complex prototype](docs/PREPARED-COMPLEX-INVESTIGATION.md)
+whose native snapshots require explicit disposal or `unload()`.
+
 - Every result is a copy made when the call returns: typed arrays that own no
   wasm memory. Nothing needs to be freed, and there are no handles.
 - Inside a call, C++ frees by RAII; the TypeScript layer deletes the few

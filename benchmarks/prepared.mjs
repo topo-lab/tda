@@ -22,10 +22,16 @@ for(const n of [10,200]){
     ['reused query',()=>h.persistence()],
     ['prepare+dispose',()=>{const p=prepareComplex(c);p.dispose();return p.size;}]
   ];
+  for(const queries of [2,5]) {
+    cases.push([`ordinary x${queries}`,()=>{let r;for(let i=0;i<queries;i++)r=persistence(c);return r;}]);
+    cases.push([`prepare+${queries} queries+dispose`,()=>{const p=prepareComplex(c);try{let r;for(let i=0;i<queries;i++)r=p.persistence();return r;}finally{p.dispose();}}]);
+  }
+  for(const [name,f] of cases)if(name!=='prepare+dispose')assert.deepEqual(f(),want);
   const start=loadavg();
   const batches=cases.map(([,f])=>{const t=performance.now();let ms=timed(f,1);while(performance.now()-t<250)ms=timed(f,Math.max(1,Math.ceil(25/ms)));return Math.max(1,Math.ceil(40/ms));});
   const samples=cases.map(()=>[]);
-  for(let r=0;r<11;r++)for(const i of r%2?[3,2,1,0]:[0,1,2,3])samples[i].push(timed(cases[i][1],batches[i]));
+  const order=cases.map((_,i)=>i);
+  for(let r=0;r<11;r++)for(const i of r%2?order.toReversed():order)samples[i].push(timed(cases[i][1],batches[i]));
   assert.deepEqual(h.persistence(),want);assert.ok(consumed!==undefined);h.dispose();
   const med=samples.map(x=>x.toSorted((a,b)=>a-b)[5]);
   const row={n,cells:c.filtrations.length,inputSha256:[s.vertices,s.offsets,s.filtrations].map(p=>createHash('sha256').update(readFileSync(p)).digest('hex')),equalOutputs:true,cases:cases.map(([name],i)=>({name,medianMs:med[i],samples:samples[i],batch:batches[i]})),reusedSpeedup:med[0]/med[2],estimatedBreakEvenQueries:Math.ceil(med[3]/(med[0]-med[2])),loadBefore:start,loadAfter:loadavg()};rows.push(row);console.log(JSON.stringify(row));
