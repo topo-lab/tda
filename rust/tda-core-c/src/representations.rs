@@ -7,6 +7,7 @@
 
 use crate::{err, input, ok, TdaResult};
 use tda_core::representations::{betti, image, landscape};
+use tda_core::Error;
 
 /// Levels `first..=last` of the persistence landscape of `(pairs, len)`
 /// (`[birth, death, ...]`) at the `g` points of `grid`, level-major: `(last -
@@ -92,35 +93,48 @@ pub unsafe extern "C" fn tda_image(
     }
 }
 
-/// The Betti curves of a diagram of `ndims` dimensions on the `g` points of
-/// `grid`: dimension `k` holds the next `sizes[k]` values of `(pairs, len)`.
-/// Output: `ndims * g` counts (as `f64`, exact below 2^53),
-/// dimension-major. See [`betti::betti_curves`].
+/// The Betti curves of a diagram on the `g` points of `grid`. The diagram is
+/// one buffer `(diagram, len)`: the number of dimensions `m`, then the length
+/// of each dimension's `[birth, death, ...]` values, then those values,
+/// dimension after dimension (`[m, n_0, ..., n_{m-1}, pairs of dimension 0,
+/// ...]`: one array to copy into the module, however many dimensions). Output:
+/// `m * g` counts (as `f64`, exact), dimension-major. See
+/// [`betti::betti_curves`].
 ///
 /// # Safety
-/// `(pairs, len)` and `(grid, g)` as for [`input`]; for `ndims > 0`,
-/// `sizes` points to `ndims` readable `u32`.
+/// `(diagram, len)` and `(grid, g)` as for [`input`].
 #[no_mangle]
 pub unsafe extern "C" fn tda_betti_curves(
-    pairs: *const f64,
+    diagram: *const f64,
     len: usize,
-    sizes: *const u32,
-    ndims: usize,
     grid: *const f64,
     g: usize,
 ) -> TdaResult {
     // SAFETY: forwarded caller contract.
-    let (pairs, grid) = unsafe { (input(pairs, len), input(grid, g)) };
-    let sizes: Vec<usize> = if ndims == 0 {
-        Vec::new()
-    } else {
-        // SAFETY: the caller guarantees `ndims` readable u32 at `sizes`.
-        unsafe { core::slice::from_raw_parts(sizes, ndims) }
-            .iter()
-            .map(|&s| s as usize)
-            .collect()
+    let (diagram, grid) = unsafe { (input(diagram, len), input(grid, g)) };
+    let count =
+        |x: f64| (x >= 0.0 && x.fract() == 0.0 && x <= u32::MAX as f64).then_some(x as usize);
+    let Some(m) = diagram
+        .first()
+        .copied()
+        .and_then(count)
+        .filter(|&m| m < len)
+    else {
+        return err(Error::InvalidInput(format!(
+            "a packed diagram starts with its number of dimensions and their lengths, got {} values",
+            len
+        )));
     };
-    match betti::betti_curves(pairs, &sizes, grid) {
+    let Some(sizes) = diagram[1..=m]
+        .iter()
+        .map(|&x| count(x))
+        .collect::<Option<Vec<usize>>>()
+    else {
+        return err(Error::InvalidInput(
+            "a dimension's length must be a whole number".into(),
+        ));
+    };
+    match betti::betti_curves(&diagram[1 + m..], &sizes, grid) {
         Ok(counts) => ok(counts.into_iter().map(f64::from).collect()),
         Err(e) => err(e),
     }
@@ -172,27 +186,26 @@ mod tests {
             &out[4..],
             &image::image(&pairs, 2, 3, b, 0.5, 1.0).unwrap()[..]
         );
-        let sizes = [4u32, 2];
+        let packed = [2.0, 4.0, 2.0, 0.0, 4.0, 1.0, 3.0, 2.0, f64::INFINITY];
         // SAFETY: as above.
-        let out = take(unsafe {
-            tda_betti_curves(pairs.as_ptr(), 6, sizes.as_ptr(), 2, grid.as_ptr(), 5)
-        })
-        .unwrap();
+        let out = take(unsafe { tda_betti_curves(packed.as_ptr(), 9, grid.as_ptr(), 5) }).unwrap();
         assert_eq!(out, vec![1.0, 2.0, 2.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0]);
-        // Empty inputs with null pointers.
-        // SAFETY: empty inputs need no pointer.
-        let out = take(unsafe {
-            tda_betti_curves(
-                core::ptr::null(),
-                0,
-                core::ptr::null(),
-                0,
-                core::ptr::null(),
-                0,
-            )
-        })
-        .unwrap();
+        // No dimension: no counts; a header that does not fit: refused.
+        let none = [0.0];
+        // SAFETY: as above.
+        let out = take(unsafe { tda_betti_curves(none.as_ptr(), 1, grid.as_ptr(), 5) }).unwrap();
         assert!(out.is_empty());
+        for bad in [
+            &[][..],
+            &[1.0][..],
+            &[1.5, 0.0][..],
+            &[1.0, 2.5, 0.0, 1.0][..],
+            &[1.0, 4.0, 0.0, 1.0][..],
+        ] {
+            // SAFETY: as above (an empty slice's pointer is not read).
+            let e = take(unsafe { tda_betti_curves(bad.as_ptr(), bad.len(), grid.as_ptr(), 5) });
+            assert_eq!(e.unwrap_err().0, STATUS_INVALID_INPUT, "{bad:?}");
+        }
         // SAFETY: as above.
         let e =
             take(unsafe { tda_landscape(pairs.as_ptr(), 5, 1, 1, grid.as_ptr(), 5) }).unwrap_err();

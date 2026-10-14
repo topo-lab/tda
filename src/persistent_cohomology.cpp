@@ -85,8 +85,7 @@ TdaResult tda_landscape(const double* pairs, std::size_t len, std::uint32_t firs
 TdaResult tda_image(const double* pairs, std::size_t len, std::uint32_t rows, std::uint32_t cols,
                     std::uint32_t auto_bounds, double birth_min, double birth_max, double pers_min,
                     double pers_max, double sigma, double weight_power);
-TdaResult tda_betti_curves(const double* pairs, std::size_t len, const std::uint32_t* sizes,
-                           std::size_t ndims, const double* grid, std::size_t g);
+TdaResult tda_betti_curves(const double* diagram, std::size_t len, const double* grid, std::size_t g);
 
 // Complexes (rust/tda-core/src/complex): opaque objects read through views.
 struct TdaComplex;
@@ -1604,73 +1603,49 @@ emscripten::val diagramWassersteinFlat(const emscripten::val& d, const emscripte
 //=============================================================================
 // PERSISTENCE REPRESENTATIONS (Rust core: rust/tda-core/src/representations)
 //=============================================================================
-// One dimension's pairs [birth, death, ...] (the wrapper validates them and
-// every other argument first). Each result is cut into the arrays the API
-// returns here, so nothing is copied twice.
+// The wrapper (src/diagram.ts) validates every argument first and cuts the
+// one Float64Array each call returns into the arrays of the API: one copy in,
+// one copy out, and no other crossing of the boundary.
 
-namespace {
-
-/// `count` arrays of `length` values each, out of `data` back to back: copies
-/// (Float64Array), or with `counts` the values converted to a Uint32Array
-/// (Betti numbers, exact below 2^32).
-emscripten::val rows(const double* data, std::size_t count, std::size_t length, bool counts = false) {
-  emscripten::val out = emscripten::val::array();
-  const emscripten::val Uint32Array = emscripten::val::global("Uint32Array");
-  for (std::size_t k = 0; k < count; ++k) {
-    const emscripten::val view(emscripten::typed_memory_view(length, data + k * length));
-    out.call<void>("push", counts ? Uint32Array.call<emscripten::val>("from", view) : view.call<emscripten::val>("slice"));
-  }
-  return out;
-}
-
-}  // namespace
-
-/// Levels first..last of the persistence landscape at the points of `grid`
-/// (finite, any order): an array of last - first + 1 Float64Arrays, each in
-/// the grid's order.
+/// Levels first..last of the persistence landscape of one dimension's pairs
+/// [birth, death, ...] at the points of `grid` (finite, any order): one
+/// Float64Array, level after level, each in the grid's order.
 emscripten::val persistenceLandscapeFlat(const emscripten::val& pairs, int first, int last, const emscripten::val& grid) {
   const std::vector<double> bd = rustcore::doubles(pairs);
   const std::vector<double> xs = rustcore::doubles(grid);
-  const rustcore::Result r(tda_landscape(bd.data(), bd.size(), rustcore::u32(first, "first"),
-                                         rustcore::u32(last, "last"), xs.data(), xs.size()));
-  const std::size_t layers = static_cast<std::size_t>(last - first + 1);
-  return rows(r.data(), layers, xs.size());
+  return rustcore::Result(tda_landscape(bd.data(), bd.size(), rustcore::u32(first, "first"),
+                                        rustcore::u32(last, "last"), xs.data(), xs.size()))
+      .toFloat64Array();
 }
 
-/// The persistence image on rows x cols pixels over the bounds given, or the
-/// 'auto' bounds when `auto_bounds`: { values: Float64Array (row-major),
-/// bounds: Float64Array [birthMin, birthMax, persMin, persMax] }.
-emscripten::val persistenceImageFlat(const emscripten::val& pairs, int rows_in, int cols, bool auto_bounds,
+/// The persistence image of one dimension's pairs on rows x cols pixels over
+/// the bounds given, or the 'auto' bounds when `auto_bounds`: one
+/// Float64Array, the bounds used [birthMin, birthMax, persMin, persMax] then
+/// the pixels row-major.
+emscripten::val persistenceImageFlat(const emscripten::val& pairs, int rows, int cols, bool auto_bounds,
                                      double birth_min, double birth_max, double pers_min, double pers_max,
                                      double sigma, double weight_power) {
   const std::vector<double> bd = rustcore::doubles(pairs);
-  const rustcore::Result r(tda_image(bd.data(), bd.size(), rustcore::u32(rows_in, "rows"), rustcore::u32(cols, "cols"),
-                                     auto_bounds ? 1 : 0, birth_min, birth_max, pers_min, pers_max, sigma,
-                                     weight_power));
-  emscripten::val out = emscripten::val::object();
-  const auto copy = [&r](std::size_t from, std::size_t count) {
-    return emscripten::val(emscripten::typed_memory_view(count, r.data() + from)).call<emscripten::val>("slice");
-  };
-  out.set("bounds", copy(0, 4));
-  out.set("values", copy(4, r.size() - 4));
-  return out;
+  return rustcore::Result(tda_image(bd.data(), bd.size(), rustcore::u32(rows, "rows"), rustcore::u32(cols, "cols"),
+                                    auto_bounds ? 1 : 0, birth_min, birth_max, pers_min, pers_max, sigma,
+                                    weight_power))
+      .toFloat64Array();
 }
 
-/// The Betti curves of a diagram (`dimensions`: an array of one dimension's
-/// pairs each) on `grid` (no NaN, any order): an array of one Uint32Array
-/// per dimension, in the grid's order.
-emscripten::val bettiCurveFlat(const emscripten::val& dimensions, const emscripten::val& grid) {
-  const std::size_t ndims = dimensions["length"].as<std::size_t>();
-  std::vector<double> bd;
-  std::vector<std::uint32_t> sizes(ndims);
-  for (std::size_t k = 0; k < ndims; ++k) {
-    const std::vector<double> d = rustcore::doubles(dimensions[k]);
-    sizes[k] = static_cast<std::uint32_t>(d.size());
-    bd.insert(bd.end(), d.begin(), d.end());
-  }
+/// The Betti curves of a packed diagram ([m, n_0 .. n_{m-1}, the m
+/// dimensions' pairs back to back]) on `grid` (no NaN, any order): one
+/// Float64Array of counts, dimension after dimension.
+emscripten::val bettiCurveFlat(const emscripten::val& diagram, const emscripten::val& grid) {
+  const std::vector<double> d = rustcore::doubles(diagram);
   const std::vector<double> xs = rustcore::doubles(grid);
-  const rustcore::Result r(tda_betti_curves(bd.data(), bd.size(), sizes.data(), ndims, xs.data(), xs.size()));
-  return rows(r.data(), ndims, xs.size(), true);
+  return rustcore::Result(tda_betti_curves(d.data(), d.size(), xs.data(), xs.size())).toFloat64Array();
+}
+
+/// The Betti numbers of a packed diagram at `t` (not NaN): one count per
+/// dimension.
+emscripten::val bettiNumbersFlat(const emscripten::val& diagram, double t) {
+  const std::vector<double> d = rustcore::doubles(diagram);
+  return rustcore::Result(tda_betti_curves(d.data(), d.size(), &t, 1)).toFloat64Array();
 }
 
 //=============================================================================
@@ -2364,4 +2339,5 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
   function("persistenceLandscapeFlat", &persistenceLandscapeFlat);
   function("persistenceImageFlat", &persistenceImageFlat);
   function("bettiCurveFlat", &bettiCurveFlat);
+  function("bettiNumbersFlat", &bettiNumbersFlat);
 }

@@ -117,11 +117,11 @@ function tentsOf(c) {
   return Float64Array.from(c.diagram.flatMap(([, birth, death]) => [birth, death]));
 }
 
-/** Level `level` alone through the flat export (levels first..last, one Float64Array each). */
+/** Level `level` alone through the flat export (levels first..last, one Float64Array level after level). */
 function flatLevel(c) {
-  const layers = module().persistenceLandscapeFlat(tentsOf(c), c.level, c.level, Float64Array.from(c.points));
-  assert.equal(layers.length, 1);
-  return layers[0];
+  const layer = module().persistenceLandscapeFlat(tentsOf(c), c.level, c.level, Float64Array.from(c.points));
+  assert.equal(layer.length, c.points.length);
+  return layer;
 }
 
 /** A summary without `isArray` (0.2 returned number[], 0.3 Float64Array: L13 checks the type itself). */

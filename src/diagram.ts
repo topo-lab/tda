@@ -52,6 +52,27 @@ function pairCheck(a: Float64Array, name: string): void {
 /** The most values a landscape or an image returns: 2^27 doubles, 1 GiB. */
 const MAX_VALUES = 2 ** 27;
 
+/** A diagram packed as the module takes it: `[m, n_0 … n_(m−1)]`, then the m dimensions' `[birth, death, …]` back to back. */
+function packed(pairs: Float64Array[]): Float64Array {
+  const m = pairs.length;
+  let total = 1 + m;
+  for (const p of pairs) total += p.length;
+  const out = new Float64Array(total);
+  out[0] = m;
+  let at = 1 + m;
+  pairs.forEach((p, k) => {
+    out[1 + k] = p.length;
+    out.set(p, at);
+    at += p.length;
+  });
+  return out;
+}
+
+/** `rows` arrays of `length` values each, out of the module's one array (a copy each, so each owns its buffer). */
+function cut<T>(out: Float64Array, rows: number, length: number, as: (part: Float64Array) => T): T[] {
+  return Array.from({ length: rows }, (_, k) => as(out.subarray(k * length, (k + 1) * length)));
+}
+
 /**
  * The Betti numbers at `t`, read off the diagram: entry `k` is the number of
  * pairs of `H_k` with `birth <= t < death`, an essential class (death
@@ -66,8 +87,8 @@ export function bettiNumbers(diagram: Diagram, t: number): Uint32Array {
   const pairs = perDimension(diagram, 'diagram');
   num(t, 't');
   if (Number.isNaN(t)) throw new RangeError('t must not be NaN');
-  const curves: Uint32Array[] = call((m) => m.bettiCurveFlat(pairs, Float64Array.of(t)));
-  return Uint32Array.from(curves, (c) => c[0]!);
+  const out: Float64Array = call((m) => m.bettiNumbersFlat(packed(pairs), t));
+  return Uint32Array.from(out);
 }
 
 /**
@@ -81,7 +102,8 @@ export function bettiCurve(diagram: Diagram, grid: Vec): Uint32Array[] {
   const pairs = perDimension(diagram, 'diagram');
   const g = numbers(grid, 'grid');
   noNaN(g, 'grid');
-  return call((m) => m.bettiCurveFlat(pairs, g));
+  const out: Float64Array = call((m) => m.bettiCurveFlat(packed(pairs), g));
+  return cut(out, pairs.length, g.length, (c) => Uint32Array.from(c));
 }
 
 /** Options of {@link persistenceLandscape}. */
@@ -114,7 +136,8 @@ export function persistenceLandscape(pairs: Vec, opts: PersistenceLandscapeOptio
   if (layers * grid.length > MAX_VALUES) {
     throw new RangeError(`layers · grid.length must be at most ${MAX_VALUES} values, got ${layers} · ${grid.length}`);
   }
-  return call((m) => m.persistenceLandscapeFlat(a, 1, layers, grid));
+  const out: Float64Array = call((m) => m.persistenceLandscapeFlat(a, 1, layers, grid));
+  return layers === 1 ? [out] : cut(out, layers, grid.length, (l) => l.slice());
 }
 
 /** The region of the (birth, persistence) plane a persistence image covers. */
@@ -191,14 +214,13 @@ export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): Per
   const sigma = o.sigma === undefined ? 0.1 : finite(o.sigma, 'sigma');
   if (!(sigma > 0)) throw new RangeError(`sigma must be positive, got ${sigma}`);
   const weightPower = o.weightPower === undefined ? 1 : finite(o.weightPower, 'weightPower');
-  return call((m) => {
-    const { values, bounds } = m.persistenceImageFlat(a, rows, columns, auto, given.birthMin, given.birthMax, given.persMin, given.persMax, sigma, weightPower);
-    return {
-      values,
-      shape: [rows, columns] as [number, number],
-      bounds: { birthMin: bounds[0], birthMax: bounds[1], persMin: bounds[2], persMax: bounds[3] }
-    };
-  });
+  // The module returns the bounds it used, then the pixels.
+  const out: Float64Array = call((m) => m.persistenceImageFlat(a, rows, columns, auto, given.birthMin, given.birthMax, given.persMin, given.persMax, sigma, weightPower));
+  return {
+    values: out.slice(4),
+    shape: [rows, columns],
+    bounds: { birthMin: out[0]!, birthMax: out[1]!, persMin: out[2]!, persMax: out[3]! }
+  };
 }
 
 // ---------------------------------------------------------------------------
