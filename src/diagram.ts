@@ -173,7 +173,9 @@ export interface PersistenceImage {
  * The persistence image of one dimension's pairs (Adams et al., JMLR 18,
  * 2017): each finite pair with `death > birth` adds `persistence^weightPower`
  * times a Gaussian of standard deviation `sigma` centred at
- * `(birth, persistence)`, evaluated at the pixel centres. The result is a
+ * `(birth, persistence)`, evaluated at the pixel centres (the Rust core,
+ * rust/tda-core/src/representations/image.rs; each pixel's terms are added
+ * in the order of the pairs, as the C++ it replaced did). The result is a
  * {@link Grid}-shaped image (it can be fed to {@link cubicalPersistence}).
  */
 export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): PersistenceImage {

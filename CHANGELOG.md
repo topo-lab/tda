@@ -33,6 +33,37 @@ order, as `persistence(complex, opts)`, running only the reduction.
   `examples/web/prepared.html`, loads the entry point under a
   `script-src 'self' 'wasm-unsafe-eval'` policy (`cypress/e2e/demos.cy.js`).
 
+### Changed: landscapes, images and Betti curves run in the Rust core (2026-10-15)
+
+`persistenceLandscape`, `persistenceImage`, `bettiNumbers` and `bettiCurve`
+are now computed by `rust/tda-core/src/representations`, reached through
+three C ABI calls (`tda_landscape`, `tda_image`, `tda_betti_curves`); the
+C++ glue only copies one array in and one out, and the TypeScript wrappers
+only check arguments and cut the result into the API's arrays.
+
+- **Same results, bit for bit.** 535 calls and 82 refusals recorded from
+  main at 0657e6e6 through the public API replay unchanged
+  (`test/representations_oracle.test.mjs`); 100,000 random calls of each
+  function against that build in WebAssembly and 200,000 landscapes and
+  200,000 images natively against the C++ show no differing bit, count or
+  message (`benchmarks/rust_representations`). The image adds each pixel's
+  terms in the C++'s order, with the same `exp` and `pow`.
+- **Removed from the module:** the landscape kernel `src/geom/landscape.hpp`
+  and the image loop of `persistenceImageFlat` (now the native oracle
+  `test/native/representations_reference.hpp`, with `test_landscape.cpp`),
+  and the TypeScript Betti code of `src/diagram.ts`.
+- **`bettiNumbers` and `bettiCurve` need `load()`** (they were pure
+  TypeScript); before it they throw the not-loaded `Error` like every other
+  function of the module. Arguments are checked as before, with the same
+  messages.
+- One landscape call computes every level from 1 to `layers` in one pass
+  (it called the module once per level). The bounds `'auto'` of an image
+  are computed by the Rust core with the former TypeScript arithmetic.
+- The module's internal exports changed shape: `persistenceLandscapeFlat`
+  takes a level range, `persistenceImageFlat` an `auto` flag and returns the
+  bounds before the pixels, `bettiCurveFlat` and `bettiNumbersFlat` take a
+  packed diagram.
+
 ### Release preparation (2026-10-13)
 
 - Build Embind invokers ahead of time with dynamic JavaScript execution disabled,
