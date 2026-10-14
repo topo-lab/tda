@@ -84,3 +84,56 @@ Machine: Apple M2 Ultra (24 cores), Darwin 25.6.0, Node 24.4.0, Apple clang
   the WebAssembly results are the C++'s too, which the differential and the
   535 recorded cases of `test/fixtures/representations` confirm.
 
+## Speed
+
+`benchmark.mjs` runs the calls of the Python sweep's adapter on its inputs
+(`benchmarks/python_comparison/gen_inputs.py`): `persistenceLandscape` with
+`layers: 2` and `persistenceImage` (`[0, 1]^2`, sigma 0.05, weight =
+persistence) at 10 to 30,000 pairs, and `bettiNumbers` and `bettiCurve` at 10 to 2,000
+points. Those last two are timed both as the sweep's rows (`persistence` of
+the Rips complex, then the reading) and as the reading alone on that
+diagram. Node 24.4.0, one thread, 9 rounds of batches of at least 30 ms,
+alternating which build goes first, outputs checked equal first. Ratio = the
+medians after/before (below 1 = the port is faster).
+
+Two runs, each started after three consecutive one-minute load averages
+below 6 (`sysctl vm.loadavg`, sampled once a minute):
+
+- `speed-results.json` (2026-10-15 03:00 to 03:02 JST): every row. Started at
+  5.6. Landscape and image rows ran at 5.5 to 5.9. The Betti rows ran as
+  the load rose to 9.4 (above 6 from size 50 on).
+- `speed-results-run2.json` (03:09 to 03:10 JST): the image and Betti rows.
+  The three samples before it were 5.25, 4.65 and 5.41. The run stayed at
+  5.2 to 6.4.
+
+| Function | Sizes | after/before (run 1) | after/before (run 2) |
+|---|---|---|---|
+| `persistenceLandscape` (layers 2) | 10 → 30,000 pairs | 0.82, 0.81, 0.74, 0.68, 0.58, 0.54, 0.56, 0.58 | — |
+| `persistenceImage` | 10 → 30,000 pairs | 1.12, 1.09, 1.05, 1.01, 1.05, 1.01, 1.01, 1.007 | 1.12, 1.10, 1.06, 1.01, 1.06, 1.02, 1.01, 1.008 |
+| `bettiNumbers`, sweep row | 10 → 2,000 points | 0.95 to 0.98 | 0.95 to 0.99 |
+| `bettiCurve`, sweep row | 10 → 2,000 points | 0.95 to 0.99 | 0.94 to 1.00 |
+| `bettiNumbers`, reading alone | 10 → 2,000 points | 0.88 to 0.27 | 0.91 to 0.26 |
+| `bettiCurve`, reading alone | 10 → 2,000 points | 0.69 to 0.33 | 0.68 to 0.33 |
+
+- **Landscape:** 1.2 to 1.9 times faster. One call computes both levels in one
+  pass; before, it was two module calls, each sorting the grid and walking every pair.
+- **Betti:** the sweep's rows are dominated by `persistence`, the same Rust
+  in both builds. The reading alone is 1.1 to 3.8 times faster.
+- **Image: slower, by 1 % (30,000 pairs, 65x65) to 12 % (10 pairs,
+  10x10).** Both runs agree, and the rounds of each row are tight. This
+  is the shipped code's cost of bit-identical sums: every term needs its own
+  `exp` (separating the Gaussian into a row and a column factor would change
+  the bits), and the Rust loop is the C++'s operation for operation. Two
+  other loop shapes were measured through the module's export (same machine,
+  load 8 to 12, not quiet): the C++'s loop transcribed literally (pixel
+  centres recomputed per term) gave 1.23 to 1.27, and centres hoisted with
+  the squared distances computed per term gave 1.07 to 1.12. The shipped shape hoists each
+  pair's squared column distances and each row's squared row distance (the
+  same doubles) and was the fastest of the three. The remaining gap is in rustc's code for the inner loop, which was not
+  analysed further.
+
+Against the Python sweep (SWEEP.md, measured on 333ecb76): the landscape and
+Betti rows can only have grown, and the image rows lose up to 12 %. At 10
+pairs that would turn GUDHI's 8.07x into about 7.2x, and persim's 2.04x at
+10,000 pairs into about 2.0x. These are estimates from the ratios above; the
+Python comparison itself was not re-run.
