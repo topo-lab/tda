@@ -1,12 +1,13 @@
-// Local prototype experiment, not a package export. Run through quiet-run.py.
-// Args: spec-directory result.json. Preparation/disposal are timed separately
+// prepareComplex (@topolab/tda-wasm/experimental) against ordinary persistence.
+// Run only on a quiet machine (one-minute load average below 6); see
+// docs/PREPARED-COMPLEX-INVESTIGATION.md. Args: spec-directory result.json. Preparation/disposal are timed separately
 // from reused queries; every ordinary/prepared output must agree exactly.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {loadavg,cpus} from 'node:os';
 import assert from 'node:assert/strict';
 import {load,persistence,unload} from '../dist/index.js';
-import {prepareComplex} from '../dist/prepared.js';
+import {prepareComplex} from '../dist/experimental.js';
 const [specs,out]=process.argv.slice(2);await load();
 const read=(p,T)=>{const b=readFileSync(p);return new T(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));};
 let consumed;

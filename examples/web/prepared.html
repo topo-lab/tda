@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- WebAssembly compilation allowed, string-to-code (eval, new Function) refused. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="prepareComplex from @topolab/tda-wasm/experimental in a browser page under a content security policy" />
+    <title>Prepared Complex · tda-wasm</title>
+    <link rel="stylesheet" href="prepared.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Prepared complex</h1>
+      <p>
+        Loads <code>../../dist/index.js</code> and <code>../../dist/experimental.js</code> under
+        <code>script-src 'self' 'wasm-unsafe-eval'</code>, prepares a hollow triangle once, queries it over
+        Z/2 and Z/3, compares with <code>persistence</code> and disposes the handle.
+      </p>
+      <pre id="out" role="status">Loading…</pre>
+    </main>
+    <script type="module" src="prepared.js"></script>
+  </body>
+</html>

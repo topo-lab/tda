@@ -1,13 +1,14 @@
-// Failure cases written before the prototype: wrong diagrams/order/fields,
-// stale reads after input mutation, result aliasing, invalid inputs accepted,
-// reuse after disposal or unload/reload, leaked handles on construction errors,
-// and worker/CSP incompatibility. The prototype is not a package export.
+// prepareComplex (@topolab/tda-wasm/experimental). Failure cases written
+// before the prototype: wrong diagrams/order/fields, stale reads after input
+// mutation, result aliasing, invalid inputs accepted, reuse after disposal or
+// unload/reload, leaked handles on construction errors, and worker/CSP
+// incompatibility. Added when it landed: refusals other than persistence's.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {Worker} from 'node:worker_threads';
 import {load, unload, flatten, persistence} from '../dist/index.js';
-import {prepareComplex} from '../dist/prepared.js';
+import {prepareComplex} from '@topolab/tda-wasm/experimental';
 import {module} from '../dist/load.js';
 await load();
 
@@ -49,6 +50,27 @@ test('construction and query refusals do not poison existing handles', () => {
   assert.deepEqual(h.persistence(),persistence(complex()));h.dispose();
 });
 
+test('prepareComplex refuses exactly what persistence refuses, with the same error', () => {
+  const bad=[
+    {vertices:[0,1],offsets:[0,2],filtrations:[1]},
+    {vertices:[0],offsets:[0],filtrations:[0]},
+    {vertices:[0],offsets:[0,1],filtrations:[NaN]},
+    {vertices:[0,1,0,1],offsets:[0,1,2,4],filtrations:[0,0,-1]},
+    {vertices:[0,0],offsets:[0,2],filtrations:[0]},
+    {vertices:[0,0],offsets:[0,1,2],filtrations:[0,0]},
+    {vertices:[0.5],offsets:[0,1],filtrations:[0]},
+    null,
+    {vertices:[0],offsets:[0,1]}
+  ];
+  const live=module().PreparedComplex.liveCount();
+  for(const c of bad){
+    let want;try{persistence(c);}catch(e){want=e;}
+    assert.ok(want,`persistence accepted ${JSON.stringify(c)}`);
+    assert.throws(()=>prepareComplex(c),e=>e.constructor===want.constructor&&e.message===want.message,JSON.stringify(c));
+  }
+  assert.equal(module().PreparedComplex.liveCount(),live);
+});
+
 test('repeated explicit disposal releases every native owner', () => {
   const c=complex();
   const before=module().PreparedComplex.liveCount();
@@ -65,7 +87,7 @@ test('prototype works in a real Node worker and returns cloneable diagrams', asy
 });
 
 test('prepared Embind class works without JavaScript string code generation', () => {
-  const root=new URL('../dist/index.js',import.meta.url).href, prepared=new URL('../dist/prepared.js',import.meta.url).href;
+  const root=import.meta.resolve('@topolab/tda-wasm'), prepared=import.meta.resolve('@topolab/tda-wasm/experimental');
   const source=`import{load,unload}from${JSON.stringify(root)};import{prepareComplex}from${JSON.stringify(prepared)};
     await load();const h=prepareComplex({vertices:[0,1,0,1],offsets:[0,1,2,4],filtrations:[0,0,1]});
     if(h.persistence().pairs[0].length!==4)throw Error('diagram');unload();if(!h.disposed)throw Error('lifecycle');console.log('PREPARED CSP PASS');`;

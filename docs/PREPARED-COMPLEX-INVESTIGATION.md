@@ -1,8 +1,14 @@
 # Prepared-complex API investigation
 
-Completed as an isolated local prototype, starting 2026-10-13. The prepared
-release bundle, homepage vendor files, main branch and package exports are
-unchanged. Implementation commit: `8f64e8f5`.
+Investigated by Codex as an isolated local prototype from 2026-10-13
+(prototype commit `8f64e8f5`, measured build). Landed on 2026-10-15 as the
+experimental entry point `@topolab/tda-wasm/experimental`, exporting
+`prepareComplex` and the type `PreparedComplex` only; the root entry point's
+exports and behaviour are unchanged. The engine code (`src/prepared.ts`, the
+`PreparedComplex` class in `src/persistent_cohomology.cpp`) is the
+prototype's; landing added the entry point, documentation, the export and
+refusal tests and a browser page under a content security policy
+(`examples/web/prepared.html`, `cypress/e2e/demos.cy.js`).
 
 ## Proposed behavior
 
@@ -12,12 +18,12 @@ handle provides `persistence({ coeff, minPersistence })`, `dispose()`, and
 read-only `size`, `scale`, and `disposed` properties. It reuses the existing
 Rust reducer and preserves diagram arrays exactly, including their order.
 
-The prototype is in `src/prepared.ts`, intentionally absent from the package's
-exports. To run it in its local checkout after building:
+The implementation is in `src/prepared.ts`, exported from
+`src/experimental.ts`:
 
 ```js
-import { load } from './dist/index.js';
-import { prepareComplex } from './dist/prepared.js';
+import { load } from '@topolab/tda-wasm';
+import { prepareComplex } from '@topolab/tda-wasm/experimental';
 
 await load();
 const prepared = prepareComplex(complex);
@@ -52,7 +58,7 @@ its canonical order and facets; each query still performs reduction.
 
 ## Verification
 
-The full Node 24 suite passed 2,158 tests with two deliberate skips. Seven new
+At the prototype (Codex, 2026-10-14): the full Node 24 suite passed 2,158 tests with two deliberate skips. Seven new
 integration checks cover input mutation, fields 2/3/11/65537/2147483647,
 filtering, independent results, empty complexes, constructor/query refusals,
 native owner counts after disposal/unload, a real worker, reload, and CSP with
@@ -98,11 +104,12 @@ hashes and quiet-gate observations are in the workspace directory
 `_scratch/performance-followup-20261013/`. These are measurements of one
 machine and these complexes, not every public function or all runtimes.
 
-## Recommendation
+## Recommendation and outcome
 
-The measured reuse benefit justifies further API review. Keep the current
-release bundle unchanged. If this prototype is adopted later, an explicitly
-experimental entry point can preserve the ordinary package's plain-data
-interface while documenting native ownership and lifetime. It needs an agreed
-export/type contract and browser consumer coverage before integration; no
-package export has been added by this investigation.
+Codex's recommendation: land it only as an explicitly experimental entry
+point that keeps the ordinary package's plain-data interface, with an agreed
+export/type contract and browser consumer coverage. That is how it landed on
+2026-10-15: `@topolab/tda-wasm/experimental` (pinned by
+`test/exports.test.mjs`), the contract above in the TypeDoc of
+`src/prepared.ts`, and a browser page that loads the entry point with
+`eval` refused.

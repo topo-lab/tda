@@ -2133,9 +2133,11 @@ rustcore::Complex explicitComplex(const emscripten::val& vertices_in,
 
 }  // namespace
 
-/// Experimental owner used only by the local prepared-complex prototype.
-/// Constructor failure frees its Rust member, and Embind's delete frees it
-/// after successful construction. Queries reuse the canonical order/facets.
+/// The native snapshot behind prepareComplex (src/prepared.ts,
+/// @topolab/tda-wasm/experimental): a Rust complex prepared once (order and
+/// facets, tda_complex_prepare). Constructor failure frees its Rust member,
+/// and Embind's delete frees it after successful construction. liveCount is
+/// for tests (the number of undeleted owners).
 class PreparedComplex {
  public:
   PreparedComplex(emscripten::val vertices, emscripten::val offsets, emscripten::val values)

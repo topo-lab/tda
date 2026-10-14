@@ -1,6 +1,6 @@
 /**
  * The README API Reference is generated from the entry points (src/index.ts,
- * src/ladder.ts, src/mapper/index.ts) by scripts/gen-api-reference.mjs.
+ * src/ladder.ts, src/mapper/index.ts, src/experimental.ts) by scripts/gen-api-reference.mjs.
  * These tests fail when it is stale, so a new or renamed export cannot land
  * without the reference following it; test/exports.test.mjs pins the export
  * lists themselves.
@@ -27,7 +27,7 @@ test('README API Reference carries the generated-section markers exactly once', 
 
 test('every function of every entry point has a section with its signature', () => {
   const { section, counts } = generate();
-  assert.deepEqual(counts, { '@topolab/tda-wasm': 104, '@topolab/tda-wasm/ladder': 29, '@topolab/tda-wasm/mapper': 21 });
+  assert.deepEqual(counts, { '@topolab/tda-wasm': 104, '@topolab/tda-wasm/ladder': 29, '@topolab/tda-wasm/mapper': 21, '@topolab/tda-wasm/experimental': 2 });
   const documented = [...section.matchAll(/^##### `([A-Za-z0-9_]+)\(/gm)].map((m) => m[1]);
   const listed = ENTRY_POINTS.flatMap((e) => e.groups.flatMap((g) => g.functions));
   assert.deepEqual(documented, listed);

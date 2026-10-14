@@ -21,6 +21,11 @@
       "import": "./dist/ladder.js",
       "default": "./dist/ladder.js"
     },
+    "./experimental": {
+      "types": "./dist/experimental.d.ts",
+      "import": "./dist/experimental.js",
+      "default": "./dist/experimental.js"
+    },
     "./tda.wasm": "./dist/tda.wasm",
     "./ladder.wasm": "./dist/ladder/tda_ladder_bg.wasm",
     "./package.json": "./package.json"
