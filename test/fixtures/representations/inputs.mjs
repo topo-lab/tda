@@ -181,6 +181,8 @@ export function imageCases() {
   add('auto: zero persistence only', Float64Array.of(0.2, 0.2, 0.7, 0.7), { resolution: [4, 2] });
   add('auto: negative and signed-zero births', Float64Array.of(-0, 0.5, -2, -1, 0, 0.25, -0.5, Infinity), { resolution: 6 });
   add('auto: one pair, number[]', [0.25, 0.75], { resolution: [2, 2] }, 'array');
+  // A birth range below 1e-10 near 1e300: centre - 0.5 and centre + 0.5 round to the centre (an empty range, drawn as it is).
+  add('auto: births at 1e300', Float64Array.of(1e300, 1e300 + 1e284, 1e300, Infinity), { resolution: [2, 3] });
   add('huge persistence (weight overflows)', Float64Array.of(0, 1e300, 0, 0.5), { resolution: 3, weightPower: 2, bounds: box });
   return cases;
 }

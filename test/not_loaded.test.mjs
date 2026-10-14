@@ -7,7 +7,7 @@
  *
  * Fails when: a function that needs the module answers, or throws anything
  * else, before load(); a pure function (pointCloud, materialize, flatten,
- * insertOp, removeOp, bettiNumbers, bettiCurve) needs the module; an export
+ * insertOp, removeOp) needs the module; an export
  * is added without being classified here.
  */
 import { test } from 'node:test';
@@ -51,6 +51,9 @@ const NEEDS_MODULE = {
   cubicalPersistence: () => tda.cubicalPersistence(img),
   zigzagPersistence: () => tda.zigzagPersistence([tda.insertOp(0, [], 0)]),
   volumeOptimalCycles: () => tda.volumeOptimalCycles(C, { dim: 0 }),
+  // Since 0.3.0 (2026-10-15) the Rust core computes them: they need the module.
+  bettiNumbers: () => tda.bettiNumbers({ pairs: [Float64Array.of(0, 1, 0, Infinity), Float64Array.of(0.5, 2)], scale: 'value', coeff: 2 }, 0.75),
+  bettiCurve: () => tda.bettiCurve({ pairs: [Float64Array.of(0, 1, 0, Infinity)], scale: 'value', coeff: 2 }, [-1, 0, 1]),
   persistenceLandscape: () => tda.persistenceLandscape(H, { grid: [0, 0.5, 1] }),
   persistenceImage: () => tda.persistenceImage(H, { resolution: 4 }),
   diagramWasserstein: () => tda.diagramWasserstein(H, H, { order: 2 }),
@@ -72,8 +75,6 @@ const PURE = {
   },
   insertOp: () => assert.deepEqual(tda.insertOp(2, [0, 1], 1, 0.5), { type: 'insert', cell: 2, boundary: [0, 1], dim: 1, value: 0.5 }),
   removeOp: () => assert.deepEqual(tda.removeOp(2), { type: 'remove', cell: 2 }),
-  bettiNumbers: () => assert.deepEqual(tda.bettiNumbers({ pairs: [Float64Array.of(0, 1, 0, Infinity), Float64Array.of(0.5, 2)], scale: 'value', coeff: 2 }, 0.75), Uint32Array.of(2, 1)),
-  bettiCurve: () => assert.deepEqual(tda.bettiCurve({ pairs: [Float64Array.of(0, 1, 0, Infinity)], scale: 'value', coeff: 2 }, [-1, 0, 1]), [Uint32Array.of(0, 2, 1)]),
 };
 
 /** The load state itself. */

@@ -27990,6 +27990,38 @@
   },
   {
    "kind": "image",
+   "name": "auto: births at 1e300",
+   "type": "Float64Array",
+   "shape": [
+    2,
+    3
+   ],
+   "bounds": [
+    "7e37e43c8800759c",
+    "7e37e43c8800759c",
+    "0000000000000000",
+    "7af199999999999a"
+   ],
+   "boundsKeys": [
+    "birthMin",
+    "birthMax",
+    "persMin",
+    "persMax"
+   ],
+   "values": {
+    "length": 6,
+    "bits": [
+     "0000000000000000",
+     "0000000000000000",
+     "0000000000000000",
+     "0000000000000000",
+     "0000000000000000",
+     "0000000000000000"
+    ]
+   }
+  },
+  {
+   "kind": "image",
    "name": "huge persistence (weight overflows)",
    "type": "Float64Array",
    "shape": [

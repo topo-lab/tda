@@ -59,10 +59,10 @@ test('a function that needs the module throws the README\'s Error before load()'
   assert.equal(tda.isLoaded(), false);
   assert.ok(flat(readme).includes("Error('@topolab/tda-wasm is not loaded: await load() first')"));
   assert.throws(() => tda.ripsPersistence(tda.pointCloud([[0, 0], [1, 0]])), (e) => e.constructor === Error && e.message === '@topolab/tda-wasm is not loaded: await load() first');
-  // The pure TypeScript functions the README lists need no module.
+  // The pure TypeScript functions the README lists need no module; the Betti functions do.
   const D = { pairs: [Float64Array.of(0, Infinity)], scale: 'value', coeff: 2 };
-  assert.deepEqual(Array.from(tda.bettiNumbers(D, 1)), [1]);
-  assert.deepEqual(tda.bettiCurve(D, [0]).map((c) => Array.from(c)), [[1]]);
+  assert.throws(() => tda.bettiNumbers(D, 1), (e) => e.constructor === Error && e.message === '@topolab/tda-wasm is not loaded: await load() first');
+  assert.throws(() => tda.bettiCurve(D, [0]), (e) => e.constructor === Error && e.message === '@topolab/tda-wasm is not loaded: await load() first');
   assert.deepEqual(tda.materialize(tda.flatten([{ vertices: [0], filtration: 0 }])), [{ vertices: [0], filtration: 0 }]);
   assert.deepEqual(tda.insertOp(0, [], 0), { type: 'insert', cell: 0, boundary: [], dim: 0 });
 });
