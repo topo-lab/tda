@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Tests the wasm-bindgen shadow module (scripts/build_wasm_bindgen.sh builds
+# dist-bindgen/ and dist-parity/ first). Two runs, both against unchanged test
+# files; test/bindgen-scope.json says which.
+#
+#   shadow  the scope's "files" on dist-bindgen/ alone (the package as it will
+#           be after the switch): every test must pass.
+#   parity  every test/*.test.mjs and test/bindgen/*.test.mjs (less the
+#           scope's "parityExclude") on dist-parity/: each call of a bound
+#           function runs on the Emscripten module and on the shadow, and
+#           rust/tda-wasm/js/parity_report.mjs fails unless every bound
+#           function was called and every outcome was identical.
+#
+#   scripts/test_wasm_bindgen.sh            # both
+#   scripts/test_wasm_bindgen.sh shadow     # one of them
+#   scripts/test_wasm_bindgen.sh parity
+#   scripts/test_wasm_bindgen.sh parity test/rips.test.mjs ...   # those files only
+#   scripts/test_wasm_bindgen.sh shadow test/rips.test.mjs ...   # (the report then
+#                                     # also fails for functions they never call)
+#
+# Each run uses a scratch copy of test/ beside a `dist` link to the build, so
+# dist/ is never moved. TDA_PARITY_DIR keeps the parity records (default: a
+# temporary directory, printed).
+set -uo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+SCOPE="$ROOT_DIR/test/bindgen-scope.json"
+MODE=${1:-all}
+shift $(( $# > 0 ? 1 : 0 ))
+ONLY=("$@")
+cd "$ROOT_DIR" || exit 2
+for d in dist-bindgen dist-parity; do
+  [ -f "$d/load.js" ] || { echo "test_wasm_bindgen.sh: $d/ is missing; run npm run build:bindgen" >&2; exit 2; }
+done
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/tda-bindgen-test.XXXXXX")" || exit 2
+trap 'rm -rf "$WORK"' EXIT
+
+# A directory that looks like the repository with dist -> $2: every top-level
+# entry linked, except test/ (copied, so ../dist resolves inside the stage).
+stage() {
+  local dir=$1 build=$2 entry
+  mkdir -p "$dir"
+  for entry in "$ROOT_DIR"/* "$ROOT_DIR"/.[!.]*; do
+    case "$(basename "$entry")" in test|dist|dist-bindgen|dist-parity) continue ;; esac
+    [ -e "$entry" ] && ln -s "$entry" "$dir/$(basename "$entry")"
+  done
+  cp -R "$ROOT_DIR/test" "$dir/test"
+  ln -s "$ROOT_DIR/$build" "$dir/dist"
+}
+
+scope_list() { node -e "const s = require(process.argv[1]); const v = s[process.argv[2]]; console.log((Array.isArray(v) ? v : Object.keys(v)).join('\n'))" "$SCOPE" "$1"; }
+
+fail=0
+
+if [ "$MODE" = all ] || [ "$MODE" = shadow ]; then
+  stage "$WORK/shadow" dist-bindgen
+  files=()
+  while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(scope_list files)
+  [ ${#ONLY[@]} -gt 0 ] && files=("${ONLY[@]}")
+  echo "shadow: ${#files[@]} test files on dist-bindgen/"
+  (cd "$WORK/shadow" && node --test "${files[@]}") || { echo "shadow: FAILED"; fail=1; }
+fi
+
+if [ "$MODE" = all ] || [ "$MODE" = parity ]; then
+  stage "$WORK/parity" dist-parity
+  excluded=()
+  while IFS= read -r f; do [ -n "$f" ] && excluded+=("$f"); done < <(scope_list parityExclude)
+  files=()
+  for f in test/*.test.mjs test/bindgen/*.test.mjs; do
+    skip=0
+    for x in ${excluded[@]+"${excluded[@]}"}; do [ "$f" = "$x" ] && skip=1; done
+    [ "$skip" = 0 ] && files+=("$f")
+  done
+  [ ${#ONLY[@]} -gt 0 ] && files=("${ONLY[@]}")
+  PARITY_DIR=${TDA_PARITY_DIR:-$WORK/parity-records}
+  rm -rf "$PARITY_DIR" && mkdir -p "$PARITY_DIR"
+  echo "parity: ${#files[@]} test files on dist-parity/ (${#excluded[@]} excluded); records in $PARITY_DIR"
+  (cd "$WORK/parity" && TDA_PARITY_DIR="$PARITY_DIR" node --test "${files[@]}") || { echo "parity: test FAILURES"; fail=1; }
+  node "$ROOT_DIR/rust/tda-wasm/js/parity_report.mjs" "$PARITY_DIR" "$SCOPE" || { echo "parity: outcomes DIFFER"; fail=1; }
+fi
+
+exit "$fail"
