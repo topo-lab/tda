@@ -27,14 +27,57 @@
 //! negative weight, decimal lattices, one weight up to 2^1022) and 1,650
 //! Delaunay–Čech inputs of 11 kinds in dimension 1 to 3, with cutoffs and
 //! dimension caps. NaN is hashed as one bit pattern.
+//!
+//! Since 2026-10-16 the Rust measures the affine rank about a point where the
+//! C++'s rounded centroid overestimated it (far from the origin; CHANGELOG
+//! "rank far from the origin"). 17 recorded cases changed for that reason and
+//! are listed in [`RANK_FIXED`]: for them the Rust output must differ from the
+//! recording, with a top dimension equal to the exact affine rank of the input
+//! (`exact_affine_rank`, exact predicates), the recording being the C++'s
+//! "(unexpected)" refusal or another filtration. The fixture is unchanged.
 
 use std::collections::HashMap;
 
 use tda_core::alpha::delaunay_cech::{delaunay_cech_filtration, validate_cutoff};
+use tda_core::alpha::frame::exact_affine_rank;
 use tda_core::alpha::order::filtration_order;
 use tda_core::alpha::weighted::weighted_alpha_filtration;
 use tda_core::alpha::{Bulk, Filtration, FiltrationOrder};
 use tda_core::Error;
+
+/// The recorded cases the rank fix of 2026-10-16 changes (see the module
+/// documentation), by family.
+const RANK_FIXED: [(&str, &[usize]); 2] = [
+    ("alpha", &[230, 292, 468, 570, 774, 887, 995, 1097, 1284]),
+    ("dcech", &[206, 469, 798, 847, 946, 1111, 1145, 1177]),
+];
+
+fn rank_fixed(family: &str, case: usize) -> bool {
+    RANK_FIXED
+        .iter()
+        .any(|(f, ids)| *f == family && ids.contains(&case))
+}
+
+/// A case of [`RANK_FIXED`]: the Rust's top dimension is the exact rank, and
+/// the recording is the C++'s "(unexpected)" refusal or another filtration.
+fn check_rank_fixed(
+    family: &str,
+    case: usize,
+    rows4: &[f64],
+    got_dimension: Option<i32>,
+    recorded: &str,
+) {
+    let exact = exact_affine_rank(rows4) as i32;
+    assert_eq!(
+        got_dimension,
+        Some(exact),
+        "{family} case {case}: the rank fix must give the exact rank"
+    );
+    assert!(
+        recorded.starts_with("ok ") || recorded.contains("(unexpected)"),
+        "{family} case {case}: recorded {recorded}"
+    );
+}
 
 // ---- the generators (mirrors of benchmarks/alpha_dcech/record_cpp.cpp) ----
 
@@ -578,7 +621,7 @@ fn oracle() -> HashMap<(String, usize), (usize, String, String)> {
 fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
     let want = oracle();
     let mut u = Rng(0xa1fa_0f1c5);
-    let (mut cases, mut differ) = (0, Vec::new());
+    let (mut cases, mut differ, mut fixed) = (0, Vec::new(), 0);
     for case in 0.. {
         let Some((kind, input, rest)) = want.get(&("alpha".to_string(), case)) else {
             break;
@@ -590,14 +633,20 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
             input,
             "alpha case {case}: the generator drifted"
         );
-        let got = outcome(
-            weighted_alpha_filtration(&coords).and_then(|filtration| {
-                let order = filtration_order(&filtration, max_value, 3)?;
-                Ok((Bulk { filtration, order }, 0, 0))
-            }),
-            case,
-        );
-        if &got != rest {
+        let built = weighted_alpha_filtration(&coords).and_then(|filtration| {
+            let order = filtration_order(&filtration, max_value, 3)?;
+            Ok((Bulk { filtration, order }, 0, 0))
+        });
+        let dimension = built.as_ref().ok().map(|b| b.0.filtration.dimension);
+        let got = outcome(built, case);
+        if rank_fixed("alpha", case) {
+            assert_ne!(
+                &got, rest,
+                "alpha case {case} is listed as changed by the rank fix"
+            );
+            check_rank_fixed("alpha", case, &coords, dimension, rest);
+            fixed += 1;
+        } else if &got != rest {
             differ.push(format!(
                 "alpha case {case} (kind {kind}): {got} | recorded {rest}"
             ));
@@ -605,6 +654,7 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
         cases += 1;
     }
     assert_eq!(cases, 1700);
+    assert_eq!(fixed, 9);
     assert!(
         differ.is_empty(),
         "{} of {cases} differ:\n{}",
@@ -617,7 +667,7 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
 fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
     let want = oracle();
     let mut u = Rng(0xdcec_0f1c5);
-    let (mut cases, mut differ) = (0, Vec::new());
+    let (mut cases, mut differ, mut fixed) = (0, Vec::new(), 0);
     for case in 0.. {
         let Some((kind, input, rest)) = want.get(&("dcech".to_string(), case)) else {
             break;
@@ -630,6 +680,9 @@ fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
             input,
             "dcech case {case}: the generator drifted"
         );
+        let dimension = delaunay_cech_filtration(&p, dim)
+            .ok()
+            .map(|dc| dc.filtration.dimension);
         let got = outcome(
             delaunay_cech_filtration(&p, dim).and_then(|dc| {
                 validate_cutoff(max_radius, max_dim)?;
@@ -645,7 +698,18 @@ fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
             }),
             case,
         );
-        if &got != rest {
+        if rank_fixed("dcech", case) {
+            assert_ne!(
+                &got, rest,
+                "dcech case {case} is listed as changed by the rank fix"
+            );
+            let mut rows4 = vec![0.0; 4 * (p.len() / dim)];
+            for i in 0..p.len() / dim {
+                rows4[4 * i..4 * i + dim].copy_from_slice(&p[i * dim..(i + 1) * dim]);
+            }
+            check_rank_fixed("dcech", case, &rows4, dimension, rest);
+            fixed += 1;
+        } else if &got != rest {
             differ.push(format!(
                 "dcech case {case} (kind {kind}): {got} | recorded {rest}"
             ));
@@ -653,6 +717,7 @@ fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
         cases += 1;
     }
     assert_eq!(cases, 1650);
+    assert_eq!(fixed, 8);
     assert!(
         differ.is_empty(),
         "{} of {cases} differ:\n{}",

@@ -424,6 +424,19 @@ pub unsafe extern "C" fn tda_probe_bulk_pairs(
     }
 }
 
+/// Probe: the exact affine rank of `len / 4` rows `[x, y, z, w]`
+/// ([`tda_core::alpha::frame::exact_affine_rank`]), for the differential's
+/// check of the rank detection.
+///
+/// # Safety
+/// `(coords, len)` as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_probe_exact_rank(coords: *const f64, len: usize) -> u32 {
+    // SAFETY: forwarded caller contract.
+    let coords = unsafe { slice_of(coords, len) };
+    alpha::frame::exact_affine_rank(coords)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

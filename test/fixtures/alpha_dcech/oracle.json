@@ -6072,6 +6072,363 @@
     "error": "RangeError: weighted alpha complex: 22 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
    },
    "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha far 3 points 6.6e7": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 3,
+   "covers": "far from the origin, rank 2",
+   "complex": {
+    "sha256": "a05b4596688c7441da754cc1c32e7c731eb750239aa9f0d2cfc0b516dcb2f1ab",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "0,2:3f745b09615a5d80",
+     "0,1:3fa3f14583e7a228",
+     "1,2:3fa594dae33ff268",
+     "0,1,2:3fa5ab42f62e4e48"
+    ]
+   },
+   "z2": {
+    "sha256": "d1002b3fe7879ddc5b9ab63b92cda55856d14963605763e1ec6ebc3467e6e8e6",
+    "count": 4,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "d1002b3fe7879ddc5b9ab63b92cda55856d14963605763e1ec6ebc3467e6e8e6",
+    "count": 4
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "d1002b3fe7879ddc5b9ab63b92cda55856d14963605763e1ec6ebc3467e6e8e6",
+     "count": 4
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
+  },
+  "alpha far 2 points 1e8": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 2,
+   "covers": "far from the origin, rank 1",
+   "complex": {
+    "sha256": "a400d89aa737627646f8a0e813ed5eee4e9cf81c8d9685f2acab1b5164cacfc5",
+    "count": 3,
+    "counts": {
+     "0": 2,
+     "1": 1
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "0,1:3f924900e22a1480"
+    ]
+   },
+   "z2": {
+    "sha256": "4f860ab2afcc12eeb0a756e7b0674d4016db015138444c44d905f88955827596",
+    "count": 2,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "4f860ab2afcc12eeb0a756e7b0674d4016db015138444c44d905f88955827596",
+    "count": 2
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "4f860ab2afcc12eeb0a756e7b0674d4016db015138444c44d905f88955827596",
+     "count": 2
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
+  },
+  "alpha far collinear 1.5e8": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 4,
+   "covers": "far from the origin, exactly collinear",
+   "complex": {
+    "sha256": "6d3f80540b7b474a8011f0894c18fc48fec1a88235d9e4dff585113146fb95e0",
+    "count": 7,
+    "counts": {
+     "0": 4,
+     "1": 3
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "0,2:3fcc000000000000",
+     "1,3:3fcc000000000000",
+     "2,3:3fcc000000000000"
+    ]
+   },
+   "z2": {
+    "sha256": "7f966d778eaaf7417ca6bdc30ad1d00eaab6737ba89f6be278585123cc713245",
+    "count": 4,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "7f966d778eaaf7417ca6bdc30ad1d00eaab6737ba89f6be278585123cc713245",
+    "count": 4
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "7f966d778eaaf7417ca6bdc30ad1d00eaab6737ba89f6be278585123cc713245",
+     "count": 4
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
+  },
+  "alpha far 3 points 3e7 weighted": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 3,
+   "covers": "far from the origin, rank 2, weighted",
+   "complex": {
+    "sha256": "adf586a6b62cb51d00e3928b1b1b80bb8451e27f6abe3cdad585674d3cc72aa6",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    },
+    "simplices": [
+     "1:bf947ae147ae147b",
+     "0:bf847ae147ae147b",
+     "2:8000000000000000",
+     "0,1:3fc6984199798bc6",
+     "1,2:3fc6f6089e7a08a1",
+     "0,2:3fca2660639c47e2",
+     "0,1,2:3fd030b3fe45cbe1"
+    ]
+   },
+   "z2": {
+    "sha256": "bf102c3816110b64d16ba19a9abef6d80a6bd3ff5f1a1c48d0a823baa68acbe7",
+    "count": 4,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "bf102c3816110b64d16ba19a9abef6d80a6bd3ff5f1a1c48d0a823baa68acbe7",
+    "count": 4
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "bf102c3816110b64d16ba19a9abef6d80a6bd3ff5f1a1c48d0a823baa68acbe7",
+     "count": 4
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
+  },
+  "dcech 2D far 2 points 5.4e7": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 2,
+   "covers": "far from the origin, rank 1",
+   "complex": {
+    "sha256": "0931b78ed066c16cef9ee942b0a90795f8254e1618286ba3b8c3c89dcc6866bf",
+    "count": 3,
+    "counts": {
+     "0": 2,
+     "1": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "0,1:3fd674dcc1e06b6d"
+    ]
+   },
+   "z2": {
+    "sha256": "604a2c248864c76840678733835c25bc3b4f7d7468aeba3a439fe9fc578f457d",
+    "count": 2,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "604a2c248864c76840678733835c25bc3b4f7d7468aeba3a439fe9fc578f457d",
+    "count": 2
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "604a2c248864c76840678733835c25bc3b4f7d7468aeba3a439fe9fc578f457d",
+     "count": 2
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
+  },
+  "dcech 3D far 3 points 6.5e7": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 3,
+   "covers": "far from the origin, rank 2",
+   "complex": {
+    "sha256": "e92f20dbe6cbdc3c6cd4e05fc7c09a4d08ae417142b437cb8045c998cc17bdfb",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "0,1:3fd66468be80beb7",
+     "0,2:3fd87f7bb9570318",
+     "1,2:3fe1c35aa8345ed6",
+     "0,1,2:3fe1c35aa8345ed6"
+    ]
+   },
+   "z2": {
+    "sha256": "5c8f473e962220be9ae654faf52e376d0a0de73813d93d6a3158c05b4a9def59",
+    "count": 3,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "5c8f473e962220be9ae654faf52e376d0a0de73813d93d6a3158c05b4a9def59",
+    "count": 3
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "5c8f473e962220be9ae654faf52e376d0a0de73813d93d6a3158c05b4a9def59",
+     "count": 3
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
+  },
+  "dcech 3D far 2 points 1e7": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 2,
+   "covers": "far from the origin, rank 1",
+   "complex": {
+    "sha256": "f317ecb10516585ca02a30548f40e5814351384ce1c03c8fb9c16c367fc6b62a",
+    "count": 3,
+    "counts": {
+     "0": 2,
+     "1": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "0,1:3fdce7a328cba08e"
+    ]
+   },
+   "z2": {
+    "sha256": "5b5a5c47d47d381cc3008f5e41c34fc882af2639298779b5c51892d0fa86c22d",
+    "count": 2,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "5b5a5c47d47d381cc3008f5e41c34fc882af2639298779b5c51892d0fa86c22d",
+    "count": 2
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "5b5a5c47d47d381cc3008f5e41c34fc882af2639298779b5c51892d0fa86c22d",
+     "count": 2
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
+  },
+  "dcech 2D far 3 points 1e8": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 3,
+   "covers": "far from the origin, rank 2",
+   "complex": {
+    "sha256": "908ea29193c165d9ed0ab0b2f7a8abf08ee4d1998af3970b3857631ef785144d",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "0,2:3fbc3df09192945a",
+     "0,1:3fd0f8ec75c5e650",
+     "1,2:3fd4066ea821d0a2",
+     "0,1,2:3fd4066ea821d0a2"
+    ]
+   },
+   "z2": {
+    "sha256": "89d89c1108595265681390fd9cf4de9d3e3dd7590602d00ae7092ff72f1c1990",
+    "count": 3,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "89d89c1108595265681390fd9cf4de9d3e3dd7590602d00ae7092ff72f1c1990",
+    "count": 3
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "89d89c1108595265681390fd9cf4de9d3e3dd7590602d00ae7092ff72f1c1990",
+     "count": 3
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
+  },
+  "dcech 3D far 4 coplanar 1e8": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 4,
+   "covers": "far from the origin, exactly coplanar",
+   "complex": {
+    "sha256": "f8aca0701efe2c6fd9f471c129c25a03905cb3606088595cbe5614e841a2aee0",
+    "count": 11,
+    "counts": {
+     "0": 4,
+     "1": 5,
+     "2": 2
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "0,2:3fe07e0f66afed07",
+     "1,3:3fe07e0f66afed07",
+     "0,1:3fe1e3779b97f4a8",
+     "2,3:3fe1e3779b97f4a8",
+     "1,2:3fe6fa6ea162d0f0",
+     "0,1,2:3fe71d57d1047c9f",
+     "1,2,3:3fe71d57d1047c9f"
+    ]
+   },
+   "z2": {
+    "sha256": "4775d35916ba842460b2012d07a1c2d8345358a9b1d41acd6c360c68dc79072f",
+    "count": 6,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "4775d35916ba842460b2012d07a1c2d8345358a9b1d41acd6c360c68dc79072f",
+    "count": 6
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "4775d35916ba842460b2012d07a1c2d8345358a9b1d41acd6c360c68dc79072f",
+     "count": 6
+    }
+   },
+   "addedFrom": "build of 736db0cb + the rank fix (Rust builders)"
   }
  },
  "raw": {

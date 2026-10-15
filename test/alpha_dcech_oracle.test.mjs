@@ -5,7 +5,7 @@
  *
  * Oracle: test/fixtures/alpha_dcech/oracle.json, written by record.mjs from a
  * build of 0cc7cf3e (the Rust triangulations, the C++ builders); inputs from
- * inputs.mjs: 167 public cases (alphaComplex/alphaPersistence on rank 3, 2, 1
+ * inputs.mjs: 176 public cases (alphaComplex/alphaPersistence on rank 3, 2, 1
  * and 0 input, weighted with hidden sites, one weight from 2^64 to 2^1022,
  * lattices, repeated positions, extreme scales and cutoffs;
  * delaunayCechComplex/cechPersistence in dimension 1 to 3, with cutoffs and

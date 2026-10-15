@@ -187,6 +187,18 @@ export function cases() {
       }
     }
   }
+  // A few points far from the origin (added 2026-10-16 with the rank fix;
+  // test/alpha_rank_far.test.mjs checks them against exact arithmetic): the
+  // rounded centroid made their rank too high, and the builders refused.
+  alpha('alpha far 3 points 6.6e7', [66000000.277390614, 66000000.53008141, 66000000.64737222, 66000000.35919209, 66000000.8515759, 66000000.861265495, 66000000.29374336, 66000000.61232948, 66000000.5340304], {}, 'far from the origin, rank 2');
+  alpha('alpha far 2 points 1e8', uniform(2, 3, 2600, 1, 1e8), {}, 'far from the origin, rank 1');
+  alpha('alpha far collinear 1.5e8', [0, 3, 1, 2].flatMap((k) => [1.5e8 + 0.25 * k, 3e8 + 0.5 * k, 4.5e8 + 0.75 * k]), {}, 'far from the origin, exactly collinear');
+  alpha('alpha far 3 points 3e7 weighted', uniform(3, 3, 2601, 1, 3e7), { weights: [0.01, 0.02, 0] }, 'far from the origin, rank 2, weighted');
+  dc('dcech 2D far 2 points 5.4e7', 2, [54000000.4642027, 54000000.453621276, 54000000.98834312, 54000000.92025982], {}, 'far from the origin, rank 1');
+  dc('dcech 3D far 3 points 6.5e7', 3, uniform(3, 3, 2602, 1, 6.5e7), {}, 'far from the origin, rank 2');
+  dc('dcech 3D far 2 points 1e7', 3, uniform(2, 3, 2603, 1, 1e7), {}, 'far from the origin, rank 1');
+  dc('dcech 2D far 3 points 1e8', 2, uniform(3, 2, 2604, 1, 1e8), {}, 'far from the origin, rank 2');
+  dc('dcech 3D far 4 coplanar 1e8', 3, [0, 1, 2, 3].flatMap((k) => { const s = k % 2, t = k >> 1; return [1e8 + s, 1e8 + t, 1e8 + 0.5 * s + 0.25 * t]; }), {}, 'far from the origin, exactly coplanar');
   // Cutoffs.
   for (const c of [1e-4, 0.004, 0.03]) alpha(`alpha uniform 250 cutoff ${c}`, uniform(250, 3, 1900), { maxSquaredRadius: c }, 'cutoff');
   alpha('alpha uniform 60 weighted cutoff 0.001', uniform(60, 3, 1901), { weights: weightsOf(60, 1902, 0.01), maxSquaredRadius: 0.001 }, 'cutoff, negative values');
