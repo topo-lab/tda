@@ -197,6 +197,24 @@ fn small_spd_solve(b: &mut [f64], k: usize, rhs: &mut [f64]) -> bool {
     true
 }
 
+/// The Newton system's buffers (`16 x 16` each), kept across solves: every
+/// entry is written before it is read, so they need no clearing, and the
+/// C++ left them uninitialised; zeroing 4 KiB per Newton step was about 15%
+/// of a solve.
+pub struct MirScratch {
+    x: [f64; MAX_FAMILY * MAX_FAMILY],
+    bm: [f64; MAX_FAMILY * MAX_FAMILY],
+}
+
+impl Default for MirScratch {
+    fn default() -> Self {
+        MirScratch {
+            x: [0.0; MAX_FAMILY * MAX_FAMILY],
+            bm: [0.0; MAX_FAMILY * MAX_FAMILY],
+        }
+    }
+}
+
 /// The Newton direction on the face spanned by `support`, in the tangent
 /// space `sum v_i = 0`, zero outside the support (`mir_newton_direction`).
 #[allow(clippy::too_many_arguments)]
@@ -209,6 +227,7 @@ fn mir_newton_direction(
     support: &[usize],
     k: usize,
     v_out: &mut [f64],
+    scratch: &mut MirScratch,
 ) -> bool {
     for x in &mut v_out[..n] {
         *x = 0.0;
@@ -231,7 +250,7 @@ fn mir_newton_direction(
         cholesky_solve(&ev.chol, wa, dim, ua);
     }
     // X = -Hessian(h) on the support, then B = Z^T X Z.
-    let mut x = [0.0; MAX_FAMILY * MAX_FAMILY];
+    let x = &mut scratch.x;
     let mut scale = 0.0;
     for a in 0..k {
         for b in 0..=a {
@@ -243,7 +262,7 @@ fn mir_newton_direction(
     }
     let last = k - 1;
     let kk = k - 1;
-    let mut bm = [0.0; MAX_FAMILY * MAX_FAMILY];
+    let bm = &mut scratch.bm;
     let mut y = [0.0; MAX_FAMILY];
     let mut ridge = 0.0;
     for _attempt in 0..4 {
@@ -255,7 +274,7 @@ fn mir_newton_direction(
             bm[a * kk + a] += ridge;
             y[a] = ev.q[support[a]] - ev.q[support[last]];
         }
-        if small_spd_solve(&mut bm, kk, &mut y) {
+        if small_spd_solve(bm, kk, &mut y) {
             let mut sum = 0.0;
             for a in 0..kk {
                 if !y[a].is_finite() {
@@ -283,6 +302,7 @@ fn mir_solve_direct(
     dim: usize,
     tolerance: f64,
     max_iterations: i32,
+    scratch: &mut MirScratch,
 ) -> MirCertificate {
     let mut out = MirCertificate {
         family_size: count,
@@ -410,7 +430,9 @@ fn mir_solve_direct(
         // inactive coordinate.
         let mut purge = 0;
         while purge < count && k >= 2 && !moved {
-            if !mir_newton_direction(members, count, dim, &offsets, &ev, &support, k, &mut v) {
+            if !mir_newton_direction(
+                members, count, dim, &offsets, &ev, &support, k, &mut v, scratch,
+            ) {
                 break;
             }
             let mut drop = None;
@@ -526,6 +548,21 @@ pub fn mir(
     tolerance: f64,
     max_iterations: i32,
 ) -> Result<MirCertificate, Error> {
+    mir_with(
+        members,
+        tolerance,
+        max_iterations,
+        &mut MirScratch::default(),
+    )
+}
+
+/// [`mir`] with the caller's buffers (for many solves in a row).
+pub fn mir_with(
+    members: &[&Ellipsoid],
+    tolerance: f64,
+    max_iterations: i32,
+    scratch: &mut MirScratch,
+) -> Result<MirCertificate, Error> {
     let count = members.len();
     if count < 1 {
         return Err(Error::Invalid(
@@ -560,6 +597,7 @@ pub fn mir(
             dim,
             tolerance,
             max_iterations,
+            scratch,
         ));
     }
 
@@ -577,7 +615,14 @@ pub fn mir(
         for a in 0..basis {
             sub[a] = members[pick[a]];
         }
-        let cert = mir_solve_direct(&sub[..basis], basis, dim, tolerance, max_iterations);
+        let cert = mir_solve_direct(
+            &sub[..basis],
+            basis,
+            dim,
+            tolerance,
+            max_iterations,
+            scratch,
+        );
         total_iterations += cert.iterations;
         if !have_best || cert.radius_lower > best.radius_lower {
             best = cert;
@@ -668,6 +713,7 @@ struct MirRule<'a> {
     tolerance: f64,
     max_iterations: i32,
     members: Vec<&'a Ellipsoid>,
+    scratch: MirScratch,
     /// A refusal of the MIR solver (unreachable after the builder's checks).
     error: Option<Error>,
 }
@@ -703,7 +749,12 @@ impl NerveRule for MirRule<'_> {
         for &u in simplex {
             self.members.push(&self.ellipsoids[u as usize]);
         }
-        match mir(&self.members, self.tolerance, self.max_iterations) {
+        match mir_with(
+            &self.members,
+            self.tolerance,
+            self.max_iterations,
+            &mut self.scratch,
+        ) {
             Ok(cert) => {
                 witness.copy_from_slice(&cert.witness[..self.dim]);
                 Certificate {
@@ -777,6 +828,7 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
         tolerance: opts.mir_tolerance,
         max_iterations: opts.mir_max_iterations,
         members: Vec::with_capacity(opts.max_simplex_dimension as usize + 1),
+        scratch: MirScratch::default(),
         error: None,
     };
     let nerve_opts = NerveOptions {
