@@ -16,7 +16,7 @@
 //!      floating point, which catches overlaps and holes the two exact
 //!      checks above would not).
 
-use super::delaunay3::{regular_triangulation_3d as rt3, regular_triangulation_3d_walk_limit};
+use super::delaunay3::{regular_triangulation_3d as raw_rt3, regular_triangulation_3d_walk_limit};
 use super::order::morton_order_3d;
 use super::predicates::{orient3d, side4h_sos, PredicateStats};
 use super::*;
@@ -824,4 +824,30 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
         ),
         other => panic!("weights 1e308 and -1e308: {other:?}"),
     }
+}
+
+fn rt3(
+    pts: &[[f64; 3]],
+    h: &[f64],
+    requested: &[u32],
+) -> Result<delaunay3::Triangulation3, delaunay3::Flat> {
+    let result = raw_rt3(pts, h, requested);
+    if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
+        let morton = morton(pts);
+        let a = raw_rt3(pts, h, &morton);
+        let b = raw_rt3(pts, h, &order::brio_order(morton));
+        match (a, b) {
+            (Ok(a), Ok(b)) => {
+                assert_eq!(
+                    insertion_tests::cells(&a.tets),
+                    insertion_tests::cells(&b.tets)
+                );
+                assert_eq!(a.hidden, b.hidden);
+                assert_eq!(a.stats.repeated, b.stats.repeated);
+            }
+            (Err(_), Err(_)) => {}
+            _ => panic!("flatness changed with insertion order"),
+        }
+    }
+    result
 }

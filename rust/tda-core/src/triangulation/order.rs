@@ -1,4 +1,4 @@
-//! Morton (Z-order) insertion orders: 21 bits per axis in 3D and 31 in 2D,
+//! Spatial orders and deterministic BRIO rounds. Morton (Z-order): 21 bits per axis in 3D and 31 in 2D,
 //! on the bounding box of the sites, ties broken by index. The arithmetic is
 //! that of the C++ wrapper this module replaced (`detail_rt::morton_order`
 //! and `morton_order_2d` in `src/geom/regular_triangulation.hpp` before
@@ -143,4 +143,90 @@ mod tests {
         assert_eq!(spread2(0x7fff_ffff), 0x1555_5555_5555_5555);
         assert_eq!(cpp_max(-0.0, 0.0).to_bits(), (-0.0f64).to_bits());
     }
+}
+
+/// Biased randomized insertion order: a geometric sequence of random
+/// samples, each traversed in spatial order. The input must be a spatial
+/// permutation; it is never used as the symbolic perturbation priority.
+///
+/// A site survives each sampling round with probability 1/2. The smallest
+/// sample has about 32..64 sites. Counting into rounds preserves spatial
+/// order within each sample; alternating directions avoids returning from
+/// the far end of the curve to its start at every round boundary.
+///
+/// SplitMix64 is specified here in wrapping integer operations. Its seed
+/// depends only on the number of kept sites, with no platform RNG or time.
+/// Small calls keep their spatial order and allocate no additional buffer.
+pub(crate) fn brio_order(spatial: Vec<u32>) -> Vec<u32> {
+    let n = spatial.len();
+    if n <= 64 {
+        return spatial;
+    }
+    let rounds = (usize::BITS - (n / 64).leading_zeros()) as usize;
+    let mut state = n as u64;
+    let mut counts = [0usize; 33];
+    let mut levels = Vec::with_capacity(n);
+    for _ in 0..n {
+        state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^= z >> 31;
+        let level = (z.trailing_zeros() as usize).min(rounds);
+        levels.push(level as u8);
+        counts[level] += 1;
+    }
+    let mut starts = [0usize; 33];
+    let mut end = 0;
+    for level in (0..=rounds).rev() {
+        starts[level] = end;
+        end += counts[level];
+    }
+    let mut cursor = starts;
+    let mut out = vec![0; n];
+    for (&site, &level) in spatial.iter().zip(&levels) {
+        let level = level as usize;
+        out[cursor[level]] = site;
+        cursor[level] += 1;
+    }
+    for level in 0..=rounds {
+        if (rounds - level) % 2 == 1 {
+            out[starts[level]..cursor[level]].reverse();
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod brio_tests {
+    use super::*;
+
+    #[test]
+    fn deterministic_rounds_are_permutations_and_keep_small_calls_unchanged() {
+        for n in 0..2048 {
+            let spatial: Vec<u32> = (0..n).rev().collect();
+            let a = brio_order(spatial.clone());
+            assert_eq!(a, brio_order(spatial.clone()));
+            if n <= 64 {
+                assert_eq!(a, spatial);
+            }
+            let mut sorted = a;
+            sorted.sort_unstable();
+            assert_eq!(sorted, (0..n).collect::<Vec<_>>());
+        }
+        assert_ne!(brio_order((0..300).collect()), (0..300).collect::<Vec<_>>());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn brio_rounds_have_a_platform_independent_golden_order() {
+    let order = brio_order((0..96).collect());
+    let digest = order
+        .iter()
+        .flat_map(|i| i.to_le_bytes())
+        .fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+        });
+    assert_eq!(digest, 0x60ca976ec090ee05);
 }

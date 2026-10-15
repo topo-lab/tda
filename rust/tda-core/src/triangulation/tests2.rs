@@ -9,7 +9,7 @@
 //! triangles on opposite sides and every boundary edge has all sites on its
 //! inner side or on its line, and (3) the areas add up to the hull's.
 
-use super::delaunay2::{build, regular_triangulation_2d as rt2};
+use super::delaunay2::{build, regular_triangulation_2d as raw_rt2};
 use super::order::morton_order_2d;
 use super::predicates2::{orient2d, side3h_sos, TieRule};
 use super::tests::{shuffled, Rng};
@@ -474,4 +474,30 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused_2d() {
             }
         }
     }
+}
+
+fn rt2(
+    pts: &[[f64; 2]],
+    h: &[f64],
+    requested: &[u32],
+) -> Result<delaunay2::Triangulation2, delaunay2::Flat> {
+    let result = raw_rt2(pts, h, requested);
+    if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
+        let morton = morton(pts);
+        let a = raw_rt2(pts, h, &morton);
+        let b = raw_rt2(pts, h, &order::brio_order(morton));
+        match (a, b) {
+            (Ok(a), Ok(b)) => {
+                assert_eq!(
+                    insertion_tests::cells(&a.tris),
+                    insertion_tests::cells(&b.tris)
+                );
+                assert_eq!(a.hidden, b.hidden);
+                assert_eq!(a.stats.repeated, b.stats.repeated);
+            }
+            (Err(_), Err(_)) => {}
+            _ => panic!("flatness changed with insertion order"),
+        }
+    }
+    result
 }

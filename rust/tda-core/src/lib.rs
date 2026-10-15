@@ -55,6 +55,9 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+#[cfg(test)]
+extern crate self as tda_core;
+
 pub mod boxes;
 pub mod complex;
 pub mod coupled_alpha;
