@@ -45,6 +45,11 @@ type Growth = [f64; MAX_VARS];
 /// `kBoxMaxExtentDoubles`.
 pub const MAX_EXTENT_DOUBLES: usize = (1 << 28) - 1;
 
+/// Spare capacity left after kept box extents (`keep_extents`), so that a
+/// caller can append the builder's 10 numbers in place: the C ABI hands the
+/// extents over without a second buffer of their size.
+pub const EXTRA_CAPACITY: usize = 10;
+
 /// A refusal of [`box_filtration`]: the C++ builder's message, verbatim.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
@@ -568,7 +573,8 @@ pub fn box_filtration(
     }
     let total = (steps + 1) * per_step;
     let mut extents: Vec<f64> = Vec::new();
-    if extents.try_reserve_exact(total).is_err() {
+    let spare = if keep_extents { EXTRA_CAPACITY } else { 0 };
+    if extents.try_reserve_exact(total + spare).is_err() {
         return Err(Error::TooLarge(format!(
             "box_filtration: the boxes of {count} points at {} steps do not fit in memory; \
              raise the step size or cap the steps",
@@ -750,6 +756,14 @@ mod tests {
         // They first meet at step 2 (0.5 + 0.5 = 1).
         assert_eq!(b.max_birth_step, 2);
         assert_eq!(b.num_iteration_cap_hits, 0);
+    }
+
+    #[test]
+    fn kept_extents_leave_room_for_the_builders_numbers() {
+        // The C ABI appends the 10 numbers to the extents in place: no
+        // second buffer of the size of the extents (review 17, B1).
+        let b = box_filtration(&PAIR, 2, 0.25, 0.5, 0, 1, true).unwrap();
+        assert!(b.box_extents.capacity() >= b.box_extents.len() + EXTRA_CAPACITY);
     }
 
     #[test]

@@ -1111,9 +1111,9 @@ std::vector<double> computeWingGeometry(
 /// @param max_steps Cap on m. Non-positive means "use the paper's m".
 /// @param max_simplex_dim Cap the emitted simplex dimension.
 /// @param include_box_extents Copy out the grown boxes at every step.
-/// The complex and the builder's numbers: `extra` is dimension, numBoxes,
-/// numSteps, stepSize, alpha, maxBirthStep, numEdges, numExpansions,
-/// numDescentSteps, numIterationCapHits, then the box extents if asked for.
+/// The complex and the builder's numbers: `extra` is the box extents if asked
+/// for, then dimension, numBoxes, numSteps, stepSize, alpha, maxBirthStep,
+/// numEdges, numExpansions, numDescentSteps, numIterationCapHits.
 class BoxBuilt {
  public:
   explicit BoxBuilt(TdaBuilt b) : extra_(b.extra) {
@@ -1733,10 +1733,11 @@ void addExtras(val& out, const KFoldBuilt& built, bool) {
 }
 
 void addExtras(val& out, const BoxBuilt& built, bool include_box_extents) {
-  const double* f = built.extra();
+  // `extra`: the box extents (when kept), then the builder's 10 numbers.
+  const double* f = built.extra() + (built.extraSize() - 10);
   if (include_box_extents) {
     out.set("boxExtents",
-            val(emscripten::typed_memory_view(built.extraSize() - 10, f + 10)).call<val>("slice"));
+            val(emscripten::typed_memory_view(built.extraSize() - 10, built.extra())).call<val>("slice"));
   }
   out.set("dimension", static_cast<int>(f[0]));
   out.set("numBoxes", static_cast<int>(f[1]));

@@ -26,7 +26,9 @@ embind binding stays C++.
 - One difference that no recorded input reaches: when the buffer of every
   box at every step (up to 2^28 − 1 doubles) cannot be allocated, the C++
   threw `std::bad_alloc`; the Rust builder returns an `Error` saying the
-  boxes do not fit in memory.
+  boxes do not fit in memory (migration row). With `boxes: true` the builder's
+  numbers are appended to that buffer in place, so the extents are held once,
+  as in the C++, and a failure there is the same `Error`, not a trap.
 
 ### Fixed: the box filtration refuses step counts it cannot hold (2026-10-15)
 

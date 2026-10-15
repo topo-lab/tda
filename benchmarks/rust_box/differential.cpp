@@ -158,8 +158,9 @@ Out viaRust(const Input& in) {
   }
   readComplex(b.complex, out);
   tda_complex_free(b.complex);
-  out.numbers.assign(b.extra.data, b.extra.data + 10);
-  out.extents.assign(b.extra.data + 10, b.extra.data + b.extra.len);
+  // `extra`: the box extents (when kept), then the 10 numbers.
+  out.numbers.assign(b.extra.data + (b.extra.len - 10), b.extra.data + b.extra.len);
+  out.extents.assign(b.extra.data, b.extra.data + (b.extra.len - 10));
   tda_result_free(&b.extra);
   return out;
 }

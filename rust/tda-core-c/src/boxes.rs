@@ -22,11 +22,43 @@ pub struct TdaBuilt {
     pub extra: TdaResult,
 }
 
+/// The complex and the extra numbers of a build: the box extents (when
+/// kept), then `dimension`, `num_boxes`, `num_steps`, `step_size`, `alpha`,
+/// `max_birth_step`, `num_edges`, `num_expansions`, `num_descent_steps`,
+/// `num_iteration_cap_hits`. The numbers are appended to the extents' own
+/// buffer, which the core leaves room for ([`boxes::EXTRA_CAPACITY`]): no
+/// second buffer of the extents' size. A failed allocation is the core's
+/// out-of-memory refusal.
+fn into_parts(b: boxes::BoxFiltration) -> Result<(tda_core::complex::Complex, Vec<f64>), Error> {
+    let numbers = [
+        f64::from(b.dimension),
+        f64::from(b.num_boxes),
+        f64::from(b.num_steps),
+        b.step_size,
+        b.alpha,
+        f64::from(b.max_birth_step),
+        b.num_edges as f64,
+        b.num_expansions as f64,
+        b.num_descent_steps as f64,
+        b.num_iteration_cap_hits as f64,
+    ];
+    let mut extra = b.box_extents;
+    if extra.try_reserve_exact(numbers.len()).is_err() {
+        return Err(Error::TooLarge(format!(
+            "box_filtration: the boxes of {} points at {} steps do not fit in memory; \
+             raise the step size or cap the steps",
+            b.num_boxes,
+            i64::from(b.num_steps) + 1
+        )));
+    }
+    extra.extend_from_slice(&numbers);
+    Ok((b.complex, extra))
+}
+
 /// The box filtration of `len / dimension` points
-/// ([`boxes::box_filtration`]). `extra`: `dimension`, `num_boxes`,
-/// `num_steps`, `step_size`, `alpha`, `max_birth_step`, `num_edges`,
-/// `num_expansions`, `num_descent_steps`, `num_iteration_cap_hits`, then,
-/// with `keep_extents` non-zero, the box extents.
+/// ([`boxes::box_filtration`]): the complex, and in `extra` the box extents
+/// (with `keep_extents` non-zero) followed by the 10 numbers of
+/// [`into_parts`].
 ///
 /// # Safety
 /// `(points, len)` as for [`slice_of`].
@@ -44,7 +76,7 @@ pub unsafe extern "C" fn tda_box_filtration(
 ) -> TdaBuilt {
     // SAFETY: forwarded caller contract.
     let points = unsafe { slice_of(points, len) };
-    match boxes::box_filtration(
+    let built = boxes::box_filtration(
         points,
         dimension,
         step_size,
@@ -52,27 +84,13 @@ pub unsafe extern "C" fn tda_box_filtration(
         max_steps,
         max_simplex_dim,
         keep_extents != 0,
-    ) {
-        Ok(b) => {
-            let mut extra = Vec::with_capacity(10 + b.box_extents.len());
-            extra.extend_from_slice(&[
-                f64::from(b.dimension),
-                f64::from(b.num_boxes),
-                f64::from(b.num_steps),
-                b.step_size,
-                b.alpha,
-                f64::from(b.max_birth_step),
-                b.num_edges as f64,
-                b.num_expansions as f64,
-                b.num_descent_steps as f64,
-                b.num_iteration_cap_hits as f64,
-            ]);
-            extra.extend_from_slice(&b.box_extents);
-            TdaBuilt {
-                complex: Box::into_raw(Box::new(TdaComplex(b.complex))),
-                extra: ok(extra),
-            }
-        }
+    )
+    .and_then(into_parts);
+    match built {
+        Ok((complex, extra)) => TdaBuilt {
+            complex: Box::into_raw(Box::new(TdaComplex(complex))),
+            extra: ok(extra),
+        },
         Err(e) => {
             let status = match e {
                 Error::Invalid(_) => STATUS_INVALID_INPUT,
@@ -123,6 +141,17 @@ mod tests {
     }
 
     #[test]
+    fn the_extents_are_handed_over_without_a_copy() {
+        let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
+        let b = boxes::box_filtration(&pts, 2, 0.5, 1.0, 0, 2, true).unwrap();
+        let at = b.box_extents.as_ptr();
+        let n = b.box_extents.len();
+        let (_, extra) = into_parts(b).unwrap();
+        assert_eq!(extra.as_ptr(), at);
+        assert_eq!(extra.len(), n + 10);
+    }
+
+    #[test]
     fn a_build_returns_the_complex_and_the_numbers() {
         let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
         // SAFETY: `pts` is a live array of 6 doubles.
@@ -131,9 +160,10 @@ mod tests {
         assert_eq!(r.extra.status, 0);
         // SAFETY: a successful result holds `len` doubles at `data`.
         let extra = unsafe { core::slice::from_raw_parts(r.extra.data, r.extra.len) };
-        // dimension 2, 3 boxes, m = floor(1 / 0.5) + 1 = 3 steps.
-        assert_eq!(&extra[..3], &[2.0, 3.0, 3.0]);
-        assert_eq!(extra.len(), 10 + 4 * 3 * 4);
+        // The extents, then dimension 2, 3 boxes, m = floor(1 / 0.5) + 1 =
+        // 3 steps, ...
+        assert_eq!(extra.len(), 4 * 3 * 4 + 10);
+        assert_eq!(&extra[48..51], &[2.0, 3.0, 3.0]);
         // SAFETY: each freed once.
         unsafe {
             tda_complex_free(r.complex);
