@@ -4,6 +4,42 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the wing complex runs in the Rust core (2026-10-15)
+
+`wings`, `wingComplex` and `wingPersistence` run `rust/tda-core/src/wing`, a
+port of the C++ builder (`src/geom/wing_complex.hpp`, now
+`test/native/wing_complex.hpp`, kept as a test oracle and not built into the
+module) operation for operation: the entry checks, the normal estimate
+(neighbours by (squared distance, index), the Kåsa circle fit, the PCA
+fallback), the analytic pair births and the flag expansion. `sin` and `cos`
+come from the `libm` crate, a port of the musl code the Emscripten build of
+the C++ linked, so a native build gives the module's bits too.
+
+- **No API change.** Same functions, options, fields, orders and messages.
+- **Same results, bit for bit.** Evidence: an oracle recorded from the C++
+  builder through the public API before the port
+  (`test/wing_oracle.test.mjs`: 183 cases, 10 engine and 7 TypeScript
+  refusals; every number compared by its bits), the same file read by the
+  Rust test `rust/tda-core/tests/wing_fixtures.rs` natively, and the native
+  differential in `benchmarks/rust_wing/` (`RESULTS.md`).
+- `rust/tda-core` now depends on `libm` 0.2.16 (MIT OR Apache-2.0), listed in
+  `THIRD_PARTY_LICENSES.md`.
+- **Out of memory is a refusal.** When the kept pair births do not fit in
+  memory, `wingComplex` and `wingPersistence` throw an `Error`, "input too
+  large: wing_complex: the pair births of N points do not fit in memory (M
+  kept so far); set maxEpsilon or use fewer points", where the C++ threw
+  `std::bad_alloc` (an `Error` with that text); the module stays usable.
+  Migration row in `docs/MIGRATION-0.3.md`.
+- **Large clouds with a cutoff now build.** The C++ reserved room for every
+  pair (n²/2 edges of 16 bytes) before computing any birth, whatever
+  `maxEpsilon` was, so from about 16,000 points (calculated: n²/2 · 16 B
+  passes the module's 2 GiB at n = 16,384; not run) it threw
+  `std::bad_alloc`. The Rust builder keeps only the births at or below
+  `maxEpsilon`, so such a cloud builds when the kept edges fit (more than
+  2^25 of them is the flag builder's "input too large" refusal), at the cost
+  of computing all n²/2 births first (minutes at that size). Migration row
+  in `docs/MIGRATION-0.3.md`.
+
 ### Changed: the ellipsoidal Čech complex runs in the Rust core (2026-10-15)
 
 `ellipsoidCechComplex` and `ellipsoidCechPersistence` build the nerve in

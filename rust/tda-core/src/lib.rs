@@ -78,6 +78,7 @@ pub mod rips;
 mod sort;
 pub mod triangulation;
 pub mod voc;
+pub mod wing;
 pub mod zigzag;
 
 pub use field::MAX_MODULUS;

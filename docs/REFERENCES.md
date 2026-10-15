@@ -532,7 +532,9 @@ Weng, Z., & Zhao, M. (2026). *Persistent homology via curvature-adaptive
 wing complexes*. AIMS Mathematics, 11(1), 785–809.
 doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). CC BY 4.0.
 
-- **Feature:** Wing Complex (2D, flag/Rips-type). `src/geom/wing_complex.hpp`.
+- **Feature:** Wing Complex (2D, flag/Rips-type). `rust/tda-core/src/wing`
+  (a port of `test/native/wing_complex.hpp`, until 2026-10-15
+  `src/geom/wing_complex.hpp`).
 - Written from the paper; no reference code was available on 2026-08-31 (the
   authors' construction lives in an unreleased fork of `a-zeg/ellipsoids`).
   3D is open research and is not implemented.

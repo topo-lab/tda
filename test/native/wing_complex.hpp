@@ -1,3 +1,10 @@
+// A NATIVE-TEST ORACLE, NOT PART OF THE MODULE (since 2026-10-15): the module
+// builds wing complexes with this header's Rust port, rust/tda-core/src/wing
+// (the same results, bits and orders, the same error texts). This file (until
+// then src/geom/wing_complex.hpp) stays here as the oracle of test_wing.cpp
+// and the native differential benchmarks/rust_wing/differential.cpp; nothing
+// in src/ includes it.
+//
 // Permissive (CGAL-free) curvature-adaptive wing complex in R^2.
 //
 // Derived from the published definition, not from reference code (none was
