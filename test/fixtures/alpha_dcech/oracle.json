@@ -4408,26 +4408,58 @@
   "alpha flat: coordinates 1e200": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "squared coordinates overflow",
-   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
-   "count": 1,
+   "sha256": "7085cee61217ed5d9eaf405b51c7b00ff767816c07e05d5a66ed4a738274dfe4",
+   "count": 133,
    "counts": {
-    "0": 1
+    "0": 12,
+    "1": 43,
+    "2": 55,
+    "3": 23
    },
-   "simplices": [
-    "0:8000000000000000"
-   ]
+   "rerecorded": {
+    "from": "build of main 16a43eb0 + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)",
+    "reason": "main changed the result (#50, 63711b77): the affine rank is decided on power-of-two-scaled centred coordinates, and a centring that overflows is refused; before, squared norms overflowed beyond about 2^512 and the rank came out too low"
+   },
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "squared coordinates overflow",
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:8000000000000000"
+    ]
+   }
   },
   "alpha flat: coordinates 1e160 cutoff 1": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "the extent overflows",
-   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
-   "count": 1,
+   "sha256": "7085cee61217ed5d9eaf405b51c7b00ff767816c07e05d5a66ed4a738274dfe4",
+   "count": 133,
    "counts": {
-    "0": 1
+    "0": 12,
+    "1": 43,
+    "2": 55,
+    "3": 23
    },
-   "simplices": [
-    "0:8000000000000000"
-   ]
+   "rerecorded": {
+    "from": "build of main 16a43eb0 + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)",
+    "reason": "main changed the result (#50, 63711b77): the affine rank is decided on power-of-two-scaled centred coordinates, and a centring that overflows is refused; before, squared norms overflowed beyond about 2^512 and the rank came out too low"
+   },
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "the extent overflows",
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:8000000000000000"
+    ]
+   }
   },
   "alpha flat: coordinates 1e154 (NaN values)": {
    "fn": "weightedAlphaComplexFlat",
@@ -4464,26 +4496,105 @@
   "alpha flat: coplanar 1e200": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "rank 2, overflow",
-   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
-   "count": 1,
+   "sha256": "5872930f5416cb5d5206e311096ee3781e24fed475fcc7345185c796a91c2451",
+   "count": 35,
    "counts": {
-    "0": 1
+    "0": 8,
+    "1": 17,
+    "2": 10
    },
    "simplices": [
-    "0:8000000000000000"
-   ]
+    "0:8000000000000000",
+    "1:8000000000000000",
+    "2:8000000000000000",
+    "3:8000000000000000",
+    "4:8000000000000000",
+    "5:8000000000000000",
+    "6:8000000000000000",
+    "7:8000000000000000",
+    "0,1:8000000000000000",
+    "0,3:8000000000000000",
+    "0,5:8000000000000000",
+    "0,7:8000000000000000",
+    "1,2:8000000000000000",
+    "1,3:8000000000000000",
+    "1,7:8000000000000000",
+    "2,3:8000000000000000",
+    "2,4:8000000000000000",
+    "2,6:8000000000000000",
+    "2,7:8000000000000000",
+    "3,4:8000000000000000",
+    "4,5:8000000000000000",
+    "4,6:8000000000000000",
+    "5,6:8000000000000000",
+    "5,7:8000000000000000",
+    "6,7:8000000000000000",
+    "0,1,3:8000000000000000",
+    "0,1,7:8000000000000000",
+    "0,5,7:8000000000000000",
+    "1,2,3:8000000000000000",
+    "1,2,7:8000000000000000",
+    "2,3,4:8000000000000000",
+    "2,4,6:8000000000000000",
+    "2,6,7:8000000000000000",
+    "4,5,6:8000000000000000",
+    "5,6,7:8000000000000000"
+   ],
+   "rerecorded": {
+    "from": "build of main 16a43eb0 + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)",
+    "reason": "main changed the result (#50, 63711b77): the affine rank is decided on power-of-two-scaled centred coordinates, and a centring that overflows is refused; before, squared norms overflowed beyond about 2^512 and the rank came out too low"
+   },
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "rank 2, overflow",
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:8000000000000000"
+    ]
+   }
   },
   "alpha flat: collinear 1e200": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "rank 1, overflow",
-   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
-   "count": 1,
+   "sha256": "103d6fe8acf3c332aeda1dbef21ee462a06a62dd11331235d9a0b5562f8206e2",
+   "count": 11,
    "counts": {
-    "0": 1
+    "0": 6,
+    "1": 5
    },
    "simplices": [
-    "0:8000000000000000"
-   ]
+    "0:8000000000000000",
+    "1:8000000000000000",
+    "2:8000000000000000",
+    "3:8000000000000000",
+    "4:8000000000000000",
+    "5:8000000000000000",
+    "0,3:8000000000000000",
+    "1,5:8000000000000000",
+    "2,4:8000000000000000",
+    "2,5:8000000000000000",
+    "3,4:8000000000000000"
+   ],
+   "rerecorded": {
+    "from": "build of main 16a43eb0 + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)",
+    "reason": "main changed the result (#50, 63711b77): the affine rank is decided on power-of-two-scaled centred coordinates, and a centring that overflows is refused; before, squared norms overflowed beyond about 2^512 and the rank came out too low"
+   },
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "rank 1, overflow",
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:8000000000000000"
+    ]
+   }
   },
   "alpha flat: cutoff 0": {
    "fn": "weightedAlphaComplexFlat",
@@ -4926,14 +5037,30 @@
   "dcech flat: 3D 1e200": {
    "fn": "delaunayCechComplexFlat",
    "covers": "the extent overflows: rank 0",
-   "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
-   "count": 1,
+   "sha256": "ca739a951d0ad20afc8e9ffd381327f5a763f2ff42dd9c027c53fb6921dfac86",
+   "count": 111,
    "counts": {
-    "0": 1
+    "0": 10,
+    "1": 35,
+    "2": 46,
+    "3": 20
    },
-   "simplices": [
-    "0:0000000000000000"
-   ]
+   "rerecorded": {
+    "from": "build of main 16a43eb0 + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)",
+    "reason": "main changed the result (#50, 63711b77): the affine rank is decided on power-of-two-scaled centred coordinates, and a centring that overflows is refused; before, squared norms overflowed beyond about 2^512 and the rank came out too low"
+   },
+   "before": {
+    "fn": "delaunayCechComplexFlat",
+    "covers": "the extent overflows: rank 0",
+    "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:0000000000000000"
+    ]
+   }
   },
   "dcech flat: 3D 1.3e154 (NaN radius)": {
    "fn": "delaunayCechComplexFlat",
@@ -5060,14 +5187,37 @@
   "dcech flat: 1D 1.5e308": {
    "fn": "delaunayCechComplexFlat",
    "covers": "radius overflow",
-   "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
-   "count": 1,
+   "sha256": "eb468e605100bd81bd4977490b0abee6cbe8752d0dcc3de299d78e14b6df1386",
+   "count": 7,
    "counts": {
-    "0": 1
+    "0": 4,
+    "1": 3
    },
    "simplices": [
-    "0:0000000000000000"
-   ]
+    "0:0000000000000000",
+    "1:0000000000000000",
+    "2:0000000000000000",
+    "3:0000000000000000",
+    "0,3:7ff0000000000000",
+    "1,2:7ff0000000000000",
+    "2,3:7ff0000000000000"
+   ],
+   "rerecorded": {
+    "from": "build of main 16a43eb0 + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)",
+    "reason": "main changed the result (#50, 63711b77): the affine rank is decided on power-of-two-scaled centred coordinates, and a centring that overflows is refused; before, squared norms overflowed beyond about 2^512 and the rank came out too low"
+   },
+   "before": {
+    "fn": "delaunayCechComplexFlat",
+    "covers": "radius overflow",
+    "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:0000000000000000"
+    ]
+   }
   },
   "dcech flat: 1D 2e154": {
    "fn": "delaunayCechComplexFlat",
@@ -5321,8 +5471,21 @@
    "covers": "the extent overflows: rank 0",
    "empty": false,
    "pairs": {
-    "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
-    "count": 1
+    "sha256": "260eed8091b03e24093af52a5fe590ab4202095eb6628402bb915feca3e89295",
+    "count": 10
+   },
+   "rerecorded": {
+    "from": "build of main 16a43eb0 + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)",
+    "reason": "main changed the result (#50, 63711b77): the affine rank is decided on power-of-two-scaled centred coordinates, and a centring that overflows is refused; before, squared norms overflowed beyond about 2^512 and the rank came out too low"
+   },
+   "before": {
+    "fn": "cechPipeline",
+    "covers": "the extent overflows: rank 0",
+    "empty": false,
+    "pairs": {
+     "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+     "count": 1
+    }
    }
   },
   "cech pipeline: 3D 1.3e154": {
@@ -5396,22 +5559,31 @@
   "alpha flat: centroid overflows": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "finite coordinates, overflowing centroid",
-   "sha256": "186a19cdee1a00162954bb1b800d9cb0a8316bcb514cf6be6a20de326b04e5fd",
-   "count": 7,
-   "counts": {
-    "0": 4,
-    "1": 3
+   "error": "RangeError: input outside the range of the exact predicates: centring the coordinates overflowed (coordinates near the largest double)",
+   "addedFrom": "build of 0cc7cf3e (rebase-all: Rust triangulations, C++ alpha and Delaunay–Čech builders)",
+   "rerecorded": {
+    "from": "build of main 16a43eb0 + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)",
+    "reason": "main changed the result (#50, 63711b77): the affine rank is decided on power-of-two-scaled centred coordinates, and a centring that overflows is refused; before, squared norms overflowed beyond about 2^512 and the rank came out too low"
    },
-   "simplices": [
-    "0:8000000000000000",
-    "1:8000000000000000",
-    "2:8000000000000000",
-    "3:8000000000000000",
-    "0,1:8000000000000000",
-    "1,2:8000000000000000",
-    "2,3:8000000000000000"
-   ],
-   "addedFrom": "build of 0cc7cf3e (rebase-all: Rust triangulations, C++ alpha and Delaunay–Čech builders)"
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "finite coordinates, overflowing centroid",
+    "sha256": "186a19cdee1a00162954bb1b800d9cb0a8316bcb514cf6be6a20de326b04e5fd",
+    "count": 7,
+    "counts": {
+     "0": 4,
+     "1": 3
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "0,1:8000000000000000",
+     "1,2:8000000000000000",
+     "2,3:8000000000000000"
+    ]
+   }
   }
  }
 }
