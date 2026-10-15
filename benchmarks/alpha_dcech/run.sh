@@ -4,6 +4,8 @@
 # public API of two module builds end to end (bench_wasm.mjs).
 #
 #   benchmarks/alpha_dcech/run.sh check                 # outputs compared, no timing
+#   benchmarks/alpha_dcech/run.sh record                # the C++ on the fixture corpus (record_cpp.cpp)
+#                                                       # -> rust/tda-core/tests/fixtures/alpha_dcech/cpp_oracle.tsv
 #   benchmarks/alpha_dcech/run.sh time [rounds]         # check, then timings (quiet machine only)
 #   node benchmarks/alpha_dcech/bench_wasm.mjs <old repo> <new repo> [rounds]
 #
@@ -22,6 +24,12 @@ case "$(uname -s)" in Linux) EXTRA="-lgcc_s -lutil -lrt -lpthread -lm -ldl -lc" 
 # shellcheck disable=SC2086
 $CXX -std=c++17 -O3 -ffp-contract=off -Wall -Wextra "$HERE/bench.cpp" "$LIB" $EXTRA -o "$BUILD/bench"
 mode="${1:-check}"
+if [ "$mode" = record ]; then
+  $CXX -std=c++17 -O2 -ffp-contract=off -Wall -Wextra "$HERE/record_cpp.cpp" "$LIB" $EXTRA -o "$BUILD/record_cpp"
+  mkdir -p "$REPO/rust/tda-core/tests/fixtures/alpha_dcech"
+  "$BUILD/record_cpp" > "$REPO/rust/tda-core/tests/fixtures/alpha_dcech/cpp_oracle.tsv"
+  exit 0
+fi
 if [ "$mode" = time ] && [ "${ALPHA_BENCH_FORCE:-0}" != 1 ]; then
   read -r l1 l5 l15 < <(uptime | sed -E 's/.*load averages?: *//; s/,//g')
   for l in "$l1" "$l5" "$l15"; do
