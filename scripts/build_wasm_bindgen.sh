@@ -27,6 +27,10 @@ want="$(sed -nE 's/^wasm-bindgen = "=([0-9.]+)"$/\1/p' "$ROOT_DIR/rust/tda-wasm/
 have="$(wasm-bindgen --version | awk '{print $2}')"
 [ -n "$want" ] && [ "$have" = "$want" ] \
   || { echo "build_wasm_bindgen.sh: wasm-bindgen-cli $have found, $want required" >&2; exit 1; }
+# binaryen: the version CI pins (BINARYEN_VERSION in ci.yml).
+binaryen="$(sed -nE 's/^[[:space:]]*BINARYEN_VERSION:[[:space:]]*"?([0-9]+)"?.*/\1/p' "$ROOT_DIR/.github/workflows/ci.yml" | head -1)"
+wasm-opt --version 2>/dev/null | grep -qE "version $binaryen([^0-9]|\$)" \
+  || { echo "build_wasm_bindgen.sh: wasm-opt is not binaryen $binaryen (ci.yml's BINARYEN_VERSION): $(wasm-opt --version 2>&1)" >&2; exit 1; }
 
 # The Rust half of the Emscripten build uses +simd128 (build_ph.sh); the
 # other features are on by default for wasm32-unknown-unknown in Rust 1.98.

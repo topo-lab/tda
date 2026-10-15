@@ -80,7 +80,13 @@ if [ "$MODE" = all ] || [ "$MODE" = parity ]; then
   done
   [ ${#ONLY[@]} -gt 0 ] && files=("${ONLY[@]}")
   PARITY_DIR=${TDA_PARITY_DIR:-$WORK/parity-records}
-  rm -rf "$PARITY_DIR" && mkdir -p "$PARITY_DIR"
+  # Only the records of an earlier run are removed; any other file in the
+  # directory stops the run.
+  if [ -d "$PARITY_DIR" ] && ls -A "$PARITY_DIR" | grep -qvE '^parity-([0-9]+|summary)\.json$'; then
+    echo "test_wasm_bindgen.sh: $PARITY_DIR holds other files; give TDA_PARITY_DIR an empty or new directory" >&2
+    exit 2
+  fi
+  mkdir -p "$PARITY_DIR" && rm -f "$PARITY_DIR"/parity-*.json
   echo "parity: ${#files[@]} test files on dist-parity/ (${#excluded[@]} excluded); records in $PARITY_DIR"
   (cd "$WORK/parity" && TDA_PARITY_DIR="$PARITY_DIR" node --test "${files[@]}") || { echo "parity: test FAILURES"; fail=1; }
   node "$ROOT_DIR/rust/tda-wasm/js/parity_report.mjs" "$PARITY_DIR" "$SCOPE" || { echo "parity: outcomes DIFFER"; fail=1; }

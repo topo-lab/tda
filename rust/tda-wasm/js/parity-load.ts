@@ -93,8 +93,14 @@ function shape(args: unknown[]): string {
     .join(', ');
 }
 
-/** Units in the last place between two finite doubles of the same sign class (Infinity if not comparable). */
+/**
+ * Units in the last place between two finite doubles; Infinity when either
+ * is not finite, and for +0 against -0 (equal numbers, different bits: not a
+ * rounding difference, so no ulps bound may allow it).
+ */
 function ulps(a: number, b: number): number {
+  if (Object.is(a, b)) return 0;
+  if (a === b) return Infinity;
   if (!Number.isFinite(a) || !Number.isFinite(b)) return Infinity;
   const v = new DataView(new ArrayBuffer(16));
   v.setFloat64(0, a);

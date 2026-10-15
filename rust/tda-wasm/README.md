@@ -39,7 +39,8 @@ Every Embind function whose computation is Rust end to end on main
 `bettiNumbersFlat`, `longPairsFlat`, `mapperFlat`; and since main
 `ba12c998` (PR #38) `cechComplexFlat`, `euclideanWitnessComplexFlat` and
 `cechPipeline` for points in dimension 0 or 4 and above (`src/api/geometry.rs`,
-`src/bind_geometry.rs`).
+`src/bind_geometry.rs`); since `71407982` (PR #40) `coupledAlphaComplex2DFlat`
+(`src/api/coupled_alpha.rs`).
 
 Partly bound: `cechPipeline` for points in dimension 1 to 3 goes to the C++
 Delaunay–Čech builder in the shipped module; the shadow declines those calls
@@ -47,11 +48,25 @@ with an `Error` starting "@topolab/tda-wasm: not in the wasm-bindgen shadow
 module" (`api::NOT_IN_SHADOW`), and the scope's `partial` lists the function.
 
 Not bound: the builders C++ still computes (alpha, Delaunay–Čech, k-fold
-cover, coupled alpha, ellipsoid, wing, box and their `*Pipeline` forms,
+cover, ellipsoid, wing, box and their `*Pipeline` forms,
 `computeEllipsoidGeometry`, `computeWingGeometry`);
 `getPersistentPairs` (a test hook taking Embind vectors; replaced at the
 switch by Rust tests on the same recorded inputs); `getCoverageProfile`
 (coverage builds only).
+
+Known gaps against Embind, all below the TypeScript API:
+
+- Flags (Embind `bool`) are read by JavaScript truthiness, as Embind reads
+  them: they arrive as `JsValue` and go through `is_truthy()` (a
+  wasm-bindgen `bool` would read 'x', 0.5, 2^32, {} and [] as ToInt32(x) != 0).
+- `PreparedComplex`: a second `delete()` or a use after `delete()` throws
+  `Error("null pointer passed to rust")` where Embind throws its
+  `BindingError` ("... already deleted"); wasm-bindgen also frees a handle
+  that is never deleted when it is garbage-collected, so `liveCount` can be
+  lower than Embind's. `src/prepared.ts` deletes every handle once.
+- Licences: js-sys, wasm-bindgen and the futures-* crates linked into the
+  shadow (MIT and/or Apache-2.0) are not in `THIRD_PARTY_LICENSES.md` yet;
+  they must be before the switch ships the module.
 
 ## The tests
 
