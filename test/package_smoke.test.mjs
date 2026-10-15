@@ -45,6 +45,9 @@ test('packed package imports by name and runs its bundled WASM', () => {
       'dist/ladder/tda_ladder.d.ts',
       'dist/ladder/tda_ladder_bg.wasm',
       'dist/mapper/index.js',
+      'dist/experimental.js',
+      'dist/experimental.d.ts',
+      'dist/prepared.js',
       'docs/MIGRATION-0.3.md',
     ]) {
       assert.ok(packagedPaths.has(required), `${required} must be present in npm pack output`);
@@ -124,6 +127,13 @@ test('packed package imports by name and runs its bundled WASM', () => {
         cluster: { method: 'threshold_components', epsilon: 1.5 },
       });
       if (m.schema !== 'topolab.mapper.v1' || m.provenance.engine !== '@topolab/tda-wasm') throw new Error('mapper record');
+
+      // The experimental entry uses the root's loaded module.
+      const { prepareComplex } = await import('@topolab/tda-wasm/experimental');
+      const prepared = prepareComplex({ vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] });
+      if (prepared.persistence({ coeff: 3 }).pairs[0].length !== 4) throw new Error('prepared persistence');
+      prepared.dispose();
+      if (!prepared.disposed || 'prepareComplex' in tda) throw new Error('prepared lifecycle or root export');
       console.log('package smoke ok');
     `;
     const smokeOutput = execFileSync(
@@ -148,6 +158,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       } from '@topolab/tda-wasm';
       import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from '@topolab/tda-wasm/ladder';
       import { mapper, type MapperRecordV1 } from '@topolab/tda-wasm/mapper';
+      import { prepareComplex, type PreparedComplex } from '@topolab/tda-wasm/experimental';
 
       void load();
       const simplices: Simplex[] = [{ vertices: [0], filtration: 0 }];
@@ -162,6 +173,11 @@ test('packed package imports by name and runs its bundled WASM', () => {
       const schema: CpdRecordV1['schema'] = 'topoLab.cpd.v1';
       const record: MapperRecordV1 | null = typeof mapper === 'function' ? null : null;
       console.log(delta, schema, record);
+      const prepared: PreparedComplex = prepareComplex(complex);
+      const again: Diagram = prepared.persistence({ coeff: 3, minPersistence: 0 });
+      const gone: boolean = prepared.disposed;
+      prepared.dispose();
+      console.log(again, gone);
     `);
     execFileSync(
       resolve(packageRoot, 'node_modules/typescript/bin/tsc'),

@@ -3,7 +3,8 @@
   "entryPoints": [
     "src/index.ts",
     "src/ladder.ts",
-    "src/mapper/index.ts"
+    "src/mapper/index.ts",
+    "src/experimental.ts"
   ],
   "entryPointStrategy": "resolve",
   "out": "docs/api",

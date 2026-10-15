@@ -4,6 +4,35 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added (experimental): `prepareComplex` in `@topolab/tda-wasm/experimental` (2026-10-15)
+
+A new entry point, `@topolab/tda-wasm/experimental`, for APIs that may change
+or go away in any release. Its one function, `prepareComplex(complex)`, makes
+the checks of `persistence`, copies the complex into the module's memory and
+orders it with its facets once; the returned `PreparedComplex` answers
+`persistence({ coeff, minPersistence })` with the same arrays, in the same
+order, as `persistence(complex, opts)`, running only the reduction.
+
+- **The handle owns native memory.** It is a snapshot (later changes to the
+  input arrays do not reach it), local to its thread's module and not
+  transferable; its diagrams are plain copies. `dispose()` is idempotent and
+  `unload()` disposes every outstanding handle; a handle never disposed lives
+  until `unload()`.
+- **The root entry point is unchanged**: same exports, same behaviour, no
+  state. `prepareComplex` is not exported from it.
+- **Measured** by Codex on 2026-10-14 (one quiet Apple M2 Ultra, Node 24.4.0,
+  11 alternating rounds; `benchmarks/prepared.mjs`): a reused query 3.8x
+  (219 cells) and 4.3x (59,660 cells) faster than `persistence`; with
+  preparation and disposal included, two queries 1.5x and 1.6x, five 2.4x and
+  2.6x. A single query gains nothing. Details in
+  `docs/PREPARED-COMPLEX-INVESTIGATION.md`.
+- Tests (`test/prepared.test.mjs`): equality with `persistence` over five
+  fields and three cutoffs, input mutation, identical refusals, native owner
+  counts after disposal and `unload()`, a Node worker, and a run with
+  JavaScript string code generation disabled (the CSP case). A browser page,
+  `examples/web/prepared.html`, loads the entry point under a
+  `script-src 'self' 'wasm-unsafe-eval'` policy (`cypress/e2e/demos.cy.js`).
+
 ### Release preparation (2026-10-13)
 
 - Build Embind invokers ahead of time with dynamic JavaScript execution disabled,

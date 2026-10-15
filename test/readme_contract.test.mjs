@@ -89,7 +89,10 @@ test('installation: private, the npm pack file name, the exports and the binarie
   assert.equal(pkg.name, '@topolab/tda-wasm');
   const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-${pkg.version}.tgz`;
   assert.ok(install.includes(tarball), `README names another npm pack file than ${tarball}`);
-  assert.deepEqual(Object.keys(pkg.exports), ['.', './mapper', './ladder', './tda.wasm', './ladder.wasm', './package.json']);
+  assert.deepEqual(Object.keys(pkg.exports), ['.', './mapper', './ladder', './experimental', './tda.wasm', './ladder.wasm', './package.json']);
+  for (const specifier of ['@topolab/tda-wasm/ladder', '@topolab/tda-wasm/mapper', '@topolab/tda-wasm/experimental']) {
+    assert.ok(flat(install).includes(specifier), `${specifier} is not in the README's installation section`);
+  }
   for (const [specifier, file] of [['@topolab/tda-wasm/tda.wasm', './tda.wasm'], ['@topolab/tda-wasm/ladder.wasm', './ladder.wasm']]) {
     assert.ok(install.includes(specifier), `${specifier} is not in the README`);
     assert.ok(existsSync(new URL(pkg.exports[file], root)), `${pkg.exports[file]} is not built`);

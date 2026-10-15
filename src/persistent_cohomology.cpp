@@ -2133,6 +2133,30 @@ rustcore::Complex explicitComplex(const emscripten::val& vertices_in,
 
 }  // namespace
 
+/// The native snapshot behind prepareComplex (src/prepared.ts,
+/// @topolab/tda-wasm/experimental): a Rust complex prepared once (order and
+/// facets, tda_complex_prepare). Constructor failure frees its Rust member,
+/// and Embind's delete frees it after successful construction. liveCount is
+/// for tests (the number of undeleted owners).
+class PreparedComplex {
+ public:
+  PreparedComplex(emscripten::val vertices, emscripten::val offsets, emscripten::val values)
+      : complex_(explicitComplex(vertices, offsets, values)) {
+    complex_.prepare(false, true);
+    ++live_;
+  }
+  ~PreparedComplex() { --live_; }
+  static std::size_t liveCount() { return live_; }
+  emscripten::val persistence(int coeff_field) {
+    rustcore::validateField(coeff_field);
+    return flatabi::pairsOf(complex_, coeff_field);
+  }
+ private:
+  static std::size_t live_;
+  rustcore::Complex complex_;
+};
+std::size_t PreparedComplex::live_ = 0;
+
 /// Persistence of a complex held as flat typed arrays, by the Rust reducer:
 /// pairs as Float64Array [dimension, birth, death] * m (per dimension,
 /// finite pairs by death simplex, then the essential classes; see
@@ -2244,6 +2268,11 @@ std::string version() { return TDA_WASM_VERSION; }
 EMSCRIPTEN_BINDINGS(tda_wasm_module) {
   using namespace emscripten;
   using namespace tda_wasm;
+
+  class_<PreparedComplex>("PreparedComplex")
+    .constructor<val, val, val>()
+    .class_function("liveCount", &PreparedComplex::liveCount)
+    .function("persistence", &PreparedComplex::persistence);
 
   // getPersistentPairs (an internal test hook, not part of the package API)
   // takes and returns embind objects.

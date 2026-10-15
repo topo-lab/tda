@@ -1,0 +1,7 @@
+:root { --bg: #ffffff; --fg: #111827; --muted: #4b5563; --ok: #065f46; --err: #991b1b; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --fg: #f1f5f9; --muted: #cbd5e1; --ok: #6ee7b7; --err: #fca5a5; } }
+body { margin: 0; padding: 2rem 1rem; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; line-height: 1.5; }
+main { max-width: 48rem; margin: 0 auto; }
+p { color: var(--muted); }
+pre { white-space: pre-wrap; color: var(--ok); }
+pre[role='alert'] { color: var(--err); }

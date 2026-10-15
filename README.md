@@ -46,6 +46,7 @@ replacement.
 | **Volume-optimal cycles** | Experimental | `src/geom` | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method of Obayashi 2018 §5, for **(n−1)-homology** on convex triangulations in Rⁿ only. Clean-room (no HomCloud). Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda-wasm/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
 | **Mapper** | Experimental | TypeScript (`src/mapper/`) | `mapper(points, options)` from `@topolab/tda-wasm/mapper`. A second instrument, **not** a filtration: the 1-skeleton of the nerve of a clustered pull-back cover, as a `topolab.mapper.v1` record. No persistence, no bars. Not in the wasm; nothing to load. The nerve depends on the lens, the cover and the clusterer. See `docs/MAPPER_RECORD.md`, `docs/MAPPER_INSTRUMENT.md` |
+| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda-wasm/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. See `docs/PREPARED-COMPLEX-INVESTIGATION.md` |
 
 ## Installation
 
@@ -91,7 +92,8 @@ npm install /path/to/topolab-tda-wasm-0.3.0.tgz   # in your project
 
 Then `import { load, alphaPersistence } from '@topolab/tda-wasm'`. The
 package exports `@topolab/tda-wasm`, `@topolab/tda-wasm/ladder`,
-`@topolab/tda-wasm/mapper`, the two WebAssembly binaries
+`@topolab/tda-wasm/mapper`, `@topolab/tda-wasm/experimental` (APIs that may
+change in any release), the two WebAssembly binaries
 `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm`, and
 `@topolab/tda-wasm/package.json`; no other file of `dist/` is exported.
 
@@ -1358,6 +1360,64 @@ console.log(record.nerve.nodeCount, record.nerve.edgeCount); // 6, 6
 console.log(record.nodes.map((n) => n.size));   // [9, 3, 3, 3, 3, 9]
 ```
 
+### Prepared complexes (`@topolab/tda-wasm/experimental`, experimental)
+
+`prepareComplex(complex)` makes the checks `persistence` makes, copies the
+complex into the module's memory, and puts it in the documented order with
+its facets, once. Each `persistence({ coeff, minPersistence })` on the handle
+then runs only the reduction and returns the same arrays, in the same order,
+as `persistence(complex, opts)` of the complex as it was when prepared. This
+entry point may change or go away in any release; the root entry point is
+unchanged and keeps no state.
+
+The handle is the one object in the package that owns native memory:
+
+- Changing the input arrays afterwards does not change the snapshot; a changed
+  topology or filtration needs a new handle.
+- Every diagram is an independent copy, valid after `dispose()` and
+  `unload()`, and can be sent through `postMessage`. The handle cannot: it
+  belongs to the module instance of its thread, and another worker prepares
+  its own snapshot.
+- `dispose()` is idempotent; `persistence` on a disposed handle throws an
+  `Error`. `unload()` disposes every outstanding handle, and a later `load()`
+  does not revive them. A handle that is never disposed lives until
+  `unload()`, so dispose each one.
+- Disposal frees the native allocations; the wasm memory's high-water mark
+  stays until the module is unloaded.
+
+Preparing and disposing cost a little less than one ordinary call, so a
+handle pays from the second query on the same complex. On one quiet Apple M2
+Ultra (Node 24.4.0, 11 alternating rounds, 2026-10-14), on a 219-cell and a
+59,660-cell complex: preparation and disposal 24.9 us and 7.22 ms, a
+`persistence` call 32.4 us and 9.36 ms, a reused query 8.5 us and 2.17 ms;
+two queries with preparation and disposal were 1.5x and 1.6x faster than two
+`persistence` calls, five 2.4x and 2.6x. Method and raw
+numbers: [`docs/PREPARED-COMPLEX-INVESTIGATION.md`](docs/PREPARED-COMPLEX-INVESTIGATION.md),
+`benchmarks/prepared.mjs`.
+
+```js
+import { load, flatten } from '@topolab/tda-wasm';
+import { prepareComplex } from '@topolab/tda-wasm/experimental';
+
+await load();
+
+// A hollow triangle: three vertices at 0, edges at 1, 2 and 3.
+const complex = flatten([
+  { vertices: [0], filtration: 0 }, { vertices: [1], filtration: 0 }, { vertices: [2], filtration: 0 },
+  { vertices: [0, 1], filtration: 1 }, { vertices: [1, 2], filtration: 2 }, { vertices: [0, 2], filtration: 3 }
+]);
+const prepared = prepareComplex(complex);
+try {
+  console.log(prepared.size, prepared.scale);               // 6, 'value'
+  console.log(prepared.persistence().pairs[1]);             // [3, Infinity]
+  console.log(prepared.persistence({ coeff: 3 }).coeff);    // 3
+  console.log(prepared.persistence({ minPersistence: 1.5 }).pairs[0]); // [0, 2, 0, Infinity]
+} finally {
+  prepared.dispose();
+}
+console.log(prepared.disposed);                             // true
+```
+
 ### Rust persistence core
 
 Zigzag persistence, the persistence reducer for every complex, Rips
@@ -1432,16 +1492,16 @@ directories.
 
 ## API Reference
 
-Generated from the JSDoc of `src/index.ts`, `src/ladder.ts` and
-`src/mapper/index.ts` by `npm run docs:api`: edit the JSDoc, not this
+Generated from the JSDoc of `src/index.ts`, `src/ladder.ts`,
+`src/mapper/index.ts` and `src/experimental.ts` by `npm run docs:api`: edit the JSDoc, not this
 section. `npm run docs:api:check` fails when the two disagree, and so does
 `test/api_reference.test.mjs`. `npm run docs` builds the TypeDoc pages into
 `docs/api/` (not committed).
 
 <!-- BEGIN GENERATED API REFERENCE -->
 
-<!-- Generated by scripts/gen-api-reference.mjs from src/index.ts, src/ladder.ts and
-     src/mapper/index.ts. Do not edit by hand: run `npm run docs:api`. -->
+<!-- Generated by scripts/gen-api-reference.mjs from src/index.ts, src/ladder.ts,
+     src/mapper/index.ts and src/experimental.ts. Do not edit by hand: run `npm run docs:api`. -->
 
 ### `@topolab/tda-wasm`
 
@@ -2384,6 +2444,47 @@ Options (`MapperOptions`):
 - `cluster: MapperThresholdComponentsCluster`
 - `provenance?: MapperProvenanceOptions`
 
+### `@topolab/tda-wasm/experimental`
+
+| Export | Kind | What it is |
+|---|---|---|
+| `prepareComplex` | function | **Experimental.** Validate, copy and prepare `complex` once, for repeated persistence queries (other fields, other `minPersistence` cutoffs). |
+| `PreparedComplex` | interface | A complex validated, copied and prepared once by `prepareComplex` (canonical simplex order and boundary indices held in the module's memory), answering `PreparedComplex.persistence` without repeating that work. |
+
+#### Prepared complexes (`@topolab/tda-wasm/experimental`)
+
+Experimental: may change or go away in any release. Uses the module the root's `load()` loaded; the handle owns native memory until `dispose()` or `unload()`.
+
+##### `prepareComplex(complex)`
+
+```typescript
+prepareComplex(complex: ComplexLike): PreparedComplex
+```
+
+**Experimental.** Validate, copy and prepare `complex` once, for repeated
+persistence queries (other fields, other `minPersistence` cutoffs). The
+checks are those of `persistence`: a complex that `persistence` refuses,
+`prepareComplex` refuses with the same error, and no handle is created.
+
+Ownership:
+- The snapshot is a copy: changing the input arrays afterwards does not
+  change it. A changed topology or filtration needs a new handle.
+- Every diagram is an independent copy and remains valid after disposal
+  or `unload()`; diagrams can be sent through `postMessage`.
+- The handle belongs to the module instance (one per thread) that made it
+  and cannot be transferred or cloned. Another worker prepares its own
+  snapshot from the plain complex.
+- `dispose()` is idempotent; `persistence` on a disposed handle throws an
+  `Error`.
+- `unload()` disposes every outstanding handle, and a later `load()` never
+  revives one. Undisposed handles stay alive until `unload()`, so dispose
+  each one explicitly.
+- Native allocations are freed on disposal, but the wasm linear memory
+  does not shrink: its high-water mark stays until the module is unloaded
+  and collected.
+
+The ordinary `persistence(complex)` stays stateless; nothing here caches a caller's object or a result.
+
 <!-- END GENERATED API REFERENCE -->
 
 ## Development
@@ -2823,7 +2924,11 @@ into general position and remove duplicates first.
 ### Memory
 
 - Every result is a copy made when the call returns: typed arrays that own no
-  wasm memory. Nothing needs to be freed, and there are no handles.
+  wasm memory. Nothing needs to be freed, and the root, `/ladder` and
+  `/mapper` entry points return no handles. The one exception is the
+  experimental `prepareComplex` (`@topolab/tda-wasm/experimental`), whose
+  handle holds a native snapshot until `dispose()` or `unload()`; see
+  [Prepared complexes](#prepared-complexes-topolabtda-wasmexperimental-experimental).
 - Inside a call, C++ frees by RAII; the TypeScript layer deletes the few
   Emscripten vectors it creates (`ellipsoids`, `wings`) before returning.
 - wasm memory grows on demand and never shrinks; `unload()` drops the module
@@ -2841,11 +2946,13 @@ tda-wasm/
 │   ├── types.ts                   # Complex, Diagram, Grid, Scale, …
 │   ├── complex.ts                 # the builders and their …Persistence functions
 │   ├── persistence.ts             # persistence, Rips, cubical, zigzag, volume-optimal cycles
+│   ├── prepared.ts                # prepareComplex, the native snapshot handle
 │   ├── diagram.ts                 # Betti numbers, landscapes, images, distances
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten
 │   ├── ladder.ts                  # @topolab/tda-wasm/ladder
 │   ├── mapper/                    # @topolab/tda-wasm/mapper (TypeScript only)
+│   ├── experimental.ts            # @topolab/tda-wasm/experimental (may change in any release)
 │   ├── persistent_cohomology.cpp  # the embind entry points of tda.wasm
 │   └── geom/                      # permissive geometry (C++)
 ├── dist/                          # build outputs (not committed)

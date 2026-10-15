@@ -31,6 +31,13 @@ describe('standalone browser examples', () => {
       .and('not.have.class', 'loading');
   });
 
+  it('runs the experimental prepareComplex under a CSP that refuses eval', () => {
+    cy.visit('/examples/web/prepared.html');
+    cy.get('#out').should('contain.text', 'PREPARED OK')
+      .and('contain.text', 'eval refused').and('contain.text', 'size 6')
+      .and('contain.text', 'H1 [3, Infinity]').and('contain.text', 'disposed true');
+  });
+
   it('validates the weighted 3D fixture rather than the retired 4D example', () => {
     cy.visit('/demos/wasm_validation_demo.html');
     cy.get('#runTestBtn').should('be.enabled').click();
