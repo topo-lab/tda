@@ -10,8 +10,9 @@
 //! [`STATUS_INVALID_INPUT`]; a size limit or an engine failure as its
 //! message alone with [`STATUS_TOO_LARGE`] (the C++ threw
 //! `std::length_error` or `std::runtime_error` there, both an `Error` in
-//! JavaScript). The reducer's refusals are its own texts, as for every
-//! complex.
+//! JavaScript). The reducer's refusals are worded as for every complex
+//! (`tda_complex_persistence`): an invalid input as its text alone, a size
+//! limit with its `input too large: ` prefix.
 
 use tda_core::alpha::{self, Bulk, FlatSimplices};
 use tda_core::Error;
@@ -161,8 +162,8 @@ pub unsafe extern "C" fn tda_bulk_view(bulk: *mut TdaBulk) -> TdaBulkView {
 
 /// The persistence diagram over Z/`field` of a bulk complex
 /// ([`Bulk::persistence`]: homology with the twist, every check made),
-/// flattened as `[dim, birth, death, ...]`; the reducer's refusals carry
-/// its texts without a prefix. Free with `tda_result_free`.
+/// flattened as `[dim, birth, death, ...]`; the reducer's refusals as for
+/// every complex (`persistence_payload`). Free with `tda_result_free`.
 ///
 /// # Safety
 /// `bulk` must be a live complex returned by this library.
@@ -170,7 +171,16 @@ pub unsafe extern "C" fn tda_bulk_view(bulk: *mut TdaBulk) -> TdaBulkView {
 pub unsafe extern "C" fn tda_bulk_persistence(bulk: *const TdaBulk, field: i32) -> TdaResult {
     // SAFETY: the caller passes a live complex.
     let b = unsafe { &(*bulk).bulk };
-    match b.persistence(field) {
+    persistence_payload(b.persistence(field))
+}
+
+/// A diagram flattened as `[dim, birth, death, ...]`, or the reducer's
+/// refusal as every complex's persistence words it
+/// (`tda_complex_persistence`): an invalid input as its text alone, a size
+/// limit with its `input too large: ` prefix (what the C++ glue showed
+/// through `tda_ranked_persistence` before 2026-10-15).
+fn persistence_payload(r: Result<tda_core::persistence::Diagram, Error>) -> TdaResult {
+    match r {
         Ok(dg) => {
             let mut out = Vec::with_capacity(3 * dg.len());
             for p in dg.pairs() {
@@ -178,10 +188,7 @@ pub unsafe extern "C" fn tda_bulk_persistence(bulk: *const TdaBulk, field: i32) 
             }
             ok(out)
         }
-        Err(e) => {
-            let (m, status) = verbatim(e);
-            failure(status, m)
-        }
+        Err(e) => super::err_payload(e),
     }
 }
 
@@ -408,18 +415,73 @@ pub unsafe extern "C" fn tda_probe_bulk_pairs(
     } else {
         alpha::delaunay_cech_bulk(points, dim as i32, max_value, max_simplex_dimension, false)
     };
-    let r = built.and_then(|b| b.persistence(field));
-    match r {
-        Ok(dg) => {
-            let mut out = Vec::with_capacity(3 * dg.len());
-            for p in dg.pairs() {
-                out.extend_from_slice(&[f64::from(p.dimension), p.birth, p.death]);
-            }
-            ok(out)
-        }
+    match built {
+        Ok(b) => persistence_payload(b.persistence(field)),
         Err(e) => {
             let (m, status) = verbatim(e);
             failure(status, m)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn take(mut r: TdaResult) -> (Status, String) {
+        let msg = if r.error.is_null() {
+            String::new()
+        } else {
+            // SAFETY: error/error_len come from this library.
+            String::from_utf8(unsafe { core::slice::from_raw_parts(r.error, r.error_len) }.to_vec())
+                .unwrap()
+        };
+        let status = r.status;
+        // SAFETY: r was returned by this library and is freed once.
+        unsafe { super::super::tda_result_free(&mut r) };
+        (status, msg)
+    }
+
+    #[test]
+    fn reducer_refusals_are_worded_as_for_every_complex() {
+        // A size limit keeps its prefix, as tda_complex_persistence words it
+        // and as tda_ranked_persistence did for these complexes; an invalid
+        // input is its text alone.
+        let too_large = Error::TooLarge("the reduction needs more memory".into());
+        assert_eq!(
+            take(persistence_payload(Err(too_large.clone()))),
+            take(super::super::err_payload(too_large)),
+        );
+        assert_eq!(
+            take(persistence_payload(Err(Error::TooLarge("x".into())))),
+            (STATUS_TOO_LARGE, "input too large: x".to_string())
+        );
+        assert_eq!(
+            take(persistence_payload(Err(Error::InvalidInput(
+                "coefficient field must be a prime, got 4".into()
+            )))),
+            (
+                STATUS_INVALID_INPUT,
+                "coefficient field must be a prime, got 4".to_string()
+            )
+        );
+    }
+
+    #[test]
+    fn builder_refusals_keep_the_cpp_texts_without_a_prefix() {
+        // The C++ builders threw std::length_error with their own text
+        // (no prefix), and the triangulation's size limit had none either.
+        let r = bulk_result(Err(Error::TooLarge(
+            "weighted alpha complex: too many simplices to index in 32 bits".into(),
+        )));
+        assert_eq!(r.status, STATUS_TOO_LARGE);
+        // SAFETY: from bulk_result.
+        let m = unsafe { core::slice::from_raw_parts(r.error, r.error_len) };
+        assert_eq!(
+            m,
+            b"weighted alpha complex: too many simplices to index in 32 bits"
+        );
+        // SAFETY: freed once.
+        unsafe { super::super::tda_error_free(r.error, r.error_len) };
     }
 }
