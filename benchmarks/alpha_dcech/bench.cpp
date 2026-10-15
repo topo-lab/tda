@@ -165,6 +165,29 @@ double now() {
 
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "check";
+  if (mode == "instr") {
+    // bench instr <cpp|rust|none> <input index> <calls>: builds input <index>
+    // and runs one side <calls> times, for counting instructions retired per
+    // process (/usr/bin/time -l); "none" is the baseline (input only).
+    const std::string side = argc > 2 ? argv[2] : "none";
+    const std::size_t which = argc > 3 ? std::size_t(std::atoi(argv[3])) : 0;
+    const int calls = argc > 4 ? std::atoi(argv[4]) : 1;
+    const std::vector<Input> all = inputs();
+    if (which >= all.size()) return 2;
+    const Input& x = all[which];
+    std::size_t sink = 0;
+    for (int k = 0; k < calls; ++k) {
+      if (side == "cpp") {
+        sink += run_cpp(x).o.order.size();
+      } else if (side == "rust") {
+        TdaProbeBulk r = run_rust(x);
+        sink += r.order_len;
+        tda_probe_bulk_free(&r);
+      }
+    }
+    std::printf("%s %s %zu\n", x.name.c_str(), side.c_str(), sink);
+    return 0;
+  }
   const int rounds = argc > 2 ? std::atoi(argv[2]) : 11;
   int bad = 0;
   for (const Input& x : inputs()) {

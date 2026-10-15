@@ -124,20 +124,22 @@ fn contains_f<const D: usize>(b: &Ball<D>, p: &[f64; D]) -> bool {
     d2 <= b.r2 + 1e-10 * (d2 + b.r2.abs())
 }
 
-/// Gaussian elimination with partial pivoting on the leading `k x k` block,
+/// Gaussian elimination with partial pivoting on the leading `K x K` block,
 /// rows swapped in place. `None` on success (`x` written), or the column
-/// whose pivot vanished relative to that column's scale.
-fn solve_f<const D: usize>(
+/// whose pivot vanished relative to that column's scale. `K` is a constant
+/// (the C++ instantiated `solve_k<K>`), so the loops unroll; the operations
+/// and their order are those of the loop over a runtime `k`.
+#[inline(always)]
+fn solve_f<const D: usize, const K: usize>(
     a: &mut [[f64; D]; D],
     b: &mut [f64; D],
     col_scale: &[f64; D],
     x: &mut [f64; D],
-    k: usize,
     tol_factor: f64,
 ) -> Option<usize> {
-    for col in 0..k {
+    for col in 0..K {
         let mut piv = col;
-        for r in col + 1..k {
+        for r in col + 1..K {
             if a[r][col].abs() > a[piv][col].abs() {
                 piv = r;
             }
@@ -155,9 +157,9 @@ fn solve_f<const D: usize>(
         if p.abs() <= tol_factor * scale {
             return Some(col);
         }
-        for r in col + 1..k {
+        for r in col + 1..K {
             let f = a[r][col] / p;
-            for c in col..k {
+            for c in col..K {
                 let t = f * a[col][c];
                 a[r][c] -= t;
             }
@@ -165,12 +167,12 @@ fn solve_f<const D: usize>(
             b[r] -= t;
         }
     }
-    for xi in x.iter_mut().take(k) {
+    for xi in x.iter_mut().take(K) {
         *xi = 0.0;
     }
-    for col in (0..k).rev() {
+    for col in (0..K).rev() {
         let mut s = b[col];
-        for c in col + 1..k {
+        for c in col + 1..K {
             s -= a[col][c] * x[c];
         }
         x[col] = s / a[col][col];
@@ -185,9 +187,9 @@ struct Gram<const D: usize> {
 }
 
 #[inline(always)]
-fn fill_f<const D: usize>(v: &[[f64; D]; D], k: usize, g: &mut Gram<D>) {
-    for i in 0..k {
-        for j in 0..k {
+fn fill_f<const D: usize, const K: usize>(v: &[[f64; D]; D], g: &mut Gram<D>) {
+    for i in 0..K {
+        for j in 0..K {
             let mut dot = 0.0f64;
             for d in 0..D {
                 dot += v[i][d] * v[j][d];
@@ -200,14 +202,13 @@ fn fill_f<const D: usize>(v: &[[f64; D]; D], k: usize, g: &mut Gram<D>) {
 }
 
 #[inline(always)]
-fn make_ball_f<const D: usize>(
+fn make_ball_f<const D: usize, const K: usize>(
     p0: &[f64; D],
     v: &[[f64; D]; D],
     lambda: &[f64; D],
-    k: usize,
 ) -> Ball<D> {
     let mut center = *p0;
-    for i in 0..k {
+    for i in 0..K {
         for d in 0..D {
             center[d] += lambda[i] * v[i][d];
         }
@@ -216,19 +217,28 @@ fn make_ball_f<const D: usize>(
     Ball { center, r2 }
 }
 
-/// `detail_nd::circumsphere` on 1 to `D + 1` support points.
+/// `detail_nd::circumsphere` on 1 to `D + 1` support points: dispatched on
+/// the number of points to [`circumsphere_k`] (the C++ `circumsphere_n<D, N>`).
 fn circumsphere_f<const D: usize>(support: &[&[f64; D]]) -> Ball<D> {
-    let count = support.len();
-    let k = count - 1;
-    let p0 = support[0];
-    if k == 0 {
-        return Ball {
-            center: *p0,
+    match support.len() - 1 {
+        0 => Ball {
+            center: *support[0],
             r2: 0.0,
-        };
+        },
+        1 => circumsphere_k::<D, 1>(support),
+        2 => circumsphere_k::<D, 2>(support),
+        3 => circumsphere_k::<D, 3>(support),
+        _ => circumsphere_k::<D, 4>(support),
     }
+}
+
+/// [`circumsphere_f`] on `K + 1` support points (`1 <= K <= D`).
+#[inline(always)]
+fn circumsphere_k<const D: usize, const K: usize>(support: &[&[f64; D]]) -> Ball<D> {
+    debug_assert!(K <= D && support.len() == K + 1);
+    let p0 = support[0];
     let mut v = [[0.0f64; D]; D];
-    for i in 0..k {
+    for i in 0..K {
         for d in 0..D {
             v[i][d] = support[i + 1][d] - p0[d];
         }
@@ -239,9 +249,9 @@ fn circumsphere_f<const D: usize>(support: &[&[f64; D]]) -> Ball<D> {
         col_scale: [0.0f64; D],
     };
     let mut lambda = [0.0f64; D];
-    fill_f(&v, k, &mut g);
-    let bad_col = match solve_f(&mut g.a, &mut g.b, &g.col_scale, &mut lambda, k, 1e-12) {
-        None => return make_ball_f(p0, &v, &lambda, k),
+    fill_f::<D, K>(&v, &mut g);
+    let bad_col = match solve_f::<D, K>(&mut g.a, &mut g.b, &g.col_scale, &mut lambda, 1e-12) {
+        None => return make_ball_f::<D, K>(p0, &v, &lambda),
         Some(c) => c,
     };
 
@@ -259,15 +269,15 @@ fn circumsphere_f<const D: usize>(support: &[&[f64; D]]) -> Ball<D> {
     let s = circumsphere_f(&reduced[..reduced_count]);
     let residual = dist2_f(support[bad_col + 1], &s.center) - s.r2;
     let mut scale = s.r2.abs();
-    for &c in g.col_scale.iter().take(k) {
+    for &c in g.col_scale.iter().take(K) {
         scale = cpp_max(scale, c);
     }
     if residual.abs() <= 1e-6 * (if scale > 0.0 { scale } else { 1.0 }) {
         return s;
     }
-    fill_f(&v, k, &mut g);
-    if solve_f(&mut g.a, &mut g.b, &g.col_scale, &mut lambda, k, 0.0).is_none() {
-        return make_ball_f(p0, &v, &lambda, k);
+    fill_f::<D, K>(&v, &mut g);
+    if solve_f::<D, K>(&mut g.a, &mut g.b, &g.col_scale, &mut lambda, 0.0).is_none() {
+        return make_ball_f::<D, K>(p0, &v, &lambda);
     }
     s
 }
