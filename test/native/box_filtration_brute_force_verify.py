@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Independent brute-force verification for box_filtration (tdaeom src/geom/box_filtration.hpp).
+Independent brute-force verification for box_filtration (tdageom test/native/box_filtration.hpp, until 2026-10-15 src/geom/).
 
 This script exists to provide an independent geometric oracle for small random
 clouds, since the paper's reference repository (github.com/pragup/Box-Filteration)

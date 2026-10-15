@@ -33,6 +33,10 @@
 //! * [`representations`]: what is read off a diagram: persistence
 //!   landscapes on a grid (Bubenik 2015), persistence images (Adams et al.
 //!   2017) and Betti numbers and curves.
+//! * [`boxes`]: the box filtration of a 2D or 3D point cloud (Alvarado,
+//!   Gupta and Krishnamoorthy 2024): boxes grown step by step by an exact
+//!   L-natural-convex solve, the flag complex of their intersection graph
+//!   (by the Helly property of boxes, the nerve).
 //! * [`voc`]: volume-optimal cycles of (n-1)-homology on triangulations of
 //!   convex domains in R^n, by the merge tree of the dual filtration
 //!   (Obayashi 2018, Section 5).
@@ -48,6 +52,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod boxes;
 pub mod complex;
 pub mod coupled_alpha;
 pub mod cubical;
