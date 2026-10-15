@@ -593,6 +593,34 @@ fn the_quadruple_in_sphere_test_equals_side4_3d_at_mixed_magnitudes() {
     assert!(zeros > 1000, "{zeros} zeros of {compared}");
 }
 
+/// Finding K2 of report 17 in the quadruple stage: differences below
+/// 2^-996 made the old scale (2^-e clamped to 2^1000) overflow Dekker's
+/// split, so the minors were NaN and a sign of NaN came out (a panic in
+/// test builds, -1 in release). The stage now runs only for scale exponents
+/// within +-900 and returns `side4_3d` otherwise; here `side4_3d` scales by
+/// the query point's larger difference (2^950 to 2^990) and is exact. (Query
+/// points as close as the quadruple would reach the same overflow inside
+/// `side4_3d` itself until #50 lands.)
+#[test]
+fn the_quadruple_stage_takes_no_scale_beyond_its_range() {
+    use super::insphere::side4;
+    let h = f64::powi(2.0, -1000);
+    let q = [[0.0, 0.0, 0.0], [h, 0.0, 0.0], [0.0, h, 0.0], [0.0, 0.0, h]];
+    for x in [
+        [f64::powi(2.0, -950), f64::powi(2.0, -951), 0.0],
+        [f64::powi(2.0, -990), 0.0, f64::powi(2.0, -992)],
+        [-f64::powi(2.0, -960), h, h],
+    ] {
+        let want = exact::side4_3d([&q[0], &q[1], &q[2], &q[3], &x]);
+        assert_ne!(want, 0);
+        assert_eq!(
+            side4([&q[0], &q[1], &q[2], &q[3]], &x, &mut None),
+            want,
+            "{x:?}"
+        );
+    }
+}
+
 /// Clouds whose exact fallback meets in-sphere signs below the double range:
 /// integer points of the sphere |p|^2 = 50 (or two spheres), each moved
 /// tangentially by about 1e-159 (or 1e-300), in antipodal pairs so that the
