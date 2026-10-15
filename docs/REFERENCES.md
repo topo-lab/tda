@@ -474,7 +474,7 @@ a generator on persistent homology*. SIAM Journal on Applied Algebra and
 Geometry. [arXiv:1712.05103](https://arxiv.org/abs/1712.05103).
 
 - **Feature:** Volume-optimal cycles (`volumeOptimalCycles`).
-  `src/geom/volume_optimal_cycle.hpp`.
+  `rust/tda-core/src/voc` (until 2026-10-15 `src/geom/volume_optimal_cycle.hpp`).
 - Shipped scope: §5 merge-tree / Alexander-duality path for (n−1)-homology
   on convex triangulations in Rⁿ only (Algorithm 3, Theorem 9). Clean-room —
   no HomCloud source was opened, translated, or ported (HomCloud is
@@ -487,7 +487,7 @@ Obayashi, I. (2023). *Stable volumes for persistent homology*.
 
 - Cited as a possible future extension of Volume-optimal cycles; explicitly
   **not implemented** (API mention / stub only —
-  `docs/VOLUME_OPTIMAL_CYCLE.md`, `src/geom/volume_optimal_cycle.hpp`).
+  `docs/VOLUME_OPTIMAL_CYCLE.md`, `rust/tda-core/src/voc`).
 
 ### Reani, Y., & Bobrowski, O. (2021) — A Coupled Alpha Complex
 

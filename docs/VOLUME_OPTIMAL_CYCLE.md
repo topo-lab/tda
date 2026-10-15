@@ -54,57 +54,46 @@ path compression.
 
 ## API
 
-### C++ (`src/geom/volume_optimal_cycle.hpp`, namespace `tdageom`)
+### Rust (`rust/tda-core/src/voc`, crate `tda-core`)
 
-The engine takes the complex as flat arrays and returns every result as flat
-arrays (since 2026-10-05; the per-result functions below wrap it):
+Since 2026-10-15 the engine is Rust, a port of the C++ header it replaced
+(`src/geom/volume_optimal_cycle.hpp`, now `test/native/volume_optimal_cycle.hpp`,
+a test oracle) with the same checks, messages, orders and value bits:
 
-```cpp
-struct FlatComplexView {        // simplex i: vertices[offsets[i] .. offsets[i + 1])
-  const int* vertices; const std::uint32_t* offsets;
-  const double* filtrations; std::size_t count;
-};
-
-VolumeOptimalCycleBatch                      // results in (birth, death) order, ties in merge-tree order
-volume_optimal_cycles_merge_tree_flat(const FlatComplexView& complex, int ambient_dim);
-
-VolumeOptimalCycleBatch                      // one result: the match, or the target echoed
-volume_optimal_cycle_merge_tree_flat(const FlatComplexView& complex, int ambient_dim,
-                                     double birth, double death, double time_tol = 1e-9);
-
-std::vector<VolumeOptimalCycleResult>
-compute_volume_optimal_cycles_merge_tree(
-    const std::vector<std::vector<int>>& simplex_vertices,
-    const std::vector<double>& filtrations,
-    int ambient_dim);
-
-VolumeOptimalCycleResult
-compute_volume_optimal_cycle_merge_tree(
-    const std::vector<std::vector<int>>& simplex_vertices,
-    const std::vector<double>& filtrations,
-    int ambient_dim,
-    double birth, double death,
-    double time_tol = 1e-9);
+```rust
+pub struct Simplices<'a>;        // Simplices::new(vertices, offsets, filtrations) checks the CSR shape
+pub struct Cycles {              // results in (birth, death) order, ties in merge-tree order
+    pub dimension: i32, pub ambient_dim: i32,
+    pub birth: Vec<f64>, pub death: Vec<f64>, pub found: Vec<u8>,
+    pub volume_offsets: Vec<u32>, pub volume_vertices: Vec<i32>,     // ambient_dim + 1 ids a row
+    pub boundary_offsets: Vec<u32>, pub boundary_vertices: Vec<i32>, // ambient_dim ids a row
+    pub cycle_vertex_offsets: Vec<u32>, pub cycle_vertices: Vec<i32>,
+}
+pub fn volume_optimal_cycles(c: Simplices, ambient_dim: i32, min_persistence: f64)
+    -> Result<Cycles, Error>;    // every pair with death - birth > min_persistence
+pub fn volume_optimal_cycle(c: Simplices, ambient_dim: i32, birth: f64, death: f64, time_tol: f64)
+    -> Result<Cycles, Error>;    // one result: the match, or the target echoed with found = 0
 ```
 
-`VolumeOptimalCycleBatch` holds `birth`, `death`, `found` per result and CSR
-offsets into `volume_vertices` (ambient_dim + 1 per simplex),
-`boundary_vertices` (ambient_dim per simplex) and `cycle_vertices`;
-`result(r)` gives result r in the per-result form.
-`VolumeOptimalCycleResult` fields: `dimension`, `birth`, `death`,
-`cycle_vertices` (unique sorted — best for Explorer highlight),
-`cycle_simplices`, `volume_simplices`, `found`, `method` (`"merge_tree"`).
+The module calls it through `tda_volume_optimal_cycles` in
+`rust/tda-core-c/src/voc.rs`, which returns every result in one array of
+doubles that the TypeScript cuts into `VolumeOptimalCycles`.
 
 Faces are found through a hash table per dimension keyed by the sorted vertex
-tuple, and the single-pair function builds only the chosen pair's volume. The
-results are those of the std::map implementation they replaced, field for
-field and in order (`test/native/test_volume_optimal_fast.cpp` against the
-frozen copy in `test/native/volume_optimal_reference.hpp`;
-`test/witness_voc.test.mjs` against a recording of the old build). Results with
-equal (birth, death) come in the order the merge tree created them (a stable
-sort since 2026-10-15; `std::sort` before, whose order of ties depended on the
-standard library), so a single-pair query that matches several takes the first
-in that order.
+tuple, and the single-pair function builds only the chosen pair's volume.
+Results with equal (birth, death) come in the order the merge tree created
+them (a stable sort since 2026-10-15; `std::sort` before, whose order of ties
+depended on the standard library), so a single-pair query that matches
+several takes the first in that order. Evidence that the port changes
+nothing: the API oracle recorded from the C++ engine
+(`test/volume_optimal_oracle.test.mjs`, 270 complexes, 3,988 calls, 24
+refusals, byte for byte), the native differential against the C++ and the
+older frozen engine (`benchmarks/rust_voc/`), and the unit tests in
+`rust/tda-core/src/voc/tests.rs`. The C++ engine itself was checked against
+the std::map implementation it replaced
+(`test/native/test_volume_optimal_fast.cpp` against
+`test/native/volume_optimal_reference.hpp`; `test/witness_voc.test.mjs`
+against a recording of the old build).
 
 ### TypeScript (`@topolab/tda-wasm`)
 
@@ -121,7 +110,7 @@ tda.materialize(cycles): VolumeOptimalCycle[];
 ```
 
 `dim` is the homology dimension `n − 1` of a triangulation of a convex
-domain in \(\mathbb{R}^n\) (the C++ functions above take `ambient_dim = dim + 1`).
+domain in \(\mathbb{R}^n\) (the Rust functions above take `ambient_dim = dim + 1`).
 The complex is typed arrays, `{ vertices, offsets, filtrations }`: a builder's
 result goes in as it is, for example
 `tda.volumeOptimalCycles(tda.alphaComplex(points), { dim: 2 })` for the
