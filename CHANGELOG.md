@@ -24,6 +24,12 @@ the C++ linked, so a native build gives the module's bits too.
   differential in `benchmarks/rust_wing/` (`RESULTS.md`).
 - `rust/tda-core` now depends on `libm` 0.2.16 (MIT OR Apache-2.0), listed in
   `THIRD_PARTY_LICENSES.md`.
+- **Out of memory is a refusal.** When the kept pair births do not fit in
+  memory, `wingComplex` and `wingPersistence` throw an `Error`, "input too
+  large: wing_complex: the pair births of N points do not fit in memory (M
+  kept so far); set maxEpsilon or use fewer points", where the C++ threw
+  `std::bad_alloc` (an `Error` with that text); the module stays usable.
+  Migration row in `docs/MIGRATION-0.3.md`.
 
 ### Changed: the ellipsoidal Čech complex runs in the Rust core (2026-10-15)
 

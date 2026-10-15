@@ -669,11 +669,32 @@ pub fn edge_births(
         for j in i + 1..n {
             let b = pair_birth(&verts[i], &verts[j], q);
             if b.is_finite() && b <= max_eps {
+                if edges.len() == edges.capacity() {
+                    reserve_edges(&mut edges, 1, n)?;
+                }
                 edges.push((i as u32, j as u32, b));
             }
         }
     }
     Ok(edges)
+}
+
+/// Room for `additional` more edges (amortised growth), or
+/// [`Error::TooLarge`] when the memory is not there: the C++ threw
+/// `std::bad_alloc` (an `Error` in JavaScript) where an infallible `Vec`
+/// would abort the module.
+pub(crate) fn reserve_edges(
+    edges: &mut Vec<(u32, u32, f64)>,
+    additional: usize,
+    n: usize,
+) -> Result<(), Error> {
+    edges.try_reserve(additional).map_err(|_| {
+        Error::TooLarge(format!(
+            "wing_complex: the pair births of {n} points do not fit in memory \
+             ({} kept so far); set maxEpsilon or use fewer points",
+            edges.len()
+        ))
+    })
 }
 
 /// The checks of the module's wing entry points (`buildWing` and

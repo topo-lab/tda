@@ -197,3 +197,29 @@ fn only_points_within_1e_14_count_as_coincident() {
         0.0
     );
 }
+
+#[test]
+fn edges_that_do_not_fit_in_memory_are_a_refusal_not_an_abort() {
+    // The C++ threw std::bad_alloc (an Error in JavaScript) when the pair
+    // births did not fit; the Rust builder reserves fallibly and refuses
+    // with Error::TooLarge instead of aborting the module. A reservation that
+    // cannot succeed takes the same path as one the allocator turns down.
+    let mut edges: Vec<(u32, u32, f64)> = Vec::new();
+    let err = reserve_edges(&mut edges, usize::MAX, 12_000).unwrap_err();
+    assert_eq!(
+        err,
+        Error::TooLarge(
+            "wing_complex: the pair births of 12000 points do not fit in memory \
+             (0 kept so far); set maxEpsilon or use fewer points"
+                .into()
+        )
+    );
+    assert_eq!(
+        err.to_string(),
+        "input too large: wing_complex: the pair births of 12000 points do not fit in memory \
+         (0 kept so far); set maxEpsilon or use fewer points"
+    );
+    // A reservation that fits leaves room.
+    reserve_edges(&mut edges, 8, 4).unwrap();
+    assert!(edges.capacity() >= 8);
+}
