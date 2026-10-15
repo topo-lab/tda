@@ -46,7 +46,7 @@
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
     "review:serve": "node examples/review/serve.mjs",
     "review:e2e": "cypress run",
-    "test": "node scripts/sync-ot-diagram.mjs --check && node --test test/*.test.mjs",
+    "test": "node scripts/sync-ot-diagram.mjs --check && node scripts/run_test_files.mjs test/*.test.mjs",
     "test:persistence": "node --test test/persistence.test.mjs",
     "test:rips": "node --test test/rips.test.mjs",
     "test:ellipsoid": "node --test test/ellipsoid.test.mjs",

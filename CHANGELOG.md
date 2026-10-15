@@ -4,6 +4,20 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: the test scripts run each file without `node --test` (2026-10-16)
+
+`npm test` and `scripts/test_wasm_bindgen.sh` (shadow and parity) run the
+test files through `scripts/run_test_files.mjs`: one `node <file>` process
+per file, at most `availableParallelism() - 1` at once, each file's output
+printed whole in the order given, exit 1 when any process exits non-zero.
+The parent of `node --test` reads its children's reports as v8-serialized
+frames over stdout, and in Node 22 (every release so far) and Node 24 before
+24.18.0 it fails a file with "Unable to deserialize cloned data due to
+invalid or unsupported version." (or never finishes) when a pipe read ends
+right after a frame's 6-byte prefix and that frame's length is 255 mod 256
+(nodejs/node#62704). That happened once in `ci-local.sh` on 2026-10-16. Test
+files and results are unchanged; `ci-local.sh` now prints the runner's totals.
+
 ### Changed: the ellipsoids and the Rips-type ellipsoid complex run in the Rust core (2026-10-15)
 
 `ellipsoids`, `ellipsoidRipsComplex` and `ellipsoidRipsPersistence` fit the
