@@ -35,6 +35,11 @@ clouds), exactly one of the C++'s births (a tenth of the inputs; the cutoff
 is inclusive), or 0 or NaN; now and then an odd coordinate count, one point
 or an infinite coordinate.
 
+The same run after the optimisation of 2026-10-16 (each vertex's
+renormalised normal and unit wing computed once instead of once per pair,
+which the C++ does): 1,000,000 inputs, 0 differences, the counts above
+unchanged.
+
 With the header's `sin` and `cos` left to Apple's libm instead, the same
 check finds 51 differences in the first 2,000 inputs: the harness sees a
 last-bit change in the wings.

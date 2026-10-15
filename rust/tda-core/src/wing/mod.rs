@@ -366,26 +366,40 @@ fn pair_birth_q0(wx: &UnitWing, x: V2, wy: &UnitWing, y: V2) -> f64 {
     best
 }
 
-/// `detail_wing::pair_birth`: both normals normalised (once more: the
-/// resolved normals already are, and the header normalises them again), the
-/// unit wings, then the q = 0 ray formula or the general solve.
-fn pair_birth(a: &NormalFit, b: &NormalFit, q: f64, theta: f64) -> f64 {
-    let (anx, any) = normalized(a.nx, a.ny);
-    let (bnx, bny) = normalized(b.nx, b.ny);
-    let x = v2(a.x, a.y);
-    let y = v2(b.x, b.y);
-    let dist = norm(sub(x, y));
+/// A vertex as `detail_wing::pair_birth` sees it: its normal normalised
+/// once more (the resolved normals already are; the header normalises them
+/// again on every pair) and its unit wing. Both are functions of the vertex,
+/// q and theta alone, so computing them once per vertex instead of once per
+/// pair (as the header does: two normalisations and eight `sin`/`cos` a
+/// pair) gives the same bits.
+#[derive(Clone, Copy, Debug)]
+struct PairVertex {
+    x: V2,
+    wing: UnitWing,
+}
+
+fn pair_vertex(f: &NormalFit, q: f64, theta: f64) -> PairVertex {
+    let (nx, ny) = normalized(f.nx, f.ny);
+    // The q = 0 formula builds its wings with q = 0.0 and reads only u and
+    // u', which do not depend on q.
+    let wq = if q <= 0.0 { 0.0 } else { q };
+    PairVertex {
+        x: v2(f.x, f.y),
+        wing: unit_wing(v2(nx, ny), wq, theta),
+    }
+}
+
+/// `detail_wing::pair_birth` on two prepared vertices: 0 for points closer
+/// than 1e-14, then the q = 0 ray formula or the general solve.
+fn pair_birth(a: &PairVertex, b: &PairVertex, q: f64) -> f64 {
+    let dist = norm(sub(a.x, b.x));
     if dist < 1.0e-14 {
         return 0.0;
     }
     if q <= 0.0 {
-        let wx = unit_wing(v2(anx, any), 0.0, theta);
-        let wy = unit_wing(v2(bnx, bny), 0.0, theta);
-        return pair_birth_q0(&wx, x, &wy, y);
+        return pair_birth_q0(&a.wing, a.x, &b.wing, b.x);
     }
-    let wx = unit_wing(v2(anx, any), q, theta);
-    let wy = unit_wing(v2(bnx, bny), q, theta);
-    pair_birth_general(&wx, x, &wy, y)
+    pair_birth_general(&a.wing, a.x, &b.wing, b.x)
 }
 
 /// `wing_pair_birth`: the eps at which the wings of `a` and `b` (unit
@@ -394,7 +408,11 @@ pub fn wing_pair_birth(a: &NormalFit, b: &NormalFit, q: f64, theta: f64) -> Resu
     require_wing_params(q, theta, "wing_pair_birth")?;
     require_unit_normal(a.nx, a.ny, "wing_pair_birth")?;
     require_unit_normal(b.nx, b.ny, "wing_pair_birth")?;
-    Ok(pair_birth(a, b, q, theta))
+    Ok(pair_birth(
+        &pair_vertex(a, q, theta),
+        &pair_vertex(b, q, theta),
+        q,
+    ))
 }
 
 // ---- normals ----------------------------------------------------------------
@@ -644,11 +662,12 @@ pub fn edge_births(
     max_eps: f64,
 ) -> Result<Vec<(u32, u32, f64)>, Error> {
     check_pairs(fits, q, theta)?;
-    let n = fits.len();
+    let verts: Vec<PairVertex> = fits.iter().map(|f| pair_vertex(f, q, theta)).collect();
+    let n = verts.len();
     let mut edges = Vec::new();
     for i in 0..n {
         for j in i + 1..n {
-            let b = pair_birth(&fits[i], &fits[j], q, theta);
+            let b = pair_birth(&verts[i], &verts[j], q);
             if b.is_finite() && b <= max_eps {
                 edges.push((i as u32, j as u32, b));
             }
