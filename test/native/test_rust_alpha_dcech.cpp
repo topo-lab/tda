@@ -329,7 +329,7 @@ Oracle alpha_oracle(const std::vector<double>& coords, double max_value) {
   return o;
 }
 
-constexpr int kAlphaKinds = 16;
+constexpr int kAlphaKinds = 17;
 
 /// Input `trial` of kind `kind`: coordinates [x, y, z, w] and a cutoff.
 std::vector<double> alpha_input(Rng& u, int kind, double& max_value) {
@@ -432,12 +432,24 @@ std::vector<double> alpha_input(Rng& u, int kind, double& max_value) {
       w[u.below(w.size())] = 0.5 + 2 * u();
       break;
     }
-    default: {  // negative weight (refused)
+    case 16: {  // cospherical in exact arithmetic, not in double: decimal lattices off the origin
+      static const double steps[] = {0.1, 0.3, 0.7, 1.1};
+      const double step = steps[u.below(4)], off = 0.37 + 10 * std::floor(10 * u());
+      p = lattice(u, 2 + int(u.below(4)), 3, 8 + u.below(60), step);
+      for (auto& x : p) x += off;
+      if (u() < 0.4) {
+        weights(p.size() / 3, 1);
+        for (auto& x : w) x = step * step * std::floor(4 * x) / 8;
+      }
+      break;
+    }
+    case 15: {  // negative weight (refused)
       p = uniform(u, 2 + u.below(10), 3);
       weights(p.size() / 3, 0.01);
       w[u.below(w.size())] = -0.5 * u() - 1e-300;
       break;
     }
+    default: break;
   }
   const double r = u();
   max_value = r < 0.5 ? inf : std::pow(10.0, -4.0 + 4 * r);
@@ -494,7 +506,7 @@ Oracle dcech_oracle(const std::vector<double>& points, int dim, double max_radiu
   return o;
 }
 
-constexpr int kDcechKinds = 10;
+constexpr int kDcechKinds = 11;
 
 std::vector<double> dcech_input(Rng& u, int kind, int dim, double& max_radius, int& max_dim) {
   const double inf = std::numeric_limits<double>::infinity();
@@ -529,6 +541,13 @@ std::vector<double> dcech_input(Rng& u, int kind, int dim, double& max_radius, i
       p = lattice(u, 4, dim, 60);
       const double eps = std::pow(10.0, -14.0 + 6 * u());
       for (auto& x : p) x += (u() - 0.5) * eps;
+      break;
+    }
+    case 10: {  // decimal lattices off the origin: ties that rounding decides
+      static const double steps[] = {0.1, 0.3, 0.7};
+      p = lattice(u, 3 + int(u.below(dim == 1 ? 20 : 5)), dim, 6 + u.below(80), steps[u.below(3)]);
+      const double off = 0.37 + 10 * std::floor(10 * u());
+      for (auto& x : p) x += off;
       break;
     }
     default: {
