@@ -198,3 +198,29 @@ fn the_budget_is_a_runtime_error() {
         )
     );
 }
+
+#[test]
+fn a_candidate_is_never_inherited_from_an_edge() {
+    // Edges carry no witness (the header's has_witness is false for them).
+    // With the third point at the origin, a zero witness and a zero upper
+    // radius would "cover" it; the triangle must still get its own MIR, the
+    // circumradius of an acute triangle, above half of every edge.
+    let pts = [1.0, 0.2, 0.2, 1.0, 0.0, 0.0];
+    let opts = CechOptions {
+        fit: Options {
+            neighborhood_size: 3,
+            axes_ratio: 1.0,
+            ..Options::default()
+        },
+        ..CechOptions::default()
+    };
+    let s = simplices(&pts, 2, &opts).unwrap();
+    assert_eq!(s.values.len(), 7);
+    let (edges, triangle) = (&s.values[3..6], s.values[6]);
+    assert!(edges.iter().all(|&e| triangle > e), "{triangle} {edges:?}");
+    // 2 * circumradius of (1, 0.2), (0.2, 1), (0, 0).
+    assert!(
+        (triangle - 2.0 * 0.612_825_877_028_341_1).abs() < 1e-8,
+        "{triangle}"
+    );
+}
