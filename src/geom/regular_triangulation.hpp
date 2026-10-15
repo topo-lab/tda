@@ -8,8 +8,8 @@
 // (the wrapper steps moved into Rust operation for operation, with Geogram's
 // tie rule); in 2D the tie rule is a consistent one, not Geogram's, so on
 // cocircular input the triangulation can differ from Geogram's (which
-// depended on its insertion order there). The Geogram paths live on as a
-// test oracle in test/native/geogram_oracle.hpp.
+// depended on its insertion order there). Geogram's outputs on 1,300 inputs
+// are recorded fixtures of rust/tda-core/tests/triangulation_geogram.rs.
 //
 // Input: flat [x, y, z, w] (3D) or [u, v, w] (2D) per point.
 #pragma once

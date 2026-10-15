@@ -196,16 +196,17 @@ test('the npm tarball ships every third_party license file the notice file refer
   assert.ok(files.includes('LICENSE') && files.includes('THIRD_PARTY_LICENSES.md'));
   const notice = readFileSync(join(ROOT, 'THIRD_PARTY_LICENSES.md'), 'utf8');
   const referenced = [...new Set([...notice.matchAll(/third_party\/[\w./-]+/g)].map((m) => m[0]))];
-  // Geogram's LICENSE is the one vendored licence file since the vendored
-  // Ripser was removed (2026-10-05).
-  assert.ok(referenced.includes('third_party/geogram_delaunay/LICENSE'), 'the notice file should reference the vendored license files');
+  // Nothing is vendored since the Geogram PSM was removed (2026-10-15; the
+  // vendored Ripser went on 2026-10-05), so no licence file under
+  // third_party/ is referenced, and any that were would have to be packed.
   const missing = referenced.filter((p) => !files.includes(p));
   assert.deepStrictEqual(missing, [], `referenced but not packed: ${missing.join(', ')}`);
+  assert.ok(!files.some((p) => p.startsWith('third_party/')), 'nothing under third_party/ is packed');
   // The notices the shipped code needs travel in that file: Inria's for the
-  // compiled Geogram PSM (BSD-3 asks for it with the binary), GUDHI's MIT
-  // notice for the port in rust/tda-core/src/geometry/sampling.rs (compiled
-  // into the binary, like the rest of the Rust core), LEMON's BSL-1.0 for the
-  // network simplex pivot of the Rust core.
+  // conventions of the regular triangulations, ported from Geogram (BSD-3),
+  // GUDHI's MIT notice for the port in rust/tda-core/src/geometry/sampling.rs
+  // (compiled into the binary, like the rest of the Rust core), LEMON's
+  // BSL-1.0 for the network simplex pivot of the Rust core.
   assert.match(notice, /Copyright \(c\) 2000-2022 Inria/);
   assert.match(notice, /Neither the name of the ALICE Project-Team/);
   assert.match(notice, /Copyright \(c\) 2014-2019 The GUDHI developers\./);

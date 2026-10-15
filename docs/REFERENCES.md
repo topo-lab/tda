@@ -116,7 +116,7 @@ Group on Combinatorial Optimization (EGRES), https://lemon.cs.elte.hu/.
   `crates/ot-core/src/emd.rs`, copied verbatim. The functions it follows,
   the notice and the licence text are in `THIRD_PARTY_LICENSES.md`.
 
-### Lévy, B. — Geogram (Delaunay PSM)
+### Lévy, B. — Geogram (Delaunay PSM) — conventions ported; vendored until 2026-10-15
 
 - **License:** BSD-3-Clause
 - **Pinned commit:** `0bcf18b30d828a6840cf573220f88d2fdcf18631`
@@ -124,12 +124,12 @@ Group on Combinatorial Optimization (EGRES), https://lemon.cs.elte.hu/.
 - **Copyright:** the compiled sources carry "Copyright (c) 2000-2022 Inria";
   the PSM repository's `LICENSE` reads "Copyright (c) 2022, Bruno Levy". Both
   notices are in `THIRD_PARTY_LICENSES.md`.
-- **Used for:** the robust predicates and expansion arithmetic of the k-fold
-  cover's exact fallback. Until 2026-10-15 its `RegularWeightedDelaunay3d` /
+- **Used for:** until 2026-10-15 its `RegularWeightedDelaunay3d` /
   `RegularWeightedDelaunay2d` ("BPOW"/"BPOW2d") weighted regular
-  triangulations backed the weighted alpha, Delaunay–Čech and k-fold
-  complexes; the Rust triangulations that replaced them follow its
-  conventions (`THIRD_PARTY_LICENSES.md`).
+  triangulations, robust predicates and expansion arithmetic backed the
+  weighted alpha, Delaunay–Čech and k-fold complexes. The Rust code that
+  replaced them (`rust/tda-core/src/triangulation`) follows its conventions
+  (`THIRD_PARTY_LICENSES.md`); no Geogram code is compiled or shipped.
 - *(reference incomplete in source: no accompanying paper is cited anywhere
   in this repository, so none is given here beyond the software citation
   above.)*
