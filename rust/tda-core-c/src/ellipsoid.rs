@@ -118,7 +118,8 @@ pub extern "C" fn tda_probe_libm_hypot(x: f64, y: f64) -> f64 {
 ///
 /// # Safety
 /// `ca`, `cb`, `la`, `lb` hold `dim` doubles, `fa`, `fb` `dim^2`, `out`
-/// room for `6 dim^2 + 6`; `dim` is 2 or 3.
+/// room for `6 dim^2 + 6`. A `dim` other than 2 or 3 is refused
+/// ([`STATUS_INVALID_INPUT`]) before anything is read.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn tda_probe_ellipsoid_pair(
@@ -133,6 +134,9 @@ pub unsafe extern "C" fn tda_probe_ellipsoid_pair(
     max_iterations: i32,
     out: *mut f64,
 ) -> Status {
+    if dim != 2 && dim != 3 {
+        return STATUS_INVALID_INPUT;
+    }
     let d = dim as usize;
     let make = |c: *const f64, f: *const f64, l: *const f64| {
         // SAFETY: caller contract (dim, dim^2 and dim doubles).
@@ -207,6 +211,32 @@ mod tests {
         unsafe { tda_result_free(&mut g) };
         // SAFETY: freed once.
         unsafe { tda_error_free(r.error, r.error_len) };
+    }
+
+    #[test]
+    fn the_pair_probe_refuses_a_dimension_it_cannot_hold() {
+        // Review 17, E3: dim 4 indexed past the 3 x 3 buffers (a panic
+        // across extern "C"); the probe refuses it.
+        let v = [0.0; 16];
+        let mut out = [0.0; 6 * 16 + 6];
+        for dim in [0, 1, 4] {
+            // SAFETY: every buffer is larger than any length the probe reads.
+            let s = unsafe {
+                tda_probe_ellipsoid_pair(
+                    dim,
+                    v.as_ptr(),
+                    v.as_ptr(),
+                    v.as_ptr(),
+                    v.as_ptr(),
+                    v.as_ptr(),
+                    v.as_ptr(),
+                    1e-6,
+                    64,
+                    out.as_mut_ptr(),
+                )
+            };
+            assert_eq!(s, STATUS_INVALID_INPUT, "dim {dim}");
+        }
     }
 
     #[test]
