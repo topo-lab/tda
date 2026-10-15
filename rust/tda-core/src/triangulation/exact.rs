@@ -96,12 +96,6 @@ fn side4_filter(p: [&[f64; 3]; 5]) -> Option<i32> {
     None
 }
 
-/// `x * 2^k` for a power-of-two `k` in [-1000, 1000] (exact in the normal
-/// range).
-fn times_pow2(x: f64, k: i32) -> f64 {
-    x * f64::from_bits(((1023 + k) as u64) << 52)
-}
-
 /// The exact differences q - p0 as expansions, all times one power of two
 /// that brings the largest into [1, 2).
 fn scaled_differences<const N: usize>(p0: &[f64; 3], q: [&[f64; 3]; N]) -> [[Expansion; 3]; N] {
@@ -123,7 +117,7 @@ fn scaled_differences<const N: usize>(p0: &[f64; 3], q: [&[f64; 3]; N]) -> [[Exp
             if s == 0 {
                 e
             } else {
-                e.scale(times_pow2(1.0, s))
+                e.times_pow2(s)
             }
         })
     })
@@ -248,17 +242,75 @@ pub fn circumcentre_side_sign(q0: &[f64; 3], q1: &[f64; 3], q2: &[f64; 3], q3: &
     total.sign()
 }
 
-/// Whether every sign of this module is exact on `points` (the k-fold
-/// cover's centred points, `[x, y, z]` per point). Not implemented yet.
+/// Checks that every sign of this module is exact on differences of
+/// `points` (`[x, y, z]` per point; the k-fold cover passes its centred
+/// points once per call): an `InvalidInput` error names the range otherwise.
+///
+/// Why this suffices. Each function scales the differences of its points by
+/// one power of two 2^s that brings the largest into [1, 2), and evaluates a
+/// polynomial of degree at most 6 in the scaled differences (the
+/// circumcentre side test; side4 has degree 5, the orientation 3, the dot
+/// product 2) in expansion arithmetic.
+/// - Overflow: with every |coordinate| below 2^1021 the differences are
+///   finite and below 2^1022; after scaling they are below 2, so every
+///   intermediate of a degree-6 polynomial with these few terms is far below
+///   2^996 (the split's limit).
+/// - Underflow: every expansion component is a multiple of the product of
+///   the lowest set bits of its factors, and a product of two components is
+///   exact while that product is at least 2^-1074. A difference of two
+///   coordinates is a multiple of 2^l, l the smallest lowest set bit among
+///   the nonzero coordinates; the largest difference of a call is below
+///   2^(e+2), e = floor(log2 of the largest |coordinate|), so s >= -(e + 2)
+///   (the clamp at -1000 only applies when e > 998, where the scaled
+///   differences stay below 2^25 and nothing overflows), and every scaled
+///   difference is a multiple of 2^(l - e - 2). Six factors: exact if
+///   6 (l - e - 2) >= -1074, i.e. l >= e - 177.
+///
+/// The bound is sufficient, not tight: it takes the finest bit of the whole
+/// cloud and the largest coordinate together, as if both met in one call.
 pub fn check_exact_range(points: &[f64]) -> Result<(), crate::Error> {
-    let _ = points;
+    let refuse = |why: String| {
+        Err(crate::Error::InvalidInput(format!(
+            "input outside the range of the exact predicates: {why}"
+        )))
+    };
+    let mut largest = 0.0f64;
+    let mut finest = i32::MAX;
+    for &x in points {
+        if !x.is_finite() {
+            return refuse("a coordinate is not finite".into());
+        }
+        largest = largest.max(x.abs());
+        if x != 0.0 {
+            finest = finest.min(super::lowest_bit(x));
+        }
+    }
+    if largest == 0.0 {
+        return Ok(());
+    }
+    let e = super::exponent(largest);
+    if e >= 1021 {
+        return refuse(format!(
+            "a centred coordinate reaches 2^{e} (the limit is 2^1021)"
+        ));
+    }
+    if finest < e - 177 {
+        return refuse(format!(
+            "the coordinates' lowest set bit 2^{finest} lies more than 2^177 below their largest \
+             magnitude 2^{e}, so degree-6 exact signs could underflow"
+        ));
+    }
     Ok(())
 }
 
-/// The exact sign of det[p1 - p0; p2 - p0; p3 - p0], on scaled differences.
-/// Not implemented yet: the unscaled predicate.
+/// The exact sign of det[p1 - p0; p2 - p0; p3 - p0] (Geogram's
+/// `PCK::orient_3d`), on the scaled differences: the same sign as
+/// [`super::predicates::orient3d`], without its range limits (that one
+/// works on the raw coordinates, which the triangulations scale first).
+/// Exact on points that pass [`check_exact_range`].
 pub fn orient3d(p: [&[f64; 3]; 4]) -> i32 {
-    super::predicates::orient3d(p[0], p[1], p[2], p[3])
+    let u = scaled_differences(p[0], [p[1], p[2], p[3]]);
+    det3(&u[0], &u[1], &u[2]).sign()
 }
 
 #[cfg(test)]

@@ -152,7 +152,9 @@ unsafe fn point(p: *const f64) -> [f64; 3] {
 }
 
 /// The exact sign of det[p1 - p0; p2 - p0; p3 - p0] (Geogram's
-/// `PCK::orient_3d`); see [`tda_core::triangulation::predicates::orient3d`].
+/// `PCK::orient_3d`) on the scaled differences; see
+/// [`tda_core::triangulation::exact::orient3d`] (exact on points that pass
+/// [`tda_exact_signs_check_range`]).
 ///
 /// # Safety
 /// Each pointer must point to three readable `f64`.
@@ -165,7 +167,30 @@ pub unsafe extern "C" fn tda_orient3d(
 ) -> i32 {
     // SAFETY: forwarded from the caller.
     let (a, b, c, d) = unsafe { (point(p0), point(p1), point(p2), point(p3)) };
-    tda_core::triangulation::predicates::orient3d(&a, &b, &c, &d)
+    tda_core::triangulation::exact::orient3d([&a, &b, &c, &d])
+}
+
+/// Checks that the exact signs below are exact on differences of the `len`
+/// doubles at `points` (`[x, y, z]` per point), see
+/// [`tda_core::triangulation::exact::check_exact_range`]. On success an
+/// empty result (status 0); otherwise the refusal (status 1) with its
+/// message. Free with [`tda_cells_free`].
+///
+/// # Safety
+/// `points` must point to `len` readable `f64` (or be anything when `len`
+/// is 0).
+#[no_mangle]
+pub unsafe extern "C" fn tda_exact_signs_check_range(points: *const f64, len: usize) -> TdaCells {
+    let points: &[f64] = if len == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller guarantees `len` readable f64 at `points`.
+        unsafe { core::slice::from_raw_parts(points, len) }
+    };
+    match tda_core::triangulation::exact::check_exact_range(points) {
+        Ok(()) => cells_ok(Vec::new()),
+        Err(e) => cells_err(e),
+    }
 }
 
 /// Geogram's `PCK::side4_3d`, exact and unperturbed (0 on five cospherical

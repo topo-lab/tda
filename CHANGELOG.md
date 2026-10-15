@@ -4,6 +4,44 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: inputs beyond the range of the exact predicates are refused, not answered (2026-10-16)
+
+The triangulations and the k-fold cover's exact signs are exact only while
+no expansion product overflows or underflows. Release builds did not check
+that, and some inputs got a wrong complex without an error. Now:
+
+- `alphaComplex`, `delaunayCechComplex`, `cechPersistence` (dimensions 1–3)
+  and the k-fold cover refuse, with a `RangeError` whose message says
+  "input outside the range of the exact predicates" and why, input whose
+  centring overflows (coordinates near the largest double: before, every
+  site came out hidden and the complex was a set of vertices and edges).
+- The triangulations check, on every call and in release builds, that no
+  exact product can underflow after the scaling (a condition on the lowest
+  set bits of the scaled coordinates per axis and of the heights; derived
+  in `rust/tda-core/src/triangulation/mod.rs`). Through the public API the
+  failing inputs (weights above about 2^992 times the squared extent) were
+  already refused by the power-sphere overflow check; the Rust API returned
+  another triangulation (for example from spacing 2^-195 under a weight of
+  2^1022 on a 4^3 lattice).
+- The k-fold cover checks once per call that its exact signs cannot
+  underflow (the finest bit of the centred coordinates within 2^177 of the
+  largest magnitude, for polynomials of degree 6) and that no centred
+  coordinate reaches 2^1021. The bound is sufficient, not tight: a cloud
+  with a coordinate like 2^-600 next to unit coordinates is refused. Its
+  orientation test now scales the differences like the other exact signs
+  (before, it overflowed from about 2^340 and underflowed near 2^-1000),
+  and the scaling of differences no longer splits the scale factor (which
+  overflowed for clouds below about 2^-970).
+- The affine rank of the alpha and Delaunay–Čech input is decided on the
+  centred coordinates scaled by a power of two: a 3D cloud at 2^600 was a
+  line and at 2^-600 a single point. Where nothing overflowed or
+  underflowed the decision is bit for bit the old one.
+
+Every recorded fixture is unchanged. Tests: `test/exact_range.test.mjs` and,
+in `rust/tda-core`, `heavy_weights_on_fine_lattices_are_exact_or_refused`,
+`coordinates_and_weights_near_the_double_range_are_exact_or_refused` (3D
+and 2D) and the range tests of `triangulation/exact.rs`.
+
 ### Removed: the vendored Geogram PSM (2026-10-15)
 
 `third_party/geogram_delaunay` (48,830 lines of C++, BSD-3) is deleted. The

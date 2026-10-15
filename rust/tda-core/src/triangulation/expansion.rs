@@ -149,6 +149,26 @@ impl Expansion {
         Expansion(h)
     }
 
+    /// `self * 2^k`, exact while every component stays in the normal range
+    /// (no split, so no overflow of the splitter for large `k`).
+    pub fn times_pow2(&self, k: i32) -> Expansion {
+        let mut h = self.0.clone();
+        for x in &mut h {
+            let mut j = k;
+            while j > 1000 {
+                *x *= f64::from_bits(((1023 + 1000) as u64) << 52);
+                j -= 1000;
+            }
+            while j < -1000 {
+                *x *= f64::from_bits(((1023 - 1000) as u64) << 52);
+                j += 1000;
+            }
+            *x *= f64::from_bits(((1023 + j) as u64) << 52);
+        }
+        h.retain(|&x| x != 0.0);
+        Expansion(h)
+    }
+
     /// `self * other`, exactly.
     pub fn mul(&self, other: &Expansion) -> Expansion {
         // Scale the longer one by each component of the shorter one and add.

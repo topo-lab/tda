@@ -190,8 +190,29 @@ inline AffineFrame affine_frame(const std::vector<double>& coords) {
     for (int d = 0; d < 3; ++d) c[d] += coords[4 * i + d];
   }
   for (int d = 0; d < 3; ++d) c[d] /= double(n);
+  // The rank is decided on the centred coordinates times one power of two
+  // that brings the largest into [1, 2). The squared norms below overflow
+  // from about 2^512 and underflow below about 2^-537 on unscaled
+  // coordinates (a 3D cloud at 2^600 came out as a line, at 2^-600 as one
+  // point, until 2026-10-16); the decision is relative (tol2 = 1e-22 times
+  // the extent), and a power-of-two scale commutes with every rounding in
+  // the normal range, so where nothing overflowed or underflowed the
+  // decision and the directions e1, e2 are the same bits as before.
+  double largest = 0;
+  for (std::size_t i = 0; i < n; ++i) {
+    for (int d = 0; d < 3; ++d) {
+      const double x = coords[4 * i + d] - c[d];
+      if (!std::isfinite(x)) {
+        throw std::invalid_argument(
+            "input outside the range of the exact predicates: centring the coordinates overflowed "
+            "(coordinates near the largest double)");
+      }
+      largest = std::max(largest, std::fabs(x));
+    }
+  }
+  const int shift = largest > 0 ? -std::ilogb(largest) : 0;
   const auto centered = [&](std::size_t i, int d) {
-    return coords[4 * i + d] - c[d];
+    return std::ldexp(coords[4 * i + d] - c[d], shift);
   };
 
   const auto largest_residual = [&](const double* e1, const double* e2,

@@ -467,7 +467,7 @@ fn power_of_two_scaling_is_exact_and_lands_in_range() {
         f64::MAX / 2f64.powi(1023)
     );
     let rows = [3e150, -1e150, 2e149, 1.0, 0.0, 0.0, 0.0, 0.0];
-    let s = super::scaled_to_exact_range(&rows, 3);
+    let (s, _) = super::scaled_to_exact_range(&rows, 3);
     let m = s.iter().take(3).fold(0.0f64, |a, &b| a.max(b.abs()));
     assert!((1.0..2.0).contains(&m));
     // exact: the ratios are kept
