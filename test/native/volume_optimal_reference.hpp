@@ -4,9 +4,12 @@
 // (feat/engine-routing, 2026-10-05), the merge-tree implementation that the
 // flat / hash-map rewrite replaced. test_volume_optimal_fast.cpp compares the
 // shipped implementation against it: every result, every value bit, the
-// order of results, of volume simplices and of boundary simplices. The only
-// change is the namespace (tdageom -> volume_optimal_reference), so both can
-// be included in one test.
+// order of results, of volume simplices and of boundary simplices. The
+// changes: the namespace (tdageom -> volume_optimal_reference), so both can
+// be included in one test, and, on 2026-10-15, the final sort of the results
+// (std::sort -> std::stable_sort), re-pinned with the shipped header's so
+// that results with equal (birth, death) keep the merge tree's creation
+// order instead of an order that depends on the standard library.
 #pragma once
 
 #include <algorithm>
@@ -390,7 +393,7 @@ compute_volume_optimal_cycles_merge_tree(
     results.push_back(std::move(out));
   }
 
-  std::sort(results.begin(), results.end(),
+  std::stable_sort(results.begin(), results.end(),
             [](const VolumeOptimalCycleResult& a,
                const VolumeOptimalCycleResult& b) {
               if (a.birth != b.birth) return a.birth < b.birth;

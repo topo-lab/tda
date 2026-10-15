@@ -28,8 +28,11 @@
 //   * the filtration is ordered by (value, dimension, sorted vertex list); a
 //     vertex set listed twice keeps its first occurrence in that order (on an
 //     exact tie, +0 against -0, the one listed first);
-//   * results are sorted by (birth, death) with std::sort, so equal pairs come
-//     in the order std::sort gives them, as before;
+//   * results are sorted by (birth, death) with std::stable_sort, so results
+//     with equal (birth, death) come in the order the merge tree created
+//     them: the filtration walked from its end, so in reverse order of their
+//     (n-1)-faces (until 2026-10-15 this was std::sort, whose order of ties
+//     depended on the standard library);
 //   * volume simplices in depth-first order from the dead cell (last child
 //     first), boundary simplices in lexicographic order, cycle vertices
 //     ascending.
@@ -262,9 +265,8 @@ class MergeTree {
     merge();
   }
 
-  /// The pairs with positive persistence, sorted by (birth, death) exactly as
-  /// the per-result list was sorted before (std::sort, same comparator, same
-  /// initial order: tree edges in creation order).
+  /// The pairs with positive persistence, sorted by (birth, death); ties
+  /// keep the tree edges' creation order (a stable sort).
   std::vector<Pair> sorted_pairs() const {
     std::vector<Pair> pairs;
     for (std::uint32_t e = 0; e < edges_.size(); ++e) {
@@ -279,7 +281,7 @@ class MergeTree {
       if (!(edges_[e].death > edges_[e].birth)) continue;
       pairs.push_back({edges_[e].birth, edges_[e].death, e});
     }
-    std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) {
+    std::stable_sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) {
       if (a.birth != b.birth) return a.birth < b.birth;
       return a.death < b.death;
     });

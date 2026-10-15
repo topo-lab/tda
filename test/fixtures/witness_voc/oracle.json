@@ -7412,7 +7412,7 @@
    "inputCount": 241,
    "all": {
     "count": 72,
-    "ordered": "b8d622eb9b3ec98a8ecb3ad92abba6abe70518dd0de2c9e29a17a25b45000ab1",
+    "ordered": "b5d676e7f58654cba8558643912b46e2033cefb8d12fbfc9bcd31e9c6056aa03",
     "set": "8c21775c86ae06b744b6a8df9b04f22385902aa303a3b39190d0760d2550b24c",
     "volumeSimplices": 118,
     "cycleSimplices": 262
@@ -7536,7 +7536,7 @@
    "inputCount": 241,
    "all": {
     "count": 72,
-    "ordered": "b8d622eb9b3ec98a8ecb3ad92abba6abe70518dd0de2c9e29a17a25b45000ab1",
+    "ordered": "b5d676e7f58654cba8558643912b46e2033cefb8d12fbfc9bcd31e9c6056aa03",
     "set": "8c21775c86ae06b744b6a8df9b04f22385902aa303a3b39190d0760d2550b24c",
     "volumeSimplices": 118,
     "cycleSimplices": 262
@@ -24017,5 +24017,15 @@
    "all": null,
    "single": "Volume-optimal cycle computation failed: volume_optimal_cycle: death must be >= birth"
   }
- }
+ },
+ "repinned": [
+  {
+   "date": "2026-10-15",
+   "reason": "volume-optimal-cycle results sorted with std::stable_sort instead of std::sort: equal (birth, death) keep the merge-tree order",
+   "cases": [
+    "grid_triangulation_ties",
+    "grid_triangulation_ties_shuffled"
+   ]
+  }
+ ]
 }

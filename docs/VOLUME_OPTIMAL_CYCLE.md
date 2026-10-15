@@ -65,7 +65,7 @@ struct FlatComplexView {        // simplex i: vertices[offsets[i] .. offsets[i +
   const double* filtrations; std::size_t count;
 };
 
-VolumeOptimalCycleBatch                      // results in (birth, death) order
+VolumeOptimalCycleBatch                      // results in (birth, death) order, ties in merge-tree order
 volume_optimal_cycles_merge_tree_flat(const FlatComplexView& complex, int ambient_dim);
 
 VolumeOptimalCycleBatch                      // one result: the match, or the target echoed
@@ -100,7 +100,11 @@ tuple, and the single-pair function builds only the chosen pair's volume. The
 results are those of the std::map implementation they replaced, field for
 field and in order (`test/native/test_volume_optimal_fast.cpp` against the
 frozen copy in `test/native/volume_optimal_reference.hpp`;
-`test/witness_voc.test.mjs` against a recording of the old build).
+`test/witness_voc.test.mjs` against a recording of the old build). Results with
+equal (birth, death) come in the order the merge tree created them (a stable
+sort since 2026-10-15; `std::sort` before, whose order of ties depended on the
+standard library), so a single-pair query that matches several takes the first
+in that order.
 
 ### TypeScript (`@topolab/tda-wasm`)
 
