@@ -146,6 +146,8 @@ function cechCases() {
   cech('two_points', { coords: [0, 0, 1, 2], d: 2 }, { neighbors: 2, axes: 4, maxSimplexDim: 2 });
   cech('all_coincident', { coords: [1, 1, 1, 1, 1, 1, 1, 1, 1], d: 3 }, { neighbors: 3, axes: 'pca', maxSimplexDim: 2 });
   cech('grid_ties', grid(4, 4), { neighbors: 4, axes: 2, maxSimplexDim: 3, maxRadius: 0.8 });
+  cech('max_dim_16_refused', uniform(64, 6, 2), { neighbors: 3, axes: 2, maxSimplexDim: 16, maxRadius: 0.5 });
+  cech('max_dim_15', uniform(65, 6, 2), { neighbors: 3, axes: 2, maxSimplexDim: 15, maxRadius: 0.5 });
   cech('axes_1e8_refused', uniform(509, 15, 3), { neighbors: 12, axes: 1e8, maxSimplexDim: 2, maxRadius: 0.5 });
   cech('persistence_circle', dataset('noisy_circle_2d', 20), { neighbors: 5, axes: 3, maxSimplexDim: 2, maxRadius: 0.5 }, 'ellipsoidCechPersistence');
   cech('persistence_sphere', dataset('sphere_3d', 14), { neighbors: 6, axes: 'pca', maxSimplexDim: 3, maxRadius: 0.6, complex: true, coeff: 5 },
