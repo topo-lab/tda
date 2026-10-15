@@ -175,6 +175,18 @@ impl Expansion {
 /// the caller supplies output buffers sized for the worst case, so no heap
 /// allocation happens per predicate. Each returns the number of components
 /// written.
+///
+/// Preconditions, as in Shewchuk's `predicates.c`: `sum`
+/// (`fast_expansion_sum_zeroelim`) needs strongly nonoverlapping inputs and
+/// round-to-even arithmetic, and keeps its output strongly nonoverlapping;
+/// `scale` (`scale_expansion_zeroelim`) keeps a strongly nonoverlapping
+/// input so under round-to-even (the routines' comments there). Every
+/// expansion here starts as a `diff` (two nonadjacent components, so
+/// strongly nonoverlapping) and is built only with `scale`, `sum`, `mul2`
+/// (two `scale`s and a `sum`) and `negate`, so every input of `sum` meets
+/// the precondition; `predicates.c` composes the same two routines the same
+/// way (e.g. `orient3dexact`, `insphereexact`). IEEE doubles round to even
+/// on every Rust target.
 pub(crate) mod fixed {
     use super::{split, two_diff, two_sum};
 
@@ -344,12 +356,27 @@ pub(crate) mod fixed {
     }
 
     /// The sign of an expansion: that of its largest component.
+    ///
+    /// Test and debug builds stop on a non-finite component: it means an
+    /// exact intermediate overflowed (NaN would otherwise read as -1). The
+    /// callers keep their inputs in range (`scaled_to_exact_range` in
+    /// `mod.rs`), so release builds do not pay for the check.
     #[inline]
     pub fn sign(e: &[f64]) -> i32 {
         match e.last() {
             None => 0,
-            Some(&x) if x > 0.0 => 1,
-            Some(_) => -1,
+            Some(&x) => {
+                #[cfg(any(test, debug_assertions))]
+                assert!(
+                    x.is_finite(),
+                    "sign of a non-finite expansion: an exact intermediate overflowed"
+                );
+                if x > 0.0 {
+                    1
+                } else {
+                    -1
+                }
+            }
         }
     }
 

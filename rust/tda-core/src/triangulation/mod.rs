@@ -215,23 +215,53 @@ fn times_pow2(mut x: f64, mut k: i32) -> f64 {
     x * pow2(k)
 }
 
+/// The scaled rows keep the largest `t` below 2^(T_EXP + 1); see
+/// [`scaled_to_exact_range`] for the derivation.
+const T_EXP: i32 = 496;
+
 /// The BPOW rows `[x, y, z, t]` times one power of two 2^s, chosen so that
-/// the largest coordinate lies in [1, 2) (unless that would push the largest
-/// `t` above 2^500, then `s` is lowered to keep it there).
+/// the largest coordinate lies in [1, 2), unless that would put the largest
+/// `t` at or above 2^(T_EXP + 1); then `s` is lowered until the largest `t`
+/// lies in [2^T_EXP, 2^(T_EXP + 1)).
 ///
-/// Why. Every predicate is a homogeneous polynomial in the coordinates and
-/// heights (orient3d of degree 3, the lifted test of degree 5 counting a
+/// Why scale. Every predicate is a homogeneous polynomial in the coordinates
+/// and heights (orient3d of degree 3, the lifted test of degree 5 counting a
 /// height as 2), and the heights computed from the scaled rows are exactly
 /// 2^(2s) times those of the original rows (squares and sums of doubles
 /// commute with a power-of-two scale in the normal range). So the scaled
-/// input has the same exact signs, and the same perturbed ones. What
-/// changes is the range: the exact expansions overflow once a degree-5 term
-/// passes about 2^996 (Dekker's split multiplies by 2^27), and underflow
-/// when products of rounding errors fall below 2^-969. On rows whose
-/// coordinates are near 1 neither happens unless the weights are beyond
-/// 2^500 times the squared extent. Geogram worked on the unscaled rows, and
+/// input has the same exact signs, and the same perturbed ones; only the
+/// range of the arithmetic changes. Geogram worked on the unscaled rows, and
 /// its output was wrong from coordinates of about 1e80 up and 1e-80 down
 /// (measured: 34 tetrahedra where the 30-point cloud has 109).
+///
+/// Why `T_EXP` = 496 (overflow). After scaling, every centred coordinate has
+/// |x| < 2, so a coordinate difference is below 4, and every `t` is below
+/// 2^497. The heights ((t^2 + x^2) + y^2) + z^2 are >= 0 and below
+/// 2^994 + 12 < 2^995, and so is every height difference h0 - h_k and each
+/// component of its expansion. In the exact lifted test (`side4h_exact`)
+/// the Delta_k are 3x3 determinants of differences, below 6 * 4^3 < 2^9,
+/// and each is multiplied by a height difference with `scale`, which splits
+/// that factor: SPLITTER * b is finite for |b| < 2^1024 / (2^27 + 1), which
+/// is more than 2^996, and here |b| < 2^995. The products are below
+/// 2^9 * 2^995 = 2^1004 and the four-term sum r below 2^1007: all finite.
+/// The perturbation terms are cubic in the coordinates. From `T_EXP` = 497
+/// on, heights can reach 2^996 + 12 and the margin is gone; at 500, the
+/// value until 2026-10-16, heights reached 2^1002, the split overflowed and
+/// the NaN read as a sign (the test
+/// `weights_far_above_the_extent_give_the_moderate_weight_triangulation`).
+///
+/// Underflow. Products are exact while every exact product is a multiple of
+/// 2^-1074 (see `predicates`): L_c^3 L_h >= 2^-1074 suffices, with L_c and
+/// L_h the smallest lowest set bits of the scaled nonzero coordinates and
+/// heights. The scaling itself is exact while the scaled values stay
+/// normal. With the largest coordinate in [1, 2), the cloud's own dynamic
+/// range is the only limit: if every nonzero scaled coordinate and `t` has
+/// its lowest set bit at or above 2^-200 (so the heights' at or above
+/// 2^-400), L_c^3 L_h >= 2^-1000. When `t` caps the scale (weights above
+/// about 2^992 times the squared extent of the cloud), the coordinates
+/// shrink by the excess factor and L_c^3 L_h by its fifth power, so such
+/// weights on finely spaced coordinates (for example coordinates near
+/// 1e-250 with weights near 1e300) can still underflow. Not handled.
 fn scaled_to_exact_range(rows: &[f64]) -> Vec<f64> {
     let mut max_c = 0.0f64;
     let mut max_t = 0.0f64;
@@ -244,7 +274,7 @@ fn scaled_to_exact_range(rows: &[f64]) -> Vec<f64> {
     }
     let mut s = -exponent(max_c);
     if max_t > 0.0 {
-        s = s.min(500 - exponent(max_t));
+        s = s.min(T_EXP - exponent(max_t));
     }
     if s == 0 {
         return rows.to_vec();
