@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <vector>
 
-#include "../../src/geom/volume_optimal_cycle.hpp"
+#include "volume_optimal_cycle.hpp"
 #include "tdd.hpp"
 
 using tdageom::VolumeOptimalCycleResult;

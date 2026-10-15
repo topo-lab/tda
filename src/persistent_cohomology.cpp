@@ -47,7 +47,6 @@
 #include "geom/kfold_cover.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
-#include "geom/volume_optimal_cycle.hpp"
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -1474,102 +1473,30 @@ std::vector<SimplexPair> getPersistentPairs(
 
 
 //=============================================================================
-// VOLUME-OPTIMAL CYCLES (experimental, merge-tree / Alexander duality)
-// Clean-room from Obayashi 2018 (arXiv:1712.05103 §5). No HomCloud code.
+// VOLUME-OPTIMAL CYCLES (Rust core: rust/tda-core/src/voc, Obayashi 2018 §5)
 //=============================================================================
+// The complex crosses as the three typed arrays of the flat simplices layout;
+// the Rust core checks their shape and the complex, and returns every result
+// in one Float64Array that the wrapper (src/persistence.ts) cuts into the
+// typed arrays of VolumeOptimalCycles (layout: rust/tda-core-c/src/voc.rs).
 
-// The complex crosses as three typed arrays (the flat simplices layout:
-// vertices Int32Array, offsets Uint32Array, filtrations Float64Array) and the
-// results come back as one object of typed arrays, all results in one batch:
-//   dimension, ambientDim, count
-//   births, deaths      Float64Array (count)
-//   found               Uint8Array (count)
-//   volumeOffsets       Uint32Array (count + 1, in simplices), volumeVertices
-//                       Int32Array (ambientDim + 1 per simplex)
-//   boundaryOffsets     Uint32Array (count + 1, in simplices), boundaryVertices
-//                       Int32Array (ambientDim per simplex)
-//   cycleVertexOffsets  Uint32Array (count + 1), cycleVertices Int32Array
+extern "C" TdaResult tda_volume_optimal_cycles(const int* vertices, std::size_t n_vertices,
+                                               const std::uint32_t* offsets, std::size_t n_offsets,
+                                               const double* filtrations, std::size_t n, int ambient_dim,
+                                               std::uint32_t single, double birth, double death,
+                                               double min_persistence);
 
-namespace {
-
-template <typename T>
-emscripten::val vocTypedArray(const std::vector<T>& v) {
-  return emscripten::val(emscripten::typed_memory_view(v.size(), v.data())).call<emscripten::val>("slice");
-}
-
-/// Copies of the three input arrays, checked like persistenceFlat's.
-struct VocInput {
-  std::vector<int> vertices;
-  std::vector<std::uint32_t> offsets;
-  std::vector<double> filtrations;
-
-  VocInput(const emscripten::val& vertices_in, const emscripten::val& offsets_in,
-           const emscripten::val& filtrations_in)
-      : vertices(emscripten::convertJSArrayToNumberVector<int>(vertices_in)),
-        offsets(emscripten::convertJSArrayToNumberVector<std::uint32_t>(offsets_in)),
-        filtrations(emscripten::convertJSArrayToNumberVector<double>(filtrations_in)) {
-    if (offsets.size() != filtrations.size() + 1 || offsets.front() != 0 ||
-        offsets.back() != vertices.size()) {
-      throw std::invalid_argument(
-          "flat simplices: offsets must have length n + 1, start at 0 and end at "
-          "vertices.length");
-    }
-    for (std::size_t i = 0; i < filtrations.size(); ++i) {
-      if (offsets[i + 1] < offsets[i]) {
-        throw std::invalid_argument("flat simplices: offsets must be non-decreasing");
-      }
-    }
-  }
-
-  tdageom::FlatComplexView view() const {
-    return {vertices.data(), offsets.data(), filtrations.data(), filtrations.size()};
-  }
-};
-
-emscripten::val vocBatchToVal(const tdageom::VolumeOptimalCycleBatch& batch) {
-  emscripten::val out = emscripten::val::object();
-  out.set("dimension", batch.dimension);
-  out.set("ambientDim", batch.ambient_dim);
-  out.set("count", static_cast<double>(batch.size()));
-  out.set("births", vocTypedArray(batch.birth));
-  out.set("deaths", vocTypedArray(batch.death));
-  out.set("found", vocTypedArray(batch.found));
-  out.set("volumeOffsets", vocTypedArray(batch.volume_offsets));
-  out.set("volumeVertices", vocTypedArray(batch.volume_vertices));
-  out.set("boundaryOffsets", vocTypedArray(batch.boundary_offsets));
-  out.set("boundaryVertices", vocTypedArray(batch.boundary_vertices));
-  out.set("cycleVertexOffsets", vocTypedArray(batch.cycle_vertex_offsets));
-  out.set("cycleVertices", vocTypedArray(batch.cycle_vertices));
-  return out;
-}
-
-}  // namespace
-
-/// Experimental: volume-optimal cycle for one finite (ambient_dim-1) pair via
-/// the merge-tree algorithm (Obayashi 2018 §5). Only meaningful for
-/// triangulations of convex domains in R^n (e.g. alpha complexes). General-q
-/// L1 LP and stable volumes are not implemented in this MVP. One result: the
-/// match, or the target echoed with found = 0.
-emscripten::val volumeOptimalCycleFlat(const emscripten::val& vertices,
-                                       const emscripten::val& offsets,
-                                       const emscripten::val& filtrations,
-                                       int ambient_dim, double birth, double death) {
-  const VocInput input(vertices, offsets, filtrations);
-  if (input.filtrations.empty()) {
-    throw std::invalid_argument("volumeOptimalCycles: empty complex");
-  }
-  return vocBatchToVal(tdageom::volume_optimal_cycle_merge_tree_flat(
-      input.view(), ambient_dim, birth, death));
-}
-
-/// Experimental: all finite (ambient_dim-1) volume-optimal cycles from the
-/// merge-tree (Obayashi 2018 Algorithm 3 / Theorem 9).
-emscripten::val volumeOptimalCyclesFlat(const emscripten::val& vertices,
-                                        const emscripten::val& offsets,
-                                        const emscripten::val& filtrations,
-                                        int ambient_dim) {
-  const VocInput input(vertices, offsets, filtrations);
-  return vocBatchToVal(tdageom::volume_optimal_cycles_merge_tree_flat(input.view(), ambient_dim));
+/// Every finite (ambient_dim - 1) pair longer than min_persistence with its
+/// volume-optimal cycle, or with `single` the cycle of the pair (birth, death).
+emscripten::val volumeOptimalCyclesFlat(const emscripten::val& vertices, const emscripten::val& offsets,
+                                        const emscripten::val& filtrations, int ambient_dim, bool single,
+                                        double birth, double death, double min_persistence) {
+  const std::vector<int> v = emscripten::convertJSArrayToNumberVector<int>(vertices);
+  const std::vector<std::uint32_t> o = emscripten::convertJSArrayToNumberVector<std::uint32_t>(offsets);
+  const std::vector<double> f = rustcore::doubles(filtrations);
+  return rustcore::Result(tda_volume_optimal_cycles(v.data(), v.size(), o.data(), o.size(), f.data(), f.size(),
+                                                    ambient_dim, single ? 1 : 0, birth, death, min_persistence))
+      .toFloat64Array();
 }
 
 //=============================================================================
@@ -2329,7 +2256,6 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
   function("ripsRepresentativesFlat", &ripsRepresentativesFlat);
   function("ripsRepresentativesFromDistanceMatrixFlat", &ripsRepresentativesFromDistanceMatrixFlat);
   function("zigzagPersistenceFlat", &zigzagPersistenceFlat);
-  function("volumeOptimalCycleFlat", &volumeOptimalCycleFlat);
   function("volumeOptimalCyclesFlat", &volumeOptimalCyclesFlat);
   function("getPersistentPairs", &getPersistentPairs);
 

@@ -26,6 +26,9 @@
 //! * [`representations`]: what is read off a diagram: persistence
 //!   landscapes on a grid (Bubenik 2015), persistence images (Adams et al.
 //!   2017) and Betti numbers and curves.
+//! * [`voc`]: volume-optimal cycles of (n-1)-homology on triangulations of
+//!   convex domains in R^n, by the merge tree of the dual filtration
+//!   (Obayashi 2018, Section 5).
 //!
 //! Everything is written from the papers. The distances between persistence
 //! diagrams are not here: they are ot-wasm's, copied verbatim into the crate
@@ -47,6 +50,7 @@ mod pivots;
 pub mod representations;
 pub mod rips;
 mod sort;
+pub mod voc;
 pub mod zigzag;
 
 pub use field::MAX_MODULUS;

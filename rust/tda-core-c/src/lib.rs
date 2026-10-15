@@ -43,6 +43,9 @@ pub const STATUS_TOO_LARGE: Status = 2;
 /// The engine failed on valid input (the exact solver's pivot limit).
 pub const STATUS_FAILED: Status = 3;
 
+/// Volume-optimal cycles ([`tda_core::voc`]).
+pub mod voc;
+
 /// Output of every call. Exactly one of `data` (on success) and `error` (on
 /// failure) is non-null, unless the output is empty, in which case both may
 /// be null with `status == STATUS_OK`. Free with [`tda_result_free`].
