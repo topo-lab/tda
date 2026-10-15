@@ -1,0 +1,950 @@
+//! The bindings' logic, without `JsValue` (natively testable): for each
+//! function of the Emscripten module that is Rust end to end, what its Embind
+//! entry point in `src/persistent_cohomology.cpp` and the C ABI under it
+//! (`rust/tda-core-c`) do together, check for check and message for message,
+//! with the result in the same layout.
+//!
+//! The Emscripten module turns a refusal into a C++ exception that
+//! `src/load.ts` decodes: `std::invalid_argument` becomes a `RangeError`,
+//! everything else (`std::length_error`, `std::runtime_error`,
+//! `std::logic_error`) an `Error`. Here a refusal is a [`Failure`] that says
+//! which, and `lib.rs` throws it. The C ABI's statuses map as the C++ glue
+//! maps them (`rustcore::throwStatus`): invalid input (1) to a `RangeError`,
+//! too large (2) and failed (3) to an `Error`.
+//!
+//! Integer arguments arrive as Embind's `int` (`i32`, JavaScript's ToInt32)
+//! and are checked as the glue's `rustcore::u32(value, name)` checks them;
+//! `unsigned` arguments as `u32`. Typed-array arguments arrive as slices,
+//! converted by the same `TypedArray.prototype.set` Embind's
+//! `convertJSArrayToNumberVector` uses.
+
+use ot_diagram::persistence::DiagramMatching;
+use ot_diagram::OtError;
+use tda_core::complex::{Complex, Monotonicity};
+use tda_core::persistence::{
+    persistence_diagram_auto, validate_coefficient_field, CubicalView, Diagram, FlatComplex,
+};
+use tda_core::{Error, Pair};
+
+/// The planar coupled alpha complex (`rust/tda-core/src/coupled_alpha`).
+pub mod coupled_alpha;
+/// The full Čech and witness complexes (`rust/tda-core/src/geometry`).
+pub mod geometry;
+
+/// The message prefix of a call the shadow module cannot answer yet because
+/// the shipped module computes it in C++ (for some arguments of a bound
+/// function); the parity tests count such calls apart.
+pub const NOT_IN_SHADOW: &str = "@topolab/tda-wasm: not in the wasm-bindgen shadow module";
+
+// ---------------------------------------------------------------------------
+// Refusals
+// ---------------------------------------------------------------------------
+
+/// A refusal: the message, and whether JavaScript sees a `RangeError` (an
+/// argument the engine refused) or an `Error` (a size limit, an engine
+/// failure).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Failure {
+    /// `true` for a `RangeError`, `false` for an `Error`.
+    pub range: bool,
+    /// The message, character for character the Emscripten module's.
+    pub message: String,
+}
+
+impl Failure {
+    /// A `RangeError` (`std::invalid_argument` in the C++ glue).
+    pub fn range(message: impl Into<String>) -> Self {
+        Failure {
+            range: true,
+            message: message.into(),
+        }
+    }
+
+    /// An `Error` (`std::length_error`, `std::runtime_error`, `std::logic_error`).
+    pub fn error(message: impl Into<String>) -> Self {
+        Failure {
+            range: false,
+            message: message.into(),
+        }
+    }
+}
+
+/// What every binding returns.
+pub type Out<T> = Result<T, Failure>;
+
+/// `err` of tda-core-c: the message with its prefix ("invalid input: ",
+/// "input too large: "); invalid input is a `RangeError`, a size limit an
+/// `Error`.
+pub fn status(e: Error) -> Failure {
+    match e {
+        Error::InvalidInput(_) => Failure::range(e.to_string()),
+        Error::TooLarge(_) => Failure::error(e.to_string()),
+    }
+}
+
+/// `err_payload` of tda-core-c: invalid input without its prefix (the texts
+/// of the reducer, the zigzag engine and volume-optimal cycles, which are
+/// those of the C++ they replaced), a size limit with it.
+pub fn payload(e: Error) -> Failure {
+    match e {
+        Error::InvalidInput(m) => Failure::range(m),
+        e @ Error::TooLarge(_) => status(e),
+    }
+}
+
+/// `rustcore::u32(value, name)`: a non-negative `int` argument.
+pub fn non_negative(value: i32, name: &str) -> Out<u32> {
+    u32::try_from(value).map_err(|_| Failure::range(format!("{name} must be non-negative")))
+}
+
+/// `rustcore::validateField`: a prime from 2 to 2^31 - 1, refused with the
+/// reducer's text (no prefix).
+pub fn field(coeff_field: i32) -> Out<()> {
+    validate_coefficient_field(coeff_field).map_err(payload)
+}
+
+/// A number as JavaScript's `String(x)` spells it (`Infinity`, `NaN`,
+/// `1e-7`, `0.5`, `1e+21`), as tda-core-c's `js_number` spells the numbers
+/// of the diagram distances' messages (ot-wasm's spelling): the shortest
+/// digits that round-trip, laid out by ECMAScript's `Number::toString`.
+pub fn js_number(v: f64) -> String {
+    if v.is_nan() {
+        return "NaN".into();
+    }
+    if v.is_infinite() {
+        return if v > 0.0 { "Infinity" } else { "-Infinity" }.into();
+    }
+    if v == 0.0 {
+        return "0".into();
+    }
+    let sci = format!("{:e}", v.abs());
+    let (mantissa, exp) = sci.split_once('e').expect("{:e} has an exponent");
+    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    let k = digits.len() as i64;
+    // v = 0.d1 d2 ... dk x 10^n
+    let n = exp.parse::<i64>().expect("{:e} exponent is an integer") + 1;
+    let body = if k <= n && n <= 21 {
+        format!("{digits}{}", "0".repeat((n - k) as usize))
+    } else if 0 < n && n <= 21 {
+        format!("{}.{}", &digits[..n as usize], &digits[n as usize..])
+    } else if -6 < n && n <= 0 {
+        format!("0.{}{digits}", "0".repeat((-n) as usize))
+    } else {
+        let e = n - 1;
+        let sign = if e < 0 { '-' } else { '+' };
+        if k == 1 {
+            format!("{digits}e{sign}{}", e.abs())
+        } else {
+            format!("{}.{}e{sign}{}", &digits[..1], &digits[1..], e.abs())
+        }
+    };
+    if v < 0.0 {
+        format!("-{body}")
+    } else {
+        body
+    }
+}
+
+/// C++'s `std::to_string(double)`, i.e. `printf("%f")` with Emscripten's
+/// musl: six decimals, every integer digit, `inf`, `nan` (`-nan` with the
+/// sign bit set).
+pub fn cpp_to_string(v: f64) -> String {
+    if v.is_nan() {
+        return if v.is_sign_negative() { "-nan" } else { "nan" }.into();
+    }
+    format!("{v:.6}")
+}
+
+// ---------------------------------------------------------------------------
+// Results
+// ---------------------------------------------------------------------------
+
+/// A simplicial complex in the flat layout of the C++ glue's
+/// `flatabi::simplicesOf`, in the documented order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Simplices {
+    /// Vertex ids, increasing within each simplex.
+    pub vertices: Vec<i32>,
+    /// CSR offsets (simplices + 1).
+    pub offsets: Vec<u32>,
+    /// One value per simplex.
+    pub filtrations: Vec<f64>,
+}
+
+/// The cells of a cubical complex (`cubicalComplexFlat`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cells {
+    /// Bitmap position per cell.
+    pub cells: Vec<u32>,
+    /// Dimension per cell.
+    pub dimensions: Vec<u8>,
+    /// Value per cell.
+    pub filtrations: Vec<f64>,
+}
+
+/// Rips persistence with representatives (`RepsResult::toVal` of the glue).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Representatives {
+    /// `[dimension, birth, death] * m`.
+    pub pairs: Vec<f64>,
+    /// The pair of each representative.
+    pub pair_index: Vec<u32>,
+    /// Offsets into `coefficients` (count + 1).
+    pub simplex_offsets: Vec<u32>,
+    /// Offsets into `vertices` (count + 1).
+    pub vertex_offsets: Vec<u32>,
+    /// Point indices (below 2^31), read as int32 like every vertex array.
+    pub vertices: Vec<i32>,
+    /// One coefficient per simplex.
+    pub coefficients: Vec<i32>,
+}
+
+/// Zigzag bars (`zigzagPersistenceFlat`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Zigzag {
+    /// `[dimension, birth index, death index] * m`.
+    pub indices: Vec<f64>,
+    /// `[dimension, birth, death] * m'` when values were asked for.
+    pub values: Option<Vec<f64>>,
+}
+
+fn pairs(r: Result<Vec<Pair>, Error>) -> Out<Vec<f64>> {
+    r.map(|p| tda_core::flatten_pairs(&p)).map_err(status)
+}
+
+/// `diagram_values(dg, false)` of tda-core-c.
+fn diagram_values(dg: &Diagram) -> Vec<f64> {
+    let mut out = Vec::with_capacity(dg.len() * 3);
+    for p in dg.pairs() {
+        out.extend_from_slice(&[f64::from(p.dimension), p.birth, p.death]);
+    }
+    out
+}
+
+/// `tda_complex_persistence(c, field, 0)`: the reducer on the complex's own
+/// view (computing its order and facets if needed).
+pub(crate) fn complex_persistence(c: &mut Complex, coeff_field: i32) -> Out<Vec<f64>> {
+    let view = FlatComplex::from_complex(c).map_err(status)?;
+    let dg = persistence_diagram_auto(&view, coeff_field).map_err(payload)?;
+    Ok(diagram_values(&dg))
+}
+
+/// `flatabi::simplicesOf(rustcore::Complex&)`: prepared with vertex lists.
+pub(crate) fn simplices_of(mut c: Complex) -> Out<Simplices> {
+    simplices_in(&mut c)
+}
+
+/// [`simplices_of`] on a complex the caller keeps (the fused builders reduce
+/// the same complex afterwards, as the glue does).
+pub(crate) fn simplices_in(c: &mut Complex) -> Out<Simplices> {
+    c.prepare(true, false).map_err(status)?;
+    let len = c.len();
+    let total = if len == 0 {
+        0
+    } else {
+        c.offsets()[len] as usize
+    };
+    Ok(Simplices {
+        vertices: c.vertices()[..total].to_vec(),
+        offsets: c.offsets()[..len + 1].to_vec(),
+        filtrations: c.values()[..len].to_vec(),
+    })
+}
+
+/// A caller's complex (`explicitComplex` of the glue): validated (closed,
+/// monotone) and ordered.
+fn explicit_complex(vertices: &[i32], offsets: &[u32], filtrations: &[f64]) -> Out<Complex> {
+    Complex::from_flat_with(vertices, offsets, filtrations, Monotonicity::Require).map_err(status)
+}
+
+fn rips_options(max_dim: u32, threshold: f64, modulus: u32) -> tda_core::rips::RipsOptions {
+    tda_core::rips::RipsOptions {
+        threshold,
+        max_dim: max_dim as usize,
+        modulus,
+        collapse: tda_core::rips::Collapse::Auto,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Bindings, in the order of EMSCRIPTEN_BINDINGS
+// ---------------------------------------------------------------------------
+
+/// `mapperFlat`: the Mapper graph of `points` (`d` coordinates a point)
+/// under the lens `values`, packed as `tda_mapper` packs it.
+pub fn mapper(
+    points: &[f64],
+    d: i32,
+    values: &[f64],
+    intervals: f64,
+    overlap: f64,
+    epsilon: f64,
+) -> Out<Vec<f64>> {
+    // NaN is outside the range too.
+    if !(1.0..=4294967295.0).contains(&intervals) {
+        return Err(Failure::error(format!(
+            "input too large: mapper: a cover of {} intervals does not fit in memory",
+            cpp_to_string(intervals)
+        )));
+    }
+    let d = non_negative(d, "d")?;
+    let m = tda_core::mapper::mapper(
+        points,
+        d as usize,
+        values,
+        intervals as u32 as usize,
+        overlap,
+        epsilon,
+    )
+    .map_err(status)?;
+    let mut out = vec![m.min, m.max];
+    if let Some((cover, graph)) = m.result {
+        let f = |x: &u32| f64::from(*x);
+        out.push(cover.lows.len() as f64);
+        out.extend_from_slice(&cover.lows);
+        out.extend_from_slice(&cover.highs);
+        out.push(graph.nodes() as f64);
+        out.extend(graph.cover_set.iter().map(f));
+        out.extend(graph.member_offsets.iter().map(f));
+        out.extend(graph.members.iter().map(f));
+        out.push(graph.source.len() as f64);
+        out.extend(graph.source.iter().map(f));
+        out.extend(graph.target.iter().map(f));
+        out.extend(graph.weight.iter().map(f));
+    }
+    Ok(out)
+}
+
+/// `longPairsFlat`: the pairs with `death - birth > min_persistence` or
+/// `death = +inf`.
+pub fn long_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
+    tda_core::min_persistence::long_pairs(flat, min_persistence)
+}
+
+/// `ripsComplexFlat`.
+pub fn rips_complex(
+    points: &[f64],
+    dimension: i32,
+    max_edge_length: f64,
+    max_simplex_dimension: i32,
+) -> Out<Simplices> {
+    let dimension = non_negative(dimension, "dimension")?;
+    let max_dim = non_negative(max_simplex_dimension, "maxSimplexDim")?;
+    let c = Complex::flag_from_points(
+        points,
+        dimension as usize,
+        max_edge_length,
+        max_dim as usize,
+    )
+    .map_err(status)?;
+    simplices_of(c)
+}
+
+/// `ripsComplexFromMatrixFlat`.
+pub fn rips_complex_from_matrix(
+    matrix: &[f64],
+    num_points: i32,
+    max_edge_length: f64,
+    max_simplex_dimension: i32,
+) -> Out<Simplices> {
+    let n = non_negative(num_points, "numPoints")?;
+    let max_dim = non_negative(max_simplex_dimension, "maxSimplexDim")?;
+    let c = Complex::flag_from_matrix(matrix, n as usize, max_edge_length, max_dim as usize)
+        .map_err(status)?;
+    simplices_of(c)
+}
+
+/// `cubicalComplexFlat`: every cell of the T-construction, in the order
+/// (value, dimension, bitmap position).
+pub fn cubical_complex(dimensions: &[u32], values: &[f64]) -> Out<Cells> {
+    let shape: Vec<usize> = dimensions.iter().map(|&s| s as usize).collect();
+    let c = tda_core::complex::cubical_cells(&shape, values).map_err(status)?;
+    Ok(Cells {
+        cells: c.cells,
+        dimensions: c.dims,
+        filtrations: c.values,
+    })
+}
+
+/// `persistenceFlat`: the diagram of a caller's complex over Z/`coeff_field`.
+pub fn persistence(
+    vertices: &[i32],
+    offsets: &[u32],
+    filtrations: &[f64],
+    coeff_field: i32,
+) -> Out<Vec<f64>> {
+    field(coeff_field)?;
+    let mut c = explicit_complex(vertices, offsets, filtrations)?;
+    if c.is_empty() {
+        return Err(Failure::range(
+            "Cannot compute persistence from empty complex",
+        ));
+    }
+    complex_persistence(&mut c, coeff_field)
+}
+
+/// The native snapshot behind `prepareComplex` (Embind class
+/// `PreparedComplex`): a caller's complex validated and prepared once.
+pub struct Prepared(Complex);
+
+impl Prepared {
+    /// The constructor: validated, ordered, facets computed.
+    pub fn new(vertices: &[i32], offsets: &[u32], filtrations: &[f64]) -> Out<Self> {
+        let mut c = explicit_complex(vertices, offsets, filtrations)?;
+        c.prepare(false, true).map_err(status)?;
+        Ok(Prepared(c))
+    }
+
+    /// `persistence(coeff_field)`.
+    pub fn persistence(&mut self, coeff_field: i32) -> Out<Vec<f64>> {
+        field(coeff_field)?;
+        complex_persistence(&mut self.0, coeff_field)
+    }
+}
+
+/// `cubicalPersistenceAnyDimension` of the glue (grids that are neither 2D
+/// nor 3D): its checks and messages, then the reducer over the cells.
+fn cubical_any_dimension(dims: &[u32], values: &[f64], coeff_field: i32) -> Out<Vec<f64>> {
+    if dims.is_empty() {
+        return Err(Failure::range("Dimensions vector cannot be empty"));
+    }
+    if values.is_empty() {
+        return Err(Failure::range("Filtration values cannot be empty"));
+    }
+    // std::size_t arithmetic: wraps modulo 2^32 in wasm32, as here.
+    let mut expected: u32 = 1;
+    for &d in dims {
+        if d == 0 {
+            return Err(Failure::range("Each dimension must be positive"));
+        }
+        expected = expected.wrapping_mul(d);
+    }
+    if values.len() != expected as usize {
+        return Err(Failure::range(format!(
+            "Filtration values size ({}) does not match dimensions (expected {})",
+            values.len(),
+            expected
+        )));
+    }
+    if dims.len() > 16 {
+        return Err(Failure::range(format!(
+            "A cubical grid can have at most 16 axes, got {}",
+            dims.len()
+        )));
+    }
+    field(coeff_field)?;
+    let shape: Vec<usize> = dims.iter().map(|&s| s as usize).collect();
+    let cells = tda_core::complex::cubical_cells(&shape, values).map_err(status)?;
+    let view = CubicalView::new(&shape, &cells).map_err(status)?;
+    let dg = persistence_diagram_auto(&view, coeff_field).map_err(payload)?;
+    Ok(diagram_values(&dg))
+}
+
+/// `cubicalPersistenceFlat`: 2D and 3D grids by the Rust cubical engines,
+/// any other number of axes by the reducer.
+pub fn cubical_persistence(dimensions: &[u32], values: &[f64], coeff_field: i32) -> Out<Vec<f64>> {
+    match dimensions.len() {
+        2 => pairs(tda_core::cubical::cubical_2d(
+            values,
+            dimensions[0] as usize,
+            dimensions[1] as usize,
+            tda_core::cubical::Construction::T,
+        )),
+        3 => {
+            let modulus = non_negative(coeff_field, "coeff")?;
+            pairs(tda_core::cubical::cubical_3d(
+                values,
+                dimensions[0] as usize,
+                dimensions[1] as usize,
+                dimensions[2] as usize,
+                modulus,
+            ))
+        }
+        _ => cubical_any_dimension(dimensions, values, coeff_field),
+    }
+}
+
+/// `cubicalVertexPersistenceFlat`: the V-construction of a 2D image.
+pub fn cubical_vertex_persistence(values: &[f64], width: u32, height: u32) -> Out<Vec<f64>> {
+    pairs(tda_core::cubical::cubical_2d(
+        values,
+        width as usize,
+        height as usize,
+        tda_core::cubical::Construction::V,
+    ))
+}
+
+/// `ripsPersistenceFlat`.
+pub fn rips_persistence(
+    points: &[f64],
+    dimension: i32,
+    max_dim: i32,
+    threshold: f64,
+    modulus: i32,
+) -> Out<Vec<f64>> {
+    let dimension = non_negative(dimension, "dimension")?;
+    let max_dim = non_negative(max_dim, "maxDim")?;
+    let modulus = non_negative(modulus, "modulus")?;
+    pairs(tda_core::rips::rips_from_points(
+        points,
+        dimension as usize,
+        &rips_options(max_dim, threshold, modulus),
+    ))
+}
+
+/// `ripsPersistenceFromDistanceMatrixFlat`.
+pub fn rips_persistence_from_matrix(
+    matrix: &[f64],
+    num_points: i32,
+    max_dim: i32,
+    threshold: f64,
+    modulus: i32,
+) -> Out<Vec<f64>> {
+    let n = non_negative(num_points, "numPoints")?;
+    let max_dim = non_negative(max_dim, "maxDim")?;
+    let modulus = non_negative(modulus, "modulus")?;
+    pairs(tda_core::rips::rips_from_distance_matrix(
+        matrix,
+        n as usize,
+        &rips_options(max_dim, threshold, modulus),
+    ))
+}
+
+/// The integer arguments of the representative bindings after the
+/// glue's checks: `(max_dim, modulus, kind, dims)`.
+fn reps_args(max_dim: i32, modulus: i32, kind: i32, dims: i32) -> Out<(u32, u32, u32, u32)> {
+    Ok((
+        non_negative(max_dim, "maxDim")?,
+        non_negative(modulus, "modulus")?,
+        non_negative(kind, "kind")?,
+        non_negative(dims, "dims")?,
+    ))
+}
+
+/// `reps_request` of tda-core-c: `kind` 0 = cycles, 1 = cocycles; bit `d`
+/// of `dims` asks for dimension `d`.
+fn reps_request(
+    kind: u32,
+    dims: u32,
+) -> Result<(tda_core::rips::RepresentativeKind, Vec<usize>), Error> {
+    let kind = match kind {
+        0 => tda_core::rips::RepresentativeKind::Cycles,
+        1 => tda_core::rips::RepresentativeKind::Cocycles,
+        _ => {
+            return Err(Error::InvalidInput(format!(
+                "representative kind must be 0 (cycles) or 1 (cocycles), got {kind}"
+            )))
+        }
+    };
+    Ok((kind, (0..32).filter(|d| dims >> d & 1 == 1).collect()))
+}
+
+/// `reps` of tda-core-c then `RepsResult::toVal` of the glue: the
+/// minPersistence filter, the index buffer, and its cut into arrays.
+fn reps_result(
+    r: Result<tda_core::rips::RipsRepresentatives, Error>,
+    min_persistence: f64,
+) -> Out<Representatives> {
+    let out = tda_core::min_persistence::long_representatives(r.map_err(status)?, min_persistence);
+    let reps = out.representatives;
+    let count = reps.pair.len();
+    let mut index = Vec::with_capacity(1 + 3 * count + 2 + reps.vertices.len());
+    index.push(count as u32);
+    index.extend_from_slice(&reps.pair);
+    index.extend_from_slice(&reps.simplex_start);
+    index.extend_from_slice(&reps.vertex_start);
+    index.extend_from_slice(&reps.vertices);
+    let count = index[0] as usize;
+    if index.len() < 3 + 3 * count {
+        return Err(Failure::error("malformed representative output"));
+    }
+    let (pair, rest) = index[1..].split_at(count);
+    let (simplex_offsets, rest) = rest.split_at(count + 1);
+    let (vertex_offsets, vertices) = rest.split_at(count + 1);
+    Ok(Representatives {
+        pairs: tda_core::flatten_pairs(&out.pairs),
+        pair_index: pair.to_vec(),
+        simplex_offsets: simplex_offsets.to_vec(),
+        vertex_offsets: vertex_offsets.to_vec(),
+        vertices: vertices.iter().map(|&v| v as i32).collect(),
+        coefficients: reps.coefficients,
+    })
+}
+
+/// `ripsRepresentativesFlat`.
+#[allow(clippy::too_many_arguments)]
+pub fn rips_representatives(
+    points: &[f64],
+    dimension: i32,
+    max_dim: i32,
+    threshold: f64,
+    modulus: i32,
+    kind: i32,
+    dims_mask: i32,
+    min_persistence: f64,
+) -> Out<Representatives> {
+    let dimension = non_negative(dimension, "dimension")?;
+    let (max_dim, modulus, kind, dims) = reps_args(max_dim, modulus, kind, dims_mask)?;
+    reps_result(
+        reps_request(kind, dims).and_then(|(kind, dims)| {
+            tda_core::rips::rips_representatives_from_points(
+                points,
+                dimension as usize,
+                &rips_options(max_dim, threshold, modulus),
+                kind,
+                &dims,
+            )
+        }),
+        min_persistence,
+    )
+}
+
+/// `ripsRepresentativesFromDistanceMatrixFlat`.
+#[allow(clippy::too_many_arguments)]
+pub fn rips_representatives_from_matrix(
+    matrix: &[f64],
+    num_points: i32,
+    max_dim: i32,
+    threshold: f64,
+    modulus: i32,
+    kind: i32,
+    dims_mask: i32,
+    min_persistence: f64,
+) -> Out<Representatives> {
+    let n = non_negative(num_points, "numPoints")?;
+    let (max_dim, modulus, kind, dims) = reps_args(max_dim, modulus, kind, dims_mask)?;
+    reps_result(
+        reps_request(kind, dims).and_then(|(kind, dims)| {
+            tda_core::rips::rips_representatives_from_distance_matrix(
+                matrix,
+                n as usize,
+                &rips_options(max_dim, threshold, modulus),
+                kind,
+                &dims,
+            )
+        }),
+        min_persistence,
+    )
+}
+
+/// `zigzagPersistenceFlat`.
+pub fn zigzag(records: &[f64], with_values: bool) -> Out<Zigzag> {
+    let out = tda_core::zigzag::zigzag_persistence(records, with_values).map_err(payload)?;
+    Ok(Zigzag {
+        indices: out.indices,
+        values: with_values.then(|| out.values.unwrap_or_default()),
+    })
+}
+
+/// `volumeOptimalCyclesFlat`: every finite (ambient_dim - 1) pair longer
+/// than `min_persistence` with its cycle, or with `single` the cycle of the
+/// pair (birth, death); packed as `tda_volume_optimal_cycles` packs it.
+#[allow(clippy::too_many_arguments)]
+pub fn volume_optimal_cycles(
+    vertices: &[i32],
+    offsets: &[u32],
+    filtrations: &[f64],
+    ambient_dim: i32,
+    single: bool,
+    birth: f64,
+    death: f64,
+    min_persistence: f64,
+) -> Out<Vec<f64>> {
+    use tda_core::voc::{self, Simplices};
+    let c = Simplices::new(vertices, offsets, filtrations)
+        .and_then(|complex| {
+            if single {
+                voc::volume_optimal_cycle(complex, ambient_dim, birth, death, voc::DEFAULT_TIME_TOL)
+            } else {
+                voc::volume_optimal_cycles(complex, ambient_dim, min_persistence)
+            }
+        })
+        .map_err(payload)?;
+    let count = c.len();
+    let mut out = Vec::with_capacity(
+        4 + 6 * count
+            + 3
+            + c.volume_vertices.len()
+            + c.boundary_vertices.len()
+            + c.cycle_vertices.len(),
+    );
+    let rows = |offsets: &[u32]| f64::from(offsets[offsets.len() - 1]);
+    out.extend_from_slice(&[
+        count as f64,
+        rows(&c.volume_offsets),
+        rows(&c.boundary_offsets),
+        c.cycle_vertices.len() as f64,
+    ]);
+    out.extend_from_slice(&c.birth);
+    out.extend_from_slice(&c.death);
+    out.extend(c.found.iter().map(|&x| f64::from(x)));
+    for (offsets, vertices) in [
+        (&c.volume_offsets, &c.volume_vertices),
+        (&c.boundary_offsets, &c.boundary_vertices),
+        (&c.cycle_vertex_offsets, &c.cycle_vertices),
+    ] {
+        out.extend(offsets.iter().map(|&x| f64::from(x)));
+        out.extend(vertices.iter().map(|&x| f64::from(x)));
+    }
+    Ok(out)
+}
+
+/// ot-core's parameter names as the TypeScript API calls them.
+fn diagram_name(name: &'static str) -> &'static str {
+    match name {
+        "dgm1" => "D",
+        "dgm2" => "E",
+        "internal_p" => "internalP",
+        other => other,
+    }
+}
+
+/// `diagram_failure` of tda-core-c: ot-core's error with the API's names and
+/// JavaScript's spelling of numbers; a `RangeError` unless the exact solver
+/// itself failed.
+fn diagram_failure(e: OtError) -> Failure {
+    let range = !matches!(e, OtError::IterationLimit | OtError::Infeasible);
+    let renamed = match e {
+        OtError::Shape {
+            expected,
+            got,
+            what,
+        } => OtError::Shape {
+            expected,
+            got,
+            what: diagram_name(what),
+        },
+        OtError::Empty(w) => OtError::Empty(diagram_name(w)),
+        OtError::InvalidWeights(w) => OtError::InvalidWeights(diagram_name(w)),
+        OtError::InvalidParameter(w, v) => OtError::InvalidParameter(diagram_name(w), v),
+        OtError::InvalidDiagram(w) => OtError::InvalidDiagram(diagram_name(w)),
+        other => other,
+    };
+    Failure {
+        range,
+        message: renamed.message_with(js_number),
+    }
+}
+
+/// `[distance, i0, j0, i1, j1, ...]`, `-1` for the diagonal.
+fn matching(r: Result<DiagramMatching, OtError>) -> Out<Vec<f64>> {
+    let m = r.map_err(diagram_failure)?;
+    let idx = |k: Option<usize>| k.map_or(-1.0, |k| k as f64);
+    let mut out = Vec::with_capacity(1 + 2 * m.matching.len());
+    out.push(m.distance);
+    for (i, j) in m.matching {
+        out.push(idx(i));
+        out.push(idx(j));
+    }
+    Ok(out)
+}
+
+/// `diagramBottleneckFlat`.
+pub fn diagram_bottleneck(d: &[f64], e: &[f64]) -> Out<Vec<f64>> {
+    matching(ot_diagram::persistence::bottleneck(d, e))
+}
+
+/// `diagramWassersteinFlat`.
+pub fn diagram_wasserstein(d: &[f64], e: &[f64], order: f64, internal_p: f64) -> Out<Vec<f64>> {
+    matching(ot_diagram::persistence::wasserstein(
+        d, e, order, internal_p,
+    ))
+}
+
+/// `persistenceLandscapeFlat`: levels `first..=last` at the grid's points.
+pub fn persistence_landscape(pairs: &[f64], first: i32, last: i32, grid: &[f64]) -> Out<Vec<f64>> {
+    let first = non_negative(first, "first")?;
+    let last = non_negative(last, "last")?;
+    tda_core::representations::landscape::landscape(pairs, first as usize, last as usize, grid)
+        .map_err(status)
+}
+
+/// `persistenceImageFlat`: the four bounds used, then the pixels row-major.
+#[allow(clippy::too_many_arguments)]
+pub fn persistence_image(
+    pairs: &[f64],
+    rows: i32,
+    cols: i32,
+    auto_bounds: bool,
+    birth_min: f64,
+    birth_max: f64,
+    pers_min: f64,
+    pers_max: f64,
+    sigma: f64,
+    weight_power: f64,
+) -> Out<Vec<f64>> {
+    use tda_core::representations::image;
+    let rows = non_negative(rows, "rows")?;
+    let cols = non_negative(cols, "cols")?;
+    let bounds = if auto_bounds {
+        image::auto_bounds(pairs).map_err(status)?
+    } else {
+        image::Bounds {
+            birth_min,
+            birth_max,
+            pers_min,
+            pers_max,
+        }
+    };
+    let pixels = image::image(
+        pairs,
+        rows as usize,
+        cols as usize,
+        bounds,
+        sigma,
+        weight_power,
+    )
+    .map_err(status)?;
+    let mut out = Vec::with_capacity(4 + pixels.len());
+    out.extend([
+        bounds.birth_min,
+        bounds.birth_max,
+        bounds.pers_min,
+        bounds.pers_max,
+    ]);
+    out.extend_from_slice(&pixels);
+    Ok(out)
+}
+
+/// `tda_betti_curves`: the Betti curves of a packed diagram (`[m, n_0 ..
+/// n_{m-1}, the pairs of each dimension]`) at the grid's points.
+fn betti_curves(diagram: &[f64], grid: &[f64]) -> Out<Vec<f64>> {
+    let len = diagram.len();
+    let count =
+        |x: f64| (x >= 0.0 && x.fract() == 0.0 && x <= u32::MAX as f64).then_some(x as usize);
+    let Some(m) = diagram
+        .first()
+        .copied()
+        .and_then(count)
+        .filter(|&m| m < len)
+    else {
+        return Err(status(Error::InvalidInput(format!(
+            "a packed diagram starts with its number of dimensions and their lengths, got {len} values"
+        ))));
+    };
+    let Some(sizes) = diagram[1..=m]
+        .iter()
+        .map(|&x| count(x))
+        .collect::<Option<Vec<usize>>>()
+    else {
+        return Err(status(Error::InvalidInput(
+            "a dimension's length must be a whole number".into(),
+        )));
+    };
+    tda_core::representations::betti::betti_curves(&diagram[1 + m..], &sizes, grid)
+        .map(|counts| counts.into_iter().map(f64::from).collect())
+        .map_err(status)
+}
+
+/// `bettiCurveFlat`.
+pub fn betti_curve(diagram: &[f64], grid: &[f64]) -> Out<Vec<f64>> {
+    betti_curves(diagram, grid)
+}
+
+/// `bettiNumbersFlat`: the curves at the one point `t`.
+pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
+    betti_curves(diagram, &[t])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn js_number_is_tda_core_c_s() {
+        let mut values = vec![
+            0.0,
+            -0.0,
+            1.0,
+            -1.0,
+            0.5,
+            1e-7,
+            1e-6,
+            123456789.0,
+            1e21,
+            1e20,
+            1.5e300,
+            f64::MIN_POSITIVE,
+            5e-324,
+            f64::MAX,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            0.1 + 0.2,
+        ];
+        let mut x = 0x2545_f491_4f6c_dd1d_u64;
+        for _ in 0..20_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            values.push(f64::from_bits(x));
+        }
+        for v in values {
+            assert_eq!(js_number(v), tda_core_c::js_number(v), "{v:e}");
+        }
+    }
+
+    #[test]
+    fn cpp_to_string_is_printf_f() {
+        assert_eq!(cpp_to_string(0.0), "0.000000");
+        assert_eq!(cpp_to_string(-0.5), "-0.500000");
+        assert_eq!(cpp_to_string(4294967296.0), "4294967296.000000");
+        assert_eq!(cpp_to_string(f64::INFINITY), "inf");
+        assert_eq!(cpp_to_string(f64::NEG_INFINITY), "-inf");
+        assert_eq!(cpp_to_string(f64::NAN), "nan");
+        assert_eq!(cpp_to_string(-f64::NAN), "-nan");
+        assert_eq!(cpp_to_string(1e-7), "0.000000");
+        assert_eq!(cpp_to_string(2.5e-6), "0.000003");
+        assert_eq!(cpp_to_string(1e22), "10000000000000000000000.000000");
+    }
+
+    #[test]
+    fn refusals_keep_the_glue_s_classes_and_texts() {
+        assert_eq!(
+            rips_persistence(&[0.0, 0.0], -1, 1, f64::INFINITY, 2),
+            Err(Failure::range("dimension must be non-negative"))
+        );
+        assert_eq!(
+            persistence(&[], &[0], &[], 2),
+            Err(Failure::range(
+                "Cannot compute persistence from empty complex"
+            ))
+        );
+        assert_eq!(
+            persistence(&[], &[0], &[], 4),
+            Err(Failure::range("coefficient field must be a prime, got 4"))
+        );
+        assert_eq!(
+            cubical_persistence(&[3, 3, 1], &[0.0; 9], -1),
+            Err(Failure::range("coeff must be non-negative"))
+        );
+        let e = mapper(&[0.0], 1, &[0.0], 0.0, 0.2, 1.0).unwrap_err();
+        assert!(!e.range);
+        assert_eq!(
+            e.message,
+            "input too large: mapper: a cover of 0.000000 intervals does not fit in memory"
+        );
+        let e = diagram_wasserstein(&[0.0, 1.0], &[0.0, 1.0], -1.0, 2.0).unwrap_err();
+        assert!(e.range);
+        assert!(e.message.contains("-1"), "{}", e.message);
+    }
+
+    #[test]
+    fn results_match_the_c_abi() {
+        // The square: one loop.
+        let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let flat = rips_persistence(&pts, 2, 1, f64::INFINITY, 2).unwrap();
+        let h1: Vec<_> = flat.chunks(3).filter(|p| p[0] == 1.0).collect();
+        assert_eq!(h1, vec![&[1.0, 1.0, 2f64.sqrt()][..]]);
+        let s = rips_complex(&pts, 2, 1.5, 2).unwrap();
+        assert_eq!(s.offsets.len(), s.filtrations.len() + 1);
+        assert_eq!(s.vertices.len(), *s.offsets.last().unwrap() as usize);
+        let r = rips_representatives(&pts, 2, 1, f64::INFINITY, 2, 0, 2, 0.0).unwrap();
+        assert_eq!(r.pair_index.len() + 1, r.simplex_offsets.len());
+        let mut p = Prepared::new(&s.vertices, &s.offsets, &s.filtrations).unwrap();
+        assert_eq!(
+            p.persistence(2).unwrap(),
+            persistence(&s.vertices, &s.offsets, &s.filtrations, 2).unwrap()
+        );
+    }
+}

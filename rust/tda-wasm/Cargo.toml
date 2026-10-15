@@ -1,0 +1,24 @@
+[package]
+name = "tda-wasm"
+description = "wasm-bindgen module over tda-core and ot-diagram: the unshipped shadow of the Emscripten module (rust/tda-wasm/README.md)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tda-core = { path = "../tda-core" }
+ot-diagram = { path = "../ot-diagram" }
+wasm-bindgen = "=0.2.128"
+js-sys = "=0.3.105"
+
+[dev-dependencies]
+# The C ABI the Emscripten module links: api.rs's message rules are checked
+# against it natively (tests only; the cdylib never links it).
+tda-core-c = { path = "../tda-core-c" }

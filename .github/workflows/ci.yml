@@ -55,6 +55,7 @@ jobs:
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo clippy -p tda-wasm --target wasm32-unknown-unknown --locked -- -D warnings
           cargo test --workspace --release --locked
 
       # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
@@ -109,6 +110,18 @@ jobs:
           name: dist
           path: dist/
 
+      # The wasm-bindgen shadow of the module (rust/tda-wasm/README.md): built
+      # and tested on every pull request, not shipped.
+      - name: Build the wasm-bindgen shadow module
+        run: npm run build:bindgen
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-shadow
+          path: |
+            dist-bindgen/
+            dist-parity/
+
   # The Node test suite on every supported Node (package.json engines: >=22),
   # against the dist/ the build job made.
   test:
@@ -133,6 +146,30 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - run: npm test
+
+  # The shadow module: the scoped test files on it alone, and the whole suite
+  # with every bound call compared against the Emscripten module
+  # (scripts/test_wasm_bindgen.sh, test/bindgen-scope.json).
+  bindgen-shadow:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    name: bindgen shadow (Node ${{ matrix.node }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-shadow
+          path: .
+      - run: npm run test:bindgen
 
   # Optional fresh external references. Normal CI uses the deterministic
   # committed fixtures; this read-only job regenerates into temporary dirs.

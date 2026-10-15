@@ -4,6 +4,19 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: a wasm-bindgen shadow of the module, tested in CI, not shipped (2026-10-15)
+
+`rust/tda-wasm` binds the 26 Embind entry points that are Rust end to end
+(`cechPipeline` for points in dimension 4 and above) with wasm-bindgen (`wasm32-unknown-unknown`, no Emscripten), under the same
+names, arguments, results and messages. `npm run build:bindgen` builds it
+into `dist-bindgen/` and `dist-parity/`; `npm run test:bindgen` runs the
+whole suite with every bound call compared against the shipped module, and
+the files of `test/bindgen-scope.json` on the shadow alone (CI job
+`bindgen-shadow`, Node 22 and 24). The package is unchanged. Known
+differences: `persistenceImage` pixels (up to 3 ulps) and
+`diagramWasserstein` distances at a non-integer order (1 ulp), from Rust's
+libm against Emscripten's musl (`rust/tda-wasm/README.md`).
+
 ### Changed: the coupled alpha complex is built in Rust (2026-10-15)
 
 `coupledAlphaComplex` now runs `rust/tda-core/src/coupled_alpha`, a port of
