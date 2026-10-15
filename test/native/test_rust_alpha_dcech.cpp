@@ -17,6 +17,11 @@
 //      overflowing, near-degenerate and non-finite input
 //   B  Delaunay–Čech: the same, plus the repair and merge counters, in
 //      dimension 1 to 3, with cutoffs and dimension caps
+// Since 2026-10-16 the Rust measures the affine rank about a point where the
+// C++'s rounded centroid could overestimate it (far from the origin): where the
+// two differ, the Rust's rank must be the exact rank (tda_probe_exact_rank) and
+// the C++'s higher; such cases are counted as "rank fixed", not compared.
+//
 //   C  end to end: the diagram over Z/2 (and Z/3 on a third of the inputs)
 //      of the Rust complex by the Rust reducer, against the C++ reducer
 //      (twist_persistence.hpp, which the module's reducer was proven equal
@@ -76,6 +81,7 @@ TdaProbeBulk tda_probe_alpha(const double* coords, std::size_t len, double max_v
 TdaProbeBulk tda_probe_delaunay_cech(const double* points, std::size_t len, std::uint32_t dim, double max_radius,
                                      std::int32_t max_simplex_dimension);
 void tda_probe_bulk_free(TdaProbeBulk* probe);
+std::uint32_t tda_probe_exact_rank(const double* coords, std::size_t len);
 TdaResult tda_probe_bulk_pairs(const double* points, std::size_t len, std::uint32_t dim, double max_value,
                                std::int32_t max_simplex_dimension, std::int32_t field);
 }
@@ -111,7 +117,7 @@ struct Rng {
 };
 
 struct Count {
-  std::size_t cases = 0, differing = 0, refusals = 0, simplices = 0, pairs = 0;
+  std::size_t cases = 0, differing = 0, refusals = 0, simplices = 0, pairs = 0, rank_fixed = 0;
   std::map<std::string, std::size_t> by_kind;
   void add(bool ok, const std::string& what) {
     ++cases;
@@ -122,8 +128,8 @@ struct Count {
     }
   }
   void print(const char* part) const {
-    std::printf("  %s: %zu cases, %zu simplices, %zu pairs, %zu refusals, %zu differing\n", part, cases, simplices,
-                pairs, refusals, differing);
+    std::printf("  %s: %zu cases, %zu simplices, %zu pairs, %zu refusals, %zu rank fixed, %zu differing\n", part, cases,
+                simplices, pairs, refusals, rank_fixed, differing);
     for (const auto& [kind, count] : by_kind) std::printf("    %s: %zu differing\n", kind.c_str(), count);
   }
 };
@@ -229,6 +235,49 @@ bool compare_pairs(const Oracle& want, const std::vector<double>& points, std::u
   c.pairs += dg.size();
   tda_result_free(&r);
   return ok;
+}
+
+/// With TDA_DIFF_RANKDUMP=<file>: append "family dim cpp_dim rust_dim n coords..." for
+/// inputs whose filtration dimension differs (development aid for rank changes).
+void rank_dump(const char* family, int dim, const Oracle& want, const TdaProbeBulk& got, const std::vector<double>& p) {
+  const char* path = std::getenv("TDA_DIFF_RANKDUMP");
+  if (!path) return;
+  std::FILE* f = std::fopen(path, "a");
+  if (!f) return;
+  std::fprintf(f, "%s %d %d %d %d %zu", family, dim, want.ok ? want.f.dimension : -9, got.status == 0 ? got.dimension : -9,
+               want.ok ? 1 : 0, p.size());
+  for (const double x : p) std::fprintf(f, " %.17g", x);
+  std::fprintf(f, "\n");
+  std::fclose(f);
+}
+
+/// The deliberate change of 2026-10-16 (CHANGELOG, "rank far from the
+/// origin"): the C++ measured the affine rank about the rounded centroid and,
+/// far from the origin, could overestimate it; the Rust measures it about a
+/// point where that rounding matters. Where the two differ, the Rust's rank
+/// (the filtration's top dimension) must be the exact rank of the points and
+/// the C++'s higher (or the C++ refused with its "(unexpected)" error); the
+/// Rust may refuse only for a reason the C++ checks after the triangulation
+/// (the cutoff).
+bool rank_fix(const Oracle& want, const TdaProbeBulk& got, const std::vector<double>& rows4) {
+  const int exact = int(tda_probe_exact_rank(rows4.data(), rows4.size()));
+  const bool cpp_unexpected = !want.ok && want.error.find("(unexpected)") != std::string::npos;
+  if (got.status != 0) {
+    const std::string msg(got.error, got.error_len);
+    return cpp_unexpected && msg.find("max_radius must be positive") != std::string::npos;
+  }
+  const int rust_rank = got.dimension;
+  if (rust_rank != exact) return false;
+  return cpp_unexpected || (want.ok && want.f.dimension > exact);
+}
+
+/// `[x, y, z, 0]` rows of `dim`-dimensional points.
+std::vector<double> rows_of(const std::vector<double>& p, int dim) {
+  const std::size_t n = p.size() / std::size_t(dim);
+  std::vector<double> r(4 * n, 0.0);
+  for (std::size_t i = 0; i < n; ++i)
+    for (int d = 0; d < dim; ++d) r[4 * i + std::size_t(d)] = p[i * std::size_t(dim) + std::size_t(d)];
+  return r;
 }
 
 // ---- inputs -----------------------------------------------------------------
@@ -479,7 +528,12 @@ TEST(A_weighted_alpha_filtrations_are_the_oracles) {
     const Oracle want = alpha_oracle(coords, max_value);
     TdaProbeBulk got = tda_probe_alpha(coords.data(), coords.size(), max_value);
     std::string why;
-    const bool ok = compare(want, got, false, c, why);
+    bool ok = compare(want, got, false, c, why);
+    if (!ok) rank_dump("alpha", 4, want, got, coords);
+    if (!ok && rank_fix(want, got, coords)) {
+      ok = true;
+      ++c.rank_fixed;
+    }
     if (!ok && std::getenv("TDA_DIFF_DUMP")) {
       std::printf("    input (max %.17g):", max_value);
       for (double x : coords) std::printf(" %.17g", x);
@@ -591,7 +645,12 @@ TEST(B_delaunay_cech_filtrations_are_the_oracles) {
     const Oracle want = dcech_oracle(p, dim, max_radius, max_dim);
     TdaProbeBulk got = tda_probe_delaunay_cech(p.data(), p.size(), std::uint32_t(dim), max_radius, max_dim);
     std::string why;
-    const bool ok = compare(want, got, true, c, why);
+    bool ok = compare(want, got, true, c, why);
+    if (!ok) rank_dump("dcech", dim, want, got, p);
+    if (!ok && rank_fix(want, got, rows_of(p, dim))) {
+      ok = true;
+      ++c.rank_fixed;
+    }
     tda_probe_bulk_free(&got);
     c.add(ok, "B d" + std::to_string(dim) + " kind " + std::to_string(kind) + ": " + why);
   }
@@ -613,7 +672,16 @@ TEST(C_diagrams_are_the_oracle_reducers_on_the_oracle_complexes) {
       double max_value = 0;
       const std::vector<double> coords = alpha_input(u, kind, max_value);
       const Oracle want = alpha_oracle(coords, max_value);
-      const bool ok = compare_pairs(want, coords, 0, max_value, 3, field, c, why);
+      TdaProbeBulk got = tda_probe_alpha(coords.data(), coords.size(), max_value);
+      const bool rank_changed = want.ok && got.status == 0 && got.dimension != want.f.dimension;
+      bool ok;
+      if (rank_changed) {
+        ok = rank_fix(want, got, coords);
+        if (ok) ++c.rank_fixed;
+      } else {
+        ok = compare_pairs(want, coords, 0, max_value, 3, field, c, why);
+      }
+      tda_probe_bulk_free(&got);
       c.add(ok, "C alpha kind " + std::to_string(kind) + ": " + why);
     } else {
       const int dim = 1 + (t / 2) % 3;
@@ -624,7 +692,16 @@ TEST(C_diagrams_are_the_oracle_reducers_on_the_oracle_complexes) {
       if (!(max_radius > 0)) max_radius = std::numeric_limits<double>::infinity();
       if (max_dim < 0) max_dim = 3;
       const Oracle want = dcech_oracle(p, dim, max_radius, max_dim);
-      const bool ok = compare_pairs(want, p, std::uint32_t(dim), max_radius, max_dim, field, c, why);
+      TdaProbeBulk got = tda_probe_delaunay_cech(p.data(), p.size(), std::uint32_t(dim), max_radius, max_dim);
+      const bool rank_changed = want.ok && got.status == 0 && got.dimension != want.f.dimension;
+      bool ok;
+      if (rank_changed) {
+        ok = rank_fix(want, got, rows_of(p, dim));
+        if (ok) ++c.rank_fixed;
+      } else {
+        ok = compare_pairs(want, p, std::uint32_t(dim), max_radius, max_dim, field, c, why);
+      }
+      tda_probe_bulk_free(&got);
       c.add(ok, "C dcech d" + std::to_string(dim) + " kind " + std::to_string(kind) + ": " + why);
     }
   }

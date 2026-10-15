@@ -4,6 +4,50 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: a few points far from the origin get their affine rank (2026-10-16)
+
+The weighted alpha and Delaunay–Čech builders measure the affine rank of the
+input with a flatness tolerance of 1e-11 of the cloud's extent, about the
+centroid. The centroid is rounded to the resolution of the coordinates, so
+for points near 1e7–1e8 with an extent near 1 it lies about 1e-8 off their
+affine hull, far above the tolerance, and the rank came out too high: three
+points in 3D were called full rank (`alphaComplex` and `delaunayCechComplex`
+refused with "full-rank input produced no tetrahedra (unexpected)"), two
+points in the plane a plane ("planar input produced no triangles
+(unexpected)"), and two points in 3D lost their edge in `alphaComplex`.
+
+- **Now** (`rust/tda-core/src/alpha/frame.rs`), where the centroid's
+  rounding can reach a hundredth of the tolerance, the rank is measured a
+  second time about one of the points (through which the affine hull passes
+  exactly), on the same power-of-two-scaled coordinates as the first
+  measurement (the scaling of the entry "inputs beyond the range of the exact
+  predicates are refused" below) and with the same tolerance, and capped at n − 1; where that rank
+  differs it is used. Everywhere else the centroid frame is kept, and with it
+  every result of the previous builders, bit for bit.
+- **Checked against exact arithmetic.** `test/alpha_rank_far.test.mjs`
+  compares the complexes of 2 and 3 points near 1e7 to 1.5e8 (2D and 3D,
+  alpha and Delaunay–Čech, 240 inputs, and the three refused inputs of the
+  recorded C++ corpus) with their exact Delaunay triangulation and exact
+  values in rationals: it failed before the change (refusals, a lost edge)
+  and passes now. Thin but full-rank tetrahedra and triangles (thickness from
+  1e-9 to 1e-4 of the extent, at offsets 0 to 1e8) stay full rank; the unit
+  tests check the rank against `exact_affine_rank` (exact predicates) on
+  4,000 far-from-origin inputs and the tolerance's band on both sides at
+  offsets 0 to 1e8.
+- **What changed in recorded results.** No public fixture changed. Of the
+  C++'s recorded corpus (`rust/tda-core/tests/fixtures/alpha_dcech`), 17 of
+  3,350 cases changed, each to the exact rank (8 refusals that now succeed;
+  9 complexes now of a lower, exact rank: clouds offset by 1e6 to 1e8, and
+  copies of one point at rank 0); the native differential against the C++ shows 204 such cases in
+  40,000, all at the exact rank and none other. Nine far-from-origin cases are
+  appended to `test/fixtures/alpha_dcech`.
+- The alpha values of such inputs are as accurate as the coordinates allow
+  (a power sphere's centre is held in absolute coordinates, as before: an
+  absolute error of about 2 sqrt(r2) ulp(max |x|) in a squared radius r2);
+  the Delaunay–Čech values are computed relative to a vertex.
+- `dist/tda.wasm` is 1,332,937 bytes (gzip -9 504,889), 995 more.
+- Row added to `docs/MIGRATION-0.3.md` ("Results that changed after 0.3.0").
+
 ### Changed: the weighted alpha and Delaunay–Čech complexes are Rust from points to persistence (2026-10-15)
 
 `alphaComplex`, `alphaPersistence`, `delaunayCechComplex` and
