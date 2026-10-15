@@ -87,6 +87,57 @@ hit a comparison exactly at its threshold, which none of the 100,000 random
 and degenerate cases did.
 
 
+## The committed engine fixture (2026-10-16)
+
+Review 17 (E1, E2) found that the engine's own refusal texts (which the
+TypeScript checks keep from the API) and several thresholds were pinned only
+by this differential, which needs the C++ and leaves main with it.
+`differential record 40` wrote `test/fixtures/ellipsoid_rust/engine.txt`
+from the C++ (musl's `hypot`, the old glue): 40 seeded clouds from each of
+the ten categories (simplex cap at most 2), 6 grids of balls cut at a grid
+distance (where the pruning bound equals the birth), 40 seeded clouds cut
+exactly at one of their edge values, and the 25 edge cases; per case the
+fit and the complex, each a 64-bit FNV-1a hash of every output's bits and a
+count, or the refusal's kind and text (16 of each).
+`rust/tda-core/tests/ellipsoid_engine_fixtures.rs` replays it without the
+C++.
+
+The same 25 mutants (on the optimised code; the neighbour-tie mutant now
+flips the heap's index comparison) against that test alone:
+
+| Mutant | `ellipsoid_engine_fixtures` |
+|---|---|
+| Neighbour ties not by index | caught |
+| Mean over k - 1 | caught |
+| Covariance terms swapped (c[b] * c[a]) | survived |
+| 2x2 eigenvector branch at half_diff > 0 | survived |
+| hypot as sqrt(x*x + y*y) | caught |
+| Eigen sort keeps the last of equal values | caught |
+| Sign convention on the last largest entry | caught |
+| Jacobi convergence 1e-32 to 1e-30 | caught |
+| Jacobi at most 4 sweeps | survived |
+| No exact unit-ball path | caught |
+| No symmetrisation | caught |
+| Cholesky accepts a zero pivot | caught |
+| No warm start (mu0 = 1/2) | caught |
+| Illinois factor 0.5 to 0.6 | caught |
+| Probe guard 0.01 to 0.02 | caught |
+| Tangent bound by max | caught |
+| Value from the upper end | caught |
+| Convergence test strict (<= to <) | caught |
+| Pruning bound at equality (> to >=) | caught |
+| Cutoff strict (<= to <) | caught |
+| Coincident centres not detected | survived |
+| Zero cutoff taken as a cutoff | caught |
+| pca floor by f64::max | survived |
+| Back substitution reads y for x | caught |
+| Checks reordered (k before dimension) | survived |
+
+19 of 25 fail the committed test, among them every mutant the
+differential caught and "pruning bound at equality", which no layer caught
+before. The 6 survivors are the equivalent ones of the table above
+plus "Jacobi at most 4 sweeps", which no corpus reaches.
+
 ## Speed
 
 **Not measured.** The `time` mode of `differential.cpp` (C++ and Rust in
