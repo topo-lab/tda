@@ -17,12 +17,14 @@
  *      weighted and hidden sites, merged repeats, k-fold level sites) ... digests
  *  T2  a result that moves between calls (the six calls of a case) ...... repeats
  *  T3  an error where there was a result, or another error text ........ errors
+ *  T4  a re-recorded case whose complex changed and whose diagram must not
+ *      have (the 2D tie rule, 2026-10-15): another diagram ......... digests
  *
  * Where the recording was itself unstable (Geogram chose among valid
  * triangulations with a randomized order: repeated positions on the alpha
- * path, a cocircular 2D grid), the result must now be stable (T2). Entries
- * that were recorded again carry the reason (`rerecorded`) and the old entry
- * (`before`); the list is printed at the end of the run.
+ * path, cocircular planar input), the result must now be stable (T2).
+ * Entries that were recorded again carry the reason (`rerecorded`) and the
+ * old entry (`before`); the list is printed at the end of the run.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,10 +42,6 @@ await api.load();
 
 const all = cases();
 
-// Unstable in the recording and still unstable: the rank-2 alpha path still
-// triangulates with Geogram's 2D triangulation and its randomized order,
-// which chooses among the valid triangulations of a cocircular grid.
-const KNOWN_UNSTABLE = new Set(['alpha coplanar integer grid 9x9']);
 
 test('the oracle covers every case of inputs.mjs, and nothing else', () => {
   assert.deepEqual(all.map((c) => c.name).sort(), Object.keys(ORACLE.cases).sort());
@@ -54,10 +52,6 @@ for (const c of all) {
   const want = ORACLE.cases[c.name];
   test(`${c.name} (${want.covers})`, () => {
     const got = run(api, c);
-    if (KNOWN_UNSTABLE.has(c.name)) {
-      assert.equal(want.stable, false);
-      return;
-    }
     for (let k = 0; k < 2; k++) assert.deepEqual(run(api, c), got, 'T2: the result moved between calls');
     if (want.rerecorded) stats.rerecorded.push(`${c.name}: ${want.rerecorded.reason}`);
     if (!want.stable) {
@@ -66,6 +60,7 @@ for (const c of all) {
     }
     assert.deepEqual(got.complex, want.complex, 'T1/T3: complex');
     assert.deepEqual(got.pairs, want.pairs, 'T1/T3: diagram');
+    if (want.rerecorded?.diagramUnchanged) assert.deepEqual(got.pairs, want.before.pairs, 'T4: the diagram is the old one');
     stats.equal++;
   });
 }

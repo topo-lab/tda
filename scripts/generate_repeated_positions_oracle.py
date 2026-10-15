@@ -74,6 +74,16 @@ def main():
     cases.append(case("25 points + 5 copies of one position", pts + [p] * 5,
                       [0.0] * 25 + [0.002, 0.004, 0.009, 0.006, 0.001],
                       "index 27, weight 0.009, is the vertex"))
+    # coplanar (the planar path, rank 2): heavier and lighter copies
+    uv = rng.random((40, 2))
+    pts = [[float(u), float(v), 0.0] for u, v in uv]  # exactly coplanar
+    w = (0.01 * rng.random(40)).tolist()
+    extra_p, extra_w = [], []
+    for k, i in enumerate(range(0, 40, 5)):
+        extra_p.append(pts[i])
+        extra_w.append(w[i] + 0.005 if k % 2 == 0 else w[i] + 0.002 if w[i] < 0.004 else w[i] - 0.004)
+    cases.append(case("40 coplanar points + 8 copies, heavier and lighter", pts + extra_p, w + extra_w,
+                      "the planar path: each position keeps its heaviest copy"))
     data = {"generator": "scripts/generate_repeated_positions_oracle.py", "gudhi": gudhi.__version__,
             "numpy": np.__version__, "cases": cases}
     OUT.parent.mkdir(parents=True, exist_ok=True)

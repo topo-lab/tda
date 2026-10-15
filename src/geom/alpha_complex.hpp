@@ -1,7 +1,7 @@
 // Permissive weighted alpha complex in 3D — no CGAL.
 //
 // Combinatorics: weighted (regular) triangulation (regular_triangulation.hpp:
-// the Rust core's in 3D, Geogram's in 2D). Filtration values: the alpha (size) function of the
+// the Rust core's, 3D and 2D). Filtration values: the alpha (size) function of the
 // weighted alpha complex (H. Edelsbrunner, "The union of balls and its dual
 // shape", Discrete Comput. Geom. 13, 1995; H. Edelsbrunner and E. P. Mücke,
 // "Three-dimensional alpha shapes", ACM Trans. Graph. 13, 1994): a simplex
@@ -14,7 +14,7 @@
 //
 // Degenerate (lower affine rank) input degrades gracefully like the CGAL
 // build: coplanar clouds are projected onto their affine hull and
-// triangulated with Geogram's 2D weighted Delaunay ("BPOW2d"); collinear
+// triangulated with the 2D regular triangulation; collinear
 // clouds use a 1D regular triangulation (lower convex hull of the lifted
 // parabola); coincident clouds keep the max-weight vertex. The filtration
 // sweep is dimension-agnostic and always computes spheres in the original

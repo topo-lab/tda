@@ -29,9 +29,12 @@ namespace {
 
 constexpr double kInf = std::numeric_limits<double>::infinity();
 
-// How Geogram treats an input from call to call. Its insertion order is
+// How Geogram treated an input from call to call, until the Rust
+// triangulations replaced it (2026-10-15; they are functions of their input,
+// so every input below reproduces now, and the categories only decide which
+// inputs are compared on one shared triangulation). Its insertion order was
 // randomized (std::random_device), and on some degenerate input the
-// triangulation follows it:
+// triangulation followed it:
 //   kVaries     - a cocircular grid on the 2D path (BPOW2d): measured
 //                 natively, 6 distinct triangulations in 30 calls for 9x9 and
 //                 27 for 12x12 (the 3D lattices below gave 1 in 30);

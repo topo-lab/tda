@@ -9,7 +9,9 @@
 //! the builders' callers see).
 
 use crate::{Status, STATUS_INVALID_INPUT, STATUS_OK, STATUS_TOO_LARGE};
-use tda_core::triangulation::{regular_triangulation_3d, Options3};
+use tda_core::triangulation::{
+    regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
+};
 use tda_core::Error;
 
 /// Flag: refuse negative weights.
@@ -103,6 +105,43 @@ pub unsafe extern "C" fn tda_regular_triangulation_3d(
     }
 }
 
+/// The 2D regular triangulation of `len / 3` sites `[u, v, w]` (see
+/// [`regular_triangulation_2d`]); `flags` may hold
+/// [`TDA_RT_DETERMINISTIC_ORDER`] (weights must be non-negative whatever the
+/// flags). On success writes 1 per hidden site to `hidden_out` (`len / 3`
+/// bytes); `cells` holds 3 ids per triangle.
+///
+/// # Safety
+/// `(coords, len)` as for [`crate::slice_of`]; `hidden_out` must point to
+/// `len / 3` writable bytes (it may be null when `len < 3`).
+#[no_mangle]
+pub unsafe extern "C" fn tda_regular_triangulation_2d(
+    coords: *const f64,
+    len: usize,
+    flags: u32,
+    hidden_out: *mut u8,
+) -> TdaCells {
+    // SAFETY: the caller guarantees `len` readable f64 at `coords`.
+    let coords = unsafe { crate::slice_of(coords, len) };
+    let opts = Options2 {
+        deterministic_order: flags & TDA_RT_DETERMINISTIC_ORDER != 0,
+    };
+    match regular_triangulation_2d(coords, opts) {
+        Ok(t) => {
+            if !t.hidden.is_empty() {
+                // SAFETY: the caller guarantees len / 3 writable bytes, and
+                // the triangulation has one flag per site.
+                let out = unsafe { core::slice::from_raw_parts_mut(hidden_out, t.hidden.len()) };
+                for (o, &h) in out.iter_mut().zip(&t.hidden) {
+                    *o = u8::from(h);
+                }
+            }
+            cells_ok(t.tris.into_iter().flatten().collect())
+        }
+        Err(e) => cells_err(e),
+    }
+}
+
 /// Frees what a triangulation call returned and nulls the pointers.
 /// Idempotent on the same struct; null `result` is a no-op.
 ///
@@ -177,6 +216,21 @@ mod tests {
         let mut r =
             unsafe { tda_regular_triangulation_3d(core::ptr::null(), 0, 0, core::ptr::null_mut()) };
         assert_eq!((r.status, r.len), (STATUS_OK, 0));
+        unsafe { tda_cells_free(&mut r) };
+        let square = [
+            0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.5, 0.5, 1.0,
+        ];
+        let mut r = unsafe {
+            tda_regular_triangulation_2d(
+                square.as_ptr(),
+                square.len(),
+                TDA_RT_DETERMINISTIC_ORDER,
+                hidden.as_mut_ptr(),
+            )
+        };
+        assert_eq!(r.status, STATUS_OK);
+        assert_eq!(r.len, 12, "four triangles around the heavy centre");
+        assert_eq!(hidden, [0, 0, 0, 0, 0]);
         unsafe { tda_cells_free(&mut r) };
     }
 }
