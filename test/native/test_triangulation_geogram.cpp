@@ -11,9 +11,9 @@
 // and on the alpha path the weighted alpha filtration built on each
 // triangulation (detail_alpha::filtration_from_cells: every simplex and every
 // value bit). Equality is required wherever Geogram's output is a function of
-// its input, i.e. everywhere except repeated positions on the paths that do
-// not merge them (Geogram keeps a copy chosen by its randomized order there;
-// see repeated_positions_keep_one_copy_deterministically).
+// its input, i.e. everywhere except repeated positions on the paths where
+// Geogram did not merge them (it kept a copy chosen by its insertion order
+// there, whatever the weights; see repeated_positions_keep_the_heaviest_copy).
 //
 // The full-scale differential (180,000 inputs) is
 // benchmarks/triangulation/fuzz_geogram.cpp; this file runs the same families
@@ -233,21 +233,50 @@ TEST(repeated_sites_merged_path) {
   }
 }
 
-TEST(repeated_positions_keep_one_copy_deterministically) {
-  // Unmerged paths: Geogram keeps the copy its randomized order inserts
-  // first. The Rust triangulation keeps the smallest index of each position
-  // (copies have one Morton key, so the first copy is inserted first): the
-  // output equals that of the input with the later copies removed.
+TEST(repeated_positions_keep_the_heaviest_copy) {
+  // Unmerged in Geogram (the alpha and k-fold paths): Geogram kept the copy
+  // its insertion order met first, whatever the weights (research report 01,
+  // §1.3.1: on inputs like these, 100 of 100 Geogram runs had at least one
+  // lighter copy as a vertex). The
+  // Rust triangulation keeps the heaviest copy of each position, the smallest
+  // index on a tie, so the output equals the triangulation of the input
+  // without the dominated copies (Geogram's, here: that input has no
+  // repeats), and the dominated copies are hidden.
+  int checked = 0;
+  for (int seed = 0; seed < 20; ++seed) {
+    Rng rng(900 + std::uint64_t(seed));
+    auto c = tri_families::uniform(rng, 30, 0.0);
+    for (int i = 0; i < 30; i += 3) c.insert(c.end(), {c[std::size_t(4 * i)], c[std::size_t(4 * i + 1)], c[std::size_t(4 * i + 2)], 0.01});
+    // the dominated copies are the originals 0, 3, ..., 27
+    std::vector<double> kept;
+    std::vector<int> ids;
+    for (int i = 0; i < 40; ++i) {
+      if (i < 30 && i % 3 == 0) continue;
+      kept.insert(kept.end(), c.begin() + 4 * i, c.begin() + 4 * i + 4);
+      ids.push_back(i);
+    }
+    for (Path p : {Path::alpha, Path::kfold}) {
+      const Tri got = rust_rt(c, p);
+      Tri want = geogram_rt(kept, p);
+      for (auto& t : want.tets)
+        for (auto& v : t) v = ids[std::size_t(v)];
+      CHECK(canon(got.tets) == canon(want.tets));
+      for (int i = 0; i < 30; i += 3) CHECK(got.hidden[std::size_t(i)] == 1);
+      for (int i = 30; i < 40; ++i) CHECK(got.hidden[std::size_t(i)] == 0);
+      ++checked;
+    }
+  }
+  std::printf("  %d triangulations with ten heavier copies each: the heavier copies are the vertices\n", checked);
+  // Equal weights: the smallest index, on every path.
   Rng rng(72);
-  auto c = tri_families::uniform(rng, 60, 0.01);
+  auto c = tri_families::uniform(rng, 60, 0.0);
   const auto base = c;
   for (int i = 0; i < 60; i += 5)
     for (int d = 0; d < 4; ++d) c.push_back(base[std::size_t(4 * i + d)]);
-  for (Path p : {Path::alpha, Path::kfold}) {
+  for (Path p : {Path::alpha, Path::kfold, Path::dcech}) {
     const Tri all = rust_rt(c, p), first = rust_rt(base, p);
     CHECK(canon(all.tets) == canon(first.tets));
     for (std::size_t i = 60; i < all.hidden.size(); ++i) CHECK(all.hidden[i] == 1);
-    for (int call = 0; call < 5; ++call) CHECK(canon(rust_rt(c, p).tets) == canon(all.tets));
   }
 }
 

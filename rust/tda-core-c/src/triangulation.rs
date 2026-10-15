@@ -16,8 +16,6 @@ use tda_core::Error;
 pub const TDA_RT_NON_NEGATIVE_WEIGHTS: u32 = 1;
 /// Flag: Morton order, the Morton rank as perturbation priority.
 pub const TDA_RT_DETERMINISTIC_ORDER: u32 = 2;
-/// Flag: merge repeated rows onto their first copy.
-pub const TDA_RT_MERGE_REPEATED: u32 = 4;
 
 /// Output of a triangulation call. On success `cells` holds `len` vertex ids
 /// (4 per tetrahedron), possibly null when there are none; on failure
@@ -88,7 +86,6 @@ pub unsafe extern "C" fn tda_regular_triangulation_3d(
     let opts = Options3 {
         require_non_negative_weights: flags & TDA_RT_NON_NEGATIVE_WEIGHTS != 0,
         deterministic_order: flags & TDA_RT_DETERMINISTIC_ORDER != 0,
-        merge_repeated: flags & TDA_RT_MERGE_REPEATED != 0,
     };
     match regular_triangulation_3d(coords, opts) {
         Ok(t) => {

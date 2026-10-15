@@ -44,11 +44,13 @@
  *  F9  weights: zero and positive accepted, negative refused (by the
  *      wrapper since 0.3; the engine keeps the recorded message) ...... oracle, native
  *  F10 1 to 6 points .............................................. oracle, native
- *  F11 exact duplicate points: Geogram picks the surviving site with a
- *      randomized insertion order, so today's output moves between calls
- *      (simplices, values and diagram); the new builder must give the same
- *      output for the same triangulation ............ native (shared
- *      triangulation); here counts, invariants and live pairs only
+ *  F11 exact duplicate points: Geogram picked the surviving site with a
+ *      randomized insertion order, so the recorded output moved between
+ *      calls (simplices, values and diagram); the new builder must give the
+ *      same output for the same triangulation ............ native (shared
+ *      triangulation); here counts, invariants and live pairs only. Since
+ *      2026-10-15 the 3D triangulation keeps the heaviest copy, the smallest
+ *      index on a tie (test/repeated_positions.test.mjs)
  *  F12 cospherical lattices (cubic, FCC, BCC, 2D grid): mass value ties .. oracle, native
  *  F13 order among equal values: the documented order (value, then
  *      dimension, then lexicographic on the increasing vertex lists), -0

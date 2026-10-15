@@ -33,7 +33,7 @@ pub mod representations;
 mod triangulation;
 pub use triangulation::{
     tda_cells_free, tda_regular_triangulation_3d, TdaCells, TDA_RT_DETERMINISTIC_ORDER,
-    TDA_RT_MERGE_REPEATED, TDA_RT_NON_NEGATIVE_WEIGHTS,
+    TDA_RT_NON_NEGATIVE_WEIGHTS,
 };
 
 /// Status of a call: [`STATUS_OK`], [`STATUS_INVALID_INPUT`],

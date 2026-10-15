@@ -19,7 +19,10 @@
 //! 2. lift each site to Geogram's BPOW row `[x - c, y - c, z - c, t]` with
 //!    `t = sqrt(W - w)`, `W` the largest weight, and its height to
 //!    `((t^2 + x^2) + y^2) + z^2` on the centred coordinates;
-//! 3. optionally merge repeated rows onto their first copy;
+//! 3. merge the sites at one position (equal centred coordinates) onto the
+//!    one of largest weight, the smallest index on a tie; the others are
+//!    hidden, as in a regular triangulation of the input (CGAL and GUDHI hide
+//!    the lighter copy too);
 //! 4. with `deterministic_order`, put the rows in Morton order: the Morton
 //!    rank is then each site's priority in the symbolic perturbation;
 //!    otherwise the priority is the input index.
@@ -29,8 +32,10 @@
 //! heights (see [`predicates`]). The result is therefore the regular
 //! triangulation of the perturbed sites: a pure function of the input, the
 //! same on every platform, whatever the insertion order. It equals Geogram's
-//! output wherever Geogram's is a function of its input (everything except
-//! repeated positions on the paths that do not merge them).
+//! output wherever Geogram's was a function of its input: everything except
+//! repeated positions on the paths that did not merge them (the weighted
+//! alpha and k-fold paths), where Geogram kept the copy its insertion order
+//! met first, whatever the weights.
 
 // Index loops over the vertices of a simplex read more plainly here than
 // iterator chains.
@@ -66,9 +71,6 @@ pub struct Options3 {
     /// priority (the Delaunay–Čech and k-fold paths); otherwise the input
     /// index is the priority (the weighted alpha path).
     pub deterministic_order: bool,
-    /// Merge repeated rows onto their first copy before triangulating; the
-    /// others are reported hidden (the Delaunay–Čech path).
-    pub merge_repeated: bool,
 }
 
 /// Largest number of sites (ids are `u32`, and `u32::MAX` marks the vertex
@@ -136,14 +138,10 @@ pub fn regular_triangulation_3d(
         rows.push(coords[4 * i + 2] - c[2]);
         rows.push((max_w - coords[4 * i + 3]).sqrt());
     }
-    // Repeated rows: one row per class, `site[k]` the input index of row k.
-    let site: Vec<u32> = if opts.merge_repeated {
-        let (kept, distinct) = merge_repeated_rows(&rows, 4, n);
-        rows = distinct;
-        kept
-    } else {
-        (0..n as u32).collect()
-    };
+    // Repeated positions: one row per position, `site[k]` the input index of
+    // row k.
+    let (site, distinct) = merge_repeated_positions(&rows, coords, n);
+    rows = distinct;
     let sites = site.len();
     if sites < 4 {
         out.hidden.iter_mut().for_each(|x| *x = true);
@@ -268,37 +266,45 @@ fn bpow_heights(rows: &[f64]) -> (Vec<[f64; 3]>, Vec<f64>) {
     (pts, h)
 }
 
-/// Merges sites whose rows (`stride` doubles each) are equal (`==` on every
-/// double, so -0 equals +0). Returns the input index of each kept row (the
-/// smallest of its class), in index order, and the kept rows.
-fn merge_repeated_rows(rows: &[f64], stride: usize, n: usize) -> (Vec<u32>, Vec<f64>) {
-    let row = |i: usize| &rows[i * stride..(i + 1) * stride];
+/// Merges the sites whose BPOW rows `[x, y, z, t]` have the same position
+/// (`==` on the centred coordinates, so -0 equals +0; two input points that
+/// centring rounds onto one position merge too). Each position keeps the
+/// site of largest weight (`coords`' fourth column), the smallest index on a
+/// tie. Returns the input index of each kept row, in index order, and the
+/// kept rows.
+fn merge_repeated_positions(rows: &[f64], coords: &[f64], n: usize) -> (Vec<u32>, Vec<f64>) {
+    use std::cmp::Ordering;
+    let pos = |i: usize| &rows[4 * i..4 * i + 3];
+    let cmp_f64 = |x: f64, y: f64| {
+        if x < y {
+            Ordering::Less
+        } else if y < x {
+            Ordering::Greater
+        } else {
+            Ordering::Equal
+        }
+    };
     let mut ord: Vec<usize> = (0..n).collect();
     ord.sort_by(|&a, &b| {
-        let (x, y) = (row(a), row(b));
-        for d in 0..stride {
-            if x[d] != y[d] {
-                return if x[d] < y[d] {
-                    std::cmp::Ordering::Less
-                } else {
-                    std::cmp::Ordering::Greater
-                };
-            }
-        }
-        a.cmp(&b)
+        let (x, y) = (pos(a), pos(b));
+        cmp_f64(x[0], y[0])
+            .then(cmp_f64(x[1], y[1]))
+            .then(cmp_f64(x[2], y[2]))
+            .then(cmp_f64(coords[4 * b + 3], coords[4 * a + 3]))
+            .then(a.cmp(&b))
     });
-    let mut is_first = vec![true; n];
+    let mut kept_flag = vec![true; n];
     for k in 1..n {
-        if row(ord[k]) == row(ord[k - 1]) {
-            is_first[ord[k]] = false;
+        if pos(ord[k]) == pos(ord[k - 1]) {
+            kept_flag[ord[k]] = false;
         }
     }
     let mut kept = Vec::new();
     let mut distinct = Vec::with_capacity(rows.len());
     for i in 0..n {
-        if is_first[i] {
+        if kept_flag[i] {
             kept.push(i as u32);
-            distinct.extend_from_slice(row(i));
+            distinct.extend_from_slice(&rows[4 * i..4 * i + 4]);
         }
     }
     (kept, distinct)

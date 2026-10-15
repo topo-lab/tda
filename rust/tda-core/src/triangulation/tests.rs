@@ -357,17 +357,14 @@ fn flat(pts: &[[f64; 4]]) -> Vec<f64> {
 const ALPHA: Options3 = Options3 {
     require_non_negative_weights: true,
     deterministic_order: false,
-    merge_repeated: false,
 };
 const DCECH: Options3 = Options3 {
     require_non_negative_weights: true,
     deterministic_order: true,
-    merge_repeated: true,
 };
 const KFOLD: Options3 = Options3 {
     require_non_negative_weights: false,
     deterministic_order: true,
-    merge_repeated: false,
 };
 
 #[test]
@@ -527,4 +524,77 @@ fn extreme_scales_give_the_unit_scale_triangulation() {
         let t = regular_triangulation_3d(&flat(&pts), ALPHA).unwrap();
         assert_eq!(tet_set(&t.tets), want, "2^{k}");
     }
+}
+
+/// The input without the sites a regular triangulation cannot use: every
+/// copy of a position but the heaviest (the smallest index on a tie).
+/// Returns the kept sites and their input indices.
+fn keep_heaviest(pts: &[[f64; 4]]) -> (Vec<[f64; 4]>, Vec<u32>) {
+    let mut kept = Vec::new();
+    let mut ids = Vec::new();
+    for (i, p) in pts.iter().enumerate() {
+        let dominated = pts
+            .iter()
+            .enumerate()
+            .any(|(j, q)| j != i && q[..3] == p[..3] && (q[3] > p[3] || (q[3] == p[3] && j < i)));
+        if !dominated {
+            kept.push(*p);
+            ids.push(i as u32);
+        }
+    }
+    (kept, ids)
+}
+
+#[test]
+fn repeated_positions_keep_the_heaviest_copy() {
+    // 30 points plus copies: heavier, lighter and equal-weight ones, a copy
+    // of a hull vertex, and five copies of one position. On every path the
+    // result is the triangulation of the input without the dominated copies,
+    // which are hidden.
+    let mut rng = Rng(1730);
+    for case in 0..60 {
+        let n = 12 + case % 30;
+        let mut pts: Vec<[f64; 4]> = (0..n)
+            .map(|_| [rng.next(), rng.next(), rng.next(), 0.02 * rng.next()])
+            .collect();
+        for k in 0..(1 + case % 9) {
+            let i = rng.below(n);
+            let w = match k % 3 {
+                0 => pts[i][3] + 0.01,
+                1 => (pts[i][3] - 0.01).max(0.0),
+                _ => pts[i][3],
+            };
+            pts.push([pts[i][0], pts[i][1], pts[i][2], w]);
+        }
+        for (opts, name) in [(ALPHA, "alpha"), (KFOLD, "kfold"), (DCECH, "dcech")] {
+            let t = regular_triangulation_3d(&flat(&pts), opts).unwrap();
+            let (kept, ids) = keep_heaviest(&pts);
+            let want = regular_triangulation_3d(&flat(&kept), opts).unwrap();
+            let mapped: Vec<[u32; 4]> = want
+                .tets
+                .iter()
+                .map(|t| t.map(|v| ids[v as usize]))
+                .collect();
+            assert_eq!(tet_set(&t.tets), tet_set(&mapped), "case {case} {name}");
+            for (i, &h) in t.hidden.iter().enumerate() {
+                if !ids.contains(&(i as u32)) {
+                    assert!(h, "case {case} {name}: dominated copy {i} not hidden");
+                }
+            }
+        }
+    }
+    // The case of research report 01 (§1.3.1): a copy of point 0 with weight
+    // 0.01 at index 30. Geogram kept the weight-0 copy in 200 of 200 calls.
+    let mut rng = Rng(5);
+    let mut pts: Vec<[f64; 4]> = (0..30)
+        .map(|_| [rng.next(), rng.next(), rng.next(), 0.0])
+        .collect();
+    pts.push([pts[0][0], pts[0][1], pts[0][2], 0.01]);
+    let t = regular_triangulation_3d(&flat(&pts), ALPHA).unwrap();
+    assert!(t.hidden[0] && !t.hidden[30]);
+    // Equal weights: the smallest index.
+    let mut eq = pts.clone();
+    eq[30][3] = 0.0;
+    let t = regular_triangulation_3d(&flat(&eq), ALPHA).unwrap();
+    assert!(!t.hidden[0] && t.hidden[30]);
 }

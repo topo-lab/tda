@@ -1738,7 +1738,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geom
 alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): Complex
 ```
 
-The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.
+The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. Of the points at one position the heaviest is the vertex (the smallest index on a tie); the others are hidden, as are points whose power cell is empty. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.
 
 Options (`AlphaComplexOptions`):
 
@@ -2940,8 +2940,8 @@ can still depend on the triangulation, as below.
 the same simplices, order and values on every call (measured: 40/40 random
 double-precision clouds of 20–220 points). The 3D triangulation is a
 function of its input on all input (exact predicates, ties broken by a
-symbolic perturbation with a fixed priority, repeated points resolved by a
-fixed rule), so the 3D builders are reproducible bit for bit, cospherical
+symbolic perturbation with a fixed priority; of the points at one position
+the heaviest is the vertex, the smallest index on a tie), so the 3D builders are reproducible bit for bit, cospherical
 lattices and duplicate points included. The planar path of the weighted alpha
 builder still uses Geogram's 2D triangulation, whose insertion order is
 randomized: on **cocircular planar input** the triangulation, the values and

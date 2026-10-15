@@ -290,7 +290,9 @@ function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coor
 /**
  * The (weighted) alpha complex of points in three dimensions, over their
  * exact regular triangulation: values are squared radii (scale `'squaredRadius'`),
- * a vertex at minus its weight. Without a cutoff, near-degenerate input can
+ * a vertex at minus its weight. Of the points at one position the heaviest
+ * is the vertex (the smallest index on a tie); the others are hidden, as are
+ * points whose power cell is empty. Without a cutoff, near-degenerate input can
  * end with astronomically large values for the last tetrahedra, genuine
  * values but rarely wanted; the filtration is monotone, so a cutoff leaves a
  * closed complex.

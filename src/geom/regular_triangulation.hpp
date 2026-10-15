@@ -57,7 +57,6 @@ namespace detail_rt {
 // Flags of tda_regular_triangulation_3d (rust/tda-core-c/src/triangulation.rs).
 constexpr std::uint32_t kNonNegativeWeights = 1;
 constexpr std::uint32_t kDeterministicOrder = 2;
-constexpr std::uint32_t kMergeRepeated = 4;
 
 // Merges sites whose rows of `lifted` (`stride` doubles per site, exactly as
 // they will be handed to Geogram) are identical. Returns, per site, the
@@ -149,16 +148,16 @@ inline std::vector<int> morton_order_2d(const std::vector<double>& lifted, std::
 // Algorithm 1, which are mathematically just as valid (the BPOW lifting only
 // needs W >= max(w)). `deterministic_order`: Morton insertion order, whose
 // rank is then each site's priority in the symbolic perturbation (otherwise
-// the input index is). `merge_repeated`: repeated sites merged onto their
-// first copy first; the merged ones are reported hidden.
+// the input index is). Sites at one position are merged onto the one of
+// largest weight (the smallest index on a tie); the others are reported
+// hidden.
 inline RegularTriangulation3D regular_triangulation_3d_impl(
     const std::vector<double>& coords, bool require_non_negative_weights,
-    bool deterministic_order, bool merge_repeated = false) {
+    bool deterministic_order) {
   const std::size_t n = coords.size() / 4;
   std::vector<std::uint8_t> hidden(n, 0);
   const std::uint32_t flags = (require_non_negative_weights ? kNonNegativeWeights : 0) |
-                              (deterministic_order ? kDeterministicOrder : 0) |
-                              (merge_repeated ? kMergeRepeated : 0);
+                              (deterministic_order ? kDeterministicOrder : 0);
   TdaCells r = tda_regular_triangulation_3d(coords.data(), coords.size(), flags, hidden.data());
   if (r.status != 0) {
     const std::string message(r.error, r.error_len);
@@ -182,7 +181,9 @@ inline RegularTriangulation3D regular_triangulation_3d_impl(
 
 // Weighted-alpha entry point. The perturbation priority is the input index
 // (Geogram received the rows in input order on this path), so the output is
-// the one Geogram gave wherever Geogram's was a function of its input.
+// the one Geogram gave wherever Geogram's was a function of its input. At a
+// repeated position the heaviest copy is the vertex; Geogram kept the copy
+// its randomized order met first, whatever the weights.
 inline RegularTriangulation3D regular_triangulation_3d(
     const std::vector<double>& coords) {
   return detail_rt::regular_triangulation_3d_impl(coords, true, false);
@@ -203,11 +204,11 @@ inline RegularTriangulation3D regular_triangulation_3d_real_weights(
 }
 
 // Unweighted Delaunay triangulation of [x, y, z, w] sites with all weights
-// equal (the Delaunay–Čech builder passes w = 0): Morton order and priority,
-// repeated sites merged onto their first copy (the others are reported
-// hidden).
+// equal (the Delaunay–Čech builder passes w = 0): Morton order and priority;
+// repeated sites, all of one weight, keep their first copy (the others are
+// reported hidden).
 inline RegularTriangulation3D delaunay_triangulation_3d(const std::vector<double>& coords) {
-  return detail_rt::regular_triangulation_3d_impl(coords, true, true, true);
+  return detail_rt::regular_triangulation_3d_impl(coords, true, true);
 }
 
 struct RegularTriangulation2D {
