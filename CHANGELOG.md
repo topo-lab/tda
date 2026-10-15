@@ -195,8 +195,18 @@ moved to `test/native/kfold_cover.hpp` as the oracle of
 - **Same results.** The port follows the C++ operation for operation, so the
   output is the same bit for bit: `test/kfold_port_oracle.test.mjs` holds 168
   cases recorded from the C++ builder before the port (complexes, mosaics,
-  diagnostics, diagrams, 35 refusals with their class and text), and the
-  native differential compares the two builders on further corpora.
+  diagnostics, diagrams, 35 refusals with their class and text), all 168
+  equal, and the native differential `test/native/test_rust_kfold.cpp`
+  compares the two builders bit for bit: at the size of the final code's
+  full run, 9,055 builds (40.8 million simplices, 1,078 refusals, 292 through
+  the exact fallback, 476,384 side signs decided exactly) with 0 differences.
+- **Faster.** Separate commits, each checked by the same differential: hash
+  lookups instead of bisection, table sorts on packed 128-bit keys, simplices
+  emitted as packed keys, and the exact fallback's in-sphere minors computed
+  once per quadruple. Timings were not measured (the machine was loaded);
+  natively the Rust retires 0.49 to 0.63 of the C++'s instructions and spends
+  0.39 to 0.62 of its cycles on general-position clouds, 0.33 and 0.39 on the
+  exact fallback (`benchmarks/rust_kfold/RESULTS.md`).
 - **One message.** With three or more copies of one position, the refusal
   ("points i and j are identical") names the two smallest indices of the
   lexicographically first repeated position. The C++ named two copies of that
@@ -204,7 +214,8 @@ moved to `test/native/kfold_cover.hpp` as the oracle of
   about half of such inputs (measured with libc++, native and Emscripten:
   10,154 of 20,000 random clouds of 7 to 409 points with 3 to 6 copies). The
   order of the checks and every other message are unchanged.
-- `dist/tda.wasm`: 1,311,987 → 1,315,506 bytes.
+- `dist/tda.wasm`: 1,342,835 → 1,357,491 bytes (two local builds, one
+  toolchain).
 
 ### Removed: the vendored Geogram PSM (2026-10-15)
 
