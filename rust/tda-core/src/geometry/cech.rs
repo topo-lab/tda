@@ -406,13 +406,23 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
         }
         lower_count = count;
     }
+    match dim {
+        1 => values_fixed::<1>(points, levels),
+        2 => values_fixed::<2>(points, levels),
+        3 => values_fixed::<3>(points, levels),
+        _ => values_any(points, dim, levels),
+    }
+    Ok(())
+}
+
+/// [`ball_values`] in any dimension, on slices.
+fn values_any(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) {
     let point = |v: u32| &points[v as usize * dim..(v as usize + 1) * dim];
     let mut centers: Vec<f64> = Vec::new();
     let mut r2s: Vec<f64> = Vec::new();
     let mut lower_centers: Vec<f64> = Vec::new();
     let mut lower_r2s: Vec<f64> = Vec::new();
     let mut scratch = BallScratch::default();
-    let mut s: Vec<u32> = Vec::new();
     for (k, level) in levels.iter_mut().enumerate() {
         let m = k + 2;
         let count = level.values.len();
@@ -430,14 +440,12 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
                 level.values[i] = radius;
                 r2s[i] = r2;
             } else {
-                s.clear();
-                s.extend_from_slice(row);
                 let facets = &level.facets[i * m..(i + 1) * m];
                 let (lc, lr) = (&lower_centers, &lower_r2s);
                 let (radius, r2) = simplex_ball(
                     points,
                     dim,
-                    &s,
+                    row,
                     |j| {
                         let f = facets[j] as usize;
                         Some((&lc[f * dim..(f + 1) * dim], lr[f]))
@@ -450,7 +458,79 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
             }
         }
     }
-    Ok(())
+}
+
+/// [`ball_values`] in dimension `D` (1 to 3, the Delaunay–Čech builder's):
+/// the same operations in the same order as [`values_any`] (squared distances
+/// summed in coordinate order from `+0.0`, the same containment test, facets
+/// tried from the last vertex down, rule (2) by [`ball_from_scratch`]), on
+/// fixed-size points and centers so that the coordinate loops unroll.
+fn values_fixed<const D: usize>(points: &[f64], levels: &mut [BallLevel<'_>]) {
+    let point = |v: u32| -> &[f64; D] {
+        points[v as usize * D..(v as usize + 1) * D]
+            .try_into()
+            .unwrap()
+    };
+    #[inline(always)]
+    fn dist2_d<const D: usize>(a: &[f64; D], b: &[f64; D]) -> f64 {
+        let mut s = 0.0f64;
+        for d in 0..D {
+            let diff = a[d] - b[d];
+            s += diff * diff;
+        }
+        s
+    }
+    let mut centers: Vec<[f64; D]> = Vec::new();
+    let mut r2s: Vec<f64> = Vec::new();
+    let mut lower_centers: Vec<[f64; D]> = Vec::new();
+    let mut lower_r2s: Vec<f64> = Vec::new();
+    let mut scratch = BallScratch::default();
+    for (k, level) in levels.iter_mut().enumerate() {
+        let m = k + 2;
+        let count = level.values.len();
+        core::mem::swap(&mut lower_centers, &mut centers);
+        core::mem::swap(&mut lower_r2s, &mut r2s);
+        centers.clear();
+        centers.resize(count, [0.0; D]);
+        r2s.clear();
+        r2s.resize(count, 0.0);
+        for i in 0..count {
+            let row = &level.simplices[i * m..(i + 1) * m];
+            if m == 2 {
+                // edge_ball, on arrays.
+                let (a, b) = (point(row[0]), point(row[1]));
+                let d2 = dist2_d(a, b);
+                let center = &mut centers[i];
+                for d in 0..D {
+                    center[d] = 0.5 * (a[d] + b[d]);
+                }
+                level.values[i] = 0.5 * d2.sqrt();
+                r2s[i] = d2 / 4.0;
+                continue;
+            }
+            // simplex_ball, on arrays: rule (1) from the last vertex down.
+            let facets = &level.facets[i * m..(i + 1) * m];
+            let mut done = false;
+            for j in (0..m).rev() {
+                let f = facets[j] as usize;
+                let (fc, fr2) = (&lower_centers[f], lower_r2s[f]);
+                let p = point(row[j]);
+                let d2 = dist2_d(p, fc);
+                if d2 <= fr2 + 1e-10 * (d2 + fr2.abs()) {
+                    centers[i] = *fc;
+                    level.values[i] = cpp_max(fr2, 0.0).sqrt();
+                    r2s[i] = fr2;
+                    done = true;
+                    break;
+                }
+            }
+            if !done {
+                let r2 = ball_from_scratch(points, D, row, &mut centers[i], &mut scratch);
+                level.values[i] = cpp_max(r2, 0.0).sqrt();
+                r2s[i] = r2;
+            }
+        }
+    }
 }
 
 #[cfg(test)]

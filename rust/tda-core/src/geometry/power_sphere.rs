@@ -59,19 +59,21 @@ fn dist2(a: &[f64; 3], b: &[f64; 3]) -> f64 {
     dot(&d, &d)
 }
 
-/// Elimination with partial pivoting on the leading `k x k` block, rows
-/// swapped in place; `None` on success.
-fn solve(
+/// Elimination with partial pivoting on the leading `K x K` block, rows
+/// swapped in place; `None` on success. `K` is a constant, as the C++'s
+/// `solve_k<K>`, so the loops unroll; the operations and their order are
+/// those of a loop over a runtime `k`.
+#[inline(always)]
+fn solve<const K: usize>(
     a: &mut [[f64; 3]; 3],
     b: &mut [f64; 3],
-    k: usize,
     col_scale: &[f64; 3],
     x: &mut [f64; 3],
     tol_factor: f64,
 ) -> Option<usize> {
-    for col in 0..k {
+    for col in 0..K {
         let mut piv = col;
-        for r in col + 1..k {
+        for r in col + 1..K {
             if a[r][col].abs() > a[piv][col].abs() {
                 piv = r;
             }
@@ -89,9 +91,9 @@ fn solve(
         if p.abs() <= tol_factor * scale {
             return Some(col);
         }
-        for r in col + 1..k {
+        for r in col + 1..K {
             let f = a[r][col] / p;
-            for c in col..k {
+            for c in col..K {
                 let t = f * a[col][c];
                 a[r][c] -= t;
             }
@@ -99,9 +101,9 @@ fn solve(
             b[r] -= t;
         }
     }
-    for col in (0..k).rev() {
+    for col in (0..K).rev() {
         let mut s = b[col];
-        for c in col + 1..k {
+        for c in col + 1..K {
             s -= a[col][c] * x[c];
         }
         x[col] = s / a[col][col];
@@ -124,17 +126,23 @@ pub fn power_sphere(wps: &[WeightedPoint]) -> Result<Sphere, Error> {
 /// for the weighted alpha sweep, which only asks for simplices of 1 to 4
 /// vertices.
 pub(crate) fn sphere(wps: &[WeightedPoint]) -> Sphere {
-    let count = wps.len();
-    let k = count - 1;
-    let p0 = &wps[0].p;
-    if k == 0 {
-        return Sphere {
-            center: *p0,
+    match wps.len() - 1 {
+        0 => Sphere {
+            center: wps[0].p,
             r2: -wps[0].w,
-        };
+        },
+        1 => sphere_k::<1>(wps),
+        2 => sphere_k::<2>(wps),
+        _ => sphere_k::<3>(wps),
     }
+}
+
+/// [`sphere`] of `K + 1` points (`1 <= K <= 3`).
+#[inline(always)]
+fn sphere_k<const K: usize>(wps: &[WeightedPoint]) -> Sphere {
+    let p0 = &wps[0].p;
     let mut v = [[0.0f64; 3]; 3];
-    for i in 0..k {
+    for i in 0..K {
         v[i] = sub(&wps[i + 1].p, p0);
     }
     let mut a = [[0.0f64; 3]; 3];
@@ -142,8 +150,8 @@ pub(crate) fn sphere(wps: &[WeightedPoint]) -> Sphere {
     let mut lambda = [0.0f64; 3];
     let mut col_scale = [0.0f64; 3];
     let fill = |a: &mut [[f64; 3]; 3], b: &mut [f64; 3], col_scale: &mut [f64; 3]| {
-        for i in 0..k {
-            for j in 0..k {
+        for i in 0..K {
+            for j in 0..K {
                 a[i][j] = 2.0 * dot(&v[i], &v[j]);
             }
             b[i] = dot(&v[i], &v[i]) - wps[i + 1].w + wps[0].w;
@@ -152,7 +160,7 @@ pub(crate) fn sphere(wps: &[WeightedPoint]) -> Sphere {
     };
     let make_ball = |lambda: &[f64; 3]| {
         let mut center = *p0;
-        for i in 0..k {
+        for i in 0..K {
             for c in 0..3 {
                 center[c] += lambda[i] * v[i][c];
             }
@@ -162,7 +170,7 @@ pub(crate) fn sphere(wps: &[WeightedPoint]) -> Sphere {
     };
 
     fill(&mut a, &mut b, &mut col_scale);
-    let bad_col = match solve(&mut a, &mut b, k, &col_scale, &mut lambda, 1e-12) {
+    let bad_col = match solve::<K>(&mut a, &mut b, &col_scale, &mut lambda, 1e-12) {
         None => return make_ball(&lambda),
         Some(c) => c,
     };
@@ -178,14 +186,14 @@ pub(crate) fn sphere(wps: &[WeightedPoint]) -> Sphere {
     let dropped = &wps[bad_col + 1];
     let residual = dist2(&dropped.p, &s.center) - s.r2 - dropped.w;
     let mut scale = s.r2.abs() + dropped.w.abs();
-    for &c in col_scale.iter().take(k) {
+    for &c in col_scale.iter().take(K) {
         scale = cpp_max(scale, c);
     }
     if residual.abs() <= 1e-6 * (if scale > 0.0 { scale } else { 1.0 }) {
         return s;
     }
     fill(&mut a, &mut b, &mut col_scale);
-    if solve(&mut a, &mut b, k, &col_scale, &mut lambda, 0.0).is_none() {
+    if solve::<K>(&mut a, &mut b, &col_scale, &mut lambda, 0.0).is_none() {
         return make_ball(&lambda);
     }
     s
