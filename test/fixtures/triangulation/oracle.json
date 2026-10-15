@@ -1,0 +1,3936 @@
+{
+ "recorded": "2026-10-15",
+ "builtFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1",
+ "cases": {
+  "alpha uniform 4": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 4,
+   "opts": [],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "5b862084ebce327aee1d701ebcb70257ed614d3cb184cdb58458f78875b3b2a0",
+    "count": 15,
+    "counts": {
+     "0": 4,
+     "1": 6,
+     "2": 4,
+     "3": 1
+    }
+   },
+   "pairs": {
+    "sha256": "bdc25dc715e722fbeb1cbc645c9cfdfcad2b887a30922b938678463dd94dc58b",
+    "count": 5
+   }
+  },
+  "alpha uniform 5": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "opts": [],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "9ced02d1cded358040f765638bc66bcf70880e44367f65643a9c9508f636dd7a",
+    "count": 27,
+    "counts": {
+     "0": 5,
+     "1": 10,
+     "2": 9,
+     "3": 3
+    }
+   },
+   "pairs": {
+    "sha256": "1e9d03524b6ee5e7db39d6fc85501265bcb1f2c3ce126dfb46e0166ee33baf00",
+    "count": 8
+   }
+  },
+  "alpha uniform 6": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 6,
+   "opts": [],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "8d3a5a17332736e37887fa44116590f1c85f43f4d28cba1ba4232032ee1957c2",
+    "count": 41,
+    "counts": {
+     "0": 6,
+     "1": 14,
+     "2": 15,
+     "3": 6
+    }
+   },
+   "pairs": {
+    "sha256": "2c3d663583cbeee6bee1ed55aa7276b1274056e34098dbd5e97114335969224f",
+    "count": 10
+   }
+  },
+  "alpha uniform 10": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 10,
+   "opts": [],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "3bafaf167428f977dfd05b2747cac9ba1816ca23ca5de9d7c2347b1d77c46409",
+    "count": 95,
+    "counts": {
+     "0": 10,
+     "1": 31,
+     "2": 38,
+     "3": 16
+    }
+   },
+   "pairs": {
+    "sha256": "17d406ff0cee8f909cb00cb1f8849d230dd7b529b78561d19746e5c567b63761",
+    "count": 12
+   }
+  },
+  "alpha uniform 30": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "91892292d55486f378fe9c5dec8e491f7a987ef3074dbfce2302c35ad2078323",
+    "count": 517,
+    "counts": {
+     "0": 30,
+     "1": 153,
+     "2": 229,
+     "3": 105
+    }
+   },
+   "pairs": {
+    "sha256": "0b3c5b1086609d5c7af139774a98f2c15c4fd692a5f2ebf4ead798170db81097",
+    "count": 81
+   }
+  },
+  "alpha uniform 100": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 100,
+   "opts": [],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "c8a3094c14a5f51473860e9846082b6c9b94d44836b616abde520747c74d02f9",
+    "count": 2417,
+    "counts": {
+     "0": 100,
+     "1": 667,
+     "2": 1109,
+     "3": 541
+    }
+   },
+   "pairs": {
+    "sha256": "d6228402558f79639420dcb9615c4767342c58a229b220b9400161c55cfadc9d",
+    "count": 381
+   }
+  },
+  "alpha uniform 300": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 300,
+   "opts": [],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "c8337e351e07a29db1c3187b0b672e887aab948bcc42cb479cb8171a67cfd84c",
+    "count": 7787,
+    "counts": {
+     "0": 300,
+     "1": 2123,
+     "2": 3594,
+     "3": 1770
+    }
+   },
+   "pairs": {
+    "sha256": "9e001614048503aa7c9e22ca1a303116c3ee348641c1fcc1010fd581cb2f443c",
+    "count": 1361
+   }
+  },
+  "alpha uniform 1000": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 1000,
+   "opts": [],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "882c2f03475258580a17b8c10106253a13075d7a272ab927334b30d3f7adda52",
+    "count": 27465,
+    "counts": {
+     "0": 1000,
+     "1": 7402,
+     "2": 12733,
+     "3": 6330
+    }
+   },
+   "pairs": {
+    "sha256": "a7a339646343150ad59f54d0d697d351fea9900f1022ba998937b495cb47cc8b",
+    "count": 4827
+   }
+  },
+  "alpha uniform 30 weights <= 0.002": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [
+    "weights"
+   ],
+   "covers": "weighted, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "9b9a34ad8a4ca2cb2c99d5f6f3438133ea515fba01eb57fa03a7b0c205730e0c",
+    "count": 555,
+    "counts": {
+     "0": 30,
+     "1": 160,
+     "2": 248,
+     "3": 117
+    }
+   },
+   "pairs": {
+    "sha256": "9a5f15e88ab501f0dfbb48faf87fde3be8817d51afa097b51a838771b082e4c6",
+    "count": 101
+   }
+  },
+  "alpha uniform 100 weights <= 0.05": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 100,
+   "opts": [
+    "weights"
+   ],
+   "covers": "weighted, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "deca39b9858f9ad5c46a16943a053a28c83bc1284151f69bdf13207880afff98",
+    "count": 2079,
+    "counts": {
+     "0": 96,
+     "1": 581,
+     "2": 944,
+     "3": 458
+    }
+   },
+   "pairs": {
+    "sha256": "ca58aeca3cd9f0003652f0d63959274053a775794e77b1ab1b627f6a63a42a9d",
+    "count": 304
+   }
+  },
+  "alpha uniform 400 weights <= 0.002": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 400,
+   "opts": [
+    "weights"
+   ],
+   "covers": "weighted, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "fc3a3aeb8e9527a7ee4fca09851a3b56c5e80d1df55b8ea832a97671069dc41b",
+    "count": 10555,
+    "counts": {
+     "0": 400,
+     "1": 2866,
+     "2": 4878,
+     "3": 2411
+    }
+   },
+   "pairs": {
+    "sha256": "6b319eba2a7c6a5e6cf2314645e95e6eb27bee2b7811e139ca272cc69fbeb4c7",
+    "count": 1771
+   }
+  },
+  "alpha uniform 400 weights <= 0.05": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 400,
+   "opts": [
+    "weights"
+   ],
+   "covers": "weighted, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "b14135bad3b7bff8682ca3299c1a51a703cf18a5ff907a123aa5d7434c892fc9",
+    "count": 6707,
+    "counts": {
+     "0": 280,
+     "1": 1844,
+     "2": 3074,
+     "3": 1509
+    }
+   },
+   "pairs": {
+    "sha256": "59964aa663d24d1831424ce5d117c85f8fa17da4580ddde0d7d23b55b15e6f35",
+    "count": 802
+   }
+  },
+  "alpha uniform 400 weights <= 0.3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 400,
+   "opts": [
+    "weights"
+   ],
+   "covers": "weighted, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "49ed4635ebdc1753f63896f7c16af32f969a807b890ae60da9add8f4d11ee6f7",
+    "count": 3319,
+    "counts": {
+     "0": 152,
+     "1": 933,
+     "2": 1508,
+     "3": 726
+    }
+   },
+   "pairs": {
+    "sha256": "cbc530f7b8ebd5b3a63b3050e924ee0179898f7486cb959a4072412ef2ec7fd6",
+    "count": 273
+   }
+  },
+  "alpha integer grid 2^3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 8,
+   "opts": [],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "94f91c86891acc3705ef495fd72344509b349a27ecdf72c0abd1cee3ce45dbdd",
+    "count": 51,
+    "counts": {
+     "0": 8,
+     "1": 19,
+     "2": 18,
+     "3": 6
+    }
+   },
+   "pairs": {
+    "sha256": "c2229bbcb1a59997fc60c6f7dccd621dbc08b3d8d77d8fc73009747f98f04684",
+    "count": 14
+   }
+  },
+  "alpha integer grid 3^3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 27,
+   "opts": [],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "1ae0f4e36da21f66004b07c7affd8088a795a04ebae1479dc0dc68e2479db8d3",
+    "count": 293,
+    "counts": {
+     "0": 27,
+     "1": 98,
+     "2": 120,
+     "3": 48
+    }
+   },
+   "pairs": {
+    "sha256": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+    "count": 63
+   }
+  },
+  "alpha integer grid 4^3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 64,
+   "opts": [],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "7017659ed048843a9cbb20de137c8fd981855e33e83a138b95351943813714b8",
+    "count": 883,
+    "counts": {
+     "0": 64,
+     "1": 279,
+     "2": 378,
+     "3": 162
+    }
+   },
+   "pairs": {
+    "sha256": "c12496641ee5f9b61f630d9f8c6db03d20d5b195140174bc1d4b687fa1ffe460",
+    "count": 172
+   }
+  },
+  "alpha integer grid 5^3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 125,
+   "opts": [],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "1d7f6fb501528b86552025c51bf5d0d139119d2d5da7dbe59d2468b0b5b32aa9",
+    "count": 1977,
+    "counts": {
+     "0": 125,
+     "1": 604,
+     "2": 864,
+     "3": 384
+    }
+   },
+   "pairs": {
+    "sha256": "b0518ecb697a0db5faffcdbc6d234df30d798d1411bd59798827018b2aac2a1b",
+    "count": 365
+   }
+  },
+  "alpha integer grid 6^3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 216,
+   "opts": [],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "2a2cab65da6e06f737449408202bdc415ff2434bebdc75c73ce4d80cfa84238c",
+    "count": 3731,
+    "counts": {
+     "0": 216,
+     "1": 1115,
+     "2": 1650,
+     "3": 750
+    }
+   },
+   "pairs": {
+    "sha256": "cf0f73d5f68b533dce3462ca7274ef2482b42e6a7196a2fd10fde1b62b4904ca",
+    "count": 666
+   }
+  },
+  "alpha grid 5^3 odd weight 0.1": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 125,
+   "opts": [
+    "weights"
+   ],
+   "covers": "weighted lattice, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "4b677651891aec64c184fc310b163fd661d0155d53d4107979d0c1ce82581a5a",
+    "count": 1721,
+    "counts": {
+     "0": 125,
+     "1": 540,
+     "2": 736,
+     "3": 320
+    }
+   },
+   "pairs": {
+    "sha256": "f065b594b89f6b9406dfb98719c951e705cb165a9e3c84f0335f5fa24d416e23",
+    "count": 605
+   }
+  },
+  "alpha grid 5^3 odd weight 0.6": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 125,
+   "opts": [
+    "weights"
+   ],
+   "covers": "weighted lattice, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "7789850e34b1ad683bdd719117c4bebfeb70a5a0fe72f237a4ed057e2bb493ee",
+    "count": 1721,
+    "counts": {
+     "0": 125,
+     "1": 540,
+     "2": 736,
+     "3": 320
+    }
+   },
+   "pairs": {
+    "sha256": "363044f1b4131ee20de2ccdccef3279850a7cc7ac9a8b1855b24b157421b4795",
+    "count": 861
+   }
+  },
+  "alpha grid 5^3 odd weight 1.2": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 125,
+   "opts": [
+    "weights"
+   ],
+   "covers": "weighted lattice, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "6f081c6dcf478f952cd7e0a329a8525e22cbc26936da1023e478751feae11e52",
+    "count": 1031,
+    "counts": {
+     "0": 70,
+     "1": 319,
+     "2": 446,
+     "3": 196
+    }
+   },
+   "pairs": {
+    "sha256": "0a1ee3775c81b9b4c6fd5dd6a5bf5a15d0cfe9e0f701002e6d62627fc0b95602",
+    "count": 318
+   }
+  },
+  "alpha fcc 6": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 108,
+   "opts": [],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "654c79d3db2b36cd3f8cd53c92b2b278aa1cb6d629b56eed0f11519b0207715f",
+    "count": 1855,
+    "counts": {
+     "0": 108,
+     "1": 554,
+     "2": 820,
+     "3": 373
+    }
+   },
+   "pairs": {
+    "sha256": "b6b59bd857eb2b5628e109cbdf4f702c31bc69768afdcd25c8e48eb8b3060588",
+    "count": 608
+   }
+  },
+  "alpha bcc 4": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 91,
+   "opts": [],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "d3e276a939c9fcd65a0286627949841c0ae3a65cd5ef2558db225ab094b718fa",
+    "count": 1585,
+    "counts": {
+     "0": 91,
+     "1": 468,
+     "2": 702,
+     "3": 324
+    }
+   },
+   "pairs": {
+    "sha256": "4f9ee80e87f02852d6834a116c6c9209c14546551270d3ee961c5f03bd5c32ce",
+    "count": 631
+   }
+  },
+  "alpha sphere 200": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 200,
+   "opts": [],
+   "covers": "near-cospherical",
+   "stable": true,
+   "complex": {
+    "sha256": "be7f245007895befe01264e20f813a24f8ac2ffbe01d2ca3951a2512081c84d6",
+    "count": 3095,
+    "counts": {
+     "0": 200,
+     "1": 972,
+     "2": 1348,
+     "3": 575
+    }
+   },
+   "pairs": {
+    "sha256": "3c0bb16317f3a9144df61ccd185d33b566021d16ee8811c2059acfdedc502674",
+    "count": 498
+   }
+  },
+  "alpha thin slab 1e-7": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 300,
+   "opts": [],
+   "covers": "slivers",
+   "stable": true,
+   "complex": {
+    "sha256": "39e9b63612adf98deacb4fcb616b7b3283f15832e40a5f25623a3a6d9bf1e019",
+    "count": 7463,
+    "counts": {
+     "0": 300,
+     "1": 2037,
+     "2": 3432,
+     "3": 1694
+    }
+   },
+   "pairs": {
+    "sha256": "eaeb08bce31c020f97b49966d254b1a7ab708e8fc7abe7c082dafc928283d0ce",
+    "count": 616
+   }
+  },
+  "alpha offset 1e5": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 200,
+   "opts": [
+    "weights"
+   ],
+   "covers": "far from the origin",
+   "stable": true,
+   "complex": {
+    "sha256": "21d940292cb780f314f43f69bc1f913b1ca40560ee214eeec9f2228f6ff8ac94",
+    "count": 5039,
+    "counts": {
+     "0": 200,
+     "1": 1379,
+     "2": 2320,
+     "3": 1140
+    }
+   },
+   "pairs": {
+    "sha256": "90e185db7ce5aefcc2a8c5a8eb9293d67124ca2880571504432e22aea4646dc6",
+    "count": 805
+   }
+  },
+  "alpha grid 6^3 jittered 1e-12": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 216,
+   "opts": [],
+   "covers": "near-degenerate",
+   "stable": true,
+   "complex": {
+    "sha256": "8ec1258448f456d78848732b3860f72234fcb8cb491ce70ab3cf207ae49a06c3",
+    "count": 5653,
+    "counts": {
+     "0": 216,
+     "1": 1544,
+     "2": 2611,
+     "3": 1282
+    }
+   },
+   "pairs": {
+    "sha256": "23834a81bfac0e2eb1fb1431c59e5c70c2592c2023b0b06427e564151ca627a0",
+    "count": 838
+   }
+  },
+  "alpha 6x6 plane + apex": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 37,
+   "opts": [],
+   "covers": "coplanar hull facet",
+   "stable": true,
+   "complex": {
+    "sha256": "7391cc1d40410b32f005a2b160641a0005efc5f0ce2018b44a971bd24782be4f",
+    "count": 343,
+    "counts": {
+     "0": 37,
+     "1": 121,
+     "2": 135,
+     "3": 50
+    }
+   },
+   "pairs": {
+    "sha256": "982fde6efa1963a4a236bd5f0d901e6cf2eaaf484bdaa5fe82b496a9e369d3b1",
+    "count": 68
+   }
+  },
+  "alpha two clusters": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 160,
+   "opts": [],
+   "covers": "two scales",
+   "stable": true,
+   "complex": {
+    "sha256": "155f2b5e0fd0483ba1b85d4becb0f52c6b17493e2a552c47ff200daf1f6b2be0",
+    "count": 3955,
+    "counts": {
+     "0": 160,
+     "1": 1088,
+     "2": 1818,
+     "3": 889
+    }
+   },
+   "pairs": {
+    "sha256": "ea91f5dec6894953b9d89662c34f82996450413f41a6a522b4b0874d117f8b4c",
+    "count": 551
+   }
+  },
+  "alpha lattice 4^3 subset 0": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "7f9d26f6e98b467a9f2e5d354958f44f5fd67f8f14c15fbdbd7865d3b61befdb",
+    "count": 23,
+    "counts": {
+     "0": 5,
+     "1": 9,
+     "2": 7,
+     "3": 2
+    }
+   },
+   "pairs": {
+    "sha256": "fdf4d5b96dca84bbcb5f82aa016e9f3859f976ba2dc36149fc8b6b2aad153744",
+    "count": 8
+   }
+  },
+  "alpha lattice 4^3 subset 1": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 12,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "484e7c126352518dc9c459721e3e307876cf0e3b699a36a1bfc55768e4699845",
+    "count": 135,
+    "counts": {
+     "0": 12,
+     "1": 43,
+     "2": 56,
+     "3": 24
+    }
+   },
+   "pairs": {
+    "sha256": "4ada0d932a666b391fb9dc7df2ca5130ca113387fc7cdf40176fd69db08272dd",
+    "count": 22
+   }
+  },
+  "alpha lattice 4^3 subset 2": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 19,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "61ecf5570297c4dfba4a3be3612da83619f5217c1a7eba08a2931e770b39c86b",
+    "count": 249,
+    "counts": {
+     "0": 19,
+     "1": 78,
+     "2": 106,
+     "3": 46
+    }
+   },
+   "pairs": {
+    "sha256": "65967ef69806b928bba3c90620d6b426251fac0d8749e2fe6f103d70982afa1d",
+    "count": 34
+   }
+  },
+  "alpha lattice 4^3 subset 3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 26,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "1fd6343668ef65028f4c3699c1172586d1197392b0b1c57eae8f591055f90e39",
+    "count": 371,
+    "counts": {
+     "0": 26,
+     "1": 114,
+     "2": 160,
+     "3": 71
+    }
+   },
+   "pairs": {
+    "sha256": "cc012538acfc7021d00032b0844b826be82acfb77bdb261f9f9bbb5e1c5a4b96",
+    "count": 58
+   }
+  },
+  "alpha lattice 4^3 subset 4": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 33,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "7e36f630029f176247e3bb45937766c67c29b1e07e40f4e66e7108464dfa8ff9",
+    "count": 471,
+    "counts": {
+     "0": 33,
+     "1": 147,
+     "2": 203,
+     "3": 88
+    }
+   },
+   "pairs": {
+    "sha256": "b9963815e205ba3ffb051d418da6fda40ca06a1f58e40b3f8085632d3f99b9c2",
+    "count": 70
+   }
+  },
+  "alpha lattice 4^3 subset 5": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 40,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "148a493a5e45c6d7de704903b20d3f4dd44630ebf08db27568ef69e22650b855",
+    "count": 569,
+    "counts": {
+     "0": 40,
+     "1": 178,
+     "2": 245,
+     "3": 106
+    }
+   },
+   "pairs": {
+    "sha256": "1347d8584f4f279e418d166288c880b0b8bf58bd5aaeb5924c6a7726d67d5ea0",
+    "count": 132
+   }
+  },
+  "alpha lattice 4^3 subset 6": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 47,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "09c94f244313add1ed7f24b3d5075c36300c775f4a5fd30d96f6da4a9c5bd5fc",
+    "count": 695,
+    "counts": {
+     "0": 47,
+     "1": 216,
+     "2": 301,
+     "3": 131
+    }
+   },
+   "pairs": {
+    "sha256": "b3f281bf65ef06f7eb00501f6aceafbae9a8f764aa4ffbd7ec701b708ca441d9",
+    "count": 111
+   }
+  },
+  "alpha lattice 4^3 subset 7": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 54,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "a74eb618eec0034b21a75ff259d7386cc9d56416e630d84ec5d6701c1148b2e5",
+    "count": 755,
+    "counts": {
+     "0": 54,
+     "1": 237,
+     "2": 324,
+     "3": 140
+    }
+   },
+   "pairs": {
+    "sha256": "a050cf62bc864a5290b823ae1203c4c0a984f960d2181390a5d752d55fd42e31",
+    "count": 209
+   }
+  },
+  "alpha lattice 4^3 subset 8": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "6a1ddb6c4e181d314a26f9b0784de5c25c69fbacecf7ae1ef988063fedc04c62",
+    "count": 27,
+    "counts": {
+     "0": 5,
+     "1": 10,
+     "2": 9,
+     "3": 3
+    }
+   },
+   "pairs": {
+    "sha256": "447b3fe4bd1ccabca93d5f632b8acdd2a86bb37315edd8a05f98c8f44269cecc",
+    "count": 7
+   }
+  },
+  "alpha lattice 4^3 subset 9": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 12,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "ab3bea39563a6cfc3e67886a327316ee2e1e3e29ea1c2da6bb2bc3909603eed8",
+    "count": 115,
+    "counts": {
+     "0": 12,
+     "1": 39,
+     "2": 46,
+     "3": 18
+    }
+   },
+   "pairs": {
+    "sha256": "c73c8ddabd659147250ea53d352ad6e5305449cebe9b9af66274a4c6e0bb1282",
+    "count": 28
+   }
+  },
+  "alpha lattice 4^3 subset 10": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 19,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "7f43f46ca16649526d20654f92b3655295cbffa16cf301f7767ca5c5958e41dc",
+    "count": 237,
+    "counts": {
+     "0": 19,
+     "1": 76,
+     "2": 100,
+     "3": 42
+    }
+   },
+   "pairs": {
+    "sha256": "1b910b4a3d1210574d9d297b522bcc3080fc471a1bf3e7c35e34644a3aa0a4c5",
+    "count": 30
+   }
+  },
+  "alpha lattice 4^3 subset 11": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 26,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "39a5dfa1c5c7b15666ddedb60791a16ac6ed86c65eb3a1a36f2af50b156ce794",
+    "count": 357,
+    "counts": {
+     "0": 26,
+     "1": 112,
+     "2": 153,
+     "3": 66
+    }
+   },
+   "pairs": {
+    "sha256": "bb47228a70d51662c9c85bb51eaaf46887081396e9cef2d1bf268b9558c5b9af",
+    "count": 85
+   }
+  },
+  "alpha lattice 4^3 subset 12": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 33,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "d4962e21080b8ca1d5f867c87c6c8e5ede371a6bee1d0c130e7c549981f0b182",
+    "count": 463,
+    "counts": {
+     "0": 33,
+     "1": 145,
+     "2": 199,
+     "3": 86
+    }
+   },
+   "pairs": {
+    "sha256": "c198c57e5534c628c2a087de37da553c912e4f1e60f0b0cc303f879431a28660",
+    "count": 71
+   }
+  },
+  "alpha lattice 4^3 subset 13": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 40,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "fe383be4a0bb4d1f9209ac6178f978897d13abb5ea35cae2a65d5eacc0ec8441",
+    "count": 553,
+    "counts": {
+     "0": 40,
+     "1": 174,
+     "2": 237,
+     "3": 102
+    }
+   },
+   "pairs": {
+    "sha256": "c4228aa0a54cd3105aeab72fe7c77b31ce3363c73d0cbe93b8e18d34eed963bc",
+    "count": 124
+   }
+  },
+  "alpha lattice 4^3 subset 14": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 47,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "95711cecfd985c5fe3340cd17ba28045f96332d4f9434be1f21ebd3ea1084289",
+    "count": 673,
+    "counts": {
+     "0": 47,
+     "1": 210,
+     "2": 290,
+     "3": 126
+    }
+   },
+   "pairs": {
+    "sha256": "bc3ee314865d7e6aaa51bd1fb1a61995f1c34c47a12c4e0d5a306c6cd47ac35c",
+    "count": 102
+   }
+  },
+  "alpha lattice 4^3 subset 15": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 54,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "0978d6f00877e0df1125b9fa2f5da59004ab47afe9102da8b9ec77f600437231",
+    "count": 767,
+    "counts": {
+     "0": 54,
+     "1": 240,
+     "2": 330,
+     "3": 143
+    }
+   },
+   "pairs": {
+    "sha256": "5ec560d4822490bedf24b4d067963e3467b511bc22e68c12c1474bf49c6b3855",
+    "count": 197
+   }
+  },
+  "alpha lattice 4^3 subset 16": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "692b2ba06eb857bd7eb768afa7da952db061d4183eb9bedaee05c3ad1a96385c",
+    "count": 27,
+    "counts": {
+     "0": 5,
+     "1": 10,
+     "2": 9,
+     "3": 3
+    }
+   },
+   "pairs": {
+    "sha256": "653fe114b7202513f60a2c27edba96dd12b4a98a6bb1837fdec8b0fefe7165ca",
+    "count": 10
+   }
+  },
+  "alpha lattice 4^3 subset 17": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 12,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "40db1975d5b5106981f6c4cd193fdb243a3839bc65dc4ee0b9e92d8bbc9d8e88",
+    "count": 137,
+    "counts": {
+     "0": 12,
+     "1": 43,
+     "2": 57,
+     "3": 25
+    }
+   },
+   "pairs": {
+    "sha256": "b6c58245ef000ad91da06c1eefeee655410c756ef42973c16eeccc86a3c55c04",
+    "count": 24
+   }
+  },
+  "alpha lattice 4^3 subset 18": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 19,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "c8fd3e056cf1d3a6d6ce37fefbf7ac24a300e7878b8e6f7c31c131abf7c3209e",
+    "count": 251,
+    "counts": {
+     "0": 19,
+     "1": 78,
+     "2": 107,
+     "3": 47
+    }
+   },
+   "pairs": {
+    "sha256": "f82857575cba626b3ff3c8817b28d32751769f3d7335b9c03e5170ec7bca247e",
+    "count": 26
+   }
+  },
+  "alpha lattice 4^3 subset 19": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 26,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "1ceefd702d45a7ebe2f021222f2a748f4aacb5ed84722a6dbe53c1c7b435c7e3",
+    "count": 357,
+    "counts": {
+     "0": 26,
+     "1": 111,
+     "2": 153,
+     "3": 67
+    }
+   },
+   "pairs": {
+    "sha256": "d2f747f06717487ba9a38c44c9f43c2d65f5d33f6862449b5bde0ccb4063f4ae",
+    "count": 74
+   }
+  },
+  "alpha lattice 4^3 subset 20": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 33,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "47fe924f4ddf1c5d8351941c1656622904a105dbd0d4f154cf661c3e63b07856",
+    "count": 493,
+    "counts": {
+     "0": 33,
+     "1": 151,
+     "2": 214,
+     "3": 95
+    }
+   },
+   "pairs": {
+    "sha256": "b0cd354241f10b598fcc93b85f1e5daa4e9ed15d1f7a7660861c29ba4fcac4cc",
+    "count": 68
+   }
+  },
+  "alpha lattice 4^3 subset 21": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 40,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "812adb7648a24aad753cfffb958af078518b45a595fb40e237b4290787324f35",
+    "count": 555,
+    "counts": {
+     "0": 40,
+     "1": 175,
+     "2": 238,
+     "3": 102
+    }
+   },
+   "pairs": {
+    "sha256": "bcbb95e75a6b9d64afa5ed3a7a3c7b958dc9c276fb7679032fe55ee8d8f51341",
+    "count": 132
+   }
+  },
+  "alpha lattice 4^3 subset 22": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 47,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "c1a0f57fa210cc45887318905874ce501e32da531bd13376411246861b0d22f4",
+    "count": 641,
+    "counts": {
+     "0": 47,
+     "1": 203,
+     "2": 274,
+     "3": 117
+    }
+   },
+   "pairs": {
+    "sha256": "ffe654c755d0d7dc56c6678e4b14d8c4753c2a232eeb8e1817dcbf4bbdda8a2c",
+    "count": 103
+   }
+  },
+  "alpha lattice 4^3 subset 23": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 54,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "0b3ea39fdd4dc45f9dc5c8e4c128dd67195a5a48fbfa9b1f205ac80f43cfd90a",
+    "count": 759,
+    "counts": {
+     "0": 54,
+     "1": 239,
+     "2": 326,
+     "3": 140
+    }
+   },
+   "pairs": {
+    "sha256": "4e4c56fc8f24a259aa96dc3fd75f0ec1e200e4ccb1aa75c14fee942c50dc58e7",
+    "count": 181
+   }
+  },
+  "alpha lattice 4^3 subset 24": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "9e7c8e58a4af208732db3b31ab20e306300ffcf977361ad8f34e54cfbc332889",
+    "count": 23,
+    "counts": {
+     "0": 5,
+     "1": 9,
+     "2": 7,
+     "3": 2
+    }
+   },
+   "pairs": {
+    "sha256": "71f3dda538fd2285c79bd861e829dfc0673d4b2a3d6bc7b7383b7fdd24dbfd35",
+    "count": 11
+   }
+  },
+  "alpha lattice 4^3 subset 25": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 12,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "046f1af652b49b44299626c0a148354a0d7c18d3bfdd82a0339800968b8cac6b",
+    "count": 135,
+    "counts": {
+     "0": 12,
+     "1": 43,
+     "2": 56,
+     "3": 24
+    }
+   },
+   "pairs": {
+    "sha256": "8c7d68c70e453e60765224d73f0cce1b6b098c2c30c3a4ec0ec64ddedcecf3c2",
+    "count": 25
+   }
+  },
+  "alpha lattice 4^3 subset 26": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 19,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "5df56bcf152d0d66cb05bce46dbbad80905ce9553cccc933572439ab0c2d568a",
+    "count": 229,
+    "counts": {
+     "0": 19,
+     "1": 74,
+     "2": 96,
+     "3": 40
+    }
+   },
+   "pairs": {
+    "sha256": "9b178ed286f1a19e4e99d7f0c9ce9c0bfbe107deb90c1ff8075776a8e9497a40",
+    "count": 38
+   }
+  },
+  "alpha lattice 4^3 subset 27": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 26,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "e08705a9fb6964af0e4422c32ffe91ab05dc09bef89b511666fc99ca54bcb3c8",
+    "count": 339,
+    "counts": {
+     "0": 26,
+     "1": 107,
+     "2": 144,
+     "3": 62
+    }
+   },
+   "pairs": {
+    "sha256": "87feb11859ab800aede81b77b85de7c87e6181102a1a2294f43e8fd135fd2ad3",
+    "count": 65
+   }
+  },
+  "alpha lattice 4^3 subset 28": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 33,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "52ca415123efd40823e14ab8eb05c5492c80e09141b4bd390ed1f50dcc4607c8",
+    "count": 473,
+    "counts": {
+     "0": 33,
+     "1": 148,
+     "2": 204,
+     "3": 88
+    }
+   },
+   "pairs": {
+    "sha256": "6e0660679468aec1093b5973295061261aca0288e132f23da8a3b9e516527206",
+    "count": 63
+   }
+  },
+  "alpha lattice 4^3 subset 29": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 40,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "36d5b3108aa08cab506c4f97daa91e29eaeb8274219d84da23a00644896de89a",
+    "count": 547,
+    "counts": {
+     "0": 40,
+     "1": 173,
+     "2": 234,
+     "3": 100
+    }
+   },
+   "pairs": {
+    "sha256": "064d130853b267e0fa59a3e126e591d7491a0173607e130c2793947b5792af2c",
+    "count": 129
+   }
+  },
+  "alpha lattice 4^3 subset 30": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 47,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "e882eb6a5db553188d9b8d2b1892725792f655c125063f82956b30a262af9b81",
+    "count": 655,
+    "counts": {
+     "0": 47,
+     "1": 206,
+     "2": 281,
+     "3": 121
+    }
+   },
+   "pairs": {
+    "sha256": "e99b5cc3d40ce58babcd6ce8d0cc87da1af929437a77b66bf9724d5919c6b3f7",
+    "count": 101
+   }
+  },
+  "alpha lattice 4^3 subset 31": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 54,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "782a06defa8524433844bd276b7f5f71b21a95d24ea1ddebf8694cdd387f03bf",
+    "count": 761,
+    "counts": {
+     "0": 54,
+     "1": 239,
+     "2": 327,
+     "3": 141
+    }
+   },
+   "pairs": {
+    "sha256": "decf8214cdb9df2101ad282c7dd0ef4cd898165fc90314dbbaec1a6fdadeda41",
+    "count": 216
+   }
+  },
+  "alpha lattice 4^3 subset 32": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "c0120c684cc9df8975cafc3117588776d76f9353163b8671e14a5c31aaa84860",
+    "count": 23,
+    "counts": {
+     "0": 5,
+     "1": 9,
+     "2": 7,
+     "3": 2
+    }
+   },
+   "pairs": {
+    "sha256": "9c1785375e4a208324e66586047c77fdd28a69ce918a4cc5efd1bccb5742e199",
+    "count": 5
+   }
+  },
+  "alpha lattice 4^3 subset 33": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 12,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "381e835aa53cd93651da85582e194c1b5db430798a4de0e57be3ebe0edcd0dd7",
+    "count": 121,
+    "counts": {
+     "0": 12,
+     "1": 40,
+     "2": 49,
+     "3": 20
+    }
+   },
+   "pairs": {
+    "sha256": "e0c82be45df220646e55d00f7a2b187a1c589f2c7821894619b6d3a435ecc6ef",
+    "count": 32
+   }
+  },
+  "alpha lattice 4^3 subset 34": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 19,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "7ca8b78585b51dd03e20721dbed3b7e703682fa2d52b14c18b96f92f589c79b1",
+    "count": 239,
+    "counts": {
+     "0": 19,
+     "1": 76,
+     "2": 101,
+     "3": 43
+    }
+   },
+   "pairs": {
+    "sha256": "09326eef1e0e3520956610b41c2c2a2916bc0f4e515eeb0411b15c1267ee9648",
+    "count": 33
+   }
+  },
+  "alpha lattice 4^3 subset 35": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 26,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "7511cafa02990125f6ac93f397576ea4dd333573fea8d772ff2aec9066195c57",
+    "count": 355,
+    "counts": {
+     "0": 26,
+     "1": 111,
+     "2": 152,
+     "3": 66
+    }
+   },
+   "pairs": {
+    "sha256": "f5197d108d94496904af56eb7531ddb473fbca94ea77c97d9ffefbf4de01c306",
+    "count": 68
+   }
+  },
+  "alpha lattice 4^3 subset 36": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 33,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "c925e59c591da6de206f0328aa19a60d3ca7adcc0a002134577b87518f3957c9",
+    "count": 457,
+    "counts": {
+     "0": 33,
+     "1": 143,
+     "2": 196,
+     "3": 85
+    }
+   },
+   "pairs": {
+    "sha256": "876de8f2c38eb6337a3068b7967c0ff6c22711e5d7ae83bbc0d6cc01d5a79341",
+    "count": 57
+   }
+  },
+  "alpha lattice 4^3 subset 37": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 40,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "1e306835cb30a39897b104b1d0f992d2c431412603b1c98a4f220219002c5797",
+    "count": 569,
+    "counts": {
+     "0": 40,
+     "1": 178,
+     "2": 245,
+     "3": 106
+    }
+   },
+   "pairs": {
+    "sha256": "7b5e7c088fd8b418d543dc1b6491cb854cf0392ab2e1a4c817c40649763aefea",
+    "count": 141
+   }
+  },
+  "alpha lattice 4^3 subset 38": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 47,
+   "opts": [],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "29ac8bb67205a9272f6cacc29f55a473ee6c03dded8eb33cdfd8d66c35f19f71",
+    "count": 663,
+    "counts": {
+     "0": 47,
+     "1": 208,
+     "2": 285,
+     "3": 123
+    }
+   },
+   "pairs": {
+    "sha256": "0b25aecc0c83aae857ffce7529f4c76c47973089cda5ee08030040bf0dec244c",
+    "count": 108
+   }
+  },
+  "alpha lattice 4^3 subset 39": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 54,
+   "opts": [
+    "weights"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "1c6730ba52221542ae4c5e3ea78340b54b8ba02afcb5d90412bdcc004b12efa1",
+    "count": 777,
+    "counts": {
+     "0": 54,
+     "1": 243,
+     "2": 335,
+     "3": 145
+    }
+   },
+   "pairs": {
+    "sha256": "40498946a3018300b70706d6ea6fcb999dc240cd646ff7ed8f614cab61db0e66",
+    "count": 207
+   }
+  },
+  "alpha uniform 300 cutoff 0.01": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 300,
+   "opts": [
+    "maxSquaredRadius"
+   ],
+   "covers": "cutoff",
+   "stable": true,
+   "complex": {
+    "sha256": "48ea658ccef522c20f39ee2c0ffcae32778e1c8e509825575d5d6c4618653af2",
+    "count": 2112,
+    "counts": {
+     "0": 300,
+     "1": 926,
+     "2": 717,
+     "3": 169
+    }
+   },
+   "pairs": {
+    "sha256": "2a9b50af8e4a151cd68f1ccd1a2170a054f24bb72ebf0d921218581b092ceacf",
+    "count": 729
+   }
+  },
+  "alpha 60 + 12 equal copies": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 72,
+   "opts": [],
+   "covers": "repeated positions, equal weights",
+   "stable": false,
+   "outcomes": [
+    {
+     "counts": {
+      "0": 60,
+      "1": 380,
+      "2": 623,
+      "3": 302
+     },
+     "pairs": 205
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 380,
+      "2": 623,
+      "3": 302
+     },
+     "pairs": 205
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 380,
+      "2": 623,
+      "3": 302
+     },
+     "pairs": 205
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 380,
+      "2": 623,
+      "3": 302
+     },
+     "pairs": 205
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 380,
+      "2": 623,
+      "3": 302
+     },
+     "pairs": 205
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 380,
+      "2": 623,
+      "3": 302
+     },
+     "pairs": 205
+    }
+   ]
+  },
+  "alpha 60 + 12 heavier copies": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 72,
+   "opts": [
+    "weights"
+   ],
+   "covers": "repeated positions, heavier copy",
+   "stable": false,
+   "outcomes": [
+    {
+     "counts": {
+      "0": 60,
+      "1": 369,
+      "2": 601,
+      "3": 291
+     },
+     "pairs": 198
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 373,
+      "2": 609,
+      "3": 295
+     },
+     "pairs": 201
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 369,
+      "2": 601,
+      "3": 291
+     },
+     "pairs": 206
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 370,
+      "2": 603,
+      "3": 292
+     },
+     "pairs": 204
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 371,
+      "2": 605,
+      "3": 293
+     },
+     "pairs": 203
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 372,
+      "2": 607,
+      "3": 294
+     },
+     "pairs": 204
+    }
+   ]
+  },
+  "alpha 60 + 12 lighter copies": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 72,
+   "opts": [
+    "weights"
+   ],
+   "covers": "repeated positions, lighter copy",
+   "stable": false,
+   "outcomes": [
+    {
+     "counts": {
+      "0": 60,
+      "1": 370,
+      "2": 603,
+      "3": 292
+     },
+     "pairs": 213
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 374,
+      "2": 611,
+      "3": 296
+     },
+     "pairs": 209
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 371,
+      "2": 605,
+      "3": 293
+     },
+     "pairs": 213
+    },
+    {
+     "counts": {
+      "0": 59,
+      "1": 368,
+      "2": 601,
+      "3": 291
+     },
+     "pairs": 213
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 376,
+      "2": 615,
+      "3": 298
+     },
+     "pairs": 209
+    },
+    {
+     "counts": {
+      "0": 60,
+      "1": 372,
+      "2": 607,
+      "3": 294
+     },
+     "pairs": 217
+    }
+   ]
+  },
+  "alpha uniform 30 scaled 1e-150": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [],
+   "covers": "extreme scale",
+   "stable": true,
+   "complex": {
+    "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+   },
+   "pairs": {
+    "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+   }
+  },
+  "alpha uniform 30 scaled 1e-80": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [],
+   "covers": "extreme scale",
+   "stable": true,
+   "complex": {
+    "sha256": "064af9d84159cbf5c834123b7378518f435504b58b0a4cc95d65fa5ff1fe81fb",
+    "count": 197,
+    "counts": {
+     "0": 19,
+     "1": 66,
+     "2": 80,
+     "3": 32
+    }
+   },
+   "pairs": {
+    "sha256": "944575c6f25bd1eb82f1828881b8d054350d96d66157045470868d9d839a83f7",
+    "count": 47
+   }
+  },
+  "alpha uniform 30 scaled 1e+80": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [],
+   "covers": "extreme scale",
+   "stable": true,
+   "complex": {
+    "sha256": "838dc3f0702df50a12e12f30bdfb93b0b94e58ed4ca2f9011ec62a750c9ad2ae",
+    "count": 197,
+    "counts": {
+     "0": 19,
+     "1": 66,
+     "2": 80,
+     "3": 32
+    }
+   },
+   "pairs": {
+    "sha256": "58ba4616897b04a7e5efc93d7466f0646667059e2f9de92ab66dab0f3eae3358",
+    "count": 47
+   }
+  },
+  "alpha uniform 30 scaled 1e+150": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [],
+   "covers": "extreme scale",
+   "stable": true,
+   "complex": {
+    "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+   },
+   "pairs": {
+    "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+   }
+  },
+  "alpha uniform 30 scaled 1e-40": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [],
+   "covers": "large and small scale",
+   "stable": true,
+   "complex": {
+    "sha256": "6f3221674cbecf751eb03e106fd8d1d99d4ed5a1fdebd2d6b6b3f3a323970fd1",
+    "count": 527,
+    "counts": {
+     "0": 30,
+     "1": 154,
+     "2": 234,
+     "3": 109
+    }
+   },
+   "pairs": {
+    "sha256": "2eb202ff628ca34d7e36414f74475fe940a1539d44e50812a1c3f5400cf1a7cd",
+    "count": 82
+   }
+  },
+  "alpha uniform 30 scaled 1e+40": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [],
+   "covers": "large and small scale",
+   "stable": true,
+   "complex": {
+    "sha256": "ceb4b3f64d031d8c60a85d5f998584abfd69f173998f6b88862623207972161f",
+    "count": 527,
+    "counts": {
+     "0": 30,
+     "1": 154,
+     "2": 234,
+     "3": 109
+    }
+   },
+   "pairs": {
+    "sha256": "793cc2b50d5677aef9d633eee5f262e69c05eaf3e0fbf5f872d5c6a60081097e",
+    "count": 82
+   }
+  },
+  "alpha coplanar 3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 3,
+   "opts": [],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "d98717705a12c865412df210824aee9ae86eb1fc3b9a77db6a18ac168d01c3b6",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    }
+   },
+   "pairs": {
+    "sha256": "a2274790fcf3883395a4c1d380d086f8ed5ebdf40fd3b3462d8b2e5640388bd4",
+    "count": 3
+   }
+  },
+  "alpha coplanar 4": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 4,
+   "opts": [],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "99d44bfff14b6e5ac79abf75d36afed1146a56ab3c8260ce07126bc26e736dd3",
+    "count": 11,
+    "counts": {
+     "0": 4,
+     "1": 5,
+     "2": 2
+    }
+   },
+   "pairs": {
+    "sha256": "f535a5118d10d3be3925fa0a047e765f4f44b4b184a71a3d2133184a1dbbe7ef",
+    "count": 4
+   }
+  },
+  "alpha coplanar 10": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 10,
+   "opts": [],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "d6eb7ce8f8586a077d5d43aaf88a7c01a5b22703278db1ebd36f0f38c14a84e1",
+    "count": 45,
+    "counts": {
+     "0": 10,
+     "1": 22,
+     "2": 13
+    }
+   },
+   "pairs": {
+    "sha256": "de9cefc7701dbf1a2a137272dbe095105c4a4933657e8c2113a1af3894837643",
+    "count": 11
+   }
+  },
+  "alpha coplanar 30": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "6d8d0565e307b9357e655c0b5c396416eca8c7ad7a91b33b504a5a756f29dbb1",
+    "count": 157,
+    "counts": {
+     "0": 30,
+     "1": 78,
+     "2": 49
+    }
+   },
+   "pairs": {
+    "sha256": "d35c27467748bfff075533f59a0053eda664736c0d678740348d0873e08452c9",
+    "count": 51
+   }
+  },
+  "alpha coplanar 100": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 100,
+   "opts": [],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "8eac24b8f2cf0bd46fd4931769cd814e50343dc0108b28c6e643c95daf311b08",
+    "count": 573,
+    "counts": {
+     "0": 100,
+     "1": 286,
+     "2": 187
+    }
+   },
+   "pairs": {
+    "sha256": "3a5c4e627e887b769df79df19623a767dc7103fc6d40d781ea4e232d1973d571",
+    "count": 168
+   }
+  },
+  "alpha coplanar 30 weighted": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "opts": [
+    "weights"
+   ],
+   "covers": "rank 2, hidden sites",
+   "stable": true,
+   "complex": {
+    "sha256": "9d9262792c3db79eb05da102dcde947c8c5f2321da667d4e737fa8a36ffbebf0",
+    "count": 149,
+    "counts": {
+     "0": 28,
+     "1": 74,
+     "2": 47
+    }
+   },
+   "pairs": {
+    "sha256": "b32a582a1e21b675197f62a720728ee1c60e3a21652d27deda15368ca0874426",
+    "count": 27
+   }
+  },
+  "alpha coplanar grid 6x6 tilted": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 36,
+   "opts": [],
+   "covers": "rank 2, cocircular up to rounding",
+   "stable": true,
+   "complex": {
+    "sha256": "cd1fe371f776ceb5be38017a6bc9c0a6dc80cb67764570a8c1e04e6718028a6b",
+    "count": 195,
+    "counts": {
+     "0": 36,
+     "1": 97,
+     "2": 62
+    }
+   },
+   "pairs": {
+    "sha256": "19eecc29ad9184db9ece061dbc64b4bab3e06ea08ebc412d0cd66cd025623434",
+    "count": 88
+   }
+  },
+  "alpha coplanar integer grid 6x6": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 36,
+   "opts": [],
+   "covers": "rank 2, cocircular",
+   "stable": true,
+   "complex": {
+    "sha256": "ebb142bc9c1822ca80530ff85e053e7c21a61e010751c485209c84d4dd873350",
+    "count": 191,
+    "counts": {
+     "0": 36,
+     "1": 95,
+     "2": 60
+    }
+   },
+   "pairs": {
+    "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+    "count": 61
+   }
+  },
+  "alpha coplanar integer grid 9x9": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 81,
+   "opts": [],
+   "covers": "rank 2, cocircular",
+   "stable": false,
+   "outcomes": [
+    {
+     "counts": {
+      "0": 81,
+      "1": 229,
+      "2": 149
+     },
+     "pairs": 145
+    },
+    {
+     "counts": {
+      "0": 81,
+      "1": 229,
+      "2": 149
+     },
+     "pairs": 145
+    },
+    {
+     "counts": {
+      "0": 81,
+      "1": 229,
+      "2": 149
+     },
+     "pairs": 145
+    }
+   ]
+  },
+  "alpha coplanar circle 24": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 24,
+   "opts": [],
+   "covers": "rank 2, cocircular up to rounding",
+   "stable": true,
+   "complex": {
+    "sha256": "31fc8bda9d3998ca80f5eca9de423e6ce95a7df0a5225ee6abb28cba265ba0da",
+    "count": 91,
+    "counts": {
+     "0": 24,
+     "1": 45,
+     "2": 22
+    }
+   },
+   "pairs": {
+    "sha256": "feb93fd6bcf0967801f8fb79a02335a35f45d8d7cbf955d2b5bb743aa12ac19d",
+    "count": 32
+   }
+  },
+  "alpha collinear 20": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 20,
+   "opts": [],
+   "covers": "rank 1",
+   "stable": true,
+   "complex": {
+    "sha256": "a0241259b7e9a37ac9c106c87051a7070cb77245a33a7d9b49e256f17de65d86",
+    "count": 39,
+    "counts": {
+     "0": 20,
+     "1": 19
+    }
+   },
+   "pairs": {
+    "sha256": "5701ebd469c497de6d22b4b63e99c0c6a0dc3b5ac4805f43297b056039ff1e2f",
+    "count": 20
+   }
+  },
+  "dcech 1D uniform 30": {
+   "fn": "dcech",
+   "d": 1,
+   "n": 30,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 1",
+   "stable": true,
+   "complex": {
+    "sha256": "37a1ef1a0e726b15f72fb661ca1be28f52409ae937d0ee68f87a8b480be45843",
+    "count": 59,
+    "counts": {
+     "0": 30,
+     "1": 29
+    }
+   },
+   "pairs": {
+    "sha256": "6f24e80987bb14bfd5a0111ccd71ed10e472e3c90f8805031d4b66a9af06b445",
+    "count": 30
+   }
+  },
+  "dcech 2D uniform 3": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 3,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "bb84fe91ccab5a73d28ca8762515586b76564ade1bdf9c131e22a92f8a069277",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    }
+   },
+   "pairs": {
+    "sha256": "dc6413f26f2869f48381dde59510ff06f11cd111dead8da8416042cf1a0b51d8",
+    "count": 3
+   }
+  },
+  "dcech 2D uniform 4": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 4,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "8d81d1337ed0dd6778025ce88c5b5fe5fc4f46e260001c2d9e75e6edf2711aec",
+    "count": 11,
+    "counts": {
+     "0": 4,
+     "1": 5,
+     "2": 2
+    }
+   },
+   "pairs": {
+    "sha256": "00f37442e817a116cdc473f97280becb138f323a1b4f6fd9634149cc81063e6f",
+    "count": 6
+   }
+  },
+  "dcech 2D uniform 10": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 10,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "e00e61329bd8f87581941bf4c50fbe97fbf2d5f11d7aa24f81fb055b7d8c7aa3",
+    "count": 43,
+    "counts": {
+     "0": 10,
+     "1": 21,
+     "2": 12
+    }
+   },
+   "pairs": {
+    "sha256": "5967141631c29b929b3d32f4bc83f27bb1d7973bb9ca0f07e8253d55f46f2539",
+    "count": 16
+   }
+  },
+  "dcech 2D uniform 50": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 50,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "1dd2475b3f11dcdc80e45396e4407ba8f961ad764f442a3a7d27ae49ebae9ef4",
+    "count": 277,
+    "counts": {
+     "0": 50,
+     "1": 138,
+     "2": 89
+    }
+   },
+   "pairs": {
+    "sha256": "96dad4e81811a33aa845518b9f700ecb908629eb518cf1b7c4a9fea5a50b8864",
+    "count": 81
+   }
+  },
+  "dcech 2D uniform 300": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 300,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, general position",
+   "stable": true,
+   "complex": {
+    "sha256": "4cbf815561b36fef1b68fd233d1c07a66efe70cc6869f1565d62f986ebb4564e",
+    "count": 1763,
+    "counts": {
+     "0": 300,
+     "1": 881,
+     "2": 582
+    }
+   },
+   "pairs": {
+    "sha256": "7602c4db34a537240a23274d208142eea93da2a68988e3f5baf9453c63c50e30",
+    "count": 568
+   }
+  },
+  "dcech 2D integer grid 4x4": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 16,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular",
+   "stable": true,
+   "complex": {
+    "sha256": "cdb3e1a46ac5872a8d1c94dca1dd1e4e8678f3649cbdbe89b682608c1242c99d",
+    "count": 67,
+    "counts": {
+     "0": 16,
+     "1": 33,
+     "2": 18
+    }
+   },
+   "pairs": {
+    "sha256": "0a9053887c978b71ecea3fcd909fb7f9c3637f05ec0510ad6c4b982f1d1c5996",
+    "count": 25
+   }
+  },
+  "dcech 2D integer grid 6x6": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 36,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular",
+   "stable": true,
+   "complex": {
+    "sha256": "72531312277d7d5dd3581981aa2d8925c33d725728b98ec5172361b8e1b8e22c",
+    "count": 191,
+    "counts": {
+     "0": 36,
+     "1": 95,
+     "2": 60
+    }
+   },
+   "pairs": {
+    "sha256": "6ff0c97d710be4937e9d4acc7959fcbaaf15913a91ec938d1ec02a14e4b27983",
+    "count": 61
+   }
+  },
+  "dcech 2D integer grid 9x9": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 81,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular",
+   "stable": true,
+   "complex": {
+    "sha256": "b5f165a0fd4667c4be6b156b726334f418b898e767f19d9b04a3c3eab468357e",
+    "count": 459,
+    "counts": {
+     "0": 81,
+     "1": 229,
+     "2": 149
+    }
+   },
+   "pairs": {
+    "sha256": "83a65645de5116ceec804754c5027f18d658e570dee5b58ace55dafe8120d891",
+    "count": 145
+   }
+  },
+  "dcech 2D integer grid 12x12": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 144,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular",
+   "stable": true,
+   "complex": {
+    "sha256": "da145ddc2f54af8a133cda698b3e78e0925d88fed95ba6821e6c3180cf4daea9",
+    "count": 835,
+    "counts": {
+     "0": 144,
+     "1": 417,
+     "2": 274
+    }
+   },
+   "pairs": {
+    "sha256": "ae20de1a7ae0f8fbc909a63b3ec8955ae977db185a8d9ea1465b4a03e4666456",
+    "count": 265
+   }
+  },
+  "dcech 2D dyadic grid 8x8": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 64,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular",
+   "stable": true,
+   "complex": {
+    "sha256": "ce6be8a3487302388064aadc2fc7058a5ff3c206ac296f23e72e5bc78d32e00f",
+    "count": 355,
+    "counts": {
+     "0": 64,
+     "1": 177,
+     "2": 114
+    }
+   },
+   "pairs": {
+    "sha256": "83859264f5358027afc91d9a6906fc417bf30c38892abaa12a4bc58ac6be2db1",
+    "count": 113
+   }
+  },
+  "dcech 2D decimal grid 7x7": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 49,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular up to rounding",
+   "stable": true,
+   "complex": {
+    "sha256": "0a23e0f60ffd81b5c59b7ffc9d608f1388bde5d257d862f52748e2c90636c298",
+    "count": 269,
+    "counts": {
+     "0": 49,
+     "1": 134,
+     "2": 86
+    }
+   },
+   "pairs": {
+    "sha256": "47e57af73363ed114017f1808a698b2e6e011addf61a710aa6da3e2bfc6ba731",
+    "count": 85
+   }
+  },
+  "dcech 2D circle 24": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 24,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular up to rounding",
+   "stable": true,
+   "complex": {
+    "sha256": "88614cb7309d2d4551400a7ba0626bf991e07207ac988ea7f24e71a69ef0268e",
+    "count": 91,
+    "counts": {
+     "0": 24,
+     "1": 45,
+     "2": 22
+    }
+   },
+   "pairs": {
+    "sha256": "96d80d3786ac7a11d115a924c9cabec0a8358a59573a90cf71000028c02a7a95",
+    "count": 25
+   }
+  },
+  "dcech 2D hexagonal 7x7": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 49,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular up to rounding",
+   "stable": true,
+   "complex": {
+    "sha256": "56ba0d67a7ae9e6ea47f42741d7c24ab72fd6c85d8c7bf92198bab24b3382dcb",
+    "count": 261,
+    "counts": {
+     "0": 49,
+     "1": 130,
+     "2": 82
+    }
+   },
+   "pairs": {
+    "sha256": "35880001ee34306a8bbccd8b693ef5a585ea12b31f421475a87d32a3a44f099d",
+    "count": 121
+   }
+  },
+  "dcech 2D 40 + 10 copies": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 50,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, repeated points",
+   "stable": true,
+   "complex": {
+    "sha256": "6462d12cea646fc50717525e7b7af6d6186aff5550297876295b5be9ccade1ef",
+    "count": 223,
+    "counts": {
+     "0": 40,
+     "1": 111,
+     "2": 72
+    }
+   },
+   "pairs": {
+    "sha256": "58b88ebda9237ddb9a25292be7fb5d21cf8618791addc0c997e286044b5bd339",
+    "count": 61
+   }
+  },
+  "dcech 2D lattice 5x5 subset 0": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 6,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "6b2decf84216ee16b18f317938f0cd389bd0165afeffa667afa8a2688a0f19c4",
+    "count": 23,
+    "counts": {
+     "0": 6,
+     "1": 11,
+     "2": 6
+    }
+   },
+   "pairs": {
+    "sha256": "2e5954893cd4042a7ade342921f9e7adb568ab96ce688ba70d7790463cb0864b",
+    "count": 7
+   }
+  },
+  "dcech 2D lattice 5x5 subset 1": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 9,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "66199e67269408fdc8bb18b120a39e879953b20658c8f148b1279cff307d11fc",
+    "count": 37,
+    "counts": {
+     "0": 9,
+     "1": 18,
+     "2": 10
+    }
+   },
+   "pairs": {
+    "sha256": "5e674b2da470fefcf07fd580bfe5c1a502f1ab9d29d7d181eeb91991f98c3e74",
+    "count": 11
+   }
+  },
+  "dcech 2D lattice 5x5 subset 2": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 12,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "b27cfe8c3e5d7cc88613e66d54ce5e732dec1de397ccb4b0760a561f5805f0bb",
+    "count": 39,
+    "counts": {
+     "0": 10,
+     "1": 19,
+     "2": 10
+    }
+   },
+   "pairs": {
+    "sha256": "ea8540e49f5256322db27a96fcf716b50854c00413e4319ab5c569c63ddac5c9",
+    "count": 13
+   }
+  },
+  "dcech 2D lattice 5x5 subset 3": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 15,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "b203ecbb30e0498886c073cadb044f0e7457c9fc8f6a33e5c220f68fedad500d",
+    "count": 63,
+    "counts": {
+     "0": 13,
+     "1": 31,
+     "2": 19
+    }
+   },
+   "pairs": {
+    "sha256": "72befd90f9e893d3dd760f8a63c96b77787f95787b4bd460b03885505591af09",
+    "count": 14
+   }
+  },
+  "dcech 2D lattice 5x5 subset 4": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 18,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "90961f79de11db418df828dde4000af2b1c8b437bd3f77b0c83b2d8edaabf768",
+    "count": 75,
+    "counts": {
+     "0": 15,
+     "1": 37,
+     "2": 23
+    }
+   },
+   "pairs": {
+    "sha256": "5c0b9e02be62762e1776901fdaca25109d087ab75cac874b6e3c90eb14f0d02d",
+    "count": 17
+   }
+  },
+  "dcech 2D lattice 5x5 subset 5": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 21,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "cacbfbb0e7ccdfff6885b280f428e157a90792a8b92d61f5dfb94dc4ab14b9ca",
+    "count": 73,
+    "counts": {
+     "0": 15,
+     "1": 36,
+     "2": 22
+    }
+   },
+   "pairs": {
+    "sha256": "7a07d40528e0bfdbb88b8c791136061cfa0905b6a4b042a7b981a1599e9736f9",
+    "count": 17
+   }
+  },
+  "dcech 2D lattice 5x5 subset 6": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 24,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "5d97984bb0e6c430e5746b618dabe9b5b8ca5a13026903262884e608c48e43c3",
+    "count": 77,
+    "counts": {
+     "0": 17,
+     "1": 38,
+     "2": 22
+    }
+   },
+   "pairs": {
+    "sha256": "243aa80c2c1038cbffa34cc7e04f191321db46b48aae8327326bf6471d9106b1",
+    "count": 23
+   }
+  },
+  "dcech 2D lattice 5x5 subset 7": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 27,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "a5284a65b034f7eeb4a28513ba9cab62c0c3a0c212f381700e04453a3988fd6e",
+    "count": 83,
+    "counts": {
+     "0": 17,
+     "1": 41,
+     "2": 25
+    }
+   },
+   "pairs": {
+    "sha256": "4dedb4ea8286884ee4e528904ca221f79a001d53be5bd6d27a839d8b76924641",
+    "count": 20
+   }
+  },
+  "dcech 2D lattice 5x5 subset 8": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 30,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "b92eb61bb0cb9bd7b6d92dd84dd94f94ac93d67fbc6c3eb03618f50365606148",
+    "count": 95,
+    "counts": {
+     "0": 19,
+     "1": 47,
+     "2": 29
+    }
+   },
+   "pairs": {
+    "sha256": "d8cbce42a7af3a55dabc578b88ff54c5f974eb7c25f7a4d75f6396ac5a537cc4",
+    "count": 25
+   }
+  },
+  "dcech 2D lattice 5x5 subset 9": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 33,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "067efb5634c796b7e154af3e2b5159653ec2c499c62ac00755bf465a9cb3458c",
+    "count": 85,
+    "counts": {
+     "0": 18,
+     "1": 42,
+     "2": 25
+    }
+   },
+   "pairs": {
+    "sha256": "a228cec00b50cef96b1c0dddfc53625b4e78225623a0b2945e7986bfbc524967",
+    "count": 22
+   }
+  },
+  "dcech 3D coplanar tilted 40": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 40,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2 in 3D",
+   "stable": true,
+   "complex": {
+    "sha256": "0b36fe4262ac349de0a43955d8d059b8b5c58ad21d6ca91ba2dccfdd0a06e38a",
+    "count": 217,
+    "counts": {
+     "0": 40,
+     "1": 108,
+     "2": 69
+    }
+   },
+   "pairs": {
+    "sha256": "6b092c58c5940a5fd437c126fa9c69e9679fd90b7afe30d93a0e5289ac813823",
+    "count": 75
+   }
+  },
+  "dcech 3D coplanar grid 6x6": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 36,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2 in 3D, cocircular up to rounding",
+   "stable": true,
+   "complex": {
+    "sha256": "d580921eedfe0e25de999d1faa8e17cf6713337e76e0d8d17b6d0eedb54cb8ea",
+    "count": 195,
+    "counts": {
+     "0": 36,
+     "1": 97,
+     "2": 62
+    }
+   },
+   "pairs": {
+    "sha256": "cf44dec3986c4ad636fdf181b935964acb6dae7b380b73fec8a7eb0a5f5f4144",
+    "count": 86
+   }
+  },
+  "dcech 3D uniform 4": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 4,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "acc2621bf5a599b3116824370cce1aed0a59bf01cec87c8e993e630c41e4b8cd",
+    "count": 15,
+    "counts": {
+     "0": 4,
+     "1": 6,
+     "2": 4,
+     "3": 1
+    }
+   },
+   "pairs": {
+    "sha256": "30af6b925dd91ccc38905ef7c031952c4beb2ae81d9bb06ad7e6f1aa69fad4d8",
+    "count": 5
+   }
+  },
+  "dcech 3D uniform 5": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 5,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "57374511a547be9b2c77267b45219e925447d3163c512b06b87021dffa3834ec",
+    "count": 27,
+    "counts": {
+     "0": 5,
+     "1": 10,
+     "2": 9,
+     "3": 3
+    }
+   },
+   "pairs": {
+    "sha256": "c0b45388ccdceae8320d916fc84a468b07f8d24e8c7915c0332df10f0ceb6472",
+    "count": 7
+   }
+  },
+  "dcech 3D uniform 10": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 10,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "bd8b564a26f0f5b38fe525a7474c38d306b9cf8de53b5d05847a46d81c489525",
+    "count": 107,
+    "counts": {
+     "0": 10,
+     "1": 34,
+     "2": 44,
+     "3": 19
+    }
+   },
+   "pairs": {
+    "sha256": "e827e8bf3626d2cb845de256489b3a32fe5b94e153e79248e2e6359edf25fa6b",
+    "count": 20
+   }
+  },
+  "dcech 3D uniform 50": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 50,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "9116427a0ea80bd0648feeea94e935b35c9b52baf4a5b49c85e7019176afcf03",
+    "count": 1091,
+    "counts": {
+     "0": 50,
+     "1": 306,
+     "2": 496,
+     "3": 239
+    }
+   },
+   "pairs": {
+    "sha256": "b88a7070686c107aa86d5ef84ce76f2f4856a0e338a9d498a64e3349355ab383",
+    "count": 146
+   }
+  },
+  "dcech 3D uniform 300": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 300,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "34edeb7c04ad2bfe6fd9afc416829db4fde013afebb1ab2e3abb9244bc5d957c",
+    "count": 7923,
+    "counts": {
+     "0": 300,
+     "1": 2152,
+     "2": 3662,
+     "3": 1809
+    }
+   },
+   "pairs": {
+    "sha256": "42b080de4d734799e960b925dbd0b061500d54ebdd3849d69e06f821e121bdd8",
+    "count": 1313
+   }
+  },
+  "dcech 3D integer grid 3^3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 27,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "039443346780509ec5635ce1f290427c7f9ecbd4e0ad54153160060814171c78",
+    "count": 293,
+    "counts": {
+     "0": 27,
+     "1": 98,
+     "2": 120,
+     "3": 48
+    }
+   },
+   "pairs": {
+    "sha256": "d03aa3f5e13d476aa1f423cf8cfbbf367cbb4b1414ed2db430f4843e0224ec2a",
+    "count": 63
+   }
+  },
+  "dcech 3D integer grid 4^3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 64,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "0effd11a5e5ea413422d02400004756773ab3af9d012c845c03b26ff332be15b",
+    "count": 883,
+    "counts": {
+     "0": 64,
+     "1": 279,
+     "2": 378,
+     "3": 162
+    }
+   },
+   "pairs": {
+    "sha256": "e9029715209b831804b7681f304b54103cf5621987af5913ed11faf1f9361ec5",
+    "count": 172
+   }
+  },
+  "dcech 3D integer grid 5^3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 125,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "6bb7f1ef6141a65aafbb1310c8e5adf8f35375f0db475027e3f9d7a37a78cf62",
+    "count": 1977,
+    "counts": {
+     "0": 125,
+     "1": 604,
+     "2": 864,
+     "3": 384
+    }
+   },
+   "pairs": {
+    "sha256": "0960f73ad182f986800f2912a43886518e140223879a6c81aa2d7347bbc8eb95",
+    "count": 365
+   }
+  },
+  "dcech 3D bcc 3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 35,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "827f697b41e9b764a81e1ae3a92496a68ed68214d6a6490ea24d7b19aa1735ae",
+    "count": 501,
+    "counts": {
+     "0": 35,
+     "1": 154,
+     "2": 216,
+     "3": 96
+    }
+   },
+   "pairs": {
+    "sha256": "f3d818cbc8b2545846bd4dbade0f76b43d58169594b77215f2c1f377303a9749",
+    "count": 179
+   }
+  },
+  "dcech 3D sphere 100": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 100,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "near-cospherical",
+   "stable": true,
+   "complex": {
+    "sha256": "15e395da8dbf9622de29360b383d0835fecc0d0f456f5c69422a3bc2b1e2261b",
+    "count": 1487,
+    "counts": {
+     "0": 100,
+     "1": 470,
+     "2": 644,
+     "3": 273
+    }
+   },
+   "pairs": {
+    "sha256": "d3752c52fd80726104fa879eb300e5259beec984f2a46c71047ce96852918a75",
+    "count": 235
+   }
+  },
+  "dcech 3D 100 + 20 copies": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 120,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "repeated points (merged)",
+   "stable": true,
+   "complex": {
+    "sha256": "332e59a89498b95bd94c7d71b770ad04871afe48c662cd5a90a41351d848fcac",
+    "count": 2369,
+    "counts": {
+     "0": 100,
+     "1": 654,
+     "2": 1085,
+     "3": 530
+    }
+   },
+   "pairs": {
+    "sha256": "46e82623770c6fa97473c15a0c4d4cd94270066952370a6cdc784773a531cb47",
+    "count": 350
+   }
+  },
+  "dcech 3D lattice 4^3 subset 0": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 8,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "fdb7007d050b8e784ce49f9d23e8ff1c99e3224cdf714d5161099d968424bf21",
+    "count": 59,
+    "counts": {
+     "0": 8,
+     "1": 21,
+     "2": 22,
+     "3": 8
+    }
+   },
+   "pairs": {
+    "sha256": "5327bc9836150eb88e415bd02a34e103fba172db2fe1062f03586790080e0d46",
+    "count": 10
+   }
+  },
+  "dcech 3D lattice 4^3 subset 1": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 13,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "777bb21d09fe29584b9bb1d293703a4c61200a27a35f508999c170fa984ea809",
+    "count": 127,
+    "counts": {
+     "0": 13,
+     "1": 43,
+     "2": 51,
+     "3": 20
+    }
+   },
+   "pairs": {
+    "sha256": "659dc32387b4fe2ac757194fabf5f958e2b15fa4f29d496d9bd9c7c18131384f",
+    "count": 18
+   }
+  },
+  "dcech 3D lattice 4^3 subset 2": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 18,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "0c566b1aa7adec2c83ae2b1d3af6abf49e60bce75df253e97acbc3fce8f11d13",
+    "count": 239,
+    "counts": {
+     "0": 18,
+     "1": 75,
+     "2": 102,
+     "3": 44
+    }
+   },
+   "pairs": {
+    "sha256": "087a1134ea1c951b38f5c7de68d21b784ae18e3e9232e3d96c08be769fe60080",
+    "count": 41
+   }
+  },
+  "dcech 3D lattice 4^3 subset 3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 23,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "b9acabdc837b99081a608c3d6daccf007b5037ea3a6f7ca8a77814d0f29b82a8",
+    "count": 321,
+    "counts": {
+     "0": 23,
+     "1": 100,
+     "2": 138,
+     "3": 60
+    }
+   },
+   "pairs": {
+    "sha256": "8a49470e8140e1e1adb5c9c5780089a643e5acaad1f267bc1a055ee3fedc54f8",
+    "count": 37
+   }
+  },
+  "dcech 3D lattice 4^3 subset 4": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 28,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "0649c0c5f9233180d1f0e7874ae63a72d189a1cf1f81da4cbdac156d4efc4cc8",
+    "count": 365,
+    "counts": {
+     "0": 28,
+     "1": 117,
+     "2": 155,
+     "3": 65
+    }
+   },
+   "pairs": {
+    "sha256": "93eeb96afc765260a0cfd3f112ebe86b2233607ba5ebcaeecef9192dfd3d0cb5",
+    "count": 53
+   }
+  },
+  "dcech 3D lattice 4^3 subset 5": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 33,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "27c5f2f264c51620f9889e4d73242b313a769fb8abd248d1b51754d87728fc5e",
+    "count": 447,
+    "counts": {
+     "0": 33,
+     "1": 141,
+     "2": 191,
+     "3": 82
+    }
+   },
+   "pairs": {
+    "sha256": "52a281462889aac113716c97c9ac47496a89a96deda63fc07871aae3069ae226",
+    "count": 62
+   }
+  },
+  "dcech 3D lattice 4^3 subset 6": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 38,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "b6f0fcffe1c17d5f40b7f1764a83c3a91095fd53d14c752e7f233607332b1750",
+    "count": 533,
+    "counts": {
+     "0": 38,
+     "1": 167,
+     "2": 229,
+     "3": 99
+    }
+   },
+   "pairs": {
+    "sha256": "3f2cd04931c09dd55d93503e6d74df4ad0d74f30d90ead6f5dc38c24e26be214",
+    "count": 79
+   }
+  },
+  "dcech 3D lattice 4^3 subset 7": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 43,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "a04e9c02703e3279dd3a3ac26d49983a0aaf66504251b7a7c6125fdf1a32f1c9",
+    "count": 627,
+    "counts": {
+     "0": 43,
+     "1": 195,
+     "2": 271,
+     "3": 118
+    }
+   },
+   "pairs": {
+    "sha256": "0a03df1d8b3683b07036e15643c574c086884993734242c15a98609396a9b95f",
+    "count": 93
+   }
+  },
+  "dcech 3D lattice 4^3 subset 8": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 48,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "7054b576a507145646243ea0086953f271a02c0715341a32b925792294812016",
+    "count": 673,
+    "counts": {
+     "0": 48,
+     "1": 211,
+     "2": 289,
+     "3": 125
+    }
+   },
+   "pairs": {
+    "sha256": "7e9d7ee7dba9333aafdd25b0fc7eda4d3a5d80929f3ec6b4605efeff814e5279",
+    "count": 109
+   }
+  },
+  "dcech 3D lattice 4^3 subset 9": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 53,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "lattice subset",
+   "stable": true,
+   "complex": {
+    "sha256": "46e183c7e0b76f713aa9c8c6f36425e0fef3ce362373abbf0a8875a6780f4187",
+    "count": 747,
+    "counts": {
+     "0": 53,
+     "1": 234,
+     "2": 321,
+     "3": 139
+    }
+   },
+   "pairs": {
+    "sha256": "132fbac72da74d09c83809e068c8519add520dde9ed2d66c4b4d94416fbe31e1",
+    "count": 130
+   }
+  },
+  "dcech 3D uniform 100 radius 0.2 dim 2": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 100,
+   "opts": [
+    "maxRadius",
+    "maxSimplexDim"
+   ],
+   "covers": "cutoff",
+   "stable": true,
+   "complex": {
+    "sha256": "7cdd993c5eaae8adb27d05323e1771cd204b39f0849412e68784911c4bb26dc2",
+    "count": 1255,
+    "counts": {
+     "0": 100,
+     "1": 497,
+     "2": 658
+    }
+   },
+   "pairs": {
+    "sha256": "be782d786f7a7b3a7cbac32f34c833b2049525d09c331f8074ff3440bbbbce2c",
+    "count": 557
+   }
+  },
+  "dcech 3D uniform 30 scaled 1e-80": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 30,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "extreme scale",
+   "stable": true,
+   "complex": {
+    "sha256": "e11ad7899edbf94dbb40cf2bfda42d253fc3e60f106a8af107d4d3504f7c1ea5",
+    "count": 147,
+    "counts": {
+     "0": 16,
+     "1": 51,
+     "2": 58,
+     "3": 22
+    }
+   },
+   "pairs": {
+    "sha256": "be857fb6bd542b4043f8438487841978ea88e1579864f2619fbe98f8265c37bd",
+    "count": 30
+   }
+  },
+  "dcech 3D uniform 30 scaled 1e+80": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 30,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "extreme scale",
+   "stable": true,
+   "complex": {
+    "sha256": "b464f357ac7224b4aae26cb4c483534dbccc1c5e18430a8240a41ac2f05f36f3",
+    "count": 147,
+    "counts": {
+     "0": 16,
+     "1": 51,
+     "2": 58,
+     "3": 22
+    }
+   },
+   "pairs": {
+    "sha256": "12ccd884ef5aed37bcd697724945f5d0163da6d55ae84e5d82bf3956009d7e46",
+    "count": 30
+   }
+  },
+  "kfold uniform 8 k=1": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 8,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "c3b13a96ba9e139c4c0855d595c2d5b808241e40f071d9229e60788a7fdd0b92",
+    "count": 69,
+    "counts": {
+     "0": 8,
+     "1": 23,
+     "2": 27,
+     "3": 11
+    },
+    "mosaicVertices": 33,
+    "diagnostics": {
+     "mosaicCells": 69,
+     "octahedra": 0,
+     "topRhomboids": 11,
+     "clampedCells": 2,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 7.4895062673257495
+    }
+   },
+   "pairs": {
+    "sha256": "668ebccdf5de7d59ca163584777d162106b53b2ffaf67f2c9416be94a082f079",
+    "count": 17
+   }
+  },
+  "kfold uniform 8 k=2": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 8,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "5283bde2ed074e78acc7729020859d95fd347da780b69c09d0b0dfef20202a82",
+    "count": 343,
+    "counts": {
+     "0": 24,
+     "1": 104,
+     "2": 148,
+     "3": 67
+    },
+    "mosaicVertices": 145,
+    "diagnostics": {
+     "mosaicCells": 247,
+     "octahedra": 12,
+     "topRhomboids": 31,
+     "clampedCells": 6,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 9.108638024021822
+    }
+   },
+   "pairs": {
+    "sha256": "56384e0c842bb51b9ff9a94dbb3bba7953538138541e60c581610126b1d3c819",
+    "count": 16
+   }
+  },
+  "kfold uniform 12 k=1": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 12,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "f0f960fa43d229e3932af3f84195a071488e99fc9bb570095ac1da988e7d6894",
+    "count": 137,
+    "counts": {
+     "0": 12,
+     "1": 44,
+     "2": 57,
+     "3": 24
+    },
+    "mosaicVertices": 51,
+    "diagnostics": {
+     "mosaicCells": 137,
+     "octahedra": 0,
+     "topRhomboids": 24,
+     "clampedCells": 0,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 8.426625855462348
+    }
+   },
+   "pairs": {
+    "sha256": "510d8f2b4d131323f9f5ad88084acd5cc9a4271ad88b648b458498c263b027e3",
+    "count": 22
+   }
+  },
+  "kfold uniform 12 k=2": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 12,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "a2b5bdc37ee8943ea1bbd54dfe62ea634e29f76c26e1e2da1a8e4c59599d4c25",
+    "count": 661,
+    "counts": {
+     "0": 41,
+     "1": 198,
+     "2": 290,
+     "3": 132
+    },
+    "mosaicVertices": 262,
+    "diagnostics": {
+     "mosaicCells": 493,
+     "octahedra": 21,
+     "topRhomboids": 69,
+     "clampedCells": 14,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 8.849690812614671
+    }
+   },
+   "pairs": {
+    "sha256": "a6ea28b15c5114a6fd907769e3c6d23f0d31113738e09003a9110b832187a8cd",
+    "count": 59
+   }
+  },
+  "kfold uniform 12 k=3": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 12,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "f66d2f0d9fa16d30284f44a7fc70df06a753ff8b0f380f16d219a27e171d29fb",
+    "count": 1801,
+    "counts": {
+     "0": 90,
+     "1": 513,
+     "2": 811,
+     "3": 387
+    },
+    "mosaicVertices": 764,
+    "diagnostics": {
+     "mosaicCells": 1257,
+     "octahedra": 68,
+     "topRhomboids": 183,
+     "clampedCells": 86,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 8.945474532900883
+    }
+   },
+   "pairs": {
+    "sha256": "a67c5ec4e1c73ca002467a4d4091bc02c0d53adc158355a6e4d5a2aa57ee31ef",
+    "count": 62
+   }
+  },
+  "kfold uniform 20 k=1": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 20,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "f48415f70f06f04a553851ba584e58d2d55ec6d8c50d08418ea0014155ba7dc8",
+    "count": 309,
+    "counts": {
+     "0": 20,
+     "1": 92,
+     "2": 135,
+     "3": 62
+    },
+    "mosaicVertices": 91,
+    "diagnostics": {
+     "mosaicCells": 309,
+     "octahedra": 0,
+     "topRhomboids": 62,
+     "clampedCells": 4,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 9.722702801447085
+    }
+   },
+   "pairs": {
+    "sha256": "4bfbadf51b77ec8da3fcd6a013d5290093f2c18f112ed5808ad16ac158668b25",
+    "count": 50
+   }
+  },
+  "kfold uniform 20 k=2": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 20,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "cdadb76713b7d74486258d1593f2702b6fe5277e60b958547d6f13cdc7f676e8",
+    "count": 1843,
+    "counts": {
+     "0": 91,
+     "1": 525,
+     "2": 831,
+     "3": 396
+    },
+    "mosaicVertices": 640,
+    "diagnostics": {
+     "mosaicCells": 1355,
+     "octahedra": 61,
+     "topRhomboids": 213,
+     "clampedCells": 64,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 9.523821256505805
+    }
+   },
+   "pairs": {
+    "sha256": "49e0eb98397d3c9ce23a07ffeddda0f6c0fdc0fc8268541b3967917227e5042e",
+    "count": 99
+   }
+  },
+  "kfold uniform 20 k=3": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 20,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "395dade3e5b869fd8931226450f2a080bd234cd65fce1e461745b4e8b24f612b",
+    "count": 3745,
+    "counts": {
+     "0": 181,
+     "1": 1063,
+     "2": 1692,
+     "3": 809
+    },
+    "mosaicVertices": 1733,
+    "diagnostics": {
+     "mosaicCells": 2665,
+     "octahedra": 135,
+     "topRhomboids": 404,
+     "clampedCells": 110,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 10.009056727206243
+    }
+   },
+   "pairs": {
+    "sha256": "1a99e65f541034b0575cb223f09dc1b3ad3ef1d2580a6381c5eca8cff36737e6",
+    "count": 116
+   }
+  },
+  "kfold uniform 20 k=4": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 20,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "bf7c983103eb2b70031b9d0e4bf6cf7b2241fe21940f98fb7bbb6dd58422518b",
+    "count": 6939,
+    "counts": {
+     "0": 314,
+     "1": 1939,
+     "2": 3156,
+     "3": 1530
+    },
+    "mosaicVertices": 3731,
+    "diagnostics": {
+     "mosaicCells": 4899,
+     "octahedra": 255,
+     "topRhomboids": 829,
+     "clampedCells": 164,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 11.580824692499524
+    }
+   },
+   "pairs": {
+    "sha256": "5506625519ba323288eda431cc66c52efe81b342266f1ed5b556a23cafea24f4",
+    "count": 179
+   }
+  },
+  "kfold uniform 40 k=2": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 40,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "a90ed32ff3c4d8dcdb37ff23c28049a6e56554d5131fc0450acf5a66c0c85b87",
+    "count": 5005,
+    "counts": {
+     "0": 224,
+     "1": 1395,
+     "2": 2279,
+     "3": 1107
+    },
+    "mosaicVertices": 1686,
+    "diagnostics": {
+     "mosaicCells": 3669,
+     "octahedra": 167,
+     "topRhomboids": 606,
+     "clampedCells": 128,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 10.641367666688394
+    }
+   },
+   "pairs": {
+    "sha256": "4226375cf0643a70a9e31f8e6d0183ea5346c39f48a930c0a58025b09801a1b7",
+    "count": 298
+   }
+  },
+  "kfold uniform 40 k=3": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 40,
+   "opts": [
+    "k"
+   ],
+   "covers": "general position",
+   "stable": true,
+   "complex": {
+    "sha256": "c20614c20913bad42cb43afb8f6d4f5d7aed2c42b2a4b2c888ca43366f7b7013",
+    "count": 11783,
+    "counts": {
+     "0": 510,
+     "1": 3262,
+     "2": 5382,
+     "3": 2629
+    },
+    "mosaicVertices": 5221,
+    "diagnostics": {
+     "mosaicCells": 8383,
+     "octahedra": 425,
+     "topRhomboids": 1354,
+     "clampedCells": 218,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 10.982801016857156
+    }
+   },
+   "pairs": {
+    "sha256": "c1822373e98536a6ef98b7d2ebe86a00a4200b6f947a53f3102b7868b215604b",
+    "count": 662
+   }
+  },
+  "kfold uniform 30 k=2 cutoff": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 30,
+   "opts": [
+    "k",
+    "maxSquaredRadius",
+    "maxSimplexDim"
+   ],
+   "covers": "cutoff",
+   "stable": true,
+   "complex": {
+    "sha256": "f70d16d87297a24cdea9aeb05e3916f3e2052b0d462077a51c317be6e5fe5c4a",
+    "count": 292,
+    "counts": {
+     "0": 72,
+     "1": 133,
+     "2": 87
+    },
+    "mosaicVertices": 1137,
+    "diagnostics": {
+     "mosaicCells": 2479,
+     "octahedra": 109,
+     "topRhomboids": 408,
+     "clampedCells": 64,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 10.598504110261686
+    }
+   },
+   "pairs": {
+    "sha256": "089da66ff2087da95c435f5f4cd13045b793c31f76c1109402dfb527a6567907",
+    "count": 98
+   }
+  },
+  "kfold integer grid 3^3 k=1": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 27,
+   "opts": [
+    "k"
+   ],
+   "covers": "cospherical lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "1ae0f4e36da21f66004b07c7affd8088a795a04ebae1479dc0dc68e2479db8d3",
+    "count": 293,
+    "counts": {
+     "0": 27,
+     "1": 98,
+     "2": 120,
+     "3": 48
+    },
+    "mosaicVertices": 126,
+    "diagnostics": {
+     "mosaicCells": 293,
+     "octahedra": 0,
+     "topRhomboids": 48,
+     "clampedCells": 0,
+     "exactSignFallbacks": 96,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 48
+    }
+   },
+   "pairs": {
+    "sha256": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+    "count": 63
+   }
+  },
+  "kfold grid 3^3 jittered 1e-3 k=2": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 27,
+   "opts": [
+    "k"
+   ],
+   "covers": "near-lattice",
+   "stable": true,
+   "complex": {
+    "sha256": "ec6d214c10a174883869f38d0f75107218e19c21a54a52067fec525bcd958ed4",
+    "count": 2867,
+    "counts": {
+     "0": 135,
+     "1": 808,
+     "2": 1299,
+     "3": 625
+    },
+    "mosaicVertices": 983,
+    "diagnostics": {
+     "mosaicCells": 2115,
+     "octahedra": 94,
+     "topRhomboids": 343,
+     "clampedCells": 618,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 48.03871569155277
+    }
+   },
+   "pairs": {
+    "sha256": "e710eda502a3af34a9b7a4d97fc799ced160a0a4ccda9d638d49dd37d6f8ef41",
+    "count": 258
+   }
+  },
+  "kfold grid 3^3 jittered 1e-9 k=2": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 27,
+   "opts": [
+    "k"
+   ],
+   "covers": "near-degenerate (exact fallback)",
+   "stable": true,
+   "complex": {
+    "sha256": "0f3c8f50eb37da3f90f19b7d6dc428f7917b14f5b1a4ba9061201b19acf0f1bb",
+    "count": 2649,
+    "counts": {
+     "0": 135,
+     "1": 759,
+     "2": 1190,
+     "3": 565
+    },
+    "mosaicVertices": 988,
+    "diagnostics": {
+     "mosaicCells": 1937,
+     "octahedra": 89,
+     "topRhomboids": 298,
+     "clampedCells": 370,
+     "exactSignFallbacks": 4,
+     "intervalAnomalies": 0,
+     "usedExactFallback": false,
+     "squaredRadiusBound": 48.00000003740475
+    }
+   },
+   "pairs": {
+    "sha256": "aa4be7452bc9d44c709435b827ceb7003e623cf0672d4861bf8e759a8eeade97",
+    "count": 166
+   }
+  },
+  "kfold cube corners k=2": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 8,
+   "opts": [
+    "k"
+   ],
+   "covers": "exactly cospherical (refused)",
+   "stable": true,
+   "complex": {
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+   },
+   "pairs": {
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+   }
+  },
+  "kfold sphere 30 k=2": {
+   "fn": "kfold",
+   "d": 3,
+   "n": 30,
+   "opts": [
+    "k"
+   ],
+   "covers": "near-cospherical",
+   "stable": true,
+   "complex": {
+    "sha256": "23745c0ef8356d41c0f72026fef397f6b1e09b66079f610ed3234645899604db",
+    "count": 2401,
+    "counts": {
+     "0": 133,
+     "1": 707,
+     "2": 1068,
+     "3": 493
+    },
+    "mosaicVertices": 975,
+    "diagnostics": {
+     "mosaicCells": 1793,
+     "octahedra": 76,
+     "topRhomboids": 265,
+     "clampedCells": 0,
+     "exactSignFallbacks": 0,
+     "intervalAnomalies": 0,
+     "usedExactFallback": true,
+     "squaredRadiusBound": 38.91381847990546
+    }
+   },
+   "pairs": {
+    "sha256": "cd6ab7d971fc38018381885591ae1cab5899a6f8315545c5537e5568f0389b67",
+    "count": 124
+   }
+  }
+ }
+}
