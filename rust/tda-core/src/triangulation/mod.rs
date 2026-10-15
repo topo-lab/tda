@@ -30,7 +30,9 @@
 //!    the lighter copy too);
 //! 4. with `deterministic_order`, put the rows in Morton order: the Morton
 //!    rank is then each site's priority in the symbolic perturbation;
-//!    otherwise the priority is the input index.
+//!    otherwise the priority is the input index;
+//! 5. insert in fixed-seed BRIO rounds of Morton order, without changing
+//!    those priorities (at most 64 sites retain Morton insertion).
 //!
 //! (In 2D the same steps with `[u - c, v - c, t]` and `(t^2 + u^2) + v^2`.)
 //!
@@ -83,9 +85,10 @@ pub struct Options3 {
     /// Refuse negative weights (the weighted alpha and Delaunay–Čech paths);
     /// the k-fold cover passes non-positive weights.
     pub require_non_negative_weights: bool,
-    /// Morton order, which also makes the Morton rank the perturbation
+    /// Morton priority: makes the Morton rank the perturbation
     /// priority (the Delaunay–Čech and k-fold paths); otherwise the input
-    /// index is the priority (the weighted alpha path).
+    /// index is the priority (the weighted alpha path). Insertion uses BRIO
+    /// on both paths and does not change this priority.
     pub deterministic_order: bool,
 }
 
@@ -104,7 +107,7 @@ pub fn regular_triangulation_3d(
     coords: &[f64],
     opts: Options3,
 ) -> Result<RegularTriangulation3, Error> {
-    let result = regular_triangulation_3d_with_order(coords, opts, InsertionOrder::Morton);
+    let result = regular_triangulation_3d_with_order(coords, opts, InsertionOrder::Brio);
     #[cfg(test)]
     insertion_tests::check_3d(coords, opts, &result);
     result
@@ -190,7 +193,7 @@ pub struct RegularTriangulation2 {
 /// Options of [`regular_triangulation_2d`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options2 {
-    /// Morton order, which also makes the Morton rank the perturbation
+    /// Morton priority: makes the Morton rank the perturbation
     /// priority (the Delaunay–Čech path); otherwise the input index is the
     /// priority (the weighted alpha path).
     pub deterministic_order: bool,
@@ -208,7 +211,7 @@ pub fn regular_triangulation_2d(
     coords: &[f64],
     opts: Options2,
 ) -> Result<RegularTriangulation2, Error> {
-    let result = regular_triangulation_2d_with_order(coords, opts, InsertionOrder::Morton);
+    let result = regular_triangulation_2d_with_order(coords, opts, InsertionOrder::Brio);
     #[cfg(test)]
     insertion_tests::check_2d(coords, opts, &result);
     result
@@ -280,16 +283,16 @@ pub(crate) fn regular_triangulation_2d_with_order(
     Ok(out)
 }
 
-/// The sites as the triangulation sees them (steps 1 to 4 of the module
-/// documentation): `rows` with `dim + 1` doubles per kept site (coordinates
-/// and `t`, scaled into the exact range), in priority order, and the
-/// insertion order.
+/// Insertion policy, independent of symbolic perturbation priority.
 #[derive(Clone, Copy)]
 pub(crate) enum InsertionOrder {
+    #[allow(dead_code)] // Retained for the equality oracle and native benchmark.
     Morton,
     Brio,
 }
 
+/// The sites as the triangulation sees them (steps 1 to 5 of the module
+/// documentation): rows in priority order, and a separate insertion order.
 struct Prepared {
     rows: Vec<f64>,
     insert: Vec<u32>,

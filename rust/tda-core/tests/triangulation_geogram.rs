@@ -35,28 +35,28 @@ use tda_core::triangulation::{
 
 // ---- the generators (of the removed test/native/triangulation_families.hpp) --
 
-struct Rng(u64);
+pub(crate) struct Rng(u64);
 
 impl Rng {
-    fn new(seed: u64) -> Self {
+    pub(crate) fn new(seed: u64) -> Self {
         Rng(if seed == 0 {
             0x9e37_79b9_7f4a_7c15
         } else {
             seed
         })
     }
-    fn next(&mut self) -> f64 {
+    pub(crate) fn next(&mut self) -> f64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
         (self.0 >> 11) as f64 / (1u64 << 53) as f64
     }
-    fn below(&mut self, n: i32) -> i32 {
+    pub(crate) fn below(&mut self, n: i32) -> i32 {
         ((self.next() * n as f64) as i32) % n
     }
 }
 
-fn fnv1a(s: &str) -> u64 {
+pub(crate) fn fnv1a(s: &str) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in s.bytes() {
         h ^= u64::from(b);
@@ -143,7 +143,7 @@ fn order2_sites(rng: &mut Rng, m: i32) -> Vec<f64> {
 type Gen = fn(&mut Rng) -> Vec<f64>;
 
 /// The families of `run_families`, in its order: (name, count, det, merge).
-fn families(per: i32) -> Vec<(&'static str, i32, bool, bool, Gen)> {
+pub(crate) fn families(per: i32) -> Vec<(&'static str, i32, bool, bool, Gen)> {
     let mut v: Vec<(&'static str, i32, bool, bool, Gen)> = Vec::new();
     for det in [true, false] {
         v.push(("lattice 4^3 subsets, unweighted", per, det, det, |r| {
