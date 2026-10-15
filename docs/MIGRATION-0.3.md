@@ -170,3 +170,11 @@ call, type and option to its replacement.
 | `mapper(points, options)` with nothing loaded (pure TypeScript until 2026-10-15) | `await load()` first (`load` is exported from `@topolab/tda-wasm/mapper` and from the root; it is the same module); before it, `mapper` throws `Error('@topolab/tda-wasm is not loaded: await load() first')`. The records are unchanged, bit for bit |
 | `provenance.engine: "tda-wasm"` in a record | `"@topolab/tda-wasm"` |
 | `Error` for every refusal | `TypeError` / `RangeError` naming the option (`cover.intervals`, `filter.axis`, `cluster.epsilon`, …) |
+
+## Behaviour changes after 0.3.0
+
+Same calls, different results. Each row names the change in `CHANGELOG.md`.
+
+| Function | 0.3.0 | Now |
+|---|---|---|
+| `wings`, `wingComplex`, `wingPersistence` with `normals: k` | the k nearest neighbours of a point among tied distances, and the order of the fit's sums, were left to the C++ library (`std::nth_element`) | the k smallest (squared distance, index) pairs, ascending: lower indices win ties. Normals on clouds with tied neighbour distances can differ from 0.3.0, flips included; elsewhere the last bits can move. Pass 0.3.0's `wings(...).flatMap((w) => w.normal)` as `normals` to rebuild a 0.3.0 complex (2026-10-15) |

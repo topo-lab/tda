@@ -532,7 +532,8 @@ inline double wing_pair_birth(WingVertex a, WingVertex b, double q,
 // builder, the flat estimate_wing_normals() below, and the renderer-facing
 // wing_geometry() — goes through this function, so no second copy exists that
 // could drift and hand a renderer a different wing than the barcode's.
-// `points_xy` is a flat [x0,y0,x1,y1,...] cloud. kNN is O(n^2).
+// `points_xy` is a flat [x0,y0,x1,y1,...] cloud. kNN is O(n^2); the
+// neighbours are the k smallest (squared distance, index) pairs, ascending.
 // TODO: replace O(n^2) kNN with the kd-tree landing on the spatial-index
 // branch.
 inline std::vector<WingNormalFit> estimate_wing_normal_fits(
@@ -574,8 +575,12 @@ inline std::vector<WingNormalFit> estimate_wing_normal_fits(
       fit.source = WingNormalSource::kIsolated;
       continue;
     }
-    std::nth_element(dist.begin(), dist.begin() + use_k, dist.end(),
-                     [](const auto& a, const auto& b) { return a.first < b.first; });
+    // The k nearest by (squared distance, index), in that order: a unique
+    // choice among tied distances (the lowest indices win) and a fixed order
+    // for the sums of the circle fit and the PCA below, so the normals do not
+    // depend on how a standard library partitions (std::nth_element on the
+    // distance alone left both to the implementation until 2026-10-15).
+    std::partial_sort(dist.begin(), dist.begin() + use_k, dist.end());
     dist.resize(static_cast<std::size_t>(use_k));
     std::vector<detail_wing::Vec2> nbrs;
     nbrs.reserve(static_cast<std::size_t>(use_k) + 1);
