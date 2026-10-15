@@ -17,7 +17,7 @@
 //   refused  every argument check, with its class and message
 import { createHash } from 'node:crypto';
 
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 
 /** mulberry32: a small seeded generator, uniform in [0, 1). */
 function rng(seed) {
@@ -48,13 +48,20 @@ function blobs(n, d, k, spread, seed) {
   return { coords, d };
 }
 
-/** Two linked unit circles in 3D with noise (the report's benchmark cloud). */
+/**
+ * Two linked unit circles in 3D with noise (the report's benchmark cloud).
+ * The circle is parametrized rationally, ((1 - u^2) / (1 + u^2), 2u / (1 +
+ * u^2)), not by Math.cos and Math.sin, whose last bits differ between
+ * platforms (V8 on arm64 and on x86-64 disagree): every input here must be
+ * the same doubles everywhere.
+ */
 function linkedCircles(n, noise, seed) {
   const r = rng(seed);
   const coords = new Float64Array(3 * n);
   for (let i = 0; i < n; i++) {
-    const t = 2 * Math.PI * r();
-    const [x, y, z] = i % 2 === 0 ? [Math.cos(t), Math.sin(t), 0] : [1 + Math.cos(t), 0, Math.sin(t)];
+    const u = 4 * r() - 2;
+    const [c, s] = [(1 - u * u) / (1 + u * u), (2 * u) / (1 + u * u)];
+    const [x, y, z] = i % 2 === 0 ? [c, s, 0] : [1 + c, 0, s];
     coords.set([x + noise * (r() - 0.5), y + noise * (r() - 0.5), z + noise * (r() - 0.5)], 3 * i);
   }
   return { coords, d: 3 };
@@ -143,7 +150,7 @@ export function allCases() {
   }
   add('user_signed_zeros', () => uniform(6, 1, 3), () => opts(user([-0, 0, -0, 1, -1, 0.5]), 3, 0.3, 2));
   add('user_ints', () => uniform(30, 3, 4), () => opts(user(Array.from({ length: 30 }, (_, i) => i % 7)), 7, 0, 0.5));
-  add('user_typed', () => uniform(100, 2, 6), () => opts(user(Float64Array.from({ length: 100 }, (_, i) => Math.sin(i))), 8, 0.3, 0.2));
+  add('user_typed', () => uniform(100, 2, 6), () => opts(user(Float64Array.from({ length: 100 }, (_, i) => ((i * 37) % 101) / 101 - 0.5)), 8, 0.3, 0.2));
   add('user_huge_range', () => uniform(20, 2, 8), () => opts(user(Array.from({ length: 20 }, (_, i) => (i - 10) * 1e300)), 5, 0.3, 0.2));
   add('user_tiny_range', () => uniform(20, 2, 9), () => opts(user(Array.from({ length: 20 }, (_, i) => 1 + i * 2 ** -50)), 5, 0.3, 0.2));
   // Coordinates that overflow a squared distance; tiny epsilon.
@@ -239,10 +246,14 @@ const hex = (x) => {
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 
-/** What the oracle keeps of one record. */
+/**
+ * What the oracle keeps of one record. NaN is written as 'NaN' in the bits
+ * form: a computed NaN's sign and payload are the host's (x86-64 and arm64
+ * differ), and JSON writes every NaN as null anyway.
+ */
 export function summary(record) {
   const json = JSON.stringify(record);
-  const bits = JSON.stringify(record, (_, v) => (typeof v === 'number' ? hex(v) : v));
+  const bits = JSON.stringify(record, (_, v) => (typeof v === 'number' ? (Number.isNaN(v) ? 'NaN' : hex(v)) : v));
   const out = { json: sha(json), bits: sha(bits), nodes: record.nodes.length, edges: record.edges.length, length: json.length };
   if (json.length <= 4000) out.record = bits;
   return out;

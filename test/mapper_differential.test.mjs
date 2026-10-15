@@ -34,7 +34,8 @@ const hex = (x) => {
   b.setFloat64(0, x, false);
   return b.getBigUint64(0, false).toString(16).padStart(16, '0');
 };
-const bits = (record) => JSON.stringify(record, (_, v) => (typeof v === 'number' ? hex(v) : v));
+// NaN as 'NaN': a computed NaN's sign is the host's, in JavaScript and in wasm alike.
+const bits = (record) => JSON.stringify(record, (_, v) => (typeof v === 'number' ? (Number.isNaN(v) ? 'NaN' : hex(v)) : v));
 
 function randomCase(seed) {
   const r = rng(seed);

@@ -1,6 +1,6 @@
 {
- "generator": 2,
- "builtFrom": "main at ab2fdddf (the TypeScript Mapper, before the Rust port; generator 2)",
+ "generator": 3,
+ "builtFrom": "main at ab2fdddf (the TypeScript Mapper, before the Rust port; generator 3)",
  "cases": [
   {
    "name": "uniform_d1_n2_N2_g0",
@@ -274,27 +274,27 @@
   },
   {
    "name": "linked_circles_1000",
-   "json": "3c7b664563d056a691073d1deab444f8f84f97367d8e6d18b98c92326b0104b0",
-   "bits": "ac0b343b39039afd755098122cd6554ae360dc74b5f237caec2ea93dc5e4c24a",
-   "nodes": 26,
-   "edges": 26,
-   "length": 27883
+   "json": "de5e92fac9dbace18a51c1b46fc26eb8d3835c42333323a80ed00a17c3db3d3e",
+   "bits": "bc3af35eadcb8e1240898a4ecada7d1224e450af94e50f9cbb89ca29458f0633",
+   "nodes": 25,
+   "edges": 23,
+   "length": 28087
   },
   {
    "name": "linked_circles_10000",
-   "json": "b35eaff0069205bc5bf6c7b6b6f30ff2d9a5e376a67f15121e9da12824103a49",
-   "bits": "2a2d962a4efbc4d3a205406d3d1641fa5b2d198acd37d362902a4cfd6c8e07e2",
-   "nodes": 26,
-   "edges": 26,
-   "length": 260903
+   "json": "b81babd7d1287554e1531751a9ef1583ab3b17efa3766ee69eb6a8de599ab708",
+   "bits": "79bd5d95374a7f173b4aac94aff8e45e84338424ad66a87b69970841260f8a84",
+   "nodes": 25,
+   "edges": 23,
+   "length": 264978
   },
   {
    "name": "linked_circles_20000",
-   "json": "9e042188d541b73eb7bb6bf4796b6d1e9bf7cb14184989e49a8f2df05ac46c06",
-   "bits": "9d9f84390cd6f9384b4bff88d052a595dec300924f731e7986ce2d547d30385a",
-   "nodes": 50,
-   "edges": 50,
-   "length": 543912
+   "json": "04afa07f2259144c73d327d2c3541b66f38fc869e1fcff7434ab967e72e87493",
+   "bits": "1f3a788f78b6605f5f43e2db4e43b93660f07bd7071d33e39d35ad8fe3de83fe",
+   "nodes": 49,
+   "edges": 47,
+   "length": 545198
   },
   {
    "name": "blobs_2d_400",
@@ -894,11 +894,11 @@
   },
   {
    "name": "user_typed",
-   "json": "c3701c630a8b473b70b17bb5a9890788e5b27758c635ebaa9c172c495a1b7361",
-   "bits": "dcd1de2952d5284f73613aa38eeae5972dc0954a3305366a68f495ca00fcb5b2",
-   "nodes": 48,
-   "edges": 21,
-   "length": 6359
+   "json": "220e86fe9237789ee03e560562c00da879acea15d36a24b3f74533657ab751a0",
+   "bits": "72db14d8afea513aa44262441ed23c03a882dc2f5777da968ee7f9d22ffade4d",
+   "nodes": 53,
+   "edges": 29,
+   "length": 6931
   },
   {
    "name": "user_huge_range",
@@ -1322,11 +1322,11 @@
   {
    "name": "lens_range_overflow_overlap0",
    "json": "75e5a1ce2095d8cde027a0b3c61180b55bd76871c3879172d99dbfdf925e13b2",
-   "bits": "7c5d06f1cd59275cafdb624ced0254523a8d694afa0ec2fa9527f46b8300f503",
+   "bits": "861aeffad8af032be1d5823f2806ed88ce35daf5f48fe49b0add7816127c5804",
    "nodes": 0,
    "edges": 0,
    "length": 781,
-   "record": "{\"schema\":\"topolab.mapper.v1\",\"lens\":{\"method\":\"user\",\"dimension\":\"3ff0000000000000\",\"params\":{},\"values\":[\"ffe1ccf385ebc8a0\",\"7fe1ccf385ebc8a0\",\"0000000000000000\",\"7fd1ccf385ebc8a0\"]},\"cover\":{\"kind\":\"cubical\",\"dimension\":\"3ff0000000000000\",\"intervals\":\"4008000000000000\",\"overlap\":\"0000000000000000\",\"range\":{\"min\":[\"ffe1ccf385ebc8a0\"],\"max\":[\"7fe1ccf385ebc8a0\"]},\"sets\":[{\"id\":\"0000000000000000\",\"bounds\":[[\"ffe1ccf385ebc8a0\",\"7ff8000000000000\"]]},{\"id\":\"3ff0000000000000\",\"bounds\":[[\"7ff0000000000000\",\"7ff8000000000000\"]]},{\"id\":\"4000000000000000\",\"bounds\":[[\"7ff0000000000000\",\"7fe1ccf385ebc8a0\"]]}]},\"cluster\":{\"method\":\"threshold_components\",\"params\":{\"epsilon\":\"3ff0000000000000\"}},\"nerve\":{\"dimension\":\"3ff0000000000000\",\"nodeCount\":\"0000000000000000\",\"edgeCount\":\"0000000000000000\"},\"nodes\":[],\"edges\":[],\"provenance\":{\"engine\":\"@topolab/tda-wasm\",\"instrument\":\"mapper\",\"milestone\":\"M2\",\"version\":null,\"gitDescribe\":null,\"notes\":\"Nerve (1-skeleton) of the clustered pull-back of a 1D interval cover. Depends on the lens, the cover and the clusterer; another cover is another picture. Not persistent homology.\"}}"
+   "record": "{\"schema\":\"topolab.mapper.v1\",\"lens\":{\"method\":\"user\",\"dimension\":\"3ff0000000000000\",\"params\":{},\"values\":[\"ffe1ccf385ebc8a0\",\"7fe1ccf385ebc8a0\",\"0000000000000000\",\"7fd1ccf385ebc8a0\"]},\"cover\":{\"kind\":\"cubical\",\"dimension\":\"3ff0000000000000\",\"intervals\":\"4008000000000000\",\"overlap\":\"0000000000000000\",\"range\":{\"min\":[\"ffe1ccf385ebc8a0\"],\"max\":[\"7fe1ccf385ebc8a0\"]},\"sets\":[{\"id\":\"0000000000000000\",\"bounds\":[[\"ffe1ccf385ebc8a0\",\"NaN\"]]},{\"id\":\"3ff0000000000000\",\"bounds\":[[\"7ff0000000000000\",\"NaN\"]]},{\"id\":\"4000000000000000\",\"bounds\":[[\"7ff0000000000000\",\"7fe1ccf385ebc8a0\"]]}]},\"cluster\":{\"method\":\"threshold_components\",\"params\":{\"epsilon\":\"3ff0000000000000\"}},\"nerve\":{\"dimension\":\"3ff0000000000000\",\"nodeCount\":\"0000000000000000\",\"edgeCount\":\"0000000000000000\"},\"nodes\":[],\"edges\":[],\"provenance\":{\"engine\":\"@topolab/tda-wasm\",\"instrument\":\"mapper\",\"milestone\":\"M2\",\"version\":null,\"gitDescribe\":null,\"notes\":\"Nerve (1-skeleton) of the clustered pull-back of a 1D interval cover. Depends on the lens, the cover and the clusterer; another cover is another picture. Not persistent homology.\"}}"
   },
   {
    "name": "provenance_given",
