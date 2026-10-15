@@ -860,17 +860,17 @@ TEST(kfold_exact_sign_fallbacks_agree_and_resolve_ties) {
   //    three, so the side value is exactly zero.
   const double a[3] = {0, 0, 1}, b[3] = {1, 0, 0}, c[3] = {0, 1, 0},
                d[3] = {-1, 0, 0};
-  CHECK(circumcentre_side_sign_exact(a, b, c, d) == GEO::ZERO);
+  CHECK(circumcentre_side_sign_exact(a, b, c, d) == 0);
   double v = 0, sc = 0;
   circumcentre_side_value(a, b, c, d, v, sc);
   CHECK(std::fabs(v) <= 1e-12 * sc);  // the double path defers to the exact one
 
   // 3. An exact right angle for the |A_on| = 3 test.
   const double o[3] = {0, 0, 0}, x[3] = {1, 0, 0}, y[3] = {0, 1, 0};
-  CHECK(dot_diff_sign(o, x, y) == GEO::ZERO);
-  CHECK(dot_diff_sign(x, o, y) == GEO::POSITIVE);   // acute at x
+  CHECK(dot_diff_sign(o, x, y) == 0);
+  CHECK(dot_diff_sign(x, o, y) == 1);   // acute at x
   const double far[3] = {5, 0, 0};
-  CHECK(dot_diff_sign(x, o, far) == GEO::NEGATIVE);  // x between o and far
+  CHECK(dot_diff_sign(x, o, far) == -1);  // x between o and far
 }
 
 namespace {

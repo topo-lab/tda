@@ -437,10 +437,12 @@ describe('Delaunay–Čech persistence', () => {
     // in full dimension (flat triangles and slivers). Complexes differ, so
     // only the diagrams are compared.
     const notExactlyFlat = new Set(['collinear_2d_25', 'coplanar_3d_40']);
-    // On integer lattices, Geogram's symbolic perturbation leaves flat cells
-    // (zero area / volume) along collinear and coplanar hull points, which
-    // CGAL's triangulation does not have: compare after removing the faces
-    // that only flat cells have (exact for integer coordinates).
+    // On integer lattices our complex can keep flat cells (zero area /
+    // volume) along collinear and coplanar hull points, flat in the input
+    // coordinates only: the triangulation receives them centred and
+    // projected, hence rounded (rust/tda-core/src/triangulation/delaunay2.rs).
+    // CGAL's triangulation does not have them: compare after removing the
+    // faces that only flat cells have (exact for integer coordinates).
     const integerLattice = new Set(['integer_grid_2d_6x6', 'integer_grid_3d_3x3x3']);
     for (const c of GUDHI.cases) {
       const r = c.maxRadius ?? Infinity;
@@ -464,7 +466,7 @@ describe('Delaunay–Čech persistence', () => {
         // value per simplex against GUDHI's exactly computed balls
         const mine = new Map(complex.simplices.map((s) => [[...s.vertices].sort((x, y) => x - y).join(','), s.filtration]));
         // A cospherical lattice has several Delaunay triangulations (each
-        // unit square takes either diagonal); CGAL and Geogram may differ.
+        // unit square takes either diagonal); CGAL and this package may differ.
         let worst = 0, absent = 0;
         for (const [vs, v] of c.simplices) {
           const key = vs.join(',');

@@ -142,6 +142,106 @@ pub unsafe extern "C" fn tda_regular_triangulation_2d(
     }
 }
 
+/// Reads the three coordinates at `p`.
+///
+/// # Safety
+/// `p` must point to three readable `f64`.
+unsafe fn point(p: *const f64) -> [f64; 3] {
+    // SAFETY: the caller guarantees three readable f64.
+    unsafe { [*p, *p.add(1), *p.add(2)] }
+}
+
+/// The exact sign of det[p1 - p0; p2 - p0; p3 - p0] (Geogram's
+/// `PCK::orient_3d`); see [`tda_core::triangulation::predicates::orient3d`].
+///
+/// # Safety
+/// Each pointer must point to three readable `f64`.
+#[no_mangle]
+pub unsafe extern "C" fn tda_orient3d(
+    p0: *const f64,
+    p1: *const f64,
+    p2: *const f64,
+    p3: *const f64,
+) -> i32 {
+    // SAFETY: forwarded from the caller.
+    let (a, b, c, d) = unsafe { (point(p0), point(p1), point(p2), point(p3)) };
+    tda_core::triangulation::predicates::orient3d(&a, &b, &c, &d)
+}
+
+/// Geogram's `PCK::side4_3d`, exact and unperturbed (0 on five cospherical
+/// points); see [`tda_core::triangulation::exact::side4_3d`].
+///
+/// # Safety
+/// Each pointer must point to three readable `f64`.
+#[no_mangle]
+pub unsafe extern "C" fn tda_side4_3d(
+    p0: *const f64,
+    p1: *const f64,
+    p2: *const f64,
+    p3: *const f64,
+    p4: *const f64,
+) -> i32 {
+    // SAFETY: forwarded from the caller.
+    let p = unsafe { [point(p0), point(p1), point(p2), point(p3), point(p4)] };
+    tda_core::triangulation::exact::side4_3d([&p[0], &p[1], &p[2], &p[3], &p[4]])
+}
+
+/// Geogram's `PCK::in_sphere_3d_SOS` with the priorities `i0..i4` (Geogram
+/// ordered by address, i.e. by index in the point array); see
+/// [`tda_core::triangulation::exact::in_sphere_3d_sos`].
+///
+/// # Safety
+/// Each pointer must point to three readable `f64`.
+#[no_mangle]
+pub unsafe extern "C" fn tda_in_sphere_3d_sos(
+    p0: *const f64,
+    p1: *const f64,
+    p2: *const f64,
+    p3: *const f64,
+    p4: *const f64,
+    i0: u32,
+    i1: u32,
+    i2: u32,
+    i3: u32,
+    i4: u32,
+) -> i32 {
+    // SAFETY: forwarded from the caller.
+    let p = unsafe { [point(p0), point(p1), point(p2), point(p3), point(p4)] };
+    tda_core::triangulation::exact::in_sphere_3d_sos(
+        [&p[0], &p[1], &p[2], &p[3], &p[4]],
+        [i0, i1, i2, i3, i4],
+    )
+}
+
+/// The exact sign of (b - a) . (c - a); see
+/// [`tda_core::triangulation::exact::dot_diff_sign`].
+///
+/// # Safety
+/// Each pointer must point to three readable `f64`.
+#[no_mangle]
+pub unsafe extern "C" fn tda_dot_diff_sign(a: *const f64, b: *const f64, c: *const f64) -> i32 {
+    // SAFETY: forwarded from the caller.
+    let (a, b, c) = unsafe { (point(a), point(b), point(c)) };
+    tda_core::triangulation::exact::dot_diff_sign(&a, &b, &c)
+}
+
+/// The exact sign of the k-fold cover's circumcentre side polynomial; see
+/// [`tda_core::triangulation::exact::circumcentre_side_sign`].
+///
+/// # Safety
+/// Each pointer must point to three readable `f64`.
+#[no_mangle]
+pub unsafe extern "C" fn tda_circumcentre_side_sign(
+    q0: *const f64,
+    q1: *const f64,
+    q2: *const f64,
+    q3: *const f64,
+) -> i32 {
+    // SAFETY: forwarded from the caller.
+    let (a, b, c, d) = unsafe { (point(q0), point(q1), point(q2), point(q3)) };
+    tda_core::triangulation::exact::circumcentre_side_sign(&a, &b, &c, &d)
+}
+
 /// Frees what a triangulation call returned and nulls the pointers.
 /// Idempotent on the same struct; null `result` is a no-op.
 ///

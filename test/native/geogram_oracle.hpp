@@ -427,4 +427,69 @@ inline Tri2 regular_triangulation_2d(
   return result;
 }
 
+
+// The k-fold cover's exact signs as they were computed with Geogram's
+// expansion arithmetic until 2026-10-15 (src/geom/kfold_cover.hpp then;
+// dot_diff_sign here without its double-precision first stage, so the exact
+// sign is compared), and Geogram's predicates it called.
+inline void ensure_initialized() {
+  static const bool initialized = [] {
+    GEO::initialize();
+    GEO::Logger::instance()->set_quiet(true);
+    return true;
+  }();
+  (void)initialized;
+}
+
+// NOTE: this is deliberately NOT GEO::PCK::dot_3d. In the vendored Geogram
+// PSM that entry point filters with det_3d_filter(), which evaluates the 3x3
+// determinant |p0 p1 p2| rather than the dot product of differences, so it
+// returns the wrong sign whenever the filter succeeds (verified against a
+// direct evaluation; only its exact fallback dot_3d_exact() is correct).
+inline GEO::Sign dot_diff_sign_exact(const double* a, const double* b,
+                               const double* c) {
+  using GEO::expansion_nt;
+  expansion_nt total(0.0);
+  for (int d = 0; d < 3; ++d) {
+    total = total + expansion_nt(expansion_nt::DIFF, b[d], a[d]) *
+                        expansion_nt(expansion_nt::DIFF, c[d], a[d]);
+  }
+  return total.sign();
+}
+
+// Same expression evaluated with Geogram's arbitrary-precision expansions.
+inline GEO::Sign circumcentre_side_sign_exact(const double* q0, const double* q1,
+                                              const double* q2,
+                                              const double* q3) {
+  using GEO::expansion_nt;
+  const double* q[3] = {q1, q2, q3};
+  expansion_nt u[3][3];
+  for (int i = 0; i < 3; ++i) {
+    for (int d = 0; d < 3; ++d) {
+      u[i][d] = expansion_nt(expansion_nt::DIFF, q[i][d], q0[d]);
+    }
+  }
+  const auto ex_cross = [](const expansion_nt* a, const expansion_nt* b,
+                           expansion_nt* out) {
+    out[0] = a[1] * b[2] - a[2] * b[1];
+    out[1] = a[2] * b[0] - a[0] * b[2];
+    out[2] = a[0] * b[1] - a[1] * b[0];
+  };
+  const auto ex_dot = [](const expansion_nt* a, const expansion_nt* b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  };
+  expansion_nt w[3][3];
+  ex_cross(u[1], u[2], w[0]);
+  ex_cross(u[2], u[0], w[1]);
+  ex_cross(u[0], u[1], w[2]);
+  expansion_nt n[3];
+  for (int d = 0; d < 3; ++d) n[d] = w[0][d] + w[1][d] + w[2][d];
+  expansion_nt det = ex_dot(u[0], w[0]);
+  expansion_nt total = det * det * 2.0;
+  for (int i = 0; i < 3; ++i) {
+    total = total - ex_dot(u[i], u[i]) * ex_dot(w[i], n);
+  }
+  return total.sign();
+}
+
 }  // namespace geogram_oracle

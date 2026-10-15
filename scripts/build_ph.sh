@@ -3,11 +3,9 @@ set -euo pipefail
 
 # Build the tda-wasm WebAssembly module (dist/tda.{mjs,wasm}; the package
 # exports the binary as @topolab/tda-wasm/tda.wasm)
-# from three sources, and nothing else:
+# from two sources, and nothing else:
 # - src/persistent_cohomology.cpp and the headers of src/geom (this package:
 #   alpha, Čech, Delaunay–Čech, witness, ellipsoid, wing, k-fold);
-# - third_party/geogram_delaunay (BSD-3, the k-fold cover's exact
-#   predicates);
 # - rust/ (this package: complexes and their persistence, zigzag, Rips and
 #   cubical persistence, representatives, diagram distances, volume-optimal
 #   cycles, the box filtration, the regular triangulations), linked as a
@@ -163,9 +161,7 @@ log_info "Rust core: $(echo "$LIBC_MEMBERS" | grep -c . || true) compiler_builti
 # fraction of the cost of the JS-emulated DISABLE_EXCEPTION_CATCHING=0 path.
 COMPILE_FLAGS=(
     "$SRC_FILE"
-    "$ROOT_DIR/third_party/geogram_delaunay/Delaunay_psm.cpp"
     "$RUST_LIB"
-    -DGEO_STATIC_LIBS
     -std="$CXX_STANDARD"
     $OPT_LEVEL
     $SIMD_FLAGS
@@ -201,10 +197,9 @@ fi
 COMPILE_FLAGS+=("-ffile-prefix-map=$ROOT_DIR=tda-wasm")
 
 # The module reaches no GUDHI and no Boost header: list every header the
-# preprocessor opens for the two C++ translation units (em++ -M, the same
-# flags as the build) and stop if one is under a gudhi/ or boost/ directory.
-DEPENDENCIES="$(em++ -M -std="$CXX_STANDARD" -DGEO_STATIC_LIBS -DTDA_WASM_VERSION='"0"' "$SRC_FILE" \
-    "$ROOT_DIR/third_party/geogram_delaunay/Delaunay_psm.cpp" 2>&1)" || {
+# preprocessor opens for the C++ translation unit (em++ -M, the same flags as
+# the build) and stop if one is under a gudhi/ or boost/ directory.
+DEPENDENCIES="$(em++ -M -std="$CXX_STANDARD" -DTDA_WASM_VERSION='"0"' "$SRC_FILE" 2>&1)" || {
     log_error "Dependency listing failed:"
     echo "$DEPENDENCIES" >&2
     exit 1
@@ -215,7 +210,7 @@ if [ -n "$FORBIDDEN" ]; then
     echo "$FORBIDDEN" >&2
     exit 1
 fi
-# Every distinct header the two translation units open, by where it lives
+# Every distinct header the translation unit opens, by where it lives
 # (each counted once, in the first group it matches).
 HEADER_GROUPS="$(echo "$DEPENDENCIES" | tr ' ' '\n' | grep -v -E '^\\?$|:$|\.cpp$' | sort -u | awk '
     /\/emscripten\/cache\/sysroot\// { sysroot++; next }
@@ -256,7 +251,7 @@ LINK_FLAGS=(
 )
 
 log_info "Compiling the tda-wasm module with $CXX_STANDARD standard..."
-log_info "Sources: src/ (C++), third_party/geogram_delaunay, rust/ (static library)"
+log_info "Sources: src/ (C++), rust/ (static library)"
 
 # Build with error handling
 if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
@@ -284,7 +279,7 @@ if em++ "${COMPILE_FLAGS[@]}" "${LINK_FLAGS[@]}"; then
   "cxx_standard": "$CXX_STANDARD",
   "emscripten": "$(em++ -dumpversion 2>/dev/null | head -n1)",
   "rust": "$(rustc --version 2>/dev/null | head -n1)",
-  "sources": "src/ (C++, incl. src/geom) + third_party/geogram_delaunay + rust/ (tda-core via tda-core-c); no GUDHI, Boost, Eigen or CGAL header"
+  "sources": "src/ (C++, incl. src/geom) + rust/ (tda-core via tda-core-c); no GUDHI, Boost, Eigen or CGAL header"
 }
 JSON
 else

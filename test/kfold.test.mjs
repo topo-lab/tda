@@ -177,9 +177,10 @@ test('kFoldCoverComplex - maxSquaredRadius: omitted means unbounded, 0 throws', 
 });
 
 test('kFoldCoverComplex - output is reproducible bit for bit', () => {
-  // Two calls must agree exactly, values included. The mosaic path gives the
-  // weighted Delaunay its own deterministic insertion order for this reason;
-  // Geogram's default order is drawn from std::random_device.
+  // Two calls must agree exactly, values included. The weighted Delaunay of
+  // each level breaks ties with a fixed priority (the Morton rank) for this
+  // reason; Geogram's default order, which it once used, was drawn from
+  // std::random_device.
   const points = cloud(60, 4711);
   const a = kFoldCoverComplex(pc(points), { k: 2 });
   const b = kFoldCoverComplex(pc(points), { k: 2 });
@@ -220,8 +221,8 @@ test('kFoldCoverComplex - rejects bad input', () => {
   assert.throws(() => kFoldCoverComplex(pc(points.slice(0, 12)), { k: 3 }),
     { name: 'RangeError', message: 'points must hold at least k + 3 points (k = 3), got 4' });
   // A repeated point. The mosaic construction needs distinct sites: a
-  // duplicate has an empty order-1 power cell, so Geogram hides one copy and
-  // the level sweep would label the mosaic with the survivor.
+  // duplicate has an empty order-1 power cell, so the triangulation hides one
+  // copy and the level sweep would label the mosaic with the survivor.
   const dup = points.slice();
   for (let d = 0; d < 3; d++) dup[3 * 19 + d] = dup[3 * 3 + d];
   assert.throws(() => kFoldCoverComplex(pc(dup), { k: 2 }),

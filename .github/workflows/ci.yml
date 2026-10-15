@@ -72,9 +72,9 @@ jobs:
           tar xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/binaryen-version_${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
 
-      # No GUDHI, Boost or Eigen: the module is src/ + the vendored Geogram
-      # Delaunay PSM + rust/ (scripts/build_ph.sh stops if the preprocessor
-      # reaches a gudhi/ or boost/ header). The three native tests that use
+      # No GUDHI, Boost or Eigen: the module is src/ + rust/
+      # (scripts/build_ph.sh stops if the preprocessor reaches a gudhi/ or
+      # boost/ header). The three native tests that use
       # GUDHI as a development-time oracle skip themselves without its
       # headers. Fixtures recorded with Python GUDHI 3.12.0 are committed;
       # emsdk 4.0.15 matches the maintainer toolchain.

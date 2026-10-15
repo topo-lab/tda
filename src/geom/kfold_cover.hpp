@@ -33,9 +33,9 @@
 //
 // * Combinatorics (EO'20 Algorithm 1). Del_1, ..., Del_k are built level by
 //   level. Each level needs exactly one ORDER-1 WEIGHTED Delaunay
-//   triangulation in R^3, which the vendored Geogram PSM already provides
-//   (regular_triangulation.hpp, "BPOW"). A vertex of Del_j is a j-subset
-//   v subset X placed at loc(v) = (1/j) sum_{a in v} a with weight
+//   triangulation in R^3, the package's own regular triangulation
+//   (regular_triangulation.hpp; Geogram's "BPOW" until 2026-10-15). A
+//   vertex of Del_j is a j-subset v subset X placed at loc(v) = (1/j) sum_{a in v} a with weight
 //   wt(v) = |loc(v)|^2 - (1/j) sum_{a in v} |a|^2 (EO'20, Alg. 1 lines 18-22).
 //   These weights are non-positive, hence regular_triangulation_3d_real_weights.
 //   A tetrahedron sigma of that triangulation is a FIRST-GENERATION cell of
@@ -118,22 +118,22 @@
 // are its flagship input, see the FCC/HCP experiment)
 // ----------------------------------------------------------------------------
 // 0. The output is a pure function of the input. The order-1 weighted Delaunay
-//    per level is called with an insertion order of our own (see
-//    regular_triangulation_3d_real_weights), because Geogram's default BRIO
-//    order is drawn from std::random_device: on cospherical input several
-//    regular triangulations are valid, insertion order picks among them, and
-//    the mosaic would otherwise fluctuate between two calls on exactly the
+//    per level breaks ties by a symbolic perturbation with the Morton rank as
+//    priority (see regular_triangulation_3d_real_weights): on cospherical
+//    input several regular triangulations are valid, and a choice that
+//    followed a randomized insertion order (Geogram's default BRIO, as it
+//    was) would make the mosaic fluctuate between two calls on exactly the
 //    lattice input this family is built for. Note that determinism is not
 //    general position: the RADII of a mosaic built on an exact lattice are
 //    still numerically hostile (see point 3), so jitter is advisable for
 //    lattice input even though the combinatorics no longer wobble.
-// 1. Triangulation combinatorics are exact — Geogram's own filtered predicates.
+// 1. Triangulation combinatorics are exact (filtered exact predicates).
 // 1a. ... but the SITES they triangulate are lifted in double: loc = centroid of
 //    the j points, wt = |loc|^2 - mean |p|^2. A cloud that lies on one sphere to
 //    within ~1e-10 (the Explorer's bundled 100-point Fibonacci sphere) has
 //    order-j cells smaller than that rounding can resolve, and the sweep can
-//    carry a candidate into level j that is not a mosaic vertex; Geogram then
-//    reports it redundant, or not, depending on the last bit (FMA contraction
+//    carry a candidate into level j that is not a mosaic vertex; the lifted
+//    triangulation then reports it redundant, or not, depending on the last bit (FMA contraction
 //    on a native arm64 build flips it, WASM has no FMA). A redundant site means
 //    the sweep's Del_j is wrong, so the sweep stops and the build decides with
 //    exact signs on the INPUT points instead of the lifted ones:
@@ -152,16 +152,16 @@
 //                      segment lies on the same side as each defining point).
 //      |A_on| = 3    : a in A_I iff the angle at a is acute, i.e.
 //                      sign((b-a).(c-a)) > 0, computed by dot_diff_sign()
-//                      below (NOT GEO::PCK::dot_3d, which is miswired in the
-//                      vendored PSM — see the note there).
+//                      below (not Geogram's PCK::dot_3d, which was miswired
+//                      in the PSM this package used to vendor).
 //      |A_on| = 4    : a in A_I iff the circumcentre of the four points lies on
 //                      a's side of the plane of the other three. Expanding
 //                      Cramer's rule for the circumcentre this is the degree-6
 //                      polynomial sign 2*det^2 - G > 0 defined in
 //                      circumcentre_side_value() below. It is evaluated in
-//                      double with a relative guard and re-evaluated with
-//                      Geogram's exact expansion arithmetic whenever the double
-//                      value falls inside the guard (counted in
+//                      double with a relative guard and re-evaluated in exact
+//                      expansion arithmetic (the Rust core's) whenever the
+//                      double value falls inside the guard (counted in
 //                      diagnostics.exact_sign_fallbacks).
 //    The TIE (sign exactly zero) means a lies ON the circumsphere S_a of
 //    A_on \ {a}, which forces S_a = S: the circumsphere of A_on \ {a} and the
@@ -207,9 +207,21 @@
 #include "regular_triangulation.hpp"
 #include "rust_geometry.hpp"
 
-// Geogram's exact predicates and expansion arithmetic (the exact fallback
-// and the side tests below).
-#include "../../third_party/geogram_delaunay/Delaunay_psm.h"
+// The exact signs below are the Rust core's (rust/tda-core/src/triangulation:
+// predicates.rs, exact.rs), through the C ABI of rust/tda-core-c
+// (src/triangulation.rs); until 2026-10-15 they were Geogram's PCK
+// predicates and expansion_nt arithmetic, in the same conventions.
+extern "C" {
+std::int32_t tda_orient3d(const double* p0, const double* p1, const double* p2, const double* p3);
+std::int32_t tda_side4_3d(const double* p0, const double* p1, const double* p2, const double* p3,
+                          const double* p4);
+std::int32_t tda_in_sphere_3d_sos(const double* p0, const double* p1, const double* p2, const double* p3,
+                                  const double* p4, std::uint32_t i0, std::uint32_t i1, std::uint32_t i2,
+                                  std::uint32_t i3, std::uint32_t i4);
+std::int32_t tda_dot_diff_sign(const double* a, const double* b, const double* c);
+std::int32_t tda_circumcentre_side_sign(const double* q0, const double* q1, const double* q2,
+                                        const double* q3);
+}
 
 namespace tdageom {
 
@@ -241,7 +253,7 @@ struct KFoldDiagnostics {
   // number of circumspheres that tripped the bound.
   std::size_t clamped_cells = 0;
   // A_I side tests that fell inside the floating-point guard and were redone
-  // with Geogram's exact expansion arithmetic.
+  // in exact expansion arithmetic.
   std::size_t exact_sign_fallbacks = 0;
   // Interval anomalies: rhomboids left without a radius by the interval sweep,
   // plus mosaic cells that could not be emitted because one of their vertices
@@ -304,15 +316,6 @@ inline int& exact_fallback_max_points() {
 struct LevelSweepHiddenSite : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
-
-inline void ensure_geogram() {
-  static const bool initialized = [] {
-    GEO::initialize();
-    GEO::Logger::instance()->set_quiet(true);
-    return true;
-  }();
-  (void)initialized;
-}
 
 //---------------------------------------------------------------------------
 // Flat sorted key tables. A rhomboid (A_in, A_on) with |A_on| = m is stored as
@@ -423,15 +426,15 @@ inline void circumcentre_side_value(const double* q0, const double* q1,
 
 // Sign of (b - a) . (c - a), i.e. "is the angle at a acute". Used for the
 // |A_on| = 3 case of the A_I test: a lies outside the circumsphere of {b, c}
-// (their diametral ball) exactly when that angle is acute.
+// (their diametral ball) exactly when that angle is acute. -1, 0 or 1.
 //
-// NOTE: this is deliberately NOT GEO::PCK::dot_3d. In the vendored Geogram
-// PSM that entry point filters with det_3d_filter(), which evaluates the 3x3
-// determinant |p0 p1 p2| rather than the dot product of differences, so it
-// returns the wrong sign whenever the filter succeeds (verified against a
-// direct evaluation; only its exact fallback dot_3d_exact() is correct).
-inline GEO::Sign dot_diff_sign(const double* a, const double* b,
-                               const double* c) {
+// NOTE: deliberately not Geogram's PCK::dot_3d: in the PSM this package
+// vendored until 2026-10-15 that entry point filtered with det_3d_filter(),
+// which evaluates the 3x3 determinant |p0 p1 p2| rather than the dot product
+// of differences, so it returned the wrong sign whenever the filter
+// succeeded.
+inline int dot_diff_sign(const double* a, const double* b,
+                         const double* c) {
   double sum = 0, mag = 0;
   for (int d = 0; d < 3; ++d) {
     const double t = (b[d] - a[d]) * (c[d] - a[d]);
@@ -439,50 +442,17 @@ inline GEO::Sign dot_diff_sign(const double* a, const double* b,
     mag += std::fabs(t);
   }
   if (std::fabs(sum) > 1e-12 * mag) {
-    return sum > 0 ? GEO::POSITIVE : GEO::NEGATIVE;
+    return sum > 0 ? 1 : -1;
   }
-  using GEO::expansion_nt;
-  expansion_nt total(0.0);
-  for (int d = 0; d < 3; ++d) {
-    total = total + expansion_nt(expansion_nt::DIFF, b[d], a[d]) *
-                        expansion_nt(expansion_nt::DIFF, c[d], a[d]);
-  }
-  return total.sign();
+  return int(tda_dot_diff_sign(a, b, c));
 }
 
-// Same expression evaluated with Geogram's arbitrary-precision expansions.
-inline GEO::Sign circumcentre_side_sign_exact(const double* q0, const double* q1,
-                                              const double* q2,
-                                              const double* q3) {
-  using GEO::expansion_nt;
-  const double* q[3] = {q1, q2, q3};
-  expansion_nt u[3][3];
-  for (int i = 0; i < 3; ++i) {
-    for (int d = 0; d < 3; ++d) {
-      u[i][d] = expansion_nt(expansion_nt::DIFF, q[i][d], q0[d]);
-    }
-  }
-  const auto ex_cross = [](const expansion_nt* a, const expansion_nt* b,
-                           expansion_nt* out) {
-    out[0] = a[1] * b[2] - a[2] * b[1];
-    out[1] = a[2] * b[0] - a[0] * b[2];
-    out[2] = a[0] * b[1] - a[1] * b[0];
-  };
-  const auto ex_dot = [](const expansion_nt* a, const expansion_nt* b) {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  };
-  expansion_nt w[3][3];
-  ex_cross(u[1], u[2], w[0]);
-  ex_cross(u[2], u[0], w[1]);
-  ex_cross(u[0], u[1], w[2]);
-  expansion_nt n[3];
-  for (int d = 0; d < 3; ++d) n[d] = w[0][d] + w[1][d] + w[2][d];
-  expansion_nt det = ex_dot(u[0], w[0]);
-  expansion_nt total = det * det * 2.0;
-  for (int i = 0; i < 3; ++i) {
-    total = total - ex_dot(u[i], u[i]) * ex_dot(w[i], n);
-  }
-  return total.sign();
+// The exact sign (-1, 0 or 1) of the expression of circumcentre_side_value,
+// in exact expansion arithmetic.
+inline int circumcentre_side_sign_exact(const double* q0, const double* q1,
+                                        const double* q2,
+                                        const double* q3) {
+  return int(tda_circumcentre_side_sign(q0, q1, q2, q3));
 }
 
 //---------------------------------------------------------------------------
@@ -590,8 +560,8 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
       // cells that should carry it would be mislabelled), or the cloud is so
       // close to a common sphere that the order-j cells are below what the
       // double-precision lifted sites resolve and a candidate that is not a
-      // vertex slipped in (whether Geogram then hides it depends on the last
-      // bit of the lifted coordinates: a FMA-contracting native build and the
+      // vertex slipped in (whether the triangulation then hides it depends on
+      // the last bit of the lifted coordinates: a FMA-contracting native build and the
       // WASM build disagree). The sweep cannot tell these apart, and it must
       // not continue on a wrong Del_j, so it stops; kfold_cover_complex_3d
       // decides with exact predicates.
@@ -659,11 +629,12 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
 
 // Brute force over all quadruples: a quadruple is a 4-rhomboid with A_in equal
 // to the set of points strictly inside its circumsphere. Exact in-sphere signs
-// (Geogram PCK, symbolic perturbation) make this an independent oracle for the
-// level-by-level path at small n. O(n^4 * n); intended for n <= ~60.
+// (symbolic perturbation, Geogram's convention: the Rust core's
+// in_sphere_3d_sos) make this an independent oracle for the level-by-level
+// path at small n. O(n^4 * n); intended for n <= ~60.
 //
 // With `exactly_degenerate` non-null the in-sphere sign is taken WITHOUT the
-// symbolic perturbation (GEO::PCK::side4_3d, exact; its sign is the negation of
+// symbolic perturbation (side4_3d, exact; its sign is the negation of
 // in_sphere_3d's) and the enumeration stops at the first exact zero, setting
 // `*exactly_degenerate`: a zero means five exactly cospherical points, so the
 // order-k mosaic is not unique. Without it, ties are resolved by SOS and the
@@ -671,7 +642,6 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_by_levels(
 inline std::vector<TopRhomboid> discover_top_rhomboids_brute_force(
     const std::vector<double>& pts, int n, int k,
     bool* exactly_degenerate = nullptr) {
-  ensure_geogram();
   std::vector<TopRhomboid> tops;
   const auto p = [&pts](int i) { return pts.data() + 3 * std::size_t(i); };
   for (int a = 0; a < n; ++a) {
@@ -679,24 +649,25 @@ inline std::vector<TopRhomboid> discover_top_rhomboids_brute_force(
       for (int c = b + 1; c < n; ++c) {
         for (int d = c + 1; d < n; ++d) {
           int q[4] = {a, b, c, d};
-          const GEO::Sign o = GEO::PCK::orient_3d(p(q[0]), p(q[1]), p(q[2]), p(q[3]));
-          if (o == GEO::ZERO) continue;  // coplanar: no circumsphere
+          const int o = tda_orient3d(p(q[0]), p(q[1]), p(q[2]), p(q[3]));
+          if (o == 0) continue;  // coplanar: no circumsphere
           if (o < 0) std::swap(q[0], q[1]);
           std::vector<int> in;
           for (int x = 0; x < n; ++x) {
             if (x == a || x == b || x == c || x == d) continue;
             bool inside;
             if (exactly_degenerate != nullptr) {
-              const GEO::Sign side = GEO::PCK::side4_3d(p(q[0]), p(q[1]), p(q[2]),
-                                                        p(q[3]), p(x));
-              if (side == GEO::ZERO) {
+              const int side = tda_side4_3d(p(q[0]), p(q[1]), p(q[2]), p(q[3]), p(x));
+              if (side == 0) {
                 *exactly_degenerate = true;
                 return {};
               }
               inside = side < 0;
             } else {
-              inside = GEO::PCK::in_sphere_3d_SOS(p(q[0]), p(q[1]), p(q[2]),
-                                                  p(q[3]), p(x)) > 0;
+              // Geogram ordered the perturbation by address: the index.
+              inside = tda_in_sphere_3d_sos(p(q[0]), p(q[1]), p(q[2]), p(q[3]), p(x), std::uint32_t(q[0]),
+                                            std::uint32_t(q[1]), std::uint32_t(q[2]), std::uint32_t(q[3]),
+                                            std::uint32_t(x)) > 0;
             }
             if (inside) {
               in.push_back(x);
@@ -724,7 +695,6 @@ inline KFoldCoverComplex build_from_top_rhomboids(
     const std::vector<double>& pts, int n, int k,
     const std::vector<TopRhomboid>& tops, double max_squared_radius,
     int max_simplex_dim, KFoldDiagnostics diag) {
-  ensure_geogram();
   const int in_cap = k;  // |A_in| <= k for every rhomboid we keep
 
   // Scale-aware bound on squared radii (see DEGENERACY POLICY).

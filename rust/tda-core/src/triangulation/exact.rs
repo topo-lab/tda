@@ -1,0 +1,418 @@
+//! Exact signs the k-fold cover needs besides the triangulation (its exact
+//! fallback and its side tests; `src/geom/kfold_cover.hpp`), in Geogram's
+//! conventions, which they replaced:
+//!
+//! * [`side4_3d`]: Geogram's `PCK::side4_3d`, the unlifted in-sphere
+//!   determinant, exact and unperturbed (0 on five cospherical points);
+//! * [`side4_3d_sos`] and [`in_sphere_3d_sos`]: `side4_3d_exact_SOS` and
+//!   `PCK::in_sphere_3d_SOS` (= -side4), with Geogram's 3D Simulation of
+//!   Simplicity (the rule of `predicates::side4h_sos` on the heights
+//!   |p_i|^2, a consistent perturbation);
+//! * [`dot_diff_sign`]: the sign of (b - a) . (c - a);
+//! * [`circumcentre_side_sign`]: the sign of the degree-6 polynomial
+//!   2 det^2 - G of `circumcentre_side_value` in kfold_cover.hpp.
+//!
+//! Every sign is exact (expansion arithmetic); the in-sphere tests first try
+//! a floating-point filter with a proven bound. Exact signs do not depend on
+//! how the polynomial is evaluated, so they equal Geogram's wherever
+//! Geogram's arithmetic stayed in range. The exact paths scale the
+//! differences by a power of two first, which keeps every sign and widens
+//! that range (see `scaled_to_exact_range` in `mod.rs` for why that is
+//! exact).
+
+use super::expansion::Expansion;
+
+/// Unit roundoff of a double, 2^-53.
+const U: f64 = 1.1102230246251565e-16;
+
+/// Shewchuk's orient3d stage-A bound, (7 + 56 u) u.
+const O3D_ERRBOUND: f64 = (7.0 + 56.0 * U) * U;
+
+/// Bound for the side4 determinant r: 32 u times its permanent. Each monomial
+/// carries at most 17 rounding factors: |a_i|^2 contributes 5 (its two
+/// difference factors, the square and two additions), the 3x3 determinant
+/// Delta_k 8 (three differences, the 2x2 product and subtraction, the product
+/// by a first-column entry, two additions), then the product Delta_k |a_k|^2
+/// (1) and the three additions of r (3). So the error is below gamma_17 P
+/// with P the permanent of the exact entries; the computed permanent
+/// underestimates P by at most a factor (1 - gamma_17), and 32 u covers both
+/// with margin.
+const SIDE4_ERRBOUND: f64 = 32.0 * U;
+
+const TINY: f64 = 1e-200;
+
+#[inline]
+fn sgn(x: f64) -> i32 {
+    if x > 0.0 {
+        1
+    } else if x < 0.0 {
+        -1
+    } else {
+        0
+    }
+}
+
+/// The filter of [`side4_3d`]: `Some(sign)` when certified.
+fn side4_filter(p: [&[f64; 3]; 5]) -> Option<i32> {
+    let mut a = [[0.0f64; 4]; 4];
+    let mut pa4 = [0.0f64; 4];
+    for i in 0..4 {
+        for d in 0..3 {
+            a[i][d] = p[i + 1][d] - p[0][d];
+        }
+        let sq = a[i][0] * a[i][0] + a[i][1] * a[i][1] + a[i][2] * a[i][2];
+        a[i][3] = -sq;
+        pa4[i] = sq;
+    }
+    let m2 = |r: usize, s: usize| {
+        let x = a[r][1] * a[s][2];
+        let y = a[r][2] * a[s][1];
+        (x - y, x.abs() + y.abs())
+    };
+    let (m01, pm01) = m2(0, 1);
+    let (m02, pm02) = m2(0, 2);
+    let (m03, pm03) = m2(0, 3);
+    let (m12, pm12) = m2(1, 2);
+    let (m13, pm13) = m2(1, 3);
+    let (m23, pm23) = m2(2, 3);
+    let d1 = a[1][0] * m23 - a[2][0] * m13 + a[3][0] * m12;
+    let d2 = a[0][0] * m23 - a[2][0] * m03 + a[3][0] * m02;
+    let d3 = a[0][0] * m13 - a[1][0] * m03 + a[3][0] * m01;
+    let d4 = a[0][0] * m12 - a[1][0] * m02 + a[2][0] * m01;
+    let pd1 = a[1][0].abs() * pm23 + a[2][0].abs() * pm13 + a[3][0].abs() * pm12;
+    let pd2 = a[0][0].abs() * pm23 + a[2][0].abs() * pm03 + a[3][0].abs() * pm02;
+    let pd3 = a[0][0].abs() * pm13 + a[1][0].abs() * pm03 + a[3][0].abs() * pm01;
+    let pd4 = a[0][0].abs() * pm12 + a[1][0].abs() * pm02 + a[2][0].abs() * pm01;
+    let r = d1 * a[0][3] - d2 * a[1][3] + d3 * a[2][3] - d4 * a[3][3];
+    let pr = pd1 * pa4[0] + pd2 * pa4[1] + pd3 * pa4[2] + pd4 * pa4[3];
+    if !(pr.is_finite() && pd4.is_finite()) || pd4 <= TINY || pr <= TINY {
+        return None;
+    }
+    let b4 = O3D_ERRBOUND * pd4;
+    let br = SIDE4_ERRBOUND * pr;
+    if (d4 > b4 || -d4 > b4) && (r > br || -r > br) {
+        return Some(sgn(d4) * sgn(r));
+    }
+    None
+}
+
+/// `x * 2^k` for a power-of-two `k` in [-1000, 1000] (exact in the normal
+/// range).
+fn times_pow2(x: f64, k: i32) -> f64 {
+    x * f64::from_bits(((1023 + k) as u64) << 52)
+}
+
+/// The exact differences q - p0 as expansions, all times one power of two
+/// that brings the largest into [1, 2).
+fn scaled_differences<const N: usize>(p0: &[f64; 3], q: [&[f64; 3]; N]) -> [[Expansion; 3]; N] {
+    let mut big = 0.0f64;
+    for x in &q {
+        for d in 0..3 {
+            big = big.max((x[d] - p0[d]).abs());
+        }
+    }
+    let s = if big > 0.0 && big.is_finite() {
+        let e = ((big.to_bits() >> 52) & 0x7ff) as i32 - 1023;
+        (-e).clamp(-1000, 1000)
+    } else {
+        0
+    };
+    q.map(|x| {
+        [0, 1, 2].map(|d| {
+            let e = Expansion::diff(x[d], p0[d]);
+            if s == 0 {
+                e
+            } else {
+                e.scale(times_pow2(1.0, s))
+            }
+        })
+    })
+}
+
+fn det3(a: &[Expansion; 3], b: &[Expansion; 3], c: &[Expansion; 3]) -> Expansion {
+    let m1 = b[1].mul(&c[2]).sub(&b[2].mul(&c[1]));
+    let m2 = a[1].mul(&c[2]).sub(&a[2].mul(&c[1]));
+    let m3 = a[1].mul(&b[2]).sub(&a[2].mul(&b[1]));
+    a[0].mul(&m1).sub(&b[0].mul(&m2)).add(&c[0].mul(&m3))
+}
+
+fn dot(a: &[Expansion; 3], b: &[Expansion; 3]) -> Expansion {
+    a[0].mul(&b[0]).add(&a[1].mul(&b[1])).add(&a[2].mul(&b[2]))
+}
+
+/// Delta1..Delta4 and r of Geogram's `side4_3d_exact_SOS`: a_i = p_i - p0,
+/// a_i4 = -|a_i|^2, Delta_k the 3x3 determinant of the a_i without row k,
+/// r = Delta1 a14 - Delta2 a24 + Delta3 a34 - Delta4 a44 (all times one
+/// positive power of two).
+fn side4_terms(p: [&[f64; 3]; 5]) -> ([Expansion; 4], Expansion) {
+    let a = scaled_differences(p[0], [p[1], p[2], p[3], p[4]]);
+    let d = [
+        det3(&a[1], &a[2], &a[3]),
+        det3(&a[0], &a[2], &a[3]),
+        det3(&a[0], &a[1], &a[3]),
+        det3(&a[0], &a[1], &a[2]),
+    ];
+    let a4: Vec<Expansion> = a.iter().map(|ai| dot(ai, ai).negate()).collect();
+    let r = d[0]
+        .mul(&a4[0])
+        .sub(&d[1].mul(&a4[1]))
+        .add(&d[2].mul(&a4[2]))
+        .sub(&d[3].mul(&a4[3]));
+    (d, r)
+}
+
+/// Geogram's `PCK::side4_3d(p0, .., p4)`: sign(Delta4) sign(r), exact and
+/// unperturbed. Positive when p4 is strictly outside the sphere through
+/// p0..p3, negative inside, 0 on it; 0 also when p0..p3 are coplanar (Geogram
+/// asserts against that; its callers test the orientation first).
+pub fn side4_3d(p: [&[f64; 3]; 5]) -> i32 {
+    if let Some(s) = side4_filter(p) {
+        return s;
+    }
+    let (d, r) = side4_terms(p);
+    d[3].sign() * r.sign()
+}
+
+/// Geogram's `side4_3d_exact_SOS` with the symbolic perturbation: `idx` are
+/// the priorities of p0..p4 (a smaller index is perturbed more; Geogram's
+/// address order, i.e. the index of the point in its array). Never 0 when
+/// p0..p3 are not coplanar.
+pub fn side4_3d_sos(p: [&[f64; 3]; 5], idx: [u32; 5]) -> i32 {
+    if let Some(s) = side4_filter(p) {
+        return s;
+    }
+    let (d, r) = side4_terms(p);
+    let s4 = d[3].sign();
+    if s4 == 0 {
+        return 0;
+    }
+    if r.sign() != 0 {
+        return s4 * r.sign();
+    }
+    let mut order = [0usize, 1, 2, 3, 4];
+    order.sort_by_key(|&k| idx[k]);
+    for k in order {
+        let s = match k {
+            0 => d[1].sub(&d[0]).add(&d[3].sub(&d[2])).sign(),
+            1 => d[0].sign(),
+            2 => -d[1].sign(),
+            3 => d[2].sign(),
+            _ => return -1,
+        };
+        if s != 0 {
+            return s4 * s;
+        }
+    }
+    unreachable!("the term of p4 always decides")
+}
+
+/// Geogram's `PCK::in_sphere_3d_SOS(p0, .., p4)` = -[`side4_3d_sos`]:
+/// positive when p4 is inside the sphere through p0..p3 after the
+/// perturbation. Geogram's filter assumes p0..p3 positively oriented, and
+/// its callers ensure that; this function does not need it.
+pub fn in_sphere_3d_sos(p: [&[f64; 3]; 5], idx: [u32; 5]) -> i32 {
+    -side4_3d_sos(p, idx)
+}
+
+/// The exact sign of (b - a) . (c - a).
+pub fn dot_diff_sign(a: &[f64; 3], b: &[f64; 3], c: &[f64; 3]) -> i32 {
+    let [u, v] = scaled_differences(a, [b, c]);
+    dot(&u, &v).sign()
+}
+
+/// The exact sign of 2 det^2 - G, the k-fold cover's circumcentre side test
+/// (`circumcentre_side_value` in kfold_cover.hpp): with u_i = q_{i+1} - q0,
+/// w0 = u1 x u2, w1 = u2 x u0, w2 = u0 x u1, n = w0 + w1 + w2,
+/// det = u0 . w0 and G = sum_i |u_i|^2 (w_i . n). (A positive power-of-two
+/// scale of the u_i multiplies the polynomial by a positive power of two.)
+pub fn circumcentre_side_sign(q0: &[f64; 3], q1: &[f64; 3], q2: &[f64; 3], q3: &[f64; 3]) -> i32 {
+    let u = scaled_differences(q0, [q1, q2, q3]);
+    let cross = |a: &[Expansion; 3], b: &[Expansion; 3]| {
+        [
+            a[1].mul(&b[2]).sub(&a[2].mul(&b[1])),
+            a[2].mul(&b[0]).sub(&a[0].mul(&b[2])),
+            a[0].mul(&b[1]).sub(&a[1].mul(&b[0])),
+        ]
+    };
+    let w = [
+        cross(&u[1], &u[2]),
+        cross(&u[2], &u[0]),
+        cross(&u[0], &u[1]),
+    ];
+    let n = [0, 1, 2].map(|d| w[0][d].add(&w[1][d]).add(&w[2][d]));
+    let det = dot(&u[0], &w[0]);
+    let mut total = det.mul(&det).scale(2.0);
+    for i in 0..3 {
+        total = total.sub(&dot(&u[i], &u[i]).mul(&dot(&w[i], &n)));
+    }
+    total.sign()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::triangulation::predicates::reference;
+
+    struct Rng(u64);
+    impl Rng {
+        fn bits(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+        fn next(&mut self) -> f64 {
+            (self.bits() >> 11) as f64 / (1u64 << 53) as f64
+        }
+    }
+
+    fn sq(p: &[f64; 3]) -> f64 {
+        p[0] * p[0] + p[1] * p[1] + p[2] * p[2]
+    }
+
+    #[test]
+    fn side4_is_the_lifted_test_with_exact_heights() {
+        // On integer points |p|^2 is exact, so side4_3d must equal the lifted
+        // test with heights |p|^2, perturbed or not.
+        let mut rng = Rng(424_242);
+        let mut ties = 0;
+        for i in 0..100_000 {
+            let mut p = [[0.0f64; 3]; 5];
+            for x in &mut p {
+                for d in 0..3 {
+                    x[d] = (rng.bits() % 5) as f64 - 2.0 + if i % 7 == 0 { 0.5 } else { 0.0 };
+                }
+            }
+            let r = [&p[0], &p[1], &p[2], &p[3], &p[4]];
+            let h = [sq(&p[0]), sq(&p[1]), sq(&p[2]), sq(&p[3]), sq(&p[4])];
+            if reference::orient3d(r[0], r[1], r[2], r[3]) == 0 || p[1..].contains(&p[0]) {
+                continue;
+            }
+            let want = reference::side4h(r, h);
+            ties += usize::from(want == 0);
+            assert_eq!(side4_3d(r), want, "case {i}");
+            let mut idx = [0u32, 1, 2, 3, 4];
+            for k in (1..5).rev() {
+                idx.swap(k, (rng.bits() % (k as u64 + 1)) as usize);
+            }
+            if p.iter()
+                .enumerate()
+                .all(|(a, x)| p.iter().skip(a + 1).all(|y| y != x))
+            {
+                assert_eq!(
+                    side4_3d_sos(r, idx),
+                    reference::side4h_sos(r, h, idx),
+                    "case {i}"
+                );
+                assert_eq!(in_sphere_3d_sos(r, idx), -side4_3d_sos(r, idx));
+            }
+        }
+        assert!(ties > 1000, "{ties} ties");
+    }
+
+    #[test]
+    fn side4_filter_agrees_with_exact_near_cospherical() {
+        let mut rng = Rng(77_777);
+        let mut certified = 0;
+        for i in 0..200_000 {
+            let mut p = [[0.0f64; 3]; 5];
+            for x in &mut p {
+                let z = 2.0 * rng.next() - 1.0;
+                let phi = std::f64::consts::TAU * rng.next();
+                let r = (1.0 - z * z).sqrt();
+                *x = [r * phi.cos() + 3.0, r * phi.sin() - 1.0, z + 0.5];
+            }
+            // p4 on the sphere up to rounding, or off it by 1e-14 or 1e-7.
+            match i % 3 {
+                0 => p[4][0] += (rng.next() - 0.5) * 1e-14,
+                1 => p[4][0] += (rng.next() - 0.5) * 1e-7,
+                _ => {}
+            }
+            let r = [&p[0], &p[1], &p[2], &p[3], &p[4]];
+            if let Some(s) = side4_filter(r) {
+                certified += 1;
+                let (d, rr) = side4_terms(r);
+                assert_eq!(s, d[3].sign() * rr.sign(), "case {i}");
+            }
+        }
+        assert!(certified > 1000);
+    }
+
+    #[test]
+    fn in_sphere_sign_convention() {
+        let p0 = [0.0, 0.0, 0.0];
+        let p1 = [1.0, 0.0, 0.0];
+        let p2 = [0.0, 1.0, 0.0];
+        let p3 = [0.0, 0.0, 1.0];
+        let inside = [0.25, 0.25, 0.25];
+        let outside = [3.0, 3.0, 3.0];
+        let on = [1.0, 1.0, 1.0];
+        assert_eq!(side4_3d([&p0, &p1, &p2, &p3, &inside]), -1);
+        assert_eq!(side4_3d([&p0, &p1, &p2, &p3, &outside]), 1);
+        assert_eq!(side4_3d([&p0, &p1, &p2, &p3, &on]), 0);
+        assert_eq!(
+            in_sphere_3d_sos([&p0, &p1, &p2, &p3, &inside], [0, 1, 2, 3, 4]),
+            1
+        );
+        assert_ne!(
+            in_sphere_3d_sos([&p0, &p1, &p2, &p3, &on], [0, 1, 2, 3, 4]),
+            0
+        );
+        // the orientation does not matter
+        assert_eq!(side4_3d([&p1, &p0, &p2, &p3, &inside]), -1);
+    }
+
+    #[test]
+    fn dot_and_circumcentre_signs_are_exact() {
+        let o = [0.0, 0.0, 0.0];
+        let x = [1.0, 0.0, 0.0];
+        let y = [0.0, 1.0, 0.0];
+        assert_eq!(dot_diff_sign(&o, &x, &y), 0);
+        assert_eq!(dot_diff_sign(&x, &o, &y), 1);
+        assert_eq!(dot_diff_sign(&x, &o, &[2.0, 0.0, 0.0]), -1);
+        // A regular-ish tetrahedron's circumcentre is inside: positive; the
+        // formula's double evaluation agrees far from ties.
+        let mut rng = Rng(1234);
+        let mut both = 0;
+        for _ in 0..20_000 {
+            let q: Vec<[f64; 3]> = (0..4)
+                .map(|_| [rng.next(), rng.next(), rng.next()])
+                .collect();
+            let s = circumcentre_side_sign(&q[0], &q[1], &q[2], &q[3]);
+            // the double evaluation of kfold_cover.hpp
+            let u: Vec<[f64; 3]> = (1..4)
+                .map(|i| [0, 1, 2].map(|d| q[i][d] - q[0][d]))
+                .collect();
+            let cross = |a: &[f64; 3], b: &[f64; 3]| {
+                [
+                    a[1] * b[2] - a[2] * b[1],
+                    a[2] * b[0] - a[0] * b[2],
+                    a[0] * b[1] - a[1] * b[0],
+                ]
+            };
+            let dotf = |a: &[f64; 3], b: &[f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+            let w = [
+                cross(&u[1], &u[2]),
+                cross(&u[2], &u[0]),
+                cross(&u[0], &u[1]),
+            ];
+            let n = [0, 1, 2].map(|d| w[0][d] + w[1][d] + w[2][d]);
+            let det = dotf(&u[0], &w[0]);
+            let (mut g, mut mag) = (0.0, 0.0);
+            for i in 0..3 {
+                let t = dotf(&u[i], &u[i]) * dotf(&w[i], &n);
+                g += t;
+                mag += f64::abs(t);
+            }
+            let value = 2.0 * det * det - g;
+            if value.abs() > 1e-9 * (2.0 * det * det + mag) {
+                assert_eq!(s, sgn(value));
+                both += 1;
+            }
+        }
+        assert!(both > 10_000);
+        // The corner tetrahedron of the unit cube: its circumcentre
+        // (0.5, 0.5, 0.5) is beyond the face x + y + z = 1 from the origin.
+        assert_ne!(circumcentre_side_sign(&o, &x, &y, &[0.0, 0.0, 1.0]), 0);
+    }
+}
