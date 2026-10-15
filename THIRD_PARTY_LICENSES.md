@@ -576,6 +576,30 @@ Build-time only (proc macros, not in the `.wasm`): wasm-bindgen-macro,
 wasm-bindgen-macro-support, syn, quote, proc-macro2, unicode-ident, bumpalo,
 rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
 
+## Rust crates of the wasm-bindgen shadow module (`dist-bindgen/`, not shipped)
+
+`rust/tda-wasm` (`npm run build:bindgen`; built and tested in CI, not in the
+npm package) links `tda-core`, `ot-diagram` and `musl-math` (above) and,
+through wasm-bindgen (versions pinned in `rust/Cargo.lock`; the list is the
+normal dependency graph of `cargo tree -p tda-wasm --target
+wasm32-unknown-unknown`, not a check of what survives in the `.wasm`):
+
+- **wasm-bindgen** 0.2.128, **wasm-bindgen-shared** 0.2.128 — MIT OR
+  Apache-2.0. https://github.com/wasm-bindgen/wasm-bindgen. The generated
+  glue in `dist-bindgen/` is its output.
+- **js-sys** 0.3.105 — MIT OR Apache-2.0 (same repository).
+- **futures-core**, **futures-task**, **futures-util** 0.3.34 — MIT OR
+  Apache-2.0. https://github.com/rust-lang/futures-rs. Dependencies of
+  js-sys.
+- **pin-project-lite** 0.2.17 — Apache-2.0 OR MIT; **slab** 0.4.12 — MIT;
+  **once_cell** 1.21.4, **cfg-if** 1.0.5 — MIT OR Apache-2.0.
+- **The Rust standard library** (`core`, `alloc`, `std`, for
+  `wasm32-unknown-unknown`) — MIT OR Apache-2.0.
+
+Build-time only (proc macros, not in the `.wasm`): wasm-bindgen-macro,
+wasm-bindgen-macro-support, syn, quote, proc-macro2, unicode-ident, bumpalo,
+rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
+
 ## Not vendored: commutative ladder reference implementations
 
 - **commutazzio** (github.com/CommutativeGrid/commutazzio) — its licence
@@ -653,7 +677,7 @@ installed or run.
   cubical complexes, the 3D regular triangulation; the triangulation follows
   Geogram's conventions, see "Geogram") and `rust/tda-core-c` (its C ABI for the Emscripten
   module, which also calls `ot-diagram`), part of this package, both MIT, with
-  no dependencies beyond each other and `ot-diagram`. The algorithms are
+  no dependencies beyond each other, `ot-diagram` and `musl-math` (below). The algorithms are
   written from the papers cited in the module docs (Bauer's Ripser paper, de
   Silva–Morozov–Vejdemo-Johansson for the cohomology/homology duality the
   representative cycles rest on, Boissonnat–Pritam and Glisse–Pritam for edge
@@ -668,8 +692,11 @@ installed or run.
   `scripts/sync-ot-diagram.mjs --check` (run by `npm test` and CI) fails when
   a copy differs. ot-core's bottleneck distance follows Efrat–Itai–Katz and
   Kerber–Morozov–Nigmetov; its network simplex pivot is derived from LEMON, so
-  the crate is `MIT AND BSL-1.0` (see "LEMON" above). No runtime dependencies
-  (`serde_json` in its tests only). Until 0.3.0 `rust/tda-core/src/diagram`
+  the crate is `MIT AND BSL-1.0` (see "LEMON" above). One runtime dependency,
+  `musl-math` (below), whose `pow` `persistence.rs` calls in place of
+  `f64::powf` since 2026-10-16: the one change against ot-core, recorded as
+  "ahead" in `UPSTREAM.json` until ot-wasm takes it (`serde_json` in the
+  tests only). Until 0.3.0 `rust/tda-core/src/diagram`
   held tda-wasm's own port of the same code (from ot-wasm `d7a97ba`); it is
   removed.
 - **`rust/tda-core/src/coupled_alpha`** (since 2026-10-15): the planar
@@ -708,6 +735,44 @@ installed or run.
     written in Rust here, no file copied), and the NaN results of addition
     follow Rust's `compiler_builtins` (MIT OR Apache-2.0), whose routines the
     module linked before the port. Division and square root are written here.
+- **`rust/musl-math`** (since 2026-10-16): `exp`, `log`, `pow` and `hypot`,
+  ported operation for operation from musl's `src/math` as Emscripten 4.0.15
+  ships it, so that `tda-core` and `ot-diagram` give the bits of the
+  Emscripten module on every target. `exp.c`, `pow.c`, `log.c` and the tables
+  of `exp_data.c`, `pow_data.c` and `log_data.c` (`src/data.rs`, generated
+  from them) are Szabolcs Nagy's routines from Arm Limited's
+  optimized-routines, in musl under "Copyright (c) 2018, Arm Limited.
+  SPDX-License-Identifier: MIT" (musl's COPYRIGHT: "Copyright © 2017-2018 Arm
+  Limited ... licensed under extremely permissive terms"); `hypot.c` is
+  musl's own. Both under musl's MIT licence:
+
+    ```
+    Copyright © 2005-2020 Rich Felker, et al.
+    Copyright (c) 2018, Arm Limited (exp.c, pow.c, log.c and their data)
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+    ```
+
+  Its test crate `rust/musl-math-oracle` (not linked into any module) holds
+  musl's recorded results and the C harness that records them
+  (`emscripten/musl_eval.c`, `gen_tables.c`: own code, MIT).
 - No code from GPL, LGPL, AGPL or academic-only implementations (PHAT,
   CubicalRipser, giotto-ph, HomCloud, FZZ) was read or used in these crates.
   GUDHI, POT, Hera, ripser.py and CubicalRipser are used only as black-box

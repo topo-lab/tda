@@ -78,8 +78,9 @@ Known gaps against Embind, all below the TypeScript API:
    `Object.is`; refusals must have the same class (`RangeError` or `Error`)
    and message. Callers get the Emscripten outcome, so the suite still tests
    the shipped module. The gate fails unless every scoped function was
-   called and every outcome was identical, except the `knownDifferences`
-   below; calls a `partial` function declines are counted, not compared.
+   called and every outcome was identical, except for functions listed in
+   the scope's `knownDifferences` (empty since 2026-10-16; see "libm"
+   below); calls a `partial` function declines are counted, not compared.
 2. **Shadow** (`scripts/test_wasm_bindgen.sh shadow`): the scope's `files`
    on `dist-bindgen/` alone, i.e. the package as it will be after the switch.
 
@@ -89,23 +90,23 @@ only those files (the gate then also reports the functions they never call).
 differing case there has its arguments' fingerprint, and the first three of
 each function per process their arguments in full (`replay`).
 
-### Known differences (libm)
+### libm: musl-math (no known differences)
 
-The shipped module's Rust calls Emscripten's musl `exp`, `pow` and `log`
-(`scripts/build_ph.sh` deletes compiler_builtins' copies); on
-`wasm32-unknown-unknown` Rust uses its own libm port. On 10^6 random
-arguments in wasm, `exp` on [-50, 0] differs on 9.7%, `pow` (base (0, 10],
-exponent [-3, 3]) on 9.6%, `log` on (0, 1000] on 2.0%, always by 1 ulp; in
-99.75% of the differing cases musl's result is the correctly rounded one
-(checked with mpmath at 200 bits). Through the API: `persistenceImageFlat`
-(pixels up to 3 ulps) and `diagramWassersteinFlat` (the distance, 1 ulp,
-for a non-integer order). `knownDifferences` in the scope lists exactly
-these with their bounds; any other kind of difference there still fails, and
-an entry that stops occurring fails too. The recorded image fixtures in
-`test/representations_oracle.test.mjs` are bit-exact, so that file fails on
-the shadow alone; the switch has to resolve this (a correctly rounded or
-musl-identical `exp`/`pow` in Rust, or re-recorded fixtures with a stated
-tolerance) before it can ship.
+Rust's `f64::exp`, `ln`, `powf` and `hypot` are the platform's libm
+natively and compiler_builtins' libm on `wasm32-unknown-unknown`; the
+shipped module linked Emscripten's musl. The two differ by 1 ulp on about
+10% of `exp` and `pow` arguments and 2% of `log` arguments (musl's is the
+correctly rounded result in 99.75% of the differing cases), which made
+`persistenceImageFlat` and `diagramWassersteinFlat` differ. Since
+2026-10-16 the engines call `rust/musl-math`, a bit-for-bit port of musl's
+`exp`, `log`, `pow` and `hypot` (checked against musl's recorded results by
+`rust/musl-math-oracle`, natively and on `wasm32-unknown-unknown`), in both
+modules, so `knownDifferences` is empty and
+`test/representations_oracle.test.mjs` passes on the shadow alone.
+`rust/musl-math-oracle/tests/no_platform_libm.rs` fails if the shipped Rust
+calls `exp`, `ln`, `log`, `powf`, `hypot`, `cbrt`, `exp2`, `log2` or `cosh`
+of `f64` again; `sin`, `cos`, `tan`, `atan2` and the other functions measured
+gave musl's bits on `wasm32-unknown-unknown`.
 
 ## Adding a binding (a port PR)
 

@@ -1,6 +1,6 @@
 [package]
 name = "tda-core"
-description = "Vietoris-Rips and cubical persistent homology and filtered complexes as flat arrays (pure Rust, no runtime dependencies)"
+description = "Vietoris-Rips and cubical persistent homology and filtered complexes as flat arrays (pure Rust; one dependency, musl-math, this workspace's port of musl's exp, log, pow and hypot)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,3 +9,5 @@ authors.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+# exp, pow and hypot with the bits of Emscripten's musl on every target.
+musl-math = { path = "../musl-math" }

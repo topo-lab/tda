@@ -28,16 +28,7 @@
     "longPairsFlat",
     "mapperFlat"
   ],
-  "knownDifferences": {
-    "persistenceImageFlat": {
-      "maxUlps": 3,
-      "reason": "exp() and pow() come from Rust's libm on wasm32-unknown-unknown and from Emscripten's musl in the shipped module; the two differ by 1 ulp on about 10% of arguments, and a pixel (a sum of such terms) by up to 3 ulps"
-    },
-    "diagramWassersteinFlat": {
-      "maxUlps": 1,
-      "reason": "the final root total.powf(1 / order) for a non-integer order: Rust's libm pow against Emscripten's musl pow (the matching is the same)"
-    }
-  },
+  "knownDifferences": {},
   "partial": {
     "cechPipeline": "points in dimension 1 to 3: the shipped module builds the Delaunay–Čech complex in C++ (src/geom/delaunay_cech.hpp, Geogram)"
   },
@@ -63,6 +54,7 @@
     "test/release-memory.test.mjs",
     "test/representation_validation.test.mjs",
     "test/representations.test.mjs",
+    "test/representations_oracle.test.mjs",
     "test/review_components.test.mjs",
     "test/rips.test.mjs",
     "test/rips_differential.test.mjs",

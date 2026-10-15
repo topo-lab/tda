@@ -177,7 +177,7 @@ pub fn image(
         if persistence <= 0.0 {
             continue;
         }
-        let weight = persistence.powf(weight_power);
+        let weight = musl_math::pow(persistence, weight_power);
         for (d2, &x) in dist_x2.iter_mut().zip(&pixel_x) {
             let dist_x = x - birth;
             *d2 = dist_x * dist_x;
@@ -186,7 +186,7 @@ pub fn image(
             let dist_y = y - persistence;
             let dy2 = dist_y * dist_y;
             for (v, &d2) in row.iter_mut().zip(&dist_x2) {
-                *v += weight * (-(d2 + dy2) * gaussian_factor).exp();
+                *v += weight * musl_math::exp(-(d2 + dy2) * gaussian_factor);
             }
         }
     }
@@ -226,15 +226,15 @@ mod tests {
             if persistence <= 0.0 {
                 continue;
             }
-            let weight = persistence.powf(wp);
+            let weight = musl_math::pow(persistence, wp);
             for iy in 0..rows {
                 let pixel_y = b.pers_min + (iy as f64 + 0.5) * dy;
                 for ix in 0..cols {
                     let pixel_x = b.birth_min + (ix as f64 + 0.5) * dx;
                     let dist_x = pixel_x - birth;
                     let dist_y = pixel_y - persistence;
-                    image[iy * cols + ix] +=
-                        weight * (-(dist_x * dist_x + dist_y * dist_y) * gaussian_factor).exp();
+                    image[iy * cols + ix] += weight
+                        * musl_math::exp(-(dist_x * dist_x + dist_y * dist_y) * gaussian_factor);
                 }
             }
         }

@@ -4,6 +4,36 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the Rust engines' exp and pow are musl's on every target (2026-10-16)
+
+The Rust engines take `exp` and `pow` (persistence image weight and
+Gaussian, Wasserstein ground metric, diagonal factor, costs and final root,
+the Rips grid size) from `rust/musl-math`, a port of Emscripten 4.0.15's musl
+operation for operation, instead of Rust's `f64` methods. `musl-math` ports
+`exp.c`, `pow.c` and `log.c` (Arm's optimized-routines, with their tables)
+and `hypot.c` (MIT, see `THIRD_PARTY_LICENSES.md`); no engine calls its
+`log` or `hypot` yet.
+
+- **The shipped module is unchanged:** it linked musl's routines before; the
+  suite's bit-exact fixtures pass as before.
+- **The wasm-bindgen shadow now equals it:** `knownDifferences` in
+  `test/bindgen-scope.json` is empty (the parity run compares 26,423 calls,
+  all identical) and `test/representations_oracle.test.mjs` passes on the
+  shadow alone.
+- **Native builds** of `tda-core` and `ot-diagram` now give the same image
+  pixels and distances as the module (they used the platform's libm).
+- **Tests:** `rust/musl-math-oracle` holds musl's recorded results (edge
+  cases and 5.2 million seeded cases, at least 10^6 per function) and
+  checks the port bit for bit natively and on `wasm32-unknown-unknown`
+  (`npm run test:musl-math`, a CI step); a guard test fails if the shipped
+  Rust calls `exp`, `ln`, `log`, `powf`, `hypot`, `cbrt`, `exp2`, `log2` or
+  `cosh` of `f64` again.
+- `rust/ot-diagram/src/persistence.rs` now differs from ot-core's
+  (`musl_math::pow` for `f64::powf`, recorded as "ahead" in
+  `UPSTREAM.json`); ot-wasm has to take the same change for
+  `scripts/sync-ot-diagram.mjs --compare` to pass again.
+- No API change, so no migration row.
+
 ### Fixed: inputs beyond the range of the exact predicates are refused, not answered (2026-10-16)
 
 The triangulations and the k-fold cover's exact signs are exact only while
@@ -279,6 +309,12 @@ names, arguments, results and messages. `npm run build:bindgen` builds it
 into `dist-bindgen/` and `dist-parity/`; `npm run test:bindgen` runs the
 whole suite with every bound call compared against the shipped module, and
 the files of `test/bindgen-scope.json` on the shadow alone (CI job
+`bindgen-shadow`, Node 22 and 24). The package is unchanged. The two known
+differences it started with (`persistenceImage` pixels up to 3 ulps,
+`diagramWasserstein` at a non-integer order 1 ulp, from Rust's libm against
+Emscripten's musl) are gone since the engines call `musl-math` (next
+entry).
+
 `bindgen-shadow`, Node 22 and 24). The package is unchanged. Known
 differences: `persistenceImage` pixels (up to 3 ulps) and
 `diagramWasserstein` distances at a non-integer order (1 ulp), from Rust's

@@ -238,7 +238,9 @@ pub(crate) fn grid_pairs(
     }
     // At most ~4n cells: coarsen if the cutoff is tiny.
     let max_ext = ext[..dim].iter().copied().fold(0.0, f64::max);
-    let per_axis = ((4 * n) as f64).powf(1.0 / dim as f64).ceil().max(1.0);
+    let per_axis = musl_math::pow((4 * n) as f64, 1.0 / dim as f64)
+        .ceil()
+        .max(1.0);
     let cell = (cutoff * (1.0 + 1e-9)).max(max_ext / per_axis);
     let mut nc = [1usize; 3];
     for k in 0..dim {

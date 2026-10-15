@@ -19,6 +19,8 @@ test = false
 doctest = false
 
 [dependencies]
+# pow with the bits of Emscripten's musl on every target (persistence.rs).
+musl-math = { path = "../musl-math" }
 
 [dev-dependencies]
 serde_json = "1"

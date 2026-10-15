@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["tda-core", "tda-core-c", "ot-diagram", "tda-wasm"]
+members = ["tda-core", "tda-core-c", "ot-diagram", "tda-wasm", "musl-math", "musl-math-oracle"]
 
 [workspace.package]
 version = "0.1.0"

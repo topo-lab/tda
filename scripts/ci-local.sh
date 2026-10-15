@@ -138,8 +138,9 @@ echo "rustc $(rustc --version | cut -d' ' -f2), emcc $EMSCRIPTEN_VERSION, $(wasm
 # Job "build" (Node 24).
 step rust_fmt bash -c 'cd rust && cargo fmt --all -- --check'
 step rust_clippy bash -c 'cd rust && cargo clippy --workspace --all-targets --locked -- -D warnings'
-step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm --target wasm32-unknown-unknown --locked -- -D warnings'
+step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings'
 step rust_test bash -c 'cd rust && cargo test --workspace --release --locked'
+step musl_math_wasm on24 npm run test:musl-math
 step native test/native/run.sh
 step npm_ci on24 npm ci --no-audit --no-fund
 step build_wasm on24 npm run build:wasm
