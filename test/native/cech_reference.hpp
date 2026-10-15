@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "../../src/geom/spheres_nd.hpp"
+#include "spheres_nd.hpp"
 
 namespace cech_reference {
 

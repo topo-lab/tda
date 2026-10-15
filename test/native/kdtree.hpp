@@ -1,3 +1,9 @@
+// ORACLE (test/native only). Until 2026-10-15 this file was src/geom/kdtree.hpp
+// and part of the module; the module now runs its Rust port,
+// rust/tda-core/src/geometry/kdtree.rs, which gives the same bits
+// (test_rust_geometry.cpp compares them). Kept unchanged below as the
+// reference of the native tests.
+//
 // Dependency-free kd-tree over flat double coordinates, dimensions 2 and 3.
 //
 //   KDTree  — build O(n log n) (nth_element median split, cycling axes,

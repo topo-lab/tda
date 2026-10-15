@@ -3,11 +3,11 @@
 // mainline TDD suites don't reach.
 #include "tdd.hpp"
 
-#include "../../src/geom/cech_complex.hpp"
+#include "cech_complex.hpp"
 #include "../../src/geom/regular_triangulation.hpp"
-#include "../../src/geom/sampling.hpp"
-#include "../../src/geom/spheres.hpp"
-#include "../../src/geom/spheres_nd.hpp"
+#include "sampling.hpp"
+#include "spheres.hpp"
+#include "spheres_nd.hpp"
 
 #include <cmath>
 #include <vector>

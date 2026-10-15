@@ -151,11 +151,12 @@ Software – ICMS 2014, LNCS 8592, Springer.
   lower-star propagation of `Bitmap_cubical_complex_base.h` into
   `rust/tda-core/src/complex/cubical.rs`.
 - **Since then:** one piece is still in the package: farthest-point
-  subsampling, `src/geom/sampling.hpp`, an edited port of
+  subsampling, `rust/tda-core/src/geometry/sampling.rs` (C++ until
+  2026-10-15), an edited port of
   `choose_n_farthest_points` (MIT, Copyright (C) 2016 Inria; the notice is in
   the file and in `THIRD_PARTY_LICENSES.md`), with an exact tie to the
   smallest index (Gonzalez 1985) since 2026-10-05. The enclosing-ball value
-  rule of `src/geom/cech_complex.hpp` is the rule of GUDHI's
+  rule of `rust/tda-core/src/geometry/cech.rs` is the rule of GUDHI's
   `MEB_filtration.h` (`assign_MEB_filtration`), restated from the definition
   with Welzl 1991 and implemented on this package's own code. The rest are
   this package's own code, written from the papers in part (b): de Silva and
@@ -274,7 +275,8 @@ complexes*. Symposium on Point-Based Graphics 2004.
 
 - **Feature:** Euclidean Witness Complex (`witnessComplex`):
   the weak witness relation, written from this definition in
-  `src/geom/witness_complex.hpp` since 2026-10-05 (a transcription of
+  `rust/tda-core/src/geometry/witness.rs` (C++ from 2026-10-05 to
+  2026-10-15, then ported to Rust bit for bit; a transcription of
   GUDHI's enumeration before). The relaxation is that of Boissonnat, Guibas
   and Oudot (2009), on squared distances: J.-D. Boissonnat, L. J. Guibas and
   S. Y. Oudot, *Manifold reconstruction in arbitrary dimensions using witness
@@ -416,7 +418,7 @@ Gonzalez, T. F. (1985). *Clustering to minimize the maximum intercluster
 distance*. Theoretical Computer Science 38.
 
 - **Feature:** the landmarks of the Euclidean witness complex,
-  `src/geom/sampling.hpp`: the greedy permutation seeded at index 0. The
+  `rust/tda-core/src/geometry/sampling.rs`: the greedy permutation seeded at index 0. The
   code is an edited port of GUDHI 3.11.0's `choose_n_farthest_points` (MIT,
   see GUDHI in part (a)); since 2026-10-05 an exact tie goes to the smallest
   index, where GUDHI's slot order decided it.
@@ -533,14 +535,15 @@ Welzl, E. (1991). *Smallest enclosing disks (balls and ellipsoids)*. New
 Results and New Trends in Computer Science, LNCS 555.
 
 - **Feature:** Čech Complex (`cechComplex`), min-enclosing-ball
-  computations. `src/geom/spheres.hpp`, `src/geom/spheres_nd.hpp`,
-  `src/geom/cech_complex.hpp`. The lemma behind the algorithm (a point
+  computations. `rust/tda-core/src/geometry/power_sphere.rs`,
+  `rust/tda-core/src/geometry/ball.rs`, `rust/tda-core/src/geometry/cech.rs`
+  (the C++ `spheres.hpp`, `spheres_nd.hpp` and `cech_complex.hpp` until
+  2026-10-15). The lemma behind the algorithm (a point
   outside the smallest ball of the others lies on the boundary of the
   smallest ball of all) also justifies the Čech value rule of
-  `detail_cech::simplex_ball` (the rule of GUDHI's `MEB_filtration.h`),
-  stated from the definition in `src/geom/cech_complex.hpp` since
-  2026-10-05. (`src/geom/spheres.hpp` cites
-  it by surname only.)
+  `simplex_ball` (the rule of GUDHI's `MEB_filtration.h`), stated from the
+  definition in the C++ header since 2026-10-05 and in
+  `rust/tda-core/src/geometry/cech.rs` since 2026-10-15.
 
 ---
 

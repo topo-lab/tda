@@ -1,3 +1,9 @@
+// ORACLE (test/native only). Until 2026-10-15 this file was src/geom/sampling.hpp
+// and part of the module; the module now runs its Rust port,
+// rust/tda-core/src/geometry/sampling.rs, which gives the same bits
+// (test_rust_geometry.cpp compares them). Kept unchanged below as the
+// reference of the native tests.
+//
 // Subsampling for the witness complex path.
 //
 //   choose_n_farthest_points — farthest-point sampling (T. F. Gonzalez,

@@ -12,7 +12,7 @@
 //   S5 clamping, n = 1, starting points other than 0
 #include "tdd.hpp"
 
-#include "../../src/geom/sampling.hpp"
+#include "sampling.hpp"
 
 #include <cmath>
 #include <cstdint>

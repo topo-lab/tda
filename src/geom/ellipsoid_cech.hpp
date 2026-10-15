@@ -29,9 +29,10 @@
 // Filtration convention, identical to `ellipsoid_complex.hpp`: the emitted
 // value is `2 * r_star`, the Rips-comparable scale, so the two complexes are
 // directly comparable panel to panel and the isotropic limit q = 1 reproduces
-// Rips edge lengths. NOTE that `cech_complex.hpp` (the Euclidean, MEB-based
-// Čech complex) emits the RADIUS, not twice it, so a differential test against
-// it must divide by two.
+// Rips edge lengths. NOTE that the full Čech complex
+// (`rust/tda-core/src/geometry/cech.rs`, the Euclidean, MEB-based Čech
+// complex) emits the RADIUS, not twice it, so a differential test against it
+// must divide by two.
 //
 // Ellipsoid model, taken verbatim from `ellipsoid_complex.hpp` so that the two
 // builders describe the same ellipsoids: with Sigma = F^T diag(L^2) F and
@@ -99,8 +100,8 @@
 // Candidate enumeration. A nerve simplex needs all its pairwise intersections,
 // so the nerve is a subcomplex of the flag complex of the pairwise-touch graph.
 // The builder therefore enumerates cliques of that graph (the same incremental
-// expansion `cech_complex.hpp` uses) and keeps a candidate only if its MIR is
-// within the cutoff. Nothing outside the flag complex is ever tested, and
+// expansion the full Čech complex uses, rust/tda-core/src/geometry/nerve.rs)
+// and keeps a candidate only if its MIR is within the cutoff. Nothing outside the flag complex is ever tested, and
 // membership is decided by the MIR, never by the pairwise data.
 //
 // Scope: ambient dimension 2 and 3 only, inherited from the fitting phase.

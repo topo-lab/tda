@@ -4,6 +4,59 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the full Čech and witness complexes are Rust (2026-10-15)
+
+The enclosing ball (any dimension), the full Čech complex and its value rule,
+the kd-tree, farthest-point sampling, the relaxed weak witness complex and the
+3D power sphere moved from C++ (`src/geom`) to the Rust core
+(`rust/tda-core/src/geometry`), ported operation for operation.
+`cechComplex`, `cechPersistence` for points in dimension 4 and above and
+`witnessComplex` are now Rust end to end, checks included; the C++ weighted
+alpha and k-fold builders call the Rust power sphere, and the C++
+Delaunay–Čech builder the Rust value rule (`src/geom/rust_geometry.hpp`). The
+six C++ headers are no longer in the module; they live on in `test/native` as
+the native tests' oracle.
+
+- **Same output, bit for bit.** `test/cech_witness.test.mjs` compares 159
+  results recorded through the public API from a build of main at c1dc2de7
+  (before the port): `cechComplex` in dimensions 1 to 8 with every value bit
+  (near-overflow clouds where a ball from scratch is NaN included),
+  `cechPersistence`, `delaunayCechComplex`, alpha and k-fold persistence,
+  `witnessComplex` in dimensions 1 to 8 including the kd-tree path, and 31
+  refusals of the module's entry points with their classes and messages. All
+  equal. `test/native/test_rust_geometry.cpp` compares the Rust with the C++
+  it replaced, natively and on the bits (enclosing balls, degenerate supports,
+  whole Čech complexes, the value rule with competing facet balls, power
+  spheres, farthest-point sampling, kd-tree queries, whole witness complexes,
+  the Delaunay–Čech values); counts at scale in
+  `research/rust-port-2026-10/07-port-cech-witness.md` of the TopoLab
+  workspace.
+- **Size limit while building.** The full Čech and witness complexes are now
+  refused while they are built once they pass 2^25 simplices (the explicit
+  complex's limit): `input too large: the Čech complex would have more than
+  33554432 simplices (33554433 or more); …` (`the witness complex` for the
+  witness complex), an `Error`. Before, the C++ builders had no limit: such a
+  complex was built in full and then refused by the explicit complex
+  (`input too large: the complex would have more than …`), or the module ran
+  out of memory first. Below the limit nothing changes.
+- **Errors are unchanged**: the same texts in the same order of checks
+  (`Dimension must be positive, got …`, `Need at least 2 points for Čech
+  complex, got …`, `cech_complex: max_radius must be positive`,
+  `num_landmarks must be at least 1, got …`, `max_alpha_square must be
+  non-negative, got -0.500000` with C's `%f`, …), as `RangeError`.
+- **Reusable pieces** for the ellipsoidal Čech port: `geometry::nerve` (clique
+  expansion of a pairwise graph with a per-candidate certificate, witness
+  inheritance, all-facet monotonicity repair with a repair count, a simplex
+  budget) and `geometry::kdtree` (exact k nearest and range queries, ties by
+  index, any dimension).
+- `dist/tda.wasm` grows by 70,044 bytes (1,605,212 to 1,675,256): the
+  enclosing ball is specialised for dimensions 1 to 8 (the C++ had a stack
+  copy for 1 to 3). Speed: not measured (the machine's load average stayed
+  above 6, the rule for timings).
+- `THIRD_PARTY_LICENSES.md`: GUDHI's notice now applies to
+  `rust/tda-core/src/geometry/sampling.rs`, the Rust port of the edited
+  `choose_n_farthest_points`; the file carries the notice.
+
 ### Changed: Mapper runs in the Rust core, and needs `load()` (2026-10-15)
 
 `mapper` (`@topolab/tda-wasm/mapper`) computes the lens range, the interval

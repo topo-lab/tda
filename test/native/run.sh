@@ -38,6 +38,22 @@ for cand in "${BOOST_INCLUDE_DIR:-}" /opt/homebrew/include /usr/local/include /u
   [ -n "$cand" ] && [ -d "$cand/boost" ] && { BOOST_INC="$cand"; break; }
 done
 
+# The Rust geometry (rust/tda-core/src/geometry through the C ABI of
+# rust/tda-core-c) that the C++ builders still in src/geom call
+# (src/geom/rust_geometry.hpp), and that test_rust_geometry.cpp compares with
+# the C++ it replaced: built natively once, as the module builds it for wasm
+# (release profile), and linked into every test (a test that calls none of it
+# pulls nothing from the archive).
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+echo "building the Rust core (tda-core-c, native, release)"
+cargo build --manifest-path ../../rust/Cargo.toml -p tda-core-c --release --locked --quiet || exit 1
+RUST_LIB="${CARGO_TARGET_DIR:-$(cd ../../rust && pwd)/target}/release/libtda_core_c.a"
+case "$(uname -s)" in
+  # What `rustc --print native-static-libs` lists for the archive.
+  Linux) RUST_LIBS="$RUST_LIB -lgcc_s -lutil -lrt -lpthread -lm -ldl" ;;
+  *) RUST_LIBS="$RUST_LIB" ;;
+esac
+
 status=0
 for src in test_*.cpp; do
   bin="build/${src%.cpp}"
@@ -51,7 +67,7 @@ for src in test_*.cpp; do
     extra="-isystem $GUDHI_INC -isystem $BOOST_INC"
   fi
   # Tests that exercise the vendored Geogram PSM link it in.
-  if grep -q "Delaunay_psm.h\|regular_triangulation\|alpha_complex" "$src"; then
+  if grep -q "Delaunay_psm.h\|regular_triangulation\|alpha_complex\|delaunay_cech\|kfold_cover" "$src"; then
     if [ ! -f build/Delaunay_psm.o ] || [ ../../third_party/geogram_delaunay/Delaunay_psm.cpp -nt build/Delaunay_psm.o ]; then
       echo "building Delaunay_psm.o"
       $CXX -std=c++17 -O2 -w -DGEO_STATIC_LIBS \
@@ -60,7 +76,7 @@ for src in test_*.cpp; do
     extra="$extra build/Delaunay_psm.o"
   fi
   echo "== $src"
-  if ! $CXX $CXXFLAGS "$src" $extra -o "$bin"; then
+  if ! $CXX $CXXFLAGS "$src" $extra $RUST_LIBS -o "$bin"; then
     status=1
     continue
   fi

@@ -68,7 +68,7 @@
  *     of zero, and the diagrams must then agree with -0 read as +0.
  *   - a witness complex whose farthest-point sampling meets an exact tie
  *     (witness_grid_ties): the landmarks are now the greedy permutation with
- *     a tie going to the smallest index (src/geom/sampling.hpp, the edited
+ *     a tie going to the smallest index (rust/tda-core/src/geometry/sampling.rs, the edited
  *     port of GUDHI's sampler), the recorded build broke it by GUDHI's slot
  *     order, so other landmarks. Checked instead: the recording is the definition's
  *     complex on the old rule's landmarks, the engine's complex is the

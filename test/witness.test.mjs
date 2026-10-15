@@ -3,8 +3,8 @@
  *
  * Tests the relaxed *weak* Euclidean witness complex (de Silva and Carlsson
  * 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; the definitions are
- * at the top of src/geom/witness_complex.hpp), with landmarks chosen by
- * deterministic farthest-point sampling (src/geom/sampling.hpp: the greedy
+ * at the top of rust/tda-core/src/geometry/witness.rs), with landmarks chosen by
+ * deterministic farthest-point sampling (rust/tda-core/src/geometry/sampling.rs: the greedy
  * permutation seeded at index 0, an exact tie to the smallest index). There
  * is no WASM export of the sampling helpers themselves; this file is the
  * integration contract for that path. Native numerical checks live in

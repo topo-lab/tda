@@ -21,7 +21,7 @@
 #include <stdexcept>
 #include <vector>
 
-#include "../../src/geom/spheres.hpp"
+#include "spheres.hpp"
 #include "tdd.hpp"
 
 namespace frozen {

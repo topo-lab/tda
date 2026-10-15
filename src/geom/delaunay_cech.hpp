@@ -28,9 +28,10 @@
 // Points are padded to 3D for the triangulation only; every radius is
 // computed on the input coordinates in the input dimension.
 //
-// Values: the value rule of the full Čech builder (cech_complex.hpp,
-// detail_cech::simplex_ball: the rule of GUDHI's MEB_filtration.h on this
-// package's own enclosing-ball code), dimension by dimension: an edge's ball is its diametral ball; a
+// Values: the value rule of the full Čech builder (since 2026-10-15 in Rust,
+// rust/tda-core/src/geometry/cech.rs, called through rust_geometry.hpp: the
+// rule of GUDHI's MEB_filtration.h on this package's own enclosing-ball
+// code), dimension by dimension: an edge's ball is its diametral ball; a
 // higher simplex takes the ball of the first facet (omitting the last vertex,
 // then the one before, ...) whose ball contains the omitted vertex, and
 // otherwise the enclosing ball of its vertices from scratch. The
@@ -69,8 +70,8 @@
 #include <vector>
 
 #include "alpha_complex.hpp"
-#include "cech_complex.hpp"
 #include "regular_triangulation.hpp"
+#include "rust_geometry.hpp"
 
 namespace tdageom {
 
@@ -190,43 +191,10 @@ inline DelaunayCechFiltration delaunay_cech_filtration(const std::vector<double>
   }
   detail_alpha::faces_from_cells(n, cells, f);
   const int top = f.dimension;
-  const auto point = [&](int v) { return points.data() + std::size_t(v) * std::size_t(dim); };
 
   //--- Values by the full Čech builder's rule, dimension by dimension -------
   f.values[0].assign(f.count(0), 0.0);
-  std::vector<double> centers, r2s, lower_centers, lower_r2s;
-  detail_cech::BallScratch scratch;
-  {
-    const std::size_t count = f.count(1);
-    centers.resize(count * std::size_t(dim));
-    r2s.resize(count);
-    f.values[1].resize(count);
-    const std::vector<int>& edges = f.simplices[1];
-    for (std::size_t e = 0; e < count; ++e) {
-      f.values[1][e] = detail_cech::edge_ball(point(edges[2 * e]), point(edges[2 * e + 1]), dim,
-                                              &centers[e * std::size_t(dim)], r2s[e]);
-    }
-  }
-  for (int d = 2; d <= top; ++d) {
-    lower_centers.swap(centers);
-    lower_r2s.swap(r2s);
-    const std::size_t count = f.count(d), m = std::size_t(d) + 1;
-    centers.resize(count * std::size_t(dim));
-    r2s.resize(count);
-    f.values[d].resize(count);
-    for (std::size_t i = 0; i < count; ++i) {
-      const int* s = &f.simplices[d][i * m];
-      const std::uint32_t* facets = &f.facets[d][i * m];
-      f.values[d][i] = detail_cech::simplex_ball(
-          points, dim, s, int(m),
-          [&](int j, double& facet_r2) {
-            const std::size_t fi = facets[j];
-            facet_r2 = lower_r2s[fi];
-            return &lower_centers[fi * std::size_t(dim)];
-          },
-          &centers[i * std::size_t(dim)], r2s[i], scratch);
-    }
-  }
+  rs::cech_ball_values(points, dim, top, f.simplices, f.facets, f.values);
 
   //--- Refuse NaN, then the ascending monotonicity sweep --------------------
   for (int d = 1; d <= top; ++d) {
@@ -270,24 +238,6 @@ inline std::size_t delaunay_cech_order_size(const AlphaFiltration& f, double max
                                             int max_simplex_dimension) {
   detail_dcech::validate_cutoff(max_radius, max_simplex_dimension);
   return filtration_order_size(f, max_radius, max_simplex_dimension);
-}
-
-/// The Delaunay–Čech complex as a list (each dimension in lexicographic
-/// order, vertices ascending), for comparison with cech_complex().
-inline std::vector<Simplex> delaunay_cech_complex(const std::vector<double>& points, int dim,
-                                                  double max_radius, int max_simplex_dimension) {
-  detail_dcech::validate_cutoff(max_radius, max_simplex_dimension);
-  const DelaunayCechFiltration dc = delaunay_cech_filtration(points, dim);
-  const AlphaFiltration& f = dc.filtration;
-  std::vector<Simplex> out;
-  for (int d = 0; d <= std::min(f.dimension, max_simplex_dimension); ++d) {
-    for (std::size_t i = 0; i < f.count(d); ++i) {
-      if (!(f.values[d][i] <= max_radius)) continue;
-      const int* row = &f.simplices[d][i * (std::size_t(d) + 1)];
-      out.push_back({std::vector<int>(row, row + d + 1), f.values[d][i]});
-    }
-  }
-  return out;
 }
 
 }  // namespace tdageom

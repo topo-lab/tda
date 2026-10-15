@@ -6,7 +6,7 @@ table, in this package's own C++ (`src/geom`, with the vendored Geogram
 triangulator) and Rust (`rust/`, with the diagram distances of
 `@topolab/ot-wasm`, and the Mapper graph) linked into one module, and
 commutative ladders in a second module. No GUDHI header is compiled into the module;
-one source file, `src/geom/sampling.hpp`, is an edited port of GUDHI's
+one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
 farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
 ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
 tests compare against.
@@ -879,7 +879,7 @@ Other limits worth knowing:
 
 ### Euclidean witness complex
 
-*Weak* (relaxed) witness complex only, written from the definitions (de Silva and Carlsson 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; they are stated at the top of `src/geom/witness_complex.hpp`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; the strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index), not at random, so the same input always gives the same landmarks. The sampler is an edited port of GUDHI's `choose_n_farthest_points`, which breaks exact ties by its own slot order, as this package did until 2026-10-05, so grids and repeated points can get other landmarks than they did then. Vertex ids in the result index the landmarks in selection order, not the input points. Values are squared relaxations (`'squaredRelaxation'`, cutoff `maxSquaredRelaxation`).
+*Weak* (relaxed) witness complex only, written from the definitions (de Silva and Carlsson 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; they are stated at the top of `rust/tda-core/src/geometry/witness.rs`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; the strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index), not at random, so the same input always gives the same landmarks. The sampler is an edited port of GUDHI's `choose_n_farthest_points`, which breaks exact ties by its own slot order, as this package did until 2026-10-05, so grids and repeated points can get other landmarks than they did then. Vertex ids in the result index the landmarks in selection order, not the input points. Values are squared relaxations (`'squaredRelaxation'`, cutoff `maxSquaredRelaxation`).
 
 ```js
 import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda-wasm';
@@ -894,7 +894,7 @@ console.log(complex.filtrations.length);        // 141
 console.log(Array.from(persistence(complex).pairs[1])); // [0, 1.9309029188303568]
 ```
 
-Nearest landmarks come from the kd-tree in `src/geom/kdtree.hpp` (2D and 3D,
+Nearest landmarks come from the kd-tree in `rust/tda-core/src/geometry/kdtree.rs` (2D and 3D,
 more than 64 landmarks) or a scan of all landmarks (otherwise), computed only
 as far as the enumeration reads them.
 
@@ -3018,13 +3018,14 @@ linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
 weighted triangulation now comes from the BSD-licensed Geogram Delaunay PSM,
 and the remaining geometry (min enclosing balls, alpha filtration values,
 Čech complex, 2D wing complex, farthest-point subsampling and the weak
-witness complex) is MIT code in `src/geom/`. No CGAL header is included or
+witness complex) is MIT code in `src/geom/` (C++) and
+`rust/tda-core/src/geometry/` (Rust). No CGAL header is included or
 compiled. Since 2026-10-05 no GUDHI header is either: the simplex tree,
 persistent cohomology, bitmap cubical complex and zigzag persistence GUDHI
 provided are replaced by this package's C++ and Rust core. Of the pieces once
 transcribed from GUDHI, the weak witness enumeration and the dimension-0
 union-find are rewritten from their definitions and the cubical lower-star
-propagation is gone; farthest-point sampling (`src/geom/sampling.hpp`) is
+propagation is gone; farthest-point sampling (`rust/tda-core/src/geometry/sampling.rs`) is
 still an edited port of GUDHI 3.11.0's `choose_n_farthest_points` (MIT,
 Copyright (C) 2016 Inria; the notice is in the file), and the enclosing-ball
 value rule of the Čech builders is GUDHI's `MEB_filtration.h` rule implemented

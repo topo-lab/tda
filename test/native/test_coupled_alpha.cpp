@@ -1,6 +1,6 @@
 #include "tdd.hpp"
 #include "../../src/geom/coupled_alpha_2d.hpp"
-#include "../../src/geom/cech_complex.hpp"
+#include "cech_complex.hpp"
 #include "../../src/geom/alpha_complex.hpp"
 #include <array>
 #include <map>

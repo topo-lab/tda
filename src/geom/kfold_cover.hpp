@@ -205,7 +205,7 @@
 #include <vector>
 
 #include "regular_triangulation.hpp"
-#include "spheres.hpp"
+#include "rust_geometry.hpp"
 
 namespace tdageom {
 
@@ -807,7 +807,7 @@ inline KFoldCoverComplex build_from_top_rhomboids(
                     kUnassigned);
   }
 
-  std::vector<WeightedPoint> wps;
+  std::vector<rs::WeightedPoint> wps;
   std::vector<int> member_in;
   std::vector<int> member_on;
   std::vector<int> member_key;
@@ -833,12 +833,12 @@ inline KFoldCoverComplex build_from_top_rhomboids(
       // (EO'20 Lemma 7 proof).
       wps.clear();
       for (int t = 0; t < m; ++t) {
-        wps.push_back(WeightedPoint{{pts[3 * std::size_t(on[t])],
+        wps.push_back(rs::WeightedPoint{{pts[3 * std::size_t(on[t])],
                                      pts[3 * std::size_t(on[t]) + 1],
                                      pts[3 * std::size_t(on[t]) + 2]},
                                     0.0});
       }
-      const Ball ball = power_sphere(wps);
+      const rs::Ball ball = rs::power_sphere(wps);
       double r2 = std::max(ball.r2, 0.0);
       // Cells beyond the scale-aware bound are counted where they are emitted,
       // not here: one interval maximum over the bound hands +infinity to its

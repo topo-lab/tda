@@ -8,7 +8,7 @@
 // indices are mapped back through the permutation).
 #include "tdd.hpp"
 
-#include "../../src/geom/kdtree.hpp"
+#include "kdtree.hpp"
 
 #include <algorithm>
 #include <cstdint>
