@@ -1,16 +1,15 @@
 // Regular (weighted Delaunay) triangulations for the weighted alpha,
-// Delaunay–Čech and k-fold cover builders.
-//
-// 3D: the Rust triangulation of rust/tda-core/src/triangulation (exact
-// predicates, Simulation of Simplicity), called through the C ABI of
-// rust/tda-core-c (src/triangulation.rs), which the module links. It replaced
-// the vendored Geogram Delaunay PSM's "BPOW" on 2026-10-15 with the same
-// output: the wrapper steps (centring, Geogram's BPOW lifting, merging,
-// Morton order) moved into Rust operation for operation, and the tie rule is
-// Geogram's. The Geogram path lives on as a test oracle in
-// test/native/geogram_oracle.hpp.
-//
-// 2D: Geogram's "BPOW2d" (third_party/geogram_delaunay, BSD-3-Clause).
+// Delaunay–Čech and k-fold cover builders: the Rust triangulations of
+// rust/tda-core/src/triangulation (exact predicates, Simulation of
+// Simplicity), called through the C ABI of rust/tda-core-c
+// (src/triangulation.rs), which the module links. They replaced the vendored
+// Geogram Delaunay PSM's "BPOW" (3D) and "BPOW2d" (2D) on 2026-10-15. In 3D
+// the output is Geogram's wherever Geogram's was a function of its input
+// (the wrapper steps moved into Rust operation for operation, with Geogram's
+// tie rule); in 2D the tie rule is a consistent one, not Geogram's, so on
+// cocircular input the triangulation can differ from Geogram's (which
+// depended on its insertion order there). The Geogram paths live on as a
+// test oracle in test/native/geogram_oracle.hpp.
 //
 // Input: flat [x, y, z, w] (3D) or [u, v, w] (2D) per point.
 #pragma once
@@ -25,8 +24,6 @@
 #include <utility>
 #include <vector>
 
-#include "../../third_party/geogram_delaunay/Delaunay_psm.h"
-
 // The C ABI of rust/tda-core-c/src/triangulation.rs.
 extern "C" {
 struct TdaCells {
@@ -38,6 +35,8 @@ struct TdaCells {
   std::uint32_t status;
 };
 TdaCells tda_regular_triangulation_3d(const double* coords, std::size_t len, std::uint32_t flags,
+                                      std::uint8_t* hidden_out);
+TdaCells tda_regular_triangulation_2d(const double* coords, std::size_t len, std::uint32_t flags,
                                       std::uint8_t* hidden_out);
 void tda_cells_free(TdaCells* result);
 }
@@ -54,90 +53,37 @@ struct RegularTriangulation3D {
 
 namespace detail_rt {
 
-// Flags of tda_regular_triangulation_3d (rust/tda-core-c/src/triangulation.rs).
+// Flags of tda_regular_triangulation_{2,3}d (rust/tda-core-c/src/triangulation.rs).
 constexpr std::uint32_t kNonNegativeWeights = 1;
 constexpr std::uint32_t kDeterministicOrder = 2;
 
-// Merges sites whose rows of `lifted` (`stride` doubles per site, exactly as
-// they will be handed to Geogram) are identical. Returns, per site, the
-// smallest index of its class; `lifted` keeps one row per class, in index
-// order, and `kept` maps each kept row back to its site. Used by the 2D path
-// (the 3D one does the same in Rust).
-//
-// WHY: which copy survives followed Geogram's randomized insertion order, and
-// its 3D point location could run away on repeated sites. Merging first gives
-// Geogram distinct sites and makes the surviving copy the first. Comparing
-// the rows Geogram receives (after centering) also merges two input points
-// that centering rounds onto one site.
-inline std::vector<int> merge_repeated_sites(std::vector<double>& lifted, std::size_t n,
-                                             std::size_t stride, std::vector<int>& kept) {
-  std::vector<int> order(n);
-  for (std::size_t i = 0; i < n; ++i) order[i] = int(i);
-  const auto row = [&](int i) { return lifted.data() + std::size_t(i) * stride; };
-  std::sort(order.begin(), order.end(), [&](int a, int b) {
-    const double* x = row(a);
-    const double* y = row(b);
-    for (std::size_t d = 0; d < stride; ++d) {
-      if (x[d] != y[d]) return x[d] < y[d];
-    }
-    return a < b;
-  });
-  std::vector<int> representative(n);
-  for (std::size_t k = 0; k < n; ++k) {
-    const int i = order[k];
-    const bool repeat = k > 0 && std::equal(row(i), row(i) + stride, row(order[k - 1]));
-    representative[std::size_t(i)] = repeat ? representative[std::size_t(order[k - 1])] : i;
+// Calls a tda_regular_triangulation_{2,3}d entry point: `arity` ids per
+// cell, `stride` doubles per site; a refusal becomes std::invalid_argument
+// (its message is the C++ wrapper's) or std::length_error.
+template <std::size_t Arity, class Call>
+std::vector<std::array<int, Arity>> triangulate_in_rust(const std::vector<double>& coords, std::size_t stride,
+                                                        std::uint32_t flags, std::vector<char>& is_hidden,
+                                                        Call call) {
+  const std::size_t n = coords.size() / stride;
+  std::vector<std::uint8_t> hidden(n, 0);
+  TdaCells r = call(coords.data(), coords.size(), flags, hidden.data());
+  if (r.status != 0) {
+    const std::string message(r.error, r.error_len);
+    const std::uint32_t status = r.status;
+    tda_cells_free(&r);
+    if (status == 1) throw std::invalid_argument(message);
+    throw std::length_error(message);
   }
-  kept.clear();
-  std::vector<double> distinct;
-  distinct.reserve(lifted.size());
-  for (std::size_t i = 0; i < n; ++i) {
-    if (representative[i] != int(i)) continue;
-    kept.push_back(int(i));
-    distinct.insert(distinct.end(), row(int(i)), row(int(i)) + stride);
+  std::vector<std::array<int, Arity>> cells;
+  cells.reserve(r.len / Arity);
+  for (std::size_t t = 0; t + Arity <= r.len; t += Arity) {
+    std::array<int, Arity> c;
+    for (std::size_t k = 0; k < Arity; ++k) c[k] = int(r.cells[t + k]);
+    cells.push_back(c);
   }
-  lifted.swap(distinct);
-  return representative;
-}
-
-// Deterministic spatial order of 2D sites ([u, v, h] per site in `lifted`):
-// Morton order on (u, v), 31 bits per axis, ties broken by index. Geogram's
-// BRIO order and walk are randomized, and on cocircular input the
-// triangulation follows them (measured natively: 6 distinct triangulations of
-// a 9x9 grid in 30 calls, 27 of a 12x12 grid).
-inline std::vector<int> morton_order_2d(const std::vector<double>& lifted, std::size_t n) {
-  double lo[2] = {lifted[0], lifted[1]};
-  double hi[2] = {lifted[0], lifted[1]};
-  for (std::size_t i = 0; i < n; ++i) {
-    for (int d = 0; d < 2; ++d) {
-      lo[d] = std::min(lo[d], lifted[3 * i + std::size_t(d)]);
-      hi[d] = std::max(hi[d], lifted[3 * i + std::size_t(d)]);
-    }
-  }
-  // Spread 31 bits so bit i lands at position 2i.
-  const auto spread = [](std::uint64_t v) {
-    v &= 0x7fffffffull;
-    v = (v | (v << 16)) & 0x0000ffff0000ffffull;
-    v = (v | (v << 8)) & 0x00ff00ff00ff00ffull;
-    v = (v | (v << 4)) & 0x0f0f0f0f0f0f0f0full;
-    v = (v | (v << 2)) & 0x3333333333333333ull;
-    v = (v | (v << 1)) & 0x5555555555555555ull;
-    return v;
-  };
-  std::vector<std::pair<std::uint64_t, int>> keys(n);
-  for (std::size_t i = 0; i < n; ++i) {
-    std::uint64_t code = 0;
-    for (int d = 0; d < 2; ++d) {
-      const double span = hi[d] - lo[d];
-      const double t = span > 0 ? (lifted[3 * i + std::size_t(d)] - lo[d]) / span : 0.0;
-      code |= spread(std::uint64_t(t * 2147483647.0)) << unsigned(d);
-    }
-    keys[i] = {code, int(i)};
-  }
-  std::sort(keys.begin(), keys.end());
-  std::vector<int> order(n);
-  for (std::size_t i = 0; i < n; ++i) order[i] = keys[i].second;
-  return order;
+  tda_cells_free(&r);
+  is_hidden.assign(hidden.begin(), hidden.end());
+  return cells;
 }
 
 // Shared body of the 3D entry points: the Rust triangulation
@@ -154,26 +100,10 @@ inline std::vector<int> morton_order_2d(const std::vector<double>& lifted, std::
 inline RegularTriangulation3D regular_triangulation_3d_impl(
     const std::vector<double>& coords, bool require_non_negative_weights,
     bool deterministic_order) {
-  const std::size_t n = coords.size() / 4;
-  std::vector<std::uint8_t> hidden(n, 0);
   const std::uint32_t flags = (require_non_negative_weights ? kNonNegativeWeights : 0) |
                               (deterministic_order ? kDeterministicOrder : 0);
-  TdaCells r = tda_regular_triangulation_3d(coords.data(), coords.size(), flags, hidden.data());
-  if (r.status != 0) {
-    const std::string message(r.error, r.error_len);
-    const std::uint32_t status = r.status;
-    tda_cells_free(&r);
-    if (status == 1) throw std::invalid_argument(message);
-    throw std::length_error(message);
-  }
   RegularTriangulation3D result;
-  result.tets.reserve(r.len / 4);
-  for (std::size_t t = 0; t + 4 <= r.len; t += 4) {
-    result.tets.push_back({int(r.cells[t]), int(r.cells[t + 1]), int(r.cells[t + 2]),
-                           int(r.cells[t + 3])});
-  }
-  tda_cells_free(&r);
-  result.is_hidden.assign(hidden.begin(), hidden.end());
+  result.tets = triangulate_in_rust<4>(coords, 4, flags, result.is_hidden, tda_regular_triangulation_3d);
   return result;
 }
 
@@ -217,102 +147,19 @@ struct RegularTriangulation2D {
   std::vector<char> is_hidden;
 };
 
-// Weighted (regular) 2D triangulation via Geogram's "BPOW2d". Input: flat
-// [u, v, w] per point. Used by the lower-dimensional alpha path after
-// projecting a coplanar 3D cloud onto its affine hull (with Geogram's own,
-// randomized order), and by the Delaunay–Čech builder on 2D and coplanar
-// input with `deterministic_order` (Morton order, reorder off, RNG reset; see
-// morton_order_2d) and `merge_repeated` (see merge_repeated_sites; the merged
-// sites are reported hidden).
-inline RegularTriangulation2D regular_triangulation_2d(
-    const std::vector<double>& coords, bool deterministic_order = false,
-    bool merge_repeated = false) {
-  if (coords.size() % 3 != 0) {
-    throw std::invalid_argument(
-        "regular_triangulation_2d: coords must be [u,v,w] per point");
-  }
-  const std::size_t n = coords.size() / 3;
-
-  static const bool geo_initialized = [] {
-    GEO::initialize();
-    GEO::Logger::instance()->set_quiet(true);
-    return true;
-  }();
-  (void)geo_initialized;
-
+// Weighted (regular) 2D triangulation of [u, v, w] sites, weights
+// non-negative: the same steps as in 3D (centring, the BPOW lifting, the
+// heaviest copy of a repeated position, Morton order), with a consistent tie
+// rule (rust/tda-core/src/triangulation/predicates2.rs). Used by the
+// lower-dimensional alpha path after projecting a coplanar 3D cloud onto its
+// affine hull (input index as priority) and by the Delaunay–Čech builder on
+// 2D and coplanar input with `deterministic_order` (Morton rank as
+// priority).
+inline RegularTriangulation2D regular_triangulation_2d(const std::vector<double>& coords,
+                                                       bool deterministic_order = false) {
   RegularTriangulation2D result;
-  result.is_hidden.assign(n, 0);
-  if (n < 3) return result;
-
-  double max_w = 0, centroid[2] = {0, 0};
-  for (std::size_t i = 0; i < n; ++i) {
-    const double w = coords[3 * i + 2];
-    if (w < 0) {
-      throw std::invalid_argument(
-          "regular_triangulation_2d: weights must be non-negative");
-    }
-    max_w = std::max(max_w, w);
-    centroid[0] += coords[3 * i];
-    centroid[1] += coords[3 * i + 1];
-  }
-  centroid[0] /= double(n);
-  centroid[1] /= double(n);
-
-  std::vector<double> lifted(3 * n);
-  for (std::size_t i = 0; i < n; ++i) {
-    lifted[3 * i] = coords[3 * i] - centroid[0];
-    lifted[3 * i + 1] = coords[3 * i + 1] - centroid[1];
-    lifted[3 * i + 2] = std::sqrt(max_w - coords[3 * i + 2]);
-  }
-
-  std::size_t sites = n;
-  std::vector<int> site;
-  if (merge_repeated) {
-    detail_rt::merge_repeated_sites(lifted, n, 3, site);
-    sites = site.size();
-    if (sites < 3) {
-      for (std::size_t i = 0; i < n; ++i) result.is_hidden[i] = 1;
-      return result;
-    }
-  }
-  std::vector<int> order;
-  if (deterministic_order) {
-    order = detail_rt::morton_order_2d(lifted, sites);
-    std::vector<double> permuted(3 * sites);
-    for (std::size_t i = 0; i < sites; ++i) {
-      for (int d = 0; d < 3; ++d) {
-        permuted[3 * i + std::size_t(d)] = lifted[3 * std::size_t(order[i]) + std::size_t(d)];
-      }
-    }
-    lifted.swap(permuted);
-    GEO::Numeric::random_reset();
-  }
-
-  GEO::Delaunay_var delaunay = GEO::Delaunay::create(3, "BPOW2d");
-  if (deterministic_order) delaunay->set_reorder(false);
-  delaunay->set_vertices(GEO::index_t(sites), lifted.data());
-
-  std::vector<char> in_a_cell(n, 0);
-  const GEO::index_t nb = delaunay->nb_cells();
-  result.tris.reserve(nb);
-  for (GEO::index_t c = 0; c < nb; ++c) {
-    std::array<int, 3> tri;
-    for (GEO::index_t lv = 0; lv < 3; ++lv) {
-      int v = int(delaunay->cell_vertex(c, lv));
-      if (v < 0 || std::size_t(v) >= sites) {
-        throw std::runtime_error(
-            "regular_triangulation_2d: unexpected vertex index from Geogram");
-      }
-      if (deterministic_order) v = order[std::size_t(v)];
-      if (merge_repeated) v = site[std::size_t(v)];
-      tri[lv] = v;
-      in_a_cell[std::size_t(v)] = 1;
-    }
-    result.tris.push_back(tri);
-  }
-  for (std::size_t i = 0; i < n; ++i) {
-    if (!in_a_cell[i]) result.is_hidden[i] = 1;
-  }
+  result.tris = detail_rt::triangulate_in_rust<3>(coords, 3, deterministic_order ? detail_rt::kDeterministicOrder : 0,
+                                                  result.is_hidden, tda_regular_triangulation_2d);
   return result;
 }
 

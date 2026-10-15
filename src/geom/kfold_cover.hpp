@@ -207,6 +207,10 @@
 #include "regular_triangulation.hpp"
 #include "rust_geometry.hpp"
 
+// Geogram's exact predicates and expansion arithmetic (the exact fallback
+// and the side tests below).
+#include "../../third_party/geogram_delaunay/Delaunay_psm.h"
+
 namespace tdageom {
 
 struct KFoldSimplex {

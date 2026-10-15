@@ -2,8 +2,9 @@
 # The 3D regular triangulation (Rust, src/geom/regular_triangulation.hpp)
 # against the Geogram path it replaced (test/native/geogram_oracle.hpp):
 #
-#   benchmarks/triangulation/run.sh fuzz [per]     full-size differential
+#   benchmarks/triangulation/run.sh fuzz [per]     full-size 3D differential
 #                                                  (9 * per inputs; 20000 by default)
+#   benchmarks/triangulation/run.sh fuzz2d [per]   2D differential (4 * per inputs)
 #   benchmarks/triangulation/run.sh time [rounds]  timings, native and wasm
 #
 # Native: clang++ -O3 -ffp-contract=off (the WASM build has no FMA), the Rust
@@ -55,6 +56,10 @@ case "$MODE" in
     native fuzz_geogram
     time "$OUT/fuzz_geogram_native" "${2:-20000}"
     ;;
+  fuzz2d)
+    native fuzz_geogram_2d
+    time "$OUT/fuzz_geogram_2d_native" "${2:-2000}"
+    ;;
   time)
     native compare_geogram
     wasm compare_geogram
@@ -66,5 +71,5 @@ case "$MODE" in
     node "$OUT/compare_geogram_wasm.cjs" "${2:-11}"
     uptime
     ;;
-  *) echo "usage: run.sh fuzz [per] | time [rounds]" >&2; exit 2 ;;
+  *) echo "usage: run.sh fuzz [per] | fuzz2d [per] | time [rounds]" >&2; exit 2 ;;
 esac

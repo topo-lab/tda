@@ -20,10 +20,9 @@
 //     (regular_triangulation.hpp). The copies are not vertices of the
 //     complex (GUDHI's DelaunayCechComplex, the test oracle, does the same);
 //     in the Čech complex they only add classes of length zero.
-//   - the Morton rank is the priority of the symbolic perturbation (3D, in
-//     Rust), and the 2D path inserts in Morton order with Geogram's reorder
-//     off and its RNG reset (morton_order_2d): on cospherical input several
-//     triangulations are Delaunay and the rule picks one.
+//   - the Morton rank is the priority of the symbolic perturbation: on
+//     cospherical input several triangulations are Delaunay and the rule
+//     picks one.
 // Points are padded to 3D for the triangulation only; every radius is
 // computed on the input coordinates in the input dimension.
 //
@@ -119,7 +118,7 @@ inline detail_alpha::AlphaCells delaunay_cells(const std::vector<double>& coords
       uvw[3 * i + 2] = 0.0;
     }
     const RegularTriangulation2D rt =
-        regular_triangulation_2d(uvw, /*deterministic_order=*/true, /*merge_repeated=*/true);
+        regular_triangulation_2d(uvw, /*deterministic_order=*/true);
     if (rt.tris.empty()) {
       throw std::runtime_error("delaunay_cech: planar input produced no triangles (unexpected)");
     }

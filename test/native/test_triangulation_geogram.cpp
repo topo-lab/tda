@@ -295,6 +295,85 @@ TEST(lattice_and_uniform_fuzz) {
   CHECK(g_compared - g_agreed == before);
 }
 
+// ---- 2D ------------------------------------------------------------------
+
+using Tris = std::vector<std::array<int, 3>>;
+
+std::set<std::array<int, 3>> canon3(const Tris& tris) {
+  std::set<std::array<int, 3>> s;
+  for (auto t : tris) {
+    std::sort(t.begin(), t.end());
+    s.insert(t);
+  }
+  return s;
+}
+
+std::vector<double> planar(Rng& rng, int n, double wmax) {
+  std::vector<double> c;
+  for (int i = 0; i < n; ++i) {
+    const double u = rng.next(), v = rng.next(), w = wmax * rng.next();
+    c.insert(c.end(), {u, v, w});
+  }
+  return c;
+}
+
+std::vector<double> planar_grid(int k, double step = 1.0) {
+  std::vector<double> c;
+  for (int x = 0; x < k; ++x)
+    for (int y = 0; y < k; ++y) c.insert(c.end(), {step * x, step * y, 0.0});
+  return c;
+}
+
+TEST(planar_general_position_agrees_with_geogram) {
+  // Where the 2D triangulation is unique (no four cocircular lifted sites),
+  // the consistent tie rule never decides and the output is Geogram's, on
+  // both paths: the alpha path (input index as priority; Geogram's random
+  // order) and the Delaunay–Čech path (Morton rank, merged repeats).
+  int compared = 0, agreed = 0;
+  std::size_t tris = 0;
+  for (int k = 0; k < 400; ++k) {
+    Rng rng(5000 + std::uint64_t(k));
+    const int n = 3 + k % 300;
+    const auto c = planar(rng, n, k % 2 ? 0.01 : 0.0);
+    for (const bool det : {false, true}) {
+      const auto r = tdageom::regular_triangulation_2d(c, det);
+      const auto g = geogram_oracle::regular_triangulation_2d(c, det, det);
+      ++compared;
+      agreed += canon3(r.tris) == canon3(g.tris) && r.is_hidden == g.is_hidden;
+      tris += g.tris.size();
+    }
+  }
+  std::printf("  %d of %d planar general-position triangulations agree, %zu Geogram triangles\n", agreed, compared, tris);
+  CHECK(agreed == compared);
+}
+
+TEST(planar_cocircular_input_is_a_function_of_the_input) {
+  // Integer grids: four cocircular sites in every unit square. Geogram's 2D
+  // tie rule is not a consistent perturbation, so its output followed its
+  // randomized insertion order (alpha path); the Rust rule gives one
+  // triangulation, whatever the call.
+  for (int k : {4, 9, 12}) {
+    const auto c = planar_grid(k);
+    std::set<std::set<std::array<int, 3>>> geogram, rust;
+    for (int call = 0; call < 30; ++call) {
+      geogram.insert(canon3(geogram_oracle::regular_triangulation_2d(c, false, false).tris));
+      rust.insert(canon3(tdageom::regular_triangulation_2d(c, false).tris));
+    }
+    std::printf("  %dx%d grid, 30 calls: Geogram %zu distinct triangulations, Rust %zu\n", k, k, geogram.size(),
+                rust.size());
+    CHECK(rust.size() == 1);
+  }
+}
+
+TEST(planar_heavier_copy_is_the_vertex) {
+  Rng rng(71);
+  auto c = planar(rng, 40, 0.0);
+  for (int i = 0; i < 40; i += 4) c.insert(c.end(), {c[std::size_t(3 * i)], c[std::size_t(3 * i + 1)], 0.01});
+  const auto r = tdageom::regular_triangulation_2d(c, false);
+  for (int i = 0; i < 40; i += 4) CHECK(r.is_hidden[std::size_t(i)] == 1);
+  for (int i = 40; i < 50; ++i) CHECK(r.is_hidden[std::size_t(i)] == 0);
+}
+
 TEST(summary) {
   std::printf("  %d of %d comparisons agree, %zu Geogram tetrahedra compared\n", g_agreed, g_compared, g_tets);
   CHECK(g_agreed == g_compared);

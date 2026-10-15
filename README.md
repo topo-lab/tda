@@ -3,10 +3,10 @@
 Topological data analysis in WebAssembly for the browser and Node.js: the
 complexes, persistence computations and diagram functions of the Features
 table, in this package's own C++ (`src/geom`, with the vendored Geogram
-2D triangulator) and Rust (`rust/`: the persistence engines, the 3D regular
-triangulation, the diagram distances of `@topolab/ot-wasm`, and the Mapper
-graph) linked into one module, and commutative ladders in a second module.
-No GUDHI header is compiled into the module;
+PSM's exact predicates for the k-fold cover) and Rust (`rust/`: the
+persistence engines, the regular triangulations, the diagram distances of
+`@topolab/ot-wasm`, and the Mapper graph) linked into one module, and
+commutative ladders in a second module. No GUDHI header is compiled into the module;
 one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
 farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
 ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
@@ -24,7 +24,7 @@ replacement.
 
 | Feature | Status | Backend | Notes |
 |---------|--------|---------|-------|
-| **Alpha complex** | Stable | `src/geom` + Rust triangulation (3D), Geogram (planar input) | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order since 0.3 (the same simplices and values as 0.2's simplex-tree order) |
+| **Alpha complex** | Stable | `src/geom` + Rust triangulation | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order since 0.3 (the same simplices and values as 0.2's simplex-tree order) |
 | **Persistent homology** | Stable | Rust core + own reducer | `persistence(complex, { coeff })` of any explicit complex given as typed arrays (closed and monotone, checked and put in the documented order by the Rust core; no simplex tree), and each builder's `…Persistence` function, reduced by this package's (co)homology reducer with clearing: GUDHI's diagram, every value bit. Coefficient fields `Z/p` for every prime `p` up to 2^31 − 1 |
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
@@ -66,8 +66,8 @@ see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 
 No GUDHI, Boost, Eigen or CGAL headers are needed, and the build stops if the
 preprocessor reaches a `gudhi/` or `boost/` header. Geogram is vendored in
-`third_party/geogram_delaunay` and compiled as part of the build (the 2D
-triangulation and the k-fold cover's exact fallback still use it). (GUDHI's
+`third_party/geogram_delaunay` and compiled as part of the build (the
+k-fold cover's exact predicates still use it). (GUDHI's
 Python package and C++ headers are used by some tests and fixture generators
 only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).)
 
@@ -2882,8 +2882,7 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 │       Wasserstein (ot-wasm's ot-core)    │
 ├──────────────────────────────────────────┤
 │   Geogram Delaunay PSM (BSD-3)           │
-│   2D regular triangulation, the k-fold   │
-│   cover's exact predicates               │
+│   the k-fold cover's exact predicates    │
 └──────────────────────────────────────────┘
 ```
 
@@ -2896,12 +2895,12 @@ weak witness complex, the Rips-type ellipsoid complex, the ellipsoidal Čech
 complex (the nerve over the same ellipsoids), a 2D wing complex (flag /
 Rips-type, never a nerve), the box filtration (a nerve, by Helly for boxes),
 the k-fold cover and the planar coupled alpha complex. The weighted regular
-triangulation in 3D is the Rust core's (`rust/tda-core/src/triangulation`:
-exact predicates, Simulation of Simplicity with Geogram's tie rule, called
-from `src/geom/regular_triangulation.hpp` through the C ABI); the planar one
-still comes from the vendored Geogram Delaunay PSM, which carries its own
-exact predicates. The box filtration touches neither, being pure interval
-arithmetic.
+triangulations, in 3D and in the plane, are the Rust core's
+(`rust/tda-core/src/triangulation`: exact predicates and Simulation of
+Simplicity, Geogram's tie rule in 3D and a consistent one in 2D, called from
+`src/geom/regular_triangulation.hpp` through the C ABI). The k-fold cover's
+exact fallback still uses the vendored Geogram PSM's predicates. The box
+filtration touches neither, being pure interval arithmetic.
 
 Arithmetic is double precision, so the same numerical caveats as the former
 `CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
@@ -2924,9 +2923,9 @@ growth objective and an all-subset nerve simulator that never uses the Helly
 shortcut.
 
 **Precision.** The triangulation *combinatorics* are decided by exact
-predicates (the Rust triangulation's in 3D, which scales the sites by a power
-of two so that its signs stay exact far beyond the range where Geogram's
-overflowed; Geogram's in 2D). Filtration *values* are computed in double precision, and
+predicates (the Rust triangulation's, which scales the sites by a power of
+two so that its signs stay exact far beyond the range where Geogram's
+overflowed). Filtration *values* are computed in double precision, and
 degeneracy is detected by relative tolerance rather than by an exact kernel, so
 values carry rounding in the last few bits. This is the same class of caveat
 the old `CGAL::Epick_d` build had, not a regression from it.
@@ -2938,16 +2937,13 @@ can still depend on the triangulation, as below.
 
 **Reproducibility.** For input in general position the output is reproducible:
 the same simplices, order and values on every call (measured: 40/40 random
-double-precision clouds of 20–220 points). The 3D triangulation is a
-function of its input on all input (exact predicates, ties broken by a
+double-precision clouds of 20–220 points). The triangulations are functions
+of their input on all input (exact predicates, ties broken by a consistent
 symbolic perturbation with a fixed priority; of the points at one position
-the heaviest is the vertex, the smallest index on a tie), so the 3D builders are reproducible bit for bit, cospherical
-lattices and duplicate points included. The planar path of the weighted alpha
-builder still uses Geogram's 2D triangulation, whose insertion order is
-randomized: on **cocircular planar input** the triangulation, the values and
-the diagram can change between calls ([WASM_HONESTY.md](WASM_HONESTY.md), row
-"Reproducibility"). The Delaunay–Čech builder sets its own order on the 2D
-path and resets Geogram's generator, so it is reproducible there too.
+the heaviest is the vertex, the smallest index on a tie), so the weighted
+alpha, Delaunay–Čech and k-fold builders are reproducible bit for bit,
+cospherical and cocircular lattices and duplicate points included
+([WASM_HONESTY.md](WASM_HONESTY.md), row "Reproducibility").
 
 ### Memory
 

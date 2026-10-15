@@ -101,7 +101,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const c = all.find((x) => x.name === name);
     if (!c || !oracle.cases[name]) throw new Error(`no case ${name}`);
     const before = oracle.cases[name].before ?? oracle.cases[name];
-    oracle.cases[name] = { ...record(api, c), rerecorded: { from: builtFrom, reason }, before };
+    const now = record(api, c);
+    // The test then requires the recorded diagram to be the old one.
+    const diagramUnchanged = before.stable && now.stable && JSON.stringify(now.pairs) === JSON.stringify(before.pairs);
+    oracle.cases[name] = { ...now, rerecorded: { from: builtFrom, reason, diagramUnchanged }, before };
     writeFileSync(ORACLE, `${JSON.stringify(oracle, null, 1)}\n`);
     console.log(`re-recorded ${name}`);
   } else {

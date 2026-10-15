@@ -1,8 +1,8 @@
-// Test oracle: the 3D regular triangulation through the vendored Geogram
-// Delaunay PSM (third_party/geogram_delaunay, BSD-3-Clause), exactly as
-// src/geom/regular_triangulation.hpp computed it until 2026-10-15, when the
-// Rust triangulation (rust/tda-core/src/triangulation) replaced it. Kept
-// verbatim (namespace and struct renamed) so that the native suite can
+// Test oracle: the 3D and 2D regular triangulations through the vendored
+// Geogram Delaunay PSM (third_party/geogram_delaunay, BSD-3-Clause), exactly
+// as src/geom/regular_triangulation.hpp computed them until 2026-10-15, when
+// the Rust triangulation (rust/tda-core/src/triangulation) replaced them.
+// Kept verbatim (namespace and structs renamed) so that the native suite can
 // compare the two (test_triangulation_geogram.cpp) and the benchmarks can
 // time them. Not part of the module.
 #pragma once
@@ -320,6 +320,111 @@ inline Tri3 regular_triangulation_3d_real_weights(
 // merge_repeated_sites; the others are reported hidden).
 inline Tri3 delaunay_triangulation_3d(const std::vector<double>& coords) {
   return detail_rt::regular_triangulation_3d_impl(coords, true, true, true);
+}
+
+struct Tri2 {
+  // Each triangle as three indices into the input point array.
+  std::vector<std::array<int, 3>> tris;
+  std::vector<char> is_hidden;
+};
+
+// Weighted (regular) 2D triangulation via Geogram's "BPOW2d". Input: flat
+// [u, v, w] per point. Used by the lower-dimensional alpha path after
+// projecting a coplanar 3D cloud onto its affine hull (with Geogram's own,
+// randomized order), and by the Delaunay–Čech builder on 2D and coplanar
+// input with `deterministic_order` (Morton order, reorder off, RNG reset; see
+// morton_order_2d) and `merge_repeated` (see merge_repeated_sites; the merged
+// sites are reported hidden).
+inline Tri2 regular_triangulation_2d(
+    const std::vector<double>& coords, bool deterministic_order = false,
+    bool merge_repeated = false) {
+  if (coords.size() % 3 != 0) {
+    throw std::invalid_argument(
+        "regular_triangulation_2d: coords must be [u,v,w] per point");
+  }
+  const std::size_t n = coords.size() / 3;
+
+  static const bool geo_initialized = [] {
+    GEO::initialize();
+    GEO::Logger::instance()->set_quiet(true);
+    return true;
+  }();
+  (void)geo_initialized;
+
+  Tri2 result;
+  result.is_hidden.assign(n, 0);
+  if (n < 3) return result;
+
+  double max_w = 0, centroid[2] = {0, 0};
+  for (std::size_t i = 0; i < n; ++i) {
+    const double w = coords[3 * i + 2];
+    if (w < 0) {
+      throw std::invalid_argument(
+          "regular_triangulation_2d: weights must be non-negative");
+    }
+    max_w = std::max(max_w, w);
+    centroid[0] += coords[3 * i];
+    centroid[1] += coords[3 * i + 1];
+  }
+  centroid[0] /= double(n);
+  centroid[1] /= double(n);
+
+  std::vector<double> lifted(3 * n);
+  for (std::size_t i = 0; i < n; ++i) {
+    lifted[3 * i] = coords[3 * i] - centroid[0];
+    lifted[3 * i + 1] = coords[3 * i + 1] - centroid[1];
+    lifted[3 * i + 2] = std::sqrt(max_w - coords[3 * i + 2]);
+  }
+
+  std::size_t sites = n;
+  std::vector<int> site;
+  if (merge_repeated) {
+    detail_rt::merge_repeated_sites(lifted, n, 3, site);
+    sites = site.size();
+    if (sites < 3) {
+      for (std::size_t i = 0; i < n; ++i) result.is_hidden[i] = 1;
+      return result;
+    }
+  }
+  std::vector<int> order;
+  if (deterministic_order) {
+    order = detail_rt::morton_order_2d(lifted, sites);
+    std::vector<double> permuted(3 * sites);
+    for (std::size_t i = 0; i < sites; ++i) {
+      for (int d = 0; d < 3; ++d) {
+        permuted[3 * i + std::size_t(d)] = lifted[3 * std::size_t(order[i]) + std::size_t(d)];
+      }
+    }
+    lifted.swap(permuted);
+    GEO::Numeric::random_reset();
+  }
+
+  GEO::Delaunay_var delaunay = GEO::Delaunay::create(3, "BPOW2d");
+  if (deterministic_order) delaunay->set_reorder(false);
+  delaunay->set_vertices(GEO::index_t(sites), lifted.data());
+
+  std::vector<char> in_a_cell(n, 0);
+  const GEO::index_t nb = delaunay->nb_cells();
+  result.tris.reserve(nb);
+  for (GEO::index_t c = 0; c < nb; ++c) {
+    std::array<int, 3> tri;
+    for (GEO::index_t lv = 0; lv < 3; ++lv) {
+      int v = int(delaunay->cell_vertex(c, lv));
+      if (v < 0 || std::size_t(v) >= sites) {
+        throw std::runtime_error(
+            "regular_triangulation_2d: unexpected vertex index from Geogram");
+      }
+      if (deterministic_order) v = order[std::size_t(v)];
+      if (merge_repeated) v = site[std::size_t(v)];
+      tri[lv] = v;
+      in_a_cell[std::size_t(v)] = 1;
+    }
+    result.tris.push_back(tri);
+  }
+  for (std::size_t i = 0; i < n; ++i) {
+    if (!in_a_cell[i]) result.is_hidden[i] = 1;
+  }
+  return result;
 }
 
 }  // namespace geogram_oracle

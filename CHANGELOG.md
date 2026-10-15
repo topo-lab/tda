@@ -4,6 +4,58 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the 2D regular triangulation is Rust, with a consistent tie rule (2026-10-15)
+
+Planar input of the weighted alpha complex (rank 2, a coplanar 3D cloud
+projected onto its plane) and of the Delaunay–Čech complex (2D and coplanar
+input) is triangulated by the Rust core (`rust/tda-core/src/triangulation`,
+`regular_triangulation_2d`) instead of the vendored Geogram PSM's "BPOW2d".
+Geogram is left for the k-fold cover's exact predicates only.
+
+- **Behaviour change on cocircular planar input.** Where four or more sites
+  are cocircular after lifting, several triangulations are regular and the
+  tie rule picks one. Geogram's 2D rule (`side3h_2d_exact_SOS`) is not a
+  consistent perturbation: its terms for the first and the last site of a
+  test do not belong to one perturbation of the heights (research report 01,
+  §1.3.2), so its output followed the insertion order (30 calls of the
+  alpha path gave 30 distinct triangulations of a 9x9 grid). The Rust rule
+  lowers every height h_k by eps^(k+1) (k the site's priority, the 3D rule's
+  convention) and returns the exact sign of each test on that one perturbed
+  input; the proof is in `predicates2.rs`. The result is the regular
+  triangulation of the perturbed sites, whatever the insertion order
+  (`tests2.rs`: 30 random orders on grids up to 12x12, one triangulation;
+  Geogram's rule plugged into the same code gives several).
+- **How often the result differs from Geogram's.** Never in general position
+  (40,000 of 40,000 random clouds agree, 13.3 million Geogram triangles,
+  `benchmarks/triangulation/run.sh fuzz2d`; 800 of 800 in the native suite).
+  On random cocircular lattice subsets: 60 of 20,000 on the Delaunay–Čech
+  path (Geogram's order was fixed there, and only its term for the first site
+  differs); on the alpha path, where Geogram's order was random, 7,524 of
+  20,000 differ from one Geogram call.
+- **Recorded fixtures.** None of the fixtures recorded before this change
+  moved: the alpha oracle's `coplanar_grid_6x6` and lattice digests, the
+  Delaunay–Čech lattice comparisons (E4) and the GUDHI counts (E5), and every
+  planar case of `test/triangulation_oracle.test.mjs`. Thirteen cases were
+  added to that oracle (recorded from the Geogram build first) where the two
+  rules disagree: the eleven Geogram answered stably are re-recorded with the
+  reason; each keeps its simplex counts, and its diagram is the recorded one
+  bit for bit (the test checks this, T4). The other two, and the 9x9 grid,
+  moved between calls under Geogram and are stable now.
+- **Planar heavier copies.** The planar path keeps the heaviest of points at
+  one position too (the 3D fix below); `test/repeated_positions.test.mjs`
+  gains a coplanar case against GUDHI, which the Geogram build fails in 200
+  of 200 calls.
+- Flat (zero-area) triangles along collinear hull points stay as they were:
+  10 on a 6x6 grid, 16 on 8x8, 21 on 9x9, 32 on 12x12, as with Geogram. They
+  are flat in the input coordinates only: the wrapper centres and projects
+  the points onto the plane it computes, which rounds them; on exact
+  coordinates the triangulation produces none.
+- Row added to `docs/MIGRATION-0.3.md` ("Results that changed after 0.3.0").
+- **Wasm size:** `dist/tda.wasm` 1,699,463 bytes (gzip -9 625,924), from
+  1,700,171 (624,764) after the 3D change below: 708 bytes fewer, gzip -9
+  1,160 more. Geogram is still compiled for the k-fold predicates (its
+  factory keeps both triangulation classes linked) until the next change.
+
 ### Fixed: `alphaComplex` keeps the heaviest of points at one position (2026-10-15)
 
 Of several points at one position with different weights, the regular
@@ -28,8 +80,8 @@ wrong on such input, not just irreproducible (research report 01, §1.3.1).
   set in 155 to 200 of 200 calls each; the Rust build passes, one result per
   input in 200 calls. Equal-weight copies keep the smallest index (GUDHI
   keeps the last; both are regular triangulations).
-- **Planar input** (rank 2, Geogram's 2D triangulation) still keeps the first
-  copy inserted; the 2D step of the port fixes it.
+- **Planar input** (rank 2) kept the first copy inserted until the 2D
+  triangulation moved to Rust (the entry above).
 - Changed results: only inputs with points at one position and different
   weights (row added to `docs/MIGRATION-0.3.md`, "Results that changed after
   0.3.0"). No recorded fixture changes: the oracle cases with such copies

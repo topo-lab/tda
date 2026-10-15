@@ -124,9 +124,12 @@ Group on Combinatorial Optimization (EGRES), https://lemon.cs.elte.hu/.
 - **Copyright:** the compiled sources carry "Copyright (c) 2000-2022 Inria";
   the PSM repository's `LICENSE` reads "Copyright (c) 2022, Bruno Levy". Both
   notices are in `THIRD_PARTY_LICENSES.md`.
-- **Used for:** `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
-  ("BPOW"/"BPOW2d") weighted regular triangulations and robust predicates,
-  backing the weighted alpha complex and the k-fold cover mosaic.
+- **Used for:** the robust predicates and expansion arithmetic of the k-fold
+  cover's exact fallback. Until 2026-10-15 its `RegularWeightedDelaunay3d` /
+  `RegularWeightedDelaunay2d` ("BPOW"/"BPOW2d") weighted regular
+  triangulations backed the weighted alpha, Delaunay–Čech and k-fold
+  complexes; the Rust triangulations that replaced them follow its
+  conventions (`THIRD_PARTY_LICENSES.md`).
 - *(reference incomplete in source: no accompanying paper is cited anywhere
   in this repository, so none is given here beyond the software citation
   above.)*

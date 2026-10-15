@@ -19,13 +19,12 @@ binary, `dist/ladder/`.
 
 No CGAL header is compiled, in any path (two pieces of the Geogram PSM come
 from CGAL code; see "Geogram"), and since 2026-10-05 GUDHI is not compiled
-(see below). The 3D weighted (regular) triangulation is the Rust core's
-(`rust/tda-core/src/triangulation`, MIT, since 2026-10-15; it follows
-Geogram's conventions, see "Geogram"), the 2D one comes from the Geogram
-Delaunay PSM; the min-enclosing-ball, power-sphere, Čech,
-farthest-point-subsampling, kd-tree and weak-witness computations are Rust in
-`rust/tda-core/src/geometry/` (since 2026-10-15; their former C++ is kept in
-`test/native` as the tests' oracle, not shipped), and the
+(see below). The weighted (regular) triangulations are the Rust core's
+(`rust/tda-core/src/triangulation`, MIT, since 2026-10-15; they follow
+Geogram's conventions, see "Geogram"); the min-enclosing-ball, power-sphere,
+Čech, farthest-point-subsampling, kd-tree and weak-witness computations are
+Rust in `rust/tda-core/src/geometry/` (since 2026-10-15; their former C++ is
+kept in `test/native` as the tests' oracle, not shipped), and the
 Rips-type-ellipsoid, ellipsoidal-Čech, 2D wing-complex and k-fold-cover
 computations are C++ in `src/geom/` (MIT, part of this package), all written
 for this package except the farthest-point subsampling, which is the GUDHI
@@ -151,23 +150,26 @@ SOFTWARE.
   repository's licence file) and the notice below (the one in the compiled
   sources). Both ship with the npm package and the release bundle, as BSD-3
   requires for the binary.
-- **Components used:** the `RegularWeightedDelaunay2d` ("BPOW2d") weighted
-  regular triangulation (the planar paths of the weighted alpha and
-  Delaunay–Čech complexes), and the robust predicates (`PCK::orient_3d`,
+- **Components used:** the robust predicates (`PCK::orient_3d`,
   `PCK::side4_3d`, `PCK::in_sphere_3d_SOS`) and `expansion_nt` arithmetic of
-  the k-fold cover's exact fallback and side tests. `RegularWeightedDelaunay3d`
-  ("BPOW") backed the 3D paths until 2026-10-15; it is still linked (Geogram's
-  factory registers it) but no path of the module creates it, and the native
-  tests keep it as an oracle (`test/native/geogram_oracle.hpp`).
-- **Ported conventions (Rust, since 2026-10-15):** the 3D regular
-  triangulation in `rust/tda-core/src/triangulation` is new code, MIT, but it
-  reproduces Geogram's on purpose, so its outputs are Geogram's wherever
-  Geogram's were a function of its input: the BPOW lifting
-  (`t = sqrt(W - w)`, height `((t^2 + x^2) + y^2) + z^2`), the insertion
-  semantics of `Delaunay3d` in weighted mode (first tetrahedron, repeated and
-  hidden sites, the hull-facet rule) and the Simulation of Simplicity rule of
-  `side4h_3d_exact_SOS` term for term. Those conventions are Geogram's and are
-  used under the BSD-3 notice below. The exact arithmetic is Shewchuk's
+  the k-fold cover's exact fallback and side tests. The
+  `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d` ("BPOW" /
+  "BPOW2d") weighted regular triangulations backed the weighted alpha,
+  Delaunay–Čech and k-fold paths until 2026-10-15; they are still linked
+  (Geogram's factory registers them) but no path of the module creates them,
+  and the native tests keep them as an oracle
+  (`test/native/geogram_oracle.hpp`).
+- **Ported conventions (Rust, since 2026-10-15):** the regular
+  triangulations in `rust/tda-core/src/triangulation` are new code, MIT, but
+  they reproduce Geogram's on purpose: the BPOW lifting (`t = sqrt(W - w)`,
+  height `((t^2 + x^2) + y^2) + z^2`, in 2D without `z`), the insertion
+  semantics of `Delaunay3d` and `Delaunay2d` in weighted mode (first cell,
+  repeated and hidden sites, the hull-facet rule) and, in 3D, the Simulation
+  of Simplicity rule of `side4h_3d_exact_SOS` term for term, so the 3D
+  outputs are Geogram's wherever Geogram's were a function of its input. (The
+  2D tie rule is not Geogram's `side3h_2d_exact_SOS`, which is not a
+  consistent perturbation; see `predicates2.rs`.) Those conventions are
+  Geogram's and are used under the BSD-3 notice below. The exact arithmetic is Shewchuk's
   (Discrete Comput. Geom. 18, 1997; the algorithms are in the public domain).
   The data structure, walk and cavity code are written anew.
 - **Local modifications:** three, marked `tda-wasm patch` and listed in
@@ -194,8 +196,8 @@ SOFTWARE.
     "The implementation of spatial sort is inspired by the use of
     std::nth_element() and the recursive template in the spatial sort package
     of CGAL". The weighted alpha complex used both until 2026-10-15: Geogram
-    puts the points in BRIO order with them before inserting. Since then only
-    `HilbertSort2d` runs (the planar path).
+    puts the points in BRIO order with them before inserting. Neither runs
+    since then.
 
 The notice at the head of `Delaunay_psm.cpp` and `Delaunay_psm.h`:
 
