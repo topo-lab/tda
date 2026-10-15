@@ -196,10 +196,12 @@ moved to `test/native/kfold_cover.hpp` as the oracle of
   output is the same bit for bit: `test/kfold_port_oracle.test.mjs` holds 168
   cases recorded from the C++ builder before the port (complexes, mosaics,
   diagnostics, diagrams, 35 refusals with their class and text), all 168
-  equal, and the native differential `test/native/test_rust_kfold.cpp`
+  equal (6 cases added later from the same C++ build: inputs with exactly
+  zero side signs, an exact zero beyond depth k in the exact fallback, and
+  ties in the rank check), and the native differential `test/native/test_rust_kfold.cpp`
   compares the two builders bit for bit: at the size of the final code's
-  full run, 9,055 builds (40.8 million simplices, 1,078 refusals, 292 through
-  the exact fallback, 476,384 side signs decided exactly) with 0 differences.
+  full run, 9,064 builds (40.8 million simplices, 1,079 refusals, 297 through
+  the exact fallback, 476,460 side signs decided exactly) with 0 differences.
 - **Faster.** Separate commits, each checked by the same differential: hash
   lookups instead of bisection, table sorts on packed 128-bit keys, simplices
   emitted as packed keys, and the exact fallback's in-sphere minors computed
