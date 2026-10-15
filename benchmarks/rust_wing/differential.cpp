@@ -16,6 +16,8 @@
 //   benchmarks/rust_wing/run.sh [cases] [rounds]   # builds, then both modes
 //   build/differential check [cases] [seed]        # agreement (default 100000)
 //   build/differential time [rounds]               # alternating-round timings
+//   build/differential record <cases> <seed> <file> # the C++'s outputs, hashed,
+//                                                     for test/fixtures/wing_rust/differential.txt
 //
 // check: `cases` random calls in categories (uniform clouds, noisy circles,
 // integer grids with tied distances, duplicates, collinear and near-collinear
@@ -468,6 +470,141 @@ int check(long cases, std::uint64_t seed) {
   return bad == 0 ? 0 : 1;
 }
 
+// ---- record: seeded cases with the C++'s outputs, for a replay without it ------
+
+// FNV-1a over bytes, 64 bits.
+struct Fnv {
+  std::uint64_t h = 1469598103934665603ull;
+  void bytes(const void* p, std::size_t n) {
+    const auto* b = static_cast<const unsigned char*>(p);
+    for (std::size_t i = 0; i < n; ++i) {
+      h ^= b[i];
+      h *= 1099511628211ull;
+    }
+  }
+  void u64(std::uint64_t x) {
+    unsigned char b[8];
+    for (int i = 0; i < 8; ++i) b[i] = static_cast<unsigned char>(x >> (8 * i));
+    bytes(b, 8);
+  }
+  void u32(std::uint32_t x) {
+    unsigned char b[4];
+    for (int i = 0; i < 4; ++i) b[i] = static_cast<unsigned char>(x >> (8 * i));
+    bytes(b, 4);
+  }
+};
+
+void hex_line(std::FILE* f, const char* key, const std::vector<double>& v) {
+  std::fprintf(f, "%s", key);
+  for (double x : v) std::fprintf(f, " %016llx", static_cast<unsigned long long>(bits(x)));
+  std::fprintf(f, "\n");
+}
+
+void record_case(std::FILE* f, long id, const char* what, const Input& in) {
+  std::fprintf(f, "case %ld %s\n", id, what);
+  hex_line(f, "points", in.points);
+  hex_line(f, "normals", in.normals_or_k);
+  std::fprintf(f, "args %016llx %016llx %d %016llx\n", static_cast<unsigned long long>(bits(in.q)),
+               static_cast<unsigned long long>(bits(in.theta)), in.dim,
+               static_cast<unsigned long long>(bits(in.eps)));
+  const Flat c = cpp_complex(in.points, in.q, in.theta, in.normals_or_k, in.dim, in.eps);
+  if (!c.error.empty()) {
+    std::fprintf(f, "complex error %s\n", c.error.c_str());
+  } else {
+    Fnv h;
+    h.bytes(c.dims.data(), c.dims.size());
+    for (std::uint64_t b : c.values) h.u64(b);
+    for (std::uint32_t o : c.offsets) h.u32(o);
+    for (std::int32_t v : c.vertices) h.u32(static_cast<std::uint32_t>(v));
+    std::fprintf(f, "complex ok %zu %016llx\n", c.values.size(), static_cast<unsigned long long>(h.h));
+  }
+  const Geo g = cpp_geometry(in.points, in.q, in.theta, in.normals_or_k);
+  if (!g.error.empty()) {
+    std::fprintf(f, "geometry error %s\n", g.error.c_str());
+  } else {
+    Fnv h;
+    for (std::uint64_t b : g.values) h.u64(b);
+    std::fprintf(f, "geometry ok %zu %016llx\n", g.values.size(), static_cast<unsigned long long>(h.h));
+  }
+  std::fprintf(f, "end\n");
+}
+
+/// Engine refusals and edge cases the TypeScript checks keep from the
+/// module: odd and short coordinate arrays, non-finite coordinates, normals
+/// of the wrong length, k of 1, 2.5, NaN and 1e10, out-of-range q and theta,
+/// negative caps, a cutoff of 0 or NaN.
+std::vector<std::pair<const char*, Input>> hand_cases() {
+  const double inf = std::numeric_limits<double>::infinity(), nan = std::nan("");
+  Input base;
+  base.points = {0, 0, 1, 0, 0.5, 0.9, 1.5, 1.1, -0.4, 0.7};
+  base.normals_or_k = {3};
+  base.q = 0.3;
+  base.theta = kPi / 3;
+  base.dim = 2;
+  base.eps = inf;
+  std::vector<std::pair<const char*, Input>> out;
+  auto with = [&](const char* name, auto edit) {
+    Input in = base;
+    edit(in);
+    out.push_back({name, in});
+  };
+  with("base", [](Input&) {});
+  with("odd_length", [](Input& in) { in.points.pop_back(); });
+  with("one_point", [](Input& in) { in.points.resize(2); });
+  with("empty", [](Input& in) { in.points.clear(); });
+  with("nan_coordinate", [&](Input& in) { in.points[3] = nan; });
+  with("inf_coordinate", [&](Input& in) { in.points[0] = -inf; });
+  with("normals_length_2", [](Input& in) { in.normals_or_k = {1, 0}; });
+  with("normals_length_short", [](Input& in) { in.normals_or_k = {1, 0, 0, 1, 1, 0, 0, 1}; });
+  with("normals_length_long", [](Input& in) { in.normals_or_k.assign(12, 1.0); });
+  with("normals_empty", [](Input& in) { in.normals_or_k.clear(); });
+  with("k_1", [](Input& in) { in.normals_or_k = {1}; });
+  with("k_2_5", [](Input& in) { in.normals_or_k = {2.5}; });
+  with("k_nan", [&](Input& in) { in.normals_or_k = {nan}; });
+  with("k_inf", [&](Input& in) { in.normals_or_k = {inf}; });
+  with("k_1e10", [](Input& in) { in.normals_or_k = {1e10}; });
+  with("k_2147483647", [](Input& in) { in.normals_or_k = {2147483647.0}; });
+  with("normal_zero", [](Input& in) { in.normals_or_k = {0, 0, 1, 0, 0, 1, 1, 0, 0, 1}; });
+  with("normal_short", [](Input& in) { in.normals_or_k = {0.5, 0, 1, 0, 0, 1, 1, 0, 0, 1}; });
+  with("normal_long", [](Input& in) { in.normals_or_k = {2, 0, 1, 0, 0, 1, 1, 0, 0, 1}; });
+  with("normal_nan", [&](Input& in) { in.normals_or_k = {nan, 0, 1, 0, 0, 1, 1, 0, 0, 1}; });
+  with("q_negative", [](Input& in) { in.q = -0.1; });
+  with("q_above_1", [](Input& in) { in.q = 1.5; });
+  with("q_nan", [&](Input& in) { in.q = nan; });
+  with("theta_zero", [](Input& in) { in.theta = 0; });
+  with("theta_above", [](Input& in) { in.theta = 2; });
+  with("theta_nan", [&](Input& in) { in.theta = nan; });
+  with("dim_negative", [](Input& in) { in.dim = -1; });
+  with("dim_0_bad_q", [](Input& in) { in.dim = 0; in.q = 2; });
+  with("eps_zero", [](Input& in) { in.eps = 0; });
+  with("eps_negative", [](Input& in) { in.eps = -1; });
+  with("eps_nan", [&](Input& in) { in.eps = nan; });
+  with("bad_q_and_zero_normal", [](Input& in) { in.q = 2; in.normals_or_k = {0, 0, 1, 0, 0, 1, 1, 0, 0, 1}; });
+  return out;
+}
+
+int record_mode(long cases, std::uint64_t seed, const char* path) {
+  std::FILE* f = std::fopen(path, "w");
+  if (!f) return 2;
+  std::fprintf(f, "tda-wasm wing differential, format 1\n");
+  long id = 0;
+  for (auto& [name, in] : hand_cases()) record_case(f, id++, name, in);
+  std::mt19937_64 rng(seed);
+  for (long c = 0; c < cases; ++c) {
+    Input in = make_input(rng);
+    if (in.eps_at_birth) {
+      const OldOut all = buildWingOld(in.points, in.q, in.theta, in.normals_or_k, std::max(in.dim, 1),
+                                      std::numeric_limits<double>::infinity());
+      if (all.error.empty() && !all.w.empty()) in.eps = all.w[static_cast<std::size_t>(rng() % all.w.size())];
+    }
+    record_case(f, id++, kCategories[in.category], in);
+  }
+  std::fclose(f);
+  std::printf("recorded %ld cases (%zu by hand, %ld from seed %llu) to %s\n", id, hand_cases().size(), cases,
+              static_cast<unsigned long long>(seed), path);
+  return 0;
+}
+
 // ---- timing ------------------------------------------------------------------
 
 double now_ms() {
@@ -538,6 +675,11 @@ int main(int argc, char** argv) {
     return check(argc > 2 ? std::atol(argv[2]) : 100000, argc > 3 ? std::strtoull(argv[3], nullptr, 10) : 1);
   }
   if (mode == "time") return time_mode(argc > 2 ? std::atoi(argv[2]) : 11);
-  std::fprintf(stderr, "usage: differential check [cases] [seed] | differential time [rounds]\n");
+  if (mode == "record" && argc > 4) {
+    return record_mode(std::atol(argv[2]), std::strtoull(argv[3], nullptr, 10), argv[4]);
+  }
+  std::fprintf(stderr,
+               "usage: differential check [cases] [seed] | differential time [rounds] | "
+               "differential record <cases> <seed> <file>\n");
   return 2;
 }

@@ -102,6 +102,38 @@ NaN or 9 (exactly at the mutant's bound); the oracle's normal of length 2
 catches it. M3, M5, M6, M8 and M15 move results only in inputs the
 differential draws in bulk; the recorded fixtures are too few to see them.
 
+## Recorded differential cases (replayed without the C++)
+
+The differential needs the C++, which leaves `main` when the migration ends.
+To keep what it pins, `build/differential record 20000 1 <file>` writes
+seeded cases with the C++'s outputs: 32 cases by hand (refusals the
+TypeScript checks keep from the module: odd and empty coordinate arrays,
+non-finite coordinates, normals of the wrong length, k of 1, 2.5, NaN,
+infinite, 1e10 and 2^31 - 1, zero, short, long and NaN normals, q and theta
+out of range or NaN, a negative cap, cutoffs of 0, -1 and NaN) and 20,000
+seeded ones, each as its inputs (IEEE bits) and, for the complex and the
+geometry, the refusal or the count and an FNV-1a hash of the output bits.
+`rust/tda-core/tests/wing_differential.rs` replays such a file through the
+Rust builder; on the whole 20,032-case recording it agrees on every case.
+
+`test/fixtures/wing_rust/differential.txt` keeps 608 of them, unedited: the
+32 by hand, up to 25 (evenly spread) of the cases each mutant of the table
+above changes, and 150 at random. Rerun against `cargo test -p tda-core`
+alone (no C++), the mutants the committed tests did not catch before now
+fail it:
+
+| Mutant | Recorded cases it changes (of 20,032) | `cargo test -p tda-core` |
+|---|---:|---|
+| M3 curvature clamp 1e6 to 1e5 | 161 | fails (`wing_differential`) |
+| M6 vertex-edge det guard 1e-14 to 1e-12 | 295 | fails (`wing_differential`) |
+| M8 parallelogram slop 1e-4 to 1e-9 | 108 | fails (`wing_differential`) |
+| M15 q = 0 parallel-ray guard 1e-14 to 1e-8 | 95 | fails (`wing_differential`) |
+| M10 no second normalisation (now in `pair_vertex`) | n/a (reworded) | fails (`wing_differential`) |
+| M21 unit-normal check \|n\|^2 < 9 | 1 (`normal_long`) | kept in the file |
+
+M5, M13 and M14 fail the unit tests first. M20 and M22 change no recorded
+case (they are equivalent, above).
+
 ## Speed
 
 **Not measured.** The `time` mode (`run.sh 0 11`: a noisy two-lobed curve of
