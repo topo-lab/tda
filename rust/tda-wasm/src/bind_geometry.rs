@@ -1,4 +1,5 @@
-//! Adapters for [`crate::api::geometry`]: the full Čech and witness complexes.
+//! Adapters for [`crate::api::geometry`] (the full Čech and witness
+//! complexes) and [`crate::api::coupled_alpha`].
 
 use crate::api::geometry as g;
 use crate::{object, simplices, throw};
@@ -61,6 +62,23 @@ pub fn euclidean_witness_complex_flat(
         dimension,
         num_landmarks,
         max_alpha_square,
+        max_simplex_dimension,
+    )
+    .map(simplices)
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = coupledAlphaComplex2DFlat)]
+pub fn coupled_alpha_complex_2d_flat(
+    points: &[f64],
+    colors: &[f64],
+    max_squared_radius: f64,
+    max_simplex_dimension: i32,
+) -> Result<JsValue, JsValue> {
+    crate::api::coupled_alpha::coupled_alpha_complex(
+        points,
+        colors,
+        max_squared_radius,
         max_simplex_dimension,
     )
     .map(simplices)

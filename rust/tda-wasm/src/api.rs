@@ -26,6 +26,8 @@ use tda_core::persistence::{
 };
 use tda_core::{Error, Pair};
 
+/// The planar coupled alpha complex (`rust/tda-core/src/coupled_alpha`).
+pub mod coupled_alpha;
 /// The full Čech and witness complexes (`rust/tda-core/src/geometry`).
 pub mod geometry;
 
