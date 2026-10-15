@@ -368,3 +368,105 @@ fn whole_pipelines_on_random_clouds_are_filtrations() {
         assert!(Complex::from_flat(&flat.vertices, &flat.offsets, &flat.values).is_ok());
     }
 }
+
+/// The 4^3 integer lattice and the cube's corners at weight 0, and one heavy
+/// site of weight `scale * 4^k` (the inputs of the triangulation's test
+/// `weights_far_above_the_extent_give_the_moderate_weight_triangulation`),
+/// every coordinate times 2^-s and every weight times 4^-s.
+fn heavy_input(case: usize, k: i32, scale: f64, s: i32) -> Vec<f64> {
+    let cube: Vec<[f64; 3]> = (0..8)
+        .map(|i| {
+            [
+                if i & 1 == 0 { -1.0 } else { 1.0 },
+                if i & 2 == 0 { -1.0 } else { 1.0 },
+                if i & 4 == 0 { -1.0 } else { 1.0 },
+            ]
+        })
+        .collect();
+    let grid4: Vec<[f64; 3]> = (0..64)
+        .map(|i| [(i % 4) as f64, ((i / 4) % 4) as f64, (i / 16) as f64])
+        .collect();
+    let (light, heavy) = [
+        (&cube, [0.0, 0.0, 0.0]),
+        (&cube, [0.5, 0.25, 0.0]),
+        (&grid4, [2.625, 2.25, 1.125]),
+        (&grid4, [1.5, 2.625, 2.625]),
+        (&grid4, [2.625, 1.5, 2.25]),
+    ][case];
+    let (c, w) = (2f64.powi(-s), 2f64.powi(-2 * s));
+    let mut out: Vec<f64> = light
+        .iter()
+        .flat_map(|p| [c * p[0], c * p[1], c * p[2], 0.0])
+        .collect();
+    out.extend([
+        c * heavy[0],
+        c * heavy[1],
+        c * heavy[2],
+        w * (scale * 2f64.powi(2 * k)),
+    ]);
+    out
+}
+
+#[test]
+fn huge_weights_give_the_complex_of_the_rescaled_input() {
+    // Scaling every coordinate by 2^-s and every weight by 4^-s is exact in
+    // binary floating point, so it must leave the triangulation alone and
+    // scale every value by 4^-s exactly, as long as nothing overflows. With
+    // heavy weights from 2^64 to 2^1022 the input's own values overflow (a
+    // power sphere's squared radius grows like W^2), so the check is: the
+    // same simplices and facets as the input rescaled to W = 2^64 (or
+    // 3.9 * 2^64), and every value that is finite in both equal, bit for
+    // bit, to the rescaled one times 4^s; an infinite or NaN value only
+    // where the rescaled value times 4^s is not a finite double either.
+    for case in 0..5 {
+        for scale in [1.0, 3.9] {
+            for k in [
+                32, 100, 255, 256, 300, 400, 480, 490, 494, 495, 496, 497, 498, 499, 500, 505, 511,
+            ] {
+                let s = k - 32;
+                let a = weighted_alpha_filtration(&heavy_input(case, k, scale, 0)).unwrap();
+                let b = weighted_alpha_filtration(&heavy_input(case, k, scale, s)).unwrap();
+                let what = format!("case {case} W = {scale} * 2^{}", 2 * k);
+                assert_eq!(a.dimension, b.dimension, "{what}");
+                assert_eq!(a.simplices, b.simplices, "{what}");
+                assert_eq!(a.facets, b.facets, "{what}");
+                for d in 0..4 {
+                    for (i, (&x, &y)) in a.values[d].iter().zip(&b.values[d]).enumerate() {
+                        let want = y * 2f64.powi(2 * s);
+                        if x.is_finite() || want.is_finite() {
+                            assert_eq!(
+                                x.to_bits(),
+                                want.to_bits(),
+                                "{what}: value {i} of dimension {d}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
+    // From W = 2^64 on, the light sites' lifted heights round to W and the
+    // heavy one's is |x|^2, so every exact sign of the triangulation is that
+    // of a W + b with a, b fixed: one triangulation, and so one set of alpha
+    // simplices, for every W from 2^64 to 2^1022 (the argument of the
+    // triangulation's test on the same inputs). Until the height cap of
+    // 2026-10-16 (T_EXP = 496) the exact path could overflow there.
+    for case in 0..5 {
+        for scale in [1.0, 3.9] {
+            let want = weighted_alpha_filtration(&heavy_input(case, 32, scale, 0)).unwrap();
+            for k in [
+                100, 255, 256, 300, 400, 480, 490, 494, 495, 496, 497, 498, 499, 500, 505, 511,
+            ] {
+                let got = weighted_alpha_filtration(&heavy_input(case, k, scale, 0)).unwrap();
+                let what = format!("case {case} W = {scale} * 2^{}", 2 * k);
+                assert_eq!(got.dimension, want.dimension, "{what}");
+                assert_eq!(got.simplices, want.simplices, "{what}");
+                assert_eq!(got.facets, want.facets, "{what}");
+            }
+        }
+    }
+}

@@ -99,6 +99,13 @@ const pad = (pts, from, to) => {
   return out;
 };
 
+/** The light sites and the heavy site's position of the five huge-weight inputs. */
+export function heavyCases() {
+  const cube = Array.from({ length: 8 }, (_, i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]);
+  const lattice = Array.from({ length: 64 }, (_, i) => [i % 4, (i >> 2) % 4, i >> 4]);
+  return [[cube, [0, 0, 0]], [cube, [0.5, 0.25, 0]], [lattice, [2.625, 2.25, 1.125]], [lattice, [1.5, 2.625, 2.625]], [lattice, [2.625, 1.5, 2.25]]];
+}
+
 export function cases() {
   const out = [];
   const add = (name, fn, d, coords, opts, covers) => out.push({ name, fn, d, coords, opts, covers });
@@ -166,6 +173,20 @@ export function cases() {
   for (const s of [1e-150, 1e-60, 1e60, 1e150]) alpha(`alpha uniform 25 scaled ${s}`, scaled(uniform(25, 3, 1800), s), {}, 'extreme scale');
   alpha('alpha uniform 100 offset 1e7', uniform(100, 3, 1801, 1, 1e7), {}, 'far from the origin');
   alpha('alpha uniform 25 weights 1e100', uniform(25, 3, 1802), { weights: weightsOf(25, 1803, 1e100) }, 'huge weights');
+  // One heavy site among weight-0 sites on the cube's corners or the 4^3
+  // lattice, W from 2^64 to 2^1022 (the inputs that exposed the overflow of
+  // the triangulation's exact lifted test, fixed by its height cap of
+  // 2026-10-16): the simplices are those of W = 2^64; the values overflow
+  // from about W = 2^512 and turn NaN near 2^1020.
+  for (const [ci, [light, heavy]] of heavyCases().entries()) {
+    for (const scale of [1, 3.9]) {
+      for (const k of [32, 300, 496, 498, 505, 511]) {
+        const pts = [...light, heavy].flat();
+        const weights = [...light.map(() => 0), scale * 2 ** (2 * k)];
+        alpha(`alpha heavy site ${ci} W = ${scale} * 2^${2 * k}`, pts, { weights }, 'weights far above the extent');
+      }
+    }
+  }
   // Cutoffs.
   for (const c of [1e-4, 0.004, 0.03]) alpha(`alpha uniform 250 cutoff ${c}`, uniform(250, 3, 1900), { maxSquaredRadius: c }, 'cutoff');
   alpha('alpha uniform 60 weighted cutoff 0.001', uniform(60, 3, 1901), { weights: weightsOf(60, 1902, 0.01), maxSquaredRadius: 0.001 }, 'cutoff, negative values');

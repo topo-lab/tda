@@ -4218,6 +4218,1860 @@
      }
     }
    }
+  },
+  "alpha heavy site 0 W = 1 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "d9bb0862cffe81eceef56d5abd0a896a6f746dd24b19f1ef49a1cd11c026a31a",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 1 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "eb9124f1ac250d1008a2e2dbe9778b2cd2731fe6bfeb1a1f5357861f9682c8fc",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 1 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "f604b0be5135e49e8880f6b838a4cd399c95e5285a85e8517f8f471a25fa12c2",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 1 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "3f4ea885f5545a12c8220184570297f99627b1428488a6f5fa438858e55c39d5",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 1 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "9adfedb221b01dcdaec352c11a52d3e8bee1583c398bea1c0d56966802850acb",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 1 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "25cbf1898c7adf419ebdc0a47127b435fc58e3495ae7773238dc86773657f5de",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "c38466a817ccc1be43c7f2a8d5b884fae81f14978efee8a216716683123368c2",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "c38466a817ccc1be43c7f2a8d5b884fae81f14978efee8a216716683123368c2",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "c38466a817ccc1be43c7f2a8d5b884fae81f14978efee8a216716683123368c2",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 3.9 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "a964a63499f81be85f4f7d4345b81d61890deaa51aedb3e36813e873dd98a8b5",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 3.9 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "be12f70a46f846381d9a3af553036ce5a2ec03f202db9b4bd9c4bb7b52c78752",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 3.9 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "cd19e37e635bb1842b472991cc3a962c2d00349491265b1c806b6cdcc85af960",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 3.9 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "589b683af89595b0fb7ed04dc165312a39d2eb6be12e90111d475d81d0e96e2d",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 3.9 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e57fcbc9a7c54b76f02836bbeeb62c86f9c0ec6f4652defbf10ecd3b7af7c1ed",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 0 W = 3.9 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 18 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 18 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 18 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 18 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 1 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "fc5d90580b430bebd1dc0b66e6cf658bd2b6b5649e4cce4ac1e9a05b8c3de4a6",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 1 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "eb9124f1ac250d1008a2e2dbe9778b2cd2731fe6bfeb1a1f5357861f9682c8fc",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 1 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "f604b0be5135e49e8880f6b838a4cd399c95e5285a85e8517f8f471a25fa12c2",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 1 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "3f4ea885f5545a12c8220184570297f99627b1428488a6f5fa438858e55c39d5",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 1 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "9adfedb221b01dcdaec352c11a52d3e8bee1583c398bea1c0d56966802850acb",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 1 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 3.9 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "a0f985b0d73fa139a88f4bed7943d9e5064ba1b39f845377d3a4405a9044bfdd",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 3.9 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "be12f70a46f846381d9a3af553036ce5a2ec03f202db9b4bd9c4bb7b52c78752",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 3.9 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "cd19e37e635bb1842b472991cc3a962c2d00349491265b1c806b6cdcc85af960",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 3.9 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "589b683af89595b0fb7ed04dc165312a39d2eb6be12e90111d475d81d0e96e2d",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 3.9 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e57fcbc9a7c54b76f02836bbeeb62c86f9c0ec6f4652defbf10ecd3b7af7c1ed",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 1 W = 3.9 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 26 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 26 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 26 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 26 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 1 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "3d5e7b46e1d874dbadd54d0d8b790e4ef407a411417a5b90ddd5fa17e812a1c4",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 1 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "661cdd0ac8d807ffdb8ebdb98500bf92ec832b97d116de619c17e4f679287058",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 1 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "becd0a00dec8f56003fc395690b1908c2b25a11d5934fd76a64ae3c5bf581e10",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 1 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "baa70bece6f4b1289cf7faa68c7565fd90c7a34b7936f08df070622bb0ea0e6a",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 1 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e1178c706ce9bba7068979ecb763e2dcb8659b2592b82874a1ec9f90956b19b5",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 1 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 12 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 12 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 12 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 12 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 3.9 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "eea114e9ecbe76dbe5658f76b5f70e4a19f2494bfea9df5a7b32c841251f8896",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 3.9 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "0affcdc36431e10cac2b0ecc35d3743a8727296343d3adc693f912f065380681",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 3.9 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "bab62de03a21cb0ad6f8a1f1aa71f2e59552b24f34fb3d7be418cedfcca5be02",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 3.9 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e8fc79bb7b842b53e07cbabd59406faa616f583b48025bbb0c37e34700cbf430",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 3.9 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e0f0fbd9622dabf79c96c6b24f80e84aac4e68386f12cfcdef525cba9e3dc3d9",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 2 W = 3.9 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 21 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 21 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 21 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 21 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 1 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "0d81b4a25ce03e8d20ef8319b85c7819e512485a56b1e2b696534320b30dab61",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 1 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "661cdd0ac8d807ffdb8ebdb98500bf92ec832b97d116de619c17e4f679287058",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 1 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "becd0a00dec8f56003fc395690b1908c2b25a11d5934fd76a64ae3c5bf581e10",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 1 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "baa70bece6f4b1289cf7faa68c7565fd90c7a34b7936f08df070622bb0ea0e6a",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 1 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e1178c706ce9bba7068979ecb763e2dcb8659b2592b82874a1ec9f90956b19b5",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 1 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 7 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 7 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 7 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 7 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 3.9 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "cb12491481eeb0ac6c486552725151c13be895d2471463217edb2530bb282f31",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 3.9 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "0affcdc36431e10cac2b0ecc35d3743a8727296343d3adc693f912f065380681",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 3.9 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "bab62de03a21cb0ad6f8a1f1aa71f2e59552b24f34fb3d7be418cedfcca5be02",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 3.9 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e8fc79bb7b842b53e07cbabd59406faa616f583b48025bbb0c37e34700cbf430",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 3.9 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e0f0fbd9622dabf79c96c6b24f80e84aac4e68386f12cfcdef525cba9e3dc3d9",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 3 W = 3.9 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 23 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 23 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 23 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 23 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 1 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "1e111c2dedb6c4a9afd7115668f89b3b39be8bd1997bcd96c8d708b4bc3450bb",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e3e9b50c7d24a894a64a4153b61e2568f5537619ca13073c2b11f7db44272d8d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 1 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "661cdd0ac8d807ffdb8ebdb98500bf92ec832b97d116de619c17e4f679287058",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "6c54c6adee465d89f42fff00b3aa14ac6b7dee5ae5419f563a6ed9a056b732e0",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 1 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "becd0a00dec8f56003fc395690b1908c2b25a11d5934fd76a64ae3c5bf581e10",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2d9a0da61dd4daa92752b64bdb75ca81d35967cd4f9013047f1dad6bdba9bd27",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 1 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "baa70bece6f4b1289cf7faa68c7565fd90c7a34b7936f08df070622bb0ea0e6a",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1930324d74b1d79f6c9d3f2b9ef67ee4429022e44d4a0d88aeca2407f799a871",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 1 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e1178c706ce9bba7068979ecb763e2dcb8659b2592b82874a1ec9f90956b19b5",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "3f894bfd76032b910191529f5808ba471841d96e406013aa37fe58dc510e9d55",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 1 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 7 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 7 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 7 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 7 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 3.9 * 2^64": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "f822aeb1baf434c0ea939360ff1764a115068e88c57ea2b2839e63a434a1dbe0",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "b8851581b3d1fdf984ea20889f52346a864e50338977300c22c71bb64030f358",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 3.9 * 2^600": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "0affcdc36431e10cac2b0ecc35d3743a8727296343d3adc693f912f065380681",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f217e492173e53f6194b7033e60f3929168658dfbabd9e5b73ca467690d25a3d",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 3.9 * 2^992": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "bab62de03a21cb0ad6f8a1f1aa71f2e59552b24f34fb3d7be418cedfcca5be02",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "10c9fa1f993100086a56fcda54cfa972125eb7d6cd38aa628d8a2fcd24254a2f",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 3.9 * 2^996": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e8fc79bb7b842b53e07cbabd59406faa616f583b48025bbb0c37e34700cbf430",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1f9e950b649ad24d3ec851f28d0a0d7895f1f92d185c61fab1b6aad756b53f00",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 3.9 * 2^1010": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "sha256": "e0f0fbd9622dabf79c96c6b24f80e84aac4e68386f12cfcdef525cba9e3dc3d9",
+    "count": 77,
+    "counts": {
+     "0": 9,
+     "1": 26,
+     "2": 30,
+     "3": 12
+    }
+   },
+   "z2": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8c813d9507390309394d82e0177372292302ac796143cc4732956a97402f8fde",
+     "count": 1
+    }
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
+  },
+  "alpha heavy site 4 W = 3.9 * 2^1022": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 65,
+   "covers": "weights far above the extent",
+   "complex": {
+    "error": "RangeError: weighted alpha complex: 22 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z2": {
+    "error": "RangeError: weighted alpha complex: 22 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "z3": {
+    "error": "RangeError: weighted alpha complex: 22 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "raw": {
+    "error": "RangeError: weighted alpha complex: 22 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+   },
+   "addedFrom": "build of b84d7aba + the alpha oracle commits + the 1D tie and finite-input change (C++ builders)"
   }
  },
  "raw": {

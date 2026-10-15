@@ -12,8 +12,9 @@
 //      every simplex, facet table and value, NaN where the C++ has NaN), the
 //      documented order of what the cutoff keeps (bases, order, ranks), and
 //      the refusal (status and message), on uniform, weighted (hidden
-//      sites), lattice, repeated, coplanar, collinear, coincident, extreme
-//      scale, overflowing, near-degenerate and non-finite input
+//      sites, one site far heavier than the cloud is wide, W up to 2^1022),
+//      lattice, repeated, coplanar, collinear, coincident, extreme scale,
+//      overflowing, near-degenerate and non-finite input
 //   B  Delaunay–Čech: the same, plus the repair and merge counters, in
 //      dimension 1 to 3, with cutoffs and dimension caps
 //   C  end to end: the diagram over Z/2 (and Z/3 on a third of the inputs)
@@ -329,7 +330,7 @@ Oracle alpha_oracle(const std::vector<double>& coords, double max_value) {
   return o;
 }
 
-constexpr int kAlphaKinds = 17;
+constexpr int kAlphaKinds = 18;
 
 /// Input `trial` of kind `kind`: coordinates [x, y, z, w] and a cutoff.
 std::vector<double> alpha_input(Rng& u, int kind, double& max_value) {
@@ -441,6 +442,17 @@ std::vector<double> alpha_input(Rng& u, int kind, double& max_value) {
         weights(p.size() / 3, 1);
         for (auto& x : w) x = step * step * std::floor(4 * x) / 8;
       }
+      break;
+    }
+    case 17: {  // one site far heavier than the cloud is wide: W = c * 4^k up to 2^1022
+      p = lattice(u, 2 + int(u.below(3)), 3, 8 + u.below(56));
+      if (u() < 0.5)
+        for (auto& x : p) x = x / 8 + 0.25;
+      w.assign(p.size() / 3, 0);
+      const std::size_t heavy = u.below(w.size());
+      p[3 * heavy] += 0.125 * std::floor(8 * u());
+      p[3 * heavy + 1] += 0.375;
+      w[heavy] = (1 + 3 * u()) * std::ldexp(1.0, 2 * int(32 + u.below(480)));
       break;
     }
     case 15: {  // negative weight (refused)
