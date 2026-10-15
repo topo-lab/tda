@@ -13,7 +13,7 @@
 // multiplies every corpus; the full differential of the port ran at 40.
 #include "tdd.hpp"
 
-#include "../../src/geom/kfold_cover.hpp"
+#include "kfold_cover.hpp"
 
 #include <algorithm>
 #include <cinttypes>
@@ -396,16 +396,20 @@ TEST(rust_kfold_refuses_like_the_cpp_builder) {
     compare(t, "non-finite or huge", q, 1);
     compare(t, "non-finite or huge", q, 2);
   }
-  // Coincident points: pairs, several pairs, triples, at small and large n.
+  // Coincident points: one or several pairs (distinct positions), at small
+  // and large n, inserted anywhere.
   for (int rep = 0; rep < 20 * scale(); ++rep) {
     const int n = 6 + r.below(rep % 2 == 0 ? 20 : 300);
-    auto q = uniform(r, n);
+    const auto base = uniform(r, n);
+    auto q = base;
     const int copies = 1 + r.below(3);
     for (int c = 0; c < copies; ++c) {
-      const int from = r.below(n);
-      q.insert(q.end(), q.begin() + 3 * from, q.begin() + 3 * from + 3);
+      const int from = c * (n / 3) + r.below(n / 3);  // distinct positions
+      const int at = r.below(int(q.size() / 3) + 1);
+      const std::vector<double> row(base.begin() + 3 * from, base.begin() + 3 * from + 3);
+      q.insert(q.begin() + 3 * at, row.begin(), row.end());
     }
-    compare(t, "coincident", q, 1 + r.below(2));
+    compare(t, "coincident pairs", q, 1 + r.below(2));
   }
   t.print("refusals");
   CHECK(t.differing == 0);

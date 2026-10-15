@@ -1,4 +1,5 @@
-// TDD tests for src/geom/kfold_cover.hpp — the k-fold cover (multicover
+// TDD tests for kfold_cover.hpp, the C++ oracle of rust/tda-core/src/kfold
+// (src/geom/kfold_cover.hpp until 2026-10-15): the k-fold cover (multicover
 // fixed-k slice) filtration: the order-k Delaunay mosaic filtered by the
 // squared radius function.
 //
@@ -14,7 +15,7 @@
 #include "tdd.hpp"
 
 #include "../../src/geom/alpha_complex.hpp"
-#include "../../src/geom/kfold_cover.hpp"
+#include "kfold_cover.hpp"
 #include "../../src/geom/regular_triangulation.hpp"
 #include "kfold_bundled_sphere_fixture.hpp"
 #include "kfold_fixture.hpp"

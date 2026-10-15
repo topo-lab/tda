@@ -182,6 +182,23 @@ in `rust/tda-core`, `heavy_weights_on_fine_lattices_are_exact_or_refused`,
 `coordinates_and_weights_near_the_double_range_are_exact_or_refused` (3D
 and 2D) and the range tests of `triangulation/exact.rs`.
 
+### Changed: the k-fold cover complex is Rust end to end (2026-10-15)
+
+`kFoldCoverComplex` and `kFoldCoverPersistence` no longer run C++: the module
+calls `tda_kfold_cover` (`rust/tda-core-c/src/kfold.rs`), which makes the
+entry points' checks and builds the complex with `tda_core::kfold`
+(`rust/tda-core/src/kfold`) on the Rust triangulation and exact signs, then
+the Rust explicit complex and reducer as before. `src/geom/kfold_cover.hpp`
+moved to `test/native/kfold_cover.hpp` as the oracle of
+`test/native/test_rust_kfold.cpp`.
+
+- **Same results.** The port follows the C++ operation for operation, so the
+  output is the same bit for bit: `test/kfold_port_oracle.test.mjs` holds 168
+  cases recorded from the C++ builder before the port (complexes, mosaics,
+  diagnostics, diagrams, 35 refusals with their class and text), and the
+  native differential compares the two builders on further corpora.
+- `dist/tda.wasm`: 1,311,987 → 1,315,506 bytes.
+
 ### Removed: the vendored Geogram PSM (2026-10-15)
 
 `third_party/geogram_delaunay` (48,830 lines of C++, BSD-3) is deleted. The

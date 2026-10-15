@@ -1,3 +1,9 @@
+// ORACLE (test/native only). Until 2026-10-15 this file was
+// src/geom/kfold_cover.hpp and part of the module; the module now runs its
+// Rust port, rust/tda-core/src/kfold, which gives the same bits
+// (test_rust_kfold.cpp compares them). Kept unchanged below, apart from the
+// include paths, as the reference of the native tests.
+//
 // k-fold cover (multicover) filtration in 3D — the fixed-k slice.
 //
 // WHAT THIS COMPUTES
@@ -204,8 +210,8 @@
 #include <utility>
 #include <vector>
 
-#include "regular_triangulation.hpp"
-#include "rust_geometry.hpp"
+#include "../../src/geom/regular_triangulation.hpp"
+#include "../../src/geom/rust_geometry.hpp"
 
 // The exact signs below are the Rust core's (rust/tda-core/src/triangulation:
 // predicates.rs, exact.rs), through the C ABI of rust/tda-core-c
