@@ -20,6 +20,10 @@ use core::sync::atomic::{AtomicUsize, Ordering};
 use js_sys::{Float64Array, Int32Array, Object, Reflect, Uint32Array, Uint8Array};
 use wasm_bindgen::prelude::*;
 
+// Flags (Embind `bool`) arrive as `JsValue` and are read with `is_truthy()`:
+// Embind converts by JavaScript truthiness, while a wasm-bindgen `bool`
+// parameter is ToInt32(x) != 0 ('x', 0.5, 2^32, {} and [] differ).
+
 pub(crate) fn throw(f: Failure) -> JsValue {
     if f.range {
         js_sys::RangeError::new(&f.message).into()
@@ -261,8 +265,8 @@ pub fn rips_representatives_from_distance_matrix_flat(
 }
 
 #[wasm_bindgen(js_name = zigzagPersistenceFlat)]
-pub fn zigzag_persistence_flat(records: &[f64], with_values: bool) -> Result<JsValue, JsValue> {
-    let z = api::zigzag(records, with_values).map_err(throw)?;
+pub fn zigzag_persistence_flat(records: &[f64], with_values: JsValue) -> Result<JsValue, JsValue> {
+    let z = api::zigzag(records, with_values.is_truthy()).map_err(throw)?;
     let indices = ("indices", Float64Array::from(&z.indices[..]).into());
     Ok(match z.values {
         Some(v) => object(&[indices, ("values", Float64Array::from(&v[..]).into())]),
@@ -276,7 +280,7 @@ pub fn volume_optimal_cycles_flat(
     offsets: &[u32],
     filtrations: &[f64],
     ambient_dim: i32,
-    single: bool,
+    single: JsValue,
     birth: f64,
     death: f64,
     min_persistence: f64,
@@ -286,7 +290,7 @@ pub fn volume_optimal_cycles_flat(
         offsets,
         filtrations,
         ambient_dim,
-        single,
+        single.is_truthy(),
         birth,
         death,
         min_persistence,
@@ -324,7 +328,7 @@ pub fn persistence_image_flat(
     pairs: &[f64],
     rows: i32,
     cols: i32,
-    auto_bounds: bool,
+    auto_bounds: JsValue,
     birth_min: f64,
     birth_max: f64,
     pers_min: f64,
@@ -336,7 +340,7 @@ pub fn persistence_image_flat(
         pairs,
         rows,
         cols,
-        auto_bounds,
+        auto_bounds.is_truthy(),
         birth_min,
         birth_max,
         pers_min,

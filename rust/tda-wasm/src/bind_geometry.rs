@@ -26,7 +26,7 @@ pub fn cech_pipeline(
     max_radius: f64,
     max_simplex_dimension: i32,
     coeff_field: i32,
-    with_simplices: bool,
+    with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
     let p = g::cech_pipeline(
         points,
@@ -34,7 +34,7 @@ pub fn cech_pipeline(
         max_radius,
         max_simplex_dimension,
         coeff_field,
-        with_simplices,
+        with_simplices.is_truthy(),
     )
     .map_err(throw)?;
     let mut entries = Vec::with_capacity(2);
