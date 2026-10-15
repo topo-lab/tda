@@ -5,13 +5,14 @@
  *
  * Oracle: test/fixtures/alpha_dcech/oracle.json, written by record.mjs from a
  * build of 0cc7cf3e (the Rust triangulations, the C++ builders); inputs from
- * inputs.mjs: 105 public cases (alphaComplex/alphaPersistence on rank 3, 2, 1
- * and 0 input, weighted with hidden sites, lattices, repeated positions,
- * extreme scales and cutoffs; delaunayCechComplex/cechPersistence in
- * dimension 1 to 3, with cutoffs and dimension caps) and 82 calls of the
- * module's own entry points below the TypeScript checks (45 refusals with
- * their class and message, the cutoff sentinels, NaN values, infinite radii,
- * the coefficient field).
+ * inputs.mjs: 167 public cases (alphaComplex/alphaPersistence on rank 3, 2, 1
+ * and 0 input, weighted with hidden sites, one weight from 2^64 to 2^1022,
+ * lattices, repeated positions, extreme scales and cutoffs;
+ * delaunayCechComplex/cechPersistence in dimension 1 to 3, with cutoffs and
+ * dimension caps) and 83 calls of the module's own entry points below the
+ * TypeScript checks (49 refusals with their class and message, the cutoff
+ * sentinels, NaN values, infinite radii, the coefficient field). Cases
+ * added later carry `addedFrom` (the build they were recorded from).
  *
  * FAILURE LIST, written before the port:
  *  A1  a simplex, its position in the documented order, or a value bit that

@@ -19,7 +19,7 @@ place. `src/geom/alpha_complex.hpp` and `src/geom/delaunay_cech.hpp` move to
 - **Same output, bit for bit.** Ported operation for operation: no FMA, the
   same sums in the same order, C++ `std::min`/`std::max` semantics where NaN
   can reach them, NaN as the sweep's "unassigned" mark, the same sorts' keys
-  and tie rules. `test/alpha_dcech_oracle.test.mjs` compares 107 public cases
+  and tie rules. `test/alpha_dcech_oracle.test.mjs` compares 167 public cases
   and 83 calls of the module's entry points recorded from the C++ build
   (every simplex and value bit, the diagrams over Z/2 and Z/3, the
   pipeline's raw pairs, 49 refusals with class and text): all equal.
