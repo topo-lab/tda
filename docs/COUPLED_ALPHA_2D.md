@@ -32,7 +32,7 @@ At radius `r`, point `p` stands for the convex set
 `B(p, r) ∩ Vor(p, points of p's colour)`. A simplex is born at the minimum,
 over the common part of its vertices' own-colour Voronoi cells, of the
 largest squared distance to its vertices. The solver
-(`src/geom/coupled_alpha_2d.hpp`) enumerates every candidate minimizer of
+(`rust/tda-core/src/coupled_alpha`) enumerates every candidate minimizer of
 that planar convex problem:
 
 - the unconstrained centres of the smallest enclosing disk (a vertex, the

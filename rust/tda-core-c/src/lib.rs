@@ -13,7 +13,7 @@
 //! allocation: the output on success, the error message on failure. The
 //! caller copies what it needs and hands the result back to
 //! [`tda_result_free`] exactly once. All of the Rust side's `unsafe` code is
-//! in this file; `tda-core` itself forbids it.
+//! in this crate; `tda-core` itself forbids it.
 //!
 //! Panics abort the module (there is no unwinding across the C ABI); the
 //! engines validate their input and do not panic on it.
@@ -27,6 +27,7 @@ use tda_core::persistence::{
 use tda_core::zigzag::zigzag_persistence;
 use tda_core::{Error, Pair};
 
+pub mod coupled_alpha;
 pub mod geometry;
 pub mod representations;
 

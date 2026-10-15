@@ -1,5 +1,5 @@
 #include "tdd.hpp"
-#include "../../src/geom/coupled_alpha_2d.hpp"
+#include "coupled_alpha_2d.hpp"
 #include "cech_complex.hpp"
 #include "../../src/geom/alpha_complex.hpp"
 #include <array>

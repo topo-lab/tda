@@ -34,13 +34,12 @@
 
 // Permissive geometry module (no CGAL): weighted alpha, Delaunay–Čech,
 // Rips-type ellipsoid, the 2D wing complex (flag / Rips-type), the k-fold
-// cover (order-k Delaunay mosaic), the box filtration (a nerve, by the Helly
-// property of boxes), and the planar coupled alpha complex of a two-colour
-// cloud. The full Čech and witness complexes are the Rust core's
-// (rust/tda-core/src/geometry).
+// cover (order-k Delaunay mosaic) and the box filtration (a nerve, by the
+// Helly property of boxes). The full Čech and witness complexes
+// (rust/tda-core/src/geometry) and the planar coupled alpha complex
+// (rust/tda-core/src/coupled_alpha) are the Rust core's.
 #include "geom/alpha_complex.hpp"
 #include "geom/box_filtration.hpp"
-#include "geom/coupled_alpha_2d.hpp"
 #include "geom/delaunay_cech.hpp"
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
@@ -112,6 +111,9 @@ TdaComplexResult tda_complex_from_flat(const std::int32_t* vertices, std::size_t
                                        const std::uint32_t* offsets, std::size_t offsets_len,
                                        const double* values, std::size_t values_len,
                                        std::uint32_t keep_inversions);
+TdaComplexResult tda_complex_coupled_alpha_2d(const double* coords, std::size_t coords_len,
+                                              const double* colors, std::size_t colors_len,
+                                              double max_squared_radius, std::int32_t max_simplex_dimension);
 TdaComplexResult tda_complex_lowered(TdaComplex* complex);
 TdaResult tda_complex_prepare(TdaComplex* complex, std::uint32_t vertices, std::uint32_t facets);
 TdaComplexView tda_complex_view(const TdaComplex* complex);
@@ -1167,12 +1169,12 @@ rustcore::Complex buildWitness(
 // PLANAR COUPLED ALPHA COMPLEX (bounded nerve, squared-radius filtration)
 //=============================================================================
 
-/// The coupled alpha complex of a planar two-colour cloud
-/// (src/geom/coupled_alpha_2d.hpp; Reani and Bobrowski, Definition 3.1): the
-/// nerve of each point's closed ball cut by its own colour's Voronoi cell,
-/// valued by squared radius, in the documented order. Colour 0 is the
-/// survivor cloud; its full subcomplex has the ordinary alpha values of that
-/// cloud. Vertex ids are input indices.
+/// The coupled alpha complex of a planar two-colour cloud, built by the Rust
+/// core (rust/tda-core/src/coupled_alpha; Reani and Bobrowski, Definition
+/// 3.1): the nerve of each point's closed ball cut by its own colour's
+/// Voronoi cell, valued by squared radius, in the documented order. Colour 0
+/// is the survivor cloud; its full subcomplex has the ordinary alpha values of
+/// that cloud. Vertex ids are input indices.
 ///
 /// @param coords Flat [x, y] per point, at most 24 points.
 /// @param colors One colour per point, each exactly 0 or 1 (read as doubles
@@ -1186,19 +1188,8 @@ rustcore::Complex buildCoupledAlpha2D(
     const std::vector<double>& colors,
     double max_squared_radius,
     int max_simplex_dimension) {
-
-  std::vector<int> labels;
-  labels.reserve(colors.size());
-  for (std::size_t i = 0; i < colors.size(); ++i) {
-    if (colors[i] != 0.0 && colors[i] != 1.0) {
-      throw std::invalid_argument(
-          "coupled_alpha_complex_2d: colors must be 0 or 1, got " +
-          std::to_string(colors[i]) + " at point " + std::to_string(i));
-    }
-    labels.push_back(static_cast<int>(colors[i]));
-  }
-  return rustcore::builderComplex(simplexListOf(tdageom::coupled_alpha_complex_2d(
-      coords, labels, max_squared_radius, max_simplex_dimension)));
+  return rustcore::Complex(tda_complex_coupled_alpha_2d(coords.data(), coords.size(), colors.data(), colors.size(),
+                                                        max_squared_radius, max_simplex_dimension));
 }
 
 //=============================================================================

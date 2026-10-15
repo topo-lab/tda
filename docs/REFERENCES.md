@@ -497,7 +497,8 @@ Reani, Y., & Bobrowski, O. (2021). *A Coupled Alpha Complex*.
 [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
 
 - **Feature:** Coupled Alpha Complex (2D), `coupledAlphaComplex`.
-  `src/geom/coupled_alpha_2d.hpp`, `docs/COUPLED_ALPHA_2D.md`.
+  `rust/tda-core/src/coupled_alpha` (the C++ original, a test oracle since
+  2026-10-15: `test/native/coupled_alpha_2d.hpp`), `docs/COUPLED_ALPHA_2D.md`.
 - Implemented from Definition 3.1 and the radius function of §4.2, Eq. (7):
   each point's closed ball cut by its own colour's Voronoi cell, a simplex
   born at the smallest radius at which its cells meet. The paper's scalable
