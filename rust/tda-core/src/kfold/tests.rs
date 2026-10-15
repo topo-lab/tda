@@ -433,6 +433,224 @@ fn the_quadruple_in_sphere_test_equals_side4_3d() {
     assert!(zeros > 1000, "{zeros} exact zeros of {compared}");
 }
 
+/// Mixed magnitudes, where expansion arithmetic underflows and the two
+/// groupings of the polynomial can round differently (finding K1 of report
+/// 17): the quadruple stage must still return `side4_3d`'s sign.
+#[test]
+fn the_quadruple_in_sphere_test_equals_side4_3d_at_mixed_magnitudes() {
+    use super::insphere::side4;
+    let check = |q: [[f64; 3]; 4], x: [f64; 3]| {
+        let want = exact::side4_3d([&q[0], &q[1], &q[2], &q[3], &x]);
+        let got = side4([&q[0], &q[1], &q[2], &q[3]], &x, &mut None);
+        assert_eq!(got, want, "{q:?} {x:?}");
+    };
+    // The review's cases (scratch test of report 17: side4_3d 0, 0, 1, 1
+    // and the quadruple stage 1, 1, -1, 0; the exact signs are 1, 1, 1, -1).
+    let a = [
+        [9.64811450673421e149, 0.0, 0.0],
+        [2e-160, 0.010630266909912311, 0.0],
+        [
+            5.1272870696192614e19,
+            -7.155411203254938e-21,
+            0.05235096101367298,
+        ],
+        [-1e-20, 6.347415208223774e99, 2.963579594422235e99],
+    ];
+    check(a, [0.0825029589179036, 2e-200, -0.0]);
+    check(a, [0.916322145729735, 0.0, 0.0]);
+    check(
+        [
+            [
+                -7.937196084129703e149,
+                -5.3174589564068445e149,
+                -6.9051456065704325e149,
+            ],
+            [0.0, -1.0, -3.834104183906868e19],
+            [1.0, 0.5540605438078277, 2e-300],
+            [1.0, -8.419817029618548e-21, -4.004385489465556e-202],
+        ],
+        [2e100, 1.3268617967655471e99, 9.16313954785633e19],
+    );
+    check(
+        [
+            [5.73721211898817e149, 0.0, -1.0],
+            [1.0, 6.487356667230195e19, -2.0],
+            [6.959776982759387e99, 2.0, 0.0],
+            [-8.147677877543367e-101, 1.0, 0.0],
+        ],
+        [0.8145077820269379, -2e-300, -1.0],
+    );
+    // Quintuples the builder's exact fallback evaluated on the clouds of
+    // `the_exact_fallback_follows_side4_3d_outside_the_exact_range` (exact
+    // sign 1 each; the quadruple stage said -1, -1 and 0).
+    check(
+        [
+            [1.9870000000000002e-159, 1.0, 7.0],
+            [-1.9870000000000002e-159, -1.0, -7.0],
+            [1.0, 2.087e-159, 7.0],
+            [
+                -0.10273031149876855,
+                -0.041859320309911796,
+                -0.7901942646416045,
+            ],
+        ],
+        [-1.0, -2.087e-159, -7.0],
+    );
+    check(
+        [
+            [-8.77e-300, -1.0, 7.0],
+            [8.77e-300, 1.0, -7.0],
+            [5.0, 1.277e-299, 5.0],
+            [
+                -0.8371349063496085,
+                -0.9712424658570333,
+                0.16001201174060142,
+            ],
+        ],
+        [-5.0, -1.277e-299, -5.0],
+    );
+    check(
+        [
+            [8.77e-300, 1.0, -7.0],
+            [-8.77e-300, -1.0, 7.0],
+            [5.0, 1.277e-299, 5.0],
+            [0.8371349063496085, 0.9712424658570333, -0.16001201174060142],
+        ],
+        [-5.0, -1.277e-299, -5.0],
+    );
+    // The highest relative grain (lowest set bit 2^-348 of the largest
+    // difference) at which a search of 3e7 tangentially moved sphere points
+    // found the two groupings apart (quadruple stage -1, side4_3d 0). The
+    // module's bound, -214, is the proven one; this pins a relaxation to
+    // -348 or below.
+    check(
+        [
+            [-3.5205511898449184e-76, -7.0, -1.0],
+            [-5.0, -6.475410055387751e-99, -5.0],
+            [1.6052882904327525e-85, -7.0, -1.0],
+            [-5.0, -3.331940726442581e-77, -5.0],
+        ],
+        [-5.0, -8.049456699458466e-94, -5.0],
+    );
+
+    let mut r = Rng::new(17);
+    let mut zeros = 0;
+    let mut compared = 0;
+    // Coordinates of every magnitude, as in the review's scratch test.
+    let coord = |r: &mut Rng| -> f64 {
+        let u = r.uniform();
+        let sign = if r.uniform() < 0.5 { -1.0 } else { 1.0 };
+        if u < 0.2 {
+            0.0
+        } else if u < 0.4 {
+            sign * (r.uniform() * 3.0).floor()
+        } else if u < 0.6 {
+            sign * r.uniform()
+        } else {
+            let e = (r.uniform() * 1300.0) as i32 - 1000;
+            sign * f64::powi(2.0, e) * (1.0 + (r.uniform() * 8.0).floor() / 8.0)
+        }
+    };
+    for _ in 0..4000 {
+        let q: [[f64; 3]; 4] = core::array::from_fn(|_| core::array::from_fn(|_| coord(&mut r)));
+        let mut cache = None;
+        for _ in 0..25 {
+            let x: [f64; 3] = core::array::from_fn(|_| coord(&mut r));
+            let want = exact::side4_3d([&q[0], &q[1], &q[2], &q[3], &x]);
+            let got = side4([&q[0], &q[1], &q[2], &q[3]], &x, &mut cache);
+            assert_eq!(got, want, "{q:?} {x:?}");
+            zeros += (want == 0) as usize;
+            compared += 1;
+        }
+    }
+    // Integer points of the sphere |p|^2 = 50, moved tangentially (along a
+    // zero coordinate) by 1e-100 .. 1e-320: the in-sphere value is a sum of
+    // products of two such moves, below the double range from about 1e-160.
+    let sphere: Vec<[f64; 3]> = (-8i32..=8)
+        .flat_map(|x| (-8i32..=8).flat_map(move |y| (-8i32..=8).map(move |z| [x, y, z])))
+        .filter(|p| p[0] * p[0] + p[1] * p[1] + p[2] * p[2] == 50 && p.contains(&0))
+        .map(|p| p.map(f64::from))
+        .collect();
+    let moved = |r: &mut Rng| -> [f64; 3] {
+        let mut p = sphere[(r.uniform() * sphere.len() as f64) as usize];
+        let zero = (0..3).find(|&d| p[d] == 0.0).unwrap();
+        let e = -100 - (r.uniform() * 220.0) as i32;
+        p[zero] = f64::powi(10.0, e) * (1.0 + r.uniform());
+        p
+    };
+    for _ in 0..4000 {
+        let q: [[f64; 3]; 4] = core::array::from_fn(|_| moved(&mut r));
+        let mut cache = None;
+        for _ in 0..10 {
+            let x = moved(&mut r);
+            let want = exact::side4_3d([&q[0], &q[1], &q[2], &q[3], &x]);
+            let got = side4([&q[0], &q[1], &q[2], &q[3]], &x, &mut cache);
+            assert_eq!(got, want, "{q:?} {x:?}");
+            zeros += (want == 0) as usize;
+            compared += 1;
+        }
+    }
+    assert!(zeros > 1000, "{zeros} zeros of {compared}");
+}
+
+/// Clouds whose exact fallback meets in-sphere signs below the double range:
+/// integer points of the sphere |p|^2 = 50 (or two spheres), each moved
+/// tangentially by about 1e-159 (or 1e-300), in antipodal pairs so that the
+/// centring is exact, plus one inner antipodal pair. The C++ builder (which
+/// called `side4_3d`) answered with the counts below
+/// (`tests/fixtures/kfold/cpp_builder.tsv`, `k1/six points`); grouping the
+/// polynomial per quadruple outside the exact range gave 123 and 143
+/// simplices, and refused the second cloud at k = 3 as exactly cospherical
+/// (finding K1 of report 17).
+#[test]
+fn the_exact_fallback_follows_side4_3d_outside_the_exact_range() {
+    let six = [
+        1.9870000000000002e-159,
+        1.0,
+        7.0,
+        -1.9870000000000002e-159,
+        -1.0,
+        -7.0,
+        1.0,
+        2.087e-159,
+        7.0,
+        -1.0,
+        -2.087e-159,
+        -7.0,
+        -0.10273031149876855,
+        -0.041859320309911796,
+        -0.7901942646416045,
+        0.10273031149876855,
+        0.041859320309911796,
+        0.7901942646416045,
+    ];
+    let six300 = [
+        8.77e-300,
+        1.0,
+        -7.0,
+        -8.77e-300,
+        -1.0,
+        7.0,
+        5.0,
+        1.277e-299,
+        5.0,
+        -5.0,
+        -1.277e-299,
+        -5.0,
+        -0.8371349063496085,
+        -0.9712424658570333,
+        0.16001201174060142,
+        0.8371349063496085,
+        0.9712424658570333,
+        -0.16001201174060142,
+    ];
+    for (coords, k, simplices) in [(&six, 2, 125), (&six, 3, 147), (&six300, 3, 167)] {
+        let c = kfold_cover_complex_3d(coords, k, f64::INFINITY, 3).unwrap();
+        assert!(c.diagnostics.used_exact_fallback);
+        assert_eq!(c.len(), simplices, "k = {k}");
+    }
+}
+
 /// 30 points of the 5^3 integer lattice (a seeded shuffle; the same input is
 /// `lattice 5^3 xorshift subset k=1` of the recorded fixtures and a case of
 /// test/native/test_rust_kfold.cpp). Its mosaic at k = 1 has exactly zero

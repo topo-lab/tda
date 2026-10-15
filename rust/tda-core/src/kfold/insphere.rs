@@ -1,4 +1,5 @@
-//! The exact fallback's in-sphere test for one quadruple and many points.
+//! The exact fallback's in-sphere test for one quadruple and many points:
+//! [`side4`] returns what [`exact::side4_3d`] returns, for every input.
 //!
 //! [`exact::side4_3d`] is `sign(Delta4) * sign(r)`, with `a_i = p_i - p0`
 //! (i = 1..4, `p4` the query point), `Delta4 = det[a1; a2; a3]` and
@@ -11,23 +12,99 @@
 //!
 //! where `m_j` is the 3x3 determinant of the quadruple's three rows without
 //! column j (and `m3 = Delta4`). The minors depend on the quadruple only, so
-//! [`Quadruple`] computes them once, exactly, and each point costs four
-//! products. Signs are exact, so they are the signs `side4_3d` returns: the
-//! same floating-point filter is tried first, and the exact stage evaluates
-//! the same determinant another way.
+//! [`Quadruple`] computes them once in expansion arithmetic and each point
+//! costs four products. The floating-point filter is `side4_3d`'s own.
 //!
-//! Exactness: every difference is exact (two-term expansions) and scaled by
-//! one power of two that brings the quadruple's largest difference into
-//! [1, 2), so no product underflows or overflows for clouds within the range
-//! `side4_3d` handles; a point whose scaled differences leave
-//! `[2^-120, 2^120]` (far outside the quadruple's scale) is passed to
-//! `side4_3d` itself.
+//! # When the two evaluations agree
+//!
+//! Expansion arithmetic is exact only while no operation underflows or
+//! overflows; the two evaluations group the degree-5 polynomial differently,
+//! so where it is not exact they can return different signs (and both can be
+//! wrong). Both scale the differences by a power of two first: `side4_3d` by
+//! `2^-e`, `2^e <= big < 2^(e+1)`, `big` the largest `|fl(p_i[d] - p0[d])|`
+//! over the four other points; [`Quadruple`] by the same power for the three
+//! quadruple points alone, which is no smaller. Let `g` be the smallest
+//! exponent of a lowest set bit over the components of the exact differences
+//! (each `two_diff(p_i[d], p0[d])`, both parts). The exact stage of this
+//! module runs only when
+//!
+//! * `2^-900 <= big(quadruple)` and `big(five points) < 2^900`, so no Dekker
+//!   split overflows and `side4_3d`'s scale is not clamped (it clamps at
+//!   `2^±1000` today; any clamp of at least `2^±900` leaves this range
+//!   alone), and
+//! * `g - e >= -214`.
+//!
+//! Then every scaled component is a multiple of `2^(g - e) >= 2^-214`, every
+//! product the two evaluations form has at most five factors, so every
+//! intermediate value, Dekker's partial products included, is a multiple of
+//! `2^-1070` and below `2^450` in magnitude; on such values IEEE arithmetic
+//! with gradual underflow rounds exactly as an unbounded exponent range would,
+//! Shewchuk's and Dekker's algorithms are exact, and both stages return the
+//! exact sign, hence the same. Outside that range this module returns
+//! `side4_3d` itself, so the two never differ.
+//!
+//! The k-fold builder reaches the outside: an exactly centred cloud of
+//! integer points on a sphere, moved tangentially by about 1e-159 (or
+//! 1e-300), sends quintuples to the exact stage whose true sign lives below
+//! the double range; `tests.rs`
+//! `the_exact_fallback_follows_side4_3d_outside_the_exact_range` holds such
+//! clouds, on which the per-quadruple grouping refused or changed the mosaic
+//! where the C++ (calling `side4_3d`) answered correctly (finding K1 of
+//! report 17). That `side4_3d` is exact only inside the range above is a
+//! property of the shared exact signs, not of this module.
 
 use crate::triangulation::exact::{self, side4_filter};
-use crate::triangulation::expansion::Expansion;
+use crate::triangulation::expansion::{two_diff, Expansion};
+
+/// Bound on the scale exponent: the scale factor and every value Dekker's
+/// split sees stay below `2^900`, so `(2^27 + 1) a` is finite, and
+/// `exact::side4_3d`'s own scale is not clamped.
+const MAX_SCALE_EXPONENT: i32 = 900;
+
+/// The smallest grain, relative to the scale, at which products of five
+/// scaled differences stay multiples of `2^-1074`: `5 * -214 = -1070`.
+const MIN_RELATIVE_GRAIN: i32 = -214;
 
 fn times_pow2(x: f64, k: i32) -> f64 {
     x * f64::from_bits(((1023 + k) as u64) << 52)
+}
+
+/// `e` with `2^e <= v < 2^(e+1)`, for a positive normal `v`.
+fn exponent(v: f64) -> i32 {
+    ((v.to_bits() >> 52) & 0x7ff) as i32 - 1023
+}
+
+/// The exponent of the lowest set bit of a finite non-zero `v`: `v` is an
+/// integer multiple of `2^lsb_exponent(v)`.
+fn lsb_exponent(v: f64) -> i32 {
+    let bits = v.to_bits();
+    let fraction = bits & ((1u64 << 52) - 1);
+    let biased = ((bits >> 52) & 0x7ff) as i32;
+    if biased == 0 {
+        -1074 + fraction.trailing_zeros() as i32
+    } else {
+        biased - 1075 + (fraction | (1u64 << 52)).trailing_zeros() as i32
+    }
+}
+
+/// The largest `|fl(x[d] - p0[d])|` (as `side4_3d` takes it) and the
+/// smallest lowest-bit exponent over the components of the exact
+/// differences, folded into `big` and `grain`; `false` if a difference is
+/// not finite.
+fn fold_differences(x: &[f64; 3], p0: &[f64; 3], big: &mut f64, grain: &mut i32) -> bool {
+    for d in 0..3 {
+        let (hi, lo) = two_diff(x[d], p0[d]);
+        if !hi.is_finite() || !lo.is_finite() {
+            return false;
+        }
+        *big = big.max(hi.abs());
+        for part in [hi, lo] {
+            if part != 0.0 {
+                *grain = (*grain).min(lsb_exponent(part));
+            }
+        }
+    }
+    true
 }
 
 fn det3(a: &[Expansion; 3], b: &[Expansion; 3], c: &[Expansion; 3]) -> Expansion {
@@ -41,26 +118,42 @@ fn det3(a: &[Expansion; 3], b: &[Expansion; 3], c: &[Expansion; 3]) -> Expansion
 /// use (most quadruples are decided by the filter for every point).
 pub(super) struct Quadruple {
     p0: [f64; 3],
+    /// The largest difference and the grain of the quadruple (see the module
+    /// documentation).
+    big: f64,
+    grain: i32,
     scale: f64,
-    /// The minors m0..m3 of the module documentation.
-    minors: [Expansion; 4],
+    /// The minors m0..m3 of the module documentation, or `None` when no
+    /// point can be in the exact range (every point then goes to
+    /// `side4_3d`).
+    minors: Option<[Expansion; 4]>,
 }
 
 impl Quadruple {
     pub(super) fn new(q: [&[f64; 3]; 4]) -> Quadruple {
         let p0 = *q[0];
         let mut big = 0.0f64;
+        let mut grain = i32::MAX;
+        let mut finite = true;
         for x in &q[1..] {
-            for d in 0..3 {
-                big = big.max((x[d] - p0[d]).abs());
-            }
+            finite &= fold_differences(x, &p0, &mut big, &mut grain);
         }
-        let scale = if big > 0.0 && big.is_finite() {
-            let e = ((big.to_bits() >> 52) & 0x7ff) as i32 - 1023;
-            times_pow2(1.0, (-e).clamp(-1000, 1000))
-        } else {
-            1.0
-        };
+        // A point only enlarges `big` and lowers `grain`, so a quadruple
+        // outside the range keeps every point outside.
+        let in_range = finite
+            && big >= times_pow2(1.0, -MAX_SCALE_EXPONENT)
+            && big < times_pow2(1.0, MAX_SCALE_EXPONENT)
+            && grain - exponent(big) >= MIN_RELATIVE_GRAIN;
+        if !in_range {
+            return Quadruple {
+                p0,
+                big,
+                grain,
+                scale: 1.0,
+                minors: None,
+            };
+        }
+        let scale = times_pow2(1.0, -exponent(big));
         // Rows [a_i, -|a_i|^2] of the quadruple, as columns c0..c3.
         let rows: Vec<[Expansion; 4]> = q[1..]
             .iter()
@@ -80,24 +173,26 @@ impl Quadruple {
         };
         Quadruple {
             p0,
+            big,
+            grain,
             scale,
-            minors: [without(0), without(1), without(2), without(3)],
+            minors: Some([without(0), without(1), without(2), without(3)]),
         }
     }
 
     /// `exact::side4_3d(q0, q1, q2, q3, x)` past the filter.
     fn exact_side(&self, q: [&[f64; 3]; 4], x: &[f64; 3]) -> i32 {
-        let mut lo = f64::INFINITY;
-        let mut hi = 0.0f64;
-        for d in 0..3 {
-            let v = ((x[d] - self.p0[d]) * self.scale).abs();
-            hi = hi.max(v);
-            if v > 0.0 {
-                lo = lo.min(v);
-            }
-        }
-        if !(hi <= times_pow2(1.0, 120)) || lo < times_pow2(1.0, -120) {
-            return exact::side4_3d([q[0], q[1], q[2], q[3], x]);
+        let side4_3d = || exact::side4_3d([q[0], q[1], q[2], q[3], x]);
+        let Some(m) = &self.minors else {
+            return side4_3d();
+        };
+        let mut big = self.big;
+        let mut grain = self.grain;
+        if !fold_differences(x, &self.p0, &mut big, &mut grain)
+            || !(big < times_pow2(1.0, MAX_SCALE_EXPONENT))
+            || grain - exponent(big) < MIN_RELATIVE_GRAIN
+        {
+            return side4_3d();
         }
         let b = [0, 1, 2].map(|d| Expansion::diff(x[d], self.p0[d]).scale(self.scale));
         let l = b[0]
@@ -105,7 +200,6 @@ impl Quadruple {
             .add(&b[1].mul(&b[1]))
             .add(&b[2].mul(&b[2]))
             .negate();
-        let m = &self.minors;
         let det = b[1]
             .mul(&m[1])
             .add(&l.mul(&m[3]))
