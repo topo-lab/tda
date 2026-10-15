@@ -1,9 +1,12 @@
 {
-  "$comment": "The wasm-bindgen shadow module (rust/tda-wasm/README.md). functions: the Embind names it binds; scripts/test_wasm_bindgen.sh compares every call of them with the Emscripten module and fails unless each was called and every outcome was identical. knownDifferences: functions whose results may differ in elements by at most maxUlps (nothing else may differ). files: test files that must pass on the shadow module alone. parityExclude: test files the parity build does not run, with the reason.",
+  "$comment": "The wasm-bindgen shadow module (rust/tda-wasm/README.md). functions: the Embind names it binds; scripts/test_wasm_bindgen.sh compares every call of them with the Emscripten module and fails unless each was called and every outcome was identical. knownDifferences: functions whose results may differ in elements by at most maxUlps (nothing else may differ). partial: functions the shadow binds for some arguments only; the rest it declines (an Error starting \"@topolab/tda-wasm: not in the wasm-bindgen shadow module\"), and those calls are counted, not compared. files: test files that must pass on the shadow module alone. parityExclude: test files the parity build does not run, with the reason.",
   "functions": [
     "version",
     "ripsComplexFlat",
     "ripsComplexFromMatrixFlat",
+    "cechComplexFlat",
+    "cechPipeline",
+    "euclideanWitnessComplexFlat",
     "cubicalComplexFlat",
     "persistenceFlat",
     "PreparedComplex",
@@ -33,6 +36,9 @@
       "maxUlps": 1,
       "reason": "the final root total.powf(1 / order) for a non-integer order: Rust's libm pow against Emscripten's musl pow (the matching is the same)"
     }
+  },
+  "partial": {
+    "cechPipeline": "points in dimension 1 to 3: the shipped module builds the Delaunay–Čech complex in C++ (src/geom/delaunay_cech.hpp, Geogram)"
   },
   "files": [
     "test/api_reference.test.mjs",

@@ -262,3 +262,25 @@ test('mapperFlat', () => {
   attempt('mapperFlat', F(), 1, F(), 2, 0.2, 1.5);
   attempt('mapperFlat', F(0, 0, 1, 0, 0, 1, 5, 5), 2, F(0, 1, 1, 10), 2, 0.5, 1.2);
 });
+
+test('cechComplexFlat, cechPipeline (dimension 4 and up) and euclideanWitnessComplexFlat', () => {
+  // A 4-simplex's vertices in R^4 and R^5, and a few planar points.
+  const simplex4 = F(0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  const simplex5 = F(0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+  const plane = F(0, 0, 1, 0, 0, 1, 1, 1, 0.5, 0.4);
+  for (const [pts, d] of [[simplex4, 4], [simplex5, 5], [plane, 2], [simplex4, 0], [simplex4, -1], [simplex4, 3], [F(), 4], [F(0, 0, 0, 0), 4],
+    [F(0, 0, 0, NaN, 1, 1, 1, 1), 4], [simplex4, 7]]) {
+    for (const [r, k] of [[1, 2], [0.75, 3], [Infinity, 4], [0, 1], [-1, 2], [NaN, 2], [1, -1], [1, 0], [1, 40]]) {
+      attempt('cechComplexFlat', pts, d, r, k);
+      for (const [coeff, withSimplices] of [[2, true], [3, false], [4, false], [-1, true]]) {
+        attempt('cechPipeline', pts, d, r, k, coeff, withSimplices);
+      }
+    }
+  }
+  for (const [pts, d] of [[plane, 2], [simplex4, 4], [plane, 0], [plane, -1], [F(), 2], [F(0, 0, 1), 2], [F(0, NaN, 1, 1), 2]]) {
+    for (const [landmarks, a2, k] of [[3, 1, 2], [5, 0.5, 2], [100, 1, 3], [0, 1, 2], [-1, 1, 2], [1, 1, 2], [3, 0, 2], [3, -1, 2],
+      [3, NaN, 2], [3, Infinity, 2], [3, 1, -1], [3, 1, 0], [2147483647, 1, 2]]) {
+      attempt('euclideanWitnessComplexFlat', pts, d, landmarks, a2, k);
+    }
+  }
+});
