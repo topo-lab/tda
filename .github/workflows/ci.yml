@@ -55,8 +55,13 @@ jobs:
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo clippy -p tda-wasm --target wasm32-unknown-unknown --locked -- -D warnings
+          cargo clippy -p tda-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings
           cargo test --workspace --release --locked
+
+      # musl-math against the recorded results of Emscripten's musl, on the
+      # wasm-bindgen module's target (rust/musl-math-oracle/run_wasm.mjs).
+      - name: musl oracle on wasm32-unknown-unknown
+        run: npm run test:musl-math
 
       # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
       # ladder/Cargo.lock (0.2.128). apt's binaryen is too old for the
