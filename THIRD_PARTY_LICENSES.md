@@ -677,7 +677,7 @@ installed or run.
   cubical complexes, the 3D regular triangulation; the triangulation follows
   Geogram's conventions, see "Geogram") and `rust/tda-core-c` (its C ABI for the Emscripten
   module, which also calls `ot-diagram`), part of this package, both MIT, with
-  no dependencies beyond each other, `ot-diagram` and `musl-math` (below). The algorithms are
+  no dependencies beyond each other, `ot-diagram`, `musl-math` and `libm` (below). The algorithms are
   written from the papers cited in the module docs (Bauer's Ripser paper, de
   Silva–Morozov–Vejdemo-Johansson for the cohomology/homology duality the
   representative cycles rest on, Boissonnat–Pritam and Glisse–Pritam for edge
@@ -777,6 +777,11 @@ installed or run.
   CubicalRipser, giotto-ph, HomCloud, FZZ) was read or used in these crates.
   GUDHI, POT, Hera, ripser.py and CubicalRipser are used only as black-box
   test oracles.
+- **`libm` 0.2.16** (crates.io, MIT OR Apache-2.0, `no_std`): `hypot`, `sin`
+  and `cos` of the ellipsoid and wing builders, a Rust port of musl's libm, the
+  code the Emscripten build of the C++ builders linked; the ported builders
+  take it on every target so that native and WebAssembly builds give the same
+  bits.
 - **Rust standard library** (`core`, `alloc`, `std`, for
   `wasm32-unknown-emscripten`) — MIT OR Apache-2.0, linked into the `.wasm` by
   the Rust compiler (1.98.1).

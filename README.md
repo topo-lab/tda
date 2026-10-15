@@ -80,7 +80,7 @@ npm test
 ```
 
 This compiles the C++ and Rust code to WebAssembly (`dist/tda.mjs` and
-`dist/tda.wasm`, about 1.3 MB; see [WASM module size](#wasm-module-size)), the
+`dist/tda.wasm`, about 1.4 MB; see [WASM module size](#wasm-module-size)), the
 ladder engine to `dist/ladder/`, and the TypeScript API into `dist/`.
 
 ### Using the build in another project
@@ -2603,6 +2603,16 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
 
 ### WASM module size
 
+- **With the ellipsoids in Rust (built 2026-10-16, release mode):**
+  `dist/tda.wasm` is 1,380,096 bytes against main `c51ae5b1` (1,344,375,
+  measured by `scripts/ci-local.sh` on that commit): 35,721 more bytes, the
+  ellipsoids and the Rips-type ellipsoid complex in Rust. The C++
+  ellipsoid header is still compiled in for the ellipsoidal Čech builder
+  until that builder's port. Measured before the rebase onto main without
+  Geogram, against main `71407982` (1,659,990 bytes), the box filtration
+  in Rust was 608 bytes smaller and the ellipsoids added 35,140; on main
+  `ba12c998` the dimension-specialised kernels accounted for 6,786 of the
+  ellipsoid port's bytes. Emscripten 4.0.15 and Rust 1.98.1.
 - **Without Geogram (built 2026-10-16, release mode):** `dist/tda.wasm` is
   1,342,835 bytes (gzip -9: 506,386), against main `ba12c998` (1,657,253
   bytes; gzip -9 608,339): 314,418 fewer bytes, gzip -9 101,953 fewer. The

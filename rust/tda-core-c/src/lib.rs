@@ -53,6 +53,8 @@ pub const STATUS_FAILED: Status = 3;
 
 /// The box filtration ([`tda_core::boxes`]).
 pub mod boxes;
+/// The ellipsoids and their complexes ([`tda_core::ellipsoid`]).
+pub mod ellipsoid;
 /// Mapper ([`tda_core::mapper`]).
 pub mod mapper;
 /// The minPersistence filter ([`tda_core::min_persistence`]).
