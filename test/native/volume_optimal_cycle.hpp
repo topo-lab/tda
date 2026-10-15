@@ -1,5 +1,13 @@
 // MIT License
 //
+// A NATIVE-TEST ORACLE, NOT PART OF THE MODULE (since 2026-10-15): the module
+// computes volume-optimal cycles with this engine's Rust port,
+// rust/tda-core/src/voc (the same results, bits and orders, the same error
+// texts). This file (until then src/geom/volume_optimal_cycle.hpp) stays here
+// as the oracle of test_volume_optimal.cpp, test_volume_optimal_fast.cpp and
+// the native differential benchmarks/rust_voc/differential.cpp; nothing in
+// src/ includes it.
+//
 // Clean-room volume-optimal cycles for (n-1)-homology on filtrations that
 // triangulate a convex body in R^n (Obayashi, SIAGA 2018 / arXiv:1712.05103,
 // §5: Alexander duality + merge-tree).  Implemented from the published

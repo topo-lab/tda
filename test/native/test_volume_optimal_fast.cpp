@@ -1,5 +1,5 @@
-// Bit-identity of the volume-optimal-cycle merge tree (src/geom/
-// volume_optimal_cycle.hpp, flat input, hash maps) against the implementation
+// Bit-identity of the volume-optimal-cycle merge tree (volume_optimal_cycle.hpp,
+// until 2026-10-15 src/geom/, flat input, hash maps) against the implementation
 // it replaced, frozen in volume_optimal_reference.hpp.
 //
 // The failure list these tests answer is written out at the top of
@@ -11,7 +11,7 @@
 #include "tdd.hpp"
 
 #include "../../src/geom/alpha_complex.hpp"
-#include "../../src/geom/volume_optimal_cycle.hpp"
+#include "volume_optimal_cycle.hpp"
 #include "volume_optimal_reference.hpp"
 
 #include <algorithm>

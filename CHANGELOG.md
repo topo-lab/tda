@@ -4,6 +4,35 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: volume-optimal cycles run in the Rust core (2026-10-15)
+
+`volumeOptimalCycles` runs `rust/tda-core/src/voc`, a port of the C++
+merge-tree engine (`src/geom/volume_optimal_cycle.hpp`, now
+`test/native/volume_optimal_cycle.hpp`, kept as a test oracle and not built
+into the module). The results are the same, byte for byte: every pair, value
+bit, volume and boundary simplex and cycle vertex, in the same order, and
+every refusal with the same class and message.
+
+- **No API change.** Same function, options, fields and messages.
+  `minPersistence` is now applied by the engine instead of the wrapper (the
+  same test, `death - birth > minPersistence`, so the same results), and the
+  CSR shape of the complex is checked by the engine with the messages the
+  C++ binding had.
+- **Evidence.** An oracle recorded through the API from the C++ engine
+  before the port (`test/volume_optimal_oracle.test.mjs`: 270 complexes,
+  3,988 calls, 355,193 results, 24 refusals; every output array compared byte
+  for byte); a native differential (`benchmarks/rust_voc/`: 10,000 random
+  alpha filtrations, 1,234 tie-heavy complexes and 13 refusals, 0
+  differences, also against the older frozen engine); unit tests in
+  `rust/tda-core/src/voc/tests.rs`; a mutation run (see
+  `benchmarks/rust_voc/RESULTS.md`).
+- **Speed:** see `benchmarks/rust_voc/RESULTS.md`; no claim is made without
+  a measurement on a quiet machine.
+- **Internal:** the module's `volumeOptimalCycleFlat` and
+  `volumeOptimalCyclesFlat` became one `volumeOptimalCyclesFlat` that
+  returns one `Float64Array`; `src/persistent_cohomology.cpp` lost its VOC
+  marshalling.
+
 ### Changed: equal volume-optimal cycles keep the merge-tree order (2026-10-15)
 
 `volumeOptimalCycles` sorts its results by (birth, death) with a stable sort

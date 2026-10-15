@@ -336,9 +336,8 @@ expectNativeError(() => module.euclideanWitnessComplexFlat([0, 0, 1], 2, 1, 1, 2
 expectNativeError(() => module.euclideanWitnessComplexFlat([0, 0], 2, 0, 1, 2));
 expectNativeError(() => module.euclideanWitnessComplexFlat([0, 0], 2, 1, -1, 2));
 expectNativeError(() => module.euclideanWitnessComplexFlat([0, 0], 2, 1, 1, -1));
-expectNativeError(() => module.volumeOptimalCyclesFlat([0, 1], [0, 1], [0, 0], 1));
-expectNativeError(() => module.volumeOptimalCyclesFlat([0, 1], [0, 2, 1, 2], [0, 0, 0], 1));
-expectNativeError(() => module.volumeOptimalCycleFlat([], [0], [], 1, 0, 1));
+expectNativeError(() => module.volumeOptimalCyclesFlat([0, 1], [0, 1], [0, 0], 1, false, 0, 0, 0));
+expectNativeError(() => module.volumeOptimalCyclesFlat([0, 1], [0, 2, 1, 2], [0, 0, 0], 1, true, 0, 1, 0));
 
 expectNativeError(() => module.cubicalComplexFlat([], Float64Array.of(0)));
 expectNativeError(() => module.cubicalComplexFlat([1], new Float64Array(0)));

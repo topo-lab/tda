@@ -18,7 +18,7 @@ import {
 } from './check.js';
 import type { PointCloud } from './check.js';
 import { distanceMatrix, gridArgs, isMatrix } from './complex.js';
-import { diagramOf, isLong, keepEntries, keepRows, longPairs } from './diagram_of.js';
+import { diagramOf, keepEntries, keepRows, longPairs } from './diagram_of.js';
 import type { ComplexLike, Diagram, DistanceMatrix, Grid, Scale } from './types.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -607,42 +607,26 @@ export interface VolumeOptimalCyclesOptions {
   minPersistence?: number;
 }
 
-/** The engine's cycles, without those of the pairs `minPersistence` leaves out. */
-function cyclesOf(raw: Raw, minPersistence = 0): VolumeOptimalCycles {
-  if (minPersistence > 0) {
-    const births: Float64Array = raw.births;
-    const keep = Array.from(births, (b, r) => isLong(b, raw.deaths[r], minPersistence));
-    if (keep.includes(false)) {
-      const dim: number = raw.dimension;
-      const volume = keepRows(raw.volumeOffsets, raw.volumeVertices, keep, dim + 2);
-      const boundary = keepRows(raw.boundaryOffsets, raw.boundaryVertices, keep, dim + 1);
-      const cycle = keepRows(raw.cycleVertexOffsets, raw.cycleVertices, keep);
-      raw = {
-        dimension: dim,
-        births: keepEntries(births, keep),
-        deaths: keepEntries(raw.deaths, keep),
-        found: keepEntries(raw.found, keep),
-        volumeOffsets: volume.offsets,
-        volumeVertices: volume.values,
-        boundaryOffsets: boundary.offsets,
-        boundaryVertices: boundary.values,
-        cycleVertexOffsets: cycle.offsets,
-        cycleVertices: cycle.values
-      };
-    }
-  }
-  return {
-    dim: raw.dimension,
-    births: raw.births,
-    deaths: raw.deaths,
-    found: raw.found,
-    volumeOffsets: raw.volumeOffsets,
-    volumeVertices: raw.volumeVertices,
-    boundaryOffsets: raw.boundaryOffsets,
-    boundaryVertices: raw.boundaryVertices,
-    cycleVertexOffsets: raw.cycleVertexOffsets,
-    cycleVertices: raw.cycleVertices
-  };
+/**
+ * The engine's one array (rust/tda-core-c/src/voc.rs) cut into the typed
+ * arrays of {@link VolumeOptimalCycles}: `[count, volume rows, boundary
+ * rows, cycle vertices]`, then births, deaths, found, and the three CSR
+ * lists, each offsets then ids.
+ */
+function cyclesOf(out: Float64Array, dim: number): VolumeOptimalCycles {
+  const [count, volumeRows, boundaryRows, cycleLength] = [out[0]!, out[1]!, out[2]!, out[3]!];
+  let at = 4;
+  const take = (length: number): Float64Array => out.subarray(at, (at += length));
+  const births = take(count).slice();
+  const deaths = take(count).slice();
+  const found = Uint8Array.from(take(count));
+  const volumeOffsets = Uint32Array.from(take(count + 1));
+  const volumeVertices = Int32Array.from(take(volumeRows * (dim + 2)));
+  const boundaryOffsets = Uint32Array.from(take(count + 1));
+  const boundaryVertices = Int32Array.from(take(boundaryRows * (dim + 1)));
+  const cycleVertexOffsets = Uint32Array.from(take(count + 1));
+  const cycleVertices = Int32Array.from(take(cycleLength));
+  return { dim, births, deaths, found, volumeOffsets, volumeVertices, boundaryOffsets, boundaryVertices, cycleVertexOffsets, cycleVertices };
 }
 
 /**
@@ -668,27 +652,11 @@ export function volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyc
     pair = [finite(o.pair[0], 'pair[0]'), finite(o.pair[1], 'pair[1]')];
   }
   const minPersistence = checkMinPersistence(o.minPersistence);
-  if (c.filtrations.length === 0 && pair === null) {
-    return cyclesOf({
-      dimension: dim,
-      births: new Float64Array(0),
-      deaths: new Float64Array(0),
-      found: new Uint8Array(0),
-      volumeOffsets: Uint32Array.of(0),
-      volumeVertices: new Int32Array(0),
-      boundaryOffsets: Uint32Array.of(0),
-      boundaryVertices: new Int32Array(0),
-      cycleVertexOffsets: Uint32Array.of(0),
-      cycleVertices: new Int32Array(0)
-    });
-  }
+  if (c.filtrations.length === 0 && pair === null) return cyclesOf(Float64Array.of(0, 0, 0, 0, 0, 0, 0), dim);
   if (c.filtrations.length === 0) throw new RangeError('complex must hold at least one simplex to find the cycle of a pair');
-  return call((m) =>
-    cyclesOf(
-      pair === null
-        ? m.volumeOptimalCyclesFlat(c.vertices, c.offsets, c.filtrations, dim + 1)
-        : m.volumeOptimalCycleFlat(c.vertices, c.offsets, c.filtrations, dim + 1, pair[0], pair[1]),
-      pair === null ? minPersistence : 0
-    )
+  const [birth, death] = pair ?? [0, 0];
+  const out: Float64Array = call((m) =>
+    m.volumeOptimalCyclesFlat(c.vertices, c.offsets, c.filtrations, dim + 1, pair !== null, birth, death, minPersistence)
   );
+  return cyclesOf(out, dim);
 }
