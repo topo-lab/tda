@@ -2,13 +2,12 @@
 //! the interval sweep that assigns radii, the monotonicity repair and the
 //! emission of the mosaic cells (octahedra split).
 
-use super::sides::{
-    circumcentre_side_value, cpp_max, cpp_min, dot_diff_sign, power_sphere, WeightedPoint,
-    SIGN_GUARD,
-};
+use super::sides::{circumcentre_side_value, dot_diff_sign, SIGN_GUARD};
 use super::sweep::TopRhomboid;
 use super::table::{insert_sorted, sort_unique, Index};
 use super::{Diagnostics, KFoldCover};
+use crate::geometry::power_sphere::{power_sphere, WeightedPoint};
+use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::exact;
 
 /// See "Degeneracy", point 3, in the module documentation.
@@ -181,7 +180,9 @@ pub(super) fn from_top_rhomboids(
                     w: 0.0,
                 };
             }
-            let (_, ball_r2) = power_sphere(&wps[..m]);
+            // 1 <= m <= 4: never refused (a refusal would read as NaN, then
+            // +inf below).
+            let ball_r2 = power_sphere(&wps[..m]).map_or(f64::NAN, |b| b.r2);
             let mut r2 = cpp_max(ball_r2, 0.0);
             // Cells beyond the bound are counted where they are emitted.
             if !(r2 <= radius_bound) {

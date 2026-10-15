@@ -3,7 +3,7 @@
 //! (`test/native/test_rust_kfold.cpp`) and the recorded fixtures'
 //! (`test/kfold_port_oracle.test.mjs`).
 
-use super::sides::{circumcentre_side_value, dot_diff_sign, power_sphere, WeightedPoint};
+use super::sides::{circumcentre_side_value, dot_diff_sign};
 use super::*;
 use crate::triangulation::exact;
 use std::collections::HashMap;
@@ -312,30 +312,6 @@ fn side_tests_agree_with_their_exact_signs_outside_the_guard() {
         exact::circumcentre_side_sign(&sq[0], &sq[1], &sq[2], &sq[3]),
         v.signum() as i32 * (v != 0.0) as i32
     );
-}
-
-#[test]
-fn power_sphere_of_unweighted_points_is_the_circumsphere() {
-    let wp = |x: f64, y: f64, z: f64| WeightedPoint {
-        p: [x, y, z],
-        w: 0.0,
-    };
-    let (c, r2) = power_sphere(&[
-        wp(1.0, 1.0, 1.0),
-        wp(1.0, -1.0, -1.0),
-        wp(-1.0, 1.0, -1.0),
-        wp(-1.0, -1.0, 1.0),
-    ]);
-    assert!((r2 - 3.0).abs() < 1e-12 && c.iter().all(|x| x.abs() < 1e-12));
-    let (c, r2) = power_sphere(&[wp(0.0, 0.0, 0.0), wp(2.0, 0.0, 0.0), wp(1.0, 0.0, 0.0)]);
-    assert_eq!(
-        (c, r2),
-        ([1.0, 0.0, 0.0], 1.0),
-        "the dependent point is dropped"
-    );
-    let (c, r2) = power_sphere(&[wp(1.0, 2.0, 3.0)]);
-    assert_eq!(c, [1.0, 2.0, 3.0]);
-    assert_eq!(r2.to_bits(), (-0.0f64).to_bits());
 }
 
 #[test]
