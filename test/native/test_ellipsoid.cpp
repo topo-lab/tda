@@ -1,4 +1,5 @@
-// TDD tests for src/geom/ellipsoid_complex.hpp — the Rips-type ellipsoid
+// TDD tests for ellipsoid_complex.hpp (until 2026-10-15 src/geom/; the module
+// now runs its Rust port, rust/tda-core/src/ellipsoid) — the Rips-type ellipsoid
 // complex of arXiv:2408.11450 (a FLAG complex, never a nerve).
 //
 // Oracles, in order of authority (see gen_ellipsoid_fixture.py for the policy):
@@ -21,7 +22,7 @@
 // repo's Rips edge lengths bit for bit.
 #include "tdd.hpp"
 
-#include "../../src/geom/ellipsoid_complex.hpp"
+#include "ellipsoid_complex.hpp"
 #include "ellipsoid_fixture.hpp"
 
 #include <algorithm>

@@ -1,3 +1,12 @@
+// A NATIVE-TEST ORACLE, NOT PART OF THE MODULE (since 2026-10-15): the module
+// fits the ellipsoids and builds the Rips-type ellipsoid complex with this
+// header's Rust port, rust/tda-core/src/ellipsoid (the same values, order and
+// error texts, bit for bit, with musl's hypot from the libm crate). This file
+// (until then src/geom/ellipsoid_complex.hpp) stays here as the oracle of
+// test_ellipsoid.cpp, test_ellipsoid_cech.cpp and the native differentials
+// benchmarks/rust_ellipsoid and benchmarks/rust_ellipsoid_cech; nothing in
+// src/ includes it.
+//
 // Rips-type ellipsoid complex — permissive, CGAL-free, header-only.
 //
 // This builds the complex of Canova, Kališnik, Moser, Rieck and Žegarac,

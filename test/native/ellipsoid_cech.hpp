@@ -1,3 +1,10 @@
+// A NATIVE-TEST ORACLE, NOT PART OF THE MODULE (since 2026-10-15): the module
+// builds the ellipsoidal Čech complex with this header's Rust port,
+// rust/tda-core/src/ellipsoid/cech.rs (the same values, order and error
+// texts, bit for bit). This file (until then src/geom/ellipsoid_cech.hpp)
+// stays here as the oracle of test_ellipsoid_cech.cpp and of the native
+// differential benchmarks/rust_ellipsoid_cech; nothing in src/ includes it.
+//
 // Ellipsoidal Čech complex — a TRUE NERVE. Permissive, CGAL-free, header-only.
 //
 // This is the construction of Giunti, Hill and Ye, "Minimal intersection radius

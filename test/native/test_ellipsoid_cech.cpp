@@ -1,4 +1,5 @@
-// TDD tests for src/geom/ellipsoid_cech.hpp — the ellipsoidal Čech complex of
+// TDD tests for ellipsoid_cech.hpp (until 2026-10-15 src/geom/; the module
+// now runs its Rust port, rust/tda-core/src/ellipsoid/cech.rs) — the ellipsoidal Čech complex of
 // arXiv:2606.01548 (Giunti, Hill, Ye), which IS a nerve.
 //
 // Oracles, in order of authority. None of them is a bit-pinned fixture: the MIR
@@ -32,8 +33,8 @@
 #include "tdd.hpp"
 
 #include "cech_complex.hpp"
-#include "../../src/geom/ellipsoid_cech.hpp"
-#include "../../src/geom/ellipsoid_complex.hpp"
+#include "ellipsoid_cech.hpp"
+#include "ellipsoid_complex.hpp"
 #include "spheres_nd.hpp"
 
 #include <algorithm>

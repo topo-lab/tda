@@ -5,11 +5,11 @@ set -euo pipefail
 # exports the binary as @topolab/tda-wasm/tda.wasm)
 # from two sources, and nothing else:
 # - src/persistent_cohomology.cpp and the headers of src/geom (this package:
-#   alpha, Čech, Delaunay–Čech, witness, ellipsoid, wing, k-fold);
+#   alpha, Čech, Delaunay–Čech, witness, wing, k-fold);
 # - rust/ (this package: complexes and their persistence, zigzag, Rips and
 #   cubical persistence, representatives, diagram distances, volume-optimal
-#   cycles, the box filtration, the regular triangulations), linked as a
-#   static library.
+#   cycles, the box filtration, the regular triangulations, the ellipsoid
+#   complexes), linked as a static library.
 # No GUDHI, Boost, Eigen or CGAL header is on the include path, and the build
 # stops if the preprocessor reaches any gudhi/ or boost/ header.
 

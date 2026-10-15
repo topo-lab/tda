@@ -6,7 +6,8 @@
 //! and every refusal with its kind and message. The module's `hypot` is
 //! musl's; run natively, this also shows that the `libm` crate gives the
 //! module's bits on this platform. The persistence entry point's cases are
-//! checked through the complex it returned with `complex: true`.
+//! checked through the complex it returned with `complex: true`. The
+//! ellipsoidal Čech complex has its own file, `cech.txt`.
 
 mod oracle_format;
 
@@ -129,6 +130,37 @@ fn the_rips_type_complex_reproduces_the_cpp_builder() {
     }
     assert!(complexes >= 60, "{complexes} complexes");
     assert!(refusals >= 8, "{refusals} refusals");
+}
+
+#[test]
+fn the_ellipsoidal_cech_complex_reproduces_the_cpp_builder() {
+    let cases = load("ellipsoid_rust", "cech.txt");
+    let (mut complexes, mut refusals) = (0, 0);
+    for case in &cases {
+        let Some(a) = &case.args else { continue };
+        let r =
+            ellipsoid::cech::complex(&case.points, case.d, a[0] as i32, a[1], a[2] as i32, a[3]);
+        match r {
+            Ok(c) => {
+                assert!(case.error.is_none(), "{}: recorded a refusal", case.name);
+                let prefix = if case.api == "ellipsoidCechComplex" {
+                    "out"
+                } else {
+                    "out.complex"
+                };
+                if case.has(&format!("{prefix}.vertices")) {
+                    assert_complex(c, case, prefix);
+                    complexes += 1;
+                }
+            }
+            Err(e) => {
+                assert_refusal(&e, case);
+                refusals += 1;
+            }
+        }
+    }
+    assert!(complexes >= 55, "{complexes} complexes");
+    assert!(refusals >= 2, "{refusals} refusals");
 }
 
 /// `f64::hypot` (and `sin`, `cos`) on native targets is the platform's libm,

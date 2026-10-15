@@ -1,7 +1,8 @@
 // Native differential and timing harness for the Rust ellipsoids and
 // Rips-type ellipsoid complex (rust/tda-core/src/ellipsoid, through the C
 // ABI of rust/tda-core-c/src/ellipsoid.rs, linked as a static library)
-// against the C++ they replaced (src/geom/ellipsoid_complex.hpp and the
+// against the C++ they replaced (test/native/ellipsoid_complex.hpp, until
+// 2026-10-15 src/geom/, and the
 // glue's makeEllipsoidOptions, copied below), in one process on the same
 // inputs.
 //
@@ -32,7 +33,7 @@ inline double tdadiff_hypot(double x, double y) { return tda_probe_libm_hypot(x,
 }  // namespace std
 #define hypot tdadiff_hypot
 #endif
-#include "../../src/geom/ellipsoid_complex.hpp"
+#include "../../test/native/ellipsoid_complex.hpp"
 #undef hypot
 
 #include <algorithm>
@@ -663,7 +664,7 @@ int record(std::uint64_t per, const char* path) {
   std::fprintf(f, "tda-wasm ellipsoid engine cases, format 1\n");
   std::fprintf(f, "# Recorded by benchmarks/rust_ellipsoid/differential.cpp (record %llu) from the C++ header\n",
                (unsigned long long)per);
-  std::fprintf(f, "# src/geom/ellipsoid_complex.hpp with musl's hypot (the libm crate's) and the old glue\n");
+  std::fprintf(f, "# test/native/ellipsoid_complex.hpp with musl's hypot (the libm crate's) and the old glue\n");
   std::fprintf(f, "# (makeEllipsoidOptions, the core's flag builder). Per case: d, args (k, ratio, maxSimplexDim,\n");
   std::fprintf(f, "# cutoff), points, then for the fit and for the complex either `<what> ok <fnv-1a 64> <count>`\n");
   std::fprintf(f, "# (ellipsoids fitted, simplices) or `<what> error <invalid|failed|toolarge> <message>`.\n");

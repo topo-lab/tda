@@ -1,6 +1,6 @@
-//! C ABI over [`tda_core::ellipsoid`]: the fitted ellipsoids and the
-//! Rips-type ellipsoid complex, called by the embind entry points of
-//! `src/persistent_cohomology.cpp`.
+//! C ABI over [`tda_core::ellipsoid`]: the fitted ellipsoids, the
+//! Rips-type ellipsoid complex and the ellipsoidal Čech complex, called by
+//! the embind entry points of `src/persistent_cohomology.cpp`.
 //!
 //! An error carries the C++ engine's message without a prefix (a limit of
 //! the core's flag builder keeps the core's `input too large: `, as it did
@@ -73,6 +73,34 @@ pub unsafe extern "C" fn tda_ellipsoid_rips_complex(
         axes_ratio,
         max_simplex_dim,
         max_filtration,
+    ))
+}
+
+/// The ellipsoidal Čech complex of `len / dimension` points
+/// ([`ellipsoid::cech::complex`]): values are the radius, `axes_ratio <= 0`
+/// is `'pca'`, `max_radius <= 0` no cutoff.
+///
+/// # Safety
+/// `(points, len)` as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_ellipsoid_cech_complex(
+    points: *const f64,
+    len: usize,
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+    max_simplex_dim: i32,
+    max_radius: f64,
+) -> TdaComplexResult {
+    // SAFETY: forwarded caller contract.
+    let points = unsafe { slice_of(points, len) };
+    complex_or_error(ellipsoid::cech::complex(
+        points,
+        dimension,
+        neighborhood_size,
+        axes_ratio,
+        max_simplex_dim,
+        max_radius,
     ))
 }
 

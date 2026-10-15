@@ -32,16 +32,14 @@
 #include <vector>
 #include <utility>
 
-// Permissive geometry module (no CGAL): weighted alpha, Delaunay–Čech,
-// Rips-type ellipsoid, the 2D wing complex (flag / Rips-type), the k-fold
-// cover (order-k Delaunay mosaic). The full Čech and witness complexes
-// (rust/tda-core/src/geometry), the planar coupled alpha complex
-// (rust/tda-core/src/coupled_alpha) and the box filtration
-// (rust/tda-core/src/boxes.rs) are the Rust core's.
+// Permissive geometry module (no CGAL): weighted alpha, Delaunay–Čech, the 2D
+// wing complex (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic).
+// The full Čech and witness complexes (rust/tda-core/src/geometry), the
+// planar coupled alpha complex (rust/tda-core/src/coupled_alpha), the box
+// filtration (rust/tda-core/src/boxes.rs) and the ellipsoid complexes
+// (rust/tda-core/src/ellipsoid) are the Rust core's.
 #include "geom/alpha_complex.hpp"
 #include "geom/delaunay_cech.hpp"
-#include "geom/ellipsoid_cech.hpp"
-#include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
 #include "geom/wing_complex.hpp"
 
@@ -172,15 +170,17 @@ TdaBuilt tda_box_filtration(const double* points, std::size_t len, std::int32_t 
                             double alpha, std::int32_t max_steps, std::int32_t max_simplex_dim,
                             std::uint32_t keep_extents);
 
-// Ellipsoids (rust/tda-core/src/ellipsoid, the port of
-// ellipsoid_complex.hpp, which the ellipsoidal Čech builder below still
-// includes). Their errors carry the C++ engine's texts without a prefix;
-// status 3 is std::runtime_error.
+// Ellipsoids (rust/tda-core/src/ellipsoid, the port of ellipsoid_complex.hpp
+// and ellipsoid_cech.hpp, kept in test/native as oracles). Their errors carry
+// the C++ engine's texts without a prefix; status 3 is std::runtime_error.
 TdaComplexResult tda_ellipsoid_rips_complex(const double* points, std::size_t len, std::int32_t dimension,
                                             std::int32_t neighborhood_size, double axes_ratio,
                                             std::int32_t max_simplex_dim, double max_filtration);
 TdaResult tda_ellipsoid_geometry(const double* points, std::size_t len, std::int32_t dimension,
                                  std::int32_t neighborhood_size, double axes_ratio);
+TdaComplexResult tda_ellipsoid_cech_complex(const double* points, std::size_t len, std::int32_t dimension,
+                                            std::int32_t neighborhood_size, double axes_ratio,
+                                            std::int32_t max_simplex_dim, double max_radius);
 
 // Zigzag persistence (rust/tda-core/src/zigzag.rs): the flat records in, the
 // length of the bars on indices, those bars and the bars on values out. Its
@@ -758,66 +758,11 @@ BulkComplex buildCechAsDelaunayCech(
 // anisotropic ellipsoid from a local PCA frame, an edge appears when two
 // ellipsoids first touch, and higher simplices come from flag expansion: a
 // FLAG complex (Def. 2.2), not a nerve. Built by the Rust core
-// (rust/tda-core/src/ellipsoid, a port of src/geom/ellipsoid_complex.hpp,
-// which the ellipsoidal Čech builder below still uses): the checks of
+// (rust/tda-core/src/ellipsoid, a port of ellipsoid_complex.hpp, now
+// test/native/ellipsoid_complex.hpp): the checks of the former
 // makeEllipsoidOptions, the fitting, the pair births and the flag expansion.
 // Filtration values are 2 * (birth radius), the Rips-comparable scale, so the
 // isotropic limit axes_ratio = 1 reproduces the Rips edge length exactly.
-
-namespace {
-
-/// Validation and option marshalling for the ellipsoidal Čech entry point:
-/// the checks and messages of the Rust core's ellipsoid entry points
-/// (tda_core::ellipsoid::entry_options), in their order. `axes_ratio` is the
-/// tangent-to-normal ratio q >= 1; a value <= 0 selects the paper's
-/// alternative axes-from-singular-values mode (Appendix 8.1).
-tdageom::EllipsoidOptions makeEllipsoidOptions(
-    const std::vector<double>& points,
-    int dimension,
-    int neighborhood_size,
-    double axes_ratio,
-    double max_filtration) {
-  if (dimension != 2 && dimension != 3) {
-    throw std::invalid_argument(
-        "Ellipsoid complex supports dimension 2 and 3 only, got " +
-        std::to_string(dimension));
-  }
-
-  if (points.size() % static_cast<std::size_t>(dimension) != 0) {
-    throw std::invalid_argument(
-        "Points length must be multiple of dimension, got " +
-        std::to_string(points.size()) + " points with dimension " +
-        std::to_string(dimension));
-  }
-
-  const std::size_t num_points =
-      points.size() / static_cast<std::size_t>(dimension);
-
-  if (num_points < 2) {
-    throw std::invalid_argument(
-        "Need at least 2 points for the ellipsoid complex, got " +
-        std::to_string(num_points));
-  }
-
-  if (neighborhood_size < 2) {
-    throw std::invalid_argument(
-        "neighborhood_size must be at least 2, got " +
-        std::to_string(neighborhood_size));
-  }
-
-  tdageom::EllipsoidOptions options;
-  options.neighborhood_size = neighborhood_size;
-  if (axes_ratio > 0.0) {
-    options.axes_mode = tdageom::EllipsoidAxesMode::FixedRatio;
-    options.axes_ratio = axes_ratio;
-  } else {
-    options.axes_mode = tdageom::EllipsoidAxesMode::PcaSingularValues;
-  }
-  if (max_filtration > 0.0) options.max_filtration = max_filtration;
-  return options;
-}
-
-}  // namespace
 
 /// The Rips-type ellipsoid complex of a point cloud, by the Rust core.
 /// @param points Flattened point coordinates (row-major), 2D or 3D.
@@ -841,8 +786,9 @@ rustcore::Complex buildEllipsoidRips(
 //=============================================================================
 // ELLIPSOIDAL CECH COMPLEX (a true nerve)
 //=============================================================================
-// src/geom/ellipsoid_cech.hpp, implementing arXiv:2606.01548 (Giunti, Hill,
-// Ye). Same ellipsoids as the Rips-type builder above -- same local-PCA fitting,
+// Built by the Rust core (rust/tda-core/src/ellipsoid/cech.rs, a port of
+// ellipsoid_cech.hpp, now test/native/ellipsoid_cech.hpp), implementing
+// arXiv:2606.01548 (Giunti, Hill, Ye). Same ellipsoids as the Rips-type builder above -- same local-PCA fitting,
 // same pairwise solver for the 1-skeleton -- but a simplex enters only when the
 // ellipsoids of ALL its vertices share a common point. The geometry module
 // values simplices at 2 * radius, the Rips-type builder's scale; this entry
@@ -857,15 +803,11 @@ rustcore::Complex buildEllipsoidRips(
 // clique candidates itself (the nerve is a subcomplex of the flag complex);
 // the Rust core's explicit complex puts the result in the documented order.
 
-/// Compute the ellipsoidal Cech complex (the nerve) from a point cloud.
-/// Points should be flattened: [x0, y0, x1, y1, ...] (or with z in 3D).
-/// @param points Flattened point coordinates (row-major).
-/// @param dimension Ambient dimension; 2 or 3 only.
-/// @param neighborhood_size k, the local PCA neighbourhood. Counts the point
-///        itself, and is clamped to the number of points.
-/// @param axes_ratio Tangent-to-normal semi-axis ratio q >= 1 with tangent
-///        dimension dimension - 1. Pass a value <= 0 to take the semi-axes from
-///        the normalized local singular values instead (paper Appendix 8.1).
+/// The ellipsoidal Čech complex (the nerve) of a point cloud, by the Rust core.
+/// @param points Flattened point coordinates (row-major), 2D or 3D.
+/// @param neighborhood_size k, the local PCA neighbourhood (counts the point
+///        itself, clamped to the number of points).
+/// @param axes_ratio q >= 1, or <= 0 for the singular-value profile.
 /// @param max_simplex_dimension Maximal dimension of simplices to construct.
 /// @param max_radius Cutoff on the radius at which a simplex enters (the
 ///        scale of the Čech complex). Non-positive means no cutoff.
@@ -876,21 +818,9 @@ rustcore::Complex buildEllipsoidCech(
     double axes_ratio,
     int max_simplex_dimension,
     double max_radius) {
-
-  tdageom::EllipsoidCechOptions options;
-  options.fit = makeEllipsoidOptions(points, dimension, neighborhood_size,
-                                     axes_ratio, max_radius > 0 ? 2 * max_radius : max_radius);
-  if (max_simplex_dimension < 0) {
-    throw std::invalid_argument(
-        "maxSimplexDim must be non-negative, got " +
-        std::to_string(max_simplex_dimension));
-  }
-  options.max_simplex_dimension = max_simplex_dimension;
-
-  tdageom::EllipsoidCechResult complex =
-      tdageom::ellipsoid_cech_complex(points, dimension, options);
-  for (auto& simplex : complex.simplices) simplex.filtration /= 2;
-  return rustcore::builderComplex(simplexListOf(complex.simplices));
+  return rustcore::Complex(tda_ellipsoid_cech_complex(points.data(), points.size(), dimension,
+                                                      neighborhood_size, axes_ratio,
+                                                      max_simplex_dimension, max_radius));
 }
 
 
