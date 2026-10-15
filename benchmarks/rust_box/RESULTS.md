@@ -84,6 +84,57 @@ hit a comparison exactly at its threshold, which none of the 100,000 random
 and degenerate cases did.
 
 
+## The committed engine fixture (2026-10-16)
+
+Review 17 (B2, B3) found that the thresholds and the engine's own refusal
+texts were pinned only by this differential, which needs the C++ and leaves
+main with it; the reviewer's mutants "iteration cap 256 to 16" and
+"widening ties to the last subset" passed every committed test.
+`differential record 60` wrote `test/fixtures/box_rust/engine.txt` from the
+C++: 60 seeded cases from each of the ten categories (boxes kept, simplex
+cap at most 1; 16 reach the iteration cap) and the 31 edge cases (22
+refusals with kind and text), each result a 64-bit FNV-1a hash of every
+output's bits and four counts. `rust/tda-core/tests/box_engine_fixtures.rs`
+replays it without the C++.
+
+The same 24 mutants against that test alone (the sort mutant is now "order
+statistic one below the walk's end", the optimisation having removed the
+sort). "Breakpoint snap 1e-12 to 1e-11" survived the 600 cases, so the two
+cases of a 6,000-case differential run that tell it from the C++ (767 and
+3,057, both at 1e-150 scale) were appended from the C++ with
+`differential append ... snap 767 3057`; it then fails.
+
+| Mutant | `box_engine_fixtures` |
+|---|---|
+| Breakpoint snap 1e-12 to 1e-11 | caught (after the 2 appended cases) |
+| Growing breakpoint kept at the snap (> to >=) | survived |
+| Slope guard strict (> to >=) | survived |
+| Slope guard without its slack | caught |
+| Last segment end (>= to >) | survived |
+| Shrinking before growing | survived |
+| Descent ties to the last mask (< to <=) | caught |
+| Widening ties to the last mask (> to >=) | caught |
+| Face snap relative to cap only | survived |
+| Zero snap off | caught |
+| Descent tolerance zero | caught |
+| Iteration cap 256 to 16 | caught |
+| Closed neighbourhood | caught |
+| No face snap when the cap binds | survived |
+| Step count by ceiling (no + 1) | caught |
+| Edge birth on open overlap (<= to <) | caught |
+| Coverage delta in reverse order | caught |
+| Width term from the cost, not the step | caught |
+| Edges kept only from dimension 2 | caught |
+| Cap compared with >= | survived |
+| Size limit off by one (> to >=) | survived |
+| Excess below counted when zero (> to >=) | survived |
+| std::max in the coverage delta replaced by f64::max | survived |
+| Order statistic one below the walk's end | caught |
+
+14 of 24 fail the committed test, including both of the reviewer's
+mutants. The survivors are the 10 of the table above (5 equivalent, 5 at a
+threshold no corpus reached); none was caught by the differential either.
+
 ## Speed
 
 **Not measured.** The `time` mode of `differential.cpp` (C++ and Rust in

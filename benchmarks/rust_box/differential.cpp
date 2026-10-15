@@ -363,7 +363,7 @@ int check(std::uint64_t cases) {
     const Out a = viaCpp(in), b = viaRust(in);
     const std::string diff = compare(a, b);
     if (!diff.empty()) {
-      if (++failures <= 10) std::printf("case %llu (category %d): %s\n", (unsigned long long)c, cat, diff.c_str());
+      if (++failures <= 40) std::printf("case %llu (category %d): %s\n", (unsigned long long)c, cat, diff.c_str());
       continue;
     }
     ++identical;
@@ -554,6 +554,33 @@ int record(std::uint64_t per, const char* path) {
   return 0;
 }
 
+
+/// Appends random cases `cases` (by index, transformed as `record` does) to
+/// the fixture `path`, named `<tag>_<index>`: cases chosen because they tell
+/// a threshold's mutant from the C++ (see RESULTS.md).
+int append(const char* path, const char* tag, const std::vector<std::uint64_t>& cases) {
+  std::FILE* f = std::fopen(path, "a");
+  if (!f) return 2;
+  for (std::uint64_t c : cases) {
+    int cat = 0;
+    Input in = randomCase(c, &cat);
+    in.max_dim = std::min(in.max_dim, 1);
+    in.keep = true;
+    const Out o = viaCpp(in);
+    std::fprintf(f, "case %s_%llu\nd %d\nargs %s %s %d %d %d\npoints", tag, (unsigned long long)c, in.dim,
+                 num(in.step).c_str(), num(in.alpha).c_str(), in.max_steps, in.max_dim, in.keep ? 1 : 0);
+    for (double x : in.points) std::fprintf(f, " %s", num(x).c_str());
+    std::fprintf(f, "\n");
+    if (o.kind != 0) std::fprintf(f, "error %s %s\n", o.kind == 1 ? "invalid" : "toolarge", o.error.c_str());
+    else
+      std::fprintf(f, "ok %016llx %.0f %.0f %.0f %zu\n", (unsigned long long)fnv(o), o.numbers[2], o.numbers[6],
+                   o.numbers[9], o.values.size());
+  }
+  std::fclose(f);
+  std::printf("appended %zu cases to %s\n", cases.size(), path);
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -561,6 +588,11 @@ int main(int argc, char** argv) {
   if (mode == "check") return check(argc > 2 ? std::strtoull(argv[2], nullptr, 10) : 100000);
   if (mode == "time") return timeMode(argc > 2 ? std::atoi(argv[2]) : 11);
   if (mode == "record" && argc > 3) return record(std::strtoull(argv[2], nullptr, 10), argv[3]);
+  if (mode == "append" && argc > 4) {
+    std::vector<std::uint64_t> cases;
+    for (int i = 4; i < argc; ++i) cases.push_back(std::strtoull(argv[i], nullptr, 10));
+    return append(argv[2], argv[3], cases);
+  }
   std::fprintf(stderr, "usage: %s check [cases] | time [rounds] | record <per category> <file>\n", argv[0]);
   return 2;
 }

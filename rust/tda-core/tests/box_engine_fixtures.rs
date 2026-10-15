@@ -119,7 +119,7 @@ fn the_box_filtration_reproduces_the_recorded_differential_cases() {
             _ => panic!("unknown line {key}"),
         }
     }
-    assert_eq!(results + refusals, 631);
+    assert_eq!(results + refusals, 633);
     assert!(
         refusals >= 22 && cap_hits >= 10,
         "{refusals} refusals, {cap_hits} with cap hits"
