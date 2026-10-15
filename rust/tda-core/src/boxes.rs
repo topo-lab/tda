@@ -221,15 +221,20 @@ fn line_search(
             scratch.breaks.push(if t > snap { t } else { 0.0 });
         }
     }
-    // std::sort of finite doubles, none of them -0: equal values are equal
-    // bits, so any sort gives the same sequence.
-    scratch.breaks.sort_unstable_by(f64::total_cmp);
-
     let num_breaks = scratch.breaks.len();
-    // The slope is a difference of alpha * (a count) and (1 - alpha) * |S|;
-    // the two products are compared with a relative guard (Example 2.2's tie).
+    // The header sorts the breakpoints and walks the segments while the slope
+    // is still non-positive. The slope is a difference of alpha * (a count)
+    // and (1 - alpha) * |S|, compared with a relative guard (Example 2.2's
+    // tie): it depends on the segment's index, not on the breakpoints. So the
+    // walk ends at the first index `stop` where the guard fails, whatever the
+    // breakpoints are, and lands on the breakpoint `stop - 1` of the sorted
+    // order (or on `max_step` past the last one, or earlier once a
+    // breakpoint reaches `max_step`: the order is ascending, so then the
+    // breakpoint `stop - 1` reaches it too). One order statistic replaces
+    // the sort: the same value, the same bits (the breakpoints are finite
+    // and none is -0, so equal values are equal bits).
     let width_term = (1.0 - alpha) * subset_size as f64;
-    let mut step = 0.0;
+    let mut stop = num_breaks + 1;
     for i in 0..=num_breaks {
         let coverage_term = if direction > 0 {
             alpha * (num_breaks - i) as f64
@@ -248,19 +253,27 @@ fn line_search(
         };
         let slack = 1.0e-12 * (penalty + benefit + 1.0);
         if penalty > benefit + slack {
+            stop = i;
             break;
         }
-        let right = if i < num_breaks {
-            scratch.breaks[i]
+    }
+    let step = if stop == 0 {
+        0.0
+    } else {
+        let right = if stop - 1 < num_breaks {
+            *scratch
+                .breaks
+                .select_nth_unstable_by(stop - 1, f64::total_cmp)
+                .1
         } else {
             max_step
         };
         if right >= max_step {
-            step = max_step;
-            break;
+            max_step
+        } else {
+            right
         }
-        step = right;
-    }
+    };
     if !(step > 0.0) {
         return result;
     }
