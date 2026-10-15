@@ -40,6 +40,9 @@
 //!   Gupta and Krishnamoorthy 2024): boxes grown step by step by an exact
 //!   L-natural-convex solve, the flag complex of their intersection graph
 //!   (by the Helly property of boxes, the nerve).
+//! * [`ellipsoid`]: local-PCA ellipsoids (Canova, Kališnik, Moser, Rieck
+//!   and Žegarac 2024), their pairwise touch radius by a certified dual
+//!   solve, and the Rips-type (flag) ellipsoid complex.
 //! * [`voc`]: volume-optimal cycles of (n-1)-homology on triangulations of
 //!   convex domains in R^n, by the merge tree of the dual filtration
 //!   (Obayashi 2018, Section 5).
@@ -62,6 +65,7 @@ pub mod boxes;
 pub mod complex;
 pub mod coupled_alpha;
 pub mod cubical;
+pub mod ellipsoid;
 mod field;
 pub mod geometry;
 mod heap;

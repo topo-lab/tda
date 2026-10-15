@@ -4,6 +4,29 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the ellipsoids and the Rips-type ellipsoid complex run in the Rust core (2026-10-15)
+
+`ellipsoids`, `ellipsoidRipsComplex` and `ellipsoidRipsPersistence` fit the
+ellipsoids, solve the pair births and build the complex in
+`rust/tda-core/src/ellipsoid`, a port of `src/geom/ellipsoid_complex.hpp`,
+operation for operation: the k nearest neighbours by (squared distance,
+index), the PCA in neighbour order, the 2x2 closed form and the 3x3 cyclic
+Jacobi, the Cholesky factors and solves, the Illinois iteration with its
+certified enclosure, the cutoff's pruning bound, then the core's flag
+expansion as before. The 2D eigensolve's `hypot` is the `libm` crate's
+(0.2.16, MIT OR Apache-2.0), a port of the musl code the C++ module linked,
+so native and WebAssembly builds give the module's bits. The ellipsoidal
+Čech builder still runs the C++ header.
+
+- **No API change; same results, bit for bit.** The 110 cases recorded from
+  the C++ builders through the API (`test/ellipsoid_oracle.test.mjs`: every
+  centre, frame row, semi-axis and value as its bits, every refusal's class
+  and message, the Cholesky `Error` at ratio 1e8 included) pass unchanged,
+  and `rust/tda-core/tests/ellipsoid_fixtures.rs` checks the same file
+  natively.
+- `rust/tda-core` gains its first dependency, `libm`
+  (`THIRD_PARTY_LICENSES.md`).
+
 ### Changed: the Rust engines' exp and pow are musl's on every target (2026-10-16)
 
 The Rust engines take `exp` and `pow` (persistence image weight and

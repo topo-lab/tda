@@ -244,7 +244,8 @@ Saghafian, M. *Chromatic Alpha Complexes*.
 Canova, Kališnik, Moser, Rieck, & Žegarac. *Persistent Homology via
 Ellipsoids*. [arXiv:2408.11450](https://arxiv.org/abs/2408.11450).
 
-- **Feature:** Ellipsoid Complex (Rips-type). `src/geom/ellipsoid_complex.hpp`.
+- **Feature:** Ellipsoid Complex (Rips-type). `rust/tda-core/src/ellipsoid` (a
+  port of `src/geom/ellipsoid_complex.hpp`).
 - Flag complex (Rips-type), per the paper's own Def. 2.2 — not a nerve.
 - *(reference incomplete in source: only surnames are given throughout the
   repository — `README.md`, `WASM_HONESTY.md`,

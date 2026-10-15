@@ -1,6 +1,6 @@
 [package]
 name = "tda-core"
-description = "Vietoris-Rips and cubical persistent homology and filtered complexes as flat arrays (pure Rust; one dependency, musl-math, this workspace's port of musl's exp, log, pow and hypot)"
+description = "Vietoris-Rips and cubical persistent homology and filtered complexes as flat arrays (pure Rust; two dependencies: musl-math, this workspace's port of musl's exp, log, pow and hypot, and libm, for the sin, cos and hypot of the ellipsoid and wing builders)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,3 +11,7 @@ rust-version.workspace = true
 [dependencies]
 # exp, pow and hypot with the bits of Emscripten's musl on every target.
 musl-math = { path = "../musl-math" }
+# hypot, sin and cos of the ellipsoid and wing builders: a port of musl's, the
+# code the Emscripten build of the C++ linked, so native and wasm builds give
+# the same bits (rust-port-2026-10, report 03). MIT OR Apache-2.0, no_std.
+libm = "0.2.16"
