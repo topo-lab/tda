@@ -4,6 +4,38 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the weighted alpha and Delaunay–Čech complexes are Rust from points to persistence (2026-10-15)
+
+`alphaComplex`, `alphaPersistence`, `delaunayCechComplex` and
+`cechPersistence` for points in dimension 1 to 3 run in the Rust core
+(`rust/tda-core/src/alpha`, through `rust/tda-core-c/src/alpha.rs`): the
+entry points' checks, the affine rank detection, the regular triangulation
+(called in Rust: no C ABI round trip, no copy of the triangulation), the
+weighted alpha sweep, the Delaunay–Čech values, the documented order with the
+cutoff and the dimension cap, and the reducer on the builder's arrays in
+place. `src/geom/alpha_complex.hpp` and `src/geom/delaunay_cech.hpp` move to
+`test/native` as the native tests' oracles.
+
+- **Same output, bit for bit.** Ported operation for operation: no FMA, the
+  same sums in the same order, C++ `std::min`/`std::max` semantics where NaN
+  can reach them, NaN as the sweep's "unassigned" mark, the same sorts' keys
+  and tie rules. `test/alpha_dcech_oracle.test.mjs` compares 107 public cases
+  and 83 calls of the module's entry points recorded from the C++ build
+  (every simplex and value bit, the diagrams over Z/2 and Z/3, the
+  pipeline's raw pairs, 49 refusals with class and text): all equal.
+  `test/native/test_rust_alpha_dcech.cpp` compares the Rust with the C++ on
+  seeded corpora of every kind (the whole filtration before the cutoff, the
+  order, the counters, the refusals, and the diagrams against the C++
+  reducer); counts at scale in `research/rust-port-2026-10/12-port-alpha-dcech.md`
+  of the TopoLab workspace.
+- **Errors are unchanged**: the same texts in the same order of checks, as
+  `RangeError` (a size limit or an engine failure as `Error`).
+- The C ABI loses `tda_ranked_persistence` (the reducer reading C++ arrays),
+  `tda_cech_check` and `tda_cech_ball_values` (the Čech checks and value rule
+  for the C++ Delaunay–Čech builder): nothing calls them any more.
+- `dist/tda.wasm` is 25,230 bytes smaller than the same tree with the C++
+  builders (1,353,691 to 1,328,461; gzip -9 507,265 to 501,600).
+
 ### Fixed: collinear `alphaComplex` keeps the smallest index of equal copies; the alpha builder refuses non-finite input (2026-10-15)
 
 Two results of the C++ weighted alpha builder depended on the C++ standard

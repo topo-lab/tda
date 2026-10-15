@@ -212,7 +212,8 @@ complexes*. Transactions of the American Mathematical Society, 369(5),
 
 - **Feature:** Delaunay–Čech complex (`delaunayCechComplex`), and
   `cechPersistence` for points in dimension 1 to 3.
-  `src/geom/delaunay_cech.hpp`.
+  `rust/tda-core/src/alpha/delaunay_cech.rs` (until 2026-10-15
+  `src/geom/delaunay_cech.hpp`, now the native tests' oracle).
 - Used for its theorem only: for a finite point set in general position the
   Čech, Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel
   sets, compatibly with the inclusions, so their persistence diagrams are the
