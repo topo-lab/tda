@@ -638,6 +638,77 @@ mod tests {
         assert!(sc.is_empty(), "the filter decided both; no scratch needed");
     }
 
+    /// p1..p4 coplanar (z = 0) with equal heights H and h0 = 0, p0 off the
+    /// plane: r = (h0 - H) (Delta1 - Delta2 + Delta3 - Delta4) and the sum
+    /// is the orientation of p1..p4, 0, so r = 0 exactly for every H and the
+    /// perturbation decides, from terms that do not involve the heights.
+    fn tie_with_heights(hh: f64, heavy_first: bool) -> ([[f64; 3]; 5], [f64; 5]) {
+        let p = [
+            [0.25, 0.5, 1.0],
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [1.0, 1.0, 0.0],
+        ];
+        let h = if heavy_first {
+            [hh, 0.0, 0.0, 0.0, 0.0]
+        } else {
+            [0.0, hh, hh, hh, hh]
+        };
+        (p, h)
+    }
+
+    const PRIORITIES: [[u32; 5]; 6] = [
+        [0, 1, 2, 3, 4],
+        [4, 3, 2, 1, 0],
+        [1, 0, 3, 2, 4],
+        [2, 4, 0, 1, 3],
+        [3, 2, 4, 0, 1],
+        [4, 0, 1, 2, 3],
+    ];
+
+    #[test]
+    fn exact_path_decides_ties_up_to_the_top_of_the_height_range() {
+        // The scaling of mod.rs keeps every height at or below 2^995 (see
+        // `scaled_to_exact_range`); up to there the exact path must give the
+        // answer it gives at unit heights.
+        for heavy_first in [false, true] {
+            for idx in PRIORITIES {
+                let (p, h1) = tie_with_heights(1.0, heavy_first);
+                let pr = [&p[0], &p[1], &p[2], &p[3], &p[4]];
+                let want = reference::side4h_sos(pr, h1, idx);
+                assert_ne!(want, 0);
+                for e in [1, 100, 500, 900, 990, 994, 995] {
+                    let (_, h) = tie_with_heights(2f64.powi(e), heavy_first);
+                    let mut st = PredicateStats::default();
+                    let mut sc = Vec::new();
+                    let got = side4h_sos(pr, h, idx, &mut st, &mut sc);
+                    assert_eq!(st.side4h_sos, 1, "2^{e}: decided by the perturbation");
+                    assert_eq!(got, want, "2^{e} {idx:?} heavy_first={heavy_first}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "non-finite")]
+    fn exact_path_beyond_the_height_range_is_refused_in_tests() {
+        // At 2^998 Dekker's split of the height difference overflows
+        // (2^998 (2^27 + 1) > 2^1024) and the expansions turn to NaN, whose
+        // sign would read as -1. The scaling never produces such heights;
+        // test builds stop instead of answering.
+        let (p, h) = tie_with_heights(2f64.powi(998), true);
+        let mut st = PredicateStats::default();
+        let mut sc = Vec::new();
+        side4h_sos(
+            [&p[0], &p[1], &p[2], &p[3], &p[4]],
+            h,
+            [0, 1, 2, 3, 4],
+            &mut st,
+            &mut sc,
+        );
+    }
+
     #[test]
     fn collinear_is_exact() {
         assert!(collinear3d(&[0.0; 3], &[0.5, 1.0, 1.5], &[1.0, 2.0, 3.0]));

@@ -395,6 +395,20 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "non-finite")]
+    fn the_sign_of_a_non_finite_expansion_is_refused_in_tests() {
+        // An overflowed intermediate leaves NaN or infinity on top; its
+        // "sign" would be a guess.
+        fixed::sign(&[1.0, f64::NAN]);
+    }
+
+    #[test]
+    #[should_panic(expected = "non-finite")]
+    fn the_sign_of_an_infinite_expansion_is_refused_in_tests() {
+        fixed::sign(&[f64::INFINITY]);
+    }
+
+    #[test]
     fn diff_and_product_capture_rounding() {
         let a = 1.0 + f64::EPSILON;
         let e = Expansion::product(a, a);

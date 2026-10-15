@@ -526,7 +526,64 @@ fn extreme_scales_give_the_unit_scale_triangulation() {
     }
 }
 
-/// The input without the sites a regular triangulation cannot use: every
+/// A heavy site among sites of weight 0 whose ties put the heavy site's
+/// height into the exact path: `light` (cospherical groups, equal heights)
+/// and the heavy site at `heavy` with weight 2^(2k).
+fn heavy_among_ties(light: &[[f64; 3]], heavy: [f64; 3], k: i32) -> Vec<f64> {
+    let mut pts: Vec<[f64; 4]> = light.iter().map(|p| [p[0], p[1], p[2], 0.0]).collect();
+    pts.push([heavy[0], heavy[1], heavy[2], 2f64.powi(2 * k)]);
+    flat(&pts)
+}
+
+#[test]
+fn weights_far_above_the_extent_give_the_moderate_weight_triangulation() {
+    // A site of weight W among weight-0 sites on a lattice. From W = 2^64 on
+    // the light sites' heights round to W exactly (|x|^2 < ulp(W)) and the
+    // heavy one's is |x|^2, so every lifted determinant is a W + b with a, b
+    // fixed (a nonzero a is at least 2^-9 on these eighth-integer inputs and
+    // |b| < 2^20): its sign, and so the triangulation, is the same for every
+    // W from 2^64 to 2^1022. Each input ties (cube faces, lattice planes), so
+    // the exact path sees height differences of about W after the scaling.
+    // Before the fix of 2026-10-16 the scaling let t reach 2^501, the
+    // heights 2^1002; Dekker's split overflowed from about 2^997 and the
+    // NaN read as a sign gave other triangulations on the 4^3 lattice cases.
+    let cube: Vec<[f64; 3]> = (0..8)
+        .map(|i| {
+            [
+                if i & 1 == 0 { -1.0 } else { 1.0 },
+                if i & 2 == 0 { -1.0 } else { 1.0 },
+                if i & 4 == 0 { -1.0 } else { 1.0 },
+            ]
+        })
+        .collect();
+    let lattice = grid(4);
+    let cases: [(&[[f64; 3]], [f64; 3]); 5] = [
+        (&cube, [0.0, 0.0, 0.0]),
+        (&cube, [0.5, 0.25, 0.0]),
+        (&lattice, [2.625, 2.25, 1.125]),
+        (&lattice, [1.5, 2.625, 2.625]),
+        (&lattice, [2.625, 1.5, 2.25]),
+    ];
+    for (light, heavy) in cases {
+        for (opts, name) in [(ALPHA, "alpha"), (KFOLD, "kfold"), (DCECH, "dcech")] {
+            let want = regular_triangulation_3d(&heavy_among_ties(light, heavy, 32), opts).unwrap();
+            assert!(!want.tets.is_empty());
+            for k in [100, 400, 480, 490, 496, 497, 498, 499, 500, 505, 511] {
+                let got =
+                    regular_triangulation_3d(&heavy_among_ties(light, heavy, k), opts).unwrap();
+                assert_eq!(
+                    tet_set(&got.tets),
+                    tet_set(&want.tets),
+                    "{name} heavy {heavy:?} W = 2^{}",
+                    2 * k
+                );
+                assert_eq!(got.hidden, want.hidden, "{name} W = 2^{}", 2 * k);
+            }
+        }
+    }
+}
+
+/// The input without the sites a regular triangulation cannot use: every/// The input without the sites a regular triangulation cannot use: every
 /// copy of a position but the heaviest (the smallest index on a tie).
 /// Returns the kept sites and their input indices.
 fn keep_heaviest(pts: &[[f64; 4]]) -> (Vec<[f64; 4]>, Vec<u32>) {
