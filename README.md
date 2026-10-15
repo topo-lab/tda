@@ -128,8 +128,8 @@ returned stay valid. `isLoaded()` says whether a load has resolved, and
 
 `@topolab/tda-wasm/ladder` has its own `load`, `unload`, `isLoaded` and
 `version`, and reads `ladder.wasm` the same way
-(`@topolab/tda-wasm/ladder.wasm`). `@topolab/tda-wasm/mapper` is TypeScript
-only and has nothing to load. In a Web Worker, load once in the worker and
+(`@topolab/tda-wasm/ladder.wasm`). `@topolab/tda-wasm/mapper` runs in the
+root's module and re-exports the root's `load`. In a Web Worker, load once in the worker and
 post results back: they are plain data (see [Data](#data)).
 
 ## Quick start
@@ -2406,6 +2406,7 @@ The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zer
 
 | Export | Kind | What it is |
 |---|---|---|
+| `load` | function | Load the module. |
 | `mapper` | function | The Mapper graph of a point cloud as a `topolab.mapper.v1` record (docs/MAPPER_RECORD.md): the nerve (1-skeleton) of the clustered pull-back of a one-dimensional interval cover of a scalar lens. |
 | `MAPPER_SCHEMA_ID` | constant | Types for the Mapper instrument: the `topolab.mapper.v1` record (output) and the options `mapper` accepts (input). |
 | `MapperCluster` | interface |  |
@@ -2430,7 +2431,17 @@ The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zer
 
 #### Mapper (`@topolab/tda-wasm/mapper`)
 
-Pure TypeScript: nothing to load.
+Computed by the module (the Rust core): `await load()` first; `load` is the package root's, re-exported.
+
+##### `load(source?)`
+
+```typescript
+load(source?: LoadSource): Promise<void>
+```
+
+Load the module. Without `source` it is read from `tda.wasm` next to the package's code (`@topolab/tda-wasm/tda.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
+
+Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
 
 ##### `mapper(points, options)`
 
@@ -2438,7 +2449,7 @@ Pure TypeScript: nothing to load.
 mapper(points: PointCloud, options: MapperOptions): MapperRecordV1
 ```
 
-The Mapper graph of a point cloud as a `topolab.mapper.v1` record (docs/MAPPER_RECORD.md): the nerve (1-skeleton) of the clustered pull-back of a one-dimensional interval cover of a scalar lens. Pure TypeScript.
+The Mapper graph of a point cloud as a `topolab.mapper.v1` record (docs/MAPPER_RECORD.md): the nerve (1-skeleton) of the clustered pull-back of a one-dimensional interval cover of a scalar lens. Computed by the Rust core, so the module must be loaded first (`await load()`, exported from this entry point and from the package root).
 
 Options (`MapperOptions`):
 
@@ -2955,7 +2966,7 @@ tda-wasm/
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten
 │   ├── ladder.ts                  # @topolab/tda-wasm/ladder
-│   ├── mapper/                    # @topolab/tda-wasm/mapper (TypeScript only)
+│   ├── mapper/                    # @topolab/tda-wasm/mapper (checks and record; graph in rust/)
 │   ├── experimental.ts            # @topolab/tda-wasm/experimental (may change in any release)
 │   ├── persistent_cohomology.cpp  # the embind entry points of tda.wasm
 │   └── geom/                      # permissive geometry (C++)

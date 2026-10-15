@@ -48,6 +48,7 @@ pub mod cubical;
 mod field;
 mod heap;
 pub mod mapper;
+pub mod min_persistence;
 pub mod persistence;
 mod pivots;
 pub mod representations;
