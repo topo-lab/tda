@@ -51,7 +51,7 @@ interface Count {
 }
 const counts: Record<string, Count> = {};
 const mismatches: Any[] = [];
-const MAX_CASES_PER_FUNCTION = 20;
+const MAX_CASES_PER_FUNCTION = 500;
 const caseCount: Record<string, number> = {};
 const outDir = process.env.TDA_PARITY_DIR;
 const testFile = basename(process.argv[1] ?? 'unknown');

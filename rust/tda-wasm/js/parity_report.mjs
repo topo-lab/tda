@@ -75,7 +75,12 @@ for (const f of Object.keys(known)) console.log(`known difference, ${f}: ${known
 for (const [f, t] of Object.entries(totals)) {
   if (t.worst) console.log(`largest difference, ${f}: ${JSON.stringify({ ...t.worst, replay: undefined })}`);
 }
-for (const m of mismatches) console.log(JSON.stringify({ ...m, replay: undefined }));
+const printed = {};
+for (const m of mismatches) {
+  printed[m.function] = (printed[m.function] ?? 0) + 1;
+  if (printed[m.function] <= 5) console.log(JSON.stringify({ ...m, replay: undefined }));
+}
+if (mismatches.length > 0) console.log(`(at most 5 differing cases a function above; all ${mismatches.length} in ${join(dir, 'parity-summary.json')})`);
 
 const serial = Object.fromEntries(Object.entries(totals).map(([f, t]) => [f, { ...t, cases: [...t.cases] }]));
 writeFileSync(join(dir, 'parity-summary.json'), JSON.stringify({ processes, totals: serial, mismatches, problems }, null, 1));
