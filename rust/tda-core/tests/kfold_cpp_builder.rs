@@ -1,0 +1,168 @@
+//! The Rust k-fold cover builder against what the C++ builder it replaced
+//! returned, without the C++.
+//!
+//! `fixtures/kfold/cpp_builder.tsv` was written by
+//! `test/native/record_kfold_fixture.cpp` from the C++ builder
+//! (`test/native/kfold_cover.hpp`, the oracle of the native differential
+//! `test/native/test_rust_kfold.cpp`). It holds the inputs (as IEEE bits) and,
+//! per build, either the refusal's class and text or the number of simplices
+//! and an FNV-1a 64 digest of the whole result in the layout of the native
+//! probe (`tda_kfold_probe`, `rust/tda-core-c/src/kfold.rs`): mosaic labels,
+//! offsets, vertex ids, every value's bits (-0 included) and the diagnostics.
+//!
+//! The inputs are the differential's corpora (general position, scaled and
+//! offset clouds, large k, cutoffs and dimension caps, lattices, jittered
+//! lattices, near-spheres with the fallback cap at 128 and 10, the brute
+//! force, the refusals: k bounds, empty, ragged, flat, slabs around the rank
+//! tolerance, rank ties, NaN, infinities, 1e300, coincident pairs), the inputs
+//! of `test/native/test_kfold.cpp` (the rhomboidtiling fixture's clouds, the
+//! Explorer's bundled sphere, FCC/HCP at n = 512) and clouds whose exact
+//! fallback meets in-sphere signs outside the exactly computed range (finding
+//! K1 of report 17). The one deliberate difference from the C++ (which two
+//! copies a refusal names when a position repeats three or more times) is not
+//! in the corpus; `test/kfold.test.mjs` pins it.
+
+use std::collections::HashMap;
+
+use tda_core::kfold::{
+    kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap, KFoldCover,
+};
+use tda_core::Error;
+
+struct Fnv(u64);
+
+impl Fnv {
+    fn new() -> Self {
+        Fnv(0xcbf2_9ce4_8422_2325)
+    }
+    fn u64(&mut self, v: u64) {
+        for b in v.to_le_bytes() {
+            self.0 ^= u64::from(b);
+            self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+}
+
+/// `tda_kfold_probe`'s layout (and `pack` of the recorder).
+fn packed(c: &KFoldCover) -> Vec<f64> {
+    let d = &c.diagnostics;
+    let mut out = vec![d.num_mosaic_vertices as f64, d.k as f64];
+    out.extend(c.mosaic_vertices.iter().map(|&x| f64::from(x)));
+    out.push(c.values.len() as f64);
+    out.extend(c.offsets.iter().map(|&x| f64::from(x)));
+    out.extend(c.vertices.iter().map(|&x| f64::from(x)));
+    out.extend_from_slice(&c.values);
+    out.push(d.num_mosaic_vertices as f64);
+    out.push(d.num_mosaic_cells as f64);
+    out.extend(d.mosaic_cells_by_dim.iter().map(|&x| x as f64));
+    for x in [
+        d.num_octahedra,
+        d.num_top_rhomboids,
+        d.clamped_cells,
+        d.exact_sign_fallbacks,
+        d.interval_anomalies,
+        d.hidden_level_vertices,
+    ] {
+        out.push(x as f64);
+    }
+    out.push(if d.used_exact_fallback { 1.0 } else { 0.0 });
+    out.push(d.duplicate_simplices as f64);
+    out.push(d.squared_radius_bound);
+    out.push(d.num_points as f64);
+    out
+}
+
+fn outcome(r: Result<KFoldCover, Error>) -> String {
+    match r {
+        Ok(c) => {
+            let mut f = Fnv::new();
+            for x in packed(&c) {
+                f.u64(x.to_bits());
+            }
+            format!("ok\t{}\t{:016x}", c.len(), f.0)
+        }
+        Err(Error::InvalidInput(m)) => format!("refuse\tinvalid\t{m}"),
+        Err(Error::TooLarge(m)) => format!("refuse\tlength\t{m}"),
+    }
+}
+
+fn hex(s: &str) -> u64 {
+    u64::from_str_radix(s, 16).unwrap_or_else(|e| panic!("{s}: {e}"))
+}
+
+#[test]
+fn the_rust_builder_returns_what_the_cpp_builder_returned() {
+    let path = format!(
+        "{}/tests/fixtures/kfold/cpp_builder.tsv",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let mut clouds: HashMap<usize, Vec<f64>> = HashMap::new();
+    let mut by_label: Vec<(String, usize, usize)> = Vec::new();
+    let mut differ = Vec::new();
+    let (mut builds, mut refusals) = (0usize, 0usize);
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let f: Vec<&str> = line.splitn(10, '\t').collect();
+        match f[0] {
+            "cloud" => {
+                let n: usize = f[2].parse().unwrap();
+                let coords: Vec<f64> = f
+                    .get(3)
+                    .map_or("", |s| s)
+                    .split(' ')
+                    .filter(|s| !s.is_empty())
+                    .map(|s| f64::from_bits(hex(s)))
+                    .collect();
+                assert_eq!(coords.len(), n, "{line}");
+                clouds.insert(f[1].parse().unwrap(), coords);
+            }
+            "build" => {
+                let coords = &clouds[&f[1].parse::<usize>().unwrap()];
+                let k: i32 = f[2].parse().unwrap();
+                let cutoff = f64::from_bits(hex(f[3]));
+                let cap: i32 = f[4].parse().unwrap();
+                let brute = f[5] == "1";
+                let fallback_cap: usize = f[6].parse().unwrap();
+                let label = f[7];
+                let want = f[8..].join("\t");
+                let got = outcome(if brute {
+                    kfold_cover_complex_3d_brute_force(coords, k, cutoff, cap)
+                } else {
+                    kfold_cover_complex_3d_with_cap(coords, k, cutoff, cap, fallback_cap)
+                });
+                builds += 1;
+                refusals += want.starts_with("refuse") as usize;
+                let same = got == want;
+                match by_label.iter_mut().find(|(l, _, _)| l == label) {
+                    Some(e) => {
+                        e.1 += 1;
+                        e.2 += !same as usize;
+                    }
+                    None => by_label.push((label.to_string(), 1, !same as usize)),
+                }
+                if !same {
+                    differ.push(format!(
+                        "{label} (cloud {}, k = {k}): C++ {want} / Rust {got}",
+                        f[1]
+                    ));
+                }
+            }
+            other => panic!("unexpected record {other}"),
+        }
+    }
+    let summary: Vec<String> = by_label
+        .iter()
+        .filter(|(_, _, d)| *d > 0)
+        .map(|(l, n, d)| format!("{l}: {d} of {n}"))
+        .collect();
+    assert!(
+        differ.is_empty(),
+        "{} of {builds} builds differ ({}); first: {:#?}",
+        differ.len(),
+        summary.join(", "),
+        &differ[..differ.len().min(5)]
+    );
+    // The corpus is the one recorded (and covers what it says it covers).
+    assert_eq!(builds, 1381);
+    assert_eq!(refusals, 392);
+}
