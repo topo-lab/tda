@@ -1,6 +1,14 @@
 // Records oracle.json for test/alpha_dcech_oracle.test.mjs from a built dist/.
 //
 //   node test/fixtures/alpha_dcech/record.mjs <path/to/dist> "<what was built>"
+//   node test/fixtures/alpha_dcech/record.mjs <path/to/dist> "<what was built>" \
+//       --rerecord "<why the result changed>" "<case name>" ...
+//       records the named cases again (public or module), keeps each old
+//       entry under `before` and the reason under `rerecorded`; for a
+//       deliberate behaviour change only, in its own commit.
+//   node test/fixtures/alpha_dcech/record.mjs <path/to/dist> "<what was built>" --add
+//       records the cases of inputs.mjs that oracle.json does not have yet
+//       (each gets `addedFrom`); from a build of the unmodified tree.
 //
 // The oracle describes the engine BEFORE the weighted alpha and Delaunay–Čech
 // builders moved from C++ to Rust: record from a build of the unmodified tree
@@ -14,7 +22,7 @@
 // complex is the builder's, and the module pipeline's raw pairs (zero-length
 // pairs included) over Z/2. A refusal: its class and message as the API
 // throws them.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cases, rawCases } from './inputs.mjs';
@@ -128,8 +136,42 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const api = await import(pathToFileURL(join(distDir, 'index.js')).href);
   const { call } = await import(pathToFileURL(join(distDir, 'load.js')).href);
   await api.load();
-  const oracle = { recorded: new Date().toISOString().slice(0, 10), builtFrom, ...summarize(api, call) };
-  writeFileSync(join(here, 'oracle.json'), `${JSON.stringify(oracle, null, 1)}\n`);
-  const errors = Object.values(oracle.raw).filter((r) => r.error).length;
-  console.log(`recorded ${Object.keys(oracle.cases).length} public cases and ${Object.keys(oracle.raw).length} module cases (${errors} refusals)`);
+  if (process.argv[4] === '--add') {
+    const oracle = JSON.parse(readFileSync(join(here, 'oracle.json'), 'utf8'));
+    for (const c of cases()) {
+      if (oracle.cases[c.name]) continue;
+      oracle.cases[c.name] = { fn: c.fn, d: c.d, n: c.coords.length / c.d, covers: c.covers, ...runCase(api, call, c), addedFrom: builtFrom };
+      console.log(`added ${c.name}`);
+    }
+    for (const c of rawCases()) {
+      if (oracle.raw[c.name]) continue;
+      oracle.raw[c.name] = { fn: c.fn, covers: c.covers, ...runRaw(call, c), addedFrom: builtFrom };
+      console.log(`added ${c.name}`);
+    }
+    writeFileSync(join(here, 'oracle.json'), `${JSON.stringify(oracle, null, 1)}\n`);
+  } else if (process.argv[4] === '--rerecord') {
+    const reason = process.argv[5];
+    const names = process.argv.slice(6);
+    if (!reason || names.length === 0) throw new Error('--rerecord needs a reason and case names');
+    const oracle = JSON.parse(readFileSync(join(here, 'oracle.json'), 'utf8'));
+    const pub = new Map(cases().map((c) => [c.name, c]));
+    const raw = new Map(rawCases().map((c) => [c.name, c]));
+    for (const name of names) {
+      const group = pub.has(name) ? 'cases' : raw.has(name) ? 'raw' : null;
+      if (!group || !oracle[group][name]) throw new Error(`no case ${name}`);
+      const old = oracle[group][name];
+      const { before, rerecorded, addedFrom, ...plain } = old;
+      const c = group === 'cases' ? pub.get(name) : raw.get(name);
+      const now = group === 'cases' ? runCase(api, call, c) : runRaw(call, c);
+      const head = group === 'cases' ? { fn: c.fn, d: c.d, n: c.coords.length / c.d, covers: c.covers } : { fn: c.fn, covers: c.covers };
+      oracle[group][name] = { ...head, ...now, ...(addedFrom ? { addedFrom } : {}), rerecorded: { from: builtFrom, reason }, before: before ?? plain };
+      console.log(`re-recorded ${name}`);
+    }
+    writeFileSync(join(here, 'oracle.json'), `${JSON.stringify(oracle, null, 1)}\n`);
+  } else {
+    const oracle = { recorded: new Date().toISOString().slice(0, 10), builtFrom, ...summarize(api, call) };
+    writeFileSync(join(here, 'oracle.json'), `${JSON.stringify(oracle, null, 1)}\n`);
+    const errors = Object.values(oracle.raw).filter((r) => r.error).length;
+    console.log(`recorded ${Object.keys(oracle.cases).length} public cases and ${Object.keys(oracle.raw).length} module cases (${errors} refusals)`);
+  }
 }

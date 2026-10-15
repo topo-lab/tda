@@ -22,6 +22,9 @@
  *  A4  an error where there was a result, a result where there was an
  *      error, or another class or message ............................. errors
  *  A5  a result that moves between calls ............................ repeats
+ *
+ * Entries re-recorded for a deliberate behaviour change carry the reason
+ * (`rerecorded`) and the old entry (`before`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,7 +50,7 @@ test('the oracle covers every case of inputs.mjs, and nothing else', () => {
 });
 
 for (const c of all) {
-  const { fn, d, n, covers, ...want } = ORACLE.cases[c.name];
+  const { fn, d, n, covers, rerecorded, before, addedFrom, ...want } = ORACLE.cases[c.name];
   test(`${c.name} (${covers})`, () => {
     const got = runCase(api, call, c);
     assert.deepEqual(runCase(api, call, c), got, 'A5: the result moved between calls');
@@ -59,7 +62,7 @@ for (const c of all) {
 }
 
 for (const c of raw) {
-  const { fn, covers, ...want } = ORACLE.raw[c.name];
+  const { fn, covers, rerecorded, before, addedFrom, ...want } = ORACLE.raw[c.name];
   test(`module ${c.name} (${covers})`, () => {
     const got = runRaw(call, c);
     assert.deepEqual(runRaw(call, c), got, 'A5: the result moved between calls');

@@ -142,6 +142,13 @@ export function cases() {
   for (const n of [2, 3, 15]) alpha(`alpha collinear ${n}`, line(n, 1600 + n), {}, 'rank 1');
   alpha('alpha collinear 25 weighted', line(25, 1625), { weights: weightsOf(25, 1626, 0.02) }, 'rank 1, hidden sites');
   alpha('alpha collinear integer 30', line(30, 1630, true), { weights: weightsOf(30, 1631, 0.1) }, 'rank 1, repeated positions');
+  // Equal weights at repeated positions on a line: which copy is the vertex
+  // (the 1D tie). Above 30 points libc++'s std::sort is not an insertion sort.
+  alpha('alpha collinear integer 80 equal copies', line(80, 1640, true), {}, 'rank 1, repeated positions, equal weights');
+  {
+    const pts = line(70, 1641, true);
+    alpha('alpha collinear integer 70 equal-weight copies', pts, { weights: weightsOf(70, 1642, 1).map((w) => Math.floor(2 * w) / 4) }, 'rank 1, repeated positions, weight ties');
+  }
   alpha('alpha coincident 5', Array(5).fill([0.25, -1, 3]).flat(), {}, 'rank 0');
   alpha('alpha coincident 6 weighted', Array(6).fill([0.25, -1, 3]).flat(), { weights: [0.1, 0.3, 0.3, 0, 0.2, 0.05] }, 'rank 0, heaviest kept');
   // Near-degenerate, scales.
@@ -233,6 +240,7 @@ export function rawCases() {
   add('alpha pipeline: coordinates 1e154', 'weightedAlphaPipeline', [c4.map((x, k) => (k % 4 === 3 ? 0 : 1e154 * x)), 0, 2, true], 'refusal: NaN values');
   add('alpha flat: coplanar 1e200', 'weightedAlphaComplexFlat', [pad(tilted(8, 3002), 3, 4).map((x, k) => (k % 4 === 3 ? 0 : 1e200 * x)), 0], 'rank 2, overflow');
   add('alpha flat: collinear 1e200', 'weightedAlphaComplexFlat', [pad(line(6, 3003), 3, 4).map((x, k) => (k % 4 === 3 ? 0 : 1e200 * x)), 0], 'rank 1, overflow');
+  add('alpha flat: centroid overflows', 'weightedAlphaComplexFlat', [[1.5e308, 0, 0, 0, 1.6e308, 0, 0, 0, 1.7e308, 0, 0, 0, -1e308, 0, 0, 0], 0], 'finite coordinates, overflowing centroid');
   for (const c of [0, -1, NaN, -Infinity, Infinity, 1e-9, 0.02]) add(`alpha flat: cutoff ${c}`, 'weightedAlphaComplexFlat', [c4, c], 'cutoff sentinel');
   add('alpha pipeline: coeff 2 with simplices', 'weightedAlphaPipeline', [c4, 0, 2, true], 'pipeline');
   add('alpha pipeline: coeff 3', 'weightedAlphaPipeline', [c4, 0, 3, false], 'pipeline');
