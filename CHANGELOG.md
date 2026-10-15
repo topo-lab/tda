@@ -4,6 +4,26 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the enclosing ball, the power sphere and the Delaunay–Čech value pass are specialised by size (2026-10-16)
+
+The Rust geometry under the alpha and Delaunay–Čech builders (from the Čech
+port) solved its small linear systems in loops over a runtime size, where the
+C++ it replaced instantiated templates per size. `geometry/ball.rs`
+(`circumsphere_k::<D, K>`), `geometry/power_sphere.rs` (`sphere_k::<K>`) and
+`geometry/cech.rs` (`values_fixed::<D>` for dimensions 1 to 3) now dispatch
+once on the size. The operations and their order are unchanged: every output
+is the same, bit for bit (the native differentials against the C++, the
+recorded C++ corpus, and 6,000 module calls against the previous build).
+
+- **Instructions retired per build**, Rust over the C++ on the same inputs
+  (`benchmarks/alpha_dcech/instr.sh`, native, outputs checked equal first;
+  instruction counts, not times): alpha 1.07–1.19 before, 1.03–1.08 after;
+  Delaunay–Čech in 2D and 3D 1.15–1.21 before, 1.06–1.07 after; 1D 1.6
+  (the sort's instruction count; the reviewer's indicative times there were
+  0.79–0.85 of the C++). **Times: not measured** (load averages above 6).
+- `dist/tda.wasm` is 1,342,147 bytes (gzip -9 509,001), 9,210 more (the
+  instantiations per size).
+
 ### Fixed: a few points far from the origin get their affine rank (2026-10-16)
 
 The weighted alpha and Delaunay–Čech builders measure the affine rank of the
