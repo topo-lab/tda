@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build drivers against isolated, pinned source trees. See README for dependencies."""
-import argparse,json,pathlib,shutil,subprocess
+import argparse,json,pathlib,platform,shutil,subprocess
 p=argparse.ArgumentParser();p.add_argument('--env',required=True,type=pathlib.Path);p.add_argument('--tda-harness',required=True,type=pathlib.Path);p.add_argument('--ot-harness',required=True,type=pathlib.Path);a=p.parse_args();E=a.env.resolve();T=a.tda_harness.resolve();O=a.ot_harness.resolve();(E/'bin').mkdir(exist_ok=True)
 def run(args):subprocess.run(list(map(str,args)),check=True)
 def cpp(name,harness,source,includes=(),extra=()):
@@ -14,7 +14,13 @@ cpp('dionysus',T,'dionysus.cpp',[inc,E/'src/dionysus/include'])
 cpp('lemon',O,'lemon.cpp',[E/'lemon/include'],[E/'lemon/lib/libemon.a'])
 run(['python3',T/'instrument_ripser.py',E/'src/ripser/ripser.cpp',E/'include/ripser_collector.cpp'])
 cpp('ripser',T,'ripser.cpp')
-cpp('geometry',T,'geometry.cpp',[E/'tda-build/src'],['-DGEO_STATIC_LIBS',E/'tda-build/third_party/geogram_delaunay/Delaunay_psm.cpp'])
+# The geometry headers of a tree with the vendored Geogram PSM compile it; from
+# 2026-10-15 on they call the Rust core's triangulations, a static library.
+psm=E/'tda-build/third_party/geogram_delaunay/Delaunay_psm.cpp'
+if psm.exists():cpp('geometry',T,'geometry.cpp',[E/'tda-build/src'],['-DGEO_STATIC_LIBS',psm])
+else:
+ run(['cargo','build','--release','--locked','-p','tda-core-c','--manifest-path',E/'tda-build/rust/Cargo.toml'])
+ cpp('geometry',T,'geometry.cpp',[E/'tda-build/src'],[E/'tda-build/rust/target/release/libtda_core_c.a',*(['-lpthread','-ldl','-lm'] if platform.system()=='Linux' else [])])
 S=E/'src/cripser-current/src';common=[S/(f+'.cpp') for f in ['compute_pairs','coboundary_enumerator','joint_pairs','persistence','ph_2d','representatives','zigzag','zigzag_reduction','zigzag_runs']]
 for kind,filename in [('T','dense_cubical_grids_T.cpp'),('V','dense_cubical_grids.cpp')]:cpp('cripser'+kind,T,'cripser.cpp',[S],[S/filename,*common])
 for name,source,deps in [('native','native.rs','tda-core={path="../tda-build/rust/tda-core"}\not-core={path="../ot-build/crates/ot-core"}'),('lophat','lophat.rs','lophat={path="../src/lophat",default-features=false}')]:

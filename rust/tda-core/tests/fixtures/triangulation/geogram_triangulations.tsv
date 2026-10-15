@@ -1,0 +1,1301 @@
+# family	path	index	sites	cells	fnv1a64 (written by benchmarks/triangulation/record_geogram.cpp from the vendored Geogram PSM, 2026-10-15)
+lattice 4^3 subsets, unweighted	dcech	0	45	120	6dc44738dbee37dc
+lattice 4^3 subsets, unweighted	dcech	1	18	40	eccd58a2aac18f02
+lattice 4^3 subsets, unweighted	dcech	2	5	3	48ca756fe6035639
+lattice 4^3 subsets, unweighted	dcech	3	26	59	c69af4a9812de8e1
+lattice 4^3 subsets, unweighted	dcech	4	15	30	642315ca830def3a
+lattice 4^3 subsets, unweighted	dcech	5	40	104	4b10b1a22b2a14a4
+lattice 4^3 subsets, unweighted	dcech	6	6	4	fded18585a534eed
+lattice 4^3 subsets, unweighted	dcech	7	6	4	0466c8672bfe81ad
+lattice 4^3 subsets, unweighted	dcech	8	53	138	dc7aaddd608ff6cc
+lattice 4^3 subsets, unweighted	dcech	9	57	136	bcc045147c082650
+lattice 4^3 subsets, unweighted	dcech	10	41	112	ac852431704ecd0f
+lattice 4^3 subsets, unweighted	dcech	11	21	47	90d78997610438f5
+lattice 4^3 subsets, unweighted	dcech	12	40	112	e822aa8fbc4d646c
+lattice 4^3 subsets, unweighted	dcech	13	16	28	6828065abef96362
+lattice 4^3 subsets, unweighted	dcech	14	25	51	cdd23f255c05c5f5
+lattice 4^3 subsets, unweighted	dcech	15	55	135	380c386826eb3d12
+lattice 4^3 subsets, unweighted	dcech	16	40	108	60aab3a797a934c6
+lattice 4^3 subsets, unweighted	dcech	17	5	3	94702385ac846bc2
+lattice 4^3 subsets, unweighted	dcech	18	51	132	d86b120b7cf1d4c9
+lattice 4^3 subsets, unweighted	dcech	19	43	109	9ed89d4306c18114
+lattice 4^3 subsets, unweighted	dcech	20	16	34	50ffe461a9349473
+lattice 4^3 subsets, unweighted	dcech	21	51	136	91c451d1fc859588
+lattice 4^3 subsets, unweighted	dcech	22	25	69	e0f99096ae44585c
+lattice 4^3 subsets, unweighted	dcech	23	41	105	29b6fbb30fa399e9
+lattice 4^3 subsets, unweighted	dcech	24	44	112	38efcfafacfbd4e9
+lattice 4^3 subsets, unweighted	dcech	25	20	44	09ce77d2b976b811
+lattice 4^3 subsets, unweighted	dcech	26	13	21	1467a269114e499a
+lattice 4^3 subsets, unweighted	dcech	27	29	79	de16029185d34d92
+lattice 4^3 subsets, unweighted	dcech	28	33	86	12b60d63202244b5
+lattice 4^3 subsets, unweighted	dcech	29	19	46	aef76e67289fe2a0
+lattice 4^3 subsets, unweighted	dcech	30	25	66	32f1b79c08499342
+lattice 4^3 subsets, unweighted	dcech	31	20	47	3eec68e85065f630
+lattice 4^3 subsets, unweighted	dcech	32	41	105	e119a31aa456d2b9
+lattice 4^3 subsets, unweighted	dcech	33	51	132	bb797925cf98bf30
+lattice 4^3 subsets, unweighted	dcech	34	53	137	9e578bf67d13c8c4
+lattice 4^3 subsets, unweighted	dcech	35	34	87	acf5c6500729d97e
+lattice 4^3 subsets, unweighted	dcech	36	28	75	4be479aa58376a61
+lattice 4^3 subsets, unweighted	dcech	37	43	107	a443970992a09973
+lattice 4^3 subsets, unweighted	dcech	38	45	114	289d324f47e8810d
+lattice 4^3 subsets, unweighted	dcech	39	60	147	8d30ada325b4eaa9
+lattice 4^3 subsets, unweighted	dcech	40	30	61	5d330c7e42022a04
+lattice 4^3 subsets, unweighted	dcech	41	10	15	5c23264609e62f09
+lattice 4^3 subsets, unweighted	dcech	42	60	152	c24f82283e326a89
+lattice 4^3 subsets, unweighted	dcech	43	17	40	998f621960077ed3
+lattice 4^3 subsets, unweighted	dcech	44	27	57	a0d835b6320c2d0a
+lattice 4^3 subsets, unweighted	dcech	45	55	142	f2496d42caee30f2
+lattice 4^3 subsets, unweighted	dcech	46	48	123	18664e6b5211b7a3
+lattice 4^3 subsets, unweighted	dcech	47	21	45	fc3bc6e73b26fed6
+lattice 4^3 subsets, unweighted	dcech	48	15	26	8548325cdccab924
+lattice 4^3 subsets, unweighted	dcech	49	50	138	f510d3c88660e9ea
+lattice 4^3 subsets, unweighted	dcech	50	58	154	ac7043462031cb3b
+lattice 4^3 subsets, unweighted	dcech	51	30	75	9a6a049663ff0a25
+lattice 4^3 subsets, unweighted	dcech	52	13	22	b38cd4743b068bd1
+lattice 4^3 subsets, unweighted	dcech	53	14	21	bd7964f04bd47b17
+lattice 4^3 subsets, unweighted	dcech	54	54	136	0a6dada2f13a346a
+lattice 4^3 subsets, unweighted	dcech	55	49	128	07d011f440f0a9f9
+lattice 4^3 subsets, unweighted	dcech	56	39	98	bebbfe4f4fc62fb5
+lattice 4^3 subsets, unweighted	dcech	57	12	22	dd0f2233ae03d126
+lattice 4^3 subsets, unweighted	dcech	58	48	130	ce8f43151c4649ea
+lattice 4^3 subsets, unweighted	dcech	59	15	30	c33bd2570fe1aee2
+lattice 4^3 subsets, unweighted	dcech	60	50	142	99b94cfaeb64094e
+lattice 4^3 subsets, unweighted	dcech	61	5	2	b9022904445350a2
+lattice 4^3 subsets, unweighted	dcech	62	25	66	18b3f242c32bae24
+lattice 4^3 subsets, unweighted	dcech	63	32	74	c3e800cbec1df754
+lattice 4^3 subsets, unweighted	dcech	64	63	160	718b5b2a8098a4f3
+lattice 4^3 subsets, unweighted	dcech	65	24	63	e78626bdf2f2e260
+lattice 4^3 subsets, unweighted	dcech	66	37	89	1aa8660643242ef2
+lattice 4^3 subsets, unweighted	dcech	67	46	125	b663088e2808af03
+lattice 4^3 subsets, unweighted	dcech	68	18	35	c92fd982cf182bae
+lattice 4^3 subsets, unweighted	dcech	69	27	67	db7e1aec3f2627c6
+lattice 4^3 subsets, unweighted	dcech	70	13	26	62ea97db7aadb788
+lattice 4^3 subsets, unweighted	dcech	71	32	91	78f5168afc3a9697
+lattice 4^3 subsets, unweighted	dcech	72	59	148	37fa02347a46a9ab
+lattice 4^3 subsets, unweighted	dcech	73	33	82	908ed3200cba92ca
+lattice 4^3 subsets, unweighted	dcech	74	29	80	125138112596b8ed
+lattice 4^3 subsets, unweighted	dcech	75	48	131	5557e862ce522477
+lattice 4^3 subsets, unweighted	dcech	76	30	82	2f895571dec0e5a8
+lattice 4^3 subsets, unweighted	dcech	77	56	145	55993ab3fbbe3bce
+lattice 4^3 subsets, unweighted	dcech	78	35	92	37ad42911d14434c
+lattice 4^3 subsets, unweighted	dcech	79	33	80	574dc2cdd7042170
+lattice 4^3 subsets, unweighted	dcech	80	24	59	5d51b24299ac2cdb
+lattice 4^3 subsets, unweighted	dcech	81	41	92	47c9473440106875
+lattice 4^3 subsets, unweighted	dcech	82	33	84	ff15fb63e6a77321
+lattice 4^3 subsets, unweighted	dcech	83	23	56	c197b712d53fcba8
+lattice 4^3 subsets, unweighted	dcech	84	34	83	b46a5499dc26ace1
+lattice 4^3 subsets, unweighted	dcech	85	53	139	48055e9e2745d974
+lattice 4^3 subsets, unweighted	dcech	86	5	2	4f68cbae86e5af05
+lattice 4^3 subsets, unweighted	dcech	87	20	50	8dcfa4fa75584d69
+lattice 4^3 subsets, unweighted	dcech	88	62	159	f96e0b9d020a2f1d
+lattice 4^3 subsets, unweighted	dcech	89	14	30	ece8be43c4290d33
+lattice 4^3 subsets, unweighted	dcech	90	46	119	391dceb9fa74af60
+lattice 4^3 subsets, unweighted	dcech	91	10	15	3d9bd9a3fa498005
+lattice 4^3 subsets, unweighted	dcech	92	17	32	0b2f55eb2dd3d481
+lattice 4^3 subsets, unweighted	dcech	93	50	130	ff4810bf6829b2be
+lattice 4^3 subsets, unweighted	dcech	94	18	34	6122d3160c8d94af
+lattice 4^3 subsets, unweighted	dcech	95	22	58	d3742ca693357dc2
+lattice 4^3 subsets, unweighted	dcech	96	35	86	44ac1cb72c2fcbf1
+lattice 4^3 subsets, unweighted	dcech	97	61	156	aab5ceeb389edeeb
+lattice 4^3 subsets, unweighted	dcech	98	58	147	2cac31255ba7f696
+lattice 4^3 subsets, unweighted	dcech	99	50	142	c480f0f013f6bafd
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	0	24	54	567f748be9c9e88e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	1	12	22	cc3be5306f5c7168
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	2	25	59	b6ef4f5bc969b646
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	3	64	160	dce1f5120a3d58e0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	4	50	120	20e5f657c26a43cb
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	5	45	118	767843497ffeb33b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	6	42	109	54329b5409e0d333
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	7	22	51	b0cd184518f782bd
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	8	53	143	9ead15f196ae45fc
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	9	42	110	d4ee5a35013661f5
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	10	22	47	5abc733799d3cae6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	11	28	73	2793fb830a1254ef
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	12	21	61	492ab4da06af7f83
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	13	17	43	89c919fc8acc544b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	14	50	132	0eba241f7a461c7e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	15	23	54	9afe588a3c675c01
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	16	45	111	8923658e432f596a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	17	8	11	e351906f94e31ad6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	18	51	133	e2561c3e11ec5253
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	19	47	134	778974f48331fb70
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	20	13	25	7f5ee40c7c7d7e75
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	21	51	124	99935ad7ecf7a68a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	22	31	79	6a251f1c1e29e5d0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	23	20	41	5b25cb402de150cc
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	24	52	132	10918cb14ffd7682
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	25	19	38	570f52fedc092380
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	26	55	143	c6514f6ffff258ad
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	27	5	2	ccac38d383a5a56c
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	28	49	137	ff536d146f25bbd0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	29	22	52	1696b3106974f7c4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	30	7	9	903f9c7aa2e53577
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	31	17	37	fa21bd31c0190ddf
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	32	14	26	409b16236c5d05c6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	33	20	51	b0beea2b063e6258
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	34	10	15	b441a234ac510092
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	35	42	110	0bca044bf28535be
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	36	26	62	477db3cab47880f3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	37	29	68	ec1c8fac18e06b69
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	38	13	21	b5f177a25d7c190a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	39	38	97	a2d85fbe7f3f3e30
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	40	43	116	5e8b2ba007e002ed
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	41	19	45	524fc527da9adf77
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	42	14	27	aba678a17327f5a5
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	43	53	145	75d79cbac90ba6df
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	44	63	160	cf011fe6d540ad8e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	45	28	76	46c6549c49d9aec7
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	46	23	58	4d3361f17a505bbe
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	47	35	95	689c461dc18c0933
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	48	10	13	e039a26055ef9984
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	49	62	158	f5cd57304d4450e6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	50	25	53	e48af9440da22867
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	51	8	9	b3f5c9506cd700e2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	52	38	94	dc96016f4b9b7ae2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	53	56	141	1c88c741ecf458a8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	54	7	6	3c2bb4848497c612
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	55	15	30	3f74349c9217c3d4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	56	63	159	e89af33be6d477f3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	57	59	147	759bfae4440af9a9
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	58	35	90	8bd89509f6097f6e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	59	50	125	2f3b37d04b7a754f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	60	58	151	9b39a4dfd0ef828b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	61	21	46	766e976b7a832cda
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	62	34	85	38bcae76f77e8e0b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	63	37	97	bbe82d033c026455
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	64	56	143	215506cf39d78b6e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	65	15	24	09fe2bcab8c61c80
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	66	32	82	3453c067bcf3285e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	67	37	97	b869646d4c767b61
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	68	11	16	63efc3973eabe2f8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	69	15	35	83697a783ef11446
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	70	48	125	b293904a0f92fa07
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	71	12	23	2be17414bf89e5d2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	72	46	120	6277f1d5e79c2c1d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	73	17	39	b8d6f5527decc58c
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	74	29	82	8646ad6a8bfee3d3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	75	6	4	1980f65e190f5cbd
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	76	21	50	cee6903eee2ed7b8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	77	45	117	d3bb66ffa7020373
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	78	10	11	beaf0907a7acc2a1
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	79	16	33	4872e1f413a2639c
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	80	53	136	d9a534fbb7879c0f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	81	43	113	0a5182ad990eaffc
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	82	47	125	b852e9106df16b43
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	83	11	15	f01c26b8b7ed7e01
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	84	54	135	11ea847e7d65df1a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	85	48	129	48393fed1e4aa15f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	86	62	153	dfc0d7025c49df69
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	87	24	51	3b99c8835752d0e8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	88	18	36	bbc98b1f44294ec2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	89	8	13	20d568ba93a49964
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	90	33	82	5b13809ec676c35d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	91	33	89	4021ae15a719aaff
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	92	15	26	f62e6d66673d2d2d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	93	40	91	26d0e3a5fe6f8de0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	94	31	80	9af6727ffd89ca8d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	95	39	97	534c1eb52f2ed407
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	96	61	150	defaa77594a3c49b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	97	5	2	4d5a3942dfd1fd59
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	98	45	117	cd4021ca0c7401c7
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	99	52	135	304e9fb687dc13a8
+lattice 7^3 subsets (<= 300), unweighted	dcech	0	201	805	becdae71122423c7
+lattice 7^3 subsets (<= 300), unweighted	dcech	1	251	980	1c27ae5f61cdf5e5
+lattice 7^3 subsets (<= 300), unweighted	dcech	2	106	418	35ff6795451ea9a9
+lattice 7^3 subsets (<= 300), unweighted	dcech	3	132	519	d655c752ad47714c
+lattice 7^3 subsets (<= 300), unweighted	dcech	4	112	439	85ad0c9d52802acb
+lattice 7^3 subsets (<= 300), unweighted	dcech	5	251	999	0c14ed855ce9889d
+lattice 7^3 subsets (<= 300), unweighted	dcech	6	58	228	a2d80b0a479fa157
+lattice 7^3 subsets (<= 300), unweighted	dcech	7	271	1060	34cc4f8161881391
+lattice 7^3 subsets (<= 300), unweighted	dcech	8	100	403	fd2ebef1a98cc448
+lattice 7^3 subsets (<= 300), unweighted	dcech	9	188	757	416eff9fdcfd6d08
+lattice 7^3 subsets (<= 300), unweighted	dcech	10	135	556	530e7d5f16a8a1e7
+lattice 7^3 subsets (<= 300), unweighted	dcech	11	102	418	9a52ddccb90afa6a
+lattice 7^3 subsets (<= 300), unweighted	dcech	12	127	493	88f281a8c30a243a
+lattice 7^3 subsets (<= 300), unweighted	dcech	13	153	618	a138fe90465990a8
+lattice 7^3 subsets (<= 300), unweighted	dcech	14	294	1116	add22234f4d95bcd
+lattice 7^3 subsets (<= 300), unweighted	dcech	15	135	522	724a30f5a83a80df
+lattice 7^3 subsets (<= 300), unweighted	dcech	16	242	939	ca7ce789b9791fe2
+lattice 7^3 subsets (<= 300), unweighted	dcech	17	198	760	e4fdcb0e56da2678
+lattice 7^3 subsets (<= 300), unweighted	dcech	18	60	237	d8862b667582f32d
+lattice 7^3 subsets (<= 300), unweighted	dcech	19	131	507	e78e27860cf53570
+lattice 7^3 subsets (<= 300), unweighted	dcech	20	239	961	329d6425b3c887f1
+lattice 7^3 subsets (<= 300), unweighted	dcech	21	125	488	14c3bf289d8b3187
+lattice 7^3 subsets (<= 300), unweighted	dcech	22	78	312	056644fd9e4d0e80
+lattice 7^3 subsets (<= 300), unweighted	dcech	23	214	882	f34ef674295068f2
+lattice 7^3 subsets (<= 300), unweighted	dcech	24	61	244	1a5dde214a382145
+lattice 7^3 subsets (<= 300), weighted	dcech	0	196	776	0b5df0e3d143baef
+lattice 7^3 subsets (<= 300), weighted	dcech	1	77	285	20430c2cdb5d436c
+lattice 7^3 subsets (<= 300), weighted	dcech	2	293	1120	afa1c58f10620bb7
+lattice 7^3 subsets (<= 300), weighted	dcech	3	89	355	8cccec6e6b1666b7
+lattice 7^3 subsets (<= 300), weighted	dcech	4	74	302	616ecfb1a809c301
+lattice 7^3 subsets (<= 300), weighted	dcech	5	127	493	cc14cb9c7893c599
+lattice 7^3 subsets (<= 300), weighted	dcech	6	221	879	c7e1131c57be5002
+lattice 7^3 subsets (<= 300), weighted	dcech	7	183	723	35c3995602b994bc
+lattice 7^3 subsets (<= 300), weighted	dcech	8	190	805	91629aab8e728216
+lattice 7^3 subsets (<= 300), weighted	dcech	9	122	490	4c6cdac53c6c8b0e
+lattice 7^3 subsets (<= 300), weighted	dcech	10	67	283	ed367b1fa184a54a
+lattice 7^3 subsets (<= 300), weighted	dcech	11	181	712	b3f1c7fce2954cee
+lattice 7^3 subsets (<= 300), weighted	dcech	12	108	437	c23815fc240a6df2
+lattice 7^3 subsets (<= 300), weighted	dcech	13	268	1058	2c8b299433e9dfdd
+lattice 7^3 subsets (<= 300), weighted	dcech	14	259	985	61b7647d1b6f6bbf
+lattice 7^3 subsets (<= 300), weighted	dcech	15	296	1139	091b97ab10f499f8
+lattice 7^3 subsets (<= 300), weighted	dcech	16	150	571	bfdecc73ab62bcf3
+lattice 7^3 subsets (<= 300), weighted	dcech	17	100	419	7d445d3a6a01ad3e
+lattice 7^3 subsets (<= 300), weighted	dcech	18	167	647	6f39491d774fdbd5
+lattice 7^3 subsets (<= 300), weighted	dcech	19	153	610	f1744155bce7033a
+lattice 7^3 subsets (<= 300), weighted	dcech	20	229	884	3d643311e3f7895f
+lattice 7^3 subsets (<= 300), weighted	dcech	21	157	653	e11c8356dae54e6f
+lattice 7^3 subsets (<= 300), weighted	dcech	22	211	859	f3b6737ad88c66ae
+lattice 7^3 subsets (<= 300), weighted	dcech	23	129	514	83e83df1eff2ee54
+lattice 7^3 subsets (<= 300), weighted	dcech	24	54	193	27753617159f4572
+lattice 5^3 + 1e-13 jitter	dcech	0	96	494	78994134f75b2b5d
+lattice 5^3 + 1e-13 jitter	dcech	1	65	304	a709565588b1c879
+lattice 5^3 + 1e-13 jitter	dcech	2	124	695	6016188a94cd9568
+lattice 5^3 + 1e-13 jitter	dcech	3	101	514	502b6bae47f0b75c
+lattice 5^3 + 1e-13 jitter	dcech	4	85	419	0913d883dfe8cf03
+lattice 5^3 + 1e-13 jitter	dcech	5	123	692	c6e08fb748ab1c23
+lattice 5^3 + 1e-13 jitter	dcech	6	112	592	d749f36acec98d4b
+lattice 5^3 + 1e-13 jitter	dcech	7	99	524	837e3a2687cf56b0
+lattice 5^3 + 1e-13 jitter	dcech	8	119	632	27f5656b48d92f1a
+lattice 5^3 + 1e-13 jitter	dcech	9	39	149	ff181692285dc42e
+lattice 5^3 + 1e-13 jitter	dcech	10	49	209	cb9ac68687306346
+lattice 5^3 + 1e-13 jitter	dcech	11	22	66	eda568c64a6f0478
+lattice 5^3 + 1e-13 jitter	dcech	12	81	404	7053757f3e213cd6
+lattice 5^3 + 1e-13 jitter	dcech	13	89	439	d75aab9cf1433d3a
+lattice 5^3 + 1e-13 jitter	dcech	14	125	697	efdb0e378f0ba0c3
+lattice 5^3 + 1e-13 jitter	dcech	15	33	117	a374abbffa88f51c
+lattice 5^3 + 1e-13 jitter	dcech	16	58	272	1173b087dadde3b5
+lattice 5^3 + 1e-13 jitter	dcech	17	32	126	ad150f2f3359664f
+lattice 5^3 + 1e-13 jitter	dcech	18	105	557	17efe37a96ae2299
+lattice 5^3 + 1e-13 jitter	dcech	19	38	134	32572dbb1fb0b9a4
+lattice 5^3 + 1e-13 jitter	dcech	20	99	535	efb7a7485cc4bfed
+lattice 5^3 + 1e-13 jitter	dcech	21	94	471	3846727e240c972c
+lattice 5^3 + 1e-13 jitter	dcech	22	44	186	c5f7438e63fcd0b5
+lattice 5^3 + 1e-13 jitter	dcech	23	78	394	33cf8ff251d961ac
+lattice 5^3 + 1e-13 jitter	dcech	24	93	450	0d618d3db81db2b7
+lattice 5^3 + 1e-13 jitter	dcech	25	110	597	91b60bfe00390e1f
+lattice 5^3 + 1e-13 jitter	dcech	26	122	653	3d05f627ed222fe5
+lattice 5^3 + 1e-13 jitter	dcech	27	93	464	fc534788d124eb07
+lattice 5^3 + 1e-13 jitter	dcech	28	56	260	9041b1f079798722
+lattice 5^3 + 1e-13 jitter	dcech	29	21	60	90977d0234a37a1e
+lattice 5^3 + 1e-13 jitter	dcech	30	115	596	d81773c9c6ca4f4a
+lattice 5^3 + 1e-13 jitter	dcech	31	101	521	c77a61bd52537e54
+lattice 5^3 + 1e-13 jitter	dcech	32	39	159	f82ef6ca5a557468
+lattice 5^3 + 1e-13 jitter	dcech	33	76	367	551d3e8bde9076d0
+lattice 5^3 + 1e-13 jitter	dcech	34	40	157	c7b49b7866e7a06a
+lattice 5^3 + 1e-13 jitter	dcech	35	29	102	d6bc590cc20f2b15
+lattice 5^3 + 1e-13 jitter	dcech	36	83	404	bafe8c9890dcd082
+lattice 5^3 + 1e-13 jitter	dcech	37	103	544	84c5eb52cc7f7a73
+lattice 5^3 + 1e-13 jitter	dcech	38	54	246	adbb2134e4c04e90
+lattice 5^3 + 1e-13 jitter	dcech	39	33	121	846b86f1bea69efb
+lattice 5^3 + 1e-13 jitter	dcech	40	98	509	bd9fc20fdb44aa08
+lattice 5^3 + 1e-13 jitter	dcech	41	91	470	e9b0c4441ebf7593
+lattice 5^3 + 1e-13 jitter	dcech	42	97	513	5c7f6cdbb5e7e7c7
+lattice 5^3 + 1e-13 jitter	dcech	43	40	167	491586b4f1b57d1b
+lattice 5^3 + 1e-13 jitter	dcech	44	125	689	838312742760d8e4
+lattice 5^3 + 1e-13 jitter	dcech	45	37	149	cb5d2f48930aee51
+lattice 5^3 + 1e-13 jitter	dcech	46	95	484	326dd9423965b1e9
+lattice 5^3 + 1e-13 jitter	dcech	47	34	122	6c59bdb3736ea02b
+lattice 5^3 + 1e-13 jitter	dcech	48	87	450	12c60f1646e120d8
+lattice 5^3 + 1e-13 jitter	dcech	49	28	106	a829f8c791f7a5a8
+uniform n <= 400, weights in [0, 0.02]	dcech	0	189	1046	f48a57e6d37649f4
+uniform n <= 400, weights in [0, 0.02]	dcech	1	247	1431	9bbbc1a52e547c43
+uniform n <= 400, weights in [0, 0.02]	dcech	2	128	662	ff92394658230e97
+uniform n <= 400, weights in [0, 0.02]	dcech	3	286	1702	da6f8917922d995d
+uniform n <= 400, weights in [0, 0.02]	dcech	4	219	1283	027b39f4c42125e9
+uniform n <= 400, weights in [0, 0.02]	dcech	5	315	1889	739158cffa035986
+uniform n <= 400, weights in [0, 0.02]	dcech	6	27	92	fb94a06cb0f65693
+uniform n <= 400, weights in [0, 0.02]	dcech	7	104	531	00e8c905d12f40ca
+uniform n <= 400, weights in [0, 0.02]	dcech	8	181	1002	2ddfb1e726b1efb3
+uniform n <= 400, weights in [0, 0.02]	dcech	9	166	898	24574be86de20062
+uniform n <= 400, weights in [0, 0.02]	dcech	10	381	2325	fb28923fbb2a2523
+uniform n <= 400, weights in [0, 0.02]	dcech	11	102	504	0fc2e4f3bfb0e48d
+uniform n <= 400, weights in [0, 0.02]	dcech	12	19	65	dd99ac06c0d3a6a9
+uniform n <= 400, weights in [0, 0.02]	dcech	13	249	1381	e7fec92cbea90b57
+uniform n <= 400, weights in [0, 0.02]	dcech	14	273	1594	3cf57bdda09526d7
+uniform n <= 400, weights in [0, 0.02]	dcech	15	86	411	cbab39fd6497ef59
+uniform n <= 400, weights in [0, 0.02]	dcech	16	321	1911	38a06a3b52878d57
+uniform n <= 400, weights in [0, 0.02]	dcech	17	198	1135	644381c50fbaac01
+uniform n <= 400, weights in [0, 0.02]	dcech	18	269	1487	1a8180dbdb798a39
+uniform n <= 400, weights in [0, 0.02]	dcech	19	7	11	72d6bda58a0b6b36
+uniform n <= 400, weights in [0, 0.02]	dcech	20	370	2060	3c495b16a7f7c40e
+uniform n <= 400, weights in [0, 0.02]	dcech	21	190	1076	61629ba79c5b1c0d
+uniform n <= 400, weights in [0, 0.02]	dcech	22	309	1875	dbaf200186d54a5d
+uniform n <= 400, weights in [0, 0.02]	dcech	23	70	332	0af7215e52292244
+uniform n <= 400, weights in [0, 0.02]	dcech	24	65	313	88e03527b1b76b00
+uniform n <= 400, weights in [0, 0.02]	dcech	25	72	346	63a28a87d3ad2481
+uniform n <= 400, weights in [0, 0.02]	dcech	26	97	482	01405281df683792
+uniform n <= 400, weights in [0, 0.02]	dcech	27	184	1024	bf6e38fc9423db2c
+uniform n <= 400, weights in [0, 0.02]	dcech	28	104	547	b96e47dfb359516f
+uniform n <= 400, weights in [0, 0.02]	dcech	29	286	1611	113dcd078e537094
+uniform n <= 400, weights in [0, 0.02]	dcech	30	233	1314	602793f0330d4b0f
+uniform n <= 400, weights in [0, 0.02]	dcech	31	355	2083	1207d32f3d9aa2de
+uniform n <= 400, weights in [0, 0.02]	dcech	32	246	1345	9067c76b7ec688b3
+uniform n <= 400, weights in [0, 0.02]	dcech	33	227	1299	613edc69f7075128
+uniform n <= 400, weights in [0, 0.02]	dcech	34	298	1640	afd41cfa51e85c87
+uniform n <= 400, weights in [0, 0.02]	dcech	35	103	527	a030af330bfeafde
+uniform n <= 400, weights in [0, 0.02]	dcech	36	160	869	eb0e3602c2cda613
+uniform n <= 400, weights in [0, 0.02]	dcech	37	55	242	70b76c754bfa648e
+uniform n <= 400, weights in [0, 0.02]	dcech	38	168	908	1a7b81aa3087e5d4
+uniform n <= 400, weights in [0, 0.02]	dcech	39	217	1251	0603722f139688aa
+uniform n <= 400, weights in [0, 0.02]	dcech	40	17	51	b2b4268c69b4ed6e
+uniform n <= 400, weights in [0, 0.02]	dcech	41	191	1090	aa51368e053cbc5d
+uniform n <= 400, weights in [0, 0.02]	dcech	42	187	1033	81992ec10b646c43
+uniform n <= 400, weights in [0, 0.02]	dcech	43	291	1710	65a3317083d9f800
+uniform n <= 400, weights in [0, 0.02]	dcech	44	173	965	134e8d1721f7272b
+uniform n <= 400, weights in [0, 0.02]	dcech	45	345	1951	0ccc0afd6d70ab57
+uniform n <= 400, weights in [0, 0.02]	dcech	46	39	160	93aaa50cf5079e3a
+uniform n <= 400, weights in [0, 0.02]	dcech	47	82	410	78132773bcf4aa75
+uniform n <= 400, weights in [0, 0.02]	dcech	48	22	68	ff87d4924ccd4ff5
+uniform n <= 400, weights in [0, 0.02]	dcech	49	241	1307	fd78013bb04b533c
+order-2 sites of 8..20 points (weights <= 0)	kfold	0	190	399	1846961711defbb9
+order-2 sites of 8..20 points (weights <= 0)	kfold	1	36	90	a557999615f0e57e
+order-2 sites of 8..20 points (weights <= 0)	kfold	2	120	260	e54d6af16b81a598
+order-2 sites of 8..20 points (weights <= 0)	kfold	3	190	387	5032dfd7e1507622
+order-2 sites of 8..20 points (weights <= 0)	kfold	4	190	387	7e622b1c1fc4afc9
+order-2 sites of 8..20 points (weights <= 0)	kfold	5	171	376	5e2b6cd7817d0c15
+order-2 sites of 8..20 points (weights <= 0)	kfold	6	78	186	be14ff084fb6355b
+order-2 sites of 8..20 points (weights <= 0)	kfold	7	153	330	721f31e62b41a8fa
+order-2 sites of 8..20 points (weights <= 0)	kfold	8	55	150	e3dace7d8bd919e6
+order-2 sites of 8..20 points (weights <= 0)	kfold	9	190	372	20bade6438043028
+order-2 sites of 8..20 points (weights <= 0)	kfold	10	28	67	d429c3128fea3787
+order-2 sites of 8..20 points (weights <= 0)	kfold	11	171	361	8f394ae78369c686
+order-2 sites of 8..20 points (weights <= 0)	kfold	12	36	103	73e5b43ec8013a81
+order-2 sites of 8..20 points (weights <= 0)	kfold	13	105	203	10280885916e7cbe
+order-2 sites of 8..20 points (weights <= 0)	kfold	14	45	100	06551202ff79448a
+order-2 sites of 8..20 points (weights <= 0)	kfold	15	78	171	2df9b3483e4500d4
+order-2 sites of 8..20 points (weights <= 0)	kfold	16	136	274	ab78fba5cbc8bdee
+order-2 sites of 8..20 points (weights <= 0)	kfold	17	91	205	a6eb992819a27f80
+order-2 sites of 8..20 points (weights <= 0)	kfold	18	36	66	7fcadaa51b13f59b
+order-2 sites of 8..20 points (weights <= 0)	kfold	19	105	244	928721795ebdef3a
+order-2 sites of 8..20 points (weights <= 0)	kfold	20	91	213	a9688b4236dc79c9
+order-2 sites of 8..20 points (weights <= 0)	kfold	21	91	250	7a4352f2ee9e426f
+order-2 sites of 8..20 points (weights <= 0)	kfold	22	136	282	d0e094462c92e25d
+order-2 sites of 8..20 points (weights <= 0)	kfold	23	120	233	6d3d676105b5037e
+order-2 sites of 8..20 points (weights <= 0)	kfold	24	136	271	74a45e8fa1dc9e04
+lattice 4^3 subsets, unweighted	alpha	0	45	118	8768e6d9037636cf
+lattice 4^3 subsets, unweighted	alpha	1	14	26	ebdaecadfe0fa71e
+lattice 4^3 subsets, unweighted	alpha	2	36	87	e7c27e38d5bc24de
+lattice 4^3 subsets, unweighted	alpha	3	20	40	a086a17174af4e25
+lattice 4^3 subsets, unweighted	alpha	4	21	50	2ea4da81fea8eb93
+lattice 4^3 subsets, unweighted	alpha	5	38	98	47be802715073c4a
+lattice 4^3 subsets, unweighted	alpha	6	61	158	8b2cf95699638b53
+lattice 4^3 subsets, unweighted	alpha	7	54	135	7f2fcbb39fc70818
+lattice 4^3 subsets, unweighted	alpha	8	7	8	d17432316d67ebc7
+lattice 4^3 subsets, unweighted	alpha	9	36	93	aea6c8cf95f25584
+lattice 4^3 subsets, unweighted	alpha	10	7	8	40e7f77304ab0ef2
+lattice 4^3 subsets, unweighted	alpha	11	30	72	cba4ad21e079fc4f
+lattice 4^3 subsets, unweighted	alpha	12	56	150	6baaf9c1b6763a5b
+lattice 4^3 subsets, unweighted	alpha	13	15	37	27d0c3a19619beb3
+lattice 4^3 subsets, unweighted	alpha	14	5	2	cb7de74cba01d302
+lattice 4^3 subsets, unweighted	alpha	15	31	82	83f51d9f8f33cd06
+lattice 4^3 subsets, unweighted	alpha	16	38	99	8ba5e499d960dec0
+lattice 4^3 subsets, unweighted	alpha	17	4	0	b5d0e0774c7d7499
+lattice 4^3 subsets, unweighted	alpha	18	49	127	a71be01936d56dd1
+lattice 4^3 subsets, unweighted	alpha	19	15	30	ada5d9bd51520069
+lattice 4^3 subsets, unweighted	alpha	20	24	60	17e2b367727ed9cd
+lattice 4^3 subsets, unweighted	alpha	21	46	113	357dc5c275d8a180
+lattice 4^3 subsets, unweighted	alpha	22	36	91	5e86f6bfdf071730
+lattice 4^3 subsets, unweighted	alpha	23	29	68	74d5b7b2abd9d535
+lattice 4^3 subsets, unweighted	alpha	24	60	149	b96c6e2970f7d4db
+lattice 4^3 subsets, unweighted	alpha	25	8	8	d6fcf6bacffdf0a4
+lattice 4^3 subsets, unweighted	alpha	26	19	45	73371e6a922aa7cb
+lattice 4^3 subsets, unweighted	alpha	27	47	124	0651ad52c314a3d7
+lattice 4^3 subsets, unweighted	alpha	28	61	151	608449605d134579
+lattice 4^3 subsets, unweighted	alpha	29	57	143	5bf6cfe4fbead110
+lattice 4^3 subsets, unweighted	alpha	30	46	124	ca147c82d08312cd
+lattice 4^3 subsets, unweighted	alpha	31	46	107	565b094c9f660c96
+lattice 4^3 subsets, unweighted	alpha	32	29	75	d40ff9144548d2a6
+lattice 4^3 subsets, unweighted	alpha	33	7	6	53c2186d0c77a14b
+lattice 4^3 subsets, unweighted	alpha	34	49	131	298b2addb1245d85
+lattice 4^3 subsets, unweighted	alpha	35	41	105	3e18d7d8f50d089a
+lattice 4^3 subsets, unweighted	alpha	36	62	158	3889a7ac4e984c0e
+lattice 4^3 subsets, unweighted	alpha	37	38	95	db8975633a84cb84
+lattice 4^3 subsets, unweighted	alpha	38	5	3	c18de3a851f91e36
+lattice 4^3 subsets, unweighted	alpha	39	5	2	bd68dec89367a896
+lattice 4^3 subsets, unweighted	alpha	40	58	147	36675cd6865ce11a
+lattice 4^3 subsets, unweighted	alpha	41	49	119	1495d72e9a1cf4c3
+lattice 4^3 subsets, unweighted	alpha	42	33	87	88a6017c4181da1d
+lattice 4^3 subsets, unweighted	alpha	43	54	139	e2787761f11b3ff5
+lattice 4^3 subsets, unweighted	alpha	44	40	103	d4e7645062344902
+lattice 4^3 subsets, unweighted	alpha	45	22	49	43090d161aed4844
+lattice 4^3 subsets, unweighted	alpha	46	46	118	e1a53d764da440ce
+lattice 4^3 subsets, unweighted	alpha	47	19	39	5a543acdd10fd81e
+lattice 4^3 subsets, unweighted	alpha	48	21	46	03ed4fc85dcdec90
+lattice 4^3 subsets, unweighted	alpha	49	38	107	3786d279fd499341
+lattice 4^3 subsets, unweighted	alpha	50	51	133	a7b841dc032051d6
+lattice 4^3 subsets, unweighted	alpha	51	41	118	0af7629208a8195f
+lattice 4^3 subsets, unweighted	alpha	52	31	74	ad82d5a9bdedc0df
+lattice 4^3 subsets, unweighted	alpha	53	10	13	34c76632154eb34c
+lattice 4^3 subsets, unweighted	alpha	54	7	8	fd0d904ccabd4161
+lattice 4^3 subsets, unweighted	alpha	55	46	120	22adcf73277b6c31
+lattice 4^3 subsets, unweighted	alpha	56	23	48	9213462e8eec4455
+lattice 4^3 subsets, unweighted	alpha	57	56	142	0b0b425e604bbcf2
+lattice 4^3 subsets, unweighted	alpha	58	38	99	8e99f771427cb0df
+lattice 4^3 subsets, unweighted	alpha	59	54	126	60a3b61999778737
+lattice 4^3 subsets, unweighted	alpha	60	35	94	3bbaee81fa6d083d
+lattice 4^3 subsets, unweighted	alpha	61	53	137	58df814ea9469f74
+lattice 4^3 subsets, unweighted	alpha	62	21	52	cbd30ff27d01ab71
+lattice 4^3 subsets, unweighted	alpha	63	12	18	9f3562ca089ea4d4
+lattice 4^3 subsets, unweighted	alpha	64	56	136	f8009896632550fd
+lattice 4^3 subsets, unweighted	alpha	65	44	117	ae78e94c0b064b21
+lattice 4^3 subsets, unweighted	alpha	66	41	113	43e53c0ee447db20
+lattice 4^3 subsets, unweighted	alpha	67	14	24	96982ae26b635202
+lattice 4^3 subsets, unweighted	alpha	68	42	103	122448218158aa69
+lattice 4^3 subsets, unweighted	alpha	69	22	58	1346e606d9b13d13
+lattice 4^3 subsets, unweighted	alpha	70	59	143	d61789ff08b38f1f
+lattice 4^3 subsets, unweighted	alpha	71	61	157	6407be43d4b323c8
+lattice 4^3 subsets, unweighted	alpha	72	24	52	4f8bdf94076d8aba
+lattice 4^3 subsets, unweighted	alpha	73	20	44	da0c7cfe8142a889
+lattice 4^3 subsets, unweighted	alpha	74	26	64	7b00b419b9e41945
+lattice 4^3 subsets, unweighted	alpha	75	56	148	6b6358cf1106add1
+lattice 4^3 subsets, unweighted	alpha	76	14	25	b4bc3c9beecc2829
+lattice 4^3 subsets, unweighted	alpha	77	25	66	27db564178b42de8
+lattice 4^3 subsets, unweighted	alpha	78	45	115	c82a0230c0819445
+lattice 4^3 subsets, unweighted	alpha	79	31	77	15848fed8bc853f8
+lattice 4^3 subsets, unweighted	alpha	80	12	25	c1f3444663e4dc4a
+lattice 4^3 subsets, unweighted	alpha	81	6	6	a896a45bd1c43242
+lattice 4^3 subsets, unweighted	alpha	82	33	86	8e7d76741a43c9b6
+lattice 4^3 subsets, unweighted	alpha	83	29	73	8901f9a17a759b08
+lattice 4^3 subsets, unweighted	alpha	84	56	142	9c3b7f2dcec530db
+lattice 4^3 subsets, unweighted	alpha	85	16	34	c8a11f4905c02504
+lattice 4^3 subsets, unweighted	alpha	86	30	80	6481d3c60ba5acf0
+lattice 4^3 subsets, unweighted	alpha	87	55	144	68dc09b63ac5ce74
+lattice 4^3 subsets, unweighted	alpha	88	22	49	2895048c882c2621
+lattice 4^3 subsets, unweighted	alpha	89	42	115	1f8fc9cd4673e301
+lattice 4^3 subsets, unweighted	alpha	90	47	125	17271a9e8100c47a
+lattice 4^3 subsets, unweighted	alpha	91	51	141	ea0829032ae6c691
+lattice 4^3 subsets, unweighted	alpha	92	32	89	434b6da0ddc5a47b
+lattice 4^3 subsets, unweighted	alpha	93	11	17	1234b36e04980dbe
+lattice 4^3 subsets, unweighted	alpha	94	30	78	928378220443a616
+lattice 4^3 subsets, unweighted	alpha	95	26	74	909ad7c90f6f96b1
+lattice 4^3 subsets, unweighted	alpha	96	50	112	cb26b246566fb525
+lattice 4^3 subsets, unweighted	alpha	97	17	35	9689e0425afbe083
+lattice 4^3 subsets, unweighted	alpha	98	37	91	ca95c74fe09e7520
+lattice 4^3 subsets, unweighted	alpha	99	35	82	df66abf67767e72c
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	0	24	66	480978aef2185e8b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	1	25	58	029451bf45a008b8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	2	40	107	ddc9502db50aa9c9
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	3	42	105	e130b737a2cbc572
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	4	42	103	7c93af3aca1ec1d0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	5	61	154	36db6e5d92ad0688
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	6	22	49	3f307e6415e32a0b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	7	46	120	4472654d6644a791
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	8	19	40	2c1190d3e4f0a2d9
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	9	8	12	a94e2a2af54aaa86
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	10	7	8	a62c3ffc4fe54967
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	11	57	149	ab8afe78f5b97c6b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	12	31	79	f68918a38dc60183
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	13	35	87	775f944290fb5efa
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	14	8	8	55194d28f86bd290
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	15	24	64	c3fdc99658aa38d7
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	16	11	18	4ae7f20bc7fdc0d0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	17	44	124	f9124668242acb61
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	18	52	132	9c084751ec70dce6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	19	18	39	d449b0871d7825dc
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	20	9	10	1f977b093f7a3abe
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	21	32	81	c3f7666ae45c2a2f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	22	21	52	b9415729d79cc3e4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	23	10	15	70b65ca93c64def5
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	24	12	22	006f8bbfc236283d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	25	43	108	1ba0d24f1139947b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	26	62	154	8be83a055c0ce0a4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	27	12	18	82cd412a47644d73
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	28	41	102	0bf6964544bbb63a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	29	19	39	806c4322b76fe35a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	30	20	54	3cb6aacbb1635639
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	31	10	18	8e19030344e9d7d2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	32	24	53	e30a99fa2c67e741
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	33	27	62	9f04a5771504b5ed
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	34	31	69	087c8640dafba345
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	35	23	43	a325e1470b62286b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	36	55	140	1e88b1ba72cbe65d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	37	41	114	3ae518b82bebb7b3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	38	25	65	3cf208b0b42ea834
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	39	43	107	4da71f833642e227
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	40	20	51	180655838ca38196
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	41	11	19	acffdebea0c53940
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	42	13	20	66b3a5fc649fc670
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	43	58	151	f22a53f40294ce52
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	44	59	152	0c2bf56d62c98a44
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	45	33	80	94cc6ec7b4997399
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	46	47	129	637c7cbce8531337
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	47	59	157	87534cdf26e96410
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	48	45	107	697b32d92684d739
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	49	47	115	994e37e4e6840fe6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	50	47	130	379e2d98521f15b5
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	51	41	107	fd66f5a2046113d4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	52	17	42	27aa7b25af28a1cc
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	53	61	153	f2a7b6d57e02b95f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	54	14	23	8a7c8cd399a28f75
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	55	41	98	96a6ea626eb02ef6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	56	51	132	1b2d14c7e67fe7a1
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	57	33	78	9ab501d12f34846e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	58	36	100	374b23155fa123ac
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	59	50	133	9e7bbf050c74d148
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	60	51	128	e679ea33422b1256
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	61	23	53	5509911602948093
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	62	49	131	1ed51b586b5dd55d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	63	41	98	b8111c220beaecd3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	64	44	113	6bb95e63edb16251
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	65	13	29	d8c8b07075abe7a2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	66	51	131	93fa7e3bfb9a4079
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	67	61	156	fa3301c549ea215e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	68	4	1	6b14256ccce31835
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	69	58	147	4ca1af9fd875a0b1
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	70	6	6	bcbd2703ff81c4b9
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	71	17	36	df5ed139fb58f67f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	72	46	121	5be568a33d1e2da0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	73	38	92	88b95466c9007569
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	74	26	62	be4fb92c01027eb0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	75	9	12	b998dc456b2c3cf4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	76	41	104	fcf034d8f56be1a7
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	77	49	122	a89316c4988c018f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	78	16	36	6e6c49d5de92d9ce
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	79	5	2	bd68dec89367a896
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	80	34	88	830ac388c8c83409
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	81	29	62	f408035c7f8a6085
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	82	51	135	c695f1c5f06ba901
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	83	11	16	b7a914f6df7a6b81
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	84	34	83	a1e8e574300e8565
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	85	9	13	256327bbbb6f6610
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	86	12	19	875dbfbc99874254
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	87	51	142	3961d291a215dea6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	88	7	6	b8f5b71f233aacf0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	89	32	78	6547dc8890724915
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	90	49	122	823c7741c2412a75
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	91	42	118	e8f5346bf74b160e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	92	63	151	27f8cf205208434f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	93	31	86	421e5ccaff8ccdc0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	94	5	2	b9022904445350a2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	95	49	128	99430e7473ae9031
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	96	61	153	010f815cee42ef0a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	97	46	113	3c5bc23d4fae509f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	98	52	127	306fcbe1bc221146
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	99	27	71	d4d80077e4410aa1
+lattice 7^3 subsets (<= 300), unweighted	alpha	0	201	785	70f9bb6009266cb6
+lattice 7^3 subsets (<= 300), unweighted	alpha	1	84	324	591ae57a0cc51acb
+lattice 7^3 subsets (<= 300), unweighted	alpha	2	283	1091	39eb5e1b00071bbc
+lattice 7^3 subsets (<= 300), unweighted	alpha	3	68	280	9766d984d964f3c4
+lattice 7^3 subsets (<= 300), unweighted	alpha	4	217	854	d6ed52da8650bb9a
+lattice 7^3 subsets (<= 300), unweighted	alpha	5	194	779	4d741f47d15b559e
+lattice 7^3 subsets (<= 300), unweighted	alpha	6	191	743	d3ec40b55019efe0
+lattice 7^3 subsets (<= 300), unweighted	alpha	7	248	958	2e2de3ca7feae7e5
+lattice 7^3 subsets (<= 300), unweighted	alpha	8	91	373	b6f28d621cf553c7
+lattice 7^3 subsets (<= 300), unweighted	alpha	9	199	763	b7082a714f107df1
+lattice 7^3 subsets (<= 300), unweighted	alpha	10	272	1049	460bc8bd0571628b
+lattice 7^3 subsets (<= 300), unweighted	alpha	11	277	1053	0d39ae36ec78f00c
+lattice 7^3 subsets (<= 300), unweighted	alpha	12	245	931	96128fadf8409c4b
+lattice 7^3 subsets (<= 300), unweighted	alpha	13	151	615	d0086c4cb0664751
+lattice 7^3 subsets (<= 300), unweighted	alpha	14	276	1065	a6da0b6508b76515
+lattice 7^3 subsets (<= 300), unweighted	alpha	15	205	807	3090f1478635496e
+lattice 7^3 subsets (<= 300), unweighted	alpha	16	269	1035	9f3d030829bc074d
+lattice 7^3 subsets (<= 300), unweighted	alpha	17	255	994	5828695e21eb5418
+lattice 7^3 subsets (<= 300), unweighted	alpha	18	286	1095	c343d042d6e49c95
+lattice 7^3 subsets (<= 300), unweighted	alpha	19	240	941	4572726609d4e451
+lattice 7^3 subsets (<= 300), unweighted	alpha	20	232	923	34407450b99ef7a7
+lattice 7^3 subsets (<= 300), unweighted	alpha	21	235	920	69e1575d35c56470
+lattice 7^3 subsets (<= 300), unweighted	alpha	22	214	833	a066272b21942325
+lattice 7^3 subsets (<= 300), unweighted	alpha	23	211	809	ccae9746ef0de422
+lattice 7^3 subsets (<= 300), unweighted	alpha	24	62	246	681df575c4ad2dc0
+lattice 7^3 subsets (<= 300), weighted	alpha	0	196	750	07bf3a1f91e6da97
+lattice 7^3 subsets (<= 300), weighted	alpha	1	119	468	640d883391999c96
+lattice 7^3 subsets (<= 300), weighted	alpha	2	78	326	54b072a8273ecff0
+lattice 7^3 subsets (<= 300), weighted	alpha	3	279	1081	302177dfc96fbdb1
+lattice 7^3 subsets (<= 300), weighted	alpha	4	139	562	c5001ec845551298
+lattice 7^3 subsets (<= 300), weighted	alpha	5	171	654	7d4ce847e10955bd
+lattice 7^3 subsets (<= 300), weighted	alpha	6	83	342	8d80d76653fccc08
+lattice 7^3 subsets (<= 300), weighted	alpha	7	242	928	53307996ea69ed89
+lattice 7^3 subsets (<= 300), weighted	alpha	8	236	911	7918b93945dc04ba
+lattice 7^3 subsets (<= 300), weighted	alpha	9	84	332	06399d353cbe2ced
+lattice 7^3 subsets (<= 300), weighted	alpha	10	153	644	8947e0f28709b691
+lattice 7^3 subsets (<= 300), weighted	alpha	11	149	573	713e27f29af3383e
+lattice 7^3 subsets (<= 300), weighted	alpha	12	217	850	42d371fb080a2ee0
+lattice 7^3 subsets (<= 300), weighted	alpha	13	256	971	d6d350e900113429
+lattice 7^3 subsets (<= 300), weighted	alpha	14	105	422	37fc1a13f52d572a
+lattice 7^3 subsets (<= 300), weighted	alpha	15	276	1053	7f92c391616998bb
+lattice 7^3 subsets (<= 300), weighted	alpha	16	161	670	6102b3911fcfbdeb
+lattice 7^3 subsets (<= 300), weighted	alpha	17	246	944	7b8da14c58572663
+lattice 7^3 subsets (<= 300), weighted	alpha	18	270	1023	ffa77873839b6105
+lattice 7^3 subsets (<= 300), weighted	alpha	19	259	1014	44ea1919e122ac9d
+lattice 7^3 subsets (<= 300), weighted	alpha	20	76	302	dacb6afcde6e141e
+lattice 7^3 subsets (<= 300), weighted	alpha	21	59	246	d4f51e2152073bce
+lattice 7^3 subsets (<= 300), weighted	alpha	22	228	889	b58b11f34ee2ae99
+lattice 7^3 subsets (<= 300), weighted	alpha	23	147	583	ee541df859331d6b
+lattice 7^3 subsets (<= 300), weighted	alpha	24	206	790	add266d373bd7806
+lattice 5^3 + 1e-13 jitter	alpha	0	96	499	8098cbcc4844ae95
+lattice 5^3 + 1e-13 jitter	alpha	1	119	640	3da642f775c3bfc6
+lattice 5^3 + 1e-13 jitter	alpha	2	32	114	43e12ee9d12e7020
+lattice 5^3 + 1e-13 jitter	alpha	3	53	225	18c65520da8c1ffc
+lattice 5^3 + 1e-13 jitter	alpha	4	45	191	ce7f006383a5fad8
+lattice 5^3 + 1e-13 jitter	alpha	5	118	649	56642116930249d3
+lattice 5^3 + 1e-13 jitter	alpha	6	47	191	fb86af2e40f61534
+lattice 5^3 + 1e-13 jitter	alpha	7	92	465	ef8d3077f558a8cf
+lattice 5^3 + 1e-13 jitter	alpha	8	100	511	8ae22fc2bd803372
+lattice 5^3 + 1e-13 jitter	alpha	9	104	541	39745a1ac9dc506a
+lattice 5^3 + 1e-13 jitter	alpha	10	27	91	19c6dbe14e217f9b
+lattice 5^3 + 1e-13 jitter	alpha	11	42	161	175d755934959cc9
+lattice 5^3 + 1e-13 jitter	alpha	12	104	544	16e831353072bc94
+lattice 5^3 + 1e-13 jitter	alpha	13	95	489	239919483cbcb8fc
+lattice 5^3 + 1e-13 jitter	alpha	14	53	241	cfa0f708db60c544
+lattice 5^3 + 1e-13 jitter	alpha	15	26	84	bb807303a60a8b94
+lattice 5^3 + 1e-13 jitter	alpha	16	101	519	d1a02af9c56e83f1
+lattice 5^3 + 1e-13 jitter	alpha	17	71	326	6379e6b3649146bc
+lattice 5^3 + 1e-13 jitter	alpha	18	35	137	d4e0482098e364ba
+lattice 5^3 + 1e-13 jitter	alpha	19	101	520	17d36c00f708452a
+lattice 5^3 + 1e-13 jitter	alpha	20	107	567	95289d0a31079e1b
+lattice 5^3 + 1e-13 jitter	alpha	21	90	452	b54dc5ec956df524
+lattice 5^3 + 1e-13 jitter	alpha	22	111	578	ed7f481971c3b247
+lattice 5^3 + 1e-13 jitter	alpha	23	66	291	b1c8fd8b5c73343c
+lattice 5^3 + 1e-13 jitter	alpha	24	60	278	2cdf64c84f0c5bc2
+lattice 5^3 + 1e-13 jitter	alpha	25	21	67	12005c342d534bcc
+lattice 5^3 + 1e-13 jitter	alpha	26	53	232	7c12a0c497fda127
+lattice 5^3 + 1e-13 jitter	alpha	27	73	351	40e97b353814053d
+lattice 5^3 + 1e-13 jitter	alpha	28	86	427	c844fe559082e8b1
+lattice 5^3 + 1e-13 jitter	alpha	29	121	650	009b2c43a9eaa196
+lattice 5^3 + 1e-13 jitter	alpha	30	40	159	6597336e49f70ebb
+lattice 5^3 + 1e-13 jitter	alpha	31	63	278	ddb44d3423b6709b
+lattice 5^3 + 1e-13 jitter	alpha	32	75	368	49b7919e487397b2
+lattice 5^3 + 1e-13 jitter	alpha	33	21	59	4f1598d6c0569f26
+lattice 5^3 + 1e-13 jitter	alpha	34	54	231	d9958b38e3a8347f
+lattice 5^3 + 1e-13 jitter	alpha	35	52	222	7a8d5bcc448a3c5a
+lattice 5^3 + 1e-13 jitter	alpha	36	122	669	ce3406a90ef448f0
+lattice 5^3 + 1e-13 jitter	alpha	37	81	377	187b5332ba8d9d32
+lattice 5^3 + 1e-13 jitter	alpha	38	70	330	a57a0f058ca4456b
+lattice 5^3 + 1e-13 jitter	alpha	39	74	365	4ecc2c21e79153ff
+lattice 5^3 + 1e-13 jitter	alpha	40	104	566	890f00d530530588
+lattice 5^3 + 1e-13 jitter	alpha	41	23	70	75e2db6bf784a4c2
+lattice 5^3 + 1e-13 jitter	alpha	42	89	460	d19136b798d4edf7
+lattice 5^3 + 1e-13 jitter	alpha	43	37	145	26738b713a73b10d
+lattice 5^3 + 1e-13 jitter	alpha	44	63	304	f8413fd21d99b287
+lattice 5^3 + 1e-13 jitter	alpha	45	124	666	ad2ce8e3a4b9b3cb
+lattice 5^3 + 1e-13 jitter	alpha	46	114	609	fe22817e12bb6d60
+lattice 5^3 + 1e-13 jitter	alpha	47	76	370	c5cb0479bb254c53
+lattice 5^3 + 1e-13 jitter	alpha	48	22	69	2e9ba1a5929c0960
+lattice 5^3 + 1e-13 jitter	alpha	49	75	361	8a3b8380b16e6b44
+uniform n <= 400, weights in [0, 0.02]	alpha	0	189	1051	338f5db091bbb701
+uniform n <= 400, weights in [0, 0.02]	alpha	1	340	1915	4773bace5fd4c794
+uniform n <= 400, weights in [0, 0.02]	alpha	2	186	1066	8217373b598f6d95
+uniform n <= 400, weights in [0, 0.02]	alpha	3	366	2164	c4663bf821125535
+uniform n <= 400, weights in [0, 0.02]	alpha	4	180	1002	564b2d0dc25633a9
+uniform n <= 400, weights in [0, 0.02]	alpha	5	159	866	690daa1280b91b65
+uniform n <= 400, weights in [0, 0.02]	alpha	6	25	87	926f417dc840f7f4
+uniform n <= 400, weights in [0, 0.02]	alpha	7	281	1620	61b4e959bc8f69ad
+uniform n <= 400, weights in [0, 0.02]	alpha	8	170	906	870eacaddbee6c06
+uniform n <= 400, weights in [0, 0.02]	alpha	9	56	239	9184da2e2cdcf2b5
+uniform n <= 400, weights in [0, 0.02]	alpha	10	39	169	9d2c577f28015bbe
+uniform n <= 400, weights in [0, 0.02]	alpha	11	62	285	bc025cf13f8eaaac
+uniform n <= 400, weights in [0, 0.02]	alpha	12	24	85	ec10bf4e69a04498
+uniform n <= 400, weights in [0, 0.02]	alpha	13	389	2155	2feaf4276919c2e2
+uniform n <= 400, weights in [0, 0.02]	alpha	14	300	1764	b01f8fbd572a4e03
+uniform n <= 400, weights in [0, 0.02]	alpha	15	45	190	058fe0a1bfbd973f
+uniform n <= 400, weights in [0, 0.02]	alpha	16	101	529	55355c9e39339e1a
+uniform n <= 400, weights in [0, 0.02]	alpha	17	238	1364	d836e43768c3ef7c
+uniform n <= 400, weights in [0, 0.02]	alpha	18	102	509	aa92e4eb95a4f759
+uniform n <= 400, weights in [0, 0.02]	alpha	19	108	559	96cdfa7de29b50b2
+uniform n <= 400, weights in [0, 0.02]	alpha	20	190	1057	649ea26f29938e55
+uniform n <= 400, weights in [0, 0.02]	alpha	21	345	1894	75d84fea2d2d746a
+uniform n <= 400, weights in [0, 0.02]	alpha	22	260	1429	e3c401eadc3b7c6a
+uniform n <= 400, weights in [0, 0.02]	alpha	23	172	924	46309512626ee8ca
+uniform n <= 400, weights in [0, 0.02]	alpha	24	345	2032	87d04d746dd584b6
+uniform n <= 400, weights in [0, 0.02]	alpha	25	333	1932	e71d6d572fddaad7
+uniform n <= 400, weights in [0, 0.02]	alpha	26	301	1766	829194b73a85748b
+uniform n <= 400, weights in [0, 0.02]	alpha	27	196	1098	78bbb6a5b2cf8685
+uniform n <= 400, weights in [0, 0.02]	alpha	28	76	367	1d74a2ee60e82eee
+uniform n <= 400, weights in [0, 0.02]	alpha	29	318	1705	86ecfc7d33f00fd5
+uniform n <= 400, weights in [0, 0.02]	alpha	30	313	1867	803d4a4db6abf64e
+uniform n <= 400, weights in [0, 0.02]	alpha	31	176	938	2afaf5253e03c022
+uniform n <= 400, weights in [0, 0.02]	alpha	32	391	2179	4e3ff4cb36b1826b
+uniform n <= 400, weights in [0, 0.02]	alpha	33	185	1047	7833783d5247e741
+uniform n <= 400, weights in [0, 0.02]	alpha	34	267	1468	5786f8c24e5865bd
+uniform n <= 400, weights in [0, 0.02]	alpha	35	27	100	2dc8bff5fc16e4b4
+uniform n <= 400, weights in [0, 0.02]	alpha	36	158	856	7af1828e909a0d9d
+uniform n <= 400, weights in [0, 0.02]	alpha	37	168	879	a1a73b13b482e32c
+uniform n <= 400, weights in [0, 0.02]	alpha	38	112	587	4997213183d7fc8e
+uniform n <= 400, weights in [0, 0.02]	alpha	39	189	1011	d0da23d9388ffdd4
+uniform n <= 400, weights in [0, 0.02]	alpha	40	306	1811	177a7511fbb998fd
+uniform n <= 400, weights in [0, 0.02]	alpha	41	70	325	ef6feb4db0041562
+uniform n <= 400, weights in [0, 0.02]	alpha	42	272	1508	7f8319ace068005b
+uniform n <= 400, weights in [0, 0.02]	alpha	43	306	1741	c38b81b787226f85
+uniform n <= 400, weights in [0, 0.02]	alpha	44	361	2150	737ffc6e7f2121e0
+uniform n <= 400, weights in [0, 0.02]	alpha	45	195	1052	eb4bee0b31f668f0
+uniform n <= 400, weights in [0, 0.02]	alpha	46	73	338	9fc71fb2f7ffc83e
+uniform n <= 400, weights in [0, 0.02]	alpha	47	246	1333	bf7b674ee4006041
+uniform n <= 400, weights in [0, 0.02]	alpha	48	166	900	1c43dc75c606ad78
+uniform n <= 400, weights in [0, 0.02]	alpha	49	159	866	9ed2c8d52234b47c
+order-2 sites of 8..20 points (weights <= 0)	real	0	190	383	ff0463faf7d0efd1
+order-2 sites of 8..20 points (weights <= 0)	real	1	120	240	4275e09795d16b6a
+order-2 sites of 8..20 points (weights <= 0)	real	2	45	105	6650229868221686
+order-2 sites of 8..20 points (weights <= 0)	real	3	45	116	c52e15a1240aa926
+order-2 sites of 8..20 points (weights <= 0)	real	4	66	140	cffa5f4bf46bd6f4
+order-2 sites of 8..20 points (weights <= 0)	real	5	105	242	7cc423be3d367383
+order-2 sites of 8..20 points (weights <= 0)	real	6	55	117	21e8e66602246703
+order-2 sites of 8..20 points (weights <= 0)	real	7	66	162	0ffe579154bbb2ce
+order-2 sites of 8..20 points (weights <= 0)	real	8	78	186	5d919382fbb093b7
+order-2 sites of 8..20 points (weights <= 0)	real	9	153	304	fb77837aa1c1353b
+order-2 sites of 8..20 points (weights <= 0)	real	10	120	265	ddbc6eb23eaea62f
+order-2 sites of 8..20 points (weights <= 0)	real	11	45	120	2396d4c6dece5fa9
+order-2 sites of 8..20 points (weights <= 0)	real	12	78	189	a9db9d8400ed86f7
+order-2 sites of 8..20 points (weights <= 0)	real	13	45	115	bf6ad59a548fc868
+order-2 sites of 8..20 points (weights <= 0)	real	14	136	308	083253b83b94c25a
+order-2 sites of 8..20 points (weights <= 0)	real	15	171	359	b2a6a93e0c219a9d
+order-2 sites of 8..20 points (weights <= 0)	real	16	153	327	472cd52346cdc6d6
+order-2 sites of 8..20 points (weights <= 0)	real	17	78	164	c9ea562cd6027406
+order-2 sites of 8..20 points (weights <= 0)	real	18	171	353	e3ab6615ea8165c8
+order-2 sites of 8..20 points (weights <= 0)	real	19	66	176	a4ad4c70c52bb1a1
+order-2 sites of 8..20 points (weights <= 0)	real	20	120	222	113fc020b52734a9
+order-2 sites of 8..20 points (weights <= 0)	real	21	66	142	6adf761c129660cc
+order-2 sites of 8..20 points (weights <= 0)	real	22	105	263	e2443e7c07698647
+order-2 sites of 8..20 points (weights <= 0)	real	23	190	399	7aa877d836e29507
+order-2 sites of 8..20 points (weights <= 0)	real	24	153	345	4b391bac68a5fa03
+lattice 4^3 subsets + repeats (merged)	dcech	0	26	38	7316a33dd20bd765
+lattice 4^3 subsets + repeats (merged)	dcech	1	12	12	6397d8164bda87a4
+lattice 4^3 subsets + repeats (merged)	dcech	2	44	73	8b93ee86bb3b57fb
+lattice 4^3 subsets + repeats (merged)	dcech	3	43	69	b8a246b028731d5c
+lattice 4^3 subsets + repeats (merged)	dcech	4	33	90	7362b44c806e4d43
+lattice 4^3 subsets + repeats (merged)	dcech	5	43	73	52bde9dd9878bd65
+lattice 4^3 subsets + repeats (merged)	dcech	6	50	83	ca11a3152fd3d3c9
+lattice 4^3 subsets + repeats (merged)	dcech	7	51	78	c6554aca1510e8d3
+lattice 4^3 subsets + repeats (merged)	dcech	8	39	90	e175314f26c00321
+lattice 4^3 subsets + repeats (merged)	dcech	9	24	9	e3455174af1989c2
+lattice 4^3 subsets + repeats (merged)	dcech	10	42	73	7886b8cdda751d2a
+lattice 4^3 subsets + repeats (merged)	dcech	11	35	41	60565012252d47da
+lattice 4^3 subsets + repeats (merged)	dcech	12	20	23	4776a0cb45a305ab
+lattice 4^3 subsets + repeats (merged)	dcech	13	21	14	673598ba96f7511b
+lattice 4^3 subsets + repeats (merged)	dcech	14	22	1	4621996b2ed643d7
+lattice 4^3 subsets + repeats (merged)	dcech	15	37	33	44a7fc9b46c253b3
+lattice 4^3 subsets + repeats (merged)	dcech	16	46	78	6253b9a7b51fdbb1
+lattice 4^3 subsets + repeats (merged)	dcech	17	49	110	6137ec199b706774
+lattice 4^3 subsets + repeats (merged)	dcech	18	8	4	3687ec2502f73376
+lattice 4^3 subsets + repeats (merged)	dcech	19	33	58	6d0a24934302655c
+lattice 4^3 subsets + repeats (merged)	dcech	20	47	89	4c6afe9a2c7e02af
+lattice 4^3 subsets + repeats (merged)	dcech	21	47	64	ec5de147ed7354a8
+lattice 4^3 subsets + repeats (merged)	dcech	22	54	112	80cede9a52850957
+lattice 4^3 subsets + repeats (merged)	dcech	23	37	94	f6087ab9e987ddbc
+lattice 4^3 subsets + repeats (merged)	dcech	24	35	47	a73c42540435e1dd
+lattice 4^3 subsets + repeats (merged)	dcech	25	53	113	c576d47c28532d0d
+lattice 4^3 subsets + repeats (merged)	dcech	26	26	52	7689897aced97bfb
+lattice 4^3 subsets + repeats (merged)	dcech	27	11	15	4500c47b4133bb78
+lattice 4^3 subsets + repeats (merged)	dcech	28	52	87	981a240103aa31c3
+lattice 4^3 subsets + repeats (merged)	dcech	29	42	96	7bf6cc327268a5a6
+lattice 4^3 subsets + repeats (merged)	dcech	30	24	19	1fc210897dc54c42
+lattice 4^3 subsets + repeats (merged)	dcech	31	24	3	da49be1a60d8ff09
+lattice 4^3 subsets + repeats (merged)	dcech	32	45	71	307505e64544d92f
+lattice 4^3 subsets + repeats (merged)	dcech	33	18	14	447efec0fab8fe14
+lattice 4^3 subsets + repeats (merged)	dcech	34	22	24	df3018730d1aa647
+lattice 4^3 subsets + repeats (merged)	dcech	35	42	53	9d8b778ae70c97cd
+lattice 4^3 subsets + repeats (merged)	dcech	36	30	36	7e2294ddc4cc7878
+lattice 4^3 subsets + repeats (merged)	dcech	37	15	10	6c3a46e2c9dca9f5
+lattice 4^3 subsets + repeats (merged)	dcech	38	48	60	a1946aa62074669f
+lattice 4^3 subsets + repeats (merged)	dcech	39	41	58	74ade880479393d7
+lattice 4^3 subsets + repeats (merged)	dcech	40	44	91	1e3f1cd57fd25c27
+lattice 4^3 subsets + repeats (merged)	dcech	41	13	18	69c703321982d3d2
+lattice 4^3 subsets + repeats (merged)	dcech	42	37	96	139538c293c51ab6
+lattice 4^3 subsets + repeats (merged)	dcech	43	39	67	8dc434944ad3ebd6
+lattice 4^3 subsets + repeats (merged)	dcech	44	21	7	c77b85b243af46bc
+lattice 4^3 subsets + repeats (merged)	dcech	45	31	17	19b7dfec1d42ef54
+lattice 4^3 subsets + repeats (merged)	dcech	46	48	77	d714b0eab505be97
+lattice 4^3 subsets + repeats (merged)	dcech	47	20	5	068a169675781ba5
+lattice 4^3 subsets + repeats (merged)	dcech	48	41	104	77089ac02624228f
+lattice 4^3 subsets + repeats (merged)	dcech	49	14	16	b72e3ef1f3fb5dc1
+lattice 4^3 subsets + repeats (merged)	dcech	50	53	110	f3cbcf2ff458246b
+lattice 4^3 subsets + repeats (merged)	dcech	51	11	7	c53290d19161d0b2
+lattice 4^3 subsets + repeats (merged)	dcech	52	28	15	52dbdb19d3279c7c
+lattice 4^3 subsets + repeats (merged)	dcech	53	44	98	e4fe9191221a6bda
+lattice 4^3 subsets + repeats (merged)	dcech	54	18	23	17c253e271b8d8b5
+lattice 4^3 subsets + repeats (merged)	dcech	55	48	93	62f9bc7d6850f4bf
+lattice 4^3 subsets + repeats (merged)	dcech	56	18	5	461d4167847f3b62
+lattice 4^3 subsets + repeats (merged)	dcech	57	36	91	5b47ee86c9f49922
+lattice 4^3 subsets + repeats (merged)	dcech	58	56	109	4edfea2bb9213a1a
+lattice 4^3 subsets + repeats (merged)	dcech	59	25	38	0c4fc21078e86262
+lattice 4^3 subsets + repeats (merged)	dcech	60	23	21	ef3b904751728d65
+lattice 4^3 subsets + repeats (merged)	dcech	61	35	88	c778ab5c06878d73
+lattice 4^3 subsets + repeats (merged)	dcech	62	39	72	bfb0ee089f471c01
+lattice 4^3 subsets + repeats (merged)	dcech	63	35	60	1b1019c10a0f963a
+lattice 4^3 subsets + repeats (merged)	dcech	64	18	3	db307be33424b0ba
+lattice 4^3 subsets + repeats (merged)	dcech	65	13	5	37d8fd5f756d7b49
+lattice 4^3 subsets + repeats (merged)	dcech	66	25	12	24fd14f4f1da7a76
+lattice 4^3 subsets + repeats (merged)	dcech	67	32	59	83d86fc82b02f3a5
+lattice 4^3 subsets + repeats (merged)	dcech	68	35	34	ab87927832e90d93
+lattice 4^3 subsets + repeats (merged)	dcech	69	25	52	d14ff6f57c0b5e4a
+lattice 4^3 subsets + repeats (merged)	dcech	70	20	8	58393d5d55e8e741
+lattice 4^3 subsets + repeats (merged)	dcech	71	53	115	9cb6d38809d623bc
+lattice 4^3 subsets + repeats (merged)	dcech	72	41	84	0d59026ecf22ba55
+lattice 4^3 subsets + repeats (merged)	dcech	73	30	41	ebd0a01d5a6306f9
+lattice 4^3 subsets + repeats (merged)	dcech	74	41	67	2c5dc7b8253cc95c
+lattice 4^3 subsets + repeats (merged)	dcech	75	57	99	f8d898f576106f5b
+lattice 4^3 subsets + repeats (merged)	dcech	76	38	46	51170c1dd078cc43
+lattice 4^3 subsets + repeats (merged)	dcech	77	50	94	7e743a5a745565f4
+lattice 4^3 subsets + repeats (merged)	dcech	78	29	51	e7feddabd8a5988f
+lattice 4^3 subsets + repeats (merged)	dcech	79	45	81	7f4289b04d8c2688
+lattice 4^3 subsets + repeats (merged)	dcech	80	27	60	2ffb0636691521cb
+lattice 4^3 subsets + repeats (merged)	dcech	81	36	46	975c94a65b64bcaa
+lattice 4^3 subsets + repeats (merged)	dcech	82	18	15	c3c1e9f0c1f28795
+lattice 4^3 subsets + repeats (merged)	dcech	83	14	0	11c9dca1ca4ef2f3
+lattice 4^3 subsets + repeats (merged)	dcech	84	13	6	5e456d657eab20f7
+lattice 4^3 subsets + repeats (merged)	dcech	85	38	93	d73a7d3a6c43d4bb
+lattice 4^3 subsets + repeats (merged)	dcech	86	38	58	9d052685ee1f00b9
+lattice 4^3 subsets + repeats (merged)	dcech	87	52	95	d81d4e038429ae2d
+lattice 4^3 subsets + repeats (merged)	dcech	88	39	70	bf0a026d846badf9
+lattice 4^3 subsets + repeats (merged)	dcech	89	19	11	5c034e835ab00863
+lattice 4^3 subsets + repeats (merged)	dcech	90	34	45	3ac11c2912e92994
+lattice 4^3 subsets + repeats (merged)	dcech	91	27	54	9e2253027972a6bb
+lattice 4^3 subsets + repeats (merged)	dcech	92	36	38	b3a0ccc5f670748c
+lattice 4^3 subsets + repeats (merged)	dcech	93	46	92	7be13a6dd5d81831
+lattice 4^3 subsets + repeats (merged)	dcech	94	40	96	91ce9dcc79cd12a0
+lattice 4^3 subsets + repeats (merged)	dcech	95	52	85	bdb8f8dfd5599d2c
+lattice 4^3 subsets + repeats (merged)	dcech	96	31	19	149bbb6e7859f7cf
+lattice 4^3 subsets + repeats (merged)	dcech	97	30	70	eef3d3ba8bd7162d
+lattice 4^3 subsets + repeats (merged)	dcech	98	17	6	32730517d29469dd
+lattice 4^3 subsets + repeats (merged)	dcech	99	45	66	8cbefa506e96a465
+uniform + repeats (merged)	dcech	0	57	105	57902a1ed977c694
+uniform + repeats (merged)	dcech	1	165	753	4210f9759da37808
+uniform + repeats (merged)	dcech	2	158	670	86b1b3c7557e2964
+uniform + repeats (merged)	dcech	3	85	229	732c1d1a87deda13
+uniform + repeats (merged)	dcech	4	115	432	9ef5c0b73f8bfbba
+uniform + repeats (merged)	dcech	5	150	644	10fcf2da568148cb
+uniform + repeats (merged)	dcech	6	154	651	96ac3e7a12f9b268
+uniform + repeats (merged)	dcech	7	104	355	547c412a85343f33
+uniform + repeats (merged)	dcech	8	177	796	949ccf401a8d7062
+uniform + repeats (merged)	dcech	9	145	639	0e80297d96171850
+uniform + repeats (merged)	dcech	10	86	262	f117fecf3cdb3f7a
+uniform + repeats (merged)	dcech	11	58	111	6f0ea2a60c201ce7
+uniform + repeats (merged)	dcech	12	170	774	f541930876ddd9e3
+uniform + repeats (merged)	dcech	13	164	726	9da98a419c6be4bd
+uniform + repeats (merged)	dcech	14	69	161	cf394466f2a17518
+uniform + repeats (merged)	dcech	15	125	490	245d2fabe72cd6b1
+uniform + repeats (merged)	dcech	16	89	274	bc7b2df20f1d6d48
+uniform + repeats (merged)	dcech	17	169	754	83bee6a859223171
+uniform + repeats (merged)	dcech	18	184	825	1082679dae8db0b9
+uniform + repeats (merged)	dcech	19	218	1057	fa7b978d7ff836c8
+uniform + repeats (merged)	dcech	20	135	554	f7331509b9d10a3a
+uniform + repeats (merged)	dcech	21	64	126	493de187277c5715
+uniform + repeats (merged)	dcech	22	197	937	b3c93896ba853515
+uniform + repeats (merged)	dcech	23	94	282	96c9160cf97e1f71
+uniform + repeats (merged)	dcech	24	151	650	3db629f248566ecd
+uniform + repeats (merged)	dcech	25	48	52	2f2f8791e16c714d
+uniform + repeats (merged)	dcech	26	195	915	d64e002d2ac9ca49
+uniform + repeats (merged)	dcech	27	111	403	86a2fd4d6d5297c1
+uniform + repeats (merged)	dcech	28	113	404	6efabf204aefb506
+uniform + repeats (merged)	dcech	29	140	576	708a8126bb6f3642
+uniform + repeats (merged)	dcech	30	151	622	b2086dd2e7e57064
+uniform + repeats (merged)	dcech	31	217	1057	f26abefff2cf8bfb
+uniform + repeats (merged)	dcech	32	131	524	4735b85acbf94877
+uniform + repeats (merged)	dcech	33	105	369	a39ce01763060527
+uniform + repeats (merged)	dcech	34	99	317	02dbf22af2555cb4
+uniform + repeats (merged)	dcech	35	120	445	a78693e55d8a9401
+uniform + repeats (merged)	dcech	36	129	504	68429c962b363d2a
+uniform + repeats (merged)	dcech	37	172	784	f7f3e6022b0945ee
+uniform + repeats (merged)	dcech	38	127	518	63fd01e7bb5098e6
+uniform + repeats (merged)	dcech	39	218	1079	fa6b931d4bebc15c
+uniform + repeats (merged)	dcech	40	56	92	b427994e266ff4ce
+uniform + repeats (merged)	dcech	41	140	575	a1948255b47ff89d
+uniform + repeats (merged)	dcech	42	152	645	844eed3c454bf872
+uniform + repeats (merged)	dcech	43	160	683	c733d5f7907bc47d
+uniform + repeats (merged)	dcech	44	138	559	74194ee39beb4fb1
+uniform + repeats (merged)	dcech	45	82	233	de947c5cb81ac546
+uniform + repeats (merged)	dcech	46	190	878	91ff982ace850b2d
+uniform + repeats (merged)	dcech	47	108	372	17f16a13ba020a6a
+uniform + repeats (merged)	dcech	48	129	521	c0c906db7d834360
+uniform + repeats (merged)	dcech	49	95	310	3cab1c7653f30d3f
+planar general position	dcech2	0	16	23	65598cbd03c9bcc6
+planar general position	dcech2	1	14	17	f1f348f66b867a0f
+planar general position	alpha2	2	211	407	a1e28c1cd5144aac
+planar general position	alpha2	3	134	245	c2fd9cc9b7cb4274
+planar general position	dcech2	4	164	311	a32a6a4558a28777
+planar general position	dcech2	5	255	270	d94d7d12f2f1ab8b
+planar general position	alpha2	6	239	458	da178d994501a301
+planar general position	alpha2	7	259	498	94bb4514c6de8702
+planar general position	dcech2	8	255	495	792264107a00d881
+planar general position	dcech2	9	32	49	d7a9d72c3b95ceaf
+planar general position	alpha2	10	234	451	b5b64a33a989127d
+planar general position	alpha2	11	6	5	b6b80b780876568b
+planar general position	dcech2	12	277	536	bd35213f64c8b458
+planar general position	dcech2	13	192	266	1b0bfaf366dddcb4
+planar general position	alpha2	14	181	347	3e07bb4b3dc70b65
+planar general position	alpha2	15	86	129	ef89622caa5b64fe
+planar general position	dcech2	16	281	544	1eb3beadcfe72c4c
+planar general position	dcech2	17	174	283	41e35eb9d97ee517
+planar general position	alpha2	18	133	249	865f54f0f52e4873
+planar general position	alpha2	19	194	237	a0f8b8559531a6b8
+planar general position	dcech2	20	47	81	f433377c4d282d52
+planar general position	dcech2	21	69	118	febedcca88bb3b54
+planar general position	alpha2	22	116	216	f14e5c362cf49582
+planar general position	alpha2	23	191	233	f233e1327d0b2d1f
+planar general position	dcech2	24	279	543	09e5e2d234143e2f
+planar general position	dcech2	25	118	208	b617a7f344aacf07
+planar general position	alpha2	26	295	574	324062d466d98b66
+planar general position	alpha2	27	266	325	85aacc8d01263c6c
+planar general position	dcech2	28	142	272	4830837f487d48d4
+planar general position	dcech2	29	77	119	72f070b7d874bf66
+planar general position	alpha2	30	235	456	43b6dd71fc53ff4b
+planar general position	alpha2	31	183	255	e602b82b3abce23e
+planar general position	dcech2	32	291	567	3bb10c3088e534fb
+planar general position	dcech2	33	300	420	1c48bb6891018881
+planar general position	alpha2	34	127	240	d4bb917baec43ea2
+planar general position	alpha2	35	18	27	6c8bfab3f6ad122b
+planar general position	dcech2	36	165	310	9c61da1e755ffe1e
+planar general position	dcech2	37	70	112	44c8d7ca99c8d287
+planar general position	alpha2	38	82	152	820c03f9b4cebedc
+planar general position	alpha2	39	73	123	46f9ab18c1d7f223
+planar general position	dcech2	40	291	564	2cc071945aefba87
+planar general position	dcech2	41	247	307	79beea7145694a32
+planar general position	alpha2	42	242	469	b31efcaae5b500d3
+planar general position	alpha2	43	145	275	d4743d8b507629df
+planar general position	dcech2	44	205	392	633b840164ac44b8
+planar general position	dcech2	45	204	296	cec976be97d029df
+planar general position	alpha2	46	62	110	a563042c24aaa265
+planar general position	alpha2	47	167	298	65c0cac4be833698
+planar general position	dcech2	48	254	494	39e35a149ef8a38c
+planar general position	dcech2	49	293	399	ae6aab9d1426c7a1
+planar general position	alpha2	50	22	32	270078dc7c3a7293
+planar general position	alpha2	51	15	19	ae64ef09eca52e59
+planar general position	dcech2	52	70	125	8661f3321a72d6e7
+planar general position	dcech2	53	72	129	04d552eaa300c26e
+planar general position	alpha2	54	29	48	6f20e4b4e4268b14
+planar general position	alpha2	55	296	511	919a2bab7f8e8faf
+planar general position	dcech2	56	135	255	49f4c0ef9ebfeaf3
+planar general position	dcech2	57	160	260	c2c3db7d03d42518
+planar general position	alpha2	58	263	516	5a5f687febb91cc2
+planar general position	alpha2	59	245	246	f41d645f059cebde
+planar general position	dcech2	60	34	58	fbe338360d749e10
+planar general position	dcech2	61	72	101	8dedb606464a4f95
+planar general position	alpha2	62	56	99	9cedb6984df5a2cf
+planar general position	alpha2	63	127	204	e2f91ffcf64d02d7
+planar general position	dcech2	64	286	550	575c14070109f97a
+planar general position	dcech2	65	253	292	612728ef744f16a9
+planar general position	alpha2	66	35	56	762840ba8cdfc0ec
+planar general position	alpha2	67	156	204	1e5f37a8db8ccbb6
+planar general position	dcech2	68	175	338	ef14e72560b835ba
+planar general position	dcech2	69	284	274	bbf3c5622223ddc6
+planar general position	alpha2	70	189	358	3f4033e7926d770b
+planar general position	alpha2	71	161	209	4974beb30b06256b
+planar general position	dcech2	72	64	116	5097dc67469c8d93
+planar general position	dcech2	73	87	159	431ab6b21ee7eb09
+planar general position	alpha2	74	130	248	f69b8b87de9e0bfd
+planar general position	alpha2	75	70	120	4314b33354bd0710
+planar general position	dcech2	76	218	422	32f624bea0258c44
+planar general position	dcech2	77	245	260	591aa3c989901236
+planar general position	alpha2	78	75	137	3493d46b1ce77a8c
+planar general position	alpha2	79	140	245	6451e9196f4a0e71
+planar general position	dcech2	80	86	162	00451be490a08208
+planar general position	dcech2	81	58	102	06ec11c98abcaa3b
+planar general position	alpha2	82	134	252	fbe01c4899aa739c
+planar general position	alpha2	83	239	300	94ef783c30363ffd
+planar general position	dcech2	84	56	100	2b10ebdfa2f3137b
+planar general position	dcech2	85	214	373	5533bd2a8e4e30c7
+planar general position	alpha2	86	47	78	d4e4ad7a377aba26
+planar general position	alpha2	87	200	306	0dd336b37dc11160
+planar general position	dcech2	88	289	562	de52db7d9c6f1ec2
+planar general position	dcech2	89	269	507	006bd6b4c0ab01af
+planar general position	alpha2	90	47	83	72172f4c98f48732
+planar general position	alpha2	91	96	169	b8d9cd9fe21f460d
+planar general position	dcech2	92	20	33	0b15856b40f2ca10
+planar general position	dcech2	93	238	302	e4de8e889be6c283
+planar general position	alpha2	94	103	190	39969d8d39f923e0
+planar general position	alpha2	95	6	5	666e6d6574a3dfe6
+planar general position	dcech2	96	267	514	c0c9f0d8c4dccfe2
+planar general position	dcech2	97	228	337	5c9db7b10b7152df
+planar general position	alpha2	98	176	337	e11b15295e0f1a6e
+planar general position	alpha2	99	123	188	b32a66d52131e740
+planar general position	dcech2	100	259	505	68ac21e4bff1503c
+planar general position	dcech2	101	63	104	98e44e478a11d9f1
+planar general position	alpha2	102	32	54	c116e368a0a507f7
+planar general position	alpha2	103	52	88	033c0023ec58ef95
+planar general position	dcech2	104	217	419	74f0bf1c11d89009
+planar general position	dcech2	105	230	380	66818a09214d36be
+planar general position	alpha2	106	39	68	dbfddc8c5b22eb58
+planar general position	alpha2	107	144	204	f791e2a72a7d7464
+planar general position	dcech2	108	64	117	c8ff2da803d98a82
+planar general position	dcech2	109	269	333	abc906f24055e653
+planar general position	alpha2	110	118	219	9498417c2d4c22b6
+planar general position	alpha2	111	91	158	d495cff0a4a40e7a
+planar general position	dcech2	112	160	307	68a398c543397fbf
+planar general position	dcech2	113	18	26	246d1265494452ca
+planar general position	alpha2	114	90	167	6c4405eb66d5e5f8
+planar general position	alpha2	115	98	145	b7ca545b49386566
+planar general position	dcech2	116	174	332	ee8896bcd42df9ce
+planar general position	dcech2	117	125	191	e5abd56502bcd848
+planar general position	alpha2	118	73	133	f726c00ee2ee6820
+planar general position	alpha2	119	157	191	8ba36c1947c90d5a
+planar general position	dcech2	120	136	257	3c5dcd37161745eb
+planar general position	dcech2	121	247	255	af88b5f1db48eb8c
+planar general position	alpha2	122	31	50	22d5afe4c9e8999f
+planar general position	alpha2	123	279	330	eaee205e9530e34c
+planar general position	dcech2	124	53	91	1a3e4cf2a34da897
+planar general position	dcech2	125	134	194	ba5fd951f02d2560
+planar general position	alpha2	126	208	398	4da8ac0ccd7eef48
+planar general position	alpha2	127	249	454	2218c6d8ee4c176d
+planar general position	dcech2	128	171	325	bf4d083d8d4675c9
+planar general position	dcech2	129	43	68	1968e0ebf349e1c7
+planar general position	alpha2	130	83	155	211549fff897f400
+planar general position	alpha2	131	253	348	b830e139581081d5
+planar general position	dcech2	132	67	116	7c8a8cb11fe76506
+planar general position	dcech2	133	149	195	471cbe5c67c1fe55
+planar general position	alpha2	134	289	562	d592980f08df8e02
+planar general position	alpha2	135	173	202	65fc2c9b7b95d8b5
+planar general position	dcech2	136	293	568	b8478857d66b783b
+planar general position	dcech2	137	195	372	33f398dd155bad0e
+planar general position	alpha2	138	220	425	0beda3c0027c6539
+planar general position	alpha2	139	100	177	0f112ce05a9fb31b
+planar general position	dcech2	140	140	265	da3ce37c41929731
+planar general position	dcech2	141	194	203	ef509ee28d0c273a
+planar general position	alpha2	142	69	123	232d330375579266
+planar general position	alpha2	143	8	8	3c0e6db9654d46a4
+planar general position	dcech2	144	192	367	dc29101c8e1fb6dc
+planar general position	dcech2	145	112	160	77010a79f36384d8
+planar general position	alpha2	146	210	407	6458f6b56ad13114
+planar general position	alpha2	147	78	115	c8a47767982b10bd
+planar general position	dcech2	148	49	85	3064dadfc27ebef1
+planar general position	dcech2	149	95	172	a5da39a87daab72c
+planar general position	alpha2	150	282	544	d4050d06d3f3b01b
+planar general position	alpha2	151	100	142	a2e21d8a82070d97
+planar general position	dcech2	152	156	294	2715d9175610c610
+planar general position	dcech2	153	252	291	6a0f7e61fcd8889a
+planar general position	alpha2	154	61	110	07d804adcf5f3bf9
+planar general position	alpha2	155	140	257	936e5bdbeb94cd21
+planar general position	dcech2	156	158	294	71ba0da0004fdc2a
+planar general position	dcech2	157	43	66	1143ebf89286c58e
+planar general position	alpha2	158	221	426	03cbcb20967b106c
+planar general position	alpha2	159	164	229	b5721c74f5ddb403
+planar general position	dcech2	160	205	394	be05d87d4d5fa1b7
+planar general position	dcech2	161	38	63	02b84464cd4709d4
+planar general position	alpha2	162	161	310	a500989a6e039936
+planar general position	alpha2	163	278	389	e61e28a837004ba0
+planar general position	dcech2	164	157	299	77e34125cda54956
+planar general position	dcech2	165	63	116	689f97558906a45d
+planar general position	alpha2	166	196	375	e86a6b4e48bff6e1
+planar general position	alpha2	167	44	74	93a452a4f7894b83
+planar general position	dcech2	168	11	14	d9acef24e5fa6404
+planar general position	dcech2	169	5	4	d280c9ec67d2e13f
+planar general position	alpha2	170	293	571	b37a7bd814f650e4
+planar general position	alpha2	171	231	301	f40cd0f4a99237c8
+planar general position	dcech2	172	275	538	0ebf393a9fe15da7
+planar general position	dcech2	173	151	209	b491900712e95fa7
+planar general position	alpha2	174	224	429	72ed2bba192baf44
+planar general position	alpha2	175	134	191	32b63a8a56dd6165
+planar general position	dcech2	176	215	414	4745865122e406da
+planar general position	dcech2	177	67	104	f7896f28c8d65319
+planar general position	alpha2	178	145	277	11f58a6467e1eeb6
+planar general position	alpha2	179	189	363	8ec8b35c90acc342
+planar general position	dcech2	180	258	500	a71611a2037fe1c5
+planar general position	dcech2	181	191	226	94fecead328f3395
+planar general position	alpha2	182	192	368	26963a0d12431857
+planar general position	alpha2	183	167	213	95167827fe9c5997
+planar general position	dcech2	184	107	199	dd5bbe71d49ad1f2
+planar general position	dcech2	185	296	339	58034ae239217975
+planar general position	alpha2	186	75	136	4ce5e2084b34719e
+planar general position	alpha2	187	68	116	f15767225d62d6c0
+planar general position	dcech2	188	236	460	2a9fdc12107153d1
+planar general position	dcech2	189	285	407	cecb0c018edb1912
+planar general position	alpha2	190	302	586	2f8e5a480f97127a
+planar general position	alpha2	191	185	357	e614b06b09d74b7b
+planar general position	dcech2	192	198	382	2a18bb3192df2dbc
+planar general position	dcech2	193	24	33	3ead59f386f3b133
+planar general position	alpha2	194	199	380	3ad9c22f363865d7
+planar general position	alpha2	195	146	215	bc61db2a917f81b3
+planar general position	dcech2	196	35	58	e8b23c9e2bbeeb5d
+planar general position	dcech2	197	265	290	7320c1ca086a0d38
+planar general position	alpha2	198	122	231	0f9dc2b8fcd80a37
+planar general position	alpha2	199	155	256	12234703b153a34a
+planar general position	dcech2	200	138	262	a7f6fab1d6ab92db
+planar general position	dcech2	201	224	368	4b498cac481881ba
+planar general position	alpha2	202	150	287	0bf1a3db33d8259a
+planar general position	alpha2	203	84	131	ab4c156677e9b4c8
+planar general position	dcech2	204	50	86	2f208f9e4f2d71a6
+planar general position	dcech2	205	286	308	d6ae49514983be39
+planar general position	alpha2	206	168	320	4d9ea7f78ca37d3e
+planar general position	alpha2	207	3	1	889c320146af6932
+planar general position	dcech2	208	150	282	7a1583777eb64fc6
+planar general position	dcech2	209	157	244	8691e37f2819637a
+planar general position	alpha2	210	3	1	889c320146af6932
+planar general position	alpha2	211	197	352	c26627eba222ff10
+planar general position	dcech2	212	26	40	214bef6f308b99b6
+planar general position	dcech2	213	47	69	e0821a66d91342eb
+planar general position	alpha2	214	269	523	2f9177323d282b89
+planar general position	alpha2	215	202	221	9f267c9842e7bde7
+planar general position	dcech2	216	200	387	9868c87353cf587c
+planar general position	dcech2	217	135	254	5c2712f309ddbe76
+planar general position	alpha2	218	209	402	c461800c2dac740a
+planar general position	alpha2	219	120	176	53613a3935a868e6
+planar general position	dcech2	220	195	373	708622a6745c63d0
+planar general position	dcech2	221	222	229	0b6e8c98cb577622
+planar general position	alpha2	222	229	443	797caa85a5394cf7
+planar general position	alpha2	223	143	192	f70e40169f40a660
+planar general position	dcech2	224	174	331	6179040747f84d6b
+planar general position	dcech2	225	197	225	e03b781c13e53374
+planar general position	alpha2	226	120	225	a1e3e79d49c89bcc
+planar general position	alpha2	227	218	238	db408bd89546dceb
+planar general position	dcech2	228	208	398	5dfb3d17765efa61
+planar general position	dcech2	229	292	321	778888e173bf7ba5
+planar general position	alpha2	230	244	475	60805a1283129f5d
+planar general position	alpha2	231	286	281	c761562d10718538
+planar general position	dcech2	232	92	169	6e29b035325a0c81
+planar general position	dcech2	233	63	114	4f0cbd72344bffc3
+planar general position	alpha2	234	152	291	7478c3d542b501c1
+planar general position	alpha2	235	117	192	5fd9597446607956
+planar general position	dcech2	236	111	207	479d58881ba97f2a
+planar general position	dcech2	237	49	83	891215e3bc13a21f
+planar general position	alpha2	238	279	537	1b7ffa42ac68904f
+planar general position	alpha2	239	178	216	15679a102f964d35
+planar general position	dcech2	240	82	152	7b4a3d598583d2a9
+planar general position	dcech2	241	6	5	128d349239316290
+planar general position	alpha2	242	174	331	c97eb3160d2244be
+planar general position	alpha2	243	160	240	40ffbfbc36b2cbdb
+planar general position	dcech2	244	235	453	759b28dab6fb9158
+planar general position	dcech2	245	55	84	711ceeb4d0c4b854
+planar general position	alpha2	246	188	360	fd4b7eb7d1d0ad5d
+planar general position	alpha2	247	204	250	0076e44c762dd4ca
+planar general position	dcech2	248	257	497	8dd017bcf5b036b8
+planar general position	dcech2	249	190	229	1a3a36bdbc9c4667
+planar general position	alpha2	250	102	188	150680e2cfbe0bc4
+planar general position	alpha2	251	145	186	75afd1058e2113e3
+planar general position	dcech2	252	301	587	f37828d0f3ec4495
+planar general position	dcech2	253	106	190	bf995ebc6dd1ff47
+planar general position	alpha2	254	246	475	229c703d2aea962b
+planar general position	alpha2	255	256	350	b6848d5b602d8b8e
+planar general position	dcech2	256	21	34	86ae7713e76ef4dc
+planar general position	dcech2	257	268	312	ed1baf381566d65f
+planar general position	alpha2	258	276	537	f25ce1122f8822d3
+planar general position	alpha2	259	215	240	685fdb1fd55b9f4b
+planar general position	dcech2	260	95	183	55ff606113e33aed
+planar general position	dcech2	261	83	152	7154af734202f6f3
+planar general position	alpha2	262	237	453	490a76a0348b363f
+planar general position	alpha2	263	250	307	ca8bbd0af26ef3fa
+planar general position	dcech2	264	301	587	12dcba89dada0538
+planar general position	dcech2	265	109	152	e2351babd6652f13
+planar general position	alpha2	266	100	185	551a5d7435cc4387
+planar general position	alpha2	267	123	163	44e5ae2a1c21cc25
+planar general position	dcech2	268	194	373	cb94206df6fd2ede
+planar general position	dcech2	269	269	346	fde6a0efdebe4c02
+planar general position	alpha2	270	295	569	7064c1f082b7b81b
+planar general position	alpha2	271	14	18	0832d1325ea7ae89
+planar general position	dcech2	272	211	405	51a44c98c3cc9f77
+planar general position	dcech2	273	294	278	211aa79ba8e4e155
+planar general position	alpha2	274	221	429	caae8acc821a0e56
+planar general position	alpha2	275	144	187	0518485b56cfa497
+planar general position	dcech2	276	278	541	ac665df5a48999e3
+planar general position	dcech2	277	165	261	94591b16327dfd18
+planar general position	alpha2	278	89	167	1b79877750ca8d47
+planar general position	alpha2	279	280	280	6565988302eaa898
+planar general position	dcech2	280	181	350	aa9bff4fd2acd701
+planar general position	dcech2	281	272	272	8e69c9d22e790fa8
+planar general position	alpha2	282	88	164	b74b8cbb9a3041d2
+planar general position	alpha2	283	96	152	4e0d02b86c8fb733
+planar general position	dcech2	284	26	42	e00bd3ff1b5523f5
+planar general position	dcech2	285	219	316	6adcaf36d6f41bd4
+planar general position	alpha2	286	16	23	4cdf5d32dbeaf3de
+planar general position	alpha2	287	179	211	c798b009c880489c
+planar general position	dcech2	288	146	274	134010724f731ade
+planar general position	dcech2	289	263	276	7ef70dcb29319b90
+planar general position	alpha2	290	288	559	b54ddab60f16ac2a
+planar general position	alpha2	291	25	43	9058fa99d21aac16
+planar general position	dcech2	292	177	338	d50e90a23df56d17
+planar general position	dcech2	293	291	291	9ba7ec3809aef01d
+planar general position	alpha2	294	27	43	39ec7e450569167a
+planar general position	alpha2	295	231	425	c7ffb259257675aa
+planar general position	dcech2	296	72	130	2c67f1c27f2d6e14
+planar general position	dcech2	297	38	56	504b66652c534cab
+planar general position	alpha2	298	95	175	7bf72ddafcfe6d2b
+planar general position	alpha2	299	91	136	ffd2325891ddf764
+planar general position	dcech2	300	302	586	6e1137b91ae4f17f
+planar general position	dcech2	301	227	236	5ee5e52e9f329ce0
+planar general position	alpha2	302	106	198	f04714d2b41a2fc0
+planar general position	alpha2	303	47	75	3427efe93fbadc68
+planar general position	dcech2	304	42	72	83a931047941630b
+planar general position	dcech2	305	269	363	fd346bd446527e5c
+planar general position	alpha2	306	77	142	69f136e332613bd8
+planar general position	alpha2	307	302	286	aa021f7319dd7280
+planar general position	dcech2	308	277	539	08e543797f60684b
+planar general position	dcech2	309	109	139	d33e00fe187a8569
+planar general position	alpha2	310	26	42	fa305f0a2dab20eb
+planar general position	alpha2	311	118	210	fe943141fe3a1cf8
+planar general position	dcech2	312	110	204	88d774baa3ea50bc
+planar general position	dcech2	313	95	169	078817331fca991b
+planar general position	alpha2	314	46	81	880f5633e79725b6
+planar general position	alpha2	315	79	122	a0f817bdc080553d
+planar general position	dcech2	316	183	353	f9782a525bda9fa6
+planar general position	dcech2	317	278	273	906bc0a3a1b0b355
+planar general position	alpha2	318	244	472	823d1bb115c8f8ef
+planar general position	alpha2	319	299	431	87381e15b15f864b
+planar general position	dcech2	320	10	13	3db44022b95c7c56
+planar general position	dcech2	321	105	183	10dd404fe0e57d5b
+planar general position	alpha2	322	190	365	716bfcdfb571e68e
+planar general position	alpha2	323	180	207	82318457faca8d09
+planar general position	dcech2	324	122	228	203b900af77aa822
+planar general position	dcech2	325	10	10	2b071222dd8285fb
+planar general position	alpha2	326	185	352	e25a239d0d74b67c
+planar general position	alpha2	327	284	280	8a2cf47a08d5aca2
+planar general position	dcech2	328	166	315	55e6f0324b14643f
+planar general position	dcech2	329	300	402	e3ec19cb8712382a
+planar general position	alpha2	330	39	65	6e71b9a161c86055
+planar general position	alpha2	331	170	246	712ab566e4a47746
+planar general position	dcech2	332	169	323	77d002756769867b
+planar general position	dcech2	333	141	265	7531d4d195c1d7ec
+planar general position	alpha2	334	135	259	5ef68d8e1a0d8223
+planar general position	alpha2	335	134	185	587e03c26161577a
+planar general position	dcech2	336	217	421	18d0a42281b1a1b1
+planar general position	dcech2	337	117	201	7b16258bdcf91998
+planar general position	alpha2	338	56	98	78fd7aef233456c1
+planar general position	alpha2	339	215	411	f1c32392c97f46cf
+planar general position	dcech2	340	36	60	0848a10e12ba8ec2
+planar general position	dcech2	341	227	330	0607e6f64e6ff3cb
+planar general position	alpha2	342	126	241	d2448a2eede82550
+planar general position	alpha2	343	176	283	dc4267c2b9677d3e
+planar general position	dcech2	344	51	92	bf3e81c142a9b02c
+planar general position	dcech2	345	80	143	0a8add31fd7ceb15
+planar general position	alpha2	346	87	160	8bfe73044c31115b
+planar general position	alpha2	347	86	156	42a9cfd74049f262
+planar general position	dcech2	348	71	125	5cc9cca7ba0e41d2
+planar general position	dcech2	349	186	267	f1244a6006a596f0
+planar general position	alpha2	350	187	360	78968b3c33a654ae
+planar general position	alpha2	351	47	82	ebff0a44a088ce38
+planar general position	dcech2	352	279	543	ee580a78714eabe1
+planar general position	dcech2	353	202	221	ccebc68dcf007a97
+planar general position	alpha2	354	263	510	610f78ff4389e768
+planar general position	alpha2	355	247	444	a5f23e2fed2eeef7
+planar general position	dcech2	356	94	174	b9413b25c1010f79
+planar general position	dcech2	357	34	59	7df0dc007e41ae21
+planar general position	alpha2	358	253	493	d10ae9410f875337
+planar general position	alpha2	359	144	178	dec4bfb8a28ad5fd
+planar general position	dcech2	360	161	306	48c9e366b4ca5aa5
+planar general position	dcech2	361	69	122	8a19917bbde52d8d
+planar general position	alpha2	362	172	332	4edc2c8b8c5b1f5a
+planar general position	alpha2	363	186	236	cdc7870067999607
+planar general position	dcech2	364	6	5	022b6a240879babb
+planar general position	dcech2	365	5	4	aa57b9e2f4174eef
+planar general position	alpha2	366	137	260	3f5e04d1ea4c4f97
+planar general position	alpha2	367	264	454	2f67282681aac9c6
+planar general position	dcech2	368	153	291	67eb44c5691a567b
+planar general position	dcech2	369	66	103	a1b1de879ca84216
+planar general position	alpha2	370	259	505	0d07a505c14da33a
+planar general position	alpha2	371	83	123	1cf0945e71c85e06
+planar general position	dcech2	372	45	78	c05db6a1e8b9d18c
+planar general position	dcech2	373	264	407	3d116ee5783c6b0c
+planar general position	alpha2	374	182	350	004bc062eb990be5
+planar general position	alpha2	375	302	310	f3984f7740e95848
+planar general position	dcech2	376	230	442	cd87c672ed24ffb3
+planar general position	dcech2	377	253	328	253594afa51cc133
+planar general position	alpha2	378	156	297	c635ea0b4fb6b72a
+planar general position	alpha2	379	27	44	7478af05dda00611
+planar general position	dcech2	380	42	73	64e6ecc919b8c7e5
+planar general position	dcech2	381	145	212	b5aa51a49e27d1d2
+planar general position	alpha2	382	214	412	f61276f418933dc0
+planar general position	alpha2	383	12	16	0fc41548eba8143d
+planar general position	dcech2	384	83	149	8cdfe2548bad6fed
+planar general position	dcech2	385	285	287	566fe13a572fd297
+planar general position	alpha2	386	8	9	d937b11ce8f871d2
+planar general position	alpha2	387	294	392	e36f1849571a95fe
+planar general position	dcech2	388	196	371	79e72557a3481e9f
+planar general position	dcech2	389	61	108	adc53f1e706388ca
+planar general position	alpha2	390	246	475	6195701726207cba
+planar general position	alpha2	391	299	271	1a41509732341508
+planar general position	dcech2	392	243	467	c66d9a22dca85ab8
+planar general position	dcech2	393	293	488	9dd407fe13248904
+planar general position	alpha2	394	301	586	919f6ead342ede2a
+planar general position	alpha2	395	295	410	f08535185fb0e995
+planar general position	dcech2	396	292	571	eb00e5a55db3d636
+planar general position	dcech2	397	256	454	4b5f939cced81dc9
+planar general position	alpha2	398	65	118	bc25a536a5dfb15c
+planar general position	alpha2	399	120	183	392f716ad1458ee2

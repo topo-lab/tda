@@ -278,9 +278,9 @@
             <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
                 <strong>Test Data:</strong> 6 points with coordinates (x, y, z) and weights
                 <br>
-                <strong>Algorithm:</strong> Weighted alpha complex over a regular triangulation (Geogram's exact predicates)
+                <strong>Algorithm:</strong> Weighted alpha complex over a regular triangulation (exact predicates)
                 <br>
-                <strong>Technology:</strong> the C++ src/geom module and vendored Geogram code, compiled to WebAssembly with Emscripten
+                <strong>Technology:</strong> the C++ src/geom module and the Rust core, compiled to WebAssembly with Emscripten
                 <br>
                 <strong>Filtration values:</strong> squared radii; a vertex enters at minus its weight
             </div>
@@ -288,8 +288,7 @@
 
         <footer>
             <p>
-                Built with <a href="https://emscripten.org/" target="_blank" rel="noopener">Emscripten</a> and
-                <a href="https://github.com/BrunoLevy/geogram.psm.Delaunay" target="_blank" rel="noopener">Geogram's Delaunay PSM</a>
+                Built with <a href="https://emscripten.org/" target="_blank" rel="noopener">Emscripten</a>
             </p>
         </footer>
     </div>

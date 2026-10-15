@@ -113,8 +113,10 @@ installed without fzzpy, so FZZ is not installed and never runs there.
 ## Caveats
 
 - WASM build is single-threaded. Alpha/Čech geometry comes from `src/geom`
-  over the vendored Geogram Delaunay PSM: triangulation combinatorics use
-  Geogram's exact predicates, filtration values are double precision. No
+  over the Rust core's regular triangulations (the vendored Geogram Delaunay
+  PSM until 2026-10-15, at the time of the results below): triangulation
+  combinatorics use exact predicates, filtration values are double
+  precision. No
   CGAL. Rips and 2D/3D cubical persistence and the diagram distances come
   from the Rust core (`rust/tda-core`), linked into the same module.
 - Wasserstein in WASM is exact since 2026-10-05 (before: Hera's auction at a

@@ -162,7 +162,8 @@ def main():
         '(GUDHI representations vs tda-wasm); same parameters, but treat '
         'these rows as order-of-magnitude comparisons.')
     add('- Single-threaded throughout. tda-wasm builds alpha complexes in '
-        'src/geom over the Geogram Delaunay PSM: exact predicates for the '
+        'src/geom over its regular triangulations (the Geogram Delaunay PSM '
+        'until 2026-10-15): exact predicates for the '
         'triangulation combinatorics, double-precision filtration values '
         '(no CGAL); GUDHI Python alpha complexes default to exact '
         'predicates.')

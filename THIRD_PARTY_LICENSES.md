@@ -17,8 +17,9 @@ lists every header the preprocessor reaches and stops on any under `gudhi/` or
 licensed MIT (see LICENSE). The optional commutative-ladder engine is a second
 binary, `dist/ladder/`.
 
-No CGAL header is compiled, in any path (two pieces of the Geogram PSM come
-from CGAL code; see "Geogram"), and since 2026-10-05 GUDHI is not compiled
+No CGAL header is compiled, in any path (two pieces of the Geogram PSM,
+vendored until 2026-10-15, came from CGAL code; see "Geogram"), and since
+2026-10-05 GUDHI is not compiled
 (see below). The weighted (regular) triangulations are the Rust core's
 (`rust/tda-core/src/triangulation`, MIT, since 2026-10-15; they follow
 Geogram's conventions, see "Geogram"); the min-enclosing-ball, power-sphere,
@@ -137,68 +138,81 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Geogram (Delaunay PSM)
+## Geogram (Delaunay PSM) — conventions ported; vendored until 2026-10-15
 
 - **License:** BSD-3-Clause
-- **Source:** https://github.com/BrunoLevy/geogram.psm.Delaunay
-- **Copyright:** the compiled sources (`Delaunay_psm.cpp`, `Delaunay_psm.h`)
+- **Source:** https://github.com/BrunoLevy/geogram.psm.Delaunay (vendored
+  from commit `0bcf18b30d828a6840cf573220f88d2fdcf18631` under `third_party/`
+  until 2026-10-15)
+- **Copyright:** the PSM sources (`Delaunay_psm.cpp`, `Delaunay_psm.h`)
   carry "Copyright (c) 2000-2022 Inria" with a non-endorsement clause naming
-  the ALICE Project-Team, reproduced below; the PSM repository's `LICENSE`
-  file reads "Copyright (c) 2022, Bruno Levy".
-- **Pinned commit:** `0bcf18b30d828a6840cf573220f88d2fdcf18631`
-- **License record:** `third_party/geogram_delaunay/LICENSE` (the PSM
-  repository's licence file) and the notice below (the one in the PSM
-  sources). Both ship with the npm package and the release bundle: the
-  binary no longer contains Geogram's code, but its regular triangulations
-  follow Geogram's conventions (below).
-- **Components used:** none in the module since 2026-10-15, when
-  `scripts/build_ph.sh` stopped compiling the PSM. Until then the
-  `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d` ("BPOW" /
-  "BPOW2d") weighted regular triangulations backed the weighted alpha,
-  Delaunay–Čech and k-fold paths, and the robust predicates
-  (`PCK::orient_3d`, `PCK::side4_3d`, `PCK::in_sphere_3d_SOS`) and
-  `expansion_nt` arithmetic the k-fold cover's exact fallback and side
-  tests. The native tests keep them as an oracle for the Rust code that
-  replaced them (`test/native/geogram_oracle.hpp`).
-- **Ported conventions (Rust, since 2026-10-15):** the regular
-  triangulations in `rust/tda-core/src/triangulation` are new code, MIT, but
-  they reproduce Geogram's on purpose: the BPOW lifting (`t = sqrt(W - w)`,
-  height `((t^2 + x^2) + y^2) + z^2`, in 2D without `z`), the insertion
-  semantics of `Delaunay3d` and `Delaunay2d` in weighted mode (first cell,
-  repeated and hidden sites, the hull-facet rule) and, in 3D, the Simulation
-  of Simplicity rule of `side4h_3d_exact_SOS` term for term, so the 3D
-  outputs are Geogram's wherever Geogram's were a function of its input. (The
-  2D tie rule is not Geogram's `side3h_2d_exact_SOS`, which is not a
-  consistent perturbation; see `predicates2.rs`.) Those conventions are
-  Geogram's and are used under the BSD-3 notice below. The exact arithmetic is Shewchuk's
-  (Discrete Comput. Geom. 18, 1997; the algorithms are in the public domain).
-  The data structure, walk and cavity code are written anew.
-- **Local modifications:** three, marked `tda-wasm patch` and listed in
-  `third_party/geogram_delaunay/README.md`: two in the random-number helpers
-  (`GEO::random_shuffle` seeds one engine per thread once;
-  `GEO::Numeric::random_reset()` copies a pristine engine state), and the
-  removal of the `EM_ASM` block in `GEO::initialize()` written to mount the
-  host's working and root directories (NODEFS) under node.js (issue #21).
-- **Code from CGAL:** two pieces of the PSM come from CGAL code whose
-  copyright holder, Inria, is also Geogram's; the PSM carries them under the
-  BSD-3 notice below.
-  - `in_sphere_3d_filter_optim` (`Delaunay_psm.cpp`, lines 19598–19672) is
-    the static filter of CGAL's `Side_of_oriented_sphere_3`, with the same
-    error bound and the same underflow and overflow guards. Upstream
-    Geogram's `predicates.cpp` says it "was optimized by hand by Sylvain
-    Pion"; the PSM leaves that comment out. It is compiled in, but no path of
-    the module calls it: the 3D weighted triangulation ("BPOW", until
-    2026-10-15) decided with `orient_3dlifted_SOS`, and the k-fold cover's
-    exact fallback decides with `side4_3d`. Only the native test oracle
-    `kfold_cover_complex_3d_brute_force` reaches it, through
-    `in_sphere_3d_SOS`.
-  - `HilbertSort3d` follows CGAL's `Hilbert_sort_median_3` (the same
-    recursive median split). Geogram credits it, and `HilbertSort2d`, with
-    "The implementation of spatial sort is inspired by the use of
-    std::nth_element() and the recursive template in the spatial sort package
-    of CGAL". The weighted alpha complex used both until 2026-10-15: Geogram
-    puts the points in BRIO order with them before inserting. Neither runs
-    since then.
+  the ALICE Project-Team; the PSM repository's `LICENSE` file reads
+  "Copyright (c) 2022, Bruno Levy". Both notices are reproduced below and
+  ship with the npm package and the release bundle in this file.
+- **What remains of it:** no Geogram code is compiled or shipped. The
+  regular triangulations and exact predicates in
+  `rust/tda-core/src/triangulation` (MIT, new code) replaced, on
+  2026-10-15, the `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
+  ("BPOW" / "BPOW2d") triangulations and the `PCK` predicates and
+  `expansion_nt` arithmetic the weighted alpha, Delaunay–Čech and k-fold
+  builders used. They reproduce Geogram's conventions on purpose: the BPOW
+  lifting (`t = sqrt(W - w)`, height `((t^2 + x^2) + y^2) + z^2`, in 2D
+  without `z`), the insertion semantics of `Delaunay3d` and `Delaunay2d` in
+  weighted mode (first cell, repeated and hidden sites, the hull-facet rule)
+  and, in 3D and in the k-fold cover's in-sphere test, the Simulation of
+  Simplicity rule of `side4h_3d_exact_SOS` / `side4_3d_exact_SOS` term for
+  term, so the 3D outputs are Geogram's wherever Geogram's were a function
+  of its input. (The 2D tie rule is not Geogram's `side3h_2d_exact_SOS`,
+  which is not a consistent perturbation; see `predicates2.rs`.) Those
+  conventions are Geogram's and are used under the BSD-3 notices below. The
+  exact arithmetic is Shewchuk's (Discrete Comput. Geom. 18, 1997; the
+  algorithms are in the public domain). The data structures, walks and
+  cavity code are written anew.
+- **Its outputs as a test oracle:** before the removal, Geogram's results on
+  1,300 triangulation inputs and about 280,000 predicate signs were recorded
+  (`rust/tda-core/tests/fixtures/triangulation`, checked by
+  `rust/tda-core/tests/triangulation_geogram.rs`).
+- **History:** the PSM was vendored with three local patches (two in its
+  random-number helpers, and the removal of an `EM_ASM` block in
+  `GEO::initialize()` that mounted the host's directories under node.js,
+  issue #21). Two pieces of it came from CGAL code whose copyright holder,
+  Inria, is also Geogram's, under the BSD-3 notice below: the static filter
+  of `in_sphere_3d_filter_optim` (CGAL's `Side_of_oriented_sphere_3`) and
+  `HilbertSort3d` (CGAL's `Hilbert_sort_median_3`). Neither is ported.
+
+The `LICENSE` file of the PSM repository:
+
+```text
+BSD 3-Clause License
+
+Copyright (c) 2022, Bruno Levy
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 The notice at the head of `Delaunay_psm.cpp` and `Delaunay_psm.h`:
 
@@ -372,7 +386,7 @@ licence position is the reason, and recording that is the point.
   root-find over the conic pencil with closed-form recovery of the tangency
   radius — and over 120 random 2D/3D pairs it agrees with our independent
   derivation to **5e-15**, i.e. machine precision. Its licence is compatible and
-  it is commit-pinnable like Geogram.
+  it is commit-pinnable like Geogram was.
 - **Decision: do not vendor.** The reasons are integration cost, not quality:
   1. It is one function of what this builder needs. The ellipsoid fitting, the
      candidate pruning, the certified enclosure, the degenerate-input policy and
@@ -625,7 +639,7 @@ installed or run.
   `scripts/generate_delaunay_cech_oracle.py` to produce
   `test/fixtures/delaunay_cech/gudhi_oracle.json`, the external check of the
   Delaunay–Čech complex. `src/geom/delaunay_cech.hpp` builds on this
-  package's own Geogram path and enclosing-ball code; its value rule is the
+  package's own triangulation and enclosing-ball code; its value rule is the
   rule of GUDHI's C++ `assign_MEB_filtration` (`MEB_filtration.h`, MIT),
   stated and justified from the definition in
   `rust/tda-core/src/geometry/cech.rs`.

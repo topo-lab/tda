@@ -6,21 +6,20 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE"
 mkdir -p build
 
-# LeakSanitizer is on by default under ASan on Linux (and absent on macOS).
-# lsan.supp covers Geogram's process-lifetime Logger singleton, which src/geom
-# allocates lazily and never terminates; see the file for the reasoning.
-# Everything else stays leak-checked.
-export LSAN_OPTIONS="suppressions=$HERE/lsan.supp:print_suppressions=0"
+# LeakSanitizer is on by default under ASan on Linux (and absent on macOS),
+# with no suppression: everything is leak-checked. (lsan.supp held one, for
+# the vendored Geogram's logger singleton, until Geogram was removed on
+# 2026-10-15.)
 
 CXX="${CXX:-clang++}"
 # TDD_SOURCE_DIR lets a test locate side-car fixture data (kfold_fixture.txt)
 # without depending on the working directory.
 # -ffp-contract=off: the WASM build has no FMA, and a native arm64 build fuses
-# a*b+c by default. The k-fold level sweep hands Geogram lifted sites whose last
-# bit decides borderline hidden/not-hidden outcomes, so without this flag the
+# a*b+c by default. The k-fold level sweep hands the triangulation lifted sites
+# whose last bit decides borderline hidden/not-hidden outcomes, so without this flag the
 # native suite silently tests different arithmetic from the shipped binary (the
 # bundled-sphere k=4 input passed here and failed in WASM for exactly that reason).
-CXXFLAGS="-std=c++17 -O1 -g -ffp-contract=off -fsanitize=address,undefined -Wall -Wextra -DGEO_STATIC_LIBS -DTDD_SOURCE_DIR=\"$HERE\""
+CXXFLAGS="-std=c++17 -O1 -g -ffp-contract=off -fsanitize=address,undefined -Wall -Wextra -DTDD_SOURCE_DIR=\"$HERE\""
 
 # Three tests use GUDHI as a development-time oracle (test_tree_persistence,
 # test_alpha_persistence, test_cubical_axes: the reducer and the cubical axis
@@ -66,19 +65,6 @@ for src in test_*.cpp; do
       continue
     fi
     extra="-isystem $GUDHI_INC -isystem $BOOST_INC"
-  fi
-  # Tests that reach the vendored Geogram PSM (the 2D triangulation, and the
-  # test oracle geogram_oracle.hpp) link it in. -ffp-contract=off as above:
-  # the oracle must be the arithmetic the WASM build ran (an arm64 build
-  # without it fuses 1,462 multiply-adds into Geogram's filters and heights).
-  if grep -q "Delaunay_psm.h\|regular_triangulation\|alpha_complex\|delaunay_cech\|kfold_cover\|geogram_oracle" "$src"; then
-    if [ ! -f build/Delaunay_psm.o ] || [ ../../third_party/geogram_delaunay/Delaunay_psm.cpp -nt build/Delaunay_psm.o ] \
-      || [ "$0" -nt build/Delaunay_psm.o ]; then
-      echo "building Delaunay_psm.o"
-      $CXX -std=c++17 -O2 -w -ffp-contract=off -DGEO_STATIC_LIBS \
-        -c ../../third_party/geogram_delaunay/Delaunay_psm.cpp -o build/Delaunay_psm.o || exit 1
-    fi
-    extra="$extra build/Delaunay_psm.o"
   fi
   echo "== $src"
   # shellcheck disable=SC2086 # RUST_LIBS is a list of linker arguments

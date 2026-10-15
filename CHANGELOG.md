@@ -4,6 +4,29 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Removed: the vendored Geogram PSM (2026-10-15)
+
+`third_party/geogram_delaunay` (48,830 lines of C++, BSD-3) is deleted. The
+module stopped compiling it with the entry below; the native test oracle that
+still used it, the Geogram differential tests and the Geogram benchmark
+harness go with it.
+
+- **Its oracle outlives it as fixtures.** Before the deletion, Geogram's
+  outputs were recorded on 1,300 triangulation inputs (900 3D inputs of the
+  fuzz families through each entry point, 400 planar general-position ones)
+  and about 280,000 signs of the k-fold cover's predicates;
+  `rust/tda-core/tests/triangulation_geogram.rs` regenerates the inputs and
+  requires the same digests (`cargo test`).
+- **Licences.** No file under `third_party/` is vendored or shipped any more
+  (`package.json` `files` and the release tarball lose Geogram's `LICENSE`).
+  The regular triangulations follow Geogram's conventions, so
+  `THIRD_PARTY_LICENSES.md` keeps both of its BSD-3 notices, under an entry
+  that says what was ported and what was not.
+- `test/native/lsan.supp` is gone: its one suppression was Geogram's logger.
+- `benchmarks/cross_language/build.py` builds the native geometry driver
+  against the Rust core's static library for trees without the PSM.
+- The module is unchanged (1,342,835 bytes).
+
 ### Changed: the k-fold cover's exact signs are Rust; Geogram is not compiled (2026-10-15)
 
 The k-fold cover's exact fallback and side tests called Geogram's predicates

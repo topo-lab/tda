@@ -64,10 +64,10 @@ see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 - Node.js 22 or later (CI tests Node 22 and 24)
 
 No GUDHI, Boost, Eigen or CGAL headers are needed, and the build stops if the
-preprocessor reaches a `gudhi/` or `boost/` header. The Geogram PSM in
-`third_party/geogram_delaunay` is not compiled into the module: it stays
-only as a native test oracle (`test/native/geogram_oracle.hpp`) for the
-Rust triangulations that replaced it. (GUDHI's
+preprocessor reaches a `gudhi/` or `boost/` header. Nothing is vendored:
+the Geogram Delaunay PSM was removed on 2026-10-15, when the Rust
+triangulations replaced it (its outputs stay as recorded fixtures,
+`rust/tda-core/tests/triangulation_geogram.rs`). (GUDHI's
 Python package and C++ headers are used by some tests and fixture generators
 only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).)
 
@@ -2997,7 +2997,6 @@ tda-wasm/
 ├── demos/, examples/              # demos and usage examples
 ├── alpha-complex-demo/            # React demo app
 ├── scripts/                       # build scripts, generators, checks
-├── third_party/                   # vendored Geogram
 └── docs/                          # design notes, migration, references
 ```
 
@@ -3011,7 +3010,7 @@ oracle and fixture rules. Report security issues as described in
 
 - [GUDHI Library](https://gudhi.inria.fr/): the reference C++/Python TDA library; a test oracle here
 - [Emscripten](https://emscripten.org/): C++ to WebAssembly compiler
-- [Geogram](https://github.com/BrunoLevy/geogram): Delaunay triangulation (PSM)
+- [Geogram](https://github.com/BrunoLevy/geogram): the regular triangulations follow its conventions (its Delaunay PSM was vendored until 2026-10-15)
 - [Persistent homology](https://en.wikipedia.org/wiki/Persistent_homology): background
 
 For full provenance (the papers behind each algorithm in `src/geom` and the
@@ -3028,8 +3027,9 @@ package implements belong to the papers listed there, not to this package.
 
 Earlier releases (v0.1.x) were GPL-3.0-or-later because the binary statically
 linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
-weighted triangulation now comes from the BSD-licensed Geogram Delaunay PSM,
-and the remaining geometry (min enclosing balls, alpha filtration values,
+weighted triangulation came from the BSD-licensed Geogram Delaunay PSM until
+2026-10-15 and is now this package's Rust code (following Geogram's
+conventions, under its BSD-3 notice), and the remaining geometry (min enclosing balls, alpha filtration values,
 Čech complex, 2D wing complex, farthest-point subsampling and the weak
 witness complex) is MIT code in `src/geom/` (C++) and
 `rust/tda-core/src/geometry/` (Rust). No CGAL header is included or

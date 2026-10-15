@@ -40,7 +40,7 @@
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
     "prepublishOnly": "npm run build && npm run typecheck && npm test",
-    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md docs/MIGRATION-0.3.md LICENSE THIRD_PARTY_LICENSES.md third_party/geogram_delaunay/LICENSE",
+    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md docs/MIGRATION-0.3.md LICENSE THIRD_PARTY_LICENSES.md",
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
@@ -128,7 +128,6 @@
     "docs/MIGRATION-0.3.md",
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
-    "third_party/geogram_delaunay/LICENSE",
     "docs/PUBLICATION.md"
   ]
 }

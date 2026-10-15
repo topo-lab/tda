@@ -159,7 +159,7 @@ V-4 Publish to npm from CI with provenance.
 
 ## 8. Out of scope
 
-- Exact-predicate builds beyond what Geogram already provides.
+- Exact-predicate builds beyond the triangulations' predicates (the filtration values stay double precision).
 - The strong witness complex; only the weak variant is implemented.
 - The full (r, k) multicover bifiltration and the half-integer (slab) slices: the engine is one-parameter and only the fixed-k slice is implemented.
 - Weighted multicover slices: the level-by-level construction is proven for unweighted points only (arXiv:2011.03617, Theorem 5); `kFoldCoverComplex` takes no weights.

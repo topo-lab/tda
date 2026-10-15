@@ -12,7 +12,9 @@ Ratios are comparator median / Topolab median; above one favors Topolab.
   Ripser; CubicalRipser T/V; Hera bottleneck and Wasserstein; Dionysus zigzag;
   PHAT twist reduction; POT EMD core and LEMON network simplex.
 * Topolab native: the pinned Rust cores, and C++ geometry headers with
-  the same vendored Geogram source. The wasm build comes from a fresh clone.
+  the same vendored Geogram source (or, for trees from 2026-10-15 on, the
+  Rust core's triangulations as a static library). The wasm build comes from
+  a fresh clone.
 * Other languages: Julia Ripserer, PersistenceDiagrams and OptimalTransport;
   R TDA, TDAstats and transport; Rust lophat's serial reducer; npm TopoJS and
   ruvector-math-wasm. An installed package is not necessarily a verified row.

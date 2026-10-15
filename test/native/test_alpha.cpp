@@ -1,5 +1,5 @@
 // TDD tests for src/geom/alpha_complex.hpp — permissive weighted alpha
-// complex (Geogram regular triangulation + our power_sphere primitives,
+// complex (the regular triangulation + our power_sphere primitives,
 // GUDHI's MIT-licensed filtration algorithm reimplemented without CGAL).
 //
 // The oracle is alpha_fixture.hpp, generated from the CGAL-backed WASM build

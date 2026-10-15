@@ -1,0 +1,16 @@
+# kind	predicate	count	fnv1a64 of the signs (written by benchmarks/triangulation/record_geogram.cpp from the vendored Geogram PSM, 2026-10-15)
+random	orient3d	18775	44476ec8d34b2750
+random	side4_3d	18775	38e01450e8cbd1d4
+random	in_sphere_3d_sos	18775	3b24f254d6656ba2
+random	dot_diff_sign	18775	580ae2ed4741e01a
+random	circumcentre_side_sign	18775	c180efb1e3db7bb8
+lattice	orient3d	18768	f921549e62b2687c
+lattice	side4_3d	14415	1ec9eae7576d99cc
+lattice	in_sphere_3d_sos	14415	befabc11e9791ac2
+lattice	dot_diff_sign	18768	e6b063285e5fbe8d
+lattice	circumcentre_side_sign	18768	09ac8b201f9a6405
+sphere	orient3d	18788	b9b7bc450fddd27d
+sphere	side4_3d	18788	cc90c7e796670227
+sphere	in_sphere_3d_sos	18788	82ddee9eeabf64ef
+sphere	dot_diff_sign	18788	e61bab6405e1a6ad
+sphere	circumcentre_side_sign	18788	e262546c55ca5ea3
