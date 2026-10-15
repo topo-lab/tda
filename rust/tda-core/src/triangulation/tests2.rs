@@ -356,3 +356,41 @@ fn extreme_scales_2d_give_the_unit_scale_triangulation() {
         );
     }
 }
+
+#[test]
+fn weights_far_above_the_extent_give_the_moderate_weight_triangulation() {
+    // The 2D counterpart of the 3D test of that name (see there for why
+    // W = 2^64 and W = 2^1022 must give one triangulation): a heavy site
+    // among weight-0 lattice sites, whose ties bring height differences of
+    // about W to the exact side3h. With the scaling of 2026-10-15 (t up to
+    // 2^501) the split overflowed and these inputs gave other triangulations.
+    let square = [[-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0], [1.0, 1.0]];
+    let (g3, g4) = (grid(3), grid(4));
+    let cases: [(&[[f64; 2]], [f64; 2]); 4] = [
+        (&square, [0.0, 0.0]),
+        (&square, [0.5, 0.25]),
+        (&g3, [0.0, 1.25]),
+        (&g4, [1.125, 1.125]),
+    ];
+    for (light, heavy) in cases {
+        let input = |k: i32| {
+            let mut pts: Vec<[f64; 3]> = light.iter().map(|p| [p[0], p[1], 0.0]).collect();
+            pts.push([heavy[0], heavy[1], 2f64.powi(2 * k)]);
+            flat2(&pts)
+        };
+        for (opts, name) in [(ALPHA2, "alpha"), (DCECH2, "dcech")] {
+            let want = regular_triangulation_2d(&input(32), opts).unwrap();
+            assert!(!want.tris.is_empty());
+            for k in [100, 400, 480, 490, 496, 497, 498, 499, 500, 505, 511] {
+                let got = regular_triangulation_2d(&input(k), opts).unwrap();
+                assert_eq!(
+                    tri_set(&got.tris),
+                    tri_set(&want.tris),
+                    "{name} heavy {heavy:?} W = 2^{}",
+                    2 * k
+                );
+                assert_eq!(got.hidden, want.hidden, "{name} W = 2^{}", 2 * k);
+            }
+        }
+    }
+}
