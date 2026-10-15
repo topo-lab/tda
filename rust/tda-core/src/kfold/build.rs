@@ -356,9 +356,13 @@ pub(super) fn from_top_rhomboids(
     diag.num_mosaic_vertices = num_vertices;
 
     // --- emit the mosaic cells, splitting octahedra -----------------------
-    let mut emitted: Vec<(Vec<i32>, f64)> = Vec::new();
+    // A simplex of d + 1 vertices is kept as a 128-bit key of its sorted ids
+    // (32 bits each, sign bit flipped, the first id most significant), so
+    // the keys of one dimension sort in the lexicographic order of the
+    // lists.
+    let mut emitted: [Vec<(u128, f64)>; 4] = Default::default();
     let max_dim = i64::from(max_simplex_dim);
-    let mut emit = |mut verts: Vec<i32>, f: f64| {
+    let mut emit = |verts: &mut [i32], f: f64| {
         if verts.len() as i64 - 1 > max_dim {
             return;
         }
@@ -366,14 +370,17 @@ pub(super) fn from_top_rhomboids(
             return;
         }
         verts.sort_unstable();
-        emitted.push((verts, f));
+        let key = verts.iter().fold(0u128, |key, &x| {
+            (key << 32) | u128::from(x as u32 ^ 0x8000_0000)
+        });
+        emitted[verts.len() - 1].push((key, f));
     };
 
     for i in 0..num_vertices {
         if !value[0][i].is_finite() {
             diag.clamped_cells += 1;
         }
-        emit(vec![i as i32], value[0][i]);
+        emit(&mut [i as i32], value[0][i]);
     }
     let mut cells = num_vertices;
     diag.mosaic_cells_by_dim[0] = cells;
@@ -435,13 +442,13 @@ pub(super) fn from_top_rhomboids(
                 };
                 let (d0, d1) = (id_of(0b0011), id_of(0b1100));
                 let eq = [id_of(0b0101), id_of(0b1001), id_of(0b1010), id_of(0b0110)];
-                emit(vec![d0, d1], f);
+                emit(&mut [d0, d1], f);
                 for s in 0..4 {
-                    emit(vec![d0, d1, eq[s]], f);
-                    emit(vec![d0, d1, eq[s], eq[(s + 1) % 4]], f);
+                    emit(&mut [d0, d1, eq[s]], f);
+                    emit(&mut [d0, d1, eq[s], eq[(s + 1) % 4]], f);
                 }
             } else {
-                emit(cell_ids.clone(), f);
+                emit(&mut cell_ids, f);
             }
         }
     }
@@ -450,29 +457,31 @@ pub(super) fn from_top_rhomboids(
     // --- deduplicate (smallest value) and sort ----------------------------
     // By size, then lexicographically; equal vertex lists are duplicates
     // (none occur), kept once at the smaller value as the C++ did.
-    emitted.sort_by(|a, b| {
-        a.0.len()
-            .cmp(&b.0.len())
-            .then_with(|| a.0.cmp(&b.0))
-            .then_with(|| a.1.partial_cmp(&b.1).unwrap_or(core::cmp::Ordering::Equal))
-    });
-    let mut vertices: Vec<i32> = Vec::new();
-    let mut offsets: Vec<u32> = vec![0];
-    let mut values: Vec<f64> = Vec::with_capacity(emitted.len());
-    let mut last: Option<usize> = None;
-    for (verts, f) in emitted {
-        if let Some(l) = last {
-            let prev = &vertices[offsets[l] as usize..offsets[l + 1] as usize];
-            if prev == verts.as_slice() {
+    let total: usize = emitted.iter().map(Vec::len).sum();
+    let mut vertices: Vec<i32> = Vec::with_capacity(total * 3);
+    let mut offsets: Vec<u32> = Vec::with_capacity(total + 1);
+    offsets.push(0);
+    let mut values: Vec<f64> = Vec::with_capacity(total);
+    for (d, list) in emitted.iter_mut().enumerate() {
+        list.sort_by(|a, b| {
+            a.0.cmp(&b.0)
+                .then_with(|| a.1.partial_cmp(&b.1).unwrap_or(core::cmp::Ordering::Equal))
+        });
+        let mut last: Option<u128> = None;
+        for &(key, f) in list.iter() {
+            if last == Some(key) {
                 diag.duplicate_simplices += 1;
+                let l = values.len() - 1;
                 values[l] = cpp_min(values[l], f);
                 continue;
             }
+            last = Some(key);
+            for j in (0..=d).rev() {
+                vertices.push(((key >> (32 * j)) as u32 ^ 0x8000_0000) as i32);
+            }
+            offsets.push(vertices.len() as u32);
+            values.push(f);
         }
-        vertices.extend_from_slice(&verts);
-        offsets.push(vertices.len() as u32);
-        values.push(f);
-        last = Some(values.len() - 1);
     }
 
     KFoldCover {
