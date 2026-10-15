@@ -192,3 +192,49 @@ TEST(rejects_duplicate_vertices_and_nonfinite_filtration) {
   std::vector<double> nanf = {0, std::numeric_limits<double>::quiet_NaN()};
   CHECK_THROWS(compute_volume_optimal_cycles_merge_tree(ok, nanf, 1));
 }
+
+// Results with equal (birth, death) keep the merge tree's creation order (a
+// stable sort): the filtration is walked from its end, so the triangle whose
+// birth edge comes last in the filtration order comes first. 64 copies of one
+// triangle cavity, all with the pair (2, 3), plus 16 with (1.5, 3); std::sort
+// (introsort above 30 elements in libc++) gave another order here.
+TEST(equal_pairs_keep_merge_tree_order) {
+  std::vector<std::vector<int>> simplices;
+  std::vector<double> filt;
+  const int copies = 80;
+  for (int c = 0; c < copies; ++c) {
+    const int a = 3 * c, b = 3 * c + 1, d = 3 * c + 2;
+    const double last = c % 5 == 4 ? 1.5 : 2.0;  // every fifth copy is born earlier
+    for (int v : {a, b, d}) {
+      simplices.push_back({v});
+      filt.push_back(0);
+    }
+    simplices.push_back({a, b});
+    filt.push_back(1);
+    simplices.push_back({b, d});
+    filt.push_back(1);
+    simplices.push_back({a, d});
+    filt.push_back(last);
+    simplices.push_back({a, b, d});
+    filt.push_back(3);
+  }
+  const auto all = compute_volume_optimal_cycles_merge_tree(simplices, filt, 2);
+  CHECK(all.size() == std::size_t(copies));
+  std::vector<int> want;  // copies born at 1.5 first, then those born at 2; each group last copy first
+  for (int c = copies - 1; c >= 0; --c)
+    if (c % 5 == 4) want.push_back(c);
+  for (int c = copies - 1; c >= 0; --c)
+    if (c % 5 != 4) want.push_back(c);
+  bool same = all.size() == want.size();
+  for (std::size_t r = 0; same && r < all.size(); ++r) {
+    same = all[r].volume_simplices.size() == 1 &&
+           all[r].volume_simplices[0] == std::vector<int>{3 * want[r], 3 * want[r] + 1, 3 * want[r] + 2};
+  }
+  CHECK(same);
+  // A single-pair query takes the first of the equal results: the last copy
+  // born at 2 (copy 78; copy 79 is born at 1.5).
+  const auto one = compute_volume_optimal_cycle_merge_tree(simplices, filt, 2, 2.0, 3.0);
+  CHECK(one.found);
+  const std::vector<int> copy_78 = {3 * 78, 3 * 78 + 1, 3 * 78 + 2};
+  CHECK(one.volume_simplices.size() == 1 && one.volume_simplices[0] == copy_78);
+}

@@ -442,3 +442,32 @@ describe('the merge tree reports the diagram, not every merge', () => {
     assert.ok(void3d.cycleSimplices.length > 4);
   });
 });
+
+// Results with equal (birth, death) keep the merge tree's creation order (a
+// stable sort since 2026-10-15): the filtration is walked from its end, so the
+// triangle whose birth edge is last in the filtration order comes first. 80
+// copies of one triangle cavity, every fifth born at 1.5 and the rest at 2,
+// all dying at 3; std::sort (introsort above ~30 elements) gave another order.
+describe('volumeOptimalCycles: order of equal pairs', () => {
+  const copies = 80;
+  const simplices = [];
+  for (let c = 0; c < copies; c++) {
+    const [a, b, d] = [3 * c, 3 * c + 1, 3 * c + 2];
+    for (const v of [a, b, d]) simplices.push({ vertices: [v], filtration: 0 });
+    simplices.push({ vertices: [a, b], filtration: 1 }, { vertices: [b, d], filtration: 1 });
+    simplices.push({ vertices: [a, d], filtration: c % 5 === 4 ? 1.5 : 2 }, { vertices: [a, b, d], filtration: 3 });
+  }
+  const copyOf = (r) => r.volumeSimplices[0][0] / 3;
+
+  test('all pairs: each (birth, death) group in reverse filtration order', () => {
+    const want = [];
+    for (let c = copies - 1; c >= 0; c--) if (c % 5 === 4) want.push(c);
+    for (let c = copies - 1; c >= 0; c--) if (c % 5 !== 4) want.push(c);
+    const all = mergeTree(simplices, 2);
+    assert.deepStrictEqual(all.map(copyOf), want);
+  });
+
+  test('one pair: the first of the equal results', () => {
+    assert.strictEqual(copyOf(singleCycle(simplices, 2, 2, 3)), 78);
+  });
+});

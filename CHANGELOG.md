@@ -4,6 +4,35 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: equal volume-optimal cycles keep the merge-tree order (2026-10-15)
+
+`volumeOptimalCycles` sorts its results by (birth, death) with a stable sort
+(`std::stable_sort`; it was `std::sort`). Results with equal (birth, death)
+now come in the order the merge tree created them: the filtration walked from
+its end, so in reverse order of their birth faces. Before, their order was
+whatever libc++'s introsort gave, which differs from that once there are more
+than about 30 results, and with `pair`, a query matching several equal results
+took the first in that order.
+
+- **What moves:** only the order of results with exactly equal birth and
+  death, and with `pair`, which of those equal results is answered. No pair,
+  volume or boundary changes. Inputs without such ties (random alpha
+  complexes) are unaffected: in the Rust spike of report 04, 0 of 10,000
+  random alpha filtrations and 185 of 1,195 tie-heavy grid triangulations
+  changed order.
+- **Re-pinned:** the frozen C++ reference (`test/native/volume_optimal_reference.hpp`)
+  sorts the same way, and two entries of `test/fixtures/witness_voc/oracle.json`
+  (`grid_triangulation_ties` and its shuffle) have a new order digest; their
+  results as a set and every single-pair answer are the recorded ones
+  (`test/fixtures/witness_voc/repin_stable_sort.mjs` checks both before it
+  writes).
+- **Pinned:** 80 triangle cavities with two shared pairs, natively
+  (`test_volume_optimal.cpp`) and through the API (`volume_optimal.test.mjs`);
+  both fail with `std::sort`.
+
+This makes the order a contract the Rust port of the engine can match bit for
+bit.
+
 ### Added (experimental): `prepareComplex` in `@topolab/tda-wasm/experimental` (2026-10-15)
 
 A new entry point, `@topolab/tda-wasm/experimental`, for APIs that may change
