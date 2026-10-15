@@ -30,6 +30,15 @@ the C++ linked, so a native build gives the module's bits too.
   kept so far); set maxEpsilon or use fewer points", where the C++ threw
   `std::bad_alloc` (an `Error` with that text); the module stays usable.
   Migration row in `docs/MIGRATION-0.3.md`.
+- **Large clouds with a cutoff now build.** The C++ reserved room for every
+  pair (n²/2 edges of 16 bytes) before computing any birth, whatever
+  `maxEpsilon` was, so from about 16,000 points (calculated: n²/2 · 16 B
+  passes the module's 2 GiB at n = 16,384; not run) it threw
+  `std::bad_alloc`. The Rust builder keeps only the births at or below
+  `maxEpsilon`, so such a cloud builds when the kept edges fit (more than
+  2^25 of them is the flag builder's "input too large" refusal), at the cost
+  of computing all n²/2 births first (minutes at that size). Migration row
+  in `docs/MIGRATION-0.3.md`.
 
 ### Changed: the ellipsoidal Čech complex runs in the Rust core (2026-10-15)
 
