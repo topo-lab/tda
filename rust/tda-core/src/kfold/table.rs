@@ -1,14 +1,54 @@
 //! Flat sorted key tables and sorted-set helpers.
 //!
 //! A table holds fixed-width records of point indices (`stride` each),
-//! sorted lexicographically and distinct, searched by bisection. A rhomboid
+//! sorted lexicographically and distinct, searched by hashing. A rhomboid
 //! `(A_in, A_on)` with `|A_on| = m` is the record of `k` slots holding `A_in`
 //! ascending, padded with -1, followed by the m entries of `A_on`
 //! ascending; indices are non-negative, so equal records are equal
 //! rhomboids.
 
 /// Sorts the records of `data` and removes repeats.
+///
+/// When every entry is at least -1 and a record fits in 128 bits at
+/// `bits(max + 1)` bits an entry, the records are packed into `u128` keys,
+/// the first entry most significant (entry + 1, so the order of the keys is
+/// the lexicographic order of the records), sorted and unpacked; otherwise
+/// a permutation is sorted by comparing the records. Both give the same
+/// table ([`sort_unique_by_records`] is the reference).
 pub(super) fn sort_unique(data: &mut Vec<i32>, stride: usize) {
+    if stride == 0 || data.is_empty() {
+        return;
+    }
+    let (lo, hi) = data
+        .iter()
+        .fold((i32::MAX, i32::MIN), |(lo, hi), &x| (lo.min(x), hi.max(x)));
+    let bits = 32 - ((hi as i64 + 1) as u32).leading_zeros();
+    if lo < -1 || stride as u64 * u64::from(bits.max(1)) > 128 {
+        sort_unique_by_records(data, stride);
+        return;
+    }
+    let bits = bits.max(1);
+    let mut keys: Vec<u128> = data
+        .chunks_exact(stride)
+        .map(|rec| {
+            rec.iter()
+                .fold(0u128, |key, &x| (key << bits) | (x + 1) as u128)
+        })
+        .collect();
+    keys.sort_unstable();
+    keys.dedup();
+    let mask = (1u128 << bits) - 1;
+    data.clear();
+    data.reserve(keys.len() * stride);
+    for key in keys {
+        for j in (0..stride).rev() {
+            data.push(((key >> (bits as usize * j)) & mask) as i32 - 1);
+        }
+    }
+}
+
+/// [`sort_unique`] by sorting a permutation with a record comparison.
+pub(super) fn sort_unique_by_records(data: &mut Vec<i32>, stride: usize) {
     if stride == 0 || data.is_empty() {
         return;
     }

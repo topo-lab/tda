@@ -290,6 +290,13 @@ TEST(rust_kfold_equals_the_cpp_builder_in_general_position) {
       compare(t, "offset", of, k);
     }
   }
+  // Large k: records of k + 4 indices too wide for the builder's 128-bit
+  // packed sort keys, so its record-comparison path runs.
+  for (int rep = 0; rep < s; ++rep) {
+    const int n = 26 + r.below(14);
+    const auto p = uniform(r, n);
+    for (const int k : {12, 17, n - 4}) compare(t, "large k", p, k);
+  }
   t.print("general position");
   CHECK(t.differing == 0);
 }

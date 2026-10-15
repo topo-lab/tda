@@ -363,3 +363,39 @@ fn the_hash_index_finds_what_bisection_finds() {
     }
     assert_eq!(Index::new(&[], 3).find(&[], 3, &[1, 2, 3]), None);
 }
+
+#[test]
+fn packed_and_record_sorts_give_the_same_table() {
+    use super::table::{sort_unique, sort_unique_by_records};
+    let mut r = Rng::new(9);
+    // Strides and ranges on both sides of the 128-bit packing limit.
+    for (stride, range) in [
+        (1, 3),
+        (3, 10),
+        (5, 1000),
+        (8, 65_000),
+        (9, 70_000),
+        (12, 1500),
+        (16, 200),
+        (4, i32::MAX as usize),
+    ] {
+        for _ in 0..4 {
+            let count = 1 + (r.uniform() * 4000.0) as usize;
+            let small = 1 + (r.uniform() * 6.0) as usize;
+            let data: Vec<i32> = (0..stride * count)
+                .map(|_| {
+                    let x = if r.uniform() < 0.5 {
+                        r.uniform() * small as f64
+                    } else {
+                        r.uniform() * range as f64
+                    };
+                    (x as i64 - 1).min(i32::MAX as i64 - 1) as i32
+                })
+                .collect();
+            let (mut a, mut b) = (data.clone(), data);
+            sort_unique(&mut a, stride);
+            sort_unique_by_records(&mut b, stride);
+            assert_eq!(a, b, "stride {stride} range {range}");
+        }
+    }
+}
