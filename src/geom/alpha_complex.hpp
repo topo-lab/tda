@@ -113,14 +113,33 @@ namespace detail_alpha {
 // 1D weighted regular triangulation: indices of surviving (non-hidden)
 // points in line order, via the lower convex hull of (t, t^2 - w). A point
 // below the hull chord of its neighbours has an empty power cell.
+//
+// Points are sorted by t, then by decreasing weight (coincident along the
+// line: max weight first), then by index, so of points equal in both the
+// smallest index is kept, the rule of the 2D and 3D paths. (Until
+// 2026-10-15 the index was not part of the order, and std::sort, which is
+// not stable, kept whichever copy its implementation put first.) The keys
+// order doubles by value, -0 equal to +0 and NaN last (a NaN t comes from
+// coordinates whose centroid overflows), so the comparison is a strict
+// weak order on every input.
 inline std::vector<int> regular_1d(const std::vector<double>& t,
                                    const std::vector<double>& w) {
   const std::size_t n = t.size();
+  const auto key = [](double v) {
+    if (std::isnan(v)) return std::numeric_limits<std::uint64_t>::max();
+    if (v == 0) v = 0.0;
+    std::uint64_t u = 0;
+    std::memcpy(&u, &v, sizeof u);
+    return (u >> 63) ? ~u : (u | (std::uint64_t(1) << 63));
+  };
   std::vector<int> order(n);
   std::iota(order.begin(), order.end(), 0);
   std::sort(order.begin(), order.end(), [&](int a, int b) {
-    if (t[a] != t[b]) return t[a] < t[b];
-    return w[a] > w[b];  // coincident along the line: max weight first
+    const std::uint64_t ta = key(t[a]), tb = key(t[b]);
+    if (ta != tb) return ta < tb;
+    const std::uint64_t wa = key(w[a]), wb = key(w[b]);
+    if (wa != wb) return wa > wb;  // coincident along the line: max weight first
+    return a < b;
   });
   const auto h = [&](int i) { return t[i] * t[i] - w[i]; };
   std::vector<int> hull;
@@ -277,6 +296,16 @@ inline AlphaCells alpha_cells(const std::vector<double>& coords) {
     if (coords[4 * i + 3] < 0) {
       throw std::invalid_argument(
           "weighted_alpha_complex_3d: weights must be non-negative");
+    }
+  }
+  // Since 2026-10-15: a non-finite coordinate collapsed the rank detection
+  // below (rank 0 for NaN, a line of NaN positions for an infinity) and the
+  // result was meaningless; a non-finite weight was refused by the 2D and
+  // 3D triangulations only.
+  for (const double x : coords) {
+    if (!std::isfinite(x)) {
+      throw std::invalid_argument(
+          "weighted_alpha_complex_3d: coordinates and weights must be finite");
     }
   }
 

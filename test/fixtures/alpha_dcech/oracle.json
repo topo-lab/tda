@@ -4011,7 +4011,7 @@
    "n": 80,
    "covers": "rank 1, repeated positions, equal weights",
    "complex": {
-    "sha256": "79f9e00553c6197bcda56f46ad666b5c716832c42056858c6648637e74c35f46",
+    "sha256": "4090f966b217f673297a8e9cd8e55a155b631eb781849614ef78d27baae6aa3d",
     "count": 19,
     "counts": {
      "0": 10,
@@ -4019,43 +4019,98 @@
     },
     "simplices": [
      "0:8000000000000000",
+     "1:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
      "6:8000000000000000",
-     "21:8000000000000000",
+     "7:8000000000000000",
+     "19:8000000000000000",
+     "23:8000000000000000",
      "26:8000000000000000",
-     "27:8000000000000000",
-     "42:8000000000000000",
-     "53:8000000000000000",
-     "60:8000000000000000",
-     "61:8000000000000000",
-     "79:8000000000000000",
-     "0,53:3fcffffffffffff8",
+     "32:8000000000000000",
+     "19,26:3fcffffffffffff2",
+     "1,7:3fcffffffffffff4",
+     "0,3:3fcffffffffffff8",
      "0,6:3fcffffffffffffb",
-     "21,27:3fcffffffffffffc",
-     "26,42:3fcfffffffffffff",
-     "26,61:3fcfffffffffffff",
-     "27,42:3fcfffffffffffff",
-     "6,79:3fd0000000000000",
-     "53,60:3fd0000000000001",
-     "21,60:3fd0000000000004"
+     "4,7:3fcffffffffffffe",
+     "1,32:3fcfffffffffffff",
+     "26,32:3fcfffffffffffff",
+     "6,23:3fd0000000000000",
+     "3,4:3fd0000000000001"
     ]
    },
    "z2": {
-    "sha256": "f569986fb90a0a89ddb4f2871e5aaf76e1bed934ce222941f555751a5ccd06a3",
+    "sha256": "2aeaa0e698cfb4a8beee123c569559c1cf59e626f397cd5b50d1ada71f929337",
     "count": 10,
     "complexIsTheBuilders": true
    },
    "z3": {
-    "sha256": "f569986fb90a0a89ddb4f2871e5aaf76e1bed934ce222941f555751a5ccd06a3",
+    "sha256": "2aeaa0e698cfb4a8beee123c569559c1cf59e626f397cd5b50d1ada71f929337",
     "count": 10
    },
    "raw": {
     "empty": false,
     "pairs": {
-     "sha256": "f569986fb90a0a89ddb4f2871e5aaf76e1bed934ce222941f555751a5ccd06a3",
+     "sha256": "2aeaa0e698cfb4a8beee123c569559c1cf59e626f397cd5b50d1ada71f929337",
      "count": 10
     }
    },
-   "addedFrom": "build of 0cc7cf3e (rebase-all: Rust triangulations, C++ alpha and Delaunay–Čech builders)"
+   "addedFrom": "build of 0cc7cf3e (rebase-all: Rust triangulations, C++ alpha and Delaunay–Čech builders)",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the 1D path keeps the smallest index of points equal in position and weight (std::sort, not stable, kept whichever copy it put first)"
+   },
+   "before": {
+    "fn": "alpha",
+    "d": 3,
+    "n": 80,
+    "covers": "rank 1, repeated positions, equal weights",
+    "complex": {
+     "sha256": "79f9e00553c6197bcda56f46ad666b5c716832c42056858c6648637e74c35f46",
+     "count": 19,
+     "counts": {
+      "0": 10,
+      "1": 9
+     },
+     "simplices": [
+      "0:8000000000000000",
+      "6:8000000000000000",
+      "21:8000000000000000",
+      "26:8000000000000000",
+      "27:8000000000000000",
+      "42:8000000000000000",
+      "53:8000000000000000",
+      "60:8000000000000000",
+      "61:8000000000000000",
+      "79:8000000000000000",
+      "0,53:3fcffffffffffff8",
+      "0,6:3fcffffffffffffb",
+      "21,27:3fcffffffffffffc",
+      "26,42:3fcfffffffffffff",
+      "26,61:3fcfffffffffffff",
+      "27,42:3fcfffffffffffff",
+      "6,79:3fd0000000000000",
+      "53,60:3fd0000000000001",
+      "21,60:3fd0000000000004"
+     ]
+    },
+    "z2": {
+     "sha256": "f569986fb90a0a89ddb4f2871e5aaf76e1bed934ce222941f555751a5ccd06a3",
+     "count": 10,
+     "complexIsTheBuilders": true
+    },
+    "z3": {
+     "sha256": "f569986fb90a0a89ddb4f2871e5aaf76e1bed934ce222941f555751a5ccd06a3",
+     "count": 10
+    },
+    "raw": {
+     "empty": false,
+     "pairs": {
+      "sha256": "f569986fb90a0a89ddb4f2871e5aaf76e1bed934ce222941f555751a5ccd06a3",
+      "count": 10
+     }
+    }
+   }
   },
   "alpha collinear integer 70 equal-weight copies": {
    "fn": "alpha",
@@ -4063,7 +4118,7 @@
    "n": 70,
    "covers": "rank 1, repeated positions, weight ties",
    "complex": {
-    "sha256": "a5110f22a7a32f33a25dec2efe4f7377a9ce0c5e197cf84bf3481349513a0a32",
+    "sha256": "c8706b5b3de3de5c1a8d2d0311d9aea3df6c47db8bd596acb137d42cccf4c7fe",
     "count": 19,
     "counts": {
      "0": 10,
@@ -4072,42 +4127,97 @@
     "simplices": [
      "0:bfd0000000000000",
      "3:bfd0000000000000",
+     "6:bfd0000000000000",
      "7:bfd0000000000000",
      "8:bfd0000000000000",
+     "12:bfd0000000000000",
+     "13:bfd0000000000000",
      "16:bfd0000000000000",
+     "20:bfd0000000000000",
      "26:bfd0000000000000",
-     "35:bfd0000000000000",
-     "38:bfd0000000000000",
-     "43:bfd0000000000000",
-     "61:bfd0000000000000",
-     "0,61:bcbc000000000000",
-     "35,61:bcbc000000000000",
-     "7,43:bcb0000000000000",
-     "7,38:bca4000000000000",
+     "0,6:bcbc000000000000",
+     "7,13:bcb0000000000000",
+     "7,12:bca4000000000000",
      "16,26:bca0000000000000",
      "3,16:bc90000000000000",
-     "26,35:bc80000000000000",
-     "8,38:0000000000000000",
-     "3,43:3cb8000000000000"
+     "6,20:bc80000000000000",
+     "8,12:0000000000000000",
+     "3,13:3cb8000000000000",
+     "20,26:3cca000000000000"
     ]
    },
    "z2": {
-    "sha256": "8e983bec8b6fbd68275df345ca3e2fa65f9c454c7c92522e2dfb41c2c10f55c5",
+    "sha256": "a52adb204be00125c11936a2ebae7a030e025cad9cb5688bae938284ae74aeea",
     "count": 10,
     "complexIsTheBuilders": true
    },
    "z3": {
-    "sha256": "8e983bec8b6fbd68275df345ca3e2fa65f9c454c7c92522e2dfb41c2c10f55c5",
+    "sha256": "a52adb204be00125c11936a2ebae7a030e025cad9cb5688bae938284ae74aeea",
     "count": 10
    },
    "raw": {
     "empty": false,
     "pairs": {
-     "sha256": "8e983bec8b6fbd68275df345ca3e2fa65f9c454c7c92522e2dfb41c2c10f55c5",
+     "sha256": "a52adb204be00125c11936a2ebae7a030e025cad9cb5688bae938284ae74aeea",
      "count": 10
     }
    },
-   "addedFrom": "build of 0cc7cf3e (rebase-all: Rust triangulations, C++ alpha and Delaunay–Čech builders)"
+   "addedFrom": "build of 0cc7cf3e (rebase-all: Rust triangulations, C++ alpha and Delaunay–Čech builders)",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the 1D path keeps the smallest index of points equal in position and weight (std::sort, not stable, kept whichever copy it put first)"
+   },
+   "before": {
+    "fn": "alpha",
+    "d": 3,
+    "n": 70,
+    "covers": "rank 1, repeated positions, weight ties",
+    "complex": {
+     "sha256": "a5110f22a7a32f33a25dec2efe4f7377a9ce0c5e197cf84bf3481349513a0a32",
+     "count": 19,
+     "counts": {
+      "0": 10,
+      "1": 9
+     },
+     "simplices": [
+      "0:bfd0000000000000",
+      "3:bfd0000000000000",
+      "7:bfd0000000000000",
+      "8:bfd0000000000000",
+      "16:bfd0000000000000",
+      "26:bfd0000000000000",
+      "35:bfd0000000000000",
+      "38:bfd0000000000000",
+      "43:bfd0000000000000",
+      "61:bfd0000000000000",
+      "0,61:bcbc000000000000",
+      "35,61:bcbc000000000000",
+      "7,43:bcb0000000000000",
+      "7,38:bca4000000000000",
+      "16,26:bca0000000000000",
+      "3,16:bc90000000000000",
+      "26,35:bc80000000000000",
+      "8,38:0000000000000000",
+      "3,43:3cb8000000000000"
+     ]
+    },
+    "z2": {
+     "sha256": "8e983bec8b6fbd68275df345ca3e2fa65f9c454c7c92522e2dfb41c2c10f55c5",
+     "count": 10,
+     "complexIsTheBuilders": true
+    },
+    "z3": {
+     "sha256": "8e983bec8b6fbd68275df345ca3e2fa65f9c454c7c92522e2dfb41c2c10f55c5",
+     "count": 10
+    },
+    "raw": {
+     "empty": false,
+     "pairs": {
+      "sha256": "8e983bec8b6fbd68275df345ca3e2fa65f9c454c7c92522e2dfb41c2c10f55c5",
+      "count": 10
+     }
+    }
+   }
   }
  },
  "raw": {
@@ -4144,93 +4254,156 @@
   "alpha flat: weight NaN": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "NaN weight passes the check",
-   "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+   "error": "RangeError: weighted_alpha_complex_3d: coordinates and weights must be finite",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the alpha builder refuses non-finite coordinates and weights up front (before: rank 0 or a line of NaN positions for a non-finite coordinate, a meaningless complex; the triangulation's refusal for a non-finite weight at rank 2 and 3). The TypeScript API refused them already."
+   },
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "NaN weight passes the check",
+    "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+   }
   },
   "alpha flat: weight +inf": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "infinite weight",
-   "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+   "error": "RangeError: weighted_alpha_complex_3d: coordinates and weights must be finite",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the alpha builder refuses non-finite coordinates and weights up front (before: rank 0 or a line of NaN positions for a non-finite coordinate, a meaningless complex; the triangulation's refusal for a non-finite weight at rank 2 and 3). The TypeScript API refused them already."
+   },
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "infinite weight",
+    "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+   }
   },
   "alpha flat: coordinate NaN": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "non-finite coordinate",
-   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
-   "count": 1,
-   "counts": {
-    "0": 1
+   "error": "RangeError: weighted_alpha_complex_3d: coordinates and weights must be finite",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the alpha builder refuses non-finite coordinates and weights up front (before: rank 0 or a line of NaN positions for a non-finite coordinate, a meaningless complex; the triangulation's refusal for a non-finite weight at rank 2 and 3). The TypeScript API refused them already."
    },
-   "simplices": [
-    "0:8000000000000000"
-   ]
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "non-finite coordinate",
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:8000000000000000"
+    ]
+   }
   },
   "alpha flat: coordinate +inf": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "non-finite coordinate",
-   "sha256": "9c84bb509b4a2b3119eca941b8ddc837ed027ee0c66b490c99171e2437a07c44",
-   "count": 23,
-   "counts": {
-    "0": 12,
-    "1": 11
+   "error": "RangeError: weighted_alpha_complex_3d: coordinates and weights must be finite",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the alpha builder refuses non-finite coordinates and weights up front (before: rank 0 or a line of NaN positions for a non-finite coordinate, a meaningless complex; the triangulation's refusal for a non-finite weight at rank 2 and 3). The TypeScript API refused them already."
    },
-   "simplices": [
-    "0:8000000000000000",
-    "1:8000000000000000",
-    "2:8000000000000000",
-    "3:8000000000000000",
-    "4:8000000000000000",
-    "5:8000000000000000",
-    "6:8000000000000000",
-    "7:8000000000000000",
-    "8:8000000000000000",
-    "9:8000000000000000",
-    "10:8000000000000000",
-    "11:8000000000000000",
-    "0,1:8000000000000000",
-    "1,2:8000000000000000",
-    "9,10:3fbde2e04603dcd8",
-    "7,8:3fbef6d5ec53a2ec",
-    "2,3:3fbf8a892df8536a",
-    "10,11:3fc29ba0241a57c7",
-    "6,7:3fc4436bc899f14b",
-    "4,5:3fc5186ea40a2758",
-    "8,9:3fc67633f6c77ee4",
-    "3,4:3fd0adbe210a1ada",
-    "5,6:3fd4cfaafa9be6ce"
-   ]
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "non-finite coordinate",
+    "sha256": "9c84bb509b4a2b3119eca941b8ddc837ed027ee0c66b490c99171e2437a07c44",
+    "count": 23,
+    "counts": {
+     "0": 12,
+     "1": 11
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
+     "5:8000000000000000",
+     "6:8000000000000000",
+     "7:8000000000000000",
+     "8:8000000000000000",
+     "9:8000000000000000",
+     "10:8000000000000000",
+     "11:8000000000000000",
+     "0,1:8000000000000000",
+     "1,2:8000000000000000",
+     "9,10:3fbde2e04603dcd8",
+     "7,8:3fbef6d5ec53a2ec",
+     "2,3:3fbf8a892df8536a",
+     "10,11:3fc29ba0241a57c7",
+     "6,7:3fc4436bc899f14b",
+     "4,5:3fc5186ea40a2758",
+     "8,9:3fc67633f6c77ee4",
+     "3,4:3fd0adbe210a1ada",
+     "5,6:3fd4cfaafa9be6ce"
+    ]
+   }
   },
   "alpha flat: 3 points coordinate +inf": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "non-finite coordinate, below 4 sites",
-   "sha256": "c58f72b4297ad4b9ce31bfe4dcb5ea3bdf93b3c3973cd412275d95654e504ee6",
-   "count": 5,
-   "counts": {
-    "0": 3,
-    "1": 2
+   "error": "RangeError: weighted_alpha_complex_3d: coordinates and weights must be finite",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the alpha builder refuses non-finite coordinates and weights up front (before: rank 0 or a line of NaN positions for a non-finite coordinate, a meaningless complex; the triangulation's refusal for a non-finite weight at rank 2 and 3). The TypeScript API refused them already."
    },
-   "simplices": [
-    "0:8000000000000000",
-    "1:8000000000000000",
-    "2:8000000000000000",
-    "0,1:8000000000000000",
-    "1,2:8000000000000000"
-   ]
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "non-finite coordinate, below 4 sites",
+    "sha256": "c58f72b4297ad4b9ce31bfe4dcb5ea3bdf93b3c3973cd412275d95654e504ee6",
+    "count": 5,
+    "counts": {
+     "0": 3,
+     "1": 2
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "0,1:8000000000000000",
+     "1,2:8000000000000000"
+    ]
+   }
   },
   "alpha flat: coplanar coordinate NaN": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "non-finite coordinate",
-   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
-   "count": 1,
-   "counts": {
-    "0": 1
+   "error": "RangeError: weighted_alpha_complex_3d: coordinates and weights must be finite",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the alpha builder refuses non-finite coordinates and weights up front (before: rank 0 or a line of NaN positions for a non-finite coordinate, a meaningless complex; the triangulation's refusal for a non-finite weight at rank 2 and 3). The TypeScript API refused them already."
    },
-   "simplices": [
-    "0:8000000000000000"
-   ]
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "non-finite coordinate",
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:8000000000000000"
+    ]
+   }
   },
   "alpha flat: weights 1e308": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "power spheres overflow: NaN values",
-   "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+   "error": "RangeError: weighted_alpha_complex_3d: coordinates and weights must be finite",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the alpha builder refuses non-finite coordinates and weights up front (before: rank 0 or a line of NaN positions for a non-finite coordinate, a meaningless complex; the triangulation's refusal for a non-finite weight at rank 2 and 3). The TypeScript API refused them already."
+   },
+   "before": {
+    "fn": "weightedAlphaComplexFlat",
+    "covers": "power spheres overflow: NaN values",
+    "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+   }
   },
   "alpha flat: coordinates 1e200": {
    "fn": "weightedAlphaComplexFlat",
@@ -4491,7 +4664,16 @@
   "alpha pipeline: NaN values": {
    "fn": "weightedAlphaPipeline",
    "covers": "NaN values",
-   "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+   "error": "RangeError: weighted_alpha_complex_3d: coordinates and weights must be finite",
+   "rerecorded": {
+    "from": "build of 0cc7cf3e + 948744b6 with the 1D tie rule and the finite check",
+    "reason": "the alpha builder refuses non-finite coordinates and weights up front (before: rank 0 or a line of NaN positions for a non-finite coordinate, a meaningless complex; the triangulation's refusal for a non-finite weight at rank 2 and 3). The TypeScript API refused them already."
+   },
+   "before": {
+    "fn": "weightedAlphaPipeline",
+    "covers": "NaN values",
+    "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+   }
   },
   "alpha pipeline: one point": {
    "fn": "weightedAlphaPipeline",

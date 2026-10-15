@@ -4,6 +4,35 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: collinear `alphaComplex` keeps the smallest index of equal copies; the alpha builder refuses non-finite input (2026-10-15)
+
+Two results of the C++ weighted alpha builder depended on the C++ standard
+library rather than on the input. Both are fixed in the C++ first, so that
+the Rust port that follows can be held to it bit for bit.
+
+- **Collinear input with points equal in position and weight.** The 1D path
+  sorted the points by position and decreasing weight with `std::sort`,
+  which is not stable, and kept the first of each run: which copy became the
+  vertex was whatever libc++'s introsort left first (above 30 points it is
+  not an insertion sort). The sort now breaks the tie by index, so the
+  smallest index is the vertex, the rule of the 2D and 3D paths. The
+  simplices name other vertex ids, and values can move in the last bits,
+  because a power sphere is computed relative to the lowest-numbered vertex
+  of the simplex. Two cases added to `test/fixtures/alpha_dcech` (recorded
+  from the unmodified build first) are re-recorded with the reason: 80 and
+  70 points on 10 integer positions, the same simplex counts, other vertex
+  ids, diagrams equal up to the last bits. No other recorded fixture moves.
+- **Non-finite coordinates or weights** are refused by the builder
+  (`weighted_alpha_complex_3d: coordinates and weights must be finite`),
+  where a NaN coordinate collapsed the rank detection to a single vertex, an
+  infinite one to a line of NaN positions (a complex that meant nothing, in
+  an order the sort left unspecified), and a non-finite weight was refused
+  by the 2D and 3D triangulations with their own text. The TypeScript API
+  refused all of these already, so only the module's own entry points see
+  the change: eight module cases of the oracle are re-recorded with the
+  reason (four complexes became refusals, four refusals changed text).
+- Row added to `docs/MIGRATION-0.3.md` ("Results that changed after 0.3.0").
+
 ### Changed: the wing complex runs in the Rust core (2026-10-15)
 
 `wings`, `wingComplex` and `wingPersistence` run `rust/tda-core/src/wing`, a
@@ -143,7 +172,6 @@ and `hypot.c` (MIT, see `THIRD_PARTY_LICENSES.md`); no engine calls its
   `UPSTREAM.json`); ot-wasm has to take the same change for
   `scripts/sync-ot-diagram.mjs --compare` to pass again.
 - No API change, so no migration row.
-
 ### Fixed: inputs beyond the range of the exact predicates are refused, not answered (2026-10-16)
 
 The triangulations and the k-fold cover's exact signs are exact only while
