@@ -245,7 +245,8 @@ Canova, Kališnik, Moser, Rieck, & Žegarac. *Persistent Homology via
 Ellipsoids*. [arXiv:2408.11450](https://arxiv.org/abs/2408.11450).
 
 - **Feature:** Ellipsoid Complex (Rips-type). `rust/tda-core/src/ellipsoid` (a
-  port of `src/geom/ellipsoid_complex.hpp`).
+  port of `src/geom/ellipsoid_complex.hpp`, now
+  `test/native/ellipsoid_complex.hpp`, the test oracle).
 - Flag complex (Rips-type), per the paper's own Def. 2.2 — not a nerve.
 - *(reference incomplete in source: only surnames are given throughout the
   repository — `README.md`, `WASM_HONESTY.md`,
@@ -408,7 +409,8 @@ non-homogeneous ellipsoids in R^d*.
 [arXiv:2606.01548](https://arxiv.org/abs/2606.01548).
 
 - **Feature:** Ellipsoidal Čech Complex (a true nerve).
-  `src/geom/ellipsoid_cech.hpp`.
+  `rust/tda-core/src/ellipsoid/cech.rs` (a port of `src/geom/ellipsoid_cech.hpp`,
+  now `test/native/ellipsoid_cech.hpp`, the test oracle).
 - Per-simplex minimal intersection radius (Def. 2.1–2.2), the two-sided dual
   certificate (Eq. 4), Lemmas 2.8–2.11, Theorems 2.12–2.13 and 2.17,
   Proposition 2.18.

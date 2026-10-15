@@ -1,6 +1,6 @@
-//! C ABI over [`tda_core::ellipsoid`]: the fitted ellipsoids and the
-//! Rips-type ellipsoid complex, called by the embind entry points of
-//! `src/persistent_cohomology.cpp`.
+//! C ABI over [`tda_core::ellipsoid`]: the fitted ellipsoids, the
+//! Rips-type ellipsoid complex and the ellipsoidal Čech complex, called by
+//! the embind entry points of `src/persistent_cohomology.cpp`.
 //!
 //! An error carries the C++ engine's message without a prefix (a limit of
 //! the core's flag builder keeps the core's `input too large: `, as it did
@@ -73,6 +73,34 @@ pub unsafe extern "C" fn tda_ellipsoid_rips_complex(
         axes_ratio,
         max_simplex_dim,
         max_filtration,
+    ))
+}
+
+/// The ellipsoidal Čech complex of `len / dimension` points
+/// ([`ellipsoid::cech::complex`]): values are the radius, `axes_ratio <= 0`
+/// is `'pca'`, `max_radius <= 0` no cutoff.
+///
+/// # Safety
+/// `(points, len)` as for [`slice_of`].
+#[no_mangle]
+pub unsafe extern "C" fn tda_ellipsoid_cech_complex(
+    points: *const f64,
+    len: usize,
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+    max_simplex_dim: i32,
+    max_radius: f64,
+) -> TdaComplexResult {
+    // SAFETY: forwarded caller contract.
+    let points = unsafe { slice_of(points, len) };
+    complex_or_error(ellipsoid::cech::complex(
+        points,
+        dimension,
+        neighborhood_size,
+        axes_ratio,
+        max_simplex_dim,
+        max_radius,
     ))
 }
 
@@ -170,6 +198,72 @@ pub unsafe extern "C" fn tda_probe_ellipsoid_pair(
         p.mu,
         f64::from(p.iterations),
         if p.converged { 1.0 } else { 0.0 },
+    ]);
+    STATUS_OK
+}
+
+/// The minimal intersection radius of a family of `count` ellipsoids given
+/// by centres, frames and semi-axis profiles (completed by
+/// [`ellipsoid::finalize_ellipsoid`]), with its certificate
+/// ([`ellipsoid::cech::mir`]): a probe for the native differential
+/// (`benchmarks/rust_ellipsoid_cech`), which compares every field with the
+/// C++'s. `out` receives `radius`, `radius_lower`, `radius_upper`, the
+/// witness (3), the weights (16), `family_size`, `iterations`, `converged`.
+/// Returns [`STATUS_OK`], [`STATUS_FAILED`] when a shape is not positive
+/// definite, or [`STATUS_INVALID_INPUT`] when the solver refuses the family.
+/// Not called by the module.
+///
+/// # Safety
+/// `centers` and `profiles` hold `count * dim` doubles, `frames`
+/// `count * dim^2`, `out` room for 25; `dim` is 2 or 3.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn tda_probe_ellipsoid_mir(
+    dim: u32,
+    count: u32,
+    centers: *const f64,
+    frames: *const f64,
+    profiles: *const f64,
+    tolerance: f64,
+    max_iterations: i32,
+    out: *mut f64,
+) -> Status {
+    let (d, n) = (dim as usize, count as usize);
+    // SAFETY: caller contract.
+    let (c, f, l) = unsafe {
+        (
+            slice_of(centers, n * d),
+            slice_of(frames, n * d * d),
+            slice_of(profiles, n * d),
+        )
+    };
+    let mut family = Vec::with_capacity(n);
+    for i in 0..n {
+        let mut e = ellipsoid::Ellipsoid {
+            dim: d,
+            center: c[i * d..(i + 1) * d].to_vec(),
+            frame: f[i * d * d..(i + 1) * d * d].to_vec(),
+            semi_axes: l[i * d..(i + 1) * d].to_vec(),
+            ..ellipsoid::Ellipsoid::default()
+        };
+        if ellipsoid::finalize_ellipsoid(&mut e).is_err() {
+            return STATUS_FAILED;
+        }
+        family.push(e);
+    }
+    let members: Vec<&ellipsoid::Ellipsoid> = family.iter().collect();
+    let Ok(m) = ellipsoid::cech::mir(&members, tolerance, max_iterations) else {
+        return STATUS_INVALID_INPUT;
+    };
+    // SAFETY: caller contract (room for 25 doubles).
+    let out = unsafe { core::slice::from_raw_parts_mut(out, 25) };
+    out[..3].copy_from_slice(&[m.radius, m.radius_lower, m.radius_upper]);
+    out[3..6].copy_from_slice(&m.witness);
+    out[6..22].copy_from_slice(&m.weights);
+    out[22..].copy_from_slice(&[
+        m.family_size as f64,
+        f64::from(m.iterations),
+        if m.converged { 1.0 } else { 0.0 },
     ]);
     STATUS_OK
 }

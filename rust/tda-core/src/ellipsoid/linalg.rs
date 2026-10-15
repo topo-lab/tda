@@ -1,5 +1,5 @@
 //! Dense linear algebra on row-major `dim x dim` blocks (`dim <= 3`), in the
-//! operation order of `src/geom/ellipsoid_complex.hpp` (`detail_ellipsoid`),
+//! operation order of `ellipsoid_complex.hpp` (`detail_ellipsoid`, in `test/native`),
 //! so that every result is the C++'s to the bit. Hand-written on purpose: a
 //! linear-algebra crate would change the order of the sums.
 //!
@@ -21,6 +21,17 @@ pub(crate) fn by_dim<R>(dim: usize, mut f: impl FnMut(usize) -> R) -> R {
 
 /// Largest ambient dimension.
 pub(crate) const MAX_DIM: usize = 3;
+
+/// `out = A x` for a row-major `dim x dim` block, row by row.
+pub(crate) fn mat_vec(a: &[f64], x: &[f64], dim: usize, out: &mut [f64]) {
+    for i in 0..dim {
+        let mut s = 0.0;
+        for j in 0..dim {
+            s += a[i * dim + j] * x[j];
+        }
+        out[i] = s;
+    }
+}
 
 /// `a . b` over the first `dim` entries.
 #[inline(always)]

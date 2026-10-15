@@ -2,7 +2,8 @@
 //! Kališnik, Moser, Rieck and Žegarac, "Persistent Homology via Ellipsoids"
 //! (arXiv:2408.11450).
 //!
-//! A port of `src/geom/ellipsoid_complex.hpp` and of the ellipsoid entry
+//! A port of `ellipsoid_complex.hpp` (kept in `test/native` as the oracle)
+//! and of the ellipsoid entry
 //! points of `src/persistent_cohomology.cpp`; see the header for the
 //! derivations:
 //!
@@ -26,6 +27,7 @@
 // that a reader can check it line by line against the header.
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::needless_range_loop)]
 
+pub mod cech;
 mod linalg;
 
 use core::fmt;

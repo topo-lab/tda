@@ -418,7 +418,8 @@ licence position is the reason, and recording that is the point.
 - **Repository:** https://github.com/a-zeg/ellipsoids
 - **Pinned commit:** `d19c40cea6856c8434ba9fd98e1da5c1d5c0f217`
 - **What it is:** the reference implementation accompanying arXiv:2408.11450, the
-  paper `src/geom/ellipsoid_complex.hpp` implements.
+  paper `test/native/ellipsoid_complex.hpp` (until 2026-10-15 `src/geom/`) and
+  its Rust port `rust/tda-core/src/ellipsoid` implement.
 - **How it is used:** only as an external oracle. It is *run* out of tree by
   `test/native/gen_ellipsoid_fixture.py` to record fixture numbers (the shape
   matrices `sigma` and the births `filtration_a` in
@@ -428,8 +429,9 @@ licence position is the reason, and recording that is the point.
   normalized to 1, the `1e-4` floor on the semi-axes, every axis 1 for a
   degenerate neighbourhood, the factor 2 to the Rips scale), so that the
   numbers are comparable.
-  `src/geom/ellipsoid_complex.hpp` is written from the paper, with the paper's
-  propositions cited at each step, and contains no code from this repository.
+  `ellipsoid_complex.hpp` is written from the paper, with the paper's
+  propositions cited at each step, and contains no code from this repository;
+  neither does its Rust port, which follows the header operation for operation.
   A test-only helper, `ellipsoid_pair_birth_gh12`, followed its
   `find_intersection_radius` statement by statement; it was deleted on
   2026-10-10, and the test that used it now checks the K-function's sign
@@ -442,14 +444,15 @@ licence position is the reason, and recording that is the point.
 
 - **Repository:** https://github.com/shill1729/ellph, the implementation
   referenced by arXiv:2606.01548 for the minimal-intersection-radius computation
-  that `src/geom/ellipsoid_cech.hpp` also computes.
+  that `ellipsoid_cech.hpp` (now `test/native/`) and its Rust port
+  `rust/tda-core/src/ellipsoid/cech.rs` also compute.
 - **Licence:** none. No LICENSE file; the GitHub licence API returns 404. Its
   dependency list includes **ALGLIB**, which is GPL/commercial dual-licensed and
   must never be vendored here (NFR-1), plus NLopt (LGPL for some algorithms) and
   Boost/Eigen.
 - **Status:** not vendored, not linked, not transcribed, and — unlike
   `a-zeg/ellipsoids` — **not even built or run out of tree**. It contributes no
-  number to any fixture or test. `src/geom/ellipsoid_cech.hpp` was written from
+  number to any fixture or test. `ellipsoid_cech.hpp`, and so its Rust port, was written from
   the paper (Sections 2.1 and 2.3: the dual function of Eq. 1, the certificate of
   Eq. 4, Lemmas 2.8-2.11, Theorems 2.12-2.13 and 2.17, Proposition 2.18).
 - **What we used as external checks instead**, precisely because the reference

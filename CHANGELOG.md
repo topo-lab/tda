@@ -4,6 +4,33 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the ellipsoidal Čech complex runs in the Rust core (2026-10-15)
+
+`ellipsoidCechComplex` and `ellipsoidCechPersistence` build the nerve in
+`rust/tda-core/src/ellipsoid/cech.rs`, a port of
+`src/geom/ellipsoid_cech.hpp`, operation for operation: the Rips-type
+builder's edges verbatim, the clique candidates, the witness inheritance
+from the parent, the minimal-intersection-radius dual solve (projected
+Newton with its purge and ridge retries, the projection snap, backtracking,
+Frank-Wolfe, the certified enclosure, the reduction to (d+1)-subsets), the
+closure and facet repair, the cutoff, the halving to the radius scale and
+the explicit complex. Both ellipsoid headers moved to `test/native` as test
+oracles; no ellipsoid C++ is compiled into the module any more.
+
+- **No API change; same results, bit for bit.** The 67 cases recorded from
+  the C++ builder through the API (`test/ellipsoid_cech_oracle.test.mjs`:
+  every value as its bits, every refusal's class and message, including the
+  engine's refusal of `maxSimplexDim` 16) pass unchanged, and
+  `rust/tda-core/tests/ellipsoid_fixtures.rs` checks the same file natively.
+  The native differential against the C++ (`benchmarks/rust_ellipsoid_cech`,
+  `RESULTS.md`): 100,000 MIR families with every field of the certificate
+  and 10,000 whole complexes (258.9 million simplices) identical, and the
+  argument edge cases. No timing is published (the machine was never quiet).
+- The clique expansion is the shared nerve enumerator
+  (`rust/tda-core/src/geometry/nerve.rs`, which the full Čech complex uses
+  too) with this builder's rules: inheritance from the parent only, closure
+  checked after the value, the cutoff "not above".
+
 ### Fixed: the test scripts run each file without `node --test` (2026-10-16)
 
 `npm test` and `scripts/test_wasm_bindgen.sh` (shadow and parity) run the
