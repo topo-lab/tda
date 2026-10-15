@@ -34,6 +34,8 @@ function attempt(name, ...args) {
 const F = (...v) => Float64Array.from(v);
 const I = (...v) => Int32Array.from(v);
 const U = (...v) => Uint32Array.from(v);
+/** Flag arguments: booleans and the values whose JavaScript truthiness differs from ToInt32(x) != 0. */
+const FLAGS = [true, false, 1, 0, 'x', '', '0', 0.5, -0.5, 2 ** 32, -0, NaN, {}, [], null, undefined];
 const NUMBERS = [0, -0, 1, -1, 0.5, 2.5, 1e-7, 1e21, 1e300, -1e300, 4294967295, 4294967296, 2147483648, NaN, Infinity, -Infinity];
 const square = F(0, 0, 1, 0, 0, 1, 1, 1);
 const squareMatrix = F(0, 1, 1, Math.SQRT2, 1, 0, Math.SQRT2, 1, 1, Math.SQRT2, 0, 1, Math.SQRT2, 1, 1, 0);
@@ -164,8 +166,10 @@ test('persistenceFlat and PreparedComplex', () => {
 
 test('zigzagPersistenceFlat', () => {
   // insert vertices 0, 1, edge 2 = {0, 1}, remove the edge, remove vertex 1
-  const ok = F(0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1, 2, 2, 0, 1, 1, 2, 1, 3, 2, 1, 1, 0, 4, 0);
-  for (const withValues of [true, false, 1, 0, 'x', undefined]) attempt('zigzagPersistenceFlat', ok, withValues);
+  const ok = F(0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1, 2, 2, 0, 1, 1, 2, 0, 3, 0, 1, 1, 0, 4, 0);
+  // The record is valid, so the flag is read (JavaScript truthiness, as Embind's bool).
+  assert.ok(attempt('zigzagPersistenceFlat', ok, true)?.values instanceof Float64Array);
+  for (const withValues of FLAGS) attempt('zigzagPersistenceFlat', ok, withValues);
   attempt('zigzagPersistenceFlat', F(), true);
   attempt('zigzagPersistenceFlat', F(0, 0, 0, NaN, 0), true);
   attempt('zigzagPersistenceFlat', F(0, 0, 0, 1, 0, 0, 1, 0, 0, 0), true);
@@ -183,6 +187,8 @@ test('volumeOptimalCyclesFlat', () => {
     [2, false, 0, 0, NaN], [2, false, 0, 0, -Infinity], [2, 1, 2, 3, 0]]) {
     attempt('volumeOptimalCyclesFlat', v, o, f, ambient, single, b, d, minp);
   }
+  // min_persistence 1: the list is empty, the single cycle (2, 3) is not, so the readings differ.
+  for (const single of FLAGS) attempt('volumeOptimalCyclesFlat', v, o, f, 2, single, 2, 3, 1);
   attempt('volumeOptimalCyclesFlat', I(0, 1), U(0, 1), F(0, 0), 2, false, 0, 0, 0);
   attempt('volumeOptimalCyclesFlat', I(0, 1, 2), U(0, 3), F(1), 2, false, 0, 0, 0);
   attempt('volumeOptimalCyclesFlat', I(), U(0), F(), 2, true, 3, 2, 0);
@@ -218,6 +224,8 @@ test('representations: landscape, image, Betti', () => {
   for (const [rows, cols] of [[2, 3], [0, 3], [-1, 3], [3, -1], [1, 1], [100000, 100000]]) {
     attempt('persistenceImageFlat', pairs, rows, cols, true, 0, 0, 0, 0, 0.5, 1);
   }
+  // auto_bounds: with explicit bounds [0, 4] x [0, 4] the two readings differ.
+  for (const auto of FLAGS) attempt('persistenceImageFlat', F(0, 4, 1, 3), 3, 3, auto, 0, 4, 0, 4, 0.5, 1);
   for (const sigma of [0.5, 0, -1, NaN, Infinity, 1e-300, 1e300]) attempt('persistenceImageFlat', pairs, 4, 4, true, 0, 0, 0, 0, sigma, 1);
   for (const wp of [1, 0, -1, 0.5, 2.5, NaN, Infinity]) attempt('persistenceImageFlat', pairs, 4, 4, true, 0, 0, 0, 0, 0.5, wp);
   for (const b of [[0, 4, 0, 4], [4, 0, 0, 4], [0, 0, 0, 0], [NaN, 1, 0, 1], [-Infinity, 1, 0, 1]]) {
@@ -272,7 +280,7 @@ test('cechComplexFlat, cechPipeline (dimension 4 and up) and euclideanWitnessCom
     [F(0, 0, 0, NaN, 1, 1, 1, 1), 4], [simplex4, 7]]) {
     for (const [r, k] of [[1, 2], [0.75, 3], [Infinity, 4], [0, 1], [-1, 2], [NaN, 2], [1, -1], [1, 0], [1, 40]]) {
       attempt('cechComplexFlat', pts, d, r, k);
-      for (const [coeff, withSimplices] of [[2, true], [3, false], [4, false], [-1, true]]) {
+      for (const [coeff, withSimplices] of [[2, true], [3, false], [4, false], [-1, true], [2, 'x'], [2, 0.5], [2, {}], [2, '']]) {
         attempt('cechPipeline', pts, d, r, k, coeff, withSimplices);
       }
     }
@@ -283,4 +291,21 @@ test('cechComplexFlat, cechPipeline (dimension 4 and up) and euclideanWitnessCom
       attempt('euclideanWitnessComplexFlat', pts, d, landmarks, a2, k);
     }
   }
+});
+
+test('coupledAlphaComplex2DFlat', () => {
+  const pts = F(0, 0, 1, 0, 0, 1, 1, 1, 0.5, 0.5, 2, 0.3);
+  const colors = F(0, 1, 0, 1, 0, 1);
+  for (const [r2, k] of [[Infinity, 2], [0.3, 2], [1, 3], [0, 1], [-1, 2], [NaN, 2], [1, -1], [1, 0], [1, 4], [1, 40]]) {
+    attempt('coupledAlphaComplex2DFlat', pts, colors, r2, k);
+  }
+  attempt('coupledAlphaComplex2DFlat', pts, F(0, 1, 2, 1, 0, 1), Infinity, 2);
+  attempt('coupledAlphaComplex2DFlat', pts, F(0, 1, 0.5, 1, 0, 1), Infinity, 2);
+  attempt('coupledAlphaComplex2DFlat', pts, F(0, 1, 0), Infinity, 2);
+  attempt('coupledAlphaComplex2DFlat', F(0, 0, 1), F(0, 1), Infinity, 2);
+  attempt('coupledAlphaComplex2DFlat', F(), F(), Infinity, 2);
+  attempt('coupledAlphaComplex2DFlat', F(0, 0, 0, 0, 1, 1), F(0, 1, 0), Infinity, 2);
+  attempt('coupledAlphaComplex2DFlat', F(0, NaN, 1, 1), F(0, 1), Infinity, 2);
+  attempt('coupledAlphaComplex2DFlat', F(0, 0, 1e300, 0, 0, 1e300), F(0, 1, 0), Infinity, 2);
+  attempt('coupledAlphaComplex2DFlat', F(0, 0, 1, 0, 2, 0, 3, 0), F(0, 1, 0, 1), Infinity, 2);
 });
