@@ -557,16 +557,29 @@ int timeMode(int rounds) {
   struct Bench {
     const char* name;
     Input in;
+    bool fit_only = false;
   };
   std::vector<Bench> benches;
   Gen g(11);
+  Input f2;
+  f2.dim = 2;
+  for (int i = 0; i < 2 * 3000; ++i) f2.points.push_back(g.range(-1, 1));
+  f2.k = 10;
+  f2.ratio = 3.0;
+  benches.push_back({"fit only, 2D, 3000 points, k 10, ratio 3", f2, true});
+  Input f3;
+  f3.dim = 3;
+  for (int i = 0; i < 3 * 3000; ++i) f3.points.push_back(g.range(-1, 1));
+  f3.k = 12;
+  f3.ratio = 0.0;
+  benches.push_back({"fit only, 3D, 3000 points, k 12, 'pca'", f3, true});
   Input a;
   a.dim = 2;
   for (int i = 0; i < 2 * 600; ++i) a.points.push_back(g.range(-1, 1));
   a.k = 10;
   a.ratio = 3.0;
   a.max_dim = 1;
-  benches.push_back({"2D, 600 points, k 10, ratio 3, edges only", a});
+  benches.push_back({"2D, 600 points, k 10, ratio 3, edges only", a, false});
   Input b;
   b.dim = 3;
   for (int i = 0; i < 3 * 400; ++i) b.points.push_back(g.range(-1, 1));
@@ -574,10 +587,12 @@ int timeMode(int rounds) {
   b.ratio = 0.0;
   b.max_dim = 2;
   b.cutoff = 0.3;
-  benches.push_back({"3D, 400 points, k 12, 'pca', cutoff 0.3, triangles", b});
+  benches.push_back({"3D, 400 points, k 12, 'pca', cutoff 0.3, triangles", b, false});
   std::printf("| input | C++ median (s) | Rust median (s) | Rust / C++ |\n|---|---:|---:|---:|\n");
   for (const auto& bench : benches) {
-    const std::string diff = compare(ripsCpp(bench.in), ripsRust(bench.in));
+    const auto cpp = bench.fit_only ? geometryCpp : ripsCpp;
+    const auto rust = bench.fit_only ? geometryRust : ripsRust;
+    const std::string diff = compare(cpp(bench.in), rust(bench.in));
     if (!diff.empty()) {
       std::printf("%s: outputs differ (%s); not timed\n", bench.name, diff.c_str());
       return 1;
@@ -585,12 +600,12 @@ int timeMode(int rounds) {
     std::vector<double> tc, tr;
     for (int r = 0; r < rounds; ++r) {
       auto t0 = std::chrono::steady_clock::now();
-      const Out x = ripsCpp(bench.in);
+      const Out x = cpp(bench.in);
       tc.push_back(seconds(t0));
       t0 = std::chrono::steady_clock::now();
-      const Out y = ripsRust(bench.in);
+      const Out y = rust(bench.in);
       tr.push_back(seconds(t0));
-      if (x.values.size() != y.values.size()) return 1;
+      if (x.values.size() != y.values.size() || x.geometry.size() != y.geometry.size()) return 1;
     }
     std::sort(tc.begin(), tc.end());
     std::sort(tr.begin(), tr.end());
