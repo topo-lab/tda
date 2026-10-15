@@ -21,12 +21,20 @@ const METHODS: [&str; 9] = [
     "exp", "ln", "log", "powf", "hypot", "cbrt", "exp2", "log2", "cosh",
 ];
 
-/// Calls that stay, with the reason.
-const ALLOWED: [(&str, &str, &str); 1] = [(
-    "ot-diagram/src/util.rs",
-    "x.ln()",
-    "safe_ln, a verbatim copy of ot-core's; nothing in tda-wasm calls it",
-)];
+/// Calls that stay, with the reason (the scan is textual and cannot see
+/// types).
+const ALLOWED: [(&str, &str, &str); 2] = [
+    (
+        "ot-diagram/src/util.rs",
+        "x.ln()",
+        "safe_ln, a verbatim copy of ot-core's; nothing in tda-wasm calls it",
+    ),
+    (
+        "tda-core/src/coupled_alpha/mod.rs",
+        "x.hypot(y)",
+        "F128::hypot, the crate's software binary128 hypot (musl's hypotl), not f64's",
+    ),
+];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).unwrap() {
