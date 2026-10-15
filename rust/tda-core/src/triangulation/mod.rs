@@ -137,11 +137,12 @@ pub fn regular_triangulation_3d(
             "regular_triangulation_3d: at most {MAX_SITES} points"
         )));
     }
-    let Some(prep) = prepare(coords, 3, n, max_w, opts.deterministic_order) else {
+    let Some(prep) = prepare(coords, 3, n, max_w, opts.deterministic_order)? else {
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
     let (pts, h) = bpow_heights_3d(&prep.rows);
+    check_heights(3, prep.coordinate_bits, &h)?;
     let t = match delaunay3::regular_triangulation_3d(&pts, &h, &prep.insert) {
         Ok(t) => t,
         Err(delaunay3::Flat) => {
@@ -229,11 +230,12 @@ pub fn regular_triangulation_2d(
             "regular_triangulation_2d: at most {MAX_SITES} points"
         )));
     }
-    let Some(prep) = prepare(coords, 2, n, max_w, opts.deterministic_order) else {
+    let Some(prep) = prepare(coords, 2, n, max_w, opts.deterministic_order)? else {
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
     let (pts, h) = bpow_heights_2d(&prep.rows);
+    check_heights(2, prep.coordinate_bits, &h)?;
     let t = match delaunay2::regular_triangulation_2d(&pts, &h, &prep.insert) {
         Ok(t) => t,
         Err(delaunay2::Flat) => {
@@ -265,6 +267,9 @@ struct Prepared {
     insert: Vec<u32>,
     rank_to_row: Option<Vec<u32>>,
     site: Vec<u32>,
+    /// The sum over the axes of the lowest set bits of the scaled
+    /// coordinates (see `lowest_bits_after_scaling`).
+    coordinate_bits: i32,
 }
 
 impl Prepared {
@@ -286,7 +291,7 @@ fn prepare(
     n: usize,
     max_w: f64,
     deterministic: bool,
-) -> Option<Prepared> {
+) -> Result<Option<Prepared>, Error> {
     let stride = dim + 1;
     // Centre (summed in index order), then lift to Geogram's BPOW rows.
     let mut c = [0.0f64; 3];
@@ -305,12 +310,19 @@ fn prepare(
         }
         rows.push((max_w - coords[stride * i + dim]).sqrt());
     }
+    if rows.iter().any(|x| !x.is_finite()) {
+        return Err(out_of_range(
+            dim,
+            "centring the coordinates or lifting the weights overflowed (coordinates near the largest \
+             double, or weights that differ by more than it)",
+        ));
+    }
     // Repeated positions: one row per position, `site[k]` the input index of
     // row k.
     let (site, rows) = merge_repeated_positions(&rows, coords, dim, n);
     let sites = site.len();
     if sites <= dim {
-        return None;
+        return Ok(None);
     }
     // Insertion order and priorities.
     let morton = if dim == 3 {
@@ -327,16 +339,92 @@ fn prepare(
     } else {
         (rows, None, morton)
     };
-    Some(Prepared {
-        rows: scaled_to_exact_range(&rows, dim),
+    let (scaled, s) = scaled_to_exact_range(&rows, dim);
+    let coordinate_bits = lowest_bits_after_scaling(&rows, dim, s)?;
+    Ok(Some(Prepared {
+        rows: scaled,
         insert,
         rank_to_row,
         site,
-    })
+        coordinate_bits,
+    }))
+}
+
+/// The error for input outside the range of the exact predicates.
+fn out_of_range(dim: usize, why: &str) -> Error {
+    Error::InvalidInput(format!(
+        "regular_triangulation_{dim}d: input outside the range of the exact predicates: {why}"
+    ))
+}
+
+/// The exponent of the lowest set bit of a finite nonzero double: the
+/// double is an odd multiple of 2^lowest_bit(x).
+pub(crate) fn lowest_bit(x: f64) -> i32 {
+    let bits = x.to_bits() & !(1u64 << 63);
+    let e = (bits >> 52) as i32;
+    let m = bits & ((1u64 << 52) - 1);
+    if e == 0 {
+        -1074 + m.trailing_zeros() as i32
+    } else {
+        e - 1075 + (m | (1u64 << 52)).trailing_zeros() as i32
+    }
+}
+
+/// Checks that scaling the rows by 2^s is exact (no scaled value loses bits
+/// below 2^-1074) and returns the sum over the axes of the lowest set bit of
+/// the scaled nonzero coordinates (an axis that is all zeros adds 0). See
+/// `scaled_to_exact_range` for how it is used.
+fn lowest_bits_after_scaling(rows: &[f64], dim: usize, s: i32) -> Result<i32, Error> {
+    let mut low = [0i32; 4];
+    let mut seen = [false; 4];
+    for r in rows.chunks_exact(dim + 1) {
+        for (k, &x) in r.iter().enumerate() {
+            if x != 0.0 {
+                let b = lowest_bit(x) + s;
+                if !seen[k] || b < low[k] {
+                    low[k] = b;
+                    seen[k] = true;
+                }
+            }
+        }
+    }
+    if low[..=dim].iter().any(|&b| b < -1074) {
+        return Err(out_of_range(
+            dim,
+            "scaling the coordinates into the range of the predicates would round them (their lowest \
+             bits lie more than 2^1074 below the scale the weights allow)",
+        ));
+    }
+    Ok(low[..dim].iter().sum())
+}
+
+/// Checks the underflow condition of `scaled_to_exact_range` on the scaled
+/// coordinates' lowest bits (`coordinate_bits`, summed over the axes) and
+/// the heights.
+fn check_heights(dim: usize, coordinate_bits: i32, h: &[f64]) -> Result<(), Error> {
+    let height_bits = h
+        .iter()
+        .filter(|&&x| x != 0.0)
+        .map(|&x| lowest_bit(x))
+        .min()
+        .unwrap_or(0);
+    let product = coordinate_bits + height_bits.min(0);
+    if coordinate_bits < -1074 || product < -1074 {
+        return Err(out_of_range(
+            dim,
+            &format!(
+                "after scaling, the lowest set bits of the coordinates (2^{coordinate_bits} over the axes) \
+                 and of the heights (2^{height_bits}) multiply to below 2^-1074, so exact products could \
+                 underflow (weights above about 2^992 times the squared extent, or coordinates with bits \
+                 far below the extent)"
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// `floor(log2(v))` for a finite `v > 0`.
-fn exponent(v: f64) -> i32 {
+pub(crate) fn exponent(v: f64) -> i32 {
     let bits = v.to_bits();
     let e = ((bits >> 52) & 0x7ff) as i32;
     if e == 0 {
@@ -399,20 +487,29 @@ const T_EXP: i32 = 496;
 /// `weights_far_above_the_extent_give_the_moderate_weight_triangulation`,
 /// 3D and 2D).
 ///
-/// Underflow. Products are exact while every exact product is a multiple of
-/// 2^-1074 (see `predicates`): L_c^3 L_h >= 2^-1074 suffices (2D:
-/// L_c^2 L_h), with L_c and L_h the smallest lowest set bits of the scaled
-/// nonzero coordinates and heights. The scaling itself is exact while the
-/// scaled values stay normal. With the largest coordinate in [1, 2), the
-/// cloud's own dynamic range is the only limit: if every nonzero scaled
-/// coordinate and `t` has its lowest set bit at or above 2^-200 (so the
-/// heights' at or above 2^-400), L_c^3 L_h >= 2^-1000. When `t` caps the
-/// scale (weights above about 2^992 times the squared extent of the cloud),
-/// the coordinates shrink by the excess factor and L_c^3 L_h by its fifth
-/// power, so such weights on finely spaced coordinates (for example
-/// coordinates near 1e-250 with weights near 1e300) can still underflow.
-/// Not handled.
-fn scaled_to_exact_range(rows: &[f64], dim: usize) -> Vec<f64> {
+/// Underflow, checked on every call (`lowest_bits_after_scaling`,
+/// `check_heights`; refused with an `InvalidInput` naming the range). Every
+/// expansion component is a multiple of the product of the lowest set bits
+/// of its factors, and a product of two components is exact while that
+/// product is at least 2^-1074. The lifted test is a sum of terms
+/// Delta_k (h0 - h_k), Delta_k a determinant (each monomial one coordinate
+/// difference per axis) and h0 - h_k a difference of heights, so with L_a
+/// the smallest lowest set bit of the scaled nonzero coordinates on axis a
+/// and L_h that of the heights, every product is exact if
+/// L_x L_y L_z min(L_h, 1) >= 2^-1074 (2D: L_u L_v min(L_h, 1)); the
+/// orientation and the perturbation terms are determinants alone (the
+/// L_h-free part of the condition). The scaling itself must be exact: every
+/// scaled coordinate and `t` keeps its lowest set bit at or above 2^-1074.
+/// Inputs of ordinary dynamic range pass with a wide margin (coordinates
+/// with 53-bit mantissas at unit scale give about 2^-160 for the three axes
+/// and 2^-110 for the heights); refused are weights above about 2^992 times
+/// the squared extent on finely spaced coordinates (the weight caps the
+/// scale and the coordinates shrink by the excess factor) and coordinates
+/// whose bits reach far below the extent. Rows that are not finite
+/// (centring or lifting overflowed) are refused before scaling. With both
+/// checks no exact predicate overflows or underflows on an accepted input,
+/// so no sign is ever taken of a NaN, in release builds as well.
+fn scaled_to_exact_range(rows: &[f64], dim: usize) -> (Vec<f64>, i32) {
     let mut max_c = 0.0f64;
     let mut max_t = 0.0f64;
     for r in rows.chunks_exact(dim + 1) {
@@ -422,16 +519,16 @@ fn scaled_to_exact_range(rows: &[f64], dim: usize) -> Vec<f64> {
         max_t = cpp_max(max_t, r[dim].abs());
     }
     if max_c == 0.0 {
-        return rows.to_vec();
+        return (rows.to_vec(), 0);
     }
     let mut s = -exponent(max_c);
     if max_t > 0.0 {
         s = s.min(T_EXP - exponent(max_t));
     }
     if s == 0 {
-        return rows.to_vec();
+        return (rows.to_vec(), 0);
     }
-    rows.iter().map(|&x| times_pow2(x, s)).collect()
+    (rows.iter().map(|&x| times_pow2(x, s)).collect(), s)
 }
 
 /// Geogram's heights from BPOW rows `[x, y, z, t]`: `((t^2 + x^2) + y^2) +

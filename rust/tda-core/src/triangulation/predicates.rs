@@ -36,9 +36,11 @@
 //! intermediate is finite (the bound is derived there). Underflow: a product
 //! is exact while its exact value is a multiple of 2^-1074. Every component
 //! is a multiple of the lowest set bits of its factors, so it suffices that
-//! L_c^3 L_h >= 2^-1074, with L_c and L_h the smallest lowest set bits of
-//! the nonzero coordinates and heights. Products use Dekker's split, not
-//! FMA, so every target gives the same bits.
+//! L_x L_y L_z min(L_h, 1) >= 2^-1074, with L_a and L_h the smallest lowest
+//! set bits of the nonzero coordinates on axis a and of the heights; the
+//! triangulations check it on every call and refuse inputs that fail it.
+//! Products use Dekker's split, not FMA, so every target gives the same
+//! bits.
 
 use super::expansion::fixed::{diff, mul2, negate, sign, sum};
 

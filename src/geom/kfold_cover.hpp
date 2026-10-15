@@ -213,6 +213,7 @@
 // predicates and expansion_nt arithmetic, in the same conventions.
 extern "C" {
 std::int32_t tda_orient3d(const double* p0, const double* p1, const double* p2, const double* p3);
+TdaCells tda_exact_signs_check_range(const double* points, std::size_t len);
 std::int32_t tda_side4_3d(const double* p0, const double* p1, const double* p2, const double* p3,
                           const double* p4);
 std::int32_t tda_in_sphere_3d_sos(const double* p0, const double* p1, const double* p2, const double* p3,
@@ -1134,6 +1135,19 @@ inline std::vector<double> prepare_points(const std::vector<double>& coords,
       pts[3 * std::size_t(i) + std::size_t(d)] =
           coords[3 * std::size_t(i) + std::size_t(d)] - centre[d];
     }
+  }
+
+  // The exact signs below (orientation, in-sphere, side tests) are exact
+  // only on points within their range (rust/tda-core/src/triangulation/
+  // exact.rs, check_exact_range); refuse the rest rather than answer.
+  {
+    TdaCells r = tda_exact_signs_check_range(pts.data(), pts.size());
+    if (r.status != 0) {
+      const std::string message(r.error, r.error_len);
+      tda_cells_free(&r);
+      throw std::invalid_argument("kfold_cover_complex_3d: " + message);
+    }
+    tda_cells_free(&r);
   }
 
   // Affine rank check, mirroring the alpha path's relative tolerance.
