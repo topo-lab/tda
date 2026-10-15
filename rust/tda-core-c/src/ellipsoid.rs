@@ -106,6 +106,70 @@ pub extern "C" fn tda_probe_libm_hypot(x: f64, y: f64) -> f64 {
     ellipsoid::libm_hypot(x, y)
 }
 
+/// One fitted ellipsoid completed from its centre, frame and profile
+/// ([`ellipsoid::finalize_ellipsoid`]) and the pair birth of two of them
+/// ([`ellipsoid::pair_birth`]): a probe for the native differential, which
+/// compares every field with the C++'s. `out` receives, for each of the two,
+/// `shape`, `inverse_shape` and `shape_cholesky` (`3 dim^2` doubles each),
+/// then `radius`, `radius_lower`, `radius_upper`, `mu`, `iterations`,
+/// `converged`. Returns [`STATUS_OK`], or [`STATUS_FAILED`] when a shape is
+/// not positive definite (`out` then holds nothing). Not called by the
+/// module.
+///
+/// # Safety
+/// `ca`, `cb`, `la`, `lb` hold `dim` doubles, `fa`, `fb` `dim^2`, `out`
+/// room for `6 dim^2 + 6`; `dim` is 2 or 3.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn tda_probe_ellipsoid_pair(
+    dim: u32,
+    ca: *const f64,
+    fa: *const f64,
+    la: *const f64,
+    cb: *const f64,
+    fb: *const f64,
+    lb: *const f64,
+    tolerance: f64,
+    max_iterations: i32,
+    out: *mut f64,
+) -> Status {
+    let d = dim as usize;
+    let make = |c: *const f64, f: *const f64, l: *const f64| {
+        // SAFETY: caller contract (dim, dim^2 and dim doubles).
+        let (c, f, l) = unsafe { (slice_of(c, d), slice_of(f, d * d), slice_of(l, d)) };
+        let mut e = ellipsoid::Ellipsoid {
+            dim: d,
+            center: c.to_vec(),
+            frame: f.to_vec(),
+            semi_axes: l.to_vec(),
+            ..ellipsoid::Ellipsoid::default()
+        };
+        ellipsoid::finalize_ellipsoid(&mut e).map(|()| e)
+    };
+    let (Ok(a), Ok(b)) = (make(ca, fa, la), make(cb, fb, lb)) else {
+        return STATUS_FAILED;
+    };
+    let p = ellipsoid::pair_birth(&a, &b, tolerance, max_iterations);
+    // SAFETY: caller contract (room for 6 dim^2 + 6 doubles).
+    let out = unsafe { core::slice::from_raw_parts_mut(out, 6 * d * d + 6) };
+    let mut at = 0;
+    for e in [&a, &b] {
+        for m in [&e.shape, &e.inverse_shape, &e.shape_cholesky] {
+            out[at..at + d * d].copy_from_slice(m);
+            at += d * d;
+        }
+    }
+    out[at..].copy_from_slice(&[
+        p.radius,
+        p.radius_lower,
+        p.radius_upper,
+        p.mu,
+        f64::from(p.iterations),
+        if p.converged { 1.0 } else { 0.0 },
+    ]);
+    STATUS_OK
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
