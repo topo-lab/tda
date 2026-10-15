@@ -104,6 +104,17 @@ pub fn regular_triangulation_3d(
     coords: &[f64],
     opts: Options3,
 ) -> Result<RegularTriangulation3, Error> {
+    let result = regular_triangulation_3d_with_order(coords, opts, InsertionOrder::Morton);
+    #[cfg(test)]
+    insertion_tests::check_3d(coords, opts, &result);
+    result
+}
+
+pub(crate) fn regular_triangulation_3d_with_order(
+    coords: &[f64],
+    opts: Options3,
+    insertion: InsertionOrder,
+) -> Result<RegularTriangulation3, Error> {
     if coords.len() % 4 != 0 {
         return Err(Error::InvalidInput(
             "regular_triangulation_3d: coords must be [x,y,z,w] per point".into(),
@@ -137,7 +148,7 @@ pub fn regular_triangulation_3d(
             "regular_triangulation_3d: at most {MAX_SITES} points"
         )));
     }
-    let Some(prep) = prepare(coords, 3, n, max_w, opts.deterministic_order)? else {
+    let Some(prep) = prepare(coords, 3, n, max_w, opts.deterministic_order, insertion)? else {
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
@@ -197,6 +208,17 @@ pub fn regular_triangulation_2d(
     coords: &[f64],
     opts: Options2,
 ) -> Result<RegularTriangulation2, Error> {
+    let result = regular_triangulation_2d_with_order(coords, opts, InsertionOrder::Morton);
+    #[cfg(test)]
+    insertion_tests::check_2d(coords, opts, &result);
+    result
+}
+
+pub(crate) fn regular_triangulation_2d_with_order(
+    coords: &[f64],
+    opts: Options2,
+    insertion: InsertionOrder,
+) -> Result<RegularTriangulation2, Error> {
     if coords.len() % 3 != 0 {
         return Err(Error::InvalidInput(
             "regular_triangulation_2d: coords must be [u,v,w] per point".into(),
@@ -230,7 +252,7 @@ pub fn regular_triangulation_2d(
             "regular_triangulation_2d: at most {MAX_SITES} points"
         )));
     }
-    let Some(prep) = prepare(coords, 2, n, max_w, opts.deterministic_order)? else {
+    let Some(prep) = prepare(coords, 2, n, max_w, opts.deterministic_order, insertion)? else {
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
@@ -262,6 +284,12 @@ pub fn regular_triangulation_2d(
 /// documentation): `rows` with `dim + 1` doubles per kept site (coordinates
 /// and `t`, scaled into the exact range), in priority order, and the
 /// insertion order.
+#[derive(Clone, Copy)]
+pub(crate) enum InsertionOrder {
+    Morton,
+    Brio,
+}
+
 struct Prepared {
     rows: Vec<f64>,
     insert: Vec<u32>,
@@ -291,6 +319,7 @@ fn prepare(
     n: usize,
     max_w: f64,
     deterministic: bool,
+    insertion: InsertionOrder,
 ) -> Result<Option<Prepared>, Error> {
     let stride = dim + 1;
     // Centre (summed in index order), then lift to Geogram's BPOW rows.
@@ -338,6 +367,10 @@ fn prepare(
         (permuted, Some(morton), (0..sites as u32).collect())
     } else {
         (rows, None, morton)
+    };
+    let insert = match insertion {
+        InsertionOrder::Morton => insert,
+        InsertionOrder::Brio => order::brio_order(insert),
     };
     let (scaled, s) = scaled_to_exact_range(&rows, dim);
     let coordinate_bits = lowest_bits_after_scaling(&rows, dim, s)?;
@@ -614,3 +647,12 @@ fn merge_repeated_positions(
 mod tests;
 #[cfg(test)]
 mod tests2;
+
+#[cfg(test)]
+mod insertion_tests;
+
+// Run the entire immutable Geogram corpus through the test-instrumented
+// public wrappers too (integration tests link the non-instrumented library).
+#[cfg(test)]
+#[path = "../../tests/triangulation_geogram.rs"]
+mod geogram_recorded;

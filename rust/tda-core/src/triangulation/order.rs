@@ -144,3 +144,9 @@ mod tests {
         assert_eq!(cpp_max(-0.0, 0.0).to_bits(), (-0.0f64).to_bits());
     }
 }
+
+// Candidate seam: the tests-first commit still inserts in Morton order.
+// The next commit supplies deterministic BRIO rounds here.
+pub(crate) fn brio_order(morton: Vec<u32>) -> Vec<u32> {
+    morton
+}
