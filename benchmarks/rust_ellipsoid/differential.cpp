@@ -8,6 +8,7 @@
 //   benchmarks/rust_ellipsoid/run.sh [cases] [pairs] [rounds]
 //   build/differential check [clouds] [pairs]   # agreement (100000 each)
 //   build/differential time [rounds]            # alternating-round timings
+//   build/differential record <per> <file>      # the committed engine fixture
 //
 // The C++ header's std::hypot is redirected to the Rust probe of the `libm`
 // crate's hypot (musl's, which the Emscripten module links), so both sides
@@ -615,6 +616,124 @@ int timeMode(int rounds) {
   return 0;
 }
 
+
+// ---- record: committed engine fixtures -----------------------------------------
+
+/// FNV-1a (64-bit) over the outputs' bytes, in the order the Rust test
+/// (rust/tda-core/tests/ellipsoid_engine_fixtures.rs) hashes them: the
+/// geometry, then the complex's values (doubles as their little-endian IEEE
+/// bits), offsets (u32) and vertices (i32).
+std::uint64_t fnv(const Out& o) {
+  std::uint64_t h = 0xcbf29ce484222325ull;
+  auto bytes = [&](const void* p, std::size_t n) {
+    const auto* b = static_cast<const unsigned char*>(p);
+    for (std::size_t i = 0; i < n; ++i) {
+      h ^= b[i];
+      h *= 0x100000001b3ull;
+    }
+  };
+  bytes(o.geometry.data(), o.geometry.size() * sizeof(double));
+  bytes(o.values.data(), o.values.size() * sizeof(double));
+  bytes(o.offsets.data(), o.offsets.size() * sizeof(std::uint32_t));
+  bytes(o.vertices.data(), o.vertices.size() * sizeof(std::int32_t));
+  return h;
+}
+
+std::string num(double x) {
+  if (x == std::numeric_limits<double>::infinity()) return "inf";
+  if (x == -std::numeric_limits<double>::infinity()) return "-inf";
+  if (std::isnan(x)) return "nan";
+  char buf[40];
+  std::snprintf(buf, sizeof buf, "%.17g", x);
+  return buf;
+}
+
+const char* kindName(int kind) { return kind == 1 ? "invalid" : kind == 2 ? "toolarge" : "failed"; }
+
+/// Writes `out`: the first `per` random clouds of each category (simplex cap
+/// at most 2), clouds whose cutoff equals one of their edge values (balls on
+/// an integer grid, where the pruning bound equals the birth, and seeded
+/// clouds at a recorded edge value), and every edge case; for each, the
+/// C++'s fitted ellipsoids and Rips-type complex: a hash of every output
+/// and counts, or the refusal's kind and text. For the Rust replay without
+/// the C++ (review 17, E1 and E2).
+int record(std::uint64_t per, const char* path) {
+  std::FILE* f = std::fopen(path, "w");
+  if (!f) return 2;
+  std::fprintf(f, "tda-wasm ellipsoid engine cases, format 1\n");
+  std::fprintf(f, "# Recorded by benchmarks/rust_ellipsoid/differential.cpp (record %llu) from the C++ header\n",
+               (unsigned long long)per);
+  std::fprintf(f, "# src/geom/ellipsoid_complex.hpp with musl's hypot (the libm crate's) and the old glue\n");
+  std::fprintf(f, "# (makeEllipsoidOptions, the core's flag builder). Per case: d, args (k, ratio, maxSimplexDim,\n");
+  std::fprintf(f, "# cutoff), points, then for the fit and for the complex either `<what> ok <fnv-1a 64> <count>`\n");
+  std::fprintf(f, "# (ellipsoids fitted, simplices) or `<what> error <invalid|failed|toolarge> <message>`.\n");
+  std::fprintf(f, "# Never edit; append cases with a new tag.\n");
+  std::uint64_t written = 0;
+  auto write = [&](const std::string& name, const Input& in) {
+    std::fprintf(f, "case %s\nd %d\nargs %d %s %d %s\npoints", name.c_str(), in.dim, in.k, num(in.ratio).c_str(),
+                 in.max_dim, num(in.cutoff).c_str());
+    for (double x : in.points) std::fprintf(f, " %s", num(x).c_str());
+    std::fprintf(f, "\n");
+    const Out g = geometryCpp(in), r = ripsCpp(in);
+    const int stride = 2 * std::max(in.dim, 1) + in.dim * in.dim;
+    if (g.kind) std::fprintf(f, "geometry error %s %s\n", kindName(g.kind), g.error.c_str());
+    else std::fprintf(f, "geometry ok %016llx %zu\n", (unsigned long long)fnv(g), g.geometry.size() / std::size_t(stride));
+    if (r.kind) std::fprintf(f, "rips error %s %s\n", kindName(r.kind), r.error.c_str());
+    else std::fprintf(f, "rips ok %016llx %zu\n", (unsigned long long)fnv(r), r.values.size());
+    ++written;
+  };
+  std::uint64_t taken[10] = {};
+  for (std::uint64_t c = 0;; ++c) {
+    std::uint64_t total = 0;
+    for (auto t : taken) total += t;
+    if (total >= 10 * per) break;
+    int cat = 0;
+    Input in = randomCloud(c, &cat);
+    if (taken[cat] >= per) continue;
+    ++taken[cat];
+    in.max_dim = std::min(in.max_dim, 2);
+    write("random_" + std::to_string(c), in);
+  }
+  // The cutoff on an edge value: balls (ratio 1) on a grid, where the pruning
+  // bound 2|v| / (sa + sb) equals the birth, at the grid's distances; and
+  // seeded clouds at a value the uncut complex has.
+  for (int side : {3, 4}) {
+    for (double cut : {1.0, std::sqrt(2.0), 2.0}) {
+      Input in;
+      in.dim = 2;
+      for (int i = 0; i < side; ++i)
+        for (int j = 0; j < side; ++j) {
+          in.points.push_back(i);
+          in.points.push_back(j);
+        }
+      in.k = 4;
+      in.ratio = 1.0;
+      in.max_dim = 2;
+      in.cutoff = cut;
+      write("grid_balls_" + std::to_string(side) + "_cut_" + num(cut), in);
+    }
+  }
+  for (std::uint64_t c = 0, made = 0; made < 40; ++c) {
+    int cat = 0;
+    Input in = randomCloud(c * 7 + 3, &cat);
+    in.cutoff = 0.0;
+    in.max_dim = 1;
+    const Out full = ripsCpp(in);
+    if (full.kind || full.values.size() <= in.points.size() / std::size_t(in.dim)) continue;
+    const std::size_t vertices = in.points.size() / std::size_t(in.dim);
+    const std::size_t edges = full.values.size() - vertices;
+    in.cutoff = full.values[vertices + (c % edges)];
+    if (!(in.cutoff > 0.0)) continue;
+    write("cut_at_edge_" + std::to_string(c * 7 + 3), in);
+    ++made;
+  }
+  const auto edges = edgeCases();
+  for (std::size_t i = 0; i < edges.size(); ++i) write("edge_" + std::to_string(i), edges[i]);
+  std::fclose(f);
+  std::printf("recorded %llu cases to %s\n", (unsigned long long)written, path);
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -628,6 +747,7 @@ int main(int argc, char** argv) {
     return a | b;
   }
   if (mode == "time") return timeMode(argc > 2 ? std::atoi(argv[2]) : 11);
-  std::fprintf(stderr, "usage: %s check [clouds] [pairs] | time [rounds]\n", argv[0]);
+  if (mode == "record" && argc > 3) return record(std::strtoull(argv[2], nullptr, 10), argv[3]);
+  std::fprintf(stderr, "usage: %s check [clouds] [pairs] | time [rounds] | record <per category> <file>\n", argv[0]);
   return 2;
 }
