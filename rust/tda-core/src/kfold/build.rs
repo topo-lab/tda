@@ -280,7 +280,9 @@ pub(super) fn from_top_rhomboids(
     // cocircular grids and integer spheres aimed at it (report 13, mutants
     // M22 and M34). The test-only strict reading of |A_on| = 4 does reach it
     // (4 vertices on the lattice of tests.rs `side_test_ties`, which pins
-    // the pass's values). What is known: after the sweep
+    // the pass's values), and at k = 2 it reaches the `m == 1` branch too
+    // (tests.rs `m1_rhomboids_with_a_non_empty_a_in_are_never_maxima`, 8
+    // rhomboids on seven integer points). What is known: after the sweep
     // only vertices and `m = 1` rhomboids with a non-empty A_in can be
     // unassigned (every other unassigned rhomboid is processed as a maximum
     // and takes a value). At k = 1 the latter cannot be kept, and a vertex

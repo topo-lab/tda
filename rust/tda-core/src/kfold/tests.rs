@@ -728,6 +728,42 @@ fn side_test_ties() {
         .all(|(a, b)| (a.to_bits() as i64 - b.to_bits() as i64).abs() <= 4));
 }
 
+/// Seven points of the grid {0, 1, 2} x {0, 2, 4} x {0, 1, 2}. At k = 2 the
+/// builder's reading of zero side signs leaves no interval anomaly; the
+/// test-only strict reading of |A_on| = 4 leaves 20, 8 of them `m = 1`
+/// rhomboids with a non-empty A_in that no interval took: the sweep counts
+/// those as anomalies and never processes them as interval maxima (the
+/// smallest sphere through one point that encloses A_in touches A_in).
+/// Processing them as maxima (mutant M34 of report 13) leaves no anomaly.
+/// With the builder's reading no input has reached that branch.
+const M1_ANOMALIES: [f64; 21] = [
+    2.0, 4.0, 1.0, 2.0, 2.0, 0.0, 1.0, 4.0, 1.0, 0.0, 4.0, 2.0, 1.0, 0.0, 1.0, 2.0, 2.0, 2.0, 1.0,
+    0.0, 2.0,
+];
+
+#[test]
+fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
+    let built = kfold_cover_complex_3d(&M1_ANOMALIES, 2, f64::INFINITY, 3).unwrap();
+    assert_eq!(built.diagnostics.interval_anomalies, 0);
+    assert_eq!(built.len(), 196);
+    let strict4 = kfold_cover_complex_3d_with_ties(
+        &M1_ANOMALIES,
+        2,
+        f64::INFINITY,
+        3,
+        Ties {
+            three: true,
+            four: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(strict4.diagnostics.interval_anomalies, 20);
+    assert_eq!(
+        (&strict4.vertices, &strict4.offsets),
+        (&built.vertices, &built.offsets)
+    );
+}
+
 /// 11 integer points inside the sphere |p|^2 = 81, then 5 integer points on
 /// it with no 4 coplanar: 16 points, so the centring is exact and the five
 /// stay exactly cospherical. At k = 3 the level sweep reports a redundant
