@@ -329,6 +329,12 @@ TEST(rust_kfold_equals_the_cpp_builder_on_lattices_and_near_spheres) {
       2, 1, 0, 3, 4, 0, 0, 1, 0, 4, 3, 1, 2, 1, 3, 3, 0, 2, 4, 2, 1, 3, 3, 0, 0, 0, 3, 1, 1, 3,
       3, 3, 3, 3, 3, 1, 4, 3, 3, 0, 0, 2, 3, 0, 1, 0, 3, 1, 0, 3, 3, 0, 2, 4, 1, 2, 0, 0, 2, 3};
   compare(t, "tie lattice", tie_lattice, 1);
+  // An exact zero beyond depth k in the exact fallback (kfold/tests.rs
+  // the_exact_fallback_stops_at_depth_k; mutant M9 of report 13).
+  const std::vector<double> zero_beyond_depth = {
+      0, -1, -2, -4, 4, -5, -6, 1, 3, 4, 6, -3, -4, 4, 4, -3, 2, 0, -2, -3, 5, 5, 3, 4,
+      4, -5, 4, 6, -1, 1, -5, 3, 5, -3, -6, 6, 1, 8, -4, 3, 6, 6, -6, -3, 6, 4, 4, -7};
+  for (int k = 3; k <= 7; ++k) compare(t, "zero beyond depth k", zero_beyond_depth, k);
   for (int k = 1; k <= 4; ++k) {
     compare(t, "grid 3^3", grid(3), k);
     compare(t, "grid 2^3", grid(2), k);
@@ -403,6 +409,11 @@ TEST(rust_kfold_refuses_like_the_cpp_builder) {
     compare(t, "slab", slab, 2);
   }
   compare(t, "plane", plane, 1);
+  // Ties in the rank check decide the rank near the tolerance (kfold/tests.rs
+  // rank_ties_go_to_the_first_point; mutant M3 of report 13).
+  compare(t, "rank tie", {5, 0, 0, 0, 5, 0, -4, -3, 0, -5, 0, 0, 1, 2, 7e-11}, 1);
+  compare(t, "rank tie", {5, 0, 0, -4, -3, 0, 3, -4, 0, -5, 0, 0, 1, 2, 6.2e-11}, 1);
+  compare(t, "rank tie", {5, 0, 0, -3, 4, 0, 3, -4, 0, -5, 0, 0, 1, 2, 7.8230428862e-11}, 1);
   compare(t, "line", line, 1);
   compare(t, "same", same, 1);
   // Non-finite coordinates (below the TypeScript checks).

@@ -164,6 +164,18 @@ export function cases() {
   // exactly zero side signs of both kinds (|A_on| = 3 and 4) whose reading
   // decides values (kfold/tests.rs side_test_ties).
   api('lattice 5^3 xorshift subset k=1', xorshiftLatticeSubset(5, 30, 12345n), { k: 1 }, 'exactly zero side signs');
+  // Added 2026-10-16 likewise: 11 integer points inside |p|^2 = 81, then 5
+  // on it (no 4 coplanar), 16 points so centring is exact; the exact
+  // fallback runs and must not read past k points inside a sphere (an exact
+  // zero lies beyond them).
+  const zeroBeyondDepth = [0, -1, -2, -4, 4, -5, -6, 1, 3, 4, 6, -3, -4, 4, 4, -3, 2, 0, -2, -3, 5, 5, 3, 4, 4, -5, 4,
+    6, -1, 1, -5, 3, 5, -3, -6, 6, 1, 8, -4, 3, 6, 6, -6, -3, 6, 4, 4, -7];
+  for (const k of [3, 5]) api(`integer sphere with an exact zero beyond depth k=${k}`, zeroBeyondDepth, { k }, 'exact fallback, zero beyond depth k');
+  // Added 2026-10-16 likewise: tied farthest points decide the affine rank
+  // near the tolerance (the first of the tied points is the axis).
+  api('rank tie, rank 3', [5, 0, 0, 0, 5, 0, -4, -3, 0, -5, 0, 0, 1, 2, 7e-11], { k: 1 }, 'rank check ties');
+  api('rank tie, rank 2', [5, 0, 0, -4, -3, 0, 3, -4, 0, -5, 0, 0, 1, 2, 6.2e-11], { k: 1 }, 'rank check ties (refused)');
+  api('rank tie, rank 3, second', [5, 0, 0, -3, 4, 0, 3, -4, 0, -5, 0, 0, 1, 2, 7.8230428862e-11], { k: 1 }, 'rank check ties');
 
   // --- duplicates and flat input (refusals) ---------------------------------
   {

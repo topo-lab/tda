@@ -273,6 +273,25 @@ pub(super) fn from_top_rhomboids(
 
     // Unassigned rhomboids are an anomaly (not in general position): they
     // take the smallest value among their cofaces, the count is reported.
+    //
+    // With the builder's reading of zero side signs no input has reached this
+    // pass (or the `m == 1` branch above) as of 2026-10-16: every corpus of
+    // the port, and 8,453 builds of exact lattices, lattice subsets,
+    // cocircular grids and integer spheres aimed at it (report 13, mutants
+    // M22 and M34). The test-only strict reading of |A_on| = 4 does reach it
+    // (4 vertices on the lattice of tests.rs `side_test_ties`, which pins
+    // the pass's values). What is known: after the sweep
+    // only vertices and `m = 1` rhomboids with a non-empty A_in can be
+    // unassigned (every other unassigned rhomboid is processed as a maximum
+    // and takes a value). At k = 1 the latter cannot be kept, and a vertex
+    // {a} is unassigned only if its one parent (∅, {a}) was taken by an
+    // interval with A_I = ∅, i.e. a tetrahedron or triangle with no side
+    // sign >= 0: impossible for a triangle (two acute angles) or a
+    // non-flat tetrahedron (barycentric coordinates sum to 1), and for a
+    // flat cocircular tetrahedron the polynomial is exactly 0, read as
+    // inclusion. Not covered: flat tetrahedra with three collinear sites,
+    // and k >= 2 (where coverage rests on EO'20 Lemma 6, a general-position
+    // statement). So this pass stays.
     let missing: usize = value
         .iter()
         .map(|v| v.iter().filter(|x| x.is_nan()).count())

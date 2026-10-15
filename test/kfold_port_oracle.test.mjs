@@ -6,7 +6,7 @@
  * Oracle: test/fixtures/kfold_port/oracle.json, written by record.mjs from a
  * build of the Geogram-free stack at 0cc7cf3e (Rust triangulation and exact
  * signs, C++ builder), cases added later with record.mjs --add from the same
- * build (`addedFrom`); inputs from inputs.mjs (169 cases: k = 1 to 6, n = 4
+ * build (`addedFrom`); inputs from inputs.mjs (174 cases: k = 1 to 6, n = 4
  * to 500, general position, input order, anisotropic axes, cutoffs and
  * dimension caps, lattices, exactly and nearly cospherical input through the
  * exact fallback, tied coordinates, coplanar quadruples, coincident and flat

@@ -483,6 +483,11 @@ fn side_test_ties() {
         4,
         "strict |A_on| = 4 puts vertices above 0: {wrong:?}"
     );
+    // Those 4 vertices are left out of every interval: they are interval
+    // anomalies, valued by the anomaly pass (the smallest value of a
+    // coface). The builder's own reading leaves none.
+    assert_eq!(include.diagnostics.interval_anomalies, 0);
+    assert_eq!(strict4.diagnostics.interval_anomalies, 4);
 
     let strict3 = full(Ties {
         three: false,
@@ -503,4 +508,56 @@ fn side_test_ties() {
     assert!(moved
         .iter()
         .all(|(a, b)| (a.to_bits() as i64 - b.to_bits() as i64).abs() <= 4));
+}
+
+/// 11 integer points inside the sphere |p|^2 = 81, then 5 integer points on
+/// it with no 4 coplanar: 16 points, so the centring is exact and the five
+/// stay exactly cospherical. At k = 3 the level sweep reports a redundant
+/// site and the exact enumeration runs; every quadruple of the five has the
+/// 11 inner points (lower indices) strictly inside its sphere, so the
+/// enumeration stops at k of them and never meets the fifth point's exact
+/// zero, which lies on a sphere of depth >= k and cannot change the order-k
+/// mosaic. Reading every point (mutant M9 of report 13) would refuse it.
+const ZERO_BEYOND_DEPTH: [f64; 48] = [
+    0.0, -1.0, -2.0, -4.0, 4.0, -5.0, -6.0, 1.0, 3.0, 4.0, 6.0, -3.0, -4.0, 4.0, 4.0, -3.0, 2.0,
+    0.0, -2.0, -3.0, 5.0, 5.0, 3.0, 4.0, 4.0, -5.0, 4.0, 6.0, -1.0, 1.0, -5.0, 3.0, 5.0, -3.0,
+    -6.0, 6.0, 1.0, 8.0, -4.0, 3.0, 6.0, 6.0, -6.0, -3.0, 6.0, 4.0, 4.0, -7.0,
+];
+
+#[test]
+fn the_exact_fallback_stops_at_depth_k() {
+    let r2 = |i: usize| -> f64 { (0..3).map(|d| ZERO_BEYOND_DEPTH[3 * i + d].powi(2)).sum() };
+    assert!((0..11).all(|i| r2(i) < 81.0) && (11..16).all(|i| r2(i) == 81.0));
+    let c = kfold_cover_complex_3d(&ZERO_BEYOND_DEPTH, 3, f64::INFINITY, 3).unwrap();
+    assert!(c.diagnostics.used_exact_fallback);
+    // The answer is the perturbed exact enumeration's, which reads every
+    // point (and never refuses).
+    let b = kfold_cover_complex_3d_brute_force(&ZERO_BEYOND_DEPTH, 3, f64::INFINITY, 3).unwrap();
+    assert!(same_complex(&c, &b));
+}
+
+/// Ties in the affine-rank check. The farthest points (norm 5) tie, and the
+/// off-plane point (1, 2, t) has large in-plane components, so which tied
+/// point becomes the first axis decides the rank near the tolerance: with
+/// the first of the tied points (the C++ rule, `norm2 > best`) the first
+/// cloud has rank 3 and the second rank 2; with the last (mutant M3 of
+/// report 13) the reverse.
+#[test]
+fn rank_ties_go_to_the_first_point() {
+    let a = [
+        5.0, 0.0, 0.0, 0.0, 5.0, 0.0, -4.0, -3.0, 0.0, -5.0, 0.0, 0.0, 1.0, 2.0, 7e-11,
+    ];
+    let c = [
+        5.0, 0.0, 0.0, -4.0, -3.0, 0.0, 3.0, -4.0, 0.0, -5.0, 0.0, 0.0, 1.0, 2.0, 6.2e-11,
+    ];
+    assert_eq!(
+        kfold_cover_complex_3d(&a, 1, f64::INFINITY, 3)
+            .unwrap()
+            .len(),
+        23
+    );
+    let Err(Error::InvalidInput(m)) = kfold_cover_complex_3d(&c, 1, f64::INFINITY, 3) else {
+        panic!("expected the rank refusal")
+    };
+    assert!(m.contains("(got rank 2)"), "{m}");
 }

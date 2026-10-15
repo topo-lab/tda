@@ -16099,6 +16099,503 @@
     "complexSha256": "0d43d0ee682d78117f349e5dcd4ef4645809842dfe0c6695d87526b398aef1ed"
    },
    "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), case added 2026-10-16"
+  },
+  "integer sphere with an exact zero beyond depth k=3": {
+   "kind": "api",
+   "covers": "exact fallback, zero beyond depth k",
+   "n": 16,
+   "opts": {
+    "k": 3
+   },
+   "stable": true,
+   "complex": {
+    "sha256": "6e1e318958309c11c86bcb03fbb10b6d7e910fed27b1427f3bd4890eb000b318",
+    "count": 2631,
+    "counts": {
+     "0": 133,
+     "1": 752,
+     "2": 1183,
+     "3": 563
+    },
+    "mosaic": {
+     "count": 133,
+     "width": 3,
+     "sha256": "51df3889e8fcf660adaba8411f359b3bb9c0ccd48a931d74ed095cedf014ca47"
+    },
+    "diagnostics": {
+     "mosaicCells": "409d1c0000000000",
+     "octahedra": "4058000000000000",
+     "topRhomboids": "4071300000000000",
+     "clampedCells": "404f000000000000",
+     "exactSignFallbacks": "4000000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": true,
+     "squaredRadiusBound": "409fd00000000000"
+    }
+   },
+   "pairs": {
+    "sha256": "9c323defb3d34f216616e90aaa9261067793eebe1e5babeec1e8fba2a184a227",
+    "count": 138,
+    "complexSha256": "6e1e318958309c11c86bcb03fbb10b6d7e910fed27b1427f3bd4890eb000b318"
+   },
+   "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), cases added 2026-10-16"
+  },
+  "integer sphere with an exact zero beyond depth k=5": {
+   "kind": "api",
+   "covers": "exact fallback, zero beyond depth k",
+   "n": 16,
+   "opts": {
+    "k": 5
+   },
+   "stable": true,
+   "complex": {
+    "sha256": "829d18a837cd8980cc33652edfeaf993f1eb22459aa1cdfbc6ca87f6b9ef7d84",
+    "count": 5067,
+    "counts": {
+     "0": 238,
+     "1": 1432,
+     "2": 2296,
+     "3": 1101
+    },
+    "mosaic": {
+     "count": 238,
+     "width": 5,
+     "sha256": "a2455a23e622e7cf1e80c3ec153fbb4e6255da93a5f2dd69df2de4740ce77fbf"
+    },
+    "diagnostics": {
+     "mosaicCells": "40ac260000000000",
+     "octahedra": "4066e00000000000",
+     "topRhomboids": "4084400000000000",
+     "clampedCells": "4068000000000000",
+     "exactSignFallbacks": "4018000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": true,
+     "squaredRadiusBound": "409fd00000000000"
+    }
+   },
+   "pairs": {
+    "sha256": "93eabf86feaa9c253ad66565744f9c51bce49ebbee4a9c3ee0b72d079ae3b370",
+    "count": 150,
+    "complexSha256": "829d18a837cd8980cc33652edfeaf993f1eb22459aa1cdfbc6ca87f6b9ef7d84"
+   },
+   "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), cases added 2026-10-16"
+  },
+  "rank tie, rank 3": {
+   "kind": "api",
+   "covers": "rank check ties",
+   "n": 5,
+   "opts": {
+    "k": 1
+   },
+   "stable": true,
+   "complex": {
+    "sha256": "5f6fb7dd4eb96622d0a3f1ea329c4b376fef64f4bf860dd5a879df0888df4fa2",
+    "count": 23,
+    "counts": {
+     "0": 5,
+     "1": 9,
+     "2": 7,
+     "3": 2
+    },
+    "mosaic": {
+     "count": 5,
+     "width": 1,
+     "sha256": "e528f4309e1413e6bc35aea5d8db8519384d2fcc33f9dd5d1126d73f104cf92a"
+    },
+    "diagnostics": {
+     "mosaicCells": "4037000000000000",
+     "octahedra": "0000000000000000",
+     "topRhomboids": "4000000000000000",
+     "clampedCells": "4000000000000000",
+     "exactSignFallbacks": "0000000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": false,
+     "squaredRadiusBound": "4084800000000000"
+    },
+    "simplices": [
+     [
+      0
+     ],
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      4
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      1,
+      3,
+      4
+     ],
+     [
+      2,
+      3,
+      4
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      1,
+      4
+     ],
+     [
+      0,
+      2,
+      4
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2,
+      3
+     ],
+     [
+      1,
+      2,
+      4
+     ],
+     [
+      1,
+      2,
+      3,
+      4
+     ],
+     [
+      0,
+      1,
+      2
+     ],
+     [
+      0,
+      1,
+      2,
+      4
+     ]
+    ],
+    "values": [
+     "8000000000000000",
+     "8000000000000000",
+     "8000000000000000",
+     "8000000000000000",
+     "8000000000000000",
+     "4004000000000000",
+     "4004000000000001",
+     "4014000000000000",
+     "4024000000000000",
+     "4029000000000000",
+     "4029000000000000",
+     "4029000000000000",
+     "4029000000000002",
+     "4038fffffffffffe",
+     "4038fffffffffffe",
+     "4038fffffffffffe",
+     "4038fffffffffffe",
+     "4039000000000000",
+     "4039000000000000",
+     "4039000000000000",
+     "4039000000000000",
+     "7ff0000000000000",
+     "7ff0000000000000"
+    ],
+    "mosaicVertices": [
+     [
+      0
+     ],
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   "pairs": {
+    "sha256": "7892ab6f080488083675d0cf165195789043ad6d0e67dc5d522fe572f918bc48",
+    "count": 6,
+    "complexSha256": "5f6fb7dd4eb96622d0a3f1ea329c4b376fef64f4bf860dd5a879df0888df4fa2",
+    "triplets": [
+     "0000000000000000",
+     "8000000000000000",
+     "4004000000000000",
+     "0000000000000000",
+     "8000000000000000",
+     "4004000000000001",
+     "0000000000000000",
+     "8000000000000000",
+     "4014000000000000",
+     "0000000000000000",
+     "8000000000000000",
+     "4024000000000000",
+     "0000000000000000",
+     "8000000000000000",
+     "7ff0000000000000",
+     "3ff0000000000000",
+     "4029000000000000",
+     "4029000000000002"
+    ]
+   },
+   "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), cases added 2026-10-16"
+  },
+  "rank tie, rank 2": {
+   "kind": "api",
+   "covers": "rank check ties (refused)",
+   "n": 5,
+   "opts": {
+    "k": 1
+   },
+   "stable": true,
+   "complex": {
+    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
+   },
+   "pairs": {
+    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
+   },
+   "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), cases added 2026-10-16"
+  },
+  "rank tie, rank 3, second": {
+   "kind": "api",
+   "covers": "rank check ties",
+   "n": 5,
+   "opts": {
+    "k": 1
+   },
+   "stable": true,
+   "complex": {
+    "sha256": "b21705fc6bce2fe10cf105b75a82f6f511a3ddcb9b992089d3cc5a6581e839ad",
+    "count": 23,
+    "counts": {
+     "0": 5,
+     "1": 9,
+     "2": 7,
+     "3": 2
+    },
+    "mosaic": {
+     "count": 5,
+     "width": 1,
+     "sha256": "e528f4309e1413e6bc35aea5d8db8519384d2fcc33f9dd5d1126d73f104cf92a"
+    },
+    "diagnostics": {
+     "mosaicCells": "4037000000000000",
+     "octahedra": "0000000000000000",
+     "topRhomboids": "4000000000000000",
+     "clampedCells": "0000000000000000",
+     "exactSignFallbacks": "0000000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": false,
+     "squaredRadiusBound": "4084800000000000"
+    },
+    "simplices": [
+     [
+      0
+     ],
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      0,
+      2,
+      4
+     ],
+     [
+      1,
+      3,
+      4
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      0,
+      1,
+      4
+     ],
+     [
+      2,
+      3,
+      4
+     ],
+     [
+      0,
+      3
+     ],
+     [
+      0,
+      1,
+      3
+     ],
+     [
+      0,
+      2,
+      3
+     ],
+     [
+      0,
+      3,
+      4
+     ],
+     [
+      0,
+      1,
+      3,
+      4
+     ],
+     [
+      0,
+      2,
+      3,
+      4
+     ]
+    ],
+    "values": [
+     "8000000000000000",
+     "8000000000000000",
+     "8000000000000000",
+     "8000000000000000",
+     "8000000000000000",
+     "4014000000000000",
+     "4014000000000000",
+     "4014000000000000",
+     "4014000000000000",
+     "4024000000000000",
+     "4024000000000000",
+     "4024000000000000",
+     "4024000000000000",
+     "4034000000000000",
+     "4034000000000000",
+     "4034000000000000",
+     "4034000000000000",
+     "4039000000000000",
+     "4039000000000000",
+     "4039000000000000",
+     "4039000000000000",
+     "4039000000000000",
+     "4039000000000000"
+    ],
+    "mosaicVertices": [
+     [
+      0
+     ],
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ]
+   },
+   "pairs": {
+    "sha256": "96a806f2ff0e20903270a677a6fa525c47007b10247851c357c2ae89d265d584",
+    "count": 5,
+    "complexSha256": "b21705fc6bce2fe10cf105b75a82f6f511a3ddcb9b992089d3cc5a6581e839ad",
+    "triplets": [
+     "0000000000000000",
+     "8000000000000000",
+     "4014000000000000",
+     "0000000000000000",
+     "8000000000000000",
+     "4014000000000000",
+     "0000000000000000",
+     "8000000000000000",
+     "4014000000000000",
+     "0000000000000000",
+     "8000000000000000",
+     "4014000000000000",
+     "0000000000000000",
+     "8000000000000000",
+     "7ff0000000000000"
+    ]
+   },
+   "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), cases added 2026-10-16"
   }
  }
 }
