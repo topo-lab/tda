@@ -2,7 +2,7 @@
  * Wing-complex geometric regression fixtures (WASM + native reference).
  *
  * These fixtures exist to provide an independent geometric oracle for the
- * wing complex (`src/geom/wing_complex.hpp`, written from Weng and Zhao,
+ * wing complex (`rust/tda-core/src/wing`, a port of `test/native/wing_complex.hpp`; written from Weng and Zhao,
  * AIMS Mathematics 11(1):785-809, 2026, doi:10.3934/math.2026034), since no
  * reference implementation exists (paper's fork unreleased).
  *

@@ -61,6 +61,7 @@ pub mod mapper;
 pub mod min_persistence;
 /// Volume-optimal cycles ([`tda_core::voc`]).
 pub mod voc;
+pub mod wing;
 
 /// Output of every call. Exactly one of `data` (on success) and `error` (on
 /// failure) is non-null, unless the output is empty, in which case both may

@@ -31,7 +31,7 @@ replacement.
 | **Čech complex** | Stable | `src/geom` | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. Delaunay–Čech simplices in the documented order since 0.3 |
 | **Ellipsoid complex (Rips-type)** | Experimental | `src/geom` | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | `src/geom` | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
-| **Wing complex** | Experimental | `src/geom` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
+| **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
 | **Box filtration** | Experimental | `src/geom` | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-fold cover complex** | Stable | `src/geom` + Rust triangulation and predicates | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Coupled alpha complex (2D)** | Experimental | `src/geom` | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda-wasm/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
@@ -2889,7 +2889,7 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 │   ├── Alpha complex                      │
 │   ├── Čech, Delaunay–Čech complexes      │
 │   ├── Ellipsoid Rips, ellipsoidal Čech   │
-│   ├── Wing complex (2D), box filtration  │
+│   ├── Box filtration                     │
 │   ├── k-fold cover, coupled alpha (2D)   │
 │   ├── Witness complex                    │
 │   ├── Persistence reducer                │
@@ -2902,7 +2902,8 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 │   │   cocycles, explicit complexes       │
 │   │   (check, order, lower), flag        │
 │   │   complexes, cubical cells, cubical  │
-│   │   persistence (2D, 3D)               │
+│   │   persistence (2D, 3D), wing complex │
+│   │   (2D)                               │
 │   └── ot-diagram: bottleneck,            │
 │       Wasserstein (ot-wasm's ot-core)    │
 └──────────────────────────────────────────┘
@@ -2939,7 +2940,9 @@ independent primal verifier applied to every simplex of a real complex, the
 source paper's own printed Section 2.4 number, and the isotropic reduction to
 the Čech complex. The wing complex and the box filtration have no such oracle
 (neither has a reference implementation); they are pinned to independent
-native tests in `test/native/test_wing.cpp` and `test/native/test_box.cpp`.
+native tests in `test/native/test_wing.cpp` and `test/native/test_box.cpp`
+(the wing complex is Rust since 2026-10-15, checked bit for bit against the
+C++ header in `test/native/wing_complex.hpp`).
 The box filtration's oracles are an arrangement-vertex enumeration of its
 growth objective and an all-subset nerve simulator that never uses the Helly
 shortcut.
@@ -3050,7 +3053,7 @@ weighted triangulation came from the BSD-licensed Geogram Delaunay PSM until
 conventions, under its BSD-3 notice), and the remaining geometry (min enclosing balls, alpha filtration values,
 Čech complex, 2D wing complex, farthest-point subsampling and the weak
 witness complex) is MIT code in `src/geom/` (C++) and
-`rust/tda-core/src/geometry/` (Rust). No CGAL header is included or
+`rust/tda-core/src/geometry/` and `rust/tda-core/src/wing/` (Rust). No CGAL header is included or
 compiled. Since 2026-10-05 no GUDHI header is either: the simplex tree,
 persistent cohomology, bitmap cubical complex and zigzag persistence GUDHI
 provided are replaced by this package's C++ and Rust core. Of the pieces once

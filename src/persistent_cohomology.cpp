@@ -41,7 +41,6 @@
 #include "geom/alpha_complex.hpp"
 #include "geom/delaunay_cech.hpp"
 #include "geom/kfold_cover.hpp"
-#include "geom/wing_complex.hpp"
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -200,6 +199,16 @@ TdaResult tda_cech_check(std::size_t len, std::int32_t dimension, double max_rad
 TdaComplexResult tda_witness_complex(const double* points, std::size_t len, std::int32_t dimension,
                                      std::int32_t num_landmarks, double max_alpha_square,
                                      std::int32_t max_simplex_dimension);
+
+// The wing complex and the wings for drawing (rust/tda-core/src/wing, the
+// port of wing_complex.hpp, kept in test/native as the oracle): the checks of
+// buildWing / computeWingGeometry and the builder. Refusals carry the C++
+// texts without a prefix.
+TdaComplexResult tda_wing_complex(const double* points, std::size_t len, double q, double theta,
+                                  const double* normals_or_k, std::size_t normals_len,
+                                  std::int32_t max_simplex_dim, double max_eps);
+TdaResult tda_wing_geometry(const double* points, std::size_t len, double q, double theta,
+                            const double* normals_or_k, std::size_t normals_len);
 
 // Rips representatives (rust/tda-core/src/rips/reps.rs).
 struct TdaRepsResult {
@@ -850,9 +859,11 @@ std::vector<double> computeEllipsoidGeometry(
 //=============================================================================
 // WING COMPLEX (2D, flag / Rips-type)
 //=============================================================================
-// Pairwise analytic births from src/geom/wing_complex.hpp, then the Rust
-// core's flag expansion, as for the Rips complex. 2D only; the complex is the
-// flag complex of the edge-weight function (Eq. 3.5 / 3.8), not a nerve.
+// Built by the Rust core (rust/tda-core/src/wing, a port of
+// src/geom/wing_complex.hpp, kept in test/native as the oracle): the checks,
+// the normals, the analytic pair births and the flag expansion. 2D only; the
+// complex is the flag complex of the edge-weight function (Eq. 3.5 / 3.8),
+// not a nerve.
 
 /// Compute the (q,θ)-wing complex of a 2D point cloud.
 /// `points2d` is a flat [x0,y0,x1,y1,...] cloud.
@@ -866,56 +877,14 @@ rustcore::Complex buildWing(
     const std::vector<double>& normals_or_k,
     int max_simplex_dimension,
     double max_eps) {
-  if (points2d.size() % 2 != 0) {
-    throw std::invalid_argument(
-        "Wing complex is 2D only: points2d length must be even, got " +
-        std::to_string(points2d.size()));
-  }
-  for (double c : points2d) {
-    if (!std::isfinite(c)) {
-      throw std::invalid_argument(
-          "Wing complex: points2d coordinates must be finite");
-    }
-  }
-  const int num_points = static_cast<int>(points2d.size() / 2);
-  if (num_points < 2) {
-    throw std::invalid_argument("Need at least 2 points for wing complex, got " +
-                                std::to_string(num_points));
-  }
-  if (max_simplex_dimension < 0) {
-    throw std::invalid_argument(
-        "max_simplex_dimension must be non-negative, got " +
-        std::to_string(max_simplex_dimension));
-  }
-
-  if (!(max_eps > 0.0)) {
-    throw std::invalid_argument("max_eps must be positive");
-  }
-
-  const auto verts =
-      tdageom::resolve_wing_vertices(points2d, normals_or_k);
-  const auto edges =
-      tdageom::wing_edge_births(verts, q, theta, max_eps);
-
-  std::vector<std::uint32_t> u, v;
-  std::vector<double> w;
-  if (max_simplex_dimension >= 1) {
-    u.reserve(edges.size());
-    v.reserve(edges.size());
-    w.reserve(edges.size());
-    for (const auto& e : edges) {
-      u.push_back(static_cast<std::uint32_t>(e.i));
-      v.push_back(static_cast<std::uint32_t>(e.j));
-      w.push_back(e.birth);
-    }
-  }
-  return rustcore::flagComplex(static_cast<std::uint32_t>(num_points), u, v, w,
-                               static_cast<std::uint32_t>(max_simplex_dimension));
+  return rustcore::Complex(tda_wing_complex(points2d.data(), points2d.size(), q, theta,
+                                            normals_or_k.data(), normals_or_k.size(),
+                                            max_simplex_dimension, max_eps));
 }
 
 /// The wings the wing complex was built from, for renderers that want to draw
 /// them rather than the complex. Same role as computeEllipsoidGeometry, and the
-/// same rule: the normals come from `tdageom::resolve_wing_normals`, the call
+/// same rule: the normals come from `tda_core::wing::resolve_normals`, the call
 /// the wing complex builder itself makes, so a renderer never re-estimates and the
 /// drawing can never disagree with the barcode. Re-estimating from `points2d`
 /// would produce a DIFFERENT wing than the one whose birth was recorded.
@@ -938,7 +907,7 @@ rustcore::Complex buildWing(
 ///             C', B'; at scale eps the vertex is x + eps * offset
 /// So (this record, q, theta, eps) rebuilds the exact wing polygon with no
 /// further estimation. The estimated-normal failure modes documented in
-/// src/geom/wing_complex.hpp (inflection flips the normal, noise can reverse
+/// rust/tda-core/src/wing (inflection flips the normal, noise can reverse
 /// the wing, k must sit between the noise and feature scales) apply to anything
 /// drawn from these records: fields [5] and [6] are the two scales the clamp
 /// compares, so their ratio shows how close a point came to the fallback.
@@ -947,41 +916,9 @@ std::vector<double> computeWingGeometry(
     double q,
     double theta,
     const std::vector<double>& normals_or_k) {
-  if (points2d.size() % 2 != 0) {
-    throw std::invalid_argument(
-        "Wing complex is 2D only: points2d length must be even, got " +
-        std::to_string(points2d.size()));
-  }
-  for (double c : points2d) {
-    if (!std::isfinite(c)) {
-      throw std::invalid_argument(
-          "Wing complex: points2d coordinates must be finite");
-    }
-  }
-  const int num_points = static_cast<int>(points2d.size() / 2);
-  if (num_points < 2) {
-    throw std::invalid_argument("Need at least 2 points for wing complex, got " +
-                                std::to_string(num_points));
-  }
-
-  const auto wings = tdageom::wing_geometry(points2d, q, theta, normals_or_k);
-
-  std::vector<double> out;
-  out.reserve(wings.size() * 19);
-  for (const auto& wing : wings) {
-    out.push_back(wing.normal.x);
-    out.push_back(wing.normal.y);
-    out.push_back(wing.normal.nx);
-    out.push_back(wing.normal.ny);
-    out.push_back(static_cast<double>(wing.normal.source));
-    out.push_back(wing.normal.curvature_radius);
-    out.push_back(wing.normal.neighborhood_scale);
-    for (const auto& offset : wing.outline) {
-      out.push_back(offset[0]);
-      out.push_back(offset[1]);
-    }
-  }
-  return out;
+  const rustcore::Result r(tda_wing_geometry(points2d.data(), points2d.size(), q, theta,
+                                             normals_or_k.data(), normals_or_k.size()));
+  return std::vector<double>(r.data(), r.data() + r.size());
 }
 
 //=============================================================================

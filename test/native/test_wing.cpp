@@ -1,4 +1,5 @@
-// Native tests for src/geom/wing_complex.hpp.
+// Native tests for test/native/wing_complex.hpp (until 2026-10-15
+// src/geom/wing_complex.hpp; the module runs its Rust port, rust/tda-core/src/wing).
 //
 // There is no reference implementation of Weng–Zhao wing complexes to compare
 // against, so the oracles below are independent of the analytic 2×2 birth solver:
@@ -9,7 +10,7 @@
 //   4. Fig. 13 H1 births through the flag filtration.
 #include "tdd.hpp"
 
-#include "../../src/geom/wing_complex.hpp"
+#include "wing_complex.hpp"
 
 #include <algorithm>
 #include <array>
