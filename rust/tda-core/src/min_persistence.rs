@@ -100,6 +100,8 @@ mod tests {
         // at exactly the cut a pair goes: death - birth > cut is strict
         assert_eq!(long_pairs(&flat, 0.5), vec![0.0, 0.0, inf, 0.0, -inf, inf]);
         assert!(long_pairs(&[], 1.0).is_empty());
+        // an essential class born at +inf: death - birth is NaN, and it is kept
+        assert_eq!(long_pairs(&[0.0, inf, inf], 1.0), vec![0.0, inf, inf]);
     }
 
     #[test]

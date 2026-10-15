@@ -1,6 +1,6 @@
 {
- "generator": 1,
- "builtFrom": "port/rust-voc at 1ff058fb (the TypeScript minPersistence filters, before their Rust port)",
+ "generator": 2,
+ "builtFrom": "main at ab2fdddf (the TypeScript minPersistence filters, before their Rust port; generator 2)",
  "cases": [
   {
    "name": "persistence_rips_complex_12_2",
@@ -2177,6 +2177,61 @@
       "counts": [
        6,
        8
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "name": "essential_born_at_infinity",
+   "calls": [
+    [
+     "0000000000000000",
+     {
+      "sha256": "e7a858e68b7b05eee7fb3712c672b89b06dbfcd6b02b9f36728d48df561c7f66",
+      "counts": [
+       4,
+       0
+      ]
+     }
+    ],
+    [
+     "3d719799812dea11",
+     {
+      "sha256": "e7a858e68b7b05eee7fb3712c672b89b06dbfcd6b02b9f36728d48df561c7f66",
+      "counts": [
+       4,
+       0
+      ]
+     }
+    ],
+    [
+     "3f847ae147ae147b",
+     {
+      "sha256": "e7a858e68b7b05eee7fb3712c672b89b06dbfcd6b02b9f36728d48df561c7f66",
+      "counts": [
+       4,
+       0
+      ]
+     }
+    ],
+    [
+     "3ff8000000000000",
+     {
+      "sha256": "b09acc61e581004f458d0437d29dd9962f6d0b0b2652189df24a3cfa698ad569",
+      "counts": [
+       3,
+       0
+      ]
+     }
+    ],
+    [
+     "4004000000000000",
+     {
+      "sha256": "b09acc61e581004f458d0437d29dd9962f6d0b0b2652189df24a3cfa698ad569",
+      "counts": [
+       3,
+       0
       ]
      }
     ]

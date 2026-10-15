@@ -7,7 +7,7 @@
 // for byte) and the pair count per dimension, or the refusal.
 import { createHash } from 'node:crypto';
 
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -103,6 +103,12 @@ export function allCases() {
   add('cubical_vertex_2d', (tda, minPersistence) => tda.cubicalPersistence(grid([9, 7], 5), { construction: 'V', minPersistence }));
   add('zigzag_indices', (tda, minPersistence) => tda.zigzagPersistence(zigzag(tda, 60, 3, false), { minPersistence }));
   add('zigzag_values', (tda, minPersistence) => tda.zigzagPersistence(zigzag(tda, 60, 4, true), { minPersistence }));
+  // Version 2, added after the mutation run: an essential class born at
+  // +Infinity, whose death - birth is NaN, is kept like every essential class.
+  add('essential_born_at_infinity', (tda, minPersistence) => tda.persistence(tda.flatten([
+    { vertices: [0], filtration: 0 }, { vertices: [1], filtration: 0.5 }, { vertices: [0, 1], filtration: 2 },
+    { vertices: [2], filtration: Infinity }, { vertices: [3], filtration: -Infinity },
+  ]), { minPersistence }));
   add('prepared', (tda, minPersistence, experimental) => {
     const p = experimental.prepareComplex(tda.ripsComplex(cloud(30, 3, 9), { maxEdgeLength: 0.7, maxSimplexDim: 3 }));
     try {
