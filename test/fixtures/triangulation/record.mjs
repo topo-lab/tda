@@ -6,7 +6,10 @@
 //   node test/fixtures/triangulation/record.mjs <path/to/dist> "<what was built>" \
 //       --rerecord "<case name>" "<why the result changed>"
 //       records one case again, keeps the old entry under `before` and the
-//       reason under `rerecorded`.
+//       reason under `rerecorded`;
+//   node test/fixtures/triangulation/record.mjs <path/to/dist> "<what was built>" --add
+//       records the cases of inputs.mjs that oracle.json does not have yet
+//       (each gets `addedFrom`).
 //
 // The first recording (2026-10-15) was taken from a build of main at
 // c1dc2de7, when every triangulation was Geogram's. Each case is called six
@@ -81,7 +84,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const api = await import(join(distDir, 'index.js'));
   await api.load();
   const all = cases();
-  if (process.argv[4] === '--rerecord') {
+  if (process.argv[4] === '--add') {
+    const oracle = JSON.parse(readFileSync(ORACLE, 'utf8'));
+    const added = [];
+    for (const c of all) {
+      if (oracle.cases[c.name]) continue;
+      oracle.cases[c.name] = { ...record(api, c), addedFrom: builtFrom };
+      added.push(c.name);
+    }
+    writeFileSync(ORACLE, `${JSON.stringify(oracle, null, 1)}\n`);
+    console.log(`added ${added.length}: ${added.join('; ')}`);
+  } else if (process.argv[4] === '--rerecord') {
     const name = process.argv[5], reason = process.argv[6];
     if (!name || !reason) throw new Error('--rerecord needs a case name and a reason');
     const oracle = JSON.parse(readFileSync(ORACLE, 'utf8'));

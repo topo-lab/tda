@@ -4091,6 +4091,328 @@
     "sha256": "cd6ab7d971fc38018381885591ae1cab5899a6f8315545c5537e5568f0389b67",
     "count": 124
    }
+  },
+  "alpha coplanar lattice tie 9019": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 63,
+   "opts": [],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "e3142c2b6f482f9bb55a56cae33ce838319461c1a077638824053a51fa6c1c01",
+    "count": 349,
+    "counts": {
+     "0": 63,
+     "1": 174,
+     "2": 112
+    }
+   },
+   "pairs": {
+    "sha256": "90e456058ed203262d9a888dc62943f685481e0591e6407c44a0f4595d0ef70d",
+    "count": 94
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "alpha coplanar lattice tie 9150": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 44,
+   "opts": [],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "531f5e6c98a10d6da1fe6abb325d568b809a70967dede7dc0fd3c1a5bcd6c06c",
+    "count": 241,
+    "counts": {
+     "0": 44,
+     "1": 120,
+     "2": 77
+    }
+   },
+   "pairs": {
+    "sha256": "34a54561448a581ab47b803cbbf05ed647f21c28bd7473e719eb78a00e0825b5",
+    "count": 69
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "alpha coplanar lattice tie 9151": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 60,
+   "opts": [],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "9cc089ebcf4a2a4ed7cd3ac26b401b90d588bb46c237b5db29adb70f5c4f09d8",
+    "count": 335,
+    "counts": {
+     "0": 60,
+     "1": 167,
+     "2": 108
+    }
+   },
+   "pairs": {
+    "sha256": "cc8253633b9d3089945c68fd0613c938b1978321be1cf6cee92f5be2c2be9680",
+    "count": 103
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "alpha coplanar lattice tie 9168": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 16,
+   "opts": [],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "e3bb7901a17bd174aac38dce9ca890bbe4107a7a09963ba7d435babff9737aaf",
+    "count": 67,
+    "counts": {
+     "0": 16,
+     "1": 33,
+     "2": 18
+    }
+   },
+   "pairs": {
+    "sha256": "b5973693e383beb4f73b687bf0896004f58a5e5d11181930d7bb7ff358783bc7",
+    "count": 25
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "alpha coplanar lattice tie 9173": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 77,
+   "opts": [],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": false,
+   "outcomes": [
+    {
+     "counts": {
+      "0": 77,
+      "1": 217,
+      "2": 141
+     },
+     "pairs": 132
+    },
+    {
+     "counts": {
+      "0": 77,
+      "1": 217,
+      "2": 141
+     },
+     "pairs": 132
+    },
+    {
+     "counts": {
+      "0": 77,
+      "1": 217,
+      "2": 141
+     },
+     "pairs": 132
+    },
+    {
+     "counts": {
+      "0": 77,
+      "1": 217,
+      "2": 141
+     },
+     "pairs": 132
+    }
+   ],
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "alpha coplanar lattice tie 9216": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 93,
+   "opts": [],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": false,
+   "outcomes": [
+    {
+     "counts": {
+      "0": 93,
+      "1": 266,
+      "2": 174
+     },
+     "pairs": 159
+    },
+    {
+     "counts": {
+      "0": 93,
+      "1": 266,
+      "2": 174
+     },
+     "pairs": 159
+    }
+   ],
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "alpha coplanar lattice tie 9253": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 17,
+   "opts": [],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "3413d68b98cff8e23913f77789ef2da6f8cb64e8f847d12a1a31d92a16c639d8",
+    "count": 81,
+    "counts": {
+     "0": 17,
+     "1": 40,
+     "2": 24
+    }
+   },
+   "pairs": {
+    "sha256": "c11e8c31e26fcc437e53279736781b35d4878b3a6b483ba1b11140cbdea08160",
+    "count": 22
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "alpha coplanar lattice tie 9255": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 31,
+   "opts": [],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "ca7c3b4fcd05467e6d1353901375fa5fdc68ad09731d99c0266ad98053e2d61d",
+    "count": 155,
+    "counts": {
+     "0": 31,
+     "1": 77,
+     "2": 47
+    }
+   },
+   "pairs": {
+    "sha256": "b2c4a22996433a2be69d8f2b9882c386f893047ddf45e3df442d5599d917e9e9",
+    "count": 42
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "dcech 2D lattice tie 9019": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 63,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "214a5bc7ae5cb722ae1d15647e7365f61bbd3d8ca0e92e7321797e7d98ec27cb",
+    "count": 349,
+    "counts": {
+     "0": 63,
+     "1": 174,
+     "2": 112
+    }
+   },
+   "pairs": {
+    "sha256": "79316e10faf66a22771a982304c4734fbd321e849b0720bc048412d4b123ee08",
+    "count": 91
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "dcech 2D lattice tie 9496": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 58,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "3482bd1f13dd75d360a588392055ea33369eb826c5758880f50591b53cae6914",
+    "count": 315,
+    "counts": {
+     "0": 58,
+     "1": 157,
+     "2": 100
+    }
+   },
+   "pairs": {
+    "sha256": "ca9c0d87b38272125d352b229d78bb608631bc69b51ce0c388041a8f660a35a0",
+    "count": 84
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "dcech 2D lattice tie 9972": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 65,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "6100d64a6ac8d658e1eee7d0a1f92e302947a6794fa4da05ac4154a251d622e0",
+    "count": 369,
+    "counts": {
+     "0": 65,
+     "1": 184,
+     "2": 120
+    }
+   },
+   "pairs": {
+    "sha256": "03fe2a8e617200e9cffcd771d9d0e171419d3f5e9df74cb18b4b163654413140",
+    "count": 92
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "dcech 2D lattice tie 11026": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 20,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "4575055f3e161e8b615abef30e34fe4d8da3621a7962e233c2613037d8df632a",
+    "count": 103,
+    "counts": {
+     "0": 20,
+     "1": 51,
+     "2": 32
+    }
+   },
+   "pairs": {
+    "sha256": "fc7a7fe2dbc4a8d01d0f427192f7934f3d9becadf9dda3c614fdd4e5317c0946",
+    "count": 25
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+  },
+  "dcech 2D lattice tie 11720": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 48,
+   "opts": [
+    "maxRadius"
+   ],
+   "covers": "rank 2, cocircular: the 2D tie rule decides",
+   "stable": true,
+   "complex": {
+    "sha256": "72eefc6cd69a6ac858b5122031f1bf92ef388c4e9059c5d3bfb3f47cf9c3a8ed",
+    "count": 265,
+    "counts": {
+     "0": 48,
+     "1": 132,
+     "2": 85
+    }
+   },
+   "pairs": {
+    "sha256": "da67ea0d727d4e3e2e1b47ad2b960f92d4ca6b2667630b0153255087f14fa095",
+    "count": 65
+   },
+   "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
   }
  }
 }

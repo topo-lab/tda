@@ -43,7 +43,9 @@ const all = cases();
 // Unstable in the recording and still unstable: the rank-2 alpha path still
 // triangulates with Geogram's 2D triangulation and its randomized order,
 // which chooses among the valid triangulations of a cocircular grid.
-const KNOWN_UNSTABLE = new Set(['alpha coplanar integer grid 9x9']);
+const KNOWN_UNSTABLE = new Set([
+  'alpha coplanar integer grid 9x9', 'alpha coplanar lattice tie 9173', 'alpha coplanar lattice tie 9216',
+]);
 
 test('the oracle covers every case of inputs.mjs, and nothing else', () => {
   assert.deepEqual(all.map((c) => c.name).sort(), Object.keys(ORACLE.cases).sort());

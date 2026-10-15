@@ -93,6 +93,16 @@ function tilted(n, seed, grid6 = false) {
   return out;
 }
 const scaled = (pts, s, off = 0) => pts.map((x) => off + s * x);
+/** n random sites of the side x side integer grid (z = 0 when dim3). */
+function planarSubset(side, n, seed, dim3) {
+  const r = rng(seed);
+  const cells = Array.from({ length: side * side }, (_, i) => i);
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  return cells.slice(0, n).flatMap((q) => (dim3 ? [q % side, Math.floor(q / side), 0] : [q % side, Math.floor(q / side)]));
+}
 
 export function cases() {
   const out = [];
@@ -168,6 +178,9 @@ export function cases() {
     for (let i = 0; i < 24; i++) p.push(c2[2 * i], c2[2 * i + 1], 0);
     add('alpha coplanar circle 24', 'alpha', 3, p, {}, 'rank 2, cocircular up to rounding');
   }
+  for (const [seed, side, n] of [[9019, 9, 63], [9150, 7, 44], [9151, 8, 60], [9168, 4, 16], [9173, 9, 77], [9216, 10, 93], [9253, 5, 17], [9255, 7, 31]]) {
+    add(`alpha coplanar lattice tie ${seed}`, 'alpha', 3, planarSubset(side, n, seed, true), {}, 'rank 2, cocircular: the 2D tie rule decides');
+  }
   add('alpha collinear 20', 'alpha', 3, Array.from({ length: 20 }, (_, i) => [i * 0.1, i * 0.2, i * 0.3]).flat(), {}, 'rank 1');
 
   // ---- Delaunay–Čech and Čech persistence, dimension 1 to 3 -----------------
@@ -190,6 +203,11 @@ export function cases() {
   for (let s = 0; s < 10; s++) {
     const pts = latticeSubset(5, 6 + 3 * s, 730 + s).filter((_, i) => i % 3 !== 2);
     dc(`dcech 2D lattice 5x5 subset ${s}`, 2, pts.slice(0, 2 * Math.floor(pts.length / 2)), 'rank 2, lattice subset');
+  }
+  // Cocircular subsets on which Geogram's 2D tie rule and the consistent one
+  // pick different triangulations (found by searching seeds 9001-12999).
+  for (const [seed, side, n] of [[9019, 9, 63], [9496, 10, 58], [9972, 10, 65], [11026, 7, 20], [11720, 8, 48]]) {
+    dc(`dcech 2D lattice tie ${seed}`, 2, planarSubset(side, n, seed, false), 'rank 2, cocircular: the 2D tie rule decides');
   }
   dc('dcech 3D coplanar tilted 40', 3, tilted(40, 740), 'rank 2 in 3D');
   dc('dcech 3D coplanar grid 6x6', 3, tilted(36, 0, true), 'rank 2 in 3D, cocircular up to rounding');
