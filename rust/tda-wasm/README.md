@@ -36,11 +36,19 @@ Every Embind function whose computation is Rust end to end on main
 `ripsRepresentativesFromDistanceMatrixFlat`, `zigzagPersistenceFlat`,
 `volumeOptimalCyclesFlat`, `diagramBottleneckFlat`, `diagramWassersteinFlat`,
 `persistenceLandscapeFlat`, `persistenceImageFlat`, `bettiCurveFlat`,
-`bettiNumbersFlat`, `longPairsFlat`, `mapperFlat`.
+`bettiNumbersFlat`, `longPairsFlat`, `mapperFlat`; and since main
+`ba12c998` (PR #38) `cechComplexFlat`, `euclideanWitnessComplexFlat` and
+`cechPipeline` for points in dimension 0 or 4 and above (`src/api/geometry.rs`,
+`src/bind_geometry.rs`).
 
-Not bound: the builders C++ still computes (alpha, Čech, Delaunay–Čech,
-witness, k-fold cover, coupled alpha, ellipsoid, wing, box and their
-`*Pipeline` forms, `computeEllipsoidGeometry`, `computeWingGeometry`);
+Partly bound: `cechPipeline` for points in dimension 1 to 3 goes to the C++
+Delaunay–Čech builder in the shipped module; the shadow declines those calls
+with an `Error` starting "@topolab/tda-wasm: not in the wasm-bindgen shadow
+module" (`api::NOT_IN_SHADOW`), and the scope's `partial` lists the function.
+
+Not bound: the builders C++ still computes (alpha, Delaunay–Čech, k-fold
+cover, coupled alpha, ellipsoid, wing, box and their `*Pipeline` forms,
+`computeEllipsoidGeometry`, `computeWingGeometry`);
 `getPersistentPairs` (a test hook taking Embind vectors; replaced at the
 switch by Rust tests on the same recorded inputs); `getCoverageProfile`
 (coverage builds only).
@@ -56,7 +64,7 @@ switch by Rust tests on the same recorded inputs); `getCoverageProfile`
    and message. Callers get the Emscripten outcome, so the suite still tests
    the shipped module. The gate fails unless every scoped function was
    called and every outcome was identical, except the `knownDifferences`
-   below.
+   below; calls a `partial` function declines are counted, not compared.
 2. **Shadow** (`scripts/test_wasm_bindgen.sh shadow`): the scope's `files`
    on `dist-bindgen/` alone, i.e. the package as it will be after the switch.
 

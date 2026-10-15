@@ -6,8 +6,8 @@ All notable changes and fixes to this project are documented in this file.
 
 ### Added: a wasm-bindgen shadow of the module, tested in CI, not shipped (2026-10-15)
 
-`rust/tda-wasm` binds the 22 Embind entry points that are Rust end to end
-with wasm-bindgen (`wasm32-unknown-unknown`, no Emscripten), under the same
+`rust/tda-wasm` binds the 25 Embind entry points that are Rust end to end
+(`cechPipeline` for points in dimension 4 and above) with wasm-bindgen (`wasm32-unknown-unknown`, no Emscripten), under the same
 names, arguments, results and messages. `npm run build:bindgen` builds it
 into `dist-bindgen/` and `dist-parity/`; `npm run test:bindgen` runs the
 whole suite with every bound call compared against the shipped module, and

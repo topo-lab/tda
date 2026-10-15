@@ -74,7 +74,10 @@
     "test/zigzag.test.mjs",
     "test/zigzag_differential.test.mjs",
     "test/zigzag_ground_truth.test.mjs",
-    "test/zigzag_validation.test.mjs"
+    "test/zigzag_validation.test.mjs",
+    "test/cech.test.mjs",
+    "test/witness.test.mjs",
+    "test/sampling_regression.test.mjs"
   ],
   "parityExclude": {}
 }
