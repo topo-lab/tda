@@ -166,5 +166,6 @@ call, type and option to its replacement.
 | `computeMapper(points, dimension, options)` (root or `tda-wasm/mapper`) | `mapper({ coords, d }, options)` from `@topolab/tda-wasm/mapper` only |
 | `buildIntervalCover`, `buildNerve`, `evaluateLens`, `lensRange`, `makeClusterer`, `pullBack`, `squaredDistance`, `thresholdComponents`, `validateCoverOptions`, `MAPPER_ENGINE`, `MAPPER_MILESTONE`, `MAPPER_NOTES` | internal |
 | `MAPPER_SCHEMA_ID` and the record types | unchanged |
+| `mapper(points, options)` with nothing loaded (pure TypeScript until 2026-10-15) | `await load()` first (`load` is exported from `@topolab/tda-wasm/mapper` and from the root; it is the same module); before it, `mapper` throws `Error('@topolab/tda-wasm is not loaded: await load() first')`. The records are unchanged, bit for bit |
 | `provenance.engine: "tda-wasm"` in a record | `"@topolab/tda-wasm"` |
 | `Error` for every refusal | `TypeError` / `RangeError` naming the option (`cover.intervals`, `filter.axis`, `cluster.epsilon`, …) |

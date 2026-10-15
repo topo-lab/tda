@@ -120,7 +120,8 @@ array in a later revision; MVP stays scalar.
 | `sets` | array | The cover sets, each `{ id, bounds }` where `bounds` is per-axis `[lo, hi]`, **closed**. `mapper` always emits them; empty sets (no point pulled back) are still listed. |
 
 Endpoint rule (the contract, pinned by `test/mapper_cover.test.mjs`; the same
-text sits above `buildIntervalCover` in `src/mapper/cover.ts`): with
+text sits above `interval_cover` in `rust/tda-core/src/mapper/mod.rs`, until
+2026-10-15 above `buildIntervalCover` in `src/mapper/cover.ts`): with
 \(L = \max - \min\), \(N\) intervals and overlap \(g\),
 
 \[

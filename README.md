@@ -4,8 +4,8 @@ Topological data analysis in WebAssembly for the browser and Node.js: the
 complexes, persistence computations and diagram functions of the Features
 table, in this package's own C++ (`src/geom`, with the vendored Geogram
 triangulator) and Rust (`rust/`, with the diagram distances of
-`@topolab/ot-wasm`) linked into one module, commutative ladders in a second
-module, and Mapper in TypeScript. No GUDHI header is compiled into the module;
+`@topolab/ot-wasm`, and the Mapper graph) linked into one module, and
+commutative ladders in a second module. No GUDHI header is compiled into the module;
 one source file, `src/geom/sampling.hpp`, is an edited port of GUDHI's
 farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
 ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
@@ -45,7 +45,7 @@ replacement.
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method of Obayashi 2018 §5, for **(n−1)-homology** on convex triangulations in Rⁿ only. Clean-room (no HomCloud). Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda-wasm/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
-| **Mapper** | Experimental | TypeScript (`src/mapper/`) | `mapper(points, options)` from `@topolab/tda-wasm/mapper`. A second instrument, **not** a filtration: the 1-skeleton of the nerve of a clustered pull-back cover, as a `topolab.mapper.v1` record. No persistence, no bars. Not in the wasm; nothing to load. The nerve depends on the lens, the cover and the clusterer. See `docs/MAPPER_RECORD.md`, `docs/MAPPER_INSTRUMENT.md` |
+| **Mapper** | Experimental | Rust core (`src/mapper/` checks and record) | `mapper(points, options)` from `@topolab/tda-wasm/mapper`. A second instrument, **not** a filtration: the 1-skeleton of the nerve of a clustered pull-back cover, as a `topolab.mapper.v1` record. No persistence, no bars. Not in the wasm; nothing to load. The nerve depends on the lens, the cover and the clusterer. See `docs/MAPPER_RECORD.md`, `docs/MAPPER_INSTRUMENT.md` |
 | **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda-wasm/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. See `docs/PREPARED-COMPLEX-INVESTIGATION.md` |
 
 ## Installation
@@ -1337,15 +1337,18 @@ console.log(record.schema, record.couplings.length); // 'topoLab.cpd.v1', 1
 `mapper(points, options)` returns the Mapper graph of a point cloud
 (Singh–Mémoli–Carlsson 2007) as a `topolab.mapper.v1` record: the nerve
 (1-skeleton) of the clustered pull-back of a one-dimensional interval cover of
-a scalar lens. It is TypeScript only, with nothing to load, and it is not
+a scalar lens. The graph is computed by the Rust core in the package's module
+(since 2026-10-15; it was TypeScript with nothing to load before), so
+`await load()` first: `load` is exported from `./mapper` too. It is not
 persistent homology: another lens, cover or clusterer is another picture. See
 [`docs/MAPPER_RECORD.md`](docs/MAPPER_RECORD.md) and
 [`docs/MAPPER_INSTRUMENT.md`](docs/MAPPER_INSTRUMENT.md).
 
 ```js
 import { pointCloud } from '@topolab/tda-wasm';
-import { mapper } from '@topolab/tda-wasm/mapper';
+import { load, mapper } from '@topolab/tda-wasm/mapper';
 
+await load();
 // 24 points on the unit circle, the x coordinate as the lens.
 const rows = [];
 for (let i = 0; i < 24; i++) rows.push([Math.cos((2 * Math.PI * i) / 24), Math.sin((2 * Math.PI * i) / 24)]);

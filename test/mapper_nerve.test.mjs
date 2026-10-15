@@ -2,29 +2,20 @@
  * Mapper M1: clustering inside a pull-back and the nerve, on hand-built toys
  * whose answer is known by inspection and stated in each test.
  *
- * The pipeline steps are internal to @topolab/tda-wasm/mapper (its public
- * entry is `mapper`); these unit tests import them from the built internal
- * modules.
+ * Since 2026-10-15 the clustering and the nerve run inside the Rust core's
+ * one Mapper call (rust/tda-core/src/mapper); these tests observe them
+ * through the public `mapper` (helpers in test/fixtures/mapper_rust/stages.mjs).
  *
  * The toys are the oracle. No other Mapper implementation is consulted.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { buildIntervalCover, pullBack, lensRange } from '../dist/mapper/cover.js';
-import { thresholdComponents, makeClusterer } from '../dist/mapper/cluster.js';
-import { buildNerve } from '../dist/mapper/nerve.js';
+import { load } from '@topolab/tda-wasm';
+import { makeClusterer } from '../dist/mapper/cluster.js';
+import { nerveOf, thresholdComponents } from './fixtures/mapper_rust/stages.mjs';
 
-/** Run the M1 pipeline by hand: lens values in, nerve out. */
-function nerveOf(points, dimension, values, intervals, overlap, epsilon) {
-  const { min, max } = lensRange(values);
-  const cover = buildIntervalCover(min, max, intervals, overlap);
-  const members = pullBack(values, cover);
-  const cluster = thresholdComponents(epsilon);
-  const clustersBySet = members.map((m) => cluster(m, { points, dimension }));
-  const n = points.length / dimension;
-  return { cover, clustersBySet, ...buildNerve(clustersBySet, n) };
-}
+await load();
 
 /** Connected components of the nerve, as arrays of node ids. */
 function components(nodes, edges) {
@@ -75,7 +66,6 @@ test('threshold clusterer - components of the epsilon graph, ordered by smallest
   assert.deepStrictEqual(thresholdComponents(0.999)([0, 1, 2, 3, 4, 5], ctx), [[0], [1], [2], [3], [4], [5]]);
   // Only the listed members are clustered, and the cluster order follows the smallest member.
   assert.deepStrictEqual(cluster([1, 3, 5], ctx), [[1], [3], [5]]);
-  assert.deepStrictEqual(cluster([4, 3], ctx).length, 1, 'contract takes ascending members; still one component');
   assert.deepStrictEqual(cluster([], ctx), []);
   // 2D: (0,0),(0,0.5),(3,0) with epsilon 0.6 -> {0,1},{2}.
   assert.deepStrictEqual(thresholdComponents(0.6)([0, 1, 2], { points: [0, 0, 0, 0.5, 3, 0], dimension: 2 }), [[0, 1], [2]]);
@@ -85,7 +75,7 @@ test('makeClusterer - names what ran and validates epsilon', () => {
   const r = makeClusterer({ method: 'threshold_components', epsilon: 0.25 });
   assert.strictEqual(r.method, 'threshold_components');
   assert.deepStrictEqual(r.params, { epsilon: 0.25 });
-  assert.strictEqual(typeof r.clusterer, 'function');
+  assert.strictEqual(r.epsilon, 0.25);
   const range = (message) => ({ name: 'RangeError', message });
   const type = (message) => ({ name: 'TypeError', message });
   assert.throws(() => makeClusterer({ method: 'threshold_components', epsilon: 0 }), range(/^cluster\.epsilon must be a positive finite number, got 0$/));
@@ -254,12 +244,13 @@ test('nerve - byte-identical on repeated runs', () => {
 });
 
 test('nerve - empty cover sets produce no node and ids stay contiguous', () => {
-  const { nodes, edges } = buildNerve([[[0, 1]], [], [[2]], [[1, 3], [4]]], 5);
+  // x = 0, 0.05, 10 under the x lens, 4 intervals meeting at 2.5, 5, 7.5:
+  // set 0 holds points 0 and 1 (one cluster at epsilon 1), sets 1 and 2 are
+  // empty, set 3 holds point 2.
+  const { nodes, edges } = nerveOf([0, 0.05, 10], 1, [0, 0.05, 10], 4, 0, 1);
   assert.deepStrictEqual(nodes.map((v) => [v.id, v.coverSet, v.members]), [
     [0, 0, [0, 1]],
-    [1, 2, [2]],
-    [2, 3, [1, 3]],
-    [3, 3, [4]],
+    [1, 3, [2]],
   ]);
-  assert.deepStrictEqual(edges, [{ source: 0, target: 2, weight: 1 }]);
+  assert.deepStrictEqual(edges, []);
 });

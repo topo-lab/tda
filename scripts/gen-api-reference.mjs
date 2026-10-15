@@ -147,8 +147,8 @@ export const ENTRY_POINTS = [
     groups: [
       {
         title: 'Mapper',
-        blurb: 'Pure TypeScript: nothing to load.',
-        functions: ['mapper']
+        blurb: 'Computed by the module (the Rust core): `await load()` first; `load` is the package root\'s, re-exported.',
+        functions: ['load', 'mapper']
       }
     ]
   },

@@ -43,6 +43,8 @@ pub const STATUS_TOO_LARGE: Status = 2;
 /// The engine failed on valid input (the exact solver's pivot limit).
 pub const STATUS_FAILED: Status = 3;
 
+/// Mapper ([`tda_core::mapper`]).
+pub mod mapper;
 /// Volume-optimal cycles ([`tda_core::voc`]).
 pub mod voc;
 

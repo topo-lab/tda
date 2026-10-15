@@ -2170,6 +2170,30 @@ emscripten::val ripsPersistenceFromDistanceMatrixFlat(const emscripten::val& mat
       .toFloat64Array();
 }
 
+// ---- Mapper (Rust core: rust/tda-core/src/mapper) ------------------------------
+
+extern "C" TdaResult tda_mapper(const double* points, std::size_t n_coords, std::uint32_t d, const double* values,
+                                std::size_t n_values, std::uint32_t intervals, double overlap, double epsilon);
+
+/// The Mapper graph of a point cloud (`d` coordinates a point) under a lens
+/// (one value a point): one Float64Array, the lens range, then the cover,
+/// the nodes and the edges (layout: rust/tda-core-c/src/mapper.rs). The
+/// wrapper (src/mapper/compute.ts) checks every argument first and builds
+/// the topolab.mapper.v1 record from it.
+emscripten::val mapperFlat(const emscripten::val& points, int d, const emscripten::val& values, double intervals,
+                           double overlap, double epsilon) {
+  // The wrapper passes a positive integer; above 2^32 - 1 no cover fits in memory.
+  if (!(intervals >= 1 && intervals <= 4294967295.0)) {
+    throw std::length_error("input too large: mapper: a cover of " + std::to_string(intervals) +
+                            " intervals does not fit in memory");
+  }
+  const std::vector<double> p = rustcore::doubles(points);
+  const std::vector<double> v = rustcore::doubles(values);
+  return rustcore::Result(tda_mapper(p.data(), p.size(), rustcore::u32(d, "d"), v.data(), v.size(),
+                                     static_cast<std::uint32_t>(intervals), overlap, epsilon))
+      .toFloat64Array();
+}
+
 // ---- version ----------------------------------------------------------------
 
 #ifndef TDA_WASM_VERSION
@@ -2220,6 +2244,8 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
 #endif
 
   function("version", &version);
+  // Mapper graph (rust/tda-core/src/mapper)
+  function("mapperFlat", &mapperFlat);
 
   // Complexes as typed arrays, and build + persistence in one call
   function("ripsComplexFlat", &ripsComplexFlat);

@@ -23,6 +23,8 @@
 //! * [`zigzag`]: zigzag persistence over Z/2 by the FastZigzag conversion
 //!   (Dey and Hou, ESA 2022) to one ordinary filtration of a cone, reduced
 //!   by [`persistence`].
+//! * [`mapper`]: the Mapper graph (Singh, Mémoli and Carlsson 2007) of a
+//!   point cloud under a scalar lens and a one-dimensional interval cover.
 //! * [`representations`]: what is read off a diagram: persistence
 //!   landscapes on a grid (Bubenik 2015), persistence images (Adams et al.
 //!   2017) and Betti numbers and curves.
@@ -45,6 +47,7 @@ pub mod complex;
 pub mod cubical;
 mod field;
 mod heap;
+pub mod mapper;
 pub mod persistence;
 mod pivots;
 pub mod representations;
