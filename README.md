@@ -2611,6 +2611,19 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
   until that builder's port. Measured before the rebase onto main without
   Geogram, against main `71407982` (1,659,990 bytes), the box filtration
   in Rust was 608 bytes smaller and the ellipsoids added 35,140; on main
+- **With the ellipsoidal Čech complex in Rust too (built 2026-10-16,
+  release mode):** `dist/tda.wasm` is 1,680,977 bytes (gzip -9 622,160;
+  brotli -q 11 470,192), against the ellipsoid port below (1,695,130;
+  gzip -9 625,025; brotli -q 11 472,551): 14,153 fewer bytes, gzip -9 2,865
+  fewer, brotli -q 11 2,359 fewer. No ellipsoid C++ is compiled into the
+  module any more; its Čech builder runs on the shared nerve enumerator of
+  the Čech/witness port. Same toolchain (Emscripten 4.0.15, Rust 1.98.1).
+- **With the box filtration and the ellipsoids in Rust (built 2026-10-16,
+  release mode):** against main `71407982` (1,659,990 bytes; gzip -9
+  610,175; brotli -q 11 460,878), the box filtration in Rust is 1,659,382
+  (gzip -9 610,959; brotli -q 11 461,631): 608 fewer bytes. Adding the
+  ellipsoids and the Rips-type ellipsoid complex in Rust makes it 1,695,130
+  (gzip -9 625,025; brotli -q 11 472,551): 35,140 more than main. On main
   `ba12c998` the dimension-specialised kernels accounted for 6,786 of the
   ellipsoid port's bytes. Emscripten 4.0.15 and Rust 1.98.1.
 - **Without Geogram (built 2026-10-16, release mode):** `dist/tda.wasm` is

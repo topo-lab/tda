@@ -22,6 +22,10 @@ oracles; no ellipsoid C++ is compiled into the module any more.
   every value as its bits, every refusal's class and message, including the
   engine's refusal of `maxSimplexDim` 16) pass unchanged, and
   `rust/tda-core/tests/ellipsoid_fixtures.rs` checks the same file natively.
+  The native differential against the C++ (`benchmarks/rust_ellipsoid_cech`,
+  `RESULTS.md`): 100,000 MIR families with every field of the certificate
+  and 10,000 whole complexes (258.9 million simplices) identical, and the
+  argument edge cases. No timing is published (the machine was never quiet).
 - The clique expansion is the shared nerve enumerator
   (`rust/tda-core/src/geometry/nerve.rs`, which the full Čech complex uses
   too) with this builder's rules: inheritance from the parent only, closure
