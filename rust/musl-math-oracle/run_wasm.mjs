@@ -4,6 +4,7 @@
 // (compiler_builtins' libm), for the record. Exit 1 unless musl-math agrees
 // on every case.
 //
+//   npm run test:musl-math   (built with +simd128, as the shadow module is)
 //   cargo build --release --target wasm32-unknown-unknown -p musl-math-oracle
 //   node rust/musl-math-oracle/run_wasm.mjs [path to musl_math_oracle.wasm]
 import { readFileSync } from 'node:fs';
