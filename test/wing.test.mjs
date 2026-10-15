@@ -431,6 +431,24 @@ test('wings - the documented degenerate normal paths are reported', () => {
   }
 });
 
+test('wings - tied neighbour distances: the lowest indices are the neighbours', () => {
+  // The 3 x 3 grid, point i * 3 + j at (i, j). The centre (point 4) has four
+  // neighbours at distance 1 and point 5 three; with normals: 2 the two
+  // nearest are the lowest indices among them, so point 4 fits the circle
+  // through points 1 and 3 and point 5 the one through points 2 and 4, and
+  // both normals are (1, 1) / sqrt(2). Since 2026-10-15; before, the C++
+  // library's partition chose (and gave (1, -1) and (-1, 1) over sqrt(2)).
+  const grid = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) grid.push(i, j);
+  const wings = tda.wings(planar(grid), { q: 0.3, theta: Math.PI / 3, normals: 2 });
+  const h = Math.sqrt(0.5);
+  for (const i of [4, 5]) {
+    assert.strictEqual(wings[i].normalSource, 'osculating');
+    assert.ok(Math.abs(wings[i].normal[0] - h) < 1e-15, `${i}: ${wings[i].normal}`);
+    assert.ok(Math.abs(wings[i].normal[1] - h) < 1e-15, `${i}: ${wings[i].normal}`);
+  }
+});
+
 test('wings - input validation matches the builder', () => {
   const points = planar([0, 0, 1, 0]);
   const range = (message) => ({ name: 'RangeError', message });

@@ -825,9 +825,36 @@ TEST(estimated_normals_on_a_circle_are_radial) {
   CHECK(outward == n || inward == n);
 }
 
+TEST(estimated_normals_break_distance_ties_by_lowest_index) {
+  // The 3 x 3 grid, point i * 3 + j at (i, j). The centre, point 4, has four
+  // neighbours at distance 1 (points 1, 3, 5, 7) and point 5 at (1, 2) three
+  // (points 2, 4, 8). The k nearest are the k smallest (squared distance,
+  // index) pairs, so with k = 2 point 4 fits the circle through points 1 and 3
+  // (centre (1/2, 1/2)) and point 5 the one through points 2 and 4 (centre
+  // (1/2, 3/2)): both normals are (1, 1) / sqrt(2). Until 2026-10-15
+  // std::nth_element on the distance alone chose among the ties (the C++
+  // standard leaves that to the library), and libc++ gave (1, -1) / sqrt(2)
+  // and (-1, 1) / sqrt(2).
+  std::vector<double> pts;
+  for (int i = 0; i < 3; ++i) {
+    for (int j = 0; j < 3; ++j) {
+      pts.push_back(i);
+      pts.push_back(j);
+    }
+  }
+  const auto fits = tdageom::estimate_wing_normal_fits(pts, 2);
+  const double h = std::sqrt(0.5);
+  for (const int i : {4, 5}) {
+    CHECK(fits[i].source == tdageom::WingNormalSource::kOsculating);
+    CHECK_CLOSE(fits[i].nx, h, 1e-15);
+    CHECK_CLOSE(fits[i].ny, h, 1e-15);
+    CHECK_CLOSE(fits[i].curvature_radius, h, 1e-15);
+  }
+}
+
 TEST(estimated_normals_k_at_least_n_minus_1_is_full_neighborhood) {
-  // k ≥ n−1 ⇒ use_k == dist.size() ⇒ nth_element(nth==end) is a no-op
-  // partition of the full neighbour list. n=3, k=8.
+  // k ≥ n−1 ⇒ use_k == dist.size(): every other point is a neighbour, in
+  // (squared distance, index) order. n=3, k=8.
   const std::vector<double> pts{0.0, 0.0, 1.0, 0.0, 0.0, 1.0};
   const auto nrm = estimate_wing_normals(pts, 8);
   CHECK(nrm.size() == 6);

@@ -4,6 +4,48 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: estimated wing normals choose tied neighbours by index (2026-10-15)
+
+With a neighbour count (`normals: k`), `wings`, `wingComplex` and
+`wingPersistence` estimate each normal from the k nearest neighbours. Those
+are now the k smallest (squared distance, index) pairs, in that order: among
+neighbours at the same distance the lower indices win, and the sums of the
+circle fit and of the PCA fallback run in that order. Until now
+`std::nth_element` on the distance alone chose among ties and left the k
+neighbours in an order the C++ standard leaves to the library
+(`src/geom/wing_complex.hpp`, `estimate_wing_normal_fits`). The change makes
+the estimate a function of the input alone, which the Rust port of the
+builder (rust-port-2026-10, report 03) needs to reproduce it bit for bit.
+
+- **User-visible on clouds with tied neighbour distances.** Measured through
+  the public API against main `c1dc2de7` on 3,000 seeded clouds
+  (`benchmarks/wing_neighbours/compare.mjs`, seed 1; 6 to 40 points, k from
+  2 to 12): on points of the integer grid {0..5}^2, 963 of 1,000 clouds get
+  different wings and 834 have at least one normal turned (largest change of
+  a component 2, a flip); on uniform random points and on evenly spaced
+  circle samples no normal turns, but the last bits move in 903 and 935 of
+  1,000 clouds (largest component change 1.7e-14 and 1.3e-15), through the
+  order of the sums. The complexes of `wingComplex` (q 0.3, θ π/3) differ in
+  871, 905 and 921 of the 1,000 clouds of each kind. Supplied normals
+  (`normals` as an array) are unchanged.
+- **Pinned.** `estimated_normals_break_distance_ties_by_lowest_index`
+  (`test/native/test_wing.cpp`) and the matching `wings` test
+  (`test/wing.test.mjs`): on the 3 x 3 grid with k = 2 the centre and the
+  point (1, 2) now get the normal (1, 1)/√2; libc++'s partition gave
+  (1, −1)/√2 and (−1, 1)/√2.
+- **Re-recorded.** The oracle entries of the wing complexes with estimated
+  normals that moved (`wing_circle` in `test/fixtures/engine_routing` and
+  `test/fixtures/flat_api`; `wing_circle_k6` and `wing_dogbone_k5` in
+  `test/fixtures/no_gudhi`) are recomputed from the 0.3 API by
+  `benchmarks/wing_neighbours/rerecord.mjs` (their 0.2 recorders cannot run
+  any more), with the oracles' digest functions; each carries a `rerecorded`
+  note. Same simplex counts per dimension and pair counts per dimension as
+  recorded; the value bits moved. Every entry with supplied normals, and
+  `wing_dim0`, is unchanged.
+- **Migration.** A row in `docs/MIGRATION-0.3.md` ("Behaviour changes after
+  0.3.0"). To keep a 0.3.0 result, pass its normals back in as an array
+  (`wings(...).flatMap((w) => w.normal)` from 0.3.0).
+
 ### Changed: the full Čech and witness complexes are Rust (2026-10-15)
 
 The enclosing ball (any dimension), the full Čech complex and its value rule,
