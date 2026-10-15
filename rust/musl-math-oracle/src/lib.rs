@@ -7,8 +7,9 @@
 //! * **edge cases** ([`edges`]): special values (±0, ±∞, NaNs with several
 //!   payloads, subnormals, the extremes), the boundaries of each branch and
 //!   reduction range of musl's code (with neighbours a few ulps away), and
-//!   exact cases (integers, powers of two, Pythagorean triples). Their musl
-//!   results are recorded in full: `fixtures/<name>.edges.bin`, one
+//!   exact cases (integers, powers of two, Pythagorean triples), and the
+//!   arguments of `fixtures/sensitive.txt`, where a reassociated variant of
+//!   the port rounds differently. Their musl results are recorded in full: `fixtures/<name>.edges.bin`, one
 //!   little-endian `u64` per case, in corpus order.
 //! * **random cases** ([`ranges`], [`random_args`]): `2^18` seeded
 //!   SplitMix64 arguments per range, four to six ranges per function (at
@@ -371,7 +372,34 @@ fn around(v: f64, n: i64, out: &mut Vec<f64>) {
     }
 }
 
-/// The edge cases of `func`, `func.arity()` values each, flattened.
+/// `fixtures/sensitive.txt`: arguments where a reassociated variant of the
+/// port rounds differently (the file says how they were found).
+pub const SENSITIVE: &str = include_str!("../fixtures/sensitive.txt");
+
+/// The arguments of `func` in [`SENSITIVE`], flattened.
+pub fn sensitive(func: Func) -> Vec<f64> {
+    let mut out = Vec::new();
+    for line in SENSITIVE.lines() {
+        let t: Vec<&str> = line.split_whitespace().collect();
+        if t.is_empty() || t[0].starts_with('#') || t[0] != func.name() {
+            continue;
+        }
+        assert_eq!(
+            t.len(),
+            2 + func.arity(),
+            "fixtures/sensitive.txt: {line:?}"
+        );
+        for h in &t[2..] {
+            let bits = u64::from_str_radix(h.trim_start_matches("0x"), 16)
+                .expect("fixtures/sensitive.txt: hex");
+            out.push(f(bits));
+        }
+    }
+    out
+}
+
+/// The edge cases of `func`, `func.arity()` values each, flattened; the
+/// [`sensitive`] arguments come last.
 pub fn edges(func: Func) -> Vec<f64> {
     let mut out = Vec::new();
     match func {
@@ -567,6 +595,7 @@ pub fn edges(func: Func) -> Vec<f64> {
             }
         }
     }
+    out.extend(sensitive(func));
     out
 }
 
