@@ -161,3 +161,39 @@ fn the_builder_takes_sin_and_cos_from_the_libm_crate() {
         assert!(!src.contains(bad), "wing/mod.rs calls {bad}");
     }
 }
+
+#[test]
+fn an_edge_born_exactly_at_the_cutoff_is_kept() {
+    // `b <= max_eps`, inclusive, as the C++.
+    let pts = [0.0, 0.0, 1.0, 0.25, 0.4, 1.3];
+    let normals = [0.0, -1.0, 0.6, -0.8, -0.3, 1.0];
+    let fits = resolve_normals(&pts, &normals).unwrap();
+    for q in [0.0, 0.4] {
+        let b = wing_pair_birth(&fits[0], &fits[1], q, 1.2).unwrap();
+        assert!(b.is_finite() && b > 0.0, "{b}");
+        let mut c = complex(&pts, q, 1.2, &normals, 1, b).unwrap();
+        c.prepare(true, false).unwrap();
+        let o = c.offsets();
+        let has_edge =
+            (0..c.len()).any(|k| c.vertices()[o[k] as usize..o[k + 1] as usize] == [0, 1]);
+        assert!(
+            has_edge,
+            "q {q}: the edge born at the cutoff {b} is missing"
+        );
+    }
+}
+
+#[test]
+fn only_points_within_1e_14_count_as_coincident() {
+    // Distinct points 1e-12 apart get the solved birth, not 0.
+    let fits = resolve_normals(&[0.0, 0.0, 1e-12, 0.0], &[0.0, 1.0, 0.0, -1.0]).unwrap();
+    for q in [0.0, 0.5] {
+        let b = wing_pair_birth(&fits[0], &fits[1], q, 1.0).unwrap();
+        assert!(b > 0.0, "q {q}: {b}");
+    }
+    let close = resolve_normals(&[0.0, 0.0, 9e-15, 0.0], &[0.0, 1.0, 0.0, -1.0]).unwrap();
+    assert_eq!(
+        wing_pair_birth(&close[0], &close[1], 0.5, 1.0).unwrap(),
+        0.0
+    );
+}

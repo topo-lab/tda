@@ -19,11 +19,13 @@
 //
 // check: `cases` random calls in categories (uniform clouds, noisy circles,
 // integer grids with tied distances, duplicates, collinear and near-collinear
-// points, 1e-150 and 1e150 scales, clouds translated by 1e6), with estimated
+// points, 1e-150 and 1e150 scales, clouds translated by 1e6, pairs of points
+// 1e-16 to 1e-8 apart), with estimated
 // (k = 2..9) or supplied normals (random lengths 0.6..1.9, radial, axis
 // aligned, and now and then a zero, NaN or overlong one), q and theta on the
 // API's grids and at random (now and then outside their ranges), every
-// simplex-dimension cap 0..3, maxEps infinite, finite or invalid; each call is
+// simplex-dimension cap 0..3, maxEps infinite, finite, exactly one of the
+// births (a tenth of the calls) or invalid; each call is
 // made to wingComplex's builder and to wings' geometry. Everything must be
 // identical: every double as a bit pattern, every id, every order, every
 // refusal class and message.
@@ -274,9 +276,9 @@ Geo rust_geometry(const std::vector<double>& p, double q, double t, const std::v
 constexpr double kPi = 3.14159265358979323846;
 const double kQs[] = {0.0, 0.2, 1.0 / 3.0, 0.5, 1.0};
 const double kThetas[] = {kPi / 2, kPi / 3, kPi / 4, 0.3};
-const char* const kCategories[] = {"uniform",   "circle",  "grid",  "duplicates", "collinear",
-                                   "nearline", "tiny",    "huge",  "far"};
-constexpr int kNumCategories = 9;
+const char* const kCategories[] = {"uniform", "circle", "grid", "duplicates", "collinear",
+                                   "nearline", "tiny",   "huge", "far",        "neardup"};
+constexpr int kNumCategories = 10;
 
 struct Input {
   int category = 0;
@@ -284,6 +286,7 @@ struct Input {
   std::vector<double> normals_or_k;
   double q = 0, theta = 0, eps = 0;
   int dim = 0;
+  bool eps_at_birth = false;  // set maxEps to one of the births, exactly
 };
 
 Input make_input(std::mt19937_64& rng) {
@@ -344,6 +347,18 @@ Input make_input(std::mt19937_64& rng) {
       }
       break;
     }
+    case 9: {  // near-duplicates: pairs 1e-16..1e-8 apart (the 1e-14 coincidence threshold)
+      for (int i = 0; i < n; ++i) {
+        if (i % 2 == 1) {
+          p.push_back(p[2 * (i - 1)] + std::pow(10.0, uni(-16, -8)) * uni(-1, 1));
+          p.push_back(p[2 * (i - 1) + 1] + std::pow(10.0, uni(-16, -8)) * uni(-1, 1));
+        } else {
+          p.push_back(uni(-1, 1));
+          p.push_back(uni(-1, 1));
+        }
+      }
+      break;
+    }
     case 5: {  // near-collinear
       const double jitter = std::pow(10.0, uni(-16, -4));
       for (int i = 0; i < n; ++i) {
@@ -395,6 +410,7 @@ Input make_input(std::mt19937_64& rng) {
   in.eps = e < 5 ? std::numeric_limits<double>::infinity()
                  : e < 9 ? std::pow(10.0, uni(-2, 1)) * (in.category == 6 ? 1e-150 : in.category == 7 ? 1e150 : 1)
                          : (below(2) ? 0.0 : std::nan(""));
+  in.eps_at_birth = below(10) == 0;
   if (below(100) == 0) in.dim = -1;
   if (below(200) == 0) in.points.pop_back();  // odd length
   if (below(200) == 0) in.points.resize(2);   // one point
@@ -406,8 +422,18 @@ int check(long cases, std::uint64_t seed) {
   std::mt19937_64 rng(seed);
   long complexes = 0, geometries = 0, refused = 0, simplices = 0, wings = 0, bad = 0;
   long per_category[kNumCategories] = {};
+  long at_birth = 0;
   for (long c = 0; c < cases; ++c) {
-    const Input in = make_input(rng);
+    Input in = make_input(rng);
+    if (in.eps_at_birth) {
+      // A cutoff exactly at a birth of the C++ (the cutoff is inclusive).
+      const OldOut all = buildWingOld(in.points, in.q, in.theta, in.normals_or_k, std::max(in.dim, 1),
+                                      std::numeric_limits<double>::infinity());
+      if (all.error.empty() && !all.w.empty()) {
+        in.eps = all.w[static_cast<std::size_t>(rng() % all.w.size())];
+        if (in.eps > 0.0) ++at_birth;
+      }
+    }
     ++per_category[in.category];
     const Flat a = cpp_complex(in.points, in.q, in.theta, in.normals_or_k, in.dim, in.eps);
     const Flat b = rust_complex(in.points, in.q, in.theta, in.normals_or_k, in.dim, in.eps);
@@ -433,8 +459,9 @@ int check(long cases, std::uint64_t seed) {
     wings += static_cast<long>(g.values.size() / 19);
   }
   std::printf("seed %llu: %ld inputs, %ld complexes (%ld simplices), %ld geometries (%ld wings), %ld refusals; "
-              "differences %ld\n",
-              static_cast<unsigned long long>(seed), cases, complexes, simplices, geometries, wings, refused, bad);
+              "cutoffs at a birth %ld; differences %ld\n",
+              static_cast<unsigned long long>(seed), cases, complexes, simplices, geometries, wings, refused, at_birth,
+              bad);
   std::printf("by category:");
   for (int k = 0; k < kNumCategories; ++k) std::printf(" %s %ld", kCategories[k], per_category[k]);
   std::printf("\n");
