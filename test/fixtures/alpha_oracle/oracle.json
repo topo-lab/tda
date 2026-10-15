@@ -3169,11 +3169,60 @@
     11
    ],
    "covers": "F17",
-   "error": {
-    "legacy": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
-    "flat": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
-    "pipeline": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
-    "handle": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+   "complex": {
+    "sha256": "4a024d95e27451c2d47a9e0db6599b65ea0ecafcec86ac09603749351da6e480",
+    "count": 521,
+    "vertices": 30,
+    "dimension": 3,
+    "dimensionCounts": {
+     "0": 30,
+     "1": 152,
+     "2": 231,
+     "3": 108
+    }
+   },
+   "pairs": {
+    "2": {
+     "sha256": "c6073cc1658402acced790fbadc1f4853c3b373cd32dcf0116137115374e4304",
+     "count": 97,
+     "multiset": "6698ca1dbdc7e4eb35d2e9a06a13af2c8f391f29b583c08f2b2f4536119ad3ba"
+    },
+    "3": {
+     "sha256": "c6073cc1658402acced790fbadc1f4853c3b373cd32dcf0116137115374e4304",
+     "count": 97,
+     "multiset": "6698ca1dbdc7e4eb35d2e9a06a13af2c8f391f29b583c08f2b2f4536119ad3ba"
+    },
+    "5": {
+     "sha256": "c6073cc1658402acced790fbadc1f4853c3b373cd32dcf0116137115374e4304",
+     "count": 97,
+     "multiset": "6698ca1dbdc7e4eb35d2e9a06a13af2c8f391f29b583c08f2b2f4536119ad3ba"
+    },
+    "11": {
+     "sha256": "c6073cc1658402acced790fbadc1f4853c3b373cd32dcf0116137115374e4304",
+     "count": 97,
+     "multiset": "6698ca1dbdc7e4eb35d2e9a06a13af2c8f391f29b583c08f2b2f4536119ad3ba"
+    }
+   },
+   "rerecorded": {
+    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+    "reason": "Geogram's exact predicates overflowed on coordinates near 1e150 and returned no tetrahedra, so the builder refused the input. The Rust triangulation (2026-10-15) scales the sites by a power of two before its exact predicates, which keeps every sign exact, and triangulates the cloud: the 30 vertices and 108 tetrahedra of the same points scaled by 1e-150."
+   },
+   "before": {
+    "n": 30,
+    "maxSquaredRadius": null,
+    "fields": [
+     2,
+     3,
+     5,
+     11
+    ],
+    "covers": "F17",
+    "error": {
+     "legacy": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
+     "flat": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
+     "pipeline": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)",
+     "handle": "Alpha complex computation failed: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    }
    }
   },
   "five_points_bipyramid": {

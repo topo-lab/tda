@@ -1,9 +1,18 @@
-// Weighted (regular) 3D triangulation via the vendored Geogram Delaunay PSM
-// (third_party/geogram_delaunay, BSD-3-Clause). Replaces CGAL's GPL-3
-// Regular_triangulation for the weighted alpha complex path.
+// Regular (weighted Delaunay) triangulations for the weighted alpha,
+// Delaunay–Čech and k-fold cover builders.
 //
-// Input: flat [x, y, z, w] per point (same convention as the existing
-// tda-wasm weighted alpha API), non-negative weights.
+// 3D: the Rust triangulation of rust/tda-core/src/triangulation (exact
+// predicates, Simulation of Simplicity), called through the C ABI of
+// rust/tda-core-c (src/triangulation.rs), which the module links. It replaced
+// the vendored Geogram Delaunay PSM's "BPOW" on 2026-10-15 with the same
+// output: the wrapper steps (centring, Geogram's BPOW lifting, merging,
+// Morton order) moved into Rust operation for operation, and the tie rule is
+// Geogram's. The Geogram path lives on as a test oracle in
+// test/native/geogram_oracle.hpp.
+//
+// 2D: Geogram's "BPOW2d" (third_party/geogram_delaunay, BSD-3-Clause).
+//
+// Input: flat [x, y, z, w] (3D) or [u, v, w] (2D) per point.
 #pragma once
 
 #include <algorithm>
@@ -12,10 +21,26 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include "../../third_party/geogram_delaunay/Delaunay_psm.h"
+
+// The C ABI of rust/tda-core-c/src/triangulation.rs.
+extern "C" {
+struct TdaCells {
+  std::uint32_t* cells;
+  std::size_t len;
+  std::size_t cap;
+  char* error;
+  std::size_t error_len;
+  std::uint32_t status;
+};
+TdaCells tda_regular_triangulation_3d(const double* coords, std::size_t len, std::uint32_t flags,
+                                      std::uint8_t* hidden_out);
+void tda_cells_free(TdaCells* result);
+}
 
 namespace tdageom {
 
@@ -29,72 +54,22 @@ struct RegularTriangulation3D {
 
 namespace detail_rt {
 
-// Deterministic spatial ordering of the sites (Morton / Z-order on the three
-// spatial coordinates, 21 bits per axis, ties broken by input index).
-//
-// WHY: Geogram's own spatial sort (compute_BRIO_order) draws its randomized
-// rounds from std::random_device, and its point-location walk starts from a
-// tetrahedron picked with Geogram's process-global RNG, which advances between
-// calls. Insertion order does not matter for input in general position — the
-// regular triangulation is unique — but on cospherical input several
-// triangulations are valid and the insertion order decides which one comes
-// out, so two calls in the same process can differ. Supplying our own
-// insertion order, disabling Geogram's reorder and resetting its RNG makes the
-// result a pure function of the input.
-//
-// Morton order is used rather than the input order because the insertion walk
-// needs spatial locality: measured on this PSM, dropping BRIO entirely costs
-// 1.9x on a uniform cloud of 60k sites and 4.6x on a lexicographically
-// ordered 30^3 grid, while Morton order costs 1.26x and 1.75x.
-inline std::vector<int> morton_order(const std::vector<double>& lifted,
-                                     std::size_t n) {
-  double lo[3] = {lifted[0], lifted[1], lifted[2]};
-  double hi[3] = {lifted[0], lifted[1], lifted[2]};
-  for (std::size_t i = 0; i < n; ++i) {
-    for (int d = 0; d < 3; ++d) {
-      lo[d] = std::min(lo[d], lifted[4 * i + std::size_t(d)]);
-      hi[d] = std::max(hi[d], lifted[4 * i + std::size_t(d)]);
-    }
-  }
-  // Spread 21 bits so bit i lands at position 3i.
-  const auto spread = [](std::uint64_t v) {
-    v &= 0x1fffffull;
-    v = (v | (v << 32)) & 0x1f00000000ffffull;
-    v = (v | (v << 16)) & 0x1f0000ff0000ffull;
-    v = (v | (v << 8)) & 0x100f00f00f00f00full;
-    v = (v | (v << 4)) & 0x10c30c30c30c30c3ull;
-    v = (v | (v << 2)) & 0x1249249249249249ull;
-    return v;
-  };
-  std::vector<std::pair<std::uint64_t, int>> keys(n);
-  for (std::size_t i = 0; i < n; ++i) {
-    std::uint64_t code = 0;
-    for (int d = 0; d < 3; ++d) {
-      const double span = hi[d] - lo[d];
-      const double t =
-          span > 0 ? (lifted[4 * i + std::size_t(d)] - lo[d]) / span : 0.0;
-      code |= spread(std::uint64_t(t * 2097151.0)) << unsigned(d);
-    }
-    keys[i] = {code, int(i)};
-  }
-  std::sort(keys.begin(), keys.end());
-  std::vector<int> order(n);
-  for (std::size_t i = 0; i < n; ++i) order[i] = keys[i].second;
-  return order;
-}
+// Flags of tda_regular_triangulation_3d (rust/tda-core-c/src/triangulation.rs).
+constexpr std::uint32_t kNonNegativeWeights = 1;
+constexpr std::uint32_t kDeterministicOrder = 2;
+constexpr std::uint32_t kMergeRepeated = 4;
 
 // Merges sites whose rows of `lifted` (`stride` doubles per site, exactly as
 // they will be handed to Geogram) are identical. Returns, per site, the
 // smallest index of its class; `lifted` keeps one row per class, in index
-// order, and `kept` maps each kept row back to its site.
+// order, and `kept` maps each kept row back to its site. Used by the 2D path
+// (the 3D one does the same in Rust).
 //
-// WHY: Geogram's 3D point location can run away on repeated sites
-// (Delaunay3d::locate_inexact decrements its step budget past zero; measured
-// natively: 2 of 24 triangulations of 200 points plus 40 copies did not
-// finish in 60 s), and which copy survives follows its randomized insertion
-// order. Merging first gives Geogram distinct sites and makes the surviving
-// copy the first. Comparing the rows Geogram receives (after centering) also
-// merges two input points that centering rounds onto one site.
+// WHY: which copy survives followed Geogram's randomized insertion order, and
+// its 3D point location could run away on repeated sites. Merging first gives
+// Geogram distinct sites and makes the surviving copy the first. Comparing
+// the rows Geogram receives (after centering) also merges two input points
+// that centering rounds onto one site.
 inline std::vector<int> merge_repeated_sites(std::vector<double>& lifted, std::size_t n,
                                              std::size_t stride, std::vector<int>& kept) {
   std::vector<int> order(n);
@@ -127,11 +102,10 @@ inline std::vector<int> merge_repeated_sites(std::vector<double>& lifted, std::s
 }
 
 // Deterministic spatial order of 2D sites ([u, v, h] per site in `lifted`):
-// Morton order on (u, v), 31 bits per axis, ties broken by index. The 2D
-// counterpart of morton_order() above, for the same reason: Geogram's BRIO
-// order and walk are randomized, and on cocircular input the triangulation
-// follows them (measured natively: 6 distinct triangulations of a 9x9 grid in
-// 30 calls, 27 of a 12x12 grid).
+// Morton order on (u, v), 31 bits per axis, ties broken by index. Geogram's
+// BRIO order and walk are randomized, and on cocircular input the
+// triangulation follows them (measured natively: 6 distinct triangulations of
+// a 9x9 grid in 30 calls, 27 of a 12x12 grid).
 inline std::vector<int> morton_order_2d(const std::vector<double>& lifted, std::size_t n) {
   double lo[2] = {lifted[0], lifted[1]};
   double hi[2] = {lifted[0], lifted[1]};
@@ -167,128 +141,48 @@ inline std::vector<int> morton_order_2d(const std::vector<double>& lifted, std::
   return order;
 }
 
-// Shared body of the two 3D entry points. `require_non_negative_weights`
-// keeps the historical guard on the weighted-alpha path; the order-k mosaic
-// path (kfold_cover.hpp) needs the same triangulation for the non-positive
-// weights of Edelsbrunner–Osang's Algorithm 1, which are mathematically just
-// as valid — Geogram's BPOW lifting only needs W >= max(w).
-// `deterministic_order` is described at morton_order() above.
-// `merge_repeated` merges repeated sites first (merge_repeated_sites above);
-// the merged ones are reported hidden.
+// Shared body of the 3D entry points: the Rust triangulation
+// (tda_core::triangulation::regular_triangulation_3d, whose documentation
+// gives the steps). `require_non_negative_weights` keeps the historical guard
+// on the weighted-alpha path; the order-k mosaic path (kfold_cover.hpp) needs
+// the same triangulation for the non-positive weights of Edelsbrunner–Osang's
+// Algorithm 1, which are mathematically just as valid (the BPOW lifting only
+// needs W >= max(w)). `deterministic_order`: Morton insertion order, whose
+// rank is then each site's priority in the symbolic perturbation (otherwise
+// the input index is). `merge_repeated`: repeated sites merged onto their
+// first copy first; the merged ones are reported hidden.
 inline RegularTriangulation3D regular_triangulation_3d_impl(
     const std::vector<double>& coords, bool require_non_negative_weights,
     bool deterministic_order, bool merge_repeated = false) {
-  if (coords.size() % 4 != 0) {
-    throw std::invalid_argument(
-        "regular_triangulation_3d: coords must be [x,y,z,w] per point");
-  }
   const std::size_t n = coords.size() / 4;
-
-  // Function-local static: guaranteed thread-safe one-time init. Quiet the
-  // logger — a library must not write warnings to the host console.
-  static const bool geo_initialized = [] {
-    GEO::initialize();
-    GEO::Logger::instance()->set_quiet(true);
-    return true;
-  }();
-  (void)geo_initialized;
-
+  std::vector<std::uint8_t> hidden(n, 0);
+  const std::uint32_t flags = (require_non_negative_weights ? kNonNegativeWeights : 0) |
+                              (deterministic_order ? kDeterministicOrder : 0) |
+                              (merge_repeated ? kMergeRepeated : 0);
+  TdaCells r = tda_regular_triangulation_3d(coords.data(), coords.size(), flags, hidden.data());
+  if (r.status != 0) {
+    const std::string message(r.error, r.error_len);
+    const std::uint32_t status = r.status;
+    tda_cells_free(&r);
+    if (status == 1) throw std::invalid_argument(message);
+    throw std::length_error(message);
+  }
   RegularTriangulation3D result;
-  result.is_hidden.assign(n, 0);
-  if (n < 4) return result;
-
-  // Geogram's BPOW convention: 4D embedding with 4th coordinate
-  // t_i = sqrt(W - w_i), W = max weight (the triangulation is invariant
-  // under a uniform weight shift).
-  double max_w = coords[3];
-  for (std::size_t i = 0; i < n; ++i) {
-    const double w = coords[4 * i + 3];
-    if (require_non_negative_weights && w < 0) {
-      throw std::invalid_argument(
-          "regular_triangulation_3d: weights must be non-negative");
-    }
-    max_w = std::max(max_w, w);
+  result.tets.reserve(r.len / 4);
+  for (std::size_t t = 0; t + 4 <= r.len; t += 4) {
+    result.tets.push_back({int(r.cells[t]), int(r.cells[t + 1]), int(r.cells[t + 2]),
+                           int(r.cells[t + 3])});
   }
-  // Center the coordinates first: Geogram's lifting adds x^2+y^2+z^2 to the
-  // height, so a large uniform offset would swallow small weight differences
-  // in double precision. The triangulation is translation-invariant.
-  double centroid[3] = {0, 0, 0};
-  for (std::size_t i = 0; i < n; ++i) {
-    for (int d = 0; d < 3; ++d) centroid[d] += coords[4 * i + d];
-  }
-  for (int d = 0; d < 3; ++d) centroid[d] /= double(n);
-
-  std::vector<double> lifted(4 * n);
-  for (std::size_t i = 0; i < n; ++i) {
-    lifted[4 * i] = coords[4 * i] - centroid[0];
-    lifted[4 * i + 1] = coords[4 * i + 1] - centroid[1];
-    lifted[4 * i + 2] = coords[4 * i + 2] - centroid[2];
-    lifted[4 * i + 3] = std::sqrt(max_w - coords[4 * i + 3]);
-  }
-
-  // Repeated sites: one row per class, `site[k]` the input index of row k.
-  std::size_t sites = n;
-  std::vector<int> site;
-  if (merge_repeated) {
-    merge_repeated_sites(lifted, n, 4, site);
-    sites = site.size();
-    if (sites < 4) {
-      for (std::size_t i = 0; i < n; ++i) result.is_hidden[i] = 1;
-      return result;
-    }
-  }
-
-  // Insertion order: ours (deterministic) or Geogram's randomized BRIO.
-  std::vector<int> order;
-  if (deterministic_order) {
-    order = morton_order(lifted, sites);
-    std::vector<double> permuted(4 * sites);
-    for (std::size_t i = 0; i < sites; ++i) {
-      for (int d = 0; d < 4; ++d) {
-        permuted[4 * i + std::size_t(d)] =
-            lifted[4 * std::size_t(order[i]) + std::size_t(d)];
-      }
-    }
-    lifted.swap(permuted);
-    GEO::Numeric::random_reset();
-  }
-
-  GEO::Delaunay_var delaunay = GEO::Delaunay::create(4, "BPOW");
-  if (deterministic_order) delaunay->set_reorder(false);
-  delaunay->set_vertices(GEO::index_t(sites), lifted.data());
-
-  std::vector<char> in_a_cell(n, 0);
-  const GEO::index_t nb = delaunay->nb_cells();
-  result.tets.reserve(nb);
-  for (GEO::index_t c = 0; c < nb; ++c) {
-    std::array<int, 4> tet;
-    for (GEO::index_t lv = 0; lv < 4; ++lv) {
-      int v = int(delaunay->cell_vertex(c, lv));
-      if (v < 0 || std::size_t(v) >= sites) {
-        throw std::runtime_error(
-            "regular_triangulation_3d: unexpected vertex index from Geogram");
-      }
-      if (deterministic_order) v = order[std::size_t(v)];
-      if (merge_repeated) v = site[std::size_t(v)];
-      tet[lv] = v;
-      in_a_cell[std::size_t(v)] = 1;
-    }
-    result.tets.push_back(tet);
-  }
-  for (std::size_t i = 0; i < n; ++i) {
-    if (!in_a_cell[i]) result.is_hidden[i] = 1;
-  }
+  tda_cells_free(&r);
+  result.is_hidden.assign(hidden.begin(), hidden.end());
   return result;
 }
 
 }  // namespace detail_rt
 
-// Weighted-alpha entry point. Keeps Geogram's own randomized BRIO insertion
-// order: for input in general position the triangulation is unique either way,
-// and the recorded alpha fixtures were taken with it. See
-// regular_triangulation_3d_real_weights() for the deterministic variant and
-// the Reproducibility row of WASM_HONESTY.md for what that costs on
-// cospherical input.
+// Weighted-alpha entry point. The perturbation priority is the input index
+// (Geogram received the rows in input order on this path), so the output is
+// the one Geogram gave wherever Geogram's was a function of its input.
 inline RegularTriangulation3D regular_triangulation_3d(
     const std::vector<double>& coords) {
   return detail_rt::regular_triangulation_3d_impl(coords, true, false);
@@ -300,12 +194,8 @@ inline RegularTriangulation3D regular_triangulation_3d(
 // well defined. Used by the order-k Delaunay mosaic, whose vertex weights
 // wt(v) = |loc(v)|^2 - (1/j) sum |a|^2 are non-positive by Jensen.
 //
-// `deterministic_order` (on by default) replaces Geogram's randomized
-// insertion order with a Morton order of our own, so that the output is a pure
-// function of the input even on cospherical sites — see morton_order() above.
-// The order-k mosaic needs this: lattices are its flagship input, they are
-// cospherical everywhere, and a fluctuating choice among valid triangulations
-// would make the whole mosaic fluctuate.
+// `deterministic_order` (on by default): Morton order and the Morton rank as
+// perturbation priority, the order Geogram was given on this path.
 inline RegularTriangulation3D regular_triangulation_3d_real_weights(
     const std::vector<double>& coords, bool deterministic_order = true) {
   return detail_rt::regular_triangulation_3d_impl(coords, false,
@@ -313,10 +203,9 @@ inline RegularTriangulation3D regular_triangulation_3d_real_weights(
 }
 
 // Unweighted Delaunay triangulation of [x, y, z, w] sites with all weights
-// equal (the Delaunay–Čech builder passes w = 0), as a pure function of the
-// input: Morton insertion order, Geogram's reorder off and its RNG reset (see
-// morton_order), repeated sites merged onto their first copy (see
-// merge_repeated_sites; the others are reported hidden).
+// equal (the Delaunay–Čech builder passes w = 0): Morton order and priority,
+// repeated sites merged onto their first copy (the others are reported
+// hidden).
 inline RegularTriangulation3D delaunay_triangulation_3d(const std::vector<double>& coords) {
   return detail_rt::regular_triangulation_3d_impl(coords, true, true, true);
 }

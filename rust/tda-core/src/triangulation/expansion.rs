@@ -1,0 +1,413 @@
+//! Exact floating-point expansion arithmetic.
+//!
+//! An expansion is a sum of doubles, nonoverlapping and sorted by increasing
+//! magnitude, that represents a real number exactly (J. R. Shewchuk,
+//! "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric
+//! Predicates", Discrete Comput. Geom. 18 (1997) 305-363; the algorithms
+//! below are the paper's, which the author placed in the public domain).
+//!
+//! Exactness holds as long as no intermediate result overflows or underflows
+//! (no subnormal products). The predicates in `predicates.rs` send inputs
+//! whose magnitudes could break that to the exact path only after their
+//! filters, and document the range in which every sign is exact.
+//!
+//! `two_product` uses Dekker's split, not a fused multiply-add: Rust never
+//! contracts `a * b + c`, and the split gives the same bits on every target
+//! (wasm32 has no hardware FMA; `f64::mul_add` there is a software call).
+//!
+//! [`Expansion`] is the allocating form, for code outside the hot paths (the
+//! k-fold cover's side tests, the tests' references). The `fixed` module
+//! holds the same operations on caller-supplied buffers, used by the
+//! predicates on every exact call.
+
+/// 2^27 + 1, Dekker's splitter for 53-bit mantissas.
+const SPLITTER: f64 = 134_217_729.0;
+
+/// `a + b` as `(x, y)` with `x = fl(a + b)` and `x + y = a + b` exactly.
+#[inline(always)]
+pub fn two_sum(a: f64, b: f64) -> (f64, f64) {
+    let x = a + b;
+    let bv = x - a;
+    let av = x - bv;
+    let br = b - bv;
+    let ar = a - av;
+    (x, ar + br)
+}
+
+/// `a - b` as `(x, y)` with `x = fl(a - b)` and `x + y = a - b` exactly.
+#[inline(always)]
+pub fn two_diff(a: f64, b: f64) -> (f64, f64) {
+    let x = a - b;
+    let bv = a - x;
+    let av = x + bv;
+    let br = bv - b;
+    let ar = a - av;
+    (x, ar + br)
+}
+
+#[inline(always)]
+fn split(a: f64) -> (f64, f64) {
+    let c = SPLITTER * a;
+    let abig = c - a;
+    let hi = c - abig;
+    (hi, a - hi)
+}
+
+/// `a * b` as `(x, y)` with `x = fl(a b)` and `x + y = a b` exactly.
+#[inline(always)]
+pub fn two_product(a: f64, b: f64) -> (f64, f64) {
+    let x = a * b;
+    let (ahi, alo) = split(a);
+    let (bhi, blo) = split(b);
+    let err1 = x - ahi * bhi;
+    let err2 = err1 - alo * bhi;
+    let err3 = err2 - ahi * blo;
+    (x, alo * blo - err3)
+}
+
+/// An exact real number as a nonoverlapping expansion (smallest component
+/// first, no zero components). Every operation is exact.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Expansion(Vec<f64>);
+
+impl Expansion {
+    /// Zero.
+    pub fn zero() -> Self {
+        Expansion(Vec::new())
+    }
+
+    /// The double `a`.
+    pub fn from_f64(a: f64) -> Self {
+        if a == 0.0 {
+            Expansion(Vec::new())
+        } else {
+            Expansion(vec![a])
+        }
+    }
+
+    /// `a - b`, exactly.
+    pub fn diff(a: f64, b: f64) -> Self {
+        let (x, y) = two_diff(a, b);
+        Self::from_pair(x, y)
+    }
+
+    /// `a * b`, exactly.
+    pub fn product(a: f64, b: f64) -> Self {
+        let (x, y) = two_product(a, b);
+        Self::from_pair(x, y)
+    }
+
+    fn from_pair(x: f64, y: f64) -> Self {
+        let mut v = Vec::with_capacity(2);
+        if y != 0.0 {
+            v.push(y);
+        }
+        if x != 0.0 {
+            v.push(x);
+        }
+        Expansion(v)
+    }
+
+    /// The components, smallest first.
+    pub fn components(&self) -> &[f64] {
+        &self.0
+    }
+
+    /// The sign of the value: -1, 0 or 1.
+    pub fn sign(&self) -> i32 {
+        fixed::sign(&self.0)
+    }
+
+    /// `-self`.
+    pub fn negate(mut self) -> Self {
+        fixed::negate(&mut self.0);
+        self
+    }
+
+    /// `self + other`, exactly.
+    pub fn add(&self, other: &Expansion) -> Expansion {
+        let mut h = vec![0.0; self.0.len() + other.0.len()];
+        let n = fixed::sum(&self.0, &other.0, &mut h);
+        h.truncate(n);
+        Expansion(h)
+    }
+
+    /// `self - other`, exactly.
+    pub fn sub(&self, other: &Expansion) -> Expansion {
+        let neg: Vec<f64> = other.0.iter().map(|x| -x).collect();
+        let mut h = vec![0.0; self.0.len() + neg.len()];
+        let n = fixed::sum(&self.0, &neg, &mut h);
+        h.truncate(n);
+        Expansion(h)
+    }
+
+    /// `self * b` for a double `b`, exactly.
+    pub fn scale(&self, b: f64) -> Expansion {
+        let mut h = vec![0.0; 2 * self.0.len()];
+        let n = fixed::scale(&self.0, b, &mut h);
+        h.truncate(n);
+        Expansion(h)
+    }
+
+    /// `self * other`, exactly.
+    pub fn mul(&self, other: &Expansion) -> Expansion {
+        // Scale the longer one by each component of the shorter one and add.
+        let (long, short) = if self.0.len() >= other.0.len() {
+            (self, other)
+        } else {
+            (other, self)
+        };
+        let mut acc = Expansion::zero();
+        for &b in &short.0 {
+            acc = acc.add(&long.scale(b));
+        }
+        acc
+    }
+
+    /// The double nearest the value up to the rounding of the sum (for
+    /// diagnostics; not used to decide anything).
+    pub fn estimate(&self) -> f64 {
+        self.0.iter().sum()
+    }
+}
+
+/// Slice-based forms of the expansion operations for the hot exact paths:
+/// the caller supplies output buffers sized for the worst case, so no heap
+/// allocation happens per predicate. Each returns the number of components
+/// written.
+pub(crate) mod fixed {
+    use super::{split, two_diff, two_sum};
+
+    /// h = e + f (Shewchuk's FAST-EXPANSION-SUM with zero elimination).
+    /// `h` must hold `e.len() + f.len()` doubles.
+    pub fn sum(e: &[f64], f: &[f64], h: &mut [f64]) -> usize {
+        if e.is_empty() {
+            h[..f.len()].copy_from_slice(f);
+            return f.len();
+        }
+        if f.is_empty() {
+            h[..e.len()].copy_from_slice(e);
+            return e.len();
+        }
+        let (elen, flen) = (e.len(), f.len());
+        let (mut ei, mut fi) = (0usize, 0usize);
+        let mut enow = e[0];
+        let mut fnow = f[0];
+        let mut hi = 0usize;
+        let mut q;
+        if (fnow > enow) == (fnow > -enow) {
+            q = enow;
+            ei += 1;
+            enow = if ei < elen { e[ei] } else { 0.0 };
+        } else {
+            q = fnow;
+            fi += 1;
+            fnow = if fi < flen { f[fi] } else { 0.0 };
+        }
+        if ei < elen && fi < flen {
+            let qnew;
+            let hh;
+            if (fnow > enow) == (fnow > -enow) {
+                qnew = enow + q;
+                hh = q - (qnew - enow);
+                ei += 1;
+                enow = if ei < elen { e[ei] } else { 0.0 };
+            } else {
+                qnew = fnow + q;
+                hh = q - (qnew - fnow);
+                fi += 1;
+                fnow = if fi < flen { f[fi] } else { 0.0 };
+            }
+            q = qnew;
+            if hh != 0.0 {
+                h[hi] = hh;
+                hi += 1;
+            }
+            while ei < elen && fi < flen {
+                let (qn, hh) = if (fnow > enow) == (fnow > -enow) {
+                    let r = two_sum(q, enow);
+                    ei += 1;
+                    enow = if ei < elen { e[ei] } else { 0.0 };
+                    r
+                } else {
+                    let r = two_sum(q, fnow);
+                    fi += 1;
+                    fnow = if fi < flen { f[fi] } else { 0.0 };
+                    r
+                };
+                q = qn;
+                if hh != 0.0 {
+                    h[hi] = hh;
+                    hi += 1;
+                }
+            }
+        }
+        while ei < elen {
+            let (qn, hh) = two_sum(q, enow);
+            ei += 1;
+            enow = if ei < elen { e[ei] } else { 0.0 };
+            q = qn;
+            if hh != 0.0 {
+                h[hi] = hh;
+                hi += 1;
+            }
+        }
+        while fi < flen {
+            let (qn, hh) = two_sum(q, fnow);
+            fi += 1;
+            fnow = if fi < flen { f[fi] } else { 0.0 };
+            q = qn;
+            if hh != 0.0 {
+                h[hi] = hh;
+                hi += 1;
+            }
+        }
+        if q != 0.0 {
+            h[hi] = q;
+            hi += 1;
+        }
+        hi
+    }
+
+    /// h = e * b (Shewchuk's SCALE-EXPANSION with zero elimination). `h`
+    /// must hold `2 e.len()` doubles.
+    pub fn scale(e: &[f64], b: f64, h: &mut [f64]) -> usize {
+        if e.is_empty() || b == 0.0 {
+            return 0;
+        }
+        let (bhi, blo) = split(b);
+        let mul = |a: f64| -> (f64, f64) {
+            let x = a * b;
+            let (ahi, alo) = split(a);
+            let err1 = x - ahi * bhi;
+            let err2 = err1 - alo * bhi;
+            let err3 = err2 - ahi * blo;
+            (x, alo * blo - err3)
+        };
+        let mut hi = 0;
+        let (mut q, hh) = mul(e[0]);
+        if hh != 0.0 {
+            h[hi] = hh;
+            hi += 1;
+        }
+        for &enow in &e[1..] {
+            let (p1, p0) = mul(enow);
+            let (s, hh) = two_sum(q, p0);
+            if hh != 0.0 {
+                h[hi] = hh;
+                hi += 1;
+            }
+            q = p1 + s;
+            let hh = s - (q - p1);
+            if hh != 0.0 {
+                h[hi] = hh;
+                hi += 1;
+            }
+        }
+        if q != 0.0 {
+            h[hi] = q;
+            hi += 1;
+        }
+        hi
+    }
+
+    /// h = e * f for f of at most 2 components (a `diff` or product
+    /// result). `h` and `tmp` must each hold `4 e.len()` doubles.
+    pub fn mul2(e: &[f64], f: &[f64], h: &mut [f64], tmp: &mut [f64]) -> usize {
+        match f.len() {
+            0 => 0,
+            1 => scale(e, f[0], h),
+            _ => {
+                let n = e.len();
+                let (t0, t1) = tmp.split_at_mut(2 * n);
+                let a = scale(e, f[0], t0);
+                let b = scale(e, f[1], t1);
+                sum(&t0[..a], &t1[..b], h)
+            }
+        }
+    }
+
+    /// The difference `a - b` as an expansion of at most 2 components.
+    #[inline]
+    pub fn diff(a: f64, b: f64, h: &mut [f64; 2]) -> usize {
+        let (x, y) = two_diff(a, b);
+        let mut n = 0;
+        if y != 0.0 {
+            h[n] = y;
+            n += 1;
+        }
+        if x != 0.0 {
+            h[n] = x;
+            n += 1;
+        }
+        n
+    }
+
+    /// The sign of an expansion: that of its largest component.
+    #[inline]
+    pub fn sign(e: &[f64]) -> i32 {
+        match e.last() {
+            None => 0,
+            Some(&x) if x > 0.0 => 1,
+            Some(_) => -1,
+        }
+    }
+
+    /// e = -e.
+    pub fn negate(e: &mut [f64]) {
+        for x in e {
+            *x = -*x;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn exact_i128(e: &Expansion) -> i128 {
+        // Every component is an integer in these tests.
+        e.components().iter().map(|&x| x as i128).sum()
+    }
+
+    #[test]
+    fn products_and_sums_are_exact_on_integers() {
+        let mut s: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next = || {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            (s >> 11) as i64 - (1 << 52)
+        };
+        for _ in 0..20_000 {
+            let (a, b, c, d) = (next(), next(), next(), next());
+            let ea = Expansion::from_f64(a as f64);
+            let eb = Expansion::from_f64(b as f64);
+            let ec = Expansion::from_f64(c as f64);
+            let ed = Expansion::from_f64(d as f64);
+            let det = ea.mul(&ed).sub(&eb.mul(&ec));
+            let want = (a as i128) * (d as i128) - (b as i128) * (c as i128);
+            assert_eq!(exact_i128(&det), want);
+            assert_eq!(det.sign(), want.signum() as i32);
+            let s = ea.add(&eb).scale(3.0).negate();
+            assert_eq!(exact_i128(&s), -3 * (a as i128 + b as i128));
+        }
+    }
+
+    #[test]
+    fn diff_and_product_capture_rounding() {
+        let a = 1.0 + f64::EPSILON;
+        let e = Expansion::product(a, a);
+        // (1 + 2^-52)^2 = 1 + 2^-51 + 2^-104
+        assert_eq!(e.components().len(), 2);
+        assert_eq!(e.components()[0], (2f64).powi(-104));
+        let d = Expansion::diff(1e16, 1.0);
+        assert_eq!(d.estimate(), 1e16 - 1.0);
+        assert_eq!(
+            d.components().iter().map(|&x| x as i128).sum::<i128>(),
+            10_000_000_000_000_000 - 1
+        );
+        assert_eq!(Expansion::diff(0.5, 0.5).sign(), 0);
+        assert_eq!(Expansion::zero().mul(&d).sign(), 0);
+    }
+}

@@ -1806,10 +1806,36 @@
    "covers": "extreme scale",
    "stable": true,
    "complex": {
-    "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    "sha256": "9c92ec43c854c2c71f954f142b305ce147de927110e7f735db6cde6c50e2894e",
+    "count": 527,
+    "counts": {
+     "0": 30,
+     "1": 154,
+     "2": 234,
+     "3": 109
+    }
    },
    "pairs": {
-    "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    "sha256": "0a0410749d0d547843c2ca91fafb295e1e3d7ec4d51e12fb014de0300b22233e",
+    "count": 82
+   },
+   "rerecorded": {
+    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+    "reason": "Geogram's exact predicates underflowed (1e-150) or overflowed (1e150) and returned no tetrahedra, so the builder refused the input. The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: the result has the 30 vertices and 109 tetrahedra of the same cloud at the scales 1e-40 and 1e40."
+   },
+   "before": {
+    "fn": "alpha",
+    "d": 3,
+    "n": 30,
+    "opts": [],
+    "covers": "extreme scale",
+    "stable": true,
+    "complex": {
+     "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    },
+    "pairs": {
+     "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    }
    }
   },
   "alpha uniform 30 scaled 1e-80": {
@@ -1820,18 +1846,44 @@
    "covers": "extreme scale",
    "stable": true,
    "complex": {
-    "sha256": "064af9d84159cbf5c834123b7378518f435504b58b0a4cc95d65fa5ff1fe81fb",
-    "count": 197,
+    "sha256": "d034ae512c49dbe1bdf23c35162dd94ff49b97f544ed7f47598190282b07226a",
+    "count": 527,
     "counts": {
-     "0": 19,
-     "1": 66,
-     "2": 80,
-     "3": 32
+     "0": 30,
+     "1": 154,
+     "2": 234,
+     "3": 109
     }
    },
    "pairs": {
-    "sha256": "944575c6f25bd1eb82f1828881b8d054350d96d66157045470868d9d839a83f7",
-    "count": 47
+    "sha256": "5765f9eb105339a44ae5aa2a9bddce4f2daa69ab14fb394f4c6fe851088e7523",
+    "count": 82
+   },
+   "rerecorded": {
+    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+    "reason": "Geogram's exact predicates underflowed (1e-80) or overflowed (1e80): its triangulation left 11 of the 30 unweighted points out (19 vertices, 32 tetrahedra), which no unweighted point can be. The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: 30 vertices and 109 tetrahedra, as at the scales 1e-40 and 1e40."
+   },
+   "before": {
+    "fn": "alpha",
+    "d": 3,
+    "n": 30,
+    "opts": [],
+    "covers": "extreme scale",
+    "stable": true,
+    "complex": {
+     "sha256": "064af9d84159cbf5c834123b7378518f435504b58b0a4cc95d65fa5ff1fe81fb",
+     "count": 197,
+     "counts": {
+      "0": 19,
+      "1": 66,
+      "2": 80,
+      "3": 32
+     }
+    },
+    "pairs": {
+     "sha256": "944575c6f25bd1eb82f1828881b8d054350d96d66157045470868d9d839a83f7",
+     "count": 47
+    }
    }
   },
   "alpha uniform 30 scaled 1e+80": {
@@ -1842,18 +1894,44 @@
    "covers": "extreme scale",
    "stable": true,
    "complex": {
-    "sha256": "838dc3f0702df50a12e12f30bdfb93b0b94e58ed4ca2f9011ec62a750c9ad2ae",
-    "count": 197,
+    "sha256": "e18486f4615a7daff219d6a6ba0b0a3d5444f2b09799d170c6170b35494f3531",
+    "count": 527,
     "counts": {
-     "0": 19,
-     "1": 66,
-     "2": 80,
-     "3": 32
+     "0": 30,
+     "1": 154,
+     "2": 234,
+     "3": 109
     }
    },
    "pairs": {
-    "sha256": "58ba4616897b04a7e5efc93d7466f0646667059e2f9de92ab66dab0f3eae3358",
-    "count": 47
+    "sha256": "16d1bcc6ef0aca84d481f598e8acf672e528845ae66ba33dda2e643a7bc5be0a",
+    "count": 82
+   },
+   "rerecorded": {
+    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+    "reason": "Geogram's exact predicates underflowed (1e-80) or overflowed (1e80): its triangulation left 11 of the 30 unweighted points out (19 vertices, 32 tetrahedra), which no unweighted point can be. The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: 30 vertices and 109 tetrahedra, as at the scales 1e-40 and 1e40."
+   },
+   "before": {
+    "fn": "alpha",
+    "d": 3,
+    "n": 30,
+    "opts": [],
+    "covers": "extreme scale",
+    "stable": true,
+    "complex": {
+     "sha256": "838dc3f0702df50a12e12f30bdfb93b0b94e58ed4ca2f9011ec62a750c9ad2ae",
+     "count": 197,
+     "counts": {
+      "0": 19,
+      "1": 66,
+      "2": 80,
+      "3": 32
+     }
+    },
+    "pairs": {
+     "sha256": "58ba4616897b04a7e5efc93d7466f0646667059e2f9de92ab66dab0f3eae3358",
+     "count": 47
+    }
    }
   },
   "alpha uniform 30 scaled 1e+150": {
@@ -1864,10 +1942,36 @@
    "covers": "extreme scale",
    "stable": true,
    "complex": {
-    "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    "sha256": "76a9c1a6399a640bb4882037377f349ef63704d9984535d84ce59fc29c417a94",
+    "count": 527,
+    "counts": {
+     "0": 30,
+     "1": 154,
+     "2": 234,
+     "3": 109
+    }
    },
    "pairs": {
-    "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    "sha256": "956f21bd0f44750abe58352c312fc9296a59e94c09794e43d74a75279587dd9f",
+    "count": 82
+   },
+   "rerecorded": {
+    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+    "reason": "Geogram's exact predicates underflowed (1e-150) or overflowed (1e150) and returned no tetrahedra, so the builder refused the input. The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: the result has the 30 vertices and 109 tetrahedra of the same cloud at the scales 1e-40 and 1e40."
+   },
+   "before": {
+    "fn": "alpha",
+    "d": 3,
+    "n": 30,
+    "opts": [],
+    "covers": "extreme scale",
+    "stable": true,
+    "complex": {
+     "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    },
+    "pairs": {
+     "error": "Error: weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)"
+    }
    }
   },
   "alpha uniform 30 scaled 1e-40": {
@@ -3317,18 +3421,46 @@
    "covers": "extreme scale",
    "stable": true,
    "complex": {
-    "sha256": "e11ad7899edbf94dbb40cf2bfda42d253fc3e60f106a8af107d4d3504f7c1ea5",
-    "count": 147,
+    "sha256": "d2b21a6d47d30a6646cd0f9037d46a1cef9728710be93923b969841b87e21548",
+    "count": 535,
     "counts": {
-     "0": 16,
-     "1": 51,
-     "2": 58,
-     "3": 22
+     "0": 30,
+     "1": 155,
+     "2": 238,
+     "3": 112
     }
    },
    "pairs": {
-    "sha256": "be857fb6bd542b4043f8438487841978ea88e1579864f2619fbe98f8265c37bd",
-    "count": 30
+    "sha256": "8b3e496b04304a37eb17fc2ff9996cc8910d6321bdcae54fa13c1ce727a07bef",
+    "count": 81
+   },
+   "rerecorded": {
+    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+    "reason": "Geogram's exact predicates underflowed (1e-80) or overflowed (1e80): its Delaunay triangulation left 14 of the 30 points out (16 vertices, 22 tetrahedra). The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: 30 vertices and 112 tetrahedra, the counts of the same cloud at unit scale."
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 30,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "extreme scale",
+    "stable": true,
+    "complex": {
+     "sha256": "e11ad7899edbf94dbb40cf2bfda42d253fc3e60f106a8af107d4d3504f7c1ea5",
+     "count": 147,
+     "counts": {
+      "0": 16,
+      "1": 51,
+      "2": 58,
+      "3": 22
+     }
+    },
+    "pairs": {
+     "sha256": "be857fb6bd542b4043f8438487841978ea88e1579864f2619fbe98f8265c37bd",
+     "count": 30
+    }
    }
   },
   "dcech 3D uniform 30 scaled 1e+80": {
@@ -3341,18 +3473,46 @@
    "covers": "extreme scale",
    "stable": true,
    "complex": {
-    "sha256": "b464f357ac7224b4aae26cb4c483534dbccc1c5e18430a8240a41ac2f05f36f3",
-    "count": 147,
+    "sha256": "709339211a43d163a3f97f57fb5c5f5012930cb16d531982df5209e8d19df66f",
+    "count": 535,
     "counts": {
-     "0": 16,
-     "1": 51,
-     "2": 58,
-     "3": 22
+     "0": 30,
+     "1": 155,
+     "2": 238,
+     "3": 112
     }
    },
    "pairs": {
-    "sha256": "12ccd884ef5aed37bcd697724945f5d0163da6d55ae84e5d82bf3956009d7e46",
-    "count": 30
+    "sha256": "24ccc5a257c389eeec33e8c66b308703f9248ef82c6b909c4446663ef7137919",
+    "count": 81
+   },
+   "rerecorded": {
+    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+    "reason": "Geogram's exact predicates underflowed (1e-80) or overflowed (1e80): its Delaunay triangulation left 14 of the 30 points out (16 vertices, 22 tetrahedra). The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: 30 vertices and 112 tetrahedra, the counts of the same cloud at unit scale."
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 30,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "extreme scale",
+    "stable": true,
+    "complex": {
+     "sha256": "b464f357ac7224b4aae26cb4c483534dbccc1c5e18430a8240a41ac2f05f36f3",
+     "count": 147,
+     "counts": {
+      "0": 16,
+      "1": 51,
+      "2": 58,
+      "3": 22
+     }
+    },
+    "pairs": {
+     "sha256": "12ccd884ef5aed37bcd697724945f5d0163da6d55ae84e5d82bf3956009d7e46",
+     "count": 30
+    }
    }
   },
   "kfold uniform 8 k=1": {

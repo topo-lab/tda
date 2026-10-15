@@ -325,13 +325,17 @@ TEST(entry_point_matches_reference_end_to_end) {
   }
 }
 
-// F17, F9: the old builder's errors, same type and same message.
+// F17, F9: the old builder's errors, same type and same message. (The
+// fourth case, until 2026-10-15, was 30 points scaled by 1e150, on which
+// Geogram's predicates overflowed and returned no tetrahedra. The Rust
+// triangulation scales the sites by a power of two first and triangulates
+// them, so full-rank input no longer reaches the "no tetrahedra" error; see
+// extreme_scale_is_triangulated below.)
 TEST(entry_point_errors_match_reference) {
   const std::vector<std::vector<double>> bad = {
       {},                              // empty
       {0, 0, 0},                       // not a multiple of 4
       {0, 0, 0, 0, 1, 0, 0, -1},       // negative weight
-      cube(30, 3, 0, 1e150),           // Geogram's predicates overflow: no tetrahedra
   };
   for (const auto& coords : bad) {
     std::string got, want;
@@ -348,6 +352,18 @@ TEST(entry_point_errors_match_reference) {
     if (got != want) std::printf("  got \"%s\", want \"%s\"\n", got.c_str(), want.c_str());
     CHECK(!want.empty());
     CHECK(got == want);
+  }
+}
+
+// The input that made Geogram's predicates overflow (coordinates near 1e150)
+// is triangulated like the same cloud at unit scale: the same number of
+// tetrahedra, and no error.
+TEST(extreme_scale_is_triangulated) {
+  const auto unit = tdageom::regular_triangulation_3d(cube(30, 3, 0, 1));
+  for (const double scale : {1e-150, 1e-80, 1e80, 1e150}) {
+    const auto rt = tdageom::regular_triangulation_3d(cube(30, 3, 0, scale));
+    if (rt.tets.size() != unit.tets.size()) std::printf("  scale %g: %zu tetrahedra, want %zu\n", scale, rt.tets.size(), unit.tets.size());
+    CHECK(rt.tets.size() == unit.tets.size());
   }
 }
 

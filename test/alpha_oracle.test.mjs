@@ -62,6 +62,9 @@
  *      order: undefined behaviour) and is refused on every path . oracle (inf), this file (NaN)
  *  F17 builder errors (Geogram returning no tetrahedra) keep the engine's
  *      text on every path ........................................... oracle, native
+ *      (unreachable since the Rust triangulation of 2026-10-15, whose exact
+ *      predicates do not overflow on that input: its one recorded case,
+ *      extreme_scale_triangulation_fails, is re-recorded with the reason)
  * Emission (src/persistent_cohomology.cpp)
  *  F18 alphaComplex: the recorded set in the documented order, the
  *      recorded vertices/dimension/counts ............................. oracle

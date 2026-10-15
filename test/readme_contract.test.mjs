@@ -99,10 +99,10 @@ test('installation: private, the npm pack file name, the exports and the binarie
   }
   // The tarball is not a source-build route: no build inputs in "files".
   for (const input of ['rust/', 'ladder/', 'third_party/']) assert.ok(!pkg.files.includes(input), input);
-  // "about 1.6 MB"
-  assert.match(flat(install), /`dist\/tda\.wasm`, about 1\.6 MB/);
+  // "about 1.7 MB"
+  assert.match(flat(install), /`dist\/tda\.wasm`, about 1\.7 MB/);
   const size = statSync(new URL('dist/tda.wasm', root)).size;
-  assert.ok(Math.abs(size - 1.6e6) / 1.6e6 < 0.05, `dist/tda.wasm is ${size} bytes, not about 1.6 MB`);
+  assert.ok(Math.abs(size - 1.7e6) / 1.7e6 < 0.05, `dist/tda.wasm is ${size} bytes, not about 1.7 MB`);
 });
 
 test('npm test runs the ot-diagram copy check first; every npm script the README names exists', () => {

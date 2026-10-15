@@ -20,8 +20,8 @@
  *
  * Where the recording was itself unstable (Geogram chose among valid
  * triangulations with a randomized order: repeated positions on the alpha
- * path, a cocircular 2D grid), nothing is compared. Entries that were
- * recorded again carry the reason (`rerecorded`) and the old entry
+ * path, a cocircular 2D grid), the result must now be stable (T2). Entries
+ * that were recorded again carry the reason (`rerecorded`) and the old entry
  * (`before`); the list is printed at the end of the run.
  */
 import { test } from 'node:test';
@@ -40,21 +40,30 @@ await api.load();
 
 const all = cases();
 
+// Unstable in the recording and still unstable: the rank-2 alpha path still
+// triangulates with Geogram's 2D triangulation and its randomized order,
+// which chooses among the valid triangulations of a cocircular grid.
+const KNOWN_UNSTABLE = new Set(['alpha coplanar integer grid 9x9']);
+
 test('the oracle covers every case of inputs.mjs, and nothing else', () => {
   assert.deepEqual(all.map((c) => c.name).sort(), Object.keys(ORACLE.cases).sort());
 });
 
-const stats = { equal: 0, unstable: 0, rerecorded: [] };
+const stats = { equal: 0, nowStable: 0, rerecorded: [] };
 for (const c of all) {
   const want = ORACLE.cases[c.name];
   test(`${c.name} (${want.covers})`, () => {
-    if (!want.stable) {
-      stats.unstable++;
+    const got = run(api, c);
+    if (KNOWN_UNSTABLE.has(c.name)) {
+      assert.equal(want.stable, false);
       return;
     }
-    const got = run(api, c);
     for (let k = 0; k < 2; k++) assert.deepEqual(run(api, c), got, 'T2: the result moved between calls');
     if (want.rerecorded) stats.rerecorded.push(`${c.name}: ${want.rerecorded.reason}`);
+    if (!want.stable) {
+      stats.nowStable++;
+      return;
+    }
     assert.deepEqual(got.complex, want.complex, 'T1/T3: complex');
     assert.deepEqual(got.pairs, want.pairs, 'T1/T3: diagram');
     stats.equal++;
@@ -62,6 +71,6 @@ for (const c of all) {
 }
 
 test('summary', () => {
-  console.log(`  ${stats.equal} cases equal to the recording, ${stats.unstable} unstable in the recording (not compared)`);
+  console.log(`  ${stats.equal} cases equal to the recording, ${stats.nowStable} unstable in the recording and stable now`);
   for (const r of stats.rerecorded) console.log(`  re-recorded: ${r}`);
 });

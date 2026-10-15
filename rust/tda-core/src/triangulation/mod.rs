@@ -1,0 +1,308 @@
+//! Regular (weighted Delaunay) triangulations with exact predicates, the
+//! triangulations under the weighted alpha, Delaunay–Čech and k-fold cover
+//! builders. They replaced the vendored Geogram Delaunay PSM.
+//!
+//! * [`regular_triangulation_3d`]: sites `[x, y, z, w]`, the finite
+//!   tetrahedra and the hidden (redundant) sites.
+//! * [`expansion`]: Shewchuk's exact expansion arithmetic, public for the
+//!   builders' own exact signs.
+//! * [`predicates`]: filtered exact `orient3d` and the lifted power test with
+//!   Simulation of Simplicity, in Geogram's conventions.
+//!
+//! # What the result is
+//!
+//! The wrapper steps are those of the C++ wrapper the module replaced
+//! (`src/geom/regular_triangulation.hpp` before 2026-10-15), operation for
+//! operation, because their rounding decides ties:
+//!
+//! 1. centre the coordinates on their centroid (summed in index order);
+//! 2. lift each site to Geogram's BPOW row `[x - c, y - c, z - c, t]` with
+//!    `t = sqrt(W - w)`, `W` the largest weight, and its height to
+//!    `((t^2 + x^2) + y^2) + z^2` on the centred coordinates;
+//! 3. optionally merge repeated rows onto their first copy;
+//! 4. with `deterministic_order`, put the rows in Morton order: the Morton
+//!    rank is then each site's priority in the symbolic perturbation;
+//!    otherwise the priority is the input index.
+//!
+//! The predicates are exact on these rows and heights (not on the caller's
+//! weights), and ties are broken by a consistent symbolic perturbation of the
+//! heights (see [`predicates`]). The result is therefore the regular
+//! triangulation of the perturbed sites: a pure function of the input, the
+//! same on every platform, whatever the insertion order. It equals Geogram's
+//! output wherever Geogram's is a function of its input (everything except
+//! repeated positions on the paths that do not merge them).
+
+// Index loops over the vertices of a simplex read more plainly here than
+// iterator chains.
+#![allow(clippy::needless_range_loop)]
+
+pub mod expansion;
+pub mod predicates;
+
+mod delaunay3;
+mod order;
+
+use crate::Error;
+use order::cpp_max;
+
+/// A 3D regular triangulation: the finite tetrahedra as indices into the
+/// input sites, and per site whether it is in no tetrahedron.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RegularTriangulation3 {
+    /// The tetrahedra, each positively oriented on the centred coordinates.
+    pub tets: Vec<[u32; 4]>,
+    /// Per input site: in no tetrahedron (hidden, merged or repeated, or
+    /// every site of flat input). All false below four sites.
+    pub hidden: Vec<bool>,
+}
+
+/// Options of [`regular_triangulation_3d`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Options3 {
+    /// Refuse negative weights (the weighted alpha and Delaunay–Čech paths);
+    /// the k-fold cover passes non-positive weights.
+    pub require_non_negative_weights: bool,
+    /// Morton order, which also makes the Morton rank the perturbation
+    /// priority (the Delaunay–Čech and k-fold paths); otherwise the input
+    /// index is the priority (the weighted alpha path).
+    pub deterministic_order: bool,
+    /// Merge repeated rows onto their first copy before triangulating; the
+    /// others are reported hidden (the Delaunay–Čech path).
+    pub merge_repeated: bool,
+}
+
+/// Largest number of sites (ids are `u32`, and `u32::MAX` marks the vertex
+/// at infinity).
+pub const MAX_SITES: usize = u32::MAX as usize - 2;
+
+/// The 3D regular triangulation of `coords`, `[x, y, z, w]` per site (see
+/// the module documentation for what it is exactly).
+///
+/// Errors, checked in this order: a length that is not a multiple of 4;
+/// (from four sites on) a negative weight when
+/// [`Options3::require_non_negative_weights`] is set, a non-finite value, or
+/// more than [`MAX_SITES`] sites. The messages are the C++ wrapper's.
+pub fn regular_triangulation_3d(
+    coords: &[f64],
+    opts: Options3,
+) -> Result<RegularTriangulation3, Error> {
+    if coords.len() % 4 != 0 {
+        return Err(Error::InvalidInput(
+            "regular_triangulation_3d: coords must be [x,y,z,w] per point".into(),
+        ));
+    }
+    let n = coords.len() / 4;
+    let mut out = RegularTriangulation3 {
+        tets: Vec::new(),
+        hidden: vec![false; n],
+    };
+    if n < 4 {
+        return Ok(out);
+    }
+    let mut max_w = coords[3];
+    for i in 0..n {
+        let w = coords[4 * i + 3];
+        if opts.require_non_negative_weights && w < 0.0 {
+            return Err(Error::InvalidInput(
+                "regular_triangulation_3d: weights must be non-negative".into(),
+            ));
+        }
+        max_w = cpp_max(max_w, w);
+    }
+    if coords.iter().any(|x| !x.is_finite()) {
+        return Err(Error::InvalidInput(
+            "regular_triangulation_3d: coordinates and weights must be finite".into(),
+        ));
+    }
+    if n > MAX_SITES {
+        return Err(Error::TooLarge(format!(
+            "regular_triangulation_3d: at most {MAX_SITES} points"
+        )));
+    }
+    // Centre, then lift to Geogram's BPOW rows.
+    let mut c = [0.0f64; 3];
+    for i in 0..n {
+        for d in 0..3 {
+            c[d] += coords[4 * i + d];
+        }
+    }
+    for x in &mut c {
+        *x /= n as f64;
+    }
+    let mut rows = Vec::with_capacity(4 * n);
+    for i in 0..n {
+        rows.push(coords[4 * i] - c[0]);
+        rows.push(coords[4 * i + 1] - c[1]);
+        rows.push(coords[4 * i + 2] - c[2]);
+        rows.push((max_w - coords[4 * i + 3]).sqrt());
+    }
+    // Repeated rows: one row per class, `site[k]` the input index of row k.
+    let site: Vec<u32> = if opts.merge_repeated {
+        let (kept, distinct) = merge_repeated_rows(&rows, 4, n);
+        rows = distinct;
+        kept
+    } else {
+        (0..n as u32).collect()
+    };
+    let sites = site.len();
+    if sites < 4 {
+        out.hidden.iter_mut().for_each(|x| *x = true);
+        return Ok(out);
+    }
+    // Insertion order and priorities.
+    let morton = order::morton_order_3d(&rows, 4, sites);
+    let (rows, rank_to_row, insert): (Vec<f64>, Option<Vec<u32>>, Vec<u32>) =
+        if opts.deterministic_order {
+            let mut permuted = Vec::with_capacity(4 * sites);
+            for &r in &morton {
+                permuted.extend_from_slice(&rows[4 * r as usize..4 * r as usize + 4]);
+            }
+            (permuted, Some(morton), (0..sites as u32).collect())
+        } else {
+            (rows, None, morton)
+        };
+    let (pts, h) = bpow_heights(&scaled_to_exact_range(&rows));
+    let t = match delaunay3::regular_triangulation_3d(&pts, &h, &insert) {
+        Ok(t) => t,
+        Err(delaunay3::Flat) => {
+            out.hidden.iter_mut().for_each(|x| *x = true);
+            return Ok(out);
+        }
+    };
+    let to_input = |v: u32| -> u32 {
+        let r = match &rank_to_row {
+            Some(m) => m[v as usize],
+            None => v,
+        };
+        site[r as usize]
+    };
+    let mut in_a_cell = vec![false; n];
+    out.tets.reserve(t.tets.len());
+    for tet in &t.tets {
+        let mapped = tet.map(to_input);
+        for &v in &mapped {
+            in_a_cell[v as usize] = true;
+        }
+        out.tets.push(mapped);
+    }
+    for (hid, inside) in out.hidden.iter_mut().zip(&in_a_cell) {
+        *hid = !inside;
+    }
+    Ok(out)
+}
+
+/// `floor(log2(v))` for a finite `v > 0`.
+fn exponent(v: f64) -> i32 {
+    let bits = v.to_bits();
+    let e = ((bits >> 52) & 0x7ff) as i32;
+    if e == 0 {
+        // subnormal: the position of the leading mantissa bit
+        let m = bits & ((1u64 << 52) - 1);
+        return -1074 + (63 - m.leading_zeros() as i32);
+    }
+    e - 1023
+}
+
+/// `x * 2^k`, exact unless the result overflows or leaves the normal range.
+fn times_pow2(mut x: f64, mut k: i32) -> f64 {
+    let pow2 = |k: i32| f64::from_bits(((1023 + k) as u64) << 52);
+    while k > 1000 {
+        x *= pow2(1000);
+        k -= 1000;
+    }
+    while k < -1000 {
+        x *= pow2(-1000);
+        k += 1000;
+    }
+    x * pow2(k)
+}
+
+/// The BPOW rows `[x, y, z, t]` times one power of two 2^s, chosen so that
+/// the largest coordinate lies in [1, 2) (unless that would push the largest
+/// `t` above 2^500, then `s` is lowered to keep it there).
+///
+/// Why. Every predicate is a homogeneous polynomial in the coordinates and
+/// heights (orient3d of degree 3, the lifted test of degree 5 counting a
+/// height as 2), and the heights computed from the scaled rows are exactly
+/// 2^(2s) times those of the original rows (squares and sums of doubles
+/// commute with a power-of-two scale in the normal range). So the scaled
+/// input has the same exact signs, and the same perturbed ones. What
+/// changes is the range: the exact expansions overflow once a degree-5 term
+/// passes about 2^996 (Dekker's split multiplies by 2^27), and underflow
+/// when products of rounding errors fall below 2^-969. On rows whose
+/// coordinates are near 1 neither happens unless the weights are beyond
+/// 2^500 times the squared extent. Geogram worked on the unscaled rows, and
+/// its output was wrong from coordinates of about 1e80 up and 1e-80 down
+/// (measured: 34 tetrahedra where the 30-point cloud has 109).
+fn scaled_to_exact_range(rows: &[f64]) -> Vec<f64> {
+    let mut max_c = 0.0f64;
+    let mut max_t = 0.0f64;
+    for r in rows.chunks_exact(4) {
+        max_c = cpp_max(max_c, cpp_max(r[0].abs(), cpp_max(r[1].abs(), r[2].abs())));
+        max_t = cpp_max(max_t, r[3].abs());
+    }
+    if max_c == 0.0 {
+        return rows.to_vec();
+    }
+    let mut s = -exponent(max_c);
+    if max_t > 0.0 {
+        s = s.min(500 - exponent(max_t));
+    }
+    if s == 0 {
+        return rows.to_vec();
+    }
+    rows.iter().map(|&x| times_pow2(x, s)).collect()
+}
+
+/// Geogram's heights from BPOW rows `[x, y, z, t]`: `((t^2 + x^2) + y^2) +
+/// z^2` (`Delaunay3d::set_vertices`), with the coordinates split off.
+fn bpow_heights(rows: &[f64]) -> (Vec<[f64; 3]>, Vec<f64>) {
+    let n = rows.len() / 4;
+    let mut pts = Vec::with_capacity(n);
+    let mut h = Vec::with_capacity(n);
+    for r in rows.chunks_exact(4) {
+        let w = -(r[3] * r[3]);
+        h.push(-w + r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
+        pts.push([r[0], r[1], r[2]]);
+    }
+    (pts, h)
+}
+
+/// Merges sites whose rows (`stride` doubles each) are equal (`==` on every
+/// double, so -0 equals +0). Returns the input index of each kept row (the
+/// smallest of its class), in index order, and the kept rows.
+fn merge_repeated_rows(rows: &[f64], stride: usize, n: usize) -> (Vec<u32>, Vec<f64>) {
+    let row = |i: usize| &rows[i * stride..(i + 1) * stride];
+    let mut ord: Vec<usize> = (0..n).collect();
+    ord.sort_by(|&a, &b| {
+        let (x, y) = (row(a), row(b));
+        for d in 0..stride {
+            if x[d] != y[d] {
+                return if x[d] < y[d] {
+                    std::cmp::Ordering::Less
+                } else {
+                    std::cmp::Ordering::Greater
+                };
+            }
+        }
+        a.cmp(&b)
+    });
+    let mut is_first = vec![true; n];
+    for k in 1..n {
+        if row(ord[k]) == row(ord[k - 1]) {
+            is_first[ord[k]] = false;
+        }
+    }
+    let mut kept = Vec::new();
+    let mut distinct = Vec::with_capacity(rows.len());
+    for i in 0..n {
+        if is_first[i] {
+            kept.push(i as u32);
+            distinct.extend_from_slice(row(i));
+        }
+    }
+    (kept, distinct)
+}
+
+#[cfg(test)]
+mod tests;

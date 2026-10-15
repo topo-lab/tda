@@ -38,12 +38,13 @@ for cand in "${BOOST_INCLUDE_DIR:-}" /opt/homebrew/include /usr/local/include /u
   [ -n "$cand" ] && [ -d "$cand/boost" ] && { BOOST_INC="$cand"; break; }
 done
 
-# The Rust geometry (rust/tda-core/src/geometry through the C ABI of
-# rust/tda-core-c) that the C++ builders still in src/geom call
-# (src/geom/rust_geometry.hpp), and that test_rust_geometry.cpp compares with
-# the C++ it replaced: built natively once, as the module builds it for wasm
-# (release profile), and linked into every test (a test that calls none of it
-# pulls nothing from the archive).
+# The Rust core (rust/tda-core-c, a native static library): the geometry
+# that the C++ builders still in src/geom call (src/geom/rust_geometry.hpp,
+# compared with the C++ it replaced by test_rust_geometry.cpp) and the
+# regular triangulation that src/geom/regular_triangulation.hpp calls, both
+# through the C ABI, as the module does. Built natively once (release
+# profile, as in the module) and linked into every test (a test that calls
+# none of it pulls nothing from the archive).
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 echo "building the Rust core (tda-core-c, native, release)"
 cargo build --manifest-path ../../rust/Cargo.toml -p tda-core-c --release --locked --quiet || exit 1
@@ -66,16 +67,21 @@ for src in test_*.cpp; do
     fi
     extra="-isystem $GUDHI_INC -isystem $BOOST_INC"
   fi
-  # Tests that exercise the vendored Geogram PSM link it in.
-  if grep -q "Delaunay_psm.h\|regular_triangulation\|alpha_complex\|delaunay_cech\|kfold_cover" "$src"; then
-    if [ ! -f build/Delaunay_psm.o ] || [ ../../third_party/geogram_delaunay/Delaunay_psm.cpp -nt build/Delaunay_psm.o ]; then
+  # Tests that reach the vendored Geogram PSM (the 2D triangulation, and the
+  # test oracle geogram_oracle.hpp) link it in. -ffp-contract=off as above:
+  # the oracle must be the arithmetic the WASM build ran (an arm64 build
+  # without it fuses 1,462 multiply-adds into Geogram's filters and heights).
+  if grep -q "Delaunay_psm.h\|regular_triangulation\|alpha_complex\|delaunay_cech\|kfold_cover\|geogram_oracle" "$src"; then
+    if [ ! -f build/Delaunay_psm.o ] || [ ../../third_party/geogram_delaunay/Delaunay_psm.cpp -nt build/Delaunay_psm.o ] \
+      || [ "$0" -nt build/Delaunay_psm.o ]; then
       echo "building Delaunay_psm.o"
-      $CXX -std=c++17 -O2 -w -DGEO_STATIC_LIBS \
+      $CXX -std=c++17 -O2 -w -ffp-contract=off -DGEO_STATIC_LIBS \
         -c ../../third_party/geogram_delaunay/Delaunay_psm.cpp -o build/Delaunay_psm.o || exit 1
     fi
     extra="$extra build/Delaunay_psm.o"
   fi
   echo "== $src"
+  # shellcheck disable=SC2086 # RUST_LIBS is a list of linker arguments
   if ! $CXX $CXXFLAGS "$src" $extra $RUST_LIBS -o "$bin"; then
     status=1
     continue

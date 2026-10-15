@@ -19,8 +19,10 @@ binary, `dist/ladder/`.
 
 No CGAL header is compiled, in any path (two pieces of the Geogram PSM come
 from CGAL code; see "Geogram"), and since 2026-10-05 GUDHI is not compiled
-(see below). The weighted (regular) triangulation comes
-from the Geogram Delaunay PSM; the min-enclosing-ball, power-sphere, Čech,
+(see below). The 3D weighted (regular) triangulation is the Rust core's
+(`rust/tda-core/src/triangulation`, MIT, since 2026-10-15; it follows
+Geogram's conventions, see "Geogram"), the 2D one comes from the Geogram
+Delaunay PSM; the min-enclosing-ball, power-sphere, Čech,
 farthest-point-subsampling, kd-tree and weak-witness computations are Rust in
 `rust/tda-core/src/geometry/` (since 2026-10-15; their former C++ is kept in
 `test/native` as the tests' oracle, not shipped), and the
@@ -149,9 +151,25 @@ SOFTWARE.
   repository's licence file) and the notice below (the one in the compiled
   sources). Both ship with the npm package and the release bundle, as BSD-3
   requires for the binary.
-- **Components used:** `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d`
-  ("BPOW" / "BPOW2d") weighted regular triangulations and the bundled robust
-  predicates, backing the weighted alpha complex.
+- **Components used:** the `RegularWeightedDelaunay2d` ("BPOW2d") weighted
+  regular triangulation (the planar paths of the weighted alpha and
+  Delaunay–Čech complexes), and the robust predicates (`PCK::orient_3d`,
+  `PCK::side4_3d`, `PCK::in_sphere_3d_SOS`) and `expansion_nt` arithmetic of
+  the k-fold cover's exact fallback and side tests. `RegularWeightedDelaunay3d`
+  ("BPOW") backed the 3D paths until 2026-10-15; it is still linked (Geogram's
+  factory registers it) but no path of the module creates it, and the native
+  tests keep it as an oracle (`test/native/geogram_oracle.hpp`).
+- **Ported conventions (Rust, since 2026-10-15):** the 3D regular
+  triangulation in `rust/tda-core/src/triangulation` is new code, MIT, but it
+  reproduces Geogram's on purpose, so its outputs are Geogram's wherever
+  Geogram's were a function of its input: the BPOW lifting
+  (`t = sqrt(W - w)`, height `((t^2 + x^2) + y^2) + z^2`), the insertion
+  semantics of `Delaunay3d` in weighted mode (first tetrahedron, repeated and
+  hidden sites, the hull-facet rule) and the Simulation of Simplicity rule of
+  `side4h_3d_exact_SOS` term for term. Those conventions are Geogram's and are
+  used under the BSD-3 notice below. The exact arithmetic is Shewchuk's
+  (Discrete Comput. Geom. 18, 1997; the algorithms are in the public domain).
+  The data structure, walk and cavity code are written anew.
 - **Local modifications:** three, marked `tda-wasm patch` and listed in
   `third_party/geogram_delaunay/README.md`: two in the random-number helpers
   (`GEO::random_shuffle` seeds one engine per thread once;
@@ -166,17 +184,18 @@ SOFTWARE.
     error bound and the same underflow and overflow guards. Upstream
     Geogram's `predicates.cpp` says it "was optimized by hand by Sylvain
     Pion"; the PSM leaves that comment out. It is compiled in, but no path of
-    the module calls it: the 3D weighted triangulation ("BPOW") decides with
-    `orient_3dlifted_SOS`, and the k-fold cover's exact fallback with
-    `side4_3d`. Only the native test oracle
+    the module calls it: the 3D weighted triangulation ("BPOW", until
+    2026-10-15) decided with `orient_3dlifted_SOS`, and the k-fold cover's
+    exact fallback decides with `side4_3d`. Only the native test oracle
     `kfold_cover_complex_3d_brute_force` reaches it, through
     `in_sphere_3d_SOS`.
   - `HilbertSort3d` follows CGAL's `Hilbert_sort_median_3` (the same
     recursive median split). Geogram credits it, and `HilbertSort2d`, with
     "The implementation of spatial sort is inspired by the use of
     std::nth_element() and the recursive template in the spatial sort package
-    of CGAL". The weighted alpha complex uses both: Geogram puts the points in
-    BRIO order with them before inserting.
+    of CGAL". The weighted alpha complex used both until 2026-10-15: Geogram
+    puts the points in BRIO order with them before inserting. Since then only
+    `HilbertSort2d` runs (the planar path).
 
 The notice at the head of `Delaunay_psm.cpp` and `Delaunay_psm.h`:
 
@@ -614,7 +633,8 @@ installed or run.
 
 - **Own code:** `rust/tda-core` (Rips persistence and its representative
   cycles and cocycles, cubical persistence, the Rips, flag, explicit and
-  cubical complexes) and `rust/tda-core-c` (its C ABI for the Emscripten
+  cubical complexes, the 3D regular triangulation; the triangulation follows
+  Geogram's conventions, see "Geogram") and `rust/tda-core-c` (its C ABI for the Emscripten
   module, which also calls `ot-diagram`), part of this package, both MIT, with
   no dependencies beyond each other and `ot-diagram`. The algorithms are
   written from the papers cited in the module docs (Bauer's Ripser paper, de

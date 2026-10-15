@@ -3,9 +3,10 @@
 Topological data analysis in WebAssembly for the browser and Node.js: the
 complexes, persistence computations and diagram functions of the Features
 table, in this package's own C++ (`src/geom`, with the vendored Geogram
-triangulator) and Rust (`rust/`, with the diagram distances of
-`@topolab/ot-wasm`, and the Mapper graph) linked into one module, and
-commutative ladders in a second module. No GUDHI header is compiled into the module;
+2D triangulator) and Rust (`rust/`: the persistence engines, the 3D regular
+triangulation, the diagram distances of `@topolab/ot-wasm`, and the Mapper
+graph) linked into one module, and commutative ladders in a second module.
+No GUDHI header is compiled into the module;
 one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
 farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
 ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
@@ -23,7 +24,7 @@ replacement.
 
 | Feature | Status | Backend | Notes |
 |---------|--------|---------|-------|
-| **Alpha complex** | Stable | `src/geom` + Geogram | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over Geogram's regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order since 0.3 (the same simplices and values as 0.2's simplex-tree order) |
+| **Alpha complex** | Stable | `src/geom` + Rust triangulation (3D), Geogram (planar input) | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order since 0.3 (the same simplices and values as 0.2's simplex-tree order) |
 | **Persistent homology** | Stable | Rust core + own reducer | `persistence(complex, { coeff })` of any explicit complex given as typed arrays (closed and monotone, checked and put in the documented order by the Rust core; no simplex tree), and each builder's `…Persistence` function, reduced by this package's (co)homology reducer with clearing: GUDHI's diagram, every value bit. Coefficient fields `Z/p` for every prime `p` up to 2^31 − 1 |
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
@@ -33,7 +34,7 @@ replacement.
 | **Ellipsoidal Čech complex** | Experimental | `src/geom` | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
 | **Wing complex** | Experimental | `src/geom` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
 | **Box filtration** | Experimental | `src/geom` | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
-| **k-fold cover complex** | Stable | `src/geom` + Geogram | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
+| **k-fold cover complex** | Stable | `src/geom` + Rust triangulation + Geogram predicates | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Coupled alpha complex (2D)** | Experimental | `src/geom` | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda-wasm/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
 | **Euclidean witness complex** | Experimental | `src/geom` | `witnessComplex`: the *weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot-wasm`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
@@ -65,7 +66,8 @@ see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 
 No GUDHI, Boost, Eigen or CGAL headers are needed, and the build stops if the
 preprocessor reaches a `gudhi/` or `boost/` header. Geogram is vendored in
-`third_party/geogram_delaunay` and compiled as part of the build. (GUDHI's
+`third_party/geogram_delaunay` and compiled as part of the build (the 2D
+triangulation and the k-fold cover's exact fallback still use it). (GUDHI's
 Python package and C++ headers are used by some tests and fixture generators
 only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).)
 
@@ -78,7 +80,7 @@ npm test
 ```
 
 This compiles the C++ and Rust code to WebAssembly (`dist/tda.mjs` and
-`dist/tda.wasm`, about 1.6 MB; see [WASM module size](#wasm-module-size)), the
+`dist/tda.wasm`, about 1.7 MB; see [WASM module size](#wasm-module-size)), the
 ladder engine to `dist/ladder/`, and the TypeScript API into `dist/`.
 
 ### Using the build in another project
@@ -738,8 +740,8 @@ intersections need not be contractible, so their nerve is not a nerve. The
 correct model is the order-k Delaunay mosaic, built level by level from a
 single order-1 weighted Delaunay triangulation per level (Edelsbrunner and
 Osang, *A Simple Algorithm for Higher-order Delaunay Mosaics and Alpha
-Shapes*, arXiv:2011.03617, Algorithm 1) over the vendored Geogram PSM: no
-CGAL, no 4-dimensional triangulation.
+Shapes*, arXiv:2011.03617, Algorithm 1) over the package's exact 3D regular
+triangulation (Rust): no CGAL, no 4-dimensional triangulation.
 
 Vertex ids in the result index into `mosaicVertices`, **not** into the
 points: a vertex of the order-k mosaic stands for a k-subset of the input (the
@@ -777,8 +779,8 @@ Limits worth knowing:
   does that from `k = 2` on, so **jitter your lattices**. At least `k + 3`
   points are needed.
 - **Reproducible bit for bit**, including on cospherical input, because the
-  per-level weighted Delaunay is called with an insertion order of this
-  package's own rather than Geogram's randomized order.
+  per-level weighted Delaunay is a function of its input: exact predicates,
+  ties broken by a symbolic perturbation with a fixed priority.
 - **Cost grows quickly with k.** Measured on a jittered FCC packing of 512
   spheres at k = 4: 19,418 mosaic vertices and 414,941 simplices, built in
   1.4 s natively at `-O2`. Bounding `maxSquaredRadius` is the usual way to keep
@@ -1510,7 +1512,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 
 | Export | Kind | What it is |
 |---|---|---|
-| `alphaComplex` | function | The (weighted) alpha complex of points in three dimensions, over Geogram's regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. |
+| `alphaComplex` | function | The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. |
 | `AlphaComplexOptions` | interface | Options of `alphaComplex`. |
 | `alphaPersistence` | function | The persistence of `alphaComplex`, built and reduced in one call: homology up to dimension 3. |
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
@@ -1721,7 +1723,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **�
 delaunayCechComplex(points_: PointCloud, opts: DelaunayCechComplexOptions): Complex
 ```
 
-The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). Its diagram is the Čech complex's, from a far smaller complex. Repeated points keep their first copy. Cospherical points are triangulated by Geogram's exact predicates with symbolic perturbation and a fixed insertion order, so the complex is a pure function of the input.
+The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). Its diagram is the Čech complex's, from a far smaller complex. Repeated points keep their first copy. Cospherical points are triangulated by exact predicates with a symbolic perturbation of fixed priority, so the complex is a pure function of the input.
 
 Options (`DelaunayCechComplexOptions`):
 
@@ -1736,7 +1738,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geom
 alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): Complex
 ```
 
-The (weighted) alpha complex of points in three dimensions, over Geogram's regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.
+The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.
 
 Options (`AlphaComplexOptions`):
 
@@ -2880,7 +2882,8 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 │       Wasserstein (ot-wasm's ot-core)    │
 ├──────────────────────────────────────────┤
 │   Geogram Delaunay PSM (BSD-3)           │
-│   Weighted regular triangulation         │
+│   2D regular triangulation, the k-fold   │
+│   cover's exact predicates               │
 └──────────────────────────────────────────┘
 ```
 
@@ -2893,9 +2896,12 @@ weak witness complex, the Rips-type ellipsoid complex, the ellipsoidal Čech
 complex (the nerve over the same ellipsoids), a 2D wing complex (flag /
 Rips-type, never a nerve), the box filtration (a nerve, by Helly for boxes),
 the k-fold cover and the planar coupled alpha complex. The weighted regular
-triangulation comes from the vendored Geogram Delaunay PSM, which carries its
-own exact predicates; the box filtration touches none of it, being pure
-interval arithmetic.
+triangulation in 3D is the Rust core's (`rust/tda-core/src/triangulation`:
+exact predicates, Simulation of Simplicity with Geogram's tie rule, called
+from `src/geom/regular_triangulation.hpp` through the C ABI); the planar one
+still comes from the vendored Geogram Delaunay PSM, which carries its own
+exact predicates. The box filtration touches neither, being pure interval
+arithmetic.
 
 Arithmetic is double precision, so the same numerical caveats as the former
 `CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
@@ -2917,8 +2923,10 @@ The box filtration's oracles are an arrangement-vertex enumeration of its
 growth objective and an all-subset nerve simulator that never uses the Helly
 shortcut.
 
-**Precision.** The triangulation *combinatorics* are decided by Geogram's
-exact predicates. Filtration *values* are computed in double precision, and
+**Precision.** The triangulation *combinatorics* are decided by exact
+predicates (the Rust triangulation's in 3D, which scales the sites by a power
+of two so that its signs stay exact far beyond the range where Geogram's
+overflowed; Geogram's in 2D). Filtration *values* are computed in double precision, and
 degeneracy is detected by relative tolerance rather than by an exact kernel, so
 values carry rounding in the last few bits. This is the same class of caveat
 the old `CGAL::Epick_d` build had, not a regression from it.
@@ -2930,18 +2938,16 @@ can still depend on the triangulation, as below.
 
 **Reproducibility.** For input in general position the output is reproducible:
 the same simplices, order and values on every call (measured: 40/40 random
-double-precision clouds of 20–220 points). Geogram's insertion order is
-randomized, and two kinds of input follow it in the weighted alpha builder:
-**exact duplicate points** (which coincident site survives, the triangulation
-around it, the values and the diagram can change between calls) and
-**cocircular input on the 2D path**. Exactly cospherical input in 3D without
-repeated points, integer lattices included, reproduced in the measurements of
-[WASM_HONESTY.md](WASM_HONESTY.md) (row "Reproducibility"), which is a
-measurement, not a guarantee. The k-fold cover and Delaunay–Čech builders set
-their own insertion order and reset Geogram's generator, so they are
-reproducible bit for bit on cospherical input and repeated points too. If you
-need bit-reproducible weighted alpha complexes on such data, perturb the input
-into general position and remove duplicates first.
+double-precision clouds of 20–220 points). The 3D triangulation is a
+function of its input on all input (exact predicates, ties broken by a
+symbolic perturbation with a fixed priority, repeated points resolved by a
+fixed rule), so the 3D builders are reproducible bit for bit, cospherical
+lattices and duplicate points included. The planar path of the weighted alpha
+builder still uses Geogram's 2D triangulation, whose insertion order is
+randomized: on **cocircular planar input** the triangulation, the values and
+the diagram can change between calls ([WASM_HONESTY.md](WASM_HONESTY.md), row
+"Reproducibility"). The Delaunay–Čech builder sets its own order on the 2D
+path and resets Geogram's generator, so it is reproducible there too.
 
 ### Memory
 
