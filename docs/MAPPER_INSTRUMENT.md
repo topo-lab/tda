@@ -3,21 +3,28 @@
 What `mapper` computes, how, and what it does not claim.
 
 - **Status:** experimental; compute and record shipped
-- **Compute:** `mapper(points, options)` in `src/mapper/compute.ts`, pure
-  TypeScript (no WASM binding, no link into `src/geom`), exported as
-  `@topolab/tda-wasm/mapper` only (the package root does not export it)
+- **Compute:** `mapper(points, options)` in `src/mapper/compute.ts`, exported
+  as `@topolab/tda-wasm/mapper` only (the package root does not export it).
+  Since 2026-10-15 the cover, the pull-back, the clustering and the nerve run
+  in the Rust core (`rust/tda-core/src/mapper`), one call into the package's
+  WebAssembly module, so `await load()` comes first (`load` is exported from
+  `./mapper` too); the TypeScript checks the options, copies the lens values
+  and assembles the record
 - **Errors:** a wrong type is a `TypeError` and a value out of range a
   `RangeError`, each naming the option (`cover.intervals`, `filter.axis`,
   `cluster.epsilon`, …)
 - **Schema:** [`MAPPER_RECORD.md`](./MAPPER_RECORD.md) (`topolab.mapper.v1`)
 
-Why TypeScript and not C++ with an embind binding: nothing in the pipeline
-needs the geometry kernel. The parameters a caller varies are the cover
-(resolution and overlap) and the cluster scale, and every change is a full
-recompute; a pure-TS path recomputes without copying the cloud into WASM
-memory, needs no `load()`, behaves identically in browser, worker and
-Node, and could be split into its own package. Cost is \(O(nN)\) for the
-pull-back plus \(O(m^2)\) distances per pull-back of \(m\) points.
+Why Rust: every computation in the package is Rust, with TypeScript kept
+for argument checks, typed-array shaping, record assembly and loading. Until
+2026-10-15 Mapper was pure TypeScript, on the grounds that nothing in it
+needs the geometry kernel and that a pure-TS path needs no `load()`; the port
+keeps every record bit for bit (an oracle recorded from the TypeScript, 152
+records and 38 refusals, and a differential against the old pipeline, kept
+as a test oracle in `test/fixtures/mapper_rust/reference.mjs`). Each call
+copies the cloud and the lens values into the module's memory once. Cost is
+\(O(nN)\) for the pull-back plus \(O(m^2)\) distances per pull-back of
+\(m\) points (every pair is tested; no neighbour search).
 
 ## A second instrument, not a filtration
 
@@ -56,7 +63,7 @@ Classic Mapper, as implemented:
 3. **Cover.** An overlapping cover of the lens range by a sequence of closed
    intervals of common length with prescribed **overlap fraction**
    \(g \in [0, 1)\); the endpoint rule is written out in `MAPPER_RECORD.md` and
-   above `buildIntervalCover`. Cover sets are denoted \(U_1,\ldots,U_m\).
+   above `interval_cover` in `rust/tda-core/src/mapper/mod.rs`. Cover sets are denoted \(U_1,\ldots,U_m\).
 4. **Pullback.** For each \(i\), form \(X_i = f^{-1}(U_i) = \{ x \in X :
    f(x) \in U_i \}\). A point whose lens value lies in an overlap is in
    every pull-back whose interval contains it.
@@ -64,10 +71,10 @@ Classic Mapper, as implemented:
    \(C_{i,1},\ldots,C_{i,k_i}\) with `threshold_components`: connected
    components of the graph joining two points of \(X_i\) at Euclidean distance
    \(\le \varepsilon\) (single linkage cut at \(\varepsilon\)); \(\varepsilon\)
-   is supplied by the caller, there is no default. The step is a named
-   function (`Clusterer` in `src/mapper/cluster.ts`) selected by
-   `cluster.method`, so another clusterer would be a new case in
-   `makeClusterer`, never a silent default swap.
+   is supplied by the caller, there is no default. The step is named by
+   `cluster.method` (checked by `makeClusterer` in `src/mapper/cluster.ts`;
+   computed by `threshold_components` in `rust/tda-core/src/mapper`), so
+   another clusterer would be a new case there, never a silent default swap.
 6. **Nerve.** Nodes of the Mapper complex are the clusters \(C_{i,j}\). A
    \(p\)-simplex exists when \(p+1\) clusters have nonempty common intersection
    in \(X\). **Only the 1-skeleton is emitted** (nodes + edges, with the
@@ -89,17 +96,19 @@ inverted index from points to nodes.
 | Rule | Detail |
 |------|--------|
 | Licence | MIT, same as the rest of this package |
-| Location | `src/mapper/` (TypeScript), **not** under the `src/geom/` filtration builders |
+| Location | `src/mapper/` (TypeScript: checks and record) and `rust/tda-core/src/mapper` (the computation), **not** under the `src/geom/` filtration builders |
 | Clean-room | Written from Singh et al. and standard textbook descriptions of Mapper |
 | **Forbidden** | Copying, translating, or vendoring **KeplerMapper**, **tda-mapper**, Giotto-tda Mapper internals, or any GPL Mapper code |
 | Oracles | External tools may generate **fixtures** (JSON only) for tests; generators stay optional scripts and are never linked into WASM |
 
-`src/mapper` holds `types.ts` (record and options), `lens.ts`, `cover.ts`,
-`distance.ts`, `cluster.ts`, `nerve.ts`, `compute.ts` and `index.ts`. The
-distance primitive is written there rather than imported from `src/geom`, so
-the directory's one import from the rest of the package is the point-cloud
-type and check of `src/check.ts` (pure TypeScript, shared by every function
-that takes a point cloud).
+`src/mapper` holds `types.ts` (record and options), `lens.ts` (the lens
+options and the copy of its values), `cover.ts` and `cluster.ts` (the cover
+and clusterer options), `compute.ts` (checks, the one module call, the
+record) and `index.ts`. Its imports from the rest of the package are the
+point-cloud type and check of `src/check.ts` and the module loader
+`src/load.ts`. The computation is `rust/tda-core/src/mapper` (cover,
+pull-back, `threshold_components`, nerve), called through
+`rust/tda-core-c/src/mapper.rs`.
 
 ## Shipped and not shipped
 
@@ -109,8 +118,8 @@ that takes a point cloud).
 | Scalar lens (`coordinate`, `user`), interval cover with overlap | **Shipped** |
 | Clustering by `threshold_components` | **Shipped** |
 | 1-skeleton nerve with member point indices | **Shipped** |
-| `mapper`, exported as `@topolab/tda-wasm/mapper` (not from the root) | **Shipped**; no WASM binding by design |
-| Node fixture (`test/fixtures/mapper/two_circles_2d.json`) with the nerve pinned | **Shipped**; no native fixture because there is no native code |
+| `mapper`, exported as `@topolab/tda-wasm/mapper` (not from the root) | **Shipped**; computed by the Rust core since 2026-10-15, so it needs `load()` |
+| Node fixture (`test/fixtures/mapper/two_circles_2d.json`) with the nerve pinned | **Shipped**; the Rust core's own tests are in `rust/tda-core/src/mapper/tests.rs` |
 | A second named clusterer | **Open** (the step is replaceable; no second method yet) |
 | `pca1` / `density` lenses inside the library | **Not planned**: pass any channel as `user` |
 | 2D cover (rectangle grid) | **Not implemented** |

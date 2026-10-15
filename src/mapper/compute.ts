@@ -10,18 +10,24 @@
  *   5. take the nerve: one node per cluster, an edge per shared point;
  *   6. write the record.
  *
- * Everything is deterministic in the input, so the record is byte-identical
- * run to run (pinned in test/mapper_record.test.mjs).
+ * Steps 2 to 5 run in the Rust core (rust/tda-core/src/mapper), one call;
+ * this file checks the arguments, copies the lens values and assembles the
+ * record from the arrays the call returns. Everything is deterministic in
+ * the input, so the record is byte-identical run to run (pinned in
+ * test/mapper_record.test.mjs).
  */
 
 import { cloud } from '../check.js';
 import type { PointCloud } from '../check.js';
-import { buildIntervalCover, lensRange, pullBack, validateCoverOptions } from './cover.js';
-import { makeClusterer, type ClusterContext } from './cluster.js';
+import { call, module } from '../load.js';
+import { validateCoverOptions } from './cover.js';
+import { makeClusterer } from './cluster.js';
 import { evaluateLens } from './lens.js';
-import { buildNerve } from './nerve.js';
 import {
   MAPPER_SCHEMA_ID,
+  type MapperCoverSet,
+  type MapperEdge,
+  type MapperNode,
   type MapperOptions,
   type MapperProvenance,
   type MapperRecordV1,
@@ -40,15 +46,19 @@ export const MAPPER_NOTES =
 /**
  * The Mapper graph of a point cloud as a `topolab.mapper.v1` record
  * (docs/MAPPER_RECORD.md): the nerve (1-skeleton) of the clustered pull-back
- * of a one-dimensional interval cover of a scalar lens. Pure TypeScript.
+ * of a one-dimensional interval cover of a scalar lens. Computed by the Rust
+ * core, so the module must be loaded first (`await load()`, exported from
+ * this entry point and from the package root).
  *
  * @param points The point cloud, at least 2 points, finite coordinates.
  * @param options The lens (`filter`), the cover (`intervals`, `overlap`),
  *        the clusterer (`cluster`, which must name its method) and optional
  *        provenance strings the engine cannot know by itself.
- * @throws TypeError or RangeError naming the offending argument.
+ * @throws TypeError or RangeError naming the offending argument; Error when
+ *         the module is not loaded.
  */
 export function mapper(points: PointCloud, options: MapperOptions): MapperRecordV1 {
+  module();
   const numPoints = cloud(points, 'points');
   const { coords, d: dimension } = points;
   if (numPoints < 2) {
@@ -63,7 +73,8 @@ export function mapper(points: PointCloud, options: MapperOptions): MapperRecord
   if (options.cover === null || typeof options.cover !== 'object') {
     throw new TypeError('cover must be an object with intervals and overlap');
   }
-  validateCoverOptions(options.cover.intervals, options.cover.overlap);
+  const { intervals, overlap } = options.cover;
+  validateCoverOptions(intervals, overlap);
   const provenance = resolveProvenance(options);
 
   // 1. Lens.
@@ -71,20 +82,36 @@ export function mapper(points: PointCloud, options: MapperOptions): MapperRecord
   // Clusterer parameters are checked before any O(n) work is done.
   const resolved = makeClusterer(options.cluster);
 
-  // 2. Cover of the lens range.
-  const { min, max } = lensRange(lens.values);
+  // 2.-5. Cover, pull-back, clustering, nerve: one call, one array back
+  // (layout: rust/tda-core-c/src/mapper.rs).
+  const out: Float64Array = call((m) =>
+    m.mapperFlat(coords, dimension, Float64Array.from(lens.values), intervals, overlap, resolved.epsilon)
+  );
+  const min = out[0]!;
+  const max = out[1]!;
   if (!(max > min)) {
     throw new RangeError(
       `filter: the lens values are all equal (${min}); Mapper needs a lens with a range to cover`
     );
   }
-  const cover = buildIntervalCover(min, max, options.cover.intervals, options.cover.overlap);
-
-  // 3. Pull-back, 4. clustering, 5. nerve.
-  const members = pullBack(lens.values, cover);
-  const context: ClusterContext = { points: coords, dimension };
-  const clustersBySet = members.map((m) => resolved.clusterer(m, context));
-  const { nodes, edges } = buildNerve(clustersBySet, numPoints);
+  let at = 2;
+  const next = (): number => out[at++]!;
+  const N = next();
+  const sets: MapperCoverSet[] = [];
+  for (let i = 0; i < N; i++) sets.push({ id: i, bounds: [[out[at + i]!, out[at + N + i]!]] });
+  at += 2 * N;
+  const M = next();
+  const coverSet = out.subarray(at, (at += M));
+  const offsets = out.subarray(at, (at += M + 1));
+  const members = out.subarray(at, (at += offsets[M]!));
+  const nodes: MapperNode[] = [];
+  for (let id = 0; id < M; id++) {
+    const list = Array.from(members.subarray(offsets[id]!, offsets[id + 1]!));
+    nodes.push({ id, coverSet: coverSet[id]!, members: list, size: list.length });
+  }
+  const E = next();
+  const edges: MapperEdge[] = [];
+  for (let e = 0; e < E; e++) edges.push({ source: out[at + e]!, target: out[at + E + e]!, weight: out[at + 2 * E + e]! });
 
   // 6. Record, in the field order docs/MAPPER_RECORD.md shows.
   return {
@@ -98,10 +125,10 @@ export function mapper(points: PointCloud, options: MapperOptions): MapperRecord
     cover: {
       kind: 'cubical',
       dimension: 1,
-      intervals: cover.intervals,
-      overlap: cover.overlap,
-      range: { min: [cover.min], max: [cover.max] },
-      sets: cover.sets,
+      intervals,
+      overlap,
+      range: { min: [min], max: [max] },
+      sets,
     },
     cluster: {
       method: resolved.method,

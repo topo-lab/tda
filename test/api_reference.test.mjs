@@ -27,12 +27,13 @@ test('README API Reference carries the generated-section markers exactly once', 
 
 test('every function of every entry point has a section with its signature', () => {
   const { section, counts } = generate();
-  assert.deepEqual(counts, { '@topolab/tda-wasm': 104, '@topolab/tda-wasm/ladder': 29, '@topolab/tda-wasm/mapper': 21, '@topolab/tda-wasm/experimental': 2 });
+  assert.deepEqual(counts, { '@topolab/tda-wasm': 104, '@topolab/tda-wasm/ladder': 29, '@topolab/tda-wasm/mapper': 22, '@topolab/tda-wasm/experimental': 2 });
   const documented = [...section.matchAll(/^##### `([A-Za-z0-9_]+)\(/gm)].map((m) => m[1]);
   const listed = ENTRY_POINTS.flatMap((e) => e.groups.flatMap((g) => g.functions));
   assert.deepEqual(documented, listed);
-  // load, unload, isLoaded and version appear once per module with a wasm binary
-  assert.equal(documented.filter((n) => n === 'load').length, 2);
+  // unload, isLoaded and version appear once per module with a wasm binary;
+  // load also under ./mapper, which re-exports the root's (the same module)
+  assert.equal(documented.filter((n) => n === 'load').length, 3);
 });
 
 test('the reference names no 0.2 method', () => {

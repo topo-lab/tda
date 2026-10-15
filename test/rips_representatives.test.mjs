@@ -662,7 +662,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
     // the Rust core's message, no prefix.
     const { call } = await import('../dist/load.js');
     assert.throws(
-      () => call((m) => m.ripsRepresentativesFromDistanceMatrixFlat(Float64Array.of(0, -1, -1, 0), 2, 1, Infinity, 2, 0, 3)),
+      () => call((m) => m.ripsRepresentativesFromDistanceMatrixFlat(Float64Array.of(0, -1, -1, 0), 2, 1, Infinity, 2, 0, 3, 0)),
       { name: 'RangeError', message: 'invalid input: distance (1, 0) must be non-negative, got -1' }
     );
   });

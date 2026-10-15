@@ -184,10 +184,10 @@ struct TdaRepsResult {
 void tda_reps_result_free(TdaRepsResult* result);
 TdaRepsResult tda_rips_reps_points(const double* points, std::size_t len, std::uint32_t dim,
                                    std::uint32_t max_dim, double threshold, std::uint32_t modulus,
-                                   std::uint32_t kind, std::uint32_t dims);
+                                   std::uint32_t kind, std::uint32_t dims, double min_persistence);
 TdaRepsResult tda_rips_reps_matrix(const double* matrix, std::size_t len, std::uint32_t n,
                                    std::uint32_t max_dim, double threshold, std::uint32_t modulus,
-                                   std::uint32_t kind, std::uint32_t dims);
+                                   std::uint32_t kind, std::uint32_t dims, double min_persistence);
 }
 
 namespace rustcore {
@@ -1618,30 +1618,33 @@ emscripten::val zigzagPersistenceFlat(const emscripten::val& operations_data, bo
 // The pairs of ripsPersistenceFlat (computed on the uncollapsed filtration,
 // the same multiset) plus a representative per pair of the dimensions whose
 // bit is set in `dims_mask`: kind 0 = cycles (homology, finite pairs),
-// kind 1 = cocycles (cohomology, every pair). See rust/tda-core/src/rips/reps.rs
-// for what they are; RepsResult::toVal for the layout.
+// kind 1 = cocycles (cohomology, every pair), without the pairs of persistence
+// <= min_persistence and their representatives (rust/tda-core/src/min_persistence.rs).
+// See rust/tda-core/src/rips/reps.rs for what they are; RepsResult::toVal for
+// the layout.
 
 emscripten::val ripsRepresentativesFlat(const emscripten::val& points, int dimension, int max_dim,
-                                        double threshold, int modulus, int kind, int dims_mask) {
+                                        double threshold, int modulus, int kind, int dims_mask,
+                                        double min_persistence) {
   const std::vector<double> p = rustcore::doubles(points);
   return rustcore::RepsResult(
              tda_rips_reps_points(p.data(), p.size(), rustcore::u32(dimension, "dimension"),
                                   rustcore::u32(max_dim, "maxDim"), threshold,
                                   rustcore::u32(modulus, "modulus"), rustcore::u32(kind, "kind"),
-                                  rustcore::u32(dims_mask, "dims")))
+                                  rustcore::u32(dims_mask, "dims"), min_persistence))
       .toVal();
 }
 
 emscripten::val ripsRepresentativesFromDistanceMatrixFlat(const emscripten::val& matrix,
                                                           int num_points, int max_dim,
                                                           double threshold, int modulus, int kind,
-                                                          int dims_mask) {
+                                                          int dims_mask, double min_persistence) {
   const std::vector<double> m = rustcore::doubles(matrix);
   return rustcore::RepsResult(
              tda_rips_reps_matrix(m.data(), m.size(), rustcore::u32(num_points, "numPoints"),
                                   rustcore::u32(max_dim, "maxDim"), threshold,
                                   rustcore::u32(modulus, "modulus"), rustcore::u32(kind, "kind"),
-                                  rustcore::u32(dims_mask, "dims")))
+                                  rustcore::u32(dims_mask, "dims"), min_persistence))
       .toVal();
 }
 
@@ -2170,6 +2173,42 @@ emscripten::val ripsPersistenceFromDistanceMatrixFlat(const emscripten::val& mat
       .toFloat64Array();
 }
 
+// ---- minPersistence (Rust core: rust/tda-core/src/min_persistence.rs) ---------
+
+extern "C" TdaResult tda_long_pairs(const double* flat, std::size_t len, double min_persistence);
+
+/// The pairs [dimension, birth, death, ...] with death - birth >
+/// min_persistence or death = Infinity, in order (GUDHI's min_persistence;
+/// src/diagram_of.ts calls it for a positive minPersistence).
+emscripten::val longPairsFlat(const emscripten::val& flat, double min_persistence) {
+  const std::vector<double> f = rustcore::doubles(flat);
+  return rustcore::Result(tda_long_pairs(f.data(), f.size(), min_persistence)).toFloat64Array();
+}
+
+// ---- Mapper (Rust core: rust/tda-core/src/mapper) ------------------------------
+
+extern "C" TdaResult tda_mapper(const double* points, std::size_t n_coords, std::uint32_t d, const double* values,
+                                std::size_t n_values, std::uint32_t intervals, double overlap, double epsilon);
+
+/// The Mapper graph of a point cloud (`d` coordinates a point) under a lens
+/// (one value a point): one Float64Array, the lens range, then the cover,
+/// the nodes and the edges (layout: rust/tda-core-c/src/mapper.rs). The
+/// wrapper (src/mapper/compute.ts) checks every argument first and builds
+/// the topolab.mapper.v1 record from it.
+emscripten::val mapperFlat(const emscripten::val& points, int d, const emscripten::val& values, double intervals,
+                           double overlap, double epsilon) {
+  // The wrapper passes a positive integer; above 2^32 - 1 no cover fits in memory.
+  if (!(intervals >= 1 && intervals <= 4294967295.0)) {
+    throw std::length_error("input too large: mapper: a cover of " + std::to_string(intervals) +
+                            " intervals does not fit in memory");
+  }
+  const std::vector<double> p = rustcore::doubles(points);
+  const std::vector<double> v = rustcore::doubles(values);
+  return rustcore::Result(tda_mapper(p.data(), p.size(), rustcore::u32(d, "d"), v.data(), v.size(),
+                                     static_cast<std::uint32_t>(intervals), overlap, epsilon))
+      .toFloat64Array();
+}
+
 // ---- version ----------------------------------------------------------------
 
 #ifndef TDA_WASM_VERSION
@@ -2220,6 +2259,10 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
 #endif
 
   function("version", &version);
+  // Mapper graph (rust/tda-core/src/mapper)
+  function("mapperFlat", &mapperFlat);
+  // minPersistence filter (rust/tda-core/src/min_persistence.rs)
+  function("longPairsFlat", &longPairsFlat);
 
   // Complexes as typed arrays, and build + persistence in one call
   function("ripsComplexFlat", &ripsComplexFlat);

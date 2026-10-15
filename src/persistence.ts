@@ -18,7 +18,7 @@ import {
 } from './check.js';
 import type { PointCloud } from './check.js';
 import { distanceMatrix, gridArgs, isMatrix } from './complex.js';
-import { diagramOf, keepEntries, keepRows, longPairs } from './diagram_of.js';
+import { diagramOf } from './diagram_of.js';
 import type { ComplexLike, Diagram, DistanceMatrix, Grid, Scale } from './types.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -246,15 +246,14 @@ function representativeRequest(v: unknown, maxDim: number): { kind: 'cycles' | '
 
 /**
  * The engine's representatives as {@link RipsRepresentatives} against the
- * per-dimension diagram, without the pairs `minPersistence` leaves out and
- * their representatives.
+ * per-dimension diagram. The engine has already left out the pairs
+ * `minPersistence` leaves out, with their representatives
+ * (rust/tda-core/src/min_persistence.rs); here each representative's pair
+ * index into the flat list becomes (dimension, index within the dimension),
+ * the layout {@link diagramOf} gives the pairs.
  */
-function representativesOf(
-  raw: Raw,
-  kindOf: 'cycles' | 'cocycles',
-  minPersistence: number
-): { diagram: Float64Array; reps: RipsRepresentatives } {
-  const { flat, kept } = longPairs(raw.pairs, minPersistence);
+function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: Float64Array; reps: RipsRepresentatives } {
+  const flat: Float64Array = raw.pairs;
   const m = flat.length / 3;
   const within = new Uint32Array(m);
   const seen: number[] = [];
@@ -263,17 +262,7 @@ function representativesOf(
     while (seen.length <= k) seen.push(0);
     within[p] = seen[k]!++;
   }
-  let index: Uint32Array = raw.pairIndex;
-  let simplexOffsets: Uint32Array = raw.simplexOffsets;
-  let vertexOffsets: Uint32Array = raw.vertexOffsets;
-  let vertices: Int32Array = raw.vertices;
-  let coefficients: Int32Array = raw.coefficients;
-  if (kept !== null) {
-    const keep = Array.from(index, (p) => kept[p]! >= 0);
-    ({ offsets: simplexOffsets, values: coefficients } = keepRows(simplexOffsets, coefficients, keep));
-    ({ offsets: vertexOffsets, values: vertices } = keepRows(vertexOffsets, vertices, keep));
-    index = Uint32Array.from(keepEntries(index, keep), (p) => kept[p]!);
-  }
+  const index: Uint32Array = raw.pairIndex;
   const count = index.length;
   const dims = new Uint8Array(count);
   const pairIndex = new Uint32Array(count);
@@ -294,10 +283,10 @@ function representativesOf(
       pairIndex,
       births,
       deaths,
-      simplexOffsets,
-      vertexOffsets,
-      vertices,
-      coefficients
+      simplexOffsets: raw.simplexOffsets,
+      vertexOffsets: raw.vertexOffsets,
+      vertices: raw.vertices,
+      coefficients: raw.coefficients
     }
   };
 }
@@ -342,9 +331,9 @@ export function ripsPersistence(points_: PointCloud | DistanceMatrix, opts?: Rip
     }
     const kindCode = request.kind === 'cocycles' ? 1 : 0;
     const raw = matrix
-      ? m.ripsRepresentativesFromDistanceMatrixFlat(...head, maxDim, maxEdgeLength, coeff, kindCode, request.mask)
-      : m.ripsRepresentativesFlat(...head, maxDim, maxEdgeLength, coeff, kindCode, request.mask);
-    const { diagram, reps } = representativesOf(raw, request.kind, minPersistence);
+      ? m.ripsRepresentativesFromDistanceMatrixFlat(...head, maxDim, maxEdgeLength, coeff, kindCode, request.mask, minPersistence)
+      : m.ripsRepresentativesFlat(...head, maxDim, maxEdgeLength, coeff, kindCode, request.mask, minPersistence);
+    const { diagram, reps } = representativesOf(raw, request.kind);
     return { ...diagramOf(diagram, maxDim, 'edgeLength', coeff), representatives: reps };
   });
 }

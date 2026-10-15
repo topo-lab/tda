@@ -4,6 +4,49 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: Mapper runs in the Rust core, and needs `load()` (2026-10-15)
+
+`mapper` (`@topolab/tda-wasm/mapper`) computes the lens range, the interval
+cover, the pull-back, the `threshold_components` clustering and the nerve in
+`rust/tda-core/src/mapper`, one call into the package's module. The
+TypeScript in `src/mapper/` checks the options, copies the lens values and
+writes the `topolab.mapper.v1` record.
+
+- **API change: `./mapper` needs the module.** Call `await load()` first;
+  `load` is now exported from `@topolab/tda-wasm/mapper` too (it is the
+  root's, the same module). Before it, `mapper` throws
+  `Error('@topolab/tda-wasm is not loaded: await load() first')`, before
+  looking at its arguments. Migration row in `docs/MIGRATION-0.3.md`.
+- **Records unchanged, bit for bit**, provenance included (`engine` stays
+  `"@topolab/tda-wasm"`, the package; no provenance field names the
+  implementation language, so none had to change). Evidence: an oracle
+  recorded from the TypeScript before the port (`test/mapper_oracle.test.mjs`:
+  152 records of clouds of 2 to 20,000 points, 38 refusals; every number
+  compared as IEEE bits) and a differential against the old pipeline, kept as
+  a test oracle in `test/fixtures/mapper_rust/reference.mjs`
+  (`test/mapper_differential.test.mjs`: 3,000 random inputs per run; 50,000
+  once, 49,742 records and 258 constant lenses, all equal).
+- **New refusal:** a cover of more than 2^32 − 1 intervals is an `Error`
+  ("input too large: …") instead of a failed allocation.
+- The clustering still tests every pair of a pull-back (O(m^2)); no
+  neighbour search was added.
+- The stage tests (`test/mapper_cover.test.mjs`, `test/mapper_nerve.test.mjs`)
+  now observe the stages through `mapper` (the internal `buildIntervalCover`,
+  `pullBack`, `lensRange`, `thresholdComponents`, `buildNerve` and
+  `squaredDistance` are gone).
+
+### Changed: the `minPersistence` filter runs in the Rust core (2026-10-15)
+
+The filter every diagram function applies at `minPersistence` (keep a finite
+pair when `death - birth > minPersistence`, an essential one always) moved
+from the TypeScript wrapper (`isLong`, `longPairs`, `keepRows`,
+`keepEntries`) to `rust/tda-core/src/min_persistence.rs`: diagrams call it
+through the module (`longPairsFlat`), and `ripsPersistence` with
+`representatives` drops the pairs and their representatives in the engine.
+Same results: an oracle recorded before the change
+(`test/min_persistence_oracle.test.mjs`: 36 cases, 180 calls, every output
+array byte for byte) passes. No API change.
+
 ### Changed: volume-optimal cycles run in the Rust core (2026-10-15)
 
 `volumeOptimalCycles` runs `rust/tda-core/src/voc`, a port of the C++

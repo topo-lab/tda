@@ -56,7 +56,7 @@ const LADDER_TYPES = [
   'CpdRecordV1', 'FlatLadderFiltration', 'IntervalApproximation', 'LadderFiltration', 'LadderInterval', 'LadderOptions',
   'LoadSource', 'PointCloud', 'RipsThinningOptions'
 ];
-const MAPPER_VALUES = ['MAPPER_SCHEMA_ID', 'mapper'];
+const MAPPER_VALUES = ['MAPPER_SCHEMA_ID', 'load', 'mapper'];
 const EXPERIMENTAL_VALUES = ['prepareComplex'];
 const EXPERIMENTAL_TYPES = ['PreparedComplex'];
 const MAPPER_TYPES = [
@@ -98,9 +98,10 @@ test('./ladder exports the documented values and types', async () => {
   assert.deepEqual(declared(`${PKG}dist/ladder.d.ts`), sorted([...LADDER_VALUES, ...LADDER_TYPES]));
 });
 
-test('./mapper exports mapper, MAPPER_SCHEMA_ID and the record types, nothing else', async () => {
+test('./mapper exports mapper, load, MAPPER_SCHEMA_ID and the record types, nothing else', async () => {
   const mapper = await import('@topolab/tda-wasm/mapper');
   assert.deepEqual(Object.keys(mapper).sort(), sorted(MAPPER_VALUES));
+  assert.equal(mapper.load, (await import('@topolab/tda-wasm')).load, './mapper loads the root module');
   assert.equal(mapper.MAPPER_SCHEMA_ID, 'topolab.mapper.v1');
   assert.deepEqual(declared(`${PKG}dist/mapper/index.d.ts`), sorted([...MAPPER_VALUES, ...MAPPER_TYPES]));
 });

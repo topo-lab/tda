@@ -1,12 +1,12 @@
 /**
  * Mapper M1: the one-dimensional cubical cover and its pull-back.
  *
- * buildIntervalCover, pullBack and lensRange are internal steps of
- * `mapper` (the only export of @topolab/tda-wasm/mapper besides the schema
- * id); these unit tests import them from the built internal module.
+ * Since 2026-10-15 the cover, the pull-back and the lens range are computed
+ * inside the Rust core's one Mapper call (rust/tda-core/src/mapper); these
+ * tests observe them through the public `mapper` (helpers in
+ * test/fixtures/mapper_rust/stages.mjs).
  *
- * The endpoint rule under test is the one written above buildIntervalCover
- * in src/mapper/cover.ts:
+ * The endpoint rule under test (docs/MAPPER_INSTRUMENT.md):
  *
  *   ℓ = L / (1 + (N − 1)(1 − g)),  s = ℓ (1 − g),
  *   lo_i = min + i·s,  hi_i = lo_{i+1} + g·ℓ,  hi_{N−1} = max.
@@ -17,7 +17,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { buildIntervalCover, pullBack, lensRange } from '../dist/mapper/cover.js';
+import { load } from '@topolab/tda-wasm';
+import { mapper } from '@topolab/tda-wasm/mapper';
+import { buildIntervalCover, pullBack, lensRange } from './fixtures/mapper_rust/stages.mjs';
+
+await load();
 
 const REL = 1e-12;
 /** |a − b| within REL of `scale` (default: the magnitudes themselves, floor 1). */
@@ -39,8 +43,6 @@ test('cover - hand-computed endpoints for N=4, g=0.25 on [0, 10]', () => {
   const s = 0.75 * ell;
   const cover = buildIntervalCover(0, 10, 4, 0.25);
   assert.strictEqual(cover.sets.length, 4);
-  close(cover.length, ell, 'length');
-  close(cover.step, s, 'step');
   const expected = [
     [0, ell],
     [s, s + ell],
@@ -105,7 +107,7 @@ test('cover - g = 0 gives intervals that meet at shared endpoints, and the share
     const nextLo = cover.sets[i + 1].bounds[0][0];
     assert.strictEqual(hi, nextLo, `intervals ${i} and ${i + 1} share an endpoint exactly`);
     // A lens value at the shared endpoint belongs to both closed intervals.
-    const members = pullBack([hi], cover);
+    const members = pullBack([hi], 0.1, 0.7, 7, 0);
     assert.deepStrictEqual(members[i], [0]);
     assert.deepStrictEqual(members[i + 1], [0]);
     for (let j = 0; j < 7; j++) {
@@ -118,7 +120,6 @@ test('cover - N = 1 is the whole range regardless of g', () => {
   for (const g of [0, 0.3, 0.9]) {
     const cover = buildIntervalCover(-2, 3, 1, g);
     assert.deepStrictEqual(cover.sets, [{ id: 0, bounds: [[-2, 3]] }]);
-    assert.strictEqual(cover.length, 5);
   }
 });
 
@@ -129,7 +130,7 @@ test('pull-back - every sampled value is in at least one interval, and in two ex
   const values = new Float64Array(n);
   for (let i = 0; i < n; i++) values[i] = -1 + 2 * rnd();
   values[0] = -1; values[1] = 1; // the range endpoints themselves
-  const members = pullBack(values, cover);
+  const members = pullBack(values, -1, 1, 9, 0.3);
   const count = new Int32Array(n);
   for (let i = 0; i < 9; i++) {
     let prev = -1;
@@ -155,22 +156,23 @@ test('pull-back - every sampled value is in at least one interval, and in two ex
 test('pull-back - a point in an overlap is listed under both intervals', () => {
   // N = 2, g = 0.5 on [0, 2]: ℓ = 2 / 1.5, s = ℓ / 2 = 2/3.
   // Intervals [0, 4/3] and [2/3, 2]; the value 1 is in both, 0.5 and 1.5 in one each.
-  const cover = buildIntervalCover(0, 2, 2, 0.5);
-  const members = pullBack([0.5, 1, 1.5], cover);
+  const members = pullBack([0.5, 1, 1.5], 0, 2, 2, 0.5);
   assert.deepStrictEqual(members, [[0, 1], [1, 2]]);
 });
 
-test('lensRange - min and max of the values', () => {
+test('lensRange - min and max of the values; a constant lens has no cover', () => {
   assert.deepStrictEqual(lensRange([3, -1, 2.5]), { min: -1, max: 3 });
-  assert.deepStrictEqual(lensRange(new Float64Array([0.25, 0.25])), { min: 0.25, max: 0.25 });
+  assert.throws(() => lensRange(new Float64Array([0.25, 0.25])), {
+    name: 'RangeError',
+    message: 'filter: the lens values are all equal (0.25); Mapper needs a lens with a range to cover',
+  });
 });
 
 test('cover - argument validation', () => {
   const range = (message) => ({ name: 'RangeError', message });
   const type = (message) => ({ name: 'TypeError', message });
-  assert.throws(() => buildIntervalCover(0, 0, 3, 0.2), range(/^Cover range must have positive length, got \[0, 0\]/));
-  assert.throws(() => buildIntervalCover(1, 0, 3, 0.2), range(/^Cover range must have positive length, got \[1, 0\]/));
-  assert.throws(() => buildIntervalCover(0, Infinity, 3, 0.2), range(/^Cover range must be finite, got \[0, Infinity\]$/));
+  // A range of length zero is a constant lens (the range is always finite: the lens values are).
+  assert.throws(() => buildIntervalCover(0, 0, 3, 0.2), range(/^filter: the lens values are all equal \(0\); Mapper needs a lens with a range to cover$/));
   assert.throws(() => buildIntervalCover(0, 1, 0, 0.2), range(/^cover\.intervals must be a positive integer, got 0$/));
   assert.throws(() => buildIntervalCover(0, 1, 2.5, 0.2), range(/^cover\.intervals must be a positive integer, got 2\.5$/));
   assert.throws(() => buildIntervalCover(0, 1, '3', 0.2), type(/^cover\.intervals must be a number, got string$/));
@@ -178,4 +180,8 @@ test('cover - argument validation', () => {
   assert.throws(() => buildIntervalCover(0, 1, 3, -0.1), range(/^cover\.overlap must lie in \[0, 1\), got -0\.1$/));
   assert.throws(() => buildIntervalCover(0, 1, 3, NaN), range(/^cover\.overlap must lie in \[0, 1\), got NaN$/));
   assert.throws(() => buildIntervalCover(0, 1, 3, undefined), type(/^cover\.overlap must be a number, got undefined$/));
+  // No cover fits in memory above 2^32 - 1 intervals (the TypeScript failed allocating its arrays).
+  assert.throws(() => mapper({ coords: new Float64Array(2), d: 1 }, {
+    filter: { method: 'user', values: [0, 1] }, cover: { intervals: 2 ** 32, overlap: 0 }, cluster: { method: 'threshold_components', epsilon: 1 },
+  }), { name: 'Error', message: /^input too large: mapper: a cover of 4294967296/ });
 });

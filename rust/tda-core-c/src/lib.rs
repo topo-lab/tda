@@ -43,6 +43,10 @@ pub const STATUS_TOO_LARGE: Status = 2;
 /// The engine failed on valid input (the exact solver's pivot limit).
 pub const STATUS_FAILED: Status = 3;
 
+/// Mapper ([`tda_core::mapper`]).
+pub mod mapper;
+/// The minPersistence filter ([`tda_core::min_persistence`]).
+pub mod min_persistence;
 /// Volume-optimal cycles ([`tda_core::voc`]).
 pub mod voc;
 
@@ -302,9 +306,13 @@ fn leak<T>(v: Vec<T>) -> (*mut T, usize, usize) {
     (v.as_mut_ptr(), v.len(), v.capacity())
 }
 
-fn reps(r: Result<tda_core::rips::RipsRepresentatives, Error>) -> TdaRepsResult {
+fn reps(
+    r: Result<tda_core::rips::RipsRepresentatives, Error>,
+    min_persistence: f64,
+) -> TdaRepsResult {
     match r {
         Ok(out) => {
+            let out = tda_core::min_persistence::long_representatives(out, min_persistence);
             let reps = out.representatives;
             let count = reps.pair.len();
             let mut index = Vec::with_capacity(1 + 3 * count + 2 + reps.vertices.len());
@@ -421,7 +429,9 @@ fn reps_request(
 
 /// Rips persistence of `len / dim` points with representatives: cycles
 /// (`kind` 0) or cocycles (`kind` 1) of the pairs whose dimension `d` has bit
-/// `d` of `dims` set. See [`tda_core::rips::rips_representatives_from_points`].
+/// `d` of `dims` set, without the pairs `death - birth <= min_persistence`
+/// and their representatives ([`tda_core::min_persistence`]). See
+/// [`tda_core::rips::rips_representatives_from_points`].
 ///
 /// # Safety
 /// `(points, len)` as for [`input`].
@@ -435,18 +445,22 @@ pub unsafe extern "C" fn tda_rips_reps_points(
     modulus: u32,
     kind: u32,
     dims: u32,
+    min_persistence: f64,
 ) -> TdaRepsResult {
     // SAFETY: forwarded caller contract.
     let points = unsafe { input(points, len) };
-    reps(reps_request(kind, dims).and_then(|(kind, dims)| {
-        tda_core::rips::rips_representatives_from_points(
-            points,
-            dim as usize,
-            &rips_options(max_dim, threshold, modulus),
-            kind,
-            &dims,
-        )
-    }))
+    reps(
+        reps_request(kind, dims).and_then(|(kind, dims)| {
+            tda_core::rips::rips_representatives_from_points(
+                points,
+                dim as usize,
+                &rips_options(max_dim, threshold, modulus),
+                kind,
+                &dims,
+            )
+        }),
+        min_persistence,
+    )
 }
 
 /// [`tda_rips_reps_points`] for a dense row-major `n x n` distance matrix
@@ -464,18 +478,22 @@ pub unsafe extern "C" fn tda_rips_reps_matrix(
     modulus: u32,
     kind: u32,
     dims: u32,
+    min_persistence: f64,
 ) -> TdaRepsResult {
     // SAFETY: forwarded caller contract.
     let matrix = unsafe { input(matrix, len) };
-    reps(reps_request(kind, dims).and_then(|(kind, dims)| {
-        tda_core::rips::rips_representatives_from_distance_matrix(
-            matrix,
-            n as usize,
-            &rips_options(max_dim, threshold, modulus),
-            kind,
-            &dims,
-        )
-    }))
+    reps(
+        reps_request(kind, dims).and_then(|(kind, dims)| {
+            tda_core::rips::rips_representatives_from_distance_matrix(
+                matrix,
+                n as usize,
+                &rips_options(max_dim, threshold, modulus),
+                kind,
+                &dims,
+            )
+        }),
+        min_persistence,
+    )
 }
 
 /// A number as JavaScript's `String(x)` spells it (`Infinity`, `NaN`,
@@ -1526,7 +1544,17 @@ mod tests {
         let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
         // SAFETY: pts outlives the calls.
         let cyc = take_reps(unsafe {
-            tda_rips_reps_points(pts.as_ptr(), pts.len(), 2, 1, f64::INFINITY, 3, 0, 0b10)
+            tda_rips_reps_points(
+                pts.as_ptr(),
+                pts.len(),
+                2,
+                1,
+                f64::INFINITY,
+                3,
+                0,
+                0b10,
+                0.0,
+            )
         })
         .unwrap();
         let h1: Vec<_> = cyc.pairs.chunks(3).filter(|p| p[0] == 1.0).collect();
@@ -1555,7 +1583,17 @@ mod tests {
         // Cocycles of every dimension: one per pair, the essential one too.
         // SAFETY: as above.
         let coc = take_reps(unsafe {
-            tda_rips_reps_points(pts.as_ptr(), pts.len(), 2, 1, f64::INFINITY, 2, 1, 0b11)
+            tda_rips_reps_points(
+                pts.as_ptr(),
+                pts.len(),
+                2,
+                1,
+                f64::INFINITY,
+                2,
+                1,
+                0b11,
+                0.0,
+            )
         })
         .unwrap();
         assert_eq!(coc.pairs, cyc.pairs);
@@ -1567,22 +1605,23 @@ mod tests {
         let pts = [0.0, 0.0, 1.0];
         // SAFETY: pts outlives the calls.
         let e = take_reps(unsafe {
-            tda_rips_reps_points(pts.as_ptr(), pts.len(), 2, 1, f64::INFINITY, 2, 0, 1)
+            tda_rips_reps_points(pts.as_ptr(), pts.len(), 2, 1, f64::INFINITY, 2, 0, 1, 0.0)
         })
         .unwrap_err();
         assert_eq!(e.0, STATUS_INVALID_INPUT);
         assert!(e.1.starts_with("invalid input: points length 3"), "{}", e.1);
         // SAFETY: as above.
         let e = take_reps(unsafe {
-            tda_rips_reps_points(pts.as_ptr(), 2, 2, 1, f64::INFINITY, 2, 7, 1)
+            tda_rips_reps_points(pts.as_ptr(), 2, 2, 1, f64::INFINITY, 2, 7, 1, 0.0)
         })
         .unwrap_err();
         assert!(e.1.contains("kind must be 0"), "{}", e.1);
         let m = [0.0, 1.0, 1.0, 0.0];
         // SAFETY: m outlives the call; no dimension requested.
-        let r =
-            take_reps(unsafe { tda_rips_reps_matrix(m.as_ptr(), 4, 2, 1, f64::INFINITY, 2, 1, 0) })
-                .unwrap();
+        let r = take_reps(unsafe {
+            tda_rips_reps_matrix(m.as_ptr(), 4, 2, 1, f64::INFINITY, 2, 1, 0, 0.0)
+        })
+        .unwrap();
         assert_eq!(r.index, vec![0, 0, 0]);
         assert!(r.coefficients.is_empty());
         assert_eq!(r.pairs.len(), 6);

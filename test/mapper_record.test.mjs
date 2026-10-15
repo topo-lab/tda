@@ -22,6 +22,9 @@ import { MAPPER_ENGINE, MAPPER_MILESTONE, MAPPER_NOTES } from '../dist/mapper/co
 
 const { mapper, MAPPER_SCHEMA_ID } = mapperModule;
 const { pointCloud } = root;
+// The graph is computed by the module (the Rust core); ./mapper exports the root's load.
+assert.strictEqual(mapperModule.load, root.load);
+await mapperModule.load();
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = (name) => JSON.parse(readFileSync(join(__dirname, 'fixtures', 'mapper', `${name}.json`), 'utf8'));
@@ -117,7 +120,7 @@ test('mapper - record shape follows docs/MAPPER_RECORD.md', () => {
 });
 
 test('mapper - exported from @topolab/tda-wasm/mapper only; computeMapper and the pipeline steps are gone', () => {
-  assert.deepStrictEqual(Object.keys(mapperModule).sort(), ['MAPPER_SCHEMA_ID', 'mapper']);
+  assert.deepStrictEqual(Object.keys(mapperModule).sort(), ['MAPPER_SCHEMA_ID', 'load', 'mapper']);
   for (const name of ['computeMapper', 'mapper', 'buildIntervalCover', 'buildNerve', 'makeClusterer', 'MAPPER_ENGINE']) {
     assert.ok(!(name in root), `${name} must not be exported from the package root`);
   }

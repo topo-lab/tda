@@ -120,7 +120,8 @@ array in a later revision; MVP stays scalar.
 | `sets` | array | The cover sets, each `{ id, bounds }` where `bounds` is per-axis `[lo, hi]`, **closed**. `mapper` always emits them; empty sets (no point pulled back) are still listed. |
 
 Endpoint rule (the contract, pinned by `test/mapper_cover.test.mjs`; the same
-text sits above `buildIntervalCover` in `src/mapper/cover.ts`): with
+text sits above `interval_cover` in `rust/tda-core/src/mapper/mod.rs`, until
+2026-10-15 above `buildIntervalCover` in `src/mapper/cover.ts`): with
 \(L = \max - \min\), \(N\) intervals and overlap \(g\),
 
 \[
@@ -215,7 +216,7 @@ follows. Each is pinned by a test in `test/mapper_record.test.mjs` or
 | Node and edge order | Nodes by (cover set, smallest member); edges `source < target`, sorted. | Deterministic ids make two runs byte-identical and let a viewer diff records across playhead positions. |
 | `provenance.version` / `gitDescribe` | `null` unless supplied by the caller; a local absolute path is refused. | The engine cannot read `package.json` in a browser, and a hard-coded string drifts; refusing paths enforces the M0 rule instead of trusting it. |
 | Lenses beyond `coordinate` and `user` | Not shipped. | Any scalar channel can be supplied as `user`; shipping a PCA or density lens inside the engine would add a second place where a modelling choice hides. |
-| Compute language | TypeScript only, no WASM, no link into `src/geom`. | Nothing in the pipeline needs the C++ side; a pure-TS module needs no `load()`, runs identically in browser, worker and Node, and can be split into its own package. |
+| Compute language | Rust core (`rust/tda-core/src/mapper`) since 2026-10-15, called once per `mapper` call; the TypeScript checks the options and writes the record. At M2 it was TypeScript only, with no `load()`. | Every computation of the package is Rust; the records did not change (bit for bit, `test/mapper_oracle.test.mjs`). The cost is the `load()` the subpath now needs. |
 
 ## TypeScript
 
