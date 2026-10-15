@@ -173,6 +173,7 @@ function of the input. Each change is in CHANGELOG.md with its evidence.
 | `alphaComplex`, `delaunayCechComplex`, `cechPersistence` with coordinates beyond about 2^512 or below 2^-537 in magnitude (2026-10-16) | the affine rank came from squared norms that overflowed or underflowed: a 3D cloud was taken for a line or a point | the rank of the cloud at unit scale |
 | `alphaComplex`, `delaunayCechComplex`, `cechPersistence`, the k-fold cover with coordinates whose centring overflows; the k-fold cover with a coordinate whose lowest set bit lies more than 2^177 below the largest magnitude, or with centred coordinates from 2^1021 (2026-10-16) | a complex of hidden sites, or a k-fold cover computed without a guarantee of exact signs | a `RangeError`: "input outside the range of the exact predicates: …" |
 | `alphaComplex`, `delaunayCechComplex`, `cechPersistence`, the k-fold cover (3D input) with coordinates beyond about 1e80 or below 1e-80 in magnitude (2026-10-15) | Geogram's exact arithmetic overflowed or underflowed: points left out of the triangulation, or an error "full-rank input produced no tetrahedra (unexpected)" | the triangulation of the same cloud at unit scale (the sites are scaled by a power of two first) |
+| `kFoldCoverComplex`, `kFoldCoverPersistence` with three or more copies of one point (2026-10-15) | the refusal named two of the copies, which two depending on the C++ sort | it names the two smallest indices of the first repeated position (lexicographically by coordinates) |
 
 ## `@topolab/tda-wasm/mapper`
 

@@ -197,6 +197,13 @@ moved to `test/native/kfold_cover.hpp` as the oracle of
   cases recorded from the C++ builder before the port (complexes, mosaics,
   diagnostics, diagrams, 35 refusals with their class and text), and the
   native differential compares the two builders on further corpora.
+- **One message.** With three or more copies of one position, the refusal
+  ("points i and j are identical") names the two smallest indices of the
+  lexicographically first repeated position. The C++ named two copies of that
+  position, whichever its unstable `std::sort` put first: another pair on
+  about half of such inputs (measured with libc++, native and Emscripten:
+  10,154 of 20,000 random clouds of 7 to 409 points with 3 to 6 copies). The
+  order of the checks and every other message are unchanged.
 - `dist/tda.wasm`: 1,311,987 → 1,315,506 bytes.
 
 ### Removed: the vendored Geogram PSM (2026-10-15)

@@ -415,6 +415,47 @@ TEST(rust_kfold_refuses_like_the_cpp_builder) {
   CHECK(t.differing == 0);
 }
 
+// Three or more copies of one position: the one documented difference. The
+// Rust refusal names the two smallest indices of the lexicographically first
+// repeated position; the C++ named two copies of that same position, which
+// two depending on its unstable std::sort.
+TEST(rust_kfold_names_the_two_smallest_copies_of_a_repeated_position) {
+  Rng r(7);
+  std::size_t same = 0, other_pair = 0;
+  for (int rep = 0; rep < 50 * scale(); ++rep) {
+    const int n = 6 + r.below(300);
+    auto q = uniform(r, n);
+    const int from = r.below(n);
+    const std::vector<double> row(q.begin() + 3 * from, q.begin() + 3 * from + 3);
+    const int copies = 2 + r.below(4);
+    for (int c = 0; c < copies; ++c) {
+      const int at = r.below(int(q.size() / 3) + 1);
+      q.insert(q.begin() + 3 * at, row.begin(), row.end());
+    }
+    std::vector<int> group;
+    for (int i = 0; i < int(q.size() / 3); ++i) {
+      if (q[3 * std::size_t(i)] == row[0] && q[3 * std::size_t(i) + 1] == row[1] && q[3 * std::size_t(i) + 2] == row[2]) {
+        group.push_back(i);
+      }
+    }
+    const Outcome a = rust_build(q, 1, INFINITY, 3, false, 128);
+    const Outcome b = cpp_build(q, 1, INFINITY, 3, false, 128);
+    const std::string want = "points " + std::to_string(group[0]) + " and " + std::to_string(group[1]) + " are identical";
+    CHECK(a.failed && a.status == 1 && a.message.find(want) != std::string::npos);
+    // The C++ named two members of the same group, in increasing order.
+    bool cpp_in_group = false;
+    for (std::size_t x = 0; x < group.size(); ++x) {
+      for (std::size_t y = x + 1; y < group.size(); ++y) {
+        const std::string pair = "points " + std::to_string(group[x]) + " and " + std::to_string(group[y]) + " are identical";
+        cpp_in_group = cpp_in_group || b.message.find(pair) != std::string::npos;
+      }
+    }
+    CHECK(b.failed && cpp_in_group);
+    (a.message == b.message ? same : other_pair) += 1;
+  }
+  std::printf("  three or more copies: %zu same message, %zu another pair of the same position\n", same, other_pair);
+}
+
 TEST(rust_kfold_equals_the_cpp_builder_on_larger_clouds) {
   Tally t;
   Rng r(6);
