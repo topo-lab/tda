@@ -1,3 +1,10 @@
+// A NATIVE-TEST ORACLE, NOT PART OF THE MODULE (since 2026-10-15): the module
+// builds the box filtration with this header's Rust port,
+// rust/tda-core/src/boxes.rs (the same boxes, values, order and error texts,
+// bit for bit). This file (until then src/geom/box_filtration.hpp) stays here
+// as the oracle of test_box.cpp and of the native differential
+// benchmarks/rust_box/differential.cpp; nothing in src/ includes it.
+//
 // Permissive (CGAL-free, solver-free) box filtration in R^2 and R^3.
 //
 // Derived from the published definition, not from reference code: the repo
@@ -175,8 +182,9 @@
 // and comparisons on doubles, in a fixed order, over a fixed enumeration of
 // subsets, with ties broken by lowest subset index. IEEE-754 makes those
 // operations exactly rounded, so two runs — and two platforms — agree bit for
-// bit. No long double (WASM has none, and x87 vs ARM would disagree), no
-// random_device, no reliance on container iteration order.
+// bit. No long double (Emscripten's is a software binary128, and x87 vs ARM
+// would disagree), no random_device, no reliance on container iteration
+// order.
 //
 // The one tolerance in the file is `descent_tolerance`, a relative guard used
 // to decide whether a candidate move changes the cost at all. It exists to

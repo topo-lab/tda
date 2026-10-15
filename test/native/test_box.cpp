@@ -1,5 +1,6 @@
-// Native TDD for src/geom/box_filtration.hpp (Alvarado-Gupta-Krishnamoorthy,
-// arXiv:2404.05859).
+// Native TDD for box_filtration.hpp (Alvarado-Gupta-Krishnamoorthy,
+// arXiv:2404.05859), until 2026-10-15 src/geom/; the module now runs its
+// Rust port, rust/tda-core/src/boxes.rs.
 //
 // The paper's reference implementation is gone (repo 404, no licence, only a
 // file listing survives in the Wayback Machine), so there is no external
@@ -30,7 +31,7 @@
 #include <map>
 #include <vector>
 
-#include "../../src/geom/box_filtration.hpp"
+#include "box_filtration.hpp"
 #include "tdd.hpp"
 
 using tdageom::BoxExpansionProblem;

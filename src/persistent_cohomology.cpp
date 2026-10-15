@@ -34,12 +34,11 @@
 
 // Permissive geometry module (no CGAL): weighted alpha, Delaunay–Čech,
 // Rips-type ellipsoid, the 2D wing complex (flag / Rips-type), the k-fold
-// cover (order-k Delaunay mosaic) and the box filtration (a nerve, by the
-// Helly property of boxes). The full Čech and witness complexes
-// (rust/tda-core/src/geometry) and the planar coupled alpha complex
-// (rust/tda-core/src/coupled_alpha) are the Rust core's.
+// cover (order-k Delaunay mosaic). The full Čech and witness complexes
+// (rust/tda-core/src/geometry), the planar coupled alpha complex
+// (rust/tda-core/src/coupled_alpha) and the box filtration
+// (rust/tda-core/src/boxes.rs) are the Rust core's.
 #include "geom/alpha_complex.hpp"
-#include "geom/box_filtration.hpp"
 #include "geom/delaunay_cech.hpp"
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
@@ -160,6 +159,18 @@ struct TdaRankedComplex {
   std::size_t facets_len[4];
 };
 TdaResult tda_ranked_persistence(const TdaRankedComplex* complex, std::int32_t field);
+
+// The box filtration (rust/tda-core/src/boxes.rs, the port of
+// box_filtration.hpp, kept in test/native as the oracle). TdaBuilt: the
+// complex, or null with the error in `extra` (the C++ builder's text, no
+// prefix); on success `extra` holds the builder's numbers.
+struct TdaBuilt {
+  TdaComplex* complex;
+  TdaResult extra;
+};
+TdaBuilt tda_box_filtration(const double* points, std::size_t len, std::int32_t dimension, double step_size,
+                            double alpha, std::int32_t max_steps, std::int32_t max_simplex_dim,
+                            std::uint32_t keep_extents);
 
 // Zigzag persistence (rust/tda-core/src/zigzag.rs): the flat records in, the
 // length of the bars on indices, those bars and the bars on values out. Its
@@ -1076,15 +1087,16 @@ std::vector<double> computeWingGeometry(
 //=============================================================================
 // BOX FILTRATION (2D/3D, a nerve by the Helly property of boxes)
 //=============================================================================
-// src/geom/box_filtration.hpp grows an axis-aligned box around every point and
-// emits the flag complex of the box-intersection graph. Unlike the wing and
-// ellipsoid complexes, that flag complex is not a Rips-type stand-in: boxes
-// have the Helly property axiswise, so a pairwise-intersecting subfamily
-// really does share a point and the flag complex IS the nerve.
+// Built by the Rust core (rust/tda-core/src/boxes.rs, a port of
+// src/geom/box_filtration.hpp, kept in test/native as the oracle): every point
+// grows an axis-aligned box, and the complex is the flag complex of the
+// box-intersection graph. Unlike the wing and ellipsoid complexes, that flag
+// complex is not a Rips-type stand-in: boxes have the Helly property axiswise,
+// so a pairwise-intersecting subfamily really does share a point and the flag
+// complex IS the nerve.
 
-/// Build the box filtration of a 2D or 3D point cover (Alvarado, Gupta and
-/// Krishnamoorthy, "Any Dimension Polynomial Time Algorithm for Multiparameter
-/// Persistent Homology"/"Box filtration", arXiv:2404.05859).
+/// The box filtration of a 2D or 3D point cover (Alvarado, Gupta and
+/// Krishnamoorthy, "Box filtration", arXiv:2404.05859), by the Rust core.
 ///
 /// Every point is a degenerate pivot box that grows, step by step, inside the
 /// l_infinity neighbourhood of radius j * step_size around its pivot, by the
@@ -1095,22 +1107,25 @@ std::vector<double> computeWingGeometry(
 /// @param points Flat coordinates, `dimension` per point.
 /// @param dimension 2 or 3.
 /// @param step_size pi > 0: both the growth increment and the filtration grid.
-/// @param alpha Growth aggressiveness in [0,1]. 0 never grows (the complex
-///        stays discrete); 1 grows every box to its whole neighbourhood, which
-///        makes the filtration the l_infinity Rips filtration sampled on the
-///        grid.
-/// @param max_steps Cap on m. Non-positive means "use the paper's m", the
-///        smallest j whose neighbourhood already covers the cloud.
+/// @param alpha Growth aggressiveness in [0,1].
+/// @param max_steps Cap on m. Non-positive means "use the paper's m".
 /// @param max_simplex_dim Cap the emitted simplex dimension.
-/// @param include_box_extents Copy out the grown boxes at every step. Costs
-///        (m + 1) * n * 2 * dimension doubles, so it is opt-in.
-/// The box complex (the flag complex of the box-intersection graph, by the
-/// Rust core's clique enumeration; by Helly it is the nerve) plus the grown
-/// boxes and diagnostics. box_filtration() is asked for the 1-skeleton only;
-/// `info.simplices` (vertices and edges) is dropped once the edges are read.
-struct BoxBuilt {
-  rustcore::Complex complex;
-  tdageom::BoxFiltrationResult info;
+/// @param include_box_extents Copy out the grown boxes at every step.
+/// The complex and the builder's numbers: `extra` is dimension, numBoxes,
+/// numSteps, stepSize, alpha, maxBirthStep, numEdges, numExpansions,
+/// numDescentSteps, numIterationCapHits, then the box extents if asked for.
+class BoxBuilt {
+ public:
+  explicit BoxBuilt(TdaBuilt b) : extra_(b.extra) {
+    complex_.emplace(TdaComplexResult{b.complex, nullptr, 0, 0});
+  }
+  rustcore::Complex& complex() { return *complex_; }
+  const double* extra() const { return extra_.data(); }
+  std::size_t extraSize() const { return extra_.size(); }
+
+ private:
+  rustcore::Result extra_;  // throws (and frees) on a failed build
+  std::optional<rustcore::Complex> complex_;
 };
 
 BoxBuilt buildBox(
@@ -1119,22 +1134,10 @@ BoxBuilt buildBox(
     double step_size,
     double alpha,
     int max_steps,
-    int max_simplex_dim) {
-  tdageom::BoxFiltrationResult info = tdageom::box_filtration(
-      points, dimension, step_size, alpha, max_steps, std::min(max_simplex_dim, 1));
-  std::vector<std::uint32_t> u, v;
-  std::vector<double> w;
-  for (const auto& s : info.simplices) {
-    if (s.vertices.size() != 2) continue;
-    u.push_back(static_cast<std::uint32_t>(s.vertices[0]));
-    v.push_back(static_cast<std::uint32_t>(s.vertices[1]));
-    w.push_back(s.filtration);
-  }
-  info.simplices.clear();
-  info.simplices.shrink_to_fit();
-  rustcore::Complex complex = rustcore::flagComplex(static_cast<std::uint32_t>(info.num_boxes), u, v, w,
-                                                    static_cast<std::uint32_t>(max_simplex_dim));
-  return {std::move(complex), std::move(info)};
+    int max_simplex_dim,
+    bool include_box_extents) {
+  return BoxBuilt(tda_box_filtration(points.data(), points.size(), dimension, step_size, alpha,
+                                     max_steps, max_simplex_dim, include_box_extents ? 1 : 0));
 }
 
 //=============================================================================
@@ -1690,7 +1693,7 @@ val pairsOfBuilder(rustcore::Complex& complex, int coeff_field) {
 
 rustcore::Complex& complexOf(rustcore::Complex& complex) { return complex; }
 rustcore::Complex& complexOf(KFoldBuilt& built) { return built.complex; }
-rustcore::Complex& complexOf(BoxBuilt& built) { return built.complex; }
+rustcore::Complex& complexOf(BoxBuilt& built) { return built.complex(); }
 
 void addExtras(val&, const rustcore::Complex&, bool) {}
 
@@ -1730,18 +1733,21 @@ void addExtras(val& out, const KFoldBuilt& built, bool) {
 }
 
 void addExtras(val& out, const BoxBuilt& built, bool include_box_extents) {
-  const auto& f = built.info;
-  if (include_box_extents) out.set("boxExtents", copyOut(f.box_extents));
-  out.set("dimension", f.dimension);
-  out.set("numBoxes", f.num_boxes);
-  out.set("numSteps", f.num_steps);
-  out.set("stepSize", f.step_size);
-  out.set("alpha", f.alpha);
-  out.set("maxBirthStep", f.max_birth_step);
-  out.set("numEdges", static_cast<double>(f.num_edges));
-  out.set("numExpansions", static_cast<double>(f.num_expansions));
-  out.set("numDescentSteps", static_cast<double>(f.num_descent_steps));
-  out.set("numIterationCapHits", static_cast<double>(f.num_iteration_cap_hits));
+  const double* f = built.extra();
+  if (include_box_extents) {
+    out.set("boxExtents",
+            val(emscripten::typed_memory_view(built.extraSize() - 10, f + 10)).call<val>("slice"));
+  }
+  out.set("dimension", static_cast<int>(f[0]));
+  out.set("numBoxes", static_cast<int>(f[1]));
+  out.set("numSteps", static_cast<int>(f[2]));
+  out.set("stepSize", f[3]);
+  out.set("alpha", f[4]);
+  out.set("maxBirthStep", static_cast<int>(f[5]));
+  out.set("numEdges", f[6]);
+  out.set("numExpansions", f[7]);
+  out.set("numDescentSteps", f[8]);
+  out.set("numIterationCapHits", f[9]);
 }
 
 // ---- the two result shapes ------------------------------------------------
@@ -1923,7 +1929,7 @@ emscripten::val boxFiltrationFlat(const emscripten::val& points, int dimension,
                                   int max_simplex_dim, bool include_box_extents) {
   return flatabi::flatResult(
       buildBox(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
-               max_simplex_dim),
+               max_simplex_dim, include_box_extents),
       include_box_extents);
 }
 emscripten::val boxFiltrationPipeline(const emscripten::val& points, int dimension,
@@ -1932,7 +1938,7 @@ emscripten::val boxFiltrationPipeline(const emscripten::val& points, int dimensi
                                       int coeff_field, bool with_simplices) {
   return flatabi::pipelineResult(
       buildBox(flatabi::doublesIn(points), dimension, step_size, alpha, max_steps,
-               max_simplex_dim),
+               max_simplex_dim, include_box_extents),
       coeff_field, with_simplices, include_box_extents);
 }
 // Euclidean witness complex: the typed arrays are its only form.

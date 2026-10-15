@@ -45,6 +45,8 @@ pub const STATUS_TOO_LARGE: Status = 2;
 /// The engine failed on valid input (the exact solver's pivot limit).
 pub const STATUS_FAILED: Status = 3;
 
+/// The box filtration ([`tda_core::boxes`]).
+pub mod boxes;
 /// Mapper ([`tda_core::mapper`]).
 pub mod mapper;
 /// The minPersistence filter ([`tda_core::min_persistence`]).

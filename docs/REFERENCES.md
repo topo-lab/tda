@@ -195,7 +195,8 @@ Multiparameter Persistent Homology"*).
 [arXiv:2404.05859](https://arxiv.org/abs/2404.05859).
 
 - **Feature:** Box Filtration (2D/3D, a nerve by Helly for boxes).
-  `src/geom/box_filtration.hpp`.
+  `rust/tda-core/src/boxes.rs` (a port of `src/geom/box_filtration.hpp`,
+  now `test/native/box_filtration.hpp`, the test oracle).
 - Written from the definitions (Def. 2.1, §2.1.1, Lemma 2.24): the paper's
   own reference repository (`github.com/pragup/Box-Filteration`) returned 404
   when checked on 2026-09-01, so nothing was ported.

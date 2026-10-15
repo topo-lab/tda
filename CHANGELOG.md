@@ -4,6 +4,26 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the box filtration runs in the Rust core (2026-10-15)
+
+`boxFiltration` and `boxFiltrationPersistence` build the boxes, the edge
+births and the complex in `rust/tda-core/src/boxes.rs`, a port of the C++
+builder, operation for operation (no fused multiply-add, the same sums in
+the same order, C++ `std::max`/`std::min` semantics, ties in the descent to
+the lowest subset). The C++ header moved to `test/native/box_filtration.hpp`
+as the test oracle and is no longer compiled into the module. Only the
+embind binding stays C++.
+
+- **No API change; same results, bit for bit.** The 78 cases recorded from
+  the C++ builder through the API (`test/box_oracle.test.mjs`: every field,
+  every box of every step, every value as its bits, every refusal's class and
+  message) pass unchanged, and `rust/tda-core/tests/box_fixtures.rs` checks
+  the same file natively.
+- One difference that no recorded input reaches: when the buffer of every
+  box at every step (up to 2^28 − 1 doubles) cannot be allocated, the C++
+  threw `std::bad_alloc`; the Rust builder returns an `Error` saying the
+  boxes do not fit in memory.
+
 ### Fixed: the box filtration refuses step counts it cannot hold (2026-10-15)
 
 `boxFiltration` and `boxFiltrationPersistence` with a `stepSize` so small
