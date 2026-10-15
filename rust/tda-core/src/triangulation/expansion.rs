@@ -436,6 +436,34 @@ mod tests {
     }
 
     #[test]
+    fn two_product_returns_the_exact_rounding_error() {
+        // x + y = a b exactly. Integers below 2^40 have a nonzero low half
+        // after the split, and their products need up to 80 bits, so i128
+        // checks the low part. Doubles with fractions are checked against
+        // the scale path, which computes the same product its own way.
+        let mut s: u64 = 0x2545_f491_4f6c_dd1d;
+        let mut next = || {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s
+        };
+        for _ in 0..10_000 {
+            let a = (next() >> 24) as i64 - (1 << 39);
+            let b = (next() >> 24) as i64 - (1 << 39);
+            let (x, y) = two_product(a as f64, b as f64);
+            assert_eq!(x as i128 + y as i128, a as i128 * b as i128, "{a} * {b}");
+            let (u, v) = (
+                (next() >> 11) as f64 / (1u64 << 53) as f64 - 0.5,
+                (next() >> 11) as f64 / (1u64 << 40) as f64,
+            );
+            let p = Expansion::product(u, v);
+            let q = Expansion::from_f64(u).scale(v);
+            assert_eq!(p, q, "{u} * {v}");
+        }
+    }
+
+    #[test]
     fn diff_and_product_capture_rounding() {
         let a = 1.0 + f64::EPSILON;
         let e = Expansion::product(a, a);
