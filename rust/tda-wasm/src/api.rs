@@ -26,6 +26,14 @@ use tda_core::persistence::{
 };
 use tda_core::{Error, Pair};
 
+/// The full Čech and witness complexes (`rust/tda-core/src/geometry`).
+pub mod geometry;
+
+/// The message prefix of a call the shadow module cannot answer yet because
+/// the shipped module computes it in C++ (for some arguments of a bound
+/// function); the parity tests count such calls apart.
+pub const NOT_IN_SHADOW: &str = "@topolab/tda-wasm: not in the wasm-bindgen shadow module";
+
 // ---------------------------------------------------------------------------
 // Refusals
 // ---------------------------------------------------------------------------
@@ -213,14 +221,20 @@ fn diagram_values(dg: &Diagram) -> Vec<f64> {
 
 /// `tda_complex_persistence(c, field, 0)`: the reducer on the complex's own
 /// view (computing its order and facets if needed).
-fn complex_persistence(c: &mut Complex, coeff_field: i32) -> Out<Vec<f64>> {
+pub(crate) fn complex_persistence(c: &mut Complex, coeff_field: i32) -> Out<Vec<f64>> {
     let view = FlatComplex::from_complex(c).map_err(status)?;
     let dg = persistence_diagram_auto(&view, coeff_field).map_err(payload)?;
     Ok(diagram_values(&dg))
 }
 
 /// `flatabi::simplicesOf(rustcore::Complex&)`: prepared with vertex lists.
-fn simplices_of(mut c: Complex) -> Out<Simplices> {
+pub(crate) fn simplices_of(mut c: Complex) -> Out<Simplices> {
+    simplices_in(&mut c)
+}
+
+/// [`simplices_of`] on a complex the caller keeps (the fused builders reduce
+/// the same complex afterwards, as the glue does).
+pub(crate) fn simplices_in(c: &mut Complex) -> Out<Simplices> {
     c.prepare(true, false).map_err(status)?;
     let len = c.len();
     let total = if len == 0 {

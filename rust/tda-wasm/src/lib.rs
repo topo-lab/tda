@@ -13,13 +13,14 @@
 #![allow(clippy::too_many_arguments)]
 
 pub mod api;
+mod bind_geometry;
 
 use api::Failure;
 use core::sync::atomic::{AtomicUsize, Ordering};
 use js_sys::{Float64Array, Int32Array, Object, Reflect, Uint32Array, Uint8Array};
 use wasm_bindgen::prelude::*;
 
-fn throw(f: Failure) -> JsValue {
+pub(crate) fn throw(f: Failure) -> JsValue {
     if f.range {
         js_sys::RangeError::new(&f.message).into()
     } else {
@@ -27,7 +28,7 @@ fn throw(f: Failure) -> JsValue {
     }
 }
 
-fn object(entries: &[(&str, JsValue)]) -> JsValue {
+pub(crate) fn object(entries: &[(&str, JsValue)]) -> JsValue {
     let o = Object::new();
     for (key, value) in entries {
         // Reflect.set on a fresh plain object cannot fail.
@@ -36,7 +37,7 @@ fn object(entries: &[(&str, JsValue)]) -> JsValue {
     o.into()
 }
 
-fn simplices(s: api::Simplices) -> JsValue {
+pub(crate) fn simplices(s: api::Simplices) -> JsValue {
     object(&[
         ("vertices", Int32Array::from(&s.vertices[..]).into()),
         ("offsets", Uint32Array::from(&s.offsets[..]).into()),
