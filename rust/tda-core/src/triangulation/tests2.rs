@@ -394,3 +394,84 @@ fn weights_far_above_the_extent_give_the_moderate_weight_triangulation() {
         }
     }
 }
+
+// ---- the range of the exact predicates ------------------------------------
+
+fn canonical2(t: RegularTriangulation2) -> (BTreeSet<[u32; 3]>, Vec<bool>) {
+    (tri_set(&t.tris), t.hidden)
+}
+
+#[test]
+fn heavy_weights_on_fine_lattices_are_exact_or_refused_2d() {
+    // The 2D counterpart of the 3D test of that name: a 5^2 lattice of
+    // spacing 2^-m with one site of weight 2^1022.
+    let lattice = grid(5);
+    let input = |m: i32, k: i32| {
+        let s = |x: f64| super::times_pow2(x, -m);
+        let mut pts: Vec<[f64; 3]> = lattice.iter().map(|p| [s(p[0]), s(p[1]), 0.0]).collect();
+        pts.push([s(1.125), s(2.625), 2f64.powi(2 * k)]);
+        flat2(&pts)
+    };
+    for (opts, name) in [(ALPHA2, "alpha"), (DCECH2, "dcech")] {
+        let want = canonical2(regular_triangulation_2d(&input(0, 32), opts).unwrap());
+        let mut refused_from = None;
+        for m in (0..=500).step_by(5) {
+            let got = regular_triangulation_2d(&input(m, 511), opts).map(canonical2);
+            let accepted = super::tests::exact_or_refused(got, &want, &format!("{name} m = {m}"));
+            match (accepted, refused_from) {
+                (false, None) => refused_from = Some(m),
+                (true, Some(r)) => panic!("{name}: refused at m = {r} but accepted at m = {m}"),
+                _ => {}
+            }
+        }
+        let r = refused_from.expect("spacing 2^-500 under weight 2^1022 cannot be exact");
+        assert!(r > 100, "{name}: refused already at m = {r}");
+    }
+}
+
+#[test]
+fn coordinates_and_weights_near_the_double_range_are_exact_or_refused_2d() {
+    let mut rng = Rng(909);
+    let base: Vec<[f64; 3]> = (0..40)
+        .map(|_| [rng.next(), rng.next(), 0.02 * rng.next()])
+        .collect();
+    let scaled = |k: i32, weights: bool| {
+        let pts: Vec<[f64; 3]> = base
+            .iter()
+            .map(|p| {
+                let w = if weights {
+                    super::times_pow2(p[2], 2 * k)
+                } else {
+                    0.0
+                };
+                [super::times_pow2(p[0], k), super::times_pow2(p[1], k), w]
+            })
+            .collect();
+        flat2(&pts)
+    };
+    for (opts, name) in [(ALPHA2, "alpha"), (DCECH2, "dcech")] {
+        for weights in [false, true] {
+            let want = canonical2(regular_triangulation_2d(&scaled(0, weights), opts).unwrap());
+            let top = if weights { 511 } else { 1023 };
+            for k in [
+                -1000, -480, -300, 300, 500, 510, 511, 900, 1000, 1015, 1018, 1020, 1022, 1023,
+            ] {
+                // The weights scale by 2^2k; below 2^-480 they would leave
+                // the normal range and the input would not be a scaled copy.
+                if k > top || (weights && k < -480) {
+                    continue;
+                }
+                let got = regular_triangulation_2d(&scaled(k, weights), opts).map(canonical2);
+                let accepted = super::tests::exact_or_refused(
+                    got,
+                    &want,
+                    &format!("{name} weights {weights} 2^{k}"),
+                );
+                assert!(
+                    accepted || k >= 1018,
+                    "{name} weights {weights}: 2^{k} refused"
+                );
+            }
+        }
+    }
+}

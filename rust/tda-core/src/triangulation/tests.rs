@@ -690,3 +690,138 @@ fn repeated_positions_keep_the_heaviest_copy() {
     let t = regular_triangulation_3d(&flat(&eq), ALPHA).unwrap();
     assert!(!t.hidden[0] && t.hidden[30]);
 }
+
+// ---- the range of the exact predicates ------------------------------------
+
+/// A result that is either `want` or the refusal of an input outside the
+/// range of the exact predicates; anything else is a silently wrong answer.
+/// Returns whether the input was accepted.
+pub(crate) fn exact_or_refused<T: PartialEq + std::fmt::Debug>(
+    got: Result<T, Error>,
+    want: &T,
+    what: &str,
+) -> bool {
+    match got {
+        Ok(t) => {
+            assert_eq!(&t, want, "{what}: a wrong result instead of a refusal");
+            true
+        }
+        Err(Error::InvalidInput(m)) => {
+            assert!(
+                m.contains("outside the range of the exact predicates"),
+                "{what}: {m}"
+            );
+            false
+        }
+        Err(e) => panic!("{what}: {e:?}"),
+    }
+}
+
+/// The result with its tetrahedra in a canonical order, for comparisons.
+fn canonical(t: RegularTriangulation3) -> (BTreeSet<[u32; 4]>, Vec<bool>) {
+    (tet_set(&t.tets), t.hidden)
+}
+
+#[test]
+fn heavy_weights_on_fine_lattices_are_exact_or_refused() {
+    // A 4^3 lattice of spacing 2^-m with one site of weight 2^1022. The
+    // weight caps the scaling (t below 2^497), so the coordinates are scaled
+    // to about 2^(-15 - m) and every exact product of three coordinate
+    // differences and a height difference shrinks with them; from some m on
+    // they underflow. The combinatorics do not depend on m (the light
+    // heights all round to fl(t^2), the heavy one is |x|^2), so the result
+    // must be the one at spacing 1 and weight 2^64, or a refusal: accepted
+    // for every m up to some bound, refused beyond it.
+    let lattice = grid(4);
+    let input = |m: i32, k: i32| {
+        let s = |x: f64| super::times_pow2(x, -m);
+        let mut pts: Vec<[f64; 4]> = lattice
+            .iter()
+            .map(|p| [s(p[0]), s(p[1]), s(p[2]), 0.0])
+            .collect();
+        pts.push([s(2.625), s(2.25), s(1.125), 2f64.powi(2 * k)]);
+        flat(&pts)
+    };
+    for (opts, name) in [(ALPHA, "alpha"), (KFOLD, "kfold"), (DCECH, "dcech")] {
+        let want = canonical(regular_triangulation_3d(&input(0, 32), opts).unwrap());
+        let mut refused_from = None;
+        for m in (0..=400).step_by(5) {
+            let got = regular_triangulation_3d(&input(m, 511), opts).map(canonical);
+            let accepted = exact_or_refused(got, &want, &format!("{name} m = {m}"));
+            match (accepted, refused_from) {
+                (false, None) => refused_from = Some(m),
+                (true, Some(r)) => panic!("{name}: refused at m = {r} but accepted at m = {m}"),
+                _ => {}
+            }
+        }
+        let r = refused_from.expect("spacing 2^-400 under weight 2^1022 cannot be exact");
+        assert!(r > 100, "{name}: refused already at m = {r}");
+    }
+}
+
+#[test]
+fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
+    // A power-of-two scale of the coordinates (and of the weights by its
+    // square) changes no exact sign, so the result is the unit one until
+    // centring or lifting overflows; from there on a refusal.
+    let mut rng = Rng(808);
+    let base: Vec<[f64; 4]> = (0..40)
+        .map(|_| [rng.next(), rng.next(), rng.next(), 0.02 * rng.next()])
+        .collect();
+    let scaled = |k: i32, weights: bool| {
+        let pts: Vec<[f64; 4]> = base
+            .iter()
+            .map(|p| {
+                let w = if weights {
+                    super::times_pow2(p[3], 2 * k)
+                } else {
+                    0.0
+                };
+                [
+                    super::times_pow2(p[0], k),
+                    super::times_pow2(p[1], k),
+                    super::times_pow2(p[2], k),
+                    w,
+                ]
+            })
+            .collect();
+        flat(&pts)
+    };
+    for (opts, name) in [(ALPHA, "alpha"), (KFOLD, "kfold"), (DCECH, "dcech")] {
+        for weights in [false, true] {
+            if weights && name == "dcech" {
+                continue;
+            }
+            let want = canonical(regular_triangulation_3d(&scaled(0, weights), opts).unwrap());
+            let top = if weights { 511 } else { 1023 };
+            for k in [
+                -1000, -480, -300, 300, 500, 510, 511, 900, 1000, 1015, 1018, 1020, 1022, 1023,
+            ] {
+                // The weights scale by 2^2k; below 2^-480 they would leave
+                // the normal range and the input would not be a scaled copy.
+                if k > top || (weights && k < -480) {
+                    continue;
+                }
+                let got = regular_triangulation_3d(&scaled(k, weights), opts).map(canonical);
+                let accepted =
+                    exact_or_refused(got, &want, &format!("{name} weights {weights} 2^{k}"));
+                assert!(
+                    accepted || k >= 1018,
+                    "{name} weights {weights}: 2^{k} refused"
+                );
+            }
+        }
+    }
+    // k-fold weights spanning more than the double range: max_w - w
+    // overflows, so no exact answer is possible; it must be refused.
+    let mut pts: Vec<[f64; 4]> = base.iter().map(|p| [p[0], p[1], p[2], 0.0]).collect();
+    pts[0][3] = 1e308;
+    pts[1][3] = -1e308;
+    match regular_triangulation_3d(&flat(&pts), KFOLD) {
+        Err(Error::InvalidInput(m)) => assert!(
+            m.contains("outside the range of the exact predicates"),
+            "{m}"
+        ),
+        other => panic!("weights 1e308 and -1e308: {other:?}"),
+    }
+}
