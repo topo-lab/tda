@@ -16,7 +16,9 @@ fn sq(x: f64) -> (f64, f64) {
     (hi, lo)
 }
 
-/// `hypot(x, y)`: musl's, bit for bit.
+/// `hypot(x, y)`: musl's, bit for bit. Not correctly rounded: about 1 ulp
+/// from the exact value on some arguments (Rust's own `f64::hypot` on
+/// `wasm32-unknown-unknown` is closer on those).
 pub fn hypot(x: f64, y: f64) -> f64 {
     let mut ux = x.to_bits();
     let mut uy = y.to_bits();
