@@ -583,6 +583,41 @@ fn weights_far_above_the_extent_give_the_moderate_weight_triangulation() {
     }
 }
 
+#[test]
+fn the_height_cap_holds_for_t_just_below_a_power_of_two() {
+    // The scaling bounds t below 2^(T_EXP + 1), so the largest heights come
+    // from a t just below a power of two, which the powers of four of the
+    // test above never give. W = 3.9 * 4^k gives t = 1.97 * 2^k, scaled to
+    // 1.97 * 2^T_EXP, and heights of 3.9 * 2^(2 T_EXP): below 2^995 with
+    // T_EXP = 496, past the split's limit (about 2^997) with a cap two bits
+    // higher. The light heights all round to fl(t^2) from W = 2^64 on, so the
+    // argument of the test above holds: one triangulation for every k.
+    let lattice = grid(4);
+    for heavy in [
+        [2.625, 2.25, 1.125],
+        [1.5, 2.625, 2.625],
+        [2.625, 1.5, 2.25],
+    ] {
+        let input = |k: i32| {
+            let mut pts: Vec<[f64; 4]> = lattice.iter().map(|p| [p[0], p[1], p[2], 0.0]).collect();
+            pts.push([heavy[0], heavy[1], heavy[2], 3.9 * 2f64.powi(2 * k)]);
+            flat(&pts)
+        };
+        for (opts, name) in [(ALPHA, "alpha"), (KFOLD, "kfold"), (DCECH, "dcech")] {
+            let want = regular_triangulation_3d(&input(32), opts).unwrap();
+            for k in [100, 494, 495, 496, 497, 498, 499, 500, 505, 511] {
+                let got = regular_triangulation_3d(&input(k), opts).unwrap();
+                assert_eq!(
+                    tet_set(&got.tets),
+                    tet_set(&want.tets),
+                    "{name} {heavy:?} k = {k}"
+                );
+                assert_eq!(got.hidden, want.hidden, "{name} k = {k}");
+            }
+        }
+    }
+}
+
 /// The input without the sites a regular triangulation cannot use: every/// The input without the sites a regular triangulation cannot use: every
 /// copy of a position but the heaviest (the smallest index on a tie).
 /// Returns the kept sites and their input indices.
