@@ -1,0 +1,5111 @@
+{
+ "recorded": "2026-10-15",
+ "builtFrom": "build of 0cc7cf3e (rebase-all: Rust triangulations, C++ alpha and Delaunay–Čech builders)",
+ "cases": {
+  "alpha uniform 1": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 1,
+   "covers": "general position",
+   "complex": {
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:8000000000000000"
+    ]
+   },
+   "z2": {
+    "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+     "count": 1
+    }
+   }
+  },
+  "alpha uniform 2": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 2,
+   "covers": "general position",
+   "complex": {
+    "sha256": "2012cb170a2fd7023cbba1592f7ce79287b9027a59febb07e0adac8861d25d21",
+    "count": 3,
+    "counts": {
+     "0": 2,
+     "1": 1
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "0,1:3fccadad329d7e9f"
+    ]
+   },
+   "z2": {
+    "sha256": "30e85b4d3f709e6e44d7d4322461d0c883a5b9096b2ad212930b9755a1948068",
+    "count": 2,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "30e85b4d3f709e6e44d7d4322461d0c883a5b9096b2ad212930b9755a1948068",
+    "count": 2
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "30e85b4d3f709e6e44d7d4322461d0c883a5b9096b2ad212930b9755a1948068",
+     "count": 2
+    }
+   }
+  },
+  "alpha uniform 3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 3,
+   "covers": "general position",
+   "complex": {
+    "sha256": "4d8ef51e0e46bbfcce392d43ae020bff2d8db27808183cc12742ac1cef5d9eb9",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "0,2:3faa74cc116127dc",
+     "1,2:3fbbb17d3bce1b8a",
+     "0,1:3fcf642e15171516",
+     "0,1,2:3fcf642e15171516"
+    ]
+   },
+   "z2": {
+    "sha256": "5fa8f2cc45c107454ebd134534fb2f8373b6eadc5674d2cef9b92fd0d73e0df5",
+    "count": 3,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "5fa8f2cc45c107454ebd134534fb2f8373b6eadc5674d2cef9b92fd0d73e0df5",
+    "count": 3
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "5fa8f2cc45c107454ebd134534fb2f8373b6eadc5674d2cef9b92fd0d73e0df5",
+     "count": 3
+    }
+   }
+  },
+  "alpha uniform 4": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 4,
+   "covers": "general position",
+   "complex": {
+    "sha256": "85d4f19f3b146b34c297d24e5a9a2c27033549415e54004e7405b4dbcf607faf",
+    "count": 15,
+    "counts": {
+     "0": 4,
+     "1": 6,
+     "2": 4,
+     "3": 1
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "0,2:3f8e397adfd6fa50",
+     "0,3:3f9d17aa1ec4de1c",
+     "1,3:3fad60173194b405",
+     "0,1:3fbdefda2383af4b",
+     "0,1,3:3fbdefda2383af4b",
+     "2,3:3fcec937c8c6b654",
+     "0,2,3:3fcec937c8c6b654",
+     "1,2:3ff5338a83921625",
+     "0,1,2:3ff5338a83921625",
+     "1,2,3:3ffe01a1fdf0faeb",
+     "0,1,2,3:3ffe01a1fdf0faeb"
+    ]
+   },
+   "z2": {
+    "sha256": "3f2a0e5e7509bf67af6e0c59f294a271f2f8e838d2d9a6155ae99d9650337586",
+    "count": 4,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "3f2a0e5e7509bf67af6e0c59f294a271f2f8e838d2d9a6155ae99d9650337586",
+    "count": 4
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "3f2a0e5e7509bf67af6e0c59f294a271f2f8e838d2d9a6155ae99d9650337586",
+     "count": 4
+    }
+   }
+  },
+  "alpha uniform 5": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "covers": "general position",
+   "complex": {
+    "sha256": "7321c80269eb29977ee6d5f0e71b5d5b8523d379b948e4d5ee57b4db1032ed65",
+    "count": 27,
+    "counts": {
+     "0": 5,
+     "1": 10,
+     "2": 9,
+     "3": 3
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
+     "1,4:3f995a6cb0a34a2c",
+     "1,2:3fa0742b26fce0c7",
+     "0,2:3fa731d294c99ac3",
+     "2,3:3faa1385671a9f10",
+     "1,3:3faeb5e8ab4be138",
+     "1,2,3:3fb0b749c6371fca",
+     "0,3:3fbe91f565f19a3e",
+     "0,2,3:3fbe91f565f19a3e",
+     "3,4:3fc8c28bda2afe82",
+     "1,3,4:3fc8c28bda2afe82",
+     "0,1:3fd0b91b08b7230f",
+     "0,1,2:3fd0b91b08b7230f",
+     "0,1,3:3fd2bbd18e61209a",
+     "0,1,2,3:3fd2bbd18e61209a",
+     "0,4:3fd35bc1267d6df0",
+     "0,1,4:3fd35bc1267d6df0",
+     "2,4:3fd4cb1de5bc0123",
+     "0,2,4:3fd4cb1de5bc0123",
+     "1,2,4:3fd4cb1de5bc0123",
+     "0,1,2,4:3fd4cb1de5bc0123",
+     "0,3,4:3fd9fd994889b1fb",
+     "0,1,3,4:3fd9fd994889b1fb"
+    ]
+   },
+   "z2": {
+    "sha256": "053321c58c5760b2eab9977bd878215052a309a86be65768a81184154033e6c9",
+    "count": 6,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "053321c58c5760b2eab9977bd878215052a309a86be65768a81184154033e6c9",
+    "count": 6
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "053321c58c5760b2eab9977bd878215052a309a86be65768a81184154033e6c9",
+     "count": 6
+    }
+   }
+  },
+  "alpha uniform 7": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 7,
+   "covers": "general position",
+   "complex": {
+    "sha256": "3bd6edf168e9a232efc4e07e9ac79a64dea84bd0b1dcda346586250b25d6eb7f",
+    "count": 59,
+    "counts": {
+     "0": 7,
+     "1": 20,
+     "2": 23,
+     "3": 9
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
+     "5:8000000000000000",
+     "6:8000000000000000",
+     "4,5:3f864e1d21a78b7d",
+     "2,6:3f95dbf32aa199df",
+     "1,6:3f97734ddd9a6f41",
+     "2,5:3fa2be342638082b",
+     "1,2:3fa4d2d562ac7cb8",
+     "1,2,6:3fa4f5efc242fc26",
+     "3,5:3fb02fca2b71d510",
+     "2,3:3fb2f6e28c71d284",
+     "3,4:3fb30c42bfe92fb9",
+     "3,4,5:3fb30c42bfe92fb9",
+     "3,6:3fb434ff5cef2802",
+     "2,3,5:3fb46d9bcce7ac96",
+     "0,3:3fb4c8dca8e4813c",
+     "2,3,6:3fb51d7298223032",
+     "0,6:3fc137b17cc3c1b8",
+     "0,3,6:3fc1ab70f7025b75",
+     "5,6:3fc4b81e61a165b1",
+     "2,5,6:3fc4b81e61a165b1",
+     "3,5,6:3fc4b81e61a165b1",
+     "2,3,5,6:3fc4b81e61a165b1",
+     "0,2:3fc9c7e82d7f042d",
+     "0,2,3:3fc9c7e82d7f042d",
+     "0,2,6:3fc9c7e82d7f042d",
+     "0,2,3,6:3fc9c7e82d7f042d",
+     "4,6:3fcd1d6498b369de",
+     "3,4,6:3fcd1d6498b369de",
+     "4,5,6:3fcd1d6498b369de",
+     "3,4,5,6:3fcd1d6498b369de",
+     "2,4:3fd923f57c42725c",
+     "2,4,5:3fd923f57c42725c",
+     "2,4,6:3fd923f57c42725c",
+     "2,4,5,6:3fd923f57c42725c",
+     "0,1:3fe00b1e3f14c15d",
+     "0,1,6:3fe00b1e3f14c15d",
+     "0,1,2:3fe321057ea67a16",
+     "0,1,2,6:3fe321057ea67a16",
+     "1,4:3fe64fc39e6891f9",
+     "1,2,4:3fe64fc39e6891f9",
+     "1,4,6:3fe64fc39e6891f9",
+     "1,2,4,6:3fe64fc39e6891f9",
+     "1,5:3fe7c06fff0831a4",
+     "1,2,5:3fe7c06fff0831a4",
+     "1,4,5:3fe7c06fff0831a4",
+     "1,2,4,5:3fe7c06fff0831a4",
+     "0,5:3ff58b217c851ca9",
+     "0,2,5:3ff58b217c851ca9",
+     "0,3,5:3ff58b217c851ca9",
+     "0,2,3,5:3ff58b217c851ca9",
+     "0,4:406dfe49b00c5102",
+     "0,3,4:406dfe49b00c5102",
+     "0,4,5:406dfe49b00c5102",
+     "0,3,4,5:406dfe49b00c5102"
+    ]
+   },
+   "z2": {
+    "sha256": "4459bc4d0a62114eb589cd25745f36c1bf0d137277ab39cb70e6d8ba8b11af97",
+    "count": 11,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "4459bc4d0a62114eb589cd25745f36c1bf0d137277ab39cb70e6d8ba8b11af97",
+    "count": 11
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "4459bc4d0a62114eb589cd25745f36c1bf0d137277ab39cb70e6d8ba8b11af97",
+     "count": 11
+    }
+   }
+  },
+  "alpha uniform 12": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 12,
+   "covers": "general position",
+   "complex": {
+    "sha256": "cf88b29b7b48f5a0a1eee12b578d9a1a0c217ab6789d576923c0f08b8dd65908",
+    "count": 149,
+    "counts": {
+     "0": 12,
+     "1": 46,
+     "2": 63,
+     "3": 28
+    }
+   },
+   "z2": {
+    "sha256": "ed8b98062dcf71f47b4b0cb78b025d30efd4b6d09ab15d83838d1c89e13e4cf7",
+    "count": 31,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "ed8b98062dcf71f47b4b0cb78b025d30efd4b6d09ab15d83838d1c89e13e4cf7",
+    "count": 31
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "ed8b98062dcf71f47b4b0cb78b025d30efd4b6d09ab15d83838d1c89e13e4cf7",
+     "count": 31
+    }
+   }
+  },
+  "alpha uniform 40": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 40,
+   "covers": "general position",
+   "complex": {
+    "sha256": "0391a858aa267812282a584c8593d8ef6c15f75ad12b9b5cc5407b58cd5827e7",
+    "count": 789,
+    "counts": {
+     "0": 40,
+     "1": 224,
+     "2": 355,
+     "3": 170
+    }
+   },
+   "z2": {
+    "sha256": "74c14235cb7fbda75ae8ca5401bc7aaf8c5142fa0e8dd030dc35e2a6b5c9b129",
+    "count": 113,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "74c14235cb7fbda75ae8ca5401bc7aaf8c5142fa0e8dd030dc35e2a6b5c9b129",
+    "count": 113
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "74c14235cb7fbda75ae8ca5401bc7aaf8c5142fa0e8dd030dc35e2a6b5c9b129",
+     "count": 113
+    }
+   }
+  },
+  "alpha uniform 250": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 250,
+   "covers": "general position",
+   "complex": {
+    "sha256": "2ac79dec6b6ad733975fc6f015a2873799cab9641ebd48a07fbff2e8539ce11e",
+    "count": 6435,
+    "counts": {
+     "0": 250,
+     "1": 1753,
+     "2": 2968,
+     "3": 1464
+    }
+   },
+   "z2": {
+    "sha256": "0a89f0b5853247f39c9a6bf006e7bbdf6af1168c68267381f380111fc08446e0",
+    "count": 984,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "0a89f0b5853247f39c9a6bf006e7bbdf6af1168c68267381f380111fc08446e0",
+    "count": 984
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "0a89f0b5853247f39c9a6bf006e7bbdf6af1168c68267381f380111fc08446e0",
+     "count": 984
+    }
+   }
+  },
+  "alpha uniform 3000": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 3000,
+   "covers": "general position",
+   "complex": {
+    "sha256": "74bf92206307a75ac48990ea8d89752412c0446f0bf7f122f4e4b065212cabd1",
+    "count": 84439,
+    "counts": {
+     "0": 3000,
+     "1": 22659,
+     "2": 39220,
+     "3": 19560
+    }
+   },
+   "z2": {
+    "sha256": "9f789a1fce64d6cafa6f9b6db4c363bd8f696af16c1e6e01014fef3618be13d6",
+    "count": 15215,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "9f789a1fce64d6cafa6f9b6db4c363bd8f696af16c1e6e01014fef3618be13d6",
+    "count": 15215
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "9f789a1fce64d6cafa6f9b6db4c363bd8f696af16c1e6e01014fef3618be13d6",
+     "count": 15215
+    }
+   }
+  },
+  "alpha uniform 5 weights <= 0.3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "covers": "weighted, hidden sites",
+   "complex": {
+    "sha256": "07741e69c7b7cd7acc792063091e840571c368304b18e68b2b3572a6b9a45b82",
+    "count": 23,
+    "counts": {
+     "0": 5,
+     "1": 9,
+     "2": 7,
+     "3": 2
+    },
+    "simplices": [
+     "4:bfcd5fdc795e624e",
+     "2:bfc86eccdb6b0725",
+     "2,4:bfc5bbfe09f3c2c2",
+     "1:bfb2bb74e41af580",
+     "0:bfb0ea1bacfe7410",
+     "0,4:bfb0ea1bacfe7410",
+     "3:bf9f6bdacbcda680",
+     "2,3:bf9f6bdacbcda680",
+     "1,4:bf715f75ff313900",
+     "3,4:3fa4244882ad1a50",
+     "2,3,4:3fa4244882ad1a50",
+     "0,1:3fbcc27115b1e60d",
+     "0,1,4:3fbcc27115b1e60d",
+     "1,2:3fc0fb67e5996f4c",
+     "1,2,4:3fc0fb67e5996f4c",
+     "0,3:3fe9e9f8fbbef8bd",
+     "0,3,4:3fe9e9f8fbbef8bd",
+     "1,3:3ff1e928eb41de9c",
+     "1,2,3:3ff1e928eb41de9c",
+     "1,3,4:3ff1e928eb41de9c",
+     "1,2,3,4:3ff1e928eb41de9c",
+     "0,1,3:400027039299e2b5",
+     "0,1,3,4:400027039299e2b5"
+    ]
+   },
+   "z2": {
+    "sha256": "74f5a47214ea3004123a13e37c808ea9cc3ac9d52c2b7727d849fa5f9a0eddcc",
+    "count": 3,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "74f5a47214ea3004123a13e37c808ea9cc3ac9d52c2b7727d849fa5f9a0eddcc",
+    "count": 3
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "74f5a47214ea3004123a13e37c808ea9cc3ac9d52c2b7727d849fa5f9a0eddcc",
+     "count": 3
+    }
+   }
+  },
+  "alpha uniform 12 weights <= 0.05": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 12,
+   "covers": "weighted, hidden sites",
+   "complex": {
+    "sha256": "408ccf992a839b1c46cdbc10a385c6b6e90333b9a90e51e7288447d1f80f988c",
+    "count": 129,
+    "counts": {
+     "0": 12,
+     "1": 42,
+     "2": 53,
+     "3": 22
+    }
+   },
+   "z2": {
+    "sha256": "ab4ebaf62f627e2e947dc9f0e3d19adadf0e06f0a71b5c8cdaaa10ed70ae7f94",
+    "count": 26,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "ab4ebaf62f627e2e947dc9f0e3d19adadf0e06f0a71b5c8cdaaa10ed70ae7f94",
+    "count": 26
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "ab4ebaf62f627e2e947dc9f0e3d19adadf0e06f0a71b5c8cdaaa10ed70ae7f94",
+     "count": 26
+    }
+   }
+  },
+  "alpha uniform 60 weights <= 0.01": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 60,
+   "covers": "weighted, hidden sites",
+   "complex": {
+    "sha256": "e24d4f976184ea391451ae6948e1c721c1ab7d50245249225327b5fb0d4740be",
+    "count": 1275,
+    "counts": {
+     "0": 60,
+     "1": 359,
+     "2": 578,
+     "3": 278
+    }
+   },
+   "z2": {
+    "sha256": "9b2c6673e38c1c68227653d831d0ebfd423fc35343e563b542d0e1e843178933",
+    "count": 197,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "9b2c6673e38c1c68227653d831d0ebfd423fc35343e563b542d0e1e843178933",
+    "count": 197
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "9b2c6673e38c1c68227653d831d0ebfd423fc35343e563b542d0e1e843178933",
+     "count": 197
+    }
+   }
+  },
+  "alpha uniform 60 weights <= 0.2": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 60,
+   "covers": "weighted, hidden sites",
+   "complex": {
+    "sha256": "8bd48a1218a303a305658a675332c8ecc39b9111c37e64b2ba60792038a86e46",
+    "count": 831,
+    "counts": {
+     "0": 46,
+     "1": 241,
+     "2": 370,
+     "3": 174
+    }
+   },
+   "z2": {
+    "sha256": "42bbc78cc7068935832748639b1003ebaaeccc4c7701139d5fe0a4539c771d8e",
+    "count": 77,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "42bbc78cc7068935832748639b1003ebaaeccc4c7701139d5fe0a4539c771d8e",
+    "count": 77
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "42bbc78cc7068935832748639b1003ebaaeccc4c7701139d5fe0a4539c771d8e",
+     "count": 77
+    }
+   }
+  },
+  "alpha uniform 500 weights <= 0.002": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 500,
+   "covers": "weighted, hidden sites",
+   "complex": {
+    "sha256": "f91bf6a6a9fc63f3bed4919eb0f6242b71bba489695fc3251e33a68a84f22622",
+    "count": 13261,
+    "counts": {
+     "0": 500,
+     "1": 3589,
+     "2": 6131,
+     "3": 3041
+    }
+   },
+   "z2": {
+    "sha256": "1ac524b2e87fda72f8a9158f3ed6e29fe6622258afea756a92f575732fe8688a",
+    "count": 2269,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1ac524b2e87fda72f8a9158f3ed6e29fe6622258afea756a92f575732fe8688a",
+    "count": 2269
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1ac524b2e87fda72f8a9158f3ed6e29fe6622258afea756a92f575732fe8688a",
+     "count": 2269
+    }
+   }
+  },
+  "alpha uniform 500 weights <= 0.05": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 500,
+   "covers": "weighted, hidden sites",
+   "complex": {
+    "sha256": "a81123ca1ba0c0dffc1c10c5dfa96b808d9bd2b10ac54ba6c797e5a2ed70f55a",
+    "count": 8199,
+    "counts": {
+     "0": 341,
+     "1": 2244,
+     "2": 3759,
+     "3": 1855
+    }
+   },
+   "z2": {
+    "sha256": "4bc55d6228c5a1dcf29eaeb6080eb87a96296aa4ff10cc395d72a1d0d98e87a2",
+    "count": 843,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "4bc55d6228c5a1dcf29eaeb6080eb87a96296aa4ff10cc395d72a1d0d98e87a2",
+    "count": 843
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "4bc55d6228c5a1dcf29eaeb6080eb87a96296aa4ff10cc395d72a1d0d98e87a2",
+     "count": 843
+    }
+   }
+  },
+  "alpha one dominant weight": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "covers": "weighted, most sites hidden",
+   "complex": {
+    "sha256": "eab6ce4a7a1c18ec85fbb6e37dc3dc655eccd592334667c44b155ebc9cb037c9",
+    "count": 239,
+    "counts": {
+     "0": 21,
+     "1": 77,
+     "2": 99,
+     "3": 42
+    }
+   },
+   "z2": {
+    "sha256": "2abb856b676b69534f87143d6f19e35c257523ebec926d48e513dbead7835e81",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2abb856b676b69534f87143d6f19e35c257523ebec926d48e513dbead7835e81",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2abb856b676b69534f87143d6f19e35c257523ebec926d48e513dbead7835e81",
+     "count": 1
+    }
+   }
+  },
+  "alpha integer grid 2^3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 8,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "94f91c86891acc3705ef495fd72344509b349a27ecdf72c0abd1cee3ce45dbdd",
+    "count": 51,
+    "counts": {
+     "0": 8,
+     "1": 19,
+     "2": 18,
+     "3": 6
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
+     "5:8000000000000000",
+     "6:8000000000000000",
+     "7:8000000000000000",
+     "0,1:3fd0000000000000",
+     "0,2:3fd0000000000000",
+     "0,4:3fd0000000000000",
+     "1,3:3fd0000000000000",
+     "1,5:3fd0000000000000",
+     "2,3:3fd0000000000000",
+     "2,6:3fd0000000000000",
+     "3,7:3fd0000000000000",
+     "4,5:3fd0000000000000",
+     "4,6:3fd0000000000000",
+     "5,7:3fd0000000000000",
+     "6,7:3fd0000000000000",
+     "0,3:3fe0000000000000",
+     "0,5:3fe0000000000000",
+     "0,6:3fe0000000000000",
+     "1,7:3fe0000000000000",
+     "2,7:3fe0000000000000",
+     "4,7:3fe0000000000000",
+     "0,1,3:3fe0000000000000",
+     "0,1,5:3fe0000000000000",
+     "0,2,3:3fe0000000000000",
+     "0,2,6:3fe0000000000000",
+     "0,4,5:3fe0000000000000",
+     "0,4,6:3fe0000000000000",
+     "1,3,7:3fe0000000000000",
+     "1,5,7:3fe0000000000000",
+     "2,3,7:3fe0000000000000",
+     "2,6,7:3fe0000000000000",
+     "4,5,7:3fe0000000000000",
+     "4,6,7:3fe0000000000000",
+     "0,7:3fe8000000000000",
+     "0,1,7:3fe8000000000000",
+     "0,2,7:3fe8000000000000",
+     "0,3,7:3fe8000000000000",
+     "0,4,7:3fe8000000000000",
+     "0,5,7:3fe8000000000000",
+     "0,6,7:3fe8000000000000",
+     "0,1,3,7:3fe8000000000000",
+     "0,1,5,7:3fe8000000000000",
+     "0,2,3,7:3fe8000000000000",
+     "0,2,6,7:3fe8000000000000",
+     "0,4,5,7:3fe8000000000000",
+     "0,4,6,7:3fe8000000000000"
+    ]
+   },
+   "z2": {
+    "sha256": "c2229bbcb1a59997fc60c6f7dccd621dbc08b3d8d77d8fc73009747f98f04684",
+    "count": 14,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "c2229bbcb1a59997fc60c6f7dccd621dbc08b3d8d77d8fc73009747f98f04684",
+    "count": 14
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "c2229bbcb1a59997fc60c6f7dccd621dbc08b3d8d77d8fc73009747f98f04684",
+     "count": 14
+    }
+   }
+  },
+  "alpha integer grid 3^3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 27,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "1ae0f4e36da21f66004b07c7affd8088a795a04ebae1479dc0dc68e2479db8d3",
+    "count": 293,
+    "counts": {
+     "0": 27,
+     "1": 98,
+     "2": 120,
+     "3": 48
+    }
+   },
+   "z2": {
+    "sha256": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+    "count": 63,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+    "count": 63
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+     "count": 63
+    }
+   }
+  },
+  "alpha integer grid 4^3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 64,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "7017659ed048843a9cbb20de137c8fd981855e33e83a138b95351943813714b8",
+    "count": 883,
+    "counts": {
+     "0": 64,
+     "1": 279,
+     "2": 378,
+     "3": 162
+    }
+   },
+   "z2": {
+    "sha256": "c12496641ee5f9b61f630d9f8c6db03d20d5b195140174bc1d4b687fa1ffe460",
+    "count": 172,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "c12496641ee5f9b61f630d9f8c6db03d20d5b195140174bc1d4b687fa1ffe460",
+    "count": 172
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "c12496641ee5f9b61f630d9f8c6db03d20d5b195140174bc1d4b687fa1ffe460",
+     "count": 172
+    }
+   }
+  },
+  "alpha fcc 5": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 63,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "bafd9e3f461dab1b08dffb67e43a04a720a1bc9670133b86865fa45b74f1f306",
+    "count": 989,
+    "counts": {
+     "0": 63,
+     "1": 302,
+     "2": 432,
+     "3": 192
+    }
+   },
+   "z2": {
+    "sha256": "ebe774c21ffc7934d758c55f59ff7ccd486dce9541cae010d88675e2090aab3b",
+    "count": 319,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "ebe774c21ffc7934d758c55f59ff7ccd486dce9541cae010d88675e2090aab3b",
+    "count": 319
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "ebe774c21ffc7934d758c55f59ff7ccd486dce9541cae010d88675e2090aab3b",
+     "count": 319
+    }
+   }
+  },
+  "alpha bcc 3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 35,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "84ab6282d6024c07bb5cd094c398717886b8205d15556d390c0fab0be83d07ba",
+    "count": 501,
+    "counts": {
+     "0": 35,
+     "1": 154,
+     "2": 216,
+     "3": 96
+    }
+   },
+   "z2": {
+    "sha256": "49fc0d48c04dc80e9c3431a285c60b24a0d247a811bfa8f729073d8482ced8c2",
+    "count": 179,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "49fc0d48c04dc80e9c3431a285c60b24a0d247a811bfa8f729073d8482ced8c2",
+    "count": 179
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "49fc0d48c04dc80e9c3431a285c60b24a0d247a811bfa8f729073d8482ced8c2",
+     "count": 179
+    }
+   }
+  },
+  "alpha grid 4^3 odd weight 0.4": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 64,
+   "covers": "weighted lattice, hidden sites",
+   "complex": {
+    "sha256": "21b1e56f7aafc42374758e6bf798d369066cf0bd4c01165a97ab9e75178642a5",
+    "count": 775,
+    "counts": {
+     "0": 64,
+     "1": 252,
+     "2": 324,
+     "3": 135
+    }
+   },
+   "z2": {
+    "sha256": "2a53210a98961e53fafef391b5047cd1f055250835344e70a509c3b38d8f700c",
+    "count": 388,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2a53210a98961e53fafef391b5047cd1f055250835344e70a509c3b38d8f700c",
+    "count": 388
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2a53210a98961e53fafef391b5047cd1f055250835344e70a509c3b38d8f700c",
+     "count": 388
+    }
+   }
+  },
+  "alpha sphere 120": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 120,
+   "covers": "near-cospherical",
+   "complex": {
+    "sha256": "7643e0d986580eb9b4d3ccc54bc9df9c7ef4d7e203e5797ec436a048582fd279",
+    "count": 1779,
+    "counts": {
+     "0": 120,
+     "1": 563,
+     "2": 770,
+     "3": 326
+    }
+   },
+   "z2": {
+    "sha256": "e3c531d848aee954a4f63b26a4d8a712f3ff7763480d80e54df8ee814f4c74ee",
+    "count": 341,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e3c531d848aee954a4f63b26a4d8a712f3ff7763480d80e54df8ee814f4c74ee",
+    "count": 341
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e3c531d848aee954a4f63b26a4d8a712f3ff7763480d80e54df8ee814f4c74ee",
+     "count": 341
+    }
+   }
+  },
+  "alpha 40 + 8 equal copies": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 48,
+   "covers": "repeated positions, equal weights",
+   "complex": {
+    "sha256": "d593c38b583d9eb2a400f86483bbf3dbea69e2cde5c0fdd8632eedf0f27d4c14",
+    "count": 795,
+    "counts": {
+     "0": 40,
+     "1": 227,
+     "2": 358,
+     "3": 170
+    }
+   },
+   "z2": {
+    "sha256": "acfc82c31a593ef750dfdc0be4e92f489a9de4d6a4ed520496b007fbf01e3716",
+    "count": 107,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "acfc82c31a593ef750dfdc0be4e92f489a9de4d6a4ed520496b007fbf01e3716",
+    "count": 107
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "acfc82c31a593ef750dfdc0be4e92f489a9de4d6a4ed520496b007fbf01e3716",
+     "count": 107
+    }
+   }
+  },
+  "alpha 40 + 8 heavier copies": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 48,
+   "covers": "repeated positions, heavier copy",
+   "complex": {
+    "sha256": "55cf09407666320325f67035ccecb9ae898b5e72dda1efa7beadfc8747db082a",
+    "count": 759,
+    "counts": {
+     "0": 40,
+     "1": 218,
+     "2": 340,
+     "3": 161
+    }
+   },
+   "z2": {
+    "sha256": "fa37801f6c1650b702e72c775481028516c46a1aa450f6170dfabfbacd9d2ef4",
+    "count": 108,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "fa37801f6c1650b702e72c775481028516c46a1aa450f6170dfabfbacd9d2ef4",
+    "count": 108
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "fa37801f6c1650b702e72c775481028516c46a1aa450f6170dfabfbacd9d2ef4",
+     "count": 108
+    }
+   }
+  },
+  "alpha 40 + 8 lighter copies": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 48,
+   "covers": "repeated positions, lighter copy",
+   "complex": {
+    "sha256": "33d5bddff9a4c5aa63b1bbdb43bce64952b71d65522ffe5fe41438b24237c4f4",
+    "count": 787,
+    "counts": {
+     "0": 40,
+     "1": 225,
+     "2": 354,
+     "3": 168
+    }
+   },
+   "z2": {
+    "sha256": "96e71ededf11573c67c61d4562c4e32d7076bb1bc12e1cb2cc946318f5be6c90",
+    "count": 117,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "96e71ededf11573c67c61d4562c4e32d7076bb1bc12e1cb2cc946318f5be6c90",
+    "count": 117
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "96e71ededf11573c67c61d4562c4e32d7076bb1bc12e1cb2cc946318f5be6c90",
+     "count": 117
+    }
+   }
+  },
+  "alpha 20 + 3x copies": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 35,
+   "covers": "repeated positions, four copies",
+   "complex": {
+    "sha256": "f25057827cbcaf0b522b530d046331695c72ea13af7d08c1d24caf0fa5e3aca9",
+    "count": 331,
+    "counts": {
+     "0": 20,
+     "1": 97,
+     "2": 146,
+     "3": 68
+    }
+   },
+   "z2": {
+    "sha256": "75233a7367a1db2d4f91c97ffab6401681ab89af15c154a57e75a474c4558e18",
+    "count": 48,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "75233a7367a1db2d4f91c97ffab6401681ab89af15c154a57e75a474c4558e18",
+    "count": 48
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "75233a7367a1db2d4f91c97ffab6401681ab89af15c154a57e75a474c4558e18",
+     "count": 48
+    }
+   }
+  },
+  "alpha coplanar 3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 3,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "ed676f7da150810bf658a5337d7264820e3ca0d44e2a6dedc1712cd9f36f6529",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "0,2:3fa56b481b673111",
+     "0,1:3fa596f1ea7ce5f6",
+     "1,2:3fde6e154150c665",
+     "0,1,2:3fde6e154150c665"
+    ]
+   },
+   "z2": {
+    "sha256": "13d291957aca49b8b713bf1d7ea7c3a8756139f16f3460b58713722329fc6fe7",
+    "count": 3,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "13d291957aca49b8b713bf1d7ea7c3a8756139f16f3460b58713722329fc6fe7",
+    "count": 3
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "13d291957aca49b8b713bf1d7ea7c3a8756139f16f3460b58713722329fc6fe7",
+     "count": 3
+    }
+   }
+  },
+  "alpha coplanar 4": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 4,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "1a17c8080f415b0336afa5396e60b616d82d009412b5e315cb72cec0bdf91dcd",
+    "count": 11,
+    "counts": {
+     "0": 4,
+     "1": 5,
+     "2": 2
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "1,2:3f83f11916ff5bc6",
+     "0,1:3fa6227b27c0a0f0",
+     "0,2:3fa8ed7c34512ba6",
+     "0,1,2:3fa933be96d8ebe0",
+     "0,3:3faff5d4c91bd718",
+     "2,3:3fb84f5a919c198a",
+     "0,2,3:3fb8d7c71eaca18a"
+    ]
+   },
+   "z2": {
+    "sha256": "34af1a096fefafe7bf139a78a51d3fbd43b7f1ee6f7bbfc0994ad7fee7ddd89c",
+    "count": 6,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "34af1a096fefafe7bf139a78a51d3fbd43b7f1ee6f7bbfc0994ad7fee7ddd89c",
+    "count": 6
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "34af1a096fefafe7bf139a78a51d3fbd43b7f1ee6f7bbfc0994ad7fee7ddd89c",
+     "count": 6
+    }
+   }
+  },
+  "alpha coplanar 9": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 9,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "f8f1d32cd5095a45d920fc09232de3b52bb5db2422f1e04a868578d30256a3c8",
+    "count": 37,
+    "counts": {
+     "0": 9,
+     "1": 18,
+     "2": 10
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
+     "5:8000000000000000",
+     "6:8000000000000000",
+     "7:8000000000000000",
+     "8:8000000000000000",
+     "0,2:3f51a2787dee9bba",
+     "1,6:3f59ba49d247d7e7",
+     "7,8:3f5e01f37c779b43",
+     "4,7:3f629922bd6697ae",
+     "4,8:3f6ce800c6731c5a",
+     "4,7,8:3f6d7d22b156386e",
+     "1,3:3f7529293d4a9ed3",
+     "5,8:3f7a2aaa1987dc57",
+     "4,6:3f8abffd61d408c7",
+     "1,5:3f8b25fae5307643",
+     "4,5:3f90d640bef46c88",
+     "4,5,8:3f90d640bef46c88",
+     "1,4:3f914319b9521276",
+     "1,4,6:3f914319b9521276",
+     "1,4,5:3f93cd745a3a0148",
+     "3,5:3f96a1623836746d",
+     "1,3,5:3f96a1623836746d",
+     "3,6:3f9c2d0d17ef28b6",
+     "1,3,6:3f9c2d0d17ef28b6",
+     "2,5:3faa16b7ef8a0134",
+     "2,8:3fac8837ccc918b7",
+     "2,5,8:3fac96e661d115f6",
+     "0,5:3fb3219fa2f0ebdc",
+     "0,2,5:3fb3219fa2f0ebdc",
+     "2,7:3fb78d0e4da1d2e6",
+     "2,7,8:3fb78d0e4da1d2e6",
+     "0,3:3fd7a42f7979caec",
+     "0,3,5:3fd7a42f7979caec"
+    ]
+   },
+   "z2": {
+    "sha256": "f5275219eff00a91527ea5681e19e209c25dc4fc713a718ffa5854af136b6584",
+    "count": 12,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f5275219eff00a91527ea5681e19e209c25dc4fc713a718ffa5854af136b6584",
+    "count": 12
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f5275219eff00a91527ea5681e19e209c25dc4fc713a718ffa5854af136b6584",
+     "count": 12
+    }
+   }
+  },
+  "alpha coplanar 80": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 80,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "cc2d9c588c98e0dec0c879aee17577e30bfe0fa6326fbef047e65c68269c4334",
+    "count": 455,
+    "counts": {
+     "0": 80,
+     "1": 227,
+     "2": 148
+    }
+   },
+   "z2": {
+    "sha256": "c0c0c0e9021b13e8fd591b3c5fa2f849b7597ec0e35dfe66b92bd42f58e89d15",
+    "count": 127,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "c0c0c0e9021b13e8fd591b3c5fa2f849b7597ec0e35dfe66b92bd42f58e89d15",
+    "count": 127
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "c0c0c0e9021b13e8fd591b3c5fa2f849b7597ec0e35dfe66b92bd42f58e89d15",
+     "count": 127
+    }
+   }
+  },
+  "alpha coplanar 50 weighted": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 50,
+   "covers": "rank 2, hidden sites",
+   "complex": {
+    "sha256": "481a119ecb41aad2afb79a23dcdf5eca96e5f25bb64504cf4ea427ecba4c1973",
+    "count": 201,
+    "counts": {
+     "0": 38,
+     "1": 100,
+     "2": 63
+    }
+   },
+   "z2": {
+    "sha256": "9ad5b0cb860f360c5bd68f8f547d9a95e83c5bd2cf7d52605a5b50c8e96b87ae",
+    "count": 46,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "9ad5b0cb860f360c5bd68f8f547d9a95e83c5bd2cf7d52605a5b50c8e96b87ae",
+    "count": 46
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "9ad5b0cb860f360c5bd68f8f547d9a95e83c5bd2cf7d52605a5b50c8e96b87ae",
+     "count": 46
+    }
+   }
+  },
+  "alpha coplanar 30 + 6 copies": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 36,
+   "covers": "rank 2, repeated positions",
+   "complex": {
+    "sha256": "0ea4ab78e8b12600f4f0615eb3b8cfe6204c8d5c6ecd7619aab48501863b1136",
+    "count": 155,
+    "counts": {
+     "0": 30,
+     "1": 77,
+     "2": 48
+    }
+   },
+   "z2": {
+    "sha256": "ee4f90b95cc3a380df593972ff09189812ead361023080e4e03baa1bb91df3a8",
+    "count": 54,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "ee4f90b95cc3a380df593972ff09189812ead361023080e4e03baa1bb91df3a8",
+    "count": 54
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "ee4f90b95cc3a380df593972ff09189812ead361023080e4e03baa1bb91df3a8",
+     "count": 54
+    }
+   }
+  },
+  "alpha coplanar integer grid 5x5": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 25,
+   "covers": "rank 2, cocircular",
+   "complex": {
+    "sha256": "d188ebe84257585cc1ab9443392733e64ab9d4fb50d90af4f6f988e39d04879b",
+    "count": 129,
+    "counts": {
+     "0": 25,
+     "1": 64,
+     "2": 40
+    }
+   },
+   "z2": {
+    "sha256": "9ec9045e3b199d8214e42b88912645e193df9bf7c8104827f5ac4fea61444a22",
+    "count": 41,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "9ec9045e3b199d8214e42b88912645e193df9bf7c8104827f5ac4fea61444a22",
+    "count": 41
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "9ec9045e3b199d8214e42b88912645e193df9bf7c8104827f5ac4fea61444a22",
+     "count": 41
+    }
+   }
+  },
+  "alpha coplanar circle 16": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 16,
+   "covers": "rank 2, cocircular up to rounding",
+   "complex": {
+    "sha256": "4dae5e1d53afc76eed3c439f312ba2c59727e4d6c8ffb18979b821d2a671161e",
+    "count": 59,
+    "counts": {
+     "0": 16,
+     "1": 29,
+     "2": 14
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
+     "5:8000000000000000",
+     "6:8000000000000000",
+     "7:8000000000000000",
+     "8:8000000000000000",
+     "9:8000000000000000",
+     "10:8000000000000000",
+     "11:8000000000000000",
+     "12:8000000000000000",
+     "13:8000000000000000",
+     "14:8000000000000000",
+     "15:8000000000000000",
+     "0,1:3f6934c67f9b2cdb",
+     "14,15:3f7363ac622898aa",
+     "1,2:3f7363ac622898b2",
+     "2,3:3f7ebd3cff850b09",
+     "13,14:3f7ebd3cff850b0e",
+     "3,4:3f88f9c18f9c18fa",
+     "12,13:3f88f9c18f9c18fa",
+     "4,5:3f947ae147ae147c",
+     "11,12:3f947ae147ae147c",
+     "5,6:3fa0624dd2f1a9fa",
+     "10,11:3fa0624dd2f1a9fa",
+     "9,10:3fa8181818181814",
+     "6,7:3fa818181818181e",
+     "7,8:3fae1e1e1e1e1e1f",
+     "8,9:3fae1e1e1e1e1e1f",
+     "0,15:3fe6276276276277",
+     "13,15:3fefffffffffff65",
+     "13,14,15:3fefffffffffff65",
+     "11,13:3fefffffffffff92",
+     "11,12,13:3fefffffffffff92",
+     "10,13:3fefffffffffffe0",
+     "10,11,13:3fefffffffffffe0",
+     "5,7:3fefffffffffffe4",
+     "5,6,7:3fefffffffffffe4",
+     "9,13:3fefffffffffffec",
+     "9,10,13:3fefffffffffffec",
+     "3,5:3feffffffffffff0",
+     "3,7:3feffffffffffff0",
+     "3,5,7:3feffffffffffff0",
+     "0,3:3feffffffffffffe",
+     "3,13:3feffffffffffffe",
+     "7,9:3ff0000000000002",
+     "7,13:3ff0000000000002",
+     "3,7,13:3ff0000000000002",
+     "7,9,13:3ff0000000000002",
+     "0,13:3ff0000000000005",
+     "0,3,13:3ff0000000000005",
+     "0,13,15:3ff0000000000005",
+     "7,8,9:3ff0000000000007",
+     "3,4,5:3ff0000000000008",
+     "1,3:3ff0000000000032",
+     "1,2,3:3ff0000000000032",
+     "0,1,3:3ff0000000000060"
+    ]
+   },
+   "z2": {
+    "sha256": "5c628e8f757eb4eaabdbd1afa1b34b8c8e9f678a4e2a66423fcc0a5cce593302",
+    "count": 20,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "5c628e8f757eb4eaabdbd1afa1b34b8c8e9f678a4e2a66423fcc0a5cce593302",
+    "count": 20
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "5c628e8f757eb4eaabdbd1afa1b34b8c8e9f678a4e2a66423fcc0a5cce593302",
+     "count": 20
+    }
+   }
+  },
+  "alpha collinear 2": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 2,
+   "covers": "rank 1",
+   "complex": {
+    "sha256": "532ac751be843d27dd9ebdd93ff22f862a4be45698d9bbb7ea35ff8eabaf1c33",
+    "count": 3,
+    "counts": {
+     "0": 2,
+     "1": 1
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "0,1:3f85889b7ac59fa8"
+    ]
+   },
+   "z2": {
+    "sha256": "a5faf6ae6a3477360a4767a2e23e54816ec7155daccb4dc21a36a8d45ed7591e",
+    "count": 2,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "a5faf6ae6a3477360a4767a2e23e54816ec7155daccb4dc21a36a8d45ed7591e",
+    "count": 2
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "a5faf6ae6a3477360a4767a2e23e54816ec7155daccb4dc21a36a8d45ed7591e",
+     "count": 2
+    }
+   }
+  },
+  "alpha collinear 3": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 3,
+   "covers": "rank 1",
+   "complex": {
+    "sha256": "6ebfd25082b91fe44086bdf6fc795e857d74c5526e79ed70b76dd3acd1a11f92",
+    "count": 5,
+    "counts": {
+     "0": 3,
+     "1": 2
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "0,1:3f0987131baf8730",
+     "0,2:3f857c27a8472f10"
+    ]
+   },
+   "z2": {
+    "sha256": "23648393280b97d80386c5eac24b71c53d47b2713526aa04a140e1d95cb80666",
+    "count": 3,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "23648393280b97d80386c5eac24b71c53d47b2713526aa04a140e1d95cb80666",
+    "count": 3
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "23648393280b97d80386c5eac24b71c53d47b2713526aa04a140e1d95cb80666",
+     "count": 3
+    }
+   }
+  },
+  "alpha collinear 15": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 15,
+   "covers": "rank 1",
+   "complex": {
+    "sha256": "e737989763981f12224ebe7294b3daa3b94822700fd58e5ebf3b49433fcf8f35",
+    "count": 29,
+    "counts": {
+     "0": 15,
+     "1": 14
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
+     "5:8000000000000000",
+     "6:8000000000000000",
+     "7:8000000000000000",
+     "8:8000000000000000",
+     "9:8000000000000000",
+     "10:8000000000000000",
+     "11:8000000000000000",
+     "12:8000000000000000",
+     "13:8000000000000000",
+     "14:8000000000000000",
+     "0,7:3ee6512772dc0df7",
+     "11,14:3f0ae503fce7f396",
+     "3,5:3f1f2ea695b784af",
+     "3,10:3f21efad4d1f6f70",
+     "7,11:3f2688fbf8822688",
+     "4,12:3f2d46e4880f1ac8",
+     "0,8:3f37852af6051f10",
+     "5,9:3f38bd05c47ad0de",
+     "4,13:3f3d8fb7be615566",
+     "6,13:3f4d553ac70fbca1",
+     "8,9:3f5693d58de7780b",
+     "6,10:3f63c9143589b8b0",
+     "1,2:3f70560d6357aec4",
+     "1,14:3f8fe5f6a7d68d45"
+    ]
+   },
+   "z2": {
+    "sha256": "909592d30ce32467b265fa59ed41d4ebfc00518eebd7326463cc8840e47e5348",
+    "count": 15,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "909592d30ce32467b265fa59ed41d4ebfc00518eebd7326463cc8840e47e5348",
+    "count": 15
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "909592d30ce32467b265fa59ed41d4ebfc00518eebd7326463cc8840e47e5348",
+     "count": 15
+    }
+   }
+  },
+  "alpha collinear 25 weighted": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 25,
+   "covers": "rank 1, hidden sites",
+   "complex": {
+    "sha256": "32b4b27e59e48af3446253d872a836c4075353978349bd8f7061b127d76677a6",
+    "count": 19,
+    "counts": {
+     "0": 10,
+     "1": 9
+    },
+    "simplices": [
+     "13:bf9435b53b33d0c1",
+     "19:bf9313ffc996e373",
+     "6:bf9152cc4202a4dc",
+     "0:bf909107e490c0b8",
+     "0,19:bf909107e490c0b8",
+     "8:bf90817ca02b8552",
+     "8,19:bf90817ca02b8552",
+     "2:bf906047b8ea695e",
+     "0,2:bf8ff475879baeac",
+     "7:bf8cdc098d539157",
+     "11:bf84aa81c7209a54",
+     "7,11:bf84aa81c7209a54",
+     "2,6:bf841cc20ac8d080",
+     "6,11:bf7c3e1a173c050c",
+     "21:3f6ec3037efc9fd4",
+     "7,21:3f6ec3037efc9fd4",
+     "8,13:3f9220c85a46de40",
+     "18:3f9afde5ffdcffc3",
+     "13,18:3f9afde5ffdcffc3"
+    ]
+   },
+   "z2": {
+    "sha256": "bb4383932aaef6ad10400fa196ce79d18350b4db52112a307b764394df4d9a9a",
+    "count": 5,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "bb4383932aaef6ad10400fa196ce79d18350b4db52112a307b764394df4d9a9a",
+    "count": 5
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "bb4383932aaef6ad10400fa196ce79d18350b4db52112a307b764394df4d9a9a",
+     "count": 5
+    }
+   }
+  },
+  "alpha collinear integer 30": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 30,
+   "covers": "rank 1, repeated positions",
+   "complex": {
+    "sha256": "bc10c98bd13b8de7ddf1b09b815add6f1f595e52561d1d24d7957ca7ce13d63d",
+    "count": 19,
+    "counts": {
+     "0": 10,
+     "1": 9
+    },
+    "simplices": [
+     "25:bfb9671a13d8a928",
+     "24:bfb8511ed6abf377",
+     "28:bfb83a17a07d380b",
+     "11:bfb741942108faca",
+     "5:bfb24278644e13cf",
+     "10:bfabfd171ec8edf0",
+     "4:bfa84658769a415f",
+     "13:bfa4b32d65f4f77a",
+     "20:bf95d6c9fd260024",
+     "22:bf92d5b2b6a9ef90",
+     "11,28:3fc42133377fc2ff",
+     "5,25:3fc51bfc24a572ee",
+     "5,24:3fc55fb045c12258",
+     "4,25:3fc6b36d7201dd77",
+     "10,11:3fc6bab118dbe656",
+     "22,28:3fc8f3bdb08f0e12",
+     "10,13:3fc9eba070622656",
+     "4,20:3fcb9f5b39ac9d4a",
+     "20,22:3fcd754a41dcb02c"
+    ]
+   },
+   "z2": {
+    "sha256": "8c6cf7137eb9e3ad6319b8c0bd71d0781a12633b3ba2066c5cbf053ef9a3666c",
+    "count": 10,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8c6cf7137eb9e3ad6319b8c0bd71d0781a12633b3ba2066c5cbf053ef9a3666c",
+    "count": 10
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8c6cf7137eb9e3ad6319b8c0bd71d0781a12633b3ba2066c5cbf053ef9a3666c",
+     "count": 10
+    }
+   }
+  },
+  "alpha coincident 5": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 5,
+   "covers": "rank 0",
+   "complex": {
+    "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:8000000000000000"
+    ]
+   },
+   "z2": {
+    "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8e2202eb1f2bb1c4f1a44a20e7fe549e37631086b39f4c31f0598a1bc58978ee",
+     "count": 1
+    }
+   }
+  },
+  "alpha coincident 6 weighted": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 6,
+   "covers": "rank 0, heaviest kept",
+   "complex": {
+    "sha256": "7fcae737025c7f8b78b29c3a3a91bd3bb7ab4732e68a01e4231a6d8841f19629",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "1:bfd3333333333333"
+    ]
+   },
+   "z2": {
+    "sha256": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "806dd4d77e8f5d1fa3ae9d1c08fe2bc45d3ae371da3b76270188d6b138cb5896",
+     "count": 1
+    }
+   }
+  },
+  "alpha grid 4^3 jittered 1e-13": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 64,
+   "covers": "near-degenerate",
+   "complex": {
+    "sha256": "cddca7754b97bd567fa3bbb51be33ad21e4d161bd2221bf8dca56fb595ddff3b",
+    "count": 1421,
+    "counts": {
+     "0": 64,
+     "1": 399,
+     "2": 647,
+     "3": 311
+    }
+   },
+   "z2": {
+    "sha256": "8ba13396ad801f4f212b86f20b42f0ecc1f6de6561e6d4ba97d97be55bc91e2f",
+    "count": 213,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8ba13396ad801f4f212b86f20b42f0ecc1f6de6561e6d4ba97d97be55bc91e2f",
+    "count": 213
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8ba13396ad801f4f212b86f20b42f0ecc1f6de6561e6d4ba97d97be55bc91e2f",
+     "count": 213
+    }
+   }
+  },
+  "alpha thin slab 1e-9": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 200,
+   "covers": "slivers",
+   "complex": {
+    "sha256": "282ff59f6ad2e6b7f5603876855c9cf38ad4498b096f7c507b3ca1539af2f375",
+    "count": 4833,
+    "counts": {
+     "0": 200,
+     "1": 1325,
+     "2": 2217,
+     "3": 1091
+    }
+   },
+   "z2": {
+    "sha256": "7170c9f4a22920c48861ca6f1bfaa0338876308353ab2a319a46b1df22d19c3d",
+    "count": 691,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "7170c9f4a22920c48861ca6f1bfaa0338876308353ab2a319a46b1df22d19c3d",
+    "count": 691
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "7170c9f4a22920c48861ca6f1bfaa0338876308353ab2a319a46b1df22d19c3d",
+     "count": 691
+    }
+   }
+  },
+  "alpha nearly coplanar 1e-12": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 60,
+   "covers": "rank decided by the tolerance",
+   "complex": {
+    "sha256": "cca00cf1130850df9f99fa178a8a7ef93a0faba241d0f77d145e2adcaefc4bfb",
+    "count": 329,
+    "counts": {
+     "0": 60,
+     "1": 164,
+     "2": 105
+    }
+   },
+   "z2": {
+    "sha256": "ccecd58b6541b3f912c7c27ffcdfe370afe62264632685ffcf11b8d8b149c112",
+    "count": 102,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "ccecd58b6541b3f912c7c27ffcdfe370afe62264632685ffcf11b8d8b149c112",
+    "count": 102
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "ccecd58b6541b3f912c7c27ffcdfe370afe62264632685ffcf11b8d8b149c112",
+     "count": 102
+    }
+   }
+  },
+  "alpha uniform 25 scaled 1e-150": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 25,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "7dcca4359f56775a67e908c23520841c68996e4e668ea763a1a6b3a522dfa938",
+    "count": 405,
+    "counts": {
+     "0": 25,
+     "1": 121,
+     "2": 178,
+     "3": 81
+    }
+   },
+   "z2": {
+    "sha256": "1d2db7d1513f26bf47bee219820f2c8e0ab59cc9037a9129f7e40c722a197dde",
+    "count": 67,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1d2db7d1513f26bf47bee219820f2c8e0ab59cc9037a9129f7e40c722a197dde",
+    "count": 67
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1d2db7d1513f26bf47bee219820f2c8e0ab59cc9037a9129f7e40c722a197dde",
+     "count": 67
+    }
+   }
+  },
+  "alpha uniform 25 scaled 1e-60": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 25,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "caf85c9a86890a24ff28b1c21bb9be96e1288b4a43378434de6f8d7918a2dccf",
+    "count": 405,
+    "counts": {
+     "0": 25,
+     "1": 121,
+     "2": 178,
+     "3": 81
+    }
+   },
+   "z2": {
+    "sha256": "17f46dcd65ec32145426b9e585a0b8999ee07135537f9f895ea314e0f8d728ae",
+    "count": 67,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "17f46dcd65ec32145426b9e585a0b8999ee07135537f9f895ea314e0f8d728ae",
+    "count": 67
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "17f46dcd65ec32145426b9e585a0b8999ee07135537f9f895ea314e0f8d728ae",
+     "count": 67
+    }
+   }
+  },
+  "alpha uniform 25 scaled 1e+60": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 25,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "55923fceeff4cdf497158fde7a65787f3d028b022ecbd472b8e94eb7d57c6344",
+    "count": 405,
+    "counts": {
+     "0": 25,
+     "1": 121,
+     "2": 178,
+     "3": 81
+    }
+   },
+   "z2": {
+    "sha256": "4fc5938f90d7c20c5066344af81f734e172168bd98029f3e9250ce0e22de3d12",
+    "count": 67,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "4fc5938f90d7c20c5066344af81f734e172168bd98029f3e9250ce0e22de3d12",
+    "count": 67
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "4fc5938f90d7c20c5066344af81f734e172168bd98029f3e9250ce0e22de3d12",
+     "count": 67
+    }
+   }
+  },
+  "alpha uniform 25 scaled 1e+150": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 25,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "ca97f39ed437d0d4d870534411dae7a5c6c2ec083c708302392831311340f65a",
+    "count": 405,
+    "counts": {
+     "0": 25,
+     "1": 121,
+     "2": 178,
+     "3": 81
+    }
+   },
+   "z2": {
+    "sha256": "2ff1fb3b8f8970a6a393d4227d6b56449793f5f9b7d1eba4d39217a390e05e53",
+    "count": 67,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2ff1fb3b8f8970a6a393d4227d6b56449793f5f9b7d1eba4d39217a390e05e53",
+    "count": 67
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2ff1fb3b8f8970a6a393d4227d6b56449793f5f9b7d1eba4d39217a390e05e53",
+     "count": 67
+    }
+   }
+  },
+  "alpha uniform 100 offset 1e7": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 100,
+   "covers": "far from the origin",
+   "complex": {
+    "sha256": "c4d03d2da062ad177fcc67e6f6636d843ab89839b5196198a6302bd1c392f256",
+    "count": 2335,
+    "counts": {
+     "0": 100,
+     "1": 648,
+     "2": 1068,
+     "3": 519
+    }
+   },
+   "z2": {
+    "sha256": "c9558f2804c527429f2c54cb5638b3a7d541d22f4cde86b5a0078b9c94a4d4b9",
+    "count": 371,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "c9558f2804c527429f2c54cb5638b3a7d541d22f4cde86b5a0078b9c94a4d4b9",
+    "count": 371
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "c9558f2804c527429f2c54cb5638b3a7d541d22f4cde86b5a0078b9c94a4d4b9",
+     "count": 371
+    }
+   }
+  },
+  "alpha uniform 25 weights 1e100": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 25,
+   "covers": "huge weights",
+   "complex": {
+    "sha256": "05aec78da447986d2bff2c348c0fe4c51721d18e296d674ea73b7161dc89ed8b",
+    "count": 211,
+    "counts": {
+     "0": 18,
+     "1": 68,
+     "2": 88,
+     "3": 37
+    }
+   },
+   "z2": {
+    "sha256": "931afd5c9e91e73d8f821069ede5323485ca01b2a4dda84b4903c80408232d41",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "931afd5c9e91e73d8f821069ede5323485ca01b2a4dda84b4903c80408232d41",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "931afd5c9e91e73d8f821069ede5323485ca01b2a4dda84b4903c80408232d41",
+     "count": 1
+    }
+   }
+  },
+  "alpha uniform 250 cutoff 0.0001": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 250,
+   "covers": "cutoff",
+   "complex": {
+    "sha256": "2706b9b6490b665943596af1c5d7d24b00560ccf56a3c83643ccc4ec4baf4f53",
+    "count": 251,
+    "counts": {
+     "0": 250,
+     "1": 1
+    }
+   },
+   "z2": {
+    "sha256": "4474168ef58d3df3717ac6cdd525316009fcb2f9d32740b8ff44189df58bfdfb",
+    "count": 250,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "4474168ef58d3df3717ac6cdd525316009fcb2f9d32740b8ff44189df58bfdfb",
+    "count": 250
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "4474168ef58d3df3717ac6cdd525316009fcb2f9d32740b8ff44189df58bfdfb",
+     "count": 250
+    }
+   }
+  },
+  "alpha uniform 250 cutoff 0.004": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 250,
+   "covers": "cutoff",
+   "complex": {
+    "sha256": "36a15f5834660fb177a2effa1e241fc79b4357d1df24f59b765c2f77ea36d1a8",
+    "count": 517,
+    "counts": {
+     "0": 250,
+     "1": 214,
+     "2": 50,
+     "3": 3
+    }
+   },
+   "z2": {
+    "sha256": "f5007cf7a24084d884b4735d3874029db38539d5c7e8f5e60e4748842d5eeccc",
+    "count": 291,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f5007cf7a24084d884b4735d3874029db38539d5c7e8f5e60e4748842d5eeccc",
+    "count": 291
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f5007cf7a24084d884b4735d3874029db38539d5c7e8f5e60e4748842d5eeccc",
+     "count": 291
+    }
+   }
+  },
+  "alpha uniform 250 cutoff 0.03": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 250,
+   "covers": "cutoff",
+   "complex": {
+    "sha256": "92465670ddcdfe06a095dcca4ed274fd7f1e1a6fc5b0c219485d2f9a0ef98214",
+    "count": 4769,
+    "counts": {
+     "0": 250,
+     "1": 1429,
+     "2": 2139,
+     "3": 951
+    }
+   },
+   "z2": {
+    "sha256": "ce4b26e222f539d97ee01f5605a3c67b6bca492e278a498ae962ffcb466f3ce9",
+    "count": 1067,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "ce4b26e222f539d97ee01f5605a3c67b6bca492e278a498ae962ffcb466f3ce9",
+    "count": 1067
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "ce4b26e222f539d97ee01f5605a3c67b6bca492e278a498ae962ffcb466f3ce9",
+     "count": 1067
+    }
+   }
+  },
+  "alpha uniform 60 weighted cutoff 0.001": {
+   "fn": "alpha",
+   "d": 3,
+   "n": 60,
+   "covers": "cutoff, negative values",
+   "complex": {
+    "sha256": "8ebd08492c0a0ec9fa4e1580fcf3c59e5b5ad5c21ec17d6302035d692accea9b",
+    "count": 107,
+    "counts": {
+     "0": 60,
+     "1": 34,
+     "2": 11,
+     "3": 2
+    }
+   },
+   "z2": {
+    "sha256": "18c9c5e47769909d649d757b9202e11b21702efdfbe0d6922323ed676324c85b",
+    "count": 66,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "18c9c5e47769909d649d757b9202e11b21702efdfbe0d6922323ed676324c85b",
+    "count": 66
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "18c9c5e47769909d649d757b9202e11b21702efdfbe0d6922323ed676324c85b",
+     "count": 66
+    }
+   }
+  },
+  "dcech 1D uniform 1": {
+   "fn": "dcech",
+   "d": 1,
+   "n": 1,
+   "covers": "rank 1",
+   "complex": {
+    "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:0000000000000000"
+    ]
+   },
+   "z2": {
+    "error": "RangeError: points must hold at least 2 points, got 1"
+   },
+   "z3": {
+    "error": "RangeError: points must hold at least 2 points, got 1"
+   },
+   "raw": {
+    "error": "RangeError: Need at least 2 points for Čech complex, got 1"
+   }
+  },
+  "dcech 1D uniform 2": {
+   "fn": "dcech",
+   "d": 1,
+   "n": 2,
+   "covers": "rank 1",
+   "complex": {
+    "sha256": "667b613c94b439f481c97a622b40cbe13d06426a1fc5b98539070f1f0193bca9",
+    "count": 3,
+    "counts": {
+     "0": 2,
+     "1": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "0,1:3fd346bf221a1ca3"
+    ]
+   },
+   "z2": {
+    "sha256": "31ae5a54404163c5f9ddd2e20763a77c602665aff63d555cff3087490367c32c",
+    "count": 2,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "31ae5a54404163c5f9ddd2e20763a77c602665aff63d555cff3087490367c32c",
+    "count": 2
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "31ae5a54404163c5f9ddd2e20763a77c602665aff63d555cff3087490367c32c",
+     "count": 2
+    }
+   }
+  },
+  "dcech 1D uniform 3": {
+   "fn": "dcech",
+   "d": 1,
+   "n": 3,
+   "covers": "rank 1",
+   "complex": {
+    "sha256": "49a6dd1ec3cc6a74a2d1951cd0d411aad1de7088f7bb60af6ef96b5089ff5c44",
+    "count": 5,
+    "counts": {
+     "0": 3,
+     "1": 2
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "0,2:3fc4671576a4d368",
+     "1,2:3fd3665420bd37a7"
+    ]
+   },
+   "z2": {
+    "sha256": "e64dfc85ef7e38b21700d87097863e4f9aa1fc1ddbd090ae98682b73594d1131",
+    "count": 3,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e64dfc85ef7e38b21700d87097863e4f9aa1fc1ddbd090ae98682b73594d1131",
+    "count": 3
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e64dfc85ef7e38b21700d87097863e4f9aa1fc1ddbd090ae98682b73594d1131",
+     "count": 3
+    }
+   }
+  },
+  "dcech 1D uniform 20": {
+   "fn": "dcech",
+   "d": 1,
+   "n": 20,
+   "covers": "rank 1",
+   "complex": {
+    "sha256": "03a3a75ea0c9ef2a0c0b494f058e2a4f41b2c05b80271a527f2dc0b82b066570",
+    "count": 39,
+    "counts": {
+     "0": 20,
+     "1": 19
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "7:0000000000000000",
+     "8:0000000000000000",
+     "9:0000000000000000",
+     "10:0000000000000000",
+     "11:0000000000000000",
+     "12:0000000000000000",
+     "13:0000000000000000",
+     "14:0000000000000000",
+     "15:0000000000000000",
+     "16:0000000000000000",
+     "17:0000000000000000",
+     "18:0000000000000000",
+     "19:0000000000000000",
+     "11,16:3f24b8b1034b4800",
+     "14,19:3f4219c1f6f22000",
+     "17,18:3f588a275cd32c00",
+     "6,19:3f68a3ab1a75f980",
+     "8,10:3f7052ac033ff800",
+     "2,18:3f75ccc672a22280",
+     "3,8:3f80bc45868ad180",
+     "2,3:3f821e7a67526bc0",
+     "10,13:3f83f3f999f57b00",
+     "5,11:3f8cd0a175462a80",
+     "1,9:3f8e4ac647af5c20",
+     "5,7:3f8f078cc2715b60",
+     "4,9:3f912b41e0a83a30",
+     "1,17:3f9c48e683480360",
+     "6,15:3f9f65095149d870",
+     "0,4:3fa514d1d8068218",
+     "12,14:3fa68e78b8764600",
+     "7,15:3fb3bf302425a130",
+     "12,13:3fc5f2ffa8494b1a"
+    ]
+   },
+   "z2": {
+    "sha256": "38c3d3a01a503e869174f239e3218655fd00126bd98fbfe1b3d54501d0c26a58",
+    "count": 20,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "38c3d3a01a503e869174f239e3218655fd00126bd98fbfe1b3d54501d0c26a58",
+    "count": 20
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "38c3d3a01a503e869174f239e3218655fd00126bd98fbfe1b3d54501d0c26a58",
+     "count": 20
+    }
+   }
+  },
+  "dcech 1D uniform 400": {
+   "fn": "dcech",
+   "d": 1,
+   "n": 400,
+   "covers": "rank 1",
+   "complex": {
+    "sha256": "7cc0af74eff1f57ca9182ccca77f36ee778e90ff9e2634d660d1a2a495b92982",
+    "count": 799,
+    "counts": {
+     "0": 400,
+     "1": 399
+    }
+   },
+   "z2": {
+    "sha256": "71552c303f673788de5f12a8a82e5608c97013972814b010df86fc890effd62a",
+    "count": 400,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "71552c303f673788de5f12a8a82e5608c97013972814b010df86fc890effd62a",
+    "count": 400
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "71552c303f673788de5f12a8a82e5608c97013972814b010df86fc890effd62a",
+     "count": 400
+    }
+   }
+  },
+  "dcech 1D integer with repeats": {
+   "fn": "dcech",
+   "d": 1,
+   "n": 40,
+   "covers": "rank 1, repeated points",
+   "complex": {
+    "sha256": "6bc2a91862755d21716736224593df07844a5f3a9e39e1bd368a89d2e27d8f08",
+    "count": 19,
+    "counts": {
+     "0": 10,
+     "1": 9
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "4:0000000000000000",
+     "6:0000000000000000",
+     "8:0000000000000000",
+     "9:0000000000000000",
+     "10:0000000000000000",
+     "17:0000000000000000",
+     "19:0000000000000000",
+     "0,1:3fe0000000000000",
+     "0,17:3fe0000000000000",
+     "1,2:3fe0000000000000",
+     "2,10:3fe0000000000000",
+     "4,8:3fe0000000000000",
+     "4,10:3fe0000000000000",
+     "6,9:3fe0000000000000",
+     "8,9:3fe0000000000000",
+     "17,19:3fe0000000000000"
+    ]
+   },
+   "z2": {
+    "sha256": "edafad1987111a169e2c647c982aa9364f24847f39f9082ef04e9ad143d83906",
+    "count": 10,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "edafad1987111a169e2c647c982aa9364f24847f39f9082ef04e9ad143d83906",
+    "count": 10
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "edafad1987111a169e2c647c982aa9364f24847f39f9082ef04e9ad143d83906",
+     "count": 10
+    }
+   }
+  },
+  "dcech 2D uniform 2": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 2,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "73c0807c1bc18a0aea152a8d3e24255a0f42fae8f4523d758eccad6fe1c53dc1",
+    "count": 3,
+    "counts": {
+     "0": 2,
+     "1": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "0,1:3fd0501b9e73b8f7"
+    ]
+   },
+   "z2": {
+    "sha256": "a529b8ca6e710632100974f187fccf093b1bf18510389caacdf5125c89c724a4",
+    "count": 2,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "a529b8ca6e710632100974f187fccf093b1bf18510389caacdf5125c89c724a4",
+    "count": 2
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "a529b8ca6e710632100974f187fccf093b1bf18510389caacdf5125c89c724a4",
+     "count": 2
+    }
+   }
+  },
+  "dcech 2D uniform 3": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 3,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "f514d0cd77c2e47ad0a5e08760e4b2db9abf43a23a2884a67549cd2ea371dbc2",
+    "count": 7,
+    "counts": {
+     "0": 3,
+     "1": 3,
+     "2": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "0,2:3fc6ef43623399fb",
+     "1,2:3fd54e84dc25a772",
+     "0,1:3fe00319eadf6733",
+     "0,1,2:3fe00319eadf6733"
+    ]
+   },
+   "z2": {
+    "sha256": "fa8774de049b2316bd469978e11c477b72f00194e123451c8df0de952bc24829",
+    "count": 3,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "fa8774de049b2316bd469978e11c477b72f00194e123451c8df0de952bc24829",
+    "count": 3
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "fa8774de049b2316bd469978e11c477b72f00194e123451c8df0de952bc24829",
+     "count": 3
+    }
+   }
+  },
+  "dcech 2D uniform 4": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 4,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "642b1bcdc3e304c1661583d5cc12af5dc0b4f9c53c7c4ee4dc2e04a9f7f98b2b",
+    "count": 11,
+    "counts": {
+     "0": 4,
+     "1": 5,
+     "2": 2
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "2,3:3fc93c78467a158b",
+     "0,2:3fca55a27e62e532",
+     "0,3:3fd41f3dfd8a4674",
+     "0,2,3:3fd41f3dfd8a4674",
+     "1,3:3fd6609d8427b3e6",
+     "0,1:3fda1c5124dee48d",
+     "0,1,3:3fdaf4f7c9f402e2"
+    ]
+   },
+   "z2": {
+    "sha256": "67e0719ae6539e1bfb97cc5e7c0ffb136d174b1f18b6461128740920873b4600",
+    "count": 5,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "67e0719ae6539e1bfb97cc5e7c0ffb136d174b1f18b6461128740920873b4600",
+    "count": 5
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "67e0719ae6539e1bfb97cc5e7c0ffb136d174b1f18b6461128740920873b4600",
+     "count": 5
+    }
+   }
+  },
+  "dcech 2D uniform 30": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 30,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "f23086a133aef5a6b91f3685843fb5abb0ec1b0c6705081f2fcc9ad5ba0399a8",
+    "count": 165,
+    "counts": {
+     "0": 30,
+     "1": 82,
+     "2": 53
+    }
+   },
+   "z2": {
+    "sha256": "6325ce3161c09b4f13946a753528b684151faba199b32605d9d960fb3e8bf856",
+    "count": 41,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "6325ce3161c09b4f13946a753528b684151faba199b32605d9d960fb3e8bf856",
+    "count": 41
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "6325ce3161c09b4f13946a753528b684151faba199b32605d9d960fb3e8bf856",
+     "count": 41
+    }
+   }
+  },
+  "dcech 2D uniform 600": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 600,
+   "covers": "rank 2",
+   "complex": {
+    "sha256": "9e3833f2c4a988fbeeadc2ff4d02d7d931945723dfe984cefce32b5e1e2fe4c5",
+    "count": 3555,
+    "counts": {
+     "0": 600,
+     "1": 1777,
+     "2": 1178
+    }
+   },
+   "z2": {
+    "sha256": "16bb7957fd9eff485b1569957a7105033eeaf76917a84b881c545dce4a9ae08d",
+    "count": 1168,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "16bb7957fd9eff485b1569957a7105033eeaf76917a84b881c545dce4a9ae08d",
+    "count": 1168
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "16bb7957fd9eff485b1569957a7105033eeaf76917a84b881c545dce4a9ae08d",
+     "count": 1168
+    }
+   }
+  },
+  "dcech 2D integer grid 3x3": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 9,
+   "covers": "rank 2, cocircular",
+   "complex": {
+    "sha256": "a1fce17e10d74302bfc4b1ed074e9b37194965724ec81decebee7a7906dc07f9",
+    "count": 33,
+    "counts": {
+     "0": 9,
+     "1": 16,
+     "2": 8
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "7:0000000000000000",
+     "8:0000000000000000",
+     "0,1:3fe0000000000000",
+     "0,3:3fe0000000000000",
+     "1,2:3fe0000000000000",
+     "1,4:3fe0000000000000",
+     "2,5:3fe0000000000000",
+     "3,4:3fe0000000000000",
+     "3,6:3fe0000000000000",
+     "4,5:3fe0000000000000",
+     "4,7:3fe0000000000000",
+     "5,8:3fe0000000000000",
+     "6,7:3fe0000000000000",
+     "7,8:3fe0000000000000",
+     "0,4:3fe6a09e667f3bcd",
+     "2,4:3fe6a09e667f3bcd",
+     "3,7:3fe6a09e667f3bcd",
+     "5,7:3fe6a09e667f3bcd",
+     "0,1,4:3fe6a09e667f3bcd",
+     "0,3,4:3fe6a09e667f3bcd",
+     "1,2,4:3fe6a09e667f3bcd",
+     "2,4,5:3fe6a09e667f3bcd",
+     "3,4,7:3fe6a09e667f3bcd",
+     "3,6,7:3fe6a09e667f3bcd",
+     "4,5,7:3fe6a09e667f3bcd",
+     "5,7,8:3fe6a09e667f3bcd"
+    ]
+   },
+   "z2": {
+    "sha256": "bcd9c5def2de2715cefefd9cb321ab6cd69c54202632b28ddff8d6ea1a7cd131",
+    "count": 13,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "bcd9c5def2de2715cefefd9cb321ab6cd69c54202632b28ddff8d6ea1a7cd131",
+    "count": 13
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "bcd9c5def2de2715cefefd9cb321ab6cd69c54202632b28ddff8d6ea1a7cd131",
+     "count": 13
+    }
+   }
+  },
+  "dcech 2D integer grid 5x5": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 25,
+   "covers": "rank 2, cocircular",
+   "complex": {
+    "sha256": "85e991e58a8aa5c19ac4794de82b1353d26314fb7058f6d184a131579afed0c2",
+    "count": 129,
+    "counts": {
+     "0": 25,
+     "1": 64,
+     "2": 40
+    }
+   },
+   "z2": {
+    "sha256": "c66cfcaaedb7bde44cf20d4f6330cb7f866411c0ac656343c02186831142298d",
+    "count": 41,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "c66cfcaaedb7bde44cf20d4f6330cb7f866411c0ac656343c02186831142298d",
+    "count": 41
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "c66cfcaaedb7bde44cf20d4f6330cb7f866411c0ac656343c02186831142298d",
+     "count": 41
+    }
+   }
+  },
+  "dcech 2D integer grid 8x8": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 64,
+   "covers": "rank 2, cocircular",
+   "complex": {
+    "sha256": "6768f835063ba21469d4b5b0adb6c2a7a86f991a0e08827b0a77f2e63812dc20",
+    "count": 355,
+    "counts": {
+     "0": 64,
+     "1": 177,
+     "2": 114
+    }
+   },
+   "z2": {
+    "sha256": "e8651c94857b4f320fd104b91d535bb6e37d9e5524b28b1c300e2edc77e185c9",
+    "count": 113,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e8651c94857b4f320fd104b91d535bb6e37d9e5524b28b1c300e2edc77e185c9",
+    "count": 113
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e8651c94857b4f320fd104b91d535bb6e37d9e5524b28b1c300e2edc77e185c9",
+     "count": 113
+    }
+   }
+  },
+  "dcech 2D circle 20": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 20,
+   "covers": "rank 2, cocircular up to rounding",
+   "complex": {
+    "sha256": "5f595624dacda1c590b465c9557adc57e40172ae92c7a74ace1ead6139a3987a",
+    "count": 75,
+    "counts": {
+     "0": 20,
+     "1": 37,
+     "2": 18
+    }
+   },
+   "z2": {
+    "sha256": "9ce4d10abe2df55614a6d47a8d2e1071e6a207bd90aae0807d92e7525d9d4a40",
+    "count": 21,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "9ce4d10abe2df55614a6d47a8d2e1071e6a207bd90aae0807d92e7525d9d4a40",
+    "count": 21
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "9ce4d10abe2df55614a6d47a8d2e1071e6a207bd90aae0807d92e7525d9d4a40",
+     "count": 21
+    }
+   }
+  },
+  "dcech 2D 50 + 10 copies": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 60,
+   "covers": "rank 2, repeated points",
+   "complex": {
+    "sha256": "6d3ea51277cfe1d8ce200e531164ed656a0dac84cc89001a656599c11a9a7fd5",
+    "count": 271,
+    "counts": {
+     "0": 50,
+     "1": 135,
+     "2": 86
+    }
+   },
+   "z2": {
+    "sha256": "6065d03d81ebdb0355a4912206792cd42cfd9f239d7f06dcf9cc24e3590b8aaa",
+    "count": 93,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "6065d03d81ebdb0355a4912206792cd42cfd9f239d7f06dcf9cc24e3590b8aaa",
+    "count": 93
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "6065d03d81ebdb0355a4912206792cd42cfd9f239d7f06dcf9cc24e3590b8aaa",
+     "count": 93
+    }
+   }
+  },
+  "dcech 2D collinear 12": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 12,
+   "covers": "rank 1 in 2D",
+   "complex": {
+    "sha256": "9e7ed0f25c3ddc0eb8274b2e6e4e4ef125a159cf3f9704d8bf0e1a42f37d701f",
+    "count": 23,
+    "counts": {
+     "0": 12,
+     "1": 11
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "7:0000000000000000",
+     "8:0000000000000000",
+     "9:0000000000000000",
+     "10:0000000000000000",
+     "11:0000000000000000",
+     "0,1:3fd1e3779b97f4a8",
+     "1,2:3fd1e3779b97f4a8",
+     "2,3:3fd1e3779b97f4a8",
+     "3,4:3fd1e3779b97f4a8",
+     "4,5:3fd1e3779b97f4a8",
+     "5,6:3fd1e3779b97f4a8",
+     "6,7:3fd1e3779b97f4a8",
+     "7,8:3fd1e3779b97f4a8",
+     "8,9:3fd1e3779b97f4a8",
+     "9,10:3fd1e3779b97f4a8",
+     "10,11:3fd1e3779b97f4a8"
+    ]
+   },
+   "z2": {
+    "sha256": "ca3252c76d11db42e8d88acdf6ad427cd8000c798c1c3e6e82c740bad08d94b0",
+    "count": 12,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "ca3252c76d11db42e8d88acdf6ad427cd8000c798c1c3e6e82c740bad08d94b0",
+    "count": 12
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "ca3252c76d11db42e8d88acdf6ad427cd8000c798c1c3e6e82c740bad08d94b0",
+     "count": 12
+    }
+   }
+  },
+  "dcech 2D all equal 4": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 4,
+   "covers": "rank 0",
+   "complex": {
+    "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:0000000000000000"
+    ]
+   },
+   "z2": {
+    "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+     "count": 1
+    }
+   }
+  },
+  "dcech 3D uniform 1": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 1,
+   "covers": "rank 3",
+   "complex": {
+    "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:0000000000000000"
+    ]
+   },
+   "z2": {
+    "error": "RangeError: points must hold at least 2 points, got 1"
+   },
+   "z3": {
+    "error": "RangeError: points must hold at least 2 points, got 1"
+   },
+   "raw": {
+    "error": "RangeError: Need at least 2 points for Čech complex, got 1"
+   }
+  },
+  "dcech 3D uniform 2": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 2,
+   "covers": "rank 3",
+   "complex": {
+    "sha256": "4e20764547aa8838d9db856fbb5d89803fb7a6e9455ac165205be617f2ac9331",
+    "count": 3,
+    "counts": {
+     "0": 2,
+     "1": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "0,1:3fc95bb4fd392513"
+    ]
+   },
+   "z2": {
+    "sha256": "d88081a4f1ab992791bfefac92de23673f0715f386f360284165ed63cafd3826",
+    "count": 2,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "d88081a4f1ab992791bfefac92de23673f0715f386f360284165ed63cafd3826",
+    "count": 2
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "d88081a4f1ab992791bfefac92de23673f0715f386f360284165ed63cafd3826",
+     "count": 2
+    }
+   }
+  },
+  "dcech 3D uniform 4": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 4,
+   "covers": "rank 3",
+   "complex": {
+    "sha256": "1a46cdbfa04d073a6e78bf60727ecb2d2c81088880221c9fa7f7caea2506a6e7",
+    "count": 15,
+    "counts": {
+     "0": 4,
+     "1": 6,
+     "2": 4,
+     "3": 1
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "0,3:3fc24e8b80e588ba",
+     "0,2:3fd7c4a67bef0a75",
+     "0,1:3fd8afa92b21ed6a",
+     "1,3:3fdddca302f82cf0",
+     "0,1,3:3fdddca302f82cf0",
+     "2,3:3fe0286d1bf7fd2e",
+     "0,2,3:3fe0286d1bf7fd2e",
+     "1,2:3fe0e12df3688a43",
+     "0,1,2:3fe0e31074cfb7fc",
+     "1,2,3:3fe287d513012b49",
+     "0,1,2,3:3fe287d513012b49"
+    ]
+   },
+   "z2": {
+    "sha256": "033546b1c78495fa229b346d2c70f3598d7151ac3da20696b710d279b31ac38c",
+    "count": 5,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "033546b1c78495fa229b346d2c70f3598d7151ac3da20696b710d279b31ac38c",
+    "count": 5
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "033546b1c78495fa229b346d2c70f3598d7151ac3da20696b710d279b31ac38c",
+     "count": 5
+    }
+   }
+  },
+  "dcech 3D uniform 5": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 5,
+   "covers": "rank 3",
+   "complex": {
+    "sha256": "49f3719fbfb9c356abc657911c4cc837eb002966b9910d4ee66c3380bd484ec9",
+    "count": 27,
+    "counts": {
+     "0": 5,
+     "1": 10,
+     "2": 9,
+     "3": 3
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "0,4:3fc5673e06938e43",
+     "0,1:3fc7f47fb087a7c9",
+     "1,4:3fd2725480c25d57",
+     "0,1,4:3fd2725480c25d57",
+     "2,3:3fd7c479364f9274",
+     "2,4:3fd89f9107a692bc",
+     "0,3:3fd8b638e483dcc3",
+     "1,3:3fdb3429a9027777",
+     "0,1,3:3fdb3622e3eef9ee",
+     "3,4:3fdb769e5490a040",
+     "0,3,4:3fdb769e5490a040",
+     "1,2:3fdbe630da447e9c",
+     "1,2,4:3fdc63e2e0fb6ddd",
+     "0,2:3fdd0c6d2fccb73a",
+     "0,2,4:3fdd0c6d2fccb73a",
+     "0,1,2:3fdd3f9b47f8f98b",
+     "0,1,2,4:3fdd3f9b47f8f98b",
+     "2,3,4:3fdd643e20a74d85",
+     "0,2,3:3fde47ff67f395b2",
+     "0,2,3,4:3fde47ff67f395b2",
+     "1,2,3:3fde8be668f2b43f",
+     "0,1,2,3:3fdec213a004a3bf"
+    ]
+   },
+   "z2": {
+    "sha256": "2dcc3d395766253dd80ece58e7532634d97b79530e13badf84c30d79e37bfb81",
+    "count": 9,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2dcc3d395766253dd80ece58e7532634d97b79530e13badf84c30d79e37bfb81",
+    "count": 9
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2dcc3d395766253dd80ece58e7532634d97b79530e13badf84c30d79e37bfb81",
+     "count": 9
+    }
+   }
+  },
+  "dcech 3D uniform 25": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 25,
+   "covers": "rank 3",
+   "complex": {
+    "sha256": "0eb697a7f836aa53336653441f90d52576bacdd30563b8ebee80c030a7e1e23d",
+    "count": 441,
+    "counts": {
+     "0": 25,
+     "1": 128,
+     "2": 196,
+     "3": 92
+    }
+   },
+   "z2": {
+    "sha256": "0b3a6105b5b9d47d24378d3605e1153a486bc01e4ec0ec13b4f088055137e3d8",
+    "count": 68,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "0b3a6105b5b9d47d24378d3605e1153a486bc01e4ec0ec13b4f088055137e3d8",
+    "count": 68
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "0b3a6105b5b9d47d24378d3605e1153a486bc01e4ec0ec13b4f088055137e3d8",
+     "count": 68
+    }
+   }
+  },
+  "dcech 3D uniform 1500": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 1500,
+   "covers": "rank 3",
+   "complex": {
+    "sha256": "d7655ad94c1966697f99185299d964a80cf8f0099d4c16a99566fbfd750b342f",
+    "count": 41801,
+    "counts": {
+     "0": 1500,
+     "1": 11237,
+     "2": 19401,
+     "3": 9663
+    }
+   },
+   "z2": {
+    "sha256": "1e07470596c4fd4a8c289f06e9b413cbeef9de4e8945584ee0acde2700babb9f",
+    "count": 7434,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "1e07470596c4fd4a8c289f06e9b413cbeef9de4e8945584ee0acde2700babb9f",
+    "count": 7434
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "1e07470596c4fd4a8c289f06e9b413cbeef9de4e8945584ee0acde2700babb9f",
+     "count": 7434
+    }
+   }
+  },
+  "dcech 3D integer grid 2^3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 8,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "43d95d34bf1db05c3cf00255834b198659e1dcce9f71a1ac1f1ea739266df113",
+    "count": 51,
+    "counts": {
+     "0": 8,
+     "1": 19,
+     "2": 18,
+     "3": 6
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "7:0000000000000000",
+     "0,1:3fe0000000000000",
+     "0,2:3fe0000000000000",
+     "0,4:3fe0000000000000",
+     "1,3:3fe0000000000000",
+     "1,5:3fe0000000000000",
+     "2,3:3fe0000000000000",
+     "2,6:3fe0000000000000",
+     "3,7:3fe0000000000000",
+     "4,5:3fe0000000000000",
+     "4,6:3fe0000000000000",
+     "5,7:3fe0000000000000",
+     "6,7:3fe0000000000000",
+     "0,3:3fe6a09e667f3bcd",
+     "0,5:3fe6a09e667f3bcd",
+     "0,6:3fe6a09e667f3bcd",
+     "1,7:3fe6a09e667f3bcd",
+     "2,7:3fe6a09e667f3bcd",
+     "4,7:3fe6a09e667f3bcd",
+     "0,1,3:3fe6a09e667f3bcd",
+     "0,1,5:3fe6a09e667f3bcd",
+     "0,2,3:3fe6a09e667f3bcd",
+     "0,2,6:3fe6a09e667f3bcd",
+     "0,4,5:3fe6a09e667f3bcd",
+     "0,4,6:3fe6a09e667f3bcd",
+     "1,3,7:3fe6a09e667f3bcd",
+     "1,5,7:3fe6a09e667f3bcd",
+     "2,3,7:3fe6a09e667f3bcd",
+     "2,6,7:3fe6a09e667f3bcd",
+     "4,5,7:3fe6a09e667f3bcd",
+     "4,6,7:3fe6a09e667f3bcd",
+     "0,7:3febb67ae8584caa",
+     "0,1,7:3febb67ae8584caa",
+     "0,2,7:3febb67ae8584caa",
+     "0,3,7:3febb67ae8584caa",
+     "0,4,7:3febb67ae8584caa",
+     "0,5,7:3febb67ae8584caa",
+     "0,6,7:3febb67ae8584caa",
+     "0,1,3,7:3febb67ae8584caa",
+     "0,1,5,7:3febb67ae8584caa",
+     "0,2,3,7:3febb67ae8584caa",
+     "0,2,6,7:3febb67ae8584caa",
+     "0,4,5,7:3febb67ae8584caa",
+     "0,4,6,7:3febb67ae8584caa"
+    ]
+   },
+   "z2": {
+    "sha256": "bb999cb8bbac6cb44e78b410af3d2c6445c05fa50a66b15e4f1ea8613b608942",
+    "count": 14,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "bb999cb8bbac6cb44e78b410af3d2c6445c05fa50a66b15e4f1ea8613b608942",
+    "count": 14
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "bb999cb8bbac6cb44e78b410af3d2c6445c05fa50a66b15e4f1ea8613b608942",
+     "count": 14
+    }
+   }
+  },
+  "dcech 3D integer grid 3^3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 27,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "039443346780509ec5635ce1f290427c7f9ecbd4e0ad54153160060814171c78",
+    "count": 293,
+    "counts": {
+     "0": 27,
+     "1": 98,
+     "2": 120,
+     "3": 48
+    }
+   },
+   "z2": {
+    "sha256": "d03aa3f5e13d476aa1f423cf8cfbbf367cbb4b1414ed2db430f4843e0224ec2a",
+    "count": 63,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "d03aa3f5e13d476aa1f423cf8cfbbf367cbb4b1414ed2db430f4843e0224ec2a",
+    "count": 63
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "d03aa3f5e13d476aa1f423cf8cfbbf367cbb4b1414ed2db430f4843e0224ec2a",
+     "count": 63
+    }
+   }
+  },
+  "dcech 3D integer grid 4^3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 64,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "0effd11a5e5ea413422d02400004756773ab3af9d012c845c03b26ff332be15b",
+    "count": 883,
+    "counts": {
+     "0": 64,
+     "1": 279,
+     "2": 378,
+     "3": 162
+    }
+   },
+   "z2": {
+    "sha256": "e9029715209b831804b7681f304b54103cf5621987af5913ed11faf1f9361ec5",
+    "count": 172,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "e9029715209b831804b7681f304b54103cf5621987af5913ed11faf1f9361ec5",
+    "count": 172
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "e9029715209b831804b7681f304b54103cf5621987af5913ed11faf1f9361ec5",
+     "count": 172
+    }
+   }
+  },
+  "dcech 3D fcc 4": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 32,
+   "covers": "cospherical lattice",
+   "complex": {
+    "sha256": "908968e27b1830231f9009b65291a59163f98ff9d69f9202ac434ff000963c21",
+    "count": 431,
+    "counts": {
+     "0": 32,
+     "1": 136,
+     "2": 184,
+     "3": 79
+    }
+   },
+   "z2": {
+    "sha256": "df1bb46bdeefb75618db19b1f2efdd7e41df05de3dbdfeecd3735aa02c81e08a",
+    "count": 140,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "df1bb46bdeefb75618db19b1f2efdd7e41df05de3dbdfeecd3735aa02c81e08a",
+    "count": 140
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "df1bb46bdeefb75618db19b1f2efdd7e41df05de3dbdfeecd3735aa02c81e08a",
+     "count": 140
+    }
+   }
+  },
+  "dcech 3D sphere 80": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 80,
+   "covers": "near-cospherical",
+   "complex": {
+    "sha256": "5ac44c1767b57ba98f9ae153af40f0c37126009cdbc964c61b9b10bf2c39e1cc",
+    "count": 1103,
+    "counts": {
+     "0": 80,
+     "1": 354,
+     "2": 472,
+     "3": 197
+    }
+   },
+   "z2": {
+    "sha256": "06fe0fba8d3bb0fd1ef55a5162c4dced4513f26f28185d09e0edc29b987e07a0",
+    "count": 193,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "06fe0fba8d3bb0fd1ef55a5162c4dced4513f26f28185d09e0edc29b987e07a0",
+    "count": 193
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "06fe0fba8d3bb0fd1ef55a5162c4dced4513f26f28185d09e0edc29b987e07a0",
+     "count": 193
+    }
+   }
+  },
+  "dcech 3D 60 + 12 copies": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 72,
+   "covers": "repeated points (merged)",
+   "complex": {
+    "sha256": "a17bc625271ed3b9829c5ed7b0e8b2047c3bc9eb70d4148c4f8c438fb331577c",
+    "count": 1309,
+    "counts": {
+     "0": 60,
+     "1": 368,
+     "2": 595,
+     "3": 286
+    }
+   },
+   "z2": {
+    "sha256": "69470a157423664b0be36c75b027e1075dcf11ba13048b04000d9dfc33f465fe",
+    "count": 188,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "69470a157423664b0be36c75b027e1075dcf11ba13048b04000d9dfc33f465fe",
+    "count": 188
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "69470a157423664b0be36c75b027e1075dcf11ba13048b04000d9dfc33f465fe",
+     "count": 188
+    }
+   }
+  },
+  "dcech 3D coplanar 40": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 40,
+   "covers": "rank 2 in 3D",
+   "complex": {
+    "sha256": "0a1bc769a33b184b53a30f5d480c0768083aecf9f49aa9405f3da5444b1840a9",
+    "count": 219,
+    "counts": {
+     "0": 40,
+     "1": 109,
+     "2": 70
+    }
+   },
+   "z2": {
+    "sha256": "61ab5f4a72e343ebe706f511b6a679fba903af0321450867b3ee7745f6ae5bb1",
+    "count": 60,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "61ab5f4a72e343ebe706f511b6a679fba903af0321450867b3ee7745f6ae5bb1",
+    "count": 60
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "61ab5f4a72e343ebe706f511b6a679fba903af0321450867b3ee7745f6ae5bb1",
+     "count": 60
+    }
+   }
+  },
+  "dcech 3D collinear 15": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 15,
+   "covers": "rank 1 in 3D",
+   "complex": {
+    "sha256": "5b04b4e110ba57ef8ba35b9011881f595f505b4d538eb49c0e51856830c03926",
+    "count": 29,
+    "counts": {
+     "0": 15,
+     "1": 14
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "7:0000000000000000",
+     "8:0000000000000000",
+     "9:0000000000000000",
+     "10:0000000000000000",
+     "11:0000000000000000",
+     "12:0000000000000000",
+     "13:0000000000000000",
+     "14:0000000000000000",
+     "0,12:3f7d95308f444bfe",
+     "9,13:3f83fd8062495415",
+     "3,6:3f8571504ed7785f",
+     "2,3:3f8e106ef9a16281",
+     "1,5:3f8f3fcf9e04d748",
+     "5,9:3f9854175146c6f7",
+     "4,10:3f9e49829e6a4ba2",
+     "6,12:3f9f54bd6580e042",
+     "8,10:3fa2de7be7d636d1",
+     "4,14:3fa4af929a5a9144",
+     "0,8:3faa788efce5bc11",
+     "7,11:3fadd8989fe52d48",
+     "11,13:3faf31e0ff43a059",
+     "1,14:3fb762ba79db8d20"
+    ]
+   },
+   "z2": {
+    "sha256": "8c5023cb50cc46222765d327d21164d49386968ea6c4d2fe62ed5bec4c59dc3a",
+    "count": 15,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "8c5023cb50cc46222765d327d21164d49386968ea6c4d2fe62ed5bec4c59dc3a",
+    "count": 15
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "8c5023cb50cc46222765d327d21164d49386968ea6c4d2fe62ed5bec4c59dc3a",
+     "count": 15
+    }
+   }
+  },
+  "dcech 3D collinear integer 20": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 20,
+   "covers": "rank 1 in 3D, repeated points",
+   "complex": {
+    "sha256": "b736b2de4d53bd270eda341bea6887a5fde12f7ba6608d605fbd5de610f2b153",
+    "count": 19,
+    "counts": {
+     "0": 10,
+     "1": 9
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "3:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "8:0000000000000000",
+     "10:0000000000000000",
+     "11:0000000000000000",
+     "12:0000000000000000",
+     "13:0000000000000000",
+     "5,6:3fdffffffffffffc",
+     "10,11:3fdffffffffffffc",
+     "10,13:3fdffffffffffffc",
+     "1,12:3fdffffffffffffe",
+     "0,12:3fdfffffffffffff",
+     "0,3:3fe0000000000000",
+     "6,8:3fe0000000000000",
+     "1,8:3fe0000000000002",
+     "5,13:3fe0000000000003"
+    ]
+   },
+   "z2": {
+    "sha256": "2f550189008110770f312aa0805e6b5d402603a79bf6e2bb188921003787ab23",
+    "count": 10,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "2f550189008110770f312aa0805e6b5d402603a79bf6e2bb188921003787ab23",
+    "count": 10
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "2f550189008110770f312aa0805e6b5d402603a79bf6e2bb188921003787ab23",
+     "count": 10
+    }
+   }
+  },
+  "dcech 3D all equal 5": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 5,
+   "covers": "rank 0",
+   "complex": {
+    "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:0000000000000000"
+    ]
+   },
+   "z2": {
+    "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+    "count": 1,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+    "count": 1
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+     "count": 1
+    }
+   }
+  },
+  "dcech 3D thin slab 1e-9": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 150,
+   "covers": "slivers",
+   "complex": {
+    "sha256": "bc38223264c3c109674543e75de6dc3120e2b4568034113a5f39eadd586999e6",
+    "count": 3477,
+    "counts": {
+     "0": 150,
+     "1": 958,
+     "2": 1589,
+     "3": 780
+    }
+   },
+   "z2": {
+    "sha256": "fad0c96a7e1a8bfec8a950117ad3db41f8a9621e17cb117ff19456f59f7f684d",
+    "count": 277,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "fad0c96a7e1a8bfec8a950117ad3db41f8a9621e17cb117ff19456f59f7f684d",
+    "count": 277
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "fad0c96a7e1a8bfec8a950117ad3db41f8a9621e17cb117ff19456f59f7f684d",
+     "count": 277
+    }
+   }
+  },
+  "dcech 3D uniform 25 scaled 1e-150": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 25,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "471ddd113fe7be66cc53c9ee1eb6fdc7ae1438602d8d8ed96ab6c0c8b70e831e",
+    "count": 453,
+    "counts": {
+     "0": 25,
+     "1": 130,
+     "2": 202,
+     "3": 96
+    }
+   },
+   "z2": {
+    "sha256": "ed58f20a49f7f0f813f6bf3bf5c6374493885b2526e68ac30fc179ccf94e6b48",
+    "count": 70,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "ed58f20a49f7f0f813f6bf3bf5c6374493885b2526e68ac30fc179ccf94e6b48",
+    "count": 70
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "ed58f20a49f7f0f813f6bf3bf5c6374493885b2526e68ac30fc179ccf94e6b48",
+     "count": 70
+    }
+   }
+  },
+  "dcech 3D uniform 25 scaled 1e-60": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 25,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "a0a991e7c5849004ce25d8b0fb2cc917e949b61fef1d9e430bcef81f3f68c28a",
+    "count": 453,
+    "counts": {
+     "0": 25,
+     "1": 130,
+     "2": 202,
+     "3": 96
+    }
+   },
+   "z2": {
+    "sha256": "4a82ca44e76c9da8af592d412b3dbc50ae33cb7f22cd9bbce65805bb7347cbfd",
+    "count": 70,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "4a82ca44e76c9da8af592d412b3dbc50ae33cb7f22cd9bbce65805bb7347cbfd",
+    "count": 70
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "4a82ca44e76c9da8af592d412b3dbc50ae33cb7f22cd9bbce65805bb7347cbfd",
+     "count": 70
+    }
+   }
+  },
+  "dcech 3D uniform 25 scaled 1e+60": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 25,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "f5d73feed9be74cd894b3158170ba4118752fbd3a3b55ea5d1f47d69fe59dd5d",
+    "count": 453,
+    "counts": {
+     "0": 25,
+     "1": 130,
+     "2": 202,
+     "3": 96
+    }
+   },
+   "z2": {
+    "sha256": "c4b3cd177c327a9a8bb15a982a0ca860f7f02a0eaa3ff03aafae4ade1482bf07",
+    "count": 70,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "c4b3cd177c327a9a8bb15a982a0ca860f7f02a0eaa3ff03aafae4ade1482bf07",
+    "count": 70
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "c4b3cd177c327a9a8bb15a982a0ca860f7f02a0eaa3ff03aafae4ade1482bf07",
+     "count": 70
+    }
+   }
+  },
+  "dcech 3D uniform 25 scaled 1e+150": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 25,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "f70598b4e3ed145a36b9556ace2408ae842a41c19b08e45753d7a12e8108f420",
+    "count": 453,
+    "counts": {
+     "0": 25,
+     "1": 130,
+     "2": 202,
+     "3": 96
+    }
+   },
+   "z2": {
+    "sha256": "781b951801082042a24379694f4582d8e091a2f19a78f2e33a0dd81be3af7ce7",
+    "count": 70,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "781b951801082042a24379694f4582d8e091a2f19a78f2e33a0dd81be3af7ce7",
+    "count": 70
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "781b951801082042a24379694f4582d8e091a2f19a78f2e33a0dd81be3af7ce7",
+     "count": 70
+    }
+   }
+  },
+  "dcech 2D uniform 30 scaled 1e150": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 30,
+   "covers": "extreme scale",
+   "complex": {
+    "sha256": "4a0c6bf995f3929035d501f94ddb049a753ed076df284abd93f347fed609f47e",
+    "count": 155,
+    "counts": {
+     "0": 30,
+     "1": 77,
+     "2": 48
+    }
+   },
+   "z2": {
+    "sha256": "a0d46690a80543a2e3ea2d92200e5999ec5db4b5ab488aa14721d3d0c5b8fa98",
+    "count": 52,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "a0d46690a80543a2e3ea2d92200e5999ec5db4b5ab488aa14721d3d0c5b8fa98",
+    "count": 52
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "a0d46690a80543a2e3ea2d92200e5999ec5db4b5ab488aa14721d3d0c5b8fa98",
+     "count": 52
+    }
+   }
+  },
+  "dcech 3D uniform 80 offset 1e6": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 80,
+   "covers": "far from the origin",
+   "complex": {
+    "sha256": "2a0b5282cd378ee8b99ee7504df9a8f3ca658e89cdde6fb3d1b444b3499093cf",
+    "count": 1761,
+    "counts": {
+     "0": 80,
+     "1": 493,
+     "2": 801,
+     "3": 387
+    }
+   },
+   "z2": {
+    "sha256": "096638ebfeede5952ab560a6de3ac87cc550a89a8a42c14e4a39b7913f2f13d7",
+    "count": 290,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "096638ebfeede5952ab560a6de3ac87cc550a89a8a42c14e4a39b7913f2f13d7",
+    "count": 290
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "096638ebfeede5952ab560a6de3ac87cc550a89a8a42c14e4a39b7913f2f13d7",
+     "count": 290
+    }
+   }
+  },
+  "dcech 3D uniform 200 radius 0.05 dim 3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 200,
+   "covers": "cutoff, dimension cap",
+   "complex": {
+    "sha256": "4c4c59bc19ff1c354377dbfc0b5d9e141a01f382369119b7179c45604e0af94d",
+    "count": 264,
+    "counts": {
+     "0": 200,
+     "1": 61,
+     "2": 3
+    }
+   },
+   "z2": {
+    "sha256": "cceb79fe063bf5e4e2462bd684990229b7f2bb9d4fc8c5cc52834c4722612fd5",
+    "count": 202,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "cceb79fe063bf5e4e2462bd684990229b7f2bb9d4fc8c5cc52834c4722612fd5",
+    "count": 202
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "cceb79fe063bf5e4e2462bd684990229b7f2bb9d4fc8c5cc52834c4722612fd5",
+     "count": 202
+    }
+   }
+  },
+  "dcech 3D uniform 200 radius 0.15 dim 3": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 200,
+   "covers": "cutoff, dimension cap",
+   "complex": {
+    "sha256": "eb8e14cef75ca38f9bf6595e6b82ef8b490710434397f27806e1d2ba00cb5372",
+    "count": 2932,
+    "counts": {
+     "0": 200,
+     "1": 995,
+     "2": 1262,
+     "3": 475
+    }
+   },
+   "z2": {
+    "sha256": "0f832aae3b7e8d20d3b063ef31a89c50d29e71e52afa737d537b839312c70ef5",
+    "count": 686,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "0f832aae3b7e8d20d3b063ef31a89c50d29e71e52afa737d537b839312c70ef5",
+    "count": 686
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "0f832aae3b7e8d20d3b063ef31a89c50d29e71e52afa737d537b839312c70ef5",
+     "count": 686
+    }
+   }
+  },
+  "dcech 3D uniform 200 radius 0.15 dim 0": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 200,
+   "covers": "cutoff, dimension cap",
+   "complex": {
+    "sha256": "db44a8f6d4c257cb3912a4d8e980eab20be9f39ba60340c19cddbe65588e7e56",
+    "count": 200,
+    "counts": {
+     "0": 200
+    }
+   },
+   "z2": {
+    "sha256": "4b095cf4cd0cb596400214dbcb4000ba1e3219dfcbb141273f6547c0f60bf96e",
+    "count": 200,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "4b095cf4cd0cb596400214dbcb4000ba1e3219dfcbb141273f6547c0f60bf96e",
+    "count": 200
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "4b095cf4cd0cb596400214dbcb4000ba1e3219dfcbb141273f6547c0f60bf96e",
+     "count": 200
+    }
+   }
+  },
+  "dcech 3D uniform 200 radius 0.15 dim 1": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 200,
+   "covers": "cutoff, dimension cap",
+   "complex": {
+    "sha256": "6f3198f157234271c8f84aa26a685068abca5e2fb948b402a956fe7becc3703b",
+    "count": 1195,
+    "counts": {
+     "0": 200,
+     "1": 995
+    }
+   },
+   "z2": {
+    "sha256": "15c25a9b1aed173e6851addf151ebdfff5f3f265f20506c6984d90bce055a5fd",
+    "count": 996,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "15c25a9b1aed173e6851addf151ebdfff5f3f265f20506c6984d90bce055a5fd",
+    "count": 996
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "15c25a9b1aed173e6851addf151ebdfff5f3f265f20506c6984d90bce055a5fd",
+     "count": 996
+    }
+   }
+  },
+  "dcech 3D uniform 200 radius 0.15 dim 2": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 200,
+   "covers": "cutoff, dimension cap",
+   "complex": {
+    "sha256": "f7fc919c1ed232d91ff0ccbb5863af3a1d9c46b56222cd7f91604c65d84105e0",
+    "count": 2457,
+    "counts": {
+     "0": 200,
+     "1": 995,
+     "2": 1262
+    }
+   },
+   "z2": {
+    "sha256": "99d1e9ca0ba2e97185c000cb406eae73a95b0576169309fab6d1436aa274cb9d",
+    "count": 1061,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "99d1e9ca0ba2e97185c000cb406eae73a95b0576169309fab6d1436aa274cb9d",
+    "count": 1061
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "99d1e9ca0ba2e97185c000cb406eae73a95b0576169309fab6d1436aa274cb9d",
+     "count": 1061
+    }
+   }
+  },
+  "dcech 3D uniform 200 radius Infinity dim 1": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 200,
+   "covers": "cutoff, dimension cap",
+   "complex": {
+    "sha256": "e00fcb8dc17cd1a8108b14059f0af06c3a3ad6172f2386e5ac2f7fc8b3a739b4",
+    "count": 1578,
+    "counts": {
+     "0": 200,
+     "1": 1378
+    }
+   },
+   "z2": {
+    "sha256": "323558d5593ea4ac431f5285005efa53e1a12c664368a2e284c1a3b33d7ad7fa",
+    "count": 1379,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "323558d5593ea4ac431f5285005efa53e1a12c664368a2e284c1a3b33d7ad7fa",
+    "count": 1379
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "323558d5593ea4ac431f5285005efa53e1a12c664368a2e284c1a3b33d7ad7fa",
+     "count": 1379
+    }
+   }
+  },
+  "dcech 3D uniform 200 radius 0.2 dim 7": {
+   "fn": "dcech",
+   "d": 3,
+   "n": 200,
+   "covers": "cutoff, dimension cap",
+   "complex": {
+    "sha256": "dfdff64e3f4ccdfd2a02444737479f6708ddbcff87bd72178b76754ed3c55088",
+    "count": 4366,
+    "counts": {
+     "0": 200,
+     "1": 1260,
+     "2": 1985,
+     "3": 921
+    }
+   },
+   "z2": {
+    "sha256": "cb2ab7b28c2115ab3d4b622bea0e8b7a7b16d491f50500ab60452c09fe547e96",
+    "count": 816,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "cb2ab7b28c2115ab3d4b622bea0e8b7a7b16d491f50500ab60452c09fe547e96",
+    "count": 816
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "cb2ab7b28c2115ab3d4b622bea0e8b7a7b16d491f50500ab60452c09fe547e96",
+     "count": 816
+    }
+   }
+  },
+  "dcech 2D uniform 200 radius 0.08 dim 1": {
+   "fn": "dcech",
+   "d": 2,
+   "n": 200,
+   "covers": "cutoff, dimension cap",
+   "complex": {
+    "sha256": "2612e9022c85d19e7a596bd0af5c498d7fc06ca8037e517ea5df547b2010a545",
+    "count": 735,
+    "counts": {
+     "0": 200,
+     "1": 535
+    }
+   },
+   "z2": {
+    "sha256": "023a317254df0f612b9c1da686d8f7fb0738006153ad0ec12b0fbaa5b9c7437b",
+    "count": 536,
+    "complexIsTheBuilders": true
+   },
+   "z3": {
+    "sha256": "023a317254df0f612b9c1da686d8f7fb0738006153ad0ec12b0fbaa5b9c7437b",
+    "count": 536
+   },
+   "raw": {
+    "empty": false,
+    "pairs": {
+     "sha256": "023a317254df0f612b9c1da686d8f7fb0738006153ad0ec12b0fbaa5b9c7437b",
+     "count": 536
+    }
+   }
+  }
+ },
+ "raw": {
+  "alpha flat: empty": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: Need at least 1 point(s), got 0"
+  },
+  "alpha flat: length 7": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: coords length must be a multiple of 4 (x,y,z,weight per point), got 7"
+  },
+  "alpha flat: weight -0.5 at 3": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Weight at point 3 must be non-negative, got -0.500000"
+  },
+  "alpha flat: weight -1e-300 at 0": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Weight at point 0 must be non-negative, got -0.000000"
+  },
+  "alpha flat: weight -1.5e20 at 11": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Weight at point 11 must be non-negative, got -150000000000000000000.000000"
+  },
+  "alpha flat: weight -inf": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Weight at point 2 must be non-negative, got -inf"
+  },
+  "alpha flat: weight NaN": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "NaN weight passes the check",
+   "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+  },
+  "alpha flat: weight +inf": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "infinite weight",
+   "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+  },
+  "alpha flat: coordinate NaN": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "non-finite coordinate",
+   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:8000000000000000"
+   ]
+  },
+  "alpha flat: coordinate +inf": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "non-finite coordinate",
+   "sha256": "9c84bb509b4a2b3119eca941b8ddc837ed027ee0c66b490c99171e2437a07c44",
+   "count": 23,
+   "counts": {
+    "0": 12,
+    "1": 11
+   },
+   "simplices": [
+    "0:8000000000000000",
+    "1:8000000000000000",
+    "2:8000000000000000",
+    "3:8000000000000000",
+    "4:8000000000000000",
+    "5:8000000000000000",
+    "6:8000000000000000",
+    "7:8000000000000000",
+    "8:8000000000000000",
+    "9:8000000000000000",
+    "10:8000000000000000",
+    "11:8000000000000000",
+    "0,1:8000000000000000",
+    "1,2:8000000000000000",
+    "9,10:3fbde2e04603dcd8",
+    "7,8:3fbef6d5ec53a2ec",
+    "2,3:3fbf8a892df8536a",
+    "10,11:3fc29ba0241a57c7",
+    "6,7:3fc4436bc899f14b",
+    "4,5:3fc5186ea40a2758",
+    "8,9:3fc67633f6c77ee4",
+    "3,4:3fd0adbe210a1ada",
+    "5,6:3fd4cfaafa9be6ce"
+   ]
+  },
+  "alpha flat: 3 points coordinate +inf": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "non-finite coordinate, below 4 sites",
+   "sha256": "c58f72b4297ad4b9ce31bfe4dcb5ea3bdf93b3c3973cd412275d95654e504ee6",
+   "count": 5,
+   "counts": {
+    "0": 3,
+    "1": 2
+   },
+   "simplices": [
+    "0:8000000000000000",
+    "1:8000000000000000",
+    "2:8000000000000000",
+    "0,1:8000000000000000",
+    "1,2:8000000000000000"
+   ]
+  },
+  "alpha flat: coplanar coordinate NaN": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "non-finite coordinate",
+   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:8000000000000000"
+   ]
+  },
+  "alpha flat: weights 1e308": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "power spheres overflow: NaN values",
+   "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+  },
+  "alpha flat: coordinates 1e200": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "squared coordinates overflow",
+   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:8000000000000000"
+   ]
+  },
+  "alpha flat: coordinates 1e160 cutoff 1": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "the extent overflows",
+   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:8000000000000000"
+   ]
+  },
+  "alpha flat: coordinates 1e154 (NaN values)": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal: NaN values",
+   "error": "RangeError: weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+  },
+  "alpha flat: coordinates 1e154 cutoff 1": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal: NaN values with a cutoff",
+   "error": "RangeError: weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+  },
+  "alpha flat: coordinates 3e153 weighted": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "refusal: NaN values",
+   "error": "RangeError: weighted alpha complex: 5 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+  },
+  "alpha flat: coordinates 3e153": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "near overflow",
+   "sha256": "16862159de4c4fe2d432ef2e5fd15273d450663b62edf6cff7ae0885e507ff43",
+   "count": 133,
+   "counts": {
+    "0": 12,
+    "1": 43,
+    "2": 55,
+    "3": 23
+   }
+  },
+  "alpha pipeline: coordinates 1e154": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "refusal: NaN values",
+   "error": "RangeError: weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+  },
+  "alpha flat: coplanar 1e200": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "rank 2, overflow",
+   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:8000000000000000"
+   ]
+  },
+  "alpha flat: collinear 1e200": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "rank 1, overflow",
+   "sha256": "441d466e221c7840b7cf5bc13013b96c68331d6329a4416f5bffedc1fa0a1a19",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:8000000000000000"
+   ]
+  },
+  "alpha flat: cutoff 0": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "cutoff sentinel",
+   "sha256": "835da0a948b7cbdf8005dc45fee30cc1b76e893f726d480cd68f5b315851a3ee",
+   "count": 133,
+   "counts": {
+    "0": 12,
+    "1": 43,
+    "2": 55,
+    "3": 23
+   }
+  },
+  "alpha flat: cutoff -1": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "cutoff sentinel",
+   "sha256": "835da0a948b7cbdf8005dc45fee30cc1b76e893f726d480cd68f5b315851a3ee",
+   "count": 133,
+   "counts": {
+    "0": 12,
+    "1": 43,
+    "2": 55,
+    "3": 23
+   }
+  },
+  "alpha flat: cutoff NaN": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "cutoff sentinel",
+   "sha256": "835da0a948b7cbdf8005dc45fee30cc1b76e893f726d480cd68f5b315851a3ee",
+   "count": 133,
+   "counts": {
+    "0": 12,
+    "1": 43,
+    "2": 55,
+    "3": 23
+   }
+  },
+  "alpha flat: cutoff -Infinity": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "cutoff sentinel",
+   "sha256": "835da0a948b7cbdf8005dc45fee30cc1b76e893f726d480cd68f5b315851a3ee",
+   "count": 133,
+   "counts": {
+    "0": 12,
+    "1": 43,
+    "2": 55,
+    "3": 23
+   }
+  },
+  "alpha flat: cutoff Infinity": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "cutoff sentinel",
+   "sha256": "835da0a948b7cbdf8005dc45fee30cc1b76e893f726d480cd68f5b315851a3ee",
+   "count": 133,
+   "counts": {
+    "0": 12,
+    "1": 43,
+    "2": 55,
+    "3": 23
+   }
+  },
+  "alpha flat: cutoff 1e-9": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "cutoff sentinel",
+   "sha256": "223170ad2e2785f8e589999552e4172d37507bd2abe1deda18038a4d410c963e",
+   "count": 12,
+   "counts": {
+    "0": 12
+   },
+   "simplices": [
+    "0:8000000000000000",
+    "1:8000000000000000",
+    "2:8000000000000000",
+    "3:8000000000000000",
+    "4:8000000000000000",
+    "5:8000000000000000",
+    "6:8000000000000000",
+    "7:8000000000000000",
+    "8:8000000000000000",
+    "9:8000000000000000",
+    "10:8000000000000000",
+    "11:8000000000000000"
+   ]
+  },
+  "alpha flat: cutoff 0.02": {
+   "fn": "weightedAlphaComplexFlat",
+   "covers": "cutoff sentinel",
+   "sha256": "79ceb4dde2a5f59d1df890c1471e14f3c734bf995f14da41aa7140c37ad83b2d",
+   "count": 14,
+   "counts": {
+    "0": 12,
+    "1": 2
+   },
+   "simplices": [
+    "0:8000000000000000",
+    "1:8000000000000000",
+    "2:8000000000000000",
+    "3:8000000000000000",
+    "4:8000000000000000",
+    "5:8000000000000000",
+    "6:8000000000000000",
+    "7:8000000000000000",
+    "8:8000000000000000",
+    "9:8000000000000000",
+    "10:8000000000000000",
+    "11:8000000000000000",
+    "8,11:3f90df55364815e8",
+    "1,7:3f92cb0e7978088e"
+   ]
+  },
+  "alpha pipeline: coeff 2 with simplices": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "pipeline",
+   "empty": false,
+   "pairs": {
+    "sha256": "4e2d41803f8ed7373550439baca82cf70137ca61c92901a98b046a833c758f4d",
+    "count": 24
+   },
+   "simplices": {
+    "sha256": "835da0a948b7cbdf8005dc45fee30cc1b76e893f726d480cd68f5b315851a3ee",
+    "count": 133,
+    "counts": {
+     "0": 12,
+     "1": 43,
+     "2": 55,
+     "3": 23
+    }
+   }
+  },
+  "alpha pipeline: coeff 3": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "pipeline",
+   "empty": false,
+   "pairs": {
+    "sha256": "4e2d41803f8ed7373550439baca82cf70137ca61c92901a98b046a833c758f4d",
+    "count": 24
+   }
+  },
+  "alpha pipeline: coeff 65521 weighted": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "pipeline",
+   "empty": false,
+   "pairs": {
+    "sha256": "de99daeb6a83a98a21f04c455d6ed926e2eefc053ef7e940176932e0ab45870f",
+    "count": 122
+   },
+   "simplices": {
+    "sha256": "6240507cd5fe152b8e7ba9f00de07288d6b95facde473f2f097c0e5c3b336eb1",
+    "count": 731,
+    "counts": {
+     "0": 40,
+     "1": 212,
+     "2": 326,
+     "3": 153
+    }
+   }
+  },
+  "alpha pipeline: coeff 4": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "refusal by the reducer",
+   "error": "RangeError: coefficient field must be a prime, got 4"
+  },
+  "alpha pipeline: coeff 1": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "refusal by the reducer",
+   "error": "RangeError: coefficient field must be a prime, got 1"
+  },
+  "alpha pipeline: coeff 0": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "refusal by the reducer",
+   "error": "RangeError: coefficient field must be a prime, got 0"
+  },
+  "alpha pipeline: weight -2": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "refusal",
+   "error": "RangeError: Weight at point 1 must be non-negative, got -2.000000"
+  },
+  "alpha pipeline: NaN values": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "NaN values",
+   "error": "RangeError: regular_triangulation_3d: coordinates and weights must be finite"
+  },
+  "alpha pipeline: one point": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "rank 0",
+   "empty": false,
+   "pairs": {
+    "sha256": "e9984998bd81aa6007d6c90689d0626a75e60913f61e76ee39a6536ed03983e5",
+    "count": 1
+   },
+   "simplices": {
+    "sha256": "bcb79e37eceb2441f27ab7dff607f6b35e2fbcee540d6c6c46920f851f504b19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:bfe0000000000000"
+    ]
+   }
+  },
+  "alpha pipeline: cutoff 1e-9": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "cutoff keeps the vertices",
+   "empty": false,
+   "pairs": {
+    "sha256": "0fdfee6183ef5c2704086b8b0955a8811b7666ad727a7c23edab19df36e04177",
+    "count": 12
+   },
+   "simplices": {
+    "sha256": "223170ad2e2785f8e589999552e4172d37507bd2abe1deda18038a4d410c963e",
+    "count": 12,
+    "counts": {
+     "0": 12
+    },
+    "simplices": [
+     "0:8000000000000000",
+     "1:8000000000000000",
+     "2:8000000000000000",
+     "3:8000000000000000",
+     "4:8000000000000000",
+     "5:8000000000000000",
+     "6:8000000000000000",
+     "7:8000000000000000",
+     "8:8000000000000000",
+     "9:8000000000000000",
+     "10:8000000000000000",
+     "11:8000000000000000"
+    ]
+   }
+  },
+  "alpha pipeline: rank 0 cutoff below -w": {
+   "fn": "weightedAlphaPipeline",
+   "covers": "rank 0, negative value",
+   "empty": false,
+   "pairs": {
+    "sha256": "e9984998bd81aa6007d6c90689d0626a75e60913f61e76ee39a6536ed03983e5",
+    "count": 1
+   },
+   "simplices": {
+    "sha256": "bcb79e37eceb2441f27ab7dff607f6b35e2fbcee540d6c6c46920f851f504b19",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:bfe0000000000000"
+    ]
+   }
+  },
+  "dcech flat: dim 0": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: Dimension must be positive, got 0"
+  },
+  "dcech flat: dim -1": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: Dimension must be positive, got -1"
+  },
+  "dcech flat: dim 4": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: Delaunay–Čech complex needs points in dimension 1, 2 or 3, got 4 (cechComplex takes any dimension)"
+  },
+  "dcech flat: length 7 dim 2": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: Points length must be multiple of dimension, got 7 points with dimension 2"
+  },
+  "dcech flat: empty": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: Need at least 1 point for Delaunay–Čech complex, got 0"
+  },
+  "dcech flat: radius 0": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Max radius must be positive, got 0.000000"
+  },
+  "dcech flat: radius -1": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Max radius must be positive, got -1.000000"
+  },
+  "dcech flat: radius NaN": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Max radius must be positive, got nan"
+  },
+  "dcech flat: radius -Infinity": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Max radius must be positive, got -inf"
+  },
+  "dcech flat: radius -2.5e-7": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal, message with %f",
+   "error": "RangeError: Max radius must be positive, got -0.000000"
+  },
+  "dcech flat: max dim -1": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: max_simplex_dimension must be non-negative, got -1"
+  },
+  "dcech flat: max dim -1 radius 0": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal, order of checks",
+   "error": "RangeError: Max radius must be positive, got 0.000000"
+  },
+  "dcech flat: coordinate NaN": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: delaunay_cech: coordinates must be finite"
+  },
+  "dcech flat: coordinate -inf": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal",
+   "error": "RangeError: delaunay_cech: coordinates must be finite"
+  },
+  "dcech flat: one point dim 1": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "one point",
+   "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:0000000000000000"
+   ]
+  },
+  "dcech flat: max dim 0": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "vertices only",
+   "sha256": "78eecdae776b0c5423f5a5272df4b448ca9cc6c34995ed4cc8af0a5e0eb733b1",
+   "count": 10,
+   "counts": {
+    "0": 10
+   },
+   "simplices": [
+    "0:0000000000000000",
+    "1:0000000000000000",
+    "2:0000000000000000",
+    "3:0000000000000000",
+    "4:0000000000000000",
+    "5:0000000000000000",
+    "6:0000000000000000",
+    "7:0000000000000000",
+    "8:0000000000000000",
+    "9:0000000000000000"
+   ]
+  },
+  "dcech flat: max dim 100": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "cap above the dimension",
+   "sha256": "27280f10245be160a0f9b377d0f21448f8a6676b7c5413d4f8e089d3f0a0e8be",
+   "count": 43,
+   "counts": {
+    "0": 10,
+    "1": 21,
+    "2": 12
+   },
+   "simplices": [
+    "0:0000000000000000",
+    "1:0000000000000000",
+    "2:0000000000000000",
+    "3:0000000000000000",
+    "4:0000000000000000",
+    "5:0000000000000000",
+    "6:0000000000000000",
+    "7:0000000000000000",
+    "8:0000000000000000",
+    "9:0000000000000000",
+    "1,9:3fb2ceade9b82231",
+    "0,5:3fb33277a6a6bf9c",
+    "3,7:3fb6df0d8988e0cd",
+    "0,8:3fbc798b1065995d",
+    "5,8:3fbf238340f74bf7",
+    "0,5,8:3fbfba5ca71782b8",
+    "2,7:3fc09f5cf35244d0",
+    "1,4:3fc227ebb22c80cd",
+    "0,3:3fc266999cfa7f11",
+    "3,5:3fc65afc4e592232",
+    "0,3,5:3fc65afc4e592232",
+    "4,9:3fcadbd5d1c88066",
+    "1,4,9:3fcadbd5d1c88066",
+    "2,3:3fcbda35f4ea1c6d",
+    "2,3,7:3fcbda35f4ea1c6d",
+    "4,6:3fcd0c7b943c9d30",
+    "6,8:3fd1260886f52642",
+    "4,8:3fd2246d7908cff1",
+    "0,4:3fd23e6214aef0a8",
+    "0,4,8:3fd28da0d19d517f",
+    "4,6,8:3fd3642a825e69a5",
+    "1,7:3fd5b07a97b538c3",
+    "3,4:3fd60eb19255d942",
+    "0,3,4:3fd60eb19255d942",
+    "4,7:3fd6a4ac838f6e82",
+    "3,4,7:3fd6a69a3fdebfa3",
+    "1,4,7:3fd6c2ff0b99467f",
+    "1,2:3fd7bb6d684b370a",
+    "1,2,7:3fd7bb6d684b370a",
+    "2,9:3fd930824f28e626",
+    "1,2,9:3fd930824f28e626",
+    "6,9:3fdb4a392ad3e3a1",
+    "4,6,9:3fdb4a392ad3e3a1"
+   ]
+  },
+  "dcech flat: radius 1e-300": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "vertices only",
+   "sha256": "78eecdae776b0c5423f5a5272df4b448ca9cc6c34995ed4cc8af0a5e0eb733b1",
+   "count": 10,
+   "counts": {
+    "0": 10
+   },
+   "simplices": [
+    "0:0000000000000000",
+    "1:0000000000000000",
+    "2:0000000000000000",
+    "3:0000000000000000",
+    "4:0000000000000000",
+    "5:0000000000000000",
+    "6:0000000000000000",
+    "7:0000000000000000",
+    "8:0000000000000000",
+    "9:0000000000000000"
+   ]
+  },
+  "dcech flat: 3D 1e200": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "the extent overflows: rank 0",
+   "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:0000000000000000"
+   ]
+  },
+  "dcech flat: 3D 1.3e154 (NaN radius)": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal: NaN radius",
+   "error": "RangeError: delaunay_cech: an enclosing-ball radius is NaN (coordinates beyond the range of double arithmetic)"
+  },
+  "dcech flat: 3D 1.3e154 radius 1": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "refusal before the cutoff",
+   "error": "RangeError: delaunay_cech: an enclosing-ball radius is NaN (coordinates beyond the range of double arithmetic)"
+  },
+  "dcech flat: 2D 2e154": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "infinite radii",
+   "sha256": "5970e8595f3836b02e7a8ed926c586ce4eb2716af6f4191401aeb2b0e4990b1e",
+   "count": 43,
+   "counts": {
+    "0": 10,
+    "1": 21,
+    "2": 12
+   },
+   "simplices": [
+    "0:0000000000000000",
+    "1:0000000000000000",
+    "2:0000000000000000",
+    "3:0000000000000000",
+    "4:0000000000000000",
+    "5:0000000000000000",
+    "6:0000000000000000",
+    "7:0000000000000000",
+    "8:0000000000000000",
+    "9:0000000000000000",
+    "0,1:5fc765f373470d6d",
+    "5,6:5fc7e1a376619223",
+    "1,8:5fc92a877e9ee6b7",
+    "3,4:5fca939cf9fe81f7",
+    "0,7:5fce58dbe79d477b",
+    "2,3:5fce6c7f07a66151",
+    "6,8:5fce9628323901b1",
+    "1,2:5fcebed48c57be0a",
+    "8,9:5fd0976bf82ee329",
+    "2,6:5fd15c543c6d6db0",
+    "1,6:5fd17f079a311e4c",
+    "1,9:5fd19716394d300a",
+    "1,6,8:5fd1f380383f866c",
+    "0,2:5fd20d66cf3edcf1",
+    "0,1,2:5fd235e3a6680412",
+    "1,8,9:5fd26c9085c4c19a",
+    "1,2,6:5fd36b5fdea33691",
+    "0,9:5fd5622c936e05e9",
+    "0,1,9:5fd5622c936e05e9",
+    "2,4:5fd80e1311c012d6",
+    "2,3,4:5fd80e1311c012d6",
+    "5,8:5fd8c298c10bbb77",
+    "5,6,8:5fd8c298c10bbb77",
+    "7,9:5fdb2613b85d1b96",
+    "0,7,9:5fdb2613b85d1b96",
+    "3,6:5fdbefc30db933a0",
+    "2,3,6:5fdbefc30db933a0",
+    "0,4:7ff0000000000000",
+    "3,5:7ff0000000000000",
+    "4,7:7ff0000000000000",
+    "0,2,4:7ff0000000000000",
+    "0,4,7:7ff0000000000000",
+    "3,5,6:7ff0000000000000"
+   ]
+  },
+  "dcech flat: 2D 1.3e154": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "near overflow",
+   "sha256": "dfe7e225a22ff5f43c12be8356d447e89f3b6aba8825cda41fc6215e6a84a715",
+   "count": 43,
+   "counts": {
+    "0": 10,
+    "1": 21,
+    "2": 12
+   },
+   "simplices": [
+    "0:0000000000000000",
+    "1:0000000000000000",
+    "2:0000000000000000",
+    "3:0000000000000000",
+    "4:0000000000000000",
+    "5:0000000000000000",
+    "6:0000000000000000",
+    "7:0000000000000000",
+    "8:0000000000000000",
+    "9:0000000000000000",
+    "0,1:5fbe6aefaf75f7db",
+    "5,6:5fbf0bbae6b20ac6",
+    "1,8:5fc05ba4df1a7c5e",
+    "3,4:5fc146593c18a147",
+    "0,7:5fc3b9c223596e76",
+    "2,3:5fc3c685c4f8f275",
+    "6,8:5fc3e19a20a50de6",
+    "1,2:5fc3fc0a2805d521",
+    "8,9:5fc591a5f5d68db5",
+    "2,6:5fc691a0b4f4a832",
+    "1,6:5fc6bebd153fda95",
+    "1,9:5fc6de034a7df1a5",
+    "1,6,8:5fc75626af85c858",
+    "0,2:5fc777d273d1b8d3",
+    "0,1,2:5fc7ac74beba6bb1",
+    "1,8,9:5fc7f388ade62ee0",
+    "1,2,6:5fc93ec96e3a93bb",
+    "0,9:5fcbcc6d260f07ae",
+    "0,1,9:5fcbcc6d260f07ae",
+    "2,4:5fcf457f30ace548",
+    "2,3,4:5fcf457f30ace548",
+    "5,8:5fd018167d7ad373",
+    "5,6,8:5fd018167d7ad373",
+    "7,9:5fd1a58cd16fb854",
+    "0,7,9:5fd1a58cd16fb854",
+    "3,6:5fd228a52f51fb28",
+    "2,3,6:5fd228a52f51fb28",
+    "3,5:5fd568a8965c1d94",
+    "3,5,6:5fd568a8965c1d94",
+    "0,4:5fd6394103f35f0e",
+    "0,2,4:5fd6394103f35f0e",
+    "4,7:5fdb4eb2a5d33ba1",
+    "0,4,7:5fdb4eb2a5d33ba1"
+   ]
+  },
+  "dcech flat: 1D 1.5e308": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "radius overflow",
+   "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+   "count": 1,
+   "counts": {
+    "0": 1
+   },
+   "simplices": [
+    "0:0000000000000000"
+   ]
+  },
+  "dcech flat: 1D 2e154": {
+   "fn": "delaunayCechComplexFlat",
+   "covers": "near overflow",
+   "sha256": "ae919548578efb899d63687337f3cc1cad7b1c1729bb70e204907b78b1d390da",
+   "count": 19,
+   "counts": {
+    "0": 10,
+    "1": 9
+   },
+   "simplices": [
+    "0:0000000000000000",
+    "1:0000000000000000",
+    "2:0000000000000000",
+    "3:0000000000000000",
+    "4:0000000000000000",
+    "5:0000000000000000",
+    "6:0000000000000000",
+    "7:0000000000000000",
+    "8:0000000000000000",
+    "9:0000000000000000",
+    "1,2:5f873d1589edcbe0",
+    "1,5:5f907dced1b11310",
+    "3,4:5f96193142ab11b0",
+    "0,7:5fa0dd24419b2f5c",
+    "6,8:5fa9adf52b82cf70",
+    "0,2:5fb6ca4a951c1e46",
+    "4,8:5fc13dbf090883f8",
+    "3,5:5fc25fe30ed9cf84",
+    "7,9:5fc9ca20c8aca6e1"
+   ]
+  },
+  "cech pipeline: dim 0": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: Dimension must be positive, got 0"
+  },
+  "cech pipeline: length 7 dim 2": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: Points length must be multiple of dimension, got 7 points with dimension 2"
+  },
+  "cech pipeline: one point": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: Need at least 2 points for Čech complex, got 1"
+  },
+  "cech pipeline: empty": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: Need at least 2 points for Čech complex, got 0"
+  },
+  "cech pipeline: radius 0": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: cech_complex: max_radius must be positive"
+  },
+  "cech pipeline: radius -1": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: cech_complex: max_radius must be positive"
+  },
+  "cech pipeline: radius NaN": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: Max radius must be positive, got nan"
+  },
+  "cech pipeline: max dim -1": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: cech_complex: max_simplex_dimension must be non-negative"
+  },
+  "cech pipeline: coordinate NaN": {
+   "fn": "cechPipeline",
+   "covers": "refusal",
+   "error": "RangeError: delaunay_cech: coordinates must be finite"
+  },
+  "cech pipeline: coeff 4": {
+   "fn": "cechPipeline",
+   "covers": "refusal by the reducer",
+   "error": "RangeError: coefficient field must be a prime, got 4"
+  },
+  "cech pipeline: coeff 2 with simplices": {
+   "fn": "cechPipeline",
+   "covers": "pipeline",
+   "empty": false,
+   "pairs": {
+    "sha256": "b9377415a14713eb17f365262132ea503a08f0737f30f5c0789d7164ca049565",
+    "count": 13
+   },
+   "simplices": {
+    "sha256": "49577ecdde3584a2a37a94bd849c434c427351de2b9fcf28f89fb84631d9b8ca",
+    "count": 30,
+    "counts": {
+     "0": 10,
+     "1": 15,
+     "2": 5
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "7:0000000000000000",
+     "8:0000000000000000",
+     "9:0000000000000000",
+     "1,9:3fb2ceade9b82231",
+     "0,5:3fb33277a6a6bf9c",
+     "3,7:3fb6df0d8988e0cd",
+     "0,8:3fbc798b1065995d",
+     "5,8:3fbf238340f74bf7",
+     "0,5,8:3fbfba5ca71782b8",
+     "2,7:3fc09f5cf35244d0",
+     "1,4:3fc227ebb22c80cd",
+     "0,3:3fc266999cfa7f11",
+     "3,5:3fc65afc4e592232",
+     "0,3,5:3fc65afc4e592232",
+     "4,9:3fcadbd5d1c88066",
+     "1,4,9:3fcadbd5d1c88066",
+     "2,3:3fcbda35f4ea1c6d",
+     "2,3,7:3fcbda35f4ea1c6d",
+     "4,6:3fcd0c7b943c9d30",
+     "6,8:3fd1260886f52642",
+     "4,8:3fd2246d7908cff1",
+     "0,4:3fd23e6214aef0a8",
+     "0,4,8:3fd28da0d19d517f"
+    ]
+   }
+  },
+  "cech pipeline: 1D coeff 3": {
+   "fn": "cechPipeline",
+   "covers": "pipeline",
+   "empty": false,
+   "pairs": {
+    "sha256": "8601b7faa9eb1e06de317602209e3989e926e80a140dfd119ab33369587bc970",
+    "count": 30
+   },
+   "simplices": {
+    "sha256": "cea5623964c99a190da152f50c0de825e69011925e277ef3fb870fac2e709bb0",
+    "count": 59,
+    "counts": {
+     "0": 30,
+     "1": 29
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "7:0000000000000000",
+     "8:0000000000000000",
+     "9:0000000000000000",
+     "10:0000000000000000",
+     "11:0000000000000000",
+     "12:0000000000000000",
+     "13:0000000000000000",
+     "14:0000000000000000",
+     "15:0000000000000000",
+     "16:0000000000000000",
+     "17:0000000000000000",
+     "18:0000000000000000",
+     "19:0000000000000000",
+     "20:0000000000000000",
+     "21:0000000000000000",
+     "22:0000000000000000",
+     "23:0000000000000000",
+     "24:0000000000000000",
+     "25:0000000000000000",
+     "26:0000000000000000",
+     "27:0000000000000000",
+     "28:0000000000000000",
+     "29:0000000000000000",
+     "6,26:3f4bf9cfd96c8800",
+     "19,23:3f54ce09f5ef2a00",
+     "0,28:3f5e039e039b2800",
+     "19,22:3f637370d29abd00",
+     "3,8:3f664d25f5977e00",
+     "16,24:3f6b105e65600d80",
+     "1,12:3f73fdb2dd1522c0",
+     "10,14:3f77c88536c686c0",
+     "7,18:3f7de109e29b9600",
+     "6,11:3f7e43e123bc03c0",
+     "9,23:3f802bf03af79c60",
+     "21,26:3f831f68645d6f00",
+     "2,17:3f844c3d1a651800",
+     "16,29:3f8552395e14d3c0",
+     "5,14:3f871813994b0940",
+     "1,13:3f8b4468aceaa440",
+     "25,27:3f8c614f38752720",
+     "13,28:3f8dfc2101bc7c60",
+     "3,25:3f8fea56e70bab40",
+     "12,27:3f91f7782b00b890",
+     "20,22:3f93e1dc78ea6ac0",
+     "2,24:3f94aaa22748fb70",
+     "4,8:3f9cedd0be9ed0e0",
+     "17,18:3f9e566ffb270720",
+     "0,21:3fa18abb980d3c10",
+     "15,29:3fa1a806c1f3b830",
+     "4,20:3fa2517a8c9317e8",
+     "9,15:3face2d8c0d28e28",
+     "5,11:3fadb2cafe74e1b8"
+    ]
+   }
+  },
+  "cech pipeline: 3D coeff 5": {
+   "fn": "cechPipeline",
+   "covers": "pipeline",
+   "empty": false,
+   "pairs": {
+    "sha256": "78f9633f7097be3269ea1114ad112e7632a5e2939c241cbeccd6780f7135d430",
+    "count": 225
+   },
+   "simplices": {
+    "sha256": "e73298b3eca9cf84892cc7586cb747108291395a11dce8ba32b7869fce55a58e",
+    "count": 1008,
+    "counts": {
+     "0": 60,
+     "1": 306,
+     "2": 445,
+     "3": 197
+    }
+   }
+  },
+  "cech pipeline: 3D all equal": {
+   "fn": "cechPipeline",
+   "covers": "rank 0",
+   "empty": false,
+   "pairs": {
+    "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+    "count": 1
+   },
+   "simplices": {
+    "sha256": "8ad0218cbba4420a475b2f6c7b2ebd4e6bc9c39b751be76cc78af7b3d76c78fe",
+    "count": 1,
+    "counts": {
+     "0": 1
+    },
+    "simplices": [
+     "0:0000000000000000"
+    ]
+   }
+  },
+  "cech pipeline: 3D 1e200": {
+   "fn": "cechPipeline",
+   "covers": "the extent overflows: rank 0",
+   "empty": false,
+   "pairs": {
+    "sha256": "f0e01545b1ee973350dadf4e92d7d220c6eb5fc3e23e75b464ddbe3cfd754a42",
+    "count": 1
+   }
+  },
+  "cech pipeline: 3D 1.3e154": {
+   "fn": "cechPipeline",
+   "covers": "refusal: NaN radius",
+   "error": "RangeError: delaunay_cech: an enclosing-ball radius is NaN (coordinates beyond the range of double arithmetic)"
+  },
+  "cech pipeline: 2D 2e154": {
+   "fn": "cechPipeline",
+   "covers": "infinite radii",
+   "empty": false,
+   "pairs": {
+    "sha256": "883b3aed5f24b2e632d3ae1495220966693c9665c5f9f005f9c4f09190f85e86",
+    "count": 14
+   },
+   "simplices": {
+    "sha256": "5970e8595f3836b02e7a8ed926c586ce4eb2716af6f4191401aeb2b0e4990b1e",
+    "count": 43,
+    "counts": {
+     "0": 10,
+     "1": 21,
+     "2": 12
+    },
+    "simplices": [
+     "0:0000000000000000",
+     "1:0000000000000000",
+     "2:0000000000000000",
+     "3:0000000000000000",
+     "4:0000000000000000",
+     "5:0000000000000000",
+     "6:0000000000000000",
+     "7:0000000000000000",
+     "8:0000000000000000",
+     "9:0000000000000000",
+     "0,1:5fc765f373470d6d",
+     "5,6:5fc7e1a376619223",
+     "1,8:5fc92a877e9ee6b7",
+     "3,4:5fca939cf9fe81f7",
+     "0,7:5fce58dbe79d477b",
+     "2,3:5fce6c7f07a66151",
+     "6,8:5fce9628323901b1",
+     "1,2:5fcebed48c57be0a",
+     "8,9:5fd0976bf82ee329",
+     "2,6:5fd15c543c6d6db0",
+     "1,6:5fd17f079a311e4c",
+     "1,9:5fd19716394d300a",
+     "1,6,8:5fd1f380383f866c",
+     "0,2:5fd20d66cf3edcf1",
+     "0,1,2:5fd235e3a6680412",
+     "1,8,9:5fd26c9085c4c19a",
+     "1,2,6:5fd36b5fdea33691",
+     "0,9:5fd5622c936e05e9",
+     "0,1,9:5fd5622c936e05e9",
+     "2,4:5fd80e1311c012d6",
+     "2,3,4:5fd80e1311c012d6",
+     "5,8:5fd8c298c10bbb77",
+     "5,6,8:5fd8c298c10bbb77",
+     "7,9:5fdb2613b85d1b96",
+     "0,7,9:5fdb2613b85d1b96",
+     "3,6:5fdbefc30db933a0",
+     "2,3,6:5fdbefc30db933a0",
+     "0,4:7ff0000000000000",
+     "3,5:7ff0000000000000",
+     "4,7:7ff0000000000000",
+     "0,2,4:7ff0000000000000",
+     "0,4,7:7ff0000000000000",
+     "3,5,6:7ff0000000000000"
+    ]
+   }
+  }
+ }
+}
