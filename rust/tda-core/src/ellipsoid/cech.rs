@@ -29,17 +29,17 @@
 //! Same operations in the same order as the header, so every value is the
 //! C++'s to the bit (Rust never fuses `a * b + c`; `std::max`/`std::min`
 //! keep their NaN and -0 semantics through [`cmax`]/[`cmin`]). The clique
-//! expansion is written here rather than taken from the shared nerve
-//! enumerator of the Čech/witness port (`geometry::nerve` in PR #38), which
-//! fits this builder exactly (inheritance from the parent, closure after the
-//! value, cutoff `not above`): that PR is not on main yet, and switching to
-//! it after it merges is a follow-up guarded by the same differential.
-
-use std::collections::HashMap;
+//! expansion is the shared nerve enumerator ([`crate::geometry::nerve`],
+//! written once for this builder and the full Čech complex) with this
+//! builder's choices: inheritance from the parent only (edges carry no
+//! witness), closure checked after the value, the cutoff `not above`.
 
 use super::linalg::{cholesky, cholesky_solve, dot, mat_vec, quad_form, MAX_DIM};
 use super::{cmax, cmin, entry_options, rips_edges, Ellipsoid, Error, Options};
 use crate::complex::{Complex, Monotonicity};
+use crate::geometry::nerve::{
+    self, Certificate, Closure, Cutoff, Edges, Facet, InheritFrom, NerveOptions, NerveRule,
+};
 
 /// Largest family the MIR solver accepts (the size of its fixed buffers).
 pub const MAX_FAMILY: usize = 16;
@@ -658,14 +658,68 @@ pub struct CechSimplices {
     pub values: Vec<f64>,
 }
 
-/// One simplex of the level being expanded (`Frontier`).
-#[derive(Clone)]
-struct Frontier {
-    vertices: Vec<u32>,
-    filtration: f64,
-    witness: [f64; MAX_DIM],
-    radius_upper: f64,
-    has_witness: bool,
+/// The value rule of the nerve: the MIR certificate of a candidate, or its
+/// parent's when the parent's witness point lies in the new ellipsoid at the
+/// parent's upper radius (LP-type locality, Thm. 2.17). Values are on the
+/// `2 * radius` scale; the witness is a point (`dim` doubles).
+struct MirRule<'a> {
+    ellipsoids: &'a [Ellipsoid],
+    dim: usize,
+    tolerance: f64,
+    max_iterations: i32,
+    members: Vec<&'a Ellipsoid>,
+    /// A refusal of the MIR solver (unreachable after the builder's checks).
+    error: Option<Error>,
+}
+
+impl NerveRule for MirRule<'_> {
+    fn witness_len(&self) -> usize {
+        self.dim
+    }
+
+    fn covers(&mut self, facet: &Facet<'_>, opposite: u32) -> bool {
+        // An edge carries no witness: its value is the pair solver's.
+        if facet.vertices.len() < 3 {
+            return false;
+        }
+        let e_new = &self.ellipsoids[opposite as usize];
+        let mut t = [0.0; MAX_DIM];
+        for a in 0..self.dim {
+            t[a] = facet.witness[a] - e_new.center[a];
+        }
+        quad_form(&e_new.inverse_shape, &t, self.dim) <= facet.upper * facet.upper
+    }
+
+    fn inherit(&mut self, facet: &Facet<'_>, witness: &mut [f64]) -> Certificate {
+        witness.copy_from_slice(facet.witness);
+        Certificate {
+            value: 2.0 * (0.5 * facet.value),
+            upper: facet.upper,
+        }
+    }
+
+    fn solve(&mut self, simplex: &[u32], witness: &mut [f64]) -> Certificate {
+        self.members.clear();
+        for &u in simplex {
+            self.members.push(&self.ellipsoids[u as usize]);
+        }
+        match mir(&self.members, self.tolerance, self.max_iterations) {
+            Ok(cert) => {
+                witness.copy_from_slice(&cert.witness[..self.dim]);
+                Certificate {
+                    value: 2.0 * cert.radius_lower,
+                    upper: cert.radius_upper,
+                }
+            }
+            Err(e) => {
+                self.error.get_or_insert(e);
+                Certificate {
+                    value: f64::NAN,
+                    upper: f64::NAN,
+                }
+            }
+        }
+    }
 }
 
 /// The ellipsoidal Čech complex of the fitted ellipsoids
@@ -696,174 +750,68 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
     }
 
     let pairs = rips_edges(points, dim, &opts.fit)?;
-    let ellipsoids = pairs.ellipsoids;
-    let n = ellipsoids.len();
-    let budget = |count: usize| {
-        if count > opts.max_simplices {
-            Err(Error::Failed(format!(
-                "ellipsoid_cech_complex: simplex budget exceeded ({}); reduce \
-                 max_filtration/max_simplex_dimension or raise max_simplices",
-                opts.max_simplices
-            )))
-        } else {
-            Ok(())
-        }
+    let n = pairs.ellipsoids.len();
+    let m = pairs.edges.len();
+    let (mut u, mut v, mut values) = (
+        Vec::with_capacity(m),
+        Vec::with_capacity(m),
+        Vec::with_capacity(m),
+    );
+    for e in &pairs.edges {
+        u.push(e.u);
+        v.push(e.v);
+        values.push(e.filtration);
+    }
+    let uppers = vec![0.0; m];
+    let witnesses = vec![0.0; m * dim];
+    let edges = Edges {
+        u: &u,
+        v: &v,
+        values: &values,
+        uppers: &uppers,
+        witnesses: &witnesses,
     };
-
+    let mut rule = MirRule {
+        ellipsoids: &pairs.ellipsoids,
+        dim,
+        tolerance: opts.mir_tolerance,
+        max_iterations: opts.mir_max_iterations,
+        members: Vec::with_capacity(opts.max_simplex_dimension as usize + 1),
+        error: None,
+    };
+    let nerve_opts = NerveOptions {
+        max_dimension: opts.max_simplex_dimension as usize,
+        max_simplices: opts.max_simplices,
+        inherit_from: InheritFrom::Parent,
+        closure: Closure::AfterValue,
+        cutoff: Cutoff::NotAbove(opts.fit.max_filtration),
+    };
+    let nerve = nerve::expand(n, &edges, &mut rule, &nerve_opts).map_err(|b| {
+        Error::Failed(format!(
+            "ellipsoid_cech_complex: simplex budget exceeded ({}); reduce \
+             max_filtration/max_simplex_dimension or raise max_simplices",
+            b.limit
+        ))
+    })?;
+    if let Some(e) = rule.error {
+        return Err(e);
+    }
+    // Vertices, edges, then each level in the order found: the header's
+    // emission order.
+    let total = nerve.len();
     let mut out = CechSimplices {
-        vertices: Vec::with_capacity(n + 2 * pairs.edges.len()),
-        offsets: Vec::with_capacity(n + pairs.edges.len() + 1),
-        values: Vec::with_capacity(n + pairs.edges.len()),
+        vertices: Vec::new(),
+        offsets: Vec::with_capacity(total + 1),
+        values: Vec::with_capacity(total),
     };
     out.offsets.push(0);
-    let push = |out: &mut CechSimplices, vertices: &[u32], value: f64| {
-        out.vertices.extend_from_slice(vertices);
-        out.offsets.push(out.vertices.len() as u32);
-        out.values.push(value);
-    };
-    budget(n)?;
-    for i in 0..n as u32 {
-        push(&mut out, &[i], 0.0);
-    }
-    if opts.max_simplex_dimension == 0 {
-        return Ok(out);
-    }
-
-    // 1-skeleton: the pairwise solver's edges verbatim.
-    budget(out.values.len() + pairs.edges.len())?;
-    let mut nbr: Vec<Vec<u32>> = vec![Vec::new(); n];
-    let mut frontier: Vec<Frontier> = Vec::with_capacity(pairs.edges.len());
-    for e in &pairs.edges {
-        nbr[e.u as usize].push(e.v);
-        push(&mut out, &[e.u, e.v], e.filtration);
-        frontier.push(Frontier {
-            vertices: vec![e.u, e.v],
-            filtration: e.filtration,
-            witness: [0.0; MAX_DIM],
-            radius_upper: 0.0,
-            has_witness: false,
-        });
-    }
-    for list in &mut nbr {
-        list.sort_unstable();
-    }
-
-    // Values of the frontier's level, for the repair against every facet.
-    let mut facet_value: HashMap<Vec<u32>, f64> = frontier
-        .iter()
-        .map(|f| (f.vertices.clone(), f.filtration))
-        .collect();
-    let mut members: Vec<&Ellipsoid> = Vec::with_capacity(opts.max_simplex_dimension as usize + 1);
-    let mut facet: Vec<u32> = Vec::new();
-    let mut cand: Vec<u32> = Vec::new();
-    let mut merged: Vec<u32> = Vec::new();
-    let mut d = 2;
-    while d <= opts.max_simplex_dimension && !frontier.is_empty() {
-        let mut next: Vec<Frontier> = Vec::new();
-        for parent in &frontier {
-            // Common neighbours greater than the last vertex.
-            cand.clear();
-            cand.extend_from_slice(&nbr[*parent.vertices.last().unwrap() as usize]);
-            let mut vi = 0;
-            while vi + 1 < parent.vertices.len() && !cand.is_empty() {
-                let list = &nbr[parent.vertices[vi] as usize];
-                merged.clear();
-                let (mut x, mut y) = (0, 0);
-                while x < cand.len() && y < list.len() {
-                    match cand[x].cmp(&list[y]) {
-                        core::cmp::Ordering::Less => x += 1,
-                        core::cmp::Ordering::Greater => y += 1,
-                        core::cmp::Ordering::Equal => {
-                            merged.push(cand[x]);
-                            x += 1;
-                            y += 1;
-                        }
-                    }
-                }
-                core::mem::swap(&mut cand, &mut merged);
-                vi += 1;
-            }
-
-            for &v in &cand {
-                let e_new = &ellipsoids[v as usize];
-                let radius_lower;
-                let radius_upper;
-                let mut witness = [0.0; MAX_DIM];
-
-                // LP-type locality: the parent's witness inside the new
-                // ellipsoid at the parent's upper radius certifies the child.
-                let mut inherited = false;
-                if parent.has_witness {
-                    let mut t = [0.0; MAX_DIM];
-                    for a in 0..dim {
-                        t[a] = parent.witness[a] - e_new.center[a];
-                    }
-                    let q_new = quad_form(&e_new.inverse_shape, &t, dim);
-                    inherited = q_new <= parent.radius_upper * parent.radius_upper;
-                }
-                if inherited {
-                    radius_lower = 0.5 * parent.filtration;
-                    radius_upper = parent.radius_upper;
-                    witness[..dim].copy_from_slice(&parent.witness[..dim]);
-                } else {
-                    members.clear();
-                    for &u in &parent.vertices {
-                        members.push(&ellipsoids[u as usize]);
-                    }
-                    members.push(e_new);
-                    let cert = mir(&members, opts.mir_tolerance, opts.mir_max_iterations)?;
-                    radius_lower = cert.radius_lower;
-                    radius_upper = cert.radius_upper;
-                    witness[..dim].copy_from_slice(&cert.witness[..dim]);
-                }
-
-                let mut child = parent.vertices.clone();
-                child.push(v);
-
-                let mut filtration = 2.0 * radius_lower;
-                let mut faces = 0.0;
-                let mut closed = true;
-                for drop in 0..child.len() {
-                    facet.clear();
-                    for (a, &x) in child.iter().enumerate() {
-                        if a != drop {
-                            facet.push(x);
-                        }
-                    }
-                    match facet_value.get(&facet) {
-                        Some(&value) => faces = cmax(faces, value),
-                        None => {
-                            closed = false;
-                            break;
-                        }
-                    }
-                }
-                if !closed {
-                    continue; // cannot happen: kept as the header's guard
-                }
-                if filtration < faces {
-                    filtration = faces;
-                }
-                if filtration > opts.fit.max_filtration {
-                    continue;
-                }
-                next.push(Frontier {
-                    vertices: child,
-                    filtration,
-                    witness,
-                    radius_upper,
-                    has_witness: true,
-                });
-                budget(out.values.len() + next.len())?;
-            }
+    for level in &nerve.levels {
+        for (i, &value) in level.values.iter().enumerate() {
+            out.vertices
+                .extend_from_slice(&level.vertices[i * level.width..(i + 1) * level.width]);
+            out.offsets.push(out.vertices.len() as u32);
+            out.values.push(value);
         }
-        facet_value.clear();
-        for f in &next {
-            push(&mut out, &f.vertices, f.filtration);
-            facet_value.insert(f.vertices.clone(), f.filtration);
-        }
-        frontier = next;
-        d += 1;
     }
     Ok(out)
 }

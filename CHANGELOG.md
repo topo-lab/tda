@@ -22,8 +22,10 @@ oracles; no ellipsoid C++ is compiled into the module any more.
   every value as its bits, every refusal's class and message, including the
   engine's refusal of `maxSimplexDim` 16) pass unchanged, and
   `rust/tda-core/tests/ellipsoid_fixtures.rs` checks the same file natively.
-- The clique expansion is written in the module rather than taken from the
-  shared nerve enumerator of the Čech/witness port (not yet on main).
+- The clique expansion is the shared nerve enumerator
+  (`rust/tda-core/src/geometry/nerve.rs`, which the full Čech complex uses
+  too) with this builder's rules: inheritance from the parent only, closure
+  checked after the value, the cutoff "not above".
 
 ### Fixed: the test scripts run each file without `node --test` (2026-10-16)
 
