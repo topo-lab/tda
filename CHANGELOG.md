@@ -49,10 +49,12 @@ the native tests' oracle.
   inheritance, all-facet monotonicity repair with a repair count, a simplex
   budget) and `geometry::kdtree` (exact k nearest and range queries, ties by
   index, any dimension).
-- `dist/tda.wasm` grows by 70,044 bytes (1,605,212 to 1,675,256): the
-  enclosing ball is specialised for dimensions 1 to 8 (the C++ had a stack
-  copy for 1 to 3). Speed: not measured (the machine's load average stayed
-  above 6, the rule for timings).
+- `dist/tda.wasm` grows by 30,981 bytes against main ab2fdddf (1,623,575 to
+  1,654,556; gzip -9 +9,547, brotli -q 11 +7,874): the enclosing ball has a
+  stack-array form for dimensions 1 to 4 (the C++ had one for 1 to 3), and
+  the nerve enumerator and the witness builder are generic Rust. Speed: not
+  measured (the machine's load average stayed above 6, the rule for
+  timings).
 - `THIRD_PARTY_LICENSES.md`: GUDHI's notice now applies to
   `rust/tda-core/src/geometry/sampling.rs`, the Rust port of the edited
   `choose_n_farthest_points`; the file carries the notice.

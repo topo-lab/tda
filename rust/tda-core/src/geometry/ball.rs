@@ -19,7 +19,7 @@
 //! * Everything is computed relative to the first point, so clouds far from
 //!   the origin keep the low digits the radius lives in.
 //!
-//! Dimensions 1 to 8 run on stack arrays of their size (the C++ had such a
+//! Dimensions 1 to 4 run on stack arrays of their size (the C++ had such a
 //! copy for 1 to 3, `detail_nd_small`, bit for bit its generic code); larger
 //! ones on vectors. The two are the same arithmetic in the same order: row
 //! swaps in place of the C++ generic code's permutation array move values,
@@ -29,7 +29,7 @@
 use super::cpp_max;
 
 /// Dimensions with a stack-only implementation.
-const MAX_FIXED: usize = 8;
+const MAX_FIXED: usize = 4;
 /// Most support points of a ball in those dimensions.
 const SUPPORT_CAP: usize = MAX_FIXED + 1;
 /// Point sets up to this size are copied to the stack.
@@ -49,10 +49,6 @@ pub fn min_enclosing_ball(points: &[f64], dim: usize, center: &mut [f64]) -> f64
         2 => fixed::<2>(points, center),
         3 => fixed::<3>(points, center),
         4 => fixed::<4>(points, center),
-        5 => fixed::<5>(points, center),
-        6 => fixed::<6>(points, center),
-        7 => fixed::<7>(points, center),
-        8 => fixed::<8>(points, center),
         _ => generic::min_enclosing_ball(points, dim, center),
     }
 }
@@ -70,7 +66,7 @@ pub fn min_enclosing_ball_generic(points: &[f64], dim: usize, center: &mut [f64]
 /// (not relative to anything): the circumsphere, or the smallest ball through
 /// a subset that contains them all when the circumsphere does not. Writes the
 /// center, returns the squared radius (`-1` for no point). Through the stack
-/// form for at most `dim + 1` points in dimensions 1 to 8, unless `generic`.
+/// form for at most `dim + 1` points in dimensions 1 to 4, unless `generic`.
 /// For the native differential, which checks degenerate supports directly.
 #[doc(hidden)]
 pub fn ball_of_support(support: &[f64], dim: usize, generic: bool, center: &mut [f64]) -> f64 {
@@ -81,11 +77,7 @@ pub fn ball_of_support(support: &[f64], dim: usize, generic: bool, center: &mut 
             1 => support_fixed::<1>(support, center),
             2 => support_fixed::<2>(support, center),
             3 => support_fixed::<3>(support, center),
-            4 => support_fixed::<4>(support, center),
-            5 => support_fixed::<5>(support, center),
-            6 => support_fixed::<6>(support, center),
-            7 => support_fixed::<7>(support, center),
-            _ => support_fixed::<8>(support, center),
+            _ => support_fixed::<4>(support, center),
         };
     }
     let rows: Vec<&[f64]> = support.chunks_exact(dim).collect();
@@ -107,7 +99,7 @@ fn support_fixed<const D: usize>(support: &[f64], center: &mut [f64]) -> f64 {
 }
 
 // ---------------------------------------------------------------------------
-// Dimensions 1 to 8: stack arrays.
+// Dimensions 1 to 4: stack arrays.
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Copy)]

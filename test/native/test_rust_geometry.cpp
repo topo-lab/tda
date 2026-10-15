@@ -17,8 +17,8 @@
 //   D  the value rule directly (simplex_ball), with facet balls several
 //      facets satisfy, so the facet order of rule (1) decides: whole
 //      complexes cannot see it since the monotone raise (report 02, §1.2)
-//   E  power sphere of 1 to 4 weighted points, generic, degenerate and near
-//      overflow
+//   E  power sphere of 1 to 4 weighted points, generic, degenerate, nearly
+//      dependent and near overflow
 //   F  farthest-point sampling (ties to the smallest index)
 //   G  kd-tree k nearest and range against the C++ tree: grids with ties,
 //      where the far side must be explored on equality
@@ -464,8 +464,15 @@ TEST(E_power_sphere_same_bits_as_the_cpp) {
   const int trials = 4000 * scale();
   for (int trial = 0; trial < trials; ++trial) {
     const std::size_t count = 1 + std::size_t(trial % 4);
-    const int kind = (trial / 4) % 7;
+    const int kind = (trial / 4) % 9;
     const double big = kind == 6 ? std::pow(10.0, 150 + 10 * u()) : 1.0;
+    // Kind 7: the last point off the flat of the others by 1e-3 to 1e-14,
+    // weights from 0 to 1e-2 at random scales, so pivots and residuals land on
+    // both sides of the 1e-12 and 1e-6 tolerances.
+    // Kind 8: the last point a copy of an earlier one moved by 1e-3 to 1e-14,
+    // its weight the same or nearly, so the reduced sphere nearly satisfies
+    // the dropped point and the tolerances decide.
+    const double eps = kind == 7 || kind == 8 ? std::pow(10.0, -3 - 11 * u()) : 0.0;
     tdageom::WeightedPoint want_in[4];
     tdageom::rs::WeightedPoint got_in[4];
     for (std::size_t i = 0; i < count; ++i) {
@@ -483,6 +490,18 @@ TEST(E_power_sphere_same_bits_as_the_cpp) {
       }
       if (kind == 4 && i >= 1 && u() < 0.5) {  // repeated
         for (int d = 0; d < 3; ++d) p[d] = want_in[0].p[std::size_t(d)];
+      }
+      if (kind == 7 && i >= 2 && i + 1 == count) {  // nearly dependent
+        const double a = u(), b = i >= 3 ? u() : 0.0;
+        for (int d = 0; d < 3; ++d)
+          p[d] = want_in[0].p[std::size_t(d)] + a * (want_in[1].p[std::size_t(d)] - want_in[0].p[std::size_t(d)]) +
+                 b * (want_in[2].p[std::size_t(d)] - want_in[0].p[std::size_t(d)]) + eps * (u() - 0.5);
+        w = u() < 0.3 ? 0.0 : std::pow(10.0, -2 - 12 * u());
+      }
+      if (kind == 8 && i >= 1 && i + 1 == count) {  // nearly repeated
+        const std::size_t j = std::size_t(u() * double(i));
+        for (int d = 0; d < 3; ++d) p[d] = want_in[j].p[std::size_t(d)] + eps * (u() - 0.5);
+        w = want_in[j].w * (1 + (u() < 0.5 ? 0.0 : eps * (u() - 0.5)));
       }
       if (kind == 5 && i == 3) {  // a sliver: nearly coplanar
         for (int d = 0; d < 3; ++d)

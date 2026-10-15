@@ -2601,6 +2601,13 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
 
 ### WASM module size
 
+- **With the Čech and witness geometry in Rust (built 2026-10-15, release
+  mode):** `dist/tda.wasm` is 1,654,556 bytes (gzip -9: 605,010; brotli -q
+  11: 455,107), against main `ab2fdddf` (1,623,575; gzip -9 595,463; brotli
+  -q 11 447,233): 30,981 more bytes, gzip -9 9,547 more, brotli -q 11 7,874
+  more. Same toolchain (Emscripten 4.0.15, Rust 1.98.1). The six C++
+  headers it replaced are no longer compiled into the module; they stay in
+  `test/native` as oracles.
 - **With the Rust zigzag engine (built 2026-10-12, release mode):**
   `dist/tda.wasm` is 1,591,627 bytes (gzip -9: 584,408; brotli -q 11:
   439,223), against main `333ecb76` below: 25,159 fewer bytes, gzip -9
