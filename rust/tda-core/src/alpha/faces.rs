@@ -111,14 +111,17 @@ fn sort_unique_rows(
 /// its facet table, and as vertices every non-hidden point and every edge
 /// endpoint. Sets `f.dimension` and every `f.simplices[d]` and
 /// `f.facets[d]`; leaves the values alone.
-pub fn faces_from_cells(n: usize, tri: &Cells, f: &mut Filtration) {
+///
+/// Consumes `tri.cells` (sorted in place, then dropped), so the cells are
+/// not copied.
+pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
     let top = tri.rank as usize;
     f.dimension = tri.rank as i32;
 
     // Top dimension: each cell's vertices ascending, cells in order.
     {
         let m = top + 1;
-        let mut cells = tri.cells.clone();
+        let mut cells = core::mem::take(&mut tri.cells);
         let count = cells.len() / m;
         for i in 0..count {
             cells[i * m..i * m + m].sort_unstable();

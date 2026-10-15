@@ -192,7 +192,7 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
 }
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
-pub fn filtration_from_cells(coords: &[f64], tri: &Cells) -> Filtration {
+pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     let mut f = Filtration::default();
     let n = coords.len() / 4;
     if tri.rank == 0 {
@@ -202,7 +202,7 @@ pub fn filtration_from_cells(coords: &[f64], tri: &Cells) -> Filtration {
         return f;
     }
     let top = tri.rank as usize;
-    faces_from_cells(n, tri, &mut f);
+    faces_from_cells(n, &mut tri, &mut f);
 
     let wpoint = |v: u32| {
         let v = v as usize;
@@ -309,5 +309,5 @@ pub fn filtration_from_cells(coords: &[f64], tri: &Cells) -> Filtration {
 
 /// The full weighted alpha filtration (no cutoff), in bulk form.
 pub fn weighted_alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
-    Ok(filtration_from_cells(coords, &alpha_cells(coords)?))
+    Ok(filtration_from_cells(coords, alpha_cells(coords)?))
 }

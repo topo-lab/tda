@@ -63,14 +63,14 @@ fn the_1d_triangulation_keeps_the_heaviest_then_the_smallest_index() {
 
 #[test]
 fn faces_of_one_tetrahedron() {
-    let tri = Cells {
+    let mut tri = Cells {
         rank: 3,
         best: 0,
         cells: vec![3, 1, 0, 2],
         hidden: vec![false; 5],
     };
     let mut f = Filtration::default();
-    faces_from_cells(5, &tri, &mut f);
+    faces_from_cells(5, &mut tri, &mut f);
     assert_eq!(f.dimension, 3);
     // Point 4 is in no cell but not hidden: a vertex, as in the C++.
     assert_eq!(f.simplices[0], vec![0, 1, 2, 3, 4]);

@@ -165,7 +165,7 @@ pub fn delaunay_cech_filtration(
     }
 
     let mut out = DelaunayCechFiltration::default();
-    let cells = delaunay_cells(&coords)?;
+    let mut cells = delaunay_cells(&coords)?;
     out.merged_points = cells.hidden.iter().filter(|&&h| h).count();
     let f = &mut out.filtration;
     if cells.rank == 0 {
@@ -174,7 +174,7 @@ pub fn delaunay_cech_filtration(
         f.values[0] = vec![0.0];
         return Ok(out);
     }
-    faces_from_cells(n, &cells, f);
+    faces_from_cells(n, &mut cells, f);
     let top = f.dimension as usize;
 
     // Values by the full Čech builder's rule, dimension by dimension.
