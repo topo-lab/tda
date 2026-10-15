@@ -17,7 +17,7 @@
 //   refused  every argument check, with its class and message
 import { createHash } from 'node:crypto';
 
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
 /** mulberry32: a small seeded generator, uniform in [0, 1). */
 function rng(seed) {
@@ -158,6 +158,17 @@ export function allCases() {
     const eps = [0.01, 0.1, 0.25, 0.5, 1][s % 5];
     add(`random_${s}_n${n}_d${d}_N${N}_g${g}_eps${eps}`, () => uniform(n, d, 500 + s), () => opts(coordinate(s % d), N, g, eps));
   }
+  // Version 2, added after the mutation run: cases where only the operation
+  // order or the sign of zero tells two implementations apart.
+  // Two points whose squared distance summed in axis order is one ulp above
+  // epsilon^2 and summed backwards is equal to it: not joined.
+  add('axis_order_at_threshold', () => ({ coords: Float64Array.of(0, 0, 0, 0.053689150139689445, 0.1302940605673939, 0.0748321998398751), d: 3 }), () => opts(coordinate(0), 1, 0, 0.15955853219034333));
+  // A lens whose smallest value is -0, listed before +0: lo_0 is -0.
+  add('lens_min_negative_zero', () => uniform(4, 2, 21), () => opts(user([-0, 0, 1, 0.5]), 3, 0.3, 0.5));
+  add('lens_min_positive_zero', () => uniform(4, 2, 21), () => opts(user([0, -0, 1, 0.5]), 3, 0.3, 0.5));
+  // A lens range that overflows: the step is infinite (0 * step is NaN).
+  add('lens_range_overflow', () => uniform(4, 2, 22), () => opts(user([-1e308, 1e308, 0, 5e307]), 3, 0.3, 1));
+  add('lens_range_overflow_overlap0', () => uniform(4, 2, 22), () => opts(user([-1e308, 1e308, 0, 5e307]), 3, 0, 1));
   // Provenance strings are copied.
   add('provenance_given', () => uniform(10, 2, 13), () => opts(coordinate(1), 2, 0.5, 0.5, { provenance: { version: '9.9.9', gitDescribe: 'v9.9.9-1-gabc' } }));
   add('provenance_nulls', () => uniform(10, 2, 13), () => opts(coordinate(1), 2, 0.5, 0.5, { provenance: { version: null } }));
