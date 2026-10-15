@@ -2,12 +2,30 @@
 //! operation order of `src/geom/ellipsoid_complex.hpp` (`detail_ellipsoid`),
 //! so that every result is the C++'s to the bit. Hand-written on purpose: a
 //! linear-algebra crate would change the order of the sums.
+//!
+//! Each kernel is written once, inlined into a `match` on the dimension
+//! ([`by_dim`]), so that the dimensions 2 and 3 get copies with the loop
+//! bounds known: unrolled, without bounds checks, the same operations in the
+//! same order.
+
+/// Calls `f(dim)` with `dim` a constant in the arms for 2 and 3, so that an
+/// `#[inline(always)]` kernel is specialised for each.
+#[inline(always)]
+pub(crate) fn by_dim<R>(dim: usize, mut f: impl FnMut(usize) -> R) -> R {
+    match dim {
+        2 => f(2),
+        3 => f(3),
+        d => f(d),
+    }
+}
 
 /// Largest ambient dimension.
 pub(crate) const MAX_DIM: usize = 3;
 
 /// `a . b` over the first `dim` entries.
+#[inline(always)]
 pub(crate) fn dot(a: &[f64], b: &[f64], dim: usize) -> f64 {
+    let (a, b) = (&a[..dim], &b[..dim]);
     let mut s = 0.0;
     for i in 0..dim {
         s += a[i] * b[i];
@@ -16,7 +34,9 @@ pub(crate) fn dot(a: &[f64], b: &[f64], dim: usize) -> f64 {
 }
 
 /// `x^T A x` for symmetric `A`, row by row.
+#[inline(always)]
 pub(crate) fn quad_form(a: &[f64], x: &[f64], dim: usize) -> f64 {
+    let (a, x) = (&a[..dim * dim], &x[..dim]);
     let mut s = 0.0;
     for i in 0..dim {
         let mut row = 0.0;
@@ -30,8 +50,10 @@ pub(crate) fn quad_form(a: &[f64], x: &[f64], dim: usize) -> f64 {
 
 /// The lower Cholesky factor `L` of a symmetric positive definite `A`;
 /// `false` (with `L` partly written) when a pivot is not positive.
+#[inline(always)]
 pub(crate) fn cholesky(a: &[f64], dim: usize, l: &mut [f64]) -> bool {
-    for v in &mut l[..dim * dim] {
+    let (a, l) = (&a[..dim * dim], &mut l[..dim * dim]);
+    for v in l.iter_mut() {
         *v = 0.0;
     }
     for i in 0..dim {
@@ -54,7 +76,9 @@ pub(crate) fn cholesky(a: &[f64], dim: usize, l: &mut [f64]) -> bool {
 }
 
 /// Solves `A x = b` from the Cholesky factor `L` of `A`.
+#[inline(always)]
 pub(crate) fn cholesky_solve(l: &[f64], b: &[f64], dim: usize, x: &mut [f64]) {
+    let (l, b, x) = (&l[..dim * dim], &b[..dim], &mut x[..dim]);
     let mut y = [0.0; MAX_DIM];
     for i in 0..dim {
         let mut s = b[i];

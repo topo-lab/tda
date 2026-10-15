@@ -31,7 +31,7 @@ mod linalg;
 use core::fmt;
 
 use crate::complex::Complex;
-use linalg::{cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, MAX_DIM};
+use linalg::{by_dim, cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, MAX_DIM};
 
 /// A refusal of the ellipsoid builders: the C++ engine's message, verbatim.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -287,19 +287,35 @@ pub fn finalize_ellipsoid(e: &mut Ellipsoid) -> Result<(), Error> {
     Ok(())
 }
 
+/// Whether `(d2, i)` comes before `(e2, j)`: by squared distance, then by
+/// index. Finite coordinates give `d2` in `[0, inf]`, never NaN or -0, so
+/// this is the strict order of the header's `std::pair<double, int>`.
+#[inline(always)]
+fn nearer(a: (f64, u32), b: (f64, u32)) -> bool {
+    a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
+}
+
 /// The k points nearest to `query` (itself included), ascending by (squared
-/// distance, index): `std::partial_sort` on those pairs, a unique answer.
+/// distance, index): the header's `std::partial_sort` on those pairs. The
+/// pairs are distinct, so the answer is unique, and a bounded max-heap gives
+/// it in one pass (O(n log k), comparisons on doubles) instead of a
+/// selection over every pair.
 fn knn_indices(
     points: &[f64],
     dim: usize,
     query: usize,
     k: usize,
     out: &mut Vec<usize>,
-    scratch: &mut Vec<(f64, usize)>,
+    heap: &mut Vec<(f64, u32)>,
 ) {
     let n = points.len() / dim;
     let q = &points[query * dim..query * dim + dim];
-    scratch.clear();
+    let kk = k.min(n);
+    heap.clear();
+    if kk == 0 {
+        out.clear();
+        return;
+    }
     for i in 0..n {
         let p = &points[i * dim..i * dim + dim];
         let mut d2 = 0.0;
@@ -307,17 +323,52 @@ fn knn_indices(
             let diff = p[d] - q[d];
             d2 += diff * diff;
         }
-        scratch.push((d2, i));
+        let item = (d2, i as u32);
+        if heap.len() < kk {
+            // Sift up: the root is the farthest kept pair.
+            heap.push(item);
+            let mut c = heap.len() - 1;
+            while c > 0 {
+                let parent = (c - 1) / 2;
+                if nearer(heap[parent], heap[c]) {
+                    heap.swap(parent, c);
+                    c = parent;
+                } else {
+                    break;
+                }
+            }
+        } else if nearer(item, heap[0]) {
+            // Replace the farthest and sift down.
+            heap[0] = item;
+            let mut c = 0;
+            loop {
+                let (l, r) = (2 * c + 1, 2 * c + 2);
+                let mut far = c;
+                if l < kk && nearer(heap[far], heap[l]) {
+                    far = l;
+                }
+                if r < kk && nearer(heap[far], heap[r]) {
+                    far = r;
+                }
+                if far == c {
+                    break;
+                }
+                heap.swap(c, far);
+                c = far;
+            }
+        }
     }
-    let kk = k.min(n);
-    // Finite coordinates give d2 in [0, inf]: no NaN, and -0 cannot occur.
-    let by_key = |a: &(f64, usize), b: &(f64, usize)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
-    if kk < n {
-        scratch.select_nth_unstable_by(kk, by_key);
-    }
-    scratch[..kk].sort_unstable_by(by_key);
+    heap.sort_unstable_by(|a, b| {
+        if nearer(*a, *b) {
+            core::cmp::Ordering::Less
+        } else if nearer(*b, *a) {
+            core::cmp::Ordering::Greater
+        } else {
+            core::cmp::Ordering::Equal
+        }
+    });
     out.clear();
-    out.extend(scratch[..kk].iter().map(|p| p.1));
+    out.extend(heap.iter().map(|p| p.1 as usize));
 }
 
 /// Local-PCA fitting (paper Algorithm 1): the PCA of the k nearest
@@ -332,7 +383,7 @@ pub fn fit_ellipsoids(points: &[f64], dim: usize, o: &Options) -> Result<Vec<Ell
     };
     let mut fits = Vec::with_capacity(n);
     let mut nbr = Vec::new();
-    let mut scratch = Vec::with_capacity(n);
+    let mut scratch = Vec::new();
     for i in 0..n {
         knn_indices(
             points,
@@ -431,6 +482,7 @@ struct DualEval {
 }
 
 /// `g(mu)` and `g'(mu)` with `u = N(mu)^{-1} v`.
+#[inline(always)]
 fn dual_eval(sa: &[f64], sb: &[f64], diff: &[f64], v: &[f64], dim: usize, mu: f64) -> DualEval {
     let mut n = [0.0; MAX_DIM * MAX_DIM];
     for i in 0..dim * dim {
@@ -453,7 +505,20 @@ fn dual_eval(sa: &[f64], sb: &[f64], diff: &[f64], v: &[f64], dim: usize, mu: f6
 /// The smallest `r` at which `E_r(a)` and `E_r(b)` meet
 /// (`ellipsoid_pair_birth`). Both must have the same dimension.
 pub fn pair_birth(a: &Ellipsoid, b: &Ellipsoid, tolerance: f64, max_iterations: i32) -> PairBirth {
-    let dim = a.dim;
+    by_dim(a.dim, |dim| {
+        pair_birth_in(a, b, tolerance, max_iterations, dim)
+    })
+}
+
+/// [`pair_birth`] in dimension `dim` (inlined into [`by_dim`]'s arms).
+#[inline(always)]
+fn pair_birth_in(
+    a: &Ellipsoid,
+    b: &Ellipsoid,
+    tolerance: f64,
+    max_iterations: i32,
+    dim: usize,
+) -> PairBirth {
     let mut out = PairBirth {
         radius: 0.0,
         radius_lower: 0.0,
@@ -611,13 +676,21 @@ pub struct RipsEdges {
 /// Fits the ellipsoids and emits the edges of the Rips-type complex.
 pub fn rips_edges(points: &[f64], dim: usize, o: &Options) -> Result<RipsEdges, Error> {
     let ellipsoids = fit_ellipsoids(points, dim, o)?;
-    let n = ellipsoids.len();
     let mut out = RipsEdges {
         ellipsoids,
         edges: Vec::new(),
         pruned_pairs: 0,
         unconverged_pairs: 0,
     };
+    by_dim(dim, |dim| pairs_in(&mut out, o, dim));
+    Ok(out)
+}
+
+/// The pair phase of [`rips_edges`] in dimension `dim` (inlined into
+/// [`by_dim`]'s arms).
+#[inline(always)]
+fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize) {
+    let n = out.ellipsoids.len();
     for i in 0..n {
         for j in i + 1..n {
             let (ei, ej) = (&out.ellipsoids[i], &out.ellipsoids[j]);
@@ -641,7 +714,7 @@ pub fn rips_edges(points: &[f64], dim: usize, o: &Options) -> Result<RipsEdges, 
                     }
                 }
             }
-            let birth = pair_birth(ei, ej, o.solver_tolerance, o.solver_max_iterations);
+            let birth = pair_birth_in(ei, ej, o.solver_tolerance, o.solver_max_iterations, dim);
             if !birth.converged {
                 out.unconverged_pairs += 1;
             }
@@ -655,7 +728,6 @@ pub fn rips_edges(points: &[f64], dim: usize, o: &Options) -> Result<RipsEdges, 
             }
         }
     }
-    Ok(out)
 }
 
 /// The checks and the options of the module's ellipsoid entry points
