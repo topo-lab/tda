@@ -399,3 +399,60 @@ fn packed_and_record_sorts_give_the_same_table() {
         }
     }
 }
+
+#[test]
+fn the_quadruple_in_sphere_test_equals_side4_3d() {
+    use super::insphere::side4;
+    let mut r = Rng::new(10);
+    let pt = |r: &mut Rng, kind: usize, s: f64| -> [f64; 3] {
+        match kind {
+            // Uniform.
+            0 => [r.uniform() * s, r.uniform() * s, r.uniform() * s],
+            // On the unit sphere up to rounding (rational parametrization).
+            1 => {
+                let (u, v) = (r.uniform() * 4.0 - 2.0, r.uniform() * 4.0 - 2.0);
+                let q = u * u + v * v + 1.0;
+                [
+                    s * 2.0 * u / q,
+                    s * 2.0 * v / q,
+                    s * (u * u + v * v - 1.0) / q,
+                ]
+            }
+            // A small integer lattice: exact zeros (cospherical, coplanar).
+            _ => [
+                (r.uniform() * 3.0).floor() * s,
+                (r.uniform() * 3.0).floor() * s,
+                (r.uniform() * 3.0).floor() * s,
+            ],
+        }
+    };
+    let mut zeros = 0;
+    let mut compared = 0;
+    for kind in 0..3 {
+        for s in [1.0, 1e-150, 1e-30, 1e30, 1e150] {
+            for _ in 0..300 {
+                let q = [
+                    pt(&mut r, kind, s),
+                    pt(&mut r, kind, s),
+                    pt(&mut r, kind, s),
+                    pt(&mut r, kind, s),
+                ];
+                let mut cache = None;
+                for _ in 0..20 {
+                    // Points at the quadruple's scale, and some far away.
+                    let x = if r.uniform() < 0.1 {
+                        pt(&mut r, 0, s * 1e40)
+                    } else {
+                        pt(&mut r, kind, s)
+                    };
+                    let want = exact::side4_3d([&q[0], &q[1], &q[2], &q[3], &x]);
+                    let got = side4([&q[0], &q[1], &q[2], &q[3]], &x, &mut cache);
+                    assert_eq!(got, want, "kind {kind} scale {s}: {q:?} {x:?}");
+                    zeros += (want == 0) as usize;
+                    compared += 1;
+                }
+            }
+        }
+    }
+    assert!(zeros > 1000, "{zeros} exact zeros of {compared}");
+}

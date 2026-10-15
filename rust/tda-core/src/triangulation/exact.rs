@@ -53,7 +53,7 @@ fn sgn(x: f64) -> i32 {
 }
 
 /// The filter of [`side4_3d`]: `Some(sign)` when certified.
-fn side4_filter(p: [&[f64; 3]; 5]) -> Option<i32> {
+pub(crate) fn side4_filter(p: [&[f64; 3]; 5]) -> Option<i32> {
     let mut a = [[0.0f64; 4]; 4];
     let mut pa4 = [0.0f64; 4];
     for i in 0..4 {

@@ -1,9 +1,10 @@
 //! The two ways to find the 4-rhomboids: the level sweep (EO'20 Algorithm 1)
 //! and the exhaustive enumeration with exact in-sphere signs.
 
+use super::insphere;
 use super::table::{difference, insert_sorted, intersect, sort_unique, union};
 use super::Diagnostics;
-use crate::triangulation::exact::{in_sphere_3d_sos, side4_3d};
+use crate::triangulation::exact::in_sphere_3d_sos;
 use crate::triangulation::predicates::orient3d;
 use crate::triangulation::{regular_triangulation_3d, Options3};
 use crate::Error;
@@ -204,6 +205,7 @@ pub(super) fn top_rhomboids_brute_force(
                         q.swap(0, 1);
                     }
                     let pq = [p(q[0]), p(q[1]), p(q[2]), p(q[3])];
+                    let mut exact_stage = None;
                     inside.clear();
                     for x in 0..n {
                         if x == a || x == b || x == c || x == d {
@@ -212,7 +214,11 @@ pub(super) fn top_rhomboids_brute_force(
                         let px = p(x);
                         let five = [&pq[0], &pq[1], &pq[2], &pq[3], &px];
                         let is_inside = if checked {
-                            let side = side4_3d(five);
+                            let side = insphere::side4(
+                                [&pq[0], &pq[1], &pq[2], &pq[3]],
+                                &px,
+                                &mut exact_stage,
+                            );
                             if side == 0 {
                                 return None;
                             }
