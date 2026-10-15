@@ -6,47 +6,17 @@
 // address, here the index in one array), and the two expansion_nt signs of
 // the side tests. Every sign must be equal, on random points, on points of a
 // small integer lattice (exact ties everywhere) and on points of a sphere
-// rounded to doubles (near ties).
+// rounded to doubles (near ties): tri_families::kfold_points.
 #include "tdd.hpp"
 
 #include "../../src/geom/kfold_cover.hpp"
 #include "geogram_oracle.hpp"
+#include "triangulation_families.hpp"
 
 #include <cstdint>
 #include <cstdio>
 #include <vector>
 
-namespace {
-
-struct Rng {
-  std::uint64_t s;
-  explicit Rng(std::uint64_t seed) : s(seed) {}
-  std::uint64_t bits() {
-    s ^= s << 13;
-    s ^= s >> 7;
-    s ^= s << 17;
-    return s;
-  }
-  double next() { return double(bits() >> 11) / double(1ull << 53); }
-};
-
-// n points in one array (Geogram's perturbation orders by address).
-std::vector<double> points(Rng& rng, int kind, int n) {
-  std::vector<double> p;
-  for (int i = 0; i < n; ++i) {
-    if (kind == 0) {
-      p.insert(p.end(), {rng.next(), rng.next(), rng.next()});
-    } else if (kind == 1) {
-      p.insert(p.end(), {double(rng.bits() % 4), double(rng.bits() % 4), double(rng.bits() % 4)});
-    } else {
-      const double z = 2 * rng.next() - 1, phi = 6.283185307179586 * rng.next(), r = std::sqrt(1 - z * z);
-      p.insert(p.end(), {r * std::cos(phi), r * std::sin(phi), z});
-    }
-  }
-  return p;
-}
-
-}  // namespace
 
 TEST(kfold_predicates_equal_geogram) {
   geogram_oracle::ensure_initialized();
@@ -54,12 +24,11 @@ TEST(kfold_predicates_equal_geogram) {
   long long orient = 0, side4 = 0, insphere = 0, dots = 0, circ = 0, zeros = 0, sos_ties = 0;
   int diff = 0;
   for (int kind = 0; kind < 3; ++kind) {
-    Rng rng(0xc0ffee + std::uint64_t(kind));
+    tri_families::KfoldRng rng{0xc0ffeeull + std::uint64_t(kind)};
     for (int trial = 0; trial < 20000; ++trial) {
-      const auto pts = points(rng, kind, 8);
+      const auto pts = tri_families::kfold_points(rng, kind);
       const auto p = [&](int i) { return pts.data() + 3 * i; };
-      int q[5] = {int(rng.bits() % 8), 0, 0, 0, 0};
-      for (int k = 1; k < 5; ++k) q[k] = int((q[k - 1] + 1 + rng.bits() % 2) % 8);
+      std::array<int, 5> q = tri_families::kfold_indices(rng);
       bool distinct = true;
       for (int a = 0; a < 5; ++a)
         for (int b = a + 1; b < 5; ++b) distinct = distinct && q[a] != q[b];

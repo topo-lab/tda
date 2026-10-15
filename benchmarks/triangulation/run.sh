@@ -5,6 +5,8 @@
 #   benchmarks/triangulation/run.sh fuzz [per]     full-size 3D differential
 #                                                  (9 * per inputs; 20000 by default)
 #   benchmarks/triangulation/run.sh fuzz2d [per]   2D differential (4 * per inputs)
+#   benchmarks/triangulation/run.sh record         Geogram's outputs as fixtures for
+#                                                  rust/tda-core/tests/triangulation_geogram.rs
 #   benchmarks/triangulation/run.sh time [rounds]  timings, native and wasm
 #
 # Native: clang++ -O3 -ffp-contract=off (the WASM build has no FMA), the Rust
@@ -56,6 +58,11 @@ case "$MODE" in
     native fuzz_geogram
     time "$OUT/fuzz_geogram_native" "${2:-20000}"
     ;;
+  record)
+    native record_geogram
+    mkdir -p "$ROOT/rust/tda-core/tests/fixtures/triangulation"
+    "$OUT/record_geogram_native" "$ROOT/rust/tda-core/tests/fixtures/triangulation"
+    ;;
   fuzz2d)
     native fuzz_geogram_2d
     time "$OUT/fuzz_geogram_2d_native" "${2:-2000}"
@@ -71,5 +78,5 @@ case "$MODE" in
     node "$OUT/compare_geogram_wasm.cjs" "${2:-11}"
     uptime
     ;;
-  *) echo "usage: run.sh fuzz [per] | fuzz2d [per] | time [rounds]" >&2; exit 2 ;;
+  *) echo "usage: run.sh fuzz [per] | fuzz2d [per] | record | time [rounds]" >&2; exit 2 ;;
 esac

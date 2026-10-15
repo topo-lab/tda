@@ -6,6 +6,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -121,16 +122,58 @@ inline std::vector<double> order2_sites(Rng& rng, int m) {
   return out;
 }
 
+// Eight points for the k-fold predicate tests (test_kfold_predicates_geogram
+// and the recorded fixture rust/tda-core/tests/fixtures/triangulation):
+// kind 0 uniform in the unit cube, kind 1 on the 4^3 integer lattice (exact
+// ties), kind 2 on the unit sphere up to rounding (a rational
+// parametrization, inverse stereographic projection, so no libm function
+// decides a bit). Then five distinct indices into them.
+struct KfoldRng {
+  std::uint64_t s;
+  std::uint64_t bits() {
+    s ^= s << 13;
+    s ^= s >> 7;
+    s ^= s << 17;
+    return s;
+  }
+  double next() { return double(bits() >> 11) / double(1ull << 53); }
+};
+
+inline std::vector<double> kfold_points(KfoldRng& rng, int kind) {
+  std::vector<double> p;
+  for (int i = 0; i < 8; ++i) {
+    if (kind == 0) {
+      const double x = rng.next(), y = rng.next(), z = rng.next();
+      p.insert(p.end(), {x, y, z});
+    } else if (kind == 1) {
+      const double x = double(rng.bits() % 4), y = double(rng.bits() % 4), z = double(rng.bits() % 4);
+      p.insert(p.end(), {x, y, z});
+    } else {
+      const double u = 4 * rng.next() - 2, v = 4 * rng.next() - 2;
+      const double s = u * u + v * v + 1;
+      p.insert(p.end(), {2 * u / s, 2 * v / s, (u * u + v * v - 1) / s});
+    }
+  }
+  return p;
+}
+
+inline std::array<int, 5> kfold_indices(KfoldRng& rng) {
+  std::array<int, 5> q{int(rng.bits() % 8), 0, 0, 0, 0};
+  for (int k = 1; k < 5; ++k) q[std::size_t(k)] = int((q[std::size_t(k - 1)] + 1 + rng.bits() % 2) % 8);
+  return q;
+}
+
 // Runs every family: `check(coords, det, merge)` with det = Morton priority
 // (the k-fold and Delaunay–Čech paths) or not (the weighted alpha path), and
 // merge = repeated sites merged (Delaunay–Čech). `per` sets the size: 9 per
 // inputs in all (per = 20,000 is the 180,000-input run of report 01).
-// Returns the number of inputs; calls `report(name, det, inputs)` after each
-// family when given.
-template <class Check, class Report>
-int run_families(int per, Check check, Report report) {
+// Returns the number of inputs; calls `begin(name, det)` before and
+// `report(name, det, inputs)` after each family when given.
+template <class Check, class Report, class Begin>
+int run_families(int per, Check check, Report report, Begin begin) {
   int total = 0;
   const auto family = [&](const char* name, int count, bool det, bool merge, auto gen) {
+    begin(name, det);
     Rng rng(0x9e3779b97f4a7c15ull ^ fnv1a(name) ^ (det ? 1u : 2u));
     for (int i = 0; i < count; ++i) check(gen(rng), det, merge);
     total += count;
@@ -147,13 +190,19 @@ int run_families(int per, Check check, Report report) {
            [](Rng& r) { return lattice_subset(r, 7, 50 + r.below(250), true, 0, 0); });
     family("lattice 5^3 + 1e-13 jitter", per / 2, det, det,
            [](Rng& r) { return lattice_subset(r, 5, 20 + r.below(106), false, 1e-13, 0); });
-    family("uniform n <= 400, weights in [0, 0.02]", per / 2, det, det,
-           [](Rng& r) { return uniform(r, 4 + r.below(397), 0.02 * r.next()); });
+    family("uniform n <= 400, weights in [0, 0.02]", per / 2, det, det, [](Rng& r) {
+      const int n = 4 + r.below(397);  // drawn first: argument order is unspecified
+      const double wmax = 0.02 * r.next();
+      return uniform(r, n, wmax);
+    });
     family("order-2 sites of 8..20 points (weights <= 0)", per / 4, det, false,
            [](Rng& r) { return order2_sites(r, 8 + r.below(13)); });
   }
-  family("lattice 4^3 subsets + repeats (merged)", per, true, true,
-         [](Rng& r) { return lattice_subset(r, 4, 4 + r.below(40), false, 0, 1 + r.below(20)); });
+  family("lattice 4^3 subsets + repeats (merged)", per, true, true, [](Rng& r) {
+    const int n = 4 + r.below(40);
+    const int repeats = 1 + r.below(20);
+    return lattice_subset(r, 4, n, false, 0, repeats);
+  });
   family("uniform + repeats (merged)", per / 2, true, true, [](Rng& r) {
     auto c = uniform(r, 10 + r.below(200), 0);
     const std::size_t n = c.size() / 4;
@@ -164,6 +213,11 @@ int run_families(int per, Check check, Report report) {
     return c;
   });
   return total;
+}
+
+template <class Check, class Report>
+int run_families(int per, Check check, Report report) {
+  return run_families(per, check, report, [](const char*, bool) {});
 }
 
 template <class Check>
