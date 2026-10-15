@@ -85,6 +85,14 @@ box('persistence_grid_z3', grid(4, 4), { stepSize: 0.5, growth: 0.5, maxSimplexD
 // Refusals: the engine's own, then the TypeScript checks before it.
 box('step_too_small', { coords: [0, 0, 1e300, 0], d: 2 }, { stepSize: 1e-300, growth: 0.5 });
 box('step_too_small_persistence', { coords: [0, 0, 1e300, 0], d: 2 }, { stepSize: 1e-300, growth: 0.5 }, 'boxFiltrationPersistence');
+// m past the int range (it wrapped to -2^31 until 2026-10-15), unless capped;
+// boxes past 2^28 - 1 doubles (the size wrapped).
+const pair = { coords: [0, 0, 1, 0], d: 2 };
+box('steps_past_int', pair, { stepSize: 1e-10, growth: 0.5, boxes: true });
+box('steps_past_int_capped', pair, { stepSize: 1e-10, growth: 0.5, maxSteps: 3, boxes: true });
+box('steps_int_max_capped', pair, { stepSize: 1 / 2147483646.5, growth: 0.5, maxSteps: 2, boxes: true });
+box('boxes_past_limit', pair, { stepSize: 4.7e-10, growth: 0.5 });
+box('boxes_past_limit_persistence', pair, { stepSize: 2.5e-8, growth: 0.5 }, 'boxFiltrationPersistence');
 box('refused_step_zero', uniform(1, 4, 2), { stepSize: 0, growth: 0.5 }, 'boxFiltration', false);
 box('refused_growth', uniform(1, 4, 2), { stepSize: 0.1, growth: 1.5 }, 'boxFiltration', false);
 box('refused_dimension', uniform(1, 4, 4), { stepSize: 0.1, growth: 0.5 }, 'boxFiltration', false);

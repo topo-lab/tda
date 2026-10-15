@@ -585,11 +585,19 @@ inline std::size_t box_extent_offset(const BoxFiltrationResult& result,
          static_cast<std::size_t>(box) * stride;
 }
 
-// Smallest j with X ⊆ B(V, j*pi) for some pivot box V (§2.2's m). The
-// neighborhood is open, so we need a strict inequality and therefore the next
-// integer above the ratio, not its ceiling.
+// Largest number of doubles the boxes of every step may take: 2^28 - 1, the
+// most a std::vector<double> holds in the 32-bit WebAssembly module (2 GiB).
+// Past it the builder refuses rather than letting the size computation wrap.
+inline constexpr std::size_t kBoxMaxExtentDoubles = (std::size_t{1} << 28) - 1;
+
+// Smallest j with X ⊆ B(V, j*pi) for some pivot box V (§2.2's m), capped by
+// `max_steps` when that is positive. The neighborhood is open, so we need a
+// strict inequality and therefore the next integer above the ratio, not its
+// ceiling. A count that does not fit in an int is refused (the step size is
+// too small for the cloud), unless the cap is below it.
 inline int box_filtration_step_count(const std::vector<double>& points,
-                                     int dimension, double step_size) {
+                                     int dimension, double step_size,
+                                     int max_steps) {
   const std::size_t count =
       points.size() / static_cast<std::size_t>(dimension);
   if (count < 2) return 0;
@@ -614,7 +622,15 @@ inline int box_filtration_step_count(const std::vector<double>& points,
     throw std::invalid_argument(
         "box_filtration: step size too small for this point cloud");
   }
-  return static_cast<int>(std::floor(ratio)) + 1;
+  // m = floor(ratio) + 1, compared in double: it is an integer below 2^53 or
+  // a double far above any cap and any int.
+  const double m = std::floor(ratio) + 1.0;
+  if (max_steps > 0 && m > static_cast<double>(max_steps)) return max_steps;
+  if (m > static_cast<double>(std::numeric_limits<int>::max())) {
+    throw std::invalid_argument(
+        "box_filtration: step size too small for this point cloud");
+  }
+  return static_cast<int>(m);
 }
 
 // Build the box filtration of a point cover.
@@ -667,12 +683,22 @@ inline BoxFiltrationResult box_filtration(const std::vector<double>& points,
   for (int b = 0; b < count; ++b) result.simplices.push_back({{b}, 0.0});
   if (count == 0) return result;
 
-  int steps = box_filtration_step_count(points, dimension, step_size);
-  if (max_steps > 0 && steps > max_steps) steps = max_steps;
+  const int steps =
+      box_filtration_step_count(points, dimension, step_size, max_steps);
   result.num_steps = steps;
 
   const std::size_t dim = static_cast<std::size_t>(dimension);
   const std::size_t boxes = static_cast<std::size_t>(count);
+  // (steps + 1) * boxes * 2 * dim doubles, checked before it is formed (it
+  // wrapped in the 32-bit module).
+  if (static_cast<std::size_t>(steps) + 1u >
+      kBoxMaxExtentDoubles / (boxes * 2u * dim)) {
+    throw std::length_error(
+        "box_filtration: the boxes of " + std::to_string(count) +
+        " points at " + std::to_string(static_cast<long long>(steps) + 1) +
+        " steps exceed 2^28 - 1 doubles; raise the step size or cap the "
+        "steps");
+  }
   // Current expansion, and the pivot boxes it grew from (both dim-strided).
   std::vector<double> lower(points.begin(), points.end());
   std::vector<double> upper(points.begin(), points.end());

@@ -870,6 +870,39 @@ TEST(invalid_input_throws) {
   CHECK_THROWS(tdageom::box_filtration(nan_points, 2, 0.5, 0.5, 4, 2));
 }
 
+// m = floor(extent / pi) + 1 must fit in an int, or the cap must be below it;
+// the boxes of every step must fit in 2^28 - 1 doubles. Until 2026-10-15 the
+// first wrapped to -2^31 (a complex without edges, any cap ignored) and the
+// second wrapped the vector's size.
+TEST(step_counts_past_int_and_boxes_past_the_limit_are_refused) {
+  const std::vector<double> two{0.0, 0.0, 1.0, 0.0};
+  bool refused = false;
+  try {
+    tdageom::box_filtration(two, 2, 1e-10, 0.5, 0, 1);
+  } catch (const std::invalid_argument& e) {
+    refused = std::string(e.what()) ==
+              "box_filtration: step size too small for this point cloud";
+  }
+  CHECK(refused);
+  // The cap applies before the int check: m = 10^10 + 1 capped to 3.
+  const auto capped = tdageom::box_filtration(two, 2, 1e-10, 0.5, 3, 1);
+  CHECK(capped.num_steps == 3);
+  // m = 2^31 - 1 exactly (extent / pi just below 2^31 - 1) is an int.
+  const auto m = tdageom::box_filtration_step_count(two, 2, 1.0 / 2147483646.5, 0);
+  CHECK(m == 2147483647);
+  // (steps + 1) * 2 boxes * 4 doubles past 2^28 - 1.
+  bool too_large = false;
+  try {
+    tdageom::box_filtration(two, 2, 1.0 / 40000000.0, 0.5, 0, 1);
+  } catch (const std::length_error& e) {
+    too_large = std::string(e.what()) ==
+                "box_filtration: the boxes of 2 points at 40000002 steps "
+                "exceed 2^28 - 1 doubles; raise the step size or cap the "
+                "steps";
+  }
+  CHECK(too_large);
+}
+
 // ---------------------------------------------------------------------------
 // End-to-end differential against the independent simulator
 // ---------------------------------------------------------------------------

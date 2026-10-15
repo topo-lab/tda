@@ -4,6 +4,29 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: the box filtration refuses step counts it cannot hold (2026-10-15)
+
+`boxFiltration` and `boxFiltrationPersistence` with a `stepSize` so small
+against the cloud's extent that the paper's step count m (the extent over
+`stepSize`, floored, plus one) passes 2^31 − 1 returned `numSteps: -2147483648`
+and a complex without edges, and ignored `maxSteps`; a count just below it
+wrapped the size of the boxes' buffer and failed with the C++ library's
+message "vector". Now (`src/geom/box_filtration.hpp`):
+
+- `maxSteps` applies first: m = 10^10 + 1 with `maxSteps: 3` builds 3 steps.
+- An uncapped m past 2^31 − 1 is a `RangeError`, "box_filtration: step size
+  too small for this point cloud" (the message the engine already gave when
+  the extent over `stepSize` overflowed).
+- Boxes of all steps past 2^28 − 1 doubles (2 GiB; (m + 1) · n · 2d of them)
+  are an `Error`, "box_filtration: the boxes of N points at S steps exceed
+  2^28 − 1 doubles; raise the step size or cap the steps", before anything is
+  allocated.
+
+Every other input gives the same results as before, bit for bit
+(`test/box_oracle.test.mjs`: the 73 cases recorded before the change pass
+unchanged; 5 cases of these inputs added). Migration row in
+`docs/MIGRATION-0.3.md`.
+
 ### Added: a wasm-bindgen shadow of the module, tested in CI, not shipped (2026-10-15)
 
 `rust/tda-wasm` binds the 26 Embind entry points that are Rust end to end
@@ -16,7 +39,6 @@ the files of `test/bindgen-scope.json` on the shadow alone (CI job
 differences: `persistenceImage` pixels (up to 3 ulps) and
 `diagramWasserstein` distances at a non-integer order (1 ulp), from Rust's
 libm against Emscripten's musl (`rust/tda-wasm/README.md`).
-
 ### Changed: the coupled alpha complex is built in Rust (2026-10-15)
 
 `coupledAlphaComplex` now runs `rust/tda-core/src/coupled_alpha`, a port of
