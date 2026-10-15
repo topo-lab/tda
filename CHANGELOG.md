@@ -26,7 +26,9 @@ place. `src/geom/alpha_complex.hpp` and `src/geom/delaunay_cech.hpp` move to
   `test/native/test_rust_alpha_dcech.cpp` compares the Rust with the C++ on
   seeded corpora of every kind (the whole filtration before the cutoff, the
   order, the counters, the refusals, and the diagrams against the C++
-  reducer); counts at scale in `research/rust-port-2026-10/12-port-alpha-dcech.md`
+  reducer); `rust/tda-core/tests/alpha_dcech_fixtures.rs` holds 3,350 outputs of
+  the C++ recorded as a fixture, so the check survives the C++. Counts at scale in
+  `research/rust-port-2026-10/12-port-alpha-dcech.md`
   of the TopoLab workspace.
 - **Errors are unchanged**: the same texts in the same order of checks, as
   `RangeError` (a size limit or an engine failure as `Error`).
