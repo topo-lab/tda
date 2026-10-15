@@ -35,8 +35,9 @@
  *      and every layer below the last of one call compared with the case
  *      recorded at that level on the same pairs and grid. persistenceLandscape
  *      returns every layer up to `layers`, so level 2^31 - 1 cannot go through
- *      it: that case runs the module's flat export (persistenceLandscapeFlat,
- *      what persistenceLandscape calls once per layer)
+ *      it: that case runs the module's flat export (persistenceLandscapeFlat
+ *      with levels first = last = 2^31 - 1; persistenceLandscape calls it
+ *      with levels 1 .. layers)
  *  L5  essential or zero-length pairs counted, or the dimension used (the
  *      recorded diagrams mix dimensions; 0.3 never sees them) .. "essential
  *      only", "essential mixed in", "zero-length only", "mixed dimensions"
@@ -61,8 +62,8 @@
  *      ............................................. checked live below
  *  L13 a layer not a Float64Array of the grid's length, or not `layers` of
  *      them (0.2 returned one plain number[]) ......... every case
- *  L14 the module's flat export (persistenceLandscapeFlat on the finite
- *      pairs with birth < death, the tents the wrapper hands it) diverging
+ *  L14 the module's flat export (persistenceLandscapeFlat on the pairs
+ *      [birth, death, …] the wrapper hands it, one level per call) diverging
  *      from the values recorded from 0.2's vector export
  *      (computePersistenceLandscape on a VectorPersistencePair, removed in
  *      0.3) ................................................ rawExportCases
@@ -111,9 +112,16 @@ function pairsOf(c) {
   return c.form === 'flat' ? Float64Array.from(flat) : flat;
 }
 
-/** The tents persistenceLandscape hands the module: finite pairs with birth < death. */
+/** The pairs persistenceLandscape hands the module: [birth, death, …], essential and zero-length ones included. */
 function tentsOf(c) {
-  return Float64Array.from(c.diagram.flatMap(([, birth, death]) => (birth < death && death !== Infinity ? [birth, death] : [])));
+  return Float64Array.from(c.diagram.flatMap(([, birth, death]) => [birth, death]));
+}
+
+/** Level `level` alone through the flat export (levels first..last, one Float64Array level after level). */
+function flatLevel(c) {
+  const layer = module().persistenceLandscapeFlat(tentsOf(c), c.level, c.level, Float64Array.from(c.points));
+  assert.equal(layer.length, c.points.length);
+  return layer;
 }
 
 /** A summary without `isArray` (0.2 returned number[], 0.3 Float64Array: L13 checks the type itself). */
@@ -166,7 +174,7 @@ describe('values, bit for bit (L1-L9, L13)', () => {
         }
         got = bits(layers[c.level - 1]);
       } else {
-        got = bits(module().persistenceLandscapeFlat(tentsOf(c), c.level, Float64Array.from(c.points)));
+        got = bits(flatLevel(c));
       }
       assert.deepEqual(got, want);
       report.checks++;
@@ -275,7 +283,7 @@ describe("the module's flat export (L14)", () => {
     const c = cases[i];
     test(c.name, () => {
       assert.equal(oracle.raw[i].name, c.name);
-      const got = bits(module().persistenceLandscapeFlat(tentsOf(c), c.level, Float64Array.from(c.points)));
+      const got = bits(flatLevel(c));
       assert.deepEqual(got, recorded(oracle.raw[i]));
       report.checks++;
     });

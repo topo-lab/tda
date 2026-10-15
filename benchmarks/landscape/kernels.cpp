@@ -1,7 +1,8 @@
 // The landscape kernels on their own, natively (clang++ -O3) or in wasm
 // (em++ -O3 -msimd128, run with node): the point-by-point loop the module ran
 // until 2026-10-05 (src/persistent_cohomology.cpp at a0addb98, transcribed
-// below) against src/geom/landscape.hpp, on the diagram generator of
+// below) against src/geom/landscape.hpp (since 2026-10-15
+// test/native/representations_reference.hpp), on the diagram generator of
 // benchmarks/python_comparison at the sweep's sizes, levels 1, 2, 5 and 20.
 // Prints one line per size and level: microseconds per call (best of 5
 // batches of at least 100 ms) and whether the two agree bit for bit.
@@ -17,7 +18,7 @@
 #include <random>
 #include <vector>
 
-#include "../../src/geom/landscape.hpp"
+#include "../../test/native/representations_reference.hpp"
 
 namespace {
 

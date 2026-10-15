@@ -16,7 +16,7 @@
 // this script times the 0.3 call only:
 //   call            persistenceLandscape(pairs, { grid, layers: 2 }), the public call
 //   checks+extract  the call's checks and the extraction of the finite tents
-//   module calls    persistenceLandscapeFlat for levels 1 and 2 alone, copies
+//   module calls    persistenceLandscapeFlat for levels 1 and 2 (one call since 2026-10-15), copies
 //                   in and out included (the raw module of dist/load.js, an
 //                   internal hook)
 //   TS kernel       the pure-TypeScript kernel of ts_kernel.mjs, level 2, on
@@ -98,7 +98,7 @@ for (const r of man.params.sweep.representations) {
     return Float64Array.from(tents);
   };
   const bd = extract();
-  const kernel = warm(() => { M.persistenceLandscapeFlat(bd, 1, grid); M.persistenceLandscapeFlat(bd, 2, grid); });
+  const kernel = warm(() => M.persistenceLandscapeFlat(bd, 1, 2, grid));
   const layer2 = tda.persistenceLandscape(flat, { grid, layers: 2 })[1];
   const ts = warm(() => landscapeTS(objects, 2, gridArray));
   const same = landscapeTS(objects, 2, gridArray).every((v, i) => Object.is(v, layer2[i]));

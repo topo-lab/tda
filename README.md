@@ -39,9 +39,9 @@ replacement.
 | **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot-wasm`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
 | **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md`, `WASM_HONESTY.md` |
 | **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. ot-wasm's ot-core code, copied verbatim as for the bottleneck. No greedy fallback and no limit of 2^24 transport arcs (0.2 had both) |
-| **Betti numbers and curves** | Experimental | TypeScript | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: read off a diagram (no module needed), by binary search in each dimension's sorted births and deaths |
-| **Persistence landscapes** | Experimental | `src/geom` | `persistenceLandscape(pairs, { grid, layers })`: the landscapes λ₁ … λ_layers sampled at the points you give (not the exact piecewise-linear functions): each pair's tent laid on its run of the sorted points, the k largest kept per point (selected in one sweep above k = 16). The values of the definition, bit for bit |
-| **Persistence images** | Experimental | `src/persistent_cohomology.cpp` | `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })`: Gaussian kernels of the pairs on a `[rows, columns]` grid of (persistence, birth) pixels |
+| **Betti numbers and curves** | Experimental | Rust core | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: read off a diagram, by binary search in each dimension's sorted births and deaths |
+| **Persistence landscapes** | Experimental | Rust core | `persistenceLandscape(pairs, { grid, layers })`: the landscapes λ₁ … λ_layers sampled at the points you give (not the exact piecewise-linear functions): each pair's tent laid on its run of the sorted points, the k largest kept per point for every level in one pass (selected in one sweep above k = 16). The values of the definition, bit for bit |
+| **Persistence images** | Experimental | Rust core | `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })`: Gaussian kernels of the pairs on a `[rows, columns]` grid of (persistence, birth) pixels, each pixel's terms added in the input order of the pairs |
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | `src/geom` | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method of Obayashi 2018 §5, for **(n−1)-homology** on convex triangulations in Rⁿ only. Clean-room (no HomCloud). Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda-wasm/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
@@ -965,9 +965,9 @@ console.log(D.pairs.every((p, k) => p.length === E.pairs[k].length && p.every((x
 entry `k` counts the pairs of `H_k` with `birth <= t < death` (an essential
 class at every `t >= birth`, `Infinity` included), the rank of `H_k` of the
 complex of the simplices valued `<= t`. One entry or curve per
-dimension of the diagram; the grid may be in any order. They are TypeScript
-and need no module; the cost is one persistence computation plus
-O((pairs + grid) log pairs).
+dimension of the diagram; the grid may be in any order. They run in the
+Rust core (so `load()` first, as for every other function of a diagram); the
+cost is one persistence computation plus O((pairs + grid) log pairs).
 
 ```js
 import { load, pointCloud, ripsPersistence, bettiNumbers, bettiCurve } from '@topolab/tda-wasm';
@@ -1570,7 +1570,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `LoadSource` | type | Where `load` reads a module from: a URL or request, a fetch `Response` (or a promise of one), the bytes, or a compiled `WebAssembly.Module`. |
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
-| `persistenceImage` | function | The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres. |
+| `persistenceImage` | function | The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres (the Rust core, rust/tda-core/src/representations/image.rs; each pixel's terms are added in the order of the pairs, as the C++ it replaced did). |
 | `PersistenceImage` | interface | A persistence image: the pixel values row-major, `shape: [rows, columns]`, and the region covered. |
 | `PersistenceImageOptions` | interface | Options of `persistenceImage`. |
 | `persistenceLandscape` | function | The persistence landscape of one dimension's pairs `[birth, death, …]`: `λ_k(t)` is the k-th largest of `max(0, min(t − birth, death − t))` over the finite pairs, counted with multiplicity (0 when fewer than k pairs hold `t` strictly inside). |
@@ -1614,7 +1614,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 
 #### Loading (`@topolab/tda-wasm`)
 
-One module per thread: `load()` once, then plain calls. Every function that needs the module throws an `Error` until `load()` resolves; `pointCloud`, `materialize`, `flatten`, `insertOp`, `removeOp`, `bettiNumbers` and `bettiCurve` are pure TypeScript and need none.
+One module per thread: `load()` once, then plain calls. Every function that needs the module throws an `Error` until `load()` resolves; `pointCloud`, `materialize`, `flatten`, `insertOp` and `removeOp` are pure TypeScript and need none.
 
 ##### `load(source?)`
 
@@ -2163,7 +2163,7 @@ Functions of one diagram, or of one homology dimension's pairs (`D.pairs[k]`), a
 bettiNumbers(diagram: Diagram, t: number): Uint32Array<ArrayBufferLike>
 ```
 
-The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of `H_k` with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of `H_k` of the complex of the simplices valued `<= t`. One entry per dimension of the diagram. Pure TypeScript: no need to `load` the module.
+The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of `H_k` with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of `H_k` of the complex of the simplices valued `<= t`. One entry per dimension of the diagram. Computed by the Rust core (rust/tda-core/src/representations/betti.rs), by binary search in each dimension's sorted births and finite deaths.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Betti numbers and curves**
 
@@ -2173,7 +2173,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Betti numbers and curves**
 bettiCurve(diagram: Diagram, grid: Vec): Uint32Array<ArrayBufferLike>[]
 ```
 
-The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. One curve per dimension of the diagram, by binary search in the sorted births and deaths. Pure TypeScript: no need to `load` the module.
+The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. One curve per dimension of the diagram, by binary search in the sorted births and deaths (the Rust core, as `bettiNumbers`).
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Betti numbers and curves**
 
@@ -2183,7 +2183,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Betti numbers and curves**
 persistenceLandscape(pairs: Vec, opts: PersistenceLandscapeOptions): Float64Array<ArrayBufferLike>[]
 ```
 
-The persistence landscape of one dimension's pairs `[birth, death, …]`: `λ_k(t)` is the k-th largest of `max(0, min(t − birth, death − t))` over the finite pairs, counted with multiplicity (0 when fewer than k pairs hold `t` strictly inside). Essential pairs carry no tent. Returns `layers` arrays, `landscape[k − 1][i] = λ_k(grid[i])`. Each value is one tent evaluated as `min(t − birth, death − t)` (src/geom/landscape.hpp), so the result does not depend on how the work is ordered.
+The persistence landscape of one dimension's pairs `[birth, death, …]`: `λ_k(t)` is the k-th largest of `max(0, min(t − birth, death − t))` over the finite pairs, counted with multiplicity (0 when fewer than k pairs hold `t` strictly inside). Essential pairs carry no tent. Returns `layers` arrays, `landscape[k − 1][i] = λ_k(grid[i])`. Each value is one tent evaluated as `min(t − birth, death − t)` (the Rust core, rust/tda-core/src/representations/landscape.rs), so the result does not depend on how the work is ordered.
 
 Options (`PersistenceLandscapeOptions`):
 
@@ -2196,7 +2196,7 @@ Options (`PersistenceLandscapeOptions`):
 persistenceImage(pairs: Vec, opts: PersistenceImageOptions): PersistenceImage
 ```
 
-The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres. The result is a `Grid`-shaped image (it can be fed to `cubicalPersistence`).
+The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres (the Rust core, rust/tda-core/src/representations/image.rs; each pixel's terms are added in the order of the pairs, as the C++ it replaced did). The result is a `Grid`-shaped image (it can be fed to `cubicalPersistence`).
 
 Options (`PersistenceImageOptions`):
 
@@ -2770,8 +2770,9 @@ the same calls were 2.1x (Betti numbers) to 9.3x (Betti curve) faster.
 Objects cost extra (`materialize()` of the 2,185,446 simplices: 148 ms). Who
 needs the diagram and not the complex calls `ripsPersistence`: 10.5 ms for
 the 2,000-point cloud above, H0-H2. In 0.3 the Betti numbers and curves are
-read off a diagram in TypeScript (`bettiNumbers(persistence(c), t)`), so
-their cost is that of `persistence` plus the reading.
+read off a diagram (`bettiNumbers(persistence(c), t)`; in TypeScript until
+2026-10-15, in the Rust core since), so their cost is that of `persistence`
+plus the reading.
 
 Wasserstein was left out of the 2026-08-28 table: when it was measured the
 WASM path was Hera's auction OT at a 0.01 relative-error tolerance while GUDHI

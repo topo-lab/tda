@@ -45,7 +45,6 @@
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
-#include "geom/landscape.hpp"
 #include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
 #include "geom/volume_optimal_cycle.hpp"
@@ -80,6 +79,13 @@ TdaResult tda_cubical_3d(const double* values, std::size_t len, std::uint32_t wi
 TdaResult tda_bottleneck(const double* a, std::size_t a_len, const double* b, std::size_t b_len);
 TdaResult tda_wasserstein(const double* a, std::size_t a_len, const double* b, std::size_t b_len,
                           double order, double internal_p);
+// Representations (rust/tda-core/src/representations): landscapes, images, Betti curves.
+TdaResult tda_landscape(const double* pairs, std::size_t len, std::uint32_t first, std::uint32_t last,
+                        const double* grid, std::size_t g);
+TdaResult tda_image(const double* pairs, std::size_t len, std::uint32_t rows, std::uint32_t cols,
+                    std::uint32_t auto_bounds, double birth_min, double birth_max, double pers_min,
+                    double pers_max, double sigma, double weight_power);
+TdaResult tda_betti_curves(const double* diagram, std::size_t len, const double* grid, std::size_t g);
 
 // Complexes (rust/tda-core/src/complex): opaque objects read through views.
 struct TdaComplex;
@@ -1595,62 +1601,51 @@ emscripten::val diagramWassersteinFlat(const emscripten::val& d, const emscripte
 }
 
 //=============================================================================
-// PERSISTENCE REPRESENTATIONS
+// PERSISTENCE REPRESENTATIONS (Rust core: rust/tda-core/src/representations)
 //=============================================================================
+// The wrapper (src/diagram.ts) validates every argument first and cuts the
+// one Float64Array each call returns into the arrays of the API: one copy in,
+// one copy out, and no other crossing of the boundary.
 
-/// Landscape values from typed arrays: `tent_pairs` is [birth, death] * n with
-/// every pair finite and birth < death (the wrapper filters and validates),
-/// `points` the evaluation points (finite, any order). Returns a Float64Array
-/// of the level-th landscape at every point, in the points' order.
-emscripten::val persistenceLandscapeFlat(const emscripten::val& tent_pairs, int level, const emscripten::val& points) {
-  const std::vector<double> bd = emscripten::convertJSArrayToNumberVector<double>(tent_pairs);
-  const std::vector<double> xs = emscripten::convertJSArrayToNumberVector<double>(points);
-  if (level < 1 || bd.size() % 2 != 0) {
-    throw std::invalid_argument("persistenceLandscapeFlat: level must be >= 1 and pairs [birth, death] * n");
-  }
-  const std::vector<double> out =
-      tdageom::persistence_landscape(bd.data(), bd.size() / 2, static_cast<std::size_t>(level), xs.data(), xs.size());
-  return emscripten::val(emscripten::typed_memory_view(out.size(), out.data())).call<emscripten::val>("slice");
+/// Levels first..last of the persistence landscape of one dimension's pairs
+/// [birth, death, ...] at the points of `grid` (finite, any order): one
+/// Float64Array, level after level, each in the grid's order.
+emscripten::val persistenceLandscapeFlat(const emscripten::val& pairs, int first, int last, const emscripten::val& grid) {
+  const std::vector<double> bd = rustcore::doubles(pairs);
+  const std::vector<double> xs = rustcore::doubles(grid);
+  return rustcore::Result(tda_landscape(bd.data(), bd.size(), rustcore::u32(first, "first"),
+                                        rustcore::u32(last, "last"), xs.data(), xs.size()))
+      .toFloat64Array();
 }
 
-/// The persistence image (Adams et al., JMLR 18, 2017) of one dimension's
-/// pairs `bd` ([birth, death] * n): every finite pair with death > birth adds
-/// (death - birth)^weight_power times a Gaussian of standard deviation sigma
-/// centred at (birth, death - birth), evaluated at the pixel centres of a
-/// rows x cols grid over [birth_min, birth_max] x [pers_min, pers_max].
-/// Row-major, row r at persistence pers_min + (r + 1/2) (pers_max -
-/// pers_min) / rows (row 0 the lowest), column c at birth birth_min + (c +
-/// 1/2) (birth_max - birth_min) / cols. The wrapper validates every argument.
-emscripten::val persistenceImageFlat(const emscripten::val& pairs, int rows, int cols,
-                                     double birth_min, double birth_max, double pers_min,
-                                     double pers_max, double sigma, double weight_power) {
-  const std::vector<double> bd = emscripten::convertJSArrayToNumberVector<double>(pairs);
-  if (rows <= 0 || cols <= 0 || bd.size() % 2 != 0) {
-    throw std::invalid_argument("persistenceImageFlat: rows, cols must be positive and pairs [birth, death] * n");
-  }
-  const double dx = (birth_max - birth_min) / cols;
-  const double dy = (pers_max - pers_min) / rows;
-  std::vector<double> image(std::size_t(rows) * std::size_t(cols), 0.0);
-  const double gaussian_factor = 1.0 / (2.0 * sigma * sigma);
-  for (std::size_t k = 0; k + 1 < bd.size(); k += 2) {
-    const double birth = bd[k];
-    const double death = bd[k + 1];
-    if (std::isinf(death)) continue;
-    const double persistence = death - birth;
-    if (persistence <= 0.0) continue;
-    const double weight = std::pow(persistence, weight_power);
-    for (int iy = 0; iy < rows; ++iy) {
-      const double pixel_y = pers_min + (iy + 0.5) * dy;
-      for (int ix = 0; ix < cols; ++ix) {
-        const double pixel_x = birth_min + (ix + 0.5) * dx;
-        const double dist_x = pixel_x - birth;
-        const double dist_y = pixel_y - persistence;
-        image[std::size_t(iy) * std::size_t(cols) + std::size_t(ix)] +=
-            weight * std::exp(-(dist_x * dist_x + dist_y * dist_y) * gaussian_factor);
-      }
-    }
-  }
-  return emscripten::val(emscripten::typed_memory_view(image.size(), image.data())).call<emscripten::val>("slice");
+/// The persistence image of one dimension's pairs on rows x cols pixels over
+/// the bounds given, or the 'auto' bounds when `auto_bounds`: one
+/// Float64Array, the bounds used [birthMin, birthMax, persMin, persMax] then
+/// the pixels row-major.
+emscripten::val persistenceImageFlat(const emscripten::val& pairs, int rows, int cols, bool auto_bounds,
+                                     double birth_min, double birth_max, double pers_min, double pers_max,
+                                     double sigma, double weight_power) {
+  const std::vector<double> bd = rustcore::doubles(pairs);
+  return rustcore::Result(tda_image(bd.data(), bd.size(), rustcore::u32(rows, "rows"), rustcore::u32(cols, "cols"),
+                                    auto_bounds ? 1 : 0, birth_min, birth_max, pers_min, pers_max, sigma,
+                                    weight_power))
+      .toFloat64Array();
+}
+
+/// The Betti curves of a packed diagram ([m, n_0 .. n_{m-1}, the m
+/// dimensions' pairs back to back]) on `grid` (no NaN, any order): one
+/// Float64Array of counts, dimension after dimension.
+emscripten::val bettiCurveFlat(const emscripten::val& diagram, const emscripten::val& grid) {
+  const std::vector<double> d = rustcore::doubles(diagram);
+  const std::vector<double> xs = rustcore::doubles(grid);
+  return rustcore::Result(tda_betti_curves(d.data(), d.size(), xs.data(), xs.size())).toFloat64Array();
+}
+
+/// The Betti numbers of a packed diagram at `t` (not NaN): one count per
+/// dimension.
+emscripten::val bettiNumbersFlat(const emscripten::val& diagram, double t) {
+  const std::vector<double> d = rustcore::doubles(diagram);
+  return rustcore::Result(tda_betti_curves(d.data(), d.size(), &t, 1)).toFloat64Array();
 }
 
 //=============================================================================
@@ -2343,4 +2338,6 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
   function("diagramWassersteinFlat", &diagramWassersteinFlat);
   function("persistenceLandscapeFlat", &persistenceLandscapeFlat);
   function("persistenceImageFlat", &persistenceImageFlat);
+  function("bettiCurveFlat", &bettiCurveFlat);
+  function("bettiNumbersFlat", &bettiNumbersFlat);
 }

@@ -1,4 +1,6 @@
-// Native TDD for src/geom/landscape.hpp — persistence landscapes on a grid.
+// Native TDD for the landscape kernel of representations_reference.hpp (until
+// 2026-10-15 src/geom/landscape.hpp, now the oracle of the Rust port in
+// rust/tda-core/src/representations/landscape.rs) — landscapes on a grid.
 //
 // The oracle is the definition, evaluated point by point the way the module
 // did it until 2026-10-05 (src/persistent_cohomology.cpp at a0addb98): every
@@ -31,7 +33,7 @@
 #include <random>
 #include <vector>
 
-#include "../../src/geom/landscape.hpp"
+#include "representations_reference.hpp"
 #include "tdd.hpp"
 
 namespace {

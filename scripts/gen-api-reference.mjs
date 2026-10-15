@@ -41,8 +41,8 @@ export const ENTRY_POINTS = [
         title: 'Loading',
         blurb:
           'One module per thread: `load()` once, then plain calls. Every function that needs the module ' +
-          'throws an `Error` until `load()` resolves; `pointCloud`, `materialize`, `flatten`, `insertOp`, ' +
-          '`removeOp`, `bettiNumbers` and `bettiCurve` are pure TypeScript and need none.',
+          'throws an `Error` until `load()` resolves; `pointCloud`, `materialize`, `flatten`, `insertOp` and ' +
+          '`removeOp` are pure TypeScript and need none.',
         functions: ['load', 'unload', 'isLoaded', 'version']
       },
       {

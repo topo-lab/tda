@@ -1,3 +1,14 @@
+// The C++ representation engines the module ran until 2026-10-15, kept as
+// the oracles of their Rust port (rust/tda-core/src/representations).
+//
+// A NATIVE-TEST ORACLE, NOT PART OF THE MODULE (since 2026-10-15): nothing in
+// src/ includes it. It holds, unchanged, the landscape kernel that was
+// src/geom/landscape.hpp (below) and, at the end, the loop of the image entry
+// point persistenceImageFlat of src/persistent_cohomology.cpp, taken out of
+// its Emscripten wrapper. test_landscape.cpp pins the first against the
+// definition; benchmarks/rust_representations/differential.cpp holds the
+// Rust port to both, bit for bit.
+//
 // Persistence landscapes sampled on a grid, written from the definition
 // (Bubenik, "Statistical topological data analysis using persistence
 // landscapes", JMLR 16, 2015):
@@ -35,6 +46,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -181,6 +193,45 @@ inline std::vector<double> persistence_landscape(const double* bd, std::size_t n
   landscape_sorted(bd, n, level, xs.data(), g, sorted_out.data());
   for (std::size_t i = 0; i < g; ++i) out[order[i]] = sorted_out[i];
   return out;
+}
+
+}  // namespace tdageom
+
+namespace tdageom {
+
+/// The persistence image of persistenceImageFlat (src/persistent_cohomology.cpp
+/// at 0657e6e6), its loop unchanged: every finite pair of `bd` ([birth, death]
+/// * n, in the input order) with death > birth adds (death - birth)^weight_power
+/// times a Gaussian of standard deviation sigma centred at (birth, death -
+/// birth), evaluated at the pixel centres of a rows x cols grid over
+/// [birth_min, birth_max] x [pers_min, pers_max]; row-major, row 0 the lowest
+/// persistence. The entry point refused rows or cols <= 0 and an odd length.
+inline std::vector<double> persistence_image(const std::vector<double>& bd, int rows, int cols, double birth_min,
+                                             double birth_max, double pers_min, double pers_max, double sigma,
+                                             double weight_power) {
+  const double dx = (birth_max - birth_min) / cols;
+  const double dy = (pers_max - pers_min) / rows;
+  std::vector<double> image(std::size_t(rows) * std::size_t(cols), 0.0);
+  const double gaussian_factor = 1.0 / (2.0 * sigma * sigma);
+  for (std::size_t k = 0; k + 1 < bd.size(); k += 2) {
+    const double birth = bd[k];
+    const double death = bd[k + 1];
+    if (std::isinf(death)) continue;
+    const double persistence = death - birth;
+    if (persistence <= 0.0) continue;
+    const double weight = std::pow(persistence, weight_power);
+    for (int iy = 0; iy < rows; ++iy) {
+      const double pixel_y = pers_min + (iy + 0.5) * dy;
+      for (int ix = 0; ix < cols; ++ix) {
+        const double pixel_x = birth_min + (ix + 0.5) * dx;
+        const double dist_x = pixel_x - birth;
+        const double dist_y = pixel_y - persistence;
+        image[std::size_t(iy) * std::size_t(cols) + std::size_t(ix)] +=
+            weight * std::exp(-(dist_x * dist_x + dist_y * dist_y) * gaussian_factor);
+      }
+    }
+  }
+  return image;
 }
 
 }  // namespace tdageom

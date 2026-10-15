@@ -367,15 +367,22 @@ try {
 }
 
 const tentPair = Float64Array.of(0, 2);
-module.persistenceLandscapeFlat(Float64Array.of(0, 1, 0.5, 1.5), 1, new Float64Array(0));
-expectNativeError(() => module.persistenceLandscapeFlat(tentPair, 0, Float64Array.of(0, 0.5, 2)));
-expectNativeError(() => module.persistenceLandscapeFlat(Float64Array.of(0, 1, 2), 1, Float64Array.of(0)));
-module.persistenceLandscapeFlat(tentPair, 1, Float64Array.of(-10));
-module.persistenceLandscapeFlat(tentPair, 2, Float64Array.of(1));
-module.persistenceImageFlat(new Float64Array(0), 2, 2, 0, 1, 0, 1, 1, 1);
-expectNativeError(() => module.persistenceImageFlat(tentPair, 0, 2, 0, 1, 0, 1, 1, 1));
-module.persistenceImageFlat(tentPair, 2, 2, 1, 0, 0, 1, 1, 1);
-module.persistenceImageFlat(Float64Array.of(1, 1, 0, Infinity), 2, 2, 0, 1, 0, 1, 1, 1);
+module.persistenceLandscapeFlat(Float64Array.of(0, 1, 0.5, 1.5), 1, 1, new Float64Array(0));
+expectNativeError(() => module.persistenceLandscapeFlat(tentPair, 0, 1, Float64Array.of(0, 0.5, 2)));
+expectNativeError(() => module.persistenceLandscapeFlat(tentPair, -1, 1, Float64Array.of(0)));
+expectNativeError(() => module.persistenceLandscapeFlat(Float64Array.of(0, 1, 2), 1, 1, Float64Array.of(0)));
+module.persistenceLandscapeFlat(tentPair, 1, 1, Float64Array.of(-10));
+module.persistenceLandscapeFlat(tentPair, 2, 2, Float64Array.of(1));
+module.persistenceImageFlat(new Float64Array(0), 2, 2, false, 0, 1, 0, 1, 1, 1);
+module.persistenceImageFlat(tentPair, 2, 2, true, 0, 0, 0, 0, 1, 1);
+expectNativeError(() => module.persistenceImageFlat(tentPair, 0, 2, false, 0, 1, 0, 1, 1, 1));
+expectNativeError(() => module.persistenceImageFlat(tentPair, -1, 2, false, 0, 1, 0, 1, 1, 1));
+expectNativeError(() => module.persistenceImageFlat(tentPair, 2, 2, false, 1, 0, 0, 1, 1, 1));
+module.persistenceImageFlat(Float64Array.of(1, 1, 0, Infinity), 2, 2, false, 0, 1, 0, 1, 1, 1);
+module.bettiCurveFlat(Float64Array.of(2, 4, 0, 0, 1, 0, Infinity), Float64Array.of(0.5, -1));
+module.bettiNumbersFlat(Float64Array.of(2, 2, 2, 0, 1, 0, Infinity), 0.5);
+expectNativeError(() => module.bettiCurveFlat(Float64Array.of(1, 2, 1, 0), Float64Array.of(0)));
+expectNativeError(() => module.bettiNumbersFlat(Float64Array.of(1, 4, 0, 1), 0));
 
 module.diagramWassersteinFlat(Float64Array.of(0, 0.2), Float64Array.of(10, 12), 2, Infinity);
 module.diagramBottleneckFlat(Float64Array.of(0, 0.2, 0, Infinity), Float64Array.of(10, 12, 1, Infinity));
