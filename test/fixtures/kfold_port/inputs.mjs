@@ -82,6 +82,22 @@ function latticeSubset(side, n, seed) {
   return cells.slice(0, n).flatMap((c) => [c % side, Math.floor(c / side) % side, Math.floor(c / side / side)]);
 }
 
+/**
+ * n sites of the side^3 lattice, shuffled with xorshift64 (13, 7, 17) from
+ * `seed` (the order kfold/tests.rs TIE_LATTICE was taken in).
+ */
+function xorshiftLatticeSubset(side, n, seed) {
+  const M = (1n << 64n) - 1n;
+  let s = seed;
+  const cells = Array.from({ length: side ** 3 }, (_, i) => i);
+  for (let i = cells.length - 1; i >= 1; i--) {
+    s ^= (s << 13n) & M; s ^= s >> 7n; s ^= (s << 17n) & M;
+    const j = Number(s % BigInt(i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  return cells.slice(0, n).flatMap((c) => [c % side, Math.floor(c / side) % side, Math.floor(c / side / side)]);
+}
+
 export function cases() {
   const out = [];
   const api = (name, coords, opts, covers) => out.push({ name, kind: 'api', coords, opts, covers });
@@ -144,6 +160,10 @@ export function cases() {
     api(`uniform 20 with 5 collinear k=${k}`, [...uniform(20, 7070), ...line], { k }, 'collinear subset');
   }
   for (const k of [1, 2, 3]) api(`lattice subset 9^3 40 k=${k}`, latticeSubset(9, 40, 909), { k }, 'tied coordinates');
+  // Added 2026-10-16 (recorded with record.mjs --add from the C++ build):
+  // exactly zero side signs of both kinds (|A_on| = 3 and 4) whose reading
+  // decides values (kfold/tests.rs side_test_ties).
+  api('lattice 5^3 xorshift subset k=1', xorshiftLatticeSubset(5, 30, 12345n), { k: 1 }, 'exactly zero side signs');
 
   // --- duplicates and flat input (refusals) ---------------------------------
   {

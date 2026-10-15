@@ -16059,6 +16059,46 @@
    "covers": "non-finite",
    "stable": true,
    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 0); the order-k Delaunay mosaic is implemented for 3D only"
+  },
+  "lattice 5^3 xorshift subset k=1": {
+   "kind": "api",
+   "covers": "exactly zero side signs",
+   "n": 30,
+   "opts": {
+    "k": 1
+   },
+   "stable": true,
+   "complex": {
+    "sha256": "0d43d0ee682d78117f349e5dcd4ef4645809842dfe0c6695d87526b398aef1ed",
+    "count": 443,
+    "counts": {
+     "0": 30,
+     "1": 137,
+     "2": 192,
+     "3": 84
+    },
+    "mosaic": {
+     "count": 30,
+     "width": 1,
+     "sha256": "ee4af19c800863c0ae12bf6472df931ef7f9b630d086ce2372f0ab99d826a08e"
+    },
+    "diagnostics": {
+     "mosaicCells": "407bb00000000000",
+     "octahedra": "0000000000000000",
+     "topRhomboids": "4055000000000000",
+     "clampedCells": "0000000000000000",
+     "exactSignFallbacks": "404b000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": false,
+     "squaredRadiusBound": "4068000000000000"
+    }
+   },
+   "pairs": {
+    "sha256": "8fff24e1f3db8beb75f94e7c86cf0dc5007aef702dbd419beaad64f800ec2353",
+    "count": 59,
+    "complexSha256": "0d43d0ee682d78117f349e5dcd4ef4645809842dfe0c6695d87526b398aef1ed"
+   },
+   "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), case added 2026-10-16"
   }
  }
 }

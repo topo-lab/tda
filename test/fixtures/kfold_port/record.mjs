@@ -1,6 +1,10 @@
 // Records oracle.json for test/kfold_port_oracle.test.mjs from a built dist/.
 //
 //   node test/fixtures/kfold_port/record.mjs <path/to/dist> "<what was built>"
+//   node test/fixtures/kfold_port/record.mjs <path/to/dist> "<what was built>" --add
+//       records only the cases of inputs.mjs that oracle.json lacks (each
+//       gets `addedFrom`); the dist must still be a build with the C++
+//       builder.
 //
 // The oracle describes the k-fold cover builder BEFORE it moved from C++
 // (src/geom/kfold_cover.hpp) to Rust, so run this against a build of the
@@ -15,7 +19,7 @@
 // over Z/2 (and Z/3 where the case asks), or the error class and text. Small
 // complexes also keep every simplex and value bit in the clear. Raw cases
 // record every field the module's entry point returns.
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -126,6 +130,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const api = await import(pathToFileURL(join(distDir, 'index.js')).href);
   const { call } = await import(pathToFileURL(join(distDir, 'load.js')).href);
   await api.load();
+  if (process.argv[4] === '--add') {
+    const oracle = JSON.parse(readFileSync(ORACLE, 'utf8'));
+    const added = [];
+    for (const c of cases()) {
+      if (oracle.cases[c.name]) continue;
+      oracle.cases[c.name] = { ...record(api, call, c), addedFrom: builtFrom };
+      added.push(c.name);
+    }
+    writeFileSync(ORACLE, `${JSON.stringify(oracle, null, 1)}\n`);
+    console.log(`added ${added.length}: ${added.join('; ')}`);
+    process.exit(0);
+  }
   if (existsSync(ORACLE) && process.argv[4] !== '--force') throw new Error('oracle.json exists; pass --force to record afresh');
   const oracle = { recorded: new Date().toISOString().slice(0, 10), builtFrom, cases: {} };
   const t0 = Date.now();

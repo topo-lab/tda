@@ -58,8 +58,11 @@
 //!    trivially; `|A_on| = 3` by the sign of `(b - a) . (c - a)`; `|A_on| = 4`
 //!    by the degree-6 polynomial `2 det^2 - G` (see `sides.rs`), each in
 //!    double behind a relative guard of `1e-12` and in exact expansion
-//!    arithmetic inside it. A zero sign (a on the circumsphere of the others)
-//!    is resolved towards inclusion; both choices give the same radii.
+//!    arithmetic inside it. A zero sign (exactly degenerate input: a right
+//!    angle, or the circumcentre on a face plane) counts as inclusion, as in
+//!    the C++. The other reading is not equivalent: on lattice input it moves
+//!    values by a few ulps (|A_on| = 3) or gives mosaic vertices a positive
+//!    value at k = 1 (|A_on| = 4); `tests.rs` `side_test_ties` pins this.
 //! 3. Radii are computed in double. Squared radii above
 //!    `4 (bounding-box diagonal)^2` carry no usable digits (near-degenerate
 //!    quadruples of lattice-like input) and become `+inf`: beyond `2 diam(X)`
@@ -247,6 +250,69 @@ pub fn kfold_cover_complex_3d_with_cap(
     max_simplex_dim: i32,
     exact_fallback_max_points: usize,
 ) -> Result<KFoldCover, Error> {
+    build_with(
+        coords,
+        k,
+        max_squared_radius,
+        max_simplex_dim,
+        exact_fallback_max_points,
+        Ties::INCLUDE,
+    )
+}
+
+/// How the `A_I` side tests read an exactly zero sign (a point of `A_on` on
+/// the circumsphere of the others, `|A_on| = 3`, or the circumcentre on the
+/// plane of the other three, `|A_on| = 4`): `true` puts the point in `A_I`
+/// (the builder's rule, [`Ties::INCLUDE`]), `false` leaves it out. Both are
+/// valid readings of EO'20 Lemma 7, but they cut the equal-radius rhomboids
+/// into different intervals, so on input with such ties the values can
+/// differ in the last bits (see `tests.rs`, `side_test_ties`).
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ties {
+    /// `|A_on| = 3`: a right angle counts as acute.
+    pub three: bool,
+    /// `|A_on| = 4`: a circumcentre on the face plane counts as on the
+    /// point's side.
+    pub four: bool,
+}
+
+impl Ties {
+    /// The builder's rule (and the C++'s): a zero sign is inclusion.
+    pub const INCLUDE: Ties = Ties {
+        three: true,
+        four: true,
+    };
+}
+
+/// [`kfold_cover_complex_3d`] with another reading of zero side signs (for
+/// the tests that pin the rule).
+#[doc(hidden)]
+pub fn kfold_cover_complex_3d_with_ties(
+    coords: &[f64],
+    k: i32,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+    ties: Ties,
+) -> Result<KFoldCover, Error> {
+    build_with(
+        coords,
+        k,
+        max_squared_radius,
+        max_simplex_dim,
+        EXACT_FALLBACK_MAX_POINTS,
+        ties,
+    )
+}
+
+fn build_with(
+    coords: &[f64],
+    k: i32,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+    exact_fallback_max_points: usize,
+    ties: Ties,
+) -> Result<KFoldCover, Error> {
     let (pts, n) = prepare_points(coords)?;
     validate_k(k, n)?;
     let k = k as usize;
@@ -283,6 +349,7 @@ pub fn kfold_cover_complex_3d_with_cap(
         max_squared_radius,
         max_simplex_dim,
         diag,
+        ties,
     ))
 }
 
@@ -310,6 +377,7 @@ pub fn kfold_cover_complex_3d_brute_force(
         max_squared_radius,
         max_simplex_dim,
         diag,
+        Ties::INCLUDE,
     ))
 }
 

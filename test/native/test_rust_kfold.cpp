@@ -321,6 +321,14 @@ TEST(rust_kfold_equals_the_cpp_builder_on_lattices_and_near_spheres) {
   Tally t;
   Rng r(3);
   const int s = scale();
+  // 30 sites of the 5^3 lattice with exactly zero side signs of both kinds:
+  // reading a zero as exclusion changes this mosaic (kfold/tests.rs
+  // side_test_ties, mutants M18 and M19 of report 13).
+  const std::vector<double> tie_lattice = {
+      0, 0, 0, 2, 4, 1, 2, 2, 4, 3, 0, 3, 3, 0, 4, 4, 0, 3, 2, 0, 3, 3, 0, 0, 2, 0, 0, 3, 3, 2,
+      2, 1, 0, 3, 4, 0, 0, 1, 0, 4, 3, 1, 2, 1, 3, 3, 0, 2, 4, 2, 1, 3, 3, 0, 0, 0, 3, 1, 1, 3,
+      3, 3, 3, 3, 3, 1, 4, 3, 3, 0, 0, 2, 3, 0, 1, 0, 3, 1, 0, 3, 3, 0, 2, 4, 1, 2, 0, 0, 2, 3};
+  compare(t, "tie lattice", tie_lattice, 1);
   for (int k = 1; k <= 4; ++k) {
     compare(t, "grid 3^3", grid(3), k);
     compare(t, "grid 2^3", grid(2), k);

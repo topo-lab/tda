@@ -432,3 +432,75 @@ fn the_quadruple_in_sphere_test_equals_side4_3d() {
     }
     assert!(zeros > 1000, "{zeros} exact zeros of {compared}");
 }
+
+/// 30 points of the 5^3 integer lattice (a seeded shuffle; the same input is
+/// `lattice 5^3 xorshift subset k=1` of the recorded fixtures and a case of
+/// test/native/test_rust_kfold.cpp). Its mosaic at k = 1 has exactly zero
+/// side signs of both kinds.
+const TIE_LATTICE: [f64; 90] = [
+    0.0, 0.0, 0.0, 2.0, 4.0, 1.0, 2.0, 2.0, 4.0, 3.0, 0.0, 3.0, 3.0, 0.0, 4.0, 4.0, 0.0, 3.0, 2.0,
+    0.0, 3.0, 3.0, 0.0, 0.0, 2.0, 0.0, 0.0, 3.0, 3.0, 2.0, 2.0, 1.0, 0.0, 3.0, 4.0, 0.0, 0.0, 1.0,
+    0.0, 4.0, 3.0, 1.0, 2.0, 1.0, 3.0, 3.0, 0.0, 2.0, 4.0, 2.0, 1.0, 3.0, 3.0, 0.0, 0.0, 0.0, 3.0,
+    1.0, 1.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 1.0, 4.0, 3.0, 3.0, 0.0, 0.0, 2.0, 3.0, 0.0, 1.0, 0.0,
+    3.0, 1.0, 0.0, 3.0, 3.0, 0.0, 2.0, 4.0, 1.0, 2.0, 0.0, 0.0, 2.0, 3.0,
+];
+
+/// The side tests read an exactly zero sign as inclusion (`Ties::INCLUDE`).
+/// The strict reading is not an equivalent choice: for |A_on| = 4 it gives
+/// mosaic vertices a positive value at k = 1, where every vertex is at
+/// radius 0; for |A_on| = 3 it moves values by a few ulps (the same radius,
+/// computed from another circumsphere). Making either test strict in the
+/// builder fails this test (mutants M18, M19 of report 13).
+#[test]
+fn side_test_ties() {
+    let full =
+        |ties| kfold_cover_complex_3d_with_ties(&TIE_LATTICE, 1, f64::INFINITY, 3, ties).unwrap();
+    let built = kfold_cover_complex_3d(&TIE_LATTICE, 1, f64::INFINITY, 3).unwrap();
+    let include = full(Ties::INCLUDE);
+    assert_eq!(built, include, "the builder's rule is inclusion");
+    assert!(include.diagnostics.exact_sign_fallbacks > 0);
+    let vertex_values = |c: &KFoldCover| -> Vec<f64> {
+        (0..c.len())
+            .filter(|&s| c.offsets[s + 1] - c.offsets[s] == 1)
+            .map(|s| c.values[s])
+            .collect()
+    };
+    // Every vertex of the k = 1 mosaic is a point, born at radius 0.
+    assert!(vertex_values(&include)
+        .iter()
+        .all(|v| v.to_bits() == (-0.0f64).to_bits()));
+
+    let strict4 = full(Ties {
+        three: true,
+        four: false,
+    });
+    let wrong: Vec<f64> = vertex_values(&strict4)
+        .into_iter()
+        .filter(|&v| v != 0.0)
+        .collect();
+    assert_eq!(
+        wrong.len(),
+        4,
+        "strict |A_on| = 4 puts vertices above 0: {wrong:?}"
+    );
+
+    let strict3 = full(Ties {
+        three: false,
+        four: true,
+    });
+    assert_eq!(
+        (&strict3.vertices, &strict3.offsets),
+        (&include.vertices, &include.offsets)
+    );
+    let moved: Vec<(f64, f64)> = include
+        .values
+        .iter()
+        .zip(&strict3.values)
+        .filter(|(a, b)| a.to_bits() != b.to_bits())
+        .map(|(&a, &b)| (a, b))
+        .collect();
+    assert_eq!(moved.len(), 5, "{moved:?}");
+    assert!(moved
+        .iter()
+        .all(|(a, b)| (a.to_bits() as i64 - b.to_bits() as i64).abs() <= 4));
+}

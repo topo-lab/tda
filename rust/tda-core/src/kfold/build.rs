@@ -5,7 +5,7 @@
 use super::sides::{circumcentre_side_value, dot_diff_sign, SIGN_GUARD};
 use super::sweep::TopRhomboid;
 use super::table::{insert_sorted, sort_unique, Index};
-use super::{Diagnostics, KFoldCover};
+use super::{Diagnostics, KFoldCover, Ties};
 use crate::geometry::power_sphere::{power_sphere, WeightedPoint};
 use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::exact;
@@ -68,6 +68,7 @@ impl Tables {
 }
 
 /// The shared builder of both discovery paths.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn from_top_rhomboids(
     pts: &[f64],
     n: usize,
@@ -76,6 +77,7 @@ pub(super) fn from_top_rhomboids(
     max_squared_radius: f64,
     max_simplex_dim: i32,
     mut diag: Diagnostics,
+    ties: Ties,
 ) -> KFoldCover {
     // Scale-aware bound on squared radii.
     let mut lo = [pts[0], pts[1], pts[2]];
@@ -199,7 +201,8 @@ pub(super) fn from_top_rhomboids(
                     let pa = point(pts, on[s]);
                     let pb = point(pts, on[(s + 1) % 3]);
                     let pc = point(pts, on[(s + 2) % 3]);
-                    if dot_diff_sign(&pa, &pb, &pc) >= 0 {
+                    let sign = dot_diff_sign(&pa, &pb, &pc);
+                    if sign > 0 || (sign == 0 && ties.three) {
                         a_i_mask |= 1 << s;
                     }
                 }
@@ -219,7 +222,8 @@ pub(super) fn from_top_rhomboids(
                         v > 0.0
                     } else {
                         diag.exact_sign_fallbacks += 1;
-                        exact::circumcentre_side_sign(&q[0], &q[1], &q[2], &q[3]) >= 0
+                        let sign = exact::circumcentre_side_sign(&q[0], &q[1], &q[2], &q[3]);
+                        sign > 0 || (sign == 0 && ties.four)
                     };
                     if inside_side {
                         a_i_mask |= 1 << s;

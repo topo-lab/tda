@@ -5,7 +5,8 @@
  *
  * Oracle: test/fixtures/kfold_port/oracle.json, written by record.mjs from a
  * build of the Geogram-free stack at 0cc7cf3e (Rust triangulation and exact
- * signs, C++ builder); inputs from inputs.mjs (168 cases: k = 1 to 6, n = 4
+ * signs, C++ builder), cases added later with record.mjs --add from the same
+ * build (`addedFrom`); inputs from inputs.mjs (169 cases: k = 1 to 6, n = 4
  * to 500, general position, input order, anisotropic axes, cutoffs and
  * dimension caps, lattices, exactly and nearly cospherical input through the
  * exact fallback, tied coordinates, coplanar quadruples, coincident and flat
@@ -51,7 +52,7 @@ for (const c of all) {
     if ((want.complex?.count ?? 0) <= 20000 && !(want.complex?.diagnostics?.usedExactFallback)) {
       assert.deepEqual(run(api, call, c), got, 'K5: the result moved between calls');
     }
-    const { kind, covers, n, opts, stable, ...recorded } = want;
+    const { kind, covers, n, opts, stable, addedFrom, ...recorded } = want;
     assert.deepEqual(got, recorded, 'K1-K4');
   });
 }
