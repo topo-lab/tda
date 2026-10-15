@@ -251,3 +251,16 @@ test('kFoldCoverComplex - rejects bad input', () => {
   assert.throws(() => kFoldCoverComplex(pc(flat), { k: 2 }),
     { name: 'RangeError', message: /^kfold_cover_complex_3d: input must have full 3D affine rank \(got rank 2\)/ });
 });
+
+test('kFoldCoverComplex - three or more copies of a point: the refusal names the two smallest indices', () => {
+  // Since 2026-10-15 (the Rust builder): the lexicographically first repeated
+  // position, and its two smallest indices. The C++ builder named whichever
+  // two copies its unstable sort put first; on these inputs it named
+  // "points 60 and 61", "points 101 and 102" and "points 202 and 204".
+  for (const [n, src, copies, want] of [[60, 5, 3, 'points 5 and 60'], [100, 7, 4, 'points 7 and 100'], [200, 17, 5, 'points 17 and 200']]) {
+    const p = cloud(n, 2026 + n);
+    for (let c = 0; c < copies; c++) p.push(...p.slice(3 * src, 3 * src + 3));
+    assert.throws(() => kFoldCoverComplex(pc(p), { k: 1 }),
+      { name: 'RangeError', message: new RegExp(`^kfold_cover_complex_3d: input must not contain coincident points; ${want} are identical`) });
+  }
+});

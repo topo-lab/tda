@@ -26,8 +26,10 @@ Geogram's conventions, see "Geogram"); the min-enclosing-ball, power-sphere,
 Čech, farthest-point-subsampling, kd-tree and weak-witness computations are
 Rust in `rust/tda-core/src/geometry/` (since 2026-10-15; their former C++ is
 kept in `test/native` as the tests' oracle, not shipped), and the
-Rips-type-ellipsoid, ellipsoidal-Čech, 2D wing-complex and k-fold-cover
-computations are C++ in `src/geom/` (MIT, part of this package), all written
+Rips-type-ellipsoid, ellipsoidal-Čech and 2D wing-complex computations are
+C++ in `src/geom/`, the k-fold cover is Rust in `rust/tda-core/src/kfold`
+(since 2026-10-15; its former C++ is the tests' oracle) (MIT, part of this
+package), all written
 for this package except the farthest-point subsampling, which is the GUDHI
 port named above; the Čech
 value rule and the witness complex's face check follow designs of GUDHI's
@@ -652,7 +654,8 @@ installed or run.
   by `test/native/gen_kfold_fixture.py` as an out-of-tree ORACLE GENERATOR to
   produce `test/native/kfold_fixture.txt`. Building it requires CGAL, which is
   why it stays out of this repository entirely;
-  `src/geom/kfold_cover.hpp` was written from the published papers
+  the k-fold cover builder (`src/geom/kfold_cover.hpp`, since 2026-10-15
+  `rust/tda-core/src/kfold`) was written from the published papers
   (Edelsbrunner–Osang, SoCG 2018 and arXiv:2011.03617), not from its source.
   Only the generated numerical data is committed here, and data produced by a
   program is not a derivative work of that program.

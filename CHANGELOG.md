@@ -182,6 +182,43 @@ in `rust/tda-core`, `heavy_weights_on_fine_lattices_are_exact_or_refused`,
 `coordinates_and_weights_near_the_double_range_are_exact_or_refused` (3D
 and 2D) and the range tests of `triangulation/exact.rs`.
 
+### Changed: the k-fold cover complex is Rust end to end (2026-10-15)
+
+`kFoldCoverComplex` and `kFoldCoverPersistence` no longer run C++: the module
+calls `tda_kfold_cover` (`rust/tda-core-c/src/kfold.rs`), which makes the
+entry points' checks and builds the complex with `tda_core::kfold`
+(`rust/tda-core/src/kfold`) on the Rust triangulation and exact signs, then
+the Rust explicit complex and reducer as before. `src/geom/kfold_cover.hpp`
+moved to `test/native/kfold_cover.hpp` as the oracle of
+`test/native/test_rust_kfold.cpp`.
+
+- **Same results.** The port follows the C++ operation for operation, so the
+  output is the same bit for bit: `test/kfold_port_oracle.test.mjs` holds 168
+  cases recorded from the C++ builder before the port (complexes, mosaics,
+  diagnostics, diagrams, 35 refusals with their class and text), all 168
+  equal (6 cases added later from the same C++ build: inputs with exactly
+  zero side signs, an exact zero beyond depth k in the exact fallback, and
+  ties in the rank check), and the native differential `test/native/test_rust_kfold.cpp`
+  compares the two builders bit for bit: at the size of the final code's
+  full run, 9,064 builds (40.8 million simplices, 1,079 refusals, 297 through
+  the exact fallback, 476,460 side signs decided exactly) with 0 differences.
+- **Faster.** Separate commits, each checked by the same differential: hash
+  lookups instead of bisection, table sorts on packed 128-bit keys, simplices
+  emitted as packed keys, and the exact fallback's in-sphere minors computed
+  once per quadruple. Timings were not measured (the machine was loaded);
+  natively the Rust retires 0.49 to 0.63 of the C++'s instructions and spends
+  0.39 to 0.62 of its cycles on general-position clouds, 0.33 and 0.39 on the
+  exact fallback (`benchmarks/rust_kfold/RESULTS.md`).
+- **One message.** With three or more copies of one position, the refusal
+  ("points i and j are identical") names the two smallest indices of the
+  lexicographically first repeated position. The C++ named two copies of that
+  position, whichever its unstable `std::sort` put first: another pair on
+  about half of such inputs (measured with libc++, native and Emscripten:
+  10,154 of 20,000 random clouds of 7 to 409 points with 3 to 6 copies). The
+  order of the checks and every other message are unchanged.
+- `dist/tda.wasm`: 1,342,835 → 1,357,491 bytes (two local builds, one
+  toolchain).
+
 ### Removed: the vendored Geogram PSM (2026-10-15)
 
 `third_party/geogram_delaunay` (48,830 lines of C++, BSD-3) is deleted. The

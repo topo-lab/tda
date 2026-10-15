@@ -32,15 +32,14 @@
 #include <vector>
 #include <utility>
 
-// Permissive geometry module (no CGAL): weighted alpha, Delaunay–Čech, the 2D
-// wing complex (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic).
+// Permissive geometry module (no CGAL): weighted alpha and Delaunay–Čech.
 // The full Čech and witness complexes (rust/tda-core/src/geometry), the
 // planar coupled alpha complex (rust/tda-core/src/coupled_alpha), the box
-// filtration (rust/tda-core/src/boxes.rs) and the ellipsoid complexes
-// (rust/tda-core/src/ellipsoid) are the Rust core's.
+// filtration (rust/tda-core/src/boxes.rs), the ellipsoid complexes
+// (rust/tda-core/src/ellipsoid), the 2D wing complex (rust/tda-core/src/wing)
+// and the k-fold cover (rust/tda-core/src/kfold) are the Rust core's.
 #include "geom/alpha_complex.hpp"
 #include "geom/delaunay_cech.hpp"
-#include "geom/kfold_cover.hpp"
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -617,30 +616,52 @@ BulkComplex buildWeightedAlpha3D(
 // K-FOLD COVER COMPLEX (order-k Delaunay mosaic + squared radius function)
 //=============================================================================
 
-/// Build the exact nerve of the k-fold cover of Euclidean balls in 3D: the
-/// order-k Delaunay mosaic filtered by the squared radius function. The
-/// persistence of this filtration equals the multicover persistence of
-/// r -> {x : |B(x,r) ∩ X| >= k} exactly (Edelsbrunner-Osang, SoCG 2018,
-/// Almost Nerve lemma) — this is not an approximation.
+// The C ABI of rust/tda-core-c/src/kfold.rs: the whole build, from the points
+// to the Rust core's explicit complex, is rust/tda-core/src/kfold (the C++
+// builder, src/geom/kfold_cover.hpp until 2026-10-15, is now the oracle in
+// test/native).
+extern "C" {
+struct TdaKFoldResult {
+  TdaComplex* complex;
+  std::int32_t* mosaic;
+  std::size_t mosaic_len;
+  std::size_t mosaic_cap;
+  std::size_t mosaic_count;
+  std::size_t mosaic_width;
+  std::size_t num_mosaic_cells;
+  std::size_t num_octahedra;
+  std::size_t num_top_rhomboids;
+  std::size_t clamped_cells;
+  std::size_t exact_sign_fallbacks;
+  std::size_t interval_anomalies;
+  std::uint32_t used_exact_fallback;
+  double squared_radius_bound;
+  char* error;
+  std::size_t error_len;
+  std::uint32_t status;
+};
+TdaKFoldResult tda_kfold_cover(const double* points, std::size_t len, std::int32_t k,
+                               double max_squared_radius, std::int32_t max_simplex_dim);
+void tda_kfold_result_free(TdaKFoldResult* result);
+}
+
+/// The exact nerve of the k-fold cover of Euclidean balls in 3D: the order-k
+/// Delaunay mosaic filtered by the squared radius function, whose persistence
+/// is the multicover persistence of r -> {x : |B(x,r) ∩ X| >= k}
+/// (Edelsbrunner-Osang, SoCG 2018, Almost Nerve lemma). Built by
+/// tda_kfold_cover (rust/tda-core/src/kfold), which also makes the checks:
+/// `points` flat [x, y, z] per point, unweighted; k >= 1; a non-positive
+/// `max_squared_radius` is the binding-level sentinel for "keep everything"
+/// (the TypeScript wrapper sends it only for an omitted cutoff);
+/// `max_simplex_dim` >= 0.
 ///
-/// @param points Flat [x, y, z] per point. UNWEIGHTED only: the level-by-level
-///        construction is proven for unweighted points (Edelsbrunner-Osang,
-///        arXiv:2011.03617, Theorem 5).
-/// @param k Cover multiplicity, k >= 1. k = 1 is the ordinary alpha complex.
-/// @param max_squared_radius Drop simplices born after this SQUARED radius.
-///        Non-positive is the binding-level sentinel for "keep everything",
-///        the same convention ellipsoidRipsComplex uses for
-///        max_filtration. A caller who wants a real cutoff of 0 (an empty
-///        complex) is asking for nothing, so the TypeScript wrapper rejects a
-///        non-positive cutoff outright and sends the sentinel only for an
-///        omitted argument.
-/// @param max_simplex_dim Cap the emitted simplex dimension (mosaic is 3D).
-/// The k-fold complex (the Rust core's explicit complex, in the documented
-/// order) plus the mosaic and the diagnostics. `info.simplices` is dropped
-/// once the complex holds them.
+/// The complex (the Rust core's explicit complex, in the documented order),
+/// the mosaic's k-subsets (mosaic_count rows of mosaic_width input indices)
+/// and the counts and diagnostics (`info`, its pointers freed).
 struct KFoldBuilt {
   rustcore::Complex complex;
-  tdageom::KFoldCoverComplex info;
+  std::vector<std::int32_t> mosaic;
+  TdaKFoldResult info;
 };
 
 KFoldBuilt buildKFold(
@@ -648,29 +669,20 @@ KFoldBuilt buildKFold(
     int k,
     double max_squared_radius,
     int max_simplex_dim) {
-
-  if (points.size() % kSpatialDim3D != 0) {
-    throw std::invalid_argument(
-        "points length must be a multiple of 3 (x,y,z per point). The k-fold "
-        "cover complex takes UNWEIGHTED points; weighted multicover slices are "
-        "not implemented. Got " + std::to_string(points.size()));
-  }
-  if (max_simplex_dim < 0) {
-    throw std::invalid_argument(
-        "maxSimplexDim must be non-negative, got " +
-        std::to_string(max_simplex_dim));
-  }
-
-  const double threshold = max_squared_radius > 0.0
-                               ? max_squared_radius
-                               : std::numeric_limits<double>::infinity();
-
-  tdageom::KFoldCoverComplex info =
-      tdageom::kfold_cover_complex_3d(points, k, threshold, max_simplex_dim);
-  rustcore::Complex complex = rustcore::builderComplex(simplexListOf(info.simplices));
-  info.simplices.clear();
-  info.simplices.shrink_to_fit();
-  return {std::move(complex), std::move(info)};
+  TdaKFoldResult r = tda_kfold_cover(points.data(), points.size(), k, max_squared_radius,
+                                     max_simplex_dim);
+  struct Free {
+    TdaKFoldResult* r;
+    ~Free() { tda_kfold_result_free(r); }
+  } free_on_exit{&r};
+  if (r.status != 0) rustcore::throwStatus(r.status, std::string(r.error, r.error_len));
+  rustcore::Complex complex(TdaComplexResult{r.complex, nullptr, 0, 0});
+  std::vector<std::int32_t> mosaic(r.mosaic, r.mosaic + r.mosaic_len);
+  TdaKFoldResult info = r;
+  info.complex = nullptr;
+  info.mosaic = nullptr;
+  info.mosaic_len = info.mosaic_cap = 0;
+  return {std::move(complex), std::move(mosaic), info};
 }
 
 //=============================================================================
@@ -1535,37 +1547,17 @@ rustcore::Complex& complexOf(BoxBuilt& built) { return built.complex(); }
 void addExtras(val&, const rustcore::Complex&, bool) {}
 
 void addExtras(val& out, const KFoldBuilt& built, bool) {
-  const auto& subsets = built.info.mosaic_vertices;
-  // Fixed width when every subset has the same size (always k in practice),
-  // CSR offsets otherwise.
-  const std::size_t width = subsets.empty() ? 0 : subsets.front().size();
-  bool uniform = true;
-  std::size_t total = 0;
-  for (const auto& subset : subsets) {
-    uniform = uniform && subset.size() == width;
-    total += subset.size();
-  }
-  std::vector<std::int32_t> flat;
-  flat.reserve(total);
-  std::vector<std::uint32_t> offsets;
-  if (!uniform) offsets.reserve(subsets.size() + 1);
-  if (!uniform) offsets.push_back(0);
-  for (const auto& subset : subsets) {
-    flat.insert(flat.end(), subset.begin(), subset.end());
-    if (!uniform) offsets.push_back(static_cast<std::uint32_t>(flat.size()));
-  }
-  out.set("mosaicVertices", copyOut(flat));
-  out.set("mosaicWidth", uniform ? static_cast<int>(width) : 0);
-  if (!uniform) out.set("mosaicOffsets", copyOut(offsets));
-  out.set("mosaicCount", static_cast<double>(subsets.size()));
-  const auto& d = built.info.diagnostics;
+  const TdaKFoldResult& d = built.info;
+  out.set("mosaicVertices", copyOut(built.mosaic));
+  out.set("mosaicWidth", static_cast<int>(d.mosaic_width));
+  out.set("mosaicCount", static_cast<double>(d.mosaic_count));
   out.set("numMosaicCells", static_cast<double>(d.num_mosaic_cells));
   out.set("numOctahedra", static_cast<double>(d.num_octahedra));
   out.set("numTopRhomboids", static_cast<double>(d.num_top_rhomboids));
   out.set("numClampedCells", static_cast<double>(d.clamped_cells));
   out.set("numExactSignFallbacks", static_cast<double>(d.exact_sign_fallbacks));
   out.set("numIntervalAnomalies", static_cast<double>(d.interval_anomalies));
-  out.set("usedExactFallback", d.used_exact_fallback);
+  out.set("usedExactFallback", d.used_exact_fallback != 0);
   out.set("squaredRadiusBound", d.squared_radius_bound);
 }
 

@@ -372,8 +372,8 @@ Edelsbrunner, H., & Osang, G. (2018). *The Multi-cover Persistence of
 Euclidean Balls*. SoCG 2018, LIPIcs 99:34. Journal version: Discrete
 Comput. Geom. 65 (2021), 1296–1313.
 
-- **Feature:** k-Fold Cover Complex. `src/geom/kfold_cover.hpp`,
-  `src/persistent_cohomology.cpp`.
+- **Feature:** k-Fold Cover Complex. `rust/tda-core/src/kfold` (until
+  2026-10-15 `src/geom/kfold_cover.hpp`, now the test oracle).
 - Source of the "Almost Nerve" lemma: `Del_k(X, r) ≅ Cover_k(X, r)` for every
   r, compatibly with the inclusions — the guarantee behind labeling this
   filtration exact multicover persistence.
@@ -384,7 +384,7 @@ Edelsbrunner, H., & Osang, G. *A Simple Algorithm for Higher-order Delaunay
 Mosaics and Alpha Shapes*. [arXiv:2011.03617](https://arxiv.org/abs/2011.03617).
 
 - **Feature:** k-Fold Cover Complex (combinatorics: Algorithm 1, Theorem 5;
-  radii: §6 Lemmas 6–7). `src/geom/kfold_cover.hpp`.
+  radii: §6 Lemmas 6–7). `rust/tda-core/src/kfold`.
 - Theorem 5 (level-by-level construction) is proved for unweighted points
   only; this is why `kFoldCoverComplex` and `kFoldCoverPersistence` take
   unweighted points (they have no `weights` option).
@@ -619,7 +619,8 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   of Corbet, Kerber, Lesnick, & Osang, used by
   `test/native/gen_kfold_fixture.py` as an out-of-tree oracle generator to
   produce `test/native/kfold_fixture.txt` for the k-fold cover complex.
-  `src/geom/kfold_cover.hpp` was written from the Edelsbrunner–Osang papers
+  The k-fold cover builder (`src/geom/kfold_cover.hpp`, since 2026-10-15
+  `rust/tda-core/src/kfold`) was written from the Edelsbrunner–Osang papers
   above, not from this reference implementation's source; only the
   generated numerical fixture data is committed.
 - *(reference incomplete in source: the underlying paper is cited only as

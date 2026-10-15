@@ -28,6 +28,9 @@
 //! * [`triangulation`]: regular (weighted Delaunay) triangulations with
 //!   exact predicates and a consistent symbolic perturbation, under the
 //!   weighted alpha, Delaunay–Čech and k-fold cover builders.
+//! * [`kfold`]: the k-fold cover (multicover) complex in 3D, the order-k
+//!   Delaunay mosaic filtered by the squared radius function (Edelsbrunner
+//!   and Osang), on the [`triangulation`].
 //! * [`zigzag`]: zigzag persistence over Z/2 by the FastZigzag conversion
 //!   (Dey and Hou, ESA 2022) to one ordinary filtration of a cone, reduced
 //!   by [`persistence`].
@@ -69,6 +72,7 @@ pub mod ellipsoid;
 mod field;
 pub mod geometry;
 mod heap;
+pub mod kfold;
 pub mod mapper;
 pub mod min_persistence;
 pub mod persistence;

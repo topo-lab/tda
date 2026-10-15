@@ -123,7 +123,9 @@ inline RegularTriangulation3D regular_triangulation_3d(
 // finite real; the regular triangulation is invariant under a uniform weight
 // shift, so Geogram's BPOW lifting t_i = sqrt(W - w_i) with W = max(w) stays
 // well defined. Used by the order-k Delaunay mosaic, whose vertex weights
-// wt(v) = |loc(v)|^2 - (1/j) sum |a|^2 are non-positive by Jensen.
+// wt(v) = |loc(v)|^2 - (1/j) sum |a|^2 are non-positive by Jensen: since
+// 2026-10-15 only by its C++ oracle in test/native (the module's k-fold cover,
+// rust/tda-core/src/kfold, calls the Rust triangulation directly).
 //
 // `deterministic_order` (on by default): Morton order and the Morton rank as
 // perturbation priority, the order Geogram was given on this path.
