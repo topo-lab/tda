@@ -373,7 +373,7 @@ pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
 #[derive(Debug)]
 pub struct BallLevel<'a> {
     /// Vertex ids, `d + 1` per simplex.
-    pub simplices: &'a [i32],
+    pub simplices: &'a [u32],
     /// Facet indices into the level below, `d + 1` per simplex (`d >= 2`).
     pub facets: &'a [u32],
     /// One value per simplex, written.
@@ -398,7 +398,7 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
         if level.simplices.len() != count * m || (k > 0 && level.facets.len() != count * m) {
             return bad("simplices, facets and values of a dimension must agree in length");
         }
-        if level.simplices.iter().any(|&v| v < 0 || v as usize >= n) {
+        if level.simplices.iter().any(|&v| v as usize >= n) {
             return bad("vertex id out of range");
         }
         if k > 0 && level.facets.iter().any(|&f| f as usize >= lower_count) {
@@ -406,7 +406,7 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
         }
         lower_count = count;
     }
-    let point = |v: i32| &points[v as usize * dim..(v as usize + 1) * dim];
+    let point = |v: u32| &points[v as usize * dim..(v as usize + 1) * dim];
     let mut centers: Vec<f64> = Vec::new();
     let mut r2s: Vec<f64> = Vec::new();
     let mut lower_centers: Vec<f64> = Vec::new();
@@ -431,7 +431,7 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
                 r2s[i] = r2;
             } else {
                 s.clear();
-                s.extend(row.iter().map(|&x| x as u32));
+                s.extend_from_slice(row);
                 let facets = &level.facets[i * m..(i + 1) * m];
                 let (lc, lr) = (&lower_centers, &lower_r2s);
                 let (radius, r2) = simplex_ball(
@@ -564,9 +564,9 @@ mod tests {
         let pts: Vec<f64> = (0..n * dim).map(|_| u()).collect();
         let nerve = cech_complex(&pts, dim, 10.0, 3, usize::MAX).unwrap();
         // The whole simplex up to dimension 3, with facet tables.
-        let mut levels: Vec<(Vec<i32>, Vec<u32>, Vec<f64>)> = Vec::new();
+        let mut levels: Vec<(Vec<u32>, Vec<u32>, Vec<f64>)> = Vec::new();
         for l in &nerve.levels[1..] {
-            let rows: Vec<i32> = l.vertices.iter().map(|&x| x as i32).collect();
+            let rows: Vec<u32> = l.vertices.clone();
             let mut facets = Vec::new();
             if l.width > 2 {
                 let lower = &nerve.levels[l.width - 2];

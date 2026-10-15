@@ -32,14 +32,13 @@
 #include <vector>
 #include <utility>
 
-// Permissive geometry module (no CGAL): weighted alpha and Delaunay–Čech.
-// The full Čech and witness complexes (rust/tda-core/src/geometry), the
-// planar coupled alpha complex (rust/tda-core/src/coupled_alpha), the box
-// filtration (rust/tda-core/src/boxes.rs), the ellipsoid complexes
-// (rust/tda-core/src/ellipsoid), the 2D wing complex (rust/tda-core/src/wing)
-// and the k-fold cover (rust/tda-core/src/kfold) are the Rust core's.
-#include "geom/alpha_complex.hpp"
-#include "geom/delaunay_cech.hpp"
+// No geometry is built here any more: the full Čech and witness complexes
+// (rust/tda-core/src/geometry), the planar coupled alpha complex
+// (rust/tda-core/src/coupled_alpha), the box filtration
+// (rust/tda-core/src/boxes.rs), the ellipsoid complexes
+// (rust/tda-core/src/ellipsoid), the 2D wing complex (rust/tda-core/src/wing),
+// the k-fold cover (rust/tda-core/src/kfold) and the weighted alpha and
+// Delaunay–Čech complexes (rust/tda-core/src/alpha) are the Rust core's.
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -141,20 +140,33 @@ TdaResult tda_validate_coefficient_field(std::int32_t field);
 TdaResult tda_complex_persistence(TdaComplex* complex, std::int32_t field, std::uint32_t with_cells);
 TdaResult tda_cubical_persistence(const TdaCubical* cells, const std::uint32_t* shape, std::size_t ndim,
                                   std::int32_t field);
-// A complex a C++ builder ordered itself (src/geom/alpha_complex.hpp), read
-// in place: tdageom::AlphaFiltration and tdageom::AlphaFiltrationOrder.
-struct TdaRankedComplex {
-  const std::uint32_t* order;
-  std::size_t order_len;
-  const std::uint32_t* rank;
-  std::size_t rank_len;
-  std::uint32_t base[5];
-  const double* values[4];
-  std::size_t values_len[4];
-  const std::uint32_t* facets[4];
-  std::size_t facets_len[4];
+
+// The weighted alpha and Delaunay–Čech complexes (rust/tda-core/src/alpha,
+// through rust/tda-core-c/src/alpha.rs): checks, triangulation, values and
+// the documented order in one call, refusals with the C++ texts they
+// replaced; the simplices as flat arrays and their persistence (homology
+// with the twist on the builder's arrays in place).
+struct TdaBulk;
+struct TdaBulkResult {
+  TdaBulk* bulk;
+  char* error;
+  std::size_t error_len;
+  std::uint32_t status;
 };
-TdaResult tda_ranked_persistence(const TdaRankedComplex* complex, std::int32_t field);
+struct TdaBulkView {
+  std::size_t len;
+  const std::uint32_t* offsets;
+  const std::int32_t* vertices;
+  const double* values;
+};
+TdaBulkResult tda_alpha_bulk(const double* coords, std::size_t len, double max_squared_radius);
+TdaBulkResult tda_delaunay_cech_bulk(const double* points, std::size_t len, std::int32_t dimension,
+                                     double max_radius, std::int32_t max_simplex_dimension,
+                                     std::uint32_t cech_checks);
+std::size_t tda_bulk_len(const TdaBulk* bulk);
+TdaBulkView tda_bulk_view(TdaBulk* bulk);
+TdaResult tda_bulk_persistence(const TdaBulk* bulk, std::int32_t field);
+void tda_bulk_free(TdaBulk* bulk);
 
 // The box filtration (rust/tda-core/src/boxes.rs, the port of
 // box_filtration.hpp, kept in test/native as the oracle). TdaBuilt: the
@@ -189,12 +201,9 @@ TdaResult tda_zigzag_persistence(const double* records, std::size_t len, std::ui
 // The full Čech and witness complexes (rust/tda-core/src/geometry, through
 // rust/tda-core-c/src/geometry.rs): the entry points' checks, the builder and
 // the explicit complex in one call; refusals carry the C++ texts they
-// replaced. tda_cech_check is the Čech checks alone, for the Delaunay–Čech
-// path of cechPipeline.
+// replaced.
 TdaComplexResult tda_cech_complex(const double* points, std::size_t len, std::int32_t dimension,
                                   double max_radius, std::int32_t max_simplex_dimension);
-TdaResult tda_cech_check(std::size_t len, std::int32_t dimension, double max_radius,
-                         std::int32_t max_simplex_dimension);
 TdaComplexResult tda_witness_complex(const double* points, std::size_t len, std::int32_t dimension,
                                      std::int32_t num_landmarks, double max_alpha_square,
                                      std::int32_t max_simplex_dimension);
@@ -396,6 +405,39 @@ inline std::optional<Complex> Complex::lowered() {
   return Complex(r);
 }
 
+/// Owns a TdaBulk (rust/tda-core/src/alpha): a weighted alpha or
+/// Delaunay–Čech complex, its simplices in the documented order (value,
+/// dimension, lexicographic on the increasing vertex lists). Both builders
+/// emit exactly monotone values (an ascending repair sweep), so a cutoff
+/// keeps the complex closed and the reducer needs no lowering.
+class Bulk {
+ public:
+  explicit Bulk(TdaBulkResult r) {
+    if (r.status != 0) throwRustError(r.status, r.error, r.error_len);
+    b_ = r.bulk;
+  }
+  ~Bulk() { tda_bulk_free(b_); }
+  Bulk(Bulk&& other) noexcept : b_(std::exchange(other.b_, nullptr)) {}
+  Bulk& operator=(Bulk&& other) noexcept {
+    if (this != &other) {
+      tda_bulk_free(b_);
+      b_ = std::exchange(other.b_, nullptr);
+    }
+    return *this;
+  }
+  Bulk(const Bulk&) = delete;
+  Bulk& operator=(const Bulk&) = delete;
+
+  std::size_t size() const { return tda_bulk_len(b_); }
+  /// The simplices as flat arrays (computed by Rust on the first call).
+  TdaBulkView view() { return tda_bulk_view(b_); }
+  /// Persistence over Z/field: Float64Array [dimension, birth, death] * m.
+  Result persistence(int field) const { return Result(tda_bulk_persistence(b_, field)); }
+
+ private:
+  TdaBulk* b_ = nullptr;
+};
+
 /// A builder's simplices as CSR arrays (vertex ids in any order within a
 /// simplex, simplices in any order), for the Rust core's explicit complex.
 struct SimplexList {
@@ -523,43 +565,8 @@ rustcore::SimplexList simplexListOf(const SimplexRange& simplices) {
 }  // namespace
 
 namespace {
-  constexpr std::size_t kCoordsPerPoint3D = 4;  // x, y, z, weight
   constexpr std::size_t kSpatialDim3D = 3;
-  constexpr std::size_t kMinPoints = 1;
 }
-
-/// A complex in the bulk layout of src/geom/alpha_complex.hpp: the builder's
-/// arrays and, over the simplices kept (at or below the cutoff, up to the
-/// dimension cap), the documented order (value, then dimension, then
-/// lexicographic on the increasing vertex lists; alpha_complex.hpp,
-/// filtration_order). The weighted alpha complex and the Delaunay–Čech
-/// complex (src/geom/delaunay_cech.hpp) are held this way: their flat and
-/// fused forms read it, and persistence runs the Rust reducer on these
-/// arrays in that order (flatabi::pairsOf). Both builders emit exactly
-/// monotone values (an ascending repair sweep), so the cutoff keeps the
-/// complex closed.
-struct BulkComplex {
-  tdageom::AlphaFiltration filtration;
-  tdageom::AlphaFiltrationOrder order;
-
-  std::size_t size() const { return order.order.size(); }
-  /// Simplex r: its dimension, and its vertices in increasing order.
-  int dimension(std::size_t r) const {
-    int d = 0;
-    std::size_t i = 0;
-    order.locate(order.order[r], d, i);
-    return d;
-  }
-  template <class Out>
-  double vertices(std::size_t r, Out out) const {
-    int d = 0;
-    std::size_t i = 0;
-    order.locate(order.order[r], d, i);
-    const int* row = &filtration.simplices[d][i * (std::size_t(d) + 1)];
-    for (int j = 0; j <= d; ++j) *out++ = row[j];
-    return filtration.values[d][i];
-  }
-};
 
 /// @param coords Flat [x, y, z, weight] per point.
 /// @param max_squared_radius Drop simplices born after this SQUARED radius
@@ -570,46 +577,13 @@ struct BulkComplex {
 ///        complex) is asking for nothing, so the TypeScript wrapper rejects a
 ///        non-positive cutoff outright and sends the sentinel only for an
 ///        omitted argument.
-BulkComplex buildWeightedAlpha3D(
+rustcore::Bulk buildWeightedAlpha3D(
     const std::vector<double>& coords,
     double max_squared_radius) {
-
-  if (coords.size() % kCoordsPerPoint3D != 0) {
-    throw std::invalid_argument(
-        "coords length must be a multiple of 4 (x,y,z,weight per point), got " +
-        std::to_string(coords.size()));
-  }
-
-  const std::size_t num_points = coords.size() / kCoordsPerPoint3D;
-
-  if (num_points < kMinPoints) {
-    throw std::invalid_argument(
-        "Need at least " + std::to_string(kMinPoints) + " point(s), got " +
-        std::to_string(num_points));
-  }
-
-  // Validate weights up front (same messages as the historical CGAL path).
-  for (std::size_t i = 0; i < num_points; ++i) {
-    const double weight = coords[kCoordsPerPoint3D * i + kSpatialDim3D];
-    if (weight < 0.0) {
-      throw std::invalid_argument(
-          "Weight at point " + std::to_string(i) + " must be non-negative, got " +
-          std::to_string(weight));
-    }
-  }
-
-  const double threshold = max_squared_radius > 0.0
-                               ? max_squared_radius
-                               : std::numeric_limits<double>::infinity();
-
-  // Construct the weighted alpha complex (permissive geometry module). A NaN
-  // value among the kept simplices throws here: the simplex tree this
-  // replaces sorted such values with a comparator that is then not a strict
-  // weak order (undefined behaviour).
-  BulkComplex built;
-  built.filtration = tdageom::weighted_alpha_filtration_3d(coords);
-  built.order = tdageom::filtration_order(built.filtration, threshold);
-  return built;
+  // rust/tda-core/src/alpha (alpha_bulk): the length, at least one point,
+  // non-negative weights, then the builder (finite input, the
+  // triangulation, NaN values refused by the order).
+  return rustcore::Bulk(tda_alpha_bulk(coords.data(), coords.size(), max_squared_radius));
 }
 
 //=============================================================================
@@ -716,7 +690,7 @@ rustcore::Complex buildCech(
 // DELAUNAY–ČECH COMPLEX (points in dimension 1, 2 or 3)
 //=============================================================================
 
-/// The Delaunay–Čech complex (src/geom/delaunay_cech.hpp): every face of the
+/// The Delaunay–Čech complex (rust/tda-core/src/alpha/delaunay_cech.rs): every face of the
 /// Delaunay triangulation valued by the radius of the smallest ball enclosing
 /// its vertices (the value rule of cechComplex, so a simplex of both
 /// complexes has the same value bit for bit), the simplices of dimension <=
@@ -724,52 +698,26 @@ rustcore::Complex buildCech(
 /// Its persistence is that of the Čech complex (Bauer and Edelsbrunner,
 /// Trans. AMS 2017); cechPipeline uses it for points in dimension 1 to 3.
 /// Repeated points keep their first copy.
-BulkComplex buildDelaunayCech(
+rustcore::Bulk buildDelaunayCech(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
     int max_simplex_dimension) {
-  if (dimension <= 0) {
-    throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
-  }
-  if (dimension > 3) {
-    throw std::invalid_argument(
-        "Delaunay–Čech complex needs points in dimension 1, 2 or 3, got " +
-        std::to_string(dimension) + " (cechComplex takes any dimension)");
-  }
-  if (points.size() % std::size_t(dimension) != 0) {
-    throw std::invalid_argument(
-        "Points length must be multiple of dimension, got " +
-        std::to_string(points.size()) + " points with dimension " +
-        std::to_string(dimension));
-  }
-  if (points.empty()) {
-    throw std::invalid_argument("Need at least 1 point for Delaunay–Čech complex, got 0");
-  }
-  if (!(max_radius > 0)) {
-    throw std::invalid_argument("Max radius must be positive, got " + std::to_string(max_radius));
-  }
-  if (max_simplex_dimension < 0) {
-    throw std::invalid_argument("max_simplex_dimension must be non-negative, got " +
-                                std::to_string(max_simplex_dimension));
-  }
-  BulkComplex built;
-  built.filtration = tdageom::delaunay_cech_filtration(points, dimension).filtration;
-  built.order = tdageom::delaunay_cech_order(built.filtration, max_radius, max_simplex_dimension);
-  return built;
+  return rustcore::Bulk(tda_delaunay_cech_bulk(points.data(), points.size(), dimension, max_radius,
+                                               max_simplex_dimension, 0));
 }
 
 
 /// The Čech persistence on points in dimension 1 to 3: the Čech checks and
 /// messages first, then the Delaunay–Čech complex, whose persistence is the
 /// Čech complex's.
-BulkComplex buildCechAsDelaunayCech(
+rustcore::Bulk buildCechAsDelaunayCech(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
     int max_simplex_dimension) {
-  const rustcore::Result checked(tda_cech_check(points.size(), dimension, max_radius, max_simplex_dimension));
-  return buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension);
+  return rustcore::Bulk(tda_delaunay_cech_bulk(points.data(), points.size(), dimension, max_radius,
+                                               max_simplex_dimension, 1));
 }
 
 //=============================================================================
@@ -1455,53 +1403,24 @@ std::vector<double> doublesIn(const val& array) {
 
 /// A bulk complex (weighted alpha, Delaunay–Čech) in the documented order,
 /// same layout as simplicesOf.
-val simplicesOf(const BulkComplex& built) {
-  const std::size_t n = built.size();
-  std::vector<std::int32_t> vertices;
-  std::vector<std::uint32_t> offsets;
-  std::vector<double> filtrations;
-  offsets.reserve(n + 1);
-  filtrations.reserve(n);
-  std::size_t total_vertices = 0;
-  for (std::size_t r = 0; r < n; ++r) total_vertices += std::size_t(built.dimension(r)) + 1;
-  vertices.reserve(total_vertices);
-  offsets.push_back(0);
-  for (std::size_t r = 0; r < n; ++r) {
-    filtrations.push_back(built.vertices(r, std::back_inserter(vertices)));
-    offsets.push_back(static_cast<std::uint32_t>(vertices.size()));
-  }
+val simplicesOf(rustcore::Bulk& built) {
+  const TdaBulkView v = built.view();
+  const std::size_t total = v.len == 0 ? 0 : v.offsets[v.len];
   val out = val::object();
-  out.set("vertices", copyOut(vertices));
-  out.set("offsets", copyOut(offsets));
-  out.set("filtrations", copyOut(filtrations));
+  out.set("vertices", val(emscripten::typed_memory_view(total, v.vertices)).call<val>("slice"));
+  out.set("offsets", val(emscripten::typed_memory_view(v.len + 1, v.offsets)).call<val>("slice"));
+  out.set("filtrations", val(emscripten::typed_memory_view(v.len, v.values)).call<val>("slice"));
   return out;
 }
 
-/// Persistence of a bulk complex by the Rust reducer, read in place in the
-/// builder's own arrays (tda_ranked_persistence: homology with the twist, as
-/// the C++ reducer reduced its AlphaOrderedView, every check made). No
-/// lowering step: both builders' ascending repair sweeps already make every
-/// face's value <= every coface's, exactly, so LowerToCofaceMinimum would
-/// change nothing (pinned by values_are_exactly_monotone in
-/// test/native/test_alpha_fast.cpp and
-/// output_is_a_filtration_and_general_position_needs_no_repair in
-/// test/native/test_delaunay_cech.cpp).
-val pairsOf(const BulkComplex& built, int coeff_field) {
-  const tdageom::AlphaFiltration& f = built.filtration;
-  const tdageom::AlphaFiltrationOrder& o = built.order;
-  TdaRankedComplex c{};
-  c.order = o.order.data();
-  c.order_len = o.order.size();
-  c.rank = o.rank.data();
-  c.rank_len = o.rank.size();
-  for (int d = 0; d < 5; ++d) c.base[d] = o.base[d];
-  for (int d = 0; d < 4; ++d) {
-    c.values[d] = f.values[d].data();
-    c.values_len[d] = f.values[d].size();
-    c.facets[d] = f.facets[d].data();
-    c.facets_len[d] = f.facets[d].size();
-  }
-  return rustcore::Result(tda_ranked_persistence(&c, coeff_field)).toFloat64Array();
+val simplicesOf(rustcore::Bulk&& built) { return simplicesOf(built); }
+
+/// Persistence of a bulk complex by the Rust reducer on the builder's own
+/// arrays in place (homology with the twist, every check made). No lowering
+/// step: both builders' ascending repair sweeps already make every face's
+/// value <= every coface's, exactly.
+val pairsOf(const rustcore::Bulk& built, int coeff_field) {
+  return built.persistence(coeff_field).toFloat64Array();
 }
 
 /// A Rust complex as flat arrays, in the documented order.
@@ -1605,7 +1524,7 @@ val pipelineResult(Built built, int coeff_field, bool with_simplices,
 }
 
 /// The fused result of a bulk complex: same shape as pipelineResult.
-val bulkPipelineResult(const BulkComplex& built, int coeff_field, bool with_simplices) {
+val bulkPipelineResult(rustcore::Bulk built, int coeff_field, bool with_simplices) {
   val out = val::object();
   if (with_simplices) out.set("simplices", simplicesOf(built));
   if (built.size() == 0) {

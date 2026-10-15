@@ -1,4 +1,4 @@
-// Native TDD for detail_alpha::radix_sort_by_key (src/geom/alpha_complex.hpp),
+// Native TDD for detail_alpha::radix_sort_by_key (alpha_complex.hpp, the oracle of the Rust port (src/geom until 2026-10-15)),
 // the sort behind the filtration order of the alpha and Delaunay–Čech
 // builders (filtration_order).
 //
@@ -23,7 +23,7 @@
 #include <random>
 #include <vector>
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "tdd.hpp"
 
 namespace {

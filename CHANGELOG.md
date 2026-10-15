@@ -4,6 +4,69 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the weighted alpha and Delaunay–Čech complexes are Rust from points to persistence (2026-10-15)
+
+`alphaComplex`, `alphaPersistence`, `delaunayCechComplex` and
+`cechPersistence` for points in dimension 1 to 3 run in the Rust core
+(`rust/tda-core/src/alpha`, through `rust/tda-core-c/src/alpha.rs`): the
+entry points' checks, the affine rank detection, the regular triangulation
+(called in Rust: no C ABI round trip, no copy of the triangulation), the
+weighted alpha sweep, the Delaunay–Čech values, the documented order with the
+cutoff and the dimension cap, and the reducer on the builder's arrays in
+place. `src/geom/alpha_complex.hpp` and `src/geom/delaunay_cech.hpp` move to
+`test/native` as the native tests' oracles.
+
+- **Same output, bit for bit.** Ported operation for operation: no FMA, the
+  same sums in the same order, C++ `std::min`/`std::max` semantics where NaN
+  can reach them, NaN as the sweep's "unassigned" mark, the same sorts' keys
+  and tie rules. `test/alpha_dcech_oracle.test.mjs` compares 167 public cases
+  and 83 calls of the module's entry points recorded from the C++ build
+  (every simplex and value bit, the diagrams over Z/2 and Z/3, the
+  pipeline's raw pairs, 49 refusals with class and text): all equal.
+  `test/native/test_rust_alpha_dcech.cpp` compares the Rust with the C++ on
+  seeded corpora of every kind (the whole filtration before the cutoff, the
+  order, the counters, the refusals, and the diagrams against the C++
+  reducer); `rust/tda-core/tests/alpha_dcech_fixtures.rs` holds 3,350 outputs of
+  the C++ recorded as a fixture, so the check survives the C++. Counts at scale in
+  `research/rust-port-2026-10/12-port-alpha-dcech.md`
+  of the TopoLab workspace.
+- **Errors are unchanged**: the same texts in the same order of checks, as
+  `RangeError` (a size limit or an engine failure as `Error`).
+- The C ABI loses `tda_ranked_persistence` (the reducer reading C++ arrays),
+  `tda_cech_check` and `tda_cech_ball_values` (the Čech checks and value rule
+  for the C++ Delaunay–Čech builder): nothing calls them any more.
+- `dist/tda.wasm` is 25,172 bytes smaller than the same tree with the C++
+  builders (1,357,114 to 1,331,942; gzip -9 509,189 to 504,530).
+
+### Fixed: collinear `alphaComplex` keeps the smallest index of equal copies; the alpha builder refuses non-finite input (2026-10-15)
+
+Two results of the C++ weighted alpha builder depended on the C++ standard
+library rather than on the input. Both are fixed in the C++ first, so that
+the Rust port that follows can be held to it bit for bit.
+
+- **Collinear input with points equal in position and weight.** The 1D path
+  sorted the points by position and decreasing weight with `std::sort`,
+  which is not stable, and kept the first of each run: which copy became the
+  vertex was whatever libc++'s introsort left first (above 30 points it is
+  not an insertion sort). The sort now breaks the tie by index, so the
+  smallest index is the vertex, the rule of the 2D and 3D paths. The
+  simplices name other vertex ids, and values can move in the last bits,
+  because a power sphere is computed relative to the lowest-numbered vertex
+  of the simplex. Two cases added to `test/fixtures/alpha_dcech` (recorded
+  from the unmodified build first) are re-recorded with the reason: 80 and
+  70 points on 10 integer positions, the same simplex counts, other vertex
+  ids, diagrams equal up to the last bits. No other recorded fixture moves.
+- **Non-finite coordinates or weights** are refused by the builder
+  (`weighted_alpha_complex_3d: coordinates and weights must be finite`),
+  where a NaN coordinate collapsed the rank detection to a single vertex, an
+  infinite one to a line of NaN positions (a complex that meant nothing, in
+  an order the sort left unspecified), and a non-finite weight was refused
+  by the 2D and 3D triangulations with their own text. The TypeScript API
+  refused all of these already, so only the module's own entry points see
+  the change: eight module cases of the oracle are re-recorded with the
+  reason (four complexes became refusals, four refusals changed text).
+- Row added to `docs/MIGRATION-0.3.md` ("Results that changed after 0.3.0").
+
 ### Changed: the wing complex runs in the Rust core (2026-10-15)
 
 `wings`, `wingComplex` and `wingPersistence` run `rust/tda-core/src/wing`, a
@@ -143,7 +206,6 @@ and `hypot.c` (MIT, see `THIRD_PARTY_LICENSES.md`); no engine calls its
   `UPSTREAM.json`); ot-wasm has to take the same change for
   `scripts/sync-ot-diagram.mjs --compare` to pass again.
 - No API change, so no migration row.
-
 ### Fixed: inputs beyond the range of the exact predicates are refused, not answered (2026-10-16)
 
 The triangulations and the k-fold cover's exact signs are exact only while

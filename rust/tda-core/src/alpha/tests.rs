@@ -1,0 +1,472 @@
+//! Unit tests of the alpha module. The bit-for-bit comparison with the C++
+//! it replaced is `test/native/test_rust_alpha_dcech.cpp`; these check
+//! properties from the definitions and the pieces the differential cannot
+//! isolate.
+
+use super::delaunay_cech::delaunay_cech_filtration;
+use super::faces::{faces_from_cells, Cells};
+use super::order::{filtration_order, radix_sort_by_key};
+use super::weighted::{regular_1d, weighted_alpha_filtration};
+use super::*;
+use crate::complex::Complex;
+use crate::persistence::{persistence_diagram_auto, FlatComplex};
+
+fn rng(seed: u64) -> impl FnMut() -> f64 {
+    let mut s = seed;
+    move || {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        (s >> 11) as f64 / 9007199254740992.0
+    }
+}
+
+fn rows(points: &[[f64; 3]], weights: &[f64]) -> Vec<f64> {
+    points
+        .iter()
+        .enumerate()
+        .flat_map(|(i, p)| [p[0], p[1], p[2], weights.get(i).copied().unwrap_or(0.0)])
+        .collect()
+}
+
+#[test]
+fn radix_sort_by_key_is_the_stable_sort_in_every_branch() {
+    let mut u = rng(7);
+    for n in [0usize, 1, 2, 5, 64, 65, 200, 384, 385, 1000, 70_000] {
+        for spread in [1u64, 3, 1 << 20, u64::MAX] {
+            let keys: Vec<u64> = (0..n)
+                .map(|_| ((u() * 1e18) as u64) % spread.max(1))
+                .collect();
+            let ids: Vec<u32> = (0..n as u32).collect();
+            let mut want: Vec<(u64, u32)> = keys.iter().copied().zip(ids.iter().copied()).collect();
+            want.sort_by_key(|&(k, _)| k);
+            let (mut k2, mut i2) = (keys.clone(), ids.clone());
+            radix_sort_by_key(&mut k2, &mut i2);
+            let got: Vec<(u64, u32)> = k2.into_iter().zip(i2).collect();
+            assert_eq!(got, want, "n={n} spread={spread}");
+        }
+    }
+}
+
+#[test]
+fn the_1d_triangulation_keeps_the_heaviest_then_the_smallest_index() {
+    // t: 0, 1, 1, 1, 2; at t = 1 weights 0.2, 0.5, 0.5: index 2 wins.
+    let t = [0.0, 1.0, 1.0, 1.0, 2.0];
+    let w = [0.0, 0.2, 0.5, 0.5, 0.0];
+    assert_eq!(regular_1d(&t, &w), vec![0, 2, 4]);
+    // A heavy middle point hides nothing; a light one between two heavy
+    // ones is hidden (its power cell is empty).
+    assert_eq!(regular_1d(&[0.0, 1.0, 2.0], &[1.0, 0.0, 1.0]), vec![0, 2]);
+    // -0 and +0 are one position.
+    assert_eq!(regular_1d(&[0.0, -0.0, 1.0], &[0.0, 0.0, 0.0]), vec![0, 2]);
+}
+
+#[test]
+fn faces_of_one_tetrahedron() {
+    let mut tri = Cells {
+        rank: 3,
+        best: 0,
+        cells: vec![3, 1, 0, 2],
+        hidden: vec![false; 5],
+    };
+    let mut f = Filtration::default();
+    faces_from_cells(5, &mut tri, &mut f);
+    assert_eq!(f.dimension, 3);
+    // Point 4 is in no cell but not hidden: a vertex, as in the C++.
+    assert_eq!(f.simplices[0], vec![0, 1, 2, 3, 4]);
+    assert_eq!(f.simplices[1], vec![0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3]);
+    assert_eq!(f.simplices[2], vec![0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3]);
+    assert_eq!(f.simplices[3], vec![0, 1, 2, 3]);
+    // Facet s of a simplex omits its s-th vertex.
+    assert_eq!(f.facets[3], vec![3, 2, 1, 0]);
+    assert_eq!(&f.facets[2][..3], &[3, 1, 0]); // {1,2}, {0,2}, {0,1}
+    assert_eq!(&f.facets[1][..2], &[1, 0]); // {0,1}: omits 0 -> vertex 1
+}
+
+#[test]
+fn alpha_values_follow_the_definition_on_a_right_triangle_and_a_tetrahedron() {
+    // An obtuse-free triangle: every edge Gabriel, so edges take their own
+    // half-length squared and the triangle its circumradius squared.
+    let c = rows(&[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], &[]);
+    let f = weighted_alpha_filtration(&c).unwrap();
+    assert_eq!(f.dimension, 2);
+    assert_eq!(f.values[1], vec![0.25, 0.25, 0.5]);
+    assert_eq!(f.values[2], vec![0.5]);
+    // An obtuse triangle: the long edge has the third point inside its
+    // diametral ball, so it is attached and enters with the triangle.
+    let c = rows(&[[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [1.0, 0.2, 0.0]], &[]);
+    let f = weighted_alpha_filtration(&c).unwrap();
+    assert_eq!(f.values[1][0], f.values[2][0]); // {0, 1}, the first edge
+    assert!(f.values[1][1] < f.values[2][0]);
+    for d in 1..=2usize {
+        let m = d + 1;
+        for i in 0..f.count(d) {
+            for s in 0..m {
+                assert!(f.values[d - 1][f.facets[d][i * m + s] as usize] <= f.values[d][i]);
+            }
+        }
+    }
+}
+
+#[test]
+fn weights_hide_sites_and_enter_as_minus_the_weight() {
+    // A heavy site at the centre of a tetrahedron hides nothing; a light one
+    // at the centre of a heavy tetrahedron is hidden.
+    let pts = [
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+        [0.25, 0.25, 0.25],
+    ];
+    let f = weighted_alpha_filtration(&rows(&pts, &[1.0, 1.0, 1.0, 1.0, 0.0])).unwrap();
+    assert_eq!(f.simplices[0], vec![0, 1, 2, 3]);
+    assert_eq!(f.values[0], vec![-1.0; 4]);
+    let f = weighted_alpha_filtration(&rows(&pts, &[0.0, 0.0, 0.0, 0.0, 0.5])).unwrap();
+    assert_eq!(f.simplices[0], vec![0, 1, 2, 3, 4]);
+    assert_eq!(f.values[0][4], -0.5);
+}
+
+#[test]
+fn refusals_carry_the_cpp_texts_in_their_order() {
+    let msg = |r: Result<Bulk, Error>| match r {
+        Err(Error::InvalidInput(m)) => m,
+        Err(Error::TooLarge(m)) => format!("too large: {m}"),
+        Ok(_) => "ok".into(),
+    };
+    assert_eq!(
+        msg(alpha_bulk(&[0.0; 7], 0.0)),
+        "coords length must be a multiple of 4 (x,y,z,weight per point), got 7"
+    );
+    assert_eq!(msg(alpha_bulk(&[], 0.0)), "Need at least 1 point(s), got 0");
+    assert_eq!(
+        msg(alpha_bulk(&[0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -0.5], 0.0)),
+        "Weight at point 1 must be non-negative, got -0.500000"
+    );
+    assert_eq!(
+        msg(alpha_bulk(&[0.0, 0.0, f64::NAN, 0.0], 0.0)),
+        "weighted_alpha_complex_3d: coordinates and weights must be finite"
+    );
+    let p = [0.0, 0.0, 1.0, 0.5, 0.25, 1.0];
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p, 0, 1.0, 3, false)),
+        "Dimension must be positive, got 0"
+    );
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p, 4, 1.0, 3, false)),
+        "Delaunay–Čech complex needs points in dimension 1, 2 or 3, got 4 (cechComplex takes any dimension)"
+    );
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p[..5], 2, 1.0, 3, false)),
+        "Points length must be multiple of dimension, got 5 points with dimension 2"
+    );
+    assert_eq!(
+        msg(delaunay_cech_bulk(&[], 2, 1.0, 3, false)),
+        "Need at least 1 point for Delaunay–Čech complex, got 0"
+    );
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p, 2, f64::NAN, 3, false)),
+        "Max radius must be positive, got nan"
+    );
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p, 2, 0.0, -1, false)),
+        "Max radius must be positive, got 0.000000"
+    );
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p, 2, 1.0, -1, false)),
+        "max_simplex_dimension must be non-negative, got -1"
+    );
+    // The Čech checks first on the Čech path; NaN passes its radius check.
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p[..2], 2, 1.0, 3, true)),
+        "Need at least 2 points for Čech complex, got 1"
+    );
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p, 2, 0.0, 3, true)),
+        "cech_complex: max_radius must be positive"
+    );
+    assert_eq!(
+        msg(delaunay_cech_bulk(&p, 2, f64::NAN, 3, true)),
+        "Max radius must be positive, got nan"
+    );
+    let mut q = p;
+    q[1] = f64::INFINITY;
+    assert_eq!(
+        msg(delaunay_cech_bulk(&q, 2, 1.0, 3, false)),
+        "delaunay_cech: coordinates must be finite"
+    );
+}
+
+#[test]
+fn nan_values_are_refused_by_the_order_and_counted() {
+    // Coordinates near 1e154: power spheres overflow to NaN.
+    let mut u = rng(3);
+    let pts: Vec<[f64; 3]> = (0..12)
+        .map(|_| [1e154 * u(), 1e154 * u(), 1e154 * u()])
+        .collect();
+    match alpha_bulk(&rows(&pts, &[]), 0.0) {
+        Err(Error::InvalidInput(m)) => {
+            assert!(m.starts_with("weighted alpha complex: "), "{m}");
+            assert!(m.contains("filtration value(s) are NaN"), "{m}");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn delaunay_cech_is_the_cech_value_on_its_simplices_and_monotone() {
+    // Every Delaunay–Čech simplex has the value the full Čech builder gives
+    // the same vertex set (the shared rule), and the filtration is monotone.
+    let mut u = rng(11);
+    for dim in 1..=3usize {
+        let n = 30;
+        let pts: Vec<f64> = (0..n * dim).map(|_| u()).collect();
+        let dc = delaunay_cech_filtration(&pts, dim).unwrap();
+        let f = &dc.filtration;
+        assert_eq!(dc.repairs, 0);
+        assert_eq!(dc.merged_points, 0);
+        let cech =
+            crate::geometry::cech::cech_complex(&pts, dim, 10.0, dim as i32, usize::MAX).unwrap();
+        for d in 1..=f.dimension as usize {
+            let m = d + 1;
+            let level = &cech.levels[d];
+            for i in 0..f.count(d) {
+                let row = &f.simplices[d][i * m..(i + 1) * m];
+                let at = level
+                    .vertices
+                    .chunks_exact(m)
+                    .position(|r| r == row)
+                    .expect("a Delaunay simplex is a Čech simplex at a large radius");
+                assert_eq!(f.values[d][i].to_bits(), level.values[at].to_bits());
+                for s in 0..m {
+                    assert!(f.values[d - 1][f.facets[d][i * m + s] as usize] <= f.values[d][i]);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn repeated_points_are_merged_onto_their_first_copy() {
+    let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0];
+    let dc = delaunay_cech_filtration(&pts, 2).unwrap();
+    assert_eq!(dc.merged_points, 2);
+    assert_eq!(dc.filtration.simplices[0], vec![0, 1, 2]);
+}
+
+/// A filled triangle at 0, 1, 2 / 3, 4, 4.5 / 5, held as the builders hold
+/// it (the reducer view the C ABI's `tda_ranked_persistence` had).
+fn triangle() -> Bulk {
+    let mut f = Filtration {
+        dimension: 2,
+        ..Filtration::default()
+    };
+    f.simplices[0] = vec![0, 1, 2];
+    f.simplices[1] = vec![0, 1, 0, 2, 1, 2];
+    f.simplices[2] = vec![0, 1, 2];
+    f.values[0] = vec![0.0, 1.0, 2.0];
+    f.values[1] = vec![3.0, 4.0, 4.5];
+    f.values[2] = vec![5.0];
+    f.facets[1] = vec![1, 0, 2, 0, 2, 1];
+    f.facets[2] = vec![2, 1, 0];
+    let order = filtration_order(&f, f64::INFINITY, 3).unwrap();
+    Bulk {
+        filtration: f,
+        order,
+    }
+}
+
+fn flat_pairs(b: &Bulk, field: i32) -> Result<Vec<f64>, Error> {
+    let dg = b.persistence(field)?;
+    Ok(dg
+        .pairs()
+        .iter()
+        .flat_map(|p| [f64::from(p.dimension), p.birth, p.death])
+        .collect())
+}
+
+#[test]
+fn persistence_reads_the_arrays_in_place() {
+    let inf = f64::INFINITY;
+    let b = triangle();
+    assert_eq!(b.order.order, vec![0, 1, 2, 3, 4, 5, 6]);
+    for field in [2, 3] {
+        #[rustfmt::skip]
+        assert_eq!(flat_pairs(&b, field).unwrap(), vec![
+            0.0, 1.0, 3.0,
+            0.0, 2.0, 4.0,
+            0.0, 0.0, inf,
+            1.0, 4.5, 5.0,
+        ]);
+    }
+    // The same complex as the explicit complex builds it: the same diagram.
+    let flat = b.flat();
+    assert_eq!(flat.offsets, vec![0, 1, 2, 3, 5, 7, 9, 12]);
+    let mut core = Complex::from_flat(&flat.vertices, &flat.offsets, &flat.values).unwrap();
+    let want = persistence_diagram_auto(&FlatComplex::from_complex(&mut core).unwrap(), 3).unwrap();
+    let want: Vec<f64> = want
+        .pairs()
+        .iter()
+        .flat_map(|p| [f64::from(p.dimension), p.birth, p.death])
+        .collect();
+    assert_eq!(flat_pairs(&b, 3).unwrap(), want);
+    // The reducer's texts, without a prefix.
+    assert_eq!(
+        flat_pairs(&b, 4).unwrap_err(),
+        Error::InvalidInput("coefficient field must be a prime, got 4".into())
+    );
+    // A cutoff below the triangle: its edges stay, and their cycle is
+    // essential.
+    let mut cut = triangle();
+    cut.order = filtration_order(&cut.filtration, 4.9, 3).unwrap();
+    let pairs = flat_pairs(&cut, 2).unwrap();
+    assert_eq!(&pairs[pairs.len() - 3..], &[1.0, 4.5, inf]);
+    // A dimension cap leaves out every simplex above it.
+    cut.order = filtration_order(&cut.filtration, f64::INFINITY, 1).unwrap();
+    assert_eq!(cut.len(), 6);
+}
+
+#[test]
+fn the_order_is_by_value_then_dimension_then_lexicographic_with_minus_zero_as_zero() {
+    let mut f = Filtration {
+        dimension: 1,
+        ..Filtration::default()
+    };
+    f.simplices[0] = vec![0, 1, 2];
+    f.simplices[1] = vec![0, 1, 1, 2];
+    f.values[0] = vec![0.0, -0.0, 0.0];
+    f.values[1] = vec![0.0, -1.0];
+    f.facets[1] = vec![1, 0, 2, 1];
+    let o = filtration_order(&f, f64::INFINITY, 3).unwrap();
+    // Edge {1,2} at -1 first, then the three vertices and the edge {0,1} at 0.
+    assert_eq!(o.order, vec![4, 0, 1, 2, 3]);
+    f.values[1][0] = f64::NAN;
+    assert!(filtration_order(&f, f64::INFINITY, 3).is_err());
+    // A NaN above the dimension cap is not looked at.
+    assert!(filtration_order(&f, f64::INFINITY, 0).is_ok());
+}
+
+#[test]
+fn whole_pipelines_on_random_clouds_are_filtrations() {
+    let mut u = rng(99);
+    for trial in 0..20 {
+        let n = 5 + trial * 7;
+        let pts: Vec<[f64; 3]> = (0..n).map(|_| [u(), u(), u()]).collect();
+        let w: Vec<f64> = (0..n)
+            .map(|_| if trial % 2 == 1 { 0.01 * u() } else { 0.0 })
+            .collect();
+        let b = alpha_bulk(&rows(&pts, &w), 0.0).unwrap();
+        let flat = b.flat();
+        // The explicit complex accepts it as a filtration (closed, monotone).
+        let mut core = Complex::from_flat(&flat.vertices, &flat.offsets, &flat.values).unwrap();
+        let want =
+            persistence_diagram_auto(&FlatComplex::from_complex(&mut core).unwrap(), 2).unwrap();
+        assert_eq!(b.persistence(2).unwrap().pairs().len(), want.pairs().len());
+        let p: Vec<f64> = pts.iter().flat_map(|p| *p).collect();
+        let d = delaunay_cech_bulk(&p, 3, f64::INFINITY, 3, true).unwrap();
+        let flat = d.flat();
+        assert!(Complex::from_flat(&flat.vertices, &flat.offsets, &flat.values).is_ok());
+    }
+}
+
+/// The 4^3 integer lattice and the cube's corners at weight 0, and one heavy
+/// site of weight `scale * 4^k` (the inputs of the triangulation's test
+/// `weights_far_above_the_extent_give_the_moderate_weight_triangulation`),
+/// every coordinate times 2^-s and every weight times 4^-s.
+fn heavy_input(case: usize, k: i32, scale: f64, s: i32) -> Vec<f64> {
+    let cube: Vec<[f64; 3]> = (0..8)
+        .map(|i| {
+            [
+                if i & 1 == 0 { -1.0 } else { 1.0 },
+                if i & 2 == 0 { -1.0 } else { 1.0 },
+                if i & 4 == 0 { -1.0 } else { 1.0 },
+            ]
+        })
+        .collect();
+    let grid4: Vec<[f64; 3]> = (0..64)
+        .map(|i| [(i % 4) as f64, ((i / 4) % 4) as f64, (i / 16) as f64])
+        .collect();
+    let (light, heavy) = [
+        (&cube, [0.0, 0.0, 0.0]),
+        (&cube, [0.5, 0.25, 0.0]),
+        (&grid4, [2.625, 2.25, 1.125]),
+        (&grid4, [1.5, 2.625, 2.625]),
+        (&grid4, [2.625, 1.5, 2.25]),
+    ][case];
+    let (c, w) = (2f64.powi(-s), 2f64.powi(-2 * s));
+    let mut out: Vec<f64> = light
+        .iter()
+        .flat_map(|p| [c * p[0], c * p[1], c * p[2], 0.0])
+        .collect();
+    out.extend([
+        c * heavy[0],
+        c * heavy[1],
+        c * heavy[2],
+        w * (scale * 2f64.powi(2 * k)),
+    ]);
+    out
+}
+
+#[test]
+fn huge_weights_give_the_complex_of_the_rescaled_input() {
+    // Scaling every coordinate by 2^-s and every weight by 4^-s is exact in
+    // binary floating point, so it must leave the triangulation alone and
+    // scale every value by 4^-s exactly, as long as nothing overflows. With
+    // heavy weights from 2^64 to 2^1022 the input's own values overflow (a
+    // power sphere's squared radius grows like W^2), so the check is: the
+    // same simplices and facets as the input rescaled to W = 2^64 (or
+    // 3.9 * 2^64), and every value that is finite in both equal, bit for
+    // bit, to the rescaled one times 4^s; an infinite or NaN value only
+    // where the rescaled value times 4^s is not a finite double either.
+    for case in 0..5 {
+        for scale in [1.0, 3.9] {
+            for k in [
+                32, 100, 255, 256, 300, 400, 480, 490, 494, 495, 496, 497, 498, 499, 500, 505, 511,
+            ] {
+                let s = k - 32;
+                let a = weighted_alpha_filtration(&heavy_input(case, k, scale, 0)).unwrap();
+                let b = weighted_alpha_filtration(&heavy_input(case, k, scale, s)).unwrap();
+                let what = format!("case {case} W = {scale} * 2^{}", 2 * k);
+                assert_eq!(a.dimension, b.dimension, "{what}");
+                assert_eq!(a.simplices, b.simplices, "{what}");
+                assert_eq!(a.facets, b.facets, "{what}");
+                for d in 0..4 {
+                    for (i, (&x, &y)) in a.values[d].iter().zip(&b.values[d]).enumerate() {
+                        let want = y * 2f64.powi(2 * s);
+                        if x.is_finite() || want.is_finite() {
+                            assert_eq!(
+                                x.to_bits(),
+                                want.to_bits(),
+                                "{what}: value {i} of dimension {d}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
+    // From W = 2^64 on, the light sites' lifted heights round to W and the
+    // heavy one's is |x|^2, so every exact sign of the triangulation is that
+    // of a W + b with a, b fixed: one triangulation, and so one set of alpha
+    // simplices, for every W from 2^64 to 2^1022 (the argument of the
+    // triangulation's test on the same inputs). Until the height cap of
+    // 2026-10-16 (T_EXP = 496) the exact path could overflow there.
+    for case in 0..5 {
+        for scale in [1.0, 3.9] {
+            let want = weighted_alpha_filtration(&heavy_input(case, 32, scale, 0)).unwrap();
+            for k in [
+                100, 255, 256, 300, 400, 480, 490, 494, 495, 496, 497, 498, 499, 500, 505, 511,
+            ] {
+                let got = weighted_alpha_filtration(&heavy_input(case, k, scale, 0)).unwrap();
+                let what = format!("case {case} W = {scale} * 2^{}", 2 * k);
+                assert_eq!(got.dimension, want.dimension, "{what}");
+                assert_eq!(got.simplices, want.simplices, "{what}");
+                assert_eq!(got.facets, want.facets, "{what}");
+            }
+        }
+    }
+}

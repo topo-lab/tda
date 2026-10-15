@@ -1,9 +1,8 @@
 //! C ABI over [`tda_core::geometry`]: the full Čech and witness complexes
-//! (whole entry points: checks, builder, explicit complex), the Čech checks
-//! and value rule for the C++ Delaunay–Čech builder, the power sphere for
-//! the C++ weighted alpha and k-fold builders, and probes that the native
-//! differential (`test/native/test_rust_geometry.cpp`) compares with the
-//! C++ these replaced.
+//! (whole entry points: checks, builder, explicit complex), the power sphere
+//! for the C++ k-fold builder, and probes that the native differential
+//! (`test/native/test_rust_geometry.cpp`) compares with the C++ these
+//! replaced.
 //!
 //! Refusals keep the C++ texts: an invalid input arrives as its message
 //! alone (no `invalid input: ` prefix, which the C++ never had), a size
@@ -93,20 +92,6 @@ pub unsafe extern "C" fn tda_cech_complex(
     ))
 }
 
-/// The checks of the Čech entry points ([`cech::check`]), for the C++
-/// Delaunay–Čech path of `cechPersistence`: an empty result, or the refusal.
-#[no_mangle]
-pub extern "C" fn tda_cech_check(
-    len: usize,
-    dimension: i32,
-    max_radius: f64,
-    max_simplex_dimension: i32,
-) -> TdaResult {
-    result_verbatim(
-        cech::check(len, dimension, max_radius, max_simplex_dimension).map(|_| Vec::new()),
-    )
-}
-
 /// The witness complex of `len / dimension` points (`witnessComplex`):
 /// [`witness::witness_complex_checked`]. Free as [`tda_cech_complex`].
 ///
@@ -130,69 +115,6 @@ pub unsafe extern "C" fn tda_witness_complex(
         max_alpha_square,
         max_simplex_dimension,
     ))
-}
-
-/// One dimension `d >= 1` of a complex for [`tda_cech_ball_values`]:
-/// `count` simplices of `d + 1` vertex ids, their facet indices into the
-/// dimension below (`d + 1` each, facet `j` omitting vertex `j`; null for
-/// `d = 1`), and `count` values written.
-#[repr(C)]
-pub struct TdaBallLevel {
-    /// `count * (d + 1)` vertex ids.
-    pub simplices: *const i32,
-    /// `count * (d + 1)` facet indices, or null for edges.
-    pub facets: *const u32,
-    /// `count` values, written.
-    pub values: *mut f64,
-    /// Number of simplices.
-    pub count: usize,
-}
-
-/// The Čech value rule over a given complex ([`cech::ball_values`]):
-/// `levels[k]` is dimension `k + 1`, `num_levels` of them. Returns
-/// [`STATUS_OK`], or [`STATUS_INVALID_INPUT`] for arrays that do not fit
-/// (nothing written then).
-///
-/// # Safety
-/// `(points, len)` as for [`slice_of`]; `levels` points to `num_levels`
-/// levels whose arrays have the lengths above and do not overlap.
-#[no_mangle]
-pub unsafe extern "C" fn tda_cech_ball_values(
-    points: *const f64,
-    len: usize,
-    dim: u32,
-    levels: *const TdaBallLevel,
-    num_levels: usize,
-) -> u32 {
-    // SAFETY: forwarded caller contract.
-    let points = unsafe { slice_of(points, len) };
-    // SAFETY: the caller passes `num_levels` levels.
-    let raw = unsafe { slice_of(levels, num_levels) };
-    let mut views = Vec::with_capacity(num_levels);
-    for (k, l) in raw.iter().enumerate() {
-        let m = k + 2;
-        // SAFETY: the caller guarantees the lengths and that the value
-        // arrays do not overlap anything else.
-        unsafe {
-            views.push(cech::BallLevel {
-                simplices: slice_of(l.simplices, l.count * m),
-                facets: if k == 0 {
-                    &[]
-                } else {
-                    slice_of(l.facets, l.count * m)
-                },
-                values: if l.count == 0 {
-                    &mut []
-                } else {
-                    core::slice::from_raw_parts_mut(l.values, l.count)
-                },
-            });
-        }
-    }
-    match cech::ball_values(points, dim as usize, &mut views) {
-        Ok(()) => STATUS_OK,
-        Err(_) => STATUS_INVALID_INPUT,
-    }
 }
 
 /// The power sphere of `count` (1 to 4) weighted points `[x, y, z, w]`:

@@ -14,7 +14,7 @@
 //      as an oracle generator only, never vendored or transcribed).
 #include "tdd.hpp"
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "kfold_cover.hpp"
 #include "../../src/geom/regular_triangulation.hpp"
 #include "kfold_bundled_sphere_fixture.hpp"

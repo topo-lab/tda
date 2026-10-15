@@ -1,4 +1,4 @@
-// The Delaunay–Čech builder (src/geom/delaunay_cech.hpp) and the facet-reuse
+// The Delaunay–Čech builder (delaunay_cech.hpp, the oracle of the Rust port; src/geom until 2026-10-15) and the facet-reuse
 // value rule it shares with the full Čech builder (src/geom/cech_complex.hpp).
 //
 // FAILURE LIST, written before either piece of code. "how" names the check.
@@ -40,7 +40,7 @@
 #include "tdd.hpp"
 
 #include "cech_complex.hpp"
-#include "../../src/geom/delaunay_cech.hpp"
+#include "delaunay_cech.hpp"
 #include "../../src/geom/regular_triangulation.hpp"
 #include "cech_fixture.hpp"
 #include "cech_reference.hpp"

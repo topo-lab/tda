@@ -668,7 +668,7 @@ installed or run.
 - **Status:** Not vendored, not linked, not transcribed. Run out of tree by
   `scripts/generate_delaunay_cech_oracle.py` to produce
   `test/fixtures/delaunay_cech/gudhi_oracle.json`, the external check of the
-  Delaunay–Čech complex. `src/geom/delaunay_cech.hpp` builds on this
+  Delaunay–Čech complex. `rust/tda-core/src/alpha/delaunay_cech.rs` builds on this
   package's own triangulation and enclosing-ball code; its value rule is the
   rule of GUDHI's C++ `assign_MEB_filtration` (`MEB_filtration.h`, MIT),
   stated and justified from the definition in

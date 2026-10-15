@@ -1,4 +1,4 @@
-// Bit-identity of the bulk weighted-alpha builder (src/geom/alpha_complex.hpp)
+// Bit-identity of the bulk weighted-alpha builder (alpha_complex.hpp, the oracle of the Rust port (src/geom until 2026-10-15))
 // against the builder it replaced, frozen in alpha_reference.hpp.
 //
 // The failure list these tests answer is written out in full at the top of
@@ -10,7 +10,7 @@
 // points (Geogram triangulates those differently from call to call).
 #include "tdd.hpp"
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "alpha_reference.hpp"
 #include "sphere_fixture.hpp"
 

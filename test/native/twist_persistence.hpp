@@ -19,7 +19,7 @@
 // FastZigzag cone): any number of facets per cell of dimension >= 2, exactly
 // two vertices per edge, and its facets listed so that the same alternating
 // signs give a boundary operator (boundary of boundary zero). `FilteredComplex`
-// below is the plain explicit form; src/geom/alpha_complex.hpp has a view
+// below is the plain explicit form; test/native/alpha_complex.hpp has a view
 // over the alpha builder's own arrays (src/persistent_cohomology.cpp had views
 // of the Rust core's complexes and cubical cells until the Rust port replaced
 // this reducer in the module). Nothing here is specific to one builder.

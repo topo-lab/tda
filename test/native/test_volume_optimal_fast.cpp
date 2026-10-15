@@ -10,7 +10,7 @@
 // results themselves.
 #include "tdd.hpp"
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "volume_optimal_cycle.hpp"
 #include "volume_optimal_reference.hpp"
 

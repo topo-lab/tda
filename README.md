@@ -4,8 +4,10 @@ Topological data analysis in WebAssembly for the browser and Node.js: the
 complexes, persistence computations and diagram functions of the Features
 table, in this package's own C++ (`src/geom`) and Rust (`rust/`: the
 persistence engines, the regular triangulations and exact predicates, the
-diagram distances of `@topolab/ot-wasm`, and the Mapper graph) linked into
-one module, and commutative ladders in a second module. No GUDHI header is compiled into the module;
+weighted alpha and Delaunay–Čech builders, the Čech and witness geometry,
+the diagram distances of `@topolab/ot-wasm`, and the Mapper graph) linked
+into one module, and commutative ladders in a second
+module. No GUDHI header is compiled into the module;
 one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
 farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
 ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
@@ -2628,6 +2630,14 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
   (`rust/tda-core/src/triangulation`); the Geogram PSM is no longer compiled
   (with it went its logger, command line and stream code). Emscripten 4.0.15
   and Rust 1.98.1 for both builds.
+- **With the weighted alpha and Delaunay–Čech builders in Rust (built
+  2026-10-16 on main 16a43eb0, release mode, on the Rust triangulations and the Rust Čech and
+  witness geometry):** `dist/tda.wasm` is 1,331,942 bytes (gzip -9: 504,530),
+  against 1,357,114 (gzip -9 509,189) for the same tree with the C++
+  builders: 25,172 fewer bytes, gzip -9 4,659 fewer. Emscripten 4.0.15 and
+  Rust 1.98.1 for both builds. The two C++ builders are no longer compiled
+  into the module; they stay as oracles in `test/native/alpha_complex.hpp`
+  and `test/native/delaunay_cech.hpp`.
 - **With the Čech and witness geometry in Rust (built 2026-10-15, release
   mode):** `dist/tda.wasm` is 1,654,556 bytes (gzip -9: 605,010; brotli -q
   11: 455,107), against main `ab2fdddf` (1,623,575; gzip -9 595,463; brotli

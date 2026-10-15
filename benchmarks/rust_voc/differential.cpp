@@ -21,7 +21,7 @@
 // triangulations with values on a 1/8 grid) and the refusals of
 // test/native/test_volume_optimal_fast.cpp. Everything must be identical:
 // every double as a bit pattern, every id, every order, every message.
-#include "../../src/geom/alpha_complex.hpp"
+#include "../../test/native/alpha_complex.hpp"
 #include "../../test/native/volume_optimal_cycle.hpp"
 #include "../../test/native/volume_optimal_reference.hpp"
 

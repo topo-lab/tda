@@ -1,4 +1,4 @@
-// TDD tests for src/geom/alpha_complex.hpp — permissive weighted alpha
+// TDD tests for alpha_complex.hpp, the oracle of the Rust port (src/geom until 2026-10-15) — permissive weighted alpha
 // complex (the regular triangulation + our power_sphere primitives,
 // GUDHI's MIT-licensed filtration algorithm reimplemented without CGAL).
 //
@@ -6,7 +6,7 @@
 // by gen_alpha_fixture.mjs: identical simplices, filtrations within 1e-9.
 #include "tdd.hpp"
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "alpha_fixture.hpp"
 #include "sphere_fixture.hpp"
 

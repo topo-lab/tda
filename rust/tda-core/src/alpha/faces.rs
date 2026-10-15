@@ -1,0 +1,189 @@
+//! The simplices of a triangulation: every face of every cell, each
+//! dimension as one lexicographically sorted array with its facet table
+//! (`alpha_complex.hpp`'s `faces_from_cells` and `sort_unique_rows`).
+//! Integer-only; the result is unique, so only the work could differ from
+//! the C++.
+
+use super::Filtration;
+
+/// The triangulation stage: the affine rank, and the cells at that rank.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cells {
+    /// Affine rank of the input, 0 to 3.
+    pub rank: u32,
+    /// Rank 0 (coincident input): the surviving point.
+    pub best: u32,
+    /// Rank >= 1: `rank + 1` point indices per cell, as the triangulation
+    /// returned them.
+    pub cells: Vec<u32>,
+    /// Per input point: in no cell.
+    pub hidden: Vec<bool>,
+}
+
+/// A row being sorted: its first column is the bucket it sits in; columns 1
+/// to 3 are packed into `hi` (columns 1 and 2) and `lo` (column 3), so that
+/// `(hi, lo)` order is lexicographic order of the rest of the row.
+#[derive(Clone, Copy, Default)]
+struct SortRow {
+    hi: u64,
+    lo: u32,
+    tag: u32,
+}
+
+/// Sorts `count` rows of `width` ascending ids in `[0, n)` lexicographically
+/// and merges duplicates. `row(r, out)` writes row `r`. The distinct rows go
+/// to `unique` in order; `index_of[r]` is the position of row `r` among
+/// them. Bucketed by first column (a counting pass), then each bucket sorted
+/// on the packed rest.
+fn sort_unique_rows(
+    count: usize,
+    width: usize,
+    n: usize,
+    row: impl Fn(usize, &mut [u32; 4]),
+    unique: &mut Vec<u32>,
+    index_of: &mut Vec<u32>,
+) {
+    let mut start = vec![0u32; n + 1];
+    let mut v = [0u32; 4];
+    for r in 0..count {
+        row(r, &mut v);
+        start[v[0] as usize + 1] += 1;
+    }
+    for a in 0..n {
+        start[a + 1] += start[a];
+    }
+    let mut rows = vec![SortRow::default(); count];
+    {
+        let mut at: Vec<u32> = start[..n].to_vec();
+        for r in 0..count {
+            row(r, &mut v);
+            let mut s = SortRow {
+                hi: 0,
+                lo: 0,
+                tag: r as u32,
+            };
+            if width >= 2 {
+                s.hi = u64::from(v[1]) << 32;
+            }
+            if width >= 3 {
+                s.hi |= u64::from(v[2]);
+            }
+            if width >= 4 {
+                s.lo = v[3];
+            }
+            let slot = &mut at[v[0] as usize];
+            rows[*slot as usize] = s;
+            *slot += 1;
+        }
+    }
+    index_of.clear();
+    index_of.resize(count, 0);
+    unique.clear();
+    unique.reserve(count * width);
+    let mut distinct = 0u32;
+    for a in 0..n {
+        let bucket = &mut rows[start[a] as usize..start[a + 1] as usize];
+        if bucket.len() > 1 {
+            bucket.sort_unstable_by_key(|x| (x.hi, x.lo));
+        }
+        for k in 0..bucket.len() {
+            let it = bucket[k];
+            if k == 0 || it.hi != bucket[k - 1].hi || it.lo != bucket[k - 1].lo {
+                unique.push(a as u32);
+                if width >= 2 {
+                    unique.push((it.hi >> 32) as u32);
+                }
+                if width >= 3 {
+                    unique.push(it.hi as u32);
+                }
+                if width >= 4 {
+                    unique.push(it.lo);
+                }
+                distinct += 1;
+            }
+            index_of[it.tag as usize] = distinct - 1;
+        }
+    }
+}
+
+/// The simplices of a triangulation of rank >= 1 on points `0..n`, without
+/// values: every face of every cell, each dimension as one sorted array with
+/// its facet table, and as vertices every non-hidden point and every edge
+/// endpoint. Sets `f.dimension` and every `f.simplices[d]` and
+/// `f.facets[d]`; leaves the values alone.
+///
+/// Consumes `tri.cells` (sorted in place, then dropped), so the cells are
+/// not copied.
+pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
+    let top = tri.rank as usize;
+    f.dimension = tri.rank as i32;
+
+    // Top dimension: each cell's vertices ascending, cells in order.
+    {
+        let m = top + 1;
+        let mut cells = core::mem::take(&mut tri.cells);
+        let count = cells.len() / m;
+        for i in 0..count {
+            cells[i * m..i * m + m].sort_unstable();
+        }
+        let mut unused = Vec::new();
+        sort_unique_rows(
+            count,
+            m,
+            n,
+            |r, out| out[..m].copy_from_slice(&cells[r * m..r * m + m]),
+            &mut f.simplices[top],
+            &mut unused,
+        );
+    }
+
+    // Facets, dimension by dimension, down to the edges.
+    for d in (2..=top).rev() {
+        let m = d + 1;
+        let (lower, upper) = f.simplices.split_at_mut(d);
+        let upper = &upper[0];
+        sort_unique_rows(
+            upper.len(),
+            d,
+            n,
+            |r, out| {
+                let (i, skip) = (r / m, r % m);
+                let mut at = 0;
+                for j in 0..m {
+                    if j != skip {
+                        out[at] = upper[i * m + j];
+                        at += 1;
+                    }
+                }
+            },
+            &mut lower[d - 1],
+            &mut f.facets[d],
+        );
+    }
+
+    // Vertices: every non-hidden point and every edge endpoint.
+    let mut present: Vec<bool> = tri.hidden.iter().map(|&h| !h).collect();
+    present.resize(n, false);
+    let (vertices, upper) = f.simplices.split_at_mut(1);
+    let (vertices, edges) = (&mut vertices[0], &upper[0]);
+    for &v in edges.iter() {
+        present[v as usize] = true;
+    }
+    let mut vertex_index = vec![0u32; n];
+    vertices.clear();
+    vertices.reserve(n);
+    for v in 0..n {
+        if !present[v] {
+            continue;
+        }
+        vertex_index[v] = vertices.len() as u32;
+        vertices.push(v as u32);
+    }
+    let facets = &mut f.facets[1];
+    facets.clear();
+    facets.resize(edges.len(), 0);
+    for e in 0..edges.len() / 2 {
+        facets[2 * e] = vertex_index[edges[2 * e + 1] as usize]; // omits the 1st
+        facets[2 * e + 1] = vertex_index[edges[2 * e] as usize]; // omits the 2nd
+    }
+}
