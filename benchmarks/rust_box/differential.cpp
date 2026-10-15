@@ -7,6 +7,7 @@
 //   benchmarks/rust_box/run.sh [cases] [rounds]   # builds, then both modes
 //   build/differential check [cases]               # agreement (default 100000)
 //   build/differential time [rounds]                # alternating-round timings
+//   build/differential record <per category> <file> # the committed engine fixture
 //
 // The C++ side is the module's old path: box_filtration() asked for the
 // 1-skeleton, its edges handed to the Rust core's flag builder
@@ -472,12 +473,94 @@ int timeMode(int rounds) {
   return 0;
 }
 
+
+// ---- record: committed engine fixtures -----------------------------------------
+
+/// FNV-1a (64-bit) over the outputs' bytes, in the order the Rust test
+/// (rust/tda-core/tests/box_engine_fixtures.rs) hashes them: the 10 numbers,
+/// the box extents and the complex's values (doubles as their little-endian
+/// IEEE bits), then its offsets (u32) and vertices (i32).
+std::uint64_t fnv(const Out& o) {
+  std::uint64_t h = 0xcbf29ce484222325ull;
+  auto bytes = [&](const void* p, std::size_t n) {
+    const auto* b = static_cast<const unsigned char*>(p);
+    for (std::size_t i = 0; i < n; ++i) {
+      h ^= b[i];
+      h *= 0x100000001b3ull;
+    }
+  };
+  for (const auto* v : {&o.numbers, &o.extents, &o.values}) bytes(v->data(), v->size() * sizeof(double));
+  bytes(o.offsets.data(), o.offsets.size() * sizeof(std::uint32_t));
+  bytes(o.vertices.data(), o.vertices.size() * sizeof(std::int32_t));
+  return h;
+}
+
+std::string num(double x) {
+  if (x == std::numeric_limits<double>::infinity()) return "inf";
+  if (x == -std::numeric_limits<double>::infinity()) return "-inf";
+  if (std::isnan(x)) return "nan";
+  char buf[40];
+  std::snprintf(buf, sizeof buf, "%.17g", x);
+  return buf;
+}
+
+/// Writes `out`: the first `per` random cases of each category (with the
+/// simplex cap lowered to 1 and the boxes kept, so that the file stays small
+/// and every growth step is in the hash) and every edge case, each with the
+/// C++'s outputs: a hash of all of them and a few counts, or the refusal's
+/// kind and text. For the Rust replay without the C++ (review 17, B2, B3).
+int record(std::uint64_t per, const char* path) {
+  std::FILE* f = std::fopen(path, "w");
+  if (!f) return 2;
+  std::fprintf(f, "tda-wasm box engine cases, format 1\n");
+  std::fprintf(f, "# Recorded by benchmarks/rust_box/differential.cpp (record %llu) from the C++ builder\n",
+               (unsigned long long)per);
+  std::fprintf(f, "# test/native/box_filtration.hpp, its edges through the core's flag builder (the module's old\n");
+  std::fprintf(f, "# path). Per case: d, args (step, growth, maxSteps, maxSimplexDim, keep), points, then\n");
+  std::fprintf(f, "# `ok <fnv-1a 64 of the outputs> <numSteps> <numEdges> <iterationCapHits> <simplices>` or\n");
+  std::fprintf(f, "# `error <invalid|toolarge> <message>`. Never edit; append cases with a new tag.\n");
+  std::uint64_t taken[10] = {}, written = 0;
+  auto write = [&](const std::string& name, const Input& in) {
+    const Out o = viaCpp(in);
+    std::fprintf(f, "case %s\nd %d\nargs %s %s %d %d %d\npoints", name.c_str(), in.dim, num(in.step).c_str(),
+                 num(in.alpha).c_str(), in.max_steps, in.max_dim, in.keep ? 1 : 0);
+    for (double x : in.points) std::fprintf(f, " %s", num(x).c_str());
+    std::fprintf(f, "\n");
+    if (o.kind != 0) {
+      std::fprintf(f, "error %s %s\n", o.kind == 1 ? "invalid" : "toolarge", o.error.c_str());
+    } else {
+      std::fprintf(f, "ok %016llx %.0f %.0f %.0f %zu\n", (unsigned long long)fnv(o), o.numbers[2], o.numbers[6],
+                   o.numbers[9], o.values.size());
+    }
+    ++written;
+  };
+  const std::uint64_t wanted = 10 * per;
+  for (std::uint64_t c = 0;; ++c) {
+    if (taken[0] + taken[1] + taken[2] + taken[3] + taken[4] + taken[5] + taken[6] + taken[7] + taken[8] +
+            taken[9] >= wanted)
+      break;
+    int cat = 0;
+    Input in = randomCase(c, &cat);
+    if (taken[cat] >= per) continue;
+    ++taken[cat];
+    in.max_dim = std::min(in.max_dim, 1);
+    in.keep = true;
+    write("random_" + std::to_string(c), in);
+  }
+  const auto edges = edgeCases();
+  for (std::size_t i = 0; i < edges.size(); ++i) write("edge_" + std::to_string(i), edges[i]);
+  std::fclose(f);
+  std::printf("recorded %llu cases to %s\n", (unsigned long long)written, path);
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "check";
   if (mode == "check") return check(argc > 2 ? std::strtoull(argv[2], nullptr, 10) : 100000);
   if (mode == "time") return timeMode(argc > 2 ? std::atoi(argv[2]) : 11);
-  std::fprintf(stderr, "usage: %s check [cases] | time [rounds]\n", argv[0]);
+  if (mode == "record" && argc > 3) return record(std::strtoull(argv[2], nullptr, 10), argv[3]);
+  std::fprintf(stderr, "usage: %s check [cases] | time [rounds] | record <per category> <file>\n", argv[0]);
   return 2;
 }
