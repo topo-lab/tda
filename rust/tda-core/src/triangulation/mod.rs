@@ -10,6 +10,9 @@
 //!   builders' own exact signs.
 //! * [`predicates`]: filtered exact `orient3d` and the lifted power test with
 //!   Simulation of Simplicity, in Geogram's conventions.
+//! * [`exact`]: the k-fold cover's exact signs (the unlifted in-sphere test
+//!   with and without perturbation, two sign tests of its own), in Geogram's
+//!   conventions.
 //!
 //! # What the result is
 //!
@@ -49,6 +52,7 @@
 // iterator chains.
 #![allow(clippy::needless_range_loop)]
 
+pub mod exact;
 pub mod expansion;
 pub mod predicates;
 

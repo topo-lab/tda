@@ -4,6 +4,35 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the k-fold cover's exact signs are Rust; Geogram is not compiled (2026-10-15)
+
+The k-fold cover's exact fallback and side tests called Geogram's predicates
+(`PCK::orient_3d`, `PCK::side4_3d`, `PCK::in_sphere_3d_SOS`) and its
+`expansion_nt` arithmetic. They now call the Rust core
+(`rust/tda-core/src/triangulation`: `predicates::orient3d`, and in
+`exact.rs` `side4_3d`, `side4_3d_sos`, `in_sphere_3d_sos`, `dot_diff_sign`,
+`circumcentre_side_sign`), through the C ABI of `rust/tda-core-c`. With the
+triangulations already in Rust, no code of the module uses Geogram, and
+`scripts/build_ph.sh` no longer compiles it.
+
+- **The same signs.** Exact signs do not depend on how the polynomial is
+  evaluated; the perturbation is Geogram's 3D rule, priorities by index (its
+  address order). The native differential against Geogram's code
+  (`test/native/test_kfold_predicates_geogram.cpp`) compares 56,331
+  orientations, 51,978 unperturbed in-sphere tests (1,152 of them exact zeros),
+  51,978 perturbed ones (1,152 decided by the perturbation) and 56,331 of each
+  side-test sign on random, lattice and rounded-sphere points: none differs.
+  Every k-fold fixture is unchanged: the rhomboidtiling counts, the bundled
+  sphere at k = 4 and 5 (the exact fallback), the live Python oracles and the
+  k-fold cases of `test/triangulation_oracle.test.mjs`.
+- **Wasm size:** `dist/tda.wasm` is 1,342,835 bytes (gzip -9 506,386), from
+  1,699,463 (625,924) after the 2D change below: 356,628 bytes fewer, gzip -9
+  119,538 fewer; and 314,418 fewer than main `ba12c998` (1,657,253, gzip -9
+  608,339) before the three triangulation changes. Geogram's logger, command
+  line and stream code went with it.
+- The PSM stays in `third_party/geogram_delaunay` as a native test oracle
+  only, until the next change removes it.
+
 ### Changed: the 2D regular triangulation is Rust, with a consistent tie rule (2026-10-15)
 
 Planar input of the weighted alpha complex (rank 2, a coplanar 3D cloud

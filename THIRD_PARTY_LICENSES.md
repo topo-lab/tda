@@ -2,8 +2,8 @@
 
 The WebAssembly binary distributed with this package (`dist/tda.wasm`,
 exported as `@topolab/tda-wasm/tda.wasm`) is compiled from this package's own
-C++ (`src/persistent_cohomology.cpp`, `src/geom/`), the vendored Geogram
-Delaunay PSM (below) and the Rust crates in `rust/`: `rust/tda-core` and
+C++ (`src/persistent_cohomology.cpp`, `src/geom/`) and the Rust crates in
+`rust/`: `rust/tda-core` and
 `rust/tda-core-c`, this package's own code, and `rust/ot-diagram`, the
 diagram-distance code of ot-wasm's `ot-core` (Topolab's own) copied verbatim,
 whose network simplex pivot is derived from LEMON (see "LEMON" and "Rust
@@ -147,18 +147,19 @@ SOFTWARE.
   file reads "Copyright (c) 2022, Bruno Levy".
 - **Pinned commit:** `0bcf18b30d828a6840cf573220f88d2fdcf18631`
 - **License record:** `third_party/geogram_delaunay/LICENSE` (the PSM
-  repository's licence file) and the notice below (the one in the compiled
-  sources). Both ship with the npm package and the release bundle, as BSD-3
-  requires for the binary.
-- **Components used:** the robust predicates (`PCK::orient_3d`,
-  `PCK::side4_3d`, `PCK::in_sphere_3d_SOS`) and `expansion_nt` arithmetic of
-  the k-fold cover's exact fallback and side tests. The
+  repository's licence file) and the notice below (the one in the PSM
+  sources). Both ship with the npm package and the release bundle: the
+  binary no longer contains Geogram's code, but its regular triangulations
+  follow Geogram's conventions (below).
+- **Components used:** none in the module since 2026-10-15, when
+  `scripts/build_ph.sh` stopped compiling the PSM. Until then the
   `RegularWeightedDelaunay3d` / `RegularWeightedDelaunay2d` ("BPOW" /
   "BPOW2d") weighted regular triangulations backed the weighted alpha,
-  Delaunay–Čech and k-fold paths until 2026-10-15; they are still linked
-  (Geogram's factory registers them) but no path of the module creates them,
-  and the native tests keep them as an oracle
-  (`test/native/geogram_oracle.hpp`).
+  Delaunay–Čech and k-fold paths, and the robust predicates
+  (`PCK::orient_3d`, `PCK::side4_3d`, `PCK::in_sphere_3d_SOS`) and
+  `expansion_nt` arithmetic the k-fold cover's exact fallback and side
+  tests. The native tests keep them as an oracle for the Rust code that
+  replaced them (`test/native/geogram_oracle.hpp`).
 - **Ported conventions (Rust, since 2026-10-15):** the regular
   triangulations in `rust/tda-core/src/triangulation` are new code, MIT, but
   they reproduce Geogram's on purpose: the BPOW lifting (`t = sqrt(W - w)`,

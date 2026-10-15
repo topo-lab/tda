@@ -5,23 +5,23 @@
  * 'module')". The vendored Geogram ran an EM_ASM block there that tested
  * `this.module`, and `this` is undefined in the ES module the build emits.
  * The block was written to mount the host's working directory and root
- * directory (NODEFS) into the module's file system. It is removed
- * (third_party/geogram_delaunay/README.md, "Local patches").
+ * directory (NODEFS) into the module's file system. It was removed, and since
+ * 2026-10-15 Geogram is not compiled into the module at all (the regular
+ * triangulations and exact predicates are the Rust core's); the cases stay
+ * as a regression test of the entry points under a global `module`.
  *
- * GEO::initialize() runs once per module instance, on the instance's first
- * call into Geogram. load() after unload() instantiates a new module. So each
- * case below unloads, sets the global, loads, makes the entry point under
- * test the new instance's first call, and requires the result of the same
- * call on an instance loaded without the global. Each case restores
+ * Each case below unloads, sets the global, loads, makes the entry point
+ * under test the new instance's first call, and requires the result of the
+ * same call on an instance loaded without the global. Each case restores
  * globalThis.module.
  *
- * The cases are the public entry points that reach GEO::initialize()
- * (src/geom/regular_triangulation.hpp and src/geom/kfold_cover.hpp), the 13
- * of the 0.2 test (issue #21) under their 0.3 names: weighted alpha on 3D
- * and on planar input (Geogram's "BPOW" and "BPOW2d"), Delaunay–Čech in 3D
- * and 2D, cechPersistence (Delaunay–Čech in dimensions 1 to 3) and the
+ * The cases are the public entry points that reached GEO::initialize()
+ * (through src/geom/regular_triangulation.hpp and src/geom/kfold_cover.hpp),
+ * the 13 of the 0.2 test (issue #21) under their 0.3 names: weighted alpha on
+ * 3D and on planar input (Geogram's "BPOW" and "BPOW2d" then), Delaunay–Čech
+ * in 3D and 2D, cechPersistence (Delaunay–Čech in dimensions 1 to 3) and the
  * k-fold cover. 0.2's complex handles are persistence() of the builder's
- * complex in 0.3. The planar coupled alpha complex does not reach Geogram;
+ * complex in 0.3. The planar coupled alpha complex never reached Geogram;
  * its case builds it and then the weighted alpha complex of its points with
  * weight 0, the comparison test/coupled_alpha.test.mjs makes.
  */

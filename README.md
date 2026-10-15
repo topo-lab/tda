@@ -2,11 +2,10 @@
 
 Topological data analysis in WebAssembly for the browser and Node.js: the
 complexes, persistence computations and diagram functions of the Features
-table, in this package's own C++ (`src/geom`, with the vendored Geogram
-PSM's exact predicates for the k-fold cover) and Rust (`rust/`: the
-persistence engines, the regular triangulations, the diagram distances of
-`@topolab/ot-wasm`, and the Mapper graph) linked into one module, and
-commutative ladders in a second module. No GUDHI header is compiled into the module;
+table, in this package's own C++ (`src/geom`) and Rust (`rust/`: the
+persistence engines, the regular triangulations and exact predicates, the
+diagram distances of `@topolab/ot-wasm`, and the Mapper graph) linked into
+one module, and commutative ladders in a second module. No GUDHI header is compiled into the module;
 one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
 farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
 ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
@@ -34,7 +33,7 @@ replacement.
 | **Ellipsoidal Čech complex** | Experimental | `src/geom` | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
 | **Wing complex** | Experimental | `src/geom` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
 | **Box filtration** | Experimental | `src/geom` | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
-| **k-fold cover complex** | Stable | `src/geom` + Rust triangulation + Geogram predicates | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
+| **k-fold cover complex** | Stable | `src/geom` + Rust triangulation and predicates | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Coupled alpha complex (2D)** | Experimental | `src/geom` | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda-wasm/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
 | **Euclidean witness complex** | Experimental | `src/geom` | `witnessComplex`: the *weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot-wasm`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
@@ -65,9 +64,10 @@ see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 - Node.js 22 or later (CI tests Node 22 and 24)
 
 No GUDHI, Boost, Eigen or CGAL headers are needed, and the build stops if the
-preprocessor reaches a `gudhi/` or `boost/` header. Geogram is vendored in
-`third_party/geogram_delaunay` and compiled as part of the build (the
-k-fold cover's exact predicates still use it). (GUDHI's
+preprocessor reaches a `gudhi/` or `boost/` header. The Geogram PSM in
+`third_party/geogram_delaunay` is not compiled into the module: it stays
+only as a native test oracle (`test/native/geogram_oracle.hpp`) for the
+Rust triangulations that replaced it. (GUDHI's
 Python package and C++ headers are used by some tests and fixture generators
 only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).)
 
@@ -80,7 +80,7 @@ npm test
 ```
 
 This compiles the C++ and Rust code to WebAssembly (`dist/tda.mjs` and
-`dist/tda.wasm`, about 1.7 MB; see [WASM module size](#wasm-module-size)), the
+`dist/tda.wasm`, about 1.3 MB; see [WASM module size](#wasm-module-size)), the
 ladder engine to `dist/ladder/`, and the TypeScript API into `dist/`.
 
 ### Using the build in another project
@@ -2603,6 +2603,13 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
 
 ### WASM module size
 
+- **Without Geogram (built 2026-10-16, release mode):** `dist/tda.wasm` is
+  1,342,835 bytes (gzip -9: 506,386), against main `ba12c998` (1,657,253
+  bytes; gzip -9 608,339): 314,418 fewer bytes, gzip -9 101,953 fewer. The
+  regular triangulations and the k-fold cover's exact signs are Rust
+  (`rust/tda-core/src/triangulation`); the Geogram PSM is no longer compiled
+  (with it went its logger, command line and stream code). Emscripten 4.0.15
+  and Rust 1.98.1 for both builds.
 - **With the Čech and witness geometry in Rust (built 2026-10-15, release
   mode):** `dist/tda.wasm` is 1,654,556 bytes (gzip -9: 605,010; brotli -q
   11: 455,107), against main `ab2fdddf` (1,623,575; gzip -9 595,463; brotli
@@ -2644,9 +2651,9 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
   the module (1,616,065 bytes) and 758 off its glue. On
   2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message
   helpers, without which every C++ error reaches JavaScript with no message.
-- Contains this package's C++ (`src/persistent_cohomology.cpp`, `src/geom`),
-  the vendored Geogram Delaunay PSM and the Rust crates (`rust/tda-core`,
-  `rust/ot-diagram`, through `rust/tda-core-c`). No GUDHI, Boost, Eigen or
+- Contains this package's C++ (`src/persistent_cohomology.cpp`, `src/geom`)
+  and the Rust crates (`rust/tda-core`, `rust/ot-diagram`, through
+  `rust/tda-core-c`); no Geogram code since 2026-10-15. No GUDHI, Boost, Eigen or
   CGAL header is compiled; `THIRD_PARTY_LICENSES.md` lists the code derived
   from GUDHI, CGAL and LEMON.
 - Built with `-O3`, WASM SIMD and native WASM exceptions
@@ -2880,9 +2887,6 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 │   │   persistence (2D, 3D)               │
 │   └── ot-diagram: bottleneck,            │
 │       Wasserstein (ot-wasm's ot-core)    │
-├──────────────────────────────────────────┤
-│   Geogram Delaunay PSM (BSD-3)           │
-│   the k-fold cover's exact predicates    │
 └──────────────────────────────────────────┘
 ```
 
@@ -2898,9 +2902,9 @@ the k-fold cover and the planar coupled alpha complex. The weighted regular
 triangulations, in 3D and in the plane, are the Rust core's
 (`rust/tda-core/src/triangulation`: exact predicates and Simulation of
 Simplicity, Geogram's tie rule in 3D and a consistent one in 2D, called from
-`src/geom/regular_triangulation.hpp` through the C ABI). The k-fold cover's
-exact fallback still uses the vendored Geogram PSM's predicates. The box
-filtration touches neither, being pure interval arithmetic.
+`src/geom/regular_triangulation.hpp` through the C ABI), and so are the
+k-fold cover's exact signs (`exact.rs`). The box filtration touches neither,
+being pure interval arithmetic.
 
 Arithmetic is double precision, so the same numerical caveats as the former
 `CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
