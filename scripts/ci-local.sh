@@ -162,7 +162,7 @@ step ladder_rust on24 npm run test:ladder:rust
 
 echo "native: $(grep -h -E '^[0-9]+ test\(s\), [0-9]+ failure' "$LOGS/native.log" | awk '{t += $1; f += $3} END {print t " tests, " f " failures"}')"
 for v in 24 22; do
-  echo "node $v: $(grep -h -E '^(# |ℹ )(tests|pass|fail|skipped) [0-9]+' "$LOGS/test_node$v.log" | sed -E 's/^(# |ℹ )//' | tr '\n' ' ')"
+  echo "node $v: $(grep -h '^run_test_files: files ' "$LOGS/test_node$v.log" | sed 's/^run_test_files: //')"
 done
 for v in 24 22; do
   echo "bindgen node $v: $(grep -hE '^parity: every|^parity: [0-9]+ problem' "$LOGS/bindgen_node$v.log" | head -1)"

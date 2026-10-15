@@ -19,8 +19,10 @@
 #                                     # also fails for functions they never call)
 #
 # Each run uses a scratch copy of test/ beside a `dist` link to the build, so
-# dist/ is never moved. TDA_PARITY_DIR keeps the parity records (default: a
-# temporary directory, printed).
+# dist/ is never moved. The files run through scripts/run_test_files.mjs, one
+# Node process each, not `node --test` (whose parent misreads its children's
+# reports on Node 22; see that script). TDA_PARITY_DIR keeps the parity
+# records (default: a temporary directory, printed).
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -65,7 +67,7 @@ if [ "$MODE" = all ] || [ "$MODE" = shadow ]; then
   while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(scope_list files)
   [ ${#ONLY[@]} -gt 0 ] && files=("${ONLY[@]}")
   echo "shadow: ${#files[@]} test files on dist-bindgen/"
-  (cd "$WORK/shadow" && node --test "${files[@]}") || { echo "shadow: FAILED"; fail=1; }
+  (cd "$WORK/shadow" && node "$ROOT_DIR/scripts/run_test_files.mjs" "${files[@]}") || { echo "shadow: FAILED"; fail=1; }
 fi
 
 if [ "$MODE" = all ] || [ "$MODE" = parity ]; then
@@ -88,7 +90,7 @@ if [ "$MODE" = all ] || [ "$MODE" = parity ]; then
   fi
   mkdir -p "$PARITY_DIR" && rm -f "$PARITY_DIR"/parity-*.json
   echo "parity: ${#files[@]} test files on dist-parity/ (${#excluded[@]} excluded); records in $PARITY_DIR"
-  (cd "$WORK/parity" && TDA_PARITY_DIR="$PARITY_DIR" node --test "${files[@]}") || { echo "parity: test FAILURES"; fail=1; }
+  (cd "$WORK/parity" && TDA_PARITY_DIR="$PARITY_DIR" node "$ROOT_DIR/scripts/run_test_files.mjs" "${files[@]}") || { echo "parity: test FAILURES"; fail=1; }
   node "$ROOT_DIR/rust/tda-wasm/js/parity_report.mjs" "$PARITY_DIR" "$SCOPE" || { echo "parity: outcomes DIFFER"; fail=1; }
 fi
 
