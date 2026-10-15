@@ -14,4 +14,4 @@ musl-math = { path = "../musl-math" }
 # hypot, sin and cos of the ellipsoid and wing builders: a port of musl's, the
 # code the Emscripten build of the C++ linked, so native and wasm builds give
 # the same bits (rust-port-2026-10, report 03). MIT OR Apache-2.0, no_std.
-libm = "0.2.16"
+libm = "=0.2.16"
