@@ -9,7 +9,7 @@
 //      sphere (c, r2) is orthogonal to (p, w) iff |c-p|^2 = r2 + w.
 #include "tdd.hpp"
 
-#include "../../src/geom/spheres.hpp"
+#include "spheres.hpp"
 
 #include <array>
 #include <cstdint>

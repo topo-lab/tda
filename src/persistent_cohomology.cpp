@@ -2,13 +2,13 @@
  * The tda-wasm WebAssembly module: embind entry points over this package's
  * own engines. Builders live in src/geom (over the vendored Geogram
  * Delaunay PSM); the Rust core (rust/, linked in as a static library) builds
- * flag, explicit and cubical complexes and computes their persistence, zigzag
- * persistence, Rips and 2D/3D cubical persistence, representatives and
- * diagram distances.
+ * flag, explicit and cubical complexes, the full Čech and witness complexes,
+ * and computes their persistence, zigzag persistence, Rips and 2D/3D cubical
+ * persistence, representatives and diagram distances.
  * No GUDHI, Boost, Eigen or CGAL header is compiled (scripts/build_ph.sh
  * checks the headers the preprocessor reaches); THIRD_PARTY_LICENSES.md lists
- * the code derived from GUDHI and CGAL (src/geom/sampling.hpp, two pieces of
- * the Geogram PSM).
+ * the code derived from GUDHI and CGAL (rust/tda-core/src/geometry/sampling.rs,
+ * two pieces of the Geogram PSM).
  *
  * Compiled with Emscripten to run in browsers and Node.js. Internal: the
  * package's API is the TypeScript of src/ (src/index.ts), which validates
@@ -32,20 +32,19 @@
 #include <vector>
 #include <utility>
 
-// Permissive geometry module (no CGAL): weighted alpha, Čech, Delaunay–Čech,
-// bottleneck, Rips-type ellipsoid, Euclidean weak witness complex, the 2D wing
-// complex (flag / Rips-type), the k-fold cover (order-k Delaunay mosaic), the
-// box filtration (a nerve, by the Helly property of boxes), and the planar
-// coupled alpha complex of a two-colour cloud.
+// Permissive geometry module (no CGAL): weighted alpha, Delaunay–Čech,
+// Rips-type ellipsoid, the 2D wing complex (flag / Rips-type), the k-fold
+// cover (order-k Delaunay mosaic), the box filtration (a nerve, by the Helly
+// property of boxes), and the planar coupled alpha complex of a two-colour
+// cloud. The full Čech and witness complexes are the Rust core's
+// (rust/tda-core/src/geometry).
 #include "geom/alpha_complex.hpp"
 #include "geom/box_filtration.hpp"
-#include "geom/cech_complex.hpp"
 #include "geom/coupled_alpha_2d.hpp"
 #include "geom/delaunay_cech.hpp"
 #include "geom/ellipsoid_cech.hpp"
 #include "geom/ellipsoid_complex.hpp"
 #include "geom/kfold_cover.hpp"
-#include "geom/witness_complex.hpp"
 #include "geom/wing_complex.hpp"
 
 #include <emscripten/bind.h>
@@ -165,6 +164,19 @@ TdaResult tda_ranked_persistence(const TdaRankedComplex* complex, std::int32_t f
 // errors carry its texts without a prefix (those of the C++ engine it
 // replaced, kept in test/native as an oracle).
 TdaResult tda_zigzag_persistence(const double* records, std::size_t len, std::uint32_t with_values);
+
+// The full Čech and witness complexes (rust/tda-core/src/geometry, through
+// rust/tda-core-c/src/geometry.rs): the entry points' checks, the builder and
+// the explicit complex in one call; refusals carry the C++ texts they
+// replaced. tda_cech_check is the Čech checks alone, for the Delaunay–Čech
+// path of cechPipeline.
+TdaComplexResult tda_cech_complex(const double* points, std::size_t len, std::int32_t dimension,
+                                  double max_radius, std::int32_t max_simplex_dimension);
+TdaResult tda_cech_check(std::size_t len, std::int32_t dimension, double max_radius,
+                         std::int32_t max_simplex_dimension);
+TdaComplexResult tda_witness_complex(const double* points, std::size_t len, std::int32_t dimension,
+                                     std::int32_t num_landmarks, double max_alpha_square,
+                                     std::int32_t max_simplex_dimension);
 
 // Rips representatives (rust/tda-core/src/rips/reps.rs).
 struct TdaRepsResult {
@@ -641,42 +653,18 @@ KFoldBuilt buildKFold(
 // ČECH COMPLEX
 //=============================================================================
 
-/// The checks of the Čech entry points on their points, in their order.
-void validateCechPoints(const std::vector<double>& points, int dimension) {
-  if (dimension <= 0) {
-    throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
-  }
-
-  if (points.size() % dimension != 0) {
-    throw std::invalid_argument(
-        "Points length must be multiple of dimension, got " +
-        std::to_string(points.size()) + " points with dimension " +
-        std::to_string(dimension));
-  }
-
-  const std::size_t num_points = points.size() / dimension;
-
-  if (num_points < 2) {
-    throw std::invalid_argument("Need at least 2 points for Čech complex, got " +
-                                std::to_string(num_points));
-  }
-}
-
-/// The full Čech complex of a point cloud (src/geom/cech_complex.hpp: every
-/// vertex set whose smallest enclosing ball has radius <= max_radius, valued
-/// by that radius), in the documented order. Points are flattened:
-/// [x0, y0, z0, x1, y1, z1, ...]. Since 2026-10-13 a simplex that rounding
-/// put below a face is raised to the largest value of its faces (a few ulps
-/// at most), so the complex is a filtration `persistence` accepts as built.
+/// The full Čech complex of a point cloud (rust/tda-core/src/geometry/cech.rs:
+/// every vertex set whose smallest enclosing ball has radius <= max_radius,
+/// valued by that radius, raised to the largest value of its faces where
+/// rounding put it below one), in the documented order, checks included.
+/// Points are flattened: [x0, y0, z0, x1, y1, z1, ...].
 rustcore::Complex buildCech(
     const std::vector<double>& points,
     int dimension,
     double max_radius,
     int max_simplex_dimension) {
-
-  validateCechPoints(points, dimension);
-  return rustcore::builderComplex(simplexListOf(
-      tdageom::cech_complex(points, dimension, max_radius, max_simplex_dimension)));
+  return rustcore::Complex(
+      tda_cech_complex(points.data(), points.size(), dimension, max_radius, max_simplex_dimension));
 }
 
 
@@ -736,13 +724,7 @@ BulkComplex buildCechAsDelaunayCech(
     int dimension,
     double max_radius,
     int max_simplex_dimension) {
-  validateCechPoints(points, dimension);
-  if (max_radius <= 0) {
-    throw std::invalid_argument("cech_complex: max_radius must be positive");
-  }
-  if (max_simplex_dimension < 0) {
-    throw std::invalid_argument("cech_complex: max_simplex_dimension must be non-negative");
-  }
+  const rustcore::Result checked(tda_cech_check(points.size(), dimension, max_radius, max_simplex_dimension));
   return buildDelaunayCech(points, dimension, max_radius, max_simplex_dimension);
 }
 
@@ -1156,14 +1138,13 @@ BoxBuilt buildBox(
 //=============================================================================
 // EUCLIDEAN WITNESS COMPLEX
 //=============================================================================
-// The relaxed weak witness complex (src/geom/witness_complex.hpp, written from
-// the definitions) over landmarks chosen by farthest-point sampling
-// (src/geom/sampling.hpp) with a fixed starting index, so it is deterministic
-// for a given input rather than random. The strong witness complex is not
-// implemented.
+// The relaxed weak witness complex (rust/tda-core/src/geometry/witness.rs,
+// written from the definitions) over landmarks chosen by farthest-point
+// sampling with a fixed starting index, so it is deterministic for a given
+// input rather than random. The strong witness complex is not implemented.
 
-/// The Euclidean (weak) witness complex of a point cloud, in the documented order.
-/// Points should be flattened: [x0, y0, z0, ..., x1, y1, z1, ...]
+/// The Euclidean (weak) witness complex of a point cloud, in the documented
+/// order, checks included (rust/tda-core/src/geometry/witness.rs).
 /// @param points Flattened witness point coordinates (row-major).
 /// @param dimension Ambient dimension of each point.
 /// @param num_landmarks Number of landmarks to sample from the witnesses via
@@ -1178,64 +1159,8 @@ rustcore::Complex buildWitness(
     int num_landmarks,
     double max_alpha_square,
     int max_simplex_dimension) {
-
-  if (dimension <= 0) {
-    throw std::invalid_argument("Dimension must be positive, got " + std::to_string(dimension));
-  }
-
-  if (points.size() % dimension != 0) {
-    throw std::invalid_argument(
-        "Points length must be multiple of dimension, got " +
-        std::to_string(points.size()) + " points with dimension " +
-        std::to_string(dimension));
-  }
-
-  const std::size_t num_points = points.size() / dimension;
-
-  if (num_points < 1) {
-    throw std::invalid_argument(
-        "Need at least 1 point for Euclidean witness complex, got " +
-        std::to_string(num_points));
-  }
-
-  if (num_landmarks < 1) {
-    throw std::invalid_argument(
-        "num_landmarks must be at least 1, got " + std::to_string(num_landmarks));
-  }
-
-  if (max_alpha_square < 0.0) {
-    throw std::invalid_argument(
-        "max_alpha_square must be non-negative, got " + std::to_string(max_alpha_square));
-  }
-
-  if (max_simplex_dimension < 0) {
-    throw std::invalid_argument(
-        "max_simplex_dimension must be non-negative, got " +
-        std::to_string(max_simplex_dimension));
-  }
-
-  // Deterministic farthest-point landmark selection plus the weak-witness
-  // enumeration, both on flat coordinates (src/geom/witness_complex.hpp).
-  const tdageom::WitnessComplex complex = tdageom::euclidean_weak_witness_complex_by_dimension(
-      points, dimension, num_landmarks, max_alpha_square, max_simplex_dimension);
-
-  rustcore::SimplexList list;
-  {
-    std::size_t count = 0, total = 0;
-    for (std::size_t k = 0; k < complex.values.size(); ++k) {
-      count += complex.values[k].size();
-      total += complex.vertices[k].size();
-    }
-    list.reserve(count, total);
-  }
-  for (std::size_t k = 0; k < complex.values.size(); ++k) {
-    const std::size_t width = k + 1;
-    const int* vertices = complex.vertices[k].data();
-    for (std::size_t r = 0; r < complex.values[k].size(); ++r) {
-      list.add(vertices + r * width, vertices + (r + 1) * width, complex.values[k][r]);
-    }
-  }
-  return rustcore::builderComplex(list);
+  return rustcore::Complex(tda_witness_complex(points.data(), points.size(), dimension, num_landmarks,
+                                               max_alpha_square, max_simplex_dimension));
 }
 
 //=============================================================================

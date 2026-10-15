@@ -322,12 +322,12 @@ test('the intro states what the package is and what GUDHI is to it', () => {
   assert.ok(readme.startsWith('# @topolab/tda-wasm\n'));
   const intro = flat(readme.slice(0, readme.indexOf('\n## ')));
   assert.match(intro, /GUDHI, like ripser\.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the tests compare against/);
-  assert.match(intro, /`src\/geom\/sampling\.hpp`, is an edited port of GUDHI's farthest-point sampling/);
+  assert.match(intro, /`rust\/tda-core\/src\/geometry\/sampling\.rs`, is an edited port of GUDHI's farthest-point sampling/);
   assert.match(intro, /This package is independent of GUDHI/);
   assert.match(intro, /not affiliated with or endorsed by the GUDHI team/);
   assert.match(intro, /\[`docs\/MIGRATION-0\.3\.md`\]\(docs\/MIGRATION-0\.3\.md\)/);
   assert.ok(!intro.includes('historical name'));
-  assert.ok(existsSync(new URL('src/geom/sampling.hpp', root)));
+  assert.ok(existsSync(new URL('rust/tda-core/src/geometry/sampling.rs', root)));
 });
 
 test('no 0.2 names outside the passages about 0.2', () => {

@@ -13,7 +13,7 @@
 // old engine; this file pins the C++ builder itself, on many more inputs.
 #include "tdd.hpp"
 
-#include "../../src/geom/witness_complex.hpp"
+#include "witness_complex.hpp"
 #include "witness_reference.hpp"
 
 #include <algorithm>

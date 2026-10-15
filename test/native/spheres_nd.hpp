@@ -1,3 +1,9 @@
+// ORACLE (test/native only). Until 2026-10-15 this file was src/geom/spheres_nd.hpp
+// and part of the module; the module now runs its Rust port,
+// rust/tda-core/src/geometry/ball.rs, which gives the same bits
+// (test_rust_geometry.cpp compares them). Kept unchanged below as the
+// reference of the native tests.
+//
 // d-dimensional smallest enclosing ball (Welzl), the arbitrary-dimension
 // counterpart of spheres.hpp. Used by the Čech complex, whose public API
 // accepts any ambient dimension.

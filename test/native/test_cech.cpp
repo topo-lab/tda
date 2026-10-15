@@ -4,8 +4,8 @@
 // Oracle: cech_fixture.hpp generated from the CGAL-backed WASM build.
 #include "tdd.hpp"
 
-#include "../../src/geom/cech_complex.hpp"
-#include "../../src/geom/spheres_nd.hpp"
+#include "cech_complex.hpp"
+#include "spheres_nd.hpp"
 #include "cech_fixture.hpp"
 
 #include <algorithm>

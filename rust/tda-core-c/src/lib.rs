@@ -27,6 +27,7 @@ use tda_core::persistence::{
 use tda_core::zigzag::zigzag_persistence;
 use tda_core::{Error, Pair};
 
+pub mod geometry;
 pub mod representations;
 
 /// Status of a call: [`STATUS_OK`], [`STATUS_INVALID_INPUT`],

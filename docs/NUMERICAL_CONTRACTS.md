@@ -17,7 +17,7 @@ A raised value is within a few ulps of the exact smallest-enclosing-ball radius
 `test/monotone_filtration.test.mjs`; only the full Čech builder needs the
 raise). A consumer gets exact values whenever the geometry decides them: a
 simplex whose minimal ball is a face's ball takes that face's value bit for
-bit (`src/geom/cech_complex.hpp`, the value rule).
+bit (`rust/tda-core/src/geometry/cech.rs`, the value rule).
 
 ## Persistence and pair identity
 

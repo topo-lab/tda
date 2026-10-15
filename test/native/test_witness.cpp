@@ -17,7 +17,7 @@
 // matched by coordinates); test_sampling.cpp checks the sampler itself.
 #include "tdd.hpp"
 
-#include "../../src/geom/witness_complex.hpp"
+#include "witness_complex.hpp"
 #include "witness_fixture.hpp"
 #include "witness_reference.hpp"
 

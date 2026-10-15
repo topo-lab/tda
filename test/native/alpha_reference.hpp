@@ -26,7 +26,7 @@
 #include <vector>
 
 #include "../../src/geom/regular_triangulation.hpp"
-#include "../../src/geom/spheres.hpp"
+#include "spheres.hpp"
 
 namespace alpha_reference {
 

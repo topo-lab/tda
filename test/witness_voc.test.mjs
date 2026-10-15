@@ -116,7 +116,7 @@
  *
  * Landmarks by the definition (2026-10-05): the farthest-point sampling is
  * the greedy permutation with an exact tie going to the smallest index
- * (src/geom/sampling.hpp); the recording was made with GUDHI's rule, which
+ * (rust/tda-core/src/geometry/sampling.rs); the recording was made with GUDHI's rule, which
  * broke a tie by a slot order of its own. Where the two rules part (exact
  * ties: the grids, the doubled clouds, identical points; the rules are
  * recomputed here, test/fixtures/witness_voc/reference.mjs), the case is

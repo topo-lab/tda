@@ -11,8 +11,8 @@ core" below); with Emscripten's runtime libraries and the Rust standard
 library. Nothing else is linked or included: no GUDHI, Boost, Eigen or CGAL
 header is compiled (GUDHI and Boost since 2026-10-05; `scripts/build_ph.sh`
 lists every header the preprocessor reaches and stops on any under `gudhi/` or
-`boost/`). One file of `src/geom/` carries code derived from GUDHI:
-`src/geom/sampling.hpp`, an edited port of GUDHI 3.11.0's
+`boost/`). One file of the Rust core carries code derived from GUDHI:
+`rust/tda-core/src/geometry/sampling.rs`, an edited port of GUDHI 3.11.0's
 `choose_n_farthest_points` (MIT; see "GUDHI" below). The package source is
 licensed MIT (see LICENSE). The optional commutative-ladder engine is a second
 binary, `dist/ladder/`.
@@ -20,11 +20,14 @@ binary, `dist/ladder/`.
 No CGAL header is compiled, in any path (two pieces of the Geogram PSM come
 from CGAL code; see "Geogram"), and since 2026-10-05 GUDHI is not compiled
 (see below). The weighted (regular) triangulation comes
-from the Geogram Delaunay PSM; the min-enclosing-ball, Čech,
-farthest-point-subsampling, weak-witness, Rips-type-ellipsoid,
-ellipsoidal-Čech, 2D wing-complex and k-fold-cover computations are code in
-`src/geom/` (MIT, part of this package), written for this package except the
-farthest-point subsampling, which is the GUDHI port named above; the Čech
+from the Geogram Delaunay PSM; the min-enclosing-ball, power-sphere, Čech,
+farthest-point-subsampling, kd-tree and weak-witness computations are Rust in
+`rust/tda-core/src/geometry/` (since 2026-10-15; their former C++ is kept in
+`test/native` as the tests' oracle, not shipped), and the
+Rips-type-ellipsoid, ellipsoidal-Čech, 2D wing-complex and k-fold-cover
+computations are C++ in `src/geom/` (MIT, part of this package), all written
+for this package except the farthest-point subsampling, which is the GUDHI
+port named above; the Čech
 value rule and the witness complex's face check follow designs of GUDHI's
 (see "GUDHI"). The wing complex is written from Weng–Zhao 2026 (CC-BY paper);
 the authors' code was in an unreleased fork as of 2026-08-31, and no
@@ -38,9 +41,10 @@ unlicensed and was not built — see below.
   header carries an Inria line such as "Copyright (C) 2016 Inria"). GUDHI is
   a project of Inria.
 - **Source:** https://gudhi.inria.fr/
-- **Shipped code derived from GUDHI:** `src/geom/sampling.hpp` (in the npm
-  package and compiled into `dist/tda.wasm`), whose
-  `choose_n_farthest_points` is an edited port of GUDHI 3.11.0's
+- **Shipped code derived from GUDHI:** `rust/tda-core/src/geometry/sampling.rs`
+  (compiled into `dist/tda.wasm`; until 2026-10-15 the C++
+  `src/geom/sampling.hpp`, now the native tests' oracle
+  `test/native/sampling.hpp`), whose `choose_n_farthest_points` is an edited port of GUDHI 3.11.0's
   `include/gudhi/choose_n_farthest_points.h` (Siargey Kachanovich and Marc
   Glisse, "Copyright (C) 2016 Inria"): the same `dist_to_L` and
   `final_size`, the same opening sequence and the same swap-remove table of
@@ -51,12 +55,12 @@ unlicensed and was not built — see below.
   ported from GUDHI; the designs of GUDHI's that shipped code follows are
   listed next.
 - **Designs followed, code written here:** the value rule of the Čech and
-  Delaunay–Čech builders (`src/geom/cech_complex.hpp`, `detail_cech`) is the
+  Delaunay–Čech builders (`rust/tda-core/src/geometry/cech.rs`) is the
   rule of GUDHI's `assign_MEB_filtration` (`include/gudhi/MEB_filtration.h`):
   a simplex takes the enclosing ball of the first facet whose ball contains
   the omitted vertex, else computes its own; here on this package's own
   enclosing-ball code. The weak witness enumeration
-  (`src/geom/witness_complex.hpp`) is written from the definitions, and its
+  (`rust/tda-core/src/geometry/witness.rs`) is written from the definitions, and its
   `facets_present` keeps the design of GUDHI's `all_faces_in` (every facet
   looked up, the largest facet value kept); it yields the same simplices and
   values as the transcription it replaced, emitted in another order.
@@ -105,8 +109,8 @@ unlicensed and was not built — see below.
   or endorsed by the GUDHI team.
 
 GUDHI 3.11.0 `LICENSE`, reproduced in full (it applies to the port in
-`src/geom/sampling.hpp`, whose source header carries "Copyright (C) 2016
-Inria"):
+`rust/tda-core/src/geometry/sampling.rs`, whose source header carries
+"Copyright (C) 2016 Inria"):
 
 ```text
 MIT License
@@ -601,7 +605,8 @@ installed or run.
   Delaunay–Čech complex. `src/geom/delaunay_cech.hpp` builds on this
   package's own Geogram path and enclosing-ball code; its value rule is the
   rule of GUDHI's C++ `assign_MEB_filtration` (`MEB_filtration.h`, MIT),
-  stated and justified from the definition in `src/geom/cech_complex.hpp`.
+  stated and justified from the definition in
+  `rust/tda-core/src/geometry/cech.rs`.
   Only the generated numerical data is committed, and data produced by a
   program is not a derivative work of that program.
 

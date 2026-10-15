@@ -203,15 +203,17 @@ test('the npm tarball ships every third_party license file the notice file refer
   assert.deepStrictEqual(missing, [], `referenced but not packed: ${missing.join(', ')}`);
   // The notices the shipped code needs travel in that file: Inria's for the
   // compiled Geogram PSM (BSD-3 asks for it with the binary), GUDHI's MIT
-  // notice for the port in src/geom/sampling.hpp, LEMON's BSL-1.0 for the
+  // notice for the port in rust/tda-core/src/geometry/sampling.rs (compiled
+  // into the binary, like the rest of the Rust core), LEMON's BSL-1.0 for the
   // network simplex pivot of the Rust core.
   assert.match(notice, /Copyright \(c\) 2000-2022 Inria/);
   assert.match(notice, /Neither the name of the ALICE Project-Team/);
   assert.match(notice, /Copyright \(c\) 2014-2019 The GUDHI developers\./);
   assert.match(notice, /Boost Software License, Version 1\.0/);
-  // The ported file itself carries GUDHI's notice.
-  assert.ok(files.includes('src/geom/sampling.hpp'));
-  const sampling = readFileSync(join(ROOT, 'src/geom/sampling.hpp'), 'utf8');
+  // The ported file itself carries GUDHI's notice, and the packed notice file
+  // names it.
+  assert.match(notice, /rust\/tda-core\/src\/geometry\/sampling\.rs/);
+  const sampling = readFileSync(join(ROOT, 'rust/tda-core/src/geometry/sampling.rs'), 'utf8');
   assert.match(sampling, /Copyright \(c\) 2014-2019 The GUDHI developers\./);
   assert.match(sampling, /Copyright \(C\) 2016 Inria/);
 });

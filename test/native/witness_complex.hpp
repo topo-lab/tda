@@ -1,3 +1,9 @@
+// ORACLE (test/native only). Until 2026-10-15 this file was src/geom/witness_complex.hpp
+// and part of the module; the module now runs its Rust port,
+// rust/tda-core/src/geometry/witness.rs, which gives the same bits
+// (test_rust_geometry.cpp compares them). Kept unchanged below as the
+// reference of the native tests.
+//
 // Euclidean weak witness complex, relaxed and filtered.
 //
 // Definitions. L (the landmarks) is a subset of W (the witnesses, here every

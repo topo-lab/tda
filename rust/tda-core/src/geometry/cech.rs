@@ -1,0 +1,609 @@
+//! The full Čech complex in any dimension and its value rule, ported from
+//! `src/geom/cech_complex.hpp` (now `test/native/cech_complex.hpp`, the
+//! oracle) and the Čech checks of `src/persistent_cohomology.cpp`.
+//!
+//! A simplex enters iff the radius of the smallest ball enclosing its
+//! vertices is `<= max_radius`; its value is that radius (not squared).
+//! Construction: the proximity graph (all pairs, edge value `0.5 * |a - b|`),
+//! then clique expansion level by level ([`super::nerve`]).
+//!
+//! The value rule (GUDHI's `assign_MEB_filtration`, `MEB_filtration.h`, MIT,
+//! on this package's own enclosing-ball code; justified from the definition
+//! of the smallest enclosing ball in the C++ header): for a simplex `s` and a
+//! vertex `v` of it, if `v` lies in the ball of `s` without `v`, that ball is
+//! the ball of `s`; otherwise every vertex is on the boundary of the ball
+//! of `s`. So
+//!
+//! 1. the facets are tried in a fixed order, the one without the largest
+//!    vertex first (the expansion parent), then without the next largest, ...,
+//!    and the first whose ball contains the opposite vertex gives its center
+//!    and squared radius, copied;
+//! 2. otherwise the ball is computed from scratch ([`super::ball`]) on the
+//!    vertices in lexicographic order of their coordinates (ties to the
+//!    smaller id), so the value depends on where the vertices are, not on how
+//!    they are numbered.
+//!
+//! The radius is `sqrt(max(r2, 0))` (C++ `std::max`). Since 2026-10-13 the
+//! value of a kept simplex is raised to the largest value of its facets
+//! (GUDHI's `make_filtration_non_decreasing`): where the input's ties are
+//! not exact in double precision, equal balls computed from different
+//! subsets can round apart by a few ulps, and the raise keeps the complex a
+//! filtration. A candidate with a facet that was not kept is never computed.
+//!
+//! [`ball_values`] applies the same rule to a complex given as levels with
+//! facet tables (the Delaunay–Čech complex, whose triangulation is still
+//! C++), so a simplex of both complexes gets the same value bit for bit.
+
+use super::nerve::{
+    self, Certificate, Closure, Cutoff, Edges, Facet, InheritFrom, Nerve, NerveOptions, NerveRule,
+};
+use super::{ball, cpp_max, dist2};
+use crate::complex::{too_many, Complex, Monotonicity, MAX_SIMPLICES};
+use crate::Error;
+
+/// `detail_cech::ball_contains`: the containment test of [`super::ball`] on
+/// a center and a squared radius.
+#[inline(always)]
+pub fn ball_contains(center: &[f64], r2: f64, p: &[f64]) -> bool {
+    let d2 = dist2(p, center);
+    d2 <= r2 + 1e-10 * (d2 + r2.abs())
+}
+
+/// The ball of the edge `{a, b}`: writes the midpoint, returns
+/// `(radius, r2)` = `(0.5 * |a - b|, |a - b|^2 / 4)` (the radius is the square
+/// root of `r2` bit for bit: division by 4 and the square root commute
+/// exactly).
+#[inline]
+pub fn edge_ball(a: &[f64], b: &[f64], center: &mut [f64]) -> (f64, f64) {
+    let d2 = dist2(a, b);
+    for (c, (x, y)) in center.iter_mut().zip(a.iter().zip(b)) {
+        *c = 0.5 * (x + y);
+    }
+    (0.5 * d2.sqrt(), d2 / 4.0)
+}
+
+/// Reusable buffers of [`simplex_ball`].
+#[derive(Clone, Debug, Default)]
+pub struct BallScratch {
+    ids: Vec<u32>,
+    points: Vec<f64>,
+}
+
+/// Rule (2): the ball of the vertices `s` from scratch, the points in
+/// lexicographic order of their coordinates (ties to the smaller id). Writes
+/// the center, returns `r2`. Coordinates must not be NaN (a NaN coordinate
+/// has no edge, so no simplex of the builders reaches here with one).
+fn ball_from_scratch(
+    points: &[f64],
+    dim: usize,
+    s: &[u32],
+    center: &mut [f64],
+    scratch: &mut BallScratch,
+) -> f64 {
+    let point = |v: u32| &points[v as usize * dim..(v as usize + 1) * dim];
+    let before = |a: u32, b: u32| {
+        let (pa, pb) = (point(a), point(b));
+        for d in 0..dim {
+            if pa[d] != pb[d] {
+                return pa[d] < pb[d];
+            }
+        }
+        a < b
+    };
+    // `before` is a strict total order, so the sorted order is unique; an
+    // insertion sort cannot fail on any comparator.
+    let ids = &mut scratch.ids;
+    ids.clear();
+    ids.extend_from_slice(s);
+    for i in 1..ids.len() {
+        let v = ids[i];
+        let mut j = i;
+        while j > 0 && before(v, ids[j - 1]) {
+            ids[j] = ids[j - 1];
+            j -= 1;
+        }
+        ids[j] = v;
+    }
+    scratch.points.clear();
+    for &v in ids.iter() {
+        scratch.points.extend_from_slice(point(v));
+    }
+    ball::min_enclosing_ball(&scratch.points, dim, center)
+}
+
+/// `detail_cech::simplex_ball` on the simplex `s` (ascending, at least 3
+/// vertices): `facet_ball(j)` gives the center and squared radius of the
+/// facet omitting `s[j]`, or `None`. Facets are tried for `j = m - 1` down
+/// to 0 (rule 1), else rule (2). Writes the center; returns
+/// `(radius, r2)` with `radius = sqrt(max(r2, 0))`.
+pub fn simplex_ball<'f>(
+    points: &[f64],
+    dim: usize,
+    s: &[u32],
+    mut facet_ball: impl FnMut(usize) -> Option<(&'f [f64], f64)>,
+    center: &mut [f64],
+    scratch: &mut BallScratch,
+) -> (f64, f64) {
+    for j in (0..s.len()).rev() {
+        if let Some((fc, fr2)) = facet_ball(j) {
+            let p = &points[s[j] as usize * dim..(s[j] as usize + 1) * dim];
+            if ball_contains(fc, fr2, p) {
+                center.copy_from_slice(fc);
+                return (cpp_max(fr2, 0.0).sqrt(), fr2);
+            }
+        }
+    }
+    let r2 = ball_from_scratch(points, dim, s, center, scratch);
+    (cpp_max(r2, 0.0).sqrt(), r2)
+}
+
+/// The Čech value rule as a [`NerveRule`]: the witness of a simplex is its
+/// ball, `dim` center coordinates then the squared radius.
+struct CechRule<'a> {
+    points: &'a [f64],
+    dim: usize,
+    scratch: BallScratch,
+}
+
+impl NerveRule for CechRule<'_> {
+    fn witness_len(&self) -> usize {
+        self.dim + 1
+    }
+
+    #[inline]
+    fn covers(&mut self, facet: &Facet<'_>, opposite: u32) -> bool {
+        let dim = self.dim;
+        let p = &self.points[opposite as usize * dim..(opposite as usize + 1) * dim];
+        ball_contains(&facet.witness[..dim], facet.witness[dim], p)
+    }
+
+    #[inline]
+    fn inherit(&mut self, facet: &Facet<'_>, witness: &mut [f64]) -> Certificate {
+        witness.copy_from_slice(facet.witness);
+        let radius = cpp_max(facet.witness[self.dim], 0.0).sqrt();
+        Certificate {
+            value: radius,
+            upper: radius,
+        }
+    }
+
+    fn solve(&mut self, simplex: &[u32], witness: &mut [f64]) -> Certificate {
+        let dim = self.dim;
+        let (center, r2) = witness.split_at_mut(dim);
+        r2[0] = ball_from_scratch(self.points, dim, simplex, center, &mut self.scratch);
+        let radius = cpp_max(r2[0], 0.0).sqrt();
+        Certificate {
+            value: radius,
+            upper: radius,
+        }
+    }
+}
+
+/// `cech_complex` of the C++: every vertex set whose smallest enclosing ball
+/// has radius `<= max_radius`, closed under faces, up to
+/// `max_simplex_dimension`, as a [`Nerve`] (vertices, then each dimension in
+/// lexicographic order: the C++ builder's emission order).
+///
+/// Refusals, in the C++ order and with its messages: `dim` 0, a points
+/// length not a multiple of `dim`, `max_radius <= 0` (a NaN passes and keeps
+/// no edge), a negative `max_simplex_dimension`; more than `max_simplices`
+/// simplices is [`Error::TooLarge`] with the C++ message.
+pub fn cech_complex(
+    points: &[f64],
+    dim: usize,
+    max_radius: f64,
+    max_simplex_dimension: i32,
+    max_simplices: usize,
+) -> Result<Nerve, Error> {
+    if dim == 0 {
+        return Err(Error::InvalidInput(
+            "cech_complex: dim must be positive".into(),
+        ));
+    }
+    if points.len() % dim != 0 {
+        return Err(Error::InvalidInput(
+            "cech_complex: points length must be a multiple of dim".into(),
+        ));
+    }
+    if max_radius <= 0.0 {
+        return Err(Error::InvalidInput(
+            "cech_complex: max_radius must be positive".into(),
+        ));
+    }
+    if max_simplex_dimension < 0 {
+        return Err(Error::InvalidInput(
+            "cech_complex: max_simplex_dimension must be non-negative".into(),
+        ));
+    }
+    let n = points.len() / dim;
+    let max_dimension = max_simplex_dimension as usize;
+    let budget = || {
+        Error::TooLarge(format!(
+            "cech_complex: simplex budget exceeded ({max_simplices}); reduce max_radius/max_simplex_dimension or raise max_simplices"
+        ))
+    };
+
+    // The proximity graph: pairs i < j with |p_i - p_j| / 2 <= max_radius,
+    // in lexicographic order, with their balls.
+    let (mut u, mut v, mut values, mut witnesses) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    if max_dimension >= 1 {
+        if n > max_simplices {
+            return Err(budget());
+        }
+        let mut center = vec![0.0f64; dim];
+        for i in 0..n {
+            let pi = &points[i * dim..(i + 1) * dim];
+            for j in i + 1..n {
+                let (half, r2) = edge_ball(pi, &points[j * dim..(j + 1) * dim], &mut center);
+                if half <= max_radius {
+                    u.push(i as u32);
+                    v.push(j as u32);
+                    values.push(half);
+                    witnesses.extend_from_slice(&center);
+                    witnesses.push(r2);
+                }
+            }
+        }
+    }
+    let edges = Edges {
+        u: &u,
+        v: &v,
+        values: &values,
+        uppers: &values,
+        witnesses: &witnesses,
+    };
+    let mut rule = CechRule {
+        points,
+        dim,
+        scratch: BallScratch::default(),
+    };
+    let opts = NerveOptions {
+        max_dimension,
+        max_simplices,
+        inherit_from: InheritFrom::Facets,
+        closure: Closure::BeforeValue,
+        cutoff: Cutoff::AtMost(max_radius),
+    };
+    nerve::expand(n, &edges, &mut rule, &opts).map_err(|_| budget())
+}
+
+/// The checks of the Čech entry points on their arguments, in the order and
+/// with the messages of the C++ glue (`validateCechPoints`) and builder:
+/// `dimension` positive, `len` a multiple of it, at least 2 points,
+/// `max_radius > 0` (NaN passes), `max_simplex_dimension >= 0`. Returns the
+/// number of points.
+pub fn check(
+    len: usize,
+    dimension: i32,
+    max_radius: f64,
+    max_simplex_dimension: i32,
+) -> Result<usize, Error> {
+    if dimension <= 0 {
+        return Err(Error::InvalidInput(format!(
+            "Dimension must be positive, got {dimension}"
+        )));
+    }
+    let dim = dimension as usize;
+    if len % dim != 0 {
+        return Err(Error::InvalidInput(format!(
+            "Points length must be multiple of dimension, got {len} points with dimension {dimension}"
+        )));
+    }
+    let n = len / dim;
+    if n < 2 {
+        return Err(Error::InvalidInput(format!(
+            "Need at least 2 points for Čech complex, got {n}"
+        )));
+    }
+    if max_radius <= 0.0 {
+        return Err(Error::InvalidInput(
+            "cech_complex: max_radius must be positive".into(),
+        ));
+    }
+    if max_simplex_dimension < 0 {
+        return Err(Error::InvalidInput(
+            "cech_complex: max_simplex_dimension must be non-negative".into(),
+        ));
+    }
+    Ok(n)
+}
+
+/// The full Čech complex as the module's `cechComplex` builds it: [`check`],
+/// then [`cech_complex`] with the explicit complex's limit
+/// ([`MAX_SIMPLICES`]) as its budget, refused while it is built
+/// ([`Error::TooLarge`], "the Čech complex would have more than ..."), then
+/// the explicit complex in the documented order. Refusals carry the C++
+/// texts without a prefix; the explicit complex's own refusals (none can
+/// occur on the builder's output) carry `invalid input: ` in front, as they
+/// did when the C++ handed its list to the Rust core.
+pub fn cech_complex_checked(
+    points: &[f64],
+    dimension: i32,
+    max_radius: f64,
+    max_simplex_dimension: i32,
+) -> Result<Complex, Error> {
+    check(points.len(), dimension, max_radius, max_simplex_dimension)?;
+    let nerve = cech_complex(
+        points,
+        dimension as usize,
+        max_radius,
+        max_simplex_dimension,
+        MAX_SIMPLICES,
+    )
+    .map_err(|e| match e {
+        Error::TooLarge(_) => too_many("the Čech complex", MAX_SIMPLICES + 1),
+        e => e,
+    })?;
+    complex_of(&nerve)
+}
+
+/// A builder's nerve as an explicit complex (simplices in the order found;
+/// [`Monotonicity::Keep`], as the C++ glue asked of every builder), with the
+/// explicit path's own refusals prefixed as they were through the C ABI.
+pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
+    let count = nerve.len();
+    let total: usize = nerve.levels.iter().map(|l| l.vertices.len()).sum();
+    if total >= u32::MAX as usize {
+        return Err(Error::TooLarge(
+            "the complex has more than 2^32 - 1 vertex entries".into(),
+        ));
+    }
+    let mut vertices = Vec::with_capacity(total);
+    let mut offsets = Vec::with_capacity(count + 1);
+    let mut values = Vec::with_capacity(count);
+    offsets.push(0u32);
+    for level in &nerve.levels {
+        for (row, &value) in level.vertices.chunks_exact(level.width).zip(&level.values) {
+            vertices.extend(row.iter().map(|&x| x as i32));
+            offsets.push(vertices.len() as u32);
+            values.push(value);
+        }
+    }
+    Complex::from_flat_with(&vertices, &offsets, &values, Monotonicity::Keep).map_err(|e| match e {
+        Error::InvalidInput(m) => Error::InvalidInput(format!("invalid input: {m}")),
+        e => e,
+    })
+}
+
+/// One dimension of a complex whose values [`ball_values`] computes:
+/// `simplices` holds `d + 1` ascending vertex ids per simplex, `facets` the
+/// `d + 1` facet indices into the level below (facet `j` omits vertex `j`;
+/// unused for edges), `values` receives the radii.
+#[derive(Debug)]
+pub struct BallLevel<'a> {
+    /// Vertex ids, `d + 1` per simplex.
+    pub simplices: &'a [i32],
+    /// Facet indices into the level below, `d + 1` per simplex (`d >= 2`).
+    pub facets: &'a [u32],
+    /// One value per simplex, written.
+    pub values: &'a mut [f64],
+}
+
+/// The Čech value rule over a given complex, dimension by dimension
+/// (`delaunay_cech.hpp`'s value pass): an edge's ball is its diametral ball,
+/// a higher simplex's by [`simplex_ball`] from its facets' balls. `levels[0]`
+/// stands for dimension 1. No monotonicity repair (the caller's). Refuses
+/// arrays of inconsistent lengths or out-of-range ids.
+pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> Result<(), Error> {
+    let bad = |m: &str| Err(Error::InvalidInput(format!("ball_values: {m}")));
+    if dim == 0 || points.len() % dim != 0 {
+        return bad("points length must be a positive multiple of dim");
+    }
+    let n = points.len() / dim;
+    let mut lower_count = n;
+    for (k, level) in levels.iter().enumerate() {
+        let m = k + 2;
+        let count = level.values.len();
+        if level.simplices.len() != count * m || (k > 0 && level.facets.len() != count * m) {
+            return bad("simplices, facets and values of a dimension must agree in length");
+        }
+        if level.simplices.iter().any(|&v| v < 0 || v as usize >= n) {
+            return bad("vertex id out of range");
+        }
+        if k > 0 && level.facets.iter().any(|&f| f as usize >= lower_count) {
+            return bad("facet index out of range");
+        }
+        lower_count = count;
+    }
+    let point = |v: i32| &points[v as usize * dim..(v as usize + 1) * dim];
+    let mut centers: Vec<f64> = Vec::new();
+    let mut r2s: Vec<f64> = Vec::new();
+    let mut lower_centers: Vec<f64> = Vec::new();
+    let mut lower_r2s: Vec<f64> = Vec::new();
+    let mut scratch = BallScratch::default();
+    let mut s: Vec<u32> = Vec::new();
+    for (k, level) in levels.iter_mut().enumerate() {
+        let m = k + 2;
+        let count = level.values.len();
+        core::mem::swap(&mut lower_centers, &mut centers);
+        core::mem::swap(&mut lower_r2s, &mut r2s);
+        centers.clear();
+        centers.resize(count * dim, 0.0);
+        r2s.clear();
+        r2s.resize(count, 0.0);
+        for i in 0..count {
+            let row = &level.simplices[i * m..(i + 1) * m];
+            let center = &mut centers[i * dim..(i + 1) * dim];
+            if m == 2 {
+                let (radius, r2) = edge_ball(point(row[0]), point(row[1]), center);
+                level.values[i] = radius;
+                r2s[i] = r2;
+            } else {
+                s.clear();
+                s.extend(row.iter().map(|&x| x as u32));
+                let facets = &level.facets[i * m..(i + 1) * m];
+                let (lc, lr) = (&lower_centers, &lower_r2s);
+                let (radius, r2) = simplex_ball(
+                    points,
+                    dim,
+                    &s,
+                    |j| {
+                        let f = facets[j] as usize;
+                        Some((&lc[f * dim..(f + 1) * dim], lr[f]))
+                    },
+                    center,
+                    &mut scratch,
+                );
+                level.values[i] = radius;
+                r2s[i] = r2;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn xorshift(seed: u64) -> impl FnMut() -> f64 {
+        let mut s = seed;
+        move || {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            (s >> 11) as f64 / 9007199254740992.0
+        }
+    }
+
+    /// Every vertex set whose enclosing ball is within the radius, by brute
+    /// force over subsets (closed and monotone by construction of the
+    /// builder; the brute force checks membership and the value bounds).
+    #[test]
+    fn membership_matches_brute_force_balls() {
+        let mut u = xorshift(3);
+        for dim in 1..=5usize {
+            for n in [5usize, 8] {
+                let pts: Vec<f64> = (0..n * dim).map(|_| u()).collect();
+                let r = 0.45;
+                let nerve = cech_complex(&pts, dim, r, 4, usize::MAX).unwrap();
+                let mut kept = std::collections::HashMap::new();
+                for level in &nerve.levels {
+                    for (row, &v) in level.vertices.chunks_exact(level.width).zip(&level.values) {
+                        kept.insert(row.to_vec(), v);
+                    }
+                }
+                for mask in 1u32..(1 << n) {
+                    let ids: Vec<u32> = (0..n as u32).filter(|i| mask & (1 << i) != 0).collect();
+                    if ids.len() > 5 {
+                        continue;
+                    }
+                    let sub: Vec<f64> = ids
+                        .iter()
+                        .flat_map(|&i| pts[i as usize * dim..(i as usize + 1) * dim].to_vec())
+                        .collect();
+                    let mut c = vec![0.0; dim];
+                    let radius = ball::min_enclosing_ball(&sub, dim, &mut c).max(0.0).sqrt();
+                    match kept.get(&ids) {
+                        Some(&v) => {
+                            assert!(
+                                radius <= r * (1.0 + 1e-12),
+                                "{ids:?} kept at {v}, ball {radius}"
+                            );
+                            assert!(
+                                (v - radius).abs() <= 1e-12 * (1.0 + radius),
+                                "{ids:?}: {v} vs {radius}"
+                            );
+                        }
+                        None => assert!(
+                            radius > r * (1.0 - 1e-12),
+                            "{ids:?} missing, ball {radius} <= {r}"
+                        ),
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn refusals_have_the_cpp_texts() {
+        let p = [0.0, 1.0, 2.0, 3.0];
+        let msg = |r: Result<Nerve, Error>| match r {
+            Err(Error::InvalidInput(m)) | Err(Error::TooLarge(m)) => m,
+            Ok(_) => "ok".into(),
+        };
+        assert_eq!(
+            msg(cech_complex(&p, 0, 1.0, 1, 9)),
+            "cech_complex: dim must be positive"
+        );
+        assert_eq!(
+            msg(cech_complex(&p[..3], 2, 1.0, 1, 9)),
+            "cech_complex: points length must be a multiple of dim"
+        );
+        assert_eq!(
+            msg(cech_complex(&p, 2, 0.0, 1, 9)),
+            "cech_complex: max_radius must be positive"
+        );
+        assert_eq!(
+            msg(cech_complex(&p, 2, 1.0, -1, 9)),
+            "cech_complex: max_simplex_dimension must be non-negative"
+        );
+        assert_eq!(
+            msg(cech_complex(&p, 1, 10.0, 3, 9)),
+            "cech_complex: simplex budget exceeded (9); reduce max_radius/max_simplex_dimension or raise max_simplices"
+        );
+        // A NaN radius passes the check and keeps no edge.
+        assert_eq!(cech_complex(&p, 1, f64::NAN, 3, 9).unwrap().len(), 4);
+    }
+
+    #[test]
+    fn budget_through_the_checked_entry_is_too_large() {
+        let e = crate::complex::too_many("the Čech complex", MAX_SIMPLICES + 1);
+        assert!(matches!(e, Error::TooLarge(_)));
+        assert!(e.to_string().starts_with(
+            "input too large: the Čech complex would have more than 33554432 simplices"
+        ));
+    }
+
+    #[test]
+    fn ball_values_match_the_builder() {
+        let mut u = xorshift(11);
+        let dim = 3;
+        let n = 7;
+        let pts: Vec<f64> = (0..n * dim).map(|_| u()).collect();
+        let nerve = cech_complex(&pts, dim, 10.0, 3, usize::MAX).unwrap();
+        // The whole simplex up to dimension 3, with facet tables.
+        let mut levels: Vec<(Vec<i32>, Vec<u32>, Vec<f64>)> = Vec::new();
+        for l in &nerve.levels[1..] {
+            let rows: Vec<i32> = l.vertices.iter().map(|&x| x as i32).collect();
+            let mut facets = Vec::new();
+            if l.width > 2 {
+                let lower = &nerve.levels[l.width - 2];
+                for row in l.vertices.chunks_exact(l.width) {
+                    for j in 0..l.width {
+                        let f: Vec<u32> = row
+                            .iter()
+                            .enumerate()
+                            .filter(|&(t, _)| t != j)
+                            .map(|(_, &x)| x)
+                            .collect();
+                        let at = lower
+                            .vertices
+                            .chunks_exact(lower.width)
+                            .position(|r| r == f.as_slice())
+                            .unwrap();
+                        facets.push(at as u32);
+                    }
+                }
+            }
+            levels.push((rows, facets, vec![0.0; l.len()]));
+        }
+        let mut views: Vec<BallLevel<'_>> = levels
+            .iter_mut()
+            .map(|(s, f, v)| BallLevel {
+                simplices: s,
+                facets: f,
+                values: v,
+            })
+            .collect();
+        ball_values(&pts, dim, &mut views).unwrap();
+        for (k, l) in nerve.levels[1..].iter().enumerate() {
+            for (i, &want) in l.values.iter().enumerate() {
+                // The builder raises to the facets; the plain values are never above.
+                assert!(levels[k].2[i] <= want);
+                assert!(want - levels[k].2[i] <= 1e-15);
+            }
+        }
+    }
+}

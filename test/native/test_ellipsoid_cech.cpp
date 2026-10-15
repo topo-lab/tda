@@ -31,10 +31,10 @@
 //      equivariant and scale equivariant.
 #include "tdd.hpp"
 
-#include "../../src/geom/cech_complex.hpp"
+#include "cech_complex.hpp"
 #include "../../src/geom/ellipsoid_cech.hpp"
 #include "../../src/geom/ellipsoid_complex.hpp"
-#include "../../src/geom/spheres_nd.hpp"
+#include "spheres_nd.hpp"
 
 #include <algorithm>
 #include <cmath>

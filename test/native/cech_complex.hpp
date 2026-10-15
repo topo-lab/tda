@@ -1,3 +1,9 @@
+// ORACLE (test/native only). Until 2026-10-15 this file was src/geom/cech_complex.hpp
+// and part of the module; the module now runs its Rust port,
+// rust/tda-core/src/geometry/cech.rs (with nerve.rs), which gives the same bits
+// (test_rust_geometry.cpp compares them). Kept unchanged below as the
+// reference of the native tests.
+//
 // Permissive Čech complex in arbitrary ambient dimension — no CGAL.
 //
 // A simplex enters the complex iff the radius of the smallest enclosing ball

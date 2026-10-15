@@ -207,7 +207,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
     }
 
     const buildInfo = JSON.parse(readFileSync(join(installed, 'dist/build_info.json'), 'utf8'));
-    // No GUDHI library in the package since 2026-10-05 (src/geom/sampling.hpp
+    // No GUDHI library in the package since 2026-10-05 (rust/tda-core/src/geometry/sampling.rs
     // is an edited port of one GUDHI function, not a library use): not in
     // the build record, not in the module (no GUDHI or Boost name or header
     // path in the binary), and no shipped source includes a GUDHI or Boost

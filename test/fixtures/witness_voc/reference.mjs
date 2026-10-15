@@ -1,6 +1,6 @@
 /**
  * Test-only references for the Euclidean witness complex, written from the
- * definitions (see src/geom/witness_complex.hpp and src/geom/sampling.hpp for
+ * definitions (see rust/tda-core/src/geometry/witness.rs and rust/tda-core/src/geometry/sampling.rs for
  * the same definitions; nothing here is shared with them).
  *
  *   farthestPointLandmarks   the greedy permutation (Gonzalez 1985) seeded at

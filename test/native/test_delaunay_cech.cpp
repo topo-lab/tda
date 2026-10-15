@@ -39,7 +39,7 @@
 // is end to end, in test/delaunay_cech.test.mjs.
 #include "tdd.hpp"
 
-#include "../../src/geom/cech_complex.hpp"
+#include "cech_complex.hpp"
 #include "../../src/geom/delaunay_cech.hpp"
 #include "../../src/geom/regular_triangulation.hpp"
 #include "cech_fixture.hpp"
@@ -56,6 +56,28 @@
 #include <set>
 #include <string>
 #include <vector>
+
+namespace tdageom {
+// The Delaunay–Čech complex as a list (each dimension in lexicographic order,
+// vertices ascending), for comparison with the oracle's cech_complex(). It was
+// in src/geom/delaunay_cech.hpp until 2026-10-15, when cech_complex.hpp (whose
+// Simplex it returns) moved here as an oracle; the module never called it.
+inline std::vector<Simplex> delaunay_cech_complex(const std::vector<double>& points, int dim,
+                                                  double max_radius, int max_simplex_dimension) {
+  detail_dcech::validate_cutoff(max_radius, max_simplex_dimension);
+  const DelaunayCechFiltration dc = delaunay_cech_filtration(points, dim);
+  const AlphaFiltration& f = dc.filtration;
+  std::vector<Simplex> out;
+  for (int d = 0; d <= std::min(f.dimension, max_simplex_dimension); ++d) {
+    for (std::size_t i = 0; i < f.count(d); ++i) {
+      if (!(f.values[d][i] <= max_radius)) continue;
+      const int* row = &f.simplices[d][i * (std::size_t(d) + 1)];
+      out.push_back({std::vector<int>(row, row + d + 1), f.values[d][i]});
+    }
+  }
+  return out;
+}
+}  // namespace tdageom
 
 namespace {
 

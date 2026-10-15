@@ -1,3 +1,9 @@
+// ORACLE (test/native only). Until 2026-10-15 this file was src/geom/spheres.hpp
+// and part of the module; the module now runs its Rust port,
+// rust/tda-core/src/geometry/power_sphere.rs (power_sphere only; the 3D min_enclosing_ball had no caller in the module), which gives the same bits
+// (test_rust_geometry.cpp compares them). Kept unchanged below as the
+// reference of the native tests.
+//
 // Permissive (MIT) geometric primitives replacing CGAL kernel calls.
 //
 //   min_enclosing_ball — smallest enclosing ball of 3D points (Welzl).

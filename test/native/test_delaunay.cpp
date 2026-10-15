@@ -8,7 +8,7 @@
 #include "tdd.hpp"
 
 #include "../../src/geom/regular_triangulation.hpp"
-#include "../../src/geom/spheres.hpp"
+#include "spheres.hpp"
 
 #include <algorithm>
 #include <array>
