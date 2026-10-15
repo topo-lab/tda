@@ -95,6 +95,12 @@ compile_ts() {
     cp "$ROOT_DIR/rust/tda-wasm/js/parity-load.ts" "$ts/src/load.ts"
   else
     cp "$ROOT_DIR/rust/tda-wasm/js/load.ts" "$ts/src/load.ts"
+    # The Emscripten module's Embind names, for the loader to tell a function
+    # the shadow does not bind yet from one that does not exist.
+    names=$(sed -nE 's/^[[:space:]]*(function|class_<[^>]*>|register_vector<[^>]*>)\("([A-Za-z0-9_]+)".*/"\2",/p' \
+      "$ROOT_DIR/src/persistent_cohomology.cpp" | tr -d '\n')
+    [ -n "$names" ] || { echo "build_wasm_bindgen.sh: no Embind names found in src/persistent_cohomology.cpp" >&2; exit 1; }
+    echo "export const EMBIND_NAMES: readonly string[] = [${names%,}];" > "$ts/src/embind-names.ts"
   fi
   sed -e "s#\"outDir\": \"./dist\"#\"outDir\": \"$ts/out\"#" "$ROOT_DIR/tsconfig.json" > "$ts/tsconfig.json"
   grep -q "\"outDir\": \"$ts/out\"" "$ts/tsconfig.json" || { echo "build_wasm_bindgen.sh: tsconfig.json outDir not found" >&2; exit 1; }
@@ -111,7 +117,7 @@ compile_ts "$ROOT_DIR/dist-bindgen" bindgen
 cp "$STAGE/tda.wasm" "$ROOT_DIR/dist-bindgen/tda.wasm"
 
 compile_ts "$ROOT_DIR/dist-parity" parity
-cp "$ROOT_DIR/dist/tda.mjs" "$ROOT_DIR/dist/tda.wasm" "$ROOT_DIR/dist-parity/"
+cp "$ROOT_DIR/dist/tda.mjs" "$ROOT_DIR/dist/tda.wasm" "$ROOT_DIR/dist/build_info.json" "$ROOT_DIR/dist-parity/"
 cp "$STAGE/tda.wasm" "$ROOT_DIR/dist-parity/tda-shadow.wasm"
 cp "$ROOT_DIR/test/bindgen-scope.json" "$ROOT_DIR/dist-parity/bindgen-scope.json"
 

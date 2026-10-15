@@ -38,7 +38,17 @@ const BOUND = new Set<string>(scope.functions);
 // Records
 // ---------------------------------------------------------------------------
 
-interface Count { calls: number; same: number; bothThrew: number; differ: number; missing: number }
+interface Count {
+  calls: number; same: number; bothThrew: number; differ: number; missing: number;
+  /** Over the calls whose results differ only in elements: elements compared, elements that differ, by ulps. */
+  elements: number; differingElements: number; ulps: Record<string, number>;
+  /** Calls that differ in anything but elements (type, keys, length, error, outcome). */
+  otherDiffers: number;
+  /** The element difference with the most ulps, and its case. */
+  worst: Any;
+  /** The cases (argument fingerprints) whose outcomes differ, each once. */
+  cases: string[];
+}
 const counts: Record<string, Count> = {};
 const mismatches: Any[] = [];
 const MAX_CASES_PER_FUNCTION = 20;
@@ -47,7 +57,7 @@ const outDir = process.env.TDA_PARITY_DIR;
 const testFile = basename(process.argv[1] ?? 'unknown');
 
 function count(name: string): Count {
-  return (counts[name] ??= { calls: 0, same: 0, bothThrew: 0, differ: 0, missing: 0 });
+  return (counts[name] ??= { calls: 0, same: 0, bothThrew: 0, differ: 0, missing: 0, elements: 0, differingElements: 0, ulps: {}, otherDiffers: 0, worst: null, cases: [] });
 }
 
 /** A JSON-safe copy of an argument (typed arrays and non-finite numbers spelled out), to replay a case. */
@@ -107,15 +117,20 @@ function diff(a: unknown, b: unknown, path: string): Any | null {
     let differing = 0;
     let maxUlps = 0;
     const examples: Any[] = [];
+    const histogram: Record<string, number> = {};
+    let worst: Any = null;
     for (let i = 0; i < x.length; i++) {
       if (!Object.is(x[i], y[i])) {
         differing++;
         const u = ulps(x[i]!, y[i]!);
+        const example = { index: i, emscripten: encode(x[i]), shadow: encode(y[i]), ulps: u };
+        if (u > maxUlps) worst = example;
         maxUlps = Math.max(maxUlps, u);
-        if (examples.length < 8) examples.push({ index: i, emscripten: encode(x[i]), shadow: encode(y[i]), ulps: u });
+        histogram[u] = (histogram[u] ?? 0) + 1;
+        if (examples.length < 8) examples.push(example);
       }
     }
-    return differing === 0 ? null : { path, what: 'elements', length: x.length, differing, maxUlps, examples };
+    return differing === 0 ? null : { path, what: 'elements', length: x.length, differing, maxUlps, histogram, worst, examples };
   }
   if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object') {
     const ka = Object.keys(a);
@@ -153,9 +168,22 @@ function record(name: string, args: unknown[], e: Outcome, b: Outcome | null): v
     return;
   }
   if (b !== null) c.differ++;
+  const id = fingerprint(args);
+  const seen = c.cases.includes(id);
+  if (!seen) c.cases.push(id);
+  if (b !== null && d.what !== 'elements') c.otherDiffers++;
+  if (d.what === 'elements') {
+    c.elements += d.length;
+    c.differingElements += d.differing;
+    for (const [u, k] of Object.entries(d.histogram as Record<string, number>)) c.ulps[u] = (c.ulps[u] ?? 0) + k;
+    if (!c.worst || d.maxUlps > c.worst.ulps) {
+      c.worst = { ulps: d.maxUlps, file: testFile, fingerprint: id, args: shape(args), element: d.worst, replay: args.map(encode) };
+    }
+  }
+  if (seen) return;
   const n = (caseCount[name] = (caseCount[name] ?? 0) + 1);
   if (n <= MAX_CASES_PER_FUNCTION) {
-    mismatches.push({ function: name, file: testFile, fingerprint: fingerprint(args), args: shape(args), ...d,
+    mismatches.push({ function: name, file: testFile, fingerprint: id, args: shape(args), ...d,
       replay: n <= 3 ? args.map(encode) : undefined });
   }
 }
@@ -171,11 +199,16 @@ if (outDir) {
 // The two modules
 // ---------------------------------------------------------------------------
 
-/** The C++ exception a call into the Emscripten module threw, read as src/load.ts reads it (without freeing it). */
-function emscriptenError(m: Any, error: unknown): { type: string; message: string } {
+/**
+ * The C++ exception a call into the Emscripten module threw, read as
+ * src/load.ts reads it but without freeing it (src/load.ts's call() still
+ * decodes and frees it once). `getMessage` is the module's own
+ * getExceptionMessage, taken before any test could wrap it to count calls.
+ */
+function emscriptenError(getMessage: Any, error: unknown): { type: string; message: string } {
   const WasmException = (WebAssembly as { Exception?: new (...args: never[]) => object }).Exception;
   if (typeof WasmException === 'function' && error instanceof WasmException) {
-    const [type, what] = m.getExceptionMessage(error) as [string, string | null];
+    const [type, what] = getMessage(error) as [string, string | null];
     const range = type === 'std::invalid_argument' || type === 'std::domain_error';
     return { type: range ? 'RangeError' : 'Error', message: what ?? `C++ exception of type ${type} with no message` };
   }
@@ -213,9 +246,9 @@ function finish(e: Outcome): unknown {
   throw e.raw;
 }
 
-function dualFunction(m: Any, name: string): Any {
+function dualFunction(m: Any, name: string, getMessage: Any): Any {
   return (...args: unknown[]) => {
-    const e = run(() => m[name](...args), (x) => emscriptenError(m, x));
+    const e = run(() => m[name](...args), (x) => emscriptenError(getMessage, x));
     const s = shadow(m);
     const b = typeof s[name] === 'function' ? run(() => s[name](...args), shadowError) : null;
     record(name, args, e, b);
@@ -224,13 +257,13 @@ function dualFunction(m: Any, name: string): Any {
 }
 
 /** PreparedComplex (Embind class, wasm-bindgen class): constructed, queried, counted and deleted on both. */
-function dualPrepared(m: Any): Any {
+function dualPrepared(m: Any, getMessage: Any): Any {
   const E = m.PreparedComplex;
   return class DualPreparedComplex {
     e: Any;
     b: Any;
     constructor(...args: unknown[]) {
-      const e = run(() => new E(...args), (x) => emscriptenError(m, x));
+      const e = run(() => new E(...args), (x) => emscriptenError(getMessage, x));
       const S = shadow(m).PreparedComplex;
       const b = typeof S === 'function' ? run(() => new S(...args), shadowError) : null;
       const ctor = (o: Outcome | null) => (o && o.ok ? { ok: true as const, value: 'constructed' } : o);
@@ -240,7 +273,7 @@ function dualPrepared(m: Any): Any {
       this.b = b && b.ok ? b.value : null;
     }
     persistence(...args: unknown[]): unknown {
-      const e = run(() => this.e.persistence(...args), (x) => emscriptenError(m, x));
+      const e = run(() => this.e.persistence(...args), (x) => emscriptenError(getMessage, x));
       const b = this.b ? run(() => this.b.persistence(...args), shadowError) : null;
       record('PreparedComplex.persistence', args, e, b);
       return finish(e);
@@ -251,7 +284,7 @@ function dualPrepared(m: Any): Any {
       this.b = null;
     }
     static liveCount(): unknown {
-      const e = run(() => E.liveCount(), (x) => emscriptenError(m, x));
+      const e = run(() => E.liveCount(), (x) => emscriptenError(getMessage, x));
       const S = shadow(m).PreparedComplex;
       const b = typeof S === 'function' ? run(() => S.liveCount(), shadowError) : null;
       record('PreparedComplex.liveCount', [], e, b);
@@ -265,6 +298,7 @@ function dual(m: Any): Any {
   let p = duals.get(m);
   if (!p) {
     const cache = new Map<string, Any>();
+    const getMessage = m.getExceptionMessage;
     p = new Proxy(m, {
       get(target, name, receiver) {
         if (typeof name !== 'string' || !BOUND.has(name) || typeof target[name] !== 'function') {
@@ -272,7 +306,7 @@ function dual(m: Any): Any {
         }
         let f = cache.get(name);
         if (!f) {
-          f = name === 'PreparedComplex' ? dualPrepared(target) : dualFunction(target, name);
+          f = name === 'PreparedComplex' ? dualPrepared(target, getMessage) : dualFunction(target, name, getMessage);
           cache.set(name, f);
         }
         return f;

@@ -36,17 +36,23 @@ done
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/tda-bindgen-test.XXXXXX")" || exit 2
 trap 'rm -rf "$WORK"' EXIT
 
-# A directory that looks like the repository with dist -> $2: every top-level
-# entry linked, except test/ (copied, so ../dist resolves inside the stage).
+# A directory that looks like the repository with $2 as dist/. Copied: the
+# build, test/, the top-level files and what npm pack reads (src, docs,
+# third_party): Node resolves a linked module to its real path (some tests
+# compare resolved paths) and npm pack skips links. Linked: the rest.
 stage() {
-  local dir=$1 build=$2 entry
+  local dir=$1 build=$2 entry name
   mkdir -p "$dir"
   for entry in "$ROOT_DIR"/* "$ROOT_DIR"/.[!.]*; do
-    case "$(basename "$entry")" in test|dist|dist-bindgen|dist-parity) continue ;; esac
-    [ -e "$entry" ] && ln -s "$entry" "$dir/$(basename "$entry")"
+    [ -e "$entry" ] || continue
+    name=$(basename "$entry")
+    case "$name" in
+      dist|dist-bindgen|dist-parity) ;;
+      test|src|docs|third_party) cp -R "$entry" "$dir/$name" ;;
+      *) if [ -f "$entry" ] && [ ! -L "$entry" ]; then cp "$entry" "$dir/$name"; else ln -s "$entry" "$dir/$name"; fi ;;
+    esac
   done
-  cp -R "$ROOT_DIR/test" "$dir/test"
-  ln -s "$ROOT_DIR/$build" "$dir/dist"
+  cp -R "$ROOT_DIR/$build" "$dir/dist"
 }
 
 scope_list() { node -e "const s = require(process.argv[1]); const v = s[process.argv[2]]; console.log((Array.isArray(v) ? v : Object.keys(v)).join('\n'))" "$SCOPE" "$1"; }
