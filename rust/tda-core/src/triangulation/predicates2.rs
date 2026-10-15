@@ -413,6 +413,50 @@ mod tests {
     }
 
     #[test]
+    fn side3h_filter_is_right_where_rounding_decides() {
+        // Random triangles, and a fourth height solved from r = 0 in
+        // floating point: the exact r is then of the order of the rounding
+        // of h3 times Delta3, about the size of the error in the computed r,
+        // so the computed sign is often wrong. The filter must decline those
+        // cases; whatever it certifies must be the exact sign.
+        let mut rng = Rng(424_242);
+        let (mut certified, mut wrong_naive) = (0, 0);
+        for i in 0..200_000 {
+            let mut p = [[0.0f64; 2]; 4];
+            for q in &mut p {
+                *q = [rng.next(), rng.next()];
+            }
+            let refs = [&p[0], &p[1], &p[2], &p[3]];
+            if reference::orient2d(refs[0], refs[1], refs[2]) == 0 {
+                continue;
+            }
+            let a = |k: usize| [p[k][0] - p[0][0], p[k][1] - p[0][1]];
+            let (a1, a2, a3) = (a(1), a(2), a(3));
+            let d1 = a2[0] * a3[1] - a2[1] * a3[0];
+            let d2 = a1[0] * a3[1] - a1[1] * a3[0];
+            let d3 = a1[0] * a2[1] - a1[1] * a2[0];
+            let h0 = 2.0 * rng.next();
+            let (h1, h2) = (2.0 * rng.next(), 2.0 * rng.next());
+            let h3 = h0 - (d2 * (h0 - h2) - d1 * (h0 - h1)) / d3;
+            let h = [h0, h1, h2, h3];
+            let exact = reference::side3h(refs, h);
+            let naive = sgn(d3) * sgn(d1 * (h0 - h1) - d2 * (h0 - h2) + d3 * (h0 - h3));
+            if naive != exact {
+                wrong_naive += 1;
+            }
+            if let Some(s) = side3h_filter(refs, h) {
+                certified += 1;
+                assert_eq!(s, exact, "case {i}");
+            }
+        }
+        // The inputs reach the cases a filter must decline (132,771 computed
+        // signs differ from the exact one, many where the exact r is 0), and
+        // the filter still certifies some (146).
+        assert!(wrong_naive > 100_000, "{wrong_naive}");
+        assert!(certified > 100, "{certified}");
+    }
+
+    #[test]
     fn exact_path_and_perturbation_match_the_definition() {
         // Integer points (exact ties) with quarter weights, random priorities.
         let mut rng = Rng(271828);
