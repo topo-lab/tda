@@ -2631,10 +2631,10 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
   (with it went its logger, command line and stream code). Emscripten 4.0.15
   and Rust 1.98.1 for both builds.
 - **With the weighted alpha and Delaunay–Čech builders in Rust (built
-  2026-10-15, release mode, on the Rust triangulations and the Rust Čech and
-  witness geometry):** `dist/tda.wasm` is 1,328,461 bytes (gzip -9: 501,600),
-  against 1,353,691 (gzip -9 507,265) for the same tree with the C++
-  builders: 25,230 fewer bytes, gzip -9 5,665 fewer. Emscripten 4.0.15 and
+  2026-10-16 on main 16a43eb0, release mode, on the Rust triangulations and the Rust Čech and
+  witness geometry):** `dist/tda.wasm` is 1,331,942 bytes (gzip -9: 504,530),
+  against 1,357,114 (gzip -9 509,189) for the same tree with the C++
+  builders: 25,172 fewer bytes, gzip -9 4,659 fewer. Emscripten 4.0.15 and
   Rust 1.98.1 for both builds. The two C++ builders are no longer compiled
   into the module; they stay as oracles in `test/native/alpha_complex.hpp`
   and `test/native/delaunay_cech.hpp`.

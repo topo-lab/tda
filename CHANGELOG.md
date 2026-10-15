@@ -35,8 +35,8 @@ place. `src/geom/alpha_complex.hpp` and `src/geom/delaunay_cech.hpp` move to
 - The C ABI loses `tda_ranked_persistence` (the reducer reading C++ arrays),
   `tda_cech_check` and `tda_cech_ball_values` (the Čech checks and value rule
   for the C++ Delaunay–Čech builder): nothing calls them any more.
-- `dist/tda.wasm` is 25,230 bytes smaller than the same tree with the C++
-  builders (1,353,691 to 1,328,461; gzip -9 507,265 to 501,600).
+- `dist/tda.wasm` is 25,172 bytes smaller than the same tree with the C++
+  builders (1,357,114 to 1,331,942; gzip -9 509,189 to 504,530).
 
 ### Fixed: collinear `alphaComplex` keeps the smallest index of equal copies; the alpha builder refuses non-finite input (2026-10-15)
 
