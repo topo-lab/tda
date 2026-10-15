@@ -5,6 +5,12 @@
 //       records only the cases of inputs.mjs that oracle.json lacks (each
 //       gets `addedFrom`); the dist must still be a build with the C++
 //       builder.
+//   node test/fixtures/kfold_port/record.mjs <path/to/dist> "<what was built>" --rerecord "<reason>" <case>...
+//       records the named cases again, when the C++ builder's result changed
+//       on purpose; the old entry stays under `before` (an earlier `before`
+//       is kept), the build and the reason under `rerecorded`. Nothing else
+//       in oracle.json changes. The dist must be a build with the C++
+//       builder.
 //
 // The oracle describes the k-fold cover builder BEFORE it moved from C++
 // (src/geom/kfold_cover.hpp) to Rust, so run this against a build of the
@@ -140,6 +146,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     writeFileSync(ORACLE, `${JSON.stringify(oracle, null, 1)}\n`);
     console.log(`added ${added.length}: ${added.join('; ')}`);
+    process.exit(0);
+  }
+  if (process.argv[4] === '--rerecord') {
+    const [reason, ...names] = process.argv.slice(5);
+    if (!reason || names.length === 0) throw new Error('--rerecord needs a reason and at least one case');
+    const oracle = JSON.parse(readFileSync(ORACLE, 'utf8'));
+    for (const name of names) {
+      const c = cases().find((x) => x.name === name);
+      const old = oracle.cases[name];
+      if (!c || !old) throw new Error(`no case ${name}`);
+      oracle.cases[name] = { ...record(api, call, c), rerecorded: { from: builtFrom, reason }, before: old.before ?? old };
+    }
+    writeFileSync(ORACLE, `${JSON.stringify(oracle, null, 1)}\n`);
+    console.log(`re-recorded ${names.length}: ${names.join('; ')}`);
     process.exit(0);
   }
   if (existsSync(ORACLE) && process.argv[4] !== '--force') throw new Error('oracle.json exists; pass --force to record afresh');

@@ -220,7 +220,10 @@ pub fn kfold_cover(
 /// `max_squared_radius` (`!(value <= max_squared_radius)`) or of dimension
 /// above `max_simplex_dim` left out.
 ///
-/// Errors, in this order: empty or ragged `coords`; affine rank below 3;
+/// Errors, in this order: empty or ragged `coords`; centred coordinates
+/// outside the range of the exact signs (`exact::check_exact_range`: a
+/// non-finite one, one reaching 2^1021, or a finest bit more than 2^177
+/// below the largest); affine rank below 3;
 /// coincident points; `k < 1`; `k > n - 3`; then, while building, a level
 /// with fewer than 4 vertices, a level without cells, a triangulation
 /// refusal, and the refusals of the exact fallback (exactly cospherical
@@ -381,9 +384,9 @@ pub fn kfold_cover_complex_3d_brute_force(
     ))
 }
 
-/// Centres the cloud (summed in index order) and refuses input that is not
-/// genuinely 3-dimensional or repeats a point. Returns the centred
-/// coordinates and the number of points.
+/// Centres the cloud (summed in index order) and refuses input outside the
+/// exact signs' range, not genuinely 3-dimensional, or repeating a point.
+/// Returns the centred coordinates and the number of points.
 fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize), Error> {
     if coords.is_empty() || coords.len() % 3 != 0 {
         return Err(invalid(
@@ -405,6 +408,15 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize), Error> {
         for d in 0..3 {
             pts[3 * i + d] = coords[3 * i + d] - centre[d];
         }
+    }
+
+    // The exact signs below (orientation, in-sphere, side tests) are exact
+    // only on points within their range (`exact::check_exact_range`); refuse
+    // the rest rather than answer, as the C++ builder does since #50.
+    if let Err(Error::InvalidInput(m) | Error::TooLarge(m)) =
+        crate::triangulation::exact::check_exact_range(&pts)
+    {
+        return Err(invalid(format!("kfold_cover_complex_3d: {m}")));
     }
 
     // Affine rank, with the alpha path's relative tolerance. `arg` keeps the

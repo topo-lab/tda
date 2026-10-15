@@ -30,8 +30,8 @@
 //!
 //! * `2^-900 <= big(quadruple)` and `big(five points) < 2^900`, so no Dekker
 //!   split overflows and `side4_3d`'s scale is not clamped (it clamps at
-//!   `2^±1000` today; any clamp of at least `2^±900` leaves this range
-//!   alone), and
+//!   `2^±1000` and, since #50, multiplies by the power of two without a
+//!   split; any clamp of at least `2^±900` leaves this range alone), and
 //! * `g - e >= -214`.
 //!
 //! Then every scaled component is a multiple of `2^(g - e) >= 2^-214`, every
@@ -43,15 +43,23 @@
 //! exact sign, hence the same. Outside that range this module returns
 //! `side4_3d` itself, so the two never differ.
 //!
-//! The k-fold builder reaches the outside: an exactly centred cloud of
-//! integer points on a sphere, moved tangentially by about 1e-159 (or
-//! 1e-300), sends quintuples to the exact stage whose true sign lives below
-//! the double range; `tests.rs`
-//! `the_exact_fallback_follows_side4_3d_outside_the_exact_range` holds such
-//! clouds, on which the per-quadruple grouping refused or changed the mosaic
-//! where the C++ (calling `side4_3d`) answered correctly (finding K1 of
-//! report 17). That `side4_3d` is exact only inside the range above is a
-//! property of the shared exact signs, not of this module.
+//! What the builder reaches. Before #50 it reached the outside of that
+//! range: an exactly centred cloud of integer points on a sphere, moved
+//! tangentially by about 1e-159 (or 1e-300), sent quintuples to the exact
+//! stage whose true sign lives below the double range, and the per-quadruple
+//! grouping refused or changed the mosaic where `side4_3d` answered
+//! correctly (finding K1 of report 17; `tests.rs`
+//! `the_quadruple_in_sphere_test_equals_side4_3d_at_mixed_magnitudes` keeps
+//! those quintuples). Since #50 the builder refuses, right after centring,
+//! points whose finest bit lies more than `2^177` below their largest
+//! centred coordinate (`exact::check_exact_range`): every difference it
+//! hands this module then has `g - e >= -178`, inside the range above, and
+//! only the scale bound can still send a quintuple to `side4_3d` (largest
+//! difference beyond `2^±900`; clouds that far out are mostly refused by the
+//! affine-rank check, whose squared norms overflow or underflow).
+//! `tests.rs` `clouds_beyond_the_exact_range_are_refused_up_front` holds the
+//! K1 clouds and the cloud of finding K1b, which `side4_3d` itself refused
+//! as exactly cospherical though no five of its points are.
 
 use crate::triangulation::exact::{self, side4_filter};
 use crate::triangulation::expansion::{two_diff, Expansion};

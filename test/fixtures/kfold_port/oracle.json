@@ -15658,19 +15658,49 @@
    "kind": "raw",
    "covers": "non-finite",
    "stable": true,
-   "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 0); the order-k Delaunay mosaic is implemented for 3D only"
+   "error": "RangeError: kfold_cover_complex_3d: input outside the range of the exact predicates: a coordinate is not finite",
+   "rerecorded": {
+    "from": "main 16a43eb0 (C++ k-fold builder with #50's range check; Rust triangulation and exact signs)",
+    "reason": "#50: the C++ builder checks the exact range (non-finite coordinates included) after the centring, before the affine rank"
+   },
+   "before": {
+    "kind": "raw",
+    "covers": "non-finite",
+    "stable": true,
+    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 0); the order-k Delaunay mosaic is implemented for 3D only"
+   }
   },
   "raw: Infinity coordinate": {
    "kind": "raw",
    "covers": "non-finite",
    "stable": true,
-   "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+   "error": "RangeError: kfold_cover_complex_3d: input outside the range of the exact predicates: a coordinate is not finite",
+   "rerecorded": {
+    "from": "main 16a43eb0 (C++ k-fold builder with #50's range check; Rust triangulation and exact signs)",
+    "reason": "#50: the C++ builder checks the exact range (non-finite coordinates included) after the centring, before the affine rank"
+   },
+   "before": {
+    "kind": "raw",
+    "covers": "non-finite",
+    "stable": true,
+    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+   }
   },
   "raw: -Infinity coordinate k=2": {
    "kind": "raw",
    "covers": "non-finite",
    "stable": true,
-   "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+   "error": "RangeError: kfold_cover_complex_3d: input outside the range of the exact predicates: a coordinate is not finite",
+   "rerecorded": {
+    "from": "main 16a43eb0 (C++ k-fold builder with #50's range check; Rust triangulation and exact signs)",
+    "reason": "#50: the C++ builder checks the exact range (non-finite coordinates included) after the centring, before the affine rank"
+   },
+   "before": {
+    "kind": "raw",
+    "covers": "non-finite",
+    "stable": true,
+    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+   }
   },
   "raw: cutoff negative is the keep-all sentinel": {
    "kind": "raw",
@@ -16058,7 +16088,17 @@
    "kind": "raw",
    "covers": "non-finite",
    "stable": true,
-   "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 0); the order-k Delaunay mosaic is implemented for 3D only"
+   "error": "RangeError: kfold_cover_complex_3d: input outside the range of the exact predicates: a coordinate is not finite",
+   "rerecorded": {
+    "from": "main 16a43eb0 (C++ k-fold builder with #50's range check; Rust triangulation and exact signs)",
+    "reason": "#50: the C++ builder checks the exact range (non-finite coordinates included) after the centring, before the affine rank"
+   },
+   "before": {
+    "kind": "raw",
+    "covers": "non-finite",
+    "stable": true,
+    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 0); the order-k Delaunay mosaic is implemented for 3D only"
+   }
   },
   "lattice 5^3 xorshift subset k=1": {
    "kind": "api",

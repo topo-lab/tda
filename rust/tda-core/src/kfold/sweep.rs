@@ -4,8 +4,7 @@
 use super::insphere;
 use super::table::{difference, insert_sorted, intersect, sort_unique, union};
 use super::Diagnostics;
-use crate::triangulation::exact::in_sphere_3d_sos;
-use crate::triangulation::predicates::orient3d;
+use crate::triangulation::exact::{in_sphere_3d_sos, orient3d};
 use crate::triangulation::{regular_triangulation_3d, Options3};
 use crate::Error;
 
@@ -197,7 +196,7 @@ pub(super) fn top_rhomboids_brute_force(
             for c in b + 1..n {
                 for d in c + 1..n {
                     let mut q = [a, b, c, d];
-                    let o = orient3d(&p(q[0]), &p(q[1]), &p(q[2]), &p(q[3]));
+                    let o = orient3d([&p(q[0]), &p(q[1]), &p(q[2]), &p(q[3])]);
                     if o == 0 {
                         continue; // coplanar: no circumsphere
                     }

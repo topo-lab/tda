@@ -265,10 +265,14 @@ fn refusals_come_in_the_entry_points_order() {
         "kfold_cover_complex_3d: need at least k+3 points to build the order-k mosaic in 3D (k=2147483647, n=12)"
     );
     assert!(kfold_cover(&p, 9, 0.0, 3).is_ok());
+    // Since #50 the range check after the centring comes before the rank.
     for bad in [f64::NAN, f64::INFINITY] {
         let mut q = p.clone();
         q[4] = bad;
-        assert!(msg(kfold_cover(&q, 1, 0.0, 3)).contains("full 3D affine rank"));
+        assert_eq!(
+            msg(kfold_cover(&q, 1, 0.0, 3)),
+            "kfold_cover_complex_3d: input outside the range of the exact predicates: a coordinate is not finite"
+        );
     }
 }
 
@@ -480,9 +484,9 @@ fn the_quadruple_in_sphere_test_equals_side4_3d_at_mixed_magnitudes() {
         ],
         [0.8145077820269379, -2e-300, -1.0],
     );
-    // Quintuples the builder's exact fallback evaluated on the clouds of
-    // `the_exact_fallback_follows_side4_3d_outside_the_exact_range` (exact
-    // sign 1 each; the quadruple stage said -1, -1 and 0).
+    // Quintuples the builder's exact fallback evaluated, before #50's range
+    // check, on the clouds of `clouds_beyond_the_exact_range_are_refused_up_front`
+    // (exact sign 1 each; the quadruple stage said -1, -1 and 0).
     check(
         [
             [1.9870000000000002e-159, 1.0, 7.0],
@@ -621,17 +625,19 @@ fn the_quadruple_stage_takes_no_scale_beyond_its_range() {
     }
 }
 
-/// Clouds whose exact fallback meets in-sphere signs below the double range:
-/// integer points of the sphere |p|^2 = 50 (or two spheres), each moved
-/// tangentially by about 1e-159 (or 1e-300), in antipodal pairs so that the
-/// centring is exact, plus one inner antipodal pair. The C++ builder (which
-/// called `side4_3d`) answered with the counts below
-/// (`tests/fixtures/kfold/cpp_builder.tsv`, `k1/six points`); grouping the
-/// polynomial per quadruple outside the exact range gave 123 and 143
-/// simplices, and refused the second cloud at k = 3 as exactly cospherical
-/// (finding K1 of report 17).
+/// Clouds whose exact fallback met in-sphere signs below the double range
+/// (finding K1 of report 17): integer points of the sphere |p|^2 = 50 (or two
+/// spheres), each moved tangentially by about 1e-159 (or 1e-300), in
+/// antipodal pairs so that the centring is exact, plus one inner antipodal
+/// pair; and the 10-point cloud of finding K1b, which `side4_3d` refused as
+/// exactly cospherical although no 5 of its points are (rational check of
+/// all 252 five-subsets). Before #50 the C++ answered the first two with 125,
+/// 147 and 167 simplices (the quadruple grouping gave 123, 143 and a
+/// refusal). Since #50 the builder refuses all three before any sign is
+/// computed: their finest bit lies more than 2^177 below their largest
+/// coordinate (`exact::check_exact_range`), as the C++ builder does.
 #[test]
-fn the_exact_fallback_follows_side4_3d_outside_the_exact_range() {
+fn clouds_beyond_the_exact_range_are_refused_up_front() {
     let six = [
         1.9870000000000002e-159,
         1.0,
@@ -672,10 +678,82 @@ fn the_exact_fallback_follows_side4_3d_outside_the_exact_range() {
         0.9712424658570333,
         -0.16001201174060142,
     ];
-    for (coords, k, simplices) in [(&six, 2, 125), (&six, 3, 147), (&six300, 3, 167)] {
-        let c = kfold_cover_complex_3d(coords, k, f64::INFINITY, 3).unwrap();
-        assert!(c.diagnostics.used_exact_fallback);
-        assert_eq!(c.len(), simplices, "k = {k}");
+    let k1b = [
+        -5.0,
+        -5.0,
+        -3.6427936448805807e-90,
+        5.0,
+        5.0,
+        3.6427936448805807e-90,
+        -1.852515229899645e-118,
+        5.0,
+        5.0,
+        1.852515229899645e-118,
+        -5.0,
+        -5.0,
+        1.5183935075412306e-128,
+        5.0,
+        5.0,
+        -1.5183935075412306e-128,
+        -5.0,
+        -5.0,
+        -7.0,
+        4.445953979611879e-143,
+        -1.0,
+        7.0,
+        -4.445953979611879e-143,
+        1.0,
+        -7.0,
+        1.9118137786985255e-126,
+        -1.0,
+        7.0,
+        -1.9118137786985255e-126,
+        1.0,
+    ];
+    let refused = |r: Result<KFoldCover, Error>| match r {
+        Err(Error::InvalidInput(m)) => m.starts_with(
+            "kfold_cover_complex_3d: input outside the range of the exact predicates: the \
+             coordinates' lowest set bit",
+        ),
+        _ => false,
+    };
+    for k in 1..=3 {
+        for coords in [&six[..], &six300[..], &k1b[..]] {
+            assert!(refused(kfold_cover_complex_3d(coords, k, f64::INFINITY, 3)));
+            assert!(refused(kfold_cover_complex_3d_brute_force(
+                coords,
+                k,
+                f64::INFINITY,
+                3
+            )));
+        }
+    }
+}
+
+/// Since #50 the orientation of the exact enumeration scales the
+/// differences like the other exact signs (`exact::orient3d`, as the C++'s
+/// `tda_orient3d`), so a near-cospherical cloud scaled by 2^400 goes through
+/// the fallback exactly as at scale 1: the same complex, every value times
+/// 2^800 (the raw-coordinate orientation overflows there).
+#[test]
+fn the_exact_fallback_is_the_same_at_every_power_of_two_scale() {
+    let s = sphere(20);
+    for (e, k) in [(400, 2), (400, 3), (-300, 2)] {
+        let f = f64::powi(2.0, e);
+        let scaled: Vec<f64> = s.iter().map(|x| x * f).collect();
+        let a = kfold_cover_complex_3d(&s, k, f64::INFINITY, 3).unwrap();
+        let b = kfold_cover_complex_3d(&scaled, k, f64::INFINITY, 3).unwrap();
+        assert!(a.diagnostics.used_exact_fallback && b.diagnostics.used_exact_fallback);
+        assert_eq!(
+            (&a.mosaic_vertices, &a.vertices, &a.offsets),
+            (&b.mosaic_vertices, &b.vertices, &b.offsets),
+            "2^{e}, k = {k}"
+        );
+        assert!(a
+            .values
+            .iter()
+            .zip(&b.values)
+            .all(|(x, y)| (x * f * f).to_bits() == y.to_bits()));
     }
 }
 
