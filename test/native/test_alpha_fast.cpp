@@ -10,7 +10,7 @@
 // points (Geogram triangulates those differently from call to call).
 #include "tdd.hpp"
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "alpha_reference.hpp"
 #include "sphere_fixture.hpp"
 

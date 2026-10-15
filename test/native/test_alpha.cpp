@@ -6,7 +6,7 @@
 // by gen_alpha_fixture.mjs: identical simplices, filtrations within 1e-9.
 #include "tdd.hpp"
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "alpha_fixture.hpp"
 #include "sphere_fixture.hpp"
 

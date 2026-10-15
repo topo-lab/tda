@@ -1,0 +1,241 @@
+//! The Delaunay–Čech filtration of points in R^1, R^2 or R^3
+//! (`delaunay_cech.hpp`, operation for operation): every face of the
+//! Delaunay triangulation, each valued by the radius of the smallest ball
+//! enclosing its vertices.
+//!
+//! Bauer and Edelsbrunner ("The Morse theory of Čech and Delaunay
+//! complexes", Trans. AMS 369 (2017) 3741-3762): for a finite point set in
+//! general position the Čech, Delaunay–Čech and alpha filtrations have
+//! homotopy-equivalent sublevel sets, compatibly with the inclusions, so the
+//! three persistence diagrams are the same.
+//!
+//! Triangulation: the alpha builder's affine rank detection, then the 3D or
+//! 2D regular triangulation with equal weights, or the 1D path for collinear
+//! input, with two differences that make the complex a pure function of the
+//! input: repeated points are merged onto their first copy before
+//! triangulating (they are not vertices of the complex), and the Morton rank
+//! is the priority of the symbolic perturbation. Points are padded to 3D for
+//! the triangulation only; every radius is computed on the input coordinates
+//! in the input dimension.
+//!
+//! Values: the value rule of the full Čech builder ([`ball_values`]: an
+//! edge's ball is its diametral ball; a higher simplex takes the ball of the
+//! first facet, omitting the last vertex, then the one before, ..., whose
+//! ball contains the omitted vertex, and otherwise the enclosing ball of its
+//! vertices from scratch), so a simplex of both complexes gets the same
+//! value bit for bit. A NaN radius is refused; then an ascending sweep
+//! raises a simplex to the largest value of its facets and counts the raises
+//! (`repairs`: 0 on general position), so the output is a filtration and a
+//! cutoff keeps the complex closed.
+
+use super::faces::{faces_from_cells, Cells};
+use super::frame::affine_frame;
+use super::weighted::sort_key;
+use super::Filtration;
+use crate::geometry::cech::{ball_values, BallLevel};
+use crate::geometry::cpp_max;
+use crate::triangulation::{
+    regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
+};
+use crate::Error;
+
+/// The Delaunay–Čech filtration before any cutoff.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DelaunayCechFiltration {
+    /// The simplices, their facets and their radii.
+    pub filtration: Filtration,
+    /// Values raised to a facet's value by the monotonicity sweep.
+    pub repairs: usize,
+    /// Input points that are not vertices: repeated points (and points of a
+    /// flat input that the projection onto its line or plane identifies).
+    pub merged_points: usize,
+}
+
+/// The cells of the Delaunay triangulation of `coords` (`[x, y, z, 0]` per
+/// point), at the affine rank of the input; repeated points hidden.
+pub fn delaunay_cells(coords: &[f64]) -> Result<Cells, Error> {
+    let n = coords.len() / 4;
+    let frame = affine_frame(coords)?;
+    let mut out = Cells {
+        rank: frame.rank,
+        ..Cells::default()
+    };
+    if frame.rank == 0 {
+        // Every point equal: the first survives.
+        out.best = 0;
+        out.hidden = vec![true; n];
+        out.hidden[0] = false;
+        return Ok(out);
+    }
+    out.hidden = vec![false; n];
+    match frame.rank {
+        3 => {
+            let rt = regular_triangulation_3d(
+                coords,
+                Options3 {
+                    require_non_negative_weights: true,
+                    deterministic_order: true,
+                },
+            )?;
+            if rt.tets.is_empty() {
+                // Unreachable for full-rank input; a std::runtime_error in the
+                // C++ (an Error in JavaScript, as TooLarge).
+                return Err(Error::TooLarge(
+                    "delaunay_cech: full-rank input produced no tetrahedra (unexpected)".into(),
+                ));
+            }
+            out.hidden = rt.hidden;
+            out.cells.reserve(4 * rt.tets.len());
+            for t in &rt.tets {
+                out.cells.extend_from_slice(t);
+            }
+        }
+        2 => {
+            let mut uvw = vec![0.0f64; 3 * n];
+            for i in 0..n {
+                uvw[3 * i] = frame.along_e1(coords, i);
+                uvw[3 * i + 1] = frame.along_e2(coords, i);
+                uvw[3 * i + 2] = 0.0;
+            }
+            let rt = regular_triangulation_2d(
+                &uvw,
+                Options2 {
+                    deterministic_order: true,
+                },
+            )?;
+            if rt.tris.is_empty() {
+                return Err(Error::TooLarge(
+                    "delaunay_cech: planar input produced no triangles (unexpected)".into(),
+                ));
+            }
+            out.hidden = rt.hidden;
+            out.cells.reserve(3 * rt.tris.len());
+            for t in &rt.tris {
+                out.cells.extend_from_slice(t);
+            }
+        }
+        _ => {
+            // The points in line order; repeated positions keep the first.
+            // The C++ sorted (t, index) pairs with operator<; the key is that
+            // order wherever t is not NaN.
+            let mut line: Vec<(f64, u32)> = (0..n)
+                .map(|i| (frame.along_e1(coords, i), i as u32))
+                .collect();
+            line.sort_unstable_by_key(|&(t, i)| (sort_key(t), i));
+            let mut previous: Option<u32> = None;
+            for k in 0..n {
+                if k > 0 && line[k].0 == line[k - 1].0 {
+                    out.hidden[line[k].1 as usize] = true;
+                    continue;
+                }
+                if let Some(p) = previous {
+                    out.cells.push(p);
+                    out.cells.push(line[k].1);
+                }
+                previous = Some(line[k].1);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The whole Delaunay–Čech filtration of `points` (flat, `dim` coordinates
+/// per point, `dim` from 1 to 3).
+pub fn delaunay_cech_filtration(
+    points: &[f64],
+    dim: usize,
+) -> Result<DelaunayCechFiltration, Error> {
+    let bad = |m: &str| Err(Error::InvalidInput(m.into()));
+    if !(1..=3).contains(&dim) {
+        return bad("delaunay_cech: dim must be 1, 2 or 3");
+    }
+    if points.len() % dim != 0 {
+        return bad("delaunay_cech: points length must be a multiple of dim");
+    }
+    if points.is_empty() {
+        return bad("delaunay_cech: need at least one point");
+    }
+    if points.iter().any(|x| !x.is_finite()) {
+        return bad("delaunay_cech: coordinates must be finite");
+    }
+    let n = points.len() / dim;
+    let mut coords = vec![0.0f64; 4 * n];
+    for i in 0..n {
+        coords[4 * i..4 * i + dim].copy_from_slice(&points[i * dim..(i + 1) * dim]);
+    }
+
+    let mut out = DelaunayCechFiltration::default();
+    let cells = delaunay_cells(&coords)?;
+    out.merged_points = cells.hidden.iter().filter(|&&h| h).count();
+    let f = &mut out.filtration;
+    if cells.rank == 0 {
+        f.dimension = 0;
+        f.simplices[0] = vec![cells.best];
+        f.values[0] = vec![0.0];
+        return Ok(out);
+    }
+    faces_from_cells(n, &cells, f);
+    let top = f.dimension as usize;
+
+    // Values by the full Čech builder's rule, dimension by dimension.
+    f.values[0] = vec![0.0; f.count(0)];
+    for d in 1..=top {
+        f.values[d] = vec![0.0; f.count(d)];
+    }
+    {
+        let (_, values) = f.values.split_at_mut(1);
+        let mut levels: Vec<BallLevel<'_>> = values[..top]
+            .iter_mut()
+            .enumerate()
+            .map(|(k, v)| BallLevel {
+                simplices: &f.simplices[k + 1],
+                facets: if k == 0 { &[] } else { &f.facets[k + 1] },
+                values: v,
+            })
+            .collect();
+        ball_values(points, dim, &mut levels)?;
+    }
+
+    // Refuse NaN, then the ascending monotonicity sweep.
+    for d in 1..=top {
+        if f.values[d].iter().any(|v| v.is_nan()) {
+            return Err(Error::InvalidInput(
+                "delaunay_cech: an enclosing-ball radius is NaN (coordinates beyond the range of double arithmetic)"
+                    .into(),
+            ));
+        }
+    }
+    for d in 1..=top {
+        let m = d + 1;
+        let (lower, rest) = f.values.split_at_mut(d);
+        let lower = &lower[d - 1];
+        let value = &mut rest[0];
+        let facets = &f.facets[d];
+        for i in 0..value.len() {
+            let mut v = value[i];
+            for skip in 0..m {
+                v = cpp_max(v, lower[facets[i * m + skip] as usize]);
+            }
+            if v != value[i] {
+                value[i] = v;
+                out.repairs += 1;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The checks of the cutoff and the dimension cap (`validate_cutoff`).
+pub fn validate_cutoff(max_radius: f64, max_simplex_dimension: i32) -> Result<(), Error> {
+    if !(max_radius > 0.0) {
+        return Err(Error::InvalidInput(
+            "delaunay_cech: max_radius must be positive".into(),
+        ));
+    }
+    if max_simplex_dimension < 0 {
+        return Err(Error::InvalidInput(
+            "delaunay_cech: max_simplex_dimension must be non-negative".into(),
+        ));
+    }
+    Ok(())
+}

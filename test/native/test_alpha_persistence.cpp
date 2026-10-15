@@ -9,7 +9,7 @@
 // reducer's own contract (generic explicit boundary, order violations).
 #include "tdd.hpp"
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "twist_persistence.hpp"
 #include "alpha_reference.hpp"
 

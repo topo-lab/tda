@@ -20,6 +20,10 @@
 //! * [`persistence`]: the persistence of any filtered cell complex over
 //!   Z/p, by homology with the twist or cohomology with clearing (Chen and
 //!   Kerber; Bauer), dimension 0 by the elder rule.
+//! * [`alpha`]: the weighted alpha complex (3D) and the Delaunay–Čech
+//!   complex (dimension 1 to 3) from points to persistence, on the regular
+//!   triangulations, ported operation for operation from the C++ they
+//!   replaced.
 //! * [`geometry`]: the point-cloud geometry of the Čech and witness
 //!   complexes: smallest enclosing balls in any dimension, the power sphere,
 //!   the nerve of a pairwise graph, the full Čech complex, a kd-tree,
@@ -64,6 +68,7 @@
 #[cfg(test)]
 extern crate self as tda_core;
 
+pub mod alpha;
 pub mod boxes;
 pub mod complex;
 pub mod coupled_alpha;

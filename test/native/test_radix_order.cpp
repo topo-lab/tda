@@ -23,7 +23,7 @@
 #include <random>
 #include <vector>
 
-#include "../../src/geom/alpha_complex.hpp"
+#include "alpha_complex.hpp"
 #include "tdd.hpp"
 
 namespace {

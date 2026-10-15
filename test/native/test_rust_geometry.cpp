@@ -25,14 +25,13 @@
 //   H  whole witness complexes in the builder's order (the 20 CGAL-recorded
 //      cases of witness_fixture.hpp, seeded clouds, the kd-tree path),
 //      refusals by message
-//   I  the Delaunay–Čech values (now Rust) against the oracle's value rule
-//      applied to the same triangulation
+//   (The Delaunay–Čech values, part I until the Delaunay–Čech builder moved to
+//   Rust as a whole, are compared in test_rust_alpha_dcech.cpp.)
 //
 // The sizes scale with TDA_DIFF_SCALE (default 1, a few seconds under the
 // sanitizers; the report's large run used 20).
 #include "tdd.hpp"
 
-#include "../../src/geom/delaunay_cech.hpp"
 #include "cech_complex.hpp"
 #include "kdtree.hpp"
 #include "sampling.hpp"
@@ -40,6 +39,7 @@
 #include "spheres_nd.hpp"
 #include "witness_complex.hpp"
 #include "witness_fixture.hpp"
+#include "../../src/geom/rust_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -688,68 +688,5 @@ TEST(H_witness_complex_same_records_as_the_cpp) {
   compare_witness(c, "NaN coordinate", {0.0, nan, 1.0, 1.0}, 2, 2, 0.1, 2);
   compare_witness(c, "infinite coordinate", {0.0, inf, 1.0, 1.0}, 2, 2, 0.1, 2);
   c.print("H witness complex");
-  CHECK(c.differing == 0);
-}
-
-TEST(I_delaunay_cech_values_are_the_oracle_rule_on_the_same_triangulation) {
-  Count c;
-  Rng u(6060ull);
-  const int trials = 10 * scale();
-  for (int trial = 0; trial < trials; ++trial) {
-    const int dim = 1 + trial % 3;
-    const int kind = (trial / 3) % 3;
-    const std::size_t n = 20 + std::size_t(u() * 200);
-    std::vector<double> pts(n * std::size_t(dim));
-    for (auto& x : pts) x = kind == 1 ? std::floor(6 * u()) / 6 : u();
-    if (kind == 2)
-      for (auto& x : pts) x = 1e6 + x;
-    const tdageom::DelaunayCechFiltration dc = tdageom::delaunay_cech_filtration(pts, dim);
-    const tdageom::AlphaFiltration& f = dc.filtration;
-    // The oracle's rule on the same faces: edges, then simplices from their
-    // facets' balls, then the same repair sweep.
-    std::vector<double> centers, r2s, lower_centers, lower_r2s;
-    std::vector<double> values[4];
-    values[0].assign(f.count(0), 0.0);
-    tdageom::detail_cech::BallScratch scratch;
-    const auto point = [&](int v) { return pts.data() + std::size_t(v) * std::size_t(dim); };
-    for (int d = 1; d <= f.dimension; ++d) {
-      lower_centers.swap(centers);
-      lower_r2s.swap(r2s);
-      const std::size_t count = f.count(d), m = std::size_t(d) + 1;
-      centers.assign(count * std::size_t(dim), 0.0);
-      r2s.assign(count, 0.0);
-      values[d].resize(count);
-      for (std::size_t i = 0; i < count; ++i) {
-        const int* s = &f.simplices[d][i * m];
-        if (d == 1) {
-          values[d][i] = tdageom::detail_cech::edge_ball(point(s[0]), point(s[1]), dim, &centers[i * std::size_t(dim)], r2s[i]);
-          continue;
-        }
-        const std::uint32_t* facets = &f.facets[d][i * m];
-        values[d][i] = tdageom::detail_cech::simplex_ball(
-            pts, dim, s, int(m),
-            [&](int j, double& fr2) {
-              fr2 = lower_r2s[facets[j]];
-              return &lower_centers[std::size_t(facets[j]) * std::size_t(dim)];
-            },
-            &centers[i * std::size_t(dim)], r2s[i], scratch);
-      }
-    }
-    for (int d = 1; d <= f.dimension; ++d) {
-      const std::size_t m = std::size_t(d) + 1;
-      for (std::size_t i = 0; i < f.count(d); ++i) {
-        double v = values[d][i];
-        for (std::size_t skip = 0; skip < m; ++skip) v = std::max(v, values[d - 1][f.facets[d][i * m + skip]]);
-        values[d][i] = v;
-      }
-    }
-    bool ok = true;
-    for (int d = 0; d <= f.dimension; ++d) {
-      c.items += f.values[d].size();
-      for (std::size_t i = 0; ok && i < f.values[d].size(); ++i) ok = bits(f.values[d][i]) == bits(values[d][i]);
-    }
-    c.add(ok, "I d" + std::to_string(dim) + " kind" + std::to_string(kind));
-  }
-  c.print("I Delaunay–Čech values");
   CHECK(c.differing == 0);
 }

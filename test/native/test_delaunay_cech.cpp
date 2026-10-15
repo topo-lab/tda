@@ -40,7 +40,7 @@
 #include "tdd.hpp"
 
 #include "cech_complex.hpp"
-#include "../../src/geom/delaunay_cech.hpp"
+#include "delaunay_cech.hpp"
 #include "../../src/geom/regular_triangulation.hpp"
 #include "cech_fixture.hpp"
 #include "cech_reference.hpp"

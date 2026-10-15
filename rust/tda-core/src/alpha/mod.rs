@@ -1,0 +1,338 @@
+//! The weighted alpha complex in 3D and the Delaunay–Čech complex of points
+//! in dimension 1 to 3, from points to persistence, on the regular
+//! triangulations of [`crate::triangulation`]. Ported operation for
+//! operation from `src/geom/alpha_complex.hpp` and
+//! `src/geom/delaunay_cech.hpp` (now in `test/native`, the oracle of
+//! `test/native/test_rust_alpha_dcech.cpp`), so every value, simplex and
+//! order is the C++'s bit for bit.
+//!
+//! * [`weighted`]: the weighted alpha filtration (H. Edelsbrunner, "The
+//!   union of balls and its dual shape", Discrete Comput. Geom. 13, 1995;
+//!   Edelsbrunner and Mücke, "Three-dimensional alpha shapes", ACM Trans.
+//!   Graph. 13, 1994): a simplex that is not attached (Gabriel) enters at the
+//!   squared radius of its orthogonal sphere, an attached one with its first
+//!   coface that attaches it. Lower affine rank: coplanar clouds are
+//!   projected onto their plane and triangulated in 2D, collinear ones use a
+//!   1D regular triangulation, coincident ones keep the heaviest point.
+//! * [`delaunay_cech`]: every face of the Delaunay triangulation valued by
+//!   its smallest enclosing ball's radius (the full Čech builder's value
+//!   rule).
+//! * [`order`]: the documented filtration order (value, dimension,
+//!   lexicographic) with a cutoff and a dimension cap.
+//!
+//! Both builders keep each dimension as one sorted array of vertex tuples
+//! with a facet table ([`Filtration`]); the order ([`FiltrationOrder`]) and
+//! the reducer read them in place ([`Bulk`]).
+//!
+//! Entry points with the checks and messages of the module's C++ glue
+//! (`src/persistent_cohomology.cpp` until 2026-10-15): [`alpha_bulk`],
+//! [`delaunay_cech_bulk`].
+
+// Index loops mirror the C++ loops they port, so the operation order can be
+// checked line by line; `!(a > b)` keeps the C++ test's NaN behaviour.
+#![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
+
+pub mod delaunay_cech;
+pub mod faces;
+pub mod frame;
+pub mod order;
+pub mod weighted;
+
+#[cfg(test)]
+mod tests;
+
+use crate::geometry::cpp_to_string;
+use crate::persistence::{persistence_diagram, Diagram, FilteredCells};
+use crate::Error;
+
+/// A filtration in bulk form. Dimension `d` (`0 <= d <= dimension`) holds
+/// `count(d)` simplices: simplex `i` is `simplices[d][(d + 1) i ..][..d + 1]`,
+/// its vertex ids ascending; the simplices of a dimension are in strict
+/// lexicographic order. `values[d][i]` is its value. For `d >= 1`,
+/// `facets[d][(d + 1) i + s]` is the index, in dimension `d - 1`, of the
+/// facet that omits the `s`-th vertex.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Filtration {
+    /// Top dimension, -1 for none.
+    pub dimension: i32,
+    /// Vertex ids per dimension.
+    pub simplices: [Vec<u32>; 4],
+    /// Values per dimension.
+    pub values: [Vec<f64>; 4],
+    /// Facet indices per dimension (`facets[0]` empty).
+    pub facets: [Vec<u32>; 4],
+}
+
+impl Default for Filtration {
+    fn default() -> Self {
+        Filtration {
+            dimension: -1,
+            simplices: Default::default(),
+            values: Default::default(),
+            facets: Default::default(),
+        }
+    }
+}
+
+impl Filtration {
+    /// Number of simplices of dimension `d`.
+    #[inline]
+    pub fn count(&self, d: usize) -> usize {
+        if self.dimension < 0 || d > self.dimension as usize {
+            0
+        } else {
+            self.simplices[d].len() / (d + 1)
+        }
+    }
+}
+
+/// The documented order of the simplices of a [`Filtration`] that a cutoff
+/// and a dimension cap keep. A simplex is named by its id, `base[d] + i` for
+/// simplex `i` of dimension `d`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FiltrationOrder {
+    /// The first id of each dimension `0..=3`, then the number of ids.
+    pub base: [u32; 5],
+    /// `order[r]` is the id of the `r`-th simplex.
+    pub order: Vec<u32>,
+    /// `rank[id]` is its position in `order`, or [`FiltrationOrder::ABSENT`].
+    pub rank: Vec<u32>,
+}
+
+impl FiltrationOrder {
+    /// The rank of a simplex the order leaves out.
+    pub const ABSENT: u32 = u32::MAX;
+
+    /// The dimension of `id` and its index in that dimension.
+    #[inline]
+    pub fn locate_in(base: &[u32; 5], id: u32) -> (usize, usize) {
+        let d = if id < base[1] {
+            0
+        } else if id < base[2] {
+            1
+        } else if id < base[3] {
+            2
+        } else {
+            3
+        };
+        (d, (id - base[d]) as usize)
+    }
+
+    /// The dimension of `id` and its index in that dimension.
+    #[inline]
+    pub fn locate(&self, id: u32) -> (usize, usize) {
+        Self::locate_in(&self.base, id)
+    }
+}
+
+/// A bulk filtration with the order of what a cutoff keeps: the complex the
+/// module's alpha and Delaunay–Čech entry points return.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Bulk {
+    /// Every simplex of the triangulation, with its value.
+    pub filtration: Filtration,
+    /// The kept simplices in the documented order.
+    pub order: FiltrationOrder,
+}
+
+/// The kept simplices as flat arrays: vertex ids (ascending per simplex),
+/// CSR offsets and values, in the documented order.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FlatSimplices {
+    /// Concatenated vertex ids.
+    pub vertices: Vec<i32>,
+    /// `len + 1` offsets into `vertices`.
+    pub offsets: Vec<u32>,
+    /// One value per simplex.
+    pub values: Vec<f64>,
+}
+
+impl Bulk {
+    /// Number of simplices kept.
+    pub fn len(&self) -> usize {
+        self.order.order.len()
+    }
+
+    /// Whether no simplex is kept.
+    pub fn is_empty(&self) -> bool {
+        self.order.order.is_empty()
+    }
+
+    /// The kept simplices as flat arrays, in the documented order.
+    pub fn flat(&self) -> FlatSimplices {
+        let n = self.len();
+        let f = &self.filtration;
+        let mut out = FlatSimplices {
+            vertices: Vec::new(),
+            offsets: Vec::with_capacity(n + 1),
+            values: Vec::with_capacity(n),
+        };
+        let total: usize = self
+            .order
+            .order
+            .iter()
+            .map(|&id| self.order.locate(id).0 + 1)
+            .sum();
+        out.vertices.reserve(total);
+        out.offsets.push(0);
+        for &id in &self.order.order {
+            let (d, i) = self.order.locate(id);
+            let row = &f.simplices[d][i * (d + 1)..(i + 1) * (d + 1)];
+            out.vertices.extend(row.iter().map(|&v| v as i32));
+            out.offsets.push(out.vertices.len() as u32);
+            out.values.push(f.values[d][i]);
+        }
+        out
+    }
+
+    /// The persistence diagram of the kept complex over Z/`field`: homology
+    /// with the twist on the arrays in place (every check of the reducer
+    /// made), as the C++ glue reduced them through `tda_ranked_persistence`.
+    pub fn persistence(&self, field: i32) -> Result<Diagram, Error> {
+        let view = RankedView::new(self);
+        persistence_diagram(&view, field)
+    }
+}
+
+/// The [`FilteredCells`] of a [`Bulk`]: cell `r` is the id `order[r]`, and
+/// facet `j` omits its `j`-th largest vertex. Untrusted (the reducer makes
+/// all its checks), as the C ABI view it replaces.
+struct RankedView<'a> {
+    bulk: &'a Bulk,
+    dims: Vec<u8>,
+}
+
+impl<'a> RankedView<'a> {
+    fn new(bulk: &'a Bulk) -> Self {
+        let dims = bulk
+            .order
+            .order
+            .iter()
+            .map(|&id| bulk.order.locate(id).0 as u8)
+            .collect();
+        RankedView { bulk, dims }
+    }
+}
+
+impl FilteredCells for RankedView<'_> {
+    fn num_cells(&self) -> u32 {
+        self.bulk.order.order.len() as u32
+    }
+
+    #[inline]
+    fn dimension(&self, k: u32) -> u32 {
+        u32::from(self.dims[k as usize])
+    }
+
+    #[inline]
+    fn value(&self, k: u32) -> f64 {
+        let (d, i) = self.bulk.order.locate(self.bulk.order.order[k as usize]);
+        self.bulk.filtration.values[d][i]
+    }
+
+    #[inline]
+    fn facets<'b>(&'b self, k: u32, buf: &'b mut Vec<u32>) -> &'b [u32] {
+        let o = &self.bulk.order;
+        let (d, i) = o.locate(o.order[k as usize]);
+        let m = if d > 0 { d + 1 } else { 0 };
+        buf.resize(m, 0);
+        if d > 0 {
+            let row = &self.bulk.filtration.facets[d][i * m..(i + 1) * m];
+            let below = o.base[d - 1] as usize;
+            for (out, &f) in buf.iter_mut().zip(row.iter().rev()) {
+                *out = o.rank[below + f as usize];
+            }
+        }
+        buf
+    }
+}
+
+/// The weighted alpha complex of `coords` (`[x, y, z, weight]` per point)
+/// with the checks and messages of the module's C++ glue, in their order:
+/// the length, at least one point, non-negative weights (quoting the weight
+/// with C's `%f`), then the builder's own refusals (the triangulation's, NaN
+/// values). `max_squared_radius`: the simplices valued above it are left
+/// out; a non-positive one (or NaN) keeps everything.
+pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error> {
+    if coords.len() % 4 != 0 {
+        return Err(Error::InvalidInput(format!(
+            "coords length must be a multiple of 4 (x,y,z,weight per point), got {}",
+            coords.len()
+        )));
+    }
+    let n = coords.len() / 4;
+    if n < 1 {
+        return Err(Error::InvalidInput(format!(
+            "Need at least 1 point(s), got {n}"
+        )));
+    }
+    for i in 0..n {
+        let w = coords[4 * i + 3];
+        if w < 0.0 {
+            return Err(Error::InvalidInput(format!(
+                "Weight at point {i} must be non-negative, got {}",
+                cpp_to_string(w)
+            )));
+        }
+    }
+    let threshold = if max_squared_radius > 0.0 {
+        max_squared_radius
+    } else {
+        f64::INFINITY
+    };
+    let filtration = weighted::weighted_alpha_filtration(coords)?;
+    let order = order::filtration_order(&filtration, threshold, 3)?;
+    Ok(Bulk { filtration, order })
+}
+
+/// The Delaunay–Čech complex of `points` (`dimension` coordinates per point,
+/// 1 to 3): the simplices of dimension `<= max_simplex_dimension` valued
+/// `<= max_radius`, with the checks and messages of the module's C++ glue
+/// in their order. With `cech_checks` (the Čech persistence entry point)
+/// the Čech checks ([`crate::geometry::cech::check`]) come first: at least
+/// two points, `cech_complex:` texts for the radius and the cap.
+pub fn delaunay_cech_bulk(
+    points: &[f64],
+    dimension: i32,
+    max_radius: f64,
+    max_simplex_dimension: i32,
+    cech_checks: bool,
+) -> Result<Bulk, Error> {
+    let bad = |m: String| Err(Error::InvalidInput(m));
+    if cech_checks {
+        crate::geometry::cech::check(points.len(), dimension, max_radius, max_simplex_dimension)?;
+    }
+    if dimension <= 0 {
+        return bad(format!("Dimension must be positive, got {dimension}"));
+    }
+    if dimension > 3 {
+        return bad(format!(
+            "Delaunay–Čech complex needs points in dimension 1, 2 or 3, got {dimension} (cechComplex takes any dimension)"
+        ));
+    }
+    let dim = dimension as usize;
+    if points.len() % dim != 0 {
+        return bad(format!(
+            "Points length must be multiple of dimension, got {} points with dimension {dimension}",
+            points.len()
+        ));
+    }
+    if points.is_empty() {
+        return bad("Need at least 1 point for Delaunay–Čech complex, got 0".into());
+    }
+    if !(max_radius > 0.0) {
+        return bad(format!(
+            "Max radius must be positive, got {}",
+            cpp_to_string(max_radius)
+        ));
+    }
+    if max_simplex_dimension < 0 {
+        return bad(format!(
+            "max_simplex_dimension must be non-negative, got {max_simplex_dimension}"
+        ));
+    }
+    let filtration = delaunay_cech::delaunay_cech_filtration(points, dim)?.filtration;
+    delaunay_cech::validate_cutoff(max_radius, max_simplex_dimension)?;
+    let order = order::filtration_order(&filtration, max_radius, max_simplex_dimension as usize)?;
+    Ok(Bulk { filtration, order })
+}

@@ -120,7 +120,10 @@ pub fn power_sphere(wps: &[WeightedPoint]) -> Result<Sphere, Error> {
     Ok(sphere(wps))
 }
 
-fn sphere(wps: &[WeightedPoint]) -> Sphere {
+/// [`power_sphere`] without the count check (1 to 4 points, else a panic):
+/// for the weighted alpha sweep, which only asks for simplices of 1 to 4
+/// vertices.
+pub(crate) fn sphere(wps: &[WeightedPoint]) -> Sphere {
     let count = wps.len();
     let k = count - 1;
     let p0 = &wps[0].p;

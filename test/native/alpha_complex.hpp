@@ -1,3 +1,11 @@
+// ORACLE (test/native only). Until 2026-10-15 this file was src/geom/alpha_complex.hpp
+// and part of the module; the module now runs its Rust port,
+// rust/tda-core/src/alpha (weighted.rs, faces.rs, frame.rs, order.rs), which gives the same bits
+// (test_rust_alpha_dcech.cpp compares them). Kept unchanged below as the
+// reference of the native tests (the C++ power sphere of spheres.hpp, the
+// triangulation of src/geom/regular_triangulation.hpp, as the module had it
+// before the port).
+//
 // Permissive weighted alpha complex in 3D — no CGAL.
 //
 // Combinatorics: weighted (regular) triangulation (regular_triangulation.hpp:
@@ -7,8 +15,7 @@
 // "Three-dimensional alpha shapes", ACM Trans. Graph. 13, 1994): a simplex
 // that is not attached (Gabriel) enters at the squared radius of its
 // orthogonal sphere, an attached one with its first coface that attaches it;
-// computed by the sweep below on the power sphere (rust_geometry.hpp: the
-// Rust port of the former spheres.hpp). GUDHI's
+// computed by the sweep below on our power_sphere primitive. GUDHI's
 // Alpha_complex (the former CGAL-backed build, and the test oracle) computes
 // the same function the same way.
 //
@@ -80,8 +87,8 @@
 #include <utility>
 #include <vector>
 
-#include "regular_triangulation.hpp"
-#include "rust_geometry.hpp"
+#include "../../src/geom/regular_triangulation.hpp"
+#include "spheres.hpp"
 
 namespace tdageom {
 
@@ -505,11 +512,11 @@ inline AlphaFiltration filtration_from_cells(const std::vector<double>& coords,
 
   //--- Decreasing-dimension sweep with Gabriel propagation -----------------
   const auto wpoint = [&coords](int v) {
-    return rs::WeightedPoint{{coords[4 * v], coords[4 * v + 1], coords[4 * v + 2]},
+    return WeightedPoint{{coords[4 * v], coords[4 * v + 1], coords[4 * v + 2]},
                              coords[4 * v + 3]};
   };
-  const auto power_distance = [&](const rs::Ball& s, int v) {
-    const rs::WeightedPoint wp = wpoint(v);
+  const auto power_distance = [&](const Ball& s, int v) {
+    const WeightedPoint wp = wpoint(v);
     const double dx = wp.p[0] - s.center[0];
     const double dy = wp.p[1] - s.center[1];
     const double dz = wp.p[2] - s.center[2];
@@ -517,9 +524,9 @@ inline AlphaFiltration filtration_from_cells(const std::vector<double>& coords,
   };
   const auto sphere_of = [&](int d, std::size_t i) {
     const int* s = &f.simplices[d][i * (std::size_t(d) + 1)];
-    rs::WeightedPoint wps[4];
+    WeightedPoint wps[4];
     for (int j = 0; j <= d; ++j) wps[j] = wpoint(s[j]);
-    return rs::power_sphere(wps, std::size_t(d) + 1);
+    return power_sphere(wps, std::size_t(d) + 1);
   };
 
   constexpr double kUnassigned = std::numeric_limits<double>::quiet_NaN();
@@ -529,12 +536,12 @@ inline AlphaFiltration filtration_from_cells(const std::vector<double>& coords,
   // its cofaces were swept) and the one below (`lower`). A top-dimensional
   // simplex is nobody's facet, so it needs no cache. power_sphere is a pure
   // function, so memoization changes the work, never a value.
-  std::vector<rs::Ball> own_sphere, lower_sphere;
+  std::vector<Ball> own_sphere, lower_sphere;
   std::vector<char> own_has, lower_has;
   for (int d = top; d >= 0; --d) {
     const std::size_t m = std::size_t(d) + 1;
     if (d >= 1) {
-      lower_sphere.assign(f.count(d - 1), rs::Ball{});
+      lower_sphere.assign(f.count(d - 1), Ball{});
       lower_has.assign(f.count(d - 1), 0);
     }
     std::vector<double>& value = f.values[d];
