@@ -20,6 +20,11 @@
 //! * [`persistence`]: the persistence of any filtered cell complex over
 //!   Z/p, by homology with the twist or cohomology with clearing (Chen and
 //!   Kerber; Bauer), dimension 0 by the elder rule.
+//! * [`geometry`]: the point-cloud geometry of the Čech and witness
+//!   complexes: smallest enclosing balls in any dimension, the power sphere,
+//!   the nerve of a pairwise graph, the full Čech complex, a kd-tree,
+//!   farthest-point sampling and the relaxed weak witness complex, ported
+//!   operation for operation from the C++ they replaced.
 //! * [`zigzag`]: zigzag persistence over Z/2 by the FastZigzag conversion
 //!   (Dey and Hou, ESA 2022) to one ordinary filtration of a cone, reduced
 //!   by [`persistence`].
@@ -46,6 +51,7 @@
 pub mod complex;
 pub mod cubical;
 mod field;
+pub mod geometry;
 mod heap;
 pub mod mapper;
 pub mod min_persistence;
