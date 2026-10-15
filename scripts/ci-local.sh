@@ -138,6 +138,7 @@ echo "rustc $(rustc --version | cut -d' ' -f2), emcc $EMSCRIPTEN_VERSION, $(wasm
 # Job "build" (Node 24).
 step rust_fmt bash -c 'cd rust && cargo fmt --all -- --check'
 step rust_clippy bash -c 'cd rust && cargo clippy --workspace --all-targets --locked -- -D warnings'
+step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm --target wasm32-unknown-unknown --locked -- -D warnings'
 step rust_test bash -c 'cd rust && cargo test --workspace --release --locked'
 step native test/native/run.sh
 step npm_ci on24 npm ci --no-audit --no-fund
@@ -146,11 +147,15 @@ step build_ladder on24 npm run build:ladder
 step build_ts on24 npm run build:ts
 step typecheck on24 npm run typecheck
 step docs on24 npm run docs
+step build_bindgen on24 npm run build:bindgen
 # Job "test", on the dist/ the build made.
 step test_node24 on24 npm test
 step npm_ci_node22 on22 npm ci --no-audit --no-fund
 step typecheck_node22 on22 npm run typecheck
 step test_node22 on22 npm test
+# Job "bindgen-shadow", on the dist-bindgen/ and dist-parity/ the build made.
+step bindgen_node24 on24 npm run test:bindgen
+step bindgen_node22 on22 npm run test:bindgen
 # Job "ladder-rust".
 step ladder_rust on24 npm run test:ladder:rust
 
@@ -158,7 +163,10 @@ echo "native: $(grep -h -E '^[0-9]+ test\(s\), [0-9]+ failure' "$LOGS/native.log
 for v in 24 22; do
   echo "node $v: $(grep -h -E '^(# |ℹ )(tests|pass|fail|skipped) [0-9]+' "$LOGS/test_node$v.log" | sed -E 's/^(# |ℹ )//' | tr '\n' ' ')"
 done
-for f in dist/*.wasm dist/ladder/*.wasm; do [ -f "$f" ] && echo "$f: $(wc -c < "$f" | tr -d ' ') bytes"; done
+for v in 24 22; do
+  echo "bindgen node $v: $(grep -hE '^parity: every|^parity: [0-9]+ problem' "$LOGS/bindgen_node$v.log" | head -1)"
+done
+for f in dist/*.wasm dist/ladder/*.wasm dist-bindgen/tda.wasm; do [ -f "$f" ] && echo "$f: $(wc -c < "$f" | tr -d ' ') bytes"; done
 if [ "$fail" = 0 ] && [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then cd / && rm -rf "$CLONE"; fi
 if [ "$fail" = 0 ]; then echo "ci-local: all steps passed"; else echo "ci-local: FAILED; the clone is kept at $CLONE"; fi
 exit "$fail"
