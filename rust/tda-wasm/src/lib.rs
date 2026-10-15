@@ -1,12 +1,357 @@
 //! wasm-bindgen module over [`tda_core`] and [`ot_diagram`]: the shadow of
-//! the Emscripten module (see README.md). Not shipped.
+//! the Emscripten module (README.md). Each export has the name, the
+//! arguments and the result of its Embind binding in
+//! `src/persistent_cohomology.cpp`, so the TypeScript layer calls either
+//! module unchanged; the logic is in [`api`] (natively tested), and this file
+//! only adapts types: slices in, typed arrays or plain objects of typed
+//! arrays out, a [`api::Failure`] thrown as a `RangeError` or an `Error`.
+//!
+//! No `unsafe`: wasm-bindgen copies every `&[T]` argument into linear memory
+//! and every returned `Vec<T>` out of it.
 
 #![forbid(unsafe_code)]
+#![allow(clippy::too_many_arguments)]
 
+pub mod api;
+
+use api::Failure;
+use core::sync::atomic::{AtomicUsize, Ordering};
+use js_sys::{Float64Array, Int32Array, Object, Reflect, Uint32Array, Uint8Array};
 use wasm_bindgen::prelude::*;
+
+fn throw(f: Failure) -> JsValue {
+    if f.range {
+        js_sys::RangeError::new(&f.message).into()
+    } else {
+        js_sys::Error::new(&f.message).into()
+    }
+}
+
+fn object(entries: &[(&str, JsValue)]) -> JsValue {
+    let o = Object::new();
+    for (key, value) in entries {
+        // Reflect.set on a fresh plain object cannot fail.
+        let _ = Reflect::set(&o, &JsValue::from_str(key), value);
+    }
+    o.into()
+}
+
+fn simplices(s: api::Simplices) -> JsValue {
+    object(&[
+        ("vertices", Int32Array::from(&s.vertices[..]).into()),
+        ("offsets", Uint32Array::from(&s.offsets[..]).into()),
+        ("filtrations", Float64Array::from(&s.filtrations[..]).into()),
+    ])
+}
+
+fn representatives(r: api::Representatives) -> JsValue {
+    object(&[
+        ("pairs", Float64Array::from(&r.pairs[..]).into()),
+        ("pairIndex", Uint32Array::from(&r.pair_index[..]).into()),
+        (
+            "simplexOffsets",
+            Uint32Array::from(&r.simplex_offsets[..]).into(),
+        ),
+        (
+            "vertexOffsets",
+            Uint32Array::from(&r.vertex_offsets[..]).into(),
+        ),
+        ("vertices", Int32Array::from(&r.vertices[..]).into()),
+        ("coefficients", Int32Array::from(&r.coefficients[..]).into()),
+    ])
+}
 
 /// The package version this module was built as (package.json's).
 #[wasm_bindgen]
 pub fn version() -> String {
     env!("TDA_WASM_VERSION").to_string()
+}
+
+#[wasm_bindgen(js_name = mapperFlat)]
+pub fn mapper_flat(
+    points: &[f64],
+    d: i32,
+    values: &[f64],
+    intervals: f64,
+    overlap: f64,
+    epsilon: f64,
+) -> Result<Vec<f64>, JsValue> {
+    api::mapper(points, d, values, intervals, overlap, epsilon).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = longPairsFlat)]
+pub fn long_pairs_flat(flat: &[f64], min_persistence: f64) -> Vec<f64> {
+    api::long_pairs(flat, min_persistence)
+}
+
+#[wasm_bindgen(js_name = ripsComplexFlat)]
+pub fn rips_complex_flat(
+    points: &[f64],
+    dimension: i32,
+    max_edge_length: f64,
+    max_simplex_dimension: i32,
+) -> Result<JsValue, JsValue> {
+    api::rips_complex(points, dimension, max_edge_length, max_simplex_dimension)
+        .map(simplices)
+        .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ripsComplexFromMatrixFlat)]
+pub fn rips_complex_from_matrix_flat(
+    matrix: &[f64],
+    num_points: i32,
+    max_edge_length: f64,
+    max_simplex_dimension: i32,
+) -> Result<JsValue, JsValue> {
+    api::rips_complex_from_matrix(matrix, num_points, max_edge_length, max_simplex_dimension)
+        .map(simplices)
+        .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = cubicalComplexFlat)]
+pub fn cubical_complex_flat(dimensions: &[u32], values: &[f64]) -> Result<JsValue, JsValue> {
+    let c = api::cubical_complex(dimensions, values).map_err(throw)?;
+    Ok(object(&[
+        ("cells", Uint32Array::from(&c.cells[..]).into()),
+        ("dimensions", Uint8Array::from(&c.dimensions[..]).into()),
+        ("filtrations", Float64Array::from(&c.filtrations[..]).into()),
+    ]))
+}
+
+#[wasm_bindgen(js_name = persistenceFlat)]
+pub fn persistence_flat(
+    vertices: &[i32],
+    offsets: &[u32],
+    filtrations: &[f64],
+    coeff_field: i32,
+) -> Result<Vec<f64>, JsValue> {
+    api::persistence(vertices, offsets, filtrations, coeff_field).map_err(throw)
+}
+
+/// Undeleted [`PreparedComplex`] objects (`liveCount`, for tests).
+static LIVE: AtomicUsize = AtomicUsize::new(0);
+
+/// The native snapshot behind `prepareComplex` (src/prepared.ts). Embind's
+/// `delete()` frees it; wasm-bindgen's `free()` does too.
+#[wasm_bindgen]
+pub struct PreparedComplex(api::Prepared);
+
+#[wasm_bindgen]
+impl PreparedComplex {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        vertices: &[i32],
+        offsets: &[u32],
+        filtrations: &[f64],
+    ) -> Result<PreparedComplex, JsValue> {
+        let p = api::Prepared::new(vertices, offsets, filtrations).map_err(throw)?;
+        LIVE.fetch_add(1, Ordering::Relaxed);
+        Ok(PreparedComplex(p))
+    }
+
+    #[wasm_bindgen(js_name = liveCount)]
+    pub fn live_count() -> usize {
+        LIVE.load(Ordering::Relaxed)
+    }
+
+    pub fn persistence(&mut self, coeff_field: i32) -> Result<Vec<f64>, JsValue> {
+        self.0.persistence(coeff_field).map_err(throw)
+    }
+
+    /// Embind's name for freeing the object.
+    pub fn delete(self) {}
+}
+
+impl Drop for PreparedComplex {
+    fn drop(&mut self) {
+        LIVE.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+#[wasm_bindgen(js_name = cubicalPersistenceFlat)]
+pub fn cubical_persistence_flat(
+    dimensions: &[u32],
+    values: &[f64],
+    coeff_field: i32,
+) -> Result<Vec<f64>, JsValue> {
+    api::cubical_persistence(dimensions, values, coeff_field).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = cubicalVertexPersistenceFlat)]
+pub fn cubical_vertex_persistence_flat(
+    values: &[f64],
+    width: u32,
+    height: u32,
+) -> Result<Vec<f64>, JsValue> {
+    api::cubical_vertex_persistence(values, width, height).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ripsPersistenceFlat)]
+pub fn rips_persistence_flat(
+    points: &[f64],
+    dimension: i32,
+    max_dim: i32,
+    threshold: f64,
+    modulus: i32,
+) -> Result<Vec<f64>, JsValue> {
+    api::rips_persistence(points, dimension, max_dim, threshold, modulus).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ripsPersistenceFromDistanceMatrixFlat)]
+pub fn rips_persistence_from_distance_matrix_flat(
+    matrix: &[f64],
+    num_points: i32,
+    max_dim: i32,
+    threshold: f64,
+    modulus: i32,
+) -> Result<Vec<f64>, JsValue> {
+    api::rips_persistence_from_matrix(matrix, num_points, max_dim, threshold, modulus)
+        .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ripsRepresentativesFlat)]
+pub fn rips_representatives_flat(
+    points: &[f64],
+    dimension: i32,
+    max_dim: i32,
+    threshold: f64,
+    modulus: i32,
+    kind: i32,
+    dims_mask: i32,
+    min_persistence: f64,
+) -> Result<JsValue, JsValue> {
+    api::rips_representatives(
+        points,
+        dimension,
+        max_dim,
+        threshold,
+        modulus,
+        kind,
+        dims_mask,
+        min_persistence,
+    )
+    .map(representatives)
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ripsRepresentativesFromDistanceMatrixFlat)]
+pub fn rips_representatives_from_distance_matrix_flat(
+    matrix: &[f64],
+    num_points: i32,
+    max_dim: i32,
+    threshold: f64,
+    modulus: i32,
+    kind: i32,
+    dims_mask: i32,
+    min_persistence: f64,
+) -> Result<JsValue, JsValue> {
+    api::rips_representatives_from_matrix(
+        matrix,
+        num_points,
+        max_dim,
+        threshold,
+        modulus,
+        kind,
+        dims_mask,
+        min_persistence,
+    )
+    .map(representatives)
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = zigzagPersistenceFlat)]
+pub fn zigzag_persistence_flat(records: &[f64], with_values: bool) -> Result<JsValue, JsValue> {
+    let z = api::zigzag(records, with_values).map_err(throw)?;
+    let indices = ("indices", Float64Array::from(&z.indices[..]).into());
+    Ok(match z.values {
+        Some(v) => object(&[indices, ("values", Float64Array::from(&v[..]).into())]),
+        None => object(&[indices]),
+    })
+}
+
+#[wasm_bindgen(js_name = volumeOptimalCyclesFlat)]
+pub fn volume_optimal_cycles_flat(
+    vertices: &[i32],
+    offsets: &[u32],
+    filtrations: &[f64],
+    ambient_dim: i32,
+    single: bool,
+    birth: f64,
+    death: f64,
+    min_persistence: f64,
+) -> Result<Vec<f64>, JsValue> {
+    api::volume_optimal_cycles(
+        vertices,
+        offsets,
+        filtrations,
+        ambient_dim,
+        single,
+        birth,
+        death,
+        min_persistence,
+    )
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = diagramBottleneckFlat)]
+pub fn diagram_bottleneck_flat(d: &[f64], e: &[f64]) -> Result<Vec<f64>, JsValue> {
+    api::diagram_bottleneck(d, e).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = diagramWassersteinFlat)]
+pub fn diagram_wasserstein_flat(
+    d: &[f64],
+    e: &[f64],
+    order: f64,
+    internal_p: f64,
+) -> Result<Vec<f64>, JsValue> {
+    api::diagram_wasserstein(d, e, order, internal_p).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = persistenceLandscapeFlat)]
+pub fn persistence_landscape_flat(
+    pairs: &[f64],
+    first: i32,
+    last: i32,
+    grid: &[f64],
+) -> Result<Vec<f64>, JsValue> {
+    api::persistence_landscape(pairs, first, last, grid).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = persistenceImageFlat)]
+pub fn persistence_image_flat(
+    pairs: &[f64],
+    rows: i32,
+    cols: i32,
+    auto_bounds: bool,
+    birth_min: f64,
+    birth_max: f64,
+    pers_min: f64,
+    pers_max: f64,
+    sigma: f64,
+    weight_power: f64,
+) -> Result<Vec<f64>, JsValue> {
+    api::persistence_image(
+        pairs,
+        rows,
+        cols,
+        auto_bounds,
+        birth_min,
+        birth_max,
+        pers_min,
+        pers_max,
+        sigma,
+        weight_power,
+    )
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = bettiCurveFlat)]
+pub fn betti_curve_flat(diagram: &[f64], grid: &[f64]) -> Result<Vec<f64>, JsValue> {
+    api::betti_curve(diagram, grid).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = bettiNumbersFlat)]
+pub fn betti_numbers_flat(diagram: &[f64], t: f64) -> Result<Vec<f64>, JsValue> {
+    api::betti_numbers(diagram, t).map_err(throw)
 }

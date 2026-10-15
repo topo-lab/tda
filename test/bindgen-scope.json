@@ -1,5 +1,5 @@
 {
-  "$comment": "The wasm-bindgen shadow module (rust/tda-wasm/README.md). functions: the Embind names it binds; scripts/test_wasm_bindgen.sh compares every call of them with the Emscripten module and fails unless each was called and every outcome was identical. files: test files that must pass on the shadow module alone. parityExclude: test files the parity build does not run, with the reason.",
+  "$comment": "The wasm-bindgen shadow module (rust/tda-wasm/README.md). functions: the Embind names it binds; scripts/test_wasm_bindgen.sh compares every call of them with the Emscripten module and fails unless each was called and every outcome was identical. knownDifferences: functions whose results may differ in elements by at most maxUlps (nothing else may differ). files: test files that must pass on the shadow module alone. parityExclude: test files the parity build does not run, with the reason.",
   "functions": [
     "version",
     "ripsComplexFlat",
@@ -24,29 +24,51 @@
     "longPairsFlat",
     "mapperFlat"
   ],
+  "knownDifferences": {
+    "persistenceImageFlat": {
+      "maxUlps": 3,
+      "reason": "exp() and pow() come from Rust's libm on wasm32-unknown-unknown and from Emscripten's musl in the shipped module; the two differ by 1 ulp on about 10% of arguments, and a pixel (a sum of such terms) by up to 3 ulps"
+    },
+    "diagramWassersteinFlat": {
+      "maxUlps": 1,
+      "reason": "the final root total.powf(1 / order) for a non-integer order: Rust's libm pow against Emscripten's musl pow (the matching is the same)"
+    }
+  },
   "files": [
+    "test/api_reference.test.mjs",
+    "test/bugfix_4_5.test.mjs",
+    "test/csp.test.mjs",
     "test/cubical.test.mjs",
     "test/cubical_axes.test.mjs",
     "test/cubical_vertex.test.mjs",
     "test/dim_max_regression.test.mjs",
     "test/distance.test.mjs",
+    "test/exports.test.mjs",
+    "test/landscape.test.mjs",
+    "test/load.test.mjs",
+    "test/mapper_cover.test.mjs",
+    "test/mapper_differential.test.mjs",
+    "test/mapper_nerve.test.mjs",
+    "test/mapper_oracle.test.mjs",
+    "test/mapper_record.test.mjs",
+    "test/not_loaded.test.mjs",
     "test/python_zigzag.test.mjs",
+    "test/release-memory.test.mjs",
+    "test/representation_validation.test.mjs",
+    "test/representations.test.mjs",
+    "test/review_components.test.mjs",
     "test/rips.test.mjs",
     "test/rips_differential.test.mjs",
     "test/rips_representatives.test.mjs",
     "test/rips_representatives_differential.test.mjs",
     "test/rips_square.test.mjs",
     "test/rust_core.test.mjs",
+    "test/volume_optimal_exhaustive.test.mjs",
     "test/wasserstein_accuracy.test.mjs",
     "test/zigzag.test.mjs",
     "test/zigzag_differential.test.mjs",
     "test/zigzag_ground_truth.test.mjs",
-    "test/zigzag_validation.test.mjs",
-    "test/csp.test.mjs",
-    "test/load.test.mjs",
-    "test/not_loaded.test.mjs",
-    "test/exports.test.mjs",
-    "test/release-memory.test.mjs"
+    "test/zigzag_validation.test.mjs"
   ],
   "parityExclude": {}
 }
