@@ -14,10 +14,15 @@
 //                coincident input, the exact rectangle, the 5^3 and 4^3
 //                grids, the Explorer's bundled sphere with the fallback cap
 //                at 128 and 50, the rhomboidtiling fixture's clouds);
-//   k1/...       clouds whose exact fallback meets in-sphere signs outside
+//   k1/...       clouds whose exact fallback met in-sphere signs outside
 //                the range where expansion arithmetic is exact (integer
 //                spheres with tangential perturbations of 1e-100 to 1e-300,
-//                centre exactly 0; finding K1 of report 17).
+//                centre exactly 0; finding K1 of report 17); since #50 most
+//                are refused by the range check;
+//   range/...    #50's range check (the cloud of finding K1b, the finest bit
+//                around 2^-176 of the largest coordinate, a coordinate at
+//                2^1021) and near-spheres scaled by 2^±300..900 through the
+//                exact fallback (the scaled orientation).
 //
 // Format (tab-separated, '#' starts a comment line):
 //   cloud <id> <n doubles> <the doubles as 16-digit hex IEEE bits ...>
@@ -494,7 +499,7 @@ std::vector<std::array<int, 3>> half_sphere(int r2) {
 
 void k1_family(Recorder& rec) {
   // The clouds the K1 search found first (rust/tda-core/src/kfold/tests.rs
-  // `the_exact_fallback_follows_side4_3d_outside_the_exact_range`).
+  // `clouds_beyond_the_exact_range_are_refused_up_front`; refused since #50).
   const std::vector<double> six = {1.9870000000000002e-159, 1.0, 7.0, -1.9870000000000002e-159, -1.0, -7.0,
                                    1.0, 2.087e-159, 7.0, -1.0, -2.087e-159, -7.0,
                                    -0.10273031149876855, -0.041859320309911796, -0.7901942646416045,
@@ -541,6 +546,38 @@ void k1_family(Recorder& rec) {
   }
 }
 
+// The range check of #50 (exact.rs `check_exact_range`, after the centring)
+// and the scaled orientation of the exact enumeration.
+void range_family(Recorder& rec) {
+  const std::vector<double> k1b = {
+      -5.0, -5.0, -3.6427936448805807e-90, 5.0, 5.0, 3.6427936448805807e-90, -1.852515229899645e-118, 5.0, 5.0,
+      1.852515229899645e-118, -5.0, -5.0, 1.5183935075412306e-128, 5.0, 5.0, -1.5183935075412306e-128, -5.0, -5.0,
+      -7.0, 4.445953979611879e-143, -1.0, 7.0, -4.445953979611879e-143, 1.0, -7.0, 1.9118137786985255e-126, -1.0,
+      7.0, -1.9118137786985255e-126, 1.0};
+  for (int k = 1; k <= 3; ++k) rec.build("range/K1b cloud", k1b, k);
+  const auto sp = sphere(20, 37, 59);
+  for (const int e : {400, 900, -300, -900}) {
+    std::vector<double> s = sp;
+    for (auto& x : s) x = std::ldexp(x, e);
+    for (int k = 2; k <= 3; ++k) rec.build("range/near-sphere times 2^" + std::to_string(e), s, k);
+  }
+  // A unit cloud plus one coordinate at 2^-l (as the centred coordinates see
+  // it: an antipodal pair keeps the centre at 0): accepted down to l = 176,
+  // refused below (the largest centred coordinate is in [2, 4), so the bound
+  // is 2^(1 - 177)).
+  Rng r(9);
+  const auto u = uniform(r, 12, 4.0);
+  for (const int l : {170, 175, 176, 180, 600}) {
+    std::vector<double> c;
+    for (std::size_t i = 0; i < u.size(); i += 3) c.insert(c.end(), {u[i] - 2, u[i + 1] - 2, u[i + 2] - 2, 2 - u[i], 2 - u[i + 1], 2 - u[i + 2]});
+    c.insert(c.end(), {std::ldexp(1.0, -l), 0.5, 0.25, -std::ldexp(1.0, -l), -0.5, -0.25});
+    rec.build("range/finest bit 2^-" + std::to_string(l), c, 2);
+  }
+  std::vector<double> huge = u;
+  huge[0] = std::ldexp(1.5, 1023);  // centred: about 2^1022.5
+  rec.build("range/coordinate 1.5 * 2^1023", huge, 1);
+}
+
 }  // namespace
 
 int main() {
@@ -551,6 +588,7 @@ int main() {
   differential(rec);
   native_suite(rec);
   k1_family(rec);
+  range_family(rec);
   std::fprintf(stderr, "%zu clouds, %zu builds, %zu refusals, %zu simplices\n", rec.ids.size(), rec.builds,
                rec.refusals, rec.simplices);
   return 0;

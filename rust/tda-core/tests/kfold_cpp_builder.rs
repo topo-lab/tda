@@ -21,6 +21,14 @@
 //! K1 of report 17). The one deliberate difference from the C++ (which two
 //! copies a refusal names when a position repeats three or more times) is not
 //! in the corpus; `test/kfold.test.mjs` pins it.
+//!
+//! Re-recorded 2026-10-16 from the C++ builder of main `16a43eb0`, after #50
+//! added its range check (`exact::check_exact_range`, after the centring) and
+//! the scaled orientation: of the 1,381 earlier builds, 759 `k1/` rows and
+//! the 10 `diff/non-finite or huge` rows changed (all to the range refusal),
+//! the other 612 are unchanged; 17 `range/` builds were added (the cloud of
+//! finding K1b, the finest-bit bound, a coordinate near the largest double,
+//! near-spheres scaled by 2^±300..900).
 
 use std::collections::HashMap;
 
@@ -163,6 +171,6 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned() {
         &differ[..differ.len().min(5)]
     );
     // The corpus is the one recorded (and covers what it says it covers).
-    assert_eq!(builds, 1381);
-    assert_eq!(refusals, 392);
+    assert_eq!(builds, 1398);
+    assert_eq!(refusals, 898);
 }
