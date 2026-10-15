@@ -387,7 +387,8 @@ TEST(rust_kfold_refuses_like_the_cpp_builder) {
     line.insert(line.end(), {double(i), 2.0 * i, -3.0 * i});
     same.insert(same.end(), {1.0, 2.0, 3.0});
   }
-  for (const double th : {1e-13, 1e-11, 1e-9}) {
+  // Thicknesses around the rank tolerance (1e-22 of the squared extent).
+  for (const double th : {1e-13, 1e-11, 1.5e-11, 2e-11, 3e-11, 5e-11, 1e-10, 1e-9}) {
     std::vector<double> slab = p;
     for (std::size_t i = 2; i < slab.size(); i += 3) slab[i] *= th;
     compare(t, "slab", slab, 1);
