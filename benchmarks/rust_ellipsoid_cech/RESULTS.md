@@ -84,6 +84,29 @@ survivors:
   progress anyway. M5 and M21 change the ridge after a failed first ridge and
   the 60th halving, paths the corpus does not reach.
 
+## The engine oracle without the C++
+
+`differential record` writes `test/fixtures/ellipsoid_rust/cech_engine.txt`
+from the C++ alone, and `rust/tda-core/tests/ellipsoid_cech_engine.rs`
+replays it with no C++: 404 MIR families (families 0 to 399 of the
+differential, its 17-member family, and three solver refusals), every
+certificate field bit for bit; 183 complexes in the header's emission order
+before halving (count, FNV-1a hash of every vertex and value bit, full lists
+up to 400 simplices, 122 of them; the first 150 clouds of the differential
+under 20,000 simplices,
+8 clouds on which mutants first differed (two heavier ones, 0.6 and
+4 million simplices, left out to keep the test to seconds), and 25 raw engine calls the
+module never makes: budgets after the vertices, the edges and among the
+triangles, MIR tolerances and iteration caps, tangent dimensions, floors,
+solver settings), and 22 refusals with the C++ texts, among them every text
+reachable only by a raw call (the budget, the MIR and option checks).
+
+Against that test alone the 21 mutants above give: caught M1, M2, M3, M4,
+M6, M7, M10, M13, M14, M18, M19, M20 (all six that only the differential
+caught: M1, M6, M7, M13, M14, M19); survived M5, M8, M9 (caught by the unit
+test), M11, M12, M15 (`x / 2` is in the entry point, which this test does not
+call; equivalent anyway), M16, M17, M21.
+
 ## Speed
 
 **Not published.** The rule (CONTEXT rule 6) is three consecutive one-minute

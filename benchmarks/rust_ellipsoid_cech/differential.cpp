@@ -8,6 +8,7 @@
 //   benchmarks/rust_ellipsoid_cech/run.sh [families] [clouds] [rounds]
 //   build/differential check [families] [clouds]   # agreement
 //   build/differential time [rounds]                # alternating-round timings
+//   build/differential record <path>                # the engine oracle (see below)
 //
 // The C++ headers' std::hypot is redirected to the Rust probe of the `libm`
 // crate's hypot (musl's, which the Emscripten module links), so both sides
@@ -675,6 +676,227 @@ int timeMode(int rounds) {
   return 0;
 }
 
+
+// ---- record: the engine-level oracle for the Rust test ---------------------
+//
+// `differential record <path>` writes test/fixtures/ellipsoid_rust/
+// cech_engine.txt: seeded cases of this differential, answered by the C++
+// alone, so that rust/tda-core/tests/ellipsoid_cech_engine.rs can replay them
+// without it. Every double is written with %.17g (it reads back exactly).
+//   mir <dim> <count> <tolerance> <iterations>   then c/f/l (centres, frames,
+//       profiles) and either `r` (radius, lower, upper, witness x3, weights
+//       x16, family size, iterations, converged) or `! <kind> <message>`
+//   cech <dim> <k> <mode 0 fixed 1 pca> <ratio> <tangent> <min_semi_axis>
+//       <solver_tolerance> <solver_iterations> <max_filtration> <max_dim>
+//       <max_simplices, 0 for none> <mir_tolerance> <mir_iterations>   then
+//       `p` (points) and either `n <count> <fnv64>` with, for at most 400
+//       simplices, `o`/`v`/`x` (offsets, vertices, values in the header's
+//       emission order, before halving), or `! <kind> <message>`
+// kinds: 1 invalid_argument, 3 runtime_error.
+
+void put(std::FILE* f, const char* key, const double* v, std::size_t n) {
+  std::fprintf(f, "%s", key);
+  for (std::size_t i = 0; i < n; ++i) std::fprintf(f, " %.17g", v[i]);
+  std::fprintf(f, "\n");
+}
+
+/// FNV-1a over (size, vertices, value bits) of every simplex, little endian.
+std::uint64_t fnv(const tdageom::EllipsoidCechResult& r) {
+  std::uint64_t h = 0xcbf29ce484222325ull;
+  auto eat = [&](std::uint64_t x) {
+    for (int b = 0; b < 8; ++b) {
+      h ^= (x >> (8 * b)) & 0xffu;
+      h *= 0x100000001b3ull;
+    }
+  };
+  for (const auto& sx : r.simplices) {
+    eat(sx.vertices.size());
+    for (int v : sx.vertices) eat(static_cast<std::uint64_t>(v));
+    std::uint64_t bits;
+    std::memcpy(&bits, &sx.filtration, 8);
+    eat(bits);
+  }
+  return h;
+}
+
+void recordMir(std::FILE* f, const Family& fam) {
+  std::fprintf(f, "mir %d %d %.17g %d\n", fam.dim, fam.count, fam.tolerance, fam.iterations);
+  put(f, "c", fam.centers.data(), fam.centers.size());
+  put(f, "f", fam.frames.data(), fam.frames.size());
+  put(f, "l", fam.profiles.data(), fam.profiles.size());
+  std::vector<tdageom::Ellipsoid> es(static_cast<std::size_t>(fam.count));
+  const int d = fam.dim;
+  try {
+    for (int i = 0; i < fam.count; ++i) {
+      auto& e = es[static_cast<std::size_t>(i)];
+      e.dim = d;
+      e.center.assign(fam.centers.begin() + i * d, fam.centers.begin() + (i + 1) * d);
+      e.frame.assign(fam.frames.begin() + i * d * d, fam.frames.begin() + (i + 1) * d * d);
+      e.semi_axes.assign(fam.profiles.begin() + i * d, fam.profiles.begin() + (i + 1) * d);
+      tdageom::finalize_ellipsoid(e);
+    }
+    std::vector<const tdageom::Ellipsoid*> members;
+    for (const auto& e : es) members.push_back(&e);
+    const auto m = tdageom::ellipsoid_mir(members, fam.tolerance, fam.iterations);
+    std::vector<double> out{m.radius, m.radius_lower, m.radius_upper, m.witness[0], m.witness[1], m.witness[2]};
+    out.insert(out.end(), m.weights, m.weights + tdageom::kEllipsoidMirMaxFamily);
+    out.insert(out.end(), {double(m.family_size), double(m.iterations), m.converged ? 1.0 : 0.0});
+    put(f, "r", out.data(), out.size());
+  } catch (const std::invalid_argument& e) {
+    std::fprintf(f, "! 1 %s\n", e.what());
+  } catch (const std::runtime_error& e) {
+    std::fprintf(f, "! 3 %s\n", e.what());
+  }
+}
+
+struct EngineCase {
+  std::vector<double> points;
+  int dim = 2;
+  tdageom::EllipsoidCechOptions o;
+};
+
+/// Returns the number of simplices (0 on a refusal).
+std::size_t recordCech(std::FILE* f, const EngineCase& c, std::size_t max_listed = 400) {
+  const auto& fit = c.o.fit;
+  std::fprintf(f, "cech %d %d %d %.17g %d %.17g %.17g %d %.17g %d %llu %.17g %d\n", c.dim, fit.neighborhood_size,
+               fit.axes_mode == tdageom::EllipsoidAxesMode::FixedRatio ? 0 : 1, fit.axes_ratio, fit.tangent_dimension,
+               fit.min_semi_axis, fit.solver_tolerance, fit.solver_max_iterations, fit.max_filtration,
+               c.o.max_simplex_dimension,
+               (unsigned long long)(c.o.max_simplices == std::numeric_limits<std::size_t>::max() ? 0 : c.o.max_simplices),
+               c.o.mir_tolerance, c.o.mir_max_iterations);
+  put(f, "p", c.points.data(), c.points.size());
+  try {
+    const auto r = tdageom::ellipsoid_cech_complex(c.points, c.dim, c.o);
+    std::fprintf(f, "n %zu %016llx\n", r.simplices.size(), (unsigned long long)fnv(r));
+    if (r.simplices.size() <= max_listed) {
+      std::vector<double> offsets{0}, vertices, values;
+      for (const auto& sx : r.simplices) {
+        for (int v : sx.vertices) vertices.push_back(v);
+        offsets.push_back(double(vertices.size()));
+        values.push_back(sx.filtration);
+      }
+      put(f, "o", offsets.data(), offsets.size());
+      put(f, "v", vertices.data(), vertices.size());
+      put(f, "x", values.data(), values.size());
+    }
+    return r.simplices.size();
+  } catch (const std::invalid_argument& e) {
+    std::fprintf(f, "! 1 %s\n", e.what());
+  } catch (const std::runtime_error& e) {
+    std::fprintf(f, "! 3 %s\n", e.what());
+  }
+  return 0;
+}
+
+/// The entry point's options for a differential input (cutoff doubled).
+EngineCase engineCase(const Input& in) {
+  EngineCase c;
+  c.points = in.points;
+  c.dim = in.dim;
+  c.o.fit = makeEllipsoidOptions(in.points, in.dim, in.k, in.ratio, in.cutoff > 0 ? 2 * in.cutoff : in.cutoff);
+  c.o.max_simplex_dimension = in.max_dim;
+  return c;
+}
+
+int recordFixture(const char* path) {
+  std::FILE* f = std::fopen(path, "w");
+  if (!f) return 2;
+  std::fprintf(f, "tda-wasm ellipsoidal Cech engine oracle, format 1\n");
+  std::fprintf(f, "# Recorded by benchmarks/rust_ellipsoid_cech/differential.cpp (record) from the C++ oracle\n");
+  std::fprintf(f, "# test/native/ellipsoid_cech.hpp with musl's hypot; see that file for the format.\n");
+  int families = 0, clouds = 0, refusals = 0;
+  // MIR families 0..399 of the differential (all eight categories, the
+  // (d+1)-subset reduction, 17 members refused at 0 mod 997 is not among them).
+  for (std::uint64_t c = 0; c < 400; ++c, ++families) recordMir(f, randomFamily(c));
+  {
+    Family big = randomFamily(997);  // 17 members: refused
+    recordMir(f, big);
+    ++families;
+  }
+  // Whole complexes: the first clouds of the differential up to 20,000
+  // simplices, and the clouds on which mutants of the port first differed
+  // (snap, backtracking, inheritance test, the NaN normalisation).
+  const std::uint64_t pinned[] = {47, 65, 152, 223, 232, 347, 463, 873};
+  int unpinned = 0;
+  for (std::uint64_t c = 0; c < 1000; ++c) {
+    int cat = 0;
+    const Input in = cechCloud(c, &cat);
+    bool pin = false;
+    for (auto p : pinned) pin = pin || p == c;
+    Out probe;
+    guarded(probe, [&] { (void)makeEllipsoidOptions(in.points, in.dim, in.k, in.ratio, 0.0); });
+    if (probe.kind != 0 || in.max_dim < 0) continue;
+    // Size first, without writing.
+    std::size_t n = 0;
+    try {
+      n = tdageom::ellipsoid_cech_complex(in.points, in.dim, engineCase(in).o).simplices.size();
+    } catch (...) {
+    }
+    if (!pin && (unpinned >= 150 || n > 20000)) continue;
+    if (!pin) ++unpinned;
+    std::fprintf(f, "# cloud %llu of the differential (category %d)\n", (unsigned long long)c, cat);
+    recordCech(f, engineCase(in));
+    ++clouds;
+  }
+  // Raw engine calls the module never makes: options the glue fixes, and the
+  // refusals behind them.
+  EngineCase base;
+  base.points = {0, 0, 1, 0, 0, 1, 1, 1, 0.5, 0.4, 0.2, 0.9};
+  base.o.fit.neighborhood_size = 3;
+  base.o.max_simplex_dimension = 3;
+  auto with = [&](auto&& edit) {
+    EngineCase c = base;
+    edit(c);
+    if (recordCech(f, c) == 0) ++refusals;
+    ++clouds;
+  };
+  with([](EngineCase&) {});
+  with([](EngineCase& c) { c.o.max_simplices = 5; });   // budget after the vertices
+  with([](EngineCase& c) { c.o.max_simplices = 6; });   // budget after the edges
+  with([](EngineCase& c) { c.o.max_simplices = 16; });  // budget among the triangles
+  with([](EngineCase& c) { c.o.max_simplex_dimension = -1; });
+  with([](EngineCase& c) { c.o.max_simplex_dimension = 16; });
+  with([](EngineCase& c) { c.o.mir_tolerance = 0.0; });
+  with([](EngineCase& c) { c.o.mir_tolerance = std::numeric_limits<double>::quiet_NaN(); });
+  with([](EngineCase& c) { c.o.mir_max_iterations = 0; });
+  with([](EngineCase& c) { c.o.mir_tolerance = 1e-3; });
+  with([](EngineCase& c) { c.o.mir_max_iterations = 1; });
+  with([](EngineCase& c) { c.o.mir_max_iterations = 3; c.o.mir_tolerance = 1e-14; });
+  with([](EngineCase& c) { c.o.fit.max_filtration = 1.2; });
+  with([](EngineCase& c) { c.o.fit.tangent_dimension = 2; });
+  with([](EngineCase& c) { c.o.fit.tangent_dimension = 3; });
+  with([](EngineCase& c) { c.o.fit.min_semi_axis = 0.0; });
+  with([](EngineCase& c) { c.o.fit.min_semi_axis = 0.5; c.o.fit.axes_mode = tdageom::EllipsoidAxesMode::PcaSingularValues; });
+  with([](EngineCase& c) { c.o.fit.solver_tolerance = 0.0; });
+  with([](EngineCase& c) { c.o.fit.solver_tolerance = 1e-12; c.o.fit.solver_max_iterations = 3; });
+  with([](EngineCase& c) { c.o.fit.solver_max_iterations = 0; });
+  with([](EngineCase& c) { c.o.fit.neighborhood_size = 1; });
+  with([](EngineCase& c) { c.o.fit.axes_ratio = 0.5; });
+  with([](EngineCase& c) { c.dim = 4; c.points.resize(12); });
+  with([](EngineCase& c) { c.points.pop_back(); });
+  with([](EngineCase& c) { c.points[3] = std::numeric_limits<double>::infinity(); });
+  // MIR refusals: an empty family, 17 members (above), a zero tolerance, no
+  // iterations; every one with the C++ text.
+  Family two = randomFamily(1);
+  for (auto edit : {0, 1, 2}) {
+    Family g = two;
+    if (edit == 0) {
+      g.count = 0;
+      g.centers.clear();
+      g.frames.clear();
+      g.profiles.clear();
+    }
+    if (edit == 1) g.tolerance = 0.0;
+    if (edit == 2) g.iterations = 0;
+    recordMir(f, g);
+    ++families;
+  }
+  std::fclose(f);
+  std::printf("recorded %d MIR families and %d complexes (%d refused raw engine calls) to %s\n", families, clouds, refusals,
+              path);
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -688,6 +910,7 @@ int main(int argc, char** argv) {
     return a | b;
   }
   if (mode == "time") return timeMode(argc > 2 ? std::atoi(argv[2]) : 11);
-  std::fprintf(stderr, "usage: %s check [families] [clouds] | time [rounds]\n", argv[0]);
+  if (mode == "record" && argc > 2) return recordFixture(argv[2]);
+  std::fprintf(stderr, "usage: %s check [families] [clouds] | time [rounds] | record <path>\n", argv[0]);
   return 2;
 }
