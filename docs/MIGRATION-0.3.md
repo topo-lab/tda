@@ -160,6 +160,16 @@ call, type and option to its replacement.
 `decomposeCL4`, `courseRank`, `cl4Catalogue`, `clnCatalogue` and
 `flattenLadderFiltration` keep their names.
 
+## Results that changed after 0.3.0
+
+Same calls, different results, where the old result was wrong or not a
+function of the input. Each change is in CHANGELOG.md with its evidence.
+
+| Input | Before | Now |
+|---|---|---|
+| `alphaComplex`, `alphaPersistence` (3D input) with two or more points at one position and different weights (2026-10-15) | the copy Geogram's randomized order inserted first was the vertex, whatever its weight: a wrong regular triangulation, and a different one between calls | the heaviest copy is the vertex and the others are hidden, as in CGAL and GUDHI; equal weights keep the smallest index (GUDHI keeps the last) |
+| `alphaComplex`, `delaunayCechComplex`, `cechPersistence`, the k-fold cover (3D input) with coordinates beyond about 1e80 or below 1e-80 in magnitude (2026-10-15) | Geogram's exact arithmetic overflowed or underflowed: points left out of the triangulation, or an error "full-rank input produced no tetrahedra (unexpected)" | the triangulation of the same cloud at unit scale (the sites are scaled by a power of two first) |
+
 ## `@topolab/tda-wasm/mapper`
 
 | 0.2 | 0.3 |

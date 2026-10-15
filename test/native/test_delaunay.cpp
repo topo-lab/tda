@@ -1,7 +1,7 @@
-// TDD tests for src/geom/regular_triangulation.hpp — a thin wrapper around
-// the vendored Geogram Delaunay PSM (third_party/geogram_delaunay, BSD-3),
-// exposing the weighted (regular) 3D triangulation needed by the weighted
-// alpha complex.
+// TDD tests for src/geom/regular_triangulation.hpp: the weighted (regular) 3D
+// triangulation of the weighted alpha complex (the Rust triangulation of
+// rust/tda-core/src/triangulation since 2026-10-15; until then the vendored
+// Geogram Delaunay PSM).
 //
 // Input convention matches the existing tda-wasm API: flat [x,y,z,w] per
 // point, non-negative weights.

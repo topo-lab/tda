@@ -4,6 +4,82 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: `alphaComplex` keeps the heaviest of points at one position (2026-10-15)
+
+Of several points at one position with different weights, the regular
+triangulation uses the heaviest and hides the others; CGAL and GUDHI do. The
+3D triangulation (Geogram's until the entry below) skipped any site it found
+on an existing vertex whatever its weight, so the copy its randomized order
+inserted first was the vertex: `alphaComplex` and `alphaPersistence` were
+wrong on such input, not just irreproducible (research report 01, §1.3.1).
+
+- **Now** every 3D path (weighted alpha, Delaunay–Čech, the k-fold level
+  sweep) merges the sites at one position onto the one of largest weight,
+  the smallest index on a tie, before triangulating; the others are hidden.
+  Delaunay–Čech already kept the first of equal-weight copies (its weights
+  are all 0), so it does not change; the k-fold cover refuses repeated
+  input points, and a repeated level site sends it to its exact fallback as
+  before.
+- **Regression test** `test/repeated_positions.test.mjs` against GUDHI 3.12
+  (`AlphaComplex(precision='exact')`, fixture written by
+  `scripts/generate_repeated_positions_oracle.py`): five inputs with heavier
+  and lighter copies, every simplex with its value (1e-9 relative) and the
+  diagram. The Geogram build (c1dc2de7) fails all five, with a wrong vertex
+  set in 155 to 200 of 200 calls each; the Rust build passes, one result per
+  input in 200 calls. Equal-weight copies keep the smallest index (GUDHI
+  keeps the last; both are regular triangulations).
+- **Planar input** (rank 2, Geogram's 2D triangulation) still keeps the first
+  copy inserted; the 2D step of the port fixes it.
+- Changed results: only inputs with points at one position and different
+  weights (row added to `docs/MIGRATION-0.3.md`, "Results that changed after
+  0.3.0"). No recorded fixture changes: the oracle cases with such copies
+  were recorded as unstable, and are now stable.
+
+### Changed: the 3D regular triangulation is Rust (2026-10-15)
+
+The weighted alpha complex (3D input), the Delaunay–Čech complex (3D input)
+and the k-fold cover's level sweep triangulate with the Rust core's regular
+triangulation (`rust/tda-core/src/triangulation`, called from
+`src/geom/regular_triangulation.hpp` through `rust/tda-core-c`) instead of
+the vendored Geogram PSM's "BPOW". Planar input (Geogram's "BPOW2d") and the
+k-fold cover's exact predicates are still Geogram's.
+
+- **The same output wherever Geogram's was a function of its input.** The
+  wrapper's steps (centring, Geogram's BPOW lifting, merging, Morton order)
+  moved into Rust operation for operation, and ties are broken by Geogram's
+  Simulation of Simplicity rule, term for term. Evidence: 154 of the 158 cases
+  of a new public-API oracle recorded from the Geogram build
+  (`test/triangulation_oracle.test.mjs`) have the recorded complexes and
+  diagrams bit for bit; the native differential against the old code path
+  (`test/native/test_triangulation_geogram.cpp`, kept in
+  `test/native/geogram_oracle.hpp`) agrees on all 986 comparisons, 569,931
+  Geogram tetrahedra; the full-size fuzz (`benchmarks/triangulation`) on all
+  180,000 inputs. The alpha oracle of 2026-10-04 and every other fixture are
+  unchanged except as listed below.
+- **Inputs at extreme scales are now triangulated correctly.** The predicates
+  scale the sites by a power of two first, which keeps every sign exact.
+  Geogram's exact arithmetic overflowed or underflowed beyond about 1e80 and
+  1e-80: a 30-point cloud scaled by 1e80 lost 11 of its 30 points, and at
+  1e150 there were no tetrahedra and the builders refused the input with
+  "full-rank input produced no tetrahedra (unexpected)". Eight recorded
+  results change, each re-recorded with its reason and its old entry
+  (`before`): `extreme_scale_triangulation_fails` in the alpha oracle and in
+  the flat API oracle, and six cases of the new oracle (alpha at 1e±80 and
+  1e±150, Delaunay–Čech at 1e±80). The native F17 test (`test_alpha_fast.cpp`) lost that input, which
+  no longer fails.
+- **Repeated points in 3D are resolved by a fixed rule** on every path, so the
+  weighted alpha complex is reproducible on them (the smallest index in this
+  change; the heaviest copy since the fix above); Geogram kept the copy its
+  randomized insertion order inserted first.
+- **Point location cannot run away.** An inexact walk with a step budget, then
+  an exact walk capped at the number of cells, then a scan of every cell
+  (Geogram's inexact walk decremented its budget past zero).
+- **Wasm size:** `dist/tda.wasm` 1,700,171 bytes (gzip -9 624,764), from
+  1,657,253 (608,339) on main `ba12c998`: 42,918 bytes more. Geogram is
+  still compiled for the planar path and the k-fold predicates (and its
+  factory keeps the 3D class linked), so the Rust triangulation adds to it
+  until the later steps remove Geogram.
+
 ### Changed: the box filtration runs in the Rust core (2026-10-15)
 
 `boxFiltration` and `boxFiltrationPersistence` build the boxes, the edge

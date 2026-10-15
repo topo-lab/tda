@@ -1,10 +1,11 @@
 /**
  * The tda-wasm WebAssembly module: embind entry points over this package's
- * own engines. Builders live in src/geom (over the vendored Geogram
- * Delaunay PSM); the Rust core (rust/, linked in as a static library) builds
- * flag, explicit and cubical complexes, the full Čech and witness complexes,
- * and computes their persistence, zigzag persistence, Rips and 2D/3D cubical
- * persistence, representatives and diagram distances.
+ * own engines. Builders live in src/geom (over the Rust core's 3D regular
+ * triangulation and the vendored Geogram Delaunay PSM's 2D one); the Rust core
+ * (rust/, linked in as a static library) builds flag, explicit and cubical
+ * complexes, the full Čech and witness complexes, and computes their
+ * persistence, zigzag persistence, Rips and 2D/3D cubical persistence,
+ * representatives and diagram distances.
  * No GUDHI, Boost, Eigen or CGAL header is compiled (scripts/build_ph.sh
  * checks the headers the preprocessor reaches); THIRD_PARTY_LICENSES.md lists
  * the code derived from GUDHI and CGAL (rust/tda-core/src/geometry/sampling.rs,

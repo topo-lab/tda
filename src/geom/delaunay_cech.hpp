@@ -13,18 +13,17 @@
 // diagram below dimension 3.
 //
 // Triangulation: the alpha builder's (alpha_complex.hpp: affine rank
-// detection, then Geogram's 3D or 2D regular triangulation, here with equal
+// detection, then the 3D or 2D regular triangulation, here with equal
 // weights, or the 1D path for collinear input), with two differences that
 // make the complex a pure function of the input:
-//   - repeated points are merged onto their first copy before Geogram sees
-//     them (regular_triangulation.hpp, merge_repeated_sites: Geogram's 3D
-//     walk can run away on repeated sites, and which copy survives would
-//     follow its randomized order). The copies are not vertices of the
+//   - repeated points are merged onto their first copy before triangulating
+//     (regular_triangulation.hpp). The copies are not vertices of the
 //     complex (GUDHI's DelaunayCechComplex, the test oracle, does the same);
 //     in the Čech complex they only add classes of length zero.
-//   - the insertion order is a Morton order, Geogram's reorder is off and
-//     its RNG is reset (morton_order / morton_order_2d): on cospherical input
-//     several triangulations are Delaunay and the order picks one.
+//   - the Morton rank is the priority of the symbolic perturbation (3D, in
+//     Rust), and the 2D path inserts in Morton order with Geogram's reorder
+//     off and its RNG reset (morton_order_2d): on cospherical input several
+//     triangulations are Delaunay and the rule picks one.
 // Points are padded to 3D for the triangulation only; every radius is
 // computed on the input coordinates in the input dimension.
 //
@@ -46,8 +45,8 @@
 // measured). So the output is a filtration and a cutoff on the value is a
 // pure filter that keeps the complex closed under faces.
 //
-// Degenerate input. The theorem assumes general position. Geogram's
-// predicates are exact with symbolic perturbation, so on cospherical input
+// Degenerate input. The theorem assumes general position. The
+// triangulations' predicates are exact with symbolic perturbation, so on cospherical input
 // the triangulation is the Delaunay triangulation of a perturbed input, the
 // limit of Delaunay triangulations of perturbed point sets; enclosing-ball
 // radii are continuous in the points and persistence diagrams are stable, so

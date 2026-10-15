@@ -140,8 +140,9 @@ export function oracleCases() {
   // vertices can never be hidden, so a full-rank cloud always keeps >= 4.
   add('six_points_one_hidden', [P(0, 0, 0), P(4, 0, 0), P(0, 4, 0), P(0, 0, 4), P(1, 1, 1, 2), P(1.1, 1, 1, 0)], { full: true, covers: 'F8 F10' });
   add('tetra_heavy_corner', [P(0, 0, 0, 9), P(1, 0, 0), P(0, 1, 0), P(0, 0, 1)], { full: true, covers: 'F8 F10' });
-  // Squared coordinates near 1e300: Geogram's predicates overflow and the
-  // triangulation comes back empty, which the builder reports (F17).
+  // Squared coordinates near 1e300: Geogram's predicates overflowed and the
+  // triangulation came back empty, which the builder reported (F17). Since
+  // 2026-10-15 the Rust triangulation triangulates it (re-recorded).
   add('extreme_scale_triangulation_fails', cube(30, 3, 0, 1e150), { covers: 'F17' });
   add('five_points_bipyramid', [P(0, 0, 0), P(1, 0, 0), P(0.5, 0.9, 0), P(0.5, 0.3, 0.8), P(0.5, 0.3, -0.8)], { full: true, covers: 'F10' });
 

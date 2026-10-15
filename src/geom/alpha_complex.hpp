@@ -1,7 +1,7 @@
 // Permissive weighted alpha complex in 3D — no CGAL.
 //
-// Combinatorics: weighted (regular) triangulation from the vendored Geogram
-// Delaunay PSM (BSD-3). Filtration values: the alpha (size) function of the
+// Combinatorics: weighted (regular) triangulation (regular_triangulation.hpp:
+// the Rust core's in 3D, Geogram's in 2D). Filtration values: the alpha (size) function of the
 // weighted alpha complex (H. Edelsbrunner, "The union of balls and its dual
 // shape", Discrete Comput. Geom. 13, 1995; H. Edelsbrunner and E. P. Mücke,
 // "Three-dimensional alpha shapes", ACM Trans. Graph. 13, 1994): a simplex

@@ -25,6 +25,9 @@
 //!   the nerve of a pairwise graph, the full Čech complex, a kd-tree,
 //!   farthest-point sampling and the relaxed weak witness complex, ported
 //!   operation for operation from the C++ they replaced.
+//! * [`triangulation`]: regular (weighted Delaunay) triangulations with
+//!   exact predicates and a consistent symbolic perturbation, under the
+//!   weighted alpha, Delaunay–Čech and k-fold cover builders.
 //! * [`zigzag`]: zigzag persistence over Z/2 by the FastZigzag conversion
 //!   (Dey and Hou, ESA 2022) to one ordinary filtration of a cone, reduced
 //!   by [`persistence`].
@@ -66,6 +69,7 @@ mod pivots;
 pub mod representations;
 pub mod rips;
 mod sort;
+pub mod triangulation;
 pub mod voc;
 pub mod zigzag;
 

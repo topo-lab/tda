@@ -1,0 +1,580 @@
+//! Incremental regular (weighted Delaunay) triangulation in 3D.
+//!
+//! Bowyer-Watson insertion on a tetrahedral data structure with an infinite
+//! vertex, exact predicates (`predicates.rs`) and Simulation of Simplicity on
+//! the lifted heights. The insertion semantics follow Geogram's `Delaunay3d`
+//! in weighted mode (Bruno Levy, Inria, BSD-3-Clause; see
+//! THIRD_PARTY_LICENSES.md), which this module replaced in tda-wasm:
+//!
+//! * the first tetrahedron is made of the first four affinely independent
+//!   sites in array order;
+//! * a site found on a vertex of the tetrahedron that contains it (three or
+//!   more zero orientations) is a repeat and is skipped;
+//! * a site not in conflict with the tetrahedron that contains it is hidden
+//!   (redundant);
+//! * the conflict test of a hull facet whose plane contains the site defers
+//!   to the finite tetrahedron behind the facet.
+//!
+//! The code is written anew (data structure, walk, cavity), not transcribed.
+//!
+//! Input: per site its coordinates and its lifted height h = |p|^2 - w. The
+//! priorities of the symbolic perturbation are the site indices, so the
+//! result is the regular triangulation of the perturbed input, a function of
+//! the input arrays and not of the insertion order (the tests check this on
+//! lattices with random insertion orders). Two exceptions: which copy of a
+//! repeated position survives depends on the order (the wrapper in `mod.rs`
+//! merges repeated positions first, so none reach this module from the
+//! library). On exactly given lattices this module produced no zero-volume
+//! tetrahedra (probes of 2026-10-16 on full 3^3 to 5^3 grids and 4,000 random
+//! 4^3 subsets). The flat cells callers can see are flat only in their own
+//! coordinates: the wrapper centres by a rounded centroid, which rounds the
+//! coordinates this module triangulates and can break an exact collinearity
+//! (Geogram's wrapper centred the same way).
+
+use super::predicates::{collinear3d, orient3d, orient3d_inexact, side4h_sos, PredicateStats};
+
+/// The vertex at infinity.
+const INF: u32 = u32::MAX;
+const NONE: u32 = u32::MAX;
+
+/// Steps of the inexact walk before the exact one takes over.
+const INEXACT_WALK_STEPS: u32 = 2_500;
+
+/// TFV[lf]: the facet opposite local vertex lf, ordered so that
+/// (lf, TFV[lf][0], TFV[lf][1], TFV[lf][2]) is an even permutation of
+/// (0, 1, 2, 3).
+const TFV: [[usize; 3]; 4] = [[1, 2, 3], [0, 3, 2], [3, 0, 1], [1, 0, 2]];
+
+/// Counters (diagnostics and tests).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Stats {
+    pub predicates: PredicateStats,
+    pub repeated: u32,
+    pub hidden_on_insert: u32,
+    pub walk_steps: u64,
+    pub walk_fallbacks: u32,
+}
+
+/// The finite tetrahedra (vertex ids into the input arrays, each positively
+/// oriented) and, per site, whether it is in no tetrahedron.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Triangulation3 {
+    pub tets: Vec<[u32; 4]>,
+    pub hidden: Vec<bool>,
+    pub stats: Stats,
+}
+
+/// Fewer than four affinely independent sites: no tetrahedron.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Flat;
+
+struct Tds<'a> {
+    pts: &'a [[f64; 3]],
+    h: &'a [f64],
+    v: Vec<[u32; 4]>,
+    n: Vec<[u32; 4]>,
+    alive: Vec<bool>,
+    in_list: Vec<u32>,
+    marked: Vec<u32>,
+    free: Vec<u32>,
+    alive_count: usize,
+    stamp: u32,
+    rng: u32,
+    stats: Stats,
+    /// Exact-walk steps allowed before the linear scan takes over.
+    walk_limit: Option<u64>,
+    // Scratch, reused across insertions.
+    conflict: Vec<u32>,
+    stack: Vec<u32>,
+    boundary: Vec<(u32, u8)>,
+    edges: Vec<(u64, u32, u8)>,
+    scratch: Vec<f64>,
+}
+
+impl<'a> Tds<'a> {
+    fn new_tet(&mut self, v: [u32; 4]) -> u32 {
+        self.alive_count += 1;
+        if let Some(t) = self.free.pop() {
+            let i = t as usize;
+            self.v[i] = v;
+            self.n[i] = [NONE; 4];
+            self.alive[i] = true;
+            self.in_list[i] = 0;
+            self.marked[i] = 0;
+            t
+        } else {
+            self.v.push(v);
+            self.n.push([NONE; 4]);
+            self.alive.push(true);
+            self.in_list.push(0);
+            self.marked.push(0);
+            (self.v.len() - 1) as u32
+        }
+    }
+
+    #[inline]
+    fn is_virtual(&self, t: u32) -> bool {
+        self.v[t as usize].contains(&INF)
+    }
+
+    #[inline]
+    fn p(&self, v: u32) -> &'a [f64; 3] {
+        &self.pts[v as usize]
+    }
+
+    #[inline]
+    fn next_rand(&mut self) -> u32 {
+        // xorshift32 with a fixed seed: the walk is deterministic.
+        let mut x = self.rng;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.rng = x;
+        x
+    }
+
+    fn find_adjacent(&self, t: u32, other: u32) -> usize {
+        let n = &self.n[t as usize];
+        n.iter()
+            .position(|&x| x == other)
+            .expect("adjacency is symmetric")
+    }
+
+    fn first_finite_from(&self, t: u32) -> u32 {
+        let vt = self.v[t as usize];
+        for lf in 0..4 {
+            if vt[lf] == INF {
+                return self.n[t as usize][lf];
+            }
+        }
+        t
+    }
+
+    /// The four orientations of p against the faces of t (p replacing each
+    /// vertex in turn); for a virtual t only the entry of the infinite
+    /// vertex is meaningful.
+    fn orientations(&self, t: u32, p: &[f64; 3]) -> [i32; 4] {
+        let vt = self.v[t as usize];
+        let mut out = [0i32; 4];
+        for f in 0..4 {
+            let mut pv = [p; 4];
+            let mut skip = false;
+            for k in 0..4 {
+                if k != f {
+                    if vt[k] == INF {
+                        skip = true;
+                    } else {
+                        pv[k] = self.p(vt[k]);
+                    }
+                }
+            }
+            out[f] = if skip {
+                0
+            } else {
+                orient3d(pv[0], pv[1], pv[2], pv[3])
+            };
+        }
+        out
+    }
+
+    /// Inexact visibility walk with a step budget (structural filtering: it
+    /// only picks the start of the exact walk).
+    fn locate_inexact(&mut self, p: &[f64; 3], hint: u32) -> u32 {
+        let mut t = self.first_finite_from(hint);
+        let mut prev = NONE;
+        let mut steps = 0u32;
+        'walk: loop {
+            let vt = self.v[t as usize];
+            let mut pv = [self.p(vt[0]), self.p(vt[1]), self.p(vt[2]), self.p(vt[3])];
+            for f in 0..4 {
+                let next = self.n[t as usize][f];
+                if next == prev {
+                    continue;
+                }
+                let keep = pv[f];
+                pv[f] = p;
+                let o = orient3d_inexact(pv[0], pv[1], pv[2], pv[3]);
+                pv[f] = keep;
+                if o < 0 {
+                    if self.is_virtual(next) {
+                        return t;
+                    }
+                    steps += 1;
+                    if steps >= INEXACT_WALK_STEPS {
+                        return t;
+                    }
+                    prev = t;
+                    t = next;
+                    continue 'walk;
+                }
+            }
+            return t;
+        }
+    }
+
+    /// Exact visibility walk from `hint`. Returns the tetrahedron containing
+    /// p (finite, closed), or a virtual tetrahedron whose hull facet sees p,
+    /// and for a finite one the four orientations of p against its faces.
+    ///
+    /// The visibility walk terminates in a regular triangulation
+    /// (Edelsbrunner's acyclicity theorem); the cap is kept as a guard for
+    /// cases outside that theorem's hypotheses (none is known); past `walk_limit` steps
+    /// (the number of live tetrahedra, plus slack) a linear scan finds the
+    /// answer instead.
+    fn locate(&mut self, p: &[f64; 3], hint: u32) -> (u32, [i32; 4]) {
+        if self.walk_limit == Some(0) {
+            return self.locate_by_scan(p);
+        }
+        let mut t = self.locate_inexact(p, hint);
+        let mut prev = NONE;
+        let limit = self.walk_limit.unwrap_or(self.alive_count as u64 + 1_000);
+        let mut steps = 0u64;
+        'walk: loop {
+            let vt = self.v[t as usize];
+            let mut pv = [self.p(vt[0]), self.p(vt[1]), self.p(vt[2]), self.p(vt[3])];
+            let f0 = (self.next_rand() % 4) as usize;
+            for df in 0..4 {
+                let f = (f0 + df) % 4;
+                let next = self.n[t as usize][f];
+                if next == prev {
+                    continue;
+                }
+                let keep = pv[f];
+                pv[f] = p;
+                let o = orient3d(pv[0], pv[1], pv[2], pv[3]);
+                pv[f] = keep;
+                if o < 0 {
+                    if self.is_virtual(next) {
+                        return (next, [1; 4]);
+                    }
+                    steps += 1;
+                    if steps > limit {
+                        return self.locate_by_scan(p);
+                    }
+                    self.stats.walk_steps += 1;
+                    prev = t;
+                    t = next;
+                    continue 'walk;
+                }
+            }
+            // p is in t (closed). Recompute all four orientations, the face
+            // we came through included, for the repeated-site test.
+            return (t, self.orientations(t, p));
+        }
+    }
+
+    /// Point location by a scan of every live tetrahedron: the first finite
+    /// one (in slot order) that contains p, else the first virtual one whose
+    /// hull facet sees p.
+    fn locate_by_scan(&mut self, p: &[f64; 3]) -> (u32, [i32; 4]) {
+        self.stats.walk_fallbacks += 1;
+        let mut seen_by = NONE;
+        for t in 0..self.v.len() as u32 {
+            if !self.alive[t as usize] {
+                continue;
+            }
+            if self.is_virtual(t) {
+                if seen_by == NONE {
+                    let lf = self.v[t as usize]
+                        .iter()
+                        .position(|&x| x == INF)
+                        .unwrap_or(0);
+                    if self.orientations(t, p)[lf] > 0 {
+                        seen_by = t;
+                    }
+                }
+                continue;
+            }
+            let o = self.orientations(t, p);
+            if o.iter().all(|&s| s >= 0) {
+                return (t, o);
+            }
+        }
+        debug_assert_ne!(
+            seen_by, NONE,
+            "every point is in the hull or sees a hull facet"
+        );
+        (seen_by, [1; 4])
+    }
+
+    /// Is tetrahedron t in conflict with site `pi`?
+    fn is_conflict(&mut self, t: u32, pi: u32) -> bool {
+        let vt = self.v[t as usize];
+        let p = self.p(pi);
+        for lf in 0..4 {
+            if vt[lf] == INF {
+                let mut pv = [p; 4];
+                for k in 0..4 {
+                    if k != lf {
+                        pv[k] = self.p(vt[k]);
+                    }
+                }
+                let o = orient3d(pv[0], pv[1], pv[2], pv[3]);
+                if o > 0 {
+                    return true;
+                }
+                if o < 0 {
+                    return false;
+                }
+                // p lies in the plane of the hull facet: defer to the finite
+                // tetrahedron behind it (Geogram's rule).
+                let t2 = self.n[t as usize][lf];
+                if self.in_list[t2 as usize] == self.stamp {
+                    return true;
+                }
+                if self.marked[t2 as usize] == self.stamp {
+                    return false;
+                }
+                return self.is_conflict(t2, pi);
+            }
+        }
+        let h = self.h;
+        let s = side4h_sos(
+            [
+                self.p(vt[0]),
+                self.p(vt[1]),
+                self.p(vt[2]),
+                self.p(vt[3]),
+                p,
+            ],
+            [
+                h[vt[0] as usize],
+                h[vt[1] as usize],
+                h[vt[2] as usize],
+                h[vt[3] as usize],
+                h[pi as usize],
+            ],
+            [vt[0], vt[1], vt[2], vt[3], pi],
+            &mut self.stats.predicates,
+            &mut self.scratch,
+        );
+        s < 0
+    }
+
+    fn create_first_tet(&mut self) -> Result<[u32; 4], Flat> {
+        let n = self.pts.len() as u32;
+        if n < 4 {
+            return Err(Flat);
+        }
+        let iv0 = 0u32;
+        let mut iv1 = 1u32;
+        while iv1 < n && self.p(iv0) == self.p(iv1) {
+            iv1 += 1;
+        }
+        if iv1 == n {
+            return Err(Flat);
+        }
+        let mut iv2 = iv1 + 1;
+        while iv2 < n && collinear3d(self.p(iv0), self.p(iv1), self.p(iv2)) {
+            iv2 += 1;
+        }
+        if iv2 == n {
+            return Err(Flat);
+        }
+        let mut iv3 = iv2 + 1;
+        let mut s = 0;
+        while iv3 < n {
+            s = orient3d(self.p(iv0), self.p(iv1), self.p(iv2), self.p(iv3));
+            if s != 0 {
+                break;
+            }
+            iv3 += 1;
+        }
+        if iv3 == n {
+            return Err(Flat);
+        }
+        let (a, b) = if s < 0 { (iv3, iv2) } else { (iv2, iv3) };
+        let t0 = self.new_tet([iv0, iv1, a, b]);
+        let v0 = self.v[t0 as usize];
+        let mut tv = [0u32; 4];
+        for f in 0..4 {
+            let f0 = v0[TFV[f][2]];
+            let f1 = v0[TFV[f][1]];
+            let f2 = v0[TFV[f][0]];
+            tv[f] = self.new_tet([INF, f0, f1, f2]);
+        }
+        for f in 0..4 {
+            self.n[tv[f] as usize][0] = t0;
+            self.n[t0 as usize][f] = tv[f];
+        }
+        for f in 0..4 {
+            self.n[tv[f] as usize][1] = tv[TFV[f][2]];
+            self.n[tv[f] as usize][2] = tv[TFV[f][1]];
+            self.n[tv[f] as usize][3] = tv[TFV[f][0]];
+        }
+        Ok([iv0, iv1, a, b])
+    }
+
+    /// Inserts site `pi`. Returns a tetrahedron near it (the next hint): a
+    /// new one, or the one containing it if the site was a repeat or hidden.
+    fn insert(&mut self, pi: u32, hint: u32) -> u32 {
+        let p = self.p(pi);
+        let (t, orient) = self.locate(p, hint);
+        self.stamp = self.stamp.wrapping_add(1);
+        if self.stamp == 0 {
+            // Wrapped: clear the marks once every 2^32 insertions.
+            self.in_list.iter_mut().for_each(|x| *x = 0);
+            self.marked.iter_mut().for_each(|x| *x = 0);
+            self.stamp = 1;
+        }
+        if !self.is_virtual(t) && orient.iter().filter(|&&o| o == 0).count() >= 3 {
+            self.stats.repeated += 1;
+            return t;
+        }
+        if !self.is_conflict(t, pi) {
+            self.stats.hidden_on_insert += 1;
+            return t;
+        }
+        // Conflict zone by depth-first search from t.
+        let stamp = self.stamp;
+        self.conflict.clear();
+        self.boundary.clear();
+        self.stack.clear();
+        self.in_list[t as usize] = stamp;
+        self.conflict.push(t);
+        self.stack.push(t);
+        while let Some(c) = self.stack.pop() {
+            for lf in 0..4 {
+                let t2 = self.n[c as usize][lf];
+                if self.in_list[t2 as usize] == stamp {
+                    continue;
+                }
+                if self.marked[t2 as usize] == stamp {
+                    self.boundary.push((c, lf as u8));
+                    continue;
+                }
+                if self.is_conflict(t2, pi) {
+                    self.in_list[t2 as usize] = stamp;
+                    self.conflict.push(t2);
+                    self.stack.push(t2);
+                } else {
+                    self.marked[t2 as usize] = stamp;
+                    self.boundary.push((c, lf as u8));
+                }
+            }
+        }
+        // Stellate: one new tetrahedron per boundary facet.
+        self.edges.clear();
+        let mut last = NONE;
+        let boundary = std::mem::take(&mut self.boundary);
+        for &(old, lf) in &boundary {
+            let lf = lf as usize;
+            let vo = self.v[old as usize];
+            let f = [vo[TFV[lf][0]], vo[TFV[lf][1]], vo[TFV[lf][2]]];
+            let outside = self.n[old as usize][lf];
+            let nt = self.new_tet([pi, f[0], f[1], f[2]]);
+            self.n[nt as usize][0] = outside;
+            let back = self.find_adjacent(outside, old);
+            self.n[outside as usize][back] = nt;
+            // Face opposite slot k (k = 1..3) is {pi} plus the facet edge
+            // without f[k-1]; key it by that edge.
+            for k in 1..4 {
+                let (a, b) = match k {
+                    1 => (f[1], f[2]),
+                    2 => (f[0], f[2]),
+                    _ => (f[0], f[1]),
+                };
+                let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+                self.edges
+                    .push((((lo as u64) << 32) | hi as u64, nt, k as u8));
+            }
+            last = nt;
+        }
+        self.boundary = boundary;
+        self.edges.sort_unstable_by_key(|e| e.0);
+        for pair in self.edges.chunks_exact(2) {
+            debug_assert_eq!(pair[0].0, pair[1].0);
+            self.n[pair[0].1 as usize][pair[0].2 as usize] = pair[1].1;
+            self.n[pair[1].1 as usize][pair[1].2 as usize] = pair[0].1;
+        }
+        // Recycle the conflict zone.
+        for i in 0..self.conflict.len() {
+            let c = self.conflict[i];
+            self.alive[c as usize] = false;
+            self.free.push(c);
+        }
+        self.alive_count -= self.conflict.len();
+        last
+    }
+}
+
+/// Regular triangulation of `pts` with lifted heights `h` (h_i = |p_i|^2 -
+/// w_i in any consistent frame), inserting the sites in `order` (a
+/// permutation of 0..n; it matters for speed only). The perturbation
+/// priorities are the indices into `pts`. Every coordinate and height must be
+/// finite and `n < u32::MAX - 1` (the wrapper checks both).
+pub(crate) fn regular_triangulation_3d(
+    pts: &[[f64; 3]],
+    h: &[f64],
+    order: &[u32],
+) -> Result<Triangulation3, Flat> {
+    build(pts, h, order, None)
+}
+
+fn build(
+    pts: &[[f64; 3]],
+    h: &[f64],
+    order: &[u32],
+    walk_limit: Option<u64>,
+) -> Result<Triangulation3, Flat> {
+    let n = pts.len();
+    debug_assert_eq!(h.len(), n);
+    debug_assert_eq!(order.len(), n);
+    let mut tds = Tds {
+        pts,
+        h,
+        v: Vec::with_capacity(7 * n),
+        n: Vec::with_capacity(7 * n),
+        alive: Vec::with_capacity(7 * n),
+        in_list: Vec::with_capacity(7 * n),
+        marked: Vec::with_capacity(7 * n),
+        free: Vec::new(),
+        alive_count: 0,
+        stamp: 0,
+        rng: 0x2545_f491,
+        stats: Stats::default(),
+        walk_limit,
+        conflict: Vec::new(),
+        stack: Vec::new(),
+        boundary: Vec::new(),
+        edges: Vec::new(),
+        scratch: Vec::new(),
+    };
+    let first = tds.create_first_tet()?;
+    let mut hint = 0u32;
+    for &v in order {
+        if first.contains(&v) {
+            continue;
+        }
+        hint = tds.insert(v, hint);
+    }
+    let mut out = Triangulation3 {
+        tets: Vec::new(),
+        hidden: vec![true; n],
+        stats: Stats::default(),
+    };
+    for t in 0..tds.v.len() {
+        if tds.alive[t] && !tds.v[t].contains(&INF) {
+            let tv = tds.v[t];
+            for &x in &tv {
+                out.hidden[x as usize] = false;
+            }
+            out.tets.push(tv);
+        }
+    }
+    out.stats = tds.stats;
+    Ok(out)
+}
+
+/// The same triangulation with the exact walk capped at `walk_limit` steps
+/// (0: every point located by the linear scan alone), for the tests of the
+/// scan.
+#[cfg(test)]
+pub(crate) fn regular_triangulation_3d_walk_limit(
+    pts: &[[f64; 3]],
+    h: &[f64],
+    order: &[u32],
+    walk_limit: u64,
+) -> Result<Triangulation3, Flat> {
+    build(pts, h, order, Some(walk_limit))
+}

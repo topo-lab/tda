@@ -234,9 +234,9 @@ export interface DelaunayCechComplexOptions {
  * enclosing its vertices (for a simplex of both complexes the value
  * {@link cechComplex} gives it, bit for bit; scale `'radius'`). Its diagram
  * is the Čech complex's, from a far smaller complex. Repeated points keep
- * their first copy. Cospherical points are triangulated by Geogram's exact
- * predicates with symbolic perturbation and a fixed insertion order, so the
- * complex is a pure function of the input.
+ * their first copy. Cospherical points are triangulated by exact predicates
+ * with a symbolic perturbation of fixed priority, so the complex is a pure
+ * function of the input.
  */
 export function delaunayCechComplex(points_: PointCloud, opts: DelaunayCechComplexOptions): Complex {
   module();
@@ -288,9 +288,11 @@ function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coor
 }
 
 /**
- * The (weighted) alpha complex of points in three dimensions, over Geogram's
- * regular triangulation: values are squared radii (scale `'squaredRadius'`),
- * a vertex at minus its weight. Without a cutoff, near-degenerate input can
+ * The (weighted) alpha complex of points in three dimensions, over their
+ * exact regular triangulation: values are squared radii (scale `'squaredRadius'`),
+ * a vertex at minus its weight. Of the points at one position the heaviest
+ * is the vertex (the smallest index on a tie); the others are hidden, as are
+ * points whose power cell is empty. Without a cutoff, near-degenerate input can
  * end with astronomically large values for the last tetrahedra, genuine
  * values but rarely wanted; the filtration is monotone, so a cutoff leaves a
  * closed complex.

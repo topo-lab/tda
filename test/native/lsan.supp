@@ -6,7 +6,8 @@
 # Geogram's Logger is a process-lifetime singleton, allocated the first time
 # GEO::initialize() runs and released only by GEO::terminate(). src/geom
 # initializes Geogram lazily, from a function-local static inside
-# regular_triangulation_3d/2d, and never terminates it: tda-wasm is a library
+# regular_triangulation_2d and the k-fold cover (and the test oracle
+# geogram_oracle.hpp), and never terminates it: tda-wasm is a library
 # with no shutdown entry point, and in the wasm build there is no meaningful
 # process exit to hang one off. The 112 bytes stay reachable for the life of
 # the process; they are not lost.
