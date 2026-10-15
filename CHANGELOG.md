@@ -23,7 +23,17 @@ so native and WebAssembly builds give the module's bits. The ellipsoidal
   centre, frame row, semi-axis and value as its bits, every refusal's class
   and message, the Cholesky `Error` at ratio 1e8 included) pass unchanged,
   and `rust/tda-core/tests/ellipsoid_fixtures.rs` checks the same file
-  natively.
+  natively. The native differential against the C++ with musl's `hypot`
+  (`benchmarks/rust_ellipsoid`): 100,000 pairs (every field of the fit and
+  the solver) and 100,000 clouds (fits and complexes, 985 million
+  simplices) identical, before and after the optimisation below; 25
+  mutants, 18 caught, the 7 survivors argued in
+  `benchmarks/rust_ellipsoid/RESULTS.md`. Timings not measured (the machine
+  was never quiet).
+- The kernels, the pair solver and the pair phase are specialised by
+  dimension, and the k nearest neighbours come from a bounded heap: the
+  same operations in the same order (the neighbours and their order are
+  unique).
 - `rust/tda-core` gains its first dependency, `libm`
   (`THIRD_PARTY_LICENSES.md`).
 
