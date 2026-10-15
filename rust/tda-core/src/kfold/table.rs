@@ -29,7 +29,9 @@ pub(super) fn sort_unique(data: &mut Vec<i32>, stride: usize) {
     *data = out;
 }
 
-/// The position of `key` in a sorted, distinct table, or `None`.
+/// The position of `key` in a sorted, distinct table, or `None` (by
+/// bisection: the reference of [`Index`]).
+#[cfg(test)]
 pub(super) fn find(data: &[i32], stride: usize, key: &[i32]) -> Option<usize> {
     if stride == 0 || data.is_empty() {
         return None;
@@ -109,4 +111,60 @@ pub(super) fn difference(a: &[i32], b: &[i32]) -> Vec<i32> {
         out.push(x);
     }
     out
+}
+
+/// A hash index over the records of a sorted, distinct table: the position
+/// of a record in O(1) expected time, the same position [`find`] returns.
+/// Open addressing with linear probing; a slot holds a position + 1 (0 is
+/// empty), so the records are not copied.
+pub(super) struct Index {
+    slots: Vec<u32>,
+    mask: usize,
+}
+
+#[inline]
+fn hash(rec: &[i32]) -> usize {
+    // FxHash's step per entry, then a final avalanche.
+    let mut h = 0u64;
+    for &x in rec {
+        h = (h.rotate_left(5) ^ u64::from(x as u32)).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+    h ^= h >> 32;
+    h = h.wrapping_mul(0xd6e8_feb8_6659_fd93);
+    (h ^ (h >> 32)) as usize
+}
+
+impl Index {
+    /// Indexes the `data.len() / stride` records of `data`.
+    pub(super) fn new(data: &[i32], stride: usize) -> Index {
+        let count = data.len().checked_div(stride).unwrap_or(0);
+        let size = (2 * count).next_power_of_two().max(2);
+        let mask = size - 1;
+        let mut slots = vec![0u32; size];
+        for i in 0..count {
+            let mut s = hash(&data[i * stride..(i + 1) * stride]) & mask;
+            while slots[s] != 0 {
+                s = (s + 1) & mask;
+            }
+            slots[s] = i as u32 + 1;
+        }
+        Index { slots, mask }
+    }
+
+    /// The position of `key` in `data` (the table indexed), or `None`.
+    #[inline]
+    pub(super) fn find(&self, data: &[i32], stride: usize, key: &[i32]) -> Option<usize> {
+        let mut s = hash(key) & self.mask;
+        loop {
+            let v = self.slots[s];
+            if v == 0 {
+                return None;
+            }
+            let i = (v - 1) as usize;
+            if &data[i * stride..(i + 1) * stride] == key {
+                return Some(i);
+            }
+            s = (s + 1) & self.mask;
+        }
+    }
 }

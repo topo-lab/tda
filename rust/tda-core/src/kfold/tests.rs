@@ -337,3 +337,29 @@ fn power_sphere_of_unweighted_points_is_the_circumsphere() {
     assert_eq!(c, [1.0, 2.0, 3.0]);
     assert_eq!(r2.to_bits(), (-0.0f64).to_bits());
 }
+
+#[test]
+fn the_hash_index_finds_what_bisection_finds() {
+    use super::table::{find, sort_unique, Index};
+    let mut r = Rng::new(8);
+    for stride in 1..=7usize {
+        let mut data: Vec<i32> = (0..stride * 3000)
+            .map(|_| (r.uniform() * 12.0) as i32 - 1)
+            .collect();
+        sort_unique(&mut data, stride);
+        let index = Index::new(&data, stride);
+        for _ in 0..5000 {
+            let key: Vec<i32> = (0..stride)
+                .map(|_| (r.uniform() * 12.0) as i32 - 1)
+                .collect();
+            assert_eq!(index.find(&data, stride, &key), find(&data, stride, &key));
+        }
+        for i in 0..data.len() / stride {
+            assert_eq!(
+                index.find(&data, stride, &data[i * stride..(i + 1) * stride]),
+                Some(i)
+            );
+        }
+    }
+    assert_eq!(Index::new(&[], 3).find(&[], 3, &[1, 2, 3]), None);
+}

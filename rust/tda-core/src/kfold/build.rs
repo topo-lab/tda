@@ -7,7 +7,7 @@ use super::sides::{
     SIGN_GUARD,
 };
 use super::sweep::TopRhomboid;
-use super::table::{find, insert_sorted, sort_unique};
+use super::table::{insert_sorted, sort_unique, Index};
 use super::{Diagnostics, KFoldCover};
 use crate::triangulation::exact;
 
@@ -25,6 +25,8 @@ fn point(pts: &[f64], i: i32) -> [f64; 3] {
 struct Tables {
     k: usize,
     keys: [Vec<i32>; 5],
+    /// Hash indexes of the finished tables (built after the face poset).
+    index: Vec<Index>,
 }
 
 impl Tables {
@@ -62,7 +64,7 @@ impl Tables {
     }
 
     fn find(&self, m: usize, key: &[i32]) -> Option<usize> {
-        find(&self.keys[m], self.stride(m), key)
+        self.index[m].find(&self.keys[m], self.stride(m), key)
     }
 }
 
@@ -102,6 +104,7 @@ pub(super) fn from_top_rhomboids(
     let mut t = Tables {
         k,
         keys: Default::default(),
+        index: Vec::new(),
     };
     let mut keys4 = Vec::new();
     for rho in tops {
@@ -142,6 +145,9 @@ pub(super) fn from_top_rhomboids(
         sort_unique(&mut facets, t.stride(m));
         t.keys[m] = facets;
     }
+    t.index = (0..=4)
+        .map(|m| Index::new(&t.keys[m], t.stride(m)))
+        .collect();
 
     // --- interval sweep, decreasing dimension -----------------------------
     let mut value: [Vec<f64>; 5] = Default::default();
@@ -404,7 +410,7 @@ pub(super) fn from_top_rhomboids(
                         insert_sorted(&mut subset, on[b]);
                     }
                 }
-                let Some(id) = find(&t.keys[0], t.stride(0), &subset) else {
+                let Some(id) = t.find(0, &subset) else {
                     complete = false;
                     break;
                 };
