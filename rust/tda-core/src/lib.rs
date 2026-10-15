@@ -49,6 +49,7 @@
 #![warn(missing_docs)]
 
 pub mod complex;
+pub mod coupled_alpha;
 pub mod cubical;
 mod field;
 pub mod geometry;

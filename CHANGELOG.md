@@ -4,6 +4,28 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the coupled alpha complex is built in Rust (2026-10-15)
+
+`coupledAlphaComplex` now runs `rust/tda-core/src/coupled_alpha`, a port of
+the C++ builder `src/geom/coupled_alpha_2d.hpp`. Its output is unchanged, bit
+for bit: the C++ computed in `long double`, which is IEEE binary128 in the
+module, and the port computes the same operations in the same order in a
+software binary128 (`binary128.rs`; Rust has no stable `f128`).
+
+- **Same results:** 84 calls recorded through the API of the C++ build
+  (`rust/tda-core/tests/fixtures/coupled_alpha/cases.txt`, checked natively
+  by `rust/tda-core/tests/coupled_alpha.rs` and through the module by
+  `test/coupled_alpha_fixtures.test.mjs`), and, outside CI, 200,161 point sets
+  (11.5 million simplices) and 22,000,000 binary128 operand pairs against the
+  C++ compiled with Emscripten (`test/native/coupled_alpha_oracle`). Same
+  refusals and messages.
+- **Size:** `dist/tda.wasm` 1,627,843 bytes against 1,623,575 for main at
+  `ab2fdddf` (+4,268 bytes, +0.26%; +2,312 bytes gzip -9).
+- **No API change**, so no migration row.
+- The C++ header moved to `test/native/coupled_alpha_2d.hpp`, where
+  `test_coupled_alpha.cpp` keeps its independent oracles and the differential
+  driver runs it.
+
 ### Changed: estimated wing normals choose tied neighbours by index (2026-10-15)
 
 With a neighbour count (`normals: k`), `wings`, `wingComplex` and
@@ -45,6 +67,7 @@ builder (rust-port-2026-10, report 03) needs to reproduce it bit for bit.
 - **Migration.** A row in `docs/MIGRATION-0.3.md` ("Behaviour changes after
   0.3.0"). To keep a 0.3.0 result, pass its normals back in as an array
   (`wings(...).flatMap((w) => w.normal)` from 0.3.0).
+
 
 ### Changed: the full Čech and witness complexes are Rust (2026-10-15)
 

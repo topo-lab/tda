@@ -635,6 +635,42 @@ installed or run.
   (`serde_json` in its tests only). Until 0.3.0 `rust/tda-core/src/diagram`
   held tda-wasm's own port of the same code (from ot-wasm `d7a97ba`); it is
   removed.
+- **`rust/tda-core/src/coupled_alpha`** (since 2026-10-15): the planar
+  coupled alpha complex, a port of this package's own C++ builder (now
+  `test/native/coupled_alpha_2d.hpp`), with a software IEEE binary128
+  (`binary128.rs`), because the C++ computed in `long double` and stable Rust
+  has no `f128`. Provenance of `binary128.rs`:
+  - `F128::hypot` transcribes musl's `src/math/hypotl.c` (the 113-bit
+    significand branch) operation for operation, so that it gives the bits of
+    the `hypotl` Emscripten linked. musl is MIT:
+
+    ```
+    Copyright © 2005-2020 Rich Felker, et al.
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+    ```
+  - Addition and multiplication follow the structure of LLVM compiler-rt's
+    `fp_add_impl.inc` and `fp_mul_impl.inc` (Apache-2.0 WITH LLVM-exception;
+    written in Rust here, no file copied), and the NaN results of addition
+    follow Rust's `compiler_builtins` (MIT OR Apache-2.0), whose routines the
+    module linked before the port. Division and square root are written here.
 - No code from GPL, LGPL, AGPL or academic-only implementations (PHAT,
   CubicalRipser, giotto-ph, HomCloud, FZZ) was read or used in these crates.
   GUDHI, POT, Hera, ripser.py and CubicalRipser are used only as black-box

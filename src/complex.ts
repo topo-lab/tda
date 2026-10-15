@@ -341,8 +341,9 @@ export interface CoupledAlphaComplexOptions {
  *
  * Bounded by design: at most 24 points and simplices up to dimension 3,
  * each birth found by enumerating every candidate minimizer of a planar
- * convex problem in long double. Dimension 3 holds the whole nerve for
- * generic input; dimension 2 suffices for H0, H1 and their inclusion maps.
+ * convex problem in IEEE binary128 (quadruple precision, in software).
+ * Dimension 3 holds the whole nerve for generic input; dimension 2
+ * suffices for H0, H1 and their inclusion maps.
  * Cell membership uses a relative tolerance of 1e-12 after the input is
  * translated and scaled to unit size.
  *
