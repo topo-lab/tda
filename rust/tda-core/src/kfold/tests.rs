@@ -1,0 +1,339 @@
+//! Unit tests of the k-fold cover builder against its definitions. The
+//! bit-for-bit equality with the C++ it replaced is the native differential's
+//! (`test/native/test_rust_kfold.cpp`) and the recorded fixtures'
+//! (`test/kfold_port_oracle.test.mjs`).
+
+use super::sides::{circumcentre_side_value, dot_diff_sign, power_sphere, WeightedPoint};
+use super::*;
+use crate::triangulation::exact;
+use std::collections::HashMap;
+
+struct Rng(u64);
+impl Rng {
+    fn new(seed: u64) -> Self {
+        Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x2545_f491_4f6c_dd1d)
+    }
+    fn uniform(&mut self) -> f64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+    fn cloud(&mut self, n: usize) -> Vec<f64> {
+        (0..3 * n).map(|_| self.uniform()).collect()
+    }
+}
+
+fn simplices(c: &KFoldCover) -> Vec<(&[i32], f64)> {
+    (0..c.len())
+        .map(|s| {
+            (
+                &c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize],
+                c.values[s],
+            )
+        })
+        .collect()
+}
+
+fn same_complex(a: &KFoldCover, b: &KFoldCover) -> bool {
+    a.mosaic_vertices == b.mosaic_vertices
+        && a.vertices == b.vertices
+        && a.offsets == b.offsets
+        && a.values
+            .iter()
+            .map(|x| x.to_bits())
+            .eq(b.values.iter().map(|x| x.to_bits()))
+}
+
+fn sphere(m: usize) -> Vec<f64> {
+    let mut out = Vec::new();
+    for i in 0..m {
+        let u = ((i * 37) % 101) as f64 / 25.0 - 2.0;
+        let v = ((i * 59) % 103) as f64 / 26.0 - 2.0;
+        let s = u * u + v * v + 1.0;
+        out.extend_from_slice(&[2.0 * u / s, 2.0 * v / s, (u * u + v * v - 1.0) / s]);
+    }
+    out
+}
+
+fn cube() -> Vec<f64> {
+    let mut out = Vec::new();
+    for x in 0..2 {
+        for y in 0..2 {
+            for z in 0..2 {
+                out.extend_from_slice(&[x as f64, y as f64, z as f64]);
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn level_sweep_equals_the_exact_enumeration_in_general_position() {
+    let mut r = Rng::new(1);
+    let mut compared = 0;
+    for _ in 0..40 {
+        let n = 6 + (r.uniform() * 18.0) as usize;
+        let p = r.cloud(n);
+        for k in 1..=4i32 {
+            if k as usize + 3 > n {
+                continue;
+            }
+            let a = kfold_cover_complex_3d(&p, k, f64::INFINITY, 3).unwrap();
+            let b = kfold_cover_complex_3d_brute_force(&p, k, f64::INFINITY, 3).unwrap();
+            assert!(!a.diagnostics.used_exact_fallback);
+            assert!(same_complex(&a, &b), "n {n} k {k}");
+            assert_eq!(
+                a.diagnostics.num_top_rhomboids,
+                b.diagnostics.num_top_rhomboids
+            );
+            compared += a.len();
+        }
+    }
+    assert!(compared > 50_000, "{compared}");
+}
+
+#[test]
+fn the_complex_is_closed_monotone_and_made_of_k_subsets() {
+    let mut r = Rng::new(2);
+    for k in 1..=5i32 {
+        let p = r.cloud(30);
+        let c = kfold_cover_complex_3d(&p, k, f64::INFINITY, 3).unwrap();
+        let k = k as usize;
+        let d = &c.diagnostics;
+        assert_eq!(c.mosaic_vertices.len(), k * d.num_mosaic_vertices);
+        assert_eq!(
+            (
+                d.interval_anomalies,
+                d.duplicate_simplices,
+                d.hidden_level_vertices
+            ),
+            (0, 0, 0)
+        );
+        for row in c.mosaic_vertices.chunks_exact(k) {
+            assert!(
+                row.windows(2).all(|w| w[0] < w[1]) && row.iter().all(|&a| (0..30).contains(&a))
+            );
+        }
+        assert!(c
+            .mosaic_vertices
+            .chunks_exact(k)
+            .collect::<Vec<_>>()
+            .windows(2)
+            .all(|w| w[0] < w[1]));
+        let all = simplices(&c);
+        let index: HashMap<&[i32], f64> = all.iter().copied().collect();
+        assert_eq!(index.len(), all.len(), "no simplex twice");
+        // Ordered by size, then lexicographically.
+        assert!(all
+            .windows(2)
+            .all(|w| (w[0].0.len(), w[0].0) < (w[1].0.len(), w[1].0)));
+        for (s, v) in &all {
+            assert!(s.windows(2).all(|w| w[0] < w[1]));
+            for skip in 0..s.len() {
+                if s.len() == 1 {
+                    break;
+                }
+                let facet: Vec<i32> = s
+                    .iter()
+                    .enumerate()
+                    .filter(|&(i, _)| i != skip)
+                    .map(|(_, &x)| x)
+                    .collect();
+                let f = index.get(facet.as_slice()).expect("closed under faces");
+                assert!(*f <= *v, "monotone");
+            }
+        }
+        if k >= 2 {
+            assert!(d.num_octahedra > 0);
+        }
+    }
+}
+
+#[test]
+fn at_k_1_the_vertices_are_the_points_at_minus_zero() {
+    let mut r = Rng::new(3);
+    let p = r.cloud(25);
+    let c = kfold_cover_complex_3d(&p, 1, f64::INFINITY, 3).unwrap();
+    assert_eq!(c.mosaic_vertices, (0..25).collect::<Vec<i32>>());
+    // A vertex's radius is the one-point power sphere's, max(-0.0, 0.0) in
+    // C++'s std::max: -0.0, kept as the C++ kept it.
+    for s in 0..25 {
+        assert_eq!(c.values[s].to_bits(), (-0.0f64).to_bits());
+    }
+}
+
+#[test]
+fn cutoff_and_dimension_cap_select_from_the_full_complex() {
+    let mut r = Rng::new(4);
+    let p = r.cloud(30);
+    let full = kfold_cover_complex_3d(&p, 3, f64::INFINITY, 3).unwrap();
+    let all = simplices(&full);
+    for cut in [0.0, 0.01, 0.05, 0.3] {
+        let c = kfold_cover_complex_3d(&p, 3, cut, 3).unwrap();
+        let want: Vec<_> = all.iter().filter(|(_, v)| *v <= cut).copied().collect();
+        assert_eq!(simplices(&c), want);
+        assert_eq!(
+            c.diagnostics, full.diagnostics,
+            "diagnostics count over all radii"
+        );
+    }
+    for cap in [-1, 0, 1, 2] {
+        let c = kfold_cover_complex_3d(&p, 3, f64::INFINITY, cap).unwrap();
+        let want: Vec<_> = all
+            .iter()
+            .filter(|(s, _)| s.len() as i32 - 1 <= cap)
+            .copied()
+            .collect();
+        assert_eq!(simplices(&c), want);
+    }
+}
+
+#[test]
+fn exactly_cospherical_input_is_refused_and_nearly_cospherical_input_is_exact() {
+    let err = kfold_cover_complex_3d(&cube(), 2, f64::INFINITY, 3).unwrap_err();
+    let Error::InvalidInput(m) = err else {
+        panic!()
+    };
+    assert!(
+        m.starts_with(
+            "kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant"
+        ),
+        "{m}"
+    );
+    let s = sphere(20);
+    for k in 2..=4 {
+        let c = kfold_cover_complex_3d(&s, k, f64::INFINITY, 3).unwrap();
+        assert!(c.diagnostics.used_exact_fallback);
+        assert!(c.diagnostics.hidden_level_vertices > 0);
+        let b = kfold_cover_complex_3d_brute_force(&s, k, f64::INFINITY, 3).unwrap();
+        assert!(
+            same_complex(&c, &b),
+            "the fallback is the exact enumeration"
+        );
+    }
+    let Error::InvalidInput(m) =
+        kfold_cover_complex_3d_with_cap(&s, 2, f64::INFINITY, 3, 10).unwrap_err()
+    else {
+        panic!()
+    };
+    assert!(
+        m.contains("the exact fallback enumeration is limited to 10 points (got 20)"),
+        "{m}"
+    );
+}
+
+#[test]
+fn refusals_come_in_the_entry_points_order() {
+    let mut r = Rng::new(5);
+    let p = r.cloud(12);
+    let msg = |res: Result<KFoldCover, Error>| match res.unwrap_err() {
+        Error::InvalidInput(m) => m,
+        Error::TooLarge(m) => format!("too large: {m}"),
+    };
+    let mut ragged = p.clone();
+    ragged.push(0.5);
+    assert!(
+        msg(kfold_cover(&ragged, 0, 0.0, -1)).starts_with("points length must be a multiple of 3")
+    );
+    assert_eq!(
+        msg(kfold_cover(&p, 0, 0.0, -1)),
+        "maxSimplexDim must be non-negative, got -1"
+    );
+    assert_eq!(
+        msg(kfold_cover(&[], 1, 0.0, 3)),
+        "kfold_cover_complex_3d: coords must be a non-empty [x,y,z] per point array"
+    );
+    let mut flat = p.clone();
+    for i in (2..flat.len()).step_by(3) {
+        flat[i] = 0.0;
+    }
+    assert_eq!(
+        msg(kfold_cover(&flat, 0, 0.0, 3)),
+        "kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only"
+    );
+    let mut twice = p.clone();
+    twice.extend_from_slice(&p[6..9]);
+    twice.extend_from_slice(&p[6..9]);
+    assert!(msg(kfold_cover(&twice, 0, 0.0, 3)).contains("points 2 and 12 are identical"));
+    assert_eq!(
+        msg(kfold_cover(&p, 0, 0.0, 3)),
+        "kfold_cover_complex_3d: k must be >= 1, got 0"
+    );
+    assert_eq!(
+        msg(kfold_cover(&p, i32::MAX, 0.0, 3)),
+        "kfold_cover_complex_3d: need at least k+3 points to build the order-k mosaic in 3D (k=2147483647, n=12)"
+    );
+    assert!(kfold_cover(&p, 9, 0.0, 3).is_ok());
+    for bad in [f64::NAN, f64::INFINITY] {
+        let mut q = p.clone();
+        q[4] = bad;
+        assert!(msg(kfold_cover(&q, 1, 0.0, 3)).contains("full 3D affine rank"));
+    }
+}
+
+#[test]
+fn a_non_positive_or_nan_cutoff_keeps_everything() {
+    let mut r = Rng::new(6);
+    let p = r.cloud(15);
+    let all = kfold_cover(&p, 2, f64::INFINITY, 3).unwrap();
+    for cut in [0.0, -1.0, f64::NAN] {
+        assert_eq!(kfold_cover(&p, 2, cut, 3).unwrap(), all);
+    }
+}
+
+#[test]
+fn side_tests_agree_with_their_exact_signs_outside_the_guard() {
+    let mut r = Rng::new(7);
+    let mut pt = || [r.uniform(), r.uniform(), r.uniform()];
+    for _ in 0..20_000 {
+        let q = [pt(), pt(), pt(), pt()];
+        let (v, sc) = circumcentre_side_value([&q[0], &q[1], &q[2], &q[3]]);
+        if v.abs() > 1e-12 * sc {
+            let e = exact::circumcentre_side_sign(&q[0], &q[1], &q[2], &q[3]);
+            assert_eq!(if v > 0.0 { 1 } else { -1 }, e);
+        }
+        let e = exact::dot_diff_sign(&q[0], &q[1], &q[2]);
+        assert_eq!(dot_diff_sign(&q[0], &q[1], &q[2]), e);
+    }
+    // On the guard: a right angle and a point on the circumsphere.
+    assert_eq!(
+        dot_diff_sign(&[0.0; 3], &[1.0, 0.0, 0.0], &[0.0, 1.0, 0.0]),
+        0
+    );
+    let sq = [
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [-1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ];
+    let (v, _) = circumcentre_side_value([&sq[0], &sq[1], &sq[2], &sq[3]]);
+    assert_eq!(
+        exact::circumcentre_side_sign(&sq[0], &sq[1], &sq[2], &sq[3]),
+        v.signum() as i32 * (v != 0.0) as i32
+    );
+}
+
+#[test]
+fn power_sphere_of_unweighted_points_is_the_circumsphere() {
+    let wp = |x: f64, y: f64, z: f64| WeightedPoint {
+        p: [x, y, z],
+        w: 0.0,
+    };
+    let (c, r2) = power_sphere(&[
+        wp(1.0, 1.0, 1.0),
+        wp(1.0, -1.0, -1.0),
+        wp(-1.0, 1.0, -1.0),
+        wp(-1.0, -1.0, 1.0),
+    ]);
+    assert!((r2 - 3.0).abs() < 1e-12 && c.iter().all(|x| x.abs() < 1e-12));
+    let (c, r2) = power_sphere(&[wp(0.0, 0.0, 0.0), wp(2.0, 0.0, 0.0), wp(1.0, 0.0, 0.0)]);
+    assert_eq!(
+        (c, r2),
+        ([1.0, 0.0, 0.0], 1.0),
+        "the dependent point is dropped"
+    );
+    let (c, r2) = power_sphere(&[wp(1.0, 2.0, 3.0)]);
+    assert_eq!(c, [1.0, 2.0, 3.0]);
+    assert_eq!(r2.to_bits(), (-0.0f64).to_bits());
+}

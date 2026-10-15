@@ -1,0 +1,479 @@
+//! From the 4-rhomboids to the filtered complex: the rhomboid face poset,
+//! the interval sweep that assigns radii, the monotonicity repair and the
+//! emission of the mosaic cells (octahedra split).
+
+use super::sides::{
+    circumcentre_side_value, cpp_max, cpp_min, dot_diff_sign, power_sphere, WeightedPoint,
+    SIGN_GUARD,
+};
+use super::sweep::TopRhomboid;
+use super::table::{find, insert_sorted, sort_unique};
+use super::{Diagnostics, KFoldCover};
+use crate::triangulation::exact;
+
+/// See "Degeneracy", point 3, in the module documentation.
+const RADIUS_BOUND_FACTOR: f64 = 4.0;
+
+fn point(pts: &[f64], i: i32) -> [f64; 3] {
+    let i = i as usize;
+    [pts[3 * i], pts[3 * i + 1], pts[3 * i + 2]]
+}
+
+/// The rhomboid tables: `keys[m]` holds the rhomboids with `|A_on| = m`, as
+/// records of `k + m` entries (`A_in` padded with -1 to k slots, then
+/// `A_on`).
+struct Tables {
+    k: usize,
+    keys: [Vec<i32>; 5],
+}
+
+impl Tables {
+    fn stride(&self, m: usize) -> usize {
+        self.k + m
+    }
+
+    fn count(&self, m: usize) -> usize {
+        self.keys[m].len() / self.stride(m)
+    }
+
+    /// Record `i` of `keys[m]`: (`A_in`, `A_on`).
+    fn record(&self, m: usize, i: usize) -> (&[i32], &[i32]) {
+        let s = self.stride(m);
+        let rec = &self.keys[m][i * s..(i + 1) * s];
+        let in_size = rec[..self.k].iter().take_while(|&&x| x >= 0).count();
+        (&rec[..in_size], &rec[self.k..])
+    }
+
+    /// The rhomboid is kept iff its depth-k slice is non-empty and matters
+    /// for `Del_k`: `|A_in| <= k - 1` and `|A_in| + m >= k` for m >= 1,
+    /// `|A_in| = k` for m = 0 (the mosaic vertices).
+    fn keep(&self, in_size: usize, m: usize) -> bool {
+        if m == 0 {
+            return in_size == self.k;
+        }
+        in_size < self.k && in_size + m >= self.k
+    }
+
+    fn write_key(&self, out: &mut Vec<i32>, inside: &[i32], on: &[i32]) {
+        for i in 0..self.k {
+            out.push(if i < inside.len() { inside[i] } else { -1 });
+        }
+        out.extend_from_slice(on);
+    }
+
+    fn find(&self, m: usize, key: &[i32]) -> Option<usize> {
+        find(&self.keys[m], self.stride(m), key)
+    }
+}
+
+/// The shared builder of both discovery paths.
+pub(super) fn from_top_rhomboids(
+    pts: &[f64],
+    n: usize,
+    k: usize,
+    tops: &[TopRhomboid],
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+    mut diag: Diagnostics,
+) -> KFoldCover {
+    // Scale-aware bound on squared radii.
+    let mut lo = [pts[0], pts[1], pts[2]];
+    let mut hi = lo;
+    for i in 1..n {
+        for d in 0..3 {
+            lo[d] = cpp_min(lo[d], pts[3 * i + d]);
+            hi[d] = cpp_max(hi[d], pts[3 * i + d]);
+        }
+    }
+    let mut diameter_sq = 0.0f64;
+    for d in 0..3 {
+        diameter_sq += (hi[d] - lo[d]) * (hi[d] - lo[d]);
+    }
+    let radius_bound = if diameter_sq > 0.0 {
+        RADIUS_BOUND_FACTOR * diameter_sq
+    } else {
+        f64::INFINITY
+    };
+    diag.squared_radius_bound = radius_bound;
+    diag.k = k;
+    diag.num_points = n;
+
+    // --- rhomboid tables, one per |A_on| ----------------------------------
+    let mut t = Tables {
+        k,
+        keys: Default::default(),
+    };
+    let mut keys4 = Vec::new();
+    for rho in tops {
+        if !t.keep(rho.inside.len(), 4) {
+            continue;
+        }
+        t.write_key(&mut keys4, &rho.inside, &rho.on);
+    }
+    sort_unique(&mut keys4, t.stride(4));
+    t.keys[4] = keys4;
+
+    // Facets of a rhomboid: one point of A_on moves out of the sphere (A_in
+    // unchanged) or inside it (A_in grows).
+    let mut scratch_on: Vec<i32> = Vec::with_capacity(4);
+    let mut scratch_in: Vec<i32> = Vec::with_capacity(k + 1);
+    for m in (0..=3).rev() {
+        let mut facets = Vec::new();
+        for i in 0..t.count(m + 1) {
+            let (inside, on) = t.record(m + 1, i);
+            for drop in 0..=m {
+                scratch_on.clear();
+                for (s, &x) in on.iter().enumerate() {
+                    if s != drop {
+                        scratch_on.push(x);
+                    }
+                }
+                if t.keep(inside.len(), m) {
+                    t.write_key(&mut facets, inside, &scratch_on);
+                }
+                if t.keep(inside.len() + 1, m) && inside.len() < k {
+                    scratch_in.clear();
+                    scratch_in.extend_from_slice(inside);
+                    insert_sorted(&mut scratch_in, on[drop]);
+                    t.write_key(&mut facets, &scratch_in, &scratch_on);
+                }
+            }
+        }
+        sort_unique(&mut facets, t.stride(m));
+        t.keys[m] = facets;
+    }
+
+    // --- interval sweep, decreasing dimension -----------------------------
+    let mut value: [Vec<f64>; 5] = Default::default();
+    for m in 0..=4 {
+        value[m] = vec![f64::NAN; t.count(m)];
+    }
+    let mut member_in: Vec<i32> = Vec::with_capacity(k + 4);
+    let mut member_on: Vec<i32> = Vec::with_capacity(4);
+    let mut member_key: Vec<i32> = Vec::with_capacity(k + 4);
+    for m in (1..=4).rev() {
+        for i in 0..t.count(m) {
+            if !value[m][i].is_nan() {
+                continue; // already inside an interval
+            }
+            let (inside, on) = t.record(m, i);
+
+            if m == 1 && !inside.is_empty() {
+                // The smallest sphere through one point enclosing a non-empty
+                // A_in touches A_in: never an interval maximum. The face
+                // poset was incomplete.
+                diag.interval_anomalies += 1;
+                continue;
+            }
+
+            // R^2 of an interval maximum: the squared circumradius of A_on
+            // (EO'20 Lemma 7, proof).
+            let mut wps = [WeightedPoint::default(); 4];
+            for s in 0..m {
+                wps[s] = WeightedPoint {
+                    p: point(pts, on[s]),
+                    w: 0.0,
+                };
+            }
+            let (_, ball_r2) = power_sphere(&wps[..m]);
+            let mut r2 = cpp_max(ball_r2, 0.0);
+            // Cells beyond the bound are counted where they are emitted.
+            if !(r2 <= radius_bound) {
+                r2 = f64::INFINITY;
+            }
+            value[m][i] = r2;
+
+            // A_I: the points of A_on that carry an inclusion constraint.
+            let mut a_i_mask = 0u32;
+            if m <= 2 {
+                a_i_mask = (1 << m) - 1;
+            } else if m == 3 {
+                for s in 0..3 {
+                    let pa = point(pts, on[s]);
+                    let pb = point(pts, on[(s + 1) % 3]);
+                    let pc = point(pts, on[(s + 2) % 3]);
+                    if dot_diff_sign(&pa, &pb, &pc) >= 0 {
+                        a_i_mask |= 1 << s;
+                    }
+                }
+            } else {
+                for s in 0..4 {
+                    let mut q = [[0.0f64; 3]; 4];
+                    q[0] = point(pts, on[s]);
+                    let mut w = 1;
+                    for r in 0..4 {
+                        if r != s {
+                            q[w] = point(pts, on[r]);
+                            w += 1;
+                        }
+                    }
+                    let (v, sc) = circumcentre_side_value([&q[0], &q[1], &q[2], &q[3]]);
+                    let inside_side = if v.abs() > SIGN_GUARD * sc {
+                        v > 0.0
+                    } else {
+                        diag.exact_sign_fallbacks += 1;
+                        exact::circumcentre_side_sign(&q[0], &q[1], &q[2], &q[3]) >= 0
+                    };
+                    if inside_side {
+                        a_i_mask |= 1 << s;
+                    }
+                }
+            }
+
+            // Assign r2 to the interval [A_in + A_I, rho]: its members are
+            // (A_in + B, (A_I \ B) + E), B in A_I, E in A_on \ A_I.
+            let rest_mask = ((1u32 << m) - 1) & !a_i_mask;
+            let mut b_mask = a_i_mask;
+            loop {
+                let mut e_mask = rest_mask;
+                loop {
+                    member_in.clear();
+                    member_in.extend_from_slice(inside);
+                    member_on.clear();
+                    for s in 0..m {
+                        if (b_mask >> s) & 1 == 1 {
+                            insert_sorted(&mut member_in, on[s]);
+                        } else if (a_i_mask >> s) & 1 == 1 || (e_mask >> s) & 1 == 1 {
+                            member_on.push(on[s]);
+                        }
+                    }
+                    let mm = member_on.len();
+                    if t.keep(member_in.len(), mm) && member_in.len() <= k {
+                        member_key.clear();
+                        t.write_key(&mut member_key, &member_in, &member_on);
+                        if let Some(at) = t.find(mm, &member_key) {
+                            if value[mm][at].is_nan() {
+                                value[mm][at] = r2;
+                            }
+                        }
+                    }
+                    if e_mask == 0 {
+                        break;
+                    }
+                    e_mask = (e_mask - 1) & rest_mask;
+                }
+                if b_mask == 0 {
+                    break;
+                }
+                b_mask = (b_mask - 1) & a_i_mask;
+            }
+        }
+    }
+
+    // Unassigned rhomboids are an anomaly (not in general position): they
+    // take the smallest value among their cofaces, the count is reported.
+    let missing: usize = value
+        .iter()
+        .map(|v| v.iter().filter(|x| x.is_nan()).count())
+        .sum();
+    if missing > 0 {
+        diag.interval_anomalies += missing;
+        for m in (1..=4).rev() {
+            for i in 0..t.count(m) {
+                let v = value[m][i];
+                if v.is_nan() {
+                    continue;
+                }
+                let (inside, on) = t.record(m, i);
+                for drop in 0..m {
+                    scratch_on.clear();
+                    for (s, &x) in on.iter().enumerate() {
+                        if s != drop {
+                            scratch_on.push(x);
+                        }
+                    }
+                    for variant in 0..2 {
+                        scratch_in.clear();
+                        scratch_in.extend_from_slice(inside);
+                        if variant == 1 {
+                            insert_sorted(&mut scratch_in, on[drop]);
+                        }
+                        if !t.keep(scratch_in.len(), m - 1) {
+                            continue;
+                        }
+                        member_key.clear();
+                        t.write_key(&mut member_key, &scratch_in, &scratch_on);
+                        let Some(at) = t.find(m - 1, &member_key) else {
+                            continue;
+                        };
+                        let target = &mut value[m - 1][at];
+                        if target.is_nan() || v < *target {
+                            *target = v;
+                        }
+                    }
+                }
+            }
+        }
+        for vs in value.iter_mut() {
+            for v in vs.iter_mut() {
+                if v.is_nan() {
+                    *v = f64::INFINITY;
+                }
+            }
+        }
+    }
+
+    // --- monotonicity repair (ascending, rounding-safe) -------------------
+    for m in 1..=4 {
+        for i in 0..t.count(m) {
+            let (inside, on) = t.record(m, i);
+            for drop in 0..m {
+                scratch_on.clear();
+                for (s, &x) in on.iter().enumerate() {
+                    if s != drop {
+                        scratch_on.push(x);
+                    }
+                }
+                for variant in 0..2 {
+                    scratch_in.clear();
+                    scratch_in.extend_from_slice(inside);
+                    if variant == 1 {
+                        insert_sorted(&mut scratch_in, on[drop]);
+                    }
+                    if !t.keep(scratch_in.len(), m - 1) {
+                        continue;
+                    }
+                    member_key.clear();
+                    t.write_key(&mut member_key, &scratch_in, &scratch_on);
+                    let Some(at) = t.find(m - 1, &member_key) else {
+                        continue;
+                    };
+                    value[m][i] = cpp_max(value[m][i], value[m - 1][at]);
+                }
+            }
+        }
+    }
+
+    // --- mosaic vertices --------------------------------------------------
+    let num_vertices = t.count(0);
+    let mosaic_vertices = t.keys[0].clone();
+    diag.num_mosaic_vertices = num_vertices;
+
+    // --- emit the mosaic cells, splitting octahedra -----------------------
+    let mut emitted: Vec<(Vec<i32>, f64)> = Vec::new();
+    let max_dim = i64::from(max_simplex_dim);
+    let mut emit = |mut verts: Vec<i32>, f: f64| {
+        if verts.len() as i64 - 1 > max_dim {
+            return;
+        }
+        if !(f <= max_squared_radius) {
+            return;
+        }
+        verts.sort_unstable();
+        emitted.push((verts, f));
+    };
+
+    for i in 0..num_vertices {
+        if !value[0][i].is_finite() {
+            diag.clamped_cells += 1;
+        }
+        emit(vec![i as i32], value[0][i]);
+    }
+    let mut cells = num_vertices;
+    diag.mosaic_cells_by_dim[0] = cells;
+
+    let mut cell_ids: Vec<i32> = Vec::new();
+    let mut masks: Vec<u32> = Vec::new();
+    let mut subset: Vec<i32> = Vec::with_capacity(k);
+    for m in 2..=4usize {
+        for i in 0..t.count(m) {
+            let (inside, on) = t.record(m, i);
+            let g = k as i64 - inside.len() as i64;
+            if g < 1 || g > m as i64 - 1 {
+                continue; // a vertex slice, already emitted
+            }
+            let g = g as u32;
+            cells += 1;
+            diag.mosaic_cells_by_dim[m - 1] += 1;
+            let f = value[m][i];
+            if !f.is_finite() {
+                diag.clamped_cells += 1;
+            }
+            // Vertices of the generation-g slice: A_in + Q, |Q| = g.
+            cell_ids.clear();
+            masks.clear();
+            let mut complete = true;
+            for mask in 0..(1u32 << m) {
+                if mask.count_ones() != g {
+                    continue;
+                }
+                subset.clear();
+                subset.extend_from_slice(inside);
+                for b in 0..m {
+                    if (mask >> b) & 1 == 1 {
+                        insert_sorted(&mut subset, on[b]);
+                    }
+                }
+                let Some(id) = find(&t.keys[0], t.stride(0), &subset) else {
+                    complete = false;
+                    break;
+                };
+                cell_ids.push(id as i32);
+                masks.push(mask);
+            }
+            if !complete {
+                // A vertex of this cell is missing: emitting the others would
+                // hand out a lower-dimensional simplex at this cell's radius.
+                diag.interval_anomalies += 1;
+                continue;
+            }
+            if m == 4 && g == 2 {
+                // Octahedron: vertices are the 2-subsets of A_on. Split along
+                // {0,1}-{2,3}; the equator is {0,2}, {0,3}, {1,3}, {1,2}.
+                diag.num_octahedra += 1;
+                let id_of = |mask: u32| {
+                    masks
+                        .iter()
+                        .position(|&x| x == mask)
+                        .map_or(-1, |t| cell_ids[t])
+                };
+                let (d0, d1) = (id_of(0b0011), id_of(0b1100));
+                let eq = [id_of(0b0101), id_of(0b1001), id_of(0b1010), id_of(0b0110)];
+                emit(vec![d0, d1], f);
+                for s in 0..4 {
+                    emit(vec![d0, d1, eq[s]], f);
+                    emit(vec![d0, d1, eq[s], eq[(s + 1) % 4]], f);
+                }
+            } else {
+                emit(cell_ids.clone(), f);
+            }
+        }
+    }
+    diag.num_mosaic_cells = cells;
+
+    // --- deduplicate (smallest value) and sort ----------------------------
+    // By size, then lexicographically; equal vertex lists are duplicates
+    // (none occur), kept once at the smaller value as the C++ did.
+    emitted.sort_by(|a, b| {
+        a.0.len()
+            .cmp(&b.0.len())
+            .then_with(|| a.0.cmp(&b.0))
+            .then_with(|| a.1.partial_cmp(&b.1).unwrap_or(core::cmp::Ordering::Equal))
+    });
+    let mut vertices: Vec<i32> = Vec::new();
+    let mut offsets: Vec<u32> = vec![0];
+    let mut values: Vec<f64> = Vec::with_capacity(emitted.len());
+    let mut last: Option<usize> = None;
+    for (verts, f) in emitted {
+        if let Some(l) = last {
+            let prev = &vertices[offsets[l] as usize..offsets[l + 1] as usize];
+            if prev == verts.as_slice() {
+                diag.duplicate_simplices += 1;
+                values[l] = cpp_min(values[l], f);
+                continue;
+            }
+        }
+        vertices.extend_from_slice(&verts);
+        offsets.push(vertices.len() as u32);
+        values.push(f);
+        last = Some(values.len() - 1);
+    }
+
+    KFoldCover {
+        mosaic_vertices,
+        vertices,
+        offsets,
+        values,
+        diagnostics: diag,
+    }
+}

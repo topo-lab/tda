@@ -55,6 +55,8 @@ pub const STATUS_FAILED: Status = 3;
 pub mod boxes;
 /// The ellipsoids and their complexes ([`tda_core::ellipsoid`]).
 pub mod ellipsoid;
+/// The k-fold cover complex ([`tda_core::kfold`]).
+pub mod kfold;
 /// Mapper ([`tda_core::mapper`]).
 pub mod mapper;
 /// The minPersistence filter ([`tda_core::min_persistence`]).
