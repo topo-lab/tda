@@ -16045,7 +16045,7 @@
      "octahedra": "4073400000000000",
      "topRhomboids": "408d580000000000",
      "clampedCells": "4078c00000000000",
-     "exactSignFallbacks": "40ad580000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "01ddb562d246bf50"
@@ -16055,6 +16055,49 @@
     "sha256": "9e36cb86d6f0ccbb27f47243d1a1d1c3eeab4108344963c891c5173f01749c70",
     "count": 321,
     "complexSha256": "727f907cc4af7df2942fe277415583bf5f1897b554dceb1380237ccdc0f9138f"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; exactSignFallbacks only: the side test's guard underflowed; now 0, as at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 3
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "727f907cc4af7df2942fe277415583bf5f1897b554dceb1380237ccdc0f9138f",
+     "count": 8371,
+     "counts": {
+      "0": 370,
+      "1": 2322,
+      "2": 3816,
+      "3": 1863
+     },
+     "mosaic": {
+      "count": 370,
+      "width": 3,
+      "sha256": "436b228dff9a351aa26cc9e8bd4a80fcd472b7e1e4ae6c7eb1d76b23de7cad60"
+     },
+     "diagnostics": {
+      "mosaicCells": "40b7130000000000",
+      "octahedra": "4073400000000000",
+      "topRhomboids": "408d580000000000",
+      "clampedCells": "4078c00000000000",
+      "exactSignFallbacks": "40ad580000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "01ddb562d246bf50"
+     }
+    },
+    "pairs": {
+     "sha256": "9e36cb86d6f0ccbb27f47243d1a1d1c3eeab4108344963c891c5173f01749c70",
+     "count": 321,
+     "complexSha256": "727f907cc4af7df2942fe277415583bf5f1897b554dceb1380237ccdc0f9138f"
+    }
    }
   },
   "raw: length not a multiple of 3": {
