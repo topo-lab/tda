@@ -50,10 +50,17 @@
 //! builder returns a triangulation of them chosen by its symbolic
 //! perturbation. So "the same complex" means: the same vertex set; every
 //! simplex lies in a cell of `Del_k` (its sphere program is feasible); every
-//! tetrahedron has positive volume and lies in one 3-cell, and the
-//! tetrahedra in each 3-cell fill its volume exactly; the complex is closed
-//! and pure. Every value is compared with the correctly rounded `R_k`; the
-//! allowed distance in ulps is stated per case below.
+//! tetrahedron has positive volume and lies in one 3-cell; the tetrahedra of
+//! each 3-cell have pairwise disjoint interiors (an exact separating plane)
+//! and fill its volume exactly, so they tile it; they meet face to face (a
+//! triangle on a facet of a cell is a face of exactly one of that cell's
+//! tetrahedra, a triangle inside a cell of exactly two), so the tilings are
+//! triangulations that agree on shared facets; the complex is closed, pure
+//! and of Euler characteristic 1. Every value is compared with the correctly
+//! rounded `R_k`; the allowed distance in ulps is stated per case below.
+//! (Until 2026-10-16 the disjointness and face-to-face checks were missing,
+//! so overlapping tetrahedra with compensating holes passed:
+//! `overlapping_tetrahedra_are_rejected`.)
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
@@ -397,9 +404,9 @@ fn sum_of(p: &[V3], mask: u128) -> V3 {
         .fold([0; 3], |acc, i| add3(acc, p[i]))
 }
 
-/// The extreme points of `pts` (indices) and six times the volume of their
-/// hull (a 3-polytope).
-fn hull(pts: &[V3]) -> (Vec<usize>, i128) {
+/// The extreme points of `pts` (indices), six times the volume of their
+/// hull (a 3-polytope) and its facets (each the extreme points on it).
+fn hull(pts: &[V3]) -> (Vec<usize>, i128, Vec<Vec<usize>>) {
     let n = pts.len();
     let mut seen: HashSet<Vec<usize>> = HashSet::new();
     let mut facets: Vec<(V3, usize, Vec<usize>)> = Vec::new();
@@ -487,7 +494,8 @@ fn hull(pts: &[V3]) -> (Vec<usize>, i128) {
             );
         }
     }
-    (vertex_set, six_vol)
+    let facets = polygons.into_iter().map(|p| p.2).collect();
+    (vertex_set, six_vol, facets)
 }
 
 /// A 3-cell of `Del_k`: its vertices (k-subsets as bit masks) and six times
@@ -495,6 +503,8 @@ fn hull(pts: &[V3]) -> (Vec<usize>, i128) {
 struct Cell {
     verts: Vec<u128>,
     six_vol: i128,
+    /// Its facets, each as the sorted vertex masks on it.
+    facets: Vec<Vec<u128>>,
 }
 
 fn combinations(items: &[usize], g: usize, f: &mut impl FnMut(u128)) {
@@ -531,22 +541,70 @@ fn cells(p: &[V3], spheres: &[Sphere], k: usize) -> Vec<Cell> {
             });
             subsets[i].push(q);
         });
-        let (ext, six_vol) = hull(&points);
+        let (ext, six_vol, facet_points) = hull(&points);
         assert!(six_vol > 0);
-        let verts = ext
+        let subset = |i: usize| {
+            assert_eq!(
+                subsets[i].len(),
+                1,
+                "a polytope vertex is the sum of one subset"
+            );
+            subsets[i][0]
+        };
+        let verts = ext.into_iter().map(subset).collect();
+        let facets = facet_points
             .into_iter()
-            .map(|i| {
-                assert_eq!(
-                    subsets[i].len(),
-                    1,
-                    "a polytope vertex is the sum of one subset"
-                );
-                subsets[i][0]
+            .map(|f| {
+                let mut m: Vec<u128> = f.into_iter().map(subset).collect();
+                m.sort_unstable();
+                m
             })
             .collect();
-        out.push(Cell { verts, six_vol });
+        out.push(Cell {
+            verts,
+            six_vol,
+            facets,
+        });
     }
     out
+}
+
+/// Whether some plane has the tetrahedron `a` on one closed side and `b` on
+/// the other (then their interiors are disjoint). For two convex polytopes it
+/// is enough to try the face normals of each and the cross products of an
+/// edge of each (the separating axis theorem).
+fn separated(a: &[V3], b: &[V3]) -> bool {
+    let edges = |t: &[V3]| -> Vec<V3> {
+        let mut e = Vec::new();
+        for i in 0..t.len() {
+            for j in i + 1..t.len() {
+                e.push(sub3(t[j], t[i]));
+            }
+        }
+        e
+    };
+    let faces = |t: &[V3]| -> Vec<V3> {
+        (0..4)
+            .map(|skip| {
+                let f: Vec<V3> = (0..4).filter(|&j| j != skip).map(|j| t[j]).collect();
+                cross3(sub3(f[1], f[0]), sub3(f[2], f[0]))
+            })
+            .collect()
+    };
+    let mut normals = faces(a);
+    normals.extend(faces(b));
+    for ea in edges(a) {
+        for eb in edges(b) {
+            normals.push(cross3(ea, eb));
+        }
+    }
+    normals.into_iter().filter(|n| *n != [0, 0, 0]).any(|n| {
+        let pa: Vec<i128> = a.iter().map(|&x| dot3(n, x)).collect();
+        let pb: Vec<i128> = b.iter().map(|&x| dot3(n, x)).collect();
+        let (amin, amax) = (*pa.iter().min().unwrap(), *pa.iter().max().unwrap());
+        let (bmin, bmax) = (*pb.iter().min().unwrap(), *pb.iter().max().unwrap());
+        amax <= bmin || bmax <= amin
+    })
 }
 
 // ------------------------------------------------------------- comparison
@@ -565,6 +623,11 @@ struct Outcome {
     flat: Vec<Vec<i32>>,
     /// 3-cells whose tetrahedra do not fill them: (cell, its 6 vol, theirs).
     unfilled: Vec<(usize, i128, i128)>,
+    /// Pairs of tetrahedra of one cell whose interiors meet.
+    overlapping: Vec<(Vec<i32>, Vec<i32>)>,
+    /// Triangles not matched as a face-to-face triangulation requires: on a
+    /// facet of a cell, one tetrahedron of that cell; inside a cell, two.
+    unmatched: Vec<Vec<i32>>,
     not_closed: usize,
     not_pure: usize,
     /// Euler characteristic of the whole complex (1: the mosaic is a
@@ -597,6 +660,8 @@ impl Outcome {
             && self.outside.is_empty()
             && self.flat.is_empty()
             && self.unfilled.is_empty()
+            && self.overlapping.is_empty()
+            && self.unmatched.is_empty()
             && self.not_closed == 0
             && self.not_pure == 0
             && self.euler == 1
@@ -739,6 +804,7 @@ fn compare_built(cloud: &Cloud, k: usize, built: &KFoldCover) -> Outcome {
         }
     }
     let mut filled = vec![0i128; cells.len()];
+    let mut tets_of: Vec<Vec<Vec<i32>>> = vec![Vec::new(); cells.len()];
     for s in 0..built.len() {
         let v = simplex(s);
         if v.len() != 4 {
@@ -759,8 +825,65 @@ fn compare_built(cloud: &Cloud, k: usize, built: &KFoldCover) -> Outcome {
             });
         }
         match common.unwrap().as_slice() {
-            [c] => filled[*c] = add(filled[*c], vol),
+            [c] => {
+                filled[*c] = add(filled[*c], vol);
+                tets_of[*c].push(v.to_vec());
+            }
             _ => out.outside.push(v.to_vec()),
+        }
+    }
+
+    // The tetrahedra of each cell have disjoint interiors (an exact
+    // separating plane: a face plane of either, or one spanned by an edge of
+    // each, which suffices for two convex polytopes) ...
+    let at = |i: i32| sums[i as usize];
+    for tets in &tets_of {
+        for (x, t1) in tets.iter().enumerate() {
+            for t2 in &tets[x + 1..] {
+                if !separated(
+                    &t1.iter().map(|&i| at(i)).collect::<Vec<_>>(),
+                    &t2.iter().map(|&i| at(i)).collect::<Vec<_>>(),
+                ) {
+                    out.overlapping.push((t1.clone(), t2.clone()));
+                }
+            }
+        }
+    }
+    // ... and meet face to face: a triangle on a facet of a cell is a face of
+    // exactly one of that cell's tetrahedra, one inside a cell of exactly two.
+    // With the volumes, this makes the tetrahedra a triangulation of each cell
+    // whose triangulations agree on shared facets.
+    let mut count: HashMap<(Vec<i32>, usize), usize> = HashMap::new();
+    let mut triangles: HashSet<Vec<i32>> = HashSet::new();
+    for (c, tets) in tets_of.iter().enumerate() {
+        for t in tets {
+            for skip in 0..4 {
+                let tri: Vec<i32> = (0..4).filter(|&j| j != skip).map(|j| t[j]).collect();
+                *count.entry((tri.clone(), c)).or_default() += 1;
+                triangles.insert(tri);
+            }
+        }
+    }
+    for tri in &triangles {
+        let masks: Vec<u128> = tri.iter().map(|&i| mask[i as usize]).collect();
+        let mut holders: Option<Vec<usize>> = None;
+        for m in &masks {
+            let cs = cells_of.get(m).cloned().unwrap_or_default();
+            holders = Some(match holders {
+                None => cs,
+                Some(h) => h.into_iter().filter(|x| cs.contains(x)).collect(),
+            });
+        }
+        for c in holders.unwrap_or_default() {
+            let on_facet = cells[c]
+                .facets
+                .iter()
+                .any(|f| masks.iter().all(|m| f.binary_search(m).is_ok()));
+            let want = if on_facet { 1 } else { 2 };
+            if count.get(&(tri.clone(), c)).copied().unwrap_or(0) != want {
+                out.unmatched.push(tri.clone());
+                break;
+            }
         }
     }
     for (c, cell) in cells.iter().enumerate() {
@@ -899,7 +1022,7 @@ fn describe(name: &str, k: usize, o: &Outcome) -> String {
     h.sort();
     format!(
         "{name} k={k}: {} simplices; extra {:?} missing {:?} outside {} flat {} unfilled {:?} \
-         not_closed {} not_pure {} euler {} clamped {} (wrong {}); ulps {:?}; representable {}/{}; worst {:?}",
+         not_closed {} not_pure {} euler {} overlapping {} unmatched {} clamped {} (wrong {}); ulps {:?}; representable {}/{}; worst {:?}",
         o.simplices,
         o.extra_vertices,
         o.missing_vertices,
@@ -909,6 +1032,8 @@ fn describe(name: &str, k: usize, o: &Outcome) -> String {
         o.not_closed,
         o.not_pure,
         o.euler,
+        o.overlapping.len(),
+        o.unmatched.len(),
         o.clamped,
         o.wrongly_clamped,
         h,
@@ -1303,6 +1428,14 @@ fn overlapping_tetrahedra_are_rejected() {
             !o.structural_ok(),
             "k = {k}: accepted: {}",
             describe("malformed cube", k, &o)
+        );
+        assert!(
+            o.overlapping.iter().any(|(a, b)| {
+                (a == &vec![1, 2, 5, 7] && b == &vec![1, 3, 4, 7])
+                    || (b == &vec![1, 2, 5, 7] && a == &vec![1, 3, 4, 7])
+            }),
+            "k = {k}: {:?}",
+            o.overlapping
         );
     }
 }

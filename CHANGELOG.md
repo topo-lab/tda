@@ -34,8 +34,9 @@ at k = 2, whose order-2 cell the complex covered four fifths of.
   as the smallest k-th-neighbour distance over the closed dual face) in checked
   integer arithmetic, compared with the builder on integer grids, cube corners,
   a circle with apexes and seeded lattice and integer-sphere subsets: vertex
-  set, cells filled by tetrahedra (exact volumes), closedness, Euler
-  characteristic, and every value against the correctly rounded radius. On
+  set, cells tiled by tetrahedra with disjoint interiors and exact volumes,
+  meeting face to face, closedness, Euler characteristic, and every value
+  against the correctly rounded radius. On
   1,509 such clouds at k = 1 to 5 the sweep answered 2,574 builds, 522 of them
   wrong (all at k >= 2); k = 1 matched the definition everywhere.
 - **Change:** at k >= 2 the sweep checks its first-generation cells with exact
