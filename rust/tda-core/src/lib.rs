@@ -84,6 +84,7 @@ pub mod persistence;
 mod pivots;
 pub mod representations;
 pub mod rips;
+mod slices;
 mod sort;
 pub mod triangulation;
 pub mod voc;

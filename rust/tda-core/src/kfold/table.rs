@@ -61,7 +61,7 @@ pub(super) fn sort_unique_by_records(data: &mut Vec<i32>, stride: usize) {
     let mut out: Vec<i32> = Vec::with_capacity(data.len());
     for &i in &order {
         let r = &data[i * stride..(i + 1) * stride];
-        if !out.is_empty() && &out[out.len() - stride..] == r {
+        if !out.is_empty() && crate::slices::same(&out[out.len() - stride..], r) {
             continue;
         }
         out.extend_from_slice(r);
@@ -85,7 +85,8 @@ pub(super) fn find(data: &[i32], stride: usize, key: &[i32]) -> Option<usize> {
             hi = mid;
         }
     }
-    (lo < data.len() / stride && data[lo * stride..(lo + 1) * stride] == *key).then_some(lo)
+    (lo < data.len() / stride && crate::slices::same(&data[lo * stride..(lo + 1) * stride], key))
+        .then_some(lo)
 }
 
 /// Inserts `x` into the ascending `v` after any equal entry
@@ -201,7 +202,7 @@ impl Index {
                 return None;
             }
             let i = (v - 1) as usize;
-            if &data[i * stride..(i + 1) * stride] == key {
+            if crate::slices::same(&data[i * stride..(i + 1) * stride], key) {
                 return Some(i);
             }
             s = (s + 1) & self.mask;

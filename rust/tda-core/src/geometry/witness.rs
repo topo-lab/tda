@@ -280,7 +280,7 @@ impl Store {
                 return None;
             }
             let at = (r - 1) as usize;
-            if &keys[at * m..(at + 1) * m] == v {
+            if crate::slices::same(&keys[at * m..(at + 1) * m], v) {
                 return Some(at);
             }
             s = (s + 1) & mask;
@@ -334,7 +334,7 @@ impl Store {
                 return Ok(());
             }
             let at = (r - 1) as usize;
-            if &self.out.vertices[m - 1][at * m..(at + 1) * m] == v {
+            if crate::slices::same(&self.out.vertices[m - 1][at * m..(at + 1) * m], v) {
                 let g = &mut self.out.values[m - 1][at];
                 if *g > f {
                     *g = f;
