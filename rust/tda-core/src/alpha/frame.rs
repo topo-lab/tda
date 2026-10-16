@@ -453,4 +453,67 @@ mod tests {
             }
         }
     }
+
+    /// Bit-for-bit equality of two frames or of two refusals.
+    fn same(a: &Result<AffineFrame, Error>, b: &Result<AffineFrame, Error>) -> bool {
+        match (a, b) {
+            (Ok(a), Ok(b)) => {
+                let bits = |f: &AffineFrame| {
+                    let mut v: Vec<u64> = vec![u64::from(f.rank)];
+                    v.extend(f.c.iter().chain(&f.e1).chain(&f.e2).map(|x| x.to_bits()));
+                    v
+                };
+                bits(a) == bits(b)
+            }
+            (Err(a), Err(b)) => a == b,
+            _ => false,
+        }
+    }
+
+    #[test]
+    fn the_x_axis_frame_is_the_general_frame_bit_for_bit() {
+        let mut u = xorshift(19);
+        let mut anchored = 0;
+        let mut cases = 0;
+        for n in [1usize, 2, 3, 5, 64, 1000, 100_000] {
+            for kind in 0..10 {
+                let xs: Vec<f64> = (0..n)
+                    .map(|i| match kind {
+                        // distinct, around 0
+                        0 => u() - 0.5,
+                        // one position repeated (the centroid rounds off it)
+                        1 => 0.1,
+                        2 => 1e8 + 0.1,
+                        // two positions
+                        3 => [0.1, 0.3][i % 2],
+                        // far from the origin, small extent
+                        4 => 1.5e8 + u(),
+                        5 => 6.6e7 + (u() * 8.0).floor() / 4.0,
+                        // wide and tiny ranges, both signs, -0
+                        6 => (u() - 0.5) * 1e300,
+                        7 => (u() - 0.5) * 1e-300,
+                        8 => [-0.0, 0.0, 5e-324, -5e-324][i % 4],
+                        // the centring overflows: refused
+                        _ => [1.7e308, -1.7e308, 1.7e308][i % 3],
+                    })
+                    .collect();
+                let coords: Vec<f64> = xs.iter().flat_map(|&x| [x, 0.0, 0.0, 0.0]).collect();
+                let want = affine_frame(&coords);
+                let got = affine_frame_x_axis(&coords);
+                assert!(same(&got, &want), "n {n} kind {kind}: {got:?} against {want:?}");
+                if let Ok(f) = want {
+                    let mut centroid = 0.0f64;
+                    for &x in &xs {
+                        centroid += x;
+                    }
+                    if f.c[0].to_bits() != (centroid / n as f64).to_bits() {
+                        anchored += 1;
+                    }
+                }
+                cases += 1;
+            }
+        }
+        // Some of them took the frame about point 0.
+        assert!(anchored > 0, "{anchored} of {cases}");
+    }
 }
