@@ -4,6 +4,35 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: housekeeping after the switch to wasm-bindgen (2026-10-16)
+
+- **`node --test` is gone from the scripts.** `test:persistence`, `test:rips`,
+  `test:ellipsoid`, `test:ellipsoid-cech`, `test:mapper`, `test:ladder`,
+  `coverage:ts`, `scripts/check_python_oracles.py` and the README's per-file
+  commands run test files through `scripts/run_test_files.mjs`, which needed
+  no new option: `c8` around the runner collects the children's coverage
+  (`coverage:ts`: 95 files, 4,437 pass, 94.89% of lines). Tests in
+  `test/run_test_files.test.mjs` fail if a package.json script, a script
+  under `scripts/` or the README's Testing section uses `node --test` again,
+  and check that `c8` sees the code the runner's children ran.
+- **The `release-assets` job packs the licences that exist.** It failed at
+  `test -n "$licences"` because `THIRD_PARTY_LICENSES.md` names no
+  `third_party/` licence file since Geogram was removed. The packing is now
+  `scripts/pack_release_assets.sh` (dist, `LICENSE`, `THIRD_PARTY_LICENSES.md`,
+  plus any `third_party/…LICENSE…` file the document names, which must then
+  exist; a missing file stops the script with its name), tested in
+  `test/release_assets.test.mjs`, and `scripts/ci-local.sh` runs it as the
+  step `release_assets_pack`. Only the upload (`gh release upload`) is not
+  run locally.
+- **Benchmark harnesses and doc comments describe the current module.** Every
+  JavaScript harness under `benchmarks/` (the C++ ones excepted) was run once;
+  none used the Emscripten module. Comments that cited
+  `src/persistent_cohomology.cpp`, `src/geom/zigzag_fast.hpp`, Embind or the
+  Emscripten heap now name `rust/tda-wasm/src/api*.rs` and
+  `rust/tda-core/src/…`. `test/benchmark_harnesses.test.mjs` fails if a
+  harness stops parsing, imports a file that does not exist or refers to the
+  Emscripten module as if it were still built. No code behaviour changes.
+
 ### Changed: the package ships the wasm-bindgen module; Emscripten and the C++ glue are gone (2026-10-16)
 
 `dist/tda.wasm` is now `rust/tda-wasm` built with wasm-bindgen for

@@ -1,9 +1,9 @@
 //! Tests of `tda_core::zigzag`, the Rust port of the module's zigzag engine:
-//! the FastZigzag conversion of src/geom/zigzag_fast.hpp (Dey and Hou, ESA
-//! 2022; since 2026-10-11 test/native/zigzag_fast.hpp, the native tests'
-//! oracle) and its entry point in src/persistent_cohomology.cpp
-//! (`zigzagPersistenceFlat`: the flat records, the check of the values, the
-//! bars on operation indices and on values), reducing the cone filtration
+//! the FastZigzag conversion (Dey and Hou, ESA 2022; the C++ is the native
+//! tests' oracle `test/native/zigzag_fast.hpp`) and its entry point
+//! (`zigzagPersistenceFlat`, now `zigzag` in `rust/tda-wasm/src/api.rs`: the
+//! flat records, the check of the values, the bars on operation indices and
+//! on values), reducing the cone filtration
 //! with `tda_core::persistence`.
 //!
 //! The contract is the C++ engine's, bit for bit, through the 0.3 API: the

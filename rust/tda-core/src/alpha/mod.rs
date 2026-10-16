@@ -25,8 +25,8 @@
 //! the reducer read them in place ([`Bulk`]).
 //!
 //! Entry points with the checks and messages of the module's C++ glue
-//! (`src/persistent_cohomology.cpp` until 2026-10-15): [`alpha_bulk`],
-//! [`delaunay_cech_bulk`].
+//! (until 2026-10-15; the bindings are in `rust/tda-wasm/src/api/alpha.rs`):
+//! [`alpha_bulk`], [`delaunay_cech_bulk`].
 
 // Index loops mirror the C++ loops they port, so the operation order can be
 // checked line by line; `!(a > b)` keeps the C++ test's NaN behaviour.

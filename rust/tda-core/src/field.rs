@@ -70,8 +70,9 @@ impl Field for Z2 {
 ///   with the `u64` product of `mul`;
 /// * `signed`: `a - p` with `a, p < 2^31`, inside an `i32`.
 ///
-/// The JavaScript API reaches the engines through embind `int` arguments,
-/// whose largest value is `2^31 - 1` (a prime), so that is the bound.
+/// The JavaScript API reaches the engines through `i32` arguments (the
+/// coefficient field of the wasm-bindgen module), whose largest value is
+/// `2^31 - 1` (a prime), so that is the bound.
 #[derive(Clone, Debug)]
 pub(crate) struct Zp {
     p: u32,
@@ -201,8 +202,8 @@ pub(crate) fn is_prime(p: u32) -> bool {
     true
 }
 
-/// Largest coefficient modulus: `2^31 - 1`, a prime, the largest `int` an
-/// embind argument carries; see [`Zp`] for why every operation is exact up
+/// Largest coefficient modulus: `2^31 - 1`, a prime, the largest `i32` the
+/// module's coefficient argument carries; see [`Zp`] for why every operation is exact up
 /// to it.
 pub const MAX_MODULUS: u32 = 2_147_483_647;
 

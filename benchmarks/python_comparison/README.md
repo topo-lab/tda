@@ -91,8 +91,8 @@ engine-routing build (43 groups).
 Edit `adapter.mjs` (the closure each id calls) and, if an id itself goes away
 or a new function appears, the `ours` side of the matching pairs in `cases.py`.
 Nothing else changes. `run_bench.py` asks the worker for the build's public
-functions (class methods from `persistent_cohomology.d.ts`, Rust core exports
-from `rust_core.d.ts`) and `report.py` lists every public function that is
+functions (those declared by `dist/index.d.ts`, `dist/ladder.d.ts` and
+`dist/mapper/index.d.ts`) and `report.py` lists every public function that is
 neither timed nor in `cases.NO_COUNTERPART` as **NOT COVERED**, so a renamed
 method cannot drop out of the table silently.
 
@@ -239,8 +239,8 @@ Each rule below comes from a mistake made in an earlier comparison.
   `PersistencePair[]` and `ZigzagOperation[]` where the method takes those.
 - **Only the library call is timed**, together with the object it returns:
   NumPy arrays, lists or a `SimplexTree` from the Python libraries; typed arrays
-  or the result object from ours (embind marshalling included, since it is part
-  of our API). Summaries, sorting and file writes for the agreement check
+  or the result object from ours (the wasm-bindgen glue's marshalling included,
+  since it is part of our API). Summaries, sorting and file writes for the agreement check
   happen after the timer stops. Where a Python call returns a lazy object
   (`get_filtration()`), the timed code materializes it with `list()`, because
   our method returns the materialized simplices.

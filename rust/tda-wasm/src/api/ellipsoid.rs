@@ -1,8 +1,8 @@
-//! The fitted ellipsoids and both ellipsoid complexes: the Embind entry
-//! points `ellipsoidRipsComplexFlat`, `ellipsoidRipsPipeline`,
+//! The fitted ellipsoids and both ellipsoid complexes: the bindings
+//! `ellipsoidRipsComplexFlat`, `ellipsoidRipsPipeline`,
 //! `ellipsoidCechComplexFlat`, `ellipsoidCechPipeline` and
-//! `computeEllipsoidGeometry` with `rust/tda-core-c/src/ellipsoid.rs` under
-//! them.
+//! `computeEllipsoidGeometry` (the Embind entry points of the same names
+//! until 2026-10-16, with `rust/tda-core-c/src/ellipsoid.rs` under them).
 
 use super::geometry::{pipeline, Pipeline};
 use super::{simplices_of, Failure, Out, Simplices};

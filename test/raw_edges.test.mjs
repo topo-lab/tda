@@ -163,7 +163,7 @@ test('persistenceFlat and PreparedComplex', () => {
 test('zigzagPersistenceFlat', () => {
   // insert vertices 0, 1, edge 2 = {0, 1}, remove the edge, remove vertex 1
   const ok = F(0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1, 2, 2, 0, 1, 1, 2, 0, 3, 0, 1, 1, 0, 4, 0);
-  // The record is valid, so the flag is read (JavaScript truthiness, as Embind's bool).
+  // The record is valid, so the flag is read (JavaScript truthiness: `is_truthy()` in rust/tda-wasm/src/lib.rs).
   assert.ok(attempt('zigzagPersistenceFlat', ok, true)?.values instanceof Float64Array);
   for (const withValues of FLAGS) attempt('zigzagPersistenceFlat', ok, withValues);
   attempt('zigzagPersistenceFlat', F(), true);

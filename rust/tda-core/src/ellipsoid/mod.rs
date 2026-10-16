@@ -3,8 +3,8 @@
 //! (arXiv:2408.11450).
 //!
 //! A port of `ellipsoid_complex.hpp` (kept in `test/native` as the oracle)
-//! and of the ellipsoid entry
-//! points of `src/persistent_cohomology.cpp`; see the header for the
+//! and of the ellipsoid entry points of the C++ glue the module once had
+//! (now `rust/tda-wasm/src/api/ellipsoid.rs`); see the header for the
 //! derivations:
 //!
 //! * every point gets an ellipsoid from the PCA of its k nearest neighbours
@@ -733,7 +733,7 @@ fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize) {
 }
 
 /// The checks and the options of the module's ellipsoid entry points
-/// (`makeEllipsoidOptions` of `src/persistent_cohomology.cpp`), in their
+/// (`makeEllipsoidOptions` of the C++ glue they were ported from), in their
 /// order and with their messages: `axes_ratio > 0` is the fixed ratio,
 /// anything else `'pca'`; `max_filtration > 0` is a cutoff, anything else
 /// none.

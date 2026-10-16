@@ -1,5 +1,6 @@
 // The pure-TypeScript landscape kernel that was tried and not shipped (see
-// RESULTS.md): the same algorithm as src/geom/landscape.hpp (pairs laid on
+// RESULTS.md): the same algorithm as the C++ kernel that the Rust one,
+// rust/tda-core/src/representations/landscape.rs, replaced (pairs laid on
 // their runs of the sorted grid, top-k buffers per point up to level 16, a
 // sweep with selection above), written in JavaScript so profile.mjs can time
 // it against the module call on the same inputs. Same values bit for bit

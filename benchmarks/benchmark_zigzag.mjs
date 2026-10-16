@@ -2,7 +2,7 @@
  * Zigzag persistence benchmark (WASM path).
  *
  * Times the zigzag engine (the FastZigzag conversion reduced by cohomology,
- * src/geom/zigzag_fast.hpp; zigzagPersistence with a value on every operation
+ * rust/tda-core/src/zigzag.rs; zigzagPersistence with a value on every operation
  * and without values) on generated filtrations. Until 2026-10-05 this
  * script timed two backends side by side, GUDHI's and the opt-in `*Fast`
  * conversion (results in benchmarks/benchmark_results_zigzag.json); the
@@ -153,8 +153,9 @@ for (const c of cases) {
     // standard-persistence path we have on these points.
     ripser = timed(() => tda.ripsPersistence(points, { maxDim: 1, maxEdgeLength: c.r, coeff: 2 }));
   }
-  // Emscripten exports neither HEAPU8 nor wasmMemory from this build, so the
-  // WASM memory is read through Node's ArrayBuffer accounting instead.
+  // The module exposes no WebAssembly.Memory (the wasm-bindgen glue keeps it
+  // private), so the WASM memory is read through Node's ArrayBuffer
+  // accounting instead.
   const heapMb = (process.memoryUsage().arrayBuffers - buffersBefore) / (1 << 20);
 
   const label = `${c.src.name} r=${c.r}` + (c.shape === 'window' ? ` w=${c.w}` : c.shape === 'updown' ? ` lo=${c.rLo} x${c.cycles}` : '');
@@ -209,7 +210,7 @@ if (jsonFlag !== -1 && process.argv[jsonFlag + 1]) {
       gc_exposed: typeof global.gc === 'function',
       build: readBuildInfo(),
       note: 'filtered_ms/index_ms/core_ms are the zigzag engine (FastZigzag + cohomology, ' +
-            'src/geom/zigzag_fast.hpp): zigzagPersistence with values on every operation, without values, ' +
+            'rust/tda-core/src/zigzag.rs): zigzagPersistence with values on every operation, without values, ' +
             'and the raw export zigzagPersistenceFlat on prepared records; all are medians; ' +
             'heap_mb is the ArrayBuffer growth over the case on a fresh module instance (WASM linear memory); ' +
             'rips_ms (ripsPersistence) computes H0-H1 only and drops zero-length pairs',

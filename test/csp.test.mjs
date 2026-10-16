@@ -1,5 +1,5 @@
 // A CSP permitting WASM compilation but refusing string-generated JavaScript
-// must still allow loading the real module and calling its Embind functions.
+// must still allow loading the real module and calling its wasm-bindgen functions.
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';

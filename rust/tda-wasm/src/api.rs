@@ -461,8 +461,9 @@ pub fn persistence(
     complex_persistence(&mut c, coeff_field)
 }
 
-/// The native snapshot behind `prepareComplex` (Embind class
-/// `PreparedComplex`): a caller's complex validated and prepared once.
+/// The native snapshot behind `prepareComplex` (the `PreparedComplex` class
+/// of `lib.rs`; an Embind class until 2026-10-16): a caller's complex
+/// validated and prepared once.
 pub struct Prepared(Complex);
 
 impl Prepared {
