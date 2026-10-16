@@ -85,8 +85,10 @@ order	tetra	3f847ae147ae147b	ok	2bc6634822525695	4
 order	tetra	3fa999999999999a	ok	2bc6634822525695	4
 input	six_points_one_hidden	6	b342dc012bc82e35
 cells	six_points_one_hidden	9297fabe6d42c811	6ea71970c77193a5
-filt	six_points_one_hidden	0956e6e20094d85f	29
-order	six_points_one_hidden	7ff0000000000000	ok	b163c7c1533380cb	29
+# before filt	six_points_one_hidden	0956e6e20094d85f	29
+filt	six_points_one_hidden	e4e80e7ca612d9cf	29
+# before order	six_points_one_hidden	7ff0000000000000	ok	b163c7c1533380cb	29
+order	six_points_one_hidden	7ff0000000000000	ok	14b008765299c04b	29
 order	six_points_one_hidden	4014800000000000	ok	90a7e9eafdf91538	15
 order	six_points_one_hidden	8000000000000000	ok	3a507002771ed933	5
 order	six_points_one_hidden	01a56e1fc2f8f359	ok	3a507002771ed933	5
@@ -94,7 +96,8 @@ order	six_points_one_hidden	3f847ae147ae147b	ok	3a507002771ed933	5
 order	six_points_one_hidden	3fa999999999999a	ok	3a507002771ed933	5
 input	collinear_weighted_30	30	a4a7c60b90714730
 cells	collinear_weighted_30	50ecacb0b4dbcafc	74afaafef40e6aa6
-filt	collinear_weighted_30	8796976b80896f4d	45
+# before filt	collinear_weighted_30	8796976b80896f4d	45
+filt	collinear_weighted_30	5bf89a5324678888	45
 order	collinear_weighted_30	7ff0000000000000	ok	de2b17547d16e5bf	45
 order	collinear_weighted_30	bf94b1f24505f7cc	ok	19307b41a13b2d5d	23
 order	collinear_weighted_30	bfa6fa44b601bb91	ok	a6c123de2dbbab96	5
@@ -103,61 +106,76 @@ order	collinear_weighted_30	3f847ae147ae147b	ok	596ae4462d189c77	40
 order	collinear_weighted_30	3fa999999999999a	ok	a71bec7d1be65be8	43
 input	coplanar_weighted_200	200	2a2a93078e32735d
 cells	coplanar_weighted_200	21b07cfdbfe13898	0522a0469e2d6471
-filt	coplanar_weighted_200	1aa84c6c9e161738	1119
+# before filt	coplanar_weighted_200	1aa84c6c9e161738	1119
+filt	coplanar_weighted_200	2edb66e4167fe47a	1119
 order	coplanar_weighted_200	7ff0000000000000	ok	e68f59086e47561e	1119
-order	coplanar_weighted_200	3f918d0a7c2ab124	ok	1db19d8f755389f4	561
+# before order	coplanar_weighted_200	3f918d0a7c2ab124	ok	1db19d8f755389f4	561
+order	coplanar_weighted_200	3f918d0a7c2ab124	ok	9c1c61d01b684734	559
 order	coplanar_weighted_200	bf9adafa5c4cd0ea	ok	062aaa0677477657	112
 order	coplanar_weighted_200	01a56e1fc2f8f359	ok	edcdac6c7a410137	413
 order	coplanar_weighted_200	3f847ae147ae147b	ok	b253f908de41009e	502
 order	coplanar_weighted_200	3fa999999999999a	ok	27c2b34dbeb1b596	775
 input	coplanar_grid_9x9	81	bad7fad03c9fcbd6
 cells	coplanar_grid_9x9	7677aea9dd6997dd	09acd113f1c49830
-filt	coplanar_grid_9x9	481d05a10cf7ba77	459
-order	coplanar_grid_9x9	7ff0000000000000	ok	c2e889b93cfb16ad	459
-order	coplanar_grid_9x9	3fd0000000000000	ok	2ca52080bf0ba8f4	259
+# before filt	coplanar_grid_9x9	481d05a10cf7ba77	459
+filt	coplanar_grid_9x9	d4b55c0cb358f937	459
+# before order	coplanar_grid_9x9	7ff0000000000000	ok	c2e889b93cfb16ad	459
+order	coplanar_grid_9x9	7ff0000000000000	ok	6c0d99349a5bcabd	459
+# before order	coplanar_grid_9x9	3fd0000000000000	ok	2ca52080bf0ba8f4	259
+order	coplanar_grid_9x9	3fd0000000000000	ok	46ddd81c55591137	225
 order	coplanar_grid_9x9	8000000000000000	ok	f8de049c70fe35ec	81
 order	coplanar_grid_9x9	01a56e1fc2f8f359	ok	f8de049c70fe35ec	81
 order	coplanar_grid_9x9	3f847ae147ae147b	ok	f8de049c70fe35ec	81
 order	coplanar_grid_9x9	3fa999999999999a	ok	f8de049c70fe35ec	81
 input	uniform_500	500	1880d2583a4cbc83
 cells	uniform_500	05c71e0e131b2022	7666c8de37e2ebf4
-filt	uniform_500	09e2cdb74a49c7cf	13301
+# before filt	uniform_500	09e2cdb74a49c7cf	13301
+filt	uniform_500	40f31cdbc8581455	13301
 order	uniform_500	7ff0000000000000	ok	06ffd3ff6f5c8fb5	13301
-order	uniform_500	3f85cf3917c195fe	ok	7da0540ad14a24cc	6652
+# before order	uniform_500	3f85cf3917c195fe	ok	7da0540ad14a24cc	6652
+order	uniform_500	3f85cf3917c195fe	ok	675419fde0a22a93	6650
 order	uniform_500	3f6a7663bb658c52	ok	6731591b7cc78d88	1331
 order	uniform_500	01a56e1fc2f8f359	ok	6a17a40ca54abb9a	500
 order	uniform_500	3f847ae147ae147b	ok	cc218e7abc7fc00a	6148
 order	uniform_500	3fa999999999999a	ok	545a5143cd2c9a2c	11949
 input	uniform_weighted_500	500	7c418ce811d59e2e
 cells	uniform_weighted_500	f9a530d2e839a9e2	420b4f60474c7f3b
-filt	uniform_weighted_500	9f1881808b0afdc5	13457
+# before filt	uniform_weighted_500	9f1881808b0afdc5	13457
+filt	uniform_weighted_500	3fe7f642fc84ca8b	13457
 order	uniform_weighted_500	7ff0000000000000	ok	7c445c276af74fbc	13457
-order	uniform_weighted_500	3f8477480217c0d0	ok	e0190c7b49cd0fc7	6729
-order	uniform_weighted_500	3f623afc7dedd271	ok	857e06e6cdbbc871	1346
+# before order	uniform_weighted_500	3f8477480217c0d0	ok	e0190c7b49cd0fc7	6729
+order	uniform_weighted_500	3f8477480217c0d0	ok	df84d89afd22605d	6727
+# before order	uniform_weighted_500	3f623afc7dedd271	ok	857e06e6cdbbc871	1346
+order	uniform_weighted_500	3f623afc7dedd271	ok	92de84b9528c8f25	1342
 order	uniform_weighted_500	01a56e1fc2f8f359	ok	49d5ef8b2da027e2	637
 order	uniform_weighted_500	3f847ae147ae147b	ok	b8221dfea54cbc6a	6740
 order	uniform_weighted_500	3fa999999999999a	ok	2638b6db35ef275a	12157
 input	uniform_hidden_heavy_500	500	b777bb207f3723da
 cells	uniform_hidden_heavy_500	815bdcfa83ef8d3a	389307ac18ab3168
-filt	uniform_hidden_heavy_500	270c4c5dd5a189bb	7429
+# before filt	uniform_hidden_heavy_500	270c4c5dd5a189bb	7429
+filt	uniform_hidden_heavy_500	99b1823b31cdd78c	7429
 order	uniform_hidden_heavy_500	7ff0000000000000	ok	539ce09e7c564e62	7429
 order	uniform_hidden_heavy_500	bf8f9b0c8a8483d4	ok	8454ff7bc3205ae1	3718
-order	uniform_hidden_heavy_500	bf9fde5606314041	ok	203f4b40ec9db5c9	744
+# before order	uniform_hidden_heavy_500	bf9fde5606314041	ok	203f4b40ec9db5c9	744
+order	uniform_hidden_heavy_500	bf9fde5606314041	ok	b17116fca9ca28c1	742
 order	uniform_hidden_heavy_500	01a56e1fc2f8f359	ok	3b90b9cf114e5565	5456
 order	uniform_hidden_heavy_500	3f847ae147ae147b	ok	f46ae3c6b30d7795	5811
 order	uniform_hidden_heavy_500	3fa999999999999a	ok	5453965107c78651	6311
 input	sphere_fixture	150	03c78f42ea01f642
 cells	sphere_fixture	ddd212bd7e00fd25	6be96657455decd4
-filt	sphere_fixture	0328054315c7a10a	2589
+# before filt	sphere_fixture	0328054315c7a10a	2589
+filt	sphere_fixture	09cada27657aa777	2589
 order	sphere_fixture	7ff0000000000000	ok	bd41b536c1d76b8e	2589
-order	sphere_fixture	3fcfd690daa1d390	ok	7f2283d36f718c8a	1296
+# before order	sphere_fixture	3fcfd690daa1d390	ok	7f2283d36f718c8a	1296
+order	sphere_fixture	3fcfd690daa1d390	ok	39204d6db4179c39	1292
 order	sphere_fixture	3f94720d87c3aaee	ok	bb7d3dd2407e5760	259
 order	sphere_fixture	01a56e1fc2f8f359	ok	1cfb2aa687505f5f	150
 order	sphere_fixture	3f847ae147ae147b	ok	c33f1a24fd08f15f	152
 order	sphere_fixture	3fa999999999999a	ok	b3f016f42e6620b2	918
 input	two_clusters	300	df3411974c06a974
 cells	two_clusters	3ec44686d78b3397	f73effd638fd5548
-filt	two_clusters	4724924eaf292d83	7747
+# before filt	two_clusters	4724924eaf292d83	7747
+filt	two_clusters	9c506a340ec5b36c	7747
 order	two_clusters	7ff0000000000000	ok	e57dc5d3d488e307	7747
 order	two_clusters	3f9bcf6765c2ba68	ok	ee36c11d2f05ca5f	3875
 order	two_clusters	3f7fc9bce2cd0d1f	ok	4e5a615e87e3856f	776
@@ -166,19 +184,27 @@ order	two_clusters	3f847ae147ae147b	ok	6794229ea43fb720	1004
 order	two_clusters	3fa999999999999a	ok	fb0ba85647c9bf19	5768
 input	thin_slab	300	ad3c81b00c921f66
 cells	thin_slab	93d66b60c0480737	7fd977465301fc8b
-filt	thin_slab	07ff0880020a207b	7541
-order	thin_slab	7ff0000000000000	ok	e8ca69bb7396b4a6	7541
-order	thin_slab	41bd290980633a39	ok	35369a0ce02e92d5	3774
-order	thin_slab	3f4ba691f3ac7ef7	ok	9b6d4989f625d3ab	755
+# before filt	thin_slab	07ff0880020a207b	7541
+filt	thin_slab	93a73c4432f23558	7541
+# before order	thin_slab	7ff0000000000000	ok	e8ca69bb7396b4a6	7541
+order	thin_slab	7ff0000000000000	ok	8cc5bf027d4dc702	7541
+# before order	thin_slab	41bd290980633a39	ok	35369a0ce02e92d5	3774
+order	thin_slab	41bd290980633a39	ok	a551f8270d9cac62	3733
+# before order	thin_slab	3f4ba691f3ac7ef7	ok	9b6d4989f625d3ab	755
+order	thin_slab	3f4ba691f3ac7ef7	ok	7d222f7bb986df7d	754
 order	thin_slab	01a56e1fc2f8f359	ok	95942b2d2a995dc7	300
 order	thin_slab	3f847ae147ae147b	ok	0eb58c82af556c7e	1693
-order	thin_slab	3fa999999999999a	ok	41c548c6bde418b9	1734
+# before order	thin_slab	3fa999999999999a	ok	41c548c6bde418b9	1734
+order	thin_slab	3fa999999999999a	ok	8ca59c97964850bd	1715
 input	offset_1e5	300	99273f669be1f7b7
 cells	offset_1e5	13fcdb944f503474	cc6c17d36f4acadf
-filt	offset_1e5	af9011ffc09a0b55	7833
+# before filt	offset_1e5	af9011ffc09a0b55	7833
+filt	offset_1e5	341562be223dfcd9	7833
 order	offset_1e5	7ff0000000000000	ok	d4ec0eac3e5a3ade	7833
-order	offset_1e5	3f8e62eee4367924	ok	2228459b87210159	3917
-order	offset_1e5	3f70efc3ea887afd	ok	aa82db4a3dccad39	784
+# before order	offset_1e5	3f8e62eee4367924	ok	2228459b87210159	3917
+order	offset_1e5	3f8e62eee4367924	ok	e154ce57b76fca04	3916
+# before order	offset_1e5	3f70efc3ea887afd	ok	aa82db4a3dccad39	784
+order	offset_1e5	3f70efc3ea887afd	ok	24087ee0b8425e55	783
 order	offset_1e5	01a56e1fc2f8f359	ok	044540dc82e1d7da	314
 order	offset_1e5	3f847ae147ae147b	ok	b1e95b7a71a94355	2316
 order	offset_1e5	3fa999999999999a	ok	cf141512fdeef5a4	6773
@@ -193,9 +219,12 @@ order	cubic_6	3f847ae147ae147b	ok	ebb8fee6096b9b49	216
 order	cubic_6	3fa999999999999a	ok	ebb8fee6096b9b49	216
 input	fcc_7	172	00963691c53e1947
 cells	fcc_7	58d7e4ffaaf04bfc	109f33ebc025d88c
-filt	fcc_7	ed513cc843be1655	3151
-order	fcc_7	7ff0000000000000	ok	1cd44fc18c468d45	3151
-order	fcc_7	3fe5555555555558	ok	6c681e8c9cb09a8f	1664
+# before filt	fcc_7	ed513cc843be1655	3151
+filt	fcc_7	c26ce5313c95b561	3151
+# before order	fcc_7	7ff0000000000000	ok	1cd44fc18c468d45	3151
+order	fcc_7	7ff0000000000000	ok	4eafc50aab5c06b1	3151
+# before order	fcc_7	3fe5555555555558	ok	6c681e8c9cb09a8f	1664
+order	fcc_7	3fe5555555555558	ok	417acdd98a496be4	1792
 order	fcc_7	3fe0000000000000	ok	b3933b3e2f45fdc8	928
 order	fcc_7	01a56e1fc2f8f359	ok	7285fb03ee59501e	172
 order	fcc_7	3f847ae147ae147b	ok	7285fb03ee59501e	172
@@ -211,10 +240,14 @@ order	bcc_5	3f847ae147ae147b	ok	7a25f09eaa1d6750	189
 order	bcc_5	3fa999999999999a	ok	7a25f09eaa1d6750	189
 input	cubic_weighted_6	216	2789a5731b20e764
 cells	cubic_weighted_6	c542f44d56895e35	6dc0e758062faccd
-filt	cubic_weighted_6	9ce3d7c9c09fe3e9	3231
-order	cubic_weighted_6	7ff0000000000000	ok	e056aa5b3a059d1c	3231
-order	cubic_weighted_6	3fd9eb851eb851ec	ok	b971b237a52da38b	1620
-order	cubic_weighted_6	3fc9eb851eb851e5	ok	347daa58ac8a91e4	378
+# before filt	cubic_weighted_6	9ce3d7c9c09fe3e9	3231
+filt	cubic_weighted_6	240066518ee8e162	3231
+# before order	cubic_weighted_6	7ff0000000000000	ok	e056aa5b3a059d1c	3231
+order	cubic_weighted_6	7ff0000000000000	ok	ce0849b8ec95a4b4	3231
+# before order	cubic_weighted_6	3fd9eb851eb851ec	ok	b971b237a52da38b	1620
+order	cubic_weighted_6	3fd9eb851eb851ec	ok	ebc586cf0c0a7511	2106
+# before order	cubic_weighted_6	3fc9eb851eb851e5	ok	347daa58ac8a91e4	378
+order	cubic_weighted_6	3fc9eb851eb851e5	ok	4e3e6f4e35643447	216
 order	cubic_weighted_6	01a56e1fc2f8f359	ok	4e3e6f4e35643447	216
 order	cubic_weighted_6	3f847ae147ae147b	ok	4e3e6f4e35643447	216
 order	cubic_weighted_6	3fa999999999999a	ok	4e3e6f4e35643447	216
@@ -229,26 +262,37 @@ order	huge_weights_inf	3f847ae147ae147b	ok	fe40541f196d95b8	1
 order	huge_weights_inf	3fa999999999999a	ok	fe40541f196d95b8	1
 input	huge_weights_nan	30	19f582bd246d840e
 cells	huge_weights_nan	1af359ed97d0398e	f5744ab515e34235
-filt	huge_weights_nan	960d37cea3d4ce49	213
-order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	01a56e1fc2f8f359	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	3f847ae147ae147b	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	3fa999999999999a	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
+# before filt	huge_weights_nan	960d37cea3d4ce49	213
+filt	huge_weights_nan	c27dc077f03de781	213
+# before order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
+order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
+# before order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
+order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
+# before order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
+order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
+# before order	huge_weights_nan	01a56e1fc2f8f359	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
+order	huge_weights_nan	01a56e1fc2f8f359	ok	f53dc2085d185fd0	1
+# before order	huge_weights_nan	3f847ae147ae147b	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
+order	huge_weights_nan	3f847ae147ae147b	ok	f53dc2085d185fd0	1
+# before order	huge_weights_nan	3fa999999999999a	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
+order	huge_weights_nan	3fa999999999999a	ok	f53dc2085d185fd0	1
 input	uniform_with_duplicates	240	d84ab5a6507e1eb7
 cells	uniform_with_duplicates	e77b5f7ac8c7fe04	f8839571468bf7f7
-filt	uniform_with_duplicates	1cf8a722c88493d5	5147
+# before filt	uniform_with_duplicates	1cf8a722c88493d5	5147
+filt	uniform_with_duplicates	cb50e6de3aaf0e7f	5147
 order	uniform_with_duplicates	7ff0000000000000	ok	4fbae90e188e6c2b	5147
-order	uniform_with_duplicates	3f95bf05d69edbac	ok	70c1014a1d84d5d6	2574
+# before order	uniform_with_duplicates	3f95bf05d69edbac	ok	70c1014a1d84d5d6	2574
+order	uniform_with_duplicates	3f95bf05d69edbac	ok	a41e9556d8591f4f	2573
 order	uniform_with_duplicates	3f74db335f2b0dca	ok	696630caa9e0d43b	515
 order	uniform_with_duplicates	01a56e1fc2f8f359	ok	0cd3f13ee2ad9714	200
 order	uniform_with_duplicates	3f847ae147ae147b	ok	6a191126dc2550d9	1031
 order	uniform_with_duplicates	3fa999999999999a	ok	5cc4c5da1cb8e3fe	4173
 scells	uniform_with_duplicates	06492b6fa8c3d790	aa5d26b32db1dde3
-shared	uniform_with_duplicates	0b0ed42ddb18e679	5147
+# before shared	uniform_with_duplicates	0b0ed42ddb18e679	5147
+shared	uniform_with_duplicates	80e3b62d581b5624	5147
 sorder	uniform_with_duplicates	7ff0000000000000	ok	eac16577fc1a67bf	5147
-sorder	uniform_with_duplicates	3f95bf05d69edbac	ok	a20bbb32377ccf6b	2574
+# before sorder	uniform_with_duplicates	3f95bf05d69edbac	ok	a20bbb32377ccf6b	2574
+sorder	uniform_with_duplicates	3f95bf05d69edbac	ok	66f233fd0d07597a	2573
 sorder	uniform_with_duplicates	3f74db335f2b0dca	ok	2b9bd9c218b71e06	515
 sorder	uniform_with_duplicates	01a56e1fc2f8f359	ok	0cd3f13ee2ad9714	200
 sorder	uniform_with_duplicates	3f847ae147ae147b	ok	50763dad627b7f06	1031
@@ -272,7 +316,8 @@ sorder	cubic_with_duplicates	3f847ae147ae147b	ok	e1da81ae60be01d2	64
 sorder	cubic_with_duplicates	3fa999999999999a	ok	e1da81ae60be01d2	64
 input	uniform_20000	20000	e4c272d57bb86171
 cells	uniform_20000	7c98f566dfccdbed	77f6d35168b91cb1
-filt	uniform_20000	d558eb13c0c5f232	574797
+# before filt	uniform_20000	d558eb13c0c5f232	574797
+filt	uniform_20000	cfbb142ee6cbbd4c	574797
 order	uniform_20000	7ff0000000000000	ok	731cdf2da0072611	574797
 order	uniform_20000	3f4bb29a8b01574b	ok	f10925183077eb0e	287400
 order	uniform_20000	3f3221a8aab35c78	ok	ba098d584a7802ea	57480
@@ -281,9 +326,11 @@ order	uniform_20000	3f847ae147ae147b	ok	9b216cca31f73927	557941
 order	uniform_20000	3fa999999999999a	ok	1c480f3ce5354279	564107
 input	coplanar_70000	70000	365c01f6badb75de
 cells	coplanar_70000	7cf1c7fca014a73f	37f8bb362cf1e54d
-filt	coplanar_70000	68968c5e17755ec3	419923
+# before filt	coplanar_70000	68968c5e17755ec3	419923
+filt	coplanar_70000	2ff4df8e99b8c780	419923
 order	coplanar_70000	7ff0000000000000	ok	d98a76f72461a27d	419923
-order	coplanar_70000	3ed546c457964c99	ok	f43f7a62aa5c384c	209962
+# before order	coplanar_70000	3ed546c457964c99	ok	f43f7a62aa5c384c	209962
+order	coplanar_70000	3ed546c457964c99	ok	0d655e85e6298bb9	209961
 order	coplanar_70000	8000000000000000	ok	ba951538b1e22b1a	70000
 order	coplanar_70000	01a56e1fc2f8f359	ok	ba951538b1e22b1a	70000
 order	coplanar_70000	3f847ae147ae147b	ok	695e511acabf9715	419431
@@ -298,7 +345,8 @@ extreme	508afcef51f0fb5f	109	8d91a2563c8a70df
 extreme	5f138d352e5096af	109	8d91a2563c8a70df
 input	gabriel_tetra	4	175ca2d1412005c9
 cells	gabriel_tetra	04a95e5b982ce5a6	197b7f96dabfd543
-props	gabriel_tetra	3899185c5518fe33	15
+# before props	gabriel_tetra	3899185c5518fe33	15
+props	gabriel_tetra	f4d2be4ae0b4646c	15
 order	gabriel_tetra	7ff0000000000000	ok	0a96a7df2171f62a	15
 order	gabriel_tetra	3fd82e147ae147ad	ok	a222b922a631e527	8
 order	gabriel_tetra	bfb999999999999a	ok	6039af35340c5bb0	2
@@ -307,7 +355,8 @@ order	gabriel_tetra	3f847ae147ae147b	ok	02da4566cbb98295	4
 order	gabriel_tetra	3fa999999999999a	ok	02da4566cbb98295	4
 input	xorshift_999983	30	b10d9405a22f4901
 cells	xorshift_999983	e8021f3a9dd343ce	e8d67692435d4b06
-props	xorshift_999983	dfa5d286e8561409	533
+# before props	xorshift_999983	dfa5d286e8561409	533
+props	xorshift_999983	2f442b62a54352ea	533
 order	xorshift_999983	7ff0000000000000	ok	33e3151bd74e00c4	533
 order	xorshift_999983	4003dc84de26059d	ok	2a8ef14027f6db9e	268
 order	xorshift_999983	3fd4a1ecc2304aa9	ok	ec6c8a60fcad8921	55
@@ -316,18 +365,22 @@ order	xorshift_999983	3f847ae147ae147b	ok	a3875271dce4b4cd	38
 order	xorshift_999983	3fa999999999999a	ok	a3875271dce4b4cd	38
 input	xorshift_5550123	35	8e26d61f98a0d2b1
 cells	xorshift_5550123	43ec5f027f608296	6c2c00ec3e5bb9bc
-props	xorshift_5550123	ea606aac6654e7b0	619
+# before props	xorshift_5550123	ea606aac6654e7b0	619
+props	xorshift_5550123	53c097400e20d561	619
 order	xorshift_5550123	7ff0000000000000	ok	0c796fc57b40d177	619
 order	xorshift_5550123	3feb03a7a0564274	ok	3369603558f9ddbc	310
-order	xorshift_5550123	3fb446d04569789a	ok	f47edcbaf29d0045	63
+# before order	xorshift_5550123	3fb446d04569789a	ok	f47edcbaf29d0045	63
+order	xorshift_5550123	3fb446d04569789a	ok	bcfc7f2396d8cfb3	59
 order	xorshift_5550123	01a56e1fc2f8f359	ok	13ad36e1aa172dc4	51
 order	xorshift_5550123	3f847ae147ae147b	ok	13ad36e1aa172dc4	51
 order	xorshift_5550123	3fa999999999999a	ok	66c14c80602f7c3d	55
 input	xorshift_778899	30	f4a243b7feb96105
 cells	xorshift_778899	bd4df4d7a03171c7	93a20e007c6bc0cd
-props	xorshift_778899	3e52891b5bef409d	551
+# before props	xorshift_778899	3e52891b5bef409d	551
+props	xorshift_778899	ab46dfe1be334f75	551
 order	xorshift_778899	7ff0000000000000	ok	88ae5c62c32cd8f7	551
-order	xorshift_778899	3fefe4fa184d4b7e	ok	f075bb3d640785a2	276
+# before order	xorshift_778899	3fefe4fa184d4b7e	ok	f075bb3d640785a2	276
+order	xorshift_778899	3fefe4fa184d4b7e	ok	0a5bcb90c08b0274	274
 order	xorshift_778899	3fc1a2c8edd00496	ok	b2aedb0d06398536	56
 order	xorshift_778899	01a56e1fc2f8f359	ok	a590c37d5570aba5	34
 order	xorshift_778899	3f847ae147ae147b	ok	36420c87198d322e	35
@@ -383,13 +436,19 @@ psphere	4	4	1875	4f83cd47dc34d6d4	6e1e0fd1ef750cb6
 psphere	4	5	1875	bf175c5731364aad	16c36c2a4573d528
 psphere	4	6	1875	737869c24bf8d541	318f6a30c97e2e75
 psphere	4	7	1875	ddb302accfc6e839	cebe1c9fb2db14ce
-bench	alpha_uniform_100	alpha	3	69f26e5f2cf73e34	24ae4d4e6de6a7f8	935367ec7db35fa2	2327	0	0
-bench	alpha_uniform_1000	alpha	3	7b9537e4bd2405a1	4971689d6a827ff9	a830e519a5c6436f	27229	0	0
-bench	alpha_uniform_10000	alpha	3	68dc79d315580b88	3a7c63bfc1922929	99add9b481d7b58a	285939	0	0
-bench	alpha_uniform_50000	alpha	3	a6215f7ac0d36f2a	1490d09ec51d6a57	a564b02e4628d082	1442855	0	0
-bench	alpha_weighted_10000	alpha	3	4a5292945527ca4f	003855533e6f95d9	3eb80cc6d33ca1e0	277045	0	0
+# before bench	alpha_uniform_100	alpha	3	69f26e5f2cf73e34	24ae4d4e6de6a7f8	935367ec7db35fa2	2327	0	0
+bench	alpha_uniform_100	alpha	3	69f26e5f2cf73e34	77f084d38ad1a30d	935367ec7db35fa2	2327	0	0
+# before bench	alpha_uniform_1000	alpha	3	7b9537e4bd2405a1	4971689d6a827ff9	a830e519a5c6436f	27229	0	0
+bench	alpha_uniform_1000	alpha	3	7b9537e4bd2405a1	9d44fea0a06c4ee2	a830e519a5c6436f	27229	0	0
+# before bench	alpha_uniform_10000	alpha	3	68dc79d315580b88	3a7c63bfc1922929	99add9b481d7b58a	285939	0	0
+bench	alpha_uniform_10000	alpha	3	68dc79d315580b88	c37fd6a8ef90a644	99add9b481d7b58a	285939	0	0
+# before bench	alpha_uniform_50000	alpha	3	a6215f7ac0d36f2a	1490d09ec51d6a57	a564b02e4628d082	1442855	0	0
+bench	alpha_uniform_50000	alpha	3	a6215f7ac0d36f2a	c37d7c6f51aaee8a	a564b02e4628d082	1442855	0	0
+# before bench	alpha_weighted_10000	alpha	3	4a5292945527ca4f	003855533e6f95d9	3eb80cc6d33ca1e0	277045	0	0
+bench	alpha_weighted_10000	alpha	3	4a5292945527ca4f	5995b123d5bf56f0	3eb80cc6d33ca1e0	277045	0	0
 bench	alpha_grid_20	alpha	3	ef884d635e13d65e	c0992add4359fe09	2c73566548cbcdf5	184947	0	0
-bench	alpha_coplanar_20000	alpha	3	c781ea2beb18be85	5d5fc3a51d2d4d8f	f2fc1071684737ac	119941	0	0
+# before bench	alpha_coplanar_20000	alpha	3	c781ea2beb18be85	5d5fc3a51d2d4d8f	f2fc1071684737ac	119941	0	0
+bench	alpha_coplanar_20000	alpha	3	c781ea2beb18be85	5f238ee2b0fc9817	f2fc1071684737ac	119941	0	0
 bench	dcech_1d_100000	dcech	1	27e0a5365ea96b78	b664b79bb8894ebf	d84e8d9325144675	199999	0	0
 bench	dcech_2d_50000	dcech	2	2f5c21f6fd032976	f9e3aee3fe4dc0be	801170e8f057eb83	299943	0	0
 bench	dcech_3d_100	dcech	3	41ac7cd1819b9502	72f52d91855a2fd9	add856cf23f09436	2367	0	0
