@@ -14,6 +14,15 @@ fn exp_is_musls_bit_for_bit() {
     assert_matches_musl(Func::Exp);
 }
 
+/// `musl_math::Exp` (the table's address taken once, for loops) is the same
+/// `exp`.
+#[test]
+fn the_loop_form_of_exp_is_musls_bit_for_bit() {
+    let report = check_committed(Func::Exp, Imp::MuslMathExpLoop).unwrap_or_else(|e| panic!("{e}"));
+    assert!(report.ok(), "{report}");
+    assert_eq!(report.cases, ranges(Func::Exp).len() * RANGE_CASES);
+}
+
 #[test]
 fn log_is_musls_bit_for_bit() {
     assert_matches_musl(Func::Log);

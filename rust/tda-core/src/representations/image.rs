@@ -171,6 +171,9 @@ pub fn image(
         .collect();
     let mut image = vec![0.0; pixels];
     let mut dist_x2 = vec![0.0; cols];
+    // musl's exp, bit for bit, with the table's address taken once
+    // (musl_math::Exp).
+    let e = musl_math::Exp::new();
     for p in pairs.chunks_exact(2) {
         let (birth, death) = (p[0], p[1]);
         if death.is_infinite() {
@@ -189,7 +192,7 @@ pub fn image(
             let dist_y = y - persistence;
             let dy2 = dist_y * dist_y;
             for (v, &d2) in row.iter_mut().zip(&dist_x2) {
-                *v += weight * musl_math::exp(-(d2 + dy2) * gaussian_factor);
+                *v += weight * e.exp(-(d2 + dy2) * gaussian_factor);
             }
         }
     }

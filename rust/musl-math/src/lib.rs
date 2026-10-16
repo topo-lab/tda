@@ -49,7 +49,7 @@ mod hypot;
 mod log;
 mod pow;
 
-pub use exp::exp;
+pub use exp::{exp, Exp};
 pub use hypot::hypot;
 pub use log::log;
 pub use pow::pow;
