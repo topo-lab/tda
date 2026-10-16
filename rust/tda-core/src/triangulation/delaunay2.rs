@@ -20,6 +20,7 @@
 //! passes (centred, and projected onto the plane it computes: a
 //! frame that is not axis-aligned can round even integer grids).
 
+use super::glue::FacePairs;
 use super::predicates2::{orient2d, orient2d_inexact, side3h_sos, TieRule};
 
 /// The vertex at infinity.
@@ -68,7 +69,7 @@ struct Tds<'a> {
     conflict: Vec<u32>,
     stack: Vec<u32>,
     boundary: Vec<(u32, u8)>,
-    edges: Vec<(u32, u32, u8)>,
+    pairs: FacePairs,
 }
 
 impl<'a> Tds<'a> {
@@ -393,9 +394,9 @@ impl<'a> Tds<'a> {
         }
         // Stellate: one new triangle (pi, a, b) per boundary edge (a, b),
         // in the old triangle's order.
-        self.edges.clear();
         let mut last = NONE;
         let boundary = std::mem::take(&mut self.boundary);
+        self.pairs.begin(2 * boundary.len());
         for &(old, lf) in &boundary {
             let lf = lf as usize;
             let vo = self.v[old as usize];
@@ -409,18 +410,17 @@ impl<'a> Tds<'a> {
                 .expect("adjacency is symmetric");
             self.n[outside as usize][back] = nt;
             // Slot 1 (opposite a) is the edge (b, pi), keyed by b; slot 2
-            // (opposite b) is the edge (pi, a), keyed by a.
-            self.edges.push((b, nt, 1));
-            self.edges.push((a, nt, 2));
+            // (opposite b) is the edge (pi, a), keyed by a. Glue each to the
+            // other new edge with its key.
+            for (key, k) in [(b, 1usize), (a, 2)] {
+                if let Some((twin, tk)) = self.pairs.add(u64::from(key), nt, k as u8) {
+                    self.n[nt as usize][k] = twin;
+                    self.n[twin as usize][tk as usize] = nt;
+                }
+            }
             last = nt;
         }
         self.boundary = boundary;
-        self.edges.sort_unstable_by_key(|e| e.0);
-        for pair in self.edges.chunks_exact(2) {
-            debug_assert_eq!(pair[0].0, pair[1].0);
-            self.n[pair[0].1 as usize][pair[0].2 as usize] = pair[1].1;
-            self.n[pair[1].1 as usize][pair[1].2 as usize] = pair[0].1;
-        }
         for i in 0..self.conflict.len() {
             let c = self.conflict[i];
             self.alive[c as usize] = false;
@@ -471,7 +471,7 @@ pub(crate) fn build(
         conflict: Vec::new(),
         stack: Vec::new(),
         boundary: Vec::new(),
-        edges: Vec::new(),
+        pairs: FacePairs::default(),
     };
     let first = tds.create_first_triangle()?;
     let mut hint = 0u32;
