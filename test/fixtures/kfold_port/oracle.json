@@ -15630,10 +15630,130 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    "sha256": "1b668135bd2383d4b8104cae1312ddff9f3ed57d643b7274b6db1a5de8262ac2",
+    "count": 3587,
+    "counts": {
+     "0": 163,
+     "1": 1001,
+     "2": 1631,
+     "3": 792
+    },
+    "mosaic": {
+     "count": 163,
+     "width": 2,
+     "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+    },
+    "diagnostics": {
+     "mosaicCells": "40a4760000000000",
+     "octahedra": "405e400000000000",
+     "topRhomboids": "407ad00000000000",
+     "clampedCells": "4063800000000000",
+     "exactSignFallbacks": "0000000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": false,
+     "squaredRadiusBound": "7ff0000000000000"
+    }
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    "sha256": "ce4b76b4de00b71f8a3d37715418e3aeed09b3573ccbc4f2b6ab94f49abb30e9",
+    "count": 25,
+    "complexSha256": "1b668135bd2383d4b8104cae1312ddff9f3ed57d643b7274b6db1a5de8262ac2",
+    "triplets": [
+     "0000000000000000",
+     "7fc4c95c20cfd9ee",
+     "7fc6dd30c181339c",
+     "0000000000000000",
+     "7fc360d31ac9e600",
+     "7fc6dd30c181339c",
+     "0000000000000000",
+     "7fd805250ead41d9",
+     "7fe3896e1ac1d3a9",
+     "0000000000000000",
+     "7fd14a9a8d186208",
+     "7fe770f96f96879a",
+     "0000000000000000",
+     "7fe67c40d4e1018c",
+     "7fe7e39178e91b8b",
+     "0000000000000000",
+     "7fe44142a8b9818d",
+     "7fe7e39178e91b8b",
+     "0000000000000000",
+     "7fe5e0f13e9d9774",
+     "7fe86a4fd0813d6b",
+     "0000000000000000",
+     "7fe9631f0a1f8a4c",
+     "7fea30344d7b50f7",
+     "0000000000000000",
+     "7fe9baf03bd09545",
+     "7fea30344d7b50f7",
+     "0000000000000000",
+     "7fe385982b1720d9",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7feb34f3e153faef",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fed9a2d7f3fba40",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fd02bc46a9fcfb8",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7feecbfed7ee27d9",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fee826b6bb89615",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fecfe90177c634e",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fbaffcf05d684e4",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fefa1932dd94e8d",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fe51ad417bb3660",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fe50c3a70526a73",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fe74ba34016b535",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fe50a4e085afcbf",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fef000db9558f2b",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fb34ef12796736a",
+     "7ff0000000000000",
+     "3ff0000000000000",
+     "7fe86a4fd0813d6b",
+     "7fed323d11173fb4"
+    ]
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; refused as rank 1 (squares overflowed); now the complex of the cloud at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    },
+    "pairs": {
+     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    }
    }
   },
   "uniform 30 scaled 1e+160 k=2": {
