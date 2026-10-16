@@ -1,4 +1,81 @@
 //! Pairing the new faces of a Bowyer-Watson cavity.
+//!
+//! The new cells of an insertion are glued to each other along the faces
+//! they share: in 3D the faces through the new site and an edge of the
+//! cavity's boundary, keyed by that edge, in 2D the edges through the new
+//! site, keyed by the other vertex. The boundary of a cavity is a closed
+//! manifold, so every key occurs exactly twice, and the pairing (hence the
+//! adjacency) is the same however it is found. Sorting the keys found it in
+//! O(m log m); this open-addressing table finds it in O(m) expected, with a
+//! load factor of at most 1/4. Entries are stamped with the cavity they
+//! belong to, so the table is never cleared between cavities.
+
+/// One entry: a face waiting for its twin.
+#[derive(Clone, Copy, Default)]
+struct Slot {
+    key: u64,
+    stamp: u32,
+    cell: u32,
+    face: u8,
+}
+
+/// The pairing table, reused across the insertions of one triangulation.
+#[derive(Default)]
+pub(crate) struct FacePairs {
+    slots: Vec<Slot>,
+    stamp: u32,
+    mask: usize,
+}
+
+impl FacePairs {
+    /// Starts a cavity of `faces` new faces (each key twice).
+    pub(crate) fn begin(&mut self, faces: usize) {
+        let size = (2 * faces).next_power_of_two().max(16);
+        if self.slots.len() < size {
+            self.slots.resize(size, Slot::default());
+        }
+        self.mask = size - 1;
+        self.stamp = self.stamp.wrapping_add(1);
+        if self.stamp == 0 {
+            // Wrapped: forget every entry once every 2^32 cavities.
+            self.slots.iter_mut().for_each(|s| s.stamp = 0);
+            self.stamp = 1;
+        }
+    }
+
+    /// Adds face `face` of cell `cell` under `key`. Returns the cell and face
+    /// added earlier under the same key in this cavity, if any.
+    #[inline]
+    pub(crate) fn add(&mut self, key: u64, cell: u32, face: u8) -> Option<(u32, u8)> {
+        let mut i = (key.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 32) as usize & self.mask;
+        loop {
+            let s = &mut self.slots[i];
+            if s.stamp != self.stamp {
+                *s = Slot {
+                    key,
+                    stamp: self.stamp,
+                    cell,
+                    face,
+                };
+                return None;
+            }
+            if s.key == key {
+                debug_assert_ne!(s.face, u8::MAX, "a key occurs at most twice in a cavity");
+                let twin = (s.cell, s.face);
+                if cfg!(debug_assertions) {
+                    s.face = u8::MAX;
+                }
+                return Some(twin);
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    #[cfg(test)]
+    fn force_stamp(&mut self, stamp: u32) {
+        self.stamp = stamp;
+    }
+}
 
 #[cfg(test)]
 mod tests {

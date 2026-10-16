@@ -31,6 +31,7 @@
 //! coordinates this module triangulates and can break an exact collinearity
 //! (Geogram's wrapper centred the same way).
 
+use super::glue::FacePairs;
 use super::predicates::{collinear3d, orient3d, orient3d_inexact, side4h_sos, PredicateStats};
 
 /// The vertex at infinity.
@@ -87,7 +88,7 @@ struct Tds<'a> {
     conflict: Vec<u32>,
     stack: Vec<u32>,
     boundary: Vec<(u32, u8)>,
-    edges: Vec<(u64, u32, u8)>,
+    pairs: FacePairs,
     scratch: Vec<f64>,
 }
 
@@ -454,9 +455,9 @@ impl<'a> Tds<'a> {
             }
         }
         // Stellate: one new tetrahedron per boundary facet.
-        self.edges.clear();
         let mut last = NONE;
         let boundary = std::mem::take(&mut self.boundary);
+        self.pairs.begin(3 * boundary.len());
         for &(old, lf) in &boundary {
             let lf = lf as usize;
             let vo = self.v[old as usize];
@@ -467,7 +468,8 @@ impl<'a> Tds<'a> {
             let back = self.find_adjacent(outside, old);
             self.n[outside as usize][back] = nt;
             // Face opposite slot k (k = 1..3) is {pi} plus the facet edge
-            // without f[k-1]; key it by that edge.
+            // without f[k-1]; key it by that edge, and glue it to the other
+            // new face with that key.
             for k in 1..4 {
                 let (a, b) = match k {
                     1 => (f[1], f[2]),
@@ -475,18 +477,15 @@ impl<'a> Tds<'a> {
                     _ => (f[0], f[1]),
                 };
                 let (lo, hi) = if a < b { (a, b) } else { (b, a) };
-                self.edges
-                    .push((((lo as u64) << 32) | hi as u64, nt, k as u8));
+                let key = ((lo as u64) << 32) | hi as u64;
+                if let Some((twin, tk)) = self.pairs.add(key, nt, k as u8) {
+                    self.n[nt as usize][k] = twin;
+                    self.n[twin as usize][tk as usize] = nt;
+                }
             }
             last = nt;
         }
         self.boundary = boundary;
-        self.edges.sort_unstable_by_key(|e| e.0);
-        for pair in self.edges.chunks_exact(2) {
-            debug_assert_eq!(pair[0].0, pair[1].0);
-            self.n[pair[0].1 as usize][pair[0].2 as usize] = pair[1].1;
-            self.n[pair[1].1 as usize][pair[1].2 as usize] = pair[0].1;
-        }
         // Recycle the conflict zone.
         for i in 0..self.conflict.len() {
             let c = self.conflict[i];
@@ -537,7 +536,7 @@ fn build(
         conflict: Vec::new(),
         stack: Vec::new(),
         boundary: Vec::new(),
-        edges: Vec::new(),
+        pairs: FacePairs::default(),
         scratch: Vec::new(),
     };
     let first = tds.create_first_tet()?;
