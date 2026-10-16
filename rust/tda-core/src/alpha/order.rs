@@ -15,10 +15,11 @@ pub(crate) fn order_key(v: f64) -> u64 {
 }
 
 /// Stable sort of `(keys, ids)` by key: insertion sort up to 64 keys, a
-/// comparison sort of `(key, position)` up to 384, else an LSD radix sort, 8
-/// bits per pass below 2^16 keys and 16 bits above, on the digits that vary
-/// (one counting pass for all of them). Every branch is a stable sort by
-/// key, so they all give the same permutation.
+/// comparison sort of `(key, position)` up to 4,096 (384 in the C++; the
+/// threshold changes no result), else an LSD radix sort, 8 bits per pass
+/// below 2^16 keys and 16 bits above, on the digits that vary (one counting
+/// pass for all of them). Every branch is a stable sort by key, so they all
+/// give the same permutation.
 pub(crate) fn radix_sort_by_key(keys: &mut Vec<u64>, ids: &mut Vec<u32>) {
     let n = keys.len();
     if n < 2 {
@@ -38,18 +39,18 @@ pub(crate) fn radix_sort_by_key(keys: &mut Vec<u64>, ids: &mut Vec<u32>) {
         }
         return;
     }
-    if n <= 384 {
+    if n <= 4096 {
         // (key, position) is a total order: sorting by it is the stable
-        // sort by key.
-        let mut rows: Vec<(u64, u32)> = keys
+        // sort by key. Packed into one u128 it sorts with one comparison.
+        let mut rows: Vec<u128> = keys
             .iter()
             .enumerate()
-            .map(|(i, &k)| (k, i as u32))
+            .map(|(i, &k)| (u128::from(k) << 32) | i as u128)
             .collect();
         rows.sort_unstable();
-        let ids2: Vec<u32> = rows.iter().map(|&(_, p)| ids[p as usize]).collect();
-        for (i, &(k, _)) in rows.iter().enumerate() {
-            keys[i] = k;
+        let ids2: Vec<u32> = rows.iter().map(|&r| ids[r as u32 as usize]).collect();
+        for (k, &r) in keys.iter_mut().zip(&rows) {
+            *k = (r >> 32) as u64;
         }
         *ids = ids2;
         return;

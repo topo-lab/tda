@@ -34,7 +34,9 @@ fn rows(points: &[[f64; 3]], weights: &[f64]) -> Vec<f64> {
 #[test]
 fn radix_sort_by_key_is_the_stable_sort_in_every_branch() {
     let mut u = rng(7);
-    for n in [0usize, 1, 2, 5, 64, 65, 200, 384, 385, 1000, 70_000] {
+    for n in [
+        0usize, 1, 2, 5, 64, 65, 200, 384, 385, 1000, 4096, 4097, 65_535, 65_536, 70_000,
+    ] {
         for spread in [1u64, 3, 1 << 20, u64::MAX] {
             let keys: Vec<u64> = (0..n)
                 .map(|_| ((u() * 1e18) as u64) % spread.max(1))
