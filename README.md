@@ -119,6 +119,13 @@ package's code, `new URL('./tda.wasm', import.meta.url)`:
 - **Node** reads the file with `fs`.
 - **A bundler** that understands `new URL(…, import.meta.url)` emits
   `tda.wasm` as an asset and rewrites the URL; the browser then fetches it.
+  Vite 8 and webpack 5 do (tested, `npm run test:browser`). esbuild does not:
+  it leaves the expression as it is, and `import.meta.url` is then the
+  bundle's own URL, so copy the package's `dist/tda.wasm` next to the bundle
+  (and, if you use `./ladder`, its `dist/ladder/tda_ladder_bg.wasm` into a
+  `ladder` folder there), or pass `load` a URL.
+  Without the file, `load()` rejects with `fetching the WebAssembly module
+  failed: 404` and nothing is loaded.
 - **Otherwise** serve `@topolab/tda-wasm/tda.wasm` yourself and pass its URL,
   or pass the bytes, a `Response` (or a promise of one) or a compiled
   `WebAssembly.Module`: `await load('/assets/tda.wasm')`,
@@ -2902,8 +2909,12 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 - **Browser support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+, and
   Node 22 or later; CI tests Node 22 and 24 (the module uses WASM SIMD, bulk
   memory and reference types; since 2026-10-16 it no longer needs WASM
-  exceptions). Only Node is tested in CI; the browsers are the floor of the
-  features used, not tested.
+  exceptions). Tested (`npm run test:browser`, 2026-10-16): headless Chrome
+  155 and Playwright's WebKit 27.2 (WebKit, not Safari), on macOS, with the
+  packed package loaded directly and bundled by Vite 8, esbuild 0.28 and
+  webpack 5, every result equal to Node's. Not tested: Safari itself, iOS,
+  Firefox, Edge; the version numbers above are the floor of the features
+  used, not tested.
 
 ### Architecture
 

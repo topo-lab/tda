@@ -12,9 +12,14 @@
  *  H6 the first difference not located by its path
  *  H7 a long typed array compared by a digest that misses a one-bit change
  *  H8 an Error encoded by identity instead of by name and message
+ *  H9 a module of Node imported by name from the package's code (the .js files under dist/): esbuild
+ *     cannot resolve `import('node:fs/promises')`, webpack 5 fails on the scheme and
+ *     Vite warns, in every browser bundle (found by test/browser/run.mjs, 2026-10-16)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { encode, firstDifference } from './browser/encode.mjs';
 
 const same = (a, b) => firstDifference(encode(a), encode(b));
@@ -81,4 +86,26 @@ test('errors are compared by name and message (H8)', () => {
 test('the encoding is JSON, so a page can return it', () => {
   const e = encode({ a: new Float64Array([-0, NaN, 1.5]), b: [undefined, 3n] });
   assert.deepEqual(JSON.parse(JSON.stringify(e)), e);
+});
+
+test('the built code names no module of Node: no import, require or dynamic import of node:* or a builtin (H9)', () => {
+  const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+  const files = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(`${dir}${e.name}/`);
+      else if (e.name.endsWith('.js')) files.push(`${dir}${e.name}`);
+    }
+  };
+  walk(dist);
+  assert.ok(files.length > 20, 'dist/ is built');
+  const BUILTIN = '(?:node:[\\w/]+|fs|fs/promises|path|url|os|module|child_process|worker_threads|crypto|util|perf_hooks)';
+  const re = new RegExp(`(?:\\bfrom\\s*|\\bimport\\s*\\(?\\s*|\\brequire\\s*\\(\\s*)['"]${BUILTIN}['"]`);
+  const found = [];
+  for (const f of files) {
+    // Comments may mention them; strip block and line comments before looking.
+    const code = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    if (re.test(code)) found.push(f.slice(dist.length));
+  }
+  assert.deepEqual(found, []);
 });

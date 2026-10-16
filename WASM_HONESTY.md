@@ -17,8 +17,10 @@ A previous pass confirmed these facts but failed to write them. This file record
   modules: 50,405 calls, every outcome identical (the same result element
   for element by `Object.is`, or the same error class and message). After
   it, the recorded fixtures are the oracles, and every one passes
-  unchanged. The public API is unchanged. Not checked: browsers, bundlers
-  and iOS (the module was tested in Node 22 and 24 only). Report: `research/rust-port-2026-10/19-switch-to-bindgen.md` of
+  unchanged. The public API is unchanged. Not checked at the switch: browsers, bundlers
+  and iOS (the module was tested in Node 22 and 24 only); checked afterwards in
+  headless Chrome and Playwright's WebKit, direct and bundled (report 26,
+  `npm run test:browser`); Safari and iOS remain unchecked. Report: `research/rust-port-2026-10/19-switch-to-bindgen.md` of
   the TopoLab workspace.
 - Landscapes, images and Betti numbers and curves by the Rust core
   (2026-10-15, feat/rust-diagram-representations): `persistenceLandscape`,

@@ -8,8 +8,8 @@
  *   node test/browser/run.mjs [--browsers chrome,webkit] [--targets a,b] [--keep] [--chrome-path PATH]
  *
  * Needs the built package (npm run build) and a Chrome (/Applications/Google
- * Chrome.app, or CHROME_PATH / --chrome-path; "chrome" is the installed
- * Chrome, driven by Playwright). WebKit is Playwright's own WebKit build
+ * Chrome.app, /usr/bin/google-chrome or chromium, or CHROME_PATH /
+ * --chrome-path; "chrome" is the installed Chrome, driven by Playwright). WebKit is Playwright's own WebKit build
  * (npx playwright install webkit), not Safari: it runs when installed and is
  * reported as skipped when it is not (--browsers webkit makes it required).
  *
@@ -34,7 +34,14 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args[i + 1]; };
 const wantBrowsers = opt('--browsers', 'chrome,webkit').split(',');
 const keep = args.includes('--keep');
-const chromePath = opt('--chrome-path', process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+const CHROME_CANDIDATES = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser'
+];
+const chromePath = opt('--chrome-path', process.env.CHROME_PATH ?? CHROME_CANDIDATES.find((p) => existsSync(p)) ?? CHROME_CANDIDATES[0]);
 
 /** target: how the page is made. `serve` options go to the server. */
 const TARGETS = {
