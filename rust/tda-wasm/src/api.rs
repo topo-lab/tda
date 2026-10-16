@@ -26,15 +26,22 @@ use tda_core::persistence::{
 };
 use tda_core::{Error, Pair};
 
+/// The weighted alpha and Delaunay–Čech complexes (`rust/tda-core/src/alpha`).
+pub mod alpha;
+/// The box filtration (`rust/tda-core/src/boxes.rs`).
+pub mod boxes;
 /// The planar coupled alpha complex (`rust/tda-core/src/coupled_alpha`).
 pub mod coupled_alpha;
+/// The ellipsoids and both ellipsoid complexes (`rust/tda-core/src/ellipsoid`).
+pub mod ellipsoid;
 /// The full Čech and witness complexes (`rust/tda-core/src/geometry`).
 pub mod geometry;
-
-/// The message prefix of a call the shadow module cannot answer yet because
-/// the shipped module computes it in C++ (for some arguments of a bound
-/// function); the parity tests count such calls apart.
-pub const NOT_IN_SHADOW: &str = "@topolab/tda-wasm: not in the wasm-bindgen shadow module";
+/// The k-fold cover complex (`rust/tda-core/src/kfold`).
+pub mod kfold;
+/// The `getPersistentPairs` test hook.
+pub mod pairs;
+/// The wing complex and the wings (`rust/tda-core/src/wing`).
+pub mod wing;
 
 // ---------------------------------------------------------------------------
 // Refusals
@@ -213,7 +220,7 @@ fn pairs(r: Result<Vec<Pair>, Error>) -> Out<Vec<f64>> {
 }
 
 /// `diagram_values(dg, false)` of tda-core-c.
-fn diagram_values(dg: &Diagram) -> Vec<f64> {
+pub(crate) fn diagram_values(dg: &Diagram) -> Vec<f64> {
     let mut out = Vec::with_capacity(dg.len() * 3);
     for p in dg.pairs() {
         out.extend_from_slice(&[f64::from(p.dimension), p.birth, p.death]);
@@ -253,7 +260,11 @@ pub(crate) fn simplices_in(c: &mut Complex) -> Out<Simplices> {
 
 /// A caller's complex (`explicitComplex` of the glue): validated (closed,
 /// monotone) and ordered.
-fn explicit_complex(vertices: &[i32], offsets: &[u32], filtrations: &[f64]) -> Out<Complex> {
+pub(crate) fn explicit_complex(
+    vertices: &[i32],
+    offsets: &[u32],
+    filtrations: &[f64],
+) -> Out<Complex> {
     Complex::from_flat_with(vertices, offsets, filtrations, Monotonicity::Require).map_err(status)
 }
 

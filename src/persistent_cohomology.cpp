@@ -516,22 +516,6 @@ extern "C" int __llvm_profile_write_buffer(char*);
 // COMMON DATA STRUCTURES
 //=============================================================================
 
-/// Simplex with vertices and filtration value
-struct SimplexData {
-  std::vector<int> vertices;
-  double filtration;
-
-  SimplexData() noexcept = default;
-  SimplexData(std::vector<int>&& verts, double filt) noexcept
-      : vertices(std::move(verts)), filtration(filt) {}
-
-  SimplexData(const SimplexData&) = default;
-  SimplexData(SimplexData&&) noexcept = default;
-  SimplexData& operator=(const SimplexData&) = default;
-  SimplexData& operator=(SimplexData&&) noexcept = default;
-  ~SimplexData() = default;
-};
-
 #ifdef TDA_WASM_COVERAGE
 std::vector<unsigned char> getCoverageProfile() {
   const auto profile_size = __llvm_profile_get_size_for_buffer();
@@ -795,7 +779,7 @@ rustcore::Complex buildEllipsoidCech(
 
 /// Fitted ellipsoid geometry, for renderers that want to draw the ellipsoids
 /// rather than the complex, by the Rust core (the same fitting as both
-/// ellipsoid complexes). Returns a flat array with one record per input
+/// ellipsoid complexes). Returns a Float64Array with one record per input
 /// point, each of 2 * dimension + dimension * dimension doubles:
 ///   [0, dimension)                             centre
 ///   [dimension, dimension + dimension^2)       orthonormal frame, row-major,
@@ -805,14 +789,15 @@ rustcore::Complex buildEllipsoidCech(
 ///                                              first entry 1
 /// At filtration value f the ellipsoid has semi-axes (f / 2) * profile, since
 /// the emitted filtration is twice the radius.
-std::vector<double> computeEllipsoidGeometry(
-    const std::vector<double>& points,
+emscripten::val computeEllipsoidGeometry(
+    const emscripten::val& points_in,
     int dimension,
     int neighborhood_size,
     double axes_ratio) {
-  const rustcore::Result r(tda_ellipsoid_geometry(points.data(), points.size(), dimension,
-                                                  neighborhood_size, axes_ratio));
-  return std::vector<double>(r.data(), r.data() + r.size());
+  const std::vector<double> points = rustcore::doubles(points_in);
+  return rustcore::Result(tda_ellipsoid_geometry(points.data(), points.size(), dimension,
+                                                 neighborhood_size, axes_ratio))
+      .toFloat64Array();
 }
 
 
@@ -853,7 +838,7 @@ rustcore::Complex buildWing(
 /// `normals_or_k`. Both normal modes are covered — a supplied 2n array comes
 /// back normalised, a scalar k comes back estimated.
 ///
-/// Returns a flat array with one record of 19 doubles per input point:
+/// Returns a Float64Array with one record of 19 doubles per input point:
 ///   [0, 2)    the sample point x (copied through unchanged)
 ///   [2, 4)    unit normal alpha (Eq. 3.1) exactly as the builder used it
 ///   [4]       normal provenance: 0 supplied, 1 osculating-circle fit,
@@ -871,14 +856,16 @@ rustcore::Complex buildWing(
 /// the wing, k must sit between the noise and feature scales) apply to anything
 /// drawn from these records: fields [5] and [6] are the two scales the clamp
 /// compares, so their ratio shows how close a point came to the fallback.
-std::vector<double> computeWingGeometry(
-    const std::vector<double>& points2d,
+emscripten::val computeWingGeometry(
+    const emscripten::val& points_in,
     double q,
     double theta,
-    const std::vector<double>& normals_or_k) {
-  const rustcore::Result r(tda_wing_geometry(points2d.data(), points2d.size(), q, theta,
-                                             normals_or_k.data(), normals_or_k.size()));
-  return std::vector<double>(r.data(), r.data() + r.size());
+    const emscripten::val& normals_in) {
+  const std::vector<double> points2d = rustcore::doubles(points_in);
+  const std::vector<double> normals_or_k = rustcore::doubles(normals_in);
+  return rustcore::Result(tda_wing_geometry(points2d.data(), points2d.size(), q, theta,
+                                            normals_or_k.data(), normals_or_k.size()))
+      .toFloat64Array();
 }
 
 //=============================================================================
@@ -1065,6 +1052,33 @@ struct VertexListHash {
   }
 };
 
+/// A simplex list as the raw export getPersistentPairs takes it: simplex i
+/// has the vertex ids vertices[offsets[i] .. offsets[i + 1]] (any order,
+/// repeats allowed) and the value filtrations[i].
+struct RawSimplexList {
+  std::vector<int> vertices;
+  std::vector<std::uint32_t> offsets;
+  std::vector<double> filtrations;
+};
+
+/// The list's arrays, checked for shape: one more offset than values, the
+/// offsets rising from 0 to the number of vertex ids.
+RawSimplexList rawSimplexList(const emscripten::val& vertices_in, const emscripten::val& offsets_in,
+                              const emscripten::val& filtrations_in) {
+  RawSimplexList list{emscripten::convertJSArrayToNumberVector<int>(vertices_in),
+                      emscripten::convertJSArrayToNumberVector<std::uint32_t>(offsets_in),
+                      rustcore::doubles(filtrations_in)};
+  if (list.offsets.size() != list.filtrations.size() + 1) {
+    throw std::invalid_argument("getPersistentPairs: offsets must have one entry more than filtrations");
+  }
+  bool rising = list.offsets[0] == 0 && list.offsets.back() == list.vertices.size();
+  for (std::size_t i = 0; rising && i + 1 < list.offsets.size(); ++i) rising = list.offsets[i] <= list.offsets[i + 1];
+  if (!rising) {
+    throw std::invalid_argument("getPersistentPairs: offsets must rise from 0 to the number of vertex ids");
+  }
+  return list;
+}
+
 /// The complex a list of simplices spans when each listed simplex brings all
 /// its faces: a face is valued at the smallest value among the listed
 /// simplices that contain it (its own listing included; on equal values the
@@ -1073,13 +1087,14 @@ struct VertexListHash {
 /// the Rust core accepts it as it is. This is how the raw export
 /// getPersistentPairs (an internal test hook) has always read its input
 /// (GUDHI's insert_simplex_and_subfaces did the same).
-rustcore::SimplexList closeSimplexList(const std::vector<SimplexData>& simplices) {
+rustcore::SimplexList closeSimplexList(const RawSimplexList& simplices) {
   rustcore::SimplexList out;
   std::unordered_map<std::vector<int>, std::size_t, VertexListHash> index;
   std::vector<int> ids, face;
-  for (std::size_t i = 0; i < simplices.size(); ++i) {
-    const double value = simplices[i].filtration;
-    ids = simplices[i].vertices;
+  for (std::size_t i = 0; i < simplices.filtrations.size(); ++i) {
+    const double value = simplices.filtrations[i];
+    ids.assign(simplices.vertices.begin() + simplices.offsets[i],
+               simplices.vertices.begin() + simplices.offsets[i + 1]);
     std::sort(ids.begin(), ids.end());
     ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
     if (ids.empty()) continue;
@@ -1117,7 +1132,7 @@ struct ListDiagram {
   std::vector<double> pairs;
 };
 
-ListDiagram diagramOfSimplexList(const std::vector<SimplexData>& simplices, int coeff_field) {
+ListDiagram diagramOfSimplexList(const RawSimplexList& simplices, int coeff_field) {
   ListDiagram out;
   const rustcore::SimplexList list = closeSimplexList(simplices);
   rustcore::validateField(coeff_field);
@@ -1132,61 +1147,55 @@ ListDiagram diagramOfSimplexList(const std::vector<SimplexData>& simplices, int 
 
 }  // namespace
 
-/// Structure to hold simplex pair information (birth and death simplices)
-struct SimplexPair {
-  int dimension;
-  std::vector<int> birth_simplex;  // Simplex that creates the feature
-  std::vector<int> death_simplex;  // Simplex that destroys the feature (empty if essential)
-  double birth_time;
-  double death_time;
-
-  SimplexPair() noexcept : dimension(0), birth_time(0.0), death_time(0.0) {}
-  SimplexPair(int dim, std::vector<int>&& birth, std::vector<int>&& death, double b, double d) noexcept
-      : dimension(dim), birth_simplex(std::move(birth)), death_simplex(std::move(death)),
-        birth_time(b), death_time(d) {}
-
-  SimplexPair(const SimplexPair&) = default;
-  SimplexPair(SimplexPair&&) noexcept = default;
-  SimplexPair& operator=(const SimplexPair&) = default;
-  SimplexPair& operator=(SimplexPair&&) noexcept = default;
-  ~SimplexPair() = default;
-};
-
 /// The persistence pairs of the complex a simplex list spans (each listed
 /// simplex brings its faces; see closeSimplexList) with the simplices that
 /// create and destroy each class: the pairing of the documented index
 /// filtration (the Rust reducer, rust/tda-core/src/persistence; dimension 0
-/// by the elder rule), pairs of length zero left out. Vertex lists
-/// ascending; an essential class has an empty death simplex and death
-/// +infinity. Grouped by dimension; within a dimension the finite pairs by
-/// death simplex, then the essential classes by birth simplex.
-std::vector<SimplexPair> getPersistentPairs(
-    const std::vector<SimplexData>& simplices,
-    int coeff_field = 2) {
-
-  if (simplices.empty()) {
-    return std::vector<SimplexPair>();
+/// by the elder rule), pairs of length zero left out. Grouped by dimension;
+/// within a dimension the finite pairs by death simplex, then the essential
+/// classes by birth simplex. An internal test hook, not part of the package
+/// API. The list as flat arrays (RawSimplexList); the result one object:
+///   pairs: Float64Array [dimension, birth, death] * m (death +infinity for
+///          an essential class),
+///   simplexOffsets: Uint32Array (2m + 1) into vertices: the birth simplex
+///          of pair i is vertices[simplexOffsets[2i] .. simplexOffsets[2i + 1]],
+///          its death simplex the next range (empty for an essential class),
+///   vertices: Int32Array, each simplex's ids ascending.
+emscripten::val getPersistentPairs(const emscripten::val& vertices_in, const emscripten::val& offsets_in,
+                                   const emscripten::val& filtrations_in, int coeff_field) {
+  using emscripten::val;
+  const RawSimplexList simplices = rawSimplexList(vertices_in, offsets_in, filtrations_in);
+  std::vector<double> pairs;
+  std::vector<std::uint32_t> simplex_offsets{0};
+  std::vector<std::int32_t> vertices;
+  if (!simplices.filtrations.empty()) {
+    const ListDiagram d = diagramOfSimplexList(simplices, coeff_field);
+    if (d.complex) {
+      const TdaComplexView v = d.complex->view();
+      const auto add = [&](double k) {
+        if (k >= 0) {
+          const std::size_t at = vertices.size();
+          const auto i = static_cast<std::uint32_t>(k);
+          vertices.insert(vertices.end(), v.vertices + v.offsets[i], v.vertices + v.offsets[std::size_t(i) + 1]);
+          std::sort(vertices.begin() + static_cast<std::ptrdiff_t>(at), vertices.end());
+        }
+        simplex_offsets.push_back(static_cast<std::uint32_t>(vertices.size()));
+      };
+      for (std::size_t i = 0; i + 5 <= d.pairs.size(); i += 5) {
+        const double* pair = d.pairs.data() + i;
+        pairs.insert(pairs.end(), pair, pair + 3);
+        add(pair[3]);
+        add(pair[4]);
+      }
+    }
   }
-  const ListDiagram d = diagramOfSimplexList(simplices, coeff_field);
-  std::vector<SimplexPair> result;
-  if (!d.complex) return result;
-  const TdaComplexView v = d.complex->view();
-  const auto vertices_of = [&v](std::uint32_t k) {
-    std::vector<int> ids(v.vertices + v.offsets[k], v.vertices + v.offsets[std::size_t(k) + 1]);
-    std::sort(ids.begin(), ids.end());
-    return ids;
-  };
-  result.reserve(d.pairs.size() / 5);
-  for (std::size_t i = 0; i + 5 <= d.pairs.size(); i += 5) {
-    const double* pair = d.pairs.data() + i;
-    std::vector<int> death_simplex;
-    if (pair[4] >= 0) death_simplex = vertices_of(static_cast<std::uint32_t>(pair[4]));
-    result.emplace_back(static_cast<int>(pair[0]), vertices_of(static_cast<std::uint32_t>(pair[3])),
-                        std::move(death_simplex), pair[1], pair[2]);
-  }
-  return result;
+  val out = val::object();
+  out.set("pairs", val::global("Float64Array").new_(val(emscripten::typed_memory_view(pairs.size(), pairs.data()))));
+  out.set("simplexOffsets", val::global("Uint32Array").new_(
+                                val(emscripten::typed_memory_view(simplex_offsets.size(), simplex_offsets.data()))));
+  out.set("vertices", val::global("Int32Array").new_(val(emscripten::typed_memory_view(vertices.size(), vertices.data()))));
+  return out;
 }
-
 
 //=============================================================================
 // VOLUME-OPTIMAL CYCLES (Rust core: rust/tda-core/src/voc, Obayashi 2018 §5)
@@ -1906,24 +1915,6 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
     .class_function("liveCount", &PreparedComplex::liveCount)
     .function("persistence", &PreparedComplex::persistence);
 
-  // getPersistentPairs (an internal test hook, not part of the package API)
-  // takes and returns embind objects.
-  class_<SimplexData>("SimplexData")
-    .constructor<>()
-    .property("vertices", &SimplexData::vertices)
-    .property("filtration", &SimplexData::filtration);
-  class_<SimplexPair>("SimplexPair")
-    .constructor<>()
-    .property("dimension", &SimplexPair::dimension)
-    .property("birth_simplex", &SimplexPair::birth_simplex)
-    .property("death_simplex", &SimplexPair::death_simplex)
-    .property("birth_time", &SimplexPair::birth_time)
-    .property("death_time", &SimplexPair::death_time);
-  register_vector<int>("VectorInt");
-  register_vector<double>("VectorDouble");
-  register_vector<SimplexData>("VectorSimplexData");
-  register_vector<SimplexPair>("VectorSimplexPair");
-
 #ifdef TDA_WASM_COVERAGE
   register_vector<unsigned char>("VectorUnsignedChar");
   function("getCoverageProfile", &getCoverageProfile);
@@ -1971,6 +1962,7 @@ EMSCRIPTEN_BINDINGS(tda_wasm_module) {
   function("ripsRepresentativesFromDistanceMatrixFlat", &ripsRepresentativesFromDistanceMatrixFlat);
   function("zigzagPersistenceFlat", &zigzagPersistenceFlat);
   function("volumeOptimalCyclesFlat", &volumeOptimalCyclesFlat);
+  // An internal test hook, not part of the package API.
   function("getPersistentPairs", &getPersistentPairs);
 
   // Diagrams: distances (rust/ot-diagram), landscape, image

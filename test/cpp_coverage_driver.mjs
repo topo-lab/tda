@@ -263,33 +263,20 @@ tda.cubicalPersistence({
 
 // ---- The raw module: entry points and error paths the API's checks never reach ----
 const module = loadedModule();
-const makeDoubleVector = (values = []) => {
-  const vector = new module.VectorDouble();
-  for (const value of values) vector.push_back(value);
-  return vector;
-};
-/** `{ vertices, filtration }[]` as the embind VectorSimplexData getPersistentPairs takes (the caller deletes it). */
-const makeSimplexVector = (simplices) => {
-  const out = new module.VectorSimplexData();
+const simplexList = (simplices) => {
+  const offsets = [0];
+  const vertices = [];
   for (const simplex of simplices) {
-    const data = new module.SimplexData();
-    const vertices = new module.VectorInt();
-    for (const v of simplex.vertices) vertices.push_back(v);
-    data.vertices = vertices;
-    vertices.delete();
-    data.filtration = simplex.filtration;
-    out.push_back(data);
-    data.delete();
+    vertices.push(...simplex.vertices);
+    offsets.push(vertices.length);
   }
-  return out;
+  return [Int32Array.from(vertices), Uint32Array.from(offsets), Float64Array.from(simplices, (s) => s.filtration)];
 };
 
-const vectorSimplices = makeSimplexVector(tda.materialize(alpha));
-const persistentPairs = module.getPersistentPairs(vectorSimplices, 2);
-assert.strictEqual(persistentPairs.size(), persistence.pairs.reduce((n, p) => n + p.length / 2, 0));
-persistentPairs.delete();
-module.getPersistentPairs(vectorSimplices, 3).delete();
-vectorSimplices.delete();
+const listed = simplexList(tda.materialize(alpha));
+const persistentPairs = module.getPersistentPairs(...listed, 2);
+assert.strictEqual(persistentPairs.pairs.length / 3, persistence.pairs.reduce((n, p) => n + p.length / 2, 0));
+module.getPersistentPairs(...listed, 3);
 
 /** A C++ exception from the module (not a JavaScript error), freed once seen. */
 const expectNativeError = (callback) => {
@@ -307,8 +294,8 @@ expectNativeError(() => module.weightedAlphaComplexFlat(new Float64Array(0), 0))
 expectNativeError(() => module.weightedAlphaComplexFlat(Float64Array.of(0, 0, 0), 0));
 expectNativeError(() => module.weightedAlphaComplexFlat(Float64Array.of(0, 0, 0, -1), 0));
 
-const malformedPoints = makeDoubleVector([0, 0, 1]);
-const onePoint = makeDoubleVector([0, 0]);
+const malformedPoints = Float64Array.of(0, 0, 1);
+const onePoint = Float64Array.of(0, 0);
 expectNativeError(() => module.ripsComplexFlat(new Float64Array(0), 0, 1, 2));
 expectNativeError(() => module.ripsComplexFlat(new Float64Array(0), 2, 1, 2));
 expectNativeError(() => module.ripsComplexFlat(Float64Array.of(0, 0, 1), 2, 1, 2));
@@ -318,13 +305,13 @@ expectNativeError(() => module.ripsComplexFromMatrixFlat(squareDistances.distanc
 expectNativeError(() => module.cechComplexFlat(new Float64Array(0), 0, 1, 2));
 expectNativeError(() => module.cechComplexFlat(new Float64Array(0), 2, 1, 2));
 expectNativeError(() => module.cechComplexFlat(Float64Array.of(0, 0, 1), 2, 1, 2));
-const kVec = makeDoubleVector([3]);
+const kVec = Float64Array.of(3);
 const kFlat = Float64Array.of(3);
 expectNativeError(() => module.wingComplexFlat(new Float64Array(0), 0, Math.PI / 2, kFlat, 2, Infinity));
 expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0, 1), 0, Math.PI / 2, kFlat, 2, Infinity));
 expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0), 0, Math.PI / 2, kFlat, 2, Infinity));
 expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0), 0, Math.PI / 2, kFlat, -1, Infinity));
-const nanPoints = makeDoubleVector([0, 0, Number.NaN, 0]);
+const nanPoints = Float64Array.of(0, 0, Number.NaN, 0);
 expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0, Number.NaN, 0), 0, Math.PI / 2, kFlat, 2, Infinity));
 expectNativeError(() => module.wingComplexFlat(Float64Array.of(0, 0, Infinity, 0), 0, Math.PI / 2, kFlat, 2, Infinity));
 expectNativeError(() => module.computeWingGeometry(malformedPoints, 0, Math.PI / 2, kVec));
@@ -355,8 +342,7 @@ const noVertices = new Int32Array(0);
 expectNativeError(() => module.persistenceFlat(Int32Array.of(0), Uint32Array.of(0, 1), Float64Array.of(Number.NaN), 2));
 expectNativeError(() => module.persistenceFlat(Int32Array.of(0, 1), Uint32Array.of(0, 2), Float64Array.of(0), 2));
 expectNativeError(() => module.persistenceFlat(Int32Array.of(0), Uint32Array.of(0, 1), Float64Array.of(0), 4));
-const emptySimplices = new module.VectorSimplexData();
-module.getPersistentPairs(emptySimplices, 2).delete();
+module.getPersistentPairs(...simplexList([]), 2);
 try {
   module.persistenceFlat(noVertices, Uint32Array.of(0), new Float64Array(0), 2);
 } catch (error) {
@@ -395,16 +381,6 @@ module.zigzagPersistenceFlat(new Float64Array(0), true);
 expectNativeError(() => module.zigzagPersistenceFlat([0, 1, 0], false));
 expectNativeError(() => module.zigzagPersistenceFlat(Float64Array.of(0, 1, 0, 0), true));
 assert.strictEqual(typeof module.version(), 'string');
-
-for (const handle of [
-  malformedPoints,
-  onePoint,
-  kVec,
-  nanPoints,
-  emptySimplices
-]) {
-  handle.delete();
-}
 
 if (typeof module.getCoverageProfile !== 'function') {
   console.error('every check passed; this module has no getCoverageProfile (build it with BUILD_MODE=coverage scripts/build_ph.sh), so no profile was written');

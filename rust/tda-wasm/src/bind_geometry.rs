@@ -2,8 +2,7 @@
 //! complexes) and [`crate::api::coupled_alpha`].
 
 use crate::api::geometry as g;
-use crate::{object, simplices, throw};
-use js_sys::Float64Array;
+use crate::{pipeline, simplices, throw};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(js_name = cechComplexFlat)]
@@ -19,7 +18,8 @@ pub fn cech_complex_flat(
 }
 
 /// `{ simplices?, pairs }` or `{ simplices?, empty: true }`, as the glue's
-/// `pipelineResult`.
+/// `pipelineResult`; for points in dimension 1 to 3 its
+/// `bulkPipelineResult` of the Delaunay–Čech complex (the same shape).
 #[wasm_bindgen(js_name = cechPipeline)]
 pub fn cech_pipeline(
     points: &[f64],
@@ -38,15 +38,7 @@ pub fn cech_pipeline(
         with_simplices.is_truthy(),
     )
     .map_err(throw)?;
-    let mut entries = Vec::with_capacity(2);
-    if let Some(s) = p.simplices {
-        entries.push(("simplices", simplices(s)));
-    }
-    match p.pairs {
-        Some(pairs) => entries.push(("pairs", Float64Array::from(&pairs[..]).into())),
-        None => entries.push(("empty", JsValue::TRUE)),
-    }
-    Ok(object(&entries))
+    Ok(pipeline(Vec::new(), p))
 }
 
 #[wasm_bindgen(js_name = euclideanWitnessComplexFlat)]

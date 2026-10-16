@@ -102,35 +102,26 @@ const diagramOut = (D) => {
   return { pairs: flat.length / 3, multiset: multisetDigest(flat) };
 };
 
-// The raw export on an embind simplex list (built outside the timer).
+// The raw export on a simplex list as flat typed arrays (built outside the timer).
 function rawPairs(raw, list, p) {
-  const v = new raw.VectorSimplexData();
+  const offsets = [0];
+  const ids = [];
   for (const s of list) {
-    const data = new raw.SimplexData();
-    const vertices = new raw.VectorInt();
-    for (const x of s.vertices) vertices.push_back(x);
-    data.vertices = vertices;
-    vertices.delete();
-    data.filtration = s.filtration;
-    v.push_back(data);
-    data.delete();
+    ids.push(...s.vertices);
+    offsets.push(ids.length);
   }
+  const vertices = Int32Array.from(ids);
+  const starts = Uint32Array.from(offsets);
+  const values = Float64Array.from(list, (s) => s.filtration);
   return {
     run: () => {
-      const r = raw.getPersistentPairs(v, p);
+      const r = raw.getPersistentPairs(vertices, starts, values, p);
       const out = [];
-      for (let i = 0; i < r.size(); i++) {
-        const q = r.get(i);
-        out.push([q.dimension, q.birth_time, q.death_time]);
-        q.birth_simplex.delete();
-        q.death_simplex.delete();
-        q.delete();
-      }
-      r.delete();
+      for (let i = 0; i < r.pairs.length; i += 3) out.push([r.pairs[i], r.pairs[i + 1], r.pairs[i + 2]]);
       return out;
     },
     reduce: (out) => ({ pairs: out.length, multiset: createHash('sha256').update(JSON.stringify(out.map((t) => t.map(String)).sort())).digest('hex').slice(0, 16) }),
-    free: () => v.delete(),
+    free: () => {},
   };
 }
 

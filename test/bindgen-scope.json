@@ -1,16 +1,33 @@
 {
-  "$comment": "The wasm-bindgen shadow module (rust/tda-wasm/README.md). functions: the Embind names it binds; scripts/test_wasm_bindgen.sh compares every call of them with the Emscripten module and fails unless each was called and every outcome was identical. knownDifferences: functions whose results may differ in elements by at most maxUlps (nothing else may differ). partial: functions the shadow binds for some arguments only; the rest it declines (an Error starting \"@topolab/tda-wasm: not in the wasm-bindgen shadow module\"), and those calls are counted, not compared. files: test files that must pass on the shadow module alone. parityExclude: test files the parity build does not run, with the reason.",
+  "$comment": "The wasm-bindgen module (rust/tda-wasm/README.md) against the Emscripten module. functions: every Embind name the Emscripten module registers (scripts/build_wasm_bindgen.sh reads them from src/persistent_cohomology.cpp, coverage builds aside); rust/tda-wasm/js/parity_report.mjs fails unless the list is exactly that set, every one was called, and every call had an identical outcome on both modules (no declined calls, no known differences). shadowExceptions: tests skipped when the whole suite runs on the wasm-bindgen module alone, file by file, each with the reason; only tests of the Emscripten module itself belong here. parityExclude: test files the parity build does not run, with the reason.",
   "functions": [
+    "PreparedComplex",
     "version",
+    "mapperFlat",
+    "longPairsFlat",
     "ripsComplexFlat",
     "ripsComplexFromMatrixFlat",
+    "weightedAlphaComplexFlat",
+    "weightedAlphaPipeline",
+    "kFoldCoverComplexFlat",
+    "kFoldCoverPipeline",
     "cechComplexFlat",
     "cechPipeline",
+    "delaunayCechComplexFlat",
+    "ellipsoidRipsComplexFlat",
+    "ellipsoidRipsPipeline",
+    "ellipsoidCechComplexFlat",
+    "ellipsoidCechPipeline",
+    "wingComplexFlat",
+    "wingPipeline",
+    "boxFiltrationFlat",
+    "boxFiltrationPipeline",
     "euclideanWitnessComplexFlat",
     "coupledAlphaComplex2DFlat",
     "cubicalComplexFlat",
+    "computeEllipsoidGeometry",
+    "computeWingGeometry",
     "persistenceFlat",
-    "PreparedComplex",
     "cubicalPersistenceFlat",
     "cubicalVertexPersistenceFlat",
     "ripsPersistenceFlat",
@@ -19,58 +36,31 @@
     "ripsRepresentativesFromDistanceMatrixFlat",
     "zigzagPersistenceFlat",
     "volumeOptimalCyclesFlat",
+    "getPersistentPairs",
     "diagramBottleneckFlat",
     "diagramWassersteinFlat",
     "persistenceLandscapeFlat",
     "persistenceImageFlat",
     "bettiCurveFlat",
-    "bettiNumbersFlat",
-    "longPairsFlat",
-    "mapperFlat"
+    "bettiNumbersFlat"
   ],
-  "knownDifferences": {},
-  "partial": {
-    "cechPipeline": "points in dimension 1 to 3: the shipped module builds the Delaunay–Čech complex in C++ (src/geom/delaunay_cech.hpp, Geogram)"
+  "shadowExceptions": {
+    "test/audit_regressions.test.mjs": {
+      "the built module carries the exception helpers the messages are read with": "Emscripten's getExceptionMessage and decrementExceptionRefcount, which src/load.ts reads C++ exceptions with; the wasm-bindgen module throws the final RangeError or Error itself and has neither"
+    },
+    "test/wrapper_error_paths.test.mjs": {
+      "E3: each C++ exception is decoded once and freed once": "counts calls of the same two Emscripten helpers"
+    },
+    "test/readme_contract.test.mjs": {
+      "every file, test and link the README names exists": "the README names dist/tda.mjs, the Emscripten glue",
+      "installation: private, the npm pack file name, the exports and the binaries": "the README gives the Emscripten module's size (about 1.4 MB)"
+    },
+    "test/package_smoke.test.mjs": {
+      "packed package imports by name and runs its bundled WASM": "requires dist/tda.mjs, the Emscripten glue, in the packed tarball"
+    },
+    "test/global_module.test.mjs": {
+      "the built glue neither mounts NODEFS nor reads this.module": "reads dist/tda.mjs, the Emscripten glue"
+    }
   },
-  "files": [
-    "test/api_reference.test.mjs",
-    "test/bugfix_4_5.test.mjs",
-    "test/csp.test.mjs",
-    "test/cubical.test.mjs",
-    "test/cubical_axes.test.mjs",
-    "test/cubical_vertex.test.mjs",
-    "test/dim_max_regression.test.mjs",
-    "test/distance.test.mjs",
-    "test/exports.test.mjs",
-    "test/landscape.test.mjs",
-    "test/load.test.mjs",
-    "test/mapper_cover.test.mjs",
-    "test/mapper_differential.test.mjs",
-    "test/mapper_nerve.test.mjs",
-    "test/mapper_oracle.test.mjs",
-    "test/mapper_record.test.mjs",
-    "test/not_loaded.test.mjs",
-    "test/python_zigzag.test.mjs",
-    "test/release-memory.test.mjs",
-    "test/representation_validation.test.mjs",
-    "test/representations.test.mjs",
-    "test/representations_oracle.test.mjs",
-    "test/review_components.test.mjs",
-    "test/rips.test.mjs",
-    "test/rips_differential.test.mjs",
-    "test/rips_representatives.test.mjs",
-    "test/rips_representatives_differential.test.mjs",
-    "test/rips_square.test.mjs",
-    "test/rust_core.test.mjs",
-    "test/volume_optimal_exhaustive.test.mjs",
-    "test/wasserstein_accuracy.test.mjs",
-    "test/zigzag.test.mjs",
-    "test/zigzag_differential.test.mjs",
-    "test/zigzag_ground_truth.test.mjs",
-    "test/zigzag_validation.test.mjs",
-    "test/cech.test.mjs",
-    "test/witness.test.mjs",
-    "test/sampling_regression.test.mjs"
-  ],
   "parityExclude": {}
 }

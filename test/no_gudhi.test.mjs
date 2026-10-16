@@ -166,7 +166,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as tda from '@topolab/tda-wasm';
-import { module as engine } from '../dist/load.js';
+import { call, module as engine } from '../dist/load.js';
 import {
   FIELDS, INVALID_FIELDS, builderCases, builderErrorCases, explicitComplexCases, BETTI_VALUES,
   rawListCases, cubicalCases, cubicalErrorCases, zigzagCases, zigzagErrorCases,
@@ -176,6 +176,7 @@ import { diagramSummary, bitsOf, errorMessage, triples, restrictByDim } from './
 import { setDigest, setListing, countsByDimension, closureAndMonotonicity, closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 import { createHash } from 'node:crypto';
 import { referencePairing } from './fixtures/no_gudhi/pairing.mjs';
+import { flatSimplexList, persistentPairs } from './fixtures/no_gudhi/raw_pairs.mjs';
 import { farthestPointLandmarks, slotOrderLandmarks, witnessComplex } from './fixtures/witness_voc/reference.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -770,46 +771,16 @@ describe('explicit complexes: dimension 0 by the elder rule (R1-R4)', () => {
 // X1, X2, X4: the raw export getPersistentPairs
 // ---------------------------------------------------------------------------
 
-/** An embind VectorSimplexData of `{ vertices, filtration }[]` (the raw export's input). */
-function vectorSimplexData(simplices) {
-  const m = engine();
-  const out = new m.VectorSimplexData();
-  try {
-    for (const s of simplices) {
-      const data = new m.SimplexData();
-      try {
-        const vertices = new m.VectorInt();
-        try {
-          for (const v of s.vertices) vertices.push_back(v);
-          data.vertices = vertices;
-        } finally {
-          vertices.delete();
-        }
-        data.filtration = s.filtration;
-        out.push_back(data);
-      } finally {
-        data.delete();
-      }
-    }
-    return out;
-  } catch (error) {
-    out.delete();
-    throw error;
-  }
-}
-
-function simplexPairsOf(vector) {
-  const out = [];
-  try {
-    for (let i = 0; i < vector.size(); i++) {
-      const p = vector.get(i);
-      const take = (v) => { try { return Array.from({ length: v.size() }, (_, j) => v.get(j)).sort((a, b) => a - b); } finally { v.delete(); } };
-      try {
-        out.push({ dimension: p.dimension, birth_simplex: take(p.birth_simplex), death_simplex: take(p.death_simplex), birth: bitsOf(p.birth_time), death: bitsOf(p.death_time), birthTime: p.birth_time, deathTime: p.death_time });
-      } finally { p.delete(); }
-    }
-  } finally { vector.delete(); }
-  return out;
+/**
+ * getPersistentPairs on the list `vec` (flatSimplexList), with the value bits
+ * of each pair; through call(), so a refusal is the RangeError or Error the
+ * API would throw.
+ */
+function simplexPairsOf(vec, p) {
+  return call((m) => persistentPairs(m, vec, p)).map((s) => ({
+    dimension: s.dimension, birth_simplex: s.birth_simplex, death_simplex: s.death_simplex,
+    birth: bitsOf(s.birth_time), death: bitsOf(s.death_time), birthTime: s.birth_time, deathTime: s.death_time,
+  }));
 }
 const pairKey = (p) => `${p.dimension}|${p.birth_simplex.join(',')}|${p.death_simplex.join(',')}|${p.birth}|${p.death}`;
 
@@ -818,14 +789,14 @@ describe('the raw export getPersistentPairs by the reducer (X1, X2, X4)', () => 
     test(`${c.name}: getPersistentPairs`, () => {
       const rec = oracle.raw[c.name];
       assert.equal(rec.buildError, undefined, 'every recorded raw list was built');
-      const vec = vectorSimplexData(c.simplices);
-      try {
+      const vec = flatSimplexList(c.simplices);
+      {
         // The complex as insert_simplex_and_subfaces read the list.
         const closed = closeLikeGudhi(c.simplices);
         for (const p of fieldsOf(c.name, c.fields, rec.diagram)) {
           const q = recordedField(p);
           assert.equal(rec.pairs[q]?.error, undefined, `${c.name} Z/${q}: the recording has pairs`);
-          const r = attempt(() => simplexPairsOf(engine().getPersistentPairs(vec, p)));
+          const r = attempt(() => simplexPairsOf(vec, p));
           assert.equal(r.error, undefined, `${c.name} Z/${p}: ${r.error?.message}`);
           const got = r.value;
           // X1: the diagram is the recorded one, every bit.
@@ -854,33 +825,29 @@ describe('the raw export getPersistentPairs by the reducer (X1, X2, X4)', () => 
             else report.rawPairings.differ.push(`${c.name} Z/${p}`);
           }
         }
-      } finally {
-        vec.delete();
       }
     });
   }
 
   test('X4: empty input and invalid fields', () => {
-    const vec = vectorSimplexData([]);
-    try {
-      assert.deepEqual(attempt(() => simplexPairsOf(engine().getPersistentPairs(vec, 2))).value, oracle.rawErrors.emptyPairs.value);
-    } finally { vec.delete(); }
-    const tri = vectorSimplexData([{ vertices: [0, 1, 2], filtration: 1 }]);
-    try {
+    const vec = flatSimplexList([]);
+    assert.deepEqual(attempt(() => simplexPairsOf(vec, 2)).value, oracle.rawErrors.emptyPairs.value);
+    const tri = flatSimplexList([{ vertices: [0, 1, 2], filtration: 1 }]);
+    {
       for (const p of [4, 1, 0, -3]) {
         assert.equal(typeof oracle.rawErrors[`pairs_field_${p}`], 'string', `field ${p}: refused in the recording`);
-        assert.deepEqual(attempt(() => simplexPairsOf(engine().getPersistentPairs(tri, p))).error,
-          { name: 'C++', message: `coefficient field must be a prime, got ${p}` }, `pairs field ${p}`);
+        assert.deepEqual(attempt(() => simplexPairsOf(tri, p)).error,
+          { name: 'RangeError', message: `coefficient field must be a prime, got ${p}` }, `pairs field ${p}`);
         report.checks++;
       }
       // Refused by the 0.2 build (its maximum was 46337), accepted now.
       for (const p of [46349, P_MAX]) {
-        const got = attempt(() => simplexPairsOf(engine().getPersistentPairs(tri, p)));
+        const got = attempt(() => simplexPairsOf(tri, p));
         assert.equal(got.error, undefined, `pairs field ${p}: ${got.error?.message}`);
         assert.deepEqual(got.value.map((s) => [s.dimension, s.birthTime, s.deathTime]), [[0, 1, Infinity]], `pairs field ${p}`);
         report.checks++;
       }
-    } finally { tri.delete(); }
+    }
   });
 });
 

@@ -1,4 +1,4 @@
-# tda-wasm (Rust crate): the wasm-bindgen shadow module
+# tda-wasm (Rust crate): the wasm-bindgen module
 
 `@topolab/tda-wasm` ships one Emscripten module (`dist/tda.wasm`: the C++ in
 `src/` plus the Rust engines through the C ABI in `rust/tda-core-c`). This
@@ -25,64 +25,87 @@ Scripts: `scripts/build_wasm_bindgen.sh` (`npm run build:bindgen`, after
 `scripts/test_wasm_bindgen.sh` (`npm run test:bindgen`) runs the two test
 runs below. The scope is `test/bindgen-scope.json`.
 
-## What is bound (2026-10-15)
+## What is bound (2026-10-16)
 
-Every Embind function whose computation is Rust end to end on main
-`24595652`: `version`, `ripsComplexFlat`, `ripsComplexFromMatrixFlat`,
-`cubicalComplexFlat`, `persistenceFlat`, `PreparedComplex` (constructor,
-`persistence`, `liveCount`, `delete`), `cubicalPersistenceFlat`,
-`cubicalVertexPersistenceFlat`, `ripsPersistenceFlat`,
-`ripsPersistenceFromDistanceMatrixFlat`, `ripsRepresentativesFlat`,
-`ripsRepresentativesFromDistanceMatrixFlat`, `zigzagPersistenceFlat`,
-`volumeOptimalCyclesFlat`, `diagramBottleneckFlat`, `diagramWassersteinFlat`,
+Every entry point the Emscripten module registers with Embind (42 names,
+`test/bindgen-scope.json`): `version`, `PreparedComplex` (constructor,
+`persistence`, `liveCount`, `delete`), the builders' flat and fused forms
+(`ripsComplexFlat`, `ripsComplexFromMatrixFlat`, `weightedAlphaComplexFlat`,
+`weightedAlphaPipeline`, `kFoldCoverComplexFlat`, `kFoldCoverPipeline`,
+`cechComplexFlat`, `cechPipeline` in every dimension (1 to 3 through the
+Delaunay–Čech complex), `delaunayCechComplexFlat`,
+`ellipsoidRipsComplexFlat`, `ellipsoidRipsPipeline`,
+`ellipsoidCechComplexFlat`, `ellipsoidCechPipeline`, `wingComplexFlat`,
+`wingPipeline`, `boxFiltrationFlat`, `boxFiltrationPipeline`,
+`euclideanWitnessComplexFlat`, `coupledAlphaComplex2DFlat`,
+`cubicalComplexFlat`), the drawing geometry (`computeEllipsoidGeometry`,
+`computeWingGeometry`), persistence (`persistenceFlat`,
+`cubicalPersistenceFlat`, `cubicalVertexPersistenceFlat`,
+`ripsPersistenceFlat`, `ripsPersistenceFromDistanceMatrixFlat`,
+`ripsRepresentativesFlat`, `ripsRepresentativesFromDistanceMatrixFlat`,
+`zigzagPersistenceFlat`, `volumeOptimalCyclesFlat`), the diagrams
+(`diagramBottleneckFlat`, `diagramWassersteinFlat`,
 `persistenceLandscapeFlat`, `persistenceImageFlat`, `bettiCurveFlat`,
-`bettiNumbersFlat`, `longPairsFlat`, `mapperFlat`; and since main
-`ba12c998` (PR #38) `cechComplexFlat`, `euclideanWitnessComplexFlat` and
-`cechPipeline` for points in dimension 0 or 4 and above (`src/api/geometry.rs`,
-`src/bind_geometry.rs`); since `71407982` (PR #40) `coupledAlphaComplex2DFlat`
-(`src/api/coupled_alpha.rs`).
+`bettiNumbersFlat`, `longPairsFlat`), `mapperFlat`, and the test hook
+`getPersistentPairs`. Files: `src/api.rs` and `src/api/<family>.rs` (the
+logic), `src/lib.rs`, `src/bind_geometry.rs`, `src/bind_builders.rs` (the
+adapters). `getCoverageProfile` exists only in the Emscripten coverage build
+(`BUILD_MODE=coverage`) and is not part of either module.
 
-Partly bound: `cechPipeline` for points in dimension 1 to 3 goes to the C++
-Delaunay–Čech builder in the shipped module; the shadow declines those calls
-with an `Error` starting "@topolab/tda-wasm: not in the wasm-bindgen shadow
-module" (`api::NOT_IN_SHADOW`), and the scope's `partial` lists the function.
+Every entry point takes and returns typed arrays (or plain objects of
+them); since 2026-10-16 that includes `computeEllipsoidGeometry`,
+`computeWingGeometry` and `getPersistentPairs`, which took or returned Embind
+vectors before, so no Embind class (`VectorDouble`, `SimplexData`, ...) is
+left to imitate.
 
-Not bound: the builders C++ still computes (alpha, Delaunay–Čech, k-fold
-cover, ellipsoid, wing, box and their `*Pipeline` forms,
-`computeEllipsoidGeometry`, `computeWingGeometry`);
-`getPersistentPairs` (a test hook taking Embind vectors; replaced at the
-switch by Rust tests on the same recorded inputs); `getCoverageProfile`
-(coverage builds only).
+### One module object per instance
 
-Known gaps against Embind, all below the TypeScript API:
+wasm-bindgen's glue (`--target web`) keeps one instance in module-level
+variables. `scripts/build_wasm_bindgen.sh` wraps it in a factory,
+`__tda_create()`, that returns `{ exports, imports(), finalize(instance,
+module) }`: each `load()` instantiates the module with its own glue
+instance, as Embind gave each instance its own module object, and an object
+kept across `unload()` keeps working for whoever holds it (its memory goes
+when nothing refers to it). The glue's own loaders, which read `fetch`,
+`Response`, `Request` and `import.meta.url`, are removed: `load()` always
+passes a compiled module.
+
+### Differences from Embind below the TypeScript API
 
 - Flags (Embind `bool`) are read by JavaScript truthiness, as Embind reads
   them: they arrive as `JsValue` and go through `is_truthy()` (a
   wasm-bindgen `bool` would read 'x', 0.5, 2^32, {} and [] as ToInt32(x) != 0).
+- A refusal is thrown as the final `RangeError` or `Error` by the module
+  itself; on the Emscripten module it is a C++ exception that `call()`
+  decodes. Raw calls outside `call()` therefore see different objects (a
+  `WebAssembly.Exception` there), never different messages.
 - `PreparedComplex`: a second `delete()` or a use after `delete()` throws
   `Error("null pointer passed to rust")` where Embind throws its
   `BindingError` ("... already deleted"); wasm-bindgen also frees a handle
   that is never deleted when it is garbage-collected, so `liveCount` can be
   lower than Embind's. `src/prepared.ts` deletes every handle once.
-- Licences: js-sys, wasm-bindgen and the futures-* crates linked into the
-  shadow (MIT and/or Apache-2.0) are not in `THIRD_PARTY_LICENSES.md` yet;
-  they must be before the switch ships the module.
+- Licences: js-sys, wasm-bindgen and their dependencies are listed in
+  `THIRD_PARTY_LICENSES.md` (report 18).
 
 ## The tests
 
 1. **Parity** (`scripts/test_wasm_bindgen.sh parity`): the whole suite
    (`test/*.test.mjs`) and `test/bindgen/*.test.mjs` (raw-binding edge cases
    below the TypeScript checks) run on `dist-parity/`. Each call of a bound
-   function goes to the Emscripten module and to the shadow; results must
+   function goes to the Emscripten module and to this module; results must
    have the same type, keys in the same order and every element equal by
    `Object.is`; refusals must have the same class (`RangeError` or `Error`)
    and message. Callers get the Emscripten outcome, so the suite still tests
-   the shipped module. The gate fails unless every scoped function was
-   called and every outcome was identical, except for functions listed in
-   the scope's `knownDifferences` (empty since 2026-10-16; see "libm"
-   below); calls a `partial` function declines are counted, not compared.
-2. **Shadow** (`scripts/test_wasm_bindgen.sh shadow`): the scope's `files`
-   on `dist-bindgen/` alone, i.e. the package as it will be after the switch.
+   the shipped module. `js/parity_report.mjs` fails unless the scope's
+   `functions` is exactly the set of names the Emscripten module registers
+   (`dist-parity/embind-names.json`), every one was called, no call reached
+   a missing binding, and every outcome was identical. There is no list of
+   allowed differences and no declined call.
+2. **Shadow** (`scripts/test_wasm_bindgen.sh shadow`): the whole suite and
+   `test/bindgen/*.test.mjs` on `dist-bindgen/` alone, i.e. the package as it
+   will be after the switch, less the tests named in the scope's
+   `shadowExceptions` (tests of the Emscripten module itself, each with its
+   reason; `scripts/run_test_files.mjs --skip-tests`).
 
 Arguments: `scripts/test_wasm_bindgen.sh parity test/rips.test.mjs ...` runs
 only those files (the gate then also reports the functions they never call).

@@ -1,0 +1,121 @@
+//! The k-fold cover complex: the Embind entry points `kFoldCoverComplexFlat`
+//! and `kFoldCoverPipeline` (`buildKFold` and the k-fold extras of the
+//! glue) with `rust/tda-core-c/src/kfold.rs` under them.
+
+use super::geometry::{pipeline, Pipeline};
+use super::{simplices_in, status, Failure, Out, Simplices};
+use tda_core::complex::{Complex, Monotonicity};
+use tda_core::kfold;
+use tda_core::Error;
+
+/// What the k-fold builders report beside the complex (`addExtras` of the
+/// glue for `KFoldBuilt`), in the glue's key order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KFoldExtras {
+    /// `mosaicVertices`: `mosaic_count` rows of `mosaic_width` input indices.
+    pub mosaic_vertices: Vec<i32>,
+    /// `mosaicWidth`: k, or 0 without mosaic vertices (an `int`).
+    pub mosaic_width: i32,
+    /// `mosaicCount`.
+    pub mosaic_count: f64,
+    /// `numMosaicCells`.
+    pub num_mosaic_cells: f64,
+    /// `numOctahedra`.
+    pub num_octahedra: f64,
+    /// `numTopRhomboids`.
+    pub num_top_rhomboids: f64,
+    /// `numClampedCells`.
+    pub num_clamped_cells: f64,
+    /// `numExactSignFallbacks`.
+    pub num_exact_sign_fallbacks: f64,
+    /// `numIntervalAnomalies`.
+    pub num_interval_anomalies: f64,
+    /// `usedExactFallback`.
+    pub used_exact_fallback: bool,
+    /// `squaredRadiusBound`.
+    pub squared_radius_bound: f64,
+}
+
+/// `buildKFold` (`tda_kfold_cover`): the engine's refusals verbatim, without
+/// a prefix (an invalid input a `RangeError`, a size limit an `Error`); a
+/// refusal of the explicit complex itself with its prefixed text.
+fn build(
+    points: &[f64],
+    k: i32,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+) -> Out<(Complex, KFoldExtras)> {
+    let cover = kfold::kfold_cover(points, k, max_squared_radius, max_simplex_dim).map_err(
+        |e| match e {
+            Error::InvalidInput(m) => Failure::range(m),
+            Error::TooLarge(m) => Failure::error(m),
+        },
+    )?;
+    let complex = Complex::from_flat_with(
+        &cover.vertices,
+        &cover.offsets,
+        &cover.values,
+        Monotonicity::Keep,
+    )
+    .map_err(status)?;
+    let d = &cover.diagnostics;
+    let count = d.num_mosaic_vertices;
+    let extras = KFoldExtras {
+        mosaic_width: if count == 0 { 0 } else { d.k as i32 },
+        mosaic_count: count as f64,
+        num_mosaic_cells: d.num_mosaic_cells as f64,
+        num_octahedra: d.num_octahedra as f64,
+        num_top_rhomboids: d.num_top_rhomboids as f64,
+        num_clamped_cells: d.clamped_cells as f64,
+        num_exact_sign_fallbacks: d.exact_sign_fallbacks as f64,
+        num_interval_anomalies: d.interval_anomalies as f64,
+        used_exact_fallback: d.used_exact_fallback,
+        squared_radius_bound: d.squared_radius_bound,
+        mosaic_vertices: cover.mosaic_vertices,
+    };
+    Ok((complex, extras))
+}
+
+/// `kFoldCoverComplexFlat`: the complex, then the extras.
+pub fn kfold_complex(
+    points: &[f64],
+    k: i32,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+) -> Out<(Simplices, KFoldExtras)> {
+    let (mut c, extras) = build(points, k, max_squared_radius, max_simplex_dim)?;
+    Ok((simplices_in(&mut c)?, extras))
+}
+
+/// `kFoldCoverPipeline`: the extras, then the fused result.
+pub fn kfold_pipeline(
+    points: &[f64],
+    k: i32,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+    coeff_field: i32,
+    with_simplices: bool,
+) -> Out<(KFoldExtras, Pipeline)> {
+    let (c, extras) = build(points, k, max_squared_radius, max_simplex_dim)?;
+    Ok((extras, pipeline(c, coeff_field, with_simplices)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refusals_and_the_extras() {
+        let e = kfold_complex(&[0.0, 0.0], 2, 0.0, 3).unwrap_err();
+        assert!(e.range && !e.message.starts_with("invalid input"), "{e:?}");
+        let pts = [
+            0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.1,
+        ];
+        let (s, x) = kfold_complex(&pts, 2, 0.0, 3).unwrap();
+        assert_eq!(x.mosaic_width, 2);
+        assert_eq!(x.mosaic_vertices.len() as f64, 2.0 * x.mosaic_count);
+        let (y, p) = kfold_pipeline(&pts, 2, 0.0, 3, 2, true).unwrap();
+        assert_eq!(x, y);
+        assert_eq!(p.simplices, Some(s));
+    }
+}

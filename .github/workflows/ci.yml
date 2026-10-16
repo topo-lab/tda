@@ -152,9 +152,10 @@ jobs:
         run: npm run typecheck
       - run: npm test
 
-  # The shadow module: the scoped test files on it alone, and the whole suite
-  # with every bound call compared against the Emscripten module
-  # (scripts/test_wasm_bindgen.sh, test/bindgen-scope.json).
+  # The wasm-bindgen module: the whole suite on it alone (less the tests of
+  # the Emscripten module itself that test/bindgen-scope.json names), and the
+  # whole suite with every call of every entry point compared against the
+  # Emscripten module (scripts/test_wasm_bindgen.sh).
   bindgen-shadow:
     needs: build
     runs-on: ubuntu-latest

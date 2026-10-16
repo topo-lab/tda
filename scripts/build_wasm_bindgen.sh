@@ -5,12 +5,14 @@
 #   dist-bindgen/  the package as it will be after the switch: tda.wasm is the
 #                  wasm-bindgen module, load.js its loader
 #                  (rust/tda-wasm/js/load.ts), every other file compiled from
-#                  src/ unchanged. Functions the shadow does not bind yet throw
-#                  "... is not in the wasm-bindgen shadow module".
+#                  src/ unchanged. An Embind name the shadow does not bind
+#                  throws "... is not in the wasm-bindgen shadow module".
 #   dist-parity/   the shipped Emscripten build (dist/tda.mjs, dist/tda.wasm)
 #                  plus the shadow as tda-shadow.wasm; load.js
 #                  (rust/tda-wasm/js/parity-load.ts) runs every bound call on
-#                  both and records whether the outcomes are identical.
+#                  both and records whether the outcomes are identical;
+#                  embind-names.json lists the names the Emscripten module
+#                  registers, for the gate.
 #
 # Needs dist/ built first (npm run build:wasm, build:ladder), wasm-bindgen-cli
 # at the version of the crate pin, and binaryen's wasm-opt.
@@ -48,10 +50,15 @@ wasm-bindgen --target web --out-dir "$STAGE/pkg" --out-name tda_wasm "$WASM"
 # Glue patches, each checked (a changed glue shape stops the build):
 # 1. results leave wasm memory through the typed-array copy constructor
 #    instead of .slice() (ot-wasm's patch; one copy either way);
-# 2. exports to instantiate a compiled module with WebAssembly.instantiate
-#    (no global Response/fetch read) and to forget the instance on unload();
-# 3. the glue's default `new URL('tda_wasm_bg.wasm', import.meta.url)` goes:
-#    load() always passes a module, and bundlers would chase that URL.
+# 2. the loaders that read globals (fetch, Response, Request, URL) and the
+#    default `new URL('tda_wasm_bg.wasm', import.meta.url)` go: load()
+#    always passes a compiled module, and bundlers would chase that URL;
+# 3. the glue becomes a factory, __tda_create(): each call holds one
+#    instance's state (wasm-bindgen's glue keeps it in module-level
+#    variables, one instance per page), so every load() gets a module object
+#    of its own, as Embind gave, and one dropped by unload() keeps working
+#    for whoever still holds it. It returns { exports, imports(),
+#    finalize(instance, module) }.
 node - "$STAGE/pkg/tda_wasm.js" "$STAGE/pkg/tda_wasm.d.ts" <<'NODE'
 const fs = require('fs');
 const [js, dts] = process.argv.slice(2);
@@ -62,20 +69,57 @@ const types = { F64: 'Float64Array', F32: 'Float32Array', I32: 'Int32Array', U32
 const n = (src.match(re) || []).length;
 src = src.replace(re, (_, t, args) => `new ${types[t]}(getArray${t}FromWasm0(${args}))`);
 if (/FromWasm0\([^)]*\)\.slice\(\)/.test(src)) fail('a result copy of another shape is left');
-const fin = /function __wbg_finalize_init\(instance, module\) \{\n([\s\S]*?)\n\}/.exec(src);
-const caches = fin ? [...fin[1].matchAll(/^\s*(cached\w+Memory0) = null;$/gm)].map((m) => m[1]) : [];
-if (!fin || !/^let wasmModule, wasmInstance, wasm;$/m.test(src) || caches.length === 0) fail('glue shape changed');
-const def = "module_or_path = new URL('tda_wasm_bg.wasm', import.meta.url);";
-if (!src.includes(def)) fail('default URL not found');
-src = src.replace(def, "throw new Error('@topolab/tda-wasm: pass the module');");
-src += '\n/** Added by build_wasm_bindgen.sh. */\nexport function __tda_imports() { return __wbg_get_imports(); }\n' +
-  'export function __tda_finalize(instance, module) { return __wbg_finalize_init(instance, module); }\n' +
-  'export function __tda_unload() {\n' +
-  ['wasm = undefined;', 'wasmInstance = undefined;', 'wasmModule = undefined;', ...caches.map((c) => `${c} = null;`)]
-    .map((l) => `    ${l}\n`).join('') + '}\n';
-fs.writeFileSync(js, src);
-fs.appendFileSync(dts, '\nexport function __tda_imports(): WebAssembly.Imports;\nexport function __tda_finalize(instance: WebAssembly.Instance, module: WebAssembly.Module): unknown;\nexport function __tda_unload(): void;\n');
-console.log(`glue: ${n} result copies rewritten, ${caches.length} memory views cleared on unload`);
+// 2. Everything from __wbg_load to the end: __wbg_load, initSync, __wbg_init
+// and their export line.
+const tail = src.indexOf('\nasync function __wbg_load(module, imports) {');
+if (tail < 0 || !/\nexport \{ initSync, __wbg_init as default \};\s*$/.test(src)) fail('glue tail changed');
+src = src.slice(0, tail) + '\n';
+if (!/^let wasmModule, wasmInstance, wasm;$/m.test(src) || !/^function __wbg_finalize_init\(instance, module\) \{$/m.test(src)
+  || !/^function __wbg_get_imports\(\) \{$/m.test(src)) fail('glue shape changed');
+if (/\bimport\.meta\b|\bfetch\(|^import /m.test(src)) fail('the glue reads import.meta, fetch or imports a module');
+// 3. The factory.
+const names = [];
+src = src.replace(/^export (class|function) ([A-Za-z_$][\w$]*)/gm, (_, kind, name) => { names.push(name); return `${kind} ${name}`; });
+if (/^export\b/m.test(src)) fail('an export of another shape is left');
+if (names.length === 0) fail('no exports found');
+const header = /^\/\* @ts-self-types="\.\/tda_wasm\.d\.ts" \*\/\n/;
+if (!header.test(src)) fail('the glue header changed');
+src = src.replace(header, '');
+// Not re-indented: a line inside a template literal would change.
+const body = src.trimEnd();
+const out = `/* @ts-self-types="./tda_wasm.d.ts" */
+/**
+ * wasm-bindgen's glue (--target web) for rust/tda-wasm, wrapped by
+ * scripts/build_wasm_bindgen.sh in a factory: each __tda_create() holds the
+ * state of one instance, so that every load() has a module object of its
+ * own. instantiate the module with imports(), then call finalize(instance,
+ * module); exports are the bound functions and classes.
+ */
+export function __tda_create() {
+${body}
+    return {
+        exports: { ${names.join(', ')} },
+        imports: __wbg_get_imports,
+        finalize: __wbg_finalize_init,
+    };
+}
+`;
+fs.writeFileSync(js, out);
+fs.writeFileSync(dts, `/* tslint:disable */
+/* eslint-disable */
+/** One instance's glue: see tda_wasm.js. */
+export interface TdaWasmGlue {
+  /** The bound functions and classes, by their Embind names. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly exports: Record<string, any>;
+  /** The imports to instantiate the module with. */
+  imports(): WebAssembly.Imports;
+  /** Takes the instance; call once, before any export. */
+  finalize(instance: WebAssembly.Instance, module: WebAssembly.Module): unknown;
+}
+export function __tda_create(): TdaWasmGlue;
+`);
+console.log(`glue: ${n} result copies rewritten, ${names.length} exports in the factory`);
 NODE
 
 RAW_SIZE=$(wc -c < "$STAGE/pkg/tda_wasm_bg.wasm" | tr -d ' ')
@@ -84,6 +128,24 @@ wasm-opt -O3 --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-in
   --strip-producers --strip-target-features \
   -o "$STAGE/tda.wasm" "$STAGE/pkg/tda_wasm_bg.wasm"
 rm "$STAGE/pkg/tda_wasm_bg.wasm" "$STAGE/pkg/tda_wasm_bg.wasm.d.ts"
+
+# The names the Emscripten module registers with Embind (function, class_,
+# register_vector), outside the coverage-only block, as a JSON array: the
+# parity gate requires test/bindgen-scope.json to list exactly these.
+EMBIND_NAMES=$(node - "$ROOT_DIR/src/persistent_cohomology.cpp" <<'NODE'
+const src = require('fs').readFileSync(process.argv[2], 'utf8');
+const names = [];
+let coverage = false;
+for (const line of src.split('\n')) {
+  if (/^#ifdef TDA_WASM_COVERAGE/.test(line)) { coverage = true; continue; }
+  if (coverage && /^#endif/.test(line)) { coverage = false; continue; }
+  const m = !coverage && /^\s*(?:function|class_<[^>]*>|register_vector<[^>]*>)\("([A-Za-z0-9_]+)"/.exec(line);
+  if (m) names.push(m[1]);
+}
+if (names.length === 0) { console.error('build_wasm_bindgen.sh: no Embind names found in src/persistent_cohomology.cpp'); process.exit(1); }
+console.log(JSON.stringify(names));
+NODE
+) || exit 1
 
 # The TypeScript of src/ with another load.ts, compiled into $1. For the
 # parity build, src/load.ts itself is kept as emscripten-load.ts, reading
@@ -101,10 +163,7 @@ compile_ts() {
     cp "$ROOT_DIR/rust/tda-wasm/js/load.ts" "$ts/src/load.ts"
     # The Emscripten module's Embind names, for the loader to tell a function
     # the shadow does not bind yet from one that does not exist.
-    names=$(sed -nE 's/^[[:space:]]*(function|class_<[^>]*>|register_vector<[^>]*>)\("([A-Za-z0-9_]+)".*/"\2",/p' \
-      "$ROOT_DIR/src/persistent_cohomology.cpp" | tr -d '\n')
-    [ -n "$names" ] || { echo "build_wasm_bindgen.sh: no Embind names found in src/persistent_cohomology.cpp" >&2; exit 1; }
-    echo "export const EMBIND_NAMES: readonly string[] = [${names%,}];" > "$ts/src/embind-names.ts"
+    echo "export const EMBIND_NAMES: readonly string[] = $EMBIND_NAMES;" > "$ts/src/embind-names.ts"
   fi
   sed -e "s#\"outDir\": \"./dist\"#\"outDir\": \"$ts/out\"#" "$ROOT_DIR/tsconfig.json" > "$ts/tsconfig.json"
   grep -q "\"outDir\": \"$ts/out\"" "$ts/tsconfig.json" || { echo "build_wasm_bindgen.sh: tsconfig.json outDir not found" >&2; exit 1; }
@@ -124,6 +183,7 @@ compile_ts "$ROOT_DIR/dist-parity" parity
 cp "$ROOT_DIR/dist/tda.mjs" "$ROOT_DIR/dist/tda.wasm" "$ROOT_DIR/dist/build_info.json" "$ROOT_DIR/dist-parity/"
 cp "$STAGE/tda.wasm" "$ROOT_DIR/dist-parity/tda-shadow.wasm"
 cp "$ROOT_DIR/test/bindgen-scope.json" "$ROOT_DIR/dist-parity/bindgen-scope.json"
+echo "$EMBIND_NAMES" > "$ROOT_DIR/dist-parity/embind-names.json"
 
 SIZE=$(wc -c < "$ROOT_DIR/dist-bindgen/tda.wasm" | tr -d ' ')
 GLUE=$(wc -c < "$ROOT_DIR/dist-bindgen/pkg/tda_wasm.js" | tr -d ' ')

@@ -1,0 +1,367 @@
+//! Adapters for the builders of [`crate::api::alpha`], [`crate::api::kfold`],
+//! [`crate::api::ellipsoid`], [`crate::api::wing`], [`crate::api::boxes`] and
+//! the [`crate::api::pairs`] test hook. Results keep the keys, their order
+//! and the number types of the glue (`flatabi::flatResult`,
+//! `pipelineResult`, `bulkPipelineResult`, `addExtras`).
+
+use crate::api::{alpha, boxes, ellipsoid, kfold, pairs, wing};
+use crate::{object, pipeline, simplices, throw};
+use js_sys::{Float64Array, Int32Array, Object, Reflect, Uint32Array};
+use wasm_bindgen::prelude::*;
+
+/// A complex followed by a builder's extras (`flatabi::flatResult`).
+fn with_extras(s: crate::api::Simplices, extras: Vec<(&'static str, JsValue)>) -> JsValue {
+    let o: Object = simplices(s).unchecked_into();
+    for (key, value) in extras {
+        // Reflect.set on a plain object cannot fail.
+        let _ = Reflect::set(&o, &JsValue::from_str(key), &value);
+    }
+    o.into()
+}
+
+fn kfold_extras(x: kfold::KFoldExtras) -> Vec<(&'static str, JsValue)> {
+    vec![
+        (
+            "mosaicVertices",
+            Int32Array::from(&x.mosaic_vertices[..]).into(),
+        ),
+        ("mosaicWidth", JsValue::from(x.mosaic_width)),
+        ("mosaicCount", JsValue::from(x.mosaic_count)),
+        ("numMosaicCells", JsValue::from(x.num_mosaic_cells)),
+        ("numOctahedra", JsValue::from(x.num_octahedra)),
+        ("numTopRhomboids", JsValue::from(x.num_top_rhomboids)),
+        ("numClampedCells", JsValue::from(x.num_clamped_cells)),
+        (
+            "numExactSignFallbacks",
+            JsValue::from(x.num_exact_sign_fallbacks),
+        ),
+        (
+            "numIntervalAnomalies",
+            JsValue::from(x.num_interval_anomalies),
+        ),
+        ("usedExactFallback", JsValue::from(x.used_exact_fallback)),
+        ("squaredRadiusBound", JsValue::from(x.squared_radius_bound)),
+    ]
+}
+
+fn box_extras(x: boxes::BoxExtras) -> Vec<(&'static str, JsValue)> {
+    let mut out = Vec::with_capacity(11);
+    if let Some(e) = x.box_extents {
+        out.push(("boxExtents", Float64Array::from(&e[..]).into()));
+    }
+    out.extend([
+        ("dimension", JsValue::from(x.dimension)),
+        ("numBoxes", JsValue::from(x.num_boxes)),
+        ("numSteps", JsValue::from(x.num_steps)),
+        ("stepSize", JsValue::from(x.step_size)),
+        ("alpha", JsValue::from(x.alpha)),
+        ("maxBirthStep", JsValue::from(x.max_birth_step)),
+        ("numEdges", JsValue::from(x.num_edges)),
+        ("numExpansions", JsValue::from(x.num_expansions)),
+        ("numDescentSteps", JsValue::from(x.num_descent_steps)),
+        (
+            "numIterationCapHits",
+            JsValue::from(x.num_iteration_cap_hits),
+        ),
+    ]);
+    out
+}
+
+#[wasm_bindgen(js_name = weightedAlphaComplexFlat)]
+pub fn weighted_alpha_complex_flat(
+    coords: &[f64],
+    max_squared_radius: f64,
+) -> Result<JsValue, JsValue> {
+    alpha::weighted_alpha_complex(coords, max_squared_radius)
+        .map(simplices)
+        .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = weightedAlphaPipeline)]
+pub fn weighted_alpha_pipeline(
+    coords: &[f64],
+    max_squared_radius: f64,
+    coeff_field: i32,
+    with_simplices: JsValue,
+) -> Result<JsValue, JsValue> {
+    alpha::weighted_alpha_pipeline(
+        coords,
+        max_squared_radius,
+        coeff_field,
+        with_simplices.is_truthy(),
+    )
+    .map(|p| pipeline(Vec::new(), p))
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = delaunayCechComplexFlat)]
+pub fn delaunay_cech_complex_flat(
+    points: &[f64],
+    dimension: i32,
+    max_radius: f64,
+    max_simplex_dimension: i32,
+) -> Result<JsValue, JsValue> {
+    alpha::delaunay_cech_complex(points, dimension, max_radius, max_simplex_dimension)
+        .map(simplices)
+        .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = kFoldCoverComplexFlat)]
+pub fn kfold_cover_complex_flat(
+    points: &[f64],
+    k: i32,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+) -> Result<JsValue, JsValue> {
+    kfold::kfold_complex(points, k, max_squared_radius, max_simplex_dim)
+        .map(|(s, x)| with_extras(s, kfold_extras(x)))
+        .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = kFoldCoverPipeline)]
+pub fn kfold_cover_pipeline(
+    points: &[f64],
+    k: i32,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+    coeff_field: i32,
+    with_simplices: JsValue,
+) -> Result<JsValue, JsValue> {
+    kfold::kfold_pipeline(
+        points,
+        k,
+        max_squared_radius,
+        max_simplex_dim,
+        coeff_field,
+        with_simplices.is_truthy(),
+    )
+    .map(|(x, p)| pipeline(kfold_extras(x), p))
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ellipsoidRipsComplexFlat)]
+pub fn ellipsoid_rips_complex_flat(
+    points: &[f64],
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+    max_simplex_dimension: i32,
+    max_filtration: f64,
+) -> Result<JsValue, JsValue> {
+    ellipsoid::rips_complex(
+        points,
+        dimension,
+        neighborhood_size,
+        axes_ratio,
+        max_simplex_dimension,
+        max_filtration,
+    )
+    .map(simplices)
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ellipsoidRipsPipeline)]
+pub fn ellipsoid_rips_pipeline(
+    points: &[f64],
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+    max_simplex_dimension: i32,
+    max_filtration: f64,
+    coeff_field: i32,
+    with_simplices: JsValue,
+) -> Result<JsValue, JsValue> {
+    ellipsoid::rips_pipeline(
+        points,
+        dimension,
+        neighborhood_size,
+        axes_ratio,
+        max_simplex_dimension,
+        max_filtration,
+        coeff_field,
+        with_simplices.is_truthy(),
+    )
+    .map(|p| pipeline(Vec::new(), p))
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ellipsoidCechComplexFlat)]
+pub fn ellipsoid_cech_complex_flat(
+    points: &[f64],
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+    max_simplex_dimension: i32,
+    max_radius: f64,
+) -> Result<JsValue, JsValue> {
+    ellipsoid::cech_complex(
+        points,
+        dimension,
+        neighborhood_size,
+        axes_ratio,
+        max_simplex_dimension,
+        max_radius,
+    )
+    .map(simplices)
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = ellipsoidCechPipeline)]
+pub fn ellipsoid_cech_pipeline(
+    points: &[f64],
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+    max_simplex_dimension: i32,
+    max_radius: f64,
+    coeff_field: i32,
+    with_simplices: JsValue,
+) -> Result<JsValue, JsValue> {
+    ellipsoid::cech_pipeline(
+        points,
+        dimension,
+        neighborhood_size,
+        axes_ratio,
+        max_simplex_dimension,
+        max_radius,
+        coeff_field,
+        with_simplices.is_truthy(),
+    )
+    .map(|p| pipeline(Vec::new(), p))
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = computeEllipsoidGeometry)]
+pub fn compute_ellipsoid_geometry(
+    points: &[f64],
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+) -> Result<Vec<f64>, JsValue> {
+    ellipsoid::geometry(points, dimension, neighborhood_size, axes_ratio).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = wingComplexFlat)]
+pub fn wing_complex_flat(
+    points: &[f64],
+    q: f64,
+    theta: f64,
+    normals_or_k: &[f64],
+    max_simplex_dimension: i32,
+    max_eps: f64,
+) -> Result<JsValue, JsValue> {
+    wing::wing_complex(
+        points,
+        q,
+        theta,
+        normals_or_k,
+        max_simplex_dimension,
+        max_eps,
+    )
+    .map(simplices)
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = wingPipeline)]
+pub fn wing_pipeline(
+    points: &[f64],
+    q: f64,
+    theta: f64,
+    normals_or_k: &[f64],
+    max_simplex_dimension: i32,
+    max_eps: f64,
+    coeff_field: i32,
+    with_simplices: JsValue,
+) -> Result<JsValue, JsValue> {
+    wing::wing_pipeline(
+        points,
+        q,
+        theta,
+        normals_or_k,
+        max_simplex_dimension,
+        max_eps,
+        coeff_field,
+        with_simplices.is_truthy(),
+    )
+    .map(|p| pipeline(Vec::new(), p))
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = computeWingGeometry)]
+pub fn compute_wing_geometry(
+    points: &[f64],
+    q: f64,
+    theta: f64,
+    normals_or_k: &[f64],
+) -> Result<Vec<f64>, JsValue> {
+    wing::wing_geometry(points, q, theta, normals_or_k).map_err(throw)
+}
+
+#[wasm_bindgen(js_name = boxFiltrationFlat)]
+pub fn box_filtration_flat(
+    points: &[f64],
+    dimension: i32,
+    step_size: f64,
+    alpha: f64,
+    max_steps: i32,
+    max_simplex_dim: i32,
+    include_box_extents: JsValue,
+) -> Result<JsValue, JsValue> {
+    boxes::box_complex(
+        points,
+        dimension,
+        step_size,
+        alpha,
+        max_steps,
+        max_simplex_dim,
+        include_box_extents.is_truthy(),
+    )
+    .map(|(s, x)| with_extras(s, box_extras(x)))
+    .map_err(throw)
+}
+
+#[wasm_bindgen(js_name = boxFiltrationPipeline)]
+pub fn box_filtration_pipeline(
+    points: &[f64],
+    dimension: i32,
+    step_size: f64,
+    alpha: f64,
+    max_steps: i32,
+    max_simplex_dim: i32,
+    include_box_extents: JsValue,
+    coeff_field: i32,
+    with_simplices: JsValue,
+) -> Result<JsValue, JsValue> {
+    boxes::box_pipeline(
+        points,
+        dimension,
+        step_size,
+        alpha,
+        max_steps,
+        max_simplex_dim,
+        include_box_extents.is_truthy(),
+        coeff_field,
+        with_simplices.is_truthy(),
+    )
+    .map(|(x, p)| pipeline(box_extras(x), p))
+    .map_err(throw)
+}
+
+/// The test hook: `{ pairs, simplexOffsets, vertices }`.
+#[wasm_bindgen(js_name = getPersistentPairs)]
+pub fn get_persistent_pairs(
+    vertices: &[i32],
+    offsets: &[u32],
+    filtrations: &[f64],
+    coeff_field: i32,
+) -> Result<JsValue, JsValue> {
+    let r = pairs::persistent_pairs(vertices, offsets, filtrations, coeff_field).map_err(throw)?;
+    Ok(object(&[
+        ("pairs", Float64Array::from(&r.pairs[..]).into()),
+        (
+            "simplexOffsets",
+            Uint32Array::from(&r.simplex_offsets[..]).into(),
+        ),
+        ("vertices", Int32Array::from(&r.vertices[..]).into()),
+    ]))
+}

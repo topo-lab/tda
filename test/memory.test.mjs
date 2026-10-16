@@ -2,10 +2,9 @@
  * Heap-growth regression test.
  *
  * Repeatedly runs a computation and asserts that process memory does not
- * grow without bound. Guards against reintroducing Emscripten vector leaks
- * in the TypeScript wrapper: ellipsoids() and wings() still pass embind
- * vectors (VectorDouble in, a VectorDouble out) and must delete them; the
- * alpha and cubical paths pass typed arrays and must not leak either.
+ * grow without bound: every path (ellipsoids() and wings(), the alpha and
+ * cubical paths) passes typed arrays in and gets copies out, and none may
+ * leave anything behind in the module.
  *
  * Two measures per test, each after a full garbage collection: the live
  * JavaScript memory (V8's used heap and the array buffers it holds; the
@@ -13,7 +12,7 @@
  * leak, not micro-regressions) and the WebAssembly memory itself, which only
  * grows when the module's allocator runs out of room, so after the warm-up
  * it must not grow at all. The ellipsoid and wing inputs (1000 points) are
- * sized so that a leaked input or output vector (about 150 KB a call) would
+ * sized so that a leaked input or output buffer (about 150 KB a call) would
  * outgrow the module's initial memory within the measured iterations.
  *
  * The process RSS is not a measure: it keeps V8's high-water mark (150 calls
@@ -110,7 +109,7 @@ describe('WASM heap growth under repeated computation', () => {
       assert.ok(diagram.pairs[0].length > 0, 'computation should produce persistence pairs');
       const fused = tda.alphaPersistence(FIVE_POINTS, { weights: FIVE_WEIGHTS, complex: true });
       assert.ok(fused.pairs[0].length > 0 && fused.complex.filtrations.length > 0, 'alphaPersistence should produce pairs and the complex');
-    }, 'Emscripten vector');
+    }, 'alpha buffer');
   });
 
   test('repeated cubical persistence does not grow memory unboundedly', () => {
@@ -125,7 +124,7 @@ describe('WASM heap growth under repeated computation', () => {
       const diagram = tda.cubicalPersistence({ values, shape: [height, width] });
       assert.ok(diagram.pairs[0].length > 0, 'computation should produce persistence pairs');
       assert.ok(tda.cubicalComplex({ values, shape: [height, width] }).cells.length > 0);
-    }, 'cubical vector');
+    }, 'cubical buffer');
   });
 
   test('repeated vertex cubical persistence does not grow memory unboundedly', () => {
@@ -138,22 +137,22 @@ describe('WASM heap growth under repeated computation', () => {
     assertNoGrowth(() => {
       const diagram = tda.cubicalPersistence({ values, shape: [height, width] }, { construction: 'V' });
       assert.ok(diagram.pairs[0].length > 0, 'computation should produce persistence pairs');
-    }, 'vertex cubical vector');
+    }, 'vertex cubical buffer');
   });
 
-  test('repeated ellipsoids() does not grow memory unboundedly (embind vectors in and out)', () => {
+  test('repeated ellipsoids() does not grow memory unboundedly (typed arrays in and out)', () => {
     const points = circle(1000, 3);
     assertNoGrowth(() => {
       const shapes = tda.ellipsoids(points, { neighbors: 8, axes: 2 });
       assert.strictEqual(shapes.length, 1000);
-    }, 'ellipsoid geometry vector');
+    }, 'ellipsoid geometry buffer');
   });
 
-  test('repeated wings() does not grow memory unboundedly (embind vectors in and out)', () => {
+  test('repeated wings() does not grow memory unboundedly (typed arrays in and out)', () => {
     const points = circle(1000, 2);
     assertNoGrowth(() => {
       const shapes = tda.wings(points, { q: 0.5, theta: 1, normals: 6 });
       assert.strictEqual(shapes.length, 1000);
-    }, 'wing geometry vector');
+    }, 'wing geometry buffer');
   });
 });

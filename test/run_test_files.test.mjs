@@ -8,6 +8,7 @@
  * tests pass, does not fail the run; the summary line miscounts; the files'
  * output is not printed whole and in the order given; a child inherits
  * NODE_TEST_CONTEXT (it would then write v8 frames instead of a report);
+ * --skip-tests does not leave out exactly the named file's matching tests;
  * the scripts the gate runs go back to `node --test`.
  */
 import { test } from 'node:test';
@@ -64,6 +65,16 @@ test('children report in their own process even when the runner runs under node 
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /^NODE_TEST_CONTEXT=\(unset\)$/m);
   assert.equal(r.summary, 'run_test_files: files 1, failed 0; tests 1, suites 0, pass 1, fail 0, cancelled 0, skipped 0, todo 0');
+});
+
+test('--skip-tests leaves out a file\'s tests whose names match the pattern', () => {
+  const r = run(['fail', 'pass'], {}, ['--skip-tests', fixture('fail'), '^fails$']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(r.summary, 'run_test_files: files 2, failed 0; tests 4, suites 0, pass 3, fail 0, cancelled 0, skipped 1, todo 0');
+  // Only the named file: the same pattern elsewhere changes nothing.
+  const other = run(['fail'], {}, ['--skip-tests', fixture('pass'), '^fails$']);
+  assert.equal(other.status, 1);
+  assert.equal(spawnSync(process.execPath, [runner, '--skip-tests', fixture('fail')], { encoding: 'utf8' }).status, 2);
 });
 
 test('a usage error exits 2', () => {
