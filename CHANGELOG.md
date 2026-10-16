@@ -4,6 +4,32 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Tests: the C++ oracles recorded as fixtures, before the C++ leaves main (2026-10-16)
+
+Every test of `test/native` (333) and every C++ differential under
+`benchmarks/` was audited for a recorded fixture that pins the shipped Rust
+on the same inputs (research report 22). Where none did, the C++ (or GUDHI,
+or the CGAL-build data kept in C++ headers) was recorded now, and checked by
+new tests in `cargo test --workspace` that need no C++:
+
+- **Recorded from the C++** (recorders in `test/native/record_*.cpp`):
+  `rust/tda-core/tests/fixtures/{alpha_native,cech_dcech,ellipsoid,
+  geometry_witness,representations_cpp}/` and
+  `fixtures/kfold/cpp_native_extra.tsv`; **from GUDHI**:
+  `fixtures/alpha_native/gudhi_alpha.tsv` (C++ headers) and
+  `fixtures/persistence_gudhi/cases.txt` (Python GUDHI 3.12.0); **moved
+  from C++ headers**: the CGAL-build alpha, Čech and witness values, the
+  ellipsoid reference-implementation and ellphi values, the rhomboidtiling
+  k-fold data (`fixtures/kfold/rhomboidtiling.txt`).
+- **Ported to Rust**: the property tests (spheres, triangulation, kd-tree,
+  sampling, witness, wing, box, ellipsoid, ellipsoidal Čech, coupled alpha,
+  k-fold, radix order, reducer), with the C++ tests' generators and
+  tolerances.
+- `rust/tda-wasm`'s `js_number` is pinned to a recording of tda-core-c's
+  and to Node's `String(x)`: they differ on 4 of 20,018 inputs, ties at
+  the 17th significant digit where ECMAScript takes the even digit (not
+  changed; ot-wasm spells the same way).
+
 ### Added: browser and bundler tests; fixed: the package could not be bundled for a browser (2026-10-16)
 
 `npm run test:browser` packs the package (`npm pack`), installs the tarball

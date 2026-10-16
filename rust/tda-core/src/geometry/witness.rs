@@ -830,4 +830,60 @@ mod tests {
             all
         );
     }
+
+    /// The lazy rows against the full nearest-landmark table (ported from
+    /// the C++ `nearest_landmark_rows_are_prefixes_of_the_full_table`):
+    /// read out of order and past the end, every entry has the table's id and
+    /// distance bits. The clouds are the C++ test's kinds (uniform in
+    /// dimensions 1, 2, 3 and 5, grids, doubled points, all points equal, tiny
+    /// and huge scales), drawn here from xorshift, plus one with more than
+    /// `TREE_THRESHOLD` landmarks so the kd-tree path is read too.
+    #[test]
+    fn rows_are_prefixes_of_the_full_table() {
+        use super::super::sampling::nearest_landmark_table;
+        let cloud = |n: usize, dim: usize, seed: u64, scale: f64| -> Vec<f64> {
+            let mut r = xorshift(seed);
+            (0..n * dim).map(|_| r() * scale).collect()
+        };
+        let grid = |side: usize, dim: usize| -> Vec<f64> {
+            let mut out = Vec::new();
+            for i in 0..side.pow(dim as u32) {
+                let mut k = i;
+                for _ in 0..dim {
+                    out.push((k % side) as f64);
+                    k /= side;
+                }
+            }
+            out
+        };
+        let mut doubled = cloud(60, 3, 15, 1.0);
+        doubled.extend_from_within(..);
+        let clouds: Vec<(Vec<f64>, usize, usize)> = vec![
+            (cloud(400, 3, 11, 1.0), 3, 40),
+            (cloud(400, 2, 12, 1.0), 2, 37),
+            (cloud(100, 1, 13, 1.0), 1, 9),
+            (cloud(150, 5, 14, 1.0), 5, 20),
+            (grid(8, 2), 2, 16),
+            (grid(5, 3), 3, 30),
+            (doubled, 3, 50),
+            (vec![0.0; 30], 3, 4),
+            (cloud(300, 3, 16, 1e-6), 3, 25),
+            (cloud(300, 3, 17, 1e6), 3, 25),
+            (cloud(600, 3, 18, 1.0), 3, 150),
+            (cloud(600, 2, 19, 1.0), 2, 100),
+        ];
+        for (pts, dim, k) in &clouds {
+            let landmarks = choose_n_farthest_points(pts, *dim, *k, 0).unwrap();
+            let table = nearest_landmark_table(pts, *dim, &landmarks).unwrap();
+            let mut rows = Rows::new(pts, *dim, &landmarks, 1).unwrap();
+            for (w, want) in table.iter().enumerate() {
+                assert!(!rows.has(w, want.len() + 3).unwrap());
+                for i in (0..want.len()).rev() {
+                    assert!(rows.has(w, i).unwrap());
+                    assert_eq!(rows.id(w, i), want[i].0, "witness {w} entry {i}");
+                    assert_eq!(rows.dist2(w, i).to_bits(), want[i].1.to_bits());
+                }
+            }
+        }
+    }
 }

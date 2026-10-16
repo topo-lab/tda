@@ -958,6 +958,84 @@ mod tests {
         }
     }
 
+    /// The inputs of `js_number_is_tda_core_c_s`: 18 named values, then
+    /// 20,000 xorshift64 draws read as IEEE bits.
+    fn js_number_inputs() -> Vec<f64> {
+        let mut values = vec![
+            0.0,
+            -0.0,
+            1.0,
+            -1.0,
+            0.5,
+            1e-7,
+            1e-6,
+            123456789.0,
+            1e21,
+            1e20,
+            1.5e300,
+            f64::MIN_POSITIVE,
+            5e-324,
+            f64::MAX,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            0.1 + 0.2,
+        ];
+        let mut x = 0x2545_f491_4f6c_dd1d_u64;
+        for _ in 0..20_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            values.push(f64::from_bits(x));
+        }
+        values
+    }
+
+    /// tda-core-c's `js_number` on those inputs, recorded
+    /// (`tests/fixtures/js_number.txt`, by
+    /// `rust/tda-core-c/examples/record_js_number.rs`), so the comparison
+    /// outlives that crate.
+    #[test]
+    fn js_number_is_the_recorded_tda_core_c_s() {
+        let expected: Vec<&str> = include_str!("../tests/fixtures/js_number.txt")
+            .lines()
+            .collect();
+        let values = js_number_inputs();
+        assert_eq!(values.len(), expected.len());
+        for (v, want) in values.into_iter().zip(expected) {
+            assert_eq!(js_number(v), want, "{v:e}");
+        }
+    }
+
+    /// The inputs (0-based) where `js_number` and JavaScript's `String(x)`
+    /// differ: each a tie at the 17th significant digit, where ECMAScript
+    /// takes the even digit and this spelling the other (both strings read
+    /// back as `x`). Found 2026-10-16; not changed here (ot-wasm spells the
+    /// same way).
+    const JS_NUMBER_TIES: [usize; 4] = [171, 2368, 9150, 19486];
+
+    /// The same inputs against JavaScript's own `String(x)` (Node 24.4.0,
+    /// `tests/fixtures/js_number_javascript.txt`): equal except at
+    /// [`JS_NUMBER_TIES`], where both strings must read back as `x`.
+    #[test]
+    fn js_number_is_javascript_s_but_for_ties() {
+        let expected: Vec<&str> = include_str!("../tests/fixtures/js_number_javascript.txt")
+            .lines()
+            .collect();
+        let values = js_number_inputs();
+        assert_eq!(values.len(), expected.len());
+        for (i, (v, want)) in values.into_iter().zip(expected).enumerate() {
+            let got = js_number(v);
+            if JS_NUMBER_TIES.contains(&i) {
+                assert_ne!(got, want, "{i}: {v:e} is no longer a listed difference");
+                assert_eq!(got.parse::<f64>().unwrap().to_bits(), v.to_bits(), "{i}");
+                assert_eq!(want.parse::<f64>().unwrap().to_bits(), v.to_bits(), "{i}");
+            } else {
+                assert_eq!(got, want, "{i}: {v:e}");
+            }
+        }
+    }
+
     #[test]
     fn cpp_to_string_is_printf_f() {
         assert_eq!(cpp_to_string(0.0), "0.000000");

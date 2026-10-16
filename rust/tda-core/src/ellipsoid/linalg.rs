@@ -241,3 +241,7 @@ pub(crate) fn eigen_symmetric(a: &[f64], dim: usize, values: &mut [f64], vectors
         eigen_symmetric_jacobi(a, dim, values, vectors);
     }
 }
+
+#[cfg(test)]
+#[path = "linalg_cpp_tests.rs"]
+mod cpp_tests;
