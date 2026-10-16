@@ -1247,3 +1247,62 @@ fn print_k1_tables() {
         );
     }
 }
+
+/// A malformed triangulation of the cube (corner `i` is `(i>>2 & 1, i>>1 & 1,
+/// i & 1)`): the tetrahedra 1257, 0135, 1347, 0567, 0126 and 0125 with all
+/// their faces have all 8 vertices, are closed and pure, have Euler
+/// characteristic 1, six volumes 1 summing to the cube's 6, and every simplex
+/// lies in the cube's cell; but 1257 and 1347 share their centroid, which is
+/// inside both. The reference must reject it at k = 1 and, labelling corner i
+/// with its complementary 7-subset, at k = 7 (found by an adversarial review,
+/// 2026-10-16).
+fn malformed_cube(k: usize) -> KFoldCover {
+    let tets: [[i32; 4]; 6] = [
+        [1, 2, 5, 7],
+        [0, 1, 3, 5],
+        [1, 3, 4, 7],
+        [0, 5, 6, 7],
+        [0, 1, 2, 6],
+        [0, 1, 2, 5],
+    ];
+    let mut simplices: Vec<Vec<i32>> = Vec::new();
+    for t in &tets {
+        for m in 1u32..16 {
+            let s: Vec<i32> = (0..4).filter(|&j| m >> j & 1 == 1).map(|j| t[j]).collect();
+            if !simplices.contains(&s) {
+                simplices.push(s);
+            }
+        }
+    }
+    simplices.sort_by(|a, b| a.len().cmp(&b.len()).then(a.cmp(b)));
+    let mut out = KFoldCover::default();
+    for i in 0..8i32 {
+        if k == 1 {
+            out.mosaic_vertices.push(i);
+        } else {
+            out.mosaic_vertices.extend((0..8).filter(|&j| j != i));
+        }
+    }
+    out.offsets.push(0);
+    for s in &simplices {
+        out.vertices.extend(s);
+        out.offsets.push(out.vertices.len() as u32);
+        out.values.push(if s.len() == 1 { 0.0 } else { 0.75 });
+    }
+    out.diagnostics.num_mosaic_vertices = 8;
+    out.diagnostics.squared_radius_bound = f64::INFINITY;
+    out
+}
+
+#[test]
+fn overlapping_tetrahedra_are_rejected() {
+    let cloud = integer_cloud(&grid(2, 2, 2));
+    for k in [1, 7] {
+        let o = compare_built(&cloud, k, &malformed_cube(k));
+        assert!(
+            !o.structural_ok(),
+            "k = {k}: accepted: {}",
+            describe("malformed cube", k, &o)
+        );
+    }
+}
