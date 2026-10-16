@@ -9,8 +9,10 @@
 //       records the named cases again, when the C++ builder's result changed
 //       on purpose; the old entry stays under `before` (an earlier `before`
 //       is kept), the build and the reason under `rerecorded`. Nothing else
-//       in oracle.json changes. The dist must be a build with the C++
-//       builder.
+//       in oracle.json changes. Until 2026-10-16 the dist was a build with
+//       the C++ builder; since the module is Rust only, a case the Rust
+//       builder changes on purpose is re-recorded from its own build, with
+//       the change named in the reason and in CHANGELOG.md.
 //
 // The oracle describes the k-fold cover builder BEFORE it moved from C++
 // (src/geom/kfold_cover.hpp) to Rust, so run this against a build of the
