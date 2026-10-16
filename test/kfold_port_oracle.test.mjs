@@ -8,7 +8,9 @@
  * signs, C++ builder), cases added later with record.mjs --add from the same
  * build (`addedFrom`), and four raw non-finite cases recorded again from a
  * build of main 16a43eb0 after #50 moved the C++ builder's range check before
- * its rank check (`rerecorded`, the old entry under `before`); inputs from inputs.mjs (174 cases: k = 1 to 6, n = 4
+ * its rank check (`rerecorded`, the old entry under `before`), and one case,
+ * `uniform 30 scaled 1e-160 k=2`, recorded again from the Rust builder after
+ * the 2026-10-16 fix of degenerate levels at k >= 2 (CHANGELOG); inputs from inputs.mjs (174 cases: k = 1 to 6, n = 4
  * to 500, general position, input order, anisotropic axes, cutoffs and
  * dimension caps, lattices, exactly and nearly cospherical input through the
  * exact fallback, tied coordinates, coplanar quadruples, coincident and flat

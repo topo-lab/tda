@@ -15060,13 +15060,13 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "4ab6bc61b71cee2cde0fc1b5127a8888d6f9e73c8f51905dfe797319c2219888",
-    "count": 3578,
+    "sha256": "5ed6f5f6a4b8842d65bc578e351f3459e7f4504e5f55588b6168221ab0dbc0ce",
+    "count": 3587,
     "counts": {
      "0": 163,
      "1": 1001,
-     "2": 1629,
-     "3": 785
+     "2": 1631,
+     "3": 792
     },
     "mosaic": {
      "count": 163,
@@ -15074,20 +15074,63 @@
      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
     },
     "diagnostics": {
-     "mosaicCells": "40a4640000000000",
+     "mosaicCells": "40a4760000000000",
      "octahedra": "405e400000000000",
-     "topRhomboids": "407a600000000000",
+     "topRhomboids": "407ad00000000000",
      "clampedCells": "405ac00000000000",
-     "exactSignFallbacks": "409a600000000000",
+     "exactSignFallbacks": "409ad00000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": false,
+     "usedExactFallback": true,
      "squaredRadiusBound": "00000000000057b0"
     }
    },
    "pairs": {
-    "sha256": "bfd15a6a9ecb9d216babf89de5632e7e9a4d8e3e93d7d6286a075573721346e8",
-    "count": 171,
-    "complexSha256": "4ab6bc61b71cee2cde0fc1b5127a8888d6f9e73c8f51905dfe797319c2219888"
+    "sha256": "7314009ed2ddc562777dea43ad33d29b052416ded0f61cf3eb296d9315833d8f",
+    "count": 167,
+    "complexSha256": "5ed6f5f6a4b8842d65bc578e351f3459e7f4504e5f55588b6168221ab0dbc0ce"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of test/correctness-followups 5ef2e5b1 (Rust builder)",
+    "reason": "2026-10-16: at k >= 2 the sweep checks its cells with exact signs; at this scale the lifted weights underflow, a cell fails the check and the exact enumeration answers with the complex of the same cloud at unit scale (3,587 simplices; the C++ and the earlier Rust returned 3,578)"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "4ab6bc61b71cee2cde0fc1b5127a8888d6f9e73c8f51905dfe797319c2219888",
+     "count": 3578,
+     "counts": {
+      "0": 163,
+      "1": 1001,
+      "2": 1629,
+      "3": 785
+     },
+     "mosaic": {
+      "count": 163,
+      "width": 2,
+      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+     },
+     "diagnostics": {
+      "mosaicCells": "40a4640000000000",
+      "octahedra": "405e400000000000",
+      "topRhomboids": "407a600000000000",
+      "clampedCells": "405ac00000000000",
+      "exactSignFallbacks": "409a600000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "00000000000057b0"
+     }
+    },
+    "pairs": {
+     "sha256": "bfd15a6a9ecb9d216babf89de5632e7e9a4d8e3e93d7d6286a075573721346e8",
+     "count": 171,
+     "complexSha256": "4ab6bc61b71cee2cde0fc1b5127a8888d6f9e73c8f51905dfe797319c2219888"
+    }
    }
   },
   "uniform 30 scaled 1e-150 k=2": {

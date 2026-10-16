@@ -245,6 +245,25 @@ mod tests {
         }
     }
 
+    /// A dependent third point whose weight dominates: the reduced sphere
+    /// (of the first two) misses the dropped point's constraint by 1.5,
+    /// within `1e-6` of `|r2| + |w|` (about 2e6) but not of `|r2|` or of a
+    /// column scale (at most 8). The point is dropped; scaling by `|r2|`
+    /// alone (mutant P2 of report 07) solves the nearly singular system
+    /// again and returns a sphere about 2.5e6 away.
+    #[test]
+    fn the_dropped_weight_counts_in_the_residual_scale() {
+        let p0 = wp(0.0, 0.0, 0.0, 1e6);
+        let p1 = wp(1.0, 0.0, 0.0, 1e6);
+        let reduced = power_sphere(&[p0, p1]).unwrap();
+        assert_eq!((reduced.center, reduced.r2), ([0.5, 0.0, 0.0], -999_999.75));
+        let mut p2 = wp(2.0, 1e-7, 0.0, 0.0);
+        p2.w = dist2(&p2.p, &reduced.center) - reduced.r2 - 1.5;
+        assert_eq!(dist2(&p2.p, &reduced.center) - reduced.r2 - p2.w, 1.5);
+        let s = power_sphere(&[p0, p1, p2]).unwrap();
+        assert_eq!(s, reduced);
+    }
+
     #[test]
     fn collinear_triple_drops_the_dependent_point() {
         let s = power_sphere(&[

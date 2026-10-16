@@ -7,6 +7,7 @@ use super::Diagnostics;
 use crate::triangulation::exact::{in_sphere_3d_sos, orient3d};
 use crate::triangulation::{regular_triangulation_3d, Options3};
 use crate::Error;
+use std::collections::HashMap;
 
 /// A 4-rhomboid: `A_in` ascending and `A_on` ascending.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,6 +19,15 @@ pub(super) struct TopRhomboid {
 /// The level sweep stopped because its lifted triangulation reported a site
 /// redundant; the text summarizes the sites.
 pub(super) struct HiddenSite(pub(super) String);
+
+/// What the level sweep found: the 4-rhomboids, and for k >= 2 the first
+/// sign that the input is exactly degenerate in a way the sweep cannot
+/// handle ([`not_a_rhomboid`], [`cospherical_neighbours`]); the caller then
+/// decides with exact signs.
+pub(super) struct Sweep {
+    pub(super) tops: Vec<TopRhomboid>,
+    pub(super) degenerate: Option<String>,
+}
 
 fn point(pts: &[f64], i: usize) -> [f64; 3] {
     [pts[3 * i], pts[3 * i + 1], pts[3 * i + 2]]
@@ -32,8 +42,9 @@ pub(super) fn top_rhomboids_by_levels(
     n: usize,
     k: usize,
     diag: &mut Diagnostics,
-) -> Result<Result<Vec<TopRhomboid>, HiddenSite>, Error> {
+) -> Result<Result<Sweep, HiddenSite>, Error> {
     let mut tops = Vec::new();
+    let mut degenerate: Option<String> = None;
     // level_sets[j]: the j-subsets of level j, a flat table of stride j.
     let mut level_sets: Vec<Vec<i32>> = vec![Vec::new(); k + 1];
     level_sets[1] = (0..n as i32).collect();
@@ -117,6 +128,9 @@ pub(super) fn top_rhomboids_by_levels(
             )));
         }
 
+        // First-generation cells by facet (three level sites), for the
+        // cospherical-neighbour test; only below level k.
+        let mut by_facet: HashMap<[u32; 3], u32> = HashMap::new();
         for tet in &rt.tets {
             // EO'20 Lemma 3: first generation iff the four j-subsets meet in
             // j - 1 points; Lemma 2 then gives A_in and A_on.
@@ -139,6 +153,19 @@ pub(super) fn top_rhomboids_by_levels(
                 continue; // cannot happen for distinct vertices
             }
             let on = [on[0], on[1], on[2], on[3]];
+
+            // Exact degeneracy (k >= 2; at k = 1 the mosaic is one
+            // triangulation). The first reason is kept and the sweep goes
+            // on, so a later redundant site still reports as before.
+            if k >= 2 && degenerate.is_none() {
+                degenerate =
+                    not_a_rhomboid(pts, &inter, &on).map(|why| format!("the order-{j} cell {why}"));
+                if degenerate.is_none() && j < k {
+                    degenerate =
+                        cospherical_neighbours(pts, &verts, &inter, &on, tet, &mut by_facet)
+                            .map(|why| format!("the order-{j} cell {why}"));
+                }
+            }
 
             // Keep the rhomboid if its depth-k slice is non-empty.
             if j - 1 < k && j + 3 >= k {
@@ -170,7 +197,132 @@ pub(super) fn top_rhomboids_by_levels(
         }
     }
     diag.num_top_rhomboids = tops.len();
-    Ok(Ok(tops))
+    Ok(Ok(Sweep { tops, degenerate }))
+}
+
+fn list(v: &[i32]) -> String {
+    v.iter()
+        .map(|a| a.to_string())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// `exact::orient3d` behind Shewchuk's static filter (the triangulation's
+/// `predicates::orient3d` filter, whose exact stage is not scaled and would
+/// overflow on the large coordinates `exact::orient3d` takes).
+fn orient3d_filtered(p: [&[f64; 3]; 4]) -> i32 {
+    const U: f64 = f64::EPSILON / 2.0;
+    const O3D_ERRBOUND: f64 = (7.0 + 56.0 * U) * U;
+    let a = [0, 1, 2].map(|d| p[1][d] - p[0][d]);
+    let b = [0, 1, 2].map(|d| p[2][d] - p[0][d]);
+    let c = [0, 1, 2].map(|d| p[3][d] - p[0][d]);
+    let det = a[0] * (b[1] * c[2] - b[2] * c[1]) - b[0] * (a[1] * c[2] - a[2] * c[1])
+        + c[0] * (a[1] * b[2] - a[2] * b[1]);
+    let perm = a[0].abs() * ((b[1] * c[2]).abs() + (b[2] * c[1]).abs())
+        + b[0].abs() * ((a[1] * c[2]).abs() + (a[2] * c[1]).abs())
+        + c[0].abs() * ((a[1] * b[2]).abs() + (a[2] * b[1]).abs());
+    let bound = O3D_ERRBOUND * perm;
+    if perm > 1e-200 && perm.is_finite() && (det > bound || -det > bound) {
+        return if det > 0.0 { 1 } else { -1 };
+    }
+    orient3d(p)
+}
+
+/// The side of point `x` of the sphere through the four points `on`
+/// (negative inside, 0 on it, positive outside), exact. `side4_3d` is
+/// `sign(Delta4) sign(r)`, which does not depend on the order of the four.
+fn sphere_side(pts: &[f64], on: &[i32; 4], x: i32) -> i32 {
+    let p = |i: i32| point(pts, i as usize);
+    let q = [p(on[0]), p(on[1]), p(on[2]), p(on[3])];
+    insphere::side4([&q[0], &q[1], &q[2], &q[3]], &p(x), &mut None)
+}
+
+/// `None` if the first-generation cell with these `A_in` and `A_on` is the
+/// rhomboid EO'20 Lemma 2 reads it as: the four points of `A_on` span a
+/// sphere and every point of `A_in` lies strictly inside it (exact signs),
+/// which holds in general position; otherwise the reason.
+///
+/// On exactly degenerate input a level's triangulation splits a
+/// non-simplicial cell by its own symbolic perturbation, which the other
+/// levels do not share. A first-generation tetrahedron of such a split need
+/// not be a rhomboid (a point it reads as inside lies on the sphere, or its
+/// `A_on` is flat), and its slices overlap the slices of the lower levels'
+/// rhomboids or are flat (`tests/kfold_exact_reference.rs`).
+fn not_a_rhomboid(pts: &[f64], inside: &[i32], on: &[i32; 4]) -> Option<String> {
+    let p = |i: i32| point(pts, i as usize);
+    if orient3d_filtered([&p(on[0]), &p(on[1]), &p(on[2]), &p(on[3])]) == 0 {
+        return Some(format!(
+            "{{{}}} + {{{}}} is flat: points {{{}}} are exactly coplanar",
+            list(inside),
+            list(on),
+            list(on)
+        ));
+    }
+    for &a in inside {
+        let side = sphere_side(pts, on, a);
+        if side >= 0 {
+            return Some(format!(
+                "{{{}}} + {{{}}} is no rhomboid: point {a} lies {} the sphere through points {{{}}}",
+                list(inside),
+                list(on),
+                if side == 0 { "exactly on" } else { "outside" },
+                list(on)
+            ));
+        }
+    }
+    None
+}
+
+/// `None` unless this first-generation cell shares a facet with an earlier
+/// one of the same level whose fourth point lies exactly on this cell's
+/// sphere; then the reason. Such a pair is the split of an exactly
+/// cospherical cell (five or more points on one sphere with `|A_in|` points
+/// inside) by this level's perturbation. Below level k that split feeds the
+/// next levels, which split the same sphere's later slices by their own
+/// perturbations: the slices then leave holes in `Del_k` (five cospherical
+/// points at k = 2 covered four fifths of their order-2 cell). At level k
+/// the split is used once and is consistent, so the test runs below k only.
+fn cospherical_neighbours(
+    pts: &[f64],
+    verts: &[&[i32]],
+    inside: &[i32],
+    on: &[i32; 4],
+    tet: &[u32; 4],
+    by_facet: &mut HashMap<[u32; 3], u32>,
+) -> Option<String> {
+    for drop in 0..4 {
+        let mut key = [0u32; 3];
+        let mut w = 0;
+        for (s, &v) in tet.iter().enumerate() {
+            if s != drop {
+                key[w] = v;
+                w += 1;
+            }
+        }
+        key.sort_unstable();
+        match by_facet.get(&key) {
+            // Two first-generation cells sharing three sites share A_in
+            // (the sites' intersection): the other's fourth site is A_in
+            // plus one point.
+            Some(&other) => {
+                let x = difference(verts[other as usize], inside);
+                if x.len() == 1 && sphere_side(pts, on, x[0]) == 0 {
+                    return Some(format!(
+                        "{{{}}} + {{{}}} and its neighbour are exactly cospherical: point {} lies on \
+                         the sphere through points {{{}}}",
+                        list(inside),
+                        list(on),
+                        x[0],
+                        list(on)
+                    ));
+                }
+            }
+            None => {
+                by_facet.insert(key, tet[drop]);
+            }
+        }
+    }
+    None
 }
 
 /// Every quadruple whose circumsphere holds at most k - 1 points (and at

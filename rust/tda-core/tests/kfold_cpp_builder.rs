@@ -18,9 +18,11 @@
 //! of `test/native/test_kfold.cpp` (the rhomboidtiling fixture's clouds, the
 //! Explorer's bundled sphere, FCC/HCP at n = 512) and clouds whose exact
 //! fallback meets in-sphere signs outside the exactly computed range (finding
-//! K1 of report 17). The one deliberate difference from the C++ (which two
+//! K1 of report 17). One deliberate difference from the C++ (which two
 //! copies a refusal names when a position repeats three or more times) is not
-//! in the corpus; `test/kfold.test.mjs` pins it.
+//! in the corpus; `test/kfold.test.mjs` pins it. Two builds differ on purpose
+//! since 2026-10-16 (exactly degenerate input at k = 2, `DELIBERATE`); the
+//! recording keeps the C++'s outcome.
 //!
 //! Re-recorded 2026-10-16 from the C++ builder of main `16a43eb0`, after #50
 //! added its range check (`exact::check_exact_range`, after the centring) and
@@ -99,6 +101,32 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
     }
 }
 
+/// Builds where the Rust differs from the recorded C++ on purpose, as
+/// `(cloud, k, Rust outcome)`; the recording is kept as it is.
+///
+/// Since 2026-10-16 the level sweep checks, for k >= 2, that each
+/// first-generation cell is a rhomboid and that no two neighbouring cells
+/// below level k lie on one sphere (exact signs), and lets the exact
+/// enumeration decide otherwise (`kfold/sweep.rs`, `not_a_rhomboid`,
+/// `cospherical_neighbours`). On these two clouds the C++ (and the Rust before
+/// that change) returned complexes with Euler characteristic 3 and 11; the
+/// order-2 mosaic subdivides a convex polytope and has Euler characteristic 1
+/// (`tests/kfold_exact_reference.rs`). Now the jittered FCC cloud is answered
+/// by the exact enumeration (Euler characteristic 1) and the lattice subset,
+/// which has five exactly cospherical points at depth 0, is refused.
+const DELIBERATE: &[(usize, i32, &str)] = &[
+    (45, 2, "ok\t3397\t64aa99d343df2b2e"),
+    (
+        49,
+        2,
+        "refuse\tinvalid\tkfold_cover_complex_3d: degenerate input: the order-1 cell {} + \
+         {23,24,35,39} and its neighbour are exactly cospherical: point 34 lies on the sphere \
+         through points {23,24,35,39}. The input contains exactly cospherical points (an exact zero \
+         in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship \
+         lattice inputs are jittered for exactly this reason)",
+    ),
+];
+
 fn hex(s: &str) -> u64 {
     u64::from_str_radix(s, 16).unwrap_or_else(|e| panic!("{s}: {e}"))
 }
@@ -113,7 +141,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned() {
     let mut clouds: HashMap<usize, Vec<f64>> = HashMap::new();
     let mut by_label: Vec<(String, usize, usize)> = Vec::new();
     let mut differ = Vec::new();
-    let (mut builds, mut refusals) = (0usize, 0usize);
+    let (mut builds, mut refusals, mut deliberate) = (0usize, 0usize, 0usize);
     for line in text.lines().filter(|l| !l.starts_with('#')) {
         let f: Vec<&str> = line.splitn(10, '\t').collect();
         match f[0] {
@@ -137,14 +165,26 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned() {
                 let brute = f[5] == "1";
                 let fallback_cap: usize = f[6].parse().unwrap();
                 let label = f[7];
-                let want = f[8..].join("\t");
+                let cloud: usize = f[1].parse().unwrap();
+                let recorded = f[8..].join("\t");
+                let want = match DELIBERATE.iter().find(|d| d.0 == cloud && d.1 == k) {
+                    Some(d) => {
+                        assert_ne!(
+                            recorded, d.2,
+                            "cloud {cloud}, k = {k} is no longer a difference"
+                        );
+                        deliberate += 1;
+                        d.2.to_string()
+                    }
+                    None => recorded.clone(),
+                };
                 let got = outcome(if brute {
                     kfold_cover_complex_3d_brute_force(coords, k, cutoff, cap)
                 } else {
                     kfold_cover_complex_3d_with_cap(coords, k, cutoff, cap, fallback_cap)
                 });
                 builds += 1;
-                refusals += want.starts_with("refuse") as usize;
+                refusals += recorded.starts_with("refuse") as usize;
                 let same = got == want;
                 match by_label.iter_mut().find(|(l, _, _)| l == label) {
                     Some(e) => {
@@ -178,4 +218,5 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned() {
     // The corpus is the one recorded (and covers what it says it covers).
     assert_eq!(builds, 1398);
     assert_eq!(refusals, 898);
+    assert_eq!(deliberate, DELIBERATE.len());
 }
