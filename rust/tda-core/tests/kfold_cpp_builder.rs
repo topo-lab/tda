@@ -20,9 +20,10 @@
 //! fallback meets in-sphere signs outside the exactly computed range (finding
 //! K1 of report 17). One deliberate difference from the C++ (which two
 //! copies a refusal names when a position repeats three or more times) is not
-//! in the corpus; `test/kfold.test.mjs` pins it. Two builds differ on purpose
-//! since 2026-10-16 (exactly degenerate input at k = 2, `DELIBERATE`); the
-//! recording keeps the C++'s outcome.
+//! in the corpus; `test/kfold.test.mjs` pins it. Fifteen builds differ on
+//! purpose since 2026-10-16 (`DELIBERATE`: two exactly degenerate clouds at
+//! k = 2 and thirteen far from unit scale); the recording keeps the C++'s
+//! outcome.
 //!
 //! Re-recorded 2026-10-16 from the C++ builder of main `16a43eb0`, after #50
 //! added its range check (`exact::check_exact_range`, after the centring) and
@@ -114,6 +115,23 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
 /// (`tests/kfold_exact_reference.rs`). Now the jittered FCC cloud is answered
 /// by the exact enumeration (Euler characteristic 1) and the lattice subset,
 /// which has five exactly cospherical points at depth 0, is refused.
+///
+/// Also since 2026-10-16 the builder works on the centred cloud times a power of
+/// two that brings its largest magnitude into [1, 2) and scales the values
+/// back (`kfold/mod.rs`, `prepare_points`; `tests/kfold_scales.rs`). The C++
+/// (and the Rust before) squared unscaled coordinates. On these clouds, far
+/// from unit scale, that made a difference:
+/// * `diff/scaled` (1e-150 or 1e153) and the near-spheres times 2^400 and
+///   2^-300: the same simplices and, but for cloud 12, the same values; only
+///   `exact_sign_fallbacks` differs (the C++'s double guard underflowed or
+///   overflowed and sent 540 to 10,052 side tests to the exact path; now 0, as
+///   at unit scale). Cloud 12 (1e153, k = 3): the C++'s power spheres overflowed
+///   and 47 more cells came out `+inf`, though their squared radii, 7.0e306 to
+///   9.6e306, lie below the documented bound `4 diam^2` (about 1.6e307); now
+///   they are finite, the unit-scale values times the scale squared.
+/// * The near-spheres times 2^900 and 2^-900 were refused as rank 1 and rank 0
+///   (squares overflowed or underflowed); now they give the 1,235 and 2,859
+///   simplices of the same cloud at the other scales.
 const DELIBERATE: &[(usize, i32, &str)] = &[
     (45, 2, "ok\t3397\t64aa99d343df2b2e"),
     (
@@ -125,6 +143,19 @@ const DELIBERATE: &[(usize, i32, &str)] = &[
          in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship \
          lattice inputs are jittered for exactly this reason)",
     ),
+    (8, 1, "ok\t961\td4a189214aa2a04a"),    // diff/scaled
+    (12, 3, "ok\t15457\t1782b6a625d03b79"), // diff/scaled
+    (17, 1, "ok\t763\t4a8857682aaab0b0"),   // diff/scaled
+    (21, 3, "ok\t12063\td60f3724dcfb791c"), // diff/scaled
+    (21, 4, "ok\t20705\td95fd5a38d5e0228"), // diff/scaled
+    (436, 2, "ok\t1235\t89f0e4ce7ba68d44"), // range/near-sphere times 2^400
+    (436, 3, "ok\t2859\t4914a2839e118d31"), // range/near-sphere times 2^400
+    (437, 2, "ok\t1235\tf3de5673a48d3cd5"), // range/near-sphere times 2^900
+    (437, 3, "ok\t2859\t4e9c8a1b02f59bf5"), // range/near-sphere times 2^900
+    (438, 2, "ok\t1235\t1a770eb276840e4c"), // range/near-sphere times 2^-300
+    (438, 3, "ok\t2859\t032892af0b815760"), // range/near-sphere times 2^-300
+    (439, 2, "ok\t1235\t984bc87113f94ef1"), // range/near-sphere times 2^-900
+    (439, 3, "ok\t2859\t85eb76b46890b855"), // range/near-sphere times 2^-900
 ];
 
 fn hex(s: &str) -> u64 {

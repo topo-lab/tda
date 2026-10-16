@@ -863,7 +863,7 @@ fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
         m.contains("point 3 lies on the sphere through points {1,2,4,5}"),
         "{m}"
     );
-    let (pts, n) = prepare_points(&M1_ANOMALIES).unwrap();
+    let (pts, n, scale_exp) = prepare_points(&M1_ANOMALIES).unwrap();
     let mut diag = Diagnostics::default();
     let Ok(Ok(levels)) = sweep::top_rhomboids_by_levels(&pts, n, 2, &mut diag) else {
         panic!("the level sweep runs to the end")
@@ -879,6 +879,7 @@ fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
             3,
             diag.clone(),
             ties,
+            2 * scale_exp,
         )
     };
     let built = build(Ties::INCLUDE);
