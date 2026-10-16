@@ -4,6 +4,38 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the wasm-bindgen module binds every entry point, each load gets its own instance (2026-10-16)
+
+The wasm-bindgen module (`rust/tda-wasm`, built into `dist-bindgen/`, not
+shipped yet) now binds all 42 entry points the Emscripten module registers:
+since this change also weighted alpha, Delaunay–Čech, `cechPipeline` in
+dimensions 1 to 3, the k-fold cover, both ellipsoid complexes, the wing
+complex, the box filtration (flat and fused forms), both drawing geometries
+and the `getPersistentPairs` test hook.
+
+- **Parity gate** (`scripts/test_wasm_bindgen.sh parity`): it fails unless
+  the scope lists exactly the Emscripten module's Embind names, every one is
+  called, and every outcome is identical. There is no longer a list of
+  declined calls or of allowed differences. Whole suite plus the raw edge
+  corpora (`test/bindgen/raw_edges.test.mjs`, new
+  `test/bindgen/builders.test.mjs`): 50,401 calls, 30,300 equal results and
+  20,101 equal refusals, 0 differences.
+- **The module alone** runs the whole suite (95 files, 4,434 tests) less six
+  tests of the Emscripten module itself, each named with its reason in
+  `test/bindgen-scope.json` (`shadowExceptions`).
+- **Embind vectors are gone from the module's interface**:
+  `computeEllipsoidGeometry`, `computeWingGeometry` and `getPersistentPairs`
+  take typed arrays and return a `Float64Array` (or one object of typed
+  arrays), like every other entry point. `ellipsoids()`, `wings()` and their
+  results are unchanged.
+- **One module object per instance**: the wasm-bindgen glue is wrapped in a
+  factory (`__tda_create()`), so every `load()` has its own instance, as with
+  Embind; a module object kept across `unload()` keeps working
+  (`test/prepared.test.mjs` "unload invalidates every handle" now passes on
+  this module).
+- `scripts/run_test_files.mjs --skip-tests FILE PATTERN` leaves out named
+  tests of one file.
+
 ### Changed: `rust/ot-diagram` is ot-core's again, with no exception (2026-10-16)
 
 ot-wasm took musl's `pow` in its persistence distances (ot-wasm PR #12), so
