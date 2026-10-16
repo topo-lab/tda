@@ -21,6 +21,17 @@
 //!   fields and Z/46337 (explicit_complex_pairs_match_gudhi_cohomology,
 //!   largest_field_matches_gudhi).
 //!
+//! **Deliberate re-record (2026-10-17, report 33).** The `order` and
+//! `pairs` lines carry the alpha values, which the C++ builder computed with
+//! the Gram elimination's error. The [`DELIBERATE_LINES`] lines whose outcome
+//! changed with the power sphere's accuracy contract were re-recorded from
+//! the Rust (its order, and its reducer's pairs, which had matched GUDHI's on
+//! every recorded line before), each after the old line kept as a `# before`
+//! comment. So for those inputs these lines no longer compare with GUDHI's
+//! cohomology; the explicit complexes (`complex`/`xpairs`) still do. The
+//! evidence: [`gudhi_inputs_are_within_the_contract`] checks every value of
+//! every input against the exact reference.
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
@@ -28,6 +39,7 @@
 //! which this file checks.
 
 mod alpha_native_common;
+mod exact_reference;
 
 use alpha_native_common::*;
 use tda_core::alpha::order::filtration_order;
@@ -36,6 +48,9 @@ use tda_core::alpha::Bulk;
 use tda_core::persistence::{persistence_diagram, Diagram, FlatComplex};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/gudhi_alpha.tsv");
+
+/// The `order` and `pairs` lines re-recorded on 2026-10-17.
+const DELIBERATE_LINES: usize = 63;
 
 /// archive/cpp:test/native/test_alpha_persistence.cpp's `alpha_inputs()` (its
 /// cuts are recorded).
@@ -117,6 +132,54 @@ fn canonical_of(dg: &Diagram) -> (u64, usize) {
     canonical(dg.pairs().iter().map(|p| (p.dimension, p.birth, p.death)))
 }
 
+/// The recorder's digest of the order (and values) of what `cut` keeps.
+fn order_line(coords: &[f64], cut: f64) -> (u64, usize) {
+    let f = weighted_alpha_filtration(coords).unwrap();
+    let o = filtration_order(&f, cut, 3).unwrap();
+    let mut h = Fnv::new();
+    h.u64(o.order.len() as u64);
+    for &id in &o.order {
+        let (d, i) = o.locate(id);
+        h.u64(d as u64 + 1);
+        for &v in &f.simplices[d][i * (d + 1)..(i + 1) * (d + 1)] {
+            h.u64(u64::from(v));
+        }
+        h.f64(f.values[d][i]);
+    }
+    (h.0, o.order.len())
+}
+
+/// The canonical digest of the pairs of what `cut` keeps over Z/`field`.
+fn pairs_line(coords: &[f64], cut: f64, field: i32) -> (u64, usize) {
+    let filtration = weighted_alpha_filtration(coords).unwrap();
+    let order = filtration_order(&filtration, cut, 3).unwrap();
+    let bulk = Bulk { filtration, order };
+    canonical_of(&bulk.persistence(field).unwrap())
+}
+
+/// Prints the `order` and `pairs` lines as the Rust computes them now (for
+/// the deliberate re-record of 2026-10-17).
+#[test]
+#[ignore = "re-record helper: prints the order and pairs lines"]
+fn print_order_and_pairs_lines() {
+    let rows = rows(FIXTURE);
+    let mut coords = Vec::new();
+    for r in &rows {
+        match r[0] {
+            "input" => coords = alpha_input(r[1]),
+            "order" => {
+                let (h, n) = order_line(&coords, bits_f64(r[2]));
+                println!("order\t{}\t{}\t{h:016x}\t{n}", r[1], r[2]);
+            }
+            "pairs" => {
+                let (h, n) = pairs_line(&coords, bits_f64(r[2]), r[3].parse().unwrap());
+                println!("pairs\t{}\t{}\t{}\t{h:016x}\t{n}", r[1], r[2], r[3]);
+            }
+            _ => {}
+        }
+    }
+}
+
 #[test]
 fn alpha_order_and_pairs_match_gudhi() {
     let rows = rows(FIXTURE);
@@ -139,20 +202,8 @@ fn alpha_order_and_pairs_match_gudhi() {
                 let (name, coords) = current.as_ref().unwrap();
                 assert_eq!(name, r[1]);
                 let cut = bits_f64(r[2]);
-                let f = weighted_alpha_filtration(coords).unwrap();
-                let o = filtration_order(&f, cut, 3).unwrap();
-                let mut h = Fnv::new();
-                h.u64(o.order.len() as u64);
-                for &id in &o.order {
-                    let (d, i) = o.locate(id);
-                    h.u64(d as u64 + 1);
-                    for &v in &f.simplices[d][i * (d + 1)..(i + 1) * (d + 1)] {
-                        h.u64(u64::from(v));
-                    }
-                    h.f64(f.values[d][i]);
-                }
                 assert_eq!(
-                    (h.0, o.order.len()),
+                    order_line(coords, cut),
                     (hex64(r[3]), r[4].parse().unwrap()),
                     "{name} at {cut:e}"
                 );
@@ -163,12 +214,8 @@ fn alpha_order_and_pairs_match_gudhi() {
                 assert_eq!(name, r[1]);
                 let cut = bits_f64(r[2]);
                 let field: i32 = r[3].parse().unwrap();
-                let filtration = weighted_alpha_filtration(coords).unwrap();
-                let order = filtration_order(&filtration, cut, 3).unwrap();
-                let bulk = Bulk { filtration, order };
-                let dg = bulk.persistence(field).unwrap();
                 assert_eq!(
-                    canonical_of(&dg),
+                    pairs_line(coords, cut, field),
                     (hex64(r[4]), r[5].parse().unwrap()),
                     "{name} at {cut:e} over Z/{field}"
                 );
@@ -178,6 +225,41 @@ fn alpha_order_and_pairs_match_gudhi() {
         }
     }
     assert_eq!((orders, diagrams), (25, 100));
+    assert_eq!(
+        FIXTURE
+            .lines()
+            .filter(|l| l.starts_with("# before "))
+            .count(),
+        DELIBERATE_LINES
+    );
+}
+
+/// The evidence of the re-record: every value of every input within the
+/// contract of the exact reference (`tests/exact_reference/`), the exact
+/// sweep monotone (no repair needed).
+#[test]
+fn gudhi_inputs_are_within_the_contract() {
+    for r in rows(FIXTURE).iter().filter(|r| r[0] == "input") {
+        let coords = alpha_input(r[1]);
+        let f = weighted_alpha_filtration(&coords).unwrap();
+        let cx = exact_reference::Complex {
+            top: f.dimension as usize,
+            simplices: [
+                &f.simplices[0],
+                &f.simplices[1],
+                &f.simplices[2],
+                &f.simplices[3],
+            ],
+            facets: [&f.facets[0], &f.facets[1], &f.facets[2], &f.facets[3]],
+        };
+        let repairs = exact_reference::check_alpha_values(
+            &coords,
+            &cx,
+            [&f.values[0], &f.values[1], &f.values[2], &f.values[3]],
+        )
+        .unwrap_or_else(|e| panic!("{}: {e}", r[1]));
+        assert_eq!(repairs, 0, "{}", r[1]);
+    }
 }
 
 struct Explicit {
