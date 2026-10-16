@@ -1320,14 +1320,14 @@ fn lattice_subsets_are_refused_or_the_definitions_mosaic() {
     println!("answered by k: {answered:?}");
 }
 
-/// The largest distance of a value from the double nearest to its `R_k` on
-/// the corpus, measured 2026-10-16: 33,010 ulps (relative 4.8e-12), the edge
-/// [4, 14] of `8^3 subset 32 seed 15` at k = 1, valued 98.7500000004691 where
-/// `R_1 = 395/4`. The radius of an interval maximum is the power sphere of
-/// its `A_on` solved in double (`geometry::power_sphere`); on these lattices
-/// that tetrahedron is often thin with a large circumsphere, and the
-/// elimination loses digits in proportion.
-const CORPUS_MAX_ULPS: u64 = 33_010;
+/// The largest distance allowed between a value and the double nearest to
+/// its `R_k` on the corpus: the power sphere's accuracy contract (relative
+/// `2^-44`, at most 512 ulps; report 33). Measured on 2026-10-16, before
+/// that contract: 33,010 ulps (relative 4.8e-12), the edge [4, 14] of `8^3
+/// subset 32 seed 15` at k = 1, valued 98.7500000004691 where `R_1 = 395/4`
+/// (the Gram-system elimination of the power sphere lost digits on thin
+/// tetrahedra).
+const CORPUS_MAX_ULPS: u64 = 512;
 
 #[test]
 #[ignore = "survey: prints the comparison on a larger corpus (SEEDS, default 40)"]
