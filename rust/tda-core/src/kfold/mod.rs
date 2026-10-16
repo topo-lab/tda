@@ -332,7 +332,7 @@ fn build_with(
     exact_fallback_max_points: usize,
     ties: Ties,
 ) -> Result<KFoldCover, Error> {
-    let (pts, n) = prepare_points(coords)?;
+    let (pts, n, scale_exp) = prepare_points(coords)?;
     validate_k(k, n)?;
     let k = k as usize;
     let mut diag = Diagnostics::default();
@@ -379,6 +379,7 @@ fn build_with(
         max_simplex_dim,
         diag,
         ties,
+        2 * scale_exp,
     ))
 }
 
@@ -391,7 +392,7 @@ pub fn kfold_cover_complex_3d_brute_force(
     max_squared_radius: f64,
     max_simplex_dim: i32,
 ) -> Result<KFoldCover, Error> {
-    let (pts, n) = prepare_points(coords)?;
+    let (pts, n, scale_exp) = prepare_points(coords)?;
     validate_k(k, n)?;
     let k = k as usize;
     let mut diag = Diagnostics::default();
@@ -407,13 +408,59 @@ pub fn kfold_cover_complex_3d_brute_force(
         max_simplex_dim,
         diag,
         Ties::INCLUDE,
+        2 * scale_exp,
     ))
+}
+
+/// `x 2^n` rounded once (musl's `scalbn`, MIT): the steps before the last
+/// are exact, and below the normal range the last multiplier is at most
+/// `2^-53` away from it, so a subnormal result is rounded only once.
+pub(crate) fn scalbn(x: f64, n: i32) -> f64 {
+    let pow2 = |e: i32| f64::from_bits(((0x3ff + e) as u64) << 52);
+    let mut y = x;
+    let mut n = n;
+    if n > 1023 {
+        y *= pow2(1023);
+        n -= 1023;
+        if n > 1023 {
+            y *= pow2(1023);
+            n -= 1023;
+            if n > 1023 {
+                n = 1023;
+            }
+        }
+    } else if n < -1022 {
+        // 2^-1022 * 2^53: keep the last step's result above the subnormals'
+        // rounding until the final multiplication.
+        y *= pow2(-1022) * pow2(53);
+        n += 1022 - 53;
+        if n < -1022 {
+            y *= pow2(-1022) * pow2(53);
+            n += 1022 - 53;
+            if n < -1022 {
+                n = -1022;
+            }
+        }
+    }
+    y * pow2(n)
 }
 
 /// Centres the cloud (summed in index order) and refuses input outside the
 /// exact signs' range, not genuinely 3-dimensional, or repeating a point.
-/// Returns the centred coordinates and the number of points.
-fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize), Error> {
+/// Returns the centred coordinates times `2^-e`, with `e` the exponent of the
+/// largest centred magnitude (so that magnitude lies in [1, 2)), the number
+/// of points and `e`.
+///
+/// The scaling is exact (the range check leaves every centred coordinate's
+/// lowest bit at most 2^177 below the largest), and every later step is a
+/// sign or relative to the cloud's own size, so the builder computes the
+/// same thing at every scale and only the values are scaled back
+/// (`build::from_top_rhomboids`). For a cloud whose squares and lifted
+/// weights stay normal doubles unscaled, nothing changes in the last bit;
+/// beyond that (about 1e-150 or 1e150) the unscaled arithmetic underflowed
+/// or overflowed (until 2026-10-16: a wrong complex at 1e-160, a refusal as
+/// rank 0 from about 1e-162 and as rank 1 from about 1e155).
+fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
     if coords.is_empty() || coords.len() % 3 != 0 {
         return Err(invalid(
             "kfold_cover_complex_3d: coords must be a non-empty [x,y,z] per point array".into(),
@@ -443,6 +490,28 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize), Error> {
         crate::triangulation::exact::check_exact_range(&pts)
     {
         return Err(invalid(format!("kfold_cover_complex_3d: {m}")));
+    }
+
+    // A power of two that brings the largest centred magnitude into [1, 2).
+    let largest = pts
+        .iter()
+        .fold(0.0f64, |m, &x| if x.abs() > m { x.abs() } else { m });
+    let scale_exp = if largest > 0.0 {
+        let b = largest.to_bits();
+        let field = ((b >> 52) & 0x7ff) as i32;
+        if field == 0 {
+            // Subnormal: the exponent of its leading bit.
+            -1074 + 63 - (b & ((1u64 << 52) - 1)).leading_zeros() as i32
+        } else {
+            field - 1023
+        }
+    } else {
+        0
+    };
+    if scale_exp != 0 {
+        for x in &mut pts {
+            *x = scalbn(*x, -scale_exp);
+        }
     }
 
     // Affine rank, with the alpha path's relative tolerance. `arg` keeps the
@@ -527,7 +596,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize), Error> {
             )));
         }
     }
-    Ok((pts, n))
+    Ok((pts, n, scale_exp))
 }
 
 fn validate_k(k: i32, n: usize) -> Result<(), Error> {

@@ -15060,7 +15060,7 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "5ed6f5f6a4b8842d65bc578e351f3459e7f4504e5f55588b6168221ab0dbc0ce",
+    "sha256": "6011040071a76dadaead8d16eaf4933a01347f10f27a3a7b9de7aed0bb3482da",
     "count": 3587,
     "counts": {
      "0": 163,
@@ -15077,21 +15077,21 @@
      "mosaicCells": "40a4760000000000",
      "octahedra": "405e400000000000",
      "topRhomboids": "407ad00000000000",
-     "clampedCells": "405ac00000000000",
-     "exactSignFallbacks": "409ad00000000000",
+     "clampedCells": "4063800000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
-     "squaredRadiusBound": "00000000000057b0"
+     "usedExactFallback": false,
+     "squaredRadiusBound": "00000000000057af"
     }
    },
    "pairs": {
-    "sha256": "7314009ed2ddc562777dea43ad33d29b052416ded0f61cf3eb296d9315833d8f",
-    "count": 167,
-    "complexSha256": "5ed6f5f6a4b8842d65bc578e351f3459e7f4504e5f55588b6168221ab0dbc0ce"
+    "sha256": "e5d7efea2c2eaeb818b66775276360f59f2dc5bca6ff12fb4400cdeddb307b31",
+    "count": 155,
+    "complexSha256": "6011040071a76dadaead8d16eaf4933a01347f10f27a3a7b9de7aed0bb3482da"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of test/correctness-followups 5ef2e5b1 (Rust builder)",
-    "reason": "2026-10-16: at k >= 2 the sweep checks its cells with exact signs; at this scale the lifted weights underflow, a cell fails the check and the exact enumeration answers with the complex of the same cloud at unit scale (3,587 simplices; the C++ and the earlier Rust returned 3,578)"
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; the values and clamped cells of the exact enumeration at 1e-160 (107 clamped, 167 pairs) become the unit-scale ones scaled back (156 clamped, 155 pairs); same 3,587 simplices"
    },
    "before": {
     "kind": "api",
@@ -15160,7 +15160,7 @@
      "octahedra": "405e400000000000",
      "topRhomboids": "407ad00000000000",
      "clampedCells": "4063800000000000",
-     "exactSignFallbacks": "409ad00000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "01ddb562d246bf50"
@@ -15170,6 +15170,49 @@
     "sha256": "e44609630cbf3d994c34d1c984e2b7e17eb1351488ef4a878bb5f3b510ddb434",
     "count": 194,
     "complexSha256": "e07b59f1e8f46e370b6cbc85c500c62c0a41985e959a8d26ea4978186f18ba5e"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; exactSignFallbacks only: the side test's double guard underflowed; now 0, as at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "e07b59f1e8f46e370b6cbc85c500c62c0a41985e959a8d26ea4978186f18ba5e",
+     "count": 3587,
+     "counts": {
+      "0": 163,
+      "1": 1001,
+      "2": 1631,
+      "3": 792
+     },
+     "mosaic": {
+      "count": 163,
+      "width": 2,
+      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+     },
+     "diagnostics": {
+      "mosaicCells": "40a4760000000000",
+      "octahedra": "405e400000000000",
+      "topRhomboids": "407ad00000000000",
+      "clampedCells": "4063800000000000",
+      "exactSignFallbacks": "409ad00000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "01ddb562d246bf50"
+     }
+    },
+    "pairs": {
+     "sha256": "e44609630cbf3d994c34d1c984e2b7e17eb1351488ef4a878bb5f3b510ddb434",
+     "count": 194,
+     "complexSha256": "e07b59f1e8f46e370b6cbc85c500c62c0a41985e959a8d26ea4978186f18ba5e"
+    }
    }
   },
   "uniform 30 scaled 1e-100 k=2": {
@@ -15199,7 +15242,7 @@
      "octahedra": "405e400000000000",
      "topRhomboids": "407ad00000000000",
      "clampedCells": "4063800000000000",
-     "exactSignFallbacks": "409ad00000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "16a0fa6e1f399479"
@@ -15209,6 +15252,49 @@
     "sha256": "cb32ed0b11ed3bcad80ef83554bfa2768f49e81591f4414ef5249208f6f7c1da",
     "count": 194,
     "complexSha256": "1c10e96eadd106b5d5c72d261be2bde41a4619c0efb6d7ddcf314bcb1c4fe3c5"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; exactSignFallbacks only: the side test's degree-6 guard underflowed; now 0, as at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "1c10e96eadd106b5d5c72d261be2bde41a4619c0efb6d7ddcf314bcb1c4fe3c5",
+     "count": 3587,
+     "counts": {
+      "0": 163,
+      "1": 1001,
+      "2": 1631,
+      "3": 792
+     },
+     "mosaic": {
+      "count": 163,
+      "width": 2,
+      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+     },
+     "diagnostics": {
+      "mosaicCells": "40a4760000000000",
+      "octahedra": "405e400000000000",
+      "topRhomboids": "407ad00000000000",
+      "clampedCells": "4063800000000000",
+      "exactSignFallbacks": "409ad00000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "16a0fa6e1f399479"
+     }
+    },
+    "pairs": {
+     "sha256": "cb32ed0b11ed3bcad80ef83554bfa2768f49e81591f4414ef5249208f6f7c1da",
+     "count": 194,
+     "complexSha256": "1c10e96eadd106b5d5c72d261be2bde41a4619c0efb6d7ddcf314bcb1c4fe3c5"
+    }
    }
   },
   "uniform 30 scaled 1e-20 k=2": {
@@ -15316,7 +15402,7 @@
      "octahedra": "405e400000000000",
      "topRhomboids": "407ad00000000000",
      "clampedCells": "4063800000000000",
-     "exactSignFallbacks": "409ad00000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "69acfa32e0975bc4"
@@ -15326,6 +15412,49 @@
     "sha256": "a1d7299844eae6445d43c96b2e99475814920bee6f63bc04cf7e5e6ec18ce7a9",
     "count": 194,
     "complexSha256": "d1924ad9d339cdd33e3d65a9114fb91f30328ace7233b371797dacb50608be68"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; exactSignFallbacks only: the side test's degree-6 guard overflowed; now 0, as at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "d1924ad9d339cdd33e3d65a9114fb91f30328ace7233b371797dacb50608be68",
+     "count": 3587,
+     "counts": {
+      "0": 163,
+      "1": 1001,
+      "2": 1631,
+      "3": 792
+     },
+     "mosaic": {
+      "count": 163,
+      "width": 2,
+      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+     },
+     "diagnostics": {
+      "mosaicCells": "40a4760000000000",
+      "octahedra": "405e400000000000",
+      "topRhomboids": "407ad00000000000",
+      "clampedCells": "4063800000000000",
+      "exactSignFallbacks": "409ad00000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "69acfa32e0975bc4"
+     }
+    },
+    "pairs": {
+     "sha256": "a1d7299844eae6445d43c96b2e99475814920bee6f63bc04cf7e5e6ec18ce7a9",
+     "count": 194,
+     "complexSha256": "d1924ad9d339cdd33e3d65a9114fb91f30328ace7233b371797dacb50608be68"
+    }
    }
   },
   "uniform 30 scaled 1e+150 k=2": {
@@ -15355,7 +15484,7 @@
      "octahedra": "405e400000000000",
      "topRhomboids": "407ad00000000000",
      "clampedCells": "4063800000000000",
-     "exactSignFallbacks": "409ad00000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "7e708f742d108c20"
@@ -15365,6 +15494,49 @@
     "sha256": "c36ee82ff1407d1c287be166c877c48353254e0739b27fb8604799763f37437c",
     "count": 194,
     "complexSha256": "7d2e52dfd0eed130ba1c7e3d4207243c7b4343627cd3fd3639933ac0145b8b70"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; exactSignFallbacks only: the side test's guard overflowed; now 0, as at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "7d2e52dfd0eed130ba1c7e3d4207243c7b4343627cd3fd3639933ac0145b8b70",
+     "count": 3587,
+     "counts": {
+      "0": 163,
+      "1": 1001,
+      "2": 1631,
+      "3": 792
+     },
+     "mosaic": {
+      "count": 163,
+      "width": 2,
+      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+     },
+     "diagnostics": {
+      "mosaicCells": "40a4760000000000",
+      "octahedra": "405e400000000000",
+      "topRhomboids": "407ad00000000000",
+      "clampedCells": "4063800000000000",
+      "exactSignFallbacks": "409ad00000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "7e708f742d108c20"
+     }
+    },
+    "pairs": {
+     "sha256": "c36ee82ff1407d1c287be166c877c48353254e0739b27fb8604799763f37437c",
+     "count": 194,
+     "complexSha256": "7d2e52dfd0eed130ba1c7e3d4207243c7b4343627cd3fd3639933ac0145b8b70"
+    }
    }
   },
   "uniform 30 scaled 1e+153 k=2": {
@@ -15376,7 +15548,7 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "c275e9de06b7adcbebdd7a56377d32317a34b9bdff6702015c192b255707745f",
+    "sha256": "42f9f9e5c4e6140784a890fde0b5cc371508e12a071bc88163027a2f3213e7f0",
     "count": 3587,
     "counts": {
      "0": 163,
@@ -15393,8 +15565,8 @@
      "mosaicCells": "40a4760000000000",
      "octahedra": "405e400000000000",
      "topRhomboids": "407ad00000000000",
-     "clampedCells": "4065400000000000",
-     "exactSignFallbacks": "409ad00000000000",
+     "clampedCells": "4063800000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "7faf961dce9437c2"
@@ -15403,7 +15575,50 @@
    "pairs": {
     "sha256": "c3c06ed750b1ef1427da7cb0c607d372b0b414db8ddf8bb4994844368ae3545e",
     "count": 194,
-    "complexSha256": "c275e9de06b7adcbebdd7a56377d32317a34b9bdff6702015c192b255707745f"
+    "complexSha256": "42f9f9e5c4e6140784a890fde0b5cc371508e12a071bc88163027a2f3213e7f0"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; 14 cells below the radius bound were +Infinity (power spheres overflowed), now finite; exactSignFallbacks now 0"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "c275e9de06b7adcbebdd7a56377d32317a34b9bdff6702015c192b255707745f",
+     "count": 3587,
+     "counts": {
+      "0": 163,
+      "1": 1001,
+      "2": 1631,
+      "3": 792
+     },
+     "mosaic": {
+      "count": 163,
+      "width": 2,
+      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+     },
+     "diagnostics": {
+      "mosaicCells": "40a4760000000000",
+      "octahedra": "405e400000000000",
+      "topRhomboids": "407ad00000000000",
+      "clampedCells": "4065400000000000",
+      "exactSignFallbacks": "409ad00000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "7faf961dce9437c2"
+     }
+    },
+    "pairs": {
+     "sha256": "c3c06ed750b1ef1427da7cb0c607d372b0b414db8ddf8bb4994844368ae3545e",
+     "count": 194,
+     "complexSha256": "c275e9de06b7adcbebdd7a56377d32317a34b9bdff6702015c192b255707745f"
+    }
    }
   },
   "uniform 30 scaled 1e+155 k=2": {
@@ -15415,10 +15630,130 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    "sha256": "1b668135bd2383d4b8104cae1312ddff9f3ed57d643b7274b6db1a5de8262ac2",
+    "count": 3587,
+    "counts": {
+     "0": 163,
+     "1": 1001,
+     "2": 1631,
+     "3": 792
+    },
+    "mosaic": {
+     "count": 163,
+     "width": 2,
+     "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+    },
+    "diagnostics": {
+     "mosaicCells": "40a4760000000000",
+     "octahedra": "405e400000000000",
+     "topRhomboids": "407ad00000000000",
+     "clampedCells": "4063800000000000",
+     "exactSignFallbacks": "0000000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": false,
+     "squaredRadiusBound": "7ff0000000000000"
+    }
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    "sha256": "ce4b76b4de00b71f8a3d37715418e3aeed09b3573ccbc4f2b6ab94f49abb30e9",
+    "count": 25,
+    "complexSha256": "1b668135bd2383d4b8104cae1312ddff9f3ed57d643b7274b6db1a5de8262ac2",
+    "triplets": [
+     "0000000000000000",
+     "7fc4c95c20cfd9ee",
+     "7fc6dd30c181339c",
+     "0000000000000000",
+     "7fc360d31ac9e600",
+     "7fc6dd30c181339c",
+     "0000000000000000",
+     "7fd805250ead41d9",
+     "7fe3896e1ac1d3a9",
+     "0000000000000000",
+     "7fd14a9a8d186208",
+     "7fe770f96f96879a",
+     "0000000000000000",
+     "7fe67c40d4e1018c",
+     "7fe7e39178e91b8b",
+     "0000000000000000",
+     "7fe44142a8b9818d",
+     "7fe7e39178e91b8b",
+     "0000000000000000",
+     "7fe5e0f13e9d9774",
+     "7fe86a4fd0813d6b",
+     "0000000000000000",
+     "7fe9631f0a1f8a4c",
+     "7fea30344d7b50f7",
+     "0000000000000000",
+     "7fe9baf03bd09545",
+     "7fea30344d7b50f7",
+     "0000000000000000",
+     "7fe385982b1720d9",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7feb34f3e153faef",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fed9a2d7f3fba40",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fd02bc46a9fcfb8",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7feecbfed7ee27d9",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fee826b6bb89615",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fecfe90177c634e",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fbaffcf05d684e4",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fefa1932dd94e8d",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fe51ad417bb3660",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fe50c3a70526a73",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fe74ba34016b535",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fe50a4e085afcbf",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fef000db9558f2b",
+     "7ff0000000000000",
+     "0000000000000000",
+     "7fb34ef12796736a",
+     "7ff0000000000000",
+     "3ff0000000000000",
+     "7fe86a4fd0813d6b",
+     "7fed323d11173fb4"
+    ]
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; refused as rank 1 (squares overflowed); now the complex of the cloud at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    },
+    "pairs": {
+     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    }
    }
   },
   "uniform 30 scaled 1e+160 k=2": {
@@ -15430,10 +15765,58 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    "sha256": "f0ecdcc63484f30a560cd05d1d9f8dbd7db5a5bd216247f5d21d1bddfe08327a",
+    "count": 3587,
+    "counts": {
+     "0": 163,
+     "1": 1001,
+     "2": 1631,
+     "3": 792
+    },
+    "mosaic": {
+     "count": 163,
+     "width": 2,
+     "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+    },
+    "diagnostics": {
+     "mosaicCells": "40a4760000000000",
+     "octahedra": "405e400000000000",
+     "topRhomboids": "407ad00000000000",
+     "clampedCells": "4063800000000000",
+     "exactSignFallbacks": "0000000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": false,
+     "squaredRadiusBound": "7ff0000000000000"
+    }
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    "sha256": "7907abb7a7a79996356ada6496d48a488d209542a1d41f8ce2a96ae280a56d61",
+    "count": 1,
+    "complexSha256": "f0ecdcc63484f30a560cd05d1d9f8dbd7db5a5bd216247f5d21d1bddfe08327a",
+    "triplets": [
+     "0000000000000000",
+     "7ff0000000000000",
+     "7ff0000000000000"
+    ]
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; refused as rank 1 (squares overflowed); now the complex of the cloud at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    },
+    "pairs": {
+     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    }
    }
   },
   "uniform 30 offset 1000000 k=2": {
@@ -15580,7 +15963,7 @@
      "octahedra": "0000000000000000",
      "topRhomboids": "405e400000000000",
      "clampedCells": "403c000000000000",
-     "exactSignFallbacks": "407e400000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "7e708f742d108c20"
@@ -15590,6 +15973,49 @@
     "sha256": "21060cef263f4701a35564174ab7e175cace7268ebe034438a0b6ec630240522",
     "count": 81,
     "complexSha256": "acc2806e12a5828d4b449fc6a31e4a8e1d7ffbf1b90529702fdf26b90e234bd6"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; exactSignFallbacks only: the side test's guard overflowed; now 0, as at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 1
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "acc2806e12a5828d4b449fc6a31e4a8e1d7ffbf1b90529702fdf26b90e234bd6",
+     "count": 569,
+     "counts": {
+      "0": 30,
+      "1": 163,
+      "2": 255,
+      "3": 121
+     },
+     "mosaic": {
+      "count": 30,
+      "width": 1,
+      "sha256": "ee4af19c800863c0ae12bf6472df931ef7f9b630d086ce2372f0ab99d826a08e"
+     },
+     "diagnostics": {
+      "mosaicCells": "4081c80000000000",
+      "octahedra": "0000000000000000",
+      "topRhomboids": "405e400000000000",
+      "clampedCells": "403c000000000000",
+      "exactSignFallbacks": "407e400000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "7e708f742d108c20"
+     }
+    },
+    "pairs": {
+     "sha256": "21060cef263f4701a35564174ab7e175cace7268ebe034438a0b6ec630240522",
+     "count": 81,
+     "complexSha256": "acc2806e12a5828d4b449fc6a31e4a8e1d7ffbf1b90529702fdf26b90e234bd6"
+    }
    }
   },
   "uniform 30 scaled 1e-150 k=3": {
@@ -15619,7 +16045,7 @@
      "octahedra": "4073400000000000",
      "topRhomboids": "408d580000000000",
      "clampedCells": "4078c00000000000",
-     "exactSignFallbacks": "40ad580000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "01ddb562d246bf50"
@@ -15629,6 +16055,49 @@
     "sha256": "9e36cb86d6f0ccbb27f47243d1a1d1c3eeab4108344963c891c5173f01749c70",
     "count": 321,
     "complexSha256": "727f907cc4af7df2942fe277415583bf5f1897b554dceb1380237ccdc0f9138f"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; exactSignFallbacks only: the side test's guard underflowed; now 0, as at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 3
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "727f907cc4af7df2942fe277415583bf5f1897b554dceb1380237ccdc0f9138f",
+     "count": 8371,
+     "counts": {
+      "0": 370,
+      "1": 2322,
+      "2": 3816,
+      "3": 1863
+     },
+     "mosaic": {
+      "count": 370,
+      "width": 3,
+      "sha256": "436b228dff9a351aa26cc9e8bd4a80fcd472b7e1e4ae6c7eb1d76b23de7cad60"
+     },
+     "diagnostics": {
+      "mosaicCells": "40b7130000000000",
+      "octahedra": "4073400000000000",
+      "topRhomboids": "408d580000000000",
+      "clampedCells": "4078c00000000000",
+      "exactSignFallbacks": "40ad580000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "01ddb562d246bf50"
+     }
+    },
+    "pairs": {
+     "sha256": "9e36cb86d6f0ccbb27f47243d1a1d1c3eeab4108344963c891c5173f01749c70",
+     "count": 321,
+     "complexSha256": "727f907cc4af7df2942fe277415583bf5f1897b554dceb1380237ccdc0f9138f"
+    }
    }
   },
   "raw: length not a multiple of 3": {

@@ -4,6 +4,47 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: the k-fold cover at the ends of the double range (2026-10-16)
+
+`kFoldCoverComplex` and `kFoldCoverPersistence` squared and summed unscaled
+coordinates, so the mosaic of `c X` was not the mosaic of `X` far from unit
+scale. On 30 uniform points at k = 2: another complex at 1e-160 (3,578
+simplices where every other scale gives 3,587: the level sweep's lifted
+weights were subnormal), a refusal as "rank 0" from about 1e-162 and as
+"rank 1" from about 1e155, and from about 1e153 cells whose squared radius
+lies below the documented bound `4 diam^2` came out `+Infinity` (their power
+spheres overflowed).
+
+- **Change:** after the centring and the range check the builder multiplies
+  the cloud by the power of two that brings its largest magnitude into
+  [1, 2), builds there, and scales every value (and
+  `diagnostics.squaredRadiusBound`) back by the square of that power, rounded
+  once (musl's `scalbn`). The scaling is exact, and every step of the build is
+  a sign or relative to the cloud's size, so where nothing overflowed or
+  underflowed before the complex and its values are the same bits.
+- **Evidence:** `rust/tda-core/tests/kfold_scales.rs`, red before the change:
+  at power-of-two scales 2^-900 … 2^900 the same mosaic and simplices and
+  every value the unit-scale value times `2^(2j)` rounded once (checked
+  against an integer implementation), the same diagnostics; at decimal scales
+  1e-175 … 1e200 the same mosaic and simplices.
+- **Recorded fixtures:** 13 builds of `cpp_builder.tsv` (the C++ builder's,
+  recording unchanged) are listed as deliberate differences in
+  `kfold_cpp_builder.rs`: at 1e-150, 1e153 and 2^±400 or 2^-300 only
+  `exactSignFallbacks` changes (the double guard of the side test, a
+  degree-6 polynomial, underflowed or overflowed and sent 540 to 10,052 tests
+  to the exact path; now 0, as at unit scale), at 1e153 also 47 cells that are
+  now finite, at 2^±900 the refusals become the complexes of the other
+  scales. 10 extreme-scale cases of `test/fixtures/kfold_port/oracle.json`
+  are re-recorded, one commit each, the old entry under `before`: 7 change
+  only `exactSignFallbacks` (also at 1e-100 and 1e100), 1e153 also 14 cells
+  now finite (170 → 156 clamped, the unit-scale count), 1e155 and 1e160 a
+  refusal into the unit-scale complex, and 1e-160, which the entry below sent
+  to the exact enumeration (3,587 simplices, values computed at 1e-160: 107
+  clamped cells, 167 pairs), now takes the unit-scale values scaled back (156
+  clamped, 155 pairs; the same simplices). `before` keeps the C++ recording
+  (record.mjs keeps the earliest); the intermediate entry is in commit
+  `fe663ed7`'s history.
+
 ### Tests: mutants earlier mutation passes left alive (2026-10-16)
 
 Eleven mutants that no test caught (reports 07, 11, 13 and 18 and the box

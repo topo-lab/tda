@@ -5,7 +5,7 @@
 use super::sides::{circumcentre_side_value, dot_diff_sign, SIGN_GUARD};
 use super::sweep::TopRhomboid;
 use super::table::{insert_sorted, sort_unique, Index};
-use super::{Diagnostics, KFoldCover, Ties};
+use super::{scalbn, Diagnostics, KFoldCover, Ties};
 use crate::geometry::power_sphere::{power_sphere, WeightedPoint};
 use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::exact;
@@ -78,6 +78,7 @@ pub(super) fn from_top_rhomboids(
     max_simplex_dim: i32,
     mut diag: Diagnostics,
     ties: Ties,
+    value_exp: i32,
 ) -> KFoldCover {
     // Scale-aware bound on squared radii.
     let mut lo = [pts[0], pts[1], pts[2]];
@@ -97,7 +98,11 @@ pub(super) fn from_top_rhomboids(
     } else {
         f64::INFINITY
     };
-    diag.squared_radius_bound = radius_bound;
+    // `pts` are the centred input times 2^(-value_exp / 2) (`prepare_points`):
+    // every squared radius below is in those units and leaves this function
+    // times 2^value_exp, rounded once.
+    let unscale = |v: f64| scalbn(v, value_exp);
+    diag.squared_radius_bound = unscale(radius_bound);
     diag.k = k;
     diag.num_points = n;
 
@@ -392,6 +397,7 @@ pub(super) fn from_top_rhomboids(
         if verts.len() as i64 - 1 > max_dim {
             return;
         }
+        let f = unscale(f);
         if !(f <= max_squared_radius) {
             return;
         }
