@@ -37,8 +37,13 @@ spheres overflowed).
   scales. 10 extreme-scale cases of `test/fixtures/kfold_port/oracle.json`
   are re-recorded, one commit each, the old entry under `before`: 7 change
   only `exactSignFallbacks` (also at 1e-100 and 1e100), 1e153 also 14 cells
-  now finite (170 → 156 clamped, the unit-scale count), 1e-160 its complex (3,578 → 3,587, the unit-scale one), 1e155 and
-  1e160 a refusal into the unit-scale complex.
+  now finite (170 → 156 clamped, the unit-scale count), 1e155 and 1e160 a
+  refusal into the unit-scale complex, and 1e-160, which the entry below sent
+  to the exact enumeration (3,587 simplices, values computed at 1e-160: 107
+  clamped cells, 167 pairs), now takes the unit-scale values scaled back (156
+  clamped, 155 pairs; the same simplices). `before` keeps the C++ recording
+  (record.mjs keeps the earliest); the intermediate entry is in commit
+  `fe663ed7`'s history.
 
 ### Tests: mutants earlier mutation passes left alive (2026-10-16)
 
