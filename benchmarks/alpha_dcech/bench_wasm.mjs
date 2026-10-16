@@ -6,7 +6,7 @@
 //
 //   node benchmarks/alpha_dcech/bench_wasm.mjs <old repo root> <new repo root> [rounds]
 //
-// Each root needs dist/ (index.js, load.js, tda.mjs, tda.wasm) and
+// Each root needs dist/ (index.js, load.js and the module: tda.mjs and tda.wasm before 2026-10-16, pkg/ and tda.wasm since) and
 // package.json. Timings are meaningful only on a quiet machine (load
 // averages below 6); the script prints the load averages it ran under.
 import { createHash } from 'node:crypto';

@@ -21,29 +21,26 @@ fn verbatim(e: Error) -> Failure {
 /// `flatabi::simplicesOf(rustcore::Bulk&)`: the kept simplices in the
 /// documented order.
 fn simplices(b: &Bulk) -> Simplices {
-    let flat = b.flat();
-    Simplices {
-        vertices: flat.vertices,
-        offsets: flat.offsets,
-        filtrations: flat.values,
-    }
+    Simplices::of_flat(b.flat())
 }
 
-/// `flatabi::bulkPipelineResult`: the simplices when asked for, then the
-/// persistence over Z/`coeff_field` (`tda_bulk_persistence`: the reducer's
-/// refusals as for every complex), or `pairs: None` for an empty complex.
+/// `flatabi::bulkPipelineResult`: the persistence over Z/`coeff_field`
+/// (`tda_bulk_persistence`: the reducer's refusals as for every complex), or
+/// `pairs: None` for an empty complex, and the simplices when asked for. The
+/// glue made the flat arrays before the reduction and kept them during it;
+/// making them cannot fail, so here they are made after it, and the two never
+/// share wasm memory.
 fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
-    let simplices = with_simplices.then(|| simplices(&b));
-    if b.is_empty() {
-        return Ok(Pipeline {
-            simplices,
-            pairs: None,
-        });
-    }
-    let dg = b.persistence(coeff_field).map_err(payload)?;
+    let pairs = if b.is_empty() {
+        None
+    } else {
+        Some(diagram_values(
+            &b.persistence(coeff_field).map_err(payload)?,
+        ))
+    };
     Ok(Pipeline {
-        simplices,
-        pairs: Some(diagram_values(&dg)),
+        simplices: with_simplices.then(|| simplices(&b)),
+        pairs,
     })
 }
 
@@ -118,7 +115,8 @@ mod tests {
         let s = weighted_alpha_complex(&TETRA, 0.0).unwrap();
         let p = weighted_alpha_pipeline(&TETRA, 0.0, 2, true).unwrap();
         assert_eq!(p.simplices.as_ref(), Some(&s));
-        let flat = super::super::persistence(&s.vertices, &s.offsets, &s.filtrations, 2).unwrap();
+        let flat =
+            super::super::persistence(s.vertices(), s.offsets(), s.filtrations(), 2).unwrap();
         assert_eq!(p.pairs, Some(flat));
         // The field is checked by the reducer, after the build.
         let e = weighted_alpha_pipeline(&TETRA, 0.0, 4, false).unwrap_err();

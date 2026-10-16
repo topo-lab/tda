@@ -59,7 +59,8 @@ export interface PreparedComplex {
  * - `dispose()` is idempotent; `persistence` on a disposed handle throws an
  *   `Error`.
  * - `unload()` disposes every outstanding handle, and a later `load()` never
- *   revives one. Undisposed handles stay alive until `unload()`, so dispose
+ *   revives one. So does a trap of the module (a call that runs out of
+ *   memory), which unloads it. Undisposed handles stay alive until `unload()`, so dispose
  *   each one explicitly.
  * - Native allocations are freed on disposal, but the wasm linear memory
  *   does not shrink: its high-water mark stays until the module is unloaded
@@ -76,14 +77,23 @@ export function prepareComplex(complex: ComplexLike): PreparedComplex {
   // be forged or used after its module is unloaded.
   let raw = call((m) => new m.PreparedComplex(c.vertices, c.offsets, c.filtrations));
   let unregister: (() => void) | undefined;
-  const dispose = () => {
+  // After a trap the instance may be mid-operation (wasm-bindgen's borrow of
+  // this handle never released): the handle is abandoned with the instance
+  // it belongs to, never freed in it. `__destroy_into_raw()` (wasm-bindgen's
+  // generated class, JavaScript only) zeroes the object's pointer and
+  // unregisters its finalizer, which would otherwise call into the trapped
+  // instance on a later garbage collection.
+  const release = (trapped: boolean) => {
     if (raw === null) return;
-    raw.delete();
+    const owned = raw;
     raw = null;
     unregister?.();
     unregister = undefined;
+    if (trapped) owned.__destroy_into_raw();
+    else owned.delete();
   };
-  unregister = onUnload(dispose);
+  const dispose = () => release(false);
+  unregister = onUnload(release);
   return Object.freeze({
     size: c.filtrations.length,
     scale,

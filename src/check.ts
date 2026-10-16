@@ -188,7 +188,7 @@ export function minPersistence(v: unknown): number {
   return v as number;
 }
 
-/** An integer in `[min, max]` (a count or a dimension; `max` at most `2^31 - 1`, an embind `int`). */
+/** An integer in `[min, max]` (a count or a dimension; `max` at most `2^31 - 1`, the module's 32-bit `int` arguments). */
 export function int(v: unknown, name: string, min: number, max = 0x7fffffff): number {
   return u32(v, name, min, max);
 }

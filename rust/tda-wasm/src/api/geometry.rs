@@ -4,7 +4,7 @@
 //! `cechComplexFlat`, `cechPipeline` and `euclideanWitnessComplexFlat` with
 //! `rust/tda-core-c/src/geometry.rs` under them.
 
-use super::{complex_persistence, simplices_in, simplices_of, status, Failure, Out, Simplices};
+use super::{complex_persistence, simplices_of, status, Failure, Out, Simplices};
 use tda_core::complex::Complex;
 use tda_core::geometry::{cech, witness};
 use tda_core::Error;
@@ -21,7 +21,7 @@ fn verbatim(e: Error) -> Failure {
 /// The fused result of a builder (`flatabi::pipelineResult` of the glue,
 /// for a complex without extras): the simplices when asked for, then the
 /// pairs, or `pairs: None` for an empty complex (`empty: true`).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, PartialEq)]
 pub struct Pipeline {
     /// The complex in the flat layout, when asked for.
     pub simplices: Option<Simplices>,
@@ -32,27 +32,29 @@ pub struct Pipeline {
 /// `pipelineResult` with `pairsOfBuilder`: the persistence of the complex
 /// with every face lowered to its smallest coface (the lowering is a guard;
 /// see the glue), over Z/`coeff_field` (checked by the reducer, so not for
-/// an empty complex).
+/// an empty complex), and the complex itself when asked for. The glue copied
+/// the simplices into JavaScript before the reduction; here the vertex lists
+/// are made first too (so a failure there comes first, as it did), and the
+/// complex is handed back after the reduction, with no copy of it kept
+/// meanwhile.
 pub(crate) fn pipeline(mut c: Complex, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
+    if with_simplices {
+        c.prepare(true, false).map_err(status)?;
+    }
+    let pairs = if c.is_empty() {
+        None
+    } else {
+        Some(match c.lowered().map_err(status)? {
+            Some(mut low) => complex_persistence(&mut low, coeff_field)?,
+            None => complex_persistence(&mut c, coeff_field)?,
+        })
+    };
     let simplices = if with_simplices {
-        Some(simplices_in(&mut c)?)
+        Some(Simplices::of_complex(c)?)
     } else {
         None
     };
-    if c.is_empty() {
-        return Ok(Pipeline {
-            simplices,
-            pairs: None,
-        });
-    }
-    let pairs = match c.lowered().map_err(status)? {
-        Some(mut low) => complex_persistence(&mut low, coeff_field)?,
-        None => complex_persistence(&mut c, coeff_field)?,
-    };
-    Ok(Pipeline {
-        simplices,
-        pairs: Some(pairs),
-    })
+    Ok(Pipeline { simplices, pairs })
 }
 
 /// `cechComplexFlat`.
@@ -146,7 +148,8 @@ mod tests {
         let s = cech_complex(&pts, 4, 1.0, 2).unwrap();
         let p = cech_pipeline(&pts, 4, 1.0, 2, 2, true).unwrap();
         assert_eq!(p.simplices.as_ref(), Some(&s));
-        let flat = super::super::persistence(&s.vertices, &s.offsets, &s.filtrations, 2).unwrap();
+        let flat =
+            super::super::persistence(s.vertices(), s.offsets(), s.filtrations(), 2).unwrap();
         assert_eq!(p.pairs, Some(flat));
         // The field is checked by the reducer, after the build.
         let e = cech_pipeline(&pts, 4, 1.0, 2, 4, false).unwrap_err();

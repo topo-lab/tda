@@ -76,7 +76,7 @@
 
 #include "alpha_complex.hpp"
 #include "cech_complex.hpp"
-#include "../../src/geom/regular_triangulation.hpp"
+#include "regular_triangulation.hpp"
 
 namespace tdageom {
 

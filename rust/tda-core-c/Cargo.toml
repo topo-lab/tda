@@ -1,6 +1,6 @@
 [package]
 name = "tda-core-c"
-description = "C ABI over tda-core, linked into the Emscripten module (scripts/build_ph.sh)"
+description = "C ABI over tda-core for the native C++ oracle tests (test/native); linked into no module since 2026-10-16"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

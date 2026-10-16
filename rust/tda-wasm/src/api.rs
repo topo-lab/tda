@@ -1,22 +1,25 @@
 //! The bindings' logic, without `JsValue` (natively testable): for each
-//! function of the Emscripten module that is Rust end to end, what its Embind
-//! entry point in `src/persistent_cohomology.cpp` and the C ABI under it
-//! (`rust/tda-core-c`) do together, check for check and message for message,
-//! with the result in the same layout.
+//! function of the module, what the Embind entry point it replaced (the glue
+//! in `src/persistent_cohomology.cpp`, deleted on 2026-10-16) and the C ABI
+//! under it (`rust/tda-core-c`) did together, check for check and message
+//! for message, with the result in the same layout. Every outcome was
+//! compared with that module's on the whole test suite and two edge corpora
+//! before the switch (research/rust-port-2026-10/19-switch-to-bindgen.md):
+//! all identical.
 //!
-//! The Emscripten module turns a refusal into a C++ exception that
-//! `src/load.ts` decodes: `std::invalid_argument` becomes a `RangeError`,
-//! everything else (`std::length_error`, `std::runtime_error`,
-//! `std::logic_error`) an `Error`. Here a refusal is a [`Failure`] that says
-//! which, and `lib.rs` throws it. The C ABI's statuses map as the C++ glue
-//! maps them (`rustcore::throwStatus`): invalid input (1) to a `RangeError`,
-//! too large (2) and failed (3) to an `Error`.
+//! The Emscripten module turned a refusal into a C++ exception that its
+//! loader decoded: `std::invalid_argument` became a `RangeError`, everything
+//! else (`std::length_error`, `std::runtime_error`, `std::logic_error`) an
+//! `Error`. Here a refusal is a [`Failure`] that says which, and `lib.rs`
+//! throws it. The C ABI's statuses map as the C++ glue mapped them
+//! (`rustcore::throwStatus`): invalid input (1) to a `RangeError`, too large
+//! (2) and failed (3) to an `Error`.
 //!
-//! Integer arguments arrive as Embind's `int` (`i32`, JavaScript's ToInt32)
-//! and are checked as the glue's `rustcore::u32(value, name)` checks them;
-//! `unsigned` arguments as `u32`. Typed-array arguments arrive as slices,
-//! converted by the same `TypedArray.prototype.set` Embind's
-//! `convertJSArrayToNumberVector` uses.
+//! Integer arguments arrive as Embind's `int` did (`i32`, JavaScript's
+//! ToInt32) and are checked as the glue's `rustcore::u32(value, name)`
+//! checked them; `unsigned` arguments as `u32`. Typed-array arguments arrive
+//! as slices, converted by the same `TypedArray.prototype.set` Embind's
+//! `convertJSArrayToNumberVector` used.
 
 use ot_diagram::persistence::DiagramMatching;
 use ot_diagram::OtError;
@@ -167,15 +170,96 @@ pub fn cpp_to_string(v: f64) -> String {
 // ---------------------------------------------------------------------------
 
 /// A simplicial complex in the flat layout of the C++ glue's
-/// `flatabi::simplicesOf`, in the documented order.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Simplices {
+/// `flatabi::simplicesOf`, in the documented order: vertex ids (increasing
+/// within each simplex), CSR offsets (simplices + 1) and one value per
+/// simplex. It holds the complex itself (or a bulk builder's flat arrays) and
+/// lends their arrays, so the binding copies them into JavaScript straight
+/// from the complex, as the glue did, with no second copy in wasm memory.
+pub struct Simplices(SimplicesOf);
+
+enum SimplicesOf {
+    /// A prepared complex (its vertex lists computed).
+    Complex(Complex),
+    /// A bulk complex's flat arrays (`Bulk::flat`).
+    Flat(tda_core::alpha::FlatSimplices),
+}
+
+impl Simplices {
+    /// `flatabi::simplicesOf(rustcore::Complex&)`: the complex prepared with
+    /// vertex lists.
+    pub(crate) fn of_complex(mut c: Complex) -> Out<Self> {
+        c.prepare(true, false).map_err(status)?;
+        Ok(Simplices(SimplicesOf::Complex(c)))
+    }
+
+    /// A bulk complex's flat arrays.
+    pub(crate) fn of_flat(f: tda_core::alpha::FlatSimplices) -> Self {
+        Simplices(SimplicesOf::Flat(f))
+    }
+
+    /// Number of simplices.
+    pub fn len(&self) -> usize {
+        self.filtrations().len()
+    }
+
+    /// Whether there is no simplex.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     /// Vertex ids, increasing within each simplex.
-    pub vertices: Vec<i32>,
-    /// CSR offsets (simplices + 1).
-    pub offsets: Vec<u32>,
+    pub fn vertices(&self) -> &[i32] {
+        match &self.0 {
+            SimplicesOf::Complex(c) => {
+                let total = if c.is_empty() {
+                    0
+                } else {
+                    c.offsets()[c.len()] as usize
+                };
+                &c.vertices()[..total]
+            }
+            SimplicesOf::Flat(f) => &f.vertices,
+        }
+    }
+
+    /// CSR offsets into [`Self::vertices`] (simplices + 1).
+    pub fn offsets(&self) -> &[u32] {
+        match &self.0 {
+            SimplicesOf::Complex(c) => &c.offsets()[..c.len() + 1],
+            SimplicesOf::Flat(f) => &f.offsets,
+        }
+    }
+
     /// One value per simplex.
-    pub filtrations: Vec<f64>,
+    pub fn filtrations(&self) -> &[f64] {
+        match &self.0 {
+            SimplicesOf::Complex(c) => &c.values()[..c.len()],
+            SimplicesOf::Flat(f) => &f.values,
+        }
+    }
+}
+
+impl PartialEq for Simplices {
+    fn eq(&self, other: &Self) -> bool {
+        self.vertices() == other.vertices()
+            && self.offsets() == other.offsets()
+            && self.filtrations().len() == other.filtrations().len()
+            && self
+                .filtrations()
+                .iter()
+                .zip(other.filtrations())
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+    }
+}
+
+impl core::fmt::Debug for Simplices {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Simplices")
+            .field("vertices", &self.vertices())
+            .field("offsets", &self.offsets())
+            .field("filtrations", &self.filtrations())
+            .finish()
+    }
 }
 
 /// The cells of a cubical complex (`cubicalComplexFlat`).
@@ -237,25 +321,8 @@ pub(crate) fn complex_persistence(c: &mut Complex, coeff_field: i32) -> Out<Vec<
 }
 
 /// `flatabi::simplicesOf(rustcore::Complex&)`: prepared with vertex lists.
-pub(crate) fn simplices_of(mut c: Complex) -> Out<Simplices> {
-    simplices_in(&mut c)
-}
-
-/// [`simplices_of`] on a complex the caller keeps (the fused builders reduce
-/// the same complex afterwards, as the glue does).
-pub(crate) fn simplices_in(c: &mut Complex) -> Out<Simplices> {
-    c.prepare(true, false).map_err(status)?;
-    let len = c.len();
-    let total = if len == 0 {
-        0
-    } else {
-        c.offsets()[len] as usize
-    };
-    Ok(Simplices {
-        vertices: c.vertices()[..total].to_vec(),
-        offsets: c.offsets()[..len + 1].to_vec(),
-        filtrations: c.values()[..len].to_vec(),
-    })
+pub(crate) fn simplices_of(c: Complex) -> Out<Simplices> {
+    Simplices::of_complex(c)
 }
 
 /// A caller's complex (`explicitComplex` of the glue): validated (closed,
@@ -551,7 +618,10 @@ fn reps_request(
 }
 
 /// `reps` of tda-core-c then `RepsResult::toVal` of the glue: the
-/// minPersistence filter, the index buffer, and its cut into arrays.
+/// minPersistence filter, then the engine's arrays handed over as they are
+/// (the glue cut them out of one packed index buffer; its guard, "malformed
+/// representative output", is the check that each offset array has one
+/// entry more than there are representatives).
 fn reps_result(
     r: Result<tda_core::rips::RipsRepresentatives, Error>,
     min_persistence: f64,
@@ -559,25 +629,17 @@ fn reps_result(
     let out = tda_core::min_persistence::long_representatives(r.map_err(status)?, min_persistence);
     let reps = out.representatives;
     let count = reps.pair.len();
-    let mut index = Vec::with_capacity(1 + 3 * count + 2 + reps.vertices.len());
-    index.push(count as u32);
-    index.extend_from_slice(&reps.pair);
-    index.extend_from_slice(&reps.simplex_start);
-    index.extend_from_slice(&reps.vertex_start);
-    index.extend_from_slice(&reps.vertices);
-    let count = index[0] as usize;
-    if index.len() < 3 + 3 * count {
+    if reps.simplex_start.len() != count + 1 || reps.vertex_start.len() != count + 1 {
         return Err(Failure::error("malformed representative output"));
     }
-    let (pair, rest) = index[1..].split_at(count);
-    let (simplex_offsets, rest) = rest.split_at(count + 1);
-    let (vertex_offsets, vertices) = rest.split_at(count + 1);
     Ok(Representatives {
         pairs: tda_core::flatten_pairs(&out.pairs),
-        pair_index: pair.to_vec(),
-        simplex_offsets: simplex_offsets.to_vec(),
-        vertex_offsets: vertex_offsets.to_vec(),
-        vertices: vertices.iter().map(|&v| v as i32).collect(),
+        pair_index: reps.pair,
+        simplex_offsets: reps.simplex_start,
+        vertex_offsets: reps.vertex_start,
+        // Point indices below 2^31, read as int32 (an in-place collect: the
+        // same allocation, u32 and i32 having one layout).
+        vertices: reps.vertices.into_iter().map(|v| v as i32).collect(),
         coefficients: reps.coefficients,
     })
 }
@@ -948,14 +1010,14 @@ mod tests {
         let h1: Vec<_> = flat.chunks(3).filter(|p| p[0] == 1.0).collect();
         assert_eq!(h1, vec![&[1.0, 1.0, 2f64.sqrt()][..]]);
         let s = rips_complex(&pts, 2, 1.5, 2).unwrap();
-        assert_eq!(s.offsets.len(), s.filtrations.len() + 1);
-        assert_eq!(s.vertices.len(), *s.offsets.last().unwrap() as usize);
+        assert_eq!(s.offsets().len(), s.filtrations().len() + 1);
+        assert_eq!(s.vertices().len(), *s.offsets().last().unwrap() as usize);
         let r = rips_representatives(&pts, 2, 1, f64::INFINITY, 2, 0, 2, 0.0).unwrap();
         assert_eq!(r.pair_index.len() + 1, r.simplex_offsets.len());
-        let mut p = Prepared::new(&s.vertices, &s.offsets, &s.filtrations).unwrap();
+        let mut p = Prepared::new(s.vertices(), s.offsets(), s.filtrations()).unwrap();
         assert_eq!(
             p.persistence(2).unwrap(),
-            persistence(&s.vertices, &s.offsets, &s.filtrations, 2).unwrap()
+            persistence(s.vertices(), s.offsets(), s.filtrations(), 2).unwrap()
         );
     }
 }

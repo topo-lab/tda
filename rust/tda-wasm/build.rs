@@ -1,5 +1,4 @@
-//! The package version (package.json's), returned by `version()`, as
-//! scripts/build_ph.sh passes it to the Emscripten module (TDA_WASM_VERSION).
+//! The package version (package.json's), returned by `version()`.
 fn main() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../package.json");
     println!("cargo:rerun-if-changed={path}");

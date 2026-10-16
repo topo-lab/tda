@@ -1,6 +1,6 @@
 /**
- * scripts/run_test_files.mjs, the runner `npm test` and
- * scripts/test_wasm_bindgen.sh use instead of `node --test` (the parent of
+ * scripts/run_test_files.mjs, the runner `npm test` uses instead of
+ * `node --test` (the parent of
  * `node --test` misreads its children's v8-framed reports on Node 22 and on
  * Node 24 before 24.18.0; see the script's header).
  *
@@ -86,8 +86,7 @@ test('the gate\'s test scripts run test files through the runner, not node --tes
   const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
   assert.match(pkg.scripts.test, /node scripts\/run_test_files\.mjs test\/\*\.test\.mjs/);
   assert.doesNotMatch(pkg.scripts.test, /--test\b/);
-  const bindgen = readFileSync(new URL('scripts/test_wasm_bindgen.sh', root), 'utf8');
-  const code = bindgen.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-  assert.doesNotMatch(code, /node --test/);
-  assert.equal(code.match(/node "\$ROOT_DIR\/scripts\/run_test_files\.mjs"/g)?.length, 2);
+  const ci = readFileSync(new URL('scripts/ci-local.sh', root), 'utf8');
+  assert.match(ci, /^step test_node24 on24 npm test$/m);
+  assert.match(ci, /^step test_node22 on22 npm test$/m);
 });

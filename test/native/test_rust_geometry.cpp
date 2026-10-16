@@ -39,7 +39,7 @@
 #include "spheres_nd.hpp"
 #include "witness_complex.hpp"
 #include "witness_fixture.hpp"
-#include "../../src/geom/rust_geometry.hpp"
+#include "rust_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>

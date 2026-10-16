@@ -4,6 +4,42 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the package ships the wasm-bindgen module; Emscripten and the C++ glue are gone (2026-10-16)
+
+`dist/tda.wasm` is now `rust/tda-wasm` built with wasm-bindgen for
+`wasm32-unknown-unknown` (`scripts/build_wasm.sh`), with its glue in
+`dist/pkg/tda_wasm.js`; `src/load.ts` loads it. No public API changes: the
+same functions, arguments, results and refusals (the entry below: every
+outcome identical on the whole suite before the switch; after it, every
+recorded fixture and `*_oracle` test passes unchanged).
+
+- **Removed:** `src/persistent_cohomology.cpp` (the Embind glue),
+  `scripts/build_ph.sh`, the Emscripten steps of CI and
+  `scripts/ci-local.sh`, `npm run coverage:cpp` and its driver, and the
+  parity harness (`scripts/build_wasm_bindgen.sh`,
+  `scripts/test_wasm_bindgen.sh`, `rust/tda-wasm/js/`,
+  `test/bindgen-scope.json`), which compared two modules and has one left.
+  The two raw edge corpora moved to `test/raw_edges.test.mjs` and
+  `test/raw_builders.test.mjs` and run in `npm test`: no input traps.
+- **Kept for the C++ oracles:** `test/native` (now also holding
+  `regular_triangulation.hpp` and `rust_geometry.hpp`, moved from
+  `src/geom/`) and `rust/tda-core-c`, its native C ABI; no module links it.
+- **Size** (release, measured; the Emscripten module built from the same
+  tree): `dist/tda.wasm` 1,253,156 bytes (gzip -9 465,360; brotli -q 11
+  359,194) against 1,351,223 (511,331; 392,763); glue 37,770 bytes (gzip -9
+  4,644) against 99,519 (25,435). Initial memory 18 pages against 259.
+- **Tests rewritten for the module** (each tested something of the
+  Emscripten module): `audit_regressions` (the exception helpers: now the
+  module throws the final error itself), `wrapper_error_paths` E3 (decoded
+  and freed once: now `call()` hands on the very error),
+  `readme_contract` (the size, about 1.25 MB, and the files the README
+  names), `package_smoke` (`dist/pkg/tda_wasm.js` in the tarball,
+  `dist/tda.mjs` and the C++ not), `global_module` (the glue it reads),
+  `exports` (private paths).
+- **Not checked:** browsers, bundlers and iOS; CI and `ci-local.sh` test
+  Node 22 and 24 only. Performance: see
+  `benchmarks/bindgen_switch/` (both modules, every public function).
+
 ### Changed: the wasm-bindgen module binds every entry point, each load gets its own instance (2026-10-16)
 
 The wasm-bindgen module (`rust/tda-wasm`, built into `dist-bindgen/`, not

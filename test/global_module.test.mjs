@@ -166,7 +166,9 @@ test('the results compared are not empty; the issue\'s reproduction gives its fi
 });
 
 test('the built glue neither mounts NODEFS nor reads this.module', () => {
-  const glue = readFileSync(new URL('../dist/tda.mjs', import.meta.url), 'utf8');
+  // The wasm-bindgen glue since 2026-10-16 (the Emscripten glue, dist/tda.mjs,
+  // before): neither has a file system, and neither may read this.module.
+  const glue = readFileSync(new URL('../dist/pkg/tda_wasm.js', import.meta.url), 'utf8');
   assert.doesNotMatch(glue, /FS\.mount\(\s*NODEFS/);
   assert.doesNotMatch(glue, /\bthis\.module\b/);
   const wasm = readFileSync(new URL('../dist/tda.wasm', import.meta.url)).toString('latin1');

@@ -34,14 +34,13 @@ jobs:
           node-version: 24
           cache: npm
 
-      # Rust persistence core (rust/) and ladder engine (ladder/). The core is
-      # linked into the Emscripten module (wasm32-unknown-emscripten, by
-      # build:wasm); the ladder engine is its own wasm-bindgen module
-      # (wasm32-unknown-unknown).
+      # The Rust workspace (rust/: the engines and rust/tda-wasm, the module's
+      # wasm-bindgen crate) and the ladder engine (ladder/), both built for
+      # wasm32-unknown-unknown.
       - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master, 2026-10-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
-          targets: wasm32-unknown-unknown, wasm32-unknown-emscripten
+          targets: wasm32-unknown-unknown
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -64,7 +63,7 @@ jobs:
         run: npm run test:musl-math
 
       # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
-      # ladder/Cargo.lock (0.2.128). apt's binaryen is too old for the
+      # rust/Cargo.lock and ladder/Cargo.lock (0.2.128). apt's binaryen is too old for the
       # externref table wasm-bindgen emits, so wasm-opt comes from the binaryen
       # release (the maintainer toolchain is version 132), checked against
       # BINARYEN_SHA256 before it is unpacked.
@@ -77,21 +76,18 @@ jobs:
           tar xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/binaryen-version_${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
 
-      # No GUDHI, Boost or Eigen: the module is src/ + rust/
-      # (scripts/build_ph.sh stops if the preprocessor reaches a gudhi/ or
-      # boost/ header). The three native tests that use
-      # GUDHI as a development-time oracle skip themselves without its
-      # headers. Fixtures recorded with Python GUDHI 3.12.0 are committed;
-      # emsdk 4.0.15 matches the maintainer toolchain.
-      - name: Native geometry tests (ASan/UBSan)
+      # The C++ oracles of the Rust ports (test/native, compiled natively,
+      # never shipped) against the Rust core through rust/tda-core-c. The
+      # three native tests that use GUDHI as a development-time oracle skip
+      # themselves without its headers. Fixtures recorded with Python GUDHI
+      # 3.12.0 are committed.
+      - name: Native oracle tests (ASan/UBSan)
         run: test/native/run.sh
-
-      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
-        with:
-          version: 4.0.15
 
       - run: npm ci
 
+      # The module: rust/tda-wasm through wasm-bindgen and wasm-opt
+      # (scripts/build_wasm.sh); no C++ and no Emscripten.
       - name: Build WASM from source
         run: npm run build:wasm
 
@@ -114,18 +110,6 @@ jobs:
         with:
           name: dist
           path: dist/
-
-      # The wasm-bindgen shadow of the module (rust/tda-wasm/README.md): built
-      # and tested on every pull request, not shipped.
-      - name: Build the wasm-bindgen shadow module
-        run: npm run build:bindgen
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dist-shadow
-          path: |
-            dist-bindgen/
-            dist-parity/
 
   # The Node test suite on every supported Node (package.json engines: >=22),
   # against the dist/ the build job made.
@@ -151,31 +135,6 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - run: npm test
-
-  # The wasm-bindgen module: the whole suite on it alone (less the tests of
-  # the Emscripten module itself that test/bindgen-scope.json names), and the
-  # whole suite with every call of every entry point compared against the
-  # Emscripten module (scripts/test_wasm_bindgen.sh).
-  bindgen-shadow:
-    needs: build
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [22, 24]
-    name: bindgen shadow (Node ${{ matrix.node }})
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist-shadow
-          path: .
-      - run: npm run test:bindgen
 
   # Optional fresh external references. Normal CI uses the deterministic
   # committed fixtures; this read-only job regenerates into temporary dirs.

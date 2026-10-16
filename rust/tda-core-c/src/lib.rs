@@ -1,12 +1,13 @@
-//! C ABI over [`tda_core`], for the Emscripten module.
+//! C ABI over [`tda_core`], for the native C++ oracle tests.
 //!
-//! `scripts/build_ph.sh` builds this crate as a static library for
-//! `wasm32-unknown-emscripten` (`panic = "abort"`, `+simd128`) and links it
-//! into `dist/persistent_cohomology.wasm`, so the Rust engines run in the
-//! module's one linear memory with its one allocator (Rust's global
-//! allocator on this target is the module's `malloc`). The C++ side
-//! (`src/persistent_cohomology.cpp`, namespace `rustcore`) declares the
-//! functions below and calls them from its embind entry points.
+//! Until 2026-10-16 `scripts/build_ph.sh` linked this crate into the
+//! Emscripten module, whose C++ glue (`src/persistent_cohomology.cpp`)
+//! called it from its Embind entry points. The package now ships the
+//! wasm-bindgen module (`rust/tda-wasm`), which calls `tda-core` directly.
+//! What still links this crate is `test/native/run.sh`: it builds it as a
+//! native static library for the C++ oracles of the Rust ports (the
+//! differentials and probes below), which move to an archive branch when
+//! the C++ leaves the repository.
 //!
 //! Every function takes its inputs as `(pointer, length)` pairs that are only
 //! read during the call, and returns a [`TdaResult`] that owns one Rust

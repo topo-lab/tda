@@ -6,8 +6,7 @@
  *   node scripts/run_test_files.mjs [--concurrency N] [--skip-tests FILE PATTERN]... file...
  *
  * --skip-tests runs FILE with node's --test-skip-pattern=PATTERN, so the
- * tests whose names match leave the run (scripts/test_wasm_bindgen.sh uses
- * it for the tests of the Emscripten module itself); repeatable.
+ * tests whose names match leave the run; repeatable.
  *
  * Why not `node --test`: its parent process reads each child's results from
  * the child's stdout, as v8-serialized frames (FF 0F, a 4-byte length, the

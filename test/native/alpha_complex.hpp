@@ -87,7 +87,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../src/geom/regular_triangulation.hpp"
+#include "regular_triangulation.hpp"
 #include "spheres.hpp"
 
 namespace tdageom {

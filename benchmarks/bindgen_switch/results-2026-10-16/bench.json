@@ -1,0 +1,825 @@
+{
+ "node": "v24.4.0",
+ "A": "emscripten: feat/bindgen-full-parity 6eab9033 dist/",
+ "B": "wasm-bindgen: feat/switch-to-bindgen 51763156 dist/",
+ "rounds": 7,
+ "load": [
+  4.4853515625,
+  5.06591796875,
+  5.0751953125,
+  4.35302734375,
+  5.1630859375,
+  4.56298828125,
+  4.50537109375,
+  4.08203125
+ ],
+ "outputsCompared": 62,
+ "summary": [
+  {
+   "case": "version()",
+   "reps": 20000,
+   "A_ms": {
+    "median": 0.00009061875000043073,
+    "min": 0.0000828125
+   },
+   "B_ms": {
+    "median": 0.000010960399999748915,
+    "min": 0.00001027919999905862
+   },
+   "ratio_B_over_A": 0.12095068625087874
+  },
+  {
+   "case": "ripsComplex 30 points 2D, maxEdgeLength 0.5",
+   "reps": 2000,
+   "A_ms": {
+    "median": 0.007444333500010543,
+    "min": 0.00716420850000577
+   },
+   "B_ms": {
+    "median": 0.0075768125000031435,
+    "min": 0.007328041500004474
+   },
+   "ratio_B_over_A": 1.0177959517789488
+  },
+  {
+   "case": "ripsComplex 1000 points 2D, maxEdgeLength 0.1",
+   "reps": 20,
+   "A_ms": {
+    "median": 0.6559145999985049,
+    "min": 0.6202229000016815
+   },
+   "B_ms": {
+    "median": 0.648895800000173,
+    "min": 0.633035450000898
+   },
+   "ratio_B_over_A": 0.9892992166993266
+  },
+  {
+   "case": "ripsPersistence 30 points 2D, maxDim 1",
+   "reps": 2000,
+   "A_ms": {
+    "median": 0.01947931249999965,
+    "min": 0.01904877100000158
+   },
+   "B_ms": {
+    "median": 0.018749312500003727,
+    "min": 0.018188146000000415
+   },
+   "ratio_B_over_A": 0.9625243447377345
+  },
+  {
+   "case": "ripsPersistence 1000 points 2D, maxDim 1",
+   "reps": 3,
+   "A_ms": {
+    "median": 20.32876366667915,
+    "min": 19.70109733333811
+   },
+   "B_ms": {
+    "median": 20.30383333332914,
+    "min": 19.38941666666263
+   },
+   "ratio_B_over_A": 0.9987736424231802
+  },
+  {
+   "case": "ripsPersistence 200 points 2D, representatives",
+   "reps": 20,
+   "A_ms": {
+    "median": 0.8434166499995627,
+    "min": 0.8142499999987194
+   },
+   "B_ms": {
+    "median": 0.8550541999997222,
+    "min": 0.8101895999978297
+   },
+   "ratio_B_over_A": 1.0137981032271126
+  },
+  {
+   "case": "cechComplex 12 points 4D",
+   "reps": 200,
+   "A_ms": {
+    "median": 0.10916708499993547,
+    "min": 0.1068720850002137
+   },
+   "B_ms": {
+    "median": 0.11171228999999584,
+    "min": 0.10724937499995577
+   },
+   "ratio_B_over_A": 1.0233147656187933
+  },
+  {
+   "case": "cechComplex 30 points 4D",
+   "reps": 20,
+   "A_ms": {
+    "median": 1.44433335000067,
+    "min": 1.3870125000015832
+   },
+   "B_ms": {
+    "median": 1.4334187500004192,
+    "min": 1.3677145499998005
+   },
+   "ratio_B_over_A": 0.9924431572529667
+  },
+  {
+   "case": "cechPersistence 30 points 2D",
+   "reps": 1000,
+   "A_ms": {
+    "median": 0.029218249999990804,
+    "min": 0.028482749999966472
+   },
+   "B_ms": {
+    "median": 0.029405249999981606,
+    "min": 0.02894408400001703
+   },
+   "ratio_B_over_A": 1.006400109520278
+  },
+  {
+   "case": "cechPersistence 2000 points 2D",
+   "reps": 10,
+   "A_ms": {
+    "median": 2.928545799996937,
+    "min": 2.882787500001723
+   },
+   "B_ms": {
+    "median": 2.9255125000025144,
+    "min": 2.827074999996694
+   },
+   "ratio_B_over_A": 0.9989642299620427
+  },
+  {
+   "case": "cechPersistence 2000 points 3D",
+   "reps": 3,
+   "A_ms": {
+    "median": 19.266319666659303,
+    "min": 18.87784733332228
+   },
+   "B_ms": {
+    "median": 19.062611333327368,
+    "min": 18.87511133333707
+   },
+   "ratio_B_over_A": 0.9894267126853264
+  },
+  {
+   "case": "delaunayCechComplex 20 points 3D",
+   "reps": 500,
+   "A_ms": {
+    "median": 0.05888750000006985,
+    "min": 0.05683016600005794
+   },
+   "B_ms": {
+    "median": 0.05794475000002421,
+    "min": 0.057073334000073375
+   },
+   "ratio_B_over_A": 0.9839906601563232
+  },
+  {
+   "case": "delaunayCechComplex 2000 points 3D",
+   "reps": 3,
+   "A_ms": {
+    "median": 17.17040266667027,
+    "min": 17.055847333333077
+   },
+   "B_ms": {
+    "median": 17.15000000000388,
+    "min": 16.272208333345286
+   },
+   "ratio_B_over_A": 0.998811753744949
+  },
+  {
+   "case": "alphaComplex 20 points 3D",
+   "reps": 500,
+   "A_ms": {
+    "median": 0.05104050000000279,
+    "min": 0.04964508400007617
+   },
+   "B_ms": {
+    "median": 0.05149108399997931,
+    "min": 0.04909191600000486
+   },
+   "ratio_B_over_A": 1.008827969944975
+  },
+  {
+   "case": "alphaComplex 10000 points 3D",
+   "reps": 3,
+   "A_ms": {
+    "median": 80.43418033333728,
+    "min": 76.66063900000881
+   },
+   "B_ms": {
+    "median": 80.00259700000363,
+    "min": 75.05026400000013
+   },
+   "ratio_B_over_A": 0.9946343291925762
+  },
+  {
+   "case": "alphaPersistence 20 points 3D",
+   "reps": 500,
+   "A_ms": {
+    "median": 0.05742991600005189,
+    "min": 0.05643958400003612
+   },
+   "B_ms": {
+    "median": 0.058368582000024614,
+    "min": 0.057641750000009775
+   },
+   "ratio_B_over_A": 1.0163445476739315
+  },
+  {
+   "case": "alphaPersistence 2000 points 3D",
+   "reps": 5,
+   "A_ms": {
+    "median": 17.143941600003746,
+    "min": 16.664633399993182
+   },
+   "B_ms": {
+    "median": 17.354950000002283,
+    "min": 16.6211833999987
+   },
+   "ratio_B_over_A": 1.012308044726336
+  },
+  {
+   "case": "alphaPersistence 10000 points 3D",
+   "reps": 3,
+   "A_ms": {
+    "median": 95.22504166665992,
+    "min": 82.64772199998454
+   },
+   "B_ms": {
+    "median": 94.59762499999488,
+    "min": 85.28183333333193
+   },
+   "ratio_B_over_A": 0.9934112219256218
+  },
+  {
+   "case": "coupledAlphaComplex 20 points",
+   "reps": 50,
+   "A_ms": {
+    "median": 165.66273333999968,
+    "min": 164.29551084
+   },
+   "B_ms": {
+    "median": 165.71288168000058,
+    "min": 164.51483333999988
+   },
+   "ratio_B_over_A": 1.00030271346482
+  },
+  {
+   "case": "witnessComplex 200 points, 20 landmarks",
+   "reps": 100,
+   "A_ms": {
+    "median": 0.1476612500002375,
+    "min": 0.14292500000039582
+   },
+   "B_ms": {
+    "median": 0.14539333000022453,
+    "min": 0.14208374999987428
+   },
+   "ratio_B_over_A": 0.9846410618899046
+  },
+  {
+   "case": "witnessComplex 2000 points, 100 landmarks",
+   "reps": 5,
+   "A_ms": {
+    "median": 2.2859500000020487,
+    "min": 2.2567416000005323
+   },
+   "B_ms": {
+    "median": 2.2740749999997205,
+    "min": 2.1919249999918975
+   },
+   "ratio_B_over_A": 0.9948052232103425
+  },
+  {
+   "case": "kFoldCoverComplex 20 points k 2",
+   "reps": 50,
+   "A_ms": {
+    "median": 1.8571924999996554,
+    "min": 1.8387441799999216
+   },
+   "B_ms": {
+    "median": 1.898643340000417,
+    "min": 1.872320840000175
+   },
+   "ratio_B_over_A": 1.0223190864709875
+  },
+  {
+   "case": "kFoldCoverComplex 300 points k 2",
+   "reps": 3,
+   "A_ms": {
+    "median": 52.65549999999348,
+    "min": 52.487430666670356
+   },
+   "B_ms": {
+    "median": 53.78306933333321,
+    "min": 53.342736333336994
+   },
+   "ratio_B_over_A": 1.0214140846319923
+  },
+  {
+   "case": "kFoldCoverPersistence 300 points k 3",
+   "reps": 3,
+   "A_ms": {
+    "median": 185.54929166667475,
+    "min": 173.57372233333686
+   },
+   "B_ms": {
+    "median": 189.68059733333453,
+    "min": 176.8041806666685
+   },
+   "ratio_B_over_A": 1.022265273176474
+  },
+  {
+   "case": "ellipsoids 60 points 2D",
+   "reps": 500,
+   "A_ms": {
+    "median": 0.04371374999999535,
+    "min": 0.040761415999993916
+   },
+   "B_ms": {
+    "median": 0.043563750000030266,
+    "min": 0.0430446660000016
+   },
+   "ratio_B_over_A": 0.9965685854001293
+  },
+  {
+   "case": "ellipsoids 2000 points 3D",
+   "reps": 5,
+   "A_ms": {
+    "median": 15.66288319999585,
+    "min": 15.47372500000056
+   },
+   "B_ms": {
+    "median": 15.864341600006446,
+    "min": 15.771516600000904
+   },
+   "ratio_B_over_A": 1.0128621529917716
+  },
+  {
+   "case": "ellipsoidRipsComplex 60 points 2D",
+   "reps": 100,
+   "A_ms": {
+    "median": 1.6362599999998928,
+    "min": 1.6014833300000464
+   },
+   "B_ms": {
+    "median": 1.6744183399999748,
+    "min": 1.650221250000177
+   },
+   "ratio_B_over_A": 1.0233204625182333
+  },
+  {
+   "case": "ellipsoidRipsPersistence 400 points 2D",
+   "reps": 3,
+   "A_ms": {
+    "median": 1095.6675553333287,
+    "min": 1069.2088750000014
+   },
+   "B_ms": {
+    "median": 1086.0259026666754,
+    "min": 1064.5898196666676
+   },
+   "ratio_B_over_A": 0.9912002024521753
+  },
+  {
+   "case": "ellipsoidCechComplex 60 points 2D",
+   "reps": 20,
+   "A_ms": {
+    "median": 48.204041650000725,
+    "min": 47.47774999999965
+   },
+   "B_ms": {
+    "median": 48.2006104,
+    "min": 47.75012705000008
+   },
+   "ratio_B_over_A": 0.9999288182093602
+  },
+  {
+   "case": "ellipsoidCechPersistence 200 points 2D",
+   "reps": 3,
+   "A_ms": {
+    "median": 1969.3043056666672,
+    "min": 1951.81847233333
+   },
+   "B_ms": {
+    "median": 1983.3860416666623,
+    "min": 1968.109361
+   },
+   "ratio_B_over_A": 1.0071506145390912
+  },
+  {
+   "case": "wings 60 points",
+   "reps": 500,
+   "A_ms": {
+    "median": 0.026823249999957624,
+    "min": 0.025261831999989225
+   },
+   "B_ms": {
+    "median": 0.02554341599997133,
+    "min": 0.024358249999932014
+   },
+   "ratio_B_over_A": 0.9522863933345768
+  },
+  {
+   "case": "wingComplex 60 points",
+   "reps": 100,
+   "A_ms": {
+    "median": 14.068186249999998,
+    "min": 13.866988330000313
+   },
+   "B_ms": {
+    "median": 14.133922080000048,
+    "min": 13.818159999999988
+   },
+   "ratio_B_over_A": 1.0046726584956926
+  },
+  {
+   "case": "wingPersistence 400 points",
+   "reps": 3,
+   "A_ms": {
+    "median": 1117.8070276666647,
+    "min": 1113.164305666675
+   },
+   "B_ms": {
+    "median": 1142.5760693333189,
+    "min": 1116.1037360000046
+   },
+   "ratio_B_over_A": 1.0221586025616225
+  },
+  {
+   "case": "boxFiltration 30 points 2D",
+   "reps": 50,
+   "A_ms": {
+    "median": 3.2169683400006033,
+    "min": 3.1314041599998017
+   },
+   "B_ms": {
+    "median": 3.20889749999973,
+    "min": 3.0576816599990706
+   },
+   "ratio_B_over_A": 0.9974911658593222
+  },
+  {
+   "case": "boxFiltrationPersistence 200 points 2D",
+   "reps": 3,
+   "A_ms": {
+    "median": 294.0057223333376,
+    "min": 286.25451366667403
+   },
+   "B_ms": {
+    "median": 286.7582639999843,
+    "min": 282.66512499999953
+   },
+   "ratio_B_over_A": 0.975349260974124
+  },
+  {
+   "case": "cubicalComplex 16x16",
+   "reps": 2000,
+   "A_ms": {
+    "median": 0.02006291649999912,
+    "min": 0.01972112499998184
+   },
+   "B_ms": {
+    "median": 0.0202797084999911,
+    "min": 0.019692416500009132
+   },
+   "ratio_B_over_A": 1.0108056074495446
+  },
+  {
+   "case": "cubicalComplex 256x256",
+   "reps": 10,
+   "A_ms": {
+    "median": 5.015099999995437,
+    "min": 4.729287499998463
+   },
+   "B_ms": {
+    "median": 5.076958400000876,
+    "min": 4.869458300000406
+   },
+   "ratio_B_over_A": 1.0123344300224313
+  },
+  {
+   "case": "cubicalPersistence 16x16",
+   "reps": 2000,
+   "A_ms": {
+    "median": 0.019000583000015468,
+    "min": 0.017812228999973742
+   },
+   "B_ms": {
+    "median": 0.01775795850000577,
+    "min": 0.016788521000009497
+   },
+   "ratio_B_over_A": 0.9346007172512187
+  },
+  {
+   "case": "cubicalPersistence 256x256",
+   "reps": 10,
+   "A_ms": {
+    "median": 3.8806374999985565,
+    "min": 3.657104199999594
+   },
+   "B_ms": {
+    "median": 3.859562499995809,
+    "min": 3.6570917000004557
+   },
+   "ratio_B_over_A": 0.9945691912726311
+  },
+  {
+   "case": "cubicalPersistence 32^3",
+   "reps": 10,
+   "A_ms": {
+    "median": 18.198058399997535,
+    "min": 17.655025000000023
+   },
+   "B_ms": {
+    "median": 18.21515420000069,
+    "min": 17.600270799998544
+   },
+   "ratio_B_over_A": 1.0009394298901226
+  },
+  {
+   "case": "cubicalPersistence 8^4",
+   "reps": 10,
+   "A_ms": {
+    "median": 5.624816699998337,
+    "min": 5.392600000000675
+   },
+   "B_ms": {
+    "median": 5.614499999998952,
+    "min": 5.53627919999999
+   },
+   "ratio_B_over_A": 0.9981658602316077
+  },
+  {
+   "case": "persistence of a 30-point Rips complex",
+   "reps": 1000,
+   "A_ms": {
+    "median": 0.013989666000008583,
+    "min": 0.013423666999966373
+   },
+   "B_ms": {
+    "median": 0.013090709000010975,
+    "min": 0.01284908399998676
+   },
+   "ratio_B_over_A": 0.9357413536536857
+  },
+  {
+   "case": "persistence of a 1000-point Rips complex",
+   "reps": 10,
+   "A_ms": {
+    "median": 1.3729124999998021,
+    "min": 1.3535666999989189
+   },
+   "B_ms": {
+    "median": 1.3832249999977648,
+    "min": 1.3500832999998238
+   },
+   "ratio_B_over_A": 1.007511403675008
+  },
+  {
+   "case": "prepareComplex + persistence + dispose, 30-point Rips",
+   "reps": 1000,
+   "A_ms": {
+    "median": 0.015991582999995445,
+    "min": 0.01547333300000173
+   },
+   "B_ms": {
+    "median": 0.014562166999967303,
+    "min": 0.013742832999996608
+   },
+   "ratio_B_over_A": 0.9106144776268522
+  },
+  {
+   "case": "zigzagPersistence 30 vertices",
+   "reps": 1000,
+   "A_ms": {
+    "median": 0.013799083999998402,
+    "min": 0.013404749999986962
+   },
+   "B_ms": {
+    "median": 0.0139965830000001,
+    "min": 0.013501458999991882
+   },
+   "ratio_B_over_A": 1.0143124717554963
+  },
+  {
+   "case": "zigzagPersistence 3000 vertices",
+   "reps": 10,
+   "A_ms": {
+    "median": 1.001820900000166,
+    "min": 0.980120899999747
+   },
+   "B_ms": {
+    "median": 1.0080666000023484,
+    "min": 0.9508665999979712
+   },
+   "ratio_B_over_A": 1.00623434787813
+  },
+  {
+   "case": "volumeOptimalCycles alpha 20 points 3D",
+   "reps": 100,
+   "A_ms": {
+    "median": 0.031180830000084824,
+    "min": 0.02934750000014901
+   },
+   "B_ms": {
+    "median": 0.03095667000015965,
+    "min": 0.02833915999974124
+   },
+   "ratio_B_over_A": 0.99281096751034
+  },
+  {
+   "case": "volumeOptimalCycles alpha 300 points 3D",
+   "reps": 3,
+   "A_ms": {
+    "median": 0.9279719999952553,
+    "min": 0.8746249999967404
+   },
+   "B_ms": {
+    "median": 0.9113469999865629,
+    "min": 0.870013666669062
+   },
+   "ratio_B_over_A": 0.982084588749685
+  },
+  {
+   "case": "bettiNumbers small diagram",
+   "reps": 20000,
+   "A_ms": {
+    "median": 0.0012936062499997207,
+    "min": 0.0012847166499996092
+   },
+   "B_ms": {
+    "median": 0.0009102062499994645,
+    "min": 0.0009026458499982254
+   },
+   "ratio_B_over_A": 0.7036192427175278
+  },
+  {
+   "case": "bettiCurve 1000-point diagram, 64 points",
+   "reps": 1000,
+   "A_ms": {
+    "median": 0.01874804199999198,
+    "min": 0.01752016700000968
+   },
+   "B_ms": {
+    "median": 0.01741349999999511,
+    "min": 0.016648207999998704
+   },
+   "ratio_B_over_A": 0.9288169932626862
+  },
+  {
+   "case": "persistenceLandscape 10 pairs",
+   "reps": 5000,
+   "A_ms": {
+    "median": 0.0018024581999983638,
+    "min": 0.0017188666000030935
+   },
+   "B_ms": {
+    "median": 0.00112654179999372,
+    "min": 0.0010985333999968133
+   },
+   "ratio_B_over_A": 0.6250030097756178
+  },
+  {
+   "case": "persistenceLandscape 1000 pairs, 3 layers",
+   "reps": 50,
+   "A_ms": {
+    "median": 0.0841600000008475,
+    "min": 0.08013083999976515
+   },
+   "B_ms": {
+    "median": 0.08420665999990888,
+    "min": 0.07849334000027738
+   },
+   "ratio_B_over_A": 1.0005544201409329
+  },
+  {
+   "case": "persistenceImage 10 pairs, 20x20",
+   "reps": 1000,
+   "A_ms": {
+    "median": 0.016827166000031864,
+    "min": 0.01623079100000905
+   },
+   "B_ms": {
+    "median": 0.01663679200000479,
+    "min": 0.016256958000012672
+   },
+   "ratio_B_over_A": 0.9886865084692981
+  },
+  {
+   "case": "persistenceImage 1000 pairs, 100x100",
+   "reps": 3,
+   "A_ms": {
+    "median": 35.448277666679736,
+    "min": 35.003055666670356
+   },
+   "B_ms": {
+    "median": 36.67236133333063,
+    "min": 36.25406933333337
+   },
+   "ratio_B_over_A": 1.0345315413674243
+  },
+  {
+   "case": "diagramBottleneck 10 points a side",
+   "reps": 5000,
+   "A_ms": {
+    "median": 0.0057923915999941525,
+    "min": 0.0056821165999979715
+   },
+   "B_ms": {
+    "median": 0.005133183200005442,
+    "min": 0.004986558400001377
+   },
+   "ratio_B_over_A": 0.8861940895036559
+  },
+  {
+   "case": "diagramBottleneck 1000 points a side",
+   "reps": 10,
+   "A_ms": {
+    "median": 16.615158299996985,
+    "min": 16.267479200000526
+   },
+   "B_ms": {
+    "median": 16.359404100000393,
+    "min": 16.15476250000065
+   },
+   "ratio_B_over_A": 0.9846071764482294
+  },
+  {
+   "case": "diagramWasserstein 10 points a side, order 2",
+   "reps": 5000,
+   "A_ms": {
+    "median": 0.005063958399998955,
+    "min": 0.0049131000000052156
+   },
+   "B_ms": {
+    "median": 0.004447866800002521,
+    "min": 0.004279641800001264
+   },
+   "ratio_B_over_A": 0.8783379421133156
+  },
+  {
+   "case": "diagramWasserstein 1000 points a side, order 1.5",
+   "reps": 3,
+   "A_ms": {
+    "median": 33.883014000001516,
+    "min": 33.32826400000098
+   },
+   "B_ms": {
+    "median": 34.16583333333256,
+    "min": 33.43527799999962
+   },
+   "ratio_B_over_A": 1.0083469355273715
+  },
+  {
+   "case": "mapper 200 points",
+   "reps": 200,
+   "A_ms": {
+    "median": 0.059510204999969576,
+    "min": 0.0575895849999506
+   },
+   "B_ms": {
+    "median": 0.060934795000066516,
+    "min": 0.059934789999970234
+   },
+   "ratio_B_over_A": 1.0239385833084875
+  },
+  {
+   "case": "mapper 2000 points",
+   "reps": 10,
+   "A_ms": {
+    "median": 1.207891700003529,
+    "min": 1.1706249999988358
+   },
+   "B_ms": {
+    "median": 1.2963958000007552,
+    "min": 1.2533041999966372
+   },
+   "ratio_B_over_A": 1.0732715524057062
+  },
+  {
+   "case": "a refused call (ripsPersistence, maxDim -1)",
+   "reps": 20000,
+   "A_ms": {
+    "median": 0.0033636624999999185,
+    "min": 0.0032187333500012755
+   },
+   "B_ms": {
+    "median": 0.0034124916500004473,
+    "min": 0.0032435874999995574
+   },
+   "ratio_B_over_A": 1.0145166615260983
+  },
+  {
+   "case": "a refused call in the engine (persistence, field 4)",
+   "reps": 5000,
+   "A_ms": {
+    "median": 0.0030159665999934075,
+    "min": 0.0028378250000008847
+   },
+   "B_ms": {
+    "median": 0.003009516800008714,
+    "min": 0.00279130839999998
+   },
+   "ratio_B_over_A": 0.9978614484707133
+  }
+ ]
+}
