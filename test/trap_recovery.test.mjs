@@ -13,12 +13,33 @@
  *     value while it was borrowed"), that error replaces the trap, the
  *     module stays loaded, the handle is not disposed, and load() reuses the
  *     damaged instance
+ *  T3 after the trap the handle's wasm-bindgen finalizer stays registered,
+ *     so a later garbage collection calls __wbg_preparedcomplex_free in the
+ *     trapped instance (and in Node an error thrown from a finalization
+ *     callback can surface as an uncaught exception)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as tda from '@topolab/tda-wasm';
 import { prepareComplex } from '@topolab/tda-wasm/experimental';
 import { module, onUnload } from '../dist/load.js';
+
+// Every finalizer the glue arms: wasm-bindgen registers each object of an
+// exported class (register(object, pointer, object)) and unregisters it when
+// the object is freed or abandoned. Installed before any load, so that each
+// glue instance's registry is one of these.
+const armed = new Map();
+const NativeRegistry = globalThis.FinalizationRegistry;
+globalThis.FinalizationRegistry = class extends NativeRegistry {
+  register(target, held, token) {
+    if (token !== undefined) armed.set(token, held);
+    return super.register(target, held, token);
+  }
+  unregister(token) {
+    armed.delete(token);
+    return super.unregister(token);
+  }
+};
 
 // The instance's own exports (memory, __wbindgen_malloc), read from each
 // instance load() creates.
@@ -49,7 +70,7 @@ test('T1: unload() clears the loader state although a cleanup throws, runs the o
   assert.deepEqual(Array.from(tda.ripsPersistence(square()).pairs[1]), [1, Math.SQRT2]);
 });
 
-test('T2: out of memory inside a prepared complex\'s persistence: the trap is reported, the instance dropped, the handle disposed', async () => {
+test('T2, T3: out of memory inside a prepared complex\'s persistence: the trap is reported, the instance dropped, the handle disposed and its finalizer disarmed', async () => {
   await tda.load();
   const n = 50000;
   const handle = prepareComplex({
@@ -58,6 +79,7 @@ test('T2: out of memory inside a prepared complex\'s persistence: the trap is re
     filtrations: new Float64Array(n)
   });
   const damaged = module();
+  assert.equal(armed.size, 1, 'the handle\'s finalizer is armed');
   // Reserve all but 1 MiB of the module's 2 GiB, so that the reduction runs
   // out of memory and the module aborts mid-call.
   exports.__wbindgen_malloc(2 ** 31 - exports.memory.buffer.byteLength - (1 << 20), 8);
@@ -70,10 +92,13 @@ test('T2: out of memory inside a prepared complex\'s persistence: the trap is re
   assert.equal(handle.disposed, true);
   assert.throws(() => handle.persistence(), /disposed/);
   handle.dispose(); // idempotent, and no call into the dropped instance
+  assert.equal(armed.size, 0, 'T3: no finalizer of the trapped instance is still armed');
   await tda.load();
   assert.notEqual(module(), damaged, 'load() instantiates afresh');
   assert.deepEqual(Array.from(tda.ripsPersistence(square()).pairs[1]), [1, Math.SQRT2]);
   const fresh = prepareComplex({ vertices: Int32Array.of(0, 1), offsets: Uint32Array.of(0, 1, 2), filtrations: Float64Array.of(0, 0) });
   assert.deepEqual(Array.from(fresh.persistence().pairs[0]), [0, Infinity, 0, Infinity]);
+  assert.equal(armed.size, 1);
   fresh.dispose();
+  assert.equal(armed.size, 0);
 });
