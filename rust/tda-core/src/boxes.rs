@@ -712,6 +712,9 @@ pub fn box_filtration(
 }
 
 #[cfg(test)]
+mod native_oracles;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
