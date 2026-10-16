@@ -54,23 +54,34 @@ thread_local! {
 }
 
 /// `o[key] = value` on a plain object.
+///
+/// No borrow of [`KEYS`] is held while JavaScript runs: `Reflect.set` can
+/// run a setter inherited from `Object.prototype`, and making a key string
+/// runs the glue's decoder, either of which may call this module again.
 pub(crate) fn set(o: &Object, key: &'static str, value: &JsValue) {
-    KEYS.with(|keys| {
-        let mut keys = keys.borrow_mut();
-        // The same address and length is the same immutable text.
-        let i = match keys
+    // The same address and length is the same immutable text.
+    let same = |k: &&'static str| core::ptr::eq(k.as_ptr(), key.as_ptr()) && k.len() == key.len();
+    let cached = KEYS.with(|keys| {
+        keys.borrow()
             .iter()
-            .position(|(k, _)| core::ptr::eq(k.as_ptr(), key.as_ptr()) && k.len() == key.len())
-        {
-            Some(i) => i,
-            None => {
-                keys.push((key, JsValue::from_str(key)));
-                keys.len() - 1
-            }
-        };
-        // Reflect.set on a plain object cannot fail.
-        let _ = Reflect::set(o, &keys[i].1, value);
+            .find(|(k, _)| same(k))
+            .map(|(_, v)| v.clone())
     });
+    let js_key = match cached {
+        Some(v) => v,
+        None => {
+            let v = JsValue::from_str(key);
+            KEYS.with(|keys| {
+                let mut keys = keys.borrow_mut();
+                if !keys.iter().any(|(k, _)| same(k)) {
+                    keys.push((key, v.clone()));
+                }
+            });
+            v
+        }
+    };
+    // Reflect.set on a plain object cannot fail, but may run a setter.
+    let _ = Reflect::set(o, &js_key, value);
 }
 
 /// The complex copied into three typed arrays straight from its own arrays
