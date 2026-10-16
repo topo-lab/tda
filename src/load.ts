@@ -19,6 +19,8 @@ let ready: Promise<void> | null = null;
 let settled: Promise<unknown> = Promise.resolve();
 /** The loaded module, `undefined` when none is. */
 let engine: Engine | undefined;
+/** The loaded module's `version()`, read once at load (a string costs a UTF-8 decode per call). */
+let engineVersion = '';
 /** Incremented by every `unload()`, so a load it overtook drops its instance instead of keeping it. */
 let generation = 0;
 /** Owners of experimental native handles; ordinary calls retain no state. */
@@ -67,6 +69,7 @@ export function load(source?: LoadSource): Promise<void> {
             throw new Error('@topolab/tda-wasm: unload() was called while load() was in progress');
           }
           engine = m;
+          engineVersion = m.version() as string;
         },
         (e: unknown) => {
           if (mine === generation) ready = null;
@@ -101,7 +104,8 @@ export function isLoaded(): boolean {
 
 /** The package version the loaded module was built as (equal to the package's). */
 export function version(): string {
-  return call((m) => m.version() as string);
+  module();
+  return engineVersion;
 }
 
 /** @internal The loaded module; throws when none is. */
