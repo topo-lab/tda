@@ -15160,7 +15160,7 @@
      "octahedra": "405e400000000000",
      "topRhomboids": "407ad00000000000",
      "clampedCells": "4063800000000000",
-     "exactSignFallbacks": "409ad00000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "01ddb562d246bf50"
@@ -15170,6 +15170,49 @@
     "sha256": "e44609630cbf3d994c34d1c984e2b7e17eb1351488ef4a878bb5f3b510ddb434",
     "count": 194,
     "complexSha256": "e07b59f1e8f46e370b6cbc85c500c62c0a41985e959a8d26ea4978186f18ba5e"
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; exactSignFallbacks only: the side test's double guard underflowed; now 0, as at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "sha256": "e07b59f1e8f46e370b6cbc85c500c62c0a41985e959a8d26ea4978186f18ba5e",
+     "count": 3587,
+     "counts": {
+      "0": 163,
+      "1": 1001,
+      "2": 1631,
+      "3": 792
+     },
+     "mosaic": {
+      "count": 163,
+      "width": 2,
+      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+     },
+     "diagnostics": {
+      "mosaicCells": "40a4760000000000",
+      "octahedra": "405e400000000000",
+      "topRhomboids": "407ad00000000000",
+      "clampedCells": "4063800000000000",
+      "exactSignFallbacks": "409ad00000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "01ddb562d246bf50"
+     }
+    },
+    "pairs": {
+     "sha256": "e44609630cbf3d994c34d1c984e2b7e17eb1351488ef4a878bb5f3b510ddb434",
+     "count": 194,
+     "complexSha256": "e07b59f1e8f46e370b6cbc85c500c62c0a41985e959a8d26ea4978186f18ba5e"
+    }
    }
   },
   "uniform 30 scaled 1e-100 k=2": {
