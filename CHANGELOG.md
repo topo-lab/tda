@@ -4,6 +4,29 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: a trap of the ladder engine unloads it and is reported (2026-10-16)
+
+`@topolab/tda-wasm/ladder` had no recovery from a trap (an allocation
+failure or a Rust panic aborts the WebAssembly module): the caller got a
+bare `RuntimeError` and the damaged instance stayed loaded; a trap while a
+result was read made the wrapper call `free()` in the trapped instance, and
+the caller got "attempted to take ownership of Rust value while it was
+borrowed" instead.
+
+- **Now** (`src/ladder.ts`), as for the package root since the
+  wasm-bindgen switch: a trap unloads the engine without calling into it
+  again, the object being read is abandoned with wasm-bindgen's
+  `__destroy_into_raw()` (no `free()` and no finalizer left armed for the
+  trapped instance), and the caller gets an `Error`
+  "@topolab/tda-wasm/ladder: the engine trapped (…); the module was
+  unloaded, call load() again"; the next `load()` instantiates the engine
+  afresh.
+- **Checked** by `test/ladder_trap.test.mjs` with real traps (allocation
+  pressure through the instance's `__wbindgen_malloc`): inside an engine
+  call and while a result is copied out; red before the change. Every
+  other result and refusal is unchanged (`test/ladder.test.mjs` and the
+  ladder fixtures pass as they are).
+
 ### Removed: the C and C++ sources; main is Rust only (2026-10-16)
 
 The repository tracks no C or C++ file. What left main is on the branch
