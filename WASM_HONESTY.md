@@ -6,6 +6,23 @@ A previous pass confirmed these facts but failed to write them. This file record
 ## Changed in this tree vs. not done yet
 
 ### Changed here (docs / tests / goldens)
+- Rosetta for Linux (2026-10-17, fix/rosetta-simd): in Docker Desktop's
+  linux/amd64 containers on Apple silicon, 4D full Čech complexes came out
+  with other radii and simplices, without an error. Rosetta for Linux gives
+  a scalar floating-point instruction the register's previous value when the
+  register was last written by `movhlps`/`vmovhlps` or a VEX vector load,
+  and V8 emits those for `f64x2.extract_lane`. The build now rewrites every
+  `f64x2.extract_lane k` into `i64x2.extract_lane k; f64.reinterpret_i64`
+  (`scripts/f64_lane_reads.mjs`): bit moves, so no value changed anywhere.
+  Checked: the whole suite under Rosetta for Linux (Node 24.22.0 and
+  22.23.3), every fixture unchanged on arm64, instruction counts within
+  -0.29% to +0.36% on Apple M2 Ultra (Node 24; wall-clock not measured).
+  Not checked: timing on
+  x86-64 hardware (each lane read is now two moves through a general-purpose
+  register, where lane 0 was often free and lane 1 one `movhlps`), other
+  translators (FEX, Box64), other engines under Rosetta for Linux. The
+  smallest reproducers, in x86-64 assembly and in WebAssembly, are in
+  `research/rust-port-2026-10/30-rosetta-simd/` of the TopoLab workspace.
 - The engine-heavy cases that were slower in the wasm-bindgen module than
   in the Emscripten one (2026-10-16, perf/bindgen-compute-gap): eight cases
   at 1.011 to 1.043 at the switch are 0.669 to 0.987 now (median of four

@@ -47,6 +47,7 @@
     "review:e2e": "cypress run",
     "test": "node scripts/sync-ot-diagram.mjs --check && node scripts/run_test_files.mjs test/*.test.mjs",
     "test:browser": "node test/browser/run.mjs",
+    "test:rosetta": "bash scripts/rosetta_check.sh",
     "test:persistence": "node scripts/run_test_files.mjs test/persistence.test.mjs",
     "test:rips": "node scripts/run_test_files.mjs test/rips.test.mjs",
     "test:ellipsoid": "node scripts/run_test_files.mjs test/ellipsoid.test.mjs",

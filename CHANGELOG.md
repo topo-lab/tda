@@ -4,6 +4,40 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: wrong numbers on Rosetta for Linux (2026-10-17)
+
+On Rosetta for Linux (Docker Desktop's linux/amd64 containers on Apple
+silicon, and other Linux VMs that use Rosetta) the module returned wrong
+values without an error: 4D full Čech complexes had other radii and other
+simplices (a triangle's radius 0.43350958119006666 for 0.3920130904707605),
+and `test/result_memory.test.mjs` was killed for memory. The fault is
+Rosetta's: a scalar floating-point instruction that reads a register last
+written by `movhlps`/`vmovhlps`, or by a VEX vector load (`vmovdqu`,
+`vmovups`, ...), gets the value the register held before. V8 emits those
+two for `f64x2.extract_lane` (lane 1; lane 0 of a v128 that was loaded or
+reloaded), in Liftoff and TurboFan, with or without AVX. macOS's Rosetta
+(x86-64 Node on an Apple-silicon Mac), x86-64 hardware, QEMU and arm64
+execute them correctly.
+
+`scripts/build_wasm.sh` now rewrites, after `wasm-opt`, each of the
+module's 290 `f64x2.extract_lane k` into `i64x2.extract_lane k;
+f64.reinterpret_i64` (`scripts/f64_lane_reads.mjs`), which V8 moves through
+a general-purpose register. Both are bit moves, so no value changed on any
+engine: every fixture passes unchanged. `dist/tda.wasm` grows by 290 bytes
+to 1,244,290 (one byte per read); on Apple M2 Ultra in Node 24 the affected
+workloads (4D Čech, Delaunay–Čech, alpha, Rips, ellipsoid Rips, k-fold,
+Wasserstein, landscapes) retire between 0.29% fewer and 0.36% more
+instructions (medians of 5 to 7 interleaved runs, Node's start-up
+subtracted; Wasserstein of 300 pairs read +2.8% against a run-to-run
+spread of 3.1%, and +0.02% at 1,500 pairs), with the same results;
+wall-clock time was not measured (machine loaded). `test/rosetta_lane_reads.test.mjs`
+checks that the shipped module has no floating-point lane read left, that
+the rewrite keeps every bit (NaN payloads included) and the smallest 4D
+inputs that went wrong; `scripts/rosetta_check.sh` (`npm run
+test:rosetta`) runs a probe of both faults and the affected test files in a
+linux/amd64 container, on demand. Report:
+`research/rust-port-2026-10/30-rosetta-simd.md` of the TopoLab workspace.
+
 ### Changed: fewer copies when the triangulation prepares its input (2026-10-17)
 
 Repeated positions are merged inside the row buffer the triangulation already
