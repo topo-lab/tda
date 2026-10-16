@@ -19,6 +19,7 @@ mod bind_builders;
 mod bind_geometry;
 
 use api::Failure;
+use core::cell::RefCell;
 use core::sync::atomic::{AtomicUsize, Ordering};
 use js_sys::{Float64Array, Int32Array, Object, Reflect, Uint32Array, Uint8Array};
 use wasm_bindgen::prelude::*;
@@ -35,13 +36,41 @@ pub(crate) fn throw(f: Failure) -> JsValue {
     }
 }
 
-pub(crate) fn object(entries: &[(&str, JsValue)]) -> JsValue {
+pub(crate) fn object(entries: &[(&'static str, JsValue)]) -> JsValue {
     let o = Object::new();
     for (key, value) in entries {
-        // Reflect.set on a fresh plain object cannot fail.
-        let _ = Reflect::set(&o, &JsValue::from_str(key), value);
+        set(&o, key, value);
     }
     o.into()
+}
+
+thread_local! {
+    /// The result keys already made into JavaScript strings, by the address
+    /// of their `'static` text: a key is decoded from UTF-8 once per
+    /// instance instead of on every call (Embind cached its key strings the
+    /// same way). At most a few dozen entries (the literal keys of this
+    /// crate).
+    static KEYS: RefCell<Vec<(&'static str, JsValue)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `o[key] = value` on a plain object.
+pub(crate) fn set(o: &Object, key: &'static str, value: &JsValue) {
+    KEYS.with(|keys| {
+        let mut keys = keys.borrow_mut();
+        // The same address and length is the same immutable text.
+        let i = match keys
+            .iter()
+            .position(|(k, _)| core::ptr::eq(k.as_ptr(), key.as_ptr()) && k.len() == key.len())
+        {
+            Some(i) => i,
+            None => {
+                keys.push((key, JsValue::from_str(key)));
+                keys.len() - 1
+            }
+        };
+        // Reflect.set on a plain object cannot fail.
+        let _ = Reflect::set(o, &keys[i].1, value);
+    });
 }
 
 /// The complex copied into three typed arrays straight from its own arrays
