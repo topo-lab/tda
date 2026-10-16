@@ -7,7 +7,8 @@ All notable changes and fixes to this project are documented in this file.
 ### Changed: fewer instructions in the 1D Delaunay–Čech path, the filtration order and the triangulations (2026-10-16)
 
 Every output is the same, bit for bit: the recorded fixtures, the native
-differential against the C++ builders (`benchmarks/alpha_dcech`, 12 inputs),
+differential against the C++ builders (`archive/cpp:benchmarks/alpha_dcech`,
+12 inputs, run before the C++ left main),
 and a native differential of the 2D and 3D triangulations against the
 previous commit (1,480 triangulations, tetrahedra and triangles in the same
 order, hidden flags). Counts below are instructions retired, natively
