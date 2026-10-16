@@ -4,6 +4,24 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `rust/ot-diagram` is ot-core's again, with no exception (2026-10-16)
+
+ot-wasm took musl's `pow` in its persistence distances (ot-wasm PR #12), so
+`rust/ot-diagram` is again a verbatim copy of ot-core, now at ot-wasm
+`7196ec8`; `UPSTREAM.json` no longer records `persistence.rs` as "ahead", and
+`scripts/sync-ot-diagram.mjs --compare` passes against ot-wasm main.
+`diagramWasserstein` has the same bits and matchings in both packages
+(ot-wasm's fixture `test/fixtures/diagram_wasserstein_bits.json`, 1,410
+results recorded from this package).
+
+- `emd.rs` and `emd/assignment.rs` take ot-core's changes since `cda103c`:
+  the transport-plan certificate moved to ot-core's `certificate` module,
+  which is not copied, and only ot-core's unit tests changed with it. The
+  code this package runs is unchanged: same outputs, same module.
+- `rust/ot-diagram/Cargo.toml` sets `bench = false` beside `test = false`,
+  so `cargo clippy --all-targets` does not build ot-core's unit tests.
+- No API change, so no migration row.
+
 ### Changed: the enclosing ball, the power sphere and the Delaunay–Čech value pass are specialised by size (2026-10-16)
 
 The Rust geometry under the alpha and Delaunay–Čech builders (from the Čech

@@ -1,15 +1,12 @@
 {
   "repository": "https://github.com/topo-lab/ot-wasm",
-  "commit": "cda103c36f8afc09b4d16d5c61ebff4eda96815a",
+  "commit": "7196ec8e644415c273913e325aacf5a1c4e6370b",
   "path": "crates/ot-core/src",
   "files": {
     "error.rs": "72b8c5adbde1d5e22f1cbd5ddab38292df64dbe4e6b7760432c5528f6d7b139d",
     "util.rs": "898143f1e9d6d2c0a536b3b9ad3af993054e5da1b3b06fc28363e9e39168db74",
-    "emd.rs": "ac2f167615cd8bdb602570342aaceed770f705339dcbf5b798ab204f3bf49832",
-    "emd/assignment.rs": "4cd77ff4e56e07db46eb211742aeb65b4a08f1bc90258f4b959cd935c4934fb6",
+    "emd.rs": "bf012354fdefe9d81b097e408eee26ab6671cd558ec9c8092b45d712f2527b24",
+    "emd/assignment.rs": "fe57ca407f6b2f794ee0a7c160298462079a33d0a9b52c3ad6c89505d3fb755d",
     "persistence.rs": "081172f785c178a03ae6d85577168c5b1e1f3b75fc8418c7b775170583d56668"
-  },
-  "ahead": {
-    "persistence.rs": "calls musl_math::pow where ot-core at this commit calls f64::powf (four places), so that tda-wasm's Wasserstein distance has the bits of the Emscripten build on every target; ot-core needs the same change (and the musl-math crate) before --compare passes again (research/rust-port-2026-10/18-musl-math.md)"
   }
 }
