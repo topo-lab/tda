@@ -4,6 +4,20 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: fewer copies when the triangulation prepares its input (2026-10-17)
+
+Repeated positions are merged inside the row buffer the triangulation already
+owns, and the rows are scaled in place, instead of copying them twice. Native
+instructions retired per weighted triangulation (medians of three alternating
+runs, `rust/tda-core/examples/triangulation_small.rs`): 65,729 → 63,144 at 10
+sites (−3.9 %), 294,664 → 290,190 at 30, 1,492,295 → 1,483,354 at 100, and
+5,436,947 → 5,417,189 at 300. Times: not measured. Every output is the same:
+`rust/tda-core/tests/triangulation_small_order.rs` pins the tetrahedra in
+order, the hidden flags and the alpha value bits on 4 to 64 sites, including
+cospherical, coplanar and repeated points, recorded on bd46b276 before the
+change. Weighted alpha at 10 sites still retires about 1.1× Geogram's
+instructions (wall time 0.93×).
+
 ### Fixed: the release packing step failed at random (2026-10-17)
 
 `scripts/pack_release_assets.sh` checked the bundle's listing with

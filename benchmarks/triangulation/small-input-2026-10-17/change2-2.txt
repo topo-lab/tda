@@ -1,0 +1,4 @@
+10: 63204.5 [61695.8, 64244.8] instructions/call
+30: 290308.0 [289601.4, 290905.0] instructions/call
+100: 1483354.1 [1482971.9, 1483927.7] instructions/call
+300: 5417188.6 [5416141.7, 5423711.3] instructions/call

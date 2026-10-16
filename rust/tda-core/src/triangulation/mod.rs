@@ -352,7 +352,7 @@ fn prepare(
     }
     // Repeated positions: one row per position, `site[k]` the input index of
     // row k.
-    let (site, rows) = merge_repeated_positions(&rows, coords, dim, n);
+    let (site, rows) = merge_repeated_positions(rows, coords, dim, n);
     let sites = site.len();
     if sites <= dim {
         return Ok(None);
@@ -376,8 +376,11 @@ fn prepare(
         InsertionOrder::Morton => insert,
         InsertionOrder::Brio => order::brio_order(insert),
     };
-    let (scaled, s) = scaled_to_exact_range(&rows, dim);
+    let s = exact_range_scale(&rows, dim);
+    // Check the original bits before scaling, so underflow cannot erase
+    // the evidence needed by the range check.
     let coordinate_bits = lowest_bits_after_scaling(&rows, dim, s)?;
+    let scaled = scale_rows(rows, s);
     Ok(Some(Prepared {
         rows: scaled,
         insert,
@@ -410,7 +413,7 @@ pub(crate) fn lowest_bit(x: f64) -> i32 {
 /// Checks that scaling the rows by 2^s is exact (no scaled value loses bits
 /// below 2^-1074) and returns the sum over the axes of the lowest set bit of
 /// the scaled nonzero coordinates (an axis that is all zeros adds 0). See
-/// `scaled_to_exact_range` for how it is used.
+/// `exact_range_scale` for how it is used.
 fn lowest_bits_after_scaling(rows: &[f64], dim: usize, s: i32) -> Result<i32, Error> {
     let mut low = [0i32; 4];
     let mut seen = [false; 4];
@@ -435,7 +438,7 @@ fn lowest_bits_after_scaling(rows: &[f64], dim: usize, s: i32) -> Result<i32, Er
     Ok(low[..dim].iter().sum())
 }
 
-/// Checks the underflow condition of `scaled_to_exact_range` on the scaled
+/// Checks the underflow condition of `exact_range_scale` on the scaled
 /// coordinates' lowest bits (`coordinate_bits`, summed over the axes) and
 /// the heights.
 fn check_heights(dim: usize, coordinate_bits: i32, h: &[f64]) -> Result<(), Error> {
@@ -487,10 +490,10 @@ fn times_pow2(mut x: f64, mut k: i32) -> f64 {
 }
 
 /// The scaled rows keep the largest `t` below 2^(T_EXP + 1); see
-/// [`scaled_to_exact_range`] for the derivation.
+/// [`exact_range_scale`] for the derivation.
 const T_EXP: i32 = 496;
 
-/// The BPOW rows (`dim` coordinates and `t`) times one power of two 2^s,
+/// The exponent s for scaling BPOW rows (`dim` coordinates and `t`) by 2^s,
 /// chosen so that the largest coordinate lies in [1, 2), unless that would
 /// put the largest `t` at or above 2^(T_EXP + 1); then `s` is lowered until
 /// the largest `t` lies in [2^T_EXP, 2^(T_EXP + 1)).
@@ -546,7 +549,7 @@ const T_EXP: i32 = 496;
 /// (centring or lifting overflowed) are refused before scaling. With both
 /// checks no exact predicate overflows or underflows on an accepted input,
 /// so no sign is ever taken of a NaN, in release builds as well.
-fn scaled_to_exact_range(rows: &[f64], dim: usize) -> (Vec<f64>, i32) {
+fn exact_range_scale(rows: &[f64], dim: usize) -> i32 {
     let mut max_c = 0.0f64;
     let mut max_t = 0.0f64;
     for r in rows.chunks_exact(dim + 1) {
@@ -556,16 +559,28 @@ fn scaled_to_exact_range(rows: &[f64], dim: usize) -> (Vec<f64>, i32) {
         max_t = cpp_max(max_t, r[dim].abs());
     }
     if max_c == 0.0 {
-        return (rows.to_vec(), 0);
+        return 0;
     }
     let mut s = -exponent(max_c);
     if max_t > 0.0 {
         s = s.min(T_EXP - exponent(max_t));
     }
-    if s == 0 {
-        return (rows.to_vec(), 0);
+    s
+}
+
+fn scale_rows(mut rows: Vec<f64>, s: i32) -> Vec<f64> {
+    if s != 0 {
+        for x in &mut rows {
+            *x = times_pow2(*x, s);
+        }
     }
-    (rows.iter().map(|&x| times_pow2(x, s)).collect(), s)
+    rows
+}
+
+#[cfg(test)]
+fn scaled_to_exact_range(rows: &[f64], dim: usize) -> (Vec<f64>, i32) {
+    let s = exact_range_scale(rows, dim);
+    (scale_rows(rows.to_vec(), s), s)
 }
 
 /// Geogram's heights from BPOW rows `[x, y, z, t]`: `((t^2 + x^2) + y^2) +
@@ -603,7 +618,7 @@ fn bpow_heights_2d(rows: &[f64]) -> (Vec<[f64; 2]>, Vec<f64>) {
 /// smallest index on a tie. Returns the input index of each kept row, in
 /// index order, and the kept rows.
 fn merge_repeated_positions(
-    rows: &[f64],
+    mut rows: Vec<f64>,
     coords: &[f64],
     dim: usize,
     n: usize,
@@ -636,15 +651,20 @@ fn merge_repeated_positions(
             kept_flag[ord[k]] = false;
         }
     }
-    let mut kept = Vec::new();
-    let mut distinct = Vec::with_capacity(rows.len());
+    // Compact in input order in the owned buffer. Most calls have no
+    // repeats: those rows are already in place, so do not copy them.
+    let mut kept = Vec::with_capacity(n);
     for i in 0..n {
         if kept_flag[i] {
+            let dest = kept.len();
+            if dest != i {
+                rows.copy_within(stride * i..stride * (i + 1), stride * dest);
+            }
             kept.push(i as u32);
-            distinct.extend_from_slice(&rows[stride * i..stride * (i + 1)]);
         }
     }
-    (kept, distinct)
+    rows.truncate(stride * kept.len());
+    (kept, rows)
 }
 
 #[cfg(test)]

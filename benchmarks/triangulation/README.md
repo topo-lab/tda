@@ -52,3 +52,27 @@ that runtime requires restoring the test-only oracle from commit `8d31980e`
 under a private scratch directory. Do not restore it to the shipped module or
 change any recorded fixture. A Morton/BRIO ratio alone does not establish
 parity with Geogram, and native measurements do not establish wasm speed.
+
+
+## Small-input preparation probe
+
+From `rust/`, run `cargo run -p tda-core --release --example triangulation_small`.
+On macOS this reads the process's retired-instruction count with
+`proc_pid_rusage(RUSAGE_INFO_V4)` before and after each batch. It warms up
+100 calls and reports the median and min–max of seven batches of 2,000 calls
+at 10, 30, 100 and 300 weighted sites. Inputs use the same xorshift and seed
+as the historical weighted Geogram comparison; weights lie in [0, 0.002).
+The measured operation is the public 3D regular-triangulation wrapper,
+including preparation, allocation and result destruction. Input generation
+and printing are outside the counter interval. The counter-read overhead is
+included (two reads per 2,000 calls); no wall-clock timing is reported.
+Save a binary for each revision and run them in alternating order.
+
+The `triangulation_small_order` integration test compares the complete,
+uncanonicalized outputs for every size 4..64: both priority modes' ordered
+tetrahedra and hidden flags, plus alpha simplices, facets and f64 value bits.
+Families include random weighted, cospherical cube corners, coplanar,
+repeated-position and collinear inputs. `--snapshot` on the example emits
+the corpus for inspection; tests never regenerate the recorded fixture.
+The fixture was recorded before the preparation optimizations.
+See [small-input-2026-10-17.md](small-input-2026-10-17.md) for measurements.
