@@ -60,7 +60,7 @@ see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 
 **Prerequisites** (the versions CI uses):
 - Rust 1.98.1 with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`): the module (`rust/tda-wasm`) and the commutative-ladder engine (`ladder/`) are Rust, each its own wasm module
-- `wasm-bindgen-cli` 0.2.128 (`cargo install wasm-bindgen-cli --locked --version 0.2.128`), and binaryen 132's `wasm-opt` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
+- `wasm-bindgen-cli` 0.2.128 (`cargo install wasm-bindgen-cli --locked --version 0.2.128`), and binaryen 132's `wasm-opt` and `wasm-dis` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
 - Node.js 22 or later (CI tests Node 22 and 24)
 
 No C or C++ compiler and no Emscripten: the repository has no C or C++
@@ -2545,7 +2545,11 @@ records, by SHA-256; `--compare` compares them with an ot-wasm checkout and
 
 `npm run build:wasm` (`scripts/build_wasm.sh`) has one mode: Cargo's release
 profile (`rust/Cargo.toml`: `opt-level = 3`, fat LTO, one codegen unit,
-`panic = "abort"`) with WASM SIMD, then `wasm-opt -O3`. A Rust panic is a
+`panic = "abort"`) with WASM SIMD, then `wasm-opt -O3`, then
+`scripts/f64_lane_reads.mjs`, which rewrites each `f64x2.extract_lane k`
+into `i64x2.extract_lane k; f64.reinterpret_i64` (the same bits; V8 then
+reads the lane through a general-purpose register, which Rosetta for Linux
+executes correctly; see "Browser support"). A Rust panic is a
 trap; `call()` in `src/load.ts` then drops the instance and throws an
 `Error`, and the next `load()` instantiates the module afresh. The engines
 are written not to panic on any input (the raw edge corpora,
@@ -2917,7 +2921,12 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 - **Browser support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+, and
   Node 22 or later; CI tests Node 22 and 24 (the module uses WASM SIMD, bulk
   memory and reference types; since 2026-10-16 it no longer needs WASM
-  exceptions). Tested (`npm run test:browser`, 2026-10-16): headless Chrome
+  exceptions). Rosetta for Linux (Docker Desktop's linux/amd64 containers on
+  Apple silicon) mis-executes two x86-64 patterns V8 emits for f64x2 lane
+  reads; the module avoids both since 2026-10-17 (before, 4D Čech values
+  came out wrong there), and `npm run test:rosetta` checks it in such a
+  container. x86-64 Node on macOS (Rosetta 2 of macOS) was not affected.
+  Tested (`npm run test:browser`, 2026-10-16): headless Chrome
   155 and Playwright's WebKit 27.2 (WebKit, not Safari), on macOS, with the
   packed package loaded directly and bundled by Vite 8, esbuild 0.28 and
   webpack 5, every result equal to Node's. Not tested: Safari itself, iOS,

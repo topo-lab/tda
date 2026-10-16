@@ -3,17 +3,19 @@
 # rust/tda-wasm (wasm-bindgen over tda-core, ot-diagram and musl-math) for
 # wasm32-unknown-unknown, into
 #
-#   dist/tda.wasm          the module (wasm-opt -O3)
+#   dist/tda.wasm          the module (wasm-opt -O3, then every f64x2 lane
+#                          read rewritten by scripts/f64_lane_reads.mjs)
 #   dist/pkg/tda_wasm.js   its glue (wasm-bindgen --target web, patched below;
 #                          loaded by src/load.ts)
 #   dist/build_info.json   what it was built with
 #
 # No C++, no Emscripten. Needs Rust (rust-toolchain.toml) with the
 # wasm32-unknown-unknown target, wasm-bindgen-cli at the version the crate
-# pins, and binaryen's wasm-opt at ci.yml's BINARYEN_VERSION.
+# pins, and binaryen's wasm-opt and wasm-dis at ci.yml's BINARYEN_VERSION.
 #
 #   rust/tda-wasm --cargo (wasm32-unknown-unknown)--> wasm-bindgen --target web
-#     --> glue patches --> wasm-opt --> dist/pkg/tda_wasm.js + dist/tda.wasm
+#     --> glue patches --> wasm-opt --> lane-read rewrite
+#     --> dist/pkg/tda_wasm.js + dist/tda.wasm
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -136,6 +138,24 @@ wasm-opt -O3 --low-memory-unused --enable-simd --enable-bulk-memory --enable-non
   -o "$STAGE/tda.wasm" "$STAGE/pkg/tda_wasm_bg.wasm"
 rm "$STAGE/pkg/tda_wasm_bg.wasm" "$STAGE/pkg/tda_wasm_bg.wasm.d.ts"
 
+# Floating-point lane reads through an integer lane. Rosetta for Linux
+# (Docker Desktop's linux/amd64 containers and other Linux VMs on Apple
+# silicon) gives a scalar floating-point instruction the register's previous
+# value when the register was last written by movhlps or by a VEX vector load,
+# which is how V8 compiles f64x2.extract_lane (lane 1; lane 0 of a loaded or
+# reloaded v128); 4D Čech radii came out wrong there without an error
+# (research/rust-port-2026-10/30-rosetta-simd.md). Each f64x2.extract_lane k
+# becomes i64x2.extract_lane k; f64.reinterpret_i64: the same bits on every
+# engine, moved through a general-purpose register. After wasm-opt, so that
+# no pass can fold it back; binaryen's own reading of the result then has to
+# show no floating-point lane read (test/rosetta_lane_reads.test.mjs checks
+# dist/tda.wasm the same way, with the rewriter's decoder).
+LANE_READS=$(node "$ROOT_DIR/scripts/f64_lane_reads.mjs" count "$STAGE/tda.wasm" \
+  | node -e 'const n = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(n.f64x2[0] + n.f64x2[1])')
+node "$ROOT_DIR/scripts/f64_lane_reads.mjs" rewrite "$STAGE/tda.wasm" "$STAGE/tda.wasm"
+left=$(wasm-dis --enable-simd "$STAGE/tda.wasm" | grep -cE '\((f64x2|f32x4)\.extract_lane' || true)
+[ "$left" = 0 ] || { echo "build_wasm.sh: binaryen still reads $left floating-point lane reads after the rewrite" >&2; exit 1; }
+
 DIST="$ROOT_DIR/dist"
 mkdir -p "$DIST"
 rm -rf "$DIST/pkg"
@@ -154,6 +174,7 @@ cat > "$DIST/build_info.json" <<JSON
   "wasm_bindgen": "$have",
   "wasm_opt": "$(wasm-opt --version)",
   "raw_bytes": $RAW_SIZE,
+  "f64x2_lane_reads_rewritten": $LANE_READS,
   "bytes": $SIZE,
   "glue_bytes": $GLUE,
   "sources": "rust/ (tda-core, ot-diagram and musl-math through rust/tda-wasm); no C++; no GUDHI, Boost, Eigen or CGAL code"
