@@ -15060,7 +15060,7 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "5ed6f5f6a4b8842d65bc578e351f3459e7f4504e5f55588b6168221ab0dbc0ce",
+    "sha256": "6011040071a76dadaead8d16eaf4933a01347f10f27a3a7b9de7aed0bb3482da",
     "count": 3587,
     "counts": {
      "0": 163,
@@ -15077,21 +15077,21 @@
      "mosaicCells": "40a4760000000000",
      "octahedra": "405e400000000000",
      "topRhomboids": "407ad00000000000",
-     "clampedCells": "405ac00000000000",
-     "exactSignFallbacks": "409ad00000000000",
+     "clampedCells": "4063800000000000",
+     "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
-     "squaredRadiusBound": "00000000000057b0"
+     "usedExactFallback": false,
+     "squaredRadiusBound": "00000000000057af"
     }
    },
    "pairs": {
-    "sha256": "7314009ed2ddc562777dea43ad33d29b052416ded0f61cf3eb296d9315833d8f",
-    "count": 167,
-    "complexSha256": "5ed6f5f6a4b8842d65bc578e351f3459e7f4504e5f55588b6168221ab0dbc0ce"
+    "sha256": "e5d7efea2c2eaeb818b66775276360f59f2dc5bca6ff12fb4400cdeddb307b31",
+    "count": 155,
+    "complexSha256": "6011040071a76dadaead8d16eaf4933a01347f10f27a3a7b9de7aed0bb3482da"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of test/correctness-followups 5ef2e5b1 (Rust builder)",
-    "reason": "2026-10-16: at k >= 2 the sweep checks its cells with exact signs; at this scale the lifted weights underflow, a cell fails the check and the exact enumeration answers with the complex of the same cloud at unit scale (3,587 simplices; the C++ and the earlier Rust returned 3,578)"
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; the values and clamped cells of the exact enumeration at 1e-160 (107 clamped, 167 pairs) become the unit-scale ones scaled back (156 clamped, 155 pairs); same 3,587 simplices"
    },
    "before": {
     "kind": "api",
