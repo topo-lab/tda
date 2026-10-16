@@ -268,7 +268,19 @@ export function rewriteLaneReads(bytes) {
 
 // node scripts/f64_lane_reads.mjs rewrite <in.wasm> <out.wasm>
 // node scripts/f64_lane_reads.mjs count <in.wasm>
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a script, not imported: compared as real paths, since the module's
+// URL has symlinks resolved (macOS's /var is /private/var) and argv[1] not.
+async function isMain() {
+  if (!process.argv[1]) return false;
+  const { realpathSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+if (await isMain()) {
   const { readFileSync, writeFileSync } = await import('node:fs');
   const [cmd, input, output] = process.argv.slice(2);
   if (cmd === 'count' && input) {
