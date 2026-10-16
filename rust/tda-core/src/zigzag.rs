@@ -121,17 +121,30 @@ impl ZigzagOps {
     /// dimension reads as 0 and its boundary is ignored.
     pub fn from_records(data: &[f64]) -> Result<ZigzagOps, Error> {
         let integer = |x: f64, record: usize, what: &str| -> Result<i32, Error> {
-            if !(x == x.floor()) || x < f64::from(i32::MIN) || x > f64::from(i32::MAX) {
+            // Rust's float-to-integer cast saturates (NaN becomes zero).
+            // Only an exact i32 survives the round trip, including -0.0.
+            let n = x as i32;
+            if f64::from(n) != x {
                 return Err(invalid(format!(
                     "zigzag: record {record}: {what} must be a 32-bit integer, got {}",
                     c_fixed(x)
                 )));
             }
-            Ok(x as i32)
+            Ok(n)
         };
+        // Every record has at least five numbers. Reserve each column once
+        // from this upper bound; malformed records still go through exactly
+        // the checks below, in the same order.
+        let capacity = data.len() / 5;
+        let mut start = Vec::with_capacity(capacity + 1);
+        start.push(0);
         let mut ops = ZigzagOps {
-            start: vec![0],
-            ..ZigzagOps::default()
+            insert: Vec::with_capacity(capacity),
+            cell: Vec::with_capacity(capacity),
+            dim: Vec::with_capacity(capacity),
+            value: Vec::with_capacity(capacity),
+            start,
+            boundary: Vec::new(),
         };
         let mut i = 0;
         while i < data.len() {

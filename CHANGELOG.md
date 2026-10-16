@@ -4,6 +4,17 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Performance: zigzag flat-record parsing (2026-10-17)
+
+Reserve the five operation columns once instead of growing each as records
+arrive. Validate integer fields by an exact saturating i32 round trip,
+replacing floor and range comparisons. Outputs, refusal order and messages
+are unchanged. On the retained 2,235-operation benchmark, native retired
+instructions fall about 3.5–3.6%; this is not a claim about other workloads.
+The allocation regression test is red on the old parser (55 calls) and green
+with reservations (five). See `benchmarks/zigzag_regression/README.md` for
+wasm timings, conditions and the limits of attributing the earlier regression.
+
 ### Fixed: wrong numbers on Rosetta for Linux (2026-10-17)
 
 On Rosetta for Linux (Docker Desktop's linux/amd64 containers on Apple
