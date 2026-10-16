@@ -10,7 +10,7 @@
  *  E2 an export added or removed without a decision (a helper, an internal
  *     check, a raw-module type, a 0.2 name kept as an alias)
  *  E3 a value exported only as a type or the other way round
- *  E4 a built file importable by path (dist/tda.mjs, dist/load.js, …), or a
+ *  E4 a built file importable by path (dist/pkg/tda_wasm.js, dist/load.js, …), or a
  *     binary not at its documented path
  *  E5 the README lists another set of exports than the code
  *  E6 the package name, version or "private" flag wrong (rows s1, p3, p5)
@@ -133,7 +133,7 @@ test('the binaries resolve at @topolab/tda-wasm/tda.wasm and /ladder.wasm; built
   assert.equal(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/ladder.wasm')), `${PKG}dist/ladder/tda_ladder_bg.wasm`);
   assert.equal(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/package.json')), `${PKG}package.json`);
   for (const path of [
-    'dist/index.js', 'dist/prepared.js', 'dist/experimental.js', 'dist/tda.mjs', 'dist/tda.wasm', 'dist/load.js', 'dist/ladder/tda_ladder.js', 'persistent_cohomology',
+    'dist/index.js', 'dist/prepared.js', 'dist/experimental.js', 'dist/pkg/tda_wasm.js', 'dist/tda.wasm', 'dist/load.js', 'dist/ladder/tda_ladder.js', 'persistent_cohomology',
     'persistent_cohomology_types', 'types', 'dist/persistent_cohomology.wasm', 'src/index.ts'
   ]) {
     assert.throws(() => import.meta.resolve(`@topolab/tda-wasm/${path}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' }, path);

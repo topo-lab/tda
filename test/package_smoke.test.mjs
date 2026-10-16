@@ -37,7 +37,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       'dist/index.js',
       'dist/index.d.ts',
       'dist/load.js',
-      'dist/tda.mjs',
+      'dist/pkg/tda_wasm.js',
       'dist/tda.wasm',
       'dist/ladder.js',
       'dist/ladder.d.ts',
@@ -52,8 +52,8 @@ test('packed package imports by name and runs its bundled WASM', () => {
     ]) {
       assert.ok(packagedPaths.has(required), `${required} must be present in npm pack output`);
     }
-    // The 0.2 file names are gone.
-    for (const gone of ['dist/persistent_cohomology.js', 'dist/persistent_cohomology.wasm', 'dist/flat_abi.js']) {
+    // The 0.2 file names and the Emscripten glue (until 2026-10-16) are gone.
+    for (const gone of ['dist/persistent_cohomology.js', 'dist/persistent_cohomology.wasm', 'dist/flat_abi.js', 'dist/tda.mjs', 'src/persistent_cohomology.cpp']) {
       assert.ok(!packagedPaths.has(gone), `${gone} must not be in the package`);
     }
 

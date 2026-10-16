@@ -5,9 +5,9 @@
  *
  *  - C++ exceptions used to reach JS as an opaque WebAssembly.Exception, so
  *    every wrapper error read "...computation failed: undefined". Now: the
- *    engine's own message, as a RangeError for a refused input; and the
- *    built module carries the helpers that read it (the 0.2 test simulated a
- *    dist built without them; 0.3 builds the glue and the wrapper together).
+ *    engine's own message, as a RangeError for a refused input, thrown by
+ *    the module itself (the wasm-bindgen module since 2026-10-16; the
+ *    Emscripten module before it needed exception helpers to read it).
  *  - coeff (0.2 coeffField / modulus): non-prime (and non-integer) fields.
  *  - non-finite input: a missing alpha weight produced all-NaN filtrations; a
  *    NaN coordinate silently became an isolated vertex (or dropped the point).
@@ -59,20 +59,21 @@ test('a C++ exception reaches the caller with its own message, not "undefined"',
   assert.throws(() => tda.alphaComplex(tetra, { weights: [-0.1, 0, 0, 0] }), { name: 'RangeError', message: 'weights[0] must be finite and non-negative, got -0.1' });
 });
 
-test('the built module carries the exception helpers the messages are read with', () => {
-  // A module linked without -s EXPORT_EXCEPTION_HANDLING_HELPERS could only
-  // report an opaque WebAssembly.Exception (the 0.2 "undefined" messages).
+test('the module throws the refusal itself: the engine\'s message, as a RangeError or an Error', () => {
+  // The Emscripten module (until 2026-10-16) threw C++ exceptions that the
+  // loader read with getExceptionMessage; without that helper they were the
+  // 0.2 "undefined" messages. The wasm-bindgen module throws the final error
+  // object itself, so even a raw call, outside the loader's call(), carries
+  // the class and the message.
   const m = engine();
-  assert.strictEqual(typeof m.getExceptionMessage, 'function');
-  assert.strictEqual(typeof m.decrementExceptionRefcount, 'function');
-  // Without the helper the call still fails, and does not read "undefined".
-  const saved = m.getExceptionMessage;
-  m.getExceptionMessage = undefined;
-  try {
-    assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), (e) => e instanceof Error && e.message.length > 0 && !/undefined/.test(e.message));
-  } finally {
-    m.getExceptionMessage = saved;
-  }
+  assert.strictEqual(m.getExceptionMessage, undefined);
+  const coords = Float64Array.from(coplanar.coords);
+  assert.throws(() => m.kFoldCoverComplexFlat(coords, 1, 0, 3), {
+    name: 'RangeError',
+    message: 'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
+  });
+  assert.throws(() => m.mapperFlat(Float64Array.of(0), 1, Float64Array.of(0), 0, 0.2, 1), (e) =>
+    e.constructor === Error && e.message === 'input too large: mapper: a cover of 0.000000 intervals does not fit in memory');
   assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), { name: 'RangeError', message: /full 3D affine rank/ });
 });
 

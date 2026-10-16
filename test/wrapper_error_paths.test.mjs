@@ -14,9 +14,12 @@
  *      (no prefix), on xComplex and on xPersistence
  *  E2  an engine size limit (a Rust "input too large: ...") is a RangeError
  *      or a TypeError instead of an Error
- *  E3  the exception is not decoded once and freed once, or many failing
- *      calls in a row grow the module's memory or break it, so that a later
- *      valid call fails or answers wrongly
+ *  E3  call() changes the error the module threw (the module throws the
+ *      final RangeError or Error itself since the wasm-bindgen module of
+ *      2026-10-16; the Emscripten module's C++ exceptions were decoded
+ *      once and freed once here), or many failing calls in a row grow the
+ *      module's memory or break it, so that a later valid call fails or
+ *      answers wrongly
  *  E4  a public function lets a wrong type or an out-of-range value through,
  *      or refuses it with another class, or with a message that does not
  *      name the parameter (one case of each per function, table-driven)
@@ -28,7 +31,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as tda from '@topolab/tda-wasm';
-import { module as engine } from '../dist/load.js';
+import { call } from '../dist/load.js';
 
 // The module's WebAssembly.Memory, read from each instance load() creates (E3).
 let wasmMemory;
@@ -115,27 +118,28 @@ const FAILING = [
   [() => tda.alphaComplex(sixPoints, { weights: hugeWeights }), { name: 'RangeError', message: REFUSED[4][2] }],
 ];
 
-test('E3: each C++ exception is decoded once and freed once', () => {
-  const m = engine();
-  const get = m.getExceptionMessage;
-  const decrement = m.decrementExceptionRefcount;
-  let got = 0;
-  let freed = 0;
-  m.getExceptionMessage = (e) => { got++; return get(e); };
-  m.decrementExceptionRefcount = (e) => { freed++; return decrement(e); };
+test('E3: call() hands on the very error the module threw', () => {
   let thrown = 0;
-  try {
-    for (const [run, want] of FAILING) {
-      for (let i = 0; i < 20; i++, thrown++) assert.throws(run, want);
-    }
-    assert.throws(() => tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 3 }), { name: 'Error', message: TOO_LARGE });
-    thrown++;
-  } finally {
-    m.getExceptionMessage = get;
-    m.decrementExceptionRefcount = decrement;
+  for (const [run, want] of FAILING) {
+    for (let i = 0; i < 20; i++, thrown++) assert.throws(run, want);
   }
-  assert.equal(got, thrown, 'getExceptionMessage once per exception');
-  assert.equal(freed, thrown, 'decrementExceptionRefcount once per exception');
+  assert.throws(() => tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 3 }), { name: 'Error', message: TOO_LARGE });
+  // A raw refusal through call(): the same object, not a copy or a wrapper.
+  let inner;
+  assert.throws(() => call((m) => {
+    try {
+      return m.persistenceFlat(notClosed.vertices, notClosed.offsets, notClosed.filtrations, 2);
+    } catch (e) {
+      inner = e;
+      throw e;
+    }
+  }), (outer) => {
+    assert.strictEqual(outer, inner);
+    assert.equal(outer.constructor, RangeError);
+    assert.equal(outer.message, REFUSED[0][2]);
+    return true;
+  });
+  assert.ok(thrown > 0);
 });
 
 const P2 = tda.pointCloud([[0, 0], [1, 0], [0, 1], [1, 1.2]]);
@@ -269,20 +273,20 @@ test('E5: load() refuses a bad source with a TypeError and bad bytes, and keeps 
   assert.deepEqual(Array.from(tda.persistence(C).pairs[0]), [0, 1, 0, Infinity]);
 });
 
-// Last: on a fresh module, and reloaded after. Each C++ exception that
-// reaches JavaScript leaves the WebAssembly stack pointer 16 to 32 bytes
-// lower; src/load.ts's call() restores it (stackSave / stackRestore, which
-// the build exports), or after about 2,000 to 4,000 refused calls the
-// 64 KiB stack would be exhausted, the module would trap ("memory access
-// out of bounds") and every later call would fail.
+// Last: on a fresh module, and reloaded after. On the Emscripten module
+// (until 2026-10-16) each C++ exception that reached JavaScript left the
+// WebAssembly stack pointer 16 to 32 bytes lower, and call() had to restore
+// it or about 2,000 to 4,000 refused calls would trap; the wasm-bindgen
+// module returns its refusals normally, and this pins that no number of them
+// grows the memory or breaks the module.
 test('E3: many failing calls in a row neither grow the memory nor break the module', async () => {
   tda.unload();
   await tda.load();
   try {
     const memory = wasmMemory;
-    // One round first: a module that starts with little memory (the
-    // wasm-bindgen module's 18 pages against Emscripten's 259) may grow once
-    // for the first k-fold build; what must not happen is growth per call.
+    // One round first: the module starts with little memory (18 pages; the
+    // Emscripten module had 259) and grows once for the first k-fold build;
+    // what must not happen is growth per call.
     for (const [run] of FAILING) assert.throws(run);
     const before = memory.buffer.byteLength;
     const rounds = 2500;
