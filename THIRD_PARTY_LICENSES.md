@@ -700,9 +700,8 @@ installed or run.
   Kerber–Morozov–Nigmetov; its network simplex pivot is derived from LEMON, so
   the crate is `MIT AND BSL-1.0` (see "LEMON" above). One runtime dependency,
   `musl-math` (below), whose `pow` `persistence.rs` calls in place of
-  `f64::powf` since 2026-10-16: the one change against ot-core, recorded as
-  "ahead" in `UPSTREAM.json` until ot-wasm takes it (`serde_json` in the
-  tests only). Until 0.3.0 `rust/tda-core/src/diagram`
+  `f64::powf` since 2026-10-16; ot-core does the same since ot-wasm
+  `7196ec8` (`serde_json` in the tests only). Until 0.3.0 `rust/tda-core/src/diagram`
   held tda-wasm's own port of the same code (from ot-wasm `d7a97ba`); it is
   removed.
 - **`rust/tda-core/src/coupled_alpha`** (since 2026-10-15): the planar

@@ -13,10 +13,12 @@ publish = false
 # The files under src/ other than lib.rs are verbatim copies of ot-core's;
 # their unit tests run in ot-wasm, against ot-core's other modules and
 # dev-dependencies, which are not copied. The tests of this copy are in
-# tests/.
+# tests/. `bench = false` too: a bench target would build those unit tests,
+# whose helpers name ot-core modules that are not copied.
 [lib]
 test = false
 doctest = false
+bench = false
 
 [dependencies]
 # pow with the bits of Emscripten's musl on every target (persistence.rs).
