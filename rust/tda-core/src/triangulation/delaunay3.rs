@@ -81,8 +81,10 @@ struct Tds<'a> {
     v: Vec<[u32; 4]>,
     n: Vec<[u32; 4]>,
     alive: Vec<bool>,
-    in_list: Vec<u32>,
-    marked: Vec<u32>,
+    /// Per tetrahedron, the insertion that last visited it: `stamp` if it
+    /// is in that insertion's conflict zone, `stamp + 1` if it was found
+    /// not in conflict (one array, so a visit reads one cache line).
+    mark: Vec<u32>,
     free: Vec<u32>,
     alive_count: usize,
     stamp: u32,
@@ -106,15 +108,13 @@ impl<'a> Tds<'a> {
             self.v[i] = v;
             self.n[i] = [NONE; 4];
             self.alive[i] = true;
-            self.in_list[i] = 0;
-            self.marked[i] = 0;
+            self.mark[i] = 0;
             t
         } else {
             self.v.push(v);
             self.n.push([NONE; 4]);
             self.alive.push(true);
-            self.in_list.push(0);
-            self.marked.push(0);
+            self.mark.push(0);
             (self.v.len() - 1) as u32
         }
     }
@@ -332,10 +332,10 @@ impl<'a> Tds<'a> {
                 // p lies in the plane of the hull facet: defer to the finite
                 // tetrahedron behind it (Geogram's rule).
                 let t2 = self.n[t as usize][lf];
-                if self.in_list[t2 as usize] == self.stamp {
+                if self.mark[t2 as usize] == self.stamp {
                     return true;
                 }
-                if self.marked[t2 as usize] == self.stamp {
+                if self.mark[t2 as usize] == self.stamp + 1 {
                     return false;
                 }
                 return self.is_conflict(t2, pi);
@@ -422,12 +422,12 @@ impl<'a> Tds<'a> {
     fn insert(&mut self, pi: u32, hint: u32) -> u32 {
         let p = self.p(pi);
         let (t, orient) = self.locate(p, hint);
-        self.stamp = self.stamp.wrapping_add(1);
+        // Even stamps, two marks per insertion.
+        self.stamp = self.stamp.wrapping_add(2);
         if self.stamp == 0 {
-            // Wrapped: clear the marks once every 2^32 insertions.
-            self.in_list.iter_mut().for_each(|x| *x = 0);
-            self.marked.iter_mut().for_each(|x| *x = 0);
-            self.stamp = 1;
+            // Wrapped: clear the marks once every 2^31 insertions.
+            self.mark.iter_mut().for_each(|x| *x = 0);
+            self.stamp = 2;
         }
         if !self.is_virtual(t) && orient.iter().filter(|&&o| o == 0).count() >= 3 {
             self.stats.repeated += 1;
@@ -442,25 +442,26 @@ impl<'a> Tds<'a> {
         self.conflict.clear();
         self.boundary.clear();
         self.stack.clear();
-        self.in_list[t as usize] = stamp;
+        self.mark[t as usize] = stamp;
         self.conflict.push(t);
         self.stack.push(t);
         while let Some(c) = self.stack.pop() {
             for lf in 0..4 {
                 let t2 = self.n[c as usize][lf];
-                if self.in_list[t2 as usize] == stamp {
+                let m = self.mark[t2 as usize];
+                if m == stamp {
                     continue;
                 }
-                if self.marked[t2 as usize] == stamp {
+                if m == stamp + 1 {
                     self.boundary.push((c, lf as u8));
                     continue;
                 }
                 if self.is_conflict(t2, pi) {
-                    self.in_list[t2 as usize] = stamp;
+                    self.mark[t2 as usize] = stamp;
                     self.conflict.push(t2);
                     self.stack.push(t2);
                 } else {
-                    self.marked[t2 as usize] = stamp;
+                    self.mark[t2 as usize] = stamp + 1;
                     self.boundary.push((c, lf as u8));
                 }
             }
@@ -540,8 +541,7 @@ fn build(
         v: Vec::with_capacity(7 * n),
         n: Vec::with_capacity(7 * n),
         alive: Vec::with_capacity(7 * n),
-        in_list: Vec::with_capacity(7 * n),
-        marked: Vec::with_capacity(7 * n),
+        mark: Vec::with_capacity(7 * n),
         free: Vec::new(),
         alive_count: 0,
         stamp: 0,
