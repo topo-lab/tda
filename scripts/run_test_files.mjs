@@ -3,7 +3,11 @@
  * Runs node:test files, each in a Node process of its own, without
  * `node --test`.
  *
- *   node scripts/run_test_files.mjs [--concurrency N] file...
+ *   node scripts/run_test_files.mjs [--concurrency N] [--skip-tests FILE PATTERN]... file...
+ *
+ * --skip-tests runs FILE with node's --test-skip-pattern=PATTERN, so the
+ * tests whose names match leave the run (scripts/test_wasm_bindgen.sh uses
+ * it for the tests of the Emscripten module itself); repeatable.
  *
  * Why not `node --test`: its parent process reads each child's results from
  * the child's stdout, as v8-serialized frames (FF 0F, a 4-byte length, the
@@ -33,12 +37,23 @@ import { availableParallelism } from 'node:os';
 
 const args = process.argv.slice(2);
 let concurrency = Math.max(availableParallelism() - 1, 1);
-if (args[0] === '--concurrency') {
-  concurrency = Number(args[1]);
-  args.splice(0, 2);
+/** Per file, the --test-skip-pattern values to run it with. */
+const skips = new Map();
+let usage = false;
+for (;;) {
+  if (args[0] === '--concurrency') {
+    concurrency = Number(args[1]);
+    args.splice(0, 2);
+  } else if (args[0] === '--skip-tests') {
+    if (args.length < 3) usage = true;
+    else skips.set(args[1], [...(skips.get(args[1]) ?? []), args[2]]);
+    args.splice(0, 3);
+  } else {
+    break;
+  }
 }
-if (!Number.isInteger(concurrency) || concurrency < 1 || args.length === 0) {
-  console.error('usage: node scripts/run_test_files.mjs [--concurrency N] file...');
+if (usage || !Number.isInteger(concurrency) || concurrency < 1 || args.length === 0) {
+  console.error('usage: node scripts/run_test_files.mjs [--concurrency N] [--skip-tests FILE PATTERN]... file...');
   process.exit(2);
 }
 
@@ -55,7 +70,8 @@ function runFile(file) {
   return new Promise((resolve) => {
     const t0 = process.hrtime.bigint();
     const out = [];
-    const child = spawn(process.execPath, [file], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const options = (skips.get(file) ?? []).map((p) => `--test-skip-pattern=${p}`);
+    const child = spawn(process.execPath, [...options, file], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout.on('data', (d) => out.push(d));
     child.stderr.on('data', (d) => out.push(d));
     child.on('error', (error) => out.push(Buffer.from(`run_test_files: cannot start ${file}: ${error.message}\n`)));

@@ -3,8 +3,10 @@
 # dist-bindgen/ and dist-parity/ first). Two runs, both against unchanged test
 # files; test/bindgen-scope.json says which.
 #
-#   shadow  the scope's "files" on dist-bindgen/ alone (the package as it will
-#           be after the switch): every test must pass.
+#   shadow  every test/*.test.mjs and test/bindgen/*.test.mjs on dist-bindgen/
+#           alone (the package as it will be after the switch): every test
+#           must pass, except the scope's "shadowExceptions" (tests of the
+#           Emscripten module itself), which are skipped by name.
 #   parity  every test/*.test.mjs and test/bindgen/*.test.mjs (less the
 #           scope's "parityExclude") on dist-parity/: each call of a bound
 #           function runs on the Emscripten module and on the shadow, and
@@ -63,11 +65,20 @@ fail=0
 
 if [ "$MODE" = all ] || [ "$MODE" = shadow ]; then
   stage "$WORK/shadow" dist-bindgen
-  files=()
-  while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(scope_list files)
+  # The excepted tests are left out by their exact names.
+  skips=()
+  while IFS=$'\t' read -r f pattern; do
+    [ -n "$f" ] && skips+=(--skip-tests "$f" "$pattern")
+  done < <(node -e '
+    const s = require(process.argv[1]).shadowExceptions;
+    const esc = (t) => t.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+    for (const [file, tests] of Object.entries(s)) {
+      for (const name of Object.keys(tests)) console.log(`${file}\t^${esc(name)}$`);
+    }' "$SCOPE")
+  files=(test/*.test.mjs test/bindgen/*.test.mjs)
   [ ${#ONLY[@]} -gt 0 ] && files=("${ONLY[@]}")
-  echo "shadow: ${#files[@]} test files on dist-bindgen/"
-  (cd "$WORK/shadow" && node "$ROOT_DIR/scripts/run_test_files.mjs" "${files[@]}") || { echo "shadow: FAILED"; fail=1; }
+  echo "shadow: ${#files[@]} test files on dist-bindgen/, $(( ${#skips[@]} / 3 )) excepted test(s) left out"
+  (cd "$WORK/shadow" && node "$ROOT_DIR/scripts/run_test_files.mjs" ${skips[@]+"${skips[@]}"} "${files[@]}") || { echo "shadow: FAILED"; fail=1; }
 fi
 
 if [ "$MODE" = all ] || [ "$MODE" = parity ]; then
@@ -91,7 +102,7 @@ if [ "$MODE" = all ] || [ "$MODE" = parity ]; then
   mkdir -p "$PARITY_DIR" && rm -f "$PARITY_DIR"/parity-*.json
   echo "parity: ${#files[@]} test files on dist-parity/ (${#excluded[@]} excluded); records in $PARITY_DIR"
   (cd "$WORK/parity" && TDA_PARITY_DIR="$PARITY_DIR" node "$ROOT_DIR/scripts/run_test_files.mjs" "${files[@]}") || { echo "parity: test FAILURES"; fail=1; }
-  node "$ROOT_DIR/rust/tda-wasm/js/parity_report.mjs" "$PARITY_DIR" "$SCOPE" || { echo "parity: outcomes DIFFER"; fail=1; }
+  node "$ROOT_DIR/rust/tda-wasm/js/parity_report.mjs" "$PARITY_DIR" "$SCOPE" "$ROOT_DIR/dist-parity/embind-names.json" || { echo "parity: FAILED"; fail=1; }
 fi
 
 exit "$fail"

@@ -40,8 +40,6 @@ const BOUND = new Set<string>(scope.functions);
 
 interface Count {
   calls: number; same: number; bothThrew: number; differ: number; missing: number;
-  /** Calls the shadow declined because the shipped module computes them in C++ (NOT_IN_SHADOW). */
-  partial: number;
   /** Over the calls whose results differ only in elements: elements compared, elements that differ, by ulps. */
   elements: number; differingElements: number; ulps: Record<string, number>;
   /** Calls that differ in anything but elements (type, keys, length, error, outcome). */
@@ -59,7 +57,7 @@ const outDir = process.env.TDA_PARITY_DIR;
 const testFile = basename(process.argv[1] ?? 'unknown');
 
 function count(name: string): Count {
-  return (counts[name] ??= { calls: 0, same: 0, bothThrew: 0, differ: 0, missing: 0, partial: 0, elements: 0, differingElements: 0, ulps: {}, otherDiffers: 0, worst: null, cases: [] });
+  return (counts[name] ??= { calls: 0, same: 0, bothThrew: 0, differ: 0, missing: 0, elements: 0, differingElements: 0, ulps: {}, otherDiffers: 0, worst: null, cases: [] });
 }
 
 /** A JSON-safe copy of an argument (typed arrays and non-finite numbers spelled out), to replay a case. */
@@ -155,16 +153,9 @@ function diff(a: unknown, b: unknown, path: string): Any | null {
 
 type Outcome = { ok: true; value: unknown } | { ok: false; error: { type: string; message: string }; raw: unknown };
 
-/** The message prefix of a call the shadow declines (rust/tda-wasm/src/api.rs, NOT_IN_SHADOW). */
-const NOT_IN_SHADOW = '@topolab/tda-wasm: not in the wasm-bindgen shadow module';
-
 function record(name: string, args: unknown[], e: Outcome, b: Outcome | null): void {
   const c = count(name);
   c.calls++;
-  if (b !== null && !b.ok && b.error.message.startsWith(NOT_IN_SHADOW)) {
-    c.partial++;
-    return;
-  }
   let d: Any | null;
   if (b === null) {
     c.missing++;
