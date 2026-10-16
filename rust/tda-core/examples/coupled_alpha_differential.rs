@@ -1,7 +1,11 @@
 //! Differential driver for the coupled alpha port against the C++ builder it
 //! replaces, compiled with Emscripten (binary128 `long double`) and run under
-//! Node. Used by `test/native/coupled_alpha_oracle/run.sh`; not part of CI
-//! (it needs Emscripten and minutes of CPU).
+//! Node. Used by `test/native/coupled_alpha_oracle/run.sh`, which with the
+//! Emscripten drivers it pairs with is on the branch `archive/cpp` since
+//! 2026-10-16 (`archive/cpp:test/native/coupled_alpha_oracle/`); the ops-*
+//! modes need a checkout of it. Not part of CI (it needs Emscripten and
+//! minutes of CPU). Main keeps samples of its runs as fixtures
+//! (`tests/fixtures/coupled_alpha/`).
 //!
 //! ```text
 //! coupled_alpha_differential ops-gen <ops.bin> <per-op> <seed>

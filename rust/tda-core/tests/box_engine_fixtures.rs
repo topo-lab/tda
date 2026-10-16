@@ -9,6 +9,11 @@
 //! the refusal texts the TypeScript checks keep from the API (review 17, B2
 //! and B3). Outputs are compared through a 64-bit FNV-1a hash of their bits
 //! (the same bytes, in the same order, as the recorder hashed).
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use std::fs;
 use std::path::PathBuf;

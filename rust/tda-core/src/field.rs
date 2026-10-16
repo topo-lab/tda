@@ -110,8 +110,8 @@ impl Zp {
 }
 
 /// The inverses of `1 .. p` for a prime `p < INVERSE_TABLE_LIMIT`, `t[0] = 0`,
-/// by the recurrence of the C++ reducer (test/native/twist_persistence.hpp,
-/// src/geom/ until 2026-10-11): `p = (p / i) * i +
+/// by the recurrence of the C++ reducer (archive/cpp:test/native/twist_persistence.hpp;
+/// src/geom/ until 2026-10-11, test/native until 2026-10-16): `p = (p / i) * i +
 /// p % i`, so `i^-1 = -(p / i) * (p % i)^-1 (mod p)`, one product per entry
 /// (Fermat's `a^(p - 2)` costs about 2 log2(p) of them). In `u64`: every
 /// product is below `p^2 < 2^32`.

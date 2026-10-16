@@ -20,6 +20,11 @@
 //! * labels, coincident points, the dimension cap and cutoff closure;
 //! * rigid motion, scaling and relabelling;
 //! * the refusals and the 24-point bound.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use std::collections::{BTreeMap, BTreeSet};
 

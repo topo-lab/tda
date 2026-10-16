@@ -190,21 +190,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "tda-core-c"
-version = "0.1.0"
-dependencies = [
- "ot-diagram",
- "tda-core",
-]
-
-[[package]]
 name = "tda-wasm"
 version = "0.1.0"
 dependencies = [
  "js-sys",
  "ot-diagram",
  "tda-core",
- "tda-core-c",
  "wasm-bindgen",
 ]
 

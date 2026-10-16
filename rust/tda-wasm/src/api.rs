@@ -1,7 +1,9 @@
 //! The bindings' logic, without `JsValue` (natively testable): for each
 //! function of the module, what the Embind entry point it replaced (the glue
 //! in `src/persistent_cohomology.cpp`, deleted on 2026-10-16) and the C ABI
-//! under it (`rust/tda-core-c`) did together, check for check and message
+//! under it (`rust/tda-core-c`, removed from main later that day with the
+//! other C and C++; branch `archive/cpp`, tag `archive/cpp-2026-10-16`) did
+//! together, check for check and message
 //! for message, with the result in the same layout. Every outcome was
 //! compared with that module's on the whole test suite and two edge corpora
 //! before the switch (research/rust-port-2026-10/19-switch-to-bindgen.md):
@@ -114,9 +116,11 @@ pub fn field(coeff_field: i32) -> Out<()> {
 }
 
 /// A number as JavaScript's `String(x)` spells it (`Infinity`, `NaN`,
-/// `1e-7`, `0.5`, `1e+21`), as tda-core-c's `js_number` spells the numbers
+/// `1e-7`, `0.5`, `1e+21`), as tda-core-c's `js_number` spelled the numbers
 /// of the diagram distances' messages (ot-wasm's spelling): the shortest
 /// digits that round-trip, laid out by ECMAScript's `Number::toString`.
+/// Where two 17-digit strings are equally close to `v` this one need not take
+/// ECMAScript's (the even digit): 4 of the 20,018 inputs of the tests below.
 pub fn js_number(v: f64) -> String {
     if v.is_nan() {
         return "NaN".into();
@@ -924,42 +928,8 @@ pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn js_number_is_tda_core_c_s() {
-        let mut values = vec![
-            0.0,
-            -0.0,
-            1.0,
-            -1.0,
-            0.5,
-            1e-7,
-            1e-6,
-            123456789.0,
-            1e21,
-            1e20,
-            1.5e300,
-            f64::MIN_POSITIVE,
-            5e-324,
-            f64::MAX,
-            f64::NAN,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            0.1 + 0.2,
-        ];
-        let mut x = 0x2545_f491_4f6c_dd1d_u64;
-        for _ in 0..20_000 {
-            x ^= x << 13;
-            x ^= x >> 7;
-            x ^= x << 17;
-            values.push(f64::from_bits(x));
-        }
-        for v in values {
-            assert_eq!(js_number(v), tda_core_c::js_number(v), "{v:e}");
-        }
-    }
-
-    /// The inputs of `js_number_is_tda_core_c_s`: 18 named values, then
-    /// 20,000 xorshift64 draws read as IEEE bits.
+    /// The inputs of the js_number tests: 18 named values, then 20,000
+    /// xorshift64 draws read as IEEE bits.
     fn js_number_inputs() -> Vec<f64> {
         let mut values = vec![
             0.0,
@@ -993,8 +963,8 @@ mod tests {
 
     /// tda-core-c's `js_number` on those inputs, recorded
     /// (`tests/fixtures/js_number.txt`, by
-    /// `rust/tda-core-c/examples/record_js_number.rs`), so the comparison
-    /// outlives that crate.
+    /// `rust/tda-core-c/examples/record_js_number.rs`, a crate now on the
+    /// branch `archive/cpp`).
     #[test]
     fn js_number_is_the_recorded_tda_core_c_s() {
         let expected: Vec<&str> = include_str!("../tests/fixtures/js_number.txt")

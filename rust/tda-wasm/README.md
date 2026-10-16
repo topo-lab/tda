@@ -5,7 +5,8 @@ The module `@topolab/tda-wasm` ships (`dist/tda.wasm` and its glue
 `wasm32-unknown-unknown` over the engine crates (`tda-core`, `ot-diagram`,
 `musl-math`). No C++, no Emscripten, no C ABI. Until 2026-10-16 the package
 shipped an Emscripten module (C++ glue in `src/persistent_cohomology.cpp`
-over the same Rust engines through `rust/tda-core-c`); this crate was built
+over the same Rust engines through the C ABI crate `rust/tda-core-c`, now
+on the branch `archive/cpp`); this crate was built
 and compared with it as a "shadow" until every outcome was identical, then
 replaced it. Plan: `research/rust-port-2026-10/05-build-and-bindings.md`;
 results: `15-wasm-bindgen-shadow.md`, `19-switch-to-bindgen.md`.
@@ -76,11 +77,15 @@ it).
 ## The tests
 
 Since the switch, the oracles are the recorded fixtures (`test/fixtures/**`,
-the `*_oracle` tests, `rust/*/tests/fixtures`) and the native tests:
-`npm test` runs the whole suite on this module, including the two raw edge
-corpora (`test/raw_edges.test.mjs`, `test/raw_builders.test.mjs`) that the
-parity runs used, which now check that no input traps. `cargo test -p
-tda-wasm` tests `api` natively (message rules against `rust/tda-core-c`'s).
+the `*_oracle` tests, `rust/*/tests/fixtures`; since 2026-10-16 also the
+fixtures recorded from the C++ oracles before they moved to the branch
+`archive/cpp`): `npm test` runs the whole suite on this module, including
+the two raw edge corpora (`test/raw_edges.test.mjs`,
+`test/raw_builders.test.mjs`) that the parity runs used, which now check
+that no input traps. `cargo test -p tda-wasm` tests `api` natively; the
+number spelling of its messages is checked against a recording of
+tda-core-c's (`tests/fixtures/js_number.txt`) and of JavaScript's
+`String(x)` (`tests/fixtures/js_number_javascript.txt`).
 
 Before the switch, `scripts/test_wasm_bindgen.sh` (deleted with the
 Emscripten build; in the git history) ran the whole suite with every call

@@ -1,7 +1,7 @@
 // Records cases.txt for rust/tda-core/tests/persistence.rs: complexes built
 // through the public API of @topolab/tda-wasm 0.3 and the diagrams the C++
-// reducer (src/geom/twist_persistence.hpp at 2bfbddcb; test/native since
-// 2026-10-11) gives them.
+// reducer (src/geom/twist_persistence.hpp at 2bfbddcb; test/native from
+// 2026-10-11, archive/cpp since 2026-10-16) gives them.
 //
 //   node rust/tda-core/tests/fixtures/persistence/generate.mjs [path/to/dist] ["<what was built>"]
 //
@@ -368,7 +368,7 @@ addSimplicial('rp2_ties', 'RP^2 (6 vertices), values 0 and 1', explicit(RP2, mon
   addSimplicial('ties_signed_zeros', 'random clique complex on 12 vertices, values in {-0, +0, 1, 2}', explicit(maximal, monotone(r, [-0, 0, -0, 0, -0, 0, 1, 2])));
 }
 {
-  // test/native/test_alpha_persistence.cpp's hollow_and_filled_tetrahedra:
+  // archive/cpp:test/native/test_alpha_persistence.cpp's hollow_and_filled_tetrahedra:
   // each face at the smallest value of the listed simplices containing it.
   const listed = [
     [[0, 1, 2], 1], [[0, 1, 3], 1], [[0, 2, 3], 2], [[1, 2, 3], 2], [[4, 5, 6, 7], 0.5],

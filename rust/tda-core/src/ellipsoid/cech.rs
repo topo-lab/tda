@@ -4,8 +4,10 @@
 //! which the ellipsoids of ALL its vertices share a point, its minimal
 //! intersection radius (MIR).
 //!
-//! A port of `ellipsoid_cech.hpp` (kept in `test/native` as the oracle) and
-//! of `buildEllipsoidCech` of the C++ glue the module once had (now
+//! A port of `ellipsoid_cech.hpp` (the native tests' oracle from 2026-10-15,
+//! `archive/cpp:test/native/ellipsoid_cech.hpp` since 2026-10-16; its recorded
+//! outputs are `test/fixtures/ellipsoid_rust/cech*.txt`) and of
+//! `buildEllipsoidCech` of the C++ glue the module once had (now
 //! `rust/tda-wasm/src/api/ellipsoid.rs`); see the header for the
 //! derivations, which this file cites rather than repeats:
 //!

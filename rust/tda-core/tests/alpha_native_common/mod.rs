@@ -10,6 +10,11 @@
 //! (`generate_canonical<double, 53>` with one word), ported here. Every
 //! recorded input carries its digest, so a generator that drifts fails as
 //! such.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 #![allow(dead_code)]
 

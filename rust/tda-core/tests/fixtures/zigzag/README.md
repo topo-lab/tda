@@ -67,5 +67,6 @@ Node v24.4.0. The same lines head `cases.txt`. Every input comes from a
 seeded generator: a second run on the same build wrote the same bytes.
 Regenerate only from the generator, and only against a build of the C++
 engine (main at `333ecb76`: since 2026-10-11 the module runs the Rust port,
-and the C++ engine and reducer are `test/native/zigzag_fast.hpp` and
-`test/native/twist_persistence.hpp`, outside the module).
+and the C++ engine and reducer were `test/native/zigzag_fast.hpp` and
+`test/native/twist_persistence.hpp`, outside the module; since 2026-10-16
+they are on the branch `archive/cpp`, as `archive/cpp:test/native/…`).

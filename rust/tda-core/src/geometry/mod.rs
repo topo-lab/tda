@@ -22,8 +22,10 @@
 //! "Operation for operation" means the same IEEE-754 operations on the same
 //! operands in the same order, so the results are the C++'s bit for bit (the
 //! C++ is compiled without contraction: WebAssembly has no fused multiply-add
-//! and Rust never contracts `a * b + c`). The C++ files live on in
-//! `test/native` as the oracles of the native differential. Two C++ library
+//! and Rust never contracts `a * b + c`). The C++ files were the
+//! oracles of the native differential in `test/native` until 2026-10-16 and
+//! are on the branch `archive/cpp` since; main keeps their recorded outputs
+//! (`tests/geometry_witness_cpp.rs`, `tests/cech_dcech_cpp_oracle.rs`). Two C++ library
 //! calls need care, and [`cpp_max`] and [`cpp_min`] are their forms:
 //! `std::max(a, b)` is `a < b ? b : a`, which returns `a` when either is NaN,
 //! where `f64::max` returns the other operand.

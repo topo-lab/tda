@@ -28,7 +28,7 @@ replacement.
 | **Persistent homology** | Stable | Rust core + own reducer | `persistence(complex, { coeff })` of any explicit complex given as typed arrays (closed and monotone, checked and put in the documented order by the Rust core; no simplex tree), and each builder's `…Persistence` function, reduced by this package's (co)homology reducer with clearing: GUDHI's diagram, every value bit. Coefficient fields `Z/p` for every prime `p` up to 2^31 − 1 |
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
-| **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Since 2026-10-11 the C++ engine's Rust port (`rust/tda-core/src/zigzag.rs`), with the same pairs, order, value bits and JavaScript error texts. The C++ engine and reducer stay in `test/native` as oracles for one release, not in the module. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
+| **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Since 2026-10-11 the C++ engine's Rust port (`rust/tda-core/src/zigzag.rs`), with the same pairs, order, value bits and JavaScript error texts. The C++ engine and reducer were the oracles in test/native until 2026-10-16 and are on the branch `archive/cpp` since; their recorded outputs stay (`rust/tda-core/tests/fixtures/zigzag/`). Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
 | **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. Delaunay–Čech simplices in the documented order since 0.3 |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
@@ -63,9 +63,12 @@ see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 - `wasm-bindgen-cli` 0.2.128 (`cargo install wasm-bindgen-cli --locked --version 0.2.128`), and binaryen 132's `wasm-opt` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
 - Node.js 22 or later (CI tests Node 22 and 24)
 
-No C++ compiler and no Emscripten: the module has no C++ since 2026-10-16
-(the C++ that remains, in `test/native`, is the oracles of the Rust ports,
-compiled natively by the tests). No GUDHI, Boost, Eigen or CGAL code is
+No C or C++ compiler and no Emscripten: the repository has no C or C++
+since 2026-10-16 (`scripts/check_no_cpp.sh` fails if one comes back). The
+C++ oracles of the Rust ports, the native test suite that ran them, the C
+ABI crate rust/tda-core-c and the C++ benchmark harnesses are on the
+branch `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the
+fixtures recorded from them. No GUDHI, Boost, Eigen or CGAL code is
 needed. Nothing is vendored:
 the Geogram Delaunay PSM was removed on 2026-10-15, when the Rust
 triangulations replaced it (its outputs stay as recorded fixtures,
@@ -696,7 +699,7 @@ Two things you can check, and which the test suite does:
 
 What the difference buys is a property of the cloud, not a constant. On the `noisy_circle_2d` fixture (60 points, `neighbors: 8`, `axes: 2`) the H1 loop is born at the same scale in both (radius 0.139, edge length 0.278) and dies at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a lifetime of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219, so the max-of-edges shortcut is exact for the typical triple and badly optimistic for a fifth of them. On the `ellipse_2d` fixture the same comparison gains only 1.2%. Both are pinned in `test/canonical_datasets.test.mjs`.
 
-The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs` (a port of `test/native/ellipsoid_cech.hpp`, which derives it) and the oracle rows in [WASM_HONESTY.md](WASM_HONESTY.md).
+The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs` (a port of the C++ `ellipsoid_cech.hpp`, which derives it; on the branch `archive/cpp`) and the oracle rows in [WASM_HONESTY.md](WASM_HONESTY.md).
 
 Cost: without `maxRadius` every family eventually shares a point, so the complex is the same *set* of simplices as the uncapped flag complex and every triple costs a solve rather than a max of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
 
@@ -1443,9 +1446,8 @@ for the k-fold, full Čech, ellipsoidal Čech and witness builders) and the cell
 of cubical complexes run a persistence core written in Rust
 (`rust/tda-core`); the diagram distances run `rust/ot-diagram`, ot-wasm's
 code. Both are linked into
-the same WebAssembly module as everything else through the C ABI crate
-`rust/tda-core-c`, so there is nothing extra to load and no second wasm
-memory.
+the same WebAssembly module as everything else (`rust/tda-wasm`), so there
+is nothing extra to load and no second wasm memory.
 
 ```js
 import { load, pointCloud, ripsPersistence, cubicalPersistence } from '@topolab/tda-wasm';
@@ -2664,22 +2666,22 @@ The entries below are the Emscripten module's history.
   against 1,357,114 (gzip -9 509,189) for the same tree with the C++
   builders: 25,172 fewer bytes, gzip -9 4,659 fewer. Emscripten 4.0.15 and
   Rust 1.98.1 for both builds. The two C++ builders are no longer compiled
-  into the module; they stay as oracles in `test/native/alpha_complex.hpp`
-  and `test/native/delaunay_cech.hpp`.
+  into the module; they stayed as oracles in test/native (on the branch
+  `archive/cpp` since 2026-10-16).
 - **With the Čech and witness geometry in Rust (built 2026-10-15, release
   mode):** `dist/tda.wasm` is 1,654,556 bytes (gzip -9: 605,010; brotli -q
   11: 455,107), against main `ab2fdddf` (1,623,575; gzip -9 595,463; brotli
   -q 11 447,233): 30,981 more bytes, gzip -9 9,547 more, brotli -q 11 7,874
   more. Same toolchain (Emscripten 4.0.15, Rust 1.98.1). The six C++
-  headers it replaced are no longer compiled into the module; they stay in
-  `test/native` as oracles.
+  headers it replaced are no longer compiled into the module; they stayed in
+  test/native as oracles (on the branch `archive/cpp` since 2026-10-16).
 - **With the Rust zigzag engine (built 2026-10-12, release mode):**
   `dist/tda.wasm` is 1,591,627 bytes (gzip -9: 584,408; brotli -q 11:
   439,223), against main `333ecb76` below: 25,159 fewer bytes, gzip -9
   5,003 fewer, brotli -q 11 2,220 fewer. Emscripten 4.0.15 and Rust 1.98.1,
   the same toolchain for both rebuilt versions. The C++ reducer and zigzag
-  engine are no longer compiled into the module; they stay in `test/native`
-  as oracles for one release. The ladder engine's code is unchanged.
+  engine are no longer compiled into the module; they stayed in test/native
+  as oracles (on the branch `archive/cpp` since 2026-10-16). The ladder engine's code is unchanged.
 - **With the Rust persistence reducer (built 2026-10-11, release mode):**
   `dist/tda.wasm` is 1,616,786 bytes (gzip -9: 589,411; brotli -q 11:
   441,443), 25,385 more than the 0.3.0 build below (gzip -9: +16,743;
@@ -2949,8 +2951,9 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 ### Geometry kernel
 
 `rust/tda-core` holds the permissive geometry that used to come from CGAL
-(written in C++ first, in src/geom, deleted from the module; those headers are the oracles in
-`test/native` now):
+(written in C++ first, in src/geom; those headers were the oracles in
+test/native until 2026-10-16 and are on the branch `archive/cpp` since,
+with their outputs kept as recorded fixtures):
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
 values, the Čech and Delaunay–Čech complexes, farthest-point subsampling, the
 weak witness complex, the Rips-type ellipsoid complex, the ellipsoidal Čech
@@ -2967,20 +2970,23 @@ Arithmetic is double precision, so the same numerical caveats as the former
 `CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
 (coplanar, collinear, coincident) is routed to explicit lower-rank code paths.
 Alpha, Čech, sampling and witness are pinned to fixtures generated from the
-old CGAL-backed binary (see `test/native/`). The two ellipsoid complexes have
+old CGAL-backed binary (`rust/tda-core/tests/fixtures/alpha_native/cgal_alpha.tsv`,
+`cech_dcech/cpp_oracle.txt`, `geometry_witness/witness_cgal.txt`). The two ellipsoid complexes have
 no CGAL-backed predecessor to record: their birth radii come out of iterative
 solvers, so bit-exact pinning across compilers is neither achievable nor
 meaningful, and they are gated instead on independent verifiers plus
 reductions to code that is oracled. The Rips-type one uses a K-function
 sign-change verifier plus agreement with two external implementations
-(reasoning in `test/native/gen_ellipsoid_fixture.py`); the Čech one uses an
+(reasoning in `rust/tda-core/tests/fixtures/ellipsoid/gen_ellipsoid_fixture.py`); the Čech one uses an
 independent primal verifier applied to every simplex of a real complex, the
 source paper's own printed Section 2.4 number, and the isotropic reduction to
 the Čech complex. The wing complex and the box filtration have no such oracle
 (neither has a reference implementation); they are pinned to independent
-native tests in `test/native/test_wing.cpp` and `test/native/test_box.cpp`
-(the wing complex is Rust since 2026-10-15, checked bit for bit against the
-C++ header in `test/native/wing_complex.hpp`).
+oracles, ported from the native C++ tests to Rust in
+`rust/tda-core/tests/wing_oracles_from_native.rs` and
+`rust/tda-core/tests/box_oracles_from_native.rs` (the wing complex is Rust
+since 2026-10-15, checked bit for bit against outputs recorded from the C++
+header, `test/fixtures/wing_rust/`).
 The box filtration's oracles are an arrangement-vertex enumeration of its
 growth objective and an all-subset nerve simulator that never uses the Helly
 shortcut.
@@ -3050,9 +3056,9 @@ tda-wasm/
 │   ├── tda-wasm/                  # the module's bindings (wasm-bindgen)
 │   ├── ot-diagram/                # ot-wasm's diagram distances, copied verbatim
 │   ├── musl-math/                 # musl's exp, log, pow, hypot in Rust
-│   └── tda-core-c/                # a C ABI for the native C++ oracle tests
+│   └── musl-math-oracle/          # musl-math against recorded results of Emscripten's musl
 ├── ladder/                        # the commutative-ladder engine (Rust → ladder.wasm)
-├── test/                          # node:test suites; test/native/ for the C++ oracles
+├── test/                          # node:test suites and the recorded fixtures
 ├── benchmarks/                    # timings and comparisons
 ├── demos/, examples/              # demos and usage examples
 ├── alpha-complex-demo/            # React demo app
@@ -3092,8 +3098,8 @@ weighted triangulation came from the BSD-licensed Geogram Delaunay PSM until
 conventions, under its BSD-3 notice), and the remaining geometry (min enclosing balls, alpha filtration values,
 Čech complex, 2D wing complex, farthest-point subsampling and the weak
 witness complex) is MIT code in `rust/tda-core` (Rust; the C++ it was
-first written in (src/geom) survives only as test oracles in
-`test/native`). No CGAL header is included or
+first written in (src/geom) was kept as test oracles in test/native until
+2026-10-16 and is on the branch `archive/cpp` since). No CGAL header is included or
 compiled. Since 2026-10-05 no GUDHI header is either: the simplex tree,
 persistent cohomology, bitmap cubical complex and zigzag persistence GUDHI
 provided are replaced by this package's Rust core. Of the pieces once

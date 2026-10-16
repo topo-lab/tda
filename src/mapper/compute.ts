@@ -83,7 +83,7 @@ export function mapper(points: PointCloud, options: MapperOptions): MapperRecord
   const resolved = makeClusterer(options.cluster);
 
   // 2.-5. Cover, pull-back, clustering, nerve: one call, one array back
-  // (layout: rust/tda-core-c/src/mapper.rs).
+  // (layout: the mapperFlat binding, rust/tda-wasm/src/api.rs).
   const out: Float64Array = call((m) =>
     m.mapperFlat(coords, dimension, Float64Array.from(lens.values), intervals, overlap, resolved.epsilon)
   );

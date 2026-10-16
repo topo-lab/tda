@@ -21,8 +21,8 @@ there.
 
 The package runs on the caller's machine, in the browser, a worker or Node.
 Reports we treat as security issues include memory-safety faults in the
-WebAssembly module (C++ or Rust) reachable from the public API, input that
-makes the wrapper or module read or write outside the data it was given, and
+WebAssembly modules (the main module and the ladder engine, both Rust)
+reachable from the public API, input that makes the wrapper or module read or write outside the data it was given, and
 anything in the build or CI that could put code into `dist/` that is not
 built from this repository.
 

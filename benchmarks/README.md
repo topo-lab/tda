@@ -111,11 +111,31 @@ decomposition of `tda-wasm/ladder` with commutazzio's (agreement and
 timings, [RESULTS.md](ladder_decomposition/RESULTS.md)); commutazzio is
 installed without fzzpy, so FZZ is not installed and never runs there.
 
+## C and C++ harnesses: on the branch `archive/cpp`
+
+Since 2026-10-16 the repository has no C or C++. These harnesses are on the
+branch `archive/cpp` (tag `archive/cpp-2026-10-16`; `git show
+archive/cpp:benchmarks/<path>`), with the C++ oracles they compared the
+Rust ports with:
+
+| Harness on `archive/cpp` | What it did | What main keeps |
+|---|---|---|
+| `cross_language/` (C++ workers for GUDHI, Ripser, CubicalRipser, PHAT, Dionysus, Hera and the geometry, `worker.hpp`, with its Python, Julia, R and Rust drivers) | timed this package against other projects' libraries in native C++, Julia, R and Rust | nothing: its protocol, report and results (`PROTOCOL.md`, `REPORT.md`, `results/`) are on the archive branch with it. It compared against other projects' C++ libraries, so it has no replacement on main |
+| `alpha_dcech/bench.cpp`, `record_cpp.cpp`, `run.sh`, `instr.sh` | weighted alpha and Delaunay–Čech, the C++ against the Rust port | `bench_wasm.mjs`; the recorded outputs in `rust/tda-core/tests/fixtures/alpha_dcech/` and `alpha_native/` |
+| `rust_box/differential.cpp`, `run.sh` | box filtration, C++ against Rust | `wasm_ab.mjs`, `RESULTS.md`; `test/fixtures/box_rust/` |
+| `rust_ellipsoid/differential.cpp`, `run.sh` | ellipsoids and the Rips-type complex | `wasm_ab.mjs`, `RESULTS.md`; `test/fixtures/ellipsoid_rust/`, `rust/tda-core/tests/fixtures/ellipsoid/cpp_pairs.txt` |
+| `rust_ellipsoid_cech/differential.cpp`, `run.sh` | ellipsoidal Čech | `RESULTS.md`; `test/fixtures/ellipsoid_rust/cech_engine.txt` |
+| `rust_kfold/bench.cpp`, `run.sh` | k-fold cover | `bench_wasm.mjs`, `RESULTS.md`; `rust/tda-core/tests/fixtures/kfold/` |
+| `rust_representations/differential.cpp` | landscapes and images | `differential.mjs`, `benchmark.mjs`, the result JSON; `rust/tda-core/tests/fixtures/representations_cpp/` |
+| `rust_voc/differential.cpp`, `run.sh` | volume-optimal cycles | `RESULTS.md`; `test/fixtures/volume_optimal_rust/`, `witness_voc/` |
+| `rust_wing/differential.cpp`, `run.sh` | wing complex | `RESULTS.md`; `test/fixtures/wing_rust/` |
+| `landscape/kernels.cpp` | the landscape kernels, C++ against C++ | `profile.mjs`, `ts_kernel.mjs`, `RESULTS.md` |
+
 ## Caveats
 
-- WASM build is single-threaded. Alpha/Čech geometry comes from `src/geom`
-  over the Rust core's regular triangulations (the vendored Geogram Delaunay
-  PSM until 2026-10-15, at the time of the results below): triangulation
+- WASM build is single-threaded. At the time of the results below,
+  Alpha/Čech geometry came from `src/geom` (C++) over the vendored Geogram
+  Delaunay PSM; since 2026-10-15 it is the Rust core's: triangulation
   combinatorics use exact predicates, filtration values are double
   precision. No
   CGAL. Rips and 2D/3D cubical persistence and the diagram distances come

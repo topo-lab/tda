@@ -32,8 +32,9 @@
 //! by a 64-bit division) and square root (digit by digit) are written here.
 //! `tests/coupled_alpha.rs` and the differential driver
 //! (`examples/coupled_alpha_differential.rs`, with the Emscripten oracles in
-//! `test/native/coupled_alpha_oracle/`) compare them with the module, bit for
-//! bit, on 22,000,000 operands.
+//! `archive/cpp:test/native/coupled_alpha_oracle/`) compared them with the
+//! module, bit for bit, on 22,000,000 operands; main keeps a sample of 6,720
+//! (`tests/fixtures/coupled_alpha/binary128_ops.txt`).
 
 use core::cmp::Ordering;
 

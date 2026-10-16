@@ -1,7 +1,7 @@
 //! The box filtration: the bindings `boxFiltrationFlat` and
 //! `boxFiltrationPipeline` (the Embind entry points of the same names until
 //! 2026-10-16: `buildBox` and the box extras of the glue, with
-//! `rust/tda-core-c/src/boxes.rs` under them).
+//! `archive/cpp:rust/tda-core-c/src/boxes.rs` under them).
 
 use super::geometry::{pipeline, Pipeline};
 use super::{simplices_of, Failure, Out, Simplices};

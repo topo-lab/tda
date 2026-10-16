@@ -150,7 +150,7 @@
  *  Z5  input that is not a zigzag of cell complexes read some way instead of
  *      refused (a face not in the complex, a cell inserted twice, a face
  *      removed before its coface, non-monotone or NaN values;
- *      test/native/test_zigzag_fast.cpp pins the engine's side) ...... messages
+ *      rust/tda-core/tests/zigzag.rs pins the engine's side) ......... messages
  * Rips representatives (not touched; the task asks that they stay valid)
  *  P1  a representative cycle with a non-zero boundary, a cocycle with a
  *      non-zero coboundary, a representative off its pair, or pairs other

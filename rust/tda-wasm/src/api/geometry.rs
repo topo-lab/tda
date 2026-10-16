@@ -2,8 +2,8 @@
 //! to 3 through the Delaunay–Čech complex), the witness complex and the
 //! fused result shape every builder shares: the bindings `cechComplexFlat`,
 //! `cechPipeline` and `euclideanWitnessComplexFlat` (the Embind entry points
-//! of the same names until 2026-10-16, with `rust/tda-core-c/src/geometry.rs`
-//! under them).
+//! of the same names until 2026-10-16, with
+//! `archive/cpp:rust/tda-core-c/src/geometry.rs` under them).
 
 use super::{complex_persistence, simplices_of, status, Failure, Out, Simplices};
 use tda_core::complex::Complex;

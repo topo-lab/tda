@@ -4,6 +4,50 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Removed: the C and C++ sources; main is Rust only (2026-10-16)
+
+The repository tracks no C or C++ file. What left main is on the branch
+`archive/cpp`, tag `archive/cpp-2026-10-16` (`git show
+archive/cpp:<path>`):
+
+- `test/native/` (the C++ oracles of the Rust ports, their 333 native tests,
+  `run.sh`, the fixture headers and recorders, the coupled alpha Emscripten
+  drivers) and `rust/tda-core-c` (the C ABI crate the native tests linked;
+  removed from the workspace and as `rust/tda-wasm`'s dev-dependency);
+- the C++ benchmark harnesses: `benchmarks/alpha_dcech/{bench,record_cpp}.cpp`
+  with `run.sh` and `instr.sh`, `benchmarks/rust_{box,ellipsoid,
+  ellipsoid_cech,voc,wing}/differential.cpp` with their `run.sh`,
+  `benchmarks/rust_kfold/bench.cpp` with `run.sh`,
+  `benchmarks/rust_representations/differential.cpp`,
+  `benchmarks/landscape/kernels.cpp`, and the whole cross-language harness
+  `benchmarks/cross_language/` (it compares against other projects' C++
+  libraries, so it has no replacement on main; `benchmarks/README.md` says
+  where each harness is);
+- `rust/musl-math-oracle/emscripten/` (the emcc recorders of musl's
+  results and tables; the fixtures they wrote stay);
+- the `native` step of `scripts/ci-local.sh` and CI.
+
+What main keeps: the fixtures recorded from the C++ (the entry below) and
+the tests that check them in `cargo test --workspace`.
+`scripts/check_no_cpp.sh`, run by `scripts/ci-local.sh` and CI, fails when a
+C or C++ file is tracked again (`test/no_cpp.test.mjs` checks the check).
+The Python generators moved beside their fixtures:
+`test/native/gen_ellipsoid_fixture.py` to
+`rust/tda-core/tests/fixtures/ellipsoid/` and
+`test/native/gen_kfold_fixture.py` to `rust/tda-core/tests/fixtures/kfold/`
+(writing `rhomboidtiling.txt`; `scripts/generate_kfold_live_oracles.py`
+loads it from there). `test/native/box_filtration_brute_force_verify.py`
+was dropped: it checked nothing (its check function returned an empty list
+and was never called); the box filtration's independent oracles are
+`rust/tda-core/tests/box_oracles_from_native.rs` and
+`src/boxes/native_oracles.rs`. `rust/tda-wasm`'s test
+`js_number_is_tda_core_c_s` is replaced by the two recorded-fixture tests
+of the entry below. Docs (README, CONTRIBUTING, SPEC, WASM_HONESTY,
+THIRD_PARTY_LICENSES, docs/, the benchmark records, source comments) name
+the archived files as `archive/cpp:<path>` and the tests that replace them;
+no licence notice was removed, since every one still covers a file on main
+(the Rust ports derive from the same sources).
+
 ### Tests: the C++ oracles recorded as fixtures, before the C++ leaves main (2026-10-16)
 
 Every test of `test/native` (333) and every C++ differential under

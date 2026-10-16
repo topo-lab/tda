@@ -1,5 +1,7 @@
-//! Farthest-point sampling, ported from `src/geom/sampling.hpp` (now
-//! `test/native/sampling.hpp`, the oracle), itself an edited port of GUDHI
+//! Farthest-point sampling, ported from `src/geom/sampling.hpp` (later
+//! `test/native/sampling.hpp`, the oracle; `archive/cpp:test/native/sampling.hpp`
+//! since 2026-10-16, its recorded outputs in
+//! `tests/fixtures/geometry_witness/`), itself an edited port of GUDHI
 //! 3.11.0's `choose_n_farthest_points` (include/gudhi/choose_n_farthest_points.h;
 //! Siargey Kachanovich and Marc Glisse, Copyright (C) 2016 Inria; MIT).
 //! GUDHI's licence, which applies to this port:

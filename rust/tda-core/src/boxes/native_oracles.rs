@@ -1,5 +1,5 @@
 //! The growth-solver tests of the native box-filtration suite
-//! (`test/native/test_box.cpp`, base 9bbbef70, until 2026-10-16), ported onto
+//! (`archive/cpp:test/native/test_box.cpp`, base 9bbbef70), ported onto
 //! the Rust solver ([`super::solve_expansion`], private, hence a child module
 //! of `boxes.rs`); the suite's tests of the whole builder are in
 //! `tests/box_oracles_from_native.rs`. The pseudo-random problems are the

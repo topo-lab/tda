@@ -5,8 +5,9 @@
  * of a build of main at c1dc2de7, when the enclosing ball, the full Čech
  * complex and its value rule, the kd-tree, farthest-point sampling, the
  * witness complex and the power sphere were C++ (src/geom). They are Rust now
- * (rust/tda-core/src/geometry; the C++ lives on in test/native as the native
- * tests' oracle). Every entry must be the same, bit for bit:
+ * (rust/tda-core/src/geometry; the C++ was test/native's oracle until
+ * 2026-10-16 and is on the branch archive/cpp since, with its outputs
+ * recorded in rust/tda-core/tests/fixtures/geometry_witness/ and cech_dcech/). Every entry must be the same, bit for bit:
  *
  *   - cechComplex in dimensions 1 to 8 (seeded clouds, cospherical, lattice,
  *     repeated, collinear, coplanar, rescaled, offset and overflowing input):

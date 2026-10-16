@@ -1,5 +1,6 @@
 //! Dense linear algebra on row-major `dim x dim` blocks (`dim <= 3`), in the
-//! operation order of `ellipsoid_complex.hpp` (`detail_ellipsoid`, in `test/native`),
+//! operation order of `ellipsoid_complex.hpp` (`detail_ellipsoid`;
+//! `archive/cpp:test/native/ellipsoid_complex.hpp`),
 //! so that every result is the C++'s to the bit. Hand-written on purpose: a
 //! linear-algebra crate would change the order of the sums.
 //!

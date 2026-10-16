@@ -19,6 +19,11 @@
 //!   -0, a hollow and a filled tetrahedron) and GUDHI's pairs over the same
 //!   fields and Z/46337 (explicit_complex_pairs_match_gudhi_cohomology,
 //!   largest_field_matches_gudhi).
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 mod alpha_native_common;
 

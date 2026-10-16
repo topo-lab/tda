@@ -134,7 +134,7 @@ step rust_clippy bash -c 'cd rust && cargo clippy --workspace --all-targets --lo
 step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings'
 step rust_test bash -c 'cd rust && cargo test --workspace --release --locked'
 step musl_math_wasm on24 npm run test:musl-math
-step native test/native/run.sh
+step no_cpp scripts/check_no_cpp.sh
 step npm_ci on24 npm ci --no-audit --no-fund
 step build_wasm on24 npm run build:wasm
 step build_ladder on24 npm run build:ladder
@@ -156,7 +156,6 @@ step ladder_rust on24 npm run test:ladder:rust
 # and a token, and cannot run here.
 step release_assets_pack on24 bash scripts/pack_release_assets.sh "$LOGS/tda-wasm-dist.tar.gz"
 
-echo "native: $(grep -h -E '^[0-9]+ test\(s\), [0-9]+ failure' "$LOGS/native.log" | awk '{t += $1; f += $3} END {print t " tests, " f " failures"}')"
 for v in 24 22; do
   echo "node $v: $(grep -h '^run_test_files: files ' "$LOGS/test_node$v.log" | sed 's/^run_test_files: //')"
 done

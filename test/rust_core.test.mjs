@@ -1,6 +1,7 @@
 /**
- * The Rust persistence core (rust/tda-core, linked into the Emscripten
- * module through rust/tda-core-c) behind ripsPersistence (point clouds and
+ * The Rust persistence core (rust/tda-core, in the module through
+ * rust/tda-wasm; through the C ABI rust/tda-core-c in the Emscripten module
+ * until 2026-10-16) behind ripsPersistence (point clouds and
  * distance matrices) and cubicalPersistence (2D and 3D, constructions T and
  * V), for EXACT equality of diagrams: same multiset of (dimension, birth,
  * death), compared with === on the doubles, no tolerance.

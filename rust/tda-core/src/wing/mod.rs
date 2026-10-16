@@ -3,9 +3,11 @@
 //! wing complexes", AIMS Mathematics 11(1):785-809, 2026,
 //! doi:10.3934/math.2026034), a flag complex, not a nerve.
 //!
-//! A port of `test/native/wing_complex.hpp` (kept as the oracle; written from
-//! the paper, which has no reference implementation) and of the wing entry
-//! points of the C++ glue the module once had (now
+//! A port of `wing_complex.hpp` (the module's until 2026-10-15, then the
+//! native tests' oracle, `archive/cpp:test/native/wing_complex.hpp` since
+//! 2026-10-16; its recorded outputs are `test/fixtures/wing_rust/`; written
+//! there from the paper, which has no reference implementation) and of the
+//! wing entry points of the C++ glue the module once had (now
 //! `rust/tda-wasm/src/api/wing.rs`); see the header for the derivations,
 //! which this file cites rather than repeats:
 //!

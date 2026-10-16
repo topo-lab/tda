@@ -81,7 +81,7 @@ function alphaCase(tda, { n, seed, planar, weighted }) {
   return { vertices: built.vertices, offsets: built.offsets, filtrations: built.filtrations };
 }
 
-/** k x k squares, each split on its diagonal, values on a 1/8 grid (as test/native/test_volume_optimal_fast.cpp). */
+/** k x k squares, each split on its diagonal, values on a 1/8 grid (as archive/cpp:test/native/test_volume_optimal_fast.cpp). */
 function gridTriangulation(k, seed) {
   const r = rng(seed);
   const step = () => Math.floor(r() * 8);

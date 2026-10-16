@@ -1,5 +1,11 @@
 # computePersistenceLandscape: where the time went, and the rewrite
 
+> Since 2026-10-16 the C++ harness of this record (`kernels.cpp`) and the C++
+> it compared with (test/native, rust/tda-core-c) are on the branch
+> `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
+> archive/cpp:benchmarks/landscape/<file>`. Main keeps its recorded outputs:
+> `test/fixtures/landscape/` (`test/landscape.test.mjs`) and `rust/tda-core/tests/fixtures/representations_cpp/` (`representations_cpp_oracle.rs`). The record below is as of its date.
+
 `computePersistenceLandscape` was the one comparison of a0addb98 slower than
 Python (x0.86 against GUDHI's `representations.Landscape` at 200 pairs and 100
 grid points, `benchmarks/python_comparison/RESULTS.md` as of a0addb98). This

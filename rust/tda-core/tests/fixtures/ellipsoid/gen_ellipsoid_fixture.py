@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Generates ellipsoid_fixture.hpp for test/native/test_ellipsoid.cpp.
+"""Generates ellipsoid_fixture.hpp (beside this file), the reference data of the
+ellipsoid Rips complex; convert_reference_header.mjs turns it into
+reference_oracles.txt, which rust/tda-core/tests/ellipsoid_cpp_properties.rs
+reads. Until 2026-10-16 this script lived in test/native and the header was
+read by test/native/test_ellipsoid.cpp (both on the branch archive/cpp now).
 
 Fixture policy for this family (a deliberate, stated deviation from the rest of
-test/native/, which pins values bit for bit against the former CGAL-backed WASM
-build). There is no CGAL-backed predecessor for the ellipsoid complex, and its
+the fixtures, which pin values bit for bit against an earlier build). There is no CGAL-backed predecessor for the ellipsoid complex, and its
 birth radii come out of an iterative solver, so bit-exact pinning across
 compilers is not achievable and would not mean anything if it were. Instead the
 fixture carries three layers:
@@ -69,7 +72,8 @@ MASK = (1 << 64) - 1
 
 
 def xorshift(seed):
-    """Mirrors the Rng in test/native/test_ellipsoid.cpp."""
+    """Mirrors the Rng of the C++ test_ellipsoid.cpp (archive/cpp), ported in
+    rust/tda-core/tests/ellipsoid_cpp_properties.rs."""
     s = seed
 
     def nxt():

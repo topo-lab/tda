@@ -24,9 +24,10 @@
 //!    overflow): tests/fixtures/coupled_alpha/differential.txt, the inputs
 //!    with a hash of the Emscripten build's output (every simplex mask and
 //!    value bit, or the refusal).
-//!  * Outside `cargo test` (it needs Emscripten): the same oracles on
-//!    22,000,000 operand pairs and on 200,161 point sets with 11.5 million
-//!    simplices (examples/coupled_alpha_differential.rs, run by
+//!  * Outside `cargo test` (it needed Emscripten), before the drivers moved
+//!    to archive/cpp: the same oracles on 22,000,000 operand pairs and on
+//!    200,161 point sets with 11.5 million simplices
+//!    (examples/coupled_alpha_differential.rs, run by
 //!    test/native/coupled_alpha_oracle/run.sh), every bit equal.
 //!  * Closed forms: births of a square around its centre.
 //!
@@ -44,6 +45,11 @@
 //!      ..................................................... square_closed_forms
 //!  C5  a face valued above its coface (the builder raises values to their
 //!      facets') ......................... fixtures_reproduced (Require below)
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use std::fs;
 use std::path::Path;

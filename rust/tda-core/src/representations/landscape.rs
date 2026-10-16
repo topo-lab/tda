@@ -14,8 +14,10 @@
 //! precision (`u < w ? u : w`), so the result is bit for bit that of
 //! evaluating the definition point by point, whatever order the work takes;
 //! it is the result of the C++ kernel this replaces (`src/geom/landscape.hpp`
-//! until 2026-10-15, now the oracle in
-//! `test/native/representations_reference.hpp`). A tent is never zero
+//! until 2026-10-15, then the oracle in
+//! `test/native/representations_reference.hpp`, on the branch `archive/cpp`
+//! since 2026-10-16; its recorded outputs are `test/fixtures/landscape/` and
+//! `tests/fixtures/representations_cpp/`). A tent is never zero
 //! (`t > b` gives `t - b > 0` in IEEE arithmetic with gradual underflow) and
 //! never NaN (finite operands), so an empty slot (`+0`) never ties with one.
 //!

@@ -76,13 +76,11 @@ jobs:
           tar xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/binaryen-version_${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
 
-      # The C++ oracles of the Rust ports (test/native, compiled natively,
-      # never shipped) against the Rust core through rust/tda-core-c. The
-      # three native tests that use GUDHI as a development-time oracle skip
-      # themselves without its headers. Fixtures recorded with Python GUDHI
-      # 3.12.0 are committed.
-      - name: Native oracle tests (ASan/UBSan)
-        run: test/native/run.sh
+      # No C or C++ source may come back (the C++ oracles are on the branch
+      # archive/cpp, tag archive/cpp-2026-10-16; main keeps their recorded
+      # fixtures).
+      - name: No C or C++ sources
+        run: scripts/check_no_cpp.sh
 
       - run: npm ci
 

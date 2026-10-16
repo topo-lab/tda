@@ -12,8 +12,9 @@
  *  - non-finite input: a missing alpha weight produced all-NaN filtrations; a
  *    NaN coordinate silently became an isolated vertex (or dropped the point).
  *  - k-fold cover on the Explorer's bundled sphere at k >= 4 (oracle: the exact
- *    brute-force enumeration in test/native/test_kfold.cpp; counts recorded
- *    from it).
+ *    brute-force enumeration of the C++ test_kfold.cpp, now on the branch
+ *    archive/cpp; counts recorded from it, and its outcome pinned in
+ *    rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv).
  *  - the npm tarball must ship the license files the notice file points at.
  */
 

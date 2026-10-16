@@ -9,8 +9,20 @@ approach before you write it. Security issues go through
 
 Prerequisites are listed in the README ([Build from Source](README.md#build-from-source)):
 Rust 1.98.1 with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli`
-0.2.128, binaryen 132 (`wasm-opt`) and Node 22 or 24; a native C++ compiler
-for `test/native` (the C++ oracles of the Rust ports). No Emscripten.
+0.2.128, binaryen 132 (`wasm-opt`) and Node 22 or 24. No C or C++ compiler
+and no Emscripten: main is Rust (plus TypeScript and WGSL), and
+`scripts/check_no_cpp.sh` (run by `scripts/ci-local.sh` and CI) fails when
+a C or C++ file is tracked.
+
+The C++ that the Rust ports replaced (the oracles in test/native, their
+native test suite, the C ABI crate rust/tda-core-c and the C++ benchmark
+harnesses, benchmarks/cross_language included) is on the branch
+`archive/cpp`, tag `archive/cpp-2026-10-16`
+(`git checkout archive/cpp-2026-10-16`, or
+`git show archive/cpp:test/native/<file>`). Main keeps the outputs
+recorded from it as fixtures (`rust/tda-core/tests/fixtures/**`,
+`test/fixtures/**`); a change that alters one of them is a behaviour
+change (see below), not a fixture update.
 
 ```bash
 npm ci
@@ -18,7 +30,6 @@ npm run build          # TypeScript wrapper, WebAssembly module, ladder engine
 npm run typecheck
 npm test               # Node tests; the WASM-backed ones need the build above
 npm run test:browser   # the packed package in Chrome and WebKit, direct and bundled (below)
-test/native/run.sh     # the C++ oracles against the Rust core, under ASan/UBSan
 npm run test:rust      # Rust core: rustfmt, clippy -D warnings, tests
 npm run test:ladder:rust
 npm run docs           # TypeDoc reference; warnings are errors

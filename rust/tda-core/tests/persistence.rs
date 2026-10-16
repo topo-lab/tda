@@ -123,6 +123,11 @@
 //! The C++ texts are compared as the payload of `Error::InvalidInput` (its
 //! `Display` adds "invalid input: "); each expected text of P8 to P12 was
 //! checked against main's C++ reducer compiled natively.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 mod common;
 
 use std::sync::OnceLock;

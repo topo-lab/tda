@@ -12,8 +12,10 @@
 //! no linear algebra: union-find, a child list and a depth-first walk.
 //!
 //! This is a port of `src/geom/volume_optimal_cycle.hpp` as of 2026-10-15
-//! (now `test/native/volume_optimal_cycle.hpp`, the oracle of
-//! `test/native/voc_differential.cpp`), with the same checks in the same
+//! (then `test/native/volume_optimal_cycle.hpp`, the oracle of the native
+//! differential `benchmarks/rust_voc/differential.cpp`; both on the branch
+//! `archive/cpp` since 2026-10-16, its recorded outputs in
+//! `test/fixtures/volume_optimal_rust/` and `witness_voc/`), with the same checks in the same
 //! order and the same messages, and the same orders everywhere:
 //!
 //! * the filtration is ordered by (value with -0 equal to +0, dimension,

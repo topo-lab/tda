@@ -7,7 +7,7 @@
  * pairing of the documented index filtration (value, dimension,
  * lexicographic on the increasing vertex lists; see the reducer,
  * rust/tda-core/src/persistence since 2026-10-11 (the port of
- * src/geom/twist_persistence.hpp, now test/native/twist_persistence.hpp),
+ * src/geom/twist_persistence.hpp, now archive/cpp:test/native/twist_persistence.hpp),
  * dimension 0 by the elder rule), which is
  * GUDHI's pairing wherever no two simplices tie in a way the two orders break
  * differently, and another valid pairing of the same diagram where they do

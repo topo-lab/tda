@@ -13,6 +13,11 @@
 //!   mutants of the port first differed, and raw engine calls the module
 //!   never makes (budgets, tolerances, iteration caps, tangent dimensions,
 //!   floors), with the refusals reachable only that way.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use std::fs;
 use std::path::PathBuf;

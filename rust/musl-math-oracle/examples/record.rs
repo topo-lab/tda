@@ -1,5 +1,8 @@
 //! Writes the corpus for `emscripten/musl_eval.c` and turns its results into
-//! the fixtures (`emscripten/record.sh` runs both steps).
+//! the fixtures (`emscripten/record.sh` runs both steps). Both C-side files
+//! are on the branch `archive/cpp` since 2026-10-16
+//! (`archive/cpp:rust/musl-math-oracle/emscripten/`); re-recording needs a
+//! checkout of it.
 //!
 //!   record corpus <dir>   writes <dir>/<name>.args: the edge cases, then each
 //!                         random range, f64 little-endian, arity per case

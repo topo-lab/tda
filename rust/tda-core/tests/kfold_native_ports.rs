@@ -27,6 +27,11 @@
 //!   the brute force at k = 2, 3), the Delaunay-1 neighbour graph missing
 //!   most top rhomboids from k = 2 on, the regular triangulation invariant
 //!   under a uniform weight shift, and the exact side signs of the ties.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 

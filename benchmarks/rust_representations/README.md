@@ -1,5 +1,11 @@
 # Rust representations: migration checks
 
+> Since 2026-10-16 the C++ harness of this record (`differential.cpp`) and the C++
+> it compared with (test/native, rust/tda-core-c) are on the branch
+> `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
+> archive/cpp:benchmarks/rust_representations/<file>`. Main keeps its recorded outputs:
+> `rust/tda-core/tests/fixtures/representations_cpp/cases.txt` (4,000 landscape and 4,000 image cases of its generator, recorded from the C++; `rust/tda-core/tests/representations_cpp_oracle.rs`). The record below is as of its date.
+
 Baseline: main `0657e6e6`, whose module runs the C++ landscape kernel
 (`src/geom/landscape.hpp`), the C++ image loop of `persistenceImageFlat`
 (`src/persistent_cohomology.cpp`) and the TypeScript Betti numbers and curves

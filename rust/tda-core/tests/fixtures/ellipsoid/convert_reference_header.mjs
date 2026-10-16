@@ -1,5 +1,6 @@
 // Converts test/native/ellipsoid_fixture.hpp (written by
-// test/native/gen_ellipsoid_fixture.py from the paper's reference
+// gen_ellipsoid_fixture.py, in test/native until 2026-10-16 and beside this
+// file since, from the paper's reference
 // implementation, Oracle A, and t-uda/ellphi 0.1.2, Oracle C) into
 // reference_oracles.txt beside this file, so that the data outlives the C++
 // test that read it (test/native/test_ellipsoid.cpp; on branch archive/cpp

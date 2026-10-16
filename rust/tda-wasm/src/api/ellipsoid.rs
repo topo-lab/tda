@@ -2,7 +2,8 @@
 //! `ellipsoidRipsComplexFlat`, `ellipsoidRipsPipeline`,
 //! `ellipsoidCechComplexFlat`, `ellipsoidCechPipeline` and
 //! `computeEllipsoidGeometry` (the Embind entry points of the same names
-//! until 2026-10-16, with `rust/tda-core-c/src/ellipsoid.rs` under them).
+//! until 2026-10-16, with `archive/cpp:rust/tda-core-c/src/ellipsoid.rs`
+//! under them).
 
 use super::geometry::{pipeline, Pipeline};
 use super::{simplices_of, Failure, Out, Simplices};

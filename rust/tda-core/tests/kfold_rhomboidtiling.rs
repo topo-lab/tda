@@ -21,6 +21,11 @@
 //!
 //! (`kfold_cpp_builder.rs` pins the Rust builder's bits on the same clouds to
 //! the C++ builder's; this file keeps the independent oracle.)
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use std::collections::BTreeMap;
 

@@ -17,7 +17,7 @@ parser.add_argument('--oracle',type=Path,required=True)
 parser.add_argument('--output',type=Path,default=Path(__file__).resolve().parents[1]/'test/fixtures/python_kfold_live.json')
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('kfold_generator',root/'test/native/gen_kfold_fixture.py')
+spec=importlib.util.spec_from_file_location('kfold_generator',root/'rust/tda-core/tests/fixtures/kfold/gen_kfold_fixture.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 cases=[]
 for trial in range(4):

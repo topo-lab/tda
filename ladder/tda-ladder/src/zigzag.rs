@@ -2,9 +2,10 @@
 //!
 //! This is the FastZigzag conversion of Dey and Hou, "Fast Computation of
 //! Zigzag Persistence", ESA 2022, arXiv:2204.11080 (§3), ported from this
-//! package's own C++ (`src/geom/zigzag_fast.hpp`, Z/2 only; since 2026-10-11
-//! `test/native/zigzag_fast.hpp`) to Rust and extended to GF(p) by carrying
-//! orientation signs. The main module's zigzag engine is a separate port of
+//! package's own C++ (`src/geom/zigzag_fast.hpp`, Z/2 only; 2026-10-11 to
+//! 2026-10-16 `test/native/zigzag_fast.hpp`, now
+//! `archive/cpp:test/native/zigzag_fast.hpp`) to Rust and extended to GF(p)
+//! by carrying orientation signs. The main module's zigzag engine is a separate port of
 //! the same C++, `rust/tda-core/src/zigzag.rs` (Z/2, the C++'s input checks
 //! and error texts, every dimension in one reduction). That C++ was written from
 //! the paper after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior

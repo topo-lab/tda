@@ -1,9 +1,10 @@
 //! Unit tests of the volume-optimal cycles: the hand-made cases of the C++
-//! tests (test/native/test_volume_optimal.cpp), every refusal and its
-//! precedence, the orders the module documents, and properties over random
-//! tie-heavy triangulations. The port is held to the C++ bit for bit by the
-//! API oracle (test/volume_optimal_oracle.test.mjs) and the native
-//! differential (test/native/voc_differential.cpp).
+//! tests (archive/cpp:test/native/test_volume_optimal.cpp), every refusal
+//! and its precedence, the orders the module documents, and properties over
+//! random tie-heavy triangulations. The port is held to the C++ bit for bit
+//! by the API oracles (test/volume_optimal_oracle.test.mjs,
+//! test/witness_voc.test.mjs), fixtures recorded from the C++ (its native
+//! differential, benchmarks/rust_voc/differential.cpp, is on archive/cpp).
 
 use super::*;
 

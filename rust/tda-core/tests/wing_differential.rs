@@ -21,6 +21,11 @@
 //! dimensions, value bits, offsets and vertices in the documented order; the
 //! geometry's, its 19 doubles a point. `WING_DIFFERENTIAL=<file>` replays
 //! another file of the same format (a larger pool) instead.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use std::fs;
 use std::path::PathBuf;

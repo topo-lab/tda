@@ -43,8 +43,9 @@ README and LICENSE were read, for licence facts. Its licence statements disagree
 and the GPL-3.0 text in the rest of `LICENSE` say GPL-3.0); RuCPD is GPL-3;
 both depend on FZZ, which is academic-use only. No code from them is
 included, and none is a dependency. The zigzag conversion is ported from
-`src/geom/zigzag_fast.hpp` (since 2026-10-11 `test/native/zigzag_fast.hpp`,
-the oracle of the main module's Rust port), which was written from [DH] after reading
+`src/geom/zigzag_fast.hpp` (from 2026-10-11 test/native/zigzag_fast.hpp,
+the oracle of the main module's Rust port; on the branch `archive/cpp`
+since 2026-10-16), which was written from [DH] after reading
 Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art. The oracles are our own
 (see *Validation*). commutazzio's CL(4) decomposition was compared with the
 engine's afterwards, as a black box and with fzzpy and FZZ not installed
@@ -107,7 +108,8 @@ the Explorer records. Interval ends are **inclusive** inside the engine;
 
 **Zigzag persistence over GF(p)** (`zigzag.rs`). The FastZigzag conversion of
 [DH] §3, ported from this package's own C++ engine (`src/geom/zigzag_fast.hpp`
-until 2026-10-11, then `test/native/zigzag_fast.hpp`; Z/2) to
+until 2026-10-11, then test/native/zigzag_fast.hpp, on the branch
+`archive/cpp` since 2026-10-16; Z/2) to
 Rust and extended to GF(p): every insertion creates a *copy* (non-repetitive
 form), the copies are listed by birth and their cones `w·c` by decreasing
 death, with signed cone boundaries `∂(w·v) = v − w`, `∂(w·c) = c − w·∂c`.
