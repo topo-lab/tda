@@ -29,7 +29,9 @@
  * module of its own beside the package root's. Call {@link load} once; the
  * functions are then plain calls. A bad argument throws a `TypeError` (wrong
  * type) or a `RangeError` (out of range) whose message names the parameter;
- * a failure inside the engine throws an `Error`.
+ * a failure inside the engine throws an `Error`. A trap of the engine (it ran
+ * out of memory) unloads it and throws an `Error` saying so; call
+ * {@link load} again.
  *
  * @packageDocumentation
  */
@@ -46,6 +48,8 @@ export type { PointCloud } from './check.js';
 /** What the wasm-bindgen module exports, as this wrapper uses it. */
 interface RawObject {
   free(): void;
+  /** wasm-bindgen's: zeroes the pointer and unregisters the finalizer, JavaScript only. */
+  __destroy_into_raw(): number;
 }
 interface RawApproximation extends RawObject {
   readonly intervals: Uint32Array;
@@ -185,7 +189,20 @@ export function unload(): void {
   loaded = false;
   catalogue = null;
   clnCatalogues.clear();
+  // JavaScript only: the glue forgets its instance (no call into it).
   raw.__ladder_unload();
+}
+
+/**
+ * A trap (`WebAssembly.RuntimeError`: an allocation failure or a Rust panic,
+ * which abort) leaves the instance in an unknown state (the stack pointer, a
+ * half-done allocation, wasm-bindgen's borrow flags): the engine is dropped
+ * without calling into it again, and the trap becomes the caller's Error; the
+ * next {@link load} instantiates the engine afresh.
+ */
+function trapped(e: WebAssembly.RuntimeError): Error {
+  unload();
+  return new Error(`@topolab/tda-wasm/ladder: the engine trapped (${e.message}); the module was unloaded, call load() again`);
 }
 
 /** Whether the engine is loaded (a {@link load} has resolved and no {@link unload} followed). */
@@ -208,6 +225,7 @@ function run<T>(f: (r: RawLadder) => T): T {
   try {
     return f(r);
   } catch (e) {
+    if (e instanceof WebAssembly.RuntimeError) throw trapped(e);
     if (e instanceof Error && e.message.startsWith('invalid input:')) throw new RangeError(e.message);
     throw e;
   }
@@ -215,7 +233,7 @@ function run<T>(f: (r: RawLadder) => T): T {
 
 /** The version of the loaded engine (equal to the package's). */
 export function version(): string {
-  return engine().version();
+  return run((r) => r.version());
 }
 
 // ---------------------------------------------------------------------------
@@ -300,12 +318,27 @@ function ladderOptions(opts: LadderOptions): { q: number; p: number } {
   return { q: int(o.dim, 'dim', 0), p: checkCoeff(o.coeff) };
 }
 
+/**
+ * Reads a result object and frees it. If the instance traps while the
+ * object is read (its getters copy out of the instance), the object is
+ * abandoned with `__destroy_into_raw()` (no free() in the trapped instance,
+ * whose borrow of the object the abort may have left set, and no finalizer
+ * left to run later) and the engine is dropped.
+ */
 function take<T extends RawObject, R>(obj: T, read: (o: T) => R): R {
+  let out: R;
   try {
-    return read(obj);
-  } finally {
+    out = read(obj);
+  } catch (e) {
+    if (e instanceof WebAssembly.RuntimeError) {
+      obj.__destroy_into_raw();
+      throw trapped(e);
+    }
     obj.free();
+    throw e;
   }
+  obj.free();
+  return out;
 }
 
 // ---------------------------------------------------------------------------
