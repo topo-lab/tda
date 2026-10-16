@@ -2916,7 +2916,9 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
   packed package loaded directly and bundled by Vite 8, esbuild 0.28 and
   webpack 5, every result equal to Node's. Not tested: Safari itself, iOS,
   Firefox, Edge; the version numbers above are the floor of the features
-  used, not tested.
+  used, not tested. The harness also runs Playwright Firefox when installed
+  (`npx playwright install firefox`); its first run in the restricted sandbox
+  aborted at browser launch, before any page ran.
 
 ### Architecture
 

@@ -5,13 +5,15 @@
  * webpack. Every page runs the calls of checks.mjs and the runner compares
  * each result exactly with the same calls in Node (encode.mjs).
  *
- *   node test/browser/run.mjs [--browsers chrome,webkit] [--targets a,b] [--keep] [--chrome-path PATH]
+ *   node test/browser/run.mjs [--browsers chrome,webkit,firefox] [--targets a,b] [--keep] [--chrome-path PATH]
  *
  * Needs the built package (npm run build) and a Chrome (/Applications/Google
  * Chrome.app, /usr/bin/google-chrome or chromium, or CHROME_PATH /
  * --chrome-path; "chrome" is the installed Chrome, driven by Playwright). WebKit is Playwright's own WebKit build
  * (npx playwright install webkit), not Safari: it runs when installed and is
- * reported as skipped when it is not (--browsers webkit makes it required).
+ * reported as skipped when it is not (a single --browsers webkit makes it required).
+ * Firefox is also Playwright's build (npx playwright install firefox), with
+ * the same optional-install behaviour as WebKit.
  *
  * Exit status 0 when every page agreed with Node, 1 otherwise.
  */
@@ -32,7 +34,7 @@ const NPM = process.env.npm_execpath ?? resolve(dirname(process.execPath), '../l
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args[i + 1]; };
-const wantBrowsers = opt('--browsers', 'chrome,webkit').split(',');
+const wantBrowsers = opt('--browsers', 'chrome,webkit,firefox').split(',');
 const keep = args.includes('--keep');
 const CHROME_CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -128,9 +130,10 @@ try {
   }
 
   // 4. The browsers.
-  const { chromium, webkit } = await import('playwright');
+  const { chromium, webkit, firefox } = await import('playwright');
   const launchers = {
     chrome: { label: 'Chrome (installed, via Playwright)', launch: () => chromium.launch({ executablePath: chromePath, headless: true }), available: () => existsSync(chromePath) },
+    firefox: { label: 'Playwright Firefox', launch: () => firefox.launch({ headless: true }), available: () => existsSync(firefox.executablePath()) },
     webkit: { label: 'Playwright WebKit (not Safari)', launch: () => webkit.launch({ headless: true }), available: () => existsSync(webkit.executablePath()) }
   };
   const summary = [];
@@ -138,7 +141,7 @@ try {
     const L = launchers[b];
     if (!L) { console.error(`unknown browser ${b}`); process.exit(2); }
     if (!L.available()) {
-      if (wantBrowsers.length === 1 || b === 'chrome') { fail(b, `${L.label} is not installed`); } else log(`SKIP ${b}: not installed (npx playwright install webkit)`);
+      if (wantBrowsers.length === 1 || b === 'chrome') { fail(b, `${L.label} is not installed`); } else log(`SKIP ${b}: not installed (npx playwright install ${b})`);
       summary.push({ browser: b, skipped: true });
       continue;
     }

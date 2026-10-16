@@ -41,7 +41,9 @@ A previous pass confirmed these facts but failed to write them. This file record
   unchanged. The public API is unchanged. Not checked at the switch: browsers, bundlers
   and iOS (the module was tested in Node 22 and 24 only); checked afterwards in
   headless Chrome and Playwright's WebKit, direct and bundled (report 26,
-  `npm run test:browser`); Safari and iOS remain unchecked. Report: `research/rust-port-2026-10/19-switch-to-bindgen.md` of
+  `npm run test:browser`). The harness also includes optional Playwright Firefox;
+  its first restricted-sandbox run aborted at launch, before page checks.
+  Firefox, Safari and iOS remain unchecked. Report: `research/rust-port-2026-10/19-switch-to-bindgen.md` of
   the TopoLab workspace.
 - Landscapes, images and Betti numbers and curves by the Rust core
   (2026-10-15, feat/rust-diagram-representations): `persistenceLandscape`,
