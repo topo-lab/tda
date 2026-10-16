@@ -946,3 +946,25 @@ fn rank_ties_go_to_the_first_point() {
     };
     assert!(m.contains("(got rank 2)"), "{m}");
 }
+
+/// The rank-3 test is strict: an octahedron whose third axis has squared
+/// half-length exactly the tolerance `1e-22 * extent^2` (extent 1 + 2^-20,
+/// so both sides are the same double) is flat. Reading `>=` there (mutant N4
+/// of report 13) builds it.
+#[test]
+fn rank_three_needs_a_residual_above_the_tolerance() {
+    let a = 1.0 + f64::powi(2.0, -20);
+    let c = 1.000_000_953_674_316_4e-11;
+    assert_eq!(c * c, 1e-22 * (a * a));
+    let pts = [
+        a, 0.0, 0.0, -a, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, -0.5, 0.0, 0.0, 0.0, c, 0.0, 0.0, -c,
+    ];
+    let Err(Error::InvalidInput(m)) = kfold_cover_complex_3d(&pts, 1, f64::INFINITY, 3) else {
+        panic!("expected the rank refusal")
+    };
+    assert!(m.contains("(got rank 2)"), "{m}");
+    let mut taller = pts;
+    taller[14] = f64::from_bits(c.to_bits() + 1);
+    taller[17] = -taller[14];
+    assert!(kfold_cover_complex_3d(&taller, 1, f64::INFINITY, 3).is_ok());
+}
