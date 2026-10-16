@@ -437,9 +437,21 @@ impl Complex<'_> {
 }
 
 /// The exact alpha values of a complex's simplices (`coords` as `[x, y, z,
-/// w]` rows), by the definition's sweep; also returns which simplices were
-/// attached (took a coface's value as unassigned non-Gabriel facets).
+/// w]` rows), by the definition's sweep and then the builder's repair
+/// (each simplex raised to its facets' values, which changes nothing on a
+/// Delaunay triangulation); also returns which simplices were attached
+/// (took a coface's value as unassigned non-Gabriel facets).
 pub fn alpha_values(coords: &[f64], cx: &Complex) -> (Vec<Vec<Val>>, Vec<Vec<bool>>) {
+    let (v, a, _) = alpha_values_and_repairs(coords, cx);
+    (v, a)
+}
+
+/// [`alpha_values`] and the number of values the repair raised (0 when
+/// the sweep is monotone, as on a Delaunay triangulation).
+pub fn alpha_values_and_repairs(
+    coords: &[f64],
+    cx: &Complex,
+) -> (Vec<Vec<Val>>, Vec<Vec<bool>>, usize) {
     let rows: Vec<[f64; 4]> = coords
         .chunks_exact(4)
         .map(|c| [c[0], c[1], c[2], c[3]])
@@ -456,6 +468,7 @@ pub fn alpha_values(coords: &[f64], cx: &Complex) -> (Vec<Vec<Val>>, Vec<Vec<boo
     let mut val: Vec<Vec<Option<Val>>> = (0..=top).map(|d| vec![None; cx.count(d)]).collect();
     let mut attached: Vec<Vec<bool>> = (0..=top).map(|d| vec![false; cx.count(d)]).collect();
     let mut cache: Vec<Option<Option<ESphere>>> = Vec::new();
+    let mut repairs = 0usize;
     for d in (0..=top).rev() {
         let m = d + 1;
         let mut lower: Vec<Option<Option<ESphere>>> = if d > 0 {
@@ -500,11 +513,27 @@ pub fn alpha_values(coords: &[f64], cx: &Complex) -> (Vec<Vec<Val>>, Vec<Vec<boo
         }
         cache = lower;
     }
-    let vals = val
+    let mut vals: Vec<Vec<Val>> = val
         .into_iter()
         .map(|v| v.into_iter().map(|x| x.unwrap()).collect())
         .collect();
-    (vals, attached)
+    // The builder's repair, exactly: every simplex at least its facets
+    // (ascending). On a Delaunay (regular) triangulation the sweep is
+    // monotone and this changes nothing; on another triangulation it is
+    // what the builder's output means.
+    for d in 1..=top {
+        let m = d + 1;
+        for i in 0..cx.count(d) {
+            for skip in 0..m {
+                let fj = cx.facets[d][i * m + skip] as usize;
+                if vals[d - 1][fj].cmp(&vals[d][i]) == Ordering::Greater {
+                    vals[d][i] = vals[d - 1][fj].clone();
+                    repairs += 1;
+                }
+            }
+        }
+    }
+    (vals, attached, repairs)
 }
 
 /// The other reading: an attached simplex takes the minimum over all its
@@ -557,4 +586,57 @@ pub fn is_delaunay(coords: &[f64], cx: &Complex) -> bool {
         }
     }
     true
+}
+
+/// The contract of report 33: within `2^-44` of the exact value, relatively,
+/// when that value's nearest double is a normal number; that nearest double
+/// otherwise (zero of either sign, subnormal, `+-inf`, or `+inf` for no
+/// sphere).
+pub fn within_contract(exact: &Val, got: f64) -> bool {
+    let r = exact.round();
+    if r == 0.0 {
+        return got == 0.0;
+    }
+    if r.is_infinite() || r.abs() < f64::MIN_POSITIVE {
+        return got.to_bits() == r.to_bits();
+    }
+    exact.rel_err(got) <= 1.0 / 17_592_186_044_416.0
+}
+
+/// Checks every value of a weighted alpha filtration (as `Complex` plus its
+/// values per dimension) against the exact values: `Ok(repairs)` with the
+/// number of exact values the repair raised (the sweep was not monotone:
+/// the triangulation is not Delaunay), `Err` naming the number outside the
+/// contract and the worst.
+pub fn check_alpha_values(
+    coords: &[f64],
+    cx: &Complex,
+    values: [&[f64]; 4],
+) -> Result<usize, String> {
+    let (exact, _, repairs) = alpha_values_and_repairs(coords, cx);
+    let mut outside = 0usize;
+    let mut worst = (0.0f64, 0usize, 0usize);
+    for d in 0..=cx.top {
+        for i in 0..cx.count(d) {
+            let got = values[d][i];
+            if !within_contract(&exact[d][i], got) {
+                outside += 1;
+                let r = exact[d][i].rel_err(got);
+                if r >= worst.0 {
+                    worst = (r, d, i);
+                }
+            }
+        }
+    }
+    if outside == 0 {
+        Ok(repairs)
+    } else {
+        Err(format!(
+            "{outside} values outside the contract, worst relative {:e} (dimension {}, value {:e}, exact {:e})",
+            worst.0,
+            worst.1,
+            values[worst.1][worst.2],
+            exact[worst.1][worst.2].round()
+        ))
+    }
 }

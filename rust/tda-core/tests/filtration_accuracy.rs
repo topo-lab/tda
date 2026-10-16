@@ -27,9 +27,6 @@ use tda_core::alpha::weighted::weighted_alpha_filtration;
 use tda_core::alpha::{Bulk, Filtration, FiltrationOrder};
 use tda_core::geometry::power_sphere::{power_sphere, WeightedPoint};
 
-/// The contract: `|value - exact| <= 2^-44 |exact|`.
-const BOUND: f64 = 1.0 / 17_592_186_044_416.0;
-
 /// splitmix64: the same doubles on every platform.
 struct Rng(u64);
 
@@ -48,20 +45,7 @@ impl Rng {
     }
 }
 
-/// The contract: within `2^-44` of the exact value, relatively, when that
-/// value's nearest double is a normal number; that nearest double
-/// otherwise (zero of either sign, subnormal, `+-inf`, or `+inf` for no
-/// sphere). A single point's `-w` is `-0` for `w = 0`.
-fn within(exact: &Val, got: f64) -> bool {
-    let r = exact.round();
-    if r == 0.0 {
-        return got == 0.0;
-    }
-    if r.is_infinite() || r.abs() < f64::MIN_POSITIVE {
-        return got.to_bits() == r.to_bits();
-    }
-    exact.rel_err(got) <= BOUND
-}
+use exact_reference::within_contract as within;
 
 // ---- the power sphere ------------------------------------------------------
 
