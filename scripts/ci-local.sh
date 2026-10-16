@@ -165,7 +165,7 @@ for v in 24 22; do
   echo "node $v: $(grep -h '^run_test_files: files ' "$LOGS/test_node$v.log" | sed 's/^run_test_files: //')"
 done
 for v in 24 22; do
-  echo "bindgen node $v: $(grep -hE '^parity: every|^parity: [0-9]+ problem' "$LOGS/bindgen_node$v.log" | head -1)"
+  echo "bindgen node $v: $(grep -hE '^parity: all|^parity: [0-9]+ problem' "$LOGS/bindgen_node$v.log" | head -1)"
 done
 for f in dist/*.wasm dist/ladder/*.wasm dist-bindgen/tda.wasm; do [ -f "$f" ] && echo "$f: $(wc -c < "$f" | tr -d ' ') bytes"; done
 if [ "$fail" = 0 ] && [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then cd / && rm -rf "$CLONE"; fi

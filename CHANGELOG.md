@@ -18,8 +18,8 @@ and the `getPersistentPairs` test hook.
   called, and every outcome is identical. There is no longer a list of
   declined calls or of allowed differences. Whole suite plus the raw edge
   corpora (`test/bindgen/raw_edges.test.mjs`, new
-  `test/bindgen/builders.test.mjs`): 50,401 calls, 30,300 equal results and
-  20,101 equal refusals, 0 differences.
+  `test/bindgen/builders.test.mjs`): 50,405 calls, 30,300 equal results and
+  20,105 equal refusals, 0 differences (`ci-local.sh`, Node 24 and 22).
 - **The module alone** runs the whole suite (95 files, 4,434 tests) less six
   tests of the Emscripten module itself, each named with its reason in
   `test/bindgen-scope.json` (`shadowExceptions`).
