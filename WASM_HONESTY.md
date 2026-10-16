@@ -6,6 +6,20 @@ A previous pass confirmed these facts but failed to write them. This file record
 ## Changed in this tree vs. not done yet
 
 ### Changed here (docs / tests / goldens)
+- The engine-heavy cases that were slower in the wasm-bindgen module than
+  in the Emscripten one (2026-10-16, perf/bindgen-compute-gap): eight cases
+  at 1.011 to 1.043 at the switch are 0.669 to 0.987 now (median of four
+  quiet runs each; `benchmarks/bindgen_switch/results-2026-10-16-gap/`).
+  Causes, each seen in profiles and in V8's arm64 code: the `exp` table's
+  address above 2^20 behind the stack (image), keys decoded on every call
+  (small results), compiler_builtins' byte-wise `memcmp` (k-fold), register
+  spills in the ellipsoid fit's neighbour scan; one build flag
+  (`--low-memory-unused`, size only). No output changed. The
+  `--stack-first` trap on stack overflow is kept. Measured on Apple M2
+  Ultra in Node 24 only: not checked on other engines (JavaScriptCore,
+  SpiderMonkey) or on x86-64. Report:
+  `research/rust-port-2026-10/21-bindgen-compute-gap.md` of the TopoLab
+  workspace.
 - No C or C++ in the repository (2026-10-16, chore/remove-cpp): the C++
   oracles and their native test suite (test/native, 333 tests), the C ABI
   crate archive/cpp:rust/tda-core-c, the C recorders of `rust/musl-math-oracle` and the
