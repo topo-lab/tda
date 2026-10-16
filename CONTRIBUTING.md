@@ -8,15 +8,16 @@ approach before you write it. Security issues go through
 ## Build and test
 
 Prerequisites are listed in the README ([Build from Source](README.md#build-from-source)):
-Emscripten 4.0.15, Rust 1.98.1 with the `wasm32-unknown-emscripten` and
-`wasm32-unknown-unknown` targets, `wasm-bindgen-cli` 0.2.128 and Node 22 or 24.
+Rust 1.98.1 with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli`
+0.2.128, binaryen 132 (`wasm-opt`) and Node 22 or 24; a native C++ compiler
+for `test/native` (the C++ oracles of the Rust ports). No Emscripten.
 
 ```bash
 npm ci
 npm run build          # TypeScript wrapper, WebAssembly module, ladder engine
 npm run typecheck
 npm test               # Node tests; the WASM-backed ones need the build above
-test/native/run.sh     # native tests of src/geom under ASan/UBSan
+test/native/run.sh     # the C++ oracles against the Rust core, under ASan/UBSan
 npm run test:rust      # Rust core: rustfmt, clippy -D warnings, tests
 npm run test:ladder:rust
 npm run docs           # TypeDoc reference; warnings are errors

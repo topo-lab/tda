@@ -1,17 +1,19 @@
 # Third-Party Licenses
 
 The WebAssembly binary distributed with this package (`dist/tda.wasm`,
-exported as `@topolab/tda-wasm/tda.wasm`) is compiled from this package's own
-C++ (`src/persistent_cohomology.cpp`, `src/geom/`) and the Rust crates in
-`rust/`: `rust/tda-core` and
-`rust/tda-core-c`, this package's own code, and `rust/ot-diagram`, the
-diagram-distance code of ot-wasm's `ot-core` (Topolab's own) copied verbatim,
-whose network simplex pivot is derived from LEMON (see "LEMON" and "Rust
-core" below); with Emscripten's runtime libraries and the Rust standard
-library. Nothing else is linked or included: no GUDHI, Boost, Eigen or CGAL
-header is compiled (GUDHI and Boost since 2026-10-05; `scripts/build_ph.sh`
-lists every header the preprocessor reaches and stops on any under `gudhi/` or
-`boost/`). One file of the Rust core carries code derived from GUDHI:
+exported as `@topolab/tda-wasm/tda.wasm`, with its glue
+`dist/pkg/tda_wasm.js`) is compiled from the Rust crates in `rust/`:
+`rust/tda-wasm`, `rust/tda-core` and `rust/musl-math`, this package's own
+code (musl-math a port of musl's MIT code, see "Rust core"), and
+`rust/ot-diagram`, the diagram-distance code of ot-wasm's `ot-core`
+(Topolab's own) copied verbatim, whose network simplex pivot is derived from
+LEMON (see "LEMON" and "Rust core" below); with the wasm-bindgen runtime
+crates and the Rust standard library ("Rust crates of the module" below).
+Nothing else is linked or included: no C++ since 2026-10-16 (until then the
+module was compiled by Emscripten from this package's C++,
+`src/persistent_cohomology.cpp`, over the same Rust crates, with
+Emscripten's runtime libraries; see "Emscripten"), and no GUDHI, Boost,
+Eigen or CGAL code (GUDHI and Boost since 2026-10-05). One file of the Rust core carries code derived from GUDHI:
 `rust/tda-core/src/geometry/sampling.rs`, an edited port of GUDHI 3.11.0's
 `choose_n_farthest_points` (MIT; see "GUDHI" below). The package source is
 licensed MIT (see LICENSE). The optional commutative-ladder engine is a second
@@ -581,17 +583,18 @@ Build-time only (proc macros, not in the `.wasm`): wasm-bindgen-macro,
 wasm-bindgen-macro-support, syn, quote, proc-macro2, unicode-ident, bumpalo,
 rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
 
-## Rust crates of the wasm-bindgen shadow module (`dist-bindgen/`, not shipped)
+## Rust crates of the module (`dist/tda.wasm`)
 
-`rust/tda-wasm` (`npm run build:bindgen`; built and tested in CI, not in the
-npm package) links `tda-core`, `ot-diagram` and `musl-math` (above) and,
+`rust/tda-wasm` (`npm run build:wasm`; the module the package ships since
+2026-10-16) links `tda-core`, `ot-diagram` and `musl-math` (below) and,
 through wasm-bindgen (versions pinned in `rust/Cargo.lock`; the list is the
 normal dependency graph of `cargo tree -p tda-wasm --target
 wasm32-unknown-unknown`, not a check of what survives in the `.wasm`):
 
 - **wasm-bindgen** 0.2.128, **wasm-bindgen-shared** 0.2.128 — MIT OR
   Apache-2.0. https://github.com/wasm-bindgen/wasm-bindgen. The generated
-  glue in `dist-bindgen/` is its output.
+  glue `dist/pkg/tda_wasm.js` is its output (patched by
+  `scripts/build_wasm.sh`).
 - **js-sys** 0.3.105 — MIT OR Apache-2.0 (same repository).
 - **futures-core**, **futures-task**, **futures-util** 0.3.34 — MIT OR
   Apache-2.0. https://github.com/rust-lang/futures-rs. Dependencies of
@@ -681,8 +684,9 @@ installed or run.
 - **Own code:** `rust/tda-core` (Rips persistence and its representative
   cycles and cocycles, cubical persistence, the Rips, flag, explicit and
   cubical complexes, the 3D regular triangulation; the triangulation follows
-  Geogram's conventions, see "Geogram") and `rust/tda-core-c` (its C ABI for the Emscripten
-  module, which also calls `ot-diagram`), part of this package, both MIT, with
+  Geogram's conventions, see "Geogram"), `rust/tda-wasm` (the module's
+  bindings) and `rust/tda-core-c` (a C ABI for the native C++ oracle tests;
+  until 2026-10-16 linked into the Emscripten module), part of this package, all MIT, with
   no dependencies beyond each other, `ot-diagram`, `musl-math` and `libm` (below). The algorithms are
   written from the papers cited in the module docs (Bauer's Ripser paper, de
   Silva–Morozov–Vejdemo-Johansson for the cohomology/homology duality the
@@ -788,23 +792,26 @@ installed or run.
   take it on every target so that native and WebAssembly builds give the same
   bits.
 - **Rust standard library** (`core`, `alloc`, `std`, for
-  `wasm32-unknown-emscripten`) — MIT OR Apache-2.0, linked into the `.wasm` by
-  the Rust compiler (1.98.1).
+  `wasm32-unknown-unknown`; `wasm32-unknown-emscripten` until 2026-10-16) —
+  MIT OR Apache-2.0, linked into the `.wasm` by the Rust compiler (1.98.1).
 
-## Emscripten
+## Emscripten — until 2026-10-16 only
 
 - **License:** MIT
-- **Version:** 4.0.15 (CI and the maintainer toolchain)
+- **Version:** 4.0.15
 - **Source:** https://emscripten.org/
-- **Used for:** Compiling the C++ sources to WebAssembly; portions of the
-  Emscripten runtime are embedded in the generated `.mjs` loader.
+- **Used for:** until 2026-10-16, compiling the C++ sources to WebAssembly;
+  portions of the Emscripten runtime were embedded in the generated `.mjs`
+  loader. Not used since: the module is built with wasm-bindgen and contains
+  no Emscripten runtime. Still used outside the package by two recorders of
+  test fixtures (`rust/musl-math-oracle/emscripten/`, musl's results; the
+  coupled alpha oracle of `rust/tda-core/examples/coupled_alpha_differential.rs`).
 
-### Emscripten runtime libraries linked into the shipped binary
+### Emscripten runtime libraries linked into the binary until 2026-10-16
 
 Emscripten links its own C and C++ runtime into every binary it produces.
-These are not dependencies this package chooses or vendors, but they are
-present in the distributed `dist/tda.wasm` and `dist/tda.mjs`, so they are
-listed here:
+These were present in the distributed `dist/tda.wasm` and `dist/tda.mjs`
+until the switch to wasm-bindgen, and none is in the module now:
 
 - **musl libc** — MIT. Emscripten's C standard library, derived from musl.
   Source: https://musl.libc.org/ and `emscripten/system/lib/libc/musl`.

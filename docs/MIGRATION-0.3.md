@@ -199,3 +199,18 @@ Same calls, different results. Each row names the change in `CHANGELOG.md`.
 | `boxFiltration`, `boxFiltrationPersistence` whose boxes (up to 2^28 − 1 doubles) cannot be allocated | `Error('std::bad_alloc')` | `Error` "box_filtration: the boxes of N points at S steps do not fit in memory; raise the step size or cap the steps" (2026-10-16) |
 | `wingComplex`, `wingPersistence` when the pair births do not fit in memory | `Error('std::bad_alloc')` | `Error` "input too large: wing_complex: the pair births of N points do not fit in memory (M kept so far); set maxEpsilon or use fewer points" (2026-10-16) |
 | `wingComplex`, `wingPersistence` with about 16,000 points or more (n²/2 · 16 B past 2 GiB) | `Error('std::bad_alloc')` whatever `maxEpsilon` was | built when the edges kept by `maxEpsilon` fit; otherwise the flag builder's "input too large" `Error` (more than 2^25 edges) or the out-of-memory `Error` above (2026-10-16) |
+
+## The module is built with wasm-bindgen (2026-10-16)
+
+No call changes: every function takes the same arguments and returns the
+same results, and refuses the same inputs with the same class and message
+(checked call for call on the whole test suite before the switch; CHANGELOG
+2026-10-16).
+
+| What | Before | Now |
+|---|---|---|
+| The built files | `dist/tda.mjs` (Emscripten glue) and `dist/tda.wasm` | `dist/pkg/tda_wasm.js` (wasm-bindgen glue) and `dist/tda.wasm`; neither glue is exported, `@topolab/tda-wasm/tda.wasm` is unchanged |
+| Building from source | Emscripten 4.0.15 and Rust's `wasm32-unknown-emscripten` target | Rust's `wasm32-unknown-unknown` target, wasm-bindgen-cli 0.2.128 and binaryen's `wasm-opt`; no Emscripten |
+| WebAssembly features the module needs | SIMD and exception handling | SIMD, bulk memory and reference types; no exception handling |
+| Initial memory of a loaded module | 16.2 MiB (259 pages) | 1.1 MiB (18 pages); both grow on demand up to 2 GiB |
+| A raw call outside the API (`module()` of `dist/load.js`, internal) that is refused | a `WebAssembly.Exception` | the `RangeError` or `Error` itself |
