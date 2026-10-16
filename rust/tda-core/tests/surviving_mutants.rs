@@ -118,3 +118,72 @@ fn a_rounded_isotropic_covariance_takes_a_fifth_jacobi_sweep() {
         ]
     );
 }
+
+fn ellipse(
+    center: [f64; 2],
+    angle_cos_sin: [f64; 2],
+    semi: [f64; 2],
+) -> tda_core::ellipsoid::Ellipsoid {
+    let [c, s] = angle_cos_sin;
+    let mut e = tda_core::ellipsoid::Ellipsoid {
+        dim: 2,
+        center: center.to_vec(),
+        frame: vec![c, s, -s, c],
+        semi_axes: semi.to_vec(),
+        shape: Vec::new(),
+        inverse_shape: Vec::new(),
+        shape_cholesky: Vec::new(),
+        is_ball: false,
+    };
+    tda_core::ellipsoid::finalize_ellipsoid(&mut e).unwrap();
+    e
+}
+
+/// The MIR solver's Newton step solves `B y = g` with `B = Z^T X Z`, `X_ab =
+/// 2 w_a . A^-1 w_b`, by Cholesky, retrying with a ridge of `1e-12 scale`,
+/// then 100 times that, then 100 times again (`scale` = largest `X_aa`).
+/// Mutant M5 multiplies by 10. Random families (20 million, report 24) never
+/// reach the third attempt, because `X` is a Gram matrix of the computed
+/// `w`: rounding the inputs keeps it positive semidefinite, and only the
+/// rounding of each entry's dot product can make it indefinite, about
+/// `eps_mach` of the scale. Built here so that the dot products cancel:
+/// three equal needles (semi-axes 1 and `e = 1e-5`, axis `(0.6, 0.8)`, so `M`
+/// has eigenvalues 1 and `1/e^2`), centres on the long axis tilted by `e/2`
+/// (`(0.6, 0.8) + (e/2) (-0.8, 0.6)` times 0, 1.5 and 3). Then the `w_i`
+/// are collinear, `B` is singular, and `w` has a short-axis component about
+/// `e` times its long-axis one, so `u = A^-1 w` is nearly orthogonal to `w`
+/// and each dot product cancels by about `1/e`: `B`'s null direction gets
+/// noise of about `eps_mach / e` (2e-11) of the scale, here negative, and
+/// the ridges 0 and `1e-12 scale` both fail. (In 25,600 such families the
+/// third attempt was reached 1,505 times and 1,352 families gave a
+/// different result; report 28.) The third ridge is then `1e-10 scale` instead of `1e-11
+/// scale`, and the Newton direction, the iterate and the certificate
+/// change: the mutant's lower bound is 1.67705076987566.
+#[test]
+fn a_singular_newton_matrix_takes_the_third_ridge() {
+    use tda_core::ellipsoid::cech::mir;
+    let family = [
+        ellipse([0.0, 0.0], [0.6, 0.8], [1.0, 1e-5]),
+        ellipse([0.899994, 1.2000045], [0.6, 0.8], [1.0, 1e-5]),
+        ellipse([1.799988, 2.400009], [0.6, 0.8], [1.0, 1e-5]),
+    ];
+    let members: Vec<_> = family.iter().collect();
+    let c = mir(&members, 1e-6, 64).unwrap();
+    assert!(c.converged);
+    assert_eq!(c.iterations, 2);
+    let bits = |x: f64| x.to_bits();
+    assert_eq!(
+        [
+            bits(c.radius_lower),
+            bits(c.radius_upper),
+            bits(c.witness[0]),
+            bits(c.witness[1])
+        ],
+        [
+            0x3ffad5335df10ad4,
+            0x3ffad5348d9015c0,
+            0x3fecccbedd09f5c2,
+            0x3ff333370422bd5b
+        ]
+    );
+}
