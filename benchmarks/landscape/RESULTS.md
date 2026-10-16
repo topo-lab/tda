@@ -1,7 +1,7 @@
 # computePersistenceLandscape: where the time went, and the rewrite
 
-> Since 2026-10-16 the C++ harness of this record (`kernels.cpp`) and the C++
-> it compared with (test/native, rust/tda-core-c) are on the branch
+> Since 2026-10-16 the C++ harness of this record (`archive/cpp:benchmarks/landscape/kernels.cpp`) and the C++
+> it compared with (test/native, archive/cpp:rust/tda-core-c) are on the branch
 > `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
 > archive/cpp:benchmarks/landscape/<file>`. Main keeps its recorded outputs:
 > `test/fixtures/landscape/` (`test/landscape.test.mjs`) and `rust/tda-core/tests/fixtures/representations_cpp/` (`representations_cpp_oracle.rs`). The record below is as of its date.
@@ -9,7 +9,7 @@
 `computePersistenceLandscape` was the one comparison of a0addb98 slower than
 Python (x0.86 against GUDHI's `representations.Landscape` at 200 pairs and 100
 grid points, `benchmarks/python_comparison/RESULTS.md` as of a0addb98). This
-page is the profile behind the rewrite (`src/geom/landscape.hpp`, the wrapper
+page is the profile behind the rewrite (`archive/cpp:test/native/representations_reference.hpp`, the wrapper
 in `src/persistent_cohomology.ts`) and the alternative that was measured and
 not shipped. Inputs: the representation sweep of
 `benchmarks/python_comparison` (its diagram generator, 10 to 30,000 pairs, the
@@ -22,7 +22,7 @@ running (load 6 to 12).
 lambda_k(t) = the k-th largest of max(0, min(t - b, d - t)) over the finite
 pairs (b, d), 0 when fewer than k pairs hold t strictly inside (b, d).
 
-- **a0addb98** (`src/persistent_cohomology.cpp`): for every grid point, every
+- **a0addb98** (historical `src/persistent_cohomology.cpp`): for every grid point, every
   pair's tent where b < t < d is collected into a fresh vector, sorted, and the
   level-th read: O(g (n + m log m)) for n pairs, g points and m tents at a
   point, one allocation per point. The wrapper pushed every pair (an object)
@@ -34,7 +34,7 @@ pairs (b, d), 0 when fewer than k pairs hold t strictly inside (b, d).
 - **persim 0.3.8** (`PersLandscapeApprox`): every pair is first snapped to the
   grid, then its tent is walked over its run of grid points in Python,
   appending to a list per point; every list is sorted (all levels).
-- **Now** (`src/geom/landscape.hpp`, written from the definition): the points
+- **Now** (`archive/cpp:test/native/representations_reference.hpp`, written from the definition): the points
   are sorted once (a permutation, only when they are not ascending), each
   pair's tent covers one run of points found by two binary searches, and each
   point keeps its k largest tents: in two arrays for k = 1 and 2, in a
@@ -52,10 +52,10 @@ halving exact, so `min(fl(t - b), fl(d - t)) <= fl((d - b) / 2)`). Checked bit
 for bit: `test/landscape.test.mjs` against a recording of a0addb98 (167 calls
 in both diagram forms, levels 1 to 2^31 - 1, ties, unsorted and repeated
 points, overflow, subnormal gaps, signed zeros; 47 refusals; the vector
-export), `test/native/test_landscape.cpp` against the point-by-point definition
+export), `archive/cpp:test/native/test_landscape.cpp` against the point-by-point definition
 under ASan/UBSan, and the `same` column below.
 
-## The kernels alone (`kernels.cpp`)
+## The kernels alone (`archive/cpp:benchmarks/landscape/kernels.cpp`)
 
 Microseconds per call, best of 5 batches of at least 100 ms; **old** is the
 a0addb98 loop transcribed, **new** is `tdageom::persistence_landscape`;
@@ -168,4 +168,4 @@ a0addb98:
 ```
 
 The difference is small either way below 1,000 pairs; one kernel was kept, in
-the module, where `test/native/test_landscape.cpp` also runs it.
+the module, where `archive/cpp:test/native/test_landscape.cpp` also runs it.

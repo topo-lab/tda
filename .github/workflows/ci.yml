@@ -134,12 +134,12 @@ jobs:
         run: npm run typecheck
       - run: npm test
       # The packed package in Chrome (preinstalled on ubuntu-latest) and
-      # Playwright's WebKit, loaded directly and bundled by Vite, esbuild and
+      # Playwright's WebKit and Firefox, loaded directly and bundled by Vite, esbuild and
       # webpack; every result compared exactly with Node's. Not yet run on
       # Linux (scripts/ci-local.sh runs it on macOS).
       - name: Browser and bundler tests
         run: |
-          npx playwright install --with-deps webkit
+          npx playwright install --with-deps webkit firefox
           npm run test:browser
 
   # Optional fresh external references. Normal CI uses the deterministic

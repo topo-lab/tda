@@ -11,7 +11,7 @@ LEMON (see "LEMON" and "Rust core" below); with the wasm-bindgen runtime
 crates and the Rust standard library ("Rust crates of the module" below).
 Nothing else is linked or included: no C++ since 2026-10-16 (until then the
 module was compiled by Emscripten from this package's C++,
-`src/persistent_cohomology.cpp`, over the same Rust crates, with
+historical `src/persistent_cohomology.cpp`, over the same Rust crates, with
 Emscripten's runtime libraries; see "Emscripten"), and no GUDHI, Boost,
 Eigen or CGAL code (GUDHI and Boost since 2026-10-05). One file of the Rust core carries code derived from GUDHI:
 `rust/tda-core/src/geometry/sampling.rs`, an edited port of GUDHI 3.11.0's
@@ -50,8 +50,8 @@ unlicensed and was not built — see below.
 - **Source:** https://gudhi.inria.fr/
 - **Shipped code derived from GUDHI:** `rust/tda-core/src/geometry/sampling.rs`
   (compiled into `dist/tda.wasm`; until 2026-10-15 the C++
-  `src/geom/sampling.hpp`, then the native tests' oracle
-  test/native/sampling.hpp, on the branch `archive/cpp` since 2026-10-16), whose `choose_n_farthest_points` is an edited port of GUDHI 3.11.0's
+  `archive/cpp:test/native/sampling.hpp`, then the native tests' oracle
+  archive/cpp:test/native/sampling.hpp, on the branch `archive/cpp` since 2026-10-16), whose `choose_n_farthest_points` is an edited port of GUDHI 3.11.0's
   `include/gudhi/choose_n_farthest_points.h` (Siargey Kachanovich and Marc
   Glisse, "Copyright (C) 2016 Inria"): the same `dist_to_L` and
   `final_size`, the same opening sequence and the same swap-remove table of
@@ -84,9 +84,9 @@ unlicensed and was not built — see below.
 - **Since then** the builders hand their complexes to the Rust core
   (`rust/tda-core/src/complex/`), persistence of every complex, cubical grid
   and raw pair export is this package's reducer
-  (`src/geom/twist_persistence.hpp`, since 2026-10-11 its Rust port
+  (`archive/cpp:test/native/twist_persistence.hpp`, since 2026-10-11 its Rust port
   `rust/tda-core/src/persistence`), zigzag is the FastZigzag conversion
-  (`src/geom/zigzag_fast.hpp`, since 2026-10-11 its Rust port
+  (`archive/cpp:test/native/zigzag_fast.hpp`, since 2026-10-11 its Rust port
   `rust/tda-core/src/zigzag.rs`; the two C++ files were test oracles in
   test/native until 2026-10-16 and are on the branch `archive/cpp` since), the witness enumeration and the dimension-0
   union-find are written from their definitions, and the cubical lower-star
@@ -102,13 +102,13 @@ unlicensed and was not built — see below.
 - **Development-time use, not distributed:** Python gudhi 3.12.0 in the
   fixture generators, oracle checks and benchmarks (`scripts/`, `benchmarks/`);
   GUDHI's C++ headers in three native tests
-  (`test_tree_persistence.cpp`, `test_alpha_persistence.cpp`,
-  `test_cubical_axes.cpp`) until 2026-10-16, when those tests moved to the
+  (`archive/cpp:test/native/test_tree_persistence.cpp`, `archive/cpp:test/native/test_alpha_persistence.cpp`,
+  `archive/cpp:test/native/test_cubical_axes.cpp`) until 2026-10-16, when those tests moved to the
   branch `archive/cpp` and GUDHI's answers on their inputs became recorded
   fixtures (`rust/tda-core/tests/fixtures/persistence_gudhi/`, recorded with
   Python gudhi 3.12.0, and `fixtures/alpha_native/gudhi_alpha.tsv`, recorded
   with the C++ headers). The frozen witness reference
-  `witness_reference.hpp` (the pre-rewrite builder, derived from GUDHI code,
+  `archive/cpp:test/native/witness_reference.hpp` (the pre-rewrite builder, derived from GUDHI code,
   with GUDHI's MIT notice) went to `archive/cpp` with them; its outputs are
   recorded in `rust/tda-core/tests/fixtures/geometry_witness/witness_reference.txt`
   (numbers only, no code).
@@ -367,7 +367,7 @@ the representative-cycle methods. It is gone: the representatives
 and its licence text is no longer reproduced. The Rust core's cycles reduce
 past the pivot ("exhaustive reduction"), the idea of that upstream branch,
 credited in `rust/tda-core/src/rips/reps.rs`; the code was written for this
-package, not ported from `ripser.cpp`. ripser.py is used as a black-box test
+package, not ported from `archive/cpp:benchmarks/cross_language/ripser.cpp`. ripser.py is used as a black-box test
 oracle only (`test/fixtures/rips_representatives/ripser_py.json`).
 
 ## Not vendored: ellipsoid-complex reference implementations
@@ -416,7 +416,7 @@ licence position is the reason, and recording that is the point.
      implementation we did not write is stronger evidence than the same code
      linked twice. It is the tight numerical pin in
      `rust/tda-core/tests/ellipsoid_cpp_properties.rs` (1.4e-13 relative over
-     2232 edges; in the native `test_ellipsoid.cpp` until 2026-10-16).
+     2232 edges; in the native `archive/cpp:test/native/test_ellipsoid.cpp` until 2026-10-16).
 - **How it is used:** installed from PyPI into a throwaway virtualenv and called
   from `rust/tda-core/tests/fixtures/ellipsoid/gen_ellipsoid_fixture.py` to
   record `filtration_c` values.
@@ -429,19 +429,19 @@ licence position is the reason, and recording that is the point.
 - **Repository:** https://github.com/a-zeg/ellipsoids
 - **Pinned commit:** `d19c40cea6856c8434ba9fd98e1da5c1d5c0f217`
 - **What it is:** the reference implementation accompanying arXiv:2408.11450, the
-  paper the C++ `ellipsoid_complex.hpp` (until 2026-10-15 `src/geom/`, then
+  paper the C++ `archive/cpp:test/native/ellipsoid_complex.hpp` (until 2026-10-15 `src/geom/`, then
   test/native, on the branch `archive/cpp` since 2026-10-16) and its Rust port `rust/tda-core/src/ellipsoid` implement.
 - **How it is used:** only as an external oracle. It is *run* out of tree by
   `rust/tda-core/tests/fixtures/ellipsoid/gen_ellipsoid_fixture.py` to record fixture numbers (the shape
   matrices `sigma` and the births `filtration_a` in
-  test/native/ellipsoid_fixture.hpp until 2026-10-16, since then
+  archive/cpp:test/native/ellipsoid_fixture.hpp until 2026-10-16, since then
   `rust/tda-core/tests/fixtures/ellipsoid/reference_oracles.txt`); the recorded values are measurements of
   a computation, not its code. Its source was read to match its fitting
   conventions (the neighbourhood counts the point itself, the long axis
   normalized to 1, the `1e-4` floor on the semi-axes, every axis 1 for a
   degenerate neighbourhood, the factor 2 to the Rips scale), so that the
   numbers are comparable.
-  `ellipsoid_complex.hpp` is written from the paper, with the paper's
+  `archive/cpp:test/native/ellipsoid_complex.hpp` is written from the paper, with the paper's
   propositions cited at each step, and contains no code from this repository;
   neither does its Rust port, which follows the header operation for operation.
   A test-only helper, `ellipsoid_pair_birth_gh12`, followed its
@@ -456,7 +456,7 @@ licence position is the reason, and recording that is the point.
 
 - **Repository:** https://github.com/shill1729/ellph, the implementation
   referenced by arXiv:2606.01548 for the minimal-intersection-radius computation
-  that the C++ `ellipsoid_cech.hpp` (on the branch `archive/cpp` since 2026-10-16) and its Rust port
+  that the C++ `archive/cpp:test/native/ellipsoid_cech.hpp` (on the branch `archive/cpp` since 2026-10-16) and its Rust port
   `rust/tda-core/src/ellipsoid/cech.rs` also compute.
 - **Licence:** none. No LICENSE file; the GitHub licence API returns 404. Its
   dependency list includes **ALGLIB**, which is GPL/commercial dual-licensed and
@@ -464,7 +464,7 @@ licence position is the reason, and recording that is the point.
   Boost/Eigen.
 - **Status:** not vendored, not linked, not transcribed, and — unlike
   `a-zeg/ellipsoids` — **not even built or run out of tree**. It contributes no
-  number to any fixture or test. `ellipsoid_cech.hpp`, and so its Rust port, was written from
+  number to any fixture or test. `archive/cpp:test/native/ellipsoid_cech.hpp`, and so its Rust port, was written from
   the paper (Sections 2.1 and 2.3: the dual function of Eq. 1, the certificate of
   Eq. 4, Lemmas 2.8-2.11, Theorems 2.12-2.13 and 2.17, Proposition 2.18).
 - **What we used as external checks instead**, precisely because the reference
@@ -473,7 +473,7 @@ licence position is the reason, and recording that is the point.
   is reproduced to 4.870561397481; the reduction to Welzl minimum enclosing balls
   in the isotropic limit, against code already oracled in this repo; and an
   independent primal verifier written for the purpose (in the native
-  `test_ellipsoid_cech.cpp` until 2026-10-16, ported to
+  `archive/cpp:test/native/test_ellipsoid_cech.cpp` until 2026-10-16, ported to
   `rust/tda-core/tests/ellipsoid_cech_cpp_properties.rs`). A published number in a CC-BY paper
   carries no licence obligation on the code that reproduces it.
 - The paper itself is CC BY 4.0, so quoting its statements and constants in
@@ -482,7 +482,7 @@ licence position is the reason, and recording that is the point.
 ## Not vendored: zigzag persistence reference implementations
 
 `zigzagPersistence` (`rust/tda-core/src/zigzag.rs` since 2026-10-11, a port
-of this package's C++ `src/geom/zigzag_fast.hpp`, on the branch `archive/cpp`
+of this package's C++ `archive/cpp:test/native/zigzag_fast.hpp`, on the branch `archive/cpp`
 since 2026-10-16; until 2026-10-05 the
 opt-in `*Fast` twins of GUDHI's engine) implements the FastZigzag conversion, written from the paper
 (Dey–Hou) after reading Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the
@@ -546,7 +546,7 @@ complex, the box filtration and the volume-optimal cycles.
      ~1058 lines, against 400 lines of our own that fit our types exactly and
      that the whole differential harness can hold to account.
 - **How it was used:** `zigzag-cone.h` was read as prior art before
-  `src/geom/zigzag_fast.hpp` was written from the paper; the read-back
+  `archive/cpp:test/native/zigzag_fast.hpp` was written from the paper; the read-back
   follows its value convention, and no code is copied from it. The
   read-back rule was verified against GUDHI's documented example and a
   Betti-number oracle, and since 2026-10-04 also against the output of
@@ -566,7 +566,7 @@ complex, the box filtration and the volume-optimal cycles.
   line by line into any language. "Academic research use only" and "please do
   not redistribute" are each independently fatal for a product that ships a
   `.wasm`. It may be read; it was not. The *paper* is CC BY 4.0 and is what
-  `src/geom/zigzag_fast.hpp` (on the branch `archive/cpp` since 2026-10-16) and its
+  `archive/cpp:test/native/zigzag_fast.hpp` (on the branch `archive/cpp` since 2026-10-16) and its
   Rust port `rust/tda-core/src/zigzag.rs` implement.
 
 ### HomCloud, RuCPD, giotto-ph — copyleft, not usable here
@@ -632,7 +632,7 @@ this repository. None was installed or run, and no source of any of them was
 read, while `ladder/` was written; of commutazzio, the README and `LICENSE`
 were read for the licence facts above. The engine is written from
 arXiv:2310.03649, arXiv:1404.7588, arXiv:2111.15058 and arXiv:2204.11080 (its
-zigzag conversion is ported from `src/geom/zigzag_fast.hpp`, above, on the
+zigzag conversion is ported from `archive/cpp:test/native/zigzag_fast.hpp`, above, on the
 branch `archive/cpp` since 2026-10-16), and its
 oracles are this package's own (dense linear algebra, Hom dimensions, the
 Rips engine for the row diagrams).
@@ -666,9 +666,9 @@ installed or run.
   by `rust/tda-core/tests/fixtures/kfold/gen_kfold_fixture.py` as an
   out-of-tree ORACLE GENERATOR to produce
   `rust/tda-core/tests/fixtures/kfold/rhomboidtiling.txt` (until 2026-10-16
-  test/native/kfold_fixture.txt). Building it requires CGAL, which is
+  archive/cpp:test/native/kfold_fixture.txt). Building it requires CGAL, which is
   why it stays out of this repository entirely;
-  the k-fold cover builder (`src/geom/kfold_cover.hpp`, since 2026-10-15
+  the k-fold cover builder (`archive/cpp:test/native/kfold_cover.hpp`, since 2026-10-15
   `rust/tda-core/src/kfold`) was written from the published papers
   (Edelsbrunner–Osang, SoCG 2018 and arXiv:2011.03617), not from its source.
   Only the generated numerical data is committed here, and data produced by a
@@ -697,7 +697,7 @@ installed or run.
   cubical complexes, the 3D regular triangulation; the triangulation follows
   Geogram's conventions, see "Geogram"), `rust/tda-wasm` (the module's
   bindings), part of this package, all MIT (until 2026-10-16 also the C ABI
-  crate rust/tda-core-c, linked into the Emscripten module and then used by
+  crate archive/cpp:rust/tda-core-c, linked into the Emscripten module and then used by
   the native C++ oracle tests; on the branch `archive/cpp` since), with
   no dependencies beyond each other, `ot-diagram`, `musl-math` and `libm` (below). The algorithms are
   written from the papers cited in the module docs (Bauer's Ripser paper, de

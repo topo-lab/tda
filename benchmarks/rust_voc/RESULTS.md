@@ -1,30 +1,30 @@
 # Rust volume-optimal cycles: agreement, mutants, speed
 
-> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`; the script already failed
+> Since 2026-10-16 the C++ harness of this record (`archive/cpp:benchmarks/rust_voc/differential.cpp`, `archive/cpp:benchmarks/rust_voc/run.sh`; the script already failed
 > to build at 9bbbef70, as it compiled the Geogram PSM removed on 2026-10-15) and the C++
-> it compared with (test/native, rust/tda-core-c) are on the branch
+> it compared with (test/native, archive/cpp:rust/tda-core-c) are on the branch
 > `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
 > archive/cpp:benchmarks/rust_voc/<file>`. Main keeps its recorded outputs:
 > `test/fixtures/volume_optimal_rust/oracle.json` (`test/volume_optimal_oracle.test.mjs`) and `test/fixtures/witness_voc/`. The record below is as of its date.
 
-Measured on 2026-10-15 for the port of `src/geom/volume_optimal_cycle.hpp`
+Measured on 2026-10-15 for the port of `archive/cpp:test/native/volume_optimal_cycle.hpp`
 to `rust/tda-core/src/voc` (Apple M2 Ultra, macOS, Rust 1.98.1, Apple clang,
-the harness in this folder built by `run.sh`).
+the archived harness built by `archive/cpp:benchmarks/rust_voc/run.sh`).
 
-## Agreement (`run.sh 10000 0`)
+## Agreement (`archive/cpp:benchmarks/rust_voc/run.sh 10000 0`)
 
 Each complex is compared on every pair, at `minPersistence` equal to its
 median persistence, and on single-pair queries (exact, 5e-10 inside the
 tolerance, 2e-9 outside it, an absent pair). "Identical" means every double
 as a bit pattern, every vertex id and offset, every order, every message.
-The frozen reference is `test/native/volume_optimal_reference.hpp`, the
+The frozen reference is `archive/cpp:test/native/volume_optimal_reference.hpp`, the
 engine before the 2026-10-05 rewrite (with the same stable result sort).
 
 | Set | Complexes | Results | All pairs identical | minPersistence identical | Single pairs identical | Frozen reference identical |
 |---|---|---|---|---|---|---|
 | Random weighted alpha (3D and planar, 4 to 300 points, a fifth weighted, half shuffled, a quarter with reversed vertex lists) | 10,000 | 1,326,288 | 10,000 | 9,926 / 9,926 | 129,112 / 129,112 | 1,000 / 1,000 (every tenth) |
 | Tie-heavy (1,000 alpha complexes with values rounded up to 1/8; 195 grid triangulations k = 2..40 with values on a 1/8 grid, 39 of them also shuffled) | 1,234 | 265,672 | 1,234 | 237 / 237 | 4,078 / 4,078 | 334 / 334 |
-| Refusals (`test/native/test_volume_optimal_fast.cpp`'s list), plus 3 single-pair argument refusals | 13 | — | 13 (same message) | — | 3 / 3 | 13 / 13 |
+| Refusals (`archive/cpp:test/native/test_volume_optimal_fast.cpp`'s list), plus 3 single-pair argument refusals | 13 | — | 13 (same message) | — | 3 / 3 | 13 / 13 |
 
 232 of the tie-heavy complexes hold equal (birth, death) pairs (the largest
 run of equal pairs is 164 long). 0 differences of any kind. The run took
@@ -38,7 +38,7 @@ calls and 355,193 results, and 24 refusals; it passes unchanged.
 
 23 mutants applied by hand to `rust/tda-core/src/voc/mod.rs`, each run
 against three layers: the unit tests (`cargo test`, `rust/tda-core/src/voc/tests.rs`
-and `rust/tda-core-c/src/voc.rs`), this differential (`run.sh 1000 0`) and the
+and `archive/cpp:rust/tda-core-c/src/voc.rs`), this differential (`archive/cpp:benchmarks/rust_voc/run.sh 1000 0`) and the
 API tests (`test/volume_optimal_oracle.test.mjs`, `test/volume_optimal.test.mjs`,
 `test/witness_voc.test.mjs`, 371 tests).
 
@@ -76,7 +76,7 @@ layout. The spike (report 04 §1.5) found the same equivalences.
 
 ## Speed
 
-**Not measured.** The `time` mode (`run.sh 0 11`: alpha complexes of 1,000 to
+**Not measured.** The `time` mode (`archive/cpp:benchmarks/rust_voc/run.sh 0 11`: alpha complexes of 1,000 to
 100,000 points, C++ and Rust in alternating rounds on the same input, outputs
 checked identical first) needs a quiet machine: three consecutive one-minute
 load averages below 6. The one-minute load average stayed between 7 and 45

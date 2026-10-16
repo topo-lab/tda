@@ -96,7 +96,7 @@ inverted index from points to nodes.
 | Rule | Detail |
 |------|--------|
 | Licence | MIT, same as the rest of this package |
-| Location | `src/mapper/` (TypeScript: checks and record) and `rust/tda-core/src/mapper` (the computation), **not** under the `src/geom/` filtration builders |
+| Location | `src/mapper/` (TypeScript: checks and record) and `rust/tda-core/src/mapper` (the computation), **not** under the `rust/tda-core` filtration builders |
 | Clean-room | Written from Singh et al. and standard textbook descriptions of Mapper |
 | **Forbidden** | Copying, translating, or vendoring **KeplerMapper**, **tda-mapper**, Giotto-tda Mapper internals, or any GPL Mapper code |
 | Oracles | External tools may generate **fixtures** (JSON only) for tests; generators stay optional scripts and are never linked into WASM |

@@ -1,18 +1,17 @@
 # Rust ellipsoidal Čech complex: agreement, mutants, speed
 
-> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`) and the C++
-> it compared with (test/native, rust/tda-core-c) are on the branch
+> Since 2026-10-16 the C++ harness of this record (`archive/cpp:benchmarks/rust_ellipsoid_cech/differential.cpp`, `archive/cpp:benchmarks/rust_ellipsoid_cech/run.sh`) and the C++
+> it compared with (test/native, archive/cpp:rust/tda-core-c) are on the branch
 > `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
 > archive/cpp:benchmarks/rust_ellipsoid_cech/<file>`. Main keeps its recorded outputs:
 > `test/fixtures/ellipsoid_rust/cech_engine.txt` (`rust/tda-core/tests/ellipsoid_cech_engine.rs`). The record below is as of its date.
 
-Measured on 2026-10-16 for the port of `src/geom/ellipsoid_cech.hpp` (now
-`test/native/ellipsoid_cech.hpp`) to `rust/tda-core/src/ellipsoid/cech.rs`
-(Apple M2 Ultra, macOS, Rust 1.98.1, Apple clang, the harness in this folder
-built by `run.sh`: `-O3 -ffp-contract=off`, the C++ header's `hypot` taken
+Measured on 2026-10-16 for the port of `archive/cpp:test/native/ellipsoid_cech.hpp` to `rust/tda-core/src/ellipsoid/cech.rs`
+(Apple M2 Ultra, macOS, Rust 1.98.1, Apple clang, the archived harness
+built by `archive/cpp:benchmarks/rust_ellipsoid_cech/run.sh`: `-O3 -ffp-contract=off`, the C++ header's `hypot` taken
 from the `libm` crate through `tda_probe_libm_hypot`).
 
-## Agreement (`run.sh 100000 10000 0`)
+## Agreement (`archive/cpp:benchmarks/rust_ellipsoid_cech/run.sh 100000 10000 0`)
 
 "Identical" means every double as a bit pattern, every vertex id, offset and
 dimension, the order of the complex, and every refusal's kind and message.
@@ -118,7 +117,7 @@ call; equivalent anyway), M16, M17, M21.
 **Not published.** The rule (CONTEXT rule 6) is three consecutive one-minute
 load averages below 6; between 23:33 on 2026-10-15 and 03:37 on 2026-10-16
 they ranged from 4.8 to 39 and were never below 6 three times in a row while
-the timing ran (03:20–03:23: 5.27, 4.82, 6.26). `run.sh 0 0 11` reproduces
+the timing ran (03:20–03:23: 5.27, 4.82, 6.26). `archive/cpp:benchmarks/rust_ellipsoid_cech/run.sh 0 0 11` reproduces
 the table (three complexes of 2,700 to 5,400 simplices, and 20,000 solves of
 3 and 4 members) on a quiet machine.
 

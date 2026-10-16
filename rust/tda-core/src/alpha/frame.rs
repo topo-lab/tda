@@ -1,5 +1,6 @@
 //! Affine rank detection, shared by the weighted alpha and Delaunay–Čech
-//! builders (`alpha_complex.hpp`'s `affine_frame`, operation for operation).
+//! builders (`archive/cpp:test/native/alpha_complex.hpp`'s `affine_frame`,
+//! operation for operation).
 
 use crate::geometry::cpp_max;
 use crate::Error;

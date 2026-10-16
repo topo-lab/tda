@@ -1,10 +1,11 @@
-//! The property tests of `test/native/test_coupled_alpha.cpp`, moved onto the
-//! Rust builder (`tda_core::coupled_alpha`) so that they outlive the C++
-//! suite. The C++ ran them on the C++ builder (`coupled_alpha_2d.hpp`); none
-//! compared against recorded C++ output (those comparisons are
-//! `coupled_alpha.rs`, against the Emscripten build's binary128 results).
-//! Each test keeps the C++ test's name, inputs and tolerances; the other
-//! builders it used (Čech, weighted alpha) are the Rust ones now:
+//! The property tests of `archive/cpp:test/native/test_coupled_alpha.cpp`,
+//! moved onto the Rust builder (`tda_core::coupled_alpha`) so that they
+//! outlive the C++ suite. The C++ ran them on the C++ builder
+//! (`archive/cpp:test/native/coupled_alpha_2d.hpp`); none compared against
+//! recorded C++ output (those comparisons are `coupled_alpha.rs`, against the
+//! Emscripten build's binary128 results). Each test keeps the C++ test's
+//! name, inputs and tolerances; the other builders it used (Čech, weighted
+//! alpha) are the Rust ones now:
 //!
 //! * analytic births (a square around its deleted centre, an equilateral
 //!   triangle), with F2 inclusion-image ranks of the layers;
@@ -21,10 +22,11 @@
 //! * rigid motion, scaling and relabelling;
 //! * the refusals and the 24-point bound.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use std::collections::{BTreeMap, BTreeSet};
 

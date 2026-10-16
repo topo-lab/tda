@@ -17,8 +17,8 @@
 //! # What the result is
 //!
 //! The wrapper steps are those of the C++ wrapper the module replaced
-//! (`src/geom/regular_triangulation.hpp` before 2026-10-15), operation for
-//! operation, because their rounding decides ties:
+//! (`archive/cpp:test/native/regular_triangulation.hpp` before 2026-10-15),
+//! operation for operation, because their rounding decides ties:
 //!
 //! 1. centre the coordinates on their centroid (summed in index order);
 //! 2. lift each site to Geogram's BPOW row `[x - c, y - c, z - c, t]` with

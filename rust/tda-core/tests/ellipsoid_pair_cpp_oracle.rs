@@ -1,16 +1,17 @@
 //! The Rust `finalize_ellipsoid` and `pair_birth` against the C++ they
-//! replaced (`test/native/ellipsoid_complex.hpp`, on branch `archive/cpp`
-//! since 2026-10-16), on the pair half of the native differential
-//! (`benchmarks/rust_ellipsoid/differential.cpp`, `checkPairs`), recorded
-//! from the C++ alone by `test/native/record_ellipsoid_pairs.cpp` into
+//! replaced (`archive/cpp:test/native/ellipsoid_complex.hpp`, on branch
+//! `archive/cpp` since 2026-10-16), on the pair half of the native
+//! differential (`archive/cpp:benchmarks/rust_ellipsoid/differential.cpp`,
+//! `checkPairs`), recorded from the C++ alone by
+//! `archive/cpp:test/native/record_ellipsoid_pairs.cpp` into
 //! `fixtures/ellipsoid/cpp_pairs.txt`: 480 pairs of prescribed ellipsoids
 //! (centres, rotations, semi-axis profiles) in the differential's six
 //! categories: generic ratios, ratios up to 1e9, minor axes down to 1e-7,
 //! identical shapes and frames, centres 1e-8 to 1e-15 apart or coincident,
-//! centres 1e6 apart at tolerance 1e-12. Every field is compared on its
-//! bits: both ellipsoids' shape, inverse and Cholesky factor, the radius,
-//! both bounds of the enclosure, mu, the iteration count and the
-//! convergence flag; a refusal by its message.
+//! centres 1e6 apart at tolerance 1e-12. Every field is compared on its bits:
+//! both ellipsoids' shape, inverse and Cholesky factor, the radius, both
+//! bounds of the enclosure, mu, the iteration count and the convergence flag;
+//! a refusal by its message.
 
 use std::fs;
 use std::path::PathBuf;

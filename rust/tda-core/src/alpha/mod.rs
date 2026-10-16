@@ -1,12 +1,13 @@
 //! The weighted alpha complex in 3D and the Delaunay–Čech complex of points
 //! in dimension 1 to 3, from points to persistence, on the regular
-//! triangulations of [`crate::triangulation`]. Ported operation for
-//! operation from `src/geom/alpha_complex.hpp` and
-//! `src/geom/delaunay_cech.hpp` (test/native's oracles from 2026-10-15,
-//! `archive/cpp:test/native/` since 2026-10-16), so every value, simplex
-//! and order is the C++'s bit for bit: `tests/alpha_dcech_fixtures.rs`,
-//! `tests/alpha_native_cpp.rs` and `tests/cech_dcech_cpp_oracle.rs` check
-//! the fixtures recorded from that C++.
+//! triangulations of [`crate::triangulation`]. Ported operation for operation
+//! from `archive/cpp:test/native/alpha_complex.hpp` and
+//! `archive/cpp:test/native/delaunay_cech.hpp` (test/native's oracles from
+//! 2026-10-15, `archive/cpp:test/native/` since 2026-10-16), so every value,
+//! simplex and order is the C++'s bit for bit:
+//! `tests/alpha_dcech_fixtures.rs`, `tests/alpha_native_cpp.rs` and
+//! `tests/cech_dcech_cpp_oracle.rs` check the fixtures recorded from that
+//! C++.
 //!
 //! * [`weighted`]: the weighted alpha filtration (H. Edelsbrunner, "The
 //!   union of balls and its dual shape", Discrete Comput. Geom. 13, 1995;

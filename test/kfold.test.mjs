@@ -7,9 +7,9 @@
  * exactly. The heavy correctness work — agreement with the CGAL-backed
  * reference implementation on ~90k cells per case, and the FCC-vs-HCP
  * discrimination at n = 512 — is rust/tda-core/tests/kfold_rhomboidtiling.rs
- * (from the C++ test_kfold.cpp, on the branch archive/cpp); these tests
- * cover the JS surface: shapes, the mosaic vertex labelling, thresholds,
- * diagnostics and error paths.
+ * (from the C++ archive/cpp:test/native/test_kfold.cpp, on the branch
+ * archive/cpp); these tests cover the JS surface: shapes, the mosaic vertex
+ * labelling, thresholds, diagnostics and error paths.
  */
 
 import { test } from 'node:test';
@@ -237,9 +237,9 @@ test('kFoldCoverComplex - rejects bad input', () => {
     }
   }
   assert.strictEqual(kFoldCoverComplex(pc(grid), { k: 1 }).mosaicVertices.length, 64);
-  // The engine refuses it with its own message. It comes through as an
-  // Error (a std::runtime_error in src/geom/kfold_cover.hpp) where the 0.3
-  // contract makes a refused input a RangeError; only the message and
+  // The engine refuses it with its own message. It comes through as an Error
+  // (a std::runtime_error in archive/cpp:test/native/kfold_cover.hpp) where
+  // the 0.3 contract makes a refused input a RangeError; only the message and
   // `instanceof Error` (true of both) are asserted here.
   assert.throws(() => kFoldCoverComplex(pc(grid), { k: 2 }),
     (e) => e instanceof RangeError && /^kfold_cover_complex_3d: degenerate input: .* exactly cospherical points/.test(e.message));

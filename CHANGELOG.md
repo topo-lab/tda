@@ -4,6 +4,17 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: the browser tests run in Firefox too (2026-10-16)
+
+`npm run test:browser` (also a ci-local step) now runs the packed package's
+six pages in Playwright Firefox 157 besides Chrome and Playwright WebKit: no
+bundler with an import map, `.wasm` served as `application/octet-stream`,
+Vite, esbuild and webpack builds, and the bundle without the wasm files. All
+six agree exactly with Node in Firefox, with no package change; the three
+browsers together take 12 s on macOS arm64. A missing Firefox is skipped in
+the default run, like WebKit; `--browsers firefox` alone requires it. GitHub
+CI installs it too (not yet run on Linux).
+
 ### Fixed: the k-fold cover at the ends of the double range (2026-10-16)
 
 `kFoldCoverComplex` and `kFoldCoverPersistence` squared and summed unscaled

@@ -1,8 +1,8 @@
 //! The smallest enclosing ball of points in any dimension (Welzl), ported
-//! from `src/geom/spheres_nd.hpp` (later `test/native/spheres_nd.hpp`, the
-//! oracle; `archive/cpp:test/native/spheres_nd.hpp` since 2026-10-16, its
-//! recorded outputs in `tests/fixtures/{cech_dcech,geometry_witness}/`)
-//! operation for operation.
+//! from `archive/cpp:test/native/spheres_nd.hpp` (the oracle, archived since
+//! 2026-10-16, its recorded
+//! outputs in `tests/fixtures/{cech_dcech,geometry_witness}/`) operation for
+//! operation.
 //!
 //! * Welzl's recursion over the points in their given order; a ball is
 //!   computed from its support (at most `dim + 1` points) by

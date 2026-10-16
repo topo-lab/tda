@@ -2,22 +2,23 @@
 //! C++ of `src/geom` (2026-10-15), operation for operation:
 //!
 //! * [`ball`]: the smallest enclosing ball in any dimension (Welzl), from
-//!   `spheres_nd.hpp`;
-//! * [`power_sphere`]: the sphere orthogonal to 1 to 4 weighted points in
-//!   3D, from `spheres.hpp`, which the C++ weighted alpha and k-fold builders
-//!   call through the C ABI;
+//!   `archive/cpp:test/native/spheres_nd.hpp`;
+//! * [`power_sphere`]: the sphere orthogonal to 1 to 4 weighted points in 3D,
+//!   from `archive/cpp:test/native/spheres.hpp`, which the C++ weighted alpha
+//!   and k-fold builders call through the C ABI;
 //! * [`nerve`]: clique expansion of a pairwise graph into a nerve, with a
 //!   value rule per candidate, shared by the full Čech complex and (later)
 //!   the ellipsoidal Čech complex;
 //! * [`cech`]: the full Čech complex and its value rule, from
-//!   `cech_complex.hpp`, and the same rule over a given complex (the
-//!   Delaunay–Čech values);
+//!   `archive/cpp:test/native/cech_complex.hpp`, and the same rule over a
+//!   given complex (the Delaunay–Čech values);
 //! * [`kdtree`]: exact k-nearest-neighbour and range queries, ties by index,
-//!   from `kdtree.hpp`;
-//! * [`sampling`]: farthest-point sampling, from `sampling.hpp` (an edited
-//!   port of GUDHI's `choose_n_farthest_points`, MIT);
+//!   from `archive/cpp:test/native/kdtree.hpp`;
+//! * [`sampling`]: farthest-point sampling, from
+//!   `archive/cpp:test/native/sampling.hpp` (an edited port of GUDHI's
+//!   `choose_n_farthest_points`, MIT);
 //! * [`witness`]: the relaxed weak witness complex, from
-//!   `witness_complex.hpp`.
+//!   `archive/cpp:test/native/witness_complex.hpp`.
 //!
 //! "Operation for operation" means the same IEEE-754 operations on the same
 //! operands in the same order, so the results are the C++'s bit for bit (the

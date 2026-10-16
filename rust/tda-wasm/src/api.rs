@@ -1,13 +1,13 @@
 //! The bindings' logic, without `JsValue` (natively testable): for each
 //! function of the module, what the Embind entry point it replaced (the glue
-//! in `src/persistent_cohomology.cpp`, deleted on 2026-10-16) and the C ABI
-//! under it (`rust/tda-core-c`, removed from main later that day with the
-//! other C and C++; branch `archive/cpp`, tag `archive/cpp-2026-10-16`) did
-//! together, check for check and message
-//! for message, with the result in the same layout. Every outcome was
-//! compared with that module's on the whole test suite and two edge corpora
-//! before the switch (research/rust-port-2026-10/19-switch-to-bindgen.md):
-//! all identical.
+//! in historical `src/persistent_cohomology.cpp`, deleted on 2026-10-16) and
+//! the C ABI under it (`archive/cpp:rust/tda-core-c`, removed from main later
+//! that day with the other C and C++; branch `archive/cpp`, tag
+//! `archive/cpp-2026-10-16`) did together, check for check and message for
+//! message, with the result in the same layout. Every outcome was compared
+//! with that module's on the whole test suite and two edge corpora before the
+//! switch (research/rust-port-2026-10/19-switch-to-bindgen.md): all
+//! identical.
 //!
 //! The Emscripten module turned a refusal into a C++ exception that its
 //! loader decoded: `std::invalid_argument` became a `RangeError`, everything
@@ -84,8 +84,8 @@ impl Failure {
 /// What every binding returns.
 pub type Out<T> = Result<T, Failure>;
 
-/// `err` of tda-core-c: the message with its prefix ("invalid input: ",
-/// "input too large: "); invalid input is a `RangeError`, a size limit an
+/// `err` of the archived C ABI: the message with its prefix ("invalid input:
+/// ", "input too large: "); invalid input is a `RangeError`, a size limit an
 /// `Error`.
 pub fn status(e: Error) -> Failure {
     match e {
@@ -94,9 +94,9 @@ pub fn status(e: Error) -> Failure {
     }
 }
 
-/// `err_payload` of tda-core-c: invalid input without its prefix (the texts
-/// of the reducer, the zigzag engine and volume-optimal cycles, which are
-/// those of the C++ they replaced), a size limit with it.
+/// `err_payload` of the archived C ABI: invalid input without its prefix (the
+/// texts of the reducer, the zigzag engine and volume-optimal cycles, which
+/// are those of the C++ they replaced), a size limit with it.
 pub fn payload(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),
@@ -307,7 +307,7 @@ fn pairs(r: Result<Vec<Pair>, Error>) -> Out<Vec<f64>> {
     r.map(|p| tda_core::flatten_pairs(&p)).map_err(status)
 }
 
-/// `diagram_values(dg, false)` of tda-core-c.
+/// `diagram_values(dg, false)` of the archived C ABI.
 pub(crate) fn diagram_values(dg: &Diagram) -> Vec<f64> {
     let mut out = Vec::with_capacity(dg.len() * 3);
     for p in dg.pairs() {
@@ -604,8 +604,8 @@ fn reps_args(max_dim: i32, modulus: i32, kind: i32, dims: i32) -> Out<(u32, u32,
     ))
 }
 
-/// `reps_request` of tda-core-c: `kind` 0 = cycles, 1 = cocycles; bit `d`
-/// of `dims` asks for dimension `d`.
+/// `reps_request` of the archived C ABI: `kind` 0 = cycles, 1 = cocycles; bit
+/// `d` of `dims` asks for dimension `d`.
 fn reps_request(
     kind: u32,
     dims: u32,
@@ -622,11 +622,11 @@ fn reps_request(
     Ok((kind, (0..32).filter(|d| dims >> d & 1 == 1).collect()))
 }
 
-/// `reps` of tda-core-c then `RepsResult::toVal` of the glue: the
+/// `reps` of the archived C ABI then `RepsResult::toVal` of the glue: the
 /// minPersistence filter, then the engine's arrays handed over as they are
 /// (the glue cut them out of one packed index buffer; its guard, "malformed
-/// representative output", is the check that each offset array has one
-/// entry more than there are representatives).
+/// representative output", is the check that each offset array has one entry
+/// more than there are representatives).
 fn reps_result(
     r: Result<tda_core::rips::RipsRepresentatives, Error>,
     min_persistence: f64,
@@ -777,9 +777,9 @@ fn diagram_name(name: &'static str) -> &'static str {
     }
 }
 
-/// `diagram_failure` of tda-core-c: ot-core's error with the API's names and
-/// JavaScript's spelling of numbers; a `RangeError` unless the exact solver
-/// itself failed.
+/// `diagram_failure` of the archived C ABI: ot-core's error with the API's
+/// names and JavaScript's spelling of numbers; a `RangeError` unless the
+/// exact solver itself failed.
 fn diagram_failure(e: OtError) -> Failure {
     let range = !matches!(e, OtError::IterationLimit | OtError::Infeasible);
     let renamed = match e {
@@ -963,8 +963,8 @@ mod tests {
 
     /// tda-core-c's `js_number` on those inputs, recorded
     /// (`tests/fixtures/js_number.txt`, by
-    /// `rust/tda-core-c/examples/record_js_number.rs`, a crate now on the
-    /// branch `archive/cpp`).
+    /// `archive/cpp:rust/tda-core-c/examples/record_js_number.rs`, a crate
+    /// now on the branch `archive/cpp`).
     #[test]
     fn js_number_is_the_recorded_tda_core_c_s() {
         let expected: Vec<&str> = include_str!("../tests/fixtures/js_number.txt")

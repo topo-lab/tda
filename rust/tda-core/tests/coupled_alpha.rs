@@ -1,6 +1,7 @@
 //! The planar coupled alpha complex `tda_core::coupled_alpha`, the Rust port
-//! of the C++ builder `coupled_alpha_complex_2d` (src/geom/coupled_alpha_2d.hpp
-//! until the port, test/native/coupled_alpha_2d.hpp since), which computed in
+//! of the C++ builder `coupled_alpha_complex_2d`
+//! (archive/cpp:test/native/coupled_alpha_2d.hpp until the port,
+//! archive/cpp:test/native/coupled_alpha_2d.hpp since), which computed in
 //! `long double`: IEEE binary128 in the Emscripten module. The port computes
 //! in a software binary128 (`coupled_alpha::binary128`).
 //!
@@ -18,7 +19,8 @@
 //!    binary128_ops.txt, 6,720 operand pairs (80 of each operation and
 //!    operand class: ties, cancellation, exponent gaps, subnormal and
 //!    overflowing results, NaN, ±∞, ±0) with the result an Emscripten build
-//!    linked like the module computed (test/native/coupled_alpha_oracle).
+//!    linked like the module computed
+//!    (archive/cpp:test/native/coupled_alpha_oracle).
 //!  * The first 500 point sets of the differential corpus (seed 20261001;
 //!    3 to 13 points of ten kinds, including huge coordinates whose births
 //!    overflow): tests/fixtures/coupled_alpha/differential.txt, the inputs
@@ -28,7 +30,7 @@
 //!    to archive/cpp: the same oracles on 22,000,000 operand pairs and on
 //!    200,161 point sets with 11.5 million simplices
 //!    (examples/coupled_alpha_differential.rs, run by
-//!    test/native/coupled_alpha_oracle/run.sh), every bit equal.
+//!    archive/cpp:test/native/coupled_alpha_oracle/run.sh), every bit equal.
 //!  * Closed forms: births of a square around its centre.
 //!
 //! FAILURE LIST. "how" names the test that catches it.
@@ -46,10 +48,11 @@
 //!  C5  a face valued above its coface (the builder raises values to their
 //!      facets') ......................... fixtures_reproduced (Require below)
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use std::fs;
 use std::path::Path;

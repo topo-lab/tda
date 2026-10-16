@@ -1,8 +1,8 @@
 //! The Rust ellipsoidal Čech engine (`tda_core::ellipsoid::cech`) against
 //! seeded cases of its native differential answered by the C++ oracle alone
 //! (`test/fixtures/ellipsoid_rust/cech_engine.txt`, written by
-//! `benchmarks/rust_ellipsoid_cech/differential.cpp record`), so that the
-//! comparison survives the C++ leaving the repository:
+//! `archive/cpp:benchmarks/rust_ellipsoid_cech/differential.cpp record`), so
+//! that the comparison survives the C++ leaving the repository:
 //!
 //! * 404 MIR families (1 to 17 members, both dimensions, the eight categories
 //!   of the differential, the (d+1)-subset reduction), every field of the
@@ -14,10 +14,11 @@
 //!   never makes (budgets, tolerances, iteration caps, tangent dimensions,
 //!   floors), with the refusals reachable only that way.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use std::fs;
 use std::path::PathBuf;

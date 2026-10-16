@@ -1,18 +1,20 @@
-//! `test/native/test_delaunay.cpp`, ported: properties of the 3D regular
-//! triangulation (`tda_core::triangulation::regular_triangulation_3d`, the
-//! weighted alpha path's options: non-negative weights, input index as
-//! priority), which that native test checked through the C ABI and the C++
-//! wrapper `test/native/regular_triangulation.hpp` (argument plumbing only).
-//! No C++ reference: one tetrahedron, the cube's volume, heavy corners
+//! `archive/cpp:test/native/test_delaunay.cpp`, ported: properties of the 3D
+//! regular triangulation
+//! (`tda_core::triangulation::regular_triangulation_3d`, the weighted alpha
+//! path's options: non-negative weights, input index as priority), which that
+//! native test checked through the C ABI and the C++ wrapper
+//! `archive/cpp:test/native/regular_triangulation.hpp` (argument plumbing
+//! only). No C++ reference: one tetrahedron, the cube's volume, heavy corners
 //! hiding the centre (and not without weights), fewer than four points, the
 //! empty power sphere of every tetrahedron against the power sphere
 //! primitive, every triangle in at most two tetrahedra, and translation
 //! invariance at an offset of 1e6. Same inputs (the native test's xorshift).
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 mod alpha_native_common;
 

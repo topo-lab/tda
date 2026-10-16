@@ -1,16 +1,16 @@
 # Rust representations: migration checks
 
-> Since 2026-10-16 the C++ harness of this record (`differential.cpp`) and the C++
-> it compared with (test/native, rust/tda-core-c) are on the branch
+> Since 2026-10-16 the C++ harness of this record (`archive/cpp:benchmarks/rust_representations/differential.cpp`) and the C++
+> it compared with (test/native, archive/cpp:rust/tda-core-c) are on the branch
 > `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
 > archive/cpp:benchmarks/rust_representations/<file>`. Main keeps its recorded outputs:
 > `rust/tda-core/tests/fixtures/representations_cpp/cases.txt` (4,000 landscape and 4,000 image cases of its generator, recorded from the C++; `rust/tda-core/tests/representations_cpp_oracle.rs`). The record below is as of its date.
 
 Baseline: main `0657e6e6`, whose module runs the C++ landscape kernel
-(`src/geom/landscape.hpp`), the C++ image loop of `persistenceImageFlat`
-(`src/persistent_cohomology.cpp`) and the TypeScript Betti numbers and curves
+(`archive/cpp:test/native/representations_reference.hpp`), the C++ image loop of `persistenceImageFlat`
+(historical `src/persistent_cohomology.cpp`) and the TypeScript Betti numbers and curves
 (`src/diagram.ts`). Engine under test: `rust/tda-core/src/representations`
-on this branch, through `rust/tda-core-c/src/representations.rs`. No external
+on this branch, through `archive/cpp:rust/tda-core-c/src/representations.rs`. No external
 algorithm is compiled.
 
 ## Reproduce
@@ -26,8 +26,9 @@ git -C /tmp/repr-before checkout --detach 0657e6e6
 npm ci && npm run build:ts && npm run build:wasm
 
 # Native differential: the Rust port against the C++ (both call the same exp and pow).
+git switch archive/cpp
 cargo build --manifest-path rust/Cargo.toml -p tda-core-c --release --locked
-clang++ -std=c++20 -O2 -ffp-contract=off benchmarks/rust_representations/differential.cpp \
+clang++ -std=c++20 -O2 -ffp-contract=off archive/cpp:benchmarks/rust_representations/differential.cpp \
   rust/target/release/libtda_core_c.a -o /tmp/repr-differential
 /tmp/repr-differential 200000 > benchmarks/rust_representations/differential-native-results.json
 
@@ -41,7 +42,7 @@ node --expose-gc benchmarks/rust_representations/benchmark.mjs /tmp/repr-before/
   > benchmarks/rust_representations/speed-results.json
 ```
 
-`differential.cpp` (seed `0x7e9a11`) draws, per case, one landscape call
+`archive/cpp:benchmarks/rust_representations/differential.cpp` (seed `0x7e9a11`) draws, per case, one landscape call
 (0 to 400 pairs, 0 to 300 grid points, levels `first..last` from 1..40, so
 both the per-point buffers and the sweep run) and one image call (0 to 300
 pairs, 1x1 to 65x65 pixels, bounds explicit or 'auto', sigma from 5e-324 to

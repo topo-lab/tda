@@ -4,18 +4,18 @@
  * failure into a plausible answer, and a failure must say what it was.
  *
  *  - C++ exceptions used to reach JS as an opaque WebAssembly.Exception, so
- *    every wrapper error read "...computation failed: undefined". Now: the
- *    engine's own message, as a RangeError for a refused input, thrown by
- *    the module itself (the wasm-bindgen module since 2026-10-16; the
- *    Emscripten module before it needed exception helpers to read it).
- *  - coeff (0.2 coeffField / modulus): non-prime (and non-integer) fields.
- *  - non-finite input: a missing alpha weight produced all-NaN filtrations; a
- *    NaN coordinate silently became an isolated vertex (or dropped the point).
- *  - k-fold cover on the Explorer's bundled sphere at k >= 4 (oracle: the exact
- *    brute-force enumeration of the C++ test_kfold.cpp, now on the branch
- *    archive/cpp; counts recorded from it, and its outcome pinned in
- *    rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv).
- *  - the npm tarball must ship the license files the notice file points at.
+ *  every wrapper error read "...computation failed: undefined". Now: the
+ *  engine's own message, as a RangeError for a refused input, thrown by the
+ *  module itself (the wasm-bindgen module since 2026-10-16; the Emscripten
+ *  module before it needed exception helpers to read it). - coeff (0.2
+ *  coeffField / modulus): non-prime (and non-integer) fields. - non-finite
+ *  input: a missing alpha weight produced all-NaN filtrations; a NaN
+ *  coordinate silently became an isolated vertex (or dropped the point). -
+ *  k-fold cover on the Explorer's bundled sphere at k >= 4 (oracle: the exact
+ *  brute-force enumeration of the C++ archive/cpp:test/native/test_kfold.cpp,
+ *  now on the branch archive/cpp; counts recorded from it, and its outcome
+ *  pinned in rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv). - the npm
+ *  tarball must ship the license files the notice file points at.
  */
 
 import { test } from 'node:test';

@@ -1,6 +1,6 @@
 //! The power sphere of 1 to 4 weighted points in 3D, ported from
-//! `src/geom/spheres.hpp` (later `test/native/spheres.hpp`, the oracle;
-//! `archive/cpp:test/native/spheres.hpp` since 2026-10-16, its recorded
+//! `archive/cpp:test/native/spheres.hpp` (the oracle, archived since
+//! 2026-10-16, its recorded
 //! outputs in `tests/fixtures/alpha_native/` and `geometry_witness/`)
 //! operation for operation. Until 2026-10-16 the C++ weighted alpha and
 //! k-fold oracles called it through the C ABI (`tda_power_sphere`).

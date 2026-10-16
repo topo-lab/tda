@@ -1,8 +1,9 @@
 // Records cases.txt for rust/tda-core/tests/coupled_alpha.rs and
 // test/coupled_alpha_fixtures.test.mjs: coupled alpha complexes built through
 // the public API of @topolab/tda-wasm 0.3 by the C++ builder that the Rust
-// port replaces (src/geom/coupled_alpha_2d.hpp at c1dc2de7; test/native from
-// the port, archive/cpp since 2026-10-16), which computed in binary128 `long double`.
+// port replaces (archive/cpp:test/native/coupled_alpha_2d.hpp at c1dc2de7;
+// test/native from the port, archive/cpp since 2026-10-16), which computed in
+// binary128 `long double`.
 //
 //   node rust/tda-core/tests/fixtures/coupled_alpha/generate.mjs [path/to/dist] ["<what was built>"]
 //

@@ -3,14 +3,15 @@
 //! outlives the C++.
 //!
 //! `fixtures/alpha_dcech/cpp_oracle.tsv` was written by
-//! `benchmarks/alpha_dcech/record_cpp.cpp` (`run.sh record`) from
-//! `test/native/alpha_complex.hpp` and `delaunay_cech.hpp`, with the C++
-//! power sphere, the C++ Čech value rule and the C++ reducer
-//! (`test/native/twist_persistence.hpp`), compiled with `-ffp-contract=off`.
-//! This file regenerates the same seeded inputs (the generators below mirror
-//! the recorder's line for line: integer arithmetic and + - * /, floor and
-//! ldexp on doubles only, one draw per statement, so every platform gets the
-//! same bits) and requires, per case:
+//! `archive/cpp:benchmarks/alpha_dcech/record_cpp.cpp` (`run.sh record`) from
+//! `archive/cpp:test/native/alpha_complex.hpp` and
+//! `archive/cpp:test/native/delaunay_cech.hpp`, with the C++ power sphere,
+//! the C++ Čech value rule and the C++ reducer
+//! (`archive/cpp:test/native/twist_persistence.hpp`), compiled with
+//! `-ffp-contract=off`. This file regenerates the same seeded inputs (the
+//! generators below mirror the recorder's line for line: integer arithmetic
+//! and + - * /, floor and ldexp on doubles only, one draw per statement, so
+//! every platform gets the same bits) and requires, per case:
 //!
 //! * the input's digest (the generators agree);
 //! * for a result: the digest of the whole filtration before the cutoff
@@ -36,10 +37,11 @@
 //! (`exact_affine_rank`, exact predicates), the recording being the C++'s
 //! "(unexpected)" refusal or another filtration. The fixture is unchanged.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use std::collections::HashMap;
 
@@ -84,7 +86,7 @@ fn check_rank_fixed(
     );
 }
 
-// ---- the generators (mirrors of benchmarks/alpha_dcech/record_cpp.cpp) ----
+// ---- the generators (mirrors of archive/cpp:benchmarks/alpha_dcech/record_cpp.cpp) ----
 
 struct Rng(u64);
 

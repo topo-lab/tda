@@ -4,22 +4,23 @@
  * the input listed as given and reversed (list and vertex lists).
  *
  * Since 2026-10-05 GUDHI is no longer in the module: the pairs are the
- * pairing of the documented index filtration (value, dimension,
- * lexicographic on the increasing vertex lists; see the reducer,
+ * pairing of the documented index filtration (value, dimension, lexicographic
+ * on the increasing vertex lists; see the reducer,
  * rust/tda-core/src/persistence since 2026-10-11 (the port of
- * src/geom/twist_persistence.hpp, now archive/cpp:test/native/twist_persistence.hpp),
- * dimension 0 by the elder rule), which is
- * GUDHI's pairing wherever no two simplices tie in a way the two orders break
- * differently, and another valid pairing of the same diagram where they do
- * (case 12: vertices 1 and 2 both born at -3; GUDHI kills the class of 1,
- * the elder rule in the documented order the class of 2). Checked:
- *   - the diagram, as a multiset of (dimension, birth, death), is GUDHI's;
- *   - the simplex pairs are THE pairing of the documented index filtration,
- *     by a separate column reduction (test/fixtures/no_gudhi/pairing.mjs);
- *   - where the pairing differs from GUDHI's, the two differ only in which of
- *     two equally-valued simplices is paired (same values, same dimensions);
- *   - the pairs are a pairing: a birth or death simplex is never reused, and
- *     their dimensions and values are consistent.
+ * archive/cpp:test/native/twist_persistence.hpp, now
+ * archive/cpp:test/native/twist_persistence.hpp), dimension 0 by the elder
+ * rule), which is GUDHI's pairing wherever no two simplices tie in a way the
+ * two orders break differently, and another valid pairing of the same diagram
+ * where they do (case 12: vertices 1 and 2 both born at -3; GUDHI kills the
+ * class of 1, the elder rule in the documented order the class of 2).
+ * Checked: - the diagram, as a multiset of (dimension, birth, death), is
+ * GUDHI's; - the simplex pairs are THE pairing of the documented index
+ * filtration, by a separate column reduction
+ * (test/fixtures/no_gudhi/pairing.mjs); - where the pairing differs from
+ * GUDHI's, the two differ only in which of two equally-valued simplices is
+ * paired (same values, same dimensions); - the pairs are a pairing: a birth
+ * or death simplex is never reused, and their dimensions and values are
+ * consistent.
  *
  * getPersistentPairs is not part of the 0.3 API: it is reached as an oracle
  * hook through the loaded module (`module()` of dist/load.js, after load()).

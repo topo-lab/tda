@@ -1,11 +1,12 @@
 //! The Rust reducer (`tda_core::persistence`) against GUDHI's
 //! `Persistent_cohomology`, as recorded: the checks of the native test
-//! `test/native/test_tree_persistence.cpp` (the C++ reducer, the Rust one's
-//! oracle, against GUDHI's C++), which needed GUDHI's headers and was skipped
-//! where they were missing, CI included. `fixtures/persistence_gudhi/
-//! cases.txt` holds GUDHI 3.12.0's side (written by `record.py` there, through
-//! GUDHI's Python module): the complex GUDHI's simplex tree built from each
-//! input and GUDHI's diagram over each field, `persistence_dim_max` on.
+//! `archive/cpp:test/native/test_tree_persistence.cpp` (the C++ reducer, the
+//! Rust one's oracle, against GUDHI's C++), which needed GUDHI's headers and
+//! was skipped where they were missing, CI included.
+//! `fixtures/persistence_gudhi/ cases.txt` holds GUDHI 3.12.0's side (written
+//! by `record.py` there, through GUDHI's Python module): the complex GUDHI's
+//! simplex tree built from each input and GUDHI's diagram over each field,
+//! `persistence_dim_max` on.
 //!
 //! Per case and field, every reduction (homology, cohomology, auto) of the
 //! complex must give GUDHI's diagram as a multiset of (dimension, birth,
@@ -26,10 +27,11 @@
 //! GUDHI's Z/3 diagram; a Rips-like 2-skeleton where the cohomology path is
 //! chosen and a sparse complex where it is not; vertices only; empty.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use tda_core::complex::Complex;
 use tda_core::persistence::{

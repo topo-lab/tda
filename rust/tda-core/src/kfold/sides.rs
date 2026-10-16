@@ -1,6 +1,7 @@
 //! The `A_I` side tests of the interval sweep. (The circumsphere of an
 //! interval maximum's `A_on` is [`crate::geometry::power_sphere`], the Čech
-//! port's power sphere, the same arithmetic as the C++ `spheres.hpp`.)
+//! port's power sphere, the same arithmetic as the C++
+//! `archive/cpp:test/native/spheres.hpp`.)
 
 use crate::triangulation::exact;
 

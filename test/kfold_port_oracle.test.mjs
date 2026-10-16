@@ -1,7 +1,8 @@
 /**
  * kFoldCoverComplex and kFoldCoverPersistence, end to end through the built
  * wasm, against a recording of the engine before the k-fold cover builder
- * moved from C++ (src/geom/kfold_cover.hpp) to Rust (2026-10-15).
+ * moved from C++ (archive/cpp:test/native/kfold_cover.hpp) to Rust
+ * (2026-10-15).
  *
  * Oracle: test/fixtures/kfold_port/oracle.json, written by record.mjs from a
  * build of the Geogram-free stack at 0cc7cf3e (Rust triangulation and exact

@@ -86,8 +86,9 @@ test('E1: an input the engine refuses is a RangeError with the engine\'s own mes
 });
 
 // The exactly cospherical refusal of the k-fold cover is thrown as a
-// std::invalid_argument (src/geom/kfold_cover.hpp, "degenerate input": the
-// input is what is refused), which the wrapper turns into a RangeError.
+// std::invalid_argument (archive/cpp:test/native/kfold_cover.hpp, "degenerate
+// input": the input is what is refused), which the wrapper turns into a
+// RangeError.
 test('E1: a k-fold cover of exactly cospherical input is refused with a RangeError', () => {
   const grid = [];
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let l = 0; l < 5; l++) grid.push(i, j, l);

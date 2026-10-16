@@ -1,8 +1,8 @@
 //! The documented filtration order of a bulk filtration
-//! (`alpha_complex.hpp`'s `filtration_order`, `order_key` and
-//! `radix_sort_by_key`): by value (`-0` equal to `+0`), then by dimension,
-//! then lexicographically on the increasing vertex lists. That is a total
-//! order, so the result does not depend on how ties arrive.
+//! (`archive/cpp:test/native/alpha_complex.hpp`'s `filtration_order`,
+//! `order_key` and `radix_sort_by_key`): by value (`-0` equal to `+0`), then
+//! by dimension, then lexicographically on the increasing vertex lists. That
+//! is a total order, so the result does not depend on how ties arrive.
 
 use super::{Filtration, FiltrationOrder};
 use crate::Error;

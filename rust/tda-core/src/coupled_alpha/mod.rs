@@ -5,13 +5,13 @@
 //! smallest squared radius at which they meet.
 //!
 //! A port of the C++ builder `coupled_alpha_complex_2d` (a test oracle in
-//! `test/native/coupled_alpha_2d.hpp` until 2026-10-16, now
+//! `archive/cpp:test/native/coupled_alpha_2d.hpp` until 2026-10-16, now
 //! `archive/cpp:test/native/coupled_alpha_2d.hpp`; its recorded outputs are
-//! `tests/fixtures/coupled_alpha/`), written from the published
-//! definition, not from reference code. It computed in `long double`, which
-//! is IEEE binary128 under Emscripten; this port computes in the same
-//! arithmetic ([`binary128`]), operation for operation and in the same order,
-//! so its output is the C++ module's, bit for bit.
+//! `tests/fixtures/coupled_alpha/`), written from the published definition,
+//! not from reference code. It computed in `long double`, which is IEEE
+//! binary128 under Emscripten; this port computes in the same arithmetic
+//! ([`binary128`]), operation for operation and in the same order, so its
+//! output is the C++ module's, bit for bit.
 //!
 //! For each site p, its closed ball is cut by its own colour's Voronoi cell.
 //! A simplex is born at `min_x max_{p in simplex} |x − p|²` over the

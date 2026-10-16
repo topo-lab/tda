@@ -1,9 +1,9 @@
-//! The full Čech complex in any dimension and its value rule, ported from
-//! the C++ `cech_complex.hpp` (later the native tests' oracle,
-//! `archive/cpp:test/native/cech_complex.hpp` since 2026-10-16; its recorded
-//! outputs are in `tests/fixtures/{cech_dcech,geometry_witness}/`) and the
-//! Čech checks of the C++ glue the module once had (now `cech_complex` in
-//! `rust/tda-wasm/src/api/geometry.rs`).
+//! The full Čech complex in any dimension and its value rule, ported from the
+//! C++ `archive/cpp:test/native/cech_complex.hpp` (later the native tests'
+//! oracle, `archive/cpp:test/native/cech_complex.hpp` since 2026-10-16; its
+//! recorded outputs are in `tests/fixtures/{cech_dcech,geometry_witness}/`)
+//! and the Čech checks of the C++ glue the module once had (now
+//! `cech_complex` in `rust/tda-wasm/src/api/geometry.rs`).
 //!
 //! A simplex enters iff the radius of the smallest ball enclosing its
 //! vertices is `<= max_radius`; its value is that radius (not squared).
@@ -384,10 +384,11 @@ pub struct BallLevel<'a> {
 }
 
 /// The Čech value rule over a given complex, dimension by dimension
-/// (`delaunay_cech.hpp`'s value pass): an edge's ball is its diametral ball,
-/// a higher simplex's by [`simplex_ball`] from its facets' balls. `levels[0]`
-/// stands for dimension 1. No monotonicity repair (the caller's). Refuses
-/// arrays of inconsistent lengths or out-of-range ids.
+/// (`archive/cpp:test/native/delaunay_cech.hpp`'s value pass): an edge's ball
+/// is its diametral ball, a higher simplex's by [`simplex_ball`] from its
+/// facets' balls. `levels[0]` stands for dimension 1. No monotonicity repair
+/// (the caller's). Refuses arrays of inconsistent lengths or out-of-range
+/// ids.
 pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> Result<(), Error> {
     let bad = |m: &str| Err(Error::InvalidInput(format!("ball_values: {m}")));
     if dim == 0 || points.len() % dim != 0 {

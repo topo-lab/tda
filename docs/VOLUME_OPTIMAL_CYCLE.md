@@ -57,7 +57,7 @@ path compression.
 ### Rust (`rust/tda-core/src/voc`, crate `tda-core`)
 
 Since 2026-10-15 the engine is Rust, a port of the C++ header it replaced
-(`src/geom/volume_optimal_cycle.hpp`, then a test oracle in test/native, on
+(`archive/cpp:test/native/volume_optimal_cycle.hpp`, then a test oracle in test/native, on
 the branch `archive/cpp` since 2026-10-16) with the same checks, messages, orders and value bits:
 
 ```rust
@@ -93,7 +93,7 @@ older frozen engine (`benchmarks/rust_voc/`; its harness is on the branch
 `test/fixtures/volume_optimal_rust/`), and the unit tests in
 `rust/tda-core/src/voc/tests.rs`. The C++ engine itself was checked against
 the std::map implementation it replaced (the native
-`test_volume_optimal_fast.cpp` against `volume_optimal_reference.hpp`, both
+`archive/cpp:test/native/test_volume_optimal_fast.cpp` against `archive/cpp:test/native/volume_optimal_reference.hpp`, both
 on `archive/cpp`; `test/witness_voc.test.mjs` against a recording of the
 old build, which stays).
 

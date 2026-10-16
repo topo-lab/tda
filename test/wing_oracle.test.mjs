@@ -1,7 +1,7 @@
 /**
  * wings, wingComplex and wingPersistence against the oracle recorded from the
- * C++ builder (src/geom/wing_complex.hpp, tied neighbours chosen by index)
- * through the public API BEFORE its Rust port:
+ * C++ builder (archive/cpp:test/native/wing_complex.hpp, tied neighbours
+ * chosen by index) through the public API BEFORE its Rust port:
  * test/fixtures/wing_rust/cases.txt, written by record.mjs there. Each case
  * is replayed from the points and options stored in the file and compared
  * line by line: every field of the result in its order, every number by its

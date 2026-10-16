@@ -1,9 +1,9 @@
 //! Tests of `tda_core::zigzag`, the Rust port of the module's zigzag engine:
 //! the FastZigzag conversion (Dey and Hou, ESA 2022; the C++ is the native
-//! tests' oracle `test/native/zigzag_fast.hpp`) and its entry point
-//! (`zigzagPersistenceFlat`, now `zigzag` in `rust/tda-wasm/src/api.rs`: the
-//! flat records, the check of the values, the bars on operation indices and
-//! on values), reducing the cone filtration
+//! tests' oracle `archive/cpp:test/native/zigzag_fast.hpp`) and its entry
+//! point (`zigzagPersistenceFlat`, now `zigzag` in
+//! `rust/tda-wasm/src/api.rs`: the flat records, the check of the values, the
+//! bars on operation indices and on values), reducing the cone filtration
 //! with `tda_core::persistence`.
 //!
 //! The contract is the C++ engine's, bit for bit, through the 0.3 API: the
@@ -65,10 +65,11 @@
 //!                                                                  fixtures_reproduced
 //!   Z14 zigzag_bars and zigzag_persistence disagree ............... bars_and_flat_agree
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use tda_core::zigzag::{zigzag_bars, zigzag_persistence, ZigzagBar, ZigzagOps, ZigzagOutput};
 use tda_core::Error;

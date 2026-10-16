@@ -1,12 +1,12 @@
-//! The checks of `test/native/test_ellipsoid.cpp` (the C++ oracle's own test
-//! suite, on branch `archive/cpp` since 2026-10-16), ported to the shipped
-//! Rust ellipsoid builder (`tda_core::ellipsoid`), test for test, on the
-//! same inputs (the same xorshift generator, so the same clouds) and with the
-//! same predicates and tolerances. The C++ ran these against its own builder;
-//! here they run against the Rust, which reproduces the C++ bit for bit on the
-//! recorded cases (`ellipsoid_fixtures.rs`, `ellipsoid_engine_fixtures.rs`,
-//! `ellipsoid_pair_cpp_oracle.rs`), so nothing they established is lost with
-//! the C++.
+//! The checks of `archive/cpp:test/native/test_ellipsoid.cpp` (the C++
+//! oracle's own test suite, on branch `archive/cpp` since 2026-10-16), ported
+//! to the shipped Rust ellipsoid builder (`tda_core::ellipsoid`), test for
+//! test, on the same inputs (the same xorshift generator, so the same clouds)
+//! and with the same predicates and tolerances. The C++ ran these against its
+//! own builder; here they run against the Rust, which reproduces the C++ bit
+//! for bit on the recorded cases (`ellipsoid_fixtures.rs`,
+//! `ellipsoid_engine_fixtures.rs`, `ellipsoid_pair_cpp_oracle.rs`), so
+//! nothing they established is lost with the C++.
 //!
 //! Oracles, as in the C++ file:
 //!
@@ -16,8 +16,9 @@
 //!   `ellipsoid_min_k`, which were test-only code; ported below), must change
 //!   sign at every birth radius;
 //! * C, t-uda/ellphi 0.1.2 (MIT), and A, the paper's reference implementation
-//!   (only its numbers), recorded in `fixtures/ellipsoid/reference_oracles.txt`
-//!   (moved verbatim from `test/native/ellipsoid_fixture.hpp`);
+//!   (only its numbers), recorded in
+//!   `fixtures/ellipsoid/reference_oracles.txt` (moved verbatim from
+//!   `archive/cpp:test/native/ellipsoid_fixture.hpp`);
 //! * the paper's structural properties: K monotone in r, the Rips sandwich
 //!   (Prop. 2.5), the isotropic limit equal to the Rips length bit for bit,
 //!   symmetry, scale equivariance, the pruning bound.

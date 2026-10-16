@@ -12,19 +12,19 @@
 //! birth_min) / cols`.
 //!
 //! The port of the C++ loop of `persistenceImageFlat` (until 2026-10-15 the
-//! module's, then the oracle `representations_reference.hpp`, which is
+//! module's, then the oracle
+//! `archive/cpp:test/native/representations_reference.hpp`, which is
 //! `archive/cpp:test/native/representations_reference.hpp` since 2026-10-16;
 //! its recorded outputs are `tests/fixtures/representations_cpp/` and
 //! `test/fixtures/landscape/`; the binding is `persistence_image` in
-//! `rust/tda-wasm/src/api.rs`), operation for operation:
-//! a pixel is a sum, so its value depends on the order of its terms, and
-//! here they are added in the C++'s order (the pairs in the input order,
-//! starting from `+0`), each term computed with the C++'s expression and
-//! the same `exp` and `pow` (the C library's: the module links one). Only
-//! loop-invariant values are hoisted (the pixel centres, each pair's squared
-//! column distances), which are the same doubles computed once.
-//! `benchmarks/rust_representations` checks the result against the C++
-//! natively, bit for bit.
+//! `rust/tda-wasm/src/api.rs`), operation for operation: a pixel is a sum, so
+//! its value depends on the order of its terms, and here they are added in
+//! the C++'s order (the pairs in the input order, starting from `+0`), each
+//! term computed with the C++'s expression and the same `exp` and `pow` (the
+//! C library's: the module links one). Only loop-invariant values are hoisted
+//! (the pixel centres, each pair's squared column distances), which are the
+//! same doubles computed once. `benchmarks/rust_representations` checks the
+//! result against the C++ natively, bit for bit.
 //!
 //! [`auto_bounds`] is the region the TypeScript wrapper chose for `bounds:
 //! 'auto'` until 2026-10-15, with its arithmetic.

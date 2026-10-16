@@ -1,17 +1,22 @@
 //! The enclosing ball, the power sphere, the full Čech complex and the
 //! Delaunay–Čech filtration against what their C++ oracles computed, so that
-//! the native tests `test/native/test_cech.cpp`, `test_delaunay_cech.cpp` and
-//! `test_edge_cases.cpp` outlive the C++ (main keeps Rust only; the C++ is on
-//! the archive branch).
+//! the native tests `archive/cpp:test/native/test_cech.cpp`,
+//! `archive/cpp:test/native/test_delaunay_cech.cpp` and
+//! `archive/cpp:test/native/test_edge_cases.cpp` outlive the C++ (main keeps
+//! Rust only; the C++ is on the archive branch).
 //!
-//! `fixtures/cech_dcech/cpp_oracle.txt` was written on 2026-10-16 (base commit
-//! 9bbbef70) by `test/native/record_cech_dcech.cpp`, compiled with
-//! `clang++ -std=c++17 -O1 -ffp-contract=off`, from `test/native/spheres_nd.hpp`,
-//! `spheres.hpp`, `cech_complex.hpp`, `cech_reference.hpp` (the frozen builder
-//! before the facet-reuse value rule) and `delaunay_cech.hpp`, and holds the
-//! CGAL-backed values of `test/native/cech_fixture.hpp` unchanged. Doubles are
-//! IEEE bits in hex. Every comparison with the C++ is on the bits; the CGAL
-//! values are compared at the native test's tolerance (1e-9 relative).
+//! `fixtures/cech_dcech/cpp_oracle.txt` was written on 2026-10-16 (base
+//! commit 9bbbef70) by `archive/cpp:test/native/record_cech_dcech.cpp`,
+//! compiled with `clang++ -std=c++17 -O1 -ffp-contract=off`, from
+//! `archive/cpp:test/native/spheres_nd.hpp`,
+//! `archive/cpp:test/native/spheres.hpp`,
+//! `archive/cpp:test/native/cech_complex.hpp`,
+//! `archive/cpp:test/native/cech_reference.hpp` (the frozen builder before
+//! the facet-reuse value rule) and
+//! `archive/cpp:test/native/delaunay_cech.hpp`, and holds the CGAL-backed
+//! values of `archive/cpp:test/native/cech_fixture.hpp` unchanged. Doubles
+//! are IEEE bits in hex. Every comparison with the C++ is on the bits; the
+//! CGAL values are compared at the native test's tolerance (1e-9 relative).
 //!
 //! Besides the recorded outputs, this file runs the property checks of those
 //! native tests on the Rust (they ran on the C++ before): the Delaunay–Čech
@@ -21,10 +26,11 @@
 //! repair in general position, duplicates merge onto their first copy, calls
 //! repeat, translation and scale keep the complex, and the refusals.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -89,7 +95,8 @@ impl Fnv {
 
 // ---- the seeded generators of the recorder ------------------------------------------
 
-/// test_cech.cpp's Rng: xorshift64, signed, divided by INT64_MAX.
+/// archive/cpp:test/native/test_cech.cpp's Rng: xorshift64, signed, divided
+/// by INT64_MAX.
 struct SignedXorshift(u64);
 
 impl SignedXorshift {
@@ -101,7 +108,8 @@ impl SignedXorshift {
     }
 }
 
-/// test_cech.cpp's uniform(): xorshift64, the top 53 bits.
+/// archive/cpp:test/native/test_cech.cpp's uniform(): xorshift64, the top 53
+/// bits.
 struct Xorshift53(u64);
 
 impl Xorshift53 {
@@ -187,8 +195,9 @@ fn max_dist2(points: &[f64], dim: usize, c: &[f64]) -> f64 {
 }
 
 /// Every named ball of the fixture: the stack form and the vector form give
-/// the C++ min_enclosing_ball_nd's bits; and the checks test_cech.cpp and
-/// test_edge_cases.cpp made on them hold.
+/// the C++ min_enclosing_ball_nd's bits; and the checks
+/// archive/cpp:test/native/test_cech.cpp and
+/// archive/cpp:test/native/test_edge_cases.cpp made on them hold.
 #[test]
 fn enclosing_balls_are_the_cpp_bits() {
     let mut it = lines();
@@ -251,7 +260,8 @@ fn enclosing_balls_are_the_cpp_bits() {
         seen += 1;
     }
     assert_eq!(seen, 3 + 100 + 3 + 3 + 3);
-    // The 100 random inputs are test_cech.cpp's (generator agreement).
+    // The 100 random inputs are archive/cpp:test/native/test_cech.cpp's
+    // (generator agreement).
     let mut rng = SignedXorshift(777_777_777);
     let mut it = lines();
     for trial in 0..100 {
@@ -483,8 +493,9 @@ fn rust_ball_into(pts: &[f64], dim: usize, generic: bool, c: &mut [f64]) -> f64 
 
 // ---- 2. the power sphere --------------------------------------------------------------
 
-/// test_edge_cases.cpp's power spheres of affinely dependent sets (collinear,
-/// three copies, four coplanar points): the C++ bits, and its checks.
+/// archive/cpp:test/native/test_edge_cases.cpp's power spheres of affinely
+/// dependent sets (collinear, three copies, four coplanar points): the C++
+/// bits, and its checks.
 #[test]
 fn power_spheres_of_dependent_sets_are_the_cpp_bits() {
     let mut it = lines();
@@ -593,8 +604,10 @@ fn inversions(m: &SimplexMap) -> usize {
 /// Every recorded full Čech complex (the monotone-test cloud, the budget
 /// refusals, the vertex-only cap, the CGAL inputs and the twelve libc++
 /// clouds of full_cech_keeps_its_simplices_and_values_move_by_rounding_only):
-/// the same simplices and value bits as cech_complex.hpp (or its refusal
-/// text), and within 1e-13 relative of the frozen builder cech_reference.hpp.
+/// the same simplices and value bits as
+/// archive/cpp:test/native/cech_complex.hpp (or its refusal text), and within
+/// 1e-13 relative of the frozen builder
+/// archive/cpp:test/native/cech_reference.hpp.
 #[test]
 fn full_cech_complexes_are_the_cpp_bits() {
     let mut it = lines();
@@ -728,8 +741,8 @@ fn full_cech_complexes_are_the_cpp_bits() {
 }
 
 /// cech_matches_cgal_oracle: the CGAL-backed values of
-/// test/native/cech_fixture.hpp (gen_cech_fixture.mjs), the same simplex list
-/// and every value within 1e-9 relative.
+/// archive/cpp:test/native/cech_fixture.hpp (gen_cech_fixture.mjs), the same
+/// simplex list and every value within 1e-9 relative.
 #[test]
 fn full_cech_matches_the_cgal_values() {
     let mut it = lines();
@@ -1444,7 +1457,7 @@ fn invalid_cutoffs_are_refused() {
     }
 }
 
-// ---- 5. the other refusals of test_edge_cases.cpp -------------------------------------------
+// ---- 5. the other refusals of archive/cpp:test/native/test_edge_cases.cpp -------------------------------------------
 
 /// validation_regular_triangulation (the C++ wrapper called the Rust
 /// triangulation): a length that is not [x,y,z,w] per point, a negative

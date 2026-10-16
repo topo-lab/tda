@@ -120,16 +120,16 @@ Rust ports with:
 
 | Harness on `archive/cpp` | What it did | What main keeps |
 |---|---|---|
-| `cross_language/` (C++ workers for GUDHI, Ripser, CubicalRipser, PHAT, Dionysus, Hera and the geometry, `worker.hpp`, with its Python, Julia, R and Rust drivers) | timed this package against other projects' libraries in native C++, Julia, R and Rust | nothing: its protocol, report and results (`PROTOCOL.md`, `REPORT.md`, `results/`) are on the archive branch with it. It compared against other projects' C++ libraries, so it has no replacement on main |
-| `alpha_dcech/bench.cpp`, `record_cpp.cpp`, `run.sh`, `instr.sh` | weighted alpha and Delaunay–Čech, the C++ against the Rust port | `bench_wasm.mjs`; the recorded outputs in `rust/tda-core/tests/fixtures/alpha_dcech/` and `alpha_native/` |
-| `rust_box/differential.cpp`, `run.sh` | box filtration, C++ against Rust | `wasm_ab.mjs`, `RESULTS.md`; `test/fixtures/box_rust/` |
-| `rust_ellipsoid/differential.cpp`, `run.sh` | ellipsoids and the Rips-type complex | `wasm_ab.mjs`, `RESULTS.md`; `test/fixtures/ellipsoid_rust/`, `rust/tda-core/tests/fixtures/ellipsoid/cpp_pairs.txt` |
-| `rust_ellipsoid_cech/differential.cpp`, `run.sh` | ellipsoidal Čech | `RESULTS.md`; `test/fixtures/ellipsoid_rust/cech_engine.txt` |
-| `rust_kfold/bench.cpp`, `run.sh` | k-fold cover | `bench_wasm.mjs`, `RESULTS.md`; `rust/tda-core/tests/fixtures/kfold/` |
-| `rust_representations/differential.cpp` | landscapes and images | `differential.mjs`, `benchmark.mjs`, the result JSON; `rust/tda-core/tests/fixtures/representations_cpp/` |
-| `rust_voc/differential.cpp`, `run.sh` | volume-optimal cycles | `RESULTS.md`; `test/fixtures/volume_optimal_rust/`, `witness_voc/` |
-| `rust_wing/differential.cpp`, `run.sh` | wing complex | `RESULTS.md`; `test/fixtures/wing_rust/` |
-| `landscape/kernels.cpp` | the landscape kernels, C++ against C++ | `profile.mjs`, `ts_kernel.mjs`, `RESULTS.md` |
+| `archive/cpp:benchmarks/cross_language/` (C++ workers for GUDHI, Ripser, CubicalRipser, PHAT, Dionysus, Hera and the geometry, `archive/cpp:benchmarks/cross_language/worker.hpp`, with its Python, Julia, R and Rust drivers) | timed this package against other projects' libraries in native C++, Julia, R and Rust | nothing: its protocol, report and results (`PROTOCOL.md`, `REPORT.md`, `results/`) are on the archive branch with it. It compared against other projects' C++ libraries, so it has no replacement on main |
+| `archive/cpp:benchmarks/alpha_dcech/bench.cpp`, `archive/cpp:benchmarks/alpha_dcech/record_cpp.cpp`, `archive/cpp:benchmarks/alpha_dcech/run.sh`, `archive/cpp:benchmarks/alpha_dcech/instr.sh` | weighted alpha and Delaunay–Čech, the C++ against the Rust port | `bench_wasm.mjs`; the recorded outputs in `rust/tda-core/tests/fixtures/alpha_dcech/` and `alpha_native/` |
+| `archive/cpp:benchmarks/rust_box/differential.cpp`, `archive/cpp:benchmarks/rust_box/run.sh` | box filtration, C++ against Rust | `wasm_ab.mjs`, `RESULTS.md`; `test/fixtures/box_rust/` |
+| `archive/cpp:benchmarks/rust_ellipsoid/differential.cpp`, `archive/cpp:benchmarks/rust_ellipsoid/run.sh` | ellipsoids and the Rips-type complex | `wasm_ab.mjs`, `RESULTS.md`; `test/fixtures/ellipsoid_rust/`, `rust/tda-core/tests/fixtures/ellipsoid/cpp_pairs.txt` |
+| `archive/cpp:benchmarks/rust_ellipsoid_cech/differential.cpp`, `archive/cpp:benchmarks/rust_ellipsoid_cech/run.sh` | ellipsoidal Čech | `RESULTS.md`; `test/fixtures/ellipsoid_rust/cech_engine.txt` |
+| `archive/cpp:benchmarks/rust_kfold/bench.cpp`, `archive/cpp:benchmarks/rust_kfold/run.sh` | k-fold cover | `bench_wasm.mjs`, `RESULTS.md`; `rust/tda-core/tests/fixtures/kfold/` |
+| `archive/cpp:benchmarks/rust_representations/differential.cpp` | landscapes and images | `differential.mjs`, `benchmark.mjs`, the result JSON; `rust/tda-core/tests/fixtures/representations_cpp/` |
+| `archive/cpp:benchmarks/rust_voc/differential.cpp`, `archive/cpp:benchmarks/rust_voc/run.sh` | volume-optimal cycles | `RESULTS.md`; `test/fixtures/volume_optimal_rust/`, `witness_voc/` |
+| `archive/cpp:benchmarks/rust_wing/differential.cpp`, `archive/cpp:benchmarks/rust_wing/run.sh` | wing complex | `RESULTS.md`; `test/fixtures/wing_rust/` |
+| `archive/cpp:benchmarks/landscape/kernels.cpp` | the landscape kernels, C++ against C++ | `profile.mjs`, `ts_kernel.mjs`, `RESULTS.md` |
 
 ## Caveats
 

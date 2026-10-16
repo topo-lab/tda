@@ -2,17 +2,17 @@
  * Differential harness for zigzag persistence backends.
  *
  * Since 2026-10-05 the engine has one zigzag backend, the FastZigzag
- * conversion of src/geom/zigzag_fast.hpp, since 2026-10-11 its Rust port
- * rust/tda-core/src/zigzag.rs (GUDHI 3.11's Zigzag_persistence,
- * the other one until then, is out of the module; on these filtrations the
- * two agreed bar for bar, and test/no_gudhi.test.mjs keeps GUDHI's recorded
- * bars as an oracle). zigzagPersistence(ops) has two outputs: `indexPairs`
- * (bars on operation indices) and, when every operation has a value,
- * `pairs` (bars on the values). The index path below runs the operations
- * with their values stripped, the value path with them, and every check
- * runs for every backend listed. What this file pins, on the same generated
- * filtrations that benchmarks/benchmark_zigzag.mjs times, is everything a
- * backend has to reproduce:
+ * conversion of archive/cpp:test/native/zigzag_fast.hpp, since 2026-10-11 its
+ * Rust port rust/tda-core/src/zigzag.rs (GUDHI 3.11's Zigzag_persistence, the
+ * other one until then, is out of the module; on these filtrations the two
+ * agreed bar for bar, and test/no_gudhi.test.mjs keeps GUDHI's recorded bars
+ * as an oracle). zigzagPersistence(ops) has two outputs: `indexPairs` (bars
+ * on operation indices) and, when every operation has a value, `pairs` (bars
+ * on the values). The index path below runs the operations with their values
+ * stripped, the value path with them, and every check runs for every backend
+ * listed. What this file pins, on the same generated filtrations that
+ * benchmarks/benchmark_zigzag.mjs times, is everything a backend has to
+ * reproduce:
  *
  *   1. the index path and the value path agree, bar for bar, on every
  *      fixture (with value = operation index the agreement is exact and
@@ -24,8 +24,9 @@
  *      all;
  *   3. an insert-only filtration through the zigzag API gives the diagram of
  *      persistence() on the same complex (the cohomology reducer of
- *      src/geom/twist_persistence.hpp, since 2026-10-11 its Rust port
- *      rust/tda-core/src/persistence, without the zigzag conversion);
+ *      archive/cpp:test/native/twist_persistence.hpp, since 2026-10-11 its
+ *      Rust port rust/tda-core/src/persistence, without the zigzag
+ *      conversion);
  *   4. the order of ids inside a boundary does not change the diagram;
  *   5. the two GUDHI documentation examples give the documented bars.
  *

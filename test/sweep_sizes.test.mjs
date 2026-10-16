@@ -20,27 +20,26 @@
  * (simplexTreeOrder of fixtures/flat_api/digest.mjs). The diagrams' order is
  * unchanged and compared as recorded.
  *
- * FAILURE LIST, written before the changes:
- *  F1 the filtration-order sort giving another permutation in one of its
- *     size classes: up to 64 keys, the comparison range, 8-bit passes,
- *     16-bit passes; equal values (the cospherical grid ties many) .........
- *     documented-order check and the 0.2 ordered digests, 15 to 7,843 simplices
- *  F2 faces and facet tables (faces_from_cells) losing, duplicating or
- *     misindexing a simplex once its buffers are reused or reserved ........
- *     set digests, and the persistence multisets the facet tables drive
- *  F3 the Čech ball of a simplex whose vertices tie in a coordinate
- *     (repeated points, a grid) found from another vertex order ... values of
- *     the repeated-points and grid cases
- *  F4 the triangulation stage (regular_triangulation.hpp) dropping a cell or
- *     a hidden flag on the paths it branches on: weighted, coplanar,
- *     collinear, repeated, one point; 1D and 2D Delaunay–Čech .......... sets
- *  F5 the complex and its persistence in two calls (0.2: a handle's
- *     numSimplices, simplices() and persistence() over Z/2 and Z/3; handles
- *     and complexHandleCount are removed in 0.3, so the leg is now
- *     xComplex then persistence(complex, { coeff: 2 and 3 }), recorded
- *     values unchanged) ............................... the handle forms
- *  F6 the cutoffs: the alpha squared radius, the Delaunay–Čech radius and
- *     dimension cap .............................. cutoff and dim-cap cases
+ * FAILURE LIST, written before the changes: F1 the filtration-order sort
+ * giving another permutation in one of its size classes: up to 64 keys, the
+ * comparison range, 8-bit passes, 16-bit passes; equal values (the
+ * cospherical grid ties many) ......... documented-order check and the 0.2
+ * ordered digests, 15 to 7,843 simplices F2 faces and facet tables
+ * (faces_from_cells) losing, duplicating or misindexing a simplex once its
+ * buffers are reused or reserved ........ set digests, and the persistence
+ * multisets the facet tables drive F3 the Čech ball of a simplex whose
+ * vertices tie in a coordinate (repeated points, a grid) found from another
+ * vertex order ... values of the repeated-points and grid cases F4 the
+ * triangulation stage (archive/cpp:test/native/regular_triangulation.hpp)
+ * dropping a cell or a hidden flag on the paths it branches on: weighted,
+ * coplanar, collinear, repeated, one point; 1D and 2D Delaunay–Čech
+ * .......... sets F5 the complex and its persistence in two calls (0.2: a
+ * handle's numSimplices, simplices() and persistence() over Z/2 and Z/3;
+ * handles and complexHandleCount are removed in 0.3, so the leg is now
+ * xComplex then persistence(complex, { coeff: 2 and 3 }), recorded values
+ * unchanged) ............................... the handle forms F6 the cutoffs:
+ * the alpha squared radius, the Delaunay–Čech radius and dimension cap
+ * .............................. cutoff and dim-cap cases
  *
  * Writes a report to $TDA_WASM_SWEEP_SIZES_REPORT or
  * <tmpdir>/tda-wasm-sweep-sizes-report.json.

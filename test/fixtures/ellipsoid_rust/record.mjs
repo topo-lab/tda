@@ -7,11 +7,12 @@
 // `rips` writes rips.txt (ellipsoids, ellipsoidRipsComplex,
 // ellipsoidRipsPersistence), `cech` writes cech.txt (ellipsoidCechComplex,
 // ellipsoidCechPersistence). Record from a build of the C++ builders
-// (src/geom/ellipsoid_complex.hpp and ellipsoid_cech.hpp), never from the
-// build under test. Format: ../geometric_rust/common.mjs. `args` is what the
-// C++ entry point received: neighbors, the ratio (0 for 'pca'), then for the
-// complexes maxSimplexDim and the cutoff (maxEdgeLength or maxRadius, 0 for
-// none); `-` for a call the TypeScript checks refuse.
+// (archive/cpp:test/native/ellipsoid_complex.hpp and
+// archive/cpp:test/native/ellipsoid_cech.hpp), never from the build under
+// test. Format: ../geometric_rust/common.mjs. `args` is what the C++ entry
+// point received: neighbors, the ratio (0 for 'pca'), then for the complexes
+// maxSimplexDim and the cutoff (maxEdgeLength or maxRadius, 0 for none); `-`
+// for a call the TypeScript checks refuse.
 //
 // Cases: the datasets of the ellipsoid tests and seeded clouds (uniform,
 // thin circles, grids with tied neighbour distances, collinear, coplanar,

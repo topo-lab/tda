@@ -1,16 +1,16 @@
 # Rust wing builder: agreement, mutants, speed
 
-> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`) and the C++
-> it compared with (test/native, rust/tda-core-c) are on the branch
+> Since 2026-10-16 the C++ harness of this record (`archive/cpp:benchmarks/rust_wing/differential.cpp`, `archive/cpp:benchmarks/rust_wing/run.sh`) and the C++
+> it compared with (test/native, archive/cpp:rust/tda-core-c) are on the branch
 > `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
 > archive/cpp:benchmarks/rust_wing/<file>`. Main keeps its recorded outputs:
 > `test/fixtures/wing_rust/differential.txt` (`rust/tda-core/tests/wing_differential.rs`). The record below is as of its date.
 
 Measured on 2026-10-15 and 2026-10-16 for the port of
-`src/geom/wing_complex.hpp` (now `test/native/wing_complex.hpp`) and the wing
-glue of `src/persistent_cohomology.cpp` to `rust/tda-core/src/wing` (Apple M2
-Ultra, macOS, Rust 1.98.1, Apple clang, the harness in this folder built by
-`run.sh`).
+`archive/cpp:test/native/wing_complex.hpp` and the wing
+glue of historical `src/persistent_cohomology.cpp` to `rust/tda-core/src/wing` (Apple M2
+Ultra, macOS, Rust 1.98.1, Apple clang, the archived harness built by
+`archive/cpp:benchmarks/rust_wing/run.sh`).
 
 ## Agreement (`build/differential check 200000 <seed>`, seeds 1 to 5)
 
@@ -142,7 +142,7 @@ case (they are equivalent, above).
 
 ## Speed
 
-**Not measured.** The `time` mode (`run.sh 0 11`: a noisy two-lobed curve of
+**Not measured.** The `time` mode (`archive/cpp:benchmarks/rust_wing/run.sh 0 11`: a noisy two-lobed curve of
 200 to 1,000 points with estimated and radial normals, q of 0, 0.3 and 0.5,
 caps 1 and 2; C++ and Rust in alternating rounds on the same input, outputs
 checked identical first) needs a quiet machine: three consecutive one-minute

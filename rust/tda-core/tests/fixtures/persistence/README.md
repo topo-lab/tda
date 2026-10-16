@@ -1,6 +1,6 @@
 # Persistence fixtures: the C++ reducer's diagrams
 
-`cases.txt` holds what the C++ reducer of `src/geom/twist_persistence.hpp`
+`cases.txt` holds what the C++ reducer of `archive/cpp:test/native/twist_persistence.hpp`
 computes, for `rust/tda-core/tests/persistence.rs`, which checks that the
 Rust port (`tda_core::persistence`) gives the same pairs, dimension by
 dimension and in the same order, bit for bit, by homology, cohomology and
@@ -58,7 +58,7 @@ head `cases.txt`. Every input comes from a seeded generator: a second run on
 the same build wrote the same bytes. Regenerate only from the generator, and
 only against a build of the C++ reducer (main at `2bfbddcb`: since PR #25
 the module reduces with the Rust port, and from 2026-10-11 the C++ reducer
-was `test/native/twist_persistence.hpp`, outside the module; since
+was `archive/cpp:test/native/twist_persistence.hpp`, outside the module; since
 2026-10-16 it is `archive/cpp:test/native/twist_persistence.hpp`).
 
 ## Independent check

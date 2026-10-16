@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Records cases.txt for rust/tda-core/tests/persistence_gudhi.rs: GUDHI's
-persistence diagrams of the inputs of test/native/test_tree_persistence.cpp,
+persistence diagrams of the inputs of archive/cpp:test/native/test_tree_persistence.cpp,
 the native test that compared the C++ reducer (now the Rust reducer's oracle,
 on the archive/cpp branch) with GUDHI's Persistent_cohomology. That test needed
 GUDHI's C++ headers and was skipped where they were missing (CI); this

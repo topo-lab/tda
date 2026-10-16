@@ -6,29 +6,23 @@
  * inputs.mjs). The calls are the 0.3 API's; the recorded values are compared
  * as recorded.
  *
- * What GUDHI served in that build, and what replaced it:
- *   Simplex_tree   held the k-fold, Rips-type ellipsoid, ellipsoidal Čech,
- *                  wing, box, full Čech and witness complexes, ordered them
- *                  and fed the reducer (simplex_tree_view.hpp). Now: the Rust
- *                  core's flag builder from edges (ellipsoid-Rips, wing, box)
- *                  and its explicit-complex path (k-fold, ellipsoidal Čech,
- *                  full Čech, witness), in the documented order (value,
- *                  dimension, lexicographic).
- *   Persistent_cohomology  getPersistentPairs, computePersistentBettiNumbers
- *                  and cubical grids other than 2D and 3D. Now: the reducer
- *                  of src/geom/twist_persistence.hpp (with simplex
- *                  identities), on the Rust explicit complex or the Rust cubical
- *                  cells; since 2026-10-11 its Rust port,
- *                  rust/tda-core/src/persistence.
- *   Zigzag_persistence  computeZigzagPersistence and
- *                  computeFilteredZigzagPersistence. Now: the FastZigzag
- *                  conversion (src/geom/zigzag_fast.hpp; since 2026-10-11 its
- *                  Rust port, rust/tda-core/src/zigzag.rs) behind the one
- *                  zigzagPersistence.
- *   transcriptions the reducer's dimension-0 pass (GUDHI's union-find and its
- *                  pair order), the weak witness enumeration and the
- *                  enclosing-ball value rule are rewritten from their
- *                  definitions.
+ * What GUDHI served in that build, and what replaced it: Simplex_tree   held
+ * the k-fold, Rips-type ellipsoid, ellipsoidal Čech, wing, box, full Čech and
+ * witness complexes, ordered them and fed the reducer (historical
+ * simplex_tree_view.hpp). Now: the Rust core's flag builder from edges
+ * (ellipsoid-Rips, wing, box) and its explicit-complex path (k-fold,
+ * ellipsoidal Čech, full Čech, witness), in the documented order (value,
+ * dimension, lexicographic). Persistent_cohomology  getPersistentPairs,
+ * computePersistentBettiNumbers and cubical grids other than 2D and 3D. Now:
+ * the reducer of archive/cpp:test/native/twist_persistence.hpp (with simplex
+ * identities), on the Rust explicit complex or the Rust cubical cells; since
+ * 2026-10-11 its Rust port, rust/tda-core/src/persistence. Zigzag_persistence
+ * computeZigzagPersistence and computeFilteredZigzagPersistence. Now: the
+ * FastZigzag conversion (archive/cpp:test/native/zigzag_fast.hpp; since
+ * 2026-10-11 its Rust port, rust/tda-core/src/zigzag.rs) behind the one
+ * zigzagPersistence. transcriptions the reducer's dimension-0 pass (GUDHI's
+ * union-find and its pair order), the weak witness enumeration and the
+ * enclosing-ball value rule are rewritten from their definitions.
  *
  * The 0.3 calls of the 0.2 forms: a builder's complex is xComplex(points,
  * opts); its "Pipeline" is xPersistence(points, { ...opts, coeff }), with

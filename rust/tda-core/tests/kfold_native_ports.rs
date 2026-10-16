@@ -1,21 +1,22 @@
-//! The checks of `test/native/test_kfold.cpp` that the recorded fixture
-//! `fixtures/kfold/cpp_builder.tsv` (`kfold_cpp_builder.rs`) does not carry,
-//! moved onto the Rust builder so that they outlive the C++.
+//! The checks of `archive/cpp:test/native/test_kfold.cpp` that the recorded
+//! fixture `fixtures/kfold/cpp_builder.tsv` (`kfold_cpp_builder.rs`) does not
+//! carry, moved onto the Rust builder so that they outlive the C++.
 //!
 //! `fixtures/kfold/cpp_native_extra.tsv` was written on 2026-10-16 by
-//! `test/native/record_kfold_native_extra.cpp` from the C++ builder
-//! (`test/native/kfold_cover.hpp`, base commit 9bbbef70, `-ffp-contract=off`)
-//! in `cpp_builder.tsv`'s format. It holds ten clouds as IEEE bits (the
-//! equatorial tie cloud of `kfold_exact_side_test_fires_inside_a_mosaic`,
-//! built with `std::cos` and `std::sin` and therefore never regenerated here;
-//! the clouds of `kfold_delaunay1_neighbour_pruning_is_incomplete`,
+//! `archive/cpp:test/native/record_kfold_native_extra.cpp` from the C++
+//! builder (`archive/cpp:test/native/kfold_cover.hpp`, base commit 9bbbef70,
+//! `-ffp-contract=off`) in `cpp_builder.tsv`'s format. It holds ten clouds as
+//! IEEE bits (the equatorial tie cloud of
+//! `kfold_exact_side_test_fires_inside_a_mosaic`, built with `std::cos` and
+//! `std::sin` and therefore never regenerated here; the clouds of
+//! `kfold_delaunay1_neighbour_pruning_is_incomplete`,
 //! `kfold_weighted_delaunay_accepts_non_positive_weights` and
 //! `kfold_k1_matches_the_alpha_complex`; the six clouds of
-//! `benchmarks/rust_kfold/bench.cpp`, which compared the builders' outputs
-//! before timing them: uniform 200 and 1000 points at k = 1..4, 3000 points
-//! at k = 2, 100 points at k = 8, a jittered FCC packing of 256 points at
-//! k = 4, 40 near-spherical points through the exact fallback) and the C++
-//! builder's outcome on 25 builds of them. The tests here:
+//! `archive/cpp:benchmarks/rust_kfold/bench.cpp`, which compared the
+//! builders' outputs before timing them: uniform 200 and 1000 points at k =
+//! 1..4, 3000 points at k = 2, 100 points at k = 8, a jittered FCC packing of
+//! 256 points at k = 4, 40 near-spherical points through the exact fallback)
+//! and the C++ builder's outcome on 25 builds of them. The tests here:
 //!
 //! * replay the 25 builds bit for bit (every mosaic label, simplex, value bit
 //!   and diagnostic, through the digest of `kfold_cpp_builder.rs`);
@@ -28,10 +29,11 @@
 //!   most top rhomboids from k = 2 on, the regular triangulation invariant
 //!   under a uniform weight shift, and the exact side signs of the ties.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -187,8 +189,9 @@ fn label(c: &KFoldCover, v: i32) -> Vec<i32> {
     c.mosaic_vertices[v as usize * k..(v as usize + 1) * k].to_vec()
 }
 
-/// test_kfold.cpp's `labelled`: each simplex as its sorted list of k-subsets,
-/// the smallest value when two simplices have one label set.
+/// archive/cpp:test/native/test_kfold.cpp's `labelled`: each simplex as its
+/// sorted list of k-subsets, the smallest value when two simplices have one
+/// label set.
 fn labelled(c: &KFoldCover) -> BTreeMap<Vec<Vec<i32>>, f64> {
     let mut out: BTreeMap<Vec<Vec<i32>>, f64> = BTreeMap::new();
     for (s, v) in simplices(c) {
@@ -199,8 +202,8 @@ fn labelled(c: &KFoldCover) -> BTreeMap<Vec<Vec<i32>>, f64> {
     out
 }
 
-/// test_kfold.cpp's `compare` with an infinite cutoff: (only in a, only in b,
-/// worst relative difference).
+/// archive/cpp:test/native/test_kfold.cpp's `compare` with an infinite
+/// cutoff: (only in a, only in b, worst relative difference).
 fn compare(
     a: &BTreeMap<Vec<Vec<i32>>, f64>,
     b: &BTreeMap<Vec<Vec<i32>>, f64>,
@@ -285,9 +288,10 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
     assert!(fx.builds.iter().all(|b| b.want.starts_with("ok\t")));
 }
 
-/// test_kfold.cpp `kfold_k1_matches_the_alpha_complex`: the order-1 mosaic
-/// with R_1 is the alpha filtration; the clamped (+inf) cells are cells the
-/// alpha complex values above the bound.
+/// archive/cpp:test/native/test_kfold.cpp
+/// `kfold_k1_matches_the_alpha_complex`: the order-1 mosaic with R_1 is the
+/// alpha filtration; the clamped (+inf) cells are cells the alpha complex
+/// values above the bound.
 #[test]
 fn at_k_1_the_cover_is_the_alpha_complex_and_clamps_only_above_the_bound() {
     let fx = fixture();
@@ -328,7 +332,8 @@ fn at_k_1_the_cover_is_the_alpha_complex_and_clamps_only_above_the_bound() {
     );
 }
 
-/// test_kfold.cpp `kfold_exact_side_test_fires_inside_a_mosaic`.
+/// archive/cpp:test/native/test_kfold.cpp
+/// `kfold_exact_side_test_fires_inside_a_mosaic`.
 #[test]
 fn the_tie_cloud_reaches_the_exact_side_test_inside_the_mosaic() {
     let fx = fixture();
@@ -370,12 +375,13 @@ fn the_tie_cloud_reaches_the_exact_side_test_inside_the_mosaic() {
     }
 }
 
-/// test_kfold.cpp `kfold_delaunay1_neighbour_pruning_is_incomplete`: a
-/// regression guard against enumerating candidate 4-rhomboids from the
-/// order-1 Delaunay neighbour graph, exact at k = 1 and badly incomplete from
-/// k = 2 on (measured on the C++: 100% / 35% / 16% / 9%). The top rhomboids
-/// are read off the brute force's 3-cells (A_on = union minus intersection of
-/// the cell's k-subsets) and, at k = 4, the Delaunay tetrahedra (A_in empty);
+/// archive/cpp:test/native/test_kfold.cpp
+/// `kfold_delaunay1_neighbour_pruning_is_incomplete`: a regression guard
+/// against enumerating candidate 4-rhomboids from the order-1 Delaunay
+/// neighbour graph, exact at k = 1 and badly incomplete from k = 2 on
+/// (measured on the C++: 100% / 35% / 16% / 9%). The top rhomboids are read
+/// off the brute force's 3-cells (A_on = union minus intersection of the
+/// cell's k-subsets) and, at k = 4, the Delaunay tetrahedra (A_in empty);
 /// their number must be the builder's count.
 #[test]
 fn the_delaunay_1_neighbour_graph_misses_most_top_rhomboids_from_k_2() {
@@ -444,8 +450,9 @@ fn the_delaunay_1_neighbour_graph_misses_most_top_rhomboids_from_k_2() {
     assert!(coverage[4] < 0.2, "{coverage:?}");
 }
 
-/// test_kfold.cpp `kfold_weighted_delaunay_accepts_non_positive_weights`: the
-/// regular triangulation is invariant under a uniform weight shift, so the
+/// archive/cpp:test/native/test_kfold.cpp
+/// `kfold_weighted_delaunay_accepts_non_positive_weights`: the regular
+/// triangulation is invariant under a uniform weight shift, so the
 /// non-positive weights of EO'20 Algorithm 1 triangulate as the shifted
 /// positive ones; the guarded path still refuses them.
 #[test]
@@ -489,8 +496,9 @@ fn the_regular_triangulation_is_invariant_under_a_uniform_weight_shift() {
     );
 }
 
-/// test_kfold.cpp `kfold_exact_sign_fallbacks_agree_and_resolve_ties`, parts
-/// 2 and 3 (part 1, the double side test against the exact one, is
+/// archive/cpp:test/native/test_kfold.cpp
+/// `kfold_exact_sign_fallbacks_agree_and_resolve_ties`, parts 2 and 3 (part
+/// 1, the double side test against the exact one, is
 /// `kfold::tests::side_tests_agree_with_their_exact_signs_outside_the_guard`).
 #[test]
 fn the_exact_side_signs_of_the_ties() {

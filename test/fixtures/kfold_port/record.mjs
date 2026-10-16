@@ -15,11 +15,12 @@
 //       the change named in the reason and in CHANGELOG.md.
 //
 // The oracle describes the k-fold cover builder BEFORE it moved from C++
-// (src/geom/kfold_cover.hpp) to Rust, so run this against a build of the
-// unmodified tree, never against the build under test. The 2026-10-15
-// recording used a build of the Geogram-free stack (local branch rebase-all
-// at 0cc7cf3e: Rust triangulation and exact signs, C++ builder). Every case
-// is called twice; a case whose two outputs differ is recorded as unstable.
+// (archive/cpp:test/native/kfold_cover.hpp) to Rust, so run this against a
+// build of the unmodified tree, never against the build under test. The
+// 2026-10-15 recording used a build of the Geogram-free stack (local branch
+// rebase-all at 0cc7cf3e: Rust triangulation and exact signs, C++ builder).
+// Every case is called twice; a case whose two outputs differ is recorded as
+// unstable.
 //
 // Per API case: the complex of kFoldCoverComplex (sha256 of the flat
 // simplices, every value bit; the mosaic's k-subsets; the diagnostics), the

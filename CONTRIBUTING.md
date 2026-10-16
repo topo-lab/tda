@@ -15,7 +15,7 @@ and no Emscripten: main is Rust (plus TypeScript and WGSL), and
 a C or C++ file is tracked.
 
 The C++ that the Rust ports replaced (the oracles in test/native, their
-native test suite, the C ABI crate rust/tda-core-c and the C++ benchmark
+native test suite, the C ABI crate archive/cpp:rust/tda-core-c and the C++ benchmark
 harnesses, benchmarks/cross_language included) is on the branch
 `archive/cpp`, tag `archive/cpp-2026-10-16`
 (`git checkout archive/cpp-2026-10-16`, or
@@ -29,20 +29,22 @@ npm ci
 npm run build          # TypeScript wrapper, WebAssembly module, ladder engine
 npm run typecheck
 npm test               # Node tests; the WASM-backed ones need the build above
-npm run test:browser   # the packed package in Chrome and WebKit, direct and bundled (below)
+npm run test:browser   # the packed package in Chrome, WebKit and Firefox, direct and bundled (below)
 npm run test:rust      # Rust core: rustfmt, clippy -D warnings, tests
 npm run test:ladder:rust
 npm run docs           # TypeDoc reference; warnings are errors
 ```
 
-`npm run test:browser` (about 10 s) packs the package with `npm pack`,
+`npm run test:browser` packs the package with `npm pack`,
 installs the tarball into a temporary directory, records the results of a set of
 calls in Node and runs the same calls in headless Chrome, and in Playwright's
-WebKit if it is installed (`npx playwright install webkit`; it is WebKit, not
-Safari), on pages that load the package without a bundler and pages built by
+WebKit and Firefox if installed (`npx playwright install webkit firefox`;
+WebKit is not Safari), on pages that load the package without a bundler and pages built by
 Vite, esbuild and webpack 5. It needs `npm run build` first and Chrome
 (`/Applications/Google Chrome.app`, `/usr/bin/google-chrome`, or `CHROME_PATH`).
-`--browsers chrome,webkit` and `--targets vite,webpack` narrow a run,
+`--browsers firefox` and `--targets vite,webpack` narrow a run.
+Missing WebKit or Firefox prints `SKIP` in the default run; Chrome is required.
+Selecting just one browser makes it required.
 `--keep` keeps the temporary directory. Details: `test/browser/run.mjs`.
 
 CI (`.github/workflows/ci.yml`) runs these on Node 22 and 24. Run them

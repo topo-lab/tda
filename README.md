@@ -66,7 +66,7 @@ see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 No C or C++ compiler and no Emscripten: the repository has no C or C++
 since 2026-10-16 (`scripts/check_no_cpp.sh` fails if one comes back). The
 C++ oracles of the Rust ports, the native test suite that ran them, the C
-ABI crate rust/tda-core-c and the C++ benchmark harnesses are on the
+ABI crate archive/cpp:rust/tda-core-c and the C++ benchmark harnesses are on the
 branch `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the
 fixtures recorded from them. No GUDHI, Boost, Eigen or CGAL code is
 needed. Nothing is vendored:
@@ -699,7 +699,7 @@ Two things you can check, and which the test suite does:
 
 What the difference buys is a property of the cloud, not a constant. On the `noisy_circle_2d` fixture (60 points, `neighbors: 8`, `axes: 2`) the H1 loop is born at the same scale in both (radius 0.139, edge length 0.278) and dies at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a lifetime of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219, so the max-of-edges shortcut is exact for the typical triple and badly optimistic for a fifth of them. On the `ellipse_2d` fixture the same comparison gains only 1.2%. Both are pinned in `test/canonical_datasets.test.mjs`.
 
-The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs` (a port of the C++ `ellipsoid_cech.hpp`, which derives it; on the branch `archive/cpp`) and the oracle rows in [WASM_HONESTY.md](WASM_HONESTY.md).
+The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs` (a port of the C++ `archive/cpp:test/native/ellipsoid_cech.hpp`, which derives it; on the branch `archive/cpp`) and the oracle rows in [WASM_HONESTY.md](WASM_HONESTY.md).
 
 Cost: without `maxRadius` every family eventually shares a point, so the complex is the same *set* of simplices as the uncapped flag complex and every triple costs a solve rather than a max of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
 
@@ -2916,7 +2916,9 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
   packed package loaded directly and bundled by Vite 8, esbuild 0.28 and
   webpack 5, every result equal to Node's. Not tested: Safari itself, iOS,
   Firefox, Edge; the version numbers above are the floor of the features
-  used, not tested.
+  used, not tested. The harness also runs Playwright Firefox when installed
+  (`npx playwright install firefox`); its first run in the restricted sandbox
+  aborted at browser launch, before any page ran.
 
 ### Architecture
 

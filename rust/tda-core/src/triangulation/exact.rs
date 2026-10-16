@@ -1,6 +1,6 @@
 //! Exact signs the k-fold cover needs besides the triangulation (its exact
-//! fallback and its side tests; `src/geom/kfold_cover.hpp`), in Geogram's
-//! conventions, which they replaced:
+//! fallback and its side tests; `archive/cpp:test/native/kfold_cover.hpp`),
+//! in Geogram's conventions, which they replaced:
 //!
 //! * [`side4_3d`]: Geogram's `PCK::side4_3d`, the unlifted in-sphere
 //!   determinant, exact and unperturbed (0 on five cospherical points);
@@ -9,8 +9,9 @@
 //!   Simplicity (the rule of `predicates::side4h_sos` on the heights
 //!   |p_i|^2, a consistent perturbation);
 //! * [`dot_diff_sign`]: the sign of (b - a) . (c - a);
-//! * [`circumcentre_side_sign`]: the sign of the degree-6 polynomial
-//!   2 det^2 - G of `circumcentre_side_value` in kfold_cover.hpp.
+//! * [`circumcentre_side_sign`]: the sign of the degree-6 polynomial 2 det^2
+//!   minus G of `circumcentre_side_value` in
+//!   archive/cpp:test/native/kfold_cover.hpp.
 //!
 //! Every sign is exact (expansion arithmetic); the in-sphere tests first try
 //! a floating-point filter with a proven bound. Exact signs do not depend on
@@ -215,10 +216,11 @@ pub fn dot_diff_sign(a: &[f64; 3], b: &[f64; 3], c: &[f64; 3]) -> i32 {
 }
 
 /// The exact sign of 2 det^2 - G, the k-fold cover's circumcentre side test
-/// (`circumcentre_side_value` in kfold_cover.hpp): with u_i = q_{i+1} - q0,
-/// w0 = u1 x u2, w1 = u2 x u0, w2 = u0 x u1, n = w0 + w1 + w2,
-/// det = u0 . w0 and G = sum_i |u_i|^2 (w_i . n). (A positive power-of-two
-/// scale of the u_i multiplies the polynomial by a positive power of two.)
+/// (`circumcentre_side_value` in archive/cpp:test/native/kfold_cover.hpp):
+/// with u_i = q_{i+1} - q0, w0 = u1 x u2, w1 = u2 x u0, w2 = u0 x u1, n =
+/// w0 + w1 + w2, det = u0 . w0 and G = sum_i |u_i|^2 (w_i . n). (A positive
+/// power-of-two scale of the u_i multiplies the polynomial by a positive
+/// power of two.)
 pub fn circumcentre_side_sign(q0: &[f64; 3], q1: &[f64; 3], q2: &[f64; 3], q3: &[f64; 3]) -> i32 {
     let u = scaled_differences(q0, [q1, q2, q3]);
     let cross = |a: &[Expansion; 3], b: &[Expansion; 3]| {
@@ -444,7 +446,8 @@ mod tests {
                 .map(|_| [rng.next(), rng.next(), rng.next()])
                 .collect();
             let s = circumcentre_side_sign(&q[0], &q[1], &q[2], &q[3]);
-            // the double evaluation of kfold_cover.hpp
+            // the double evaluation of
+            // archive/cpp:test/native/kfold_cover.hpp
             let u: Vec<[f64; 3]> = (1..4)
                 .map(|i| [0, 1, 2].map(|d| q[i][d] - q[0][d]))
                 .collect();

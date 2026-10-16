@@ -2,14 +2,15 @@
 //! PSM computed before it was removed (2026-10-15).
 //!
 //! `fixtures/triangulation/geogram_triangulations.tsv` and
-//! `geogram_kfold_signs.tsv` were written from Geogram's code by
-//! `benchmarks/triangulation/record_geogram.cpp`, through the old C++
-//! wrapper (`test/native/geogram_oracle.hpp`); both went with the PSM and are
-//! in the history of the commit "Record Geogram's outputs as fixtures for the
-//! Rust triangulation tests". This file regenerates the same inputs (the
-//! generators of the removed `test/native/triangulation_families.hpp`,
-//! integer and IEEE-double arithmetic only, so every platform gets the same
-//! bits) and requires the same digests:
+//! `geogram_kfold_signs.tsv` were written from Geogram's code by `historical
+//! benchmarks/triangulation/record_geogram.cpp`, through the old C++ wrapper
+//! (`historical test/native/geogram_oracle.hpp`); both went with the PSM and
+//! are in the history of the commit "Record Geogram's outputs as fixtures for
+//! the Rust triangulation tests". This file regenerates the same inputs (the
+//! generators of the removed `historical
+//! test/native/triangulation_families.hpp`, integer and IEEE-double
+//! arithmetic only, so every platform gets the same bits) and requires the
+//! same digests:
 //!
 //! * 900 3D inputs of nine families (lattice subsets with and without
 //!   weights, jittered lattices, uniform clouds with hidden sites, the k-fold
@@ -33,7 +34,7 @@ use tda_core::triangulation::{
     regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
 };
 
-// ---- the generators (of the removed test/native/triangulation_families.hpp) --
+// ---- the generators (of the removed historical test/native/triangulation_families.hpp) --
 
 pub(crate) struct Rng(u64);
 

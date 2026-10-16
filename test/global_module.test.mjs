@@ -16,14 +16,15 @@
  * globalThis.module.
  *
  * The cases are the public entry points that reached GEO::initialize()
- * (through src/geom/regular_triangulation.hpp and src/geom/kfold_cover.hpp),
- * the 13 of the 0.2 test (issue #21) under their 0.3 names: weighted alpha on
- * 3D and on planar input (Geogram's "BPOW" and "BPOW2d" then), Delaunay–Čech
- * in 3D and 2D, cechPersistence (Delaunay–Čech in dimensions 1 to 3) and the
- * k-fold cover. 0.2's complex handles are persistence() of the builder's
- * complex in 0.3. The planar coupled alpha complex never reached Geogram;
- * its case builds it and then the weighted alpha complex of its points with
- * weight 0, the comparison test/coupled_alpha.test.mjs makes.
+ * (through archive/cpp:test/native/regular_triangulation.hpp and
+ * archive/cpp:test/native/kfold_cover.hpp), the 13 of the 0.2 test (issue
+ * #21) under their 0.3 names: weighted alpha on 3D and on planar input
+ * (Geogram's "BPOW" and "BPOW2d" then), Delaunay–Čech in 3D and 2D,
+ * cechPersistence (Delaunay–Čech in dimensions 1 to 3) and the k-fold cover.
+ * 0.2's complex handles are persistence() of the builder's complex in 0.3.
+ * The planar coupled alpha complex never reached Geogram; its case builds it
+ * and then the weighted alpha complex of its points with weight 0, the
+ * comparison test/coupled_alpha.test.mjs makes.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

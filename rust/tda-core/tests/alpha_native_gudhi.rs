@@ -1,7 +1,8 @@
 //! The Rust weighted alpha order and the Rust reducer against GUDHI, on the
-//! inputs of `test/native/test_alpha_persistence.cpp`, so that its
-//! comparisons outlive test/native. `fixtures/alpha_native/gudhi_alpha.tsv`
-//! was written by `test/native/record_alpha_gudhi.cpp` (its header says how)
+//! inputs of `archive/cpp:test/native/test_alpha_persistence.cpp`, so that
+//! its comparisons outlive test/native.
+//! `fixtures/alpha_native/gudhi_alpha.tsv` was written by
+//! `archive/cpp:test/native/record_alpha_gudhi.cpp` (its header says how)
 //! with GUDHI's own code (Gudhi::Simplex_tree, Persistent_cohomology over
 //! Field_Zp), the code the module's alpha path ran before 2026-10-05:
 //!
@@ -20,10 +21,11 @@
 //!   fields and Z/46337 (explicit_complex_pairs_match_gudhi_cohomology,
 //!   largest_field_matches_gudhi).
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 mod alpha_native_common;
 
@@ -35,7 +37,8 @@ use tda_core::persistence::{persistence_diagram, Diagram, FlatComplex};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/gudhi_alpha.tsv");
 
-/// test_alpha_persistence.cpp's `alpha_inputs()` (its cuts are recorded).
+/// archive/cpp:test/native/test_alpha_persistence.cpp's `alpha_inputs()` (its
+/// cuts are recorded).
 fn alpha_input(name: &str) -> Vec<f64> {
     match name {
         "one_point" => vec![0., 0., 0., 0.],
@@ -68,7 +71,8 @@ fn alpha_input(name: &str) -> Vec<f64> {
     }
 }
 
-/// The recorder's canonical digest of a diagram (see record_alpha_gudhi.cpp).
+/// The recorder's canonical digest of a diagram (see
+/// archive/cpp:test/native/record_alpha_gudhi.cpp).
 fn canonical(pairs: impl Iterator<Item = (u32, f64, f64)>) -> (u64, usize) {
     let zero = |x: f64| if x == 0.0 { 0.0 } else { x };
     let mut h0: Vec<(f64, f64)> = Vec::new();

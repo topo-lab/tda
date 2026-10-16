@@ -1,6 +1,6 @@
-//! The checks of `test/native/test_ellipsoid_cech.cpp` (the C++ oracle's
-//! own suite, on branch `archive/cpp` since 2026-10-16), ported to the
-//! shipped Rust ellipsoidal Čech builder (`tda_core::ellipsoid::cech`),
+//! The checks of `archive/cpp:test/native/test_ellipsoid_cech.cpp` (the C++
+//! oracle's own suite, on branch `archive/cpp` since 2026-10-16), ported to
+//! the shipped Rust ellipsoidal Čech builder (`tda_core::ellipsoid::cech`),
 //! test for test, on the same inputs (the same xorshift generator) and with
 //! the same predicates and tolerances. The C++ ran them against its own
 //! builder; the Rust reproduces it bit for bit on the recorded cases

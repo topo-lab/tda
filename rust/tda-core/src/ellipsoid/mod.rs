@@ -2,13 +2,13 @@
 //! Kališnik, Moser, Rieck and Žegarac, "Persistent Homology via Ellipsoids"
 //! (arXiv:2408.11450).
 //!
-//! A port of `ellipsoid_complex.hpp` (the native tests' oracle from
-//! 2026-10-15, `archive/cpp:test/native/ellipsoid_complex.hpp` since
-//! 2026-10-16; its recorded outputs are `test/fixtures/ellipsoid_rust/` and
+//! A port of `archive/cpp:test/native/ellipsoid_complex.hpp` (the native
+//! tests' oracle from 2026-10-15,
+//! `archive/cpp:test/native/ellipsoid_complex.hpp` since 2026-10-16; its
+//! recorded outputs are `test/fixtures/ellipsoid_rust/` and
 //! `tests/fixtures/ellipsoid/cpp_pairs.txt`) and of the ellipsoid entry
 //! points of the C++ glue the module once had (now
-//! `rust/tda-wasm/src/api/ellipsoid.rs`); see the header for the
-//! derivations:
+//! `rust/tda-wasm/src/api/ellipsoid.rs`); see the header for the derivations:
 //!
 //! * every point gets an ellipsoid from the PCA of its k nearest neighbours
 //!   (paper Algorithm 1): `Sigma = F^T diag(L^2) F`, `M = Sigma^{-1}`,
