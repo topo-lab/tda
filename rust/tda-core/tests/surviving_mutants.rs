@@ -187,3 +187,36 @@ fn a_singular_newton_matrix_takes_the_third_ridge() {
         ]
     );
 }
+
+/// When the projected Newton step makes no progress the MIR solver tries a
+/// Frank-Wolfe step toward the worst ellipsoid with 60 halvings of the step
+/// (mutant M21: 59). Random families at tolerances like 1e-6 never reach the
+/// 60th (report 24): the solver stops first. With a tolerance near zero
+/// every solve ends where Newton has stalled at the limit of double
+/// precision, and the remaining progress comes from Frank-Wolfe steps that
+/// lower the merit `q_max - h`: a step lowers `q_max` while the ellipsoid
+/// that would take over the maximum has not yet, so only steps below a
+/// threshold succeed, and the threshold falls as the gap closes (in 200,000
+/// random families at tolerance 1e-300: 54,608 Frank-Wolfe calls, 6 first
+/// succeeding at the 60th halving; report 28). This family has small dyadic
+/// centres and Pythagorean axes. At iteration 14 Newton stalls; the worst
+/// ellipsoid (0, weight 0.00098) exceeds `h = q_1 = 16352.046874955442` by
+/// one ulp; steps of `2^-58` and longer do not lower the merit, and the
+/// 60th, `2^-59`, moves its weight by 1.7e-18 and closes the gap to 0. The
+/// solver stops converged after 16 iterations with equal bounds; with 59
+/// halvings it gives up after 15, one ulp apart.
+#[test]
+fn the_frank_wolfe_fallback_tries_sixty_halvings() {
+    use tda_core::ellipsoid::cech::mir;
+    let family = [
+        ellipse([-0.75, 0.5], [0.0, 1.0], [1.0, f64::powi(2.0, -17)]),
+        ellipse([-1.75, 0.25], [0.0, 1.0], [1.0, f64::powi(2.0, -7)]),
+        ellipse([-1.0, 0.25], [-0.8, 0.6], [1.0, f64::powi(2.0, -5)]),
+    ];
+    let members: Vec<_> = family.iter().collect();
+    let c = mir(&members, 1e-300, 400).unwrap();
+    assert!(c.converged);
+    assert_eq!(c.iterations, 16);
+    assert_eq!(c.radius_lower.to_bits(), 0x405ff802007fe018);
+    assert_eq!(c.radius_upper.to_bits(), 0x405ff802007fe018);
+}
