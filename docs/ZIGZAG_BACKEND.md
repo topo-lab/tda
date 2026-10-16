@@ -5,6 +5,12 @@ zigzag path in this package does and costs, why the fastest published
 implementation cannot be used here, and what a faster licence-safe path would
 cost to build.
 
+The 2026-10-17 parser investigation and before/after measurements are in
+[the zigzag regression benchmark](../benchmarks/zigzag_regression/README.md).
+The parser reserves its operation columns from the record-length bound and
+checks integer fields by an exact i32 round trip. The conversion, reduction,
+bar order and validation messages are unchanged.
+
 Every timing below was measured on this machine and this build. Nothing is
 copied from a paper's own tables.
 
