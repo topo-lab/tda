@@ -15,6 +15,9 @@
  *  L6 a write to globalThis (0.2 set require, __filename and __dirname in
  *     Node): own property names and symbols differ after load, in an ES
  *     module and in a CommonJS one (Node's require(esm))
+ *  L7 version() reading the module on every call (a UTF-8 decode of the
+ *     string each time; the module's version cannot change), or a version
+ *     that outlives unload()
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -101,6 +104,24 @@ test('unload drops the module; results already returned stay valid; load brings 
   assert.equal(C.filtrations.length, 15);
   await tda.load();
   assert.deepEqual(Array.from(tda.ripsPersistence(square()).pairs[1]), [1, Math.SQRT2]);
+});
+
+test('version() is read from the module once per load, and needs a loaded module (L7)', async () => {
+  await tda.load();
+  const { module } = await import('../dist/load.js');
+  const m = module();
+  const read = m.version;
+  m.version = () => { throw new Error('version() read the module again'); };
+  try {
+    assert.equal(tda.version(), manifest.version);
+    assert.equal(tda.version(), manifest.version);
+  } finally {
+    m.version = read;
+  }
+  tda.unload();
+  assert.throws(() => tda.version(), notLoaded);
+  await tda.load();
+  assert.equal(tda.version(), manifest.version);
 });
 
 test('unload while a load is in progress: that load rejects and drops its instance; the next one works (L4)', async () => {
