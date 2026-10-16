@@ -117,7 +117,19 @@ console.log(`glue: ${n} result copies rewritten, ${names.length} exports in the 
 NODE
 
 RAW_SIZE=$(wc -c < "$STAGE/pkg/tda_wasm_bg.wasm" | tr -d ' ')
-wasm-opt -O3 --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext \
+# --low-memory-unused, as emcc passed it to the Emscripten module: lets
+# wasm-opt fold `load(x + C)` into `load offset=C (x)` when C plus the offset
+# is below 1024 (OptimizeAddedConstants; its only use in binaryen 132). The
+# two differ only when x + C wraps past 2^32, where the folded access traps
+# (its address is above the 2 GiB maximum) and the original reached an
+# address below 1024. Here the stack comes first (Rust's --stack-first, a
+# 1 MiB stack from address 0 down), so addresses below 1024 are the last
+# KiB of the stack and no data lives there: a folded access does what the
+# original did or traps, and can trap only with the stack within 1 KiB of
+# overflowing, where the stack-first layout already traps. The module is
+# 9,406 bytes smaller (2026-10-16); its speed difference was within the
+# noise of the measurements (benchmarks/bindgen_switch/results-2026-10-16-gap/).
+wasm-opt -O3 --low-memory-unused --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext \
   --enable-mutable-globals --enable-reference-types --enable-multivalue \
   --strip-producers --strip-target-features \
   -o "$STAGE/tda.wasm" "$STAGE/pkg/tda_wasm_bg.wasm"
