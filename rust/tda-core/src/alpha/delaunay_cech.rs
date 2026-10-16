@@ -29,6 +29,7 @@
 //! cutoff keeps the complex closed.
 
 use super::faces::{faces_from_cells, Cells};
+use super::order::radix_sort_by_key;
 use super::frame::affine_frame;
 use super::weighted::sort_key;
 use super::Filtration;
@@ -116,23 +117,28 @@ pub fn delaunay_cells(coords: &[f64]) -> Result<Cells, Error> {
         }
         _ => {
             // The points in line order; repeated positions keep the first.
-            // The C++ sorted (t, index) pairs with operator<; the key is that
-            // order wherever t is not NaN.
-            let mut line: Vec<(f64, u32)> = (0..n)
-                .map(|i| (frame.along_e1(coords, i), i as u32))
-                .collect();
-            line.sort_unstable_by_key(|&(t, i)| (sort_key(t), i));
+            // The C++ sorted (t, index) pairs with operator<; the order here
+            // is (key of t, index), which is that order wherever t is not
+            // NaN. A stable sort of the keys of the points in index order
+            // (radix_sort_by_key) gives exactly that order: equal keys keep
+            // increasing indices.
+            let t: Vec<f64> = (0..n).map(|i| frame.along_e1(coords, i)).collect();
+            let mut keys: Vec<u64> = t.iter().map(|&x| sort_key(x)).collect();
+            let mut line: Vec<u32> = (0..n as u32).collect();
+            radix_sort_by_key(&mut keys, &mut line);
+            out.cells.reserve(2 * n);
             let mut previous: Option<u32> = None;
             for k in 0..n {
-                if k > 0 && line[k].0 == line[k - 1].0 {
-                    out.hidden[line[k].1 as usize] = true;
+                let i = line[k];
+                if k > 0 && t[i as usize] == t[line[k - 1] as usize] {
+                    out.hidden[i as usize] = true;
                     continue;
                 }
                 if let Some(p) = previous {
                     out.cells.push(p);
-                    out.cells.push(line[k].1);
+                    out.cells.push(i);
                 }
-                previous = Some(line[k].1);
+                previous = Some(i);
             }
         }
     }
