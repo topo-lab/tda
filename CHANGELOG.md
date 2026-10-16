@@ -4,6 +4,17 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: the release packing step failed at random (2026-10-17)
+
+`scripts/pack_release_assets.sh` checked the bundle's listing with
+`printf "$listing" | grep -qx` under `set -o pipefail`. `grep -q` exits at
+its first match, `printf` then dies of SIGPIPE writing into the closed
+pipe, and the script reported a packed file as missing. With a short
+listing it took an unlucky schedule (the local gate failed so once on Node
+24); with a listing past the 64 KiB pipe buffer it failed every time. The
+check now reads the listing from a here-string; a test packs 3,000 extra
+files.
+
 ### Tests: the six mutants that searches left alive (2026-10-17)
 
 The six mutants report 24 listed as open now fail a test, each checked with
