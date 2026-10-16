@@ -84,24 +84,8 @@ Fixture SHA-256:
 - `cargo test -p tda-core --release`: passed; 573 tests passed, 0 failed, 3 ignored (including the existing immutable oracle suites).
 - ci-local gate: deliberately not run; coordinator owns it.
 
-## Handoff and limitations
+## Limitations
 
-All changes are **uncommitted**. `git add` / `git commit` are denied because
-`/Users/hina/Documents/topolab/products/tda-wasm/.git/worktrees/wt-tda-small/index.lock`
-is outside this sandbox's writable roots. No hook was bypassed. Separate
-patches are saved in `/private/tmp/alpha-small/`: `01-pin.patch`,
-`02-merge.patch`, `03-scale.patch` (apply in order). Suggested commit subjects:
-
-1. `Pin ordered small triangulations and alpha value bits`
-2. `Reuse the row buffer when merging repeated positions`
-3. `Scale prepared triangulation rows in place`
-
-Each optimization patch includes its own incremental CHANGELOG entry.
-Documentation and measured raw results are also in the working tree.
-No push, PR, visibility change or public publication was performed.
-The rules' remote PR/branch inventory could not be fetched (network DNS
-unavailable); only this assigned worktree was edited. The external research
-directory is outside writable roots, so this report lives under the repo's
-benchmark documentation. Native x86-64, wasm timing and the full ci-local
-suite were not run. Existing large-input and oracle coverage is provided by
-the requested release test command, rather than a new timing claim.
+Instruction counts only, natively on macOS arm64. Native x86-64 and wasm timings
+were not measured. The outputs are pinned by `tests/triangulation_small_order.rs`;
+large inputs stay covered by the existing fixture and oracle suites.
