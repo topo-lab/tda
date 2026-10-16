@@ -14,7 +14,7 @@ A previous pass confirmed these facts but failed to write them. This file record
   has no C++. Every computation was already Rust; what changed is the
   binding layer. Before the switch the whole suite and two raw edge corpora
   ran with every call of every one of the 42 entry points sent to both
-  modules: 50,401 calls, every outcome identical (the same result element
+  modules: 50,405 calls, every outcome identical (the same result element
   for element by `Object.is`, or the same error class and message). After
   it, the recorded fixtures are the oracles, and every one passes
   unchanged. The public API is unchanged. Not checked: browsers, bundlers

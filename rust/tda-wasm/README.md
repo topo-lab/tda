@@ -84,7 +84,7 @@ tda-wasm` tests `api` natively (message rules against `rust/tda-core-c`'s).
 
 Before the switch, `scripts/test_wasm_bindgen.sh` (deleted with the
 Emscripten build; in the git history) ran the whole suite with every call
-of every entry point sent to both modules: 50,401 calls, every outcome
+of every entry point sent to both modules: 50,405 calls, every outcome
 identical (report 19).
 
 ### libm: musl-math
