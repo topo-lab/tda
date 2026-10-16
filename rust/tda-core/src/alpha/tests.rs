@@ -201,20 +201,22 @@ fn refusals_carry_the_cpp_texts_in_their_order() {
     );
 }
 
+/// Coordinates near 1e154: until 2026-10-17 the power spheres overflowed to
+/// NaN and the order refused the complex ("filtration value(s) are NaN").
+/// The power sphere now falls back to exact arithmetic, so every value is
+/// computed: the finite ones within its contract, and those whose squared
+/// radius exceeds the double range `+inf`, the nearest double (report 33).
 #[test]
-fn nan_values_are_refused_by_the_order_and_counted() {
-    // Coordinates near 1e154: power spheres overflow to NaN.
+fn values_beyond_the_double_range_are_infinite() {
     let mut u = rng(3);
     let pts: Vec<[f64; 3]> = (0..12)
         .map(|_| [1e154 * u(), 1e154 * u(), 1e154 * u()])
         .collect();
-    match alpha_bulk(&rows(&pts, &[]), 0.0) {
-        Err(Error::InvalidInput(m)) => {
-            assert!(m.starts_with("weighted alpha complex: "), "{m}");
-            assert!(m.contains("filtration value(s) are NaN"), "{m}");
-        }
-        other => panic!("{other:?}"),
-    }
+    let b = alpha_bulk(&rows(&pts, &[]), 0.0).unwrap();
+    let values: Vec<f64> = b.filtration.values.iter().flatten().copied().collect();
+    assert!(values.iter().all(|v| !v.is_nan()));
+    assert!(values.contains(&f64::INFINITY));
+    assert!(values.iter().any(|v| v.is_finite() && *v > 1e300));
 }
 
 #[test]

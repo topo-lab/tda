@@ -49,10 +49,14 @@ impl Rng {
 }
 
 /// The contract: within `2^-44` of the exact value, relatively, when that
-/// value's nearest double is a normal number; that nearest double, bit for
-/// bit, otherwise (zero, subnormal, `+-inf`, or `+inf` for no sphere).
+/// value's nearest double is a normal number; that nearest double
+/// otherwise (zero of either sign, subnormal, `+-inf`, or `+inf` for no
+/// sphere). A single point's `-w` is `-0` for `w = 0`.
 fn within(exact: &Val, got: f64) -> bool {
     let r = exact.round();
+    if r == 0.0 {
+        return got == 0.0;
+    }
     if r.is_infinite() || r.abs() < f64::MIN_POSITIVE {
         return got.to_bits() == r.to_bits();
     }

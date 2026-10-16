@@ -75,13 +75,16 @@
 //!    double behind a relative guard of `1e-12` and in exact expansion
 //!    arithmetic inside it. A zero sign (exactly degenerate input: a right
 //!    angle, or the circumcentre on a face plane) counts as inclusion, as in
-//!    the C++. The other reading is not equivalent: on lattice input it moves
-//!    values by a few ulps (|A_on| = 3) or gives mosaic vertices a positive
-//!    value at k = 1 (|A_on| = 4); `tests.rs` `side_test_ties` pins this.
-//! 3. Radii are computed in double. Squared radii above
-//!    `4 (bounding-box diagonal)^2` carry no usable digits (near-degenerate
-//!    quadruples of lattice-like input) and become `+inf`: beyond `2 diam(X)`
-//!    the cover is one contractible blob.
+//!    the C++. The other reading is not equivalent for |A_on| = 4: it gives
+//!    mosaic vertices a positive value at k = 1; for |A_on| = 3 it assigns the
+//!    same radius from another circumsphere (until 2026-10-17 a few ulps
+//!    apart on lattice input); `tests.rs` `side_test_ties` pins this.
+//! 3. Radii are the power sphere's ([`crate::geometry::power_sphere`]) of the
+//!    input points (not the centred ones), in the units of the scaled cloud,
+//!    within 2^-44 of the exact squared radius relatively (since
+//!    2026-10-17; report 33), then scaled back and rounded once. Squared
+//!    radii above `4 (bounding-box diagonal)^2` become `+inf`: beyond
+//!    `2 diam(X)` the cover is one contractible blob.
 //!
 //! # Equality with the C++ it replaced
 //!
@@ -373,6 +376,7 @@ fn build_with(
     };
     Ok(build::from_top_rhomboids(
         &pts,
+        coords,
         n,
         k,
         &tops,
@@ -402,6 +406,7 @@ pub fn kfold_cover_complex_3d_brute_force(
     diag.num_top_rhomboids = tops.len();
     Ok(build::from_top_rhomboids(
         &pts,
+        coords,
         n,
         k,
         &tops,

@@ -771,11 +771,13 @@ const TIE_LATTICE: [f64; 90] = [
 ];
 
 /// The side tests read an exactly zero sign as inclusion (`Ties::INCLUDE`).
-/// The strict reading is not an equivalent choice: for |A_on| = 4 it gives
+/// The strict reading is not an equivalent choice for |A_on| = 4: it gives
 /// mosaic vertices a positive value at k = 1, where every vertex is at
-/// radius 0; for |A_on| = 3 it moves values by a few ulps (the same radius,
-/// computed from another circumsphere). Making either test strict in the
-/// builder fails this test (mutants M18, M19 of report 13).
+/// radius 0 (mutant M18 of report 13 fails this test). For |A_on| = 3 it
+/// assigns the same radius from another circumsphere through the same
+/// points; until 2026-10-17 that moved 5 values here by up to 4 ulps (mutant
+/// M19), and since the power sphere's accuracy contract (report 33) both
+/// readings give the same values on this lattice.
 #[test]
 fn side_test_ties() {
     let full =
@@ -829,10 +831,7 @@ fn side_test_ties() {
         .filter(|(a, b)| a.to_bits() != b.to_bits())
         .map(|(&a, &b)| (a, b))
         .collect();
-    assert_eq!(moved.len(), 5, "{moved:?}");
-    assert!(moved
-        .iter()
-        .all(|(a, b)| (a.to_bits() as i64 - b.to_bits() as i64).abs() <= 4));
+    assert_eq!(moved.len(), 0, "{moved:?}");
 }
 
 /// Seven points of the grid {0, 1, 2} x {0, 2, 4} x {0, 1, 2}. Points 1, 2,
@@ -872,6 +871,7 @@ fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
     let build = |ties| {
         build::from_top_rhomboids(
             &pts,
+            &M1_ANOMALIES,
             n,
             2,
             &levels.tops,
