@@ -69,9 +69,15 @@ pub(crate) struct Triangulation3 {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Flat;
 
+/// A site's coordinates and height, `[x, y, z, h]`, aligned so that they
+/// never straddle two cache lines.
+#[repr(align(32))]
+struct Site([f64; 4]);
+
 struct Tds<'a> {
-    pts: &'a [[f64; 3]],
-    h: &'a [f64],
+    /// Per site its coordinates and its height: the four values a predicate
+    /// reads of a site share one cache line.
+    site: &'a [Site],
     v: Vec<[u32; 4]>,
     n: Vec<[u32; 4]>,
     alive: Vec<bool>,
@@ -120,7 +126,13 @@ impl<'a> Tds<'a> {
 
     #[inline]
     fn p(&self, v: u32) -> &'a [f64; 3] {
-        &self.pts[v as usize]
+        let site: &'a [f64; 4] = &self.site[v as usize].0;
+        site.first_chunk::<3>().expect("three of four")
+    }
+
+    #[inline]
+    fn h(&self, v: u32) -> f64 {
+        self.site[v as usize].0[3]
     }
 
     #[inline]
@@ -329,7 +341,6 @@ impl<'a> Tds<'a> {
                 return self.is_conflict(t2, pi);
             }
         }
-        let h = self.h;
         let s = side4h_sos(
             [
                 self.p(vt[0]),
@@ -339,11 +350,11 @@ impl<'a> Tds<'a> {
                 p,
             ],
             [
-                h[vt[0] as usize],
-                h[vt[1] as usize],
-                h[vt[2] as usize],
-                h[vt[3] as usize],
-                h[pi as usize],
+                self.h(vt[0]),
+                self.h(vt[1]),
+                self.h(vt[2]),
+                self.h(vt[3]),
+                self.h(pi),
             ],
             [vt[0], vt[1], vt[2], vt[3], pi],
             &mut self.stats.predicates,
@@ -353,7 +364,7 @@ impl<'a> Tds<'a> {
     }
 
     fn create_first_tet(&mut self) -> Result<[u32; 4], Flat> {
-        let n = self.pts.len() as u32;
+        let n = self.site.len() as u32;
         if n < 4 {
             return Err(Flat);
         }
@@ -519,9 +530,13 @@ fn build(
     let n = pts.len();
     debug_assert_eq!(h.len(), n);
     debug_assert_eq!(order.len(), n);
+    let site: Vec<Site> = pts
+        .iter()
+        .zip(h)
+        .map(|(p, &h)| Site([p[0], p[1], p[2], h]))
+        .collect();
     let mut tds = Tds {
-        pts,
-        h,
+        site: &site,
         v: Vec::with_capacity(7 * n),
         n: Vec::with_capacity(7 * n),
         alive: Vec::with_capacity(7 * n),
