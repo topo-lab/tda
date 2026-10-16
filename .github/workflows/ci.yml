@@ -184,7 +184,9 @@ jobs:
   # Only the existing tag-release path needs write permission. Builds and PR
   # tests retain a read-only token; no release is created by this workflow.
   # The bundle carries the licences with the binaries: LICENSE,
-  # THIRD_PARTY_LICENSES.md and every vendored licence file it references.
+  # THIRD_PARTY_LICENSES.md (which reproduces the notices in full) and any
+  # vendored licence file it names (none since Geogram was removed). The
+  # packing is scripts/pack_release_assets.sh, which ci-local.sh runs too.
   release-assets:
     needs: [build, test]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -199,12 +201,7 @@ jobs:
           path: dist
       - name: Attach dist bundle to existing release
         run: |
-          licences=$(grep -o 'third_party/[A-Za-z0-9_./-]*LICEN[CS]E[A-Za-z0-9_.-]*' THIRD_PARTY_LICENSES.md | sort -u)
-          test -n "$licences"
-          tar czf tda-wasm-dist.tar.gz dist LICENSE THIRD_PARTY_LICENSES.md $licences
-          for f in dist/tda.wasm dist/ladder/tda_ladder_bg.wasm LICENSE THIRD_PARTY_LICENSES.md $licences; do
-            tar tzf tda-wasm-dist.tar.gz | grep -qx "$f"
-          done
+          bash scripts/pack_release_assets.sh tda-wasm-dist.tar.gz
           gh release upload "$GITHUB_REF_NAME" tda-wasm-dist.tar.gz --repo "$GH_REPO" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
