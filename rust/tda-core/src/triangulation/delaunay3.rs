@@ -253,6 +253,11 @@ impl<'a> Tds<'a> {
             let vt = self.cells[t as usize].v;
             let mut pv = [self.p(vt[0]), self.p(vt[1]), self.p(vt[2]), self.p(vt[3])];
             let f0 = (self.next_rand() % 4) as usize;
+            // The orientations computed at this tetrahedron, kept for the
+            // answer: the same predicate on the same arguments as
+            // `orientations`, so the same signs.
+            let mut seen = [0i32; 4];
+            let mut known = [false; 4];
             for df in 0..4 {
                 let f = (f0 + df) % 4;
                 let next = self.cells[t as usize].n[f];
@@ -263,6 +268,8 @@ impl<'a> Tds<'a> {
                 pv[f] = p;
                 let o = orient3d(pv[0], pv[1], pv[2], pv[3]);
                 pv[f] = keep;
+                seen[f] = o;
+                known[f] = true;
                 if o < 0 {
                     if self.is_virtual(next) {
                         return (next, [1; 4]);
@@ -277,9 +284,17 @@ impl<'a> Tds<'a> {
                     continue 'walk;
                 }
             }
-            // p is in t (closed). Recompute all four orientations, the face
-            // we came through included, for the repeated-site test.
-            return (t, self.orientations(t, p));
+            // p is in t (closed). The four orientations, the face we came
+            // through included, for the repeated-site test.
+            for f in 0..4 {
+                if !known[f] {
+                    pv[f] = p;
+                    seen[f] = orient3d(pv[0], pv[1], pv[2], pv[3]);
+                    pv[f] = self.p(vt[f]);
+                }
+            }
+            debug_assert_eq!(seen, self.orientations(t, p));
+            return (t, seen);
         }
     }
 
