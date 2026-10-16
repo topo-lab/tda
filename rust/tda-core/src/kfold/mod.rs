@@ -63,7 +63,7 @@
 //!    cell by its own perturbation, and the levels' splits do not fit: on
 //!    seeded lattice subsets the sweep returned, at k = 2 to 5, 522 of 2,574
 //!    complexes that are not `Del_k` (holes, overlaps, flat tetrahedra,
-//!    non-vertices, wrong values; Euler characteristic up to 10), measured
+//!    non-vertices, wrong values; Euler characteristic up to 15), measured
 //!    against an exact reference written from the definition
 //!    (`tests/kfold_exact_reference.rs`). The first sign is kept and the
 //!    sweep goes on, so a redundant site found later still reports as

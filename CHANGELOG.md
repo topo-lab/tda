@@ -4,13 +4,26 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Tests: mutants earlier mutation passes left alive (2026-10-16)
+
+Eleven mutants that no test caught (reports 07, 11, 13 and 18 and the box
+and ellipsoidal Čech `RESULTS.md` under `benchmarks/`) now fail a test, each
+checked with its mutant applied: the power sphere's residual scale, the
+k-fold rank test at its tolerance, the MIR stopping test at equality, the
+sticky bit of a subnormal binary128 product, the box filtration's five
+thresholds (inputs that hit each one to the bit), and two regroupings in
+musl-math's `log` and `hypot` (arguments where each rounds the other way). The box filtration's size
+check moved into `extents_fit` (same arithmetic) so that its bound can be
+tested without a 2 GiB buffer. The list, with the mutants argued equivalent
+and those still open, is research/rust-port-2026-10 report 24.
+
 ### Fixed: the k-fold cover at k >= 2 on exactly degenerate input (2026-10-16)
 
 `kFoldCoverComplex` and `kFoldCoverPersistence` answered some exactly
 degenerate clouds at k >= 2 with a complex that is not the order-k Delaunay
 mosaic: holes, overlapping or zero-volume tetrahedra, vertices that are no
 k-subset with a 3-dimensional order-k Voronoi domain, wrong values, and Euler
-characteristics up to 10 (spurious homology that never dies). The level sweep
+characteristics up to 15 (spurious homology that never dies). The level sweep
 splits a non-simplicial cell (five or more cospherical points, four coplanar
 ones) once per level, each level by its own symbolic perturbation, and the
 splits do not fit together. The smallest case: five cospherical integer points
@@ -23,7 +36,7 @@ at k = 2, whose order-2 cell the complex covered four fifths of.
   a circle with apexes and seeded lattice and integer-sphere subsets: vertex
   set, cells filled by tetrahedra (exact volumes), closedness, Euler
   characteristic, and every value against the correctly rounded radius. On
-  1,510 such clouds at k = 1 to 5 the sweep answered 2,574 builds, 522 of them
+  1,509 such clouds at k = 1 to 5 the sweep answered 2,574 builds, 522 of them
   wrong (all at k >= 2); k = 1 matched the definition everywhere.
 - **Change:** at k >= 2 the sweep checks its first-generation cells with exact
   signs (each is a rhomboid: `A_on` spans a sphere with `A_in` strictly inside;
