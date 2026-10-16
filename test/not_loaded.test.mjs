@@ -2,7 +2,7 @@
  * Before load(): every function that needs the module throws
  * Error('@topolab/tda-wasm is not loaded: await load() first'), and the
  * functions that need none work. Load state is process-global, so this file
- * never loads (node --test runs each file in a process of its own); the
+ * never loads (scripts/run_test_files.mjs runs each file in a process of its own); the
  * error contract once loaded is test/wrapper_error_paths.test.mjs.
  *
  * Fails when: a function that needs the module answers, or throws anything

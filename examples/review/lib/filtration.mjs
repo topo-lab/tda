@@ -1,7 +1,7 @@
 /**
  * Pure filtration helpers for the review page. DOM-free by design: everything
  * in examples/review/lib/ is tested by test/review_components.test.mjs under
- * plain `node --test`.
+ * plain `node scripts/run_test_files.mjs`.
  */
 
 /**
