@@ -1,0 +1,72 @@
+pub fn uniform(n: usize) -> Vec<f64> {
+    let mut s = n as u64 + 9;
+    let mut next = || {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        (s >> 11) as f64 / (1u64 << 53) as f64
+    };
+    (0..n)
+        .flat_map(|_| [next(), next(), next(), 0.002 * next()])
+        .collect()
+}
+
+pub fn snapshot() -> String {
+    use std::fmt::Write;
+    use tda_core::triangulation::{regular_triangulation_3d, Options3};
+    let mut out = String::new();
+    for n in 4..=64 {
+        for family in 0..5 {
+            let mut c = uniform(n);
+            for i in 0..n {
+                match family {
+                    1 => {
+                        // Exactly cospherical integer cube corners, including repeats.
+                        c[4 * i] = (i & 1) as f64;
+                        c[4 * i + 1] = ((i >> 1) & 1) as f64;
+                        c[4 * i + 2] = ((i >> 2) & 1) as f64;
+                        c[4 * i + 3] = 0.0;
+                    }
+                    2 => c[4 * i + 2] = 0.0,
+                    3 if i % 3 == 0 && i > 0 => {
+                        for d in 0..3 {
+                            c[4 * i + d] = c[4 * (i - 1) + d];
+                        }
+                    }
+                    4 => {
+                        c[4 * i + 1] = 0.0;
+                        c[4 * i + 2] = 0.0;
+                    }
+                    _ => {}
+                }
+            }
+            for deterministic_order in [false, true] {
+                let r = regular_triangulation_3d(
+                    &c,
+                    Options3 {
+                        require_non_negative_weights: true,
+                        deterministic_order,
+                    },
+                )
+                .unwrap();
+                writeln!(
+                    out,
+                    "{n} {family} {deterministic_order}: {:?} {:?}",
+                    r.tets, r.hidden
+                )
+                .unwrap();
+            }
+            let f = tda_core::alpha::weighted::weighted_alpha_filtration(&c).unwrap();
+            let bits = f
+                .values
+                .map(|v| v.into_iter().map(f64::to_bits).collect::<Vec<_>>());
+            writeln!(
+                out,
+                "alpha: {} {:?} {:?} {:?}",
+                f.dimension, f.simplices, bits, f.facets
+            )
+            .unwrap();
+        }
+    }
+    out
+}
