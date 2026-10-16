@@ -1,0 +1,221 @@
+/**
+ * The calls every environment runs against the packed package: Node records
+ * the reference, then each browser page (direct ES modules, and the output
+ * of Vite, esbuild and webpack) runs the same code and the runner compares
+ * the results exactly (encode.mjs).
+ *
+ * `runChecks(tda, experimental, ladder, env)` returns
+ *  - exact:  results the environment must reproduce bit for bit,
+ *  - flags:  yes/no facts that must be true in every environment,
+ *  - extra:  environment-specific facts (reported, not compared).
+ * env: { name, wasmUrl() the URL or file URL of tda.wasm, fetchBytes() the
+ * bytes of tda.wasm, ladderBytes(), missingUrl a URL that does not exist,
+ * isMissing(error) whether a rejection is that URL's, requests: whether
+ * `Request` objects can be given a wasmUrl() }.
+ */
+import { encode } from './encode.mjs';
+
+/** A deterministic cloud: a 32-bit LCG, exact in doubles. */
+function lcg(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+function cloud(n, d, seed) {
+  const r = lcg(seed);
+  const coords = new Float64Array(n * d);
+  for (let i = 0; i < coords.length; i++) coords[i] = r();
+  return { coords, d };
+}
+
+const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]];
+const CUBE = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1.2]];
+const HOLLOW = { n: 2, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]], lower: [1, 1, 1, 1, 1, 1, 0], upper: [1, 1, 1, 1, 1, 1, 2] };
+const IMAGE = { values: Float64Array.from([100, 100, 100, 100, 100, 100, 0, 0, 0, 100, 100, 0, 100, 0, 100, 100, 0, 0, 0, 100, 100, 100, 100, 100, 100]), shape: [5, 5] };
+
+/** The error a call throws (or a marker when it does not throw), encoded. */
+function thrown(f) {
+  try { f(); } catch (e) { return e; }
+  return null;
+}
+async function rejected(p) {
+  try { await p; } catch (e) { return e; }
+  return null;
+}
+
+/** The calls that need the module, as one record. */
+function compute(tda, experimental) {
+  const rips = tda.ripsPersistence(tda.pointCloud(SQUARE));
+  const ripsCloud = tda.ripsPersistence(cloud(40, 3, 7), { maxDim: 2 });
+  const alphaCube = tda.alphaComplex(tda.pointCloud(CUBE));
+  const alphaCubePh = tda.alphaPersistence(tda.pointCloud(CUBE));
+  const alphaBig = tda.alphaPersistence(cloud(1500, 3, 12345));
+  const cubical = tda.cubicalPersistence(IMAGE);
+  const wasserstein = tda.diagramWasserstein([0, 1, 0, 2], [0, 1.5], { order: 2 });
+  const bottleneck = tda.diagramBottleneck([0, 1, 0, 2], [0, 1.5]);
+  const prepared = experimental.prepareComplex(alphaCube);
+  const preparedPh = prepared.persistence();
+  const preparedCut = prepared.persistence({ minPersistence: 0.1 });
+  const size = prepared.size;
+  prepared.dispose();
+  const afterDispose = thrown(() => prepared.persistence());
+  return { rips, ripsCloud, alphaCube, alphaCubePh, alphaBig, cubical, wasserstein, bottleneck, preparedPh, preparedCut, size, afterDispose };
+}
+
+/** What the engine and the TypeScript layer refuse, and how. */
+function refusals(tda) {
+  const sq = tda.pointCloud(SQUARE);
+  const engine = thrown(() => tda.persistence({ vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, -1] }));
+  const ts = thrown(() => tda.ripsPersistence(sq, { maxDim: -1 }));
+  const type = thrown(() => tda.ripsPersistence(sq, { maxDim: 'x' }));
+  return {
+    exact: { engine, ts, type },
+    flags: {
+      engineIsRangeError: engine instanceof RangeError && !(engine instanceof TypeError),
+      engineMessageNamesNonMonotone: /not monotone/.test(engine?.message ?? ''),
+      tsIsRangeError: ts instanceof RangeError,
+      typeIsTypeError: type instanceof TypeError
+    }
+  };
+}
+
+export async function runChecks(tda, experimental, ladder, env) {
+  const exact = {};
+  const flags = {};
+  const extra = { env: env.name };
+
+  // 1. Before load.
+  env.stage = '1';
+  exact.beforeLoad = { isLoaded: tda.isLoaded(), versionError: thrown(() => tda.version()), callError: thrown(() => tda.ripsPersistence(tda.pointCloud(SQUARE))) };
+
+  // 2. load() with no source: the file in Node, a fetch of the URL from new URL('./tda.wasm', import.meta.url) in a browser.
+  env.stage = '2';
+  const first = tda.load();
+  flags.sharedWhileLoading = tda.load() === first;
+  await first;
+  exact.afterLoad = { isLoaded: tda.isLoaded(), version: tda.version() };
+  flags.keptWhenLoaded = (await tda.load()) === undefined && tda.isLoaded();
+
+  // 3. The calls.
+  env.stage = '3';
+  const a = compute(tda, experimental);
+  exact.calls = a;
+  const r = refusals(tda);
+  exact.refusals = r.exact;
+  Object.assign(flags, r.flags);
+
+  // 4. unload() and load() again: nothing of the first module is needed, and the same bits come out.
+  env.stage = '4';
+  tda.unload();
+  exact.afterUnload = { isLoaded: tda.isLoaded(), versionError: thrown(() => tda.version()), callError: thrown(() => tda.ripsPersistence(tda.pointCloud(SQUARE))) };
+  await tda.load();
+  const b = compute(tda, experimental);
+  exact.reloaded = { isLoaded: tda.isLoaded(), version: tda.version() };
+  flags.reloadEqualsFirst = JSON.stringify(encode(b)) === JSON.stringify(encode(a));
+  // A result from the first module is a copy and survives unload().
+  const kept = tda.ripsPersistence(tda.pointCloud(SQUARE));
+  tda.unload();
+  exact.keptAfterUnload = kept;
+  // A load that unload() overtakes drops its instance.
+  const overtaken = tda.load();
+  tda.unload();
+  const overtakenError = await rejected(overtaken);
+  exact.overtaken = { error: overtakenError, isLoaded: tda.isLoaded() };
+
+  // 5. Every kind of source.
+  env.stage = '5';
+  const bytes = await env.fetchBytes();
+  const sources = {
+    arrayBuffer: () => bytes.slice(0),
+    uint8ArrayView: () => {
+      const padded = new Uint8Array(bytes.byteLength + 16);
+      padded.set(new Uint8Array(bytes), 8);
+      return padded.subarray(8, 8 + bytes.byteLength);
+    },
+    compiledModule: () => WebAssembly.compile(bytes.slice(0)),
+    responseWasm: () => new Response(bytes.slice(0), { headers: { 'Content-Type': 'application/wasm' } }),
+    responseOctetStream: () => new Response(bytes.slice(0), { headers: { 'Content-Type': 'application/octet-stream' } }),
+    promiseOfResponse: () => Promise.resolve(new Response(bytes.slice(0), { headers: { 'Content-Type': 'application/wasm' } })),
+    promiseOfBytes: () => Promise.resolve(new Uint8Array(bytes.slice(0))),
+    urlString: () => env.wasmUrl(),
+    urlObject: () => new URL(env.wasmUrl())
+  };
+  if (env.requests) sources.request = () => new Request(env.wasmUrl());
+  if (env.fetched) sources.fetchedResponse = () => fetch(env.wasmUrl());
+  exact.sources = {};
+  const envOnly = new Set(['request', 'fetchedResponse']);
+  for (const [name, make] of Object.entries(sources)) {
+    tda.unload();
+    env.stage = `5 ${name}`;
+    let source = make();
+    await tda.load(source);
+    const ph = tda.ripsPersistence(tda.pointCloud(SQUARE));
+    const record = { isLoaded: tda.isLoaded(), version: tda.version(), ph };
+    if (envOnly.has(name)) {
+      // Sources only some environments have: the result must equal the bytes' result.
+      flags.envSources ??= {};
+      flags.envSources[name] = JSON.stringify(encode(record)) === JSON.stringify(encode(exact.sources.arrayBuffer));
+    } else {
+      exact.sources[name] = record;
+    }
+  }
+
+  // 6. A wrong source rejects, is not kept, and a good load after it works.
+  env.stage = '6';
+  const bad = {
+    garbageBytes: () => new Uint8Array([0, 1, 2, 3]),
+    emptyBuffer: () => new ArrayBuffer(0),
+    truncatedModule: () => new Uint8Array(bytes.slice(0, 200)),
+    htmlResponse: () => new Response('<!doctype html><title>not wasm</title>', { headers: { 'Content-Type': 'text/html' } }),
+    notASource: () => 42,
+    plainObject: () => ({}),
+    status500: () => new Response('no', { status: 500, statusText: 'Broken' }),
+    missingUrl: () => env.missingUrl,
+    rejectedPromise: () => Promise.reject(new RangeError('the source promise rejected'))
+  };
+  const expected = {
+    garbageBytes: (e) => e instanceof WebAssembly.CompileError,
+    emptyBuffer: (e) => e instanceof WebAssembly.CompileError,
+    truncatedModule: (e) => e instanceof WebAssembly.CompileError,
+    htmlResponse: (e) => e instanceof WebAssembly.CompileError,
+    notASource: (e) => e instanceof TypeError && e.message === 'source must be a URL, a Request, a Response, the bytes or a WebAssembly.Module',
+    plainObject: (e) => e instanceof TypeError && e.message === 'source must be a URL, a Request, a Response, the bytes or a WebAssembly.Module',
+    status500: (e) => e instanceof Error && /^fetching the WebAssembly module failed: 500 /.test(e.message),
+    missingUrl: (e) => e instanceof Error && env.isMissing(e),
+    rejectedPromise: (e) => e instanceof RangeError && e.message === 'the source promise rejected'
+  };
+  flags.badSources = {};
+  extra.badSourceErrors = {};
+  for (const [name, make] of Object.entries(bad)) {
+    tda.unload();
+    env.stage = `6 ${name}`;
+    const e = await rejected(tda.load(make()));
+    flags.badSources[name] = e !== null && expected[name](e) && !tda.isLoaded();
+    extra.badSourceErrors[name] = e === null ? null : `${e.name}: ${e.message}`;
+  }
+  // Failed loads were not kept: a plain load() now works and gives the first run's bits.
+  await tda.load(bytes.slice(0));
+  flags.loadsAfterFailures = JSON.stringify(encode(compute(tda, experimental))) === JSON.stringify(encode(a));
+  tda.unload();
+
+  // 7. The second module of the package (the commutative-ladder engine), by its own default URL.
+  env.stage = '7';
+  exact.ladderBefore = { isLoaded: ladder.isLoaded(), versionError: thrown(() => ladder.version()) };
+  await ladder.load();
+  const approx = ladder.intervalApproximation(HOLLOW, { dim: 1 });
+  exact.ladder = {
+    version: ladder.version(),
+    approx,
+    record: ladder.connectedPersistenceDiagram(approx, { title: 'browser test', provenance: 'test/browser/checks.mjs' })
+  };
+  ladder.unload();
+  await ladder.load(await env.ladderBytes());
+  exact.ladderFromBytes = { version: ladder.version(), approx: ladder.intervalApproximation(HOLLOW, { dim: 1 }) };
+  ladder.unload();
+
+  const encoded = {};
+  for (const [k, v] of Object.entries(exact)) encoded[k] = encode(v);
+  return { exact: encoded, flags, extra };
+}

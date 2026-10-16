@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tda-wasm in the browser, no bundler</title>
+<script type="importmap">
+{ "imports": {
+  "@topolab/tda-wasm": "/node_modules/@topolab/tda-wasm/dist/index.js",
+  "@topolab/tda-wasm/experimental": "/node_modules/@topolab/tda-wasm/dist/experimental.js",
+  "@topolab/tda-wasm/ladder": "/node_modules/@topolab/tda-wasm/dist/ladder.js"
+} }
+</script>
+</head>
+<body>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
