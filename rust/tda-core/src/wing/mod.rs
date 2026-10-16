@@ -3,10 +3,10 @@
 //! wing complexes", AIMS Mathematics 11(1):785-809, 2026,
 //! doi:10.3934/math.2026034), a flag complex, not a nerve.
 //!
-//! A port of `test/native/wing_complex.hpp` (until 2026-10-15
-//! `src/geom/wing_complex.hpp`; kept as the oracle, written there from the paper, which has no reference
-//! implementation) and of the wing entry points of
-//! `src/persistent_cohomology.cpp`; see the header for the derivations,
+//! A port of `test/native/wing_complex.hpp` (kept as the oracle; written from
+//! the paper, which has no reference implementation) and of the wing entry
+//! points of the C++ glue the module once had (now
+//! `rust/tda-wasm/src/api/wing.rs`); see the header for the derivations,
 //! which this file cites rather than repeats:
 //!
 //! * every point gets a unit normal alpha (Eq. 3.1), supplied by the caller

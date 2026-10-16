@@ -86,7 +86,7 @@ test('prototype works in a real Node worker and returns cloneable diagrams', asy
   assert.equal(result.disposed,true);assert.equal(result.diagram.pairs[0].length,4);
 });
 
-test('prepared Embind class works without JavaScript string code generation', () => {
+test('the prepared complex works without JavaScript string code generation', () => {
   const root=import.meta.resolve('@topolab/tda-wasm'), prepared=import.meta.resolve('@topolab/tda-wasm/experimental');
   const source=`import{load,unload}from${JSON.stringify(root)};import{prepareComplex}from${JSON.stringify(prepared)};
     await load();const h=prepareComplex({vertices:[0,1,0,1],offsets:[0,1,2,4],filtrations:[0,0,1]});

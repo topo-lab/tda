@@ -2518,13 +2518,13 @@ npm run build:wasm     # the WebAssembly module only (dist/tda.wasm, dist/pkg/)
 npm run build:ladder   # the ladder engine only (dist/ladder/)
 npm run dev            # tsc --watch
 npm run typecheck      # tsc --noEmit
-npm test               # scripts/sync-ot-diagram.mjs --check, then every test/*.test.mjs
-npm run test:rust      # Rust core: rustfmt check, clippy -D warnings, native tests
-npm run test:ladder:rust  # ladder engine: rustfmt, clippy, cargo test, the CL(4) data check
-npm run docs           # the TypeDoc API reference into docs/api/ (not committed)
-npm run docs:api       # regenerate this README's API Reference
+npm test                                                        # scripts/sync-ot-diagram.mjs --check, then every test/*.test.mjs
+npm run test:rust                                               # Rust core: rustfmt check, clippy -D warnings, native tests
+npm run test:ladder:rust                                        # ladder engine: rustfmt, clippy, cargo test, the CL(4) data check
+npm run docs                                                    # the TypeDoc API reference into docs/api/ (not committed)
+npm run docs:api                                                # regenerate this README's API Reference
 npm run docs:api:check # fail when the API Reference is stale
-npm run prepare:release   # build and pack dist/ and the notices into tda-wasm-dist.tar.gz
+npm run prepare:release                                         # build and pack dist/ and the notices into tda-wasm-dist.tar.gz
 ```
 
 `scripts/sync-ot-diagram.mjs --check` verifies that the files of
@@ -2583,23 +2583,30 @@ connected persistence diagrams end to end.
 ## Testing
 
 ```bash
-npm test                                   # every suite, after the ot-diagram copy check
+npm test                                                        # every suite, after the ot-diagram copy check
 
-node --test test/cech.test.mjs             # Čech complex
-node --test test/delaunay_cech.test.mjs    # Čech persistence on the Delaunay–Čech complex
-npm run test:ellipsoid                     # Rips-type ellipsoid complex
-npm run test:ellipsoid-cech                # ellipsoidal Čech complex (true nerve)
-node --test test/wing.test.mjs             # 2D wing complex (flag / Rips-type)
-node --test test/box.test.mjs              # box filtration (nerve, step-quantized)
-node --test test/kfold.test.mjs            # k-fold cover complex
-node --test test/witness.test.mjs          # Euclidean witness complex
-node --test test/distance.test.mjs         # diagram distances
-node --test test/representations.test.mjs  # landscapes, images, Betti curves
-node --test test/readme_examples.test.mjs  # every js example of this README, as written
+node scripts/run_test_files.mjs test/cech.test.mjs              # Čech complex
+node scripts/run_test_files.mjs test/delaunay_cech.test.mjs     # Čech persistence on the Delaunay–Čech complex
+npm run test:ellipsoid                                          # Rips-type ellipsoid complex
+npm run test:ellipsoid-cech                                     # ellipsoidal Čech complex (true nerve)
+node scripts/run_test_files.mjs test/wing.test.mjs              # 2D wing complex (flag / Rips-type)
+node scripts/run_test_files.mjs test/box.test.mjs               # box filtration (nerve, step-quantized)
+node scripts/run_test_files.mjs test/kfold.test.mjs             # k-fold cover complex
+node scripts/run_test_files.mjs test/witness.test.mjs           # Euclidean witness complex
+node scripts/run_test_files.mjs test/distance.test.mjs          # diagram distances
+node scripts/run_test_files.mjs test/representations.test.mjs   # landscapes, images, Betti curves
+node scripts/run_test_files.mjs test/readme_examples.test.mjs   # every js example of this README, as written
 
 # Coverage of the TypeScript (c8 + source maps; reports src/*.ts)
 npm run coverage
 ```
+
+`scripts/run_test_files.mjs` runs each file as `node <file>`, in a process of
+its own, and prints the files' reports in the order given. The scripts do not
+use Node's built-in test-runner command: its parent can fail a file with "Unable to deserialize
+cloned data" on Node 22 and on Node 24 before 24.18.0 (the script's header
+has the cause). A test that fails if one returns is in
+`test/run_test_files.test.mjs`.
 
 ## Technical details
 

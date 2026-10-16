@@ -2,7 +2,8 @@
 # Runs the jobs of .github/workflows/ci.yml that run on a pull request (build;
 # test on Node 22 and 24; ladder-rust) on this machine, in a fresh clone of one
 # commit, so uncommitted files and earlier build output cannot change the
-# result. Keep the steps in step with ci.yml.
+# result, and the packing step of the tag-only release-assets job (everything
+# but its upload). Keep the steps in step with ci.yml.
 #
 #   scripts/ci-local.sh               # HEAD
 #   scripts/ci-local.sh <commit-ish>  # a branch, tag or commit
@@ -143,6 +144,10 @@ step typecheck_node22 on22 npm run typecheck
 step test_node22 on22 npm test
 # Job "ladder-rust".
 step ladder_rust on24 npm run test:ladder:rust
+# Job "release-assets": the packing of the dist bundle with its licences, on the
+# dist/ the build steps made. Its last step (gh release upload) needs a release
+# and a token, and cannot run here.
+step release_assets_pack on24 bash scripts/pack_release_assets.sh "$LOGS/tda-wasm-dist.tar.gz"
 
 echo "native: $(grep -h -E '^[0-9]+ test\(s\), [0-9]+ failure' "$LOGS/native.log" | awk '{t += $1; f += $3} END {print t " tests, " f " failures"}')"
 for v in 24 22; do

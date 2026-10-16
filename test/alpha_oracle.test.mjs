@@ -67,7 +67,7 @@
  *      (unreachable since the Rust triangulation of 2026-10-15, whose exact
  *      predicates do not overflow on that input: its one recorded case,
  *      extreme_scale_triangulation_fails, is re-recorded with the reason)
- * Emission (src/persistent_cohomology.cpp)
+ * Emission (rust/tda-wasm/src/api/alpha.rs; the C++ glue before 2026-10-16)
  *  F18 alphaComplex: the recorded set in the documented order, the
  *      recorded vertices/dimension/counts ............................. oracle
  *  F19 materialize() lists the same simplices; the weights as a number[]
@@ -491,7 +491,8 @@ describe('weighted alpha against the recorded oracle', () => {
         assert.equal(errorMessage(raw, () => raw.persistenceFlat(complex.vertices, complex.offsets, complex.filtrations, f)), message, `raw persistence field ${f}`);
       }
     }
-    // embind truncates a fraction at the raw boundary (recorded: no refusal)
+    // a fraction is truncated at the raw boundary (ToInt32 in the wasm-bindgen
+    // module, as Embind's int did; recorded: no refusal)
     assert.equal(oracle.fieldErrors['2.5'].rawPipeline, null);
     assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2.5, false)), null);
     assert.deepEqual(Object.keys(oracle.fieldErrors).map(Number).filter((f) => INVALID_FIELDS.includes(f)).sort(), [...INVALID_FIELDS].sort());

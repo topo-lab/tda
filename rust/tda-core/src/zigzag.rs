@@ -1,10 +1,10 @@
 //! Zigzag persistence over Z/2 by conversion to one ordinary filtration: the
-//! Rust port of the module's C++ zigzag engine (the FastZigzag conversion of
-//! src/geom/zigzag_fast.hpp, since 2026-10-11 test/native/zigzag_fast.hpp,
-//! the native tests' oracle, and the record and value handling of the entry
-//! point `zigzagPersistenceFlat` of src/persistent_cohomology.cpp, which now
-//! calls this module), with the same bars in the same order, the same values
-//! and the same error texts.
+//! Rust port of the C++ zigzag engine the module once ran (the FastZigzag
+//! conversion, now the native tests' oracle `test/native/zigzag_fast.hpp`,
+//! and the record and value handling of the entry point
+//! `zigzagPersistenceFlat`, now `zigzag` in `rust/tda-wasm/src/api.rs`,
+//! which calls this module), with the same bars in the same order, the same
+//! values and the same error texts.
 //!
 //! The conversion is that of Tamal K. Dey and Tao Hou, "Fast Computation of
 //! Zigzag Persistence", ESA 2022, LIPIcs vol. 244, 43:1-43:15,

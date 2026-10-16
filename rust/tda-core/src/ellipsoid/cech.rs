@@ -4,10 +4,10 @@
 //! which the ellipsoids of ALL its vertices share a point, its minimal
 //! intersection radius (MIR).
 //!
-//! A port of `src/geom/ellipsoid_cech.hpp` (kept in `test/native` as the
-//! oracle) and of `buildEllipsoidCech` of `src/persistent_cohomology.cpp`;
-//! see the header for the derivations, which this file cites rather than
-//! repeats:
+//! A port of `ellipsoid_cech.hpp` (kept in `test/native` as the oracle) and
+//! of `buildEllipsoidCech` of the C++ glue the module once had (now
+//! `rust/tda-wasm/src/api/ellipsoid.rs`); see the header for the
+//! derivations, which this file cites rather than repeats:
 //!
 //! * the ellipsoids, the pair births and the 1-skeleton are the Rips-type
 //!   builder's ([`super::rips_edges`]), verbatim, so the two complexes share

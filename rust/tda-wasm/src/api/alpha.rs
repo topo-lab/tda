@@ -1,7 +1,8 @@
-//! The weighted alpha and Delaunay–Čech complexes: the Embind entry points
+//! The weighted alpha and Delaunay–Čech complexes: the bindings
 //! `weightedAlphaComplexFlat`, `weightedAlphaPipeline`,
 //! `delaunayCechComplexFlat` and `cechPipeline` for points in dimension 1 to
-//! 3, with `rust/tda-core-c/src/alpha.rs` under them.
+//! 3 (the Embind entry points of the same names until 2026-10-16, with
+//! `rust/tda-core-c/src/alpha.rs` under them).
 
 use super::geometry::Pipeline;
 use super::{diagram_values, payload, Failure, Out, Simplices};

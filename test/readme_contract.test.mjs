@@ -302,7 +302,9 @@ test('every file, test and link the README names exists', () => {
     assert.ok(existsSync(new URL(path, root)), `${path}: no such file`);
   }
   // Test files named in the Testing section.
-  for (const [, file] of section('Testing').matchAll(/node --test (\S+)/g)) assert.ok(existsSync(new URL(file, root)), file);
+  const named = [...section('Testing').matchAll(/node scripts\/run_test_files\.mjs (\S+)/g)];
+  assert.ok(named.length > 0, 'the Testing section names per-file commands');
+  for (const [, file] of named) assert.ok(existsSync(new URL(file, root)), file);
   for (const [, name] of section('Testing').matchAll(/npm run ([a-z:-]+)/g)) assert.ok(name in pkg.scripts, name);
   assert.ok(existsSync(new URL('docs/MIGRATION-0.3.md', root)));
   assert.match(section('Migrating from 0.2'), /\[`docs\/MIGRATION-0\.3\.md`\]\(docs\/MIGRATION-0\.3\.md\)/);

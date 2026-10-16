@@ -1,6 +1,7 @@
 //! The Euclidean relaxed weak witness complex, ported from
-//! `src/geom/witness_complex.hpp` (now `test/native/witness_complex.hpp`,
-//! the oracle) and the witness checks of `src/persistent_cohomology.cpp`.
+//! the C++ `witness_complex.hpp` (now `test/native/witness_complex.hpp`, the
+//! oracle) and the witness checks of the C++ glue the module once had (now
+//! `witness_complex` in `rust/tda-wasm/src/api/geometry.rs`).
 //!
 //! Definitions (squared distances `d(w, l)`; landmarks `L`, witnesses the
 //! whole cloud): `s` is a-witnessed by `w` when `d(w, l) <= d(w, l') + a` for

@@ -2,10 +2,12 @@
  * persistenceLandscape, persistenceImage, bettiNumbers and bettiCurve, end
  * to end through the public API, against the oracle recorded from the
  * engines BEFORE their Rust port (test/fixtures/representations/oracle.json,
- * written by record.mjs from a build of main at 0657e6e6: the landscape of
- * src/geom/landscape.hpp, the image of persistenceImageFlat in
- * src/persistent_cohomology.cpp, the Betti numbers and curves of
- * src/diagram.ts; inputs from inputs.mjs).
+ * written by record.mjs from a build of main at 0657e6e6: the C++ landscape
+ * kernel (src/geom/landscape.hpp at that commit), the C++ image loop
+ * (persistenceImageFlat of the glue, src/persistent_cohomology.cpp at that
+ * commit), the Betti numbers and curves of src/diagram.ts; inputs from
+ * inputs.mjs; the Rust engines are rust/tda-core/src/representations, bound
+ * in rust/tda-wasm/src/api.rs).
  *
  * Every value is compared bit for bit (NaN canonical: wasm leaves a computed
  * NaN's sign to the host), every count exactly, every refusal by class and

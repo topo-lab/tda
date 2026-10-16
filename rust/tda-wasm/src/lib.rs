@@ -158,8 +158,9 @@ pub fn persistence_flat(
 /// Undeleted [`PreparedComplex`] objects (`liveCount`, for tests).
 static LIVE: AtomicUsize = AtomicUsize::new(0);
 
-/// The native snapshot behind `prepareComplex` (src/prepared.ts). Embind's
-/// `delete()` frees it; wasm-bindgen's `free()` does too.
+/// The native snapshot behind `prepareComplex` (src/prepared.ts). `delete()`
+/// frees it (the name the Embind class had and src/prepared.ts calls);
+/// wasm-bindgen's `free()` does too.
 #[wasm_bindgen]
 pub struct PreparedComplex(api::Prepared);
 
@@ -185,7 +186,8 @@ impl PreparedComplex {
         self.0.persistence(coeff_field).map_err(throw)
     }
 
-    /// Embind's name for freeing the object.
+    /// Frees the object: the Embind class's name for it, which
+    /// src/prepared.ts calls.
     pub fn delete(self) {}
 }
 

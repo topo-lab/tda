@@ -11,9 +11,10 @@
 //! the lowest), column `c` at birth `birth_min + (c + 1/2) (birth_max -
 //! birth_min) / cols`.
 //!
-//! The port of the C++ loop of `persistenceImageFlat`
-//! (`src/persistent_cohomology.cpp` until 2026-10-15, now the oracle in
-//! `test/native/representations_reference.hpp`), operation for operation:
+//! The port of the C++ loop of `persistenceImageFlat` (until 2026-10-15 the
+//! module's, now the oracle in `test/native/representations_reference.hpp`;
+//! the binding is `persistence_image` in `rust/tda-wasm/src/api.rs`),
+//! operation for operation:
 //! a pixel is a sum, so its value depends on the order of its terms, and
 //! here they are added in the C++'s order (the pairs in the input order,
 //! starting from `+0`), each term computed with the C++'s expression and
