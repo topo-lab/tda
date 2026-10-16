@@ -496,6 +496,16 @@ fn rust_ball_into(pts: &[f64], dim: usize, generic: bool, c: &mut [f64]) -> f64 
 /// archive/cpp:test/native/test_edge_cases.cpp's power spheres of affinely
 /// dependent sets (collinear, three copies, four coplanar points): the C++
 /// bits, and its checks.
+///
+/// **Deliberate re-record (2026-10-17, report 33).** `collinear_triple`
+/// ((0,0,0), (2,0,0), (1,0,0), weights 0) has no orthogonal sphere centred on
+/// its line: the C++ dropped the midpoint as "dependent" and returned the
+/// edge's sphere (centre 1, r2 1), which the midpoint is not on (power
+/// distance -1). Since the power sphere's accuracy contract the squared
+/// radius is the exact definition's, `+inf` (centre the first point); the
+/// `sphere` line was re-recorded, the C++'s kept as `# before`. The other two
+/// sets are consistent (three equal copies; four cocircular points) and
+/// unchanged.
 #[test]
 fn power_spheres_of_dependent_sets_are_the_cpp_bits() {
     let mut it = lines();
@@ -527,11 +537,7 @@ fn power_spheres_of_dependent_sets_are_the_cpp_bits() {
             assert_eq!(got[k].to_bits(), want[k].to_bits(), "{name}: component {k}");
         }
         match name {
-            "collinear_triple" => assert!(
-                s.r2.is_finite()
-                    && (s.center[0] - 1.0).abs() <= 1e-12
-                    && (s.r2 - 1.0).abs() <= 1e-12
-            ),
+            "collinear_triple" => assert_eq!(s.r2, f64::INFINITY),
             "three_copies" => {
                 assert!((s.center[0] - 1.0).abs() <= 1e-12 && (s.r2 + 0.1).abs() <= 1e-12)
             }
@@ -541,6 +547,13 @@ fn power_spheres_of_dependent_sets_are_the_cpp_bits() {
         seen += 1;
     }
     assert_eq!(seen, 3);
+    assert_eq!(
+        FIXTURE
+            .lines()
+            .filter(|l| l.starts_with("# before sphere "))
+            .count(),
+        1
+    );
     // validation_spheres: no point.
     assert!(power_sphere(&[]).is_err());
 }
