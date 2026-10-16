@@ -311,7 +311,7 @@ fn the_1d_delaunay_cells_are_the_line_order_with_index_ties() {
                 }
             }
             let (cells, hidden) = line_cells_reference(&coords);
-            let got = delaunay_cells(&coords).unwrap();
+            let got = delaunay_cells(&coords, if kind == 4 { 3 } else { 1 }).unwrap();
             assert_eq!(got.rank, 1, "n={n} kind={kind}");
             assert_eq!(got.cells, cells, "n={n} kind={kind}");
             assert_eq!(got.hidden, hidden, "n={n} kind={kind}");

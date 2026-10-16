@@ -29,8 +29,8 @@
 //! cutoff keeps the complex closed.
 
 use super::faces::{faces_from_cells, Cells};
+use super::frame::{affine_frame, affine_frame_x_axis};
 use super::order::radix_sort_by_key;
-use super::frame::affine_frame;
 use super::weighted::sort_key;
 use super::Filtration;
 use crate::geometry::cech::{ball_values, BallLevel};
@@ -53,10 +53,17 @@ pub struct DelaunayCechFiltration {
 }
 
 /// The cells of the Delaunay triangulation of `coords` (`[x, y, z, 0]` per
-/// point), at the affine rank of the input; repeated points hidden.
-pub fn delaunay_cells(coords: &[f64]) -> Result<Cells, Error> {
+/// point), at the affine rank of the input; repeated points hidden. `dim` is
+/// the input's dimension (1 to 3): the coordinates after the first `dim` are
+/// the padding `+0.0`. For `dim == 1` the frame is
+/// [`affine_frame_x_axis`], the same frame with less work.
+pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
     let n = coords.len() / 4;
-    let frame = affine_frame(coords)?;
+    let frame = if dim == 1 {
+        affine_frame_x_axis(coords)?
+    } else {
+        affine_frame(coords)?
+    };
     let mut out = Cells {
         rank: frame.rank,
         ..Cells::default()
@@ -171,7 +178,7 @@ pub fn delaunay_cech_filtration(
     }
 
     let mut out = DelaunayCechFiltration::default();
-    let mut cells = delaunay_cells(&coords)?;
+    let mut cells = delaunay_cells(&coords, dim)?;
     out.merged_points = cells.hidden.iter().filter(|&&h| h).count();
     let f = &mut out.filtration;
     if cells.rank == 0 {
