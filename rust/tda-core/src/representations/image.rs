@@ -192,7 +192,7 @@ pub fn image(
             let dist_y = y - persistence;
             let dy2 = dist_y * dist_y;
             for (v, &d2) in row.iter_mut().zip(&dist_x2) {
-                *v += weight * e.exp(-(d2 + dy2) * gaussian_factor);
+                *v += weight * e.eval(-(d2 + dy2) * gaussian_factor);
             }
         }
     }

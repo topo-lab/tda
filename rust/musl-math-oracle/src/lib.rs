@@ -99,7 +99,7 @@ pub enum Imp {
     MuslMath,
     /// Rust's `f64::{exp, ln, powf, hypot}` on the current target.
     Std,
-    /// `musl_math::Exp::exp` (the form for loops) for `exp`; for the other
+    /// `musl_math::Exp::eval` (the form for loops) for `exp`; for the other
     /// functions the same as [`Imp::MuslMath`].
     MuslMathExpLoop,
 }
@@ -109,7 +109,7 @@ pub enum Imp {
 pub fn apply(func: Func, imp: Imp, args: &[f64]) -> f64 {
     match (imp, func) {
         (Imp::MuslMath, Func::Exp) => musl_math::exp(args[0]),
-        (Imp::MuslMathExpLoop, Func::Exp) => musl_math::Exp::new().exp(args[0]),
+        (Imp::MuslMathExpLoop, Func::Exp) => musl_math::Exp::new().eval(args[0]),
         (Imp::MuslMath | Imp::MuslMathExpLoop, Func::Log) => musl_math::log(args[0]),
         (Imp::MuslMath | Imp::MuslMathExpLoop, Func::Pow) => musl_math::pow(args[0], args[1]),
         (Imp::MuslMath | Imp::MuslMathExpLoop, Func::Hypot) => musl_math::hypot(args[0], args[1]),

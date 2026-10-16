@@ -121,7 +121,7 @@ fn exp_with(x: f64, tab: &[u64; 2 * N as usize]) -> f64 {
 /// The table of [`exp`], for many calls in a loop.
 static EXP_TABLE: [u64; 2 * N as usize] = EXP_TAB;
 
-/// [`exp`] for loops: [`Exp::exp`] gives the same bits as [`exp`] (the
+/// [`exp`] for loops: [`Exp::eval`] gives the same bits as [`exp`] (the
 /// same code and the same table), with the table's address taken once, in
 /// [`Exp::new`], instead of in every call.
 ///
@@ -147,7 +147,7 @@ impl Exp {
 
     /// `exp(x)`, bit for bit [`exp`]'s.
     #[inline(always)]
-    pub fn exp(self, x: f64) -> f64 {
+    pub fn eval(self, x: f64) -> f64 {
         exp_with(x, self.0)
     }
 }
