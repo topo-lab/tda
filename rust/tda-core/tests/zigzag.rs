@@ -1195,3 +1195,26 @@ fn bars_and_flat_agree() {
         );
     }
 }
+
+#[test]
+fn record_integer_conversion_boundaries() {
+    // Pin exact acceptance next to both saturation limits before replacing
+    // floor/range checks with an i32 -> f64 round trip.
+    for id in [-2147483648.0, -0.0, 0.0, 2147483647.0] {
+        assert!(ZigzagOps::from_records(&[0.0, id, id, 0.0, 0.0]).is_ok());
+    }
+    for id in [
+        f64::from_bits(2147483647.0f64.to_bits() + 1),
+        f64::from_bits((-2147483648.0f64).to_bits() + 1),
+        f64::from_bits(1),
+        -f64::from_bits(1),
+        f64::MAX,
+        -f64::MAX,
+    ] {
+        for field in [1, 2] {
+            let mut record = [0.0; 5];
+            record[field] = id;
+            assert!(ZigzagOps::from_records(&record).is_err(), "{id:?}");
+        }
+    }
+}
