@@ -1,16 +1,24 @@
 //! Tests built analytically to kill the mutants that random and targeted
 //! searches left alive (research/rust-port-2026-10, report 28).
 
+mod exact_reference;
+
 use tda_core::alpha::weighted::weighted_alpha_filtration;
 
 fn p2(k: i32) -> f64 {
     f64::powi(2.0, k)
 }
 
-/// The weighted alpha sweep lowers an assigned facet with C++'s
-/// `std::min(target, f)` (`f < target ? f : target`), which keeps `+0` against
-/// `-0`. Rust's `f64::min` may return either zero, and returns `-0` on arm64
-/// (mutant A1 of report 12).
+/// Until 2026-10-17 this cloud killed mutant A1 of report 12: the weighted
+/// alpha sweep lowers an assigned facet with C++'s `std::min(target, f)`
+/// (`f < target ? f : target`), which keeps `+0` against `-0`, where Rust's
+/// `f64::min` may return either zero (`-0` on arm64). The construction below
+/// relied on the old power sphere, in which `|a - b|^2` underflowed and the
+/// sphere of (a, b) became a's own, `-0`. The exact power sphere (report 33)
+/// gives (a, b) the squared radius `(B^2 - |a - b|^2)^2 / (4 |a - b|^2)`,
+/// rounded: `2^278`; so a takes `2^278`, there is no `+0` against `-0`, and
+/// this test no longer kills A1 (an open item of report 33). It now checks
+/// the exact values of the cloud. The old construction, for the record:
 ///
 /// Points on the x axis, indices u = 0, a = 1, b = 2 (so edge (0,2) is swept
 /// before edge (1,2)):
@@ -29,7 +37,7 @@ fn p2(k: i32) -> f64 {
 ///   cell starts near `B^2 / (2 |a|) = 2^138`, so the next point right of a
 ///   lies beyond `2^140`.
 #[test]
-fn a_plus_zero_facet_is_kept_against_a_minus_zero_coface() {
+fn a_near_coincident_weighted_pair_has_its_exact_values() {
     let (l, b) = (p2(-180), p2(-200));
     let mut pts: Vec<[f64; 2]> = vec![
         [-l, (l + b) * (l + b)], // u
@@ -54,16 +62,24 @@ fn a_plus_zero_facet_is_kept_against_a_minus_zero_coface() {
             .find(|&i| f.simplices[1][2 * i..2 * i + 2] == s)
             .map(|i| f.values[1][i])
     };
-    // The two edges at b, with the values the construction gives.
+    // The two edges at b: (u, b) touching (+0), (a, b) at 2^278.
     assert_eq!(edge([0, 2]).map(f64::to_bits), Some(0.0f64.to_bits()));
-    assert_eq!(edge([1, 2]).map(f64::to_bits), Some((-0.0f64).to_bits()));
+    assert_eq!(edge([1, 2]), Some(p2(278)));
     let vertex = |v: u32| {
         let i = f.simplices[0].iter().position(|&x| x == v).unwrap();
         f.values[0][i]
     };
-    // a is not Gabriel for (1,2) and takes its -0; b keeps the +0 of (0,2).
-    assert_eq!(vertex(1).to_bits(), (-0.0f64).to_bits());
+    // a is not Gabriel for (1,2) and takes its value; b keeps the +0 of (0,2).
+    assert_eq!(vertex(1), p2(278));
     assert_eq!(vertex(2).to_bits(), 0.0f64.to_bits());
+    // Every value is the definition's within the contract.
+    let cx = exact_reference::Complex {
+        top: 1,
+        simplices: [&f.simplices[0], &f.simplices[1], &[], &[]],
+        facets: [&f.facets[0], &f.facets[1], &[], &[]],
+    };
+    exact_reference::check_alpha_values(&coords, &cx, [&f.values[0], &f.values[1], &[], &[]])
+        .unwrap();
 }
 
 /// The ellipsoid fit's cyclic Jacobi eigensolver runs up to 32 sweeps; four
