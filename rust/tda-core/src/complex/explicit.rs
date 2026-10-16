@@ -306,7 +306,7 @@ impl Complex {
             s.sort(nv)?;
             let w = s.width;
             for k in 1..s.len() {
-                if s.verts[(k - 1) * w..k * w] == s.verts[k * w..(k + 1) * w] {
+                if crate::slices::same(&s.verts[(k - 1) * w..k * w], &s.verts[k * w..(k + 1) * w]) {
                     let (x, y) = (s.input[k - 1], s.input[k]);
                     return Err(invalid(format!(
                         "simplices {} and {} are the same simplex {}",

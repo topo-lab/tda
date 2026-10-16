@@ -17,8 +17,9 @@ const { instance } = await WebAssembly.instantiate(readFileSync(wasm), {});
 const x = instance.exports;
 const names = ['exp', 'log', 'pow', 'hypot'];
 let bad = 0;
-for (const [imp, label] of [[0, 'musl-math'], [1, 'Rust std (compiler_builtins libm)']]) {
+for (const [imp, label] of [[0, 'musl-math'], [2, 'musl-math, exp in its loop form (Exp)'], [1, 'Rust std (compiler_builtins libm)']]) {
   for (let f = 0; f < names.length; f++) {
+    if (imp === 2 && names[f] !== 'exp') continue;
     const r = x.oracle_run(f, imp);
     if (r < 0) {
       console.log(`${names[f]} ${label}: the fixtures do not match the corpus`);
@@ -29,7 +30,7 @@ for (const [imp, label] of [[0, 'musl-math'], [1, 'Rust std (compiler_builtins l
       `${names[f]} ${label}: ${x.oracle_edge_failures()} of ${x.oracle_edges()} edge cases differ; ` +
         `${x.oracle_chunk_failures()} of ${x.oracle_chunks()} chunks (${x.oracle_cases()} random cases) differ`,
     );
-    if (imp === 0 && r !== 1) bad++;
+    if (imp !== 1 && r !== 1) bad++;
   }
 }
 if (bad) {

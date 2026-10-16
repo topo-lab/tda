@@ -6,15 +6,14 @@
 
 use crate::api::{alpha, boxes, ellipsoid, kfold, pairs, wing};
 use crate::{object, pipeline, simplices, throw};
-use js_sys::{Float64Array, Int32Array, Object, Reflect, Uint32Array};
+use js_sys::{Float64Array, Int32Array, Object, Uint32Array};
 use wasm_bindgen::prelude::*;
 
 /// A complex followed by a builder's extras (`flatabi::flatResult`).
 fn with_extras(s: crate::api::Simplices, extras: Vec<(&'static str, JsValue)>) -> JsValue {
     let o: Object = simplices(s).unchecked_into();
     for (key, value) in extras {
-        // Reflect.set on a plain object cannot fail.
-        let _ = Reflect::set(&o, &JsValue::from_str(key), &value);
+        crate::set(&o, key, &value);
     }
     o.into()
 }

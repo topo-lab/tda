@@ -19,6 +19,7 @@ mod bind_builders;
 mod bind_geometry;
 
 use api::Failure;
+use core::cell::RefCell;
 use core::sync::atomic::{AtomicUsize, Ordering};
 use js_sys::{Float64Array, Int32Array, Object, Reflect, Uint32Array, Uint8Array};
 use wasm_bindgen::prelude::*;
@@ -35,13 +36,52 @@ pub(crate) fn throw(f: Failure) -> JsValue {
     }
 }
 
-pub(crate) fn object(entries: &[(&str, JsValue)]) -> JsValue {
+pub(crate) fn object(entries: &[(&'static str, JsValue)]) -> JsValue {
     let o = Object::new();
     for (key, value) in entries {
-        // Reflect.set on a fresh plain object cannot fail.
-        let _ = Reflect::set(&o, &JsValue::from_str(key), value);
+        set(&o, key, value);
     }
     o.into()
+}
+
+thread_local! {
+    /// The result keys already made into JavaScript strings, by the address
+    /// of their `'static` text: a key is decoded from UTF-8 once per
+    /// instance instead of on every call (Embind cached its key strings the
+    /// same way). At most a few dozen entries (the literal keys of this
+    /// crate).
+    static KEYS: RefCell<Vec<(&'static str, JsValue)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `o[key] = value` on a plain object.
+///
+/// No borrow of [`KEYS`] is held while JavaScript runs: `Reflect.set` can
+/// run a setter inherited from `Object.prototype`, and making a key string
+/// runs the glue's decoder, either of which may call this module again.
+pub(crate) fn set(o: &Object, key: &'static str, value: &JsValue) {
+    // The same address and length is the same immutable text.
+    let same = |k: &&'static str| core::ptr::eq(k.as_ptr(), key.as_ptr()) && k.len() == key.len();
+    let cached = KEYS.with(|keys| {
+        keys.borrow()
+            .iter()
+            .find(|(k, _)| same(k))
+            .map(|(_, v)| v.clone())
+    });
+    let js_key = match cached {
+        Some(v) => v,
+        None => {
+            let v = JsValue::from_str(key);
+            KEYS.with(|keys| {
+                let mut keys = keys.borrow_mut();
+                if !keys.iter().any(|(k, _)| same(k)) {
+                    keys.push((key, v.clone()));
+                }
+            });
+            v
+        }
+    };
+    // Reflect.set on a plain object cannot fail, but may run a setter.
+    let _ = Reflect::set(o, &js_key, value);
 }
 
 /// The complex copied into three typed arrays straight from its own arrays

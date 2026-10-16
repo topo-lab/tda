@@ -99,6 +99,9 @@ pub enum Imp {
     MuslMath,
     /// Rust's `f64::{exp, ln, powf, hypot}` on the current target.
     Std,
+    /// `musl_math::Exp::eval` (the form for loops) for `exp`; for the other
+    /// functions the same as [`Imp::MuslMath`].
+    MuslMathExpLoop,
 }
 
 /// Evaluates `func` of `imp` on `args` (`func.arity()` values).
@@ -106,9 +109,10 @@ pub enum Imp {
 pub fn apply(func: Func, imp: Imp, args: &[f64]) -> f64 {
     match (imp, func) {
         (Imp::MuslMath, Func::Exp) => musl_math::exp(args[0]),
-        (Imp::MuslMath, Func::Log) => musl_math::log(args[0]),
-        (Imp::MuslMath, Func::Pow) => musl_math::pow(args[0], args[1]),
-        (Imp::MuslMath, Func::Hypot) => musl_math::hypot(args[0], args[1]),
+        (Imp::MuslMathExpLoop, Func::Exp) => musl_math::Exp::new().eval(args[0]),
+        (Imp::MuslMath | Imp::MuslMathExpLoop, Func::Log) => musl_math::log(args[0]),
+        (Imp::MuslMath | Imp::MuslMathExpLoop, Func::Pow) => musl_math::pow(args[0], args[1]),
+        (Imp::MuslMath | Imp::MuslMathExpLoop, Func::Hypot) => musl_math::hypot(args[0], args[1]),
         (Imp::Std, Func::Exp) => args[0].exp(),
         (Imp::Std, Func::Log) => args[0].ln(),
         (Imp::Std, Func::Pow) => args[0].powf(args[1]),
@@ -837,13 +841,16 @@ pub mod wasm {
     }
 
     /// Checks function `func` (index in `Func::ALL`) of `imp` (0: musl-math,
-    /// 1: Rust's std); 1 when every case agrees, 0 when some differ, -1
+    /// 1: Rust's std, 2: musl-math with `exp` in its loop form,
+    /// `musl_math::Exp`); 1 when every case agrees, 0 when some differ, -1
     /// when the fixtures do not match the corpus.
     #[no_mangle]
     pub extern "C" fn oracle_run(func: u32, imp: u32) -> i32 {
         let (Some(func), Some(imp)) = (
             Func::from_index(func),
-            [Imp::MuslMath, Imp::Std].get(imp as usize).copied(),
+            [Imp::MuslMath, Imp::Std, Imp::MuslMathExpLoop]
+                .get(imp as usize)
+                .copied(),
         ) else {
             return -1;
         };

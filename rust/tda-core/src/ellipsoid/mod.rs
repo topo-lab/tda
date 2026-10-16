@@ -305,7 +305,28 @@ fn nearer(a: (f64, u32), b: (f64, u32)) -> bool {
 /// pairs are distinct, so the answer is unique, and a bounded max-heap gives
 /// it in one pass (O(n log k), comparisons on doubles) instead of a
 /// selection over every pair.
+///
+/// Not inlined into [`fit_ellipsoids`], and specialised by dimension: the
+/// scan is the hot loop of the fit (n squared distances), and inside the
+/// fit's large body V8 kept fewer of its values in registers (one more spill
+/// and reload per point in the wasm-bindgen module than in the Emscripten
+/// one; `research/rust-port-2026-10/21-bindgen-compute-gap.md`). The same
+/// operations in the same order.
+#[inline(never)]
 fn knn_indices(
+    points: &[f64],
+    dim: usize,
+    query: usize,
+    k: usize,
+    out: &mut Vec<usize>,
+    heap: &mut Vec<(f64, u32)>,
+) {
+    by_dim(dim, |dim| knn_indices_in(points, dim, query, k, out, heap));
+}
+
+/// [`knn_indices`] in dimension `dim` (inlined into [`by_dim`]'s arms).
+#[inline(always)]
+fn knn_indices_in(
     points: &[f64],
     dim: usize,
     query: usize,

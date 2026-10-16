@@ -59,6 +59,12 @@ fn specialcase(tmp: f64, mut sbits: u64, ki: u64) -> f64 {
 
 /// `exp(x)`: musl's, bit for bit.
 pub fn exp(x: f64) -> f64 {
+    exp_with(x, &EXP_TAB)
+}
+
+/// musl's `exp`, reading `T` (`__exp_data.tab`) from `tab`.
+#[inline(always)]
+fn exp_with(x: f64, tab: &[u64; 2 * N as usize]) -> f64 {
     let mut abstop = top12(x) & 0x7ff;
     if abstop.wrapping_sub(TOP12_TINY) >= TOP12_512 - TOP12_TINY {
         if abstop.wrapping_sub(TOP12_TINY) >= 0x8000_0000 {
@@ -94,9 +100,9 @@ pub fn exp(x: f64) -> f64 {
     // 2^(k/N) ~= scale * (1 + tail).
     let idx = (2 * (ki % N)) as usize;
     let top = ki << (52 - EXP_TABLE_BITS);
-    let tail = asdouble(EXP_TAB[idx]);
+    let tail = asdouble(tab[idx]);
     // This is only a valid scale when -1023*N < k < 1024*N.
-    let sbits = EXP_TAB[idx + 1].wrapping_add(top);
+    let sbits = tab[idx + 1].wrapping_add(top);
     // exp(x) = 2^(k/N) * exp(r) ~= scale + scale * (tail + exp(r) - 1).
     // Evaluation is optimized assuming superscalar pipelined execution.
     let r2 = r * r;
@@ -110,6 +116,46 @@ pub fn exp(x: f64) -> f64 {
     // Note: tmp == 0 or |tmp| > 2^-200 and scale > 2^-739, so there is no
     // spurious underflow here even without fma.
     scale + scale * tmp
+}
+
+/// The table of [`exp`], for many calls in a loop.
+static EXP_TABLE: [u64; 2 * N as usize] = EXP_TAB;
+
+/// [`exp`] for loops: [`Exp::eval`] gives the same bits as [`exp`] (the
+/// same code and the same table), with the table's address taken once, in
+/// [`Exp::new`], instead of in every call.
+///
+/// Why: in [`exp`] the table's address is a link-time constant, which LLVM
+/// folds into the offset of the two table loads. In the wasm-bindgen module
+/// the data starts after the 1 MiB stack, so that offset is above 2^20, and
+/// V8 on arm64 builds it with two instructions (`movz`, `movk`) and an add
+/// for each load: 3 more instructions per call than the Emscripten module,
+/// whose data started at 1024 (persistenceImage 1.035 to 1.043 times slower,
+/// `research/rust-port-2026-10/21-bindgen-compute-gap.md`). With the address
+/// held in a local (hidden from constant folding by [`core::hint::black_box`]
+/// once per [`Exp::new`]) each call adds it to the index once and reads the
+/// second word at offset 8.
+#[derive(Clone, Copy, Debug)]
+pub struct Exp(&'static [u64; 2 * N as usize]);
+
+impl Exp {
+    /// Takes the table's address.
+    #[inline(never)]
+    pub fn new() -> Self {
+        Exp(core::hint::black_box(&EXP_TABLE))
+    }
+
+    /// `exp(x)`, bit for bit [`exp`]'s.
+    #[inline(always)]
+    pub fn eval(self, x: f64) -> f64 {
+        exp_with(x, self.0)
+    }
+}
+
+impl Default for Exp {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[cfg(test)]

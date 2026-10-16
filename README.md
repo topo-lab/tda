@@ -2621,14 +2621,20 @@ has the cause). A test that fails if one returns is in
 
 ### WASM module size
 
-- **The wasm-bindgen module (2026-10-16, release mode, wasm-opt -O3):**
-  `dist/tda.wasm` is 1,253,156 bytes (gzip -9 465,360; brotli -q 11
-  359,194), its glue `dist/pkg/tda_wasm.js` 37,770 bytes (gzip -9 4,644).
+- **The wasm-bindgen module (2026-10-16, release mode, wasm-opt -O3
+  --low-memory-unused):** `dist/tda.wasm` is 1,244,000 bytes (gzip -9
+  463,570; brotli -q 11 357,611), its glue `dist/pkg/tda_wasm.js` 37,870
+  bytes (gzip -9 4,674). Main at `3eebd59f` was 1,250,348 bytes (gzip -9
+  465,185; brotli -q 11 359,220); the fixes for the engine-heavy cases
+  that were slower than in the Emscripten module (CHANGELOG, 2026-10-16)
+  took 6,348 bytes off (`--low-memory-unused` alone saved 9,370; the code
+  changes add the rest back). At the switch the module was 1,253,156 bytes (gzip -9
+  465,360; brotli -q 11 359,194) with a 37,770-byte glue (gzip -9 4,644).
   The Emscripten module it replaced, built from the same tree just before
   (`feat/bindgen-full-parity`), was 1,351,223 bytes (gzip -9 511,331;
   brotli -q 11 392,763) with a 99,519-byte glue (tda.mjs, gzip -9
-  25,435): 98,067 fewer bytes in the module (gzip -9 45,971 fewer) and
-  61,749 fewer in the glue. Same engines; gone are the C++ glue, libc++,
+  25,435): 98,067 fewer bytes in the module at the switch (107,223 now;
+  gzip -9 45,971 fewer then) and 61,749 fewer in the glue. Same engines; gone are the C++ glue, libc++,
   Embind and Emscripten's runtime. Rust 1.98.1, wasm-bindgen 0.2.128,
   binaryen 132. Initial memory 18 pages (1.1 MiB) against 259 (16.2 MiB);
   both declare a 2 GiB maximum.

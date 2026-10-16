@@ -4,6 +4,55 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the engine-heavy cases that were slower in the wasm-bindgen module (2026-10-16)
+
+At the switch, eight cases took 1.1 to 4.3% longer in the wasm-bindgen
+module than in the Emscripten one (`benchmarks/bindgen_switch/results-2026-10-16/`).
+Each had a cause of its own, found in profiles and in V8's arm64 machine
+code of the two modules; each is fixed without changing an output (every
+recorded fixture and `*_oracle` test passes unchanged; the 62 benchmark
+cases equal on both modules):
+
+- **`persistenceImage`**: the wasm-bindgen module's data starts after its
+  1 MiB stack (stack-first), so the address of musl's `exp` table is above
+  2^20, and V8 builds that constant with two instructions and an add for
+  each of the two table loads of every `exp`. `musl_math::Exp` keeps the
+  table's address in a local (the same code and table as `exp`; the musl
+  oracle checks it on its whole corpus), and the image's loop uses it.
+- **`ripsComplex`** and other small calls: every key of every result
+  object was decoded from UTF-8 in JavaScript on every call; keys are now
+  made once per instance. The cache is not borrowed while JavaScript runs,
+  so a setter on `Object.prototype` that calls the package again while a
+  result is built works (`test/reentrant_result_keys.test.mjs`; it trapped
+  and unloaded the module in the first version of the cache).
+- **`kFoldCover*`**: comparing integer rows called `memcmp`, a byte loop on
+  `wasm32-unknown-unknown` where Emscripten's compared four bytes at a
+  time; rows are now compared element by element (`slices::same`, also in
+  the witness complex and the explicit complex's duplicate check).
+- **`ellipsoids`**: the neighbour scan of the ellipsoid fit runs in a
+  function of its own, specialised for 2D and 3D, instead of inside the
+  fit's large body (where V8 spilled more of its values).
+- **Build:** `wasm-opt` runs with `--low-memory-unused`, as emcc ran it
+  (`scripts/build_wasm.sh` says why it is sound with the stack first);
+  9,370 bytes smaller, speed within the noise.
+
+Measured on a quiet machine (every run opened by three one-minute load
+averages below 6 and kept only if the load stayed below 6; four runs each
+side; `benchmarks/bindgen_switch/results-2026-10-16-gap/`), wasm-bindgen
+over Emscripten, median of four runs (main `3eebd59f` in brackets):
+`persistenceImage` 1,000 pairs 0.954 (1.039), `ellipsoidRipsComplex` 0.985
+(1.009), `kFoldCoverComplex` 300 points 0.976 (1.008),
+`kFoldCoverPersistence` 0.981 (1.009), `alphaPersistence` 20 points 0.945
+(0.956, closed by the triangulation changes before this), `ellipsoids`
+2,000 points 0.669 (1.019), `cechComplex` 12 points in 4D 0.987 (1.011),
+`ripsComplex` 30 points 0.902 (0.989). No other case is above 1.01; startup
+unchanged. Not changed and not measured separately: the allocator (Rust's
+dlmalloc port: 6.7% of a 30-point `ripsComplex` call against 5.2% for
+Emscripten's, in a profile taken under load). `dist/tda.wasm` 1,244,000
+bytes (main 1,250,348; the timings were taken on the 1,243,797-byte build
+before the key cache's borrow fix, which a quiet check found within the
+noise on the small calls).
+
 ### Added: the browser tests run in Firefox too (2026-10-16)
 
 `npm run test:browser` (also a ci-local step) now runs the packed package's
