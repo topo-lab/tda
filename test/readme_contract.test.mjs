@@ -279,10 +279,14 @@ test('the project tree lists exactly the TypeScript sources of src/', () => {
   const actual = readdirSync(new URL('src/', root)).filter((f) => f.endsWith('.ts')).sort();
   assert.deepEqual(listed, actual);
   assert.match(tree, /│   ├── mapper\//);
-  for (const crate of ['tda-core', 'tda-core-c', 'ot-diagram']) {
+  for (const crate of ['tda-core', 'ot-diagram', 'tda-wasm', 'musl-math', 'musl-math-oracle']) {
     assert.ok(tree.includes(`── ${crate}/`), crate);
     assert.ok(existsSync(new URL(`rust/${crate}/Cargo.toml`, root)), crate);
   }
+  // The C ABI crate and the native C++ suite left main on 2026-10-16
+  // (branch archive/cpp).
+  assert.ok(!tree.includes('tda-core-c'), 'the tree lists rust/tda-core-c');
+  assert.ok(!/── native\//.test(tree), 'the tree lists test/native');
 });
 
 test('every file, test and link the README names exists', () => {

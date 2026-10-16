@@ -1,4 +1,4 @@
-//! The shipped Rust (tda-core, tda-core-c, ot-diagram, tda-wasm) calls no
+//! The shipped Rust (tda-core, ot-diagram, tda-wasm) calls no
 //! libm function whose results differ between the targets: `exp`, `ln`,
 //! `log`, `powf`, `hypot`, `cbrt`, `exp2`, `log2` and `cosh` of `f64` are
 //! the platform's libm natively and compiler_builtins' libm on
@@ -15,7 +15,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const CRATES: [&str; 4] = ["tda-core", "tda-core-c", "ot-diagram", "tda-wasm"];
+const CRATES: [&str; 3] = ["tda-core", "ot-diagram", "tda-wasm"];
 
 const METHODS: [&str; 9] = [
     "exp", "ln", "log", "powf", "hypot", "cbrt", "exp2", "log2", "cosh",
