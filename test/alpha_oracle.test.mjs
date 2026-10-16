@@ -1,10 +1,10 @@
 /**
  * Weighted alpha, end to end through the built wasm and the public API,
  * against an oracle recorded from the engine BEFORE the bulk builder
- * (src/geom/alpha_complex.hpp) and the direct reducer
- * (src/geom/twist_persistence.hpp) replaced the per-simplex builder, the
- * GUDHI simplex tree and GUDHI's annotation-matrix cohomology on the alpha
- * paths. Since 2026-10-11 the reducer is its Rust port,
+ * (archive/cpp:test/native/alpha_complex.hpp) and the direct reducer
+ * (archive/cpp:test/native/twist_persistence.hpp) replaced the per-simplex
+ * builder, the GUDHI simplex tree and GUDHI's annotation-matrix cohomology on
+ * the alpha paths. Since 2026-10-11 the reducer is its Rust port,
  * rust/tda-core/src/persistence, reading the builder's arrays in place.
  *
  * Oracle: test/fixtures/alpha_oracle/oracle.json, written by record.mjs from
@@ -14,87 +14,85 @@
  * bit) and of the diagram (every pair, its position, every bit) per field.
  * Each run writes a report of what it compared (path printed at the end).
  *
- * FAILURE LIST, written before the code. "how" says what catches it:
- *   oracle  = this file's recorded digests (alphaComplex, materialize(),
- *             alphaPersistence with and without the complex, the raw
- *             exports)
- *   native  = rust/tda-core/tests/alpha_native_cpp.rs and
- *             alpha_native_gudhi.rs (fixtures recorded from the C++ builder,
- *             the frozen copy of the old one, and GUDHI; the C++ tests
- *             test_alpha_fast.cpp and test_alpha_persistence.cpp are on the
- *             branch archive/cpp since 2026-10-16)
- *   live    = this file, alphaPersistence against persistence() of
- *             alphaComplex() on the same input in the same build
+ * FAILURE LIST, written before the code. "how" says what catches it: oracle
+ * = this file's recorded digests (alphaComplex, materialize(),
+ * alphaPersistence with and without the complex, the raw exports) native  =
+ * rust/tda-core/tests/alpha_native_cpp.rs and alpha_native_gudhi.rs (fixtures
+ * recorded from the C++ builder, the frozen copy of the old one, and GUDHI;
+ * the C++ tests archive/cpp:test/native/test_alpha_fast.cpp and
+ * archive/cpp:test/native/test_alpha_persistence.cpp are on the branch
+ * archive/cpp since 2026-10-16) live    = this file, alphaPersistence against
+ * persistence() of alphaComplex() on the same input in the same build
  *
- * Builder
- *  F1  a face missing, duplicated or invented (enumeration, dedupe, hidden or
- *      isolated vertices, vertex ids past 2^16) .................. oracle, native
- *  F2  one dimension swept in a different order than lexicographic: the
- *      Gabriel propagation assigns differently at near-ties ........ oracle, native
- *  F3  a facet-table entry naming the wrong facet, or the wrong vertex as
- *      the one opposite it (wrong Gabriel test) ...................... oracle, native
- *  F4  value bits moved: power spheres from a different vertex order,
- *      memoized for the wrong simplex, min/max operands swapped (NaN-
- *      sensitive), far-from-origin or two-scale input ............... oracle, native
- *  F5  -0 turned into +0 (unweighted vertex values are exactly -0) .... oracle
- *  F6  the cutoff: drop f > bound, keep NaN, keep a value equal to the
- *      bound, a non-positive raw bound means unbounded, a bound below
- *      every edge leaves the vertices ................................ oracle, native
- *  F7  lower-rank input: coincident (max weight, first index on a tie,
- *      value -w), collinear (1D regular triangulation), coplanar (2D) .. oracle, native
- *  F8  hidden (redundant) weighted points and non-Gabriel vertices .... oracle, native
- *  F9  weights: zero and positive accepted, negative refused (by the
- *      wrapper since 0.3; the engine keeps the recorded message) ...... oracle, native
- *  F10 1 to 6 points .............................................. oracle, native
- *  F11 exact duplicate points: Geogram picked the surviving site with a
- *      randomized insertion order, so the recorded output moved between
- *      calls (simplices, values and diagram); the new builder must give the
- *      same output for the same triangulation ............ native (shared
- *      triangulation); here counts, invariants and live pairs only. Since
- *      2026-10-15 the 3D triangulation keeps the heaviest copy, the smallest
- *      index on a tie (test/repeated_positions.test.mjs)
- *  F12 cospherical lattices (cubic, FCC, BCC, 2D grid): mass value ties .. oracle, native
- *  F13 order among equal values: the documented order (value, then
- *      dimension, then lexicographic on the increasing vertex lists), -0
- *      equal to +0 (was GUDHI's simplex-tree order; see below) ......... oracle, native
- *  F14 size: 10,000 points here, 100,000 in the benchmark; memory ...... oracle, benchmark
- *  F15 NaN/Infinity/missing input refused at the boundary, with a
- *      RangeError naming the parameter ................................ this file
- *  F16 non-finite VALUES from finite input: +Infinity orders like any
- *      value; NaN has no order (the old path ran it through
- *      std::stable_sort with a comparator that is then not a strict weak
- *      order: undefined behaviour) and is refused on every path . oracle (inf), this file (NaN)
- *  F17 builder errors (Geogram returning no tetrahedra) keep the engine's
- *      text on every path ........................................... oracle, native
- *      (unreachable since the Rust triangulation of 2026-10-15, whose exact
- *      predicates do not overflow on that input: its one recorded case,
- *      extreme_scale_triangulation_fails, is re-recorded with the reason)
- * Emission (rust/tda-wasm/src/api/alpha.rs; the C++ glue before 2026-10-16)
- *  F18 alphaComplex: the recorded set in the documented order, the
- *      recorded vertices/dimension/counts ............................. oracle
- *  F19 materialize() lists the same simplices; the weights as a number[]
- *      or a Float64Array, or omitted when all zero, give the same arrays . oracle
- *  F20 alphaPersistence with and without `complex: true`; the complex it
- *      returns is alphaComplex's ...................................... oracle
- *  F21 (the complex handles: removed with the 0.3 API, nothing to check)
- * Reducer (src/geom/twist_persistence.hpp; since 2026-10-11 its Rust port,
- * rust/tda-core/src/persistence)
- *  F22 Z/2 pairs: same values, same order as GUDHI's cohomology, zero-
- *      length pairs dropped by GUDHI's rule (death - birth > 0) ...... oracle, native, live
- *  F23 Z/3, Z/5, Z/11 and Z/46337 the same; torsion (RP^2) ........... oracle, native, live
- *  F24 essential classes when a cutoff leaves several components and
- *      open H1/H2 classes (H0: the elder rule, the documented pair order;
- *      higher: creator order) ........................................ oracle, native, live
- *  F25 top-dimensional classes (persistence_dim_max semantics) ........ oracle, native
- *  F26 vertex-only complexes and single vertices ..................... oracle, native
- *  F27 invalid fields: refused by the wrapper (any prime up to 2^31 - 1
- *      accepted since 0.3, so 46349 is accepted now) and by the raw
- *      exports with the reducer's message ............................. this file, native
- *  F28 monotonicity: the fused path lowered faces valued above a coface
- *      before reducing; alpha values are monotone by construction
- *      (ascending repair sweep), so that lowering is the identity and is
- *      not needed ................................................... native
- *  F29 peak wasm memory must not grow ................................ benchmark
+ * Builder F1  a face missing, duplicated or invented (enumeration, dedupe,
+ * hidden or isolated vertices, vertex ids past 2^16) ..................
+ * oracle, native F2  one dimension swept in a different order than
+ * lexicographic: the Gabriel propagation assigns differently at near-ties
+ * ........ oracle, native F3  a facet-table entry naming the wrong facet, or
+ * the wrong vertex as the one opposite it (wrong Gabriel test)
+ * ...................... oracle, native F4  value bits moved: power spheres
+ * from a different vertex order, memoized for the wrong simplex, min/max
+ * operands swapped (NaN- sensitive), far-from-origin or two-scale input
+ * ............... oracle, native F5  -0 turned into +0 (unweighted vertex
+ * values are exactly -0) .... oracle F6  the cutoff: drop f > bound, keep
+ * NaN, keep a value equal to the bound, a non-positive raw bound means
+ * unbounded, a bound below every edge leaves the vertices
+ * ................................ oracle, native F7  lower-rank input:
+ * coincident (max weight, first index on a tie, value -w), collinear (1D
+ * regular triangulation), coplanar (2D) .. oracle, native F8  hidden
+ * (redundant) weighted points and non-Gabriel vertices .... oracle, native F9
+ * weights: zero and positive accepted, negative refused (by the wrapper since
+ * 0.3; the engine keeps the recorded message) ...... oracle, native F10 1 to
+ * 6 points .............................................. oracle, native F11
+ * exact duplicate points: Geogram picked the surviving site with a randomized
+ * insertion order, so the recorded output moved between calls (simplices,
+ * values and diagram); the new builder must give the same output for the same
+ * triangulation ............ native (shared triangulation); here counts,
+ * invariants and live pairs only. Since 2026-10-15 the 3D triangulation keeps
+ * the heaviest copy, the smallest index on a tie
+ * (test/repeated_positions.test.mjs) F12 cospherical lattices (cubic, FCC,
+ * BCC, 2D grid): mass value ties .. oracle, native F13 order among equal
+ * values: the documented order (value, then dimension, then lexicographic on
+ * the increasing vertex lists), -0 equal to +0 (was GUDHI's simplex-tree
+ * order; see below) ......... oracle, native F14 size: 10,000 points here,
+ * 100,000 in the benchmark; memory ...... oracle, benchmark F15
+ * NaN/Infinity/missing input refused at the boundary, with a RangeError
+ * naming the parameter ................................ this file F16
+ * non-finite VALUES from finite input: +Infinity orders like any value; NaN
+ * has no order (the old path ran it through std::stable_sort with a
+ * comparator that is then not a strict weak order: undefined behaviour) and
+ * is refused on every path . oracle (inf), this file (NaN) F17 builder errors
+ * (Geogram returning no tetrahedra) keep the engine's text on every path
+ * ........................................... oracle, native (unreachable
+ * since the Rust triangulation of 2026-10-15, whose exact predicates do not
+ * overflow on that input: its one recorded case,
+ * extreme_scale_triangulation_fails, is re-recorded with the reason) Emission
+ * (rust/tda-wasm/src/api/alpha.rs; the C++ glue before 2026-10-16) F18
+ * alphaComplex: the recorded set in the documented order, the recorded
+ * vertices/dimension/counts ............................. oracle F19
+ * materialize() lists the same simplices; the weights as a number[] or a
+ * Float64Array, or omitted when all zero, give the same arrays . oracle F20
+ * alphaPersistence with and without `complex: true`; the complex it returns
+ * is alphaComplex's ...................................... oracle F21 (the
+ * complex handles: removed with the 0.3 API, nothing to check) Reducer
+ * (archive/cpp:test/native/twist_persistence.hpp; since 2026-10-11 its Rust
+ * port, rust/tda-core/src/persistence) F22 Z/2 pairs: same values, same order
+ * as GUDHI's cohomology, zero- length pairs dropped by GUDHI's rule (death -
+ * birth > 0) ...... oracle, native, live F23 Z/3, Z/5, Z/11 and Z/46337 the
+ * same; torsion (RP^2) ........... oracle, native, live F24 essential classes
+ * when a cutoff leaves several components and open H1/H2 classes (H0: the
+ * elder rule, the documented pair order; higher: creator order)
+ * ........................................ oracle, native, live F25
+ * top-dimensional classes (persistence_dim_max semantics) ........ oracle,
+ * native F26 vertex-only complexes and single vertices .....................
+ * oracle, native F27 invalid fields: refused by the wrapper (any prime up to
+ * 2^31 - 1 accepted since 0.3, so 46349 is accepted now) and by the raw
+ * exports with the reducer's message ............................. this file,
+ * native F28 monotonicity: the fused path lowered faces valued above a coface
+ * before reducing; alpha values are monotone by construction (ascending
+ * repair sweep), so that lowering is the identity and is not needed
+ * ................................................... native F29 peak wasm
+ * memory must not grow ................................ benchmark
  *
  * API 0.3: `alphaComplex({ coords, d: 3 }, { weights, maxSquaredRadius })`
  * lists the simplices in the documented order (value, then dimension, then

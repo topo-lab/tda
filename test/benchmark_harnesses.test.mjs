@@ -7,7 +7,7 @@
  * does not exist; a harness refers, outside a line that marks it as history
  * ("before 2026-10-16", "until 2026-10-16", "Emscripten", "Embind"), to the
  * Emscripten module (dist/tda.mjs, createTdaModule, scripts/build_ph.sh,
- * dist/persistent_cohomology.*, src/persistent_cohomology.cpp).
+ * dist/persistent_cohomology.*, historical src/persistent_cohomology.cpp).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,5 +1,6 @@
-//! The weighted alpha filtration (`alpha_complex.hpp`'s `alpha_cells`,
-//! `regular_1d` and `filtration_from_cells`, operation for operation).
+//! The weighted alpha filtration
+//! (`archive/cpp:test/native/alpha_complex.hpp`'s `alpha_cells`, `regular_1d`
+//! and `filtration_from_cells`, operation for operation).
 //!
 //! Sweep, per simplex σ by decreasing dimension, and within a dimension in
 //! lexicographic order of the (ascending) vertex tuples:

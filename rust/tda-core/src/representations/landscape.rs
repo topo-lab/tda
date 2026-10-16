@@ -13,13 +13,15 @@
 //! Every value is one tent evaluated as `min(t - b, d - t)` in double
 //! precision (`u < w ? u : w`), so the result is bit for bit that of
 //! evaluating the definition point by point, whatever order the work takes;
-//! it is the result of the C++ kernel this replaces (`src/geom/landscape.hpp`
-//! until 2026-10-15, then the oracle in
-//! `test/native/representations_reference.hpp`, on the branch `archive/cpp`
-//! since 2026-10-16; its recorded outputs are `test/fixtures/landscape/` and
-//! `tests/fixtures/representations_cpp/`). A tent is never zero
-//! (`t > b` gives `t - b > 0` in IEEE arithmetic with gradual underflow) and
-//! never NaN (finite operands), so an empty slot (`+0`) never ties with one.
+//! it is the result of the C++ kernel this replaces
+//! (`archive/cpp:test/native/representations_reference.hpp` until 2026-10-15,
+//! then the oracle in
+//! `archive/cpp:test/native/representations_reference.hpp`, on the branch
+//! `archive/cpp` since 2026-10-16; its recorded outputs are
+//! `test/fixtures/landscape/` and `tests/fixtures/representations_cpp/`). A
+//! tent is never zero (`t > b` gives `t - b > 0` in IEEE arithmetic with
+//! gradual underflow) and never NaN (finite operands), so an empty slot
+//! (`+0`) never ties with one.
 //!
 //! The method is the C++ kernel's, with one change: one call returns every
 //! level from `first` to `last`, where the C++ was called once per level.

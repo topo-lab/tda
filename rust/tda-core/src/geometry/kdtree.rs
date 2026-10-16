@@ -1,9 +1,10 @@
 //! A kd-tree over flat coordinates: exact k-nearest-neighbour and range
-//! queries by squared Euclidean distance, ties broken by point index.
-//! Ported from `src/geom/kdtree.hpp` (later `test/native/kdtree.hpp`, the
-//! oracle; `archive/cpp:test/native/kdtree.hpp` since 2026-10-16, its
-//! recorded outputs in `tests/fixtures/geometry_witness/`), written from Bentley (CACM 18(9), 1975) with bucket leaves as in
-//! Friedman, Bentley and Finkel (ACM TOMS 3(3), 1977).
+//! queries by squared Euclidean distance, ties broken by point index. Ported
+//! from `archive/cpp:test/native/kdtree.hpp` (the oracle, archived since
+//! 2026-10-16, its recorded
+//! outputs in `tests/fixtures/geometry_witness/`), written from Bentley (CACM
+//! 18(9), 1975) with bucket leaves as in Friedman, Bentley and Finkel (ACM
+//! TOMS 3(3), 1977).
 //!
 //! * Build: median split on an axis cycling with depth, the median by rank in
 //!   the order (coordinate, index), so the tree's shape is a function of the

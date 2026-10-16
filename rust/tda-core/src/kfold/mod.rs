@@ -85,18 +85,19 @@
 //!
 //! # Equality with the C++ it replaced
 //!
-//! This is a port of `src/geom/kfold_cover.hpp` as of 2026-10-15 (then
-//! `test/native/kfold_cover.hpp`, the oracle of the native differential
-//! `test_rust_kfold.cpp`; both on the branch `archive/cpp` since 2026-10-16,
-//! their recorded outputs in `tests/fixtures/kfold/`) operation for operation: every sum in
-//! the C++ order from `+0.0`, no fused multiply-add, C++ `std::max`/`std::min`
+//! This is a port of `archive/cpp:test/native/kfold_cover.hpp` as of
+//! 2026-10-15 (then `archive/cpp:test/native/kfold_cover.hpp`, the oracle of
+//! the native differential `archive/cpp:test/native/test_rust_kfold.cpp`;
+//! both on the branch `archive/cpp` since 2026-10-16, their recorded outputs
+//! in `tests/fixtures/kfold/`) operation for operation: every sum in the C++
+//! order from `+0.0`, no fused multiply-add, C++ `std::max`/`std::min`
 //! semantics where they were used, the same tolerances, the same checks in
 //! the same order with the same messages, and the same tables in the same
 //! orders, so the simplices, mosaic labels, values (`-0.0` included) and
 //! diagnostics are the C++'s bit for bit. One difference, in a message only:
 //! with three or more copies of one position, the refusal names the two
-//! smallest indices of the lexicographically first repeated position (the
-//! C++ named whichever two copies its unstable sort put first).
+//! smallest indices of the lexicographically first repeated position (the C++
+//! named whichever two copies its unstable sort put first).
 
 // Index loops mirror the C++ loops they port, so the operation order can be
 // checked line by line; `!(a <= b)` is the C++ test whose NaN behaviour the

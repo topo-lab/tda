@@ -2,25 +2,27 @@
 //! `tda_core::geometry::power_sphere`) against what the native tests of the
 //! C++ they replaced checked, so that those checks outlive test/native:
 //!
-//! * `test/native/test_spheres.cpp`, ported: the smallest enclosing ball and
-//!   the power sphere on hand-computed cases (a single point, a diameter, an
-//!   inner collinear point, the equilateral triangle, an obtuse triangle, the
-//!   regular tetrahedron, duplicates, two points 1e-6 apart, a cluster at
-//!   1e-6, a cluster of extent 1e-3 offset by 1e8, a sliver tetrahedron that
-//!   CGAL gives r2 ~ 2.56e12) and on random input (containment and
-//!   tightness, orthogonality in every dimension).
-//! * `test/native/test_power_sphere_fast.cpp`: the C++ power sphere on its
-//!   60,000 inputs (1 to 4 points; random, repeated, collinear, coplanar,
-//!   nearly degenerate, lattice, weighted, far from the origin), recorded as
-//!   one digest per count and kind by `test/native/record_alpha_family.cpp`
-//!   in `fixtures/alpha_native/cpp_alpha_native.tsv` (`psphere` lines; the
+//! * `archive/cpp:test/native/test_spheres.cpp`, ported: the smallest
+//!   enclosing ball and the power sphere on hand-computed cases (a single
+//!   point, a diameter, an inner collinear point, the equilateral triangle,
+//!   an obtuse triangle, the regular tetrahedron, duplicates, two points 1e-6
+//!   apart, a cluster at 1e-6, a cluster of extent 1e-3 offset by 1e8, a
+//!   sliver tetrahedron that CGAL gives r2 ~ 2.56e12) and on random input
+//!   (containment and tightness, orthogonality in every dimension).
+//! * `archive/cpp:test/native/test_power_sphere_fast.cpp`: the C++ power
+//!   sphere on its 60,000 inputs (1 to 4 points; random, repeated, collinear,
+//!   coplanar, nearly degenerate, lattice, weighted, far from the origin),
+//!   recorded as one digest per count and kind by
+//!   `archive/cpp:test/native/record_alpha_family.cpp` in
+//!   `fixtures/alpha_native/cpp_alpha_native.tsv` (`psphere` lines; the
 //!   recorder checked both C++ forms against the frozen copy of that test
 //!   first). The Rust must give the same bits.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 mod alpha_native_common;
 
@@ -60,7 +62,7 @@ fn orthogonal(s: &Sphere, wps: &[WeightedPoint], tol: f64) {
     }
 }
 
-// ---- test_spheres.cpp: the smallest enclosing ball -----------------------
+// ---- archive/cpp:test/native/test_spheres.cpp: the smallest enclosing ball -----------------------
 
 #[test]
 fn meb_single_point() {
@@ -160,7 +162,7 @@ fn meb_far_from_origin_cluster() {
     }
 }
 
-// ---- test_spheres.cpp: the power sphere ------------------------------------
+// ---- archive/cpp:test/native/test_spheres.cpp: the power sphere ------------------------------------
 
 #[test]
 fn power_sphere_single_point() {
@@ -262,7 +264,7 @@ fn power_sphere_refuses_no_point() {
     assert!(power_sphere(&[]).is_err());
 }
 
-// ---- test_power_sphere_fast.cpp, recorded -----------------------------------
+// ---- archive/cpp:test/native/test_power_sphere_fast.cpp, recorded -----------------------------------
 
 #[test]
 fn power_spheres_are_the_recorded_cpp_bits() {

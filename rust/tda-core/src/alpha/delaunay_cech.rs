@@ -1,7 +1,7 @@
 //! The Delaunay–Čech filtration of points in R^1, R^2 or R^3
-//! (`delaunay_cech.hpp`, operation for operation): every face of the
-//! Delaunay triangulation, each valued by the radius of the smallest ball
-//! enclosing its vertices.
+//! (`archive/cpp:test/native/delaunay_cech.hpp`, operation for operation):
+//! every face of the Delaunay triangulation, each valued by the radius of the
+//! smallest ball enclosing its vertices.
 //!
 //! Bauer and Edelsbrunner ("The Morse theory of Čech and Delaunay
 //! complexes", Trans. AMS 369 (2017) 3741-3762): for a finite point set in

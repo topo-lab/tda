@@ -2,10 +2,10 @@
  * 2D wing complex (flag / Rips-type, never a nerve) through the public API.
  *
  * Written from Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026,
- * doi:10.3934/math.2026034. Pair births are analytic; this file only
- * checks the TypeScript functions + WASM export. The independent oracles
- * of the C++ test_wing.cpp (on the branch archive/cpp since 2026-10-16) are
- * ported in rust/tda-core/tests/wing_oracles_from_native.rs.
+ * doi:10.3934/math.2026034. Pair births are analytic; this file only checks
+ * the TypeScript functions + WASM export. The independent oracles of the C++
+ * archive/cpp:test/native/test_wing.cpp (on the branch archive/cpp since
+ * 2026-10-16) are ported in rust/tda-core/tests/wing_oracles_from_native.rs.
  *
  * Eq. 4.3 closed form used here (PDF's "α" is θ):
  *   ε = r sin(φ/2) / (q sin(φ/2) + sin(θ + φ/2))
@@ -62,8 +62,9 @@ test('wingComplex - unit-circle adjacent edges match Eq. 4.3', () => {
   const n = 5;
   const { points, normals } = unitCircle(n);
   // q=0, θ=π/2 is the tangent-tangent case (ε = r tan(φ/2)). The other two
-  // pin the q>0 closed form that native test_wing.cpp already checks: the
-  // WASM boundary must emit the same analytic births, not a re-intersection.
+  // pin the q>0 closed form that native archive/cpp:test/native/test_wing.cpp
+  // already checks: the WASM boundary must emit the same analytic births, not
+  // a re-intersection.
   const cases = [
     { q: 0, theta: Math.PI / 2 },
     { q: 0.2, theta: Math.PI / 3 },
@@ -130,9 +131,10 @@ test('wingComplex - flag filtration is max of pairwise births', () => {
 });
 
 test('wingComplex - scaling the cloud scales pair births linearly', () => {
-  // Homothety about each sample (header of wing_complex.hpp): every defining
-  // vector scales with ε, so a global scale of the cloud must scale every
-  // finite birth by the same factor. Normals stay unit; they are directions.
+  // Homothety about each sample (header of
+  // archive/cpp:test/native/wing_complex.hpp): every defining vector scales
+  // with ε, so a global scale of the cloud must scale every finite birth by
+  // the same factor. Normals stay unit; they are directions.
   const { points, normals } = unitCircle(10);
   const q = 0.2;
   const theta = Math.PI / 3;

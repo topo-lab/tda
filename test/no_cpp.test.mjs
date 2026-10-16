@@ -1,9 +1,10 @@
 /**
  * Main is Rust (plus TypeScript and WGSL) since 2026-10-16: the C++ oracles,
- * test/native, rust/tda-core-c and the C++ benchmark harnesses are on the
- * branch archive/cpp (tag archive/cpp-2026-10-16), and main keeps the
- * fixtures recorded from them. scripts/check_no_cpp.sh fails when a C or C++
- * file is tracked again; this file checks the check, and that both gates run it.
+ * test/native, archive/cpp:rust/tda-core-c and the C++ benchmark harnesses
+ * are on the branch archive/cpp (tag archive/cpp-2026-10-16), and main keeps
+ * the fixtures recorded from them. scripts/check_no_cpp.sh fails when a C or
+ * C++ file is tracked again; this file checks the check, and that both gates
+ * run it.
  *
  * Fails when: the repository tracks a C or C++ file; the script passes a
  * repository holding one (.c, .cpp, .hpp, .h, .cc, any case) or fails one

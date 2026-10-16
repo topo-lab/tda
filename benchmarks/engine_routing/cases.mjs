@@ -219,7 +219,7 @@ export function cases() {
 
   // Persistence of explicit complexes (simplex lists and typed arrays; the
   // reducer in rust/tda-core/src/persistence, the port of the C++
-  // twist_persistence.hpp).
+  // archive/cpp:test/native/twist_persistence.hpp).
   const ripsList = () => ripsSimplices(cloud(100, 2, 100));
   add('persistence Rips n=100 (166,750 simplices), from a list', ripsList,
     ['persistence(flatten(simplices))', (t, s) => t.persistence(t.flatten(s))],

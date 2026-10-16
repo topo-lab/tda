@@ -1,6 +1,7 @@
-//! The independent oracles of the native wing suite (`test/native/test_wing.cpp`,
-//! base 9bbbef70, until 2026-10-16), ported test for test onto the shipped
-//! Rust builder (`tda_core::wing`), so that they outlive the C++.
+//! The independent oracles of the native wing suite
+//! (`archive/cpp:test/native/test_wing.cpp`, base 9bbbef70, until
+//! 2026-10-16), ported test for test onto the shipped Rust builder
+//! (`tda_core::wing`), so that they outlive the C++.
 //!
 //! Weng and Zhao's wing complexes have no reference implementation, so the
 //! oracles are independent of the builder's 2x2 birth solver:
@@ -12,23 +13,25 @@
 //!    (each wing = 2 parallelograms = 4 convex pair checks);
 //! 4. Fig. 13's H1 births through the flag filtration.
 //!
-//! The C++ checked the C++ builder (`test/native/wing_complex.hpp`); the
-//! recorded fixtures (`test/fixtures/wing_rust/*`, `wing_fixtures.rs`,
-//! `wing_differential.rs`) show the Rust builder gives the C++'s bits on their
-//! inputs. These tests check the Rust builder against the oracles directly, on
-//! the native suite's own inputs. Only the entry points changed: the C++'s
-//! `WingVertex` is a [`NormalFit`], `resolve_wing_vertices` is
-//! [`wing::resolve_normals`], `wing_edge_births` is [`wing::edge_births`],
-//! `wing_complex` is [`wing::complex`] (whose list is compared in the
-//! documented order), and `wing_geometry` is [`wing::geometry`] (19 doubles a
-//! point; the one-point case, which the Rust entry refuses, goes through
-//! [`wing::resolve_normals`] as the C++ header's did). Inputs use the `libm`
-//! crate's sin and cos; every comparison is the C++'s tolerance or exact.
+//! The C++ checked the C++ builder
+//! (`archive/cpp:test/native/wing_complex.hpp`); the recorded fixtures
+//! (`test/fixtures/wing_rust/*`, `wing_fixtures.rs`, `wing_differential.rs`)
+//! show the Rust builder gives the C++'s bits on their inputs. These tests
+//! check the Rust builder against the oracles directly, on the native suite's
+//! own inputs. Only the entry points changed: the C++'s `WingVertex` is a
+//! [`NormalFit`], `resolve_wing_vertices` is [`wing::resolve_normals`],
+//! `wing_edge_births` is [`wing::edge_births`], `wing_complex` is
+//! [`wing::complex`] (whose list is compared in the documented order), and
+//! `wing_geometry` is [`wing::geometry`] (19 doubles a point; the one-point
+//! case, which the Rust entry refuses, goes through [`wing::resolve_normals`]
+//! as the C++ header's did). Inputs use the `libm` crate's sin and cos; every
+//! comparison is the C++'s tolerance or exact.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 #![allow(
     clippy::needless_range_loop,

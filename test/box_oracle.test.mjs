@@ -1,10 +1,10 @@
 /**
  * boxFiltration and boxFiltrationPersistence against the oracle recorded from
- * the C++ builder (src/geom/box_filtration.hpp) through the public API
- * BEFORE its Rust port: test/fixtures/box_rust/cases.txt, written by
- * record.mjs there. Each case is replayed from the points and options stored
- * in the file and compared line by line: every field of the result in its
- * order, every number by its bits (equal shortest decimals are equal
+ * the C++ builder (archive/cpp:test/native/box_filtration.hpp) through the
+ * public API BEFORE its Rust port: test/fixtures/box_rust/cases.txt, written
+ * by record.mjs there. Each case is replayed from the points and options
+ * stored in the file and compared line by line: every field of the result in
+ * its order, every number by its bits (equal shortest decimals are equal
  * doubles), the grown boxes of every step when asked for, the diagnostics,
  * and each refusal by class and message. The builder's arithmetic is + - * /
  * and comparisons in a fixed order on integer steps, so nothing is compared

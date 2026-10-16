@@ -2,21 +2,22 @@
 //! complex, ported on 2026-10-16 from the native C++ suite (on the branch
 //! `archive/cpp`), where they checked the C++ these Rust modules replaced:
 //!
-//! * `test/native/test_kdtree.cpp` (23 tests) against a brute force written
-//!   here: exact k nearest and range answers in (squared distance, index)
-//!   order on uniform, duplicate-heavy, lattice, collinear, coplanar and
-//!   identical clouds, the pinned tie-break sequences, the far-side equality
-//!   adversary, refusals of non-finite input, insertion-order invariance,
-//!   repeatability and buffer reuse;
-//! * `test/native/test_sampling.cpp` (8 tests): farthest-point sampling is the
-//!   greedy permutation with ties to the smallest index (grids, repeated and
-//!   identical points, dimensions 1 to 5, starts other than 0, clamping) and
-//!   the nearest-landmark table is sorted and complete;
-//! * `test/native/test_witness.cpp` (11 property tests; its twelfth, the
-//!   CGAL-backed build's 20 complexes, is `geometry_witness_cpp.rs`):
-//!   monotone filtration and closure under faces on those 20 inputs, the
-//!   dimension cap, vertex ids, determinism, relaxation 0 and growth, the
-//!   landmark clamp, refusals and the one-landmark complex.
+//! * `archive/cpp:test/native/test_kdtree.cpp` (23 tests) against a brute
+//!   force written here: exact k nearest and range answers in (squared
+//!   distance, index) order on uniform, duplicate-heavy, lattice, collinear,
+//!   coplanar and identical clouds, the pinned tie-break sequences, the
+//!   far-side equality adversary, refusals of non-finite input,
+//!   insertion-order invariance, repeatability and buffer reuse;
+//! * `archive/cpp:test/native/test_sampling.cpp` (8 tests): farthest-point
+//!   sampling is the greedy permutation with ties to the smallest index
+//!   (grids, repeated and identical points, dimensions 1 to 5, starts other
+//!   than 0, clamping) and the nearest-landmark table is sorted and complete;
+//! * `archive/cpp:test/native/test_witness.cpp` (11 property tests; its
+//!   twelfth, the CGAL-backed build's 20 complexes, is
+//!   `geometry_witness_cpp.rs`): monotone filtration and closure under faces
+//!   on those 20 inputs, the dimension cap, vertex ids, determinism,
+//!   relaxation 0 and growth, the landmark clamp, refusals and the
+//!   one-landmark complex.
 //!
 //! Where the Rust API differs from the C++ one the test says so: the tree
 //! takes any dimension >= 1 (the C++ took 2 and 3 and refused 1 and 4), the
@@ -47,7 +48,7 @@ impl Rng {
 }
 
 // ---------------------------------------------------------------------------
-// kd-tree (test_kdtree.cpp)
+// kd-tree (archive/cpp:test/native/test_kdtree.cpp)
 // ---------------------------------------------------------------------------
 
 fn dist2_flat(pts: &[f64], i: usize, q: &[f64], dim: usize) -> f64 {
@@ -633,7 +634,7 @@ fn kdtree_bulk_range_buffer_reuse() {
 }
 
 // ---------------------------------------------------------------------------
-// farthest-point sampling (test_sampling.cpp)
+// farthest-point sampling (archive/cpp:test/native/test_sampling.cpp)
 // ---------------------------------------------------------------------------
 
 fn d2(p: &[f64], dim: usize, a: usize, b: usize) -> f64 {
@@ -818,7 +819,7 @@ fn fps_zero_landmarks_returns_empty() {
 }
 
 // ---------------------------------------------------------------------------
-// witness complex (test_witness.cpp)
+// witness complex (archive/cpp:test/native/test_witness.cpp)
 // ---------------------------------------------------------------------------
 
 fn simplices(c: &WitnessComplex) -> Vec<(Vec<u32>, f64)> {

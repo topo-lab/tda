@@ -1,9 +1,9 @@
 # Zigzag fixtures: the C++ engine's bars
 
 `cases.txt` holds what the C++ zigzag engine of the module (the FastZigzag
-conversion of `src/geom/zigzag_fast.hpp`, reduced by the C++ reducer of
-`src/geom/twist_persistence.hpp`, behind `zigzagPersistenceFlat` in
-`src/persistent_cohomology.cpp`) returned, for `rust/tda-core/tests/zigzag.rs`,
+conversion of `archive/cpp:test/native/zigzag_fast.hpp`, reduced by the C++ reducer of
+`archive/cpp:test/native/twist_persistence.hpp`, behind `zigzagPersistenceFlat` in
+historical `src/persistent_cohomology.cpp`) returned, for `rust/tda-core/tests/zigzag.rs`,
 which checks that the Rust port (`tda_core::zigzag`) gives the same bars in
 the same order, the same values bit for bit and the same error texts.
 
@@ -67,6 +67,6 @@ Node v24.4.0. The same lines head `cases.txt`. Every input comes from a
 seeded generator: a second run on the same build wrote the same bytes.
 Regenerate only from the generator, and only against a build of the C++
 engine (main at `333ecb76`: since 2026-10-11 the module runs the Rust port,
-and the C++ engine and reducer were `test/native/zigzag_fast.hpp` and
-`test/native/twist_persistence.hpp`, outside the module; since 2026-10-16
+and the C++ engine and reducer were `archive/cpp:test/native/zigzag_fast.hpp` and
+`archive/cpp:test/native/twist_persistence.hpp`, outside the module; since 2026-10-16
 they are on the branch `archive/cpp`, as `archive/cpp:test/native/…`).

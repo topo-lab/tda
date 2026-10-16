@@ -3,35 +3,43 @@
 //! Rust only from 2026-10-16; the C++ is on the branch `archive/cpp`).
 //!
 //! The three files of `fixtures/geometry_witness/` were written by
-//! `test/native/record_geometry_witness.cpp` (on `archive/cpp`) from the C++
-//! of `test/native` (`spheres_nd.hpp`, `cech_complex.hpp`, `spheres.hpp`,
-//! `sampling.hpp`, `kdtree.hpp`, `witness_complex.hpp`,
-//! `witness_reference.hpp`, `witness_fixture.hpp`), compiled with
+//! `archive/cpp:test/native/record_geometry_witness.cpp` (on `archive/cpp`)
+//! from the C++ of `test/native` (`archive/cpp:test/native/spheres_nd.hpp`,
+//! `archive/cpp:test/native/cech_complex.hpp`,
+//! `archive/cpp:test/native/spheres.hpp`,
+//! `archive/cpp:test/native/sampling.hpp`,
+//! `archive/cpp:test/native/kdtree.hpp`,
+//! `archive/cpp:test/native/witness_complex.hpp`,
+//! `archive/cpp:test/native/witness_reference.hpp`,
+//! `archive/cpp:test/native/witness_fixture.hpp`), compiled with
 //! `-ffp-contract=off`. This file regenerates the same seeded inputs (the
 //! generators below mirror the recorder's statement for statement: xorshift,
 //! `+ - * /`, `sqrt`, `floor`, `round` and exact powers of two only, so every
 //! platform draws the same bits; each section's input digest is checked
 //! first) and requires the same output bits:
 //!
-//! * `differential.txt`, the native differential `test_rust_geometry.cpp`:
-//!   A the smallest enclosing ball (dimensions 1 to 12, ten kinds of point
-//!   sets, both Rust forms); B `ball_of_support` on degenerate supports; C
-//!   whole Čech complexes in emission order with the budget and the
-//!   refusals; D the value rule `simplex_ball` with given facet balls; E the
-//!   power sphere of 1 to 4 weighted points; F farthest-point sampling from
-//!   any start; G kd-tree k nearest and range queries (grids with ties); H
-//!   whole witness complexes in the builder's order and its refusals.
-//! * `witness_cgal.txt`, `test_witness.cpp`'s oracle: the 20 witness
-//!   complexes of the CGAL-backed build (`witness_fixture.hpp`), simplices
-//!   and values within 1e-9; on the three inputs where the recorded build
-//!   broke an exact farthest-point tie by GUDHI's slot order, the Rust
-//!   complex relabeled through the coordinates of the recorded landmarks.
-//! * `witness_reference.txt`, `test_witness_fast.cpp`: the frozen
-//!   pre-rewrite builder and sampler (`witness_reference.hpp`) on 190
-//!   complexes (relaxation, dimension and landmark sweeps, ties, degenerate,
-//!   rounding, large and 150 random inputs), the sampler on clouds without
-//!   ties (and with them: the rules part), the nearest-landmark tables, and
-//!   the refusal texts.
+//! * `differential.txt`, the native differential
+//!   `archive/cpp:test/native/test_rust_geometry.cpp`: A the smallest
+//!   enclosing ball (dimensions 1 to 12, ten kinds of point sets, both Rust
+//!   forms); B `ball_of_support` on degenerate supports; C whole Čech
+//!   complexes in emission order with the budget and the refusals; D the
+//!   value rule `simplex_ball` with given facet balls; E the power sphere of
+//!   1 to 4 weighted points; F farthest-point sampling from any start; G
+//!   kd-tree k nearest and range queries (grids with ties); H whole witness
+//!   complexes in the builder's order and its refusals.
+//! * `witness_cgal.txt`, `archive/cpp:test/native/test_witness.cpp`'s oracle:
+//!   the 20 witness complexes of the CGAL-backed build
+//!   (`archive/cpp:test/native/witness_fixture.hpp`), simplices and values
+//!   within 1e-9; on the three inputs where the recorded build broke an exact
+//!   farthest-point tie by GUDHI's slot order, the Rust complex relabeled
+//!   through the coordinates of the recorded landmarks.
+//! * `witness_reference.txt`,
+//!   `archive/cpp:test/native/test_witness_fast.cpp`: the frozen pre-rewrite
+//!   builder and sampler (`archive/cpp:test/native/witness_reference.hpp`) on
+//!   190 complexes (relaxation, dimension and landmark sweeps, ties,
+//!   degenerate, rounding, large and 150 random inputs), the sampler on
+//!   clouds without ties (and with them: the rules part), the
+//!   nearest-landmark tables, and the refusal texts.
 //!
 //! A digest is FNV-1a over 64-bit words in little-endian bytes, NaN hashed
 //! as one bit pattern (arm64 and x86-64 produce different NaNs).
@@ -1049,7 +1057,8 @@ fn h_witness_complex_same_records_as_the_cpp() {
 }
 
 // ---------------------------------------------------------------------------
-// witness_cgal.txt: test_witness.cpp, witness_matches_cgal_oracle_fixture
+// witness_cgal.txt: archive/cpp:test/native/test_witness.cpp,
+// witness_matches_cgal_oracle_fixture
 // ---------------------------------------------------------------------------
 
 /// Simplices (vertices ascending), sorted by (size, vertices).
@@ -1123,7 +1132,7 @@ fn witness_matches_the_cgal_backed_build() {
 }
 
 // ---------------------------------------------------------------------------
-// witness_reference.txt: test_witness_fast.cpp
+// witness_reference.txt: archive/cpp:test/native/test_witness_fast.cpp
 // ---------------------------------------------------------------------------
 
 fn cloud(n: usize, dim: usize, seed: u64, scale: f64, offset: f64) -> Vec<f64> {

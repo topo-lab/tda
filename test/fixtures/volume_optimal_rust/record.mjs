@@ -3,10 +3,11 @@
 //
 //   node test/fixtures/volume_optimal_rust/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle is the C++ engine (src/geom/volume_optimal_cycle.hpp with the
-// stable result sort of 2026-10-15) BEFORE its Rust port: run this against a
-// build of that commit, never against the build under test. Inputs and what
-// is kept of each call: inputs.mjs.
+// The oracle is the C++ engine
+// (archive/cpp:test/native/volume_optimal_cycle.hpp with the stable result
+// sort of 2026-10-15) BEFORE its Rust port: run this against a build of that
+// commit, never against the build under test. Inputs and what is kept of each
+// call: inputs.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';

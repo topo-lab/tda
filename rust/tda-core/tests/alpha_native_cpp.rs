@@ -1,30 +1,35 @@
 //! The Rust weighted alpha builder (`tda_core::alpha`) against what the C++
-//! builder it replaced (`test/native/alpha_complex.hpp`, itself checked
-//! against the frozen `alpha_reference.hpp`) computed on the inputs of the
-//! native tests `test/native/test_alpha.cpp`, `test_alpha_fast.cpp` and the
-//! check mode of `benchmarks/alpha_dcech/bench.cpp`, so that those
-//! comparisons outlive the C++. Also those native tests' property checks,
-//! ported to the Rust, and the CGAL oracle of `test_alpha.cpp`.
+//! builder it replaced (`archive/cpp:test/native/alpha_complex.hpp`, itself
+//! checked against the frozen `archive/cpp:test/native/alpha_reference.hpp`)
+//! computed on the inputs of the native tests
+//! `archive/cpp:test/native/test_alpha.cpp`,
+//! `archive/cpp:test/native/test_alpha_fast.cpp` and the check mode of
+//! `archive/cpp:benchmarks/alpha_dcech/bench.cpp`, so that those comparisons
+//! outlive the C++. Also those native tests' property checks, ported to the
+//! Rust, and the CGAL oracle of `archive/cpp:test/native/test_alpha.cpp`.
 //!
 //! Fixtures (`fixtures/alpha_native/`):
-//! * `cpp_alpha_native.tsv`, written by `test/native/record_alpha_family.cpp`
-//!   (its header says how): per input its digest, the triangulation stage
-//!   (rank, surviving point, hidden flags, the cells as returned and sorted),
-//!   the whole filtration (every simplex, facet and value bit) and the order
-//!   at six cutoffs (or the refusal); for the inputs with exact duplicates
-//!   also the filtration on the native test's shared triangulation; the
-//!   builder's refusals; the tetrahedra of one cloud at five scales; the
-//!   large inputs of the benchmark (alpha and Delaunay–Čech).
-//! * `cgal_alpha.tsv`: `test/native/alpha_fixture.hpp` (the CGAL-backed
-//!   build's simplices and values) as bits; compared as `test_alpha.cpp`
-//!   compared it, the same simplices and values within 1e-9 (1 + |value|).
+//! * `cpp_alpha_native.tsv`, written by
+//!   `archive/cpp:test/native/record_alpha_family.cpp` (its header says how):
+//!   per input its digest, the triangulation stage (rank, surviving point,
+//!   hidden flags, the cells as returned and sorted), the whole filtration
+//!   (every simplex, facet and value bit) and the order at six cutoffs (or
+//!   the refusal); for the inputs with exact duplicates also the filtration
+//!   on the native test's shared triangulation; the builder's refusals; the
+//!   tetrahedra of one cloud at five scales; the large inputs of the
+//!   benchmark (alpha and Delaunay–Čech).
+//! * `cgal_alpha.tsv`: `archive/cpp:test/native/alpha_fixture.hpp` (the
+//!   CGAL-backed build's simplices and values) as bits; compared as
+//!   `archive/cpp:test/native/test_alpha.cpp` compared it, the same simplices
+//!   and values within 1e-9 (1 + |value|).
 //!
 //! Every comparison with the recording is on the bits.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 // `!(v > bound)` keeps a NaN as the C++ cutoff did.
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
@@ -94,10 +99,10 @@ fn cells_digests(c: &Cells) -> (u64, u64) {
     (raw.0, sorted.0)
 }
 
-/// test_alpha_fast.cpp's shared triangulation of input with exact
-/// duplicates: the distinct points triangulated, each group of coincident
-/// points represented by its first copy (even groups) or its last (odd
-/// ones), the other copies hidden.
+/// archive/cpp:test/native/test_alpha_fast.cpp's shared triangulation of
+/// input with exact duplicates: the distinct points triangulated, each group
+/// of coincident points represented by its first copy (even groups) or its
+/// last (odd ones), the other copies hidden.
 fn duplicate_cells(coords: &[f64]) -> Cells {
     let n = coords.len() / 4;
     let mut groups: BTreeMap<[u64; 4], Vec<u32>> = BTreeMap::new();
@@ -218,9 +223,11 @@ fn filtration_for(input: &Input) -> Filtration {
 
 // ---- recorded --------------------------------------------------------------
 
-/// test_alpha_fast.cpp: bulk_bookkeeping_matches_reference_on_a_shared_triangulation,
-/// triangulation_stage_matches_reference, entry_point_matches_reference_end_to_end
-/// (the C++ that equalled the frozen builder there, recorded).
+/// archive/cpp:test/native/test_alpha_fast.cpp:
+/// bulk_bookkeeping_matches_reference_on_a_shared_triangulation,
+/// triangulation_stage_matches_reference,
+/// entry_point_matches_reference_end_to_end (the C++ that equalled the frozen
+/// builder there, recorded).
 #[test]
 fn fast_inputs_reproduce_the_recorded_cpp() {
     let rows = fixture();
@@ -253,7 +260,7 @@ fn fast_inputs_reproduce_the_recorded_cpp() {
     assert!(checks > 200, "{checks}");
 }
 
-/// test_alpha.cpp's clouds, recorded the same way.
+/// archive/cpp:test/native/test_alpha.cpp's clouds, recorded the same way.
 #[test]
 fn test_alpha_clouds_reproduce_the_recorded_cpp() {
     let gabriel = [
@@ -283,8 +290,8 @@ fn test_alpha_clouds_reproduce_the_recorded_cpp() {
     );
 }
 
-/// test_alpha_fast.cpp entry_point_errors_match_reference: the builder's
-/// refusals, the C++ texts.
+/// archive/cpp:test/native/test_alpha_fast.cpp
+/// entry_point_errors_match_reference: the builder's refusals, the C++ texts.
 #[test]
 fn refusals_are_the_recorded_cpp_texts() {
     let bad: [&[f64]; 3] = [&[], &[0., 0., 0.], &[0., 0., 0., 0., 1., 0., 0., -1.]];
@@ -296,9 +303,9 @@ fn refusals_are_the_recorded_cpp_texts() {
     }
 }
 
-/// test_alpha_fast.cpp extreme_scale_is_triangulated: the same tetrahedra at
-/// unit scale and at 1e-150, 1e-80, 1e80, 1e150 (Geogram's predicates
-/// overflowed there), the recorded ones.
+/// archive/cpp:test/native/test_alpha_fast.cpp extreme_scale_is_triangulated:
+/// the same tetrahedra at unit scale and at 1e-150, 1e-80, 1e80, 1e150
+/// (Geogram's predicates overflowed there), the recorded ones.
 #[test]
 fn extreme_scales_are_triangulated_like_the_unit_scale() {
     let recorded: Vec<_> = fixture()
@@ -343,8 +350,8 @@ fn extreme_scales_are_triangulated_like_the_unit_scale() {
     }
 }
 
-/// benchmarks/alpha_dcech/bench.cpp check mode: the large inputs (up to
-/// 50,000 points in 3D, 100,000 in 1D, a 20^3 grid, 20,000 coplanar
+/// archive/cpp:benchmarks/alpha_dcech/bench.cpp check mode: the large inputs
+/// (up to 50,000 points in 3D, 100,000 in 1D, a 20^3 grid, 20,000 coplanar
 /// points), the whole filtration and the unbounded order.
 #[test]
 fn benchmark_inputs_reproduce_the_recorded_cpp() {
@@ -431,7 +438,7 @@ fn benchmark_inputs_reproduce_the_recorded_cpp() {
     }
 }
 
-// ---- the CGAL oracle of test_alpha.cpp ---------------------------------------
+// ---- the CGAL oracle of archive/cpp:test/native/test_alpha.cpp ---------------------------------------
 
 struct CgalCase {
     name: String,
@@ -473,8 +480,9 @@ fn simplices_of(f: &Filtration) -> Vec<(Vec<u32>, f64)> {
     out
 }
 
-/// test_alpha.cpp alpha_matches_cgal_oracle: the same simplices, every value
-/// within 1e-9 (1 + |value|) of the CGAL-backed build's.
+/// archive/cpp:test/native/test_alpha.cpp alpha_matches_cgal_oracle: the same
+/// simplices, every value within 1e-9 (1 + |value|) of the CGAL-backed
+/// build's.
 #[test]
 fn alpha_matches_the_cgal_oracle() {
     let cases = cgal_cases();
@@ -494,7 +502,7 @@ fn alpha_matches_the_cgal_oracle() {
     }
 }
 
-// ---- properties of test_alpha.cpp, ported ------------------------------------
+// ---- properties of archive/cpp:test/native/test_alpha.cpp, ported ------------------------------------
 
 fn grid_3x3() -> Vec<f64> {
     let mut g = Vec::new();
@@ -679,7 +687,7 @@ fn unbounded_forms_are_identical() {
     assert_eq!(filtration_order(&f, f64::INFINITY, 3).unwrap(), none.order);
 }
 
-// ---- properties of test_alpha_fast.cpp, ported --------------------------------
+// ---- properties of archive/cpp:test/native/test_alpha_fast.cpp, ported --------------------------------
 
 /// facet_tables_and_lexicographic_order: every facet entry names the facet
 /// that omits that vertex; vertices ascending; each dimension in strict

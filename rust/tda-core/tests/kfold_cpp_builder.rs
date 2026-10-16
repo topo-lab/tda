@@ -2,28 +2,29 @@
 //! returned, without the C++.
 //!
 //! `fixtures/kfold/cpp_builder.tsv` was written by
-//! `test/native/record_kfold_fixture.cpp` from the C++ builder
-//! (`test/native/kfold_cover.hpp`, then the oracle of the native differential
-//! `test/native/test_rust_kfold.cpp`). It holds the inputs (as IEEE bits) and,
-//! per build, either the refusal's class and text or the number of simplices
-//! and an FNV-1a 64 digest of the whole result in the layout of the native
-//! probe (`tda_kfold_probe`, `rust/tda-core-c/src/kfold.rs`): mosaic labels,
-//! offsets, vertex ids, every value's bits (-0 included) and the diagnostics.
+//! `archive/cpp:test/native/record_kfold_fixture.cpp` from the C++ builder
+//! (`archive/cpp:test/native/kfold_cover.hpp`, then the oracle of the native
+//! differential `archive/cpp:test/native/test_rust_kfold.cpp`). It holds the
+//! inputs (as IEEE bits) and, per build, either the refusal's class and text
+//! or the number of simplices and an FNV-1a 64 digest of the whole result in
+//! the layout of the native probe (`tda_kfold_probe`,
+//! `archive/cpp:rust/tda-core-c/src/kfold.rs`): mosaic labels, offsets,
+//! vertex ids, every value's bits (-0 included) and the diagnostics.
 //!
 //! The inputs are the differential's corpora (general position, scaled and
 //! offset clouds, large k, cutoffs and dimension caps, lattices, jittered
 //! lattices, near-spheres with the fallback cap at 128 and 10, the brute
 //! force, the refusals: k bounds, empty, ragged, flat, slabs around the rank
-//! tolerance, rank ties, NaN, infinities, 1e300, coincident pairs), the inputs
-//! of `test/native/test_kfold.cpp` (the rhomboidtiling fixture's clouds, the
-//! Explorer's bundled sphere, FCC/HCP at n = 512) and clouds whose exact
-//! fallback meets in-sphere signs outside the exactly computed range (finding
-//! K1 of report 17). One deliberate difference from the C++ (which two
-//! copies a refusal names when a position repeats three or more times) is not
-//! in the corpus; `test/kfold.test.mjs` pins it. Fifteen builds differ on
-//! purpose since 2026-10-16 (`DELIBERATE`: two exactly degenerate clouds at
-//! k = 2 and thirteen far from unit scale); the recording keeps the C++'s
-//! outcome.
+//! tolerance, rank ties, NaN, infinities, 1e300, coincident pairs), the
+//! inputs of `archive/cpp:test/native/test_kfold.cpp` (the rhomboidtiling
+//! fixture's clouds, the Explorer's bundled sphere, FCC/HCP at n = 512) and
+//! clouds whose exact fallback meets in-sphere signs outside the exactly
+//! computed range (finding K1 of report 17). One deliberate difference from
+//! the C++ (which two copies a refusal names when a position repeats three or
+//! more times) is not in the corpus; `test/kfold.test.mjs` pins it. Fifteen
+//! builds differ on purpose since 2026-10-16 (`DELIBERATE`: two exactly
+//! degenerate clouds at k = 2 and thirteen far from unit scale); the
+//! recording keeps the C++'s outcome.
 //!
 //! Re-recorded 2026-10-16 from the C++ builder of main `16a43eb0`, after #50
 //! added its range check (`exact::check_exact_range`, after the centring) and
@@ -33,10 +34,11 @@
 //! finding K1b, the finest-bit bound, a coordinate near the largest double,
 //! near-spheres scaled by 2^±300..900).
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use std::collections::HashMap;
 

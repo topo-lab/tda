@@ -1,17 +1,17 @@
 # Rust ellipsoids and Rips-type ellipsoid complex: agreement, mutants, speed
 
-> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`) and the C++
-> it compared with (test/native, rust/tda-core-c) are on the branch
+> Since 2026-10-16 the C++ harness of this record (`archive/cpp:benchmarks/rust_ellipsoid/differential.cpp`, `archive/cpp:benchmarks/rust_ellipsoid/run.sh`) and the C++
+> it compared with (test/native, archive/cpp:rust/tda-core-c) are on the branch
 > `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
 > archive/cpp:benchmarks/rust_ellipsoid/<file>`. Main keeps its recorded outputs:
 > `test/fixtures/ellipsoid_rust/engine.txt` (`ellipsoid_engine_fixtures.rs`) and, for the pair half, `rust/tda-core/tests/fixtures/ellipsoid/cpp_pairs.txt` (`ellipsoid_pair_cpp_oracle.rs`). The record below is as of its date.
 
-Measured on 2026-10-15 and 16 for the port of `src/geom/ellipsoid_complex.hpp`
+Measured on 2026-10-15 and 16 for the port of `archive/cpp:test/native/ellipsoid_complex.hpp`
 and the glue's `makeEllipsoidOptions` to `rust/tda-core/src/ellipsoid`
-(Apple M2 Ultra, macOS, Rust 1.98.1, Apple clang, the harness in this folder
-built by `run.sh`).
+(Apple M2 Ultra, macOS, Rust 1.98.1, Apple clang, the archived harness
+built by `archive/cpp:benchmarks/rust_ellipsoid/run.sh`).
 
-## Agreement (`run.sh 100000 100000 0`)
+## Agreement (`archive/cpp:benchmarks/rust_ellipsoid/run.sh 100000 100000 0`)
 
 The C++ side runs the header with its `std::hypot` redirected to the `libm`
 crate's (musl's, as linked into the module); the Rust side the port through
@@ -146,7 +146,7 @@ plus "Jacobi at most 4 sweeps", which no corpus reaches.
 
 ## Speed
 
-**Not measured.** The `time` mode of `differential.cpp` (C++ and Rust in
+**Not measured.** The `time` mode of `archive/cpp:benchmarks/rust_ellipsoid/differential.cpp` (C++ and Rust in
 alternating rounds on the same inputs, outputs checked identical first) and
 `wasm_ab.mjs` (the old and the new module through the API) need a quiet
 machine: three consecutive one-minute load averages below 6. The one-minute

@@ -1,9 +1,10 @@
 /**
  * volumeOptimalCycles end to end through the public API, against the oracle
  * recorded from the C++ engine BEFORE its Rust port
- * (test/fixtures/volume_optimal_rust/oracle.json, written by record.mjs from a
- * build of port/voc-stable-sort at 9032e69a: src/geom/volume_optimal_cycle.hpp
- * with the stable result sort; inputs from inputs.mjs).
+ * (test/fixtures/volume_optimal_rust/oracle.json, written by record.mjs from
+ * a build of port/voc-stable-sort at 9032e69a:
+ * archive/cpp:test/native/volume_optimal_cycle.hpp with the stable result
+ * sort; inputs from inputs.mjs).
  *
  * Every output array is compared byte for byte (a SHA-256 of all nine, plus
  * the births, deaths and cycle vertices themselves when there are at most 12

@@ -198,7 +198,7 @@ Multiparameter Persistent Homology"*).
 [arXiv:2404.05859](https://arxiv.org/abs/2404.05859).
 
 - **Feature:** Box Filtration (2D/3D, a nerve by Helly for boxes).
-  `rust/tda-core/src/boxes.rs` (a port of `src/geom/box_filtration.hpp`,
+  `rust/tda-core/src/boxes.rs` (a port of `archive/cpp:test/native/box_filtration.hpp`,
   then the test oracle in test/native, now `archive/cpp:test/native/box_filtration.hpp`).
 - Written from the definitions (Def. 2.1, §2.1.1, Lemma 2.24): the paper's
   own reference repository (`github.com/pragup/Box-Filteration`) returned 404
@@ -213,7 +213,7 @@ complexes*. Transactions of the American Mathematical Society, 369(5),
 - **Feature:** Delaunay–Čech complex (`delaunayCechComplex`), and
   `cechPersistence` for points in dimension 1 to 3.
   `rust/tda-core/src/alpha/delaunay_cech.rs` (until 2026-10-15
-  `src/geom/delaunay_cech.hpp`, then the native tests' oracle, now on the branch `archive/cpp`).
+  `archive/cpp:test/native/delaunay_cech.hpp`, then the native tests' oracle, now on the branch `archive/cpp`).
 - Used for its theorem only: for a finite point set in general position the
   Čech, Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel
   sets, compatibly with the inclusions, so their persistence diagrams are the
@@ -246,12 +246,12 @@ Canova, Kališnik, Moser, Rieck, & Žegarac. *Persistent Homology via
 Ellipsoids*. [arXiv:2408.11450](https://arxiv.org/abs/2408.11450).
 
 - **Feature:** Ellipsoid Complex (Rips-type). `rust/tda-core/src/ellipsoid` (a
-  port of `src/geom/ellipsoid_complex.hpp`, then the test oracle in
+  port of `archive/cpp:test/native/ellipsoid_complex.hpp`, then the test oracle in
   test/native, now `archive/cpp:test/native/ellipsoid_complex.hpp`).
 - Flag complex (Rips-type), per the paper's own Def. 2.2 — not a nerve.
 - *(reference incomplete in source: only surnames are given throughout the
   repository — `README.md`, `WASM_HONESTY.md`,
-  `src/geom/ellipsoid_complex.hpp` — no given names, venue, or year beyond
+  `archive/cpp:test/native/ellipsoid_complex.hpp` — no given names, venue, or year beyond
   the arXiv identifier.)*
 
 ### Chen, C., & Kerber, M. — Persistent homology computation with a twist
@@ -260,14 +260,14 @@ Chen, C., & Kerber, M. *Persistent homology computation with a twist*.
 EuroCG 2011.
 
 - **Feature:** the homology reduction of the C++ reducer
-  (`src/geom/twist_persistence.hpp`; from 2026-10-11 the native tests'
+  (`archive/cpp:test/native/twist_persistence.hpp`; from 2026-10-11 the native tests'
   oracle, now `archive/cpp:test/native/twist_persistence.hpp`) and of its
   Rust port (`rust/tda-core/src/persistence`), which since 2026-10-11
   reduces everything in the module the C++ one did (persistence of alpha
   complexes, simplex lists, every builder's complex, cubical grids of 1 or 4
   and more axes and the raw pair exports; zigzag's cones since the same day,
   by cohomology). Until
-  2026-10-05 also the `Reducer` of `src/geom/zigzag_fast.hpp` (the opt-in
+  2026-10-05 also the `Reducer` of `archive/cpp:test/native/zigzag_fast.hpp` (the opt-in
   `*Fast` zigzag methods, removed that day); the zigzag engine now reduces by
   cohomology.
 - Cited in full (Chao Chen and Michael Kerber, 27th European Workshop on
@@ -297,7 +297,7 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
 
 - **Feature:** Zigzag Persistence (`zigzagPersistence`), the only zigzag
   engine since 2026-10-05 (before that day the opt-in `*Fast` methods, removed
-  then). Implemented in C++ in `src/geom/zigzag_fast.hpp`, and since
+  then). Implemented in C++ in `archive/cpp:test/native/zigzag_fast.hpp`, and since
   2026-10-11 in Rust in `rust/tda-core/src/zigzag.rs`, a port of that C++
   (the same bars, order and error texts; the C++ was the native tests'
   oracle until 2026-10-16, now `archive/cpp:test/native/zigzag_fast.hpp`): converts the
@@ -310,7 +310,7 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
   C++ alone.
 - **Feature:** the zigzag engine of the commutative-ladder module,
   `ladder/tda-ladder/src/zigzag.rs`: the same conversion ported from
-  `src/geom/zigzag_fast.hpp` to Rust and extended to GF(p) by signed cone
+  `archive/cpp:test/native/zigzag_fast.hpp` to Rust and extended to GF(p) by signed cone
   boundaries, reduced by persistent cohomology with clearing. It is a
   separate port from the main module's (its own crate and binary, GF(p),
   one homology dimension per call).
@@ -374,7 +374,7 @@ Euclidean Balls*. SoCG 2018, LIPIcs 99:34. Journal version: Discrete
 Comput. Geom. 65 (2021), 1296–1313.
 
 - **Feature:** k-Fold Cover Complex. `rust/tda-core/src/kfold` (until
-  2026-10-15 `src/geom/kfold_cover.hpp`, now the test oracle).
+  2026-10-15 `archive/cpp:test/native/kfold_cover.hpp`, now the test oracle).
 - Source of the "Almost Nerve" lemma: `Del_k(X, r) ≅ Cover_k(X, r)` for every
   r, compatibly with the inclusions — the guarantee behind labeling this
   filtration exact multicover persistence.
@@ -410,15 +410,15 @@ non-homogeneous ellipsoids in R^d*.
 [arXiv:2606.01548](https://arxiv.org/abs/2606.01548).
 
 - **Feature:** Ellipsoidal Čech Complex (a true nerve).
-  `rust/tda-core/src/ellipsoid/cech.rs` (a port of `src/geom/ellipsoid_cech.hpp`,
+  `rust/tda-core/src/ellipsoid/cech.rs` (a port of `archive/cpp:test/native/ellipsoid_cech.hpp`,
   then the test oracle in test/native, now
   `archive/cpp:test/native/ellipsoid_cech.hpp`).
 - Per-simplex minimal intersection radius (Def. 2.1–2.2), the two-sided dual
   certificate (Eq. 4), Lemmas 2.8–2.11, Theorems 2.12–2.13 and 2.17,
   Proposition 2.18.
 - *(reference incomplete in source: only surnames are given throughout —
-  `README.md`, `WASM_HONESTY.md`, `src/geom/ellipsoid_cech.hpp`,
-  `src/geom/ellipsoid_complex.hpp` — no given names or venue beyond the
+  `README.md`, `WASM_HONESTY.md`, `archive/cpp:test/native/ellipsoid_cech.hpp`,
+  `archive/cpp:test/native/ellipsoid_complex.hpp` — no given names or venue beyond the
   arXiv identifier.)*
 
 ### Gonzalez, T. F. (1985) — farthest-point sampling
@@ -460,7 +460,7 @@ Homology*. Springer, section 2.2.
 
 - **Feature:** the cubical boundary with its signs, for the persistence of
   cubical grids of 1 or 4 and more axes on the Rust core's cells
-  (`CubicalCellsView` in `src/persistent_cohomology.cpp`, since 2026-10-05;
+  (`CubicalCellsView` in historical `src/persistent_cohomology.cpp`, since 2026-10-05;
   GUDHI's bitmap complex before).
 
 ### Le Breton — Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables
@@ -471,7 +471,7 @@ Union-Find, Pruning, and Lookup Tables*.
 
 - **Feature:** Vertex Cubical Persistence (2D V-filtration), following the
   primal/planar-dual union-find observation of §§3.1 and 4.1: until
-  2026-10-05 `src/geom/vertex_cubical_persistence.hpp`, since then the Rust
+  2026-10-05 historical `src/geom/vertex_cubical_persistence.hpp`, since then the Rust
   core (`rust/tda-core/src/cubical`, which applies the same union-find with
   Alexander duality to the T-construction and to 3D volumes). Does not use the
   authors' source code or generated lookup-table artifacts.
@@ -485,7 +485,7 @@ a generator on persistent homology*. SIAM Journal on Applied Algebra and
 Geometry. [arXiv:1712.05103](https://arxiv.org/abs/1712.05103).
 
 - **Feature:** Volume-optimal cycles (`volumeOptimalCycles`).
-  `rust/tda-core/src/voc` (until 2026-10-15 `src/geom/volume_optimal_cycle.hpp`).
+  `rust/tda-core/src/voc` (until 2026-10-15 `archive/cpp:test/native/volume_optimal_cycle.hpp`).
 - Shipped scope: §5 merge-tree / Alexander-duality path for (n−1)-homology
   on convex triangulations in Rⁿ only (Algorithm 3, Theorem 9). Clean-room —
   no HomCloud source was opened, translated, or ported (HomCloud is
@@ -536,7 +536,7 @@ doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). CC BY 4.0.
 
 - **Feature:** Wing Complex (2D, flag/Rips-type). `rust/tda-core/src/wing`
   (a port of `archive/cpp:test/native/wing_complex.hpp`, until 2026-10-15
-  `src/geom/wing_complex.hpp`).
+  `archive/cpp:test/native/wing_complex.hpp`).
 - Written from the paper; no reference code was available on 2026-08-31 (the
   authors' construction lives in an unreleased fork of `a-zeg/ellipsoids`).
   3D is open research and is not implemented.
@@ -549,7 +549,7 @@ Results and New Trends in Computer Science, LNCS 555.
 - **Feature:** Čech Complex (`cechComplex`), min-enclosing-ball
   computations. `rust/tda-core/src/geometry/power_sphere.rs`,
   `rust/tda-core/src/geometry/ball.rs`, `rust/tda-core/src/geometry/cech.rs`
-  (the C++ `spheres.hpp`, `spheres_nd.hpp` and `cech_complex.hpp` until
+  (the C++ `archive/cpp:test/native/spheres.hpp`, `archive/cpp:test/native/spheres_nd.hpp` and `archive/cpp:test/native/cech_complex.hpp` until
   2026-10-15). The lemma behind the algorithm (a point
   outside the smallest ball of the others lies on the boundary of the
   smallest ball of all) also justifies the Čech value rule of
@@ -608,7 +608,7 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   reinsertions and commits the barcodes as `test/fixtures/python_zigzag.json`,
   which `test/python_zigzag.test.mjs` checks; `scripts/check_python_oracles.py`
   regenerates them into a temporary directory for the live check. Its
-  `zigzag-cone.h` was also read as prior art for `src/geom/zigzag_fast.hpp`
+  `zigzag-cone.h` was also read as prior art for `archive/cpp:test/native/zigzag_fast.hpp`
   (part b; its Rust port `rust/tda-core/src/zigzag.rs` was written from that
   C++ alone); no code is copied from it.
 
@@ -621,8 +621,8 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   of Corbet, Kerber, Lesnick, & Osang, used by
   `rust/tda-core/tests/fixtures/kfold/gen_kfold_fixture.py` as an out-of-tree
   oracle generator to produce `rust/tda-core/tests/fixtures/kfold/rhomboidtiling.txt`
-  (until 2026-10-16 `test/native/kfold_fixture.txt`) for the k-fold cover complex.
-  The k-fold cover builder (`src/geom/kfold_cover.hpp`, since 2026-10-15
+  (until 2026-10-16 `archive/cpp:test/native/kfold_fixture.txt`) for the k-fold cover complex.
+  The k-fold cover builder (`archive/cpp:test/native/kfold_cover.hpp`, since 2026-10-15
   `rust/tda-core/src/kfold`) was written from the Edelsbrunner–Osang papers
   above, not from this reference implementation's source; only the
   generated numerical fixture data is committed.
@@ -659,7 +659,7 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   `DelaunayCechComplex` diagrams (precision `exact` and `fast`;
   `scripts/generate_delaunay_cech_oracle.py`), the external check of the
   Delaunay–Čech complex; that Python module is GPL v3 (CGAL), used out of
-  tree only (`THIRD_PARTY_LICENSES.md`). `src/geom/` results are
+  tree only (`THIRD_PARTY_LICENSES.md`). The Rust geometry results are
   validated against the former CGAL-backed binary, not against Python GUDHI
   (`WASM_HONESTY.md`). The behaviour of the GUDHI-backed engine before
   2026-10-05 is kept as recorded oracles (`test/fixtures/no_gudhi/`,

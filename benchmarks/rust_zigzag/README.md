@@ -1,7 +1,7 @@
 # Rust zigzag migration checks
 
 Baseline: main `333ecb76`, whose module runs the C++ zigzag engine
-(`src/geom/zigzag_fast.hpp` reduced by `src/geom/twist_persistence.hpp`).
+(`archive/cpp:test/native/zigzag_fast.hpp` reduced by `archive/cpp:test/native/twist_persistence.hpp`).
 Engine under test: `rust/tda-core/src/zigzag.rs` on this branch. No external
 algorithm is compiled.
 
@@ -32,7 +32,7 @@ node --expose-gc benchmarks/rust_zigzag/benchmark.mjs tmp/zigzag-validation
 The native C++ runner extracts the baseline's operation descriptor, record
 parser and monotone-value check, unchanged except for taking a vector in
 place of the Emscripten input conversion. It includes the baseline's own
-`src/geom/zigzag_fast.hpp` and reducer. It builds with Apple clang 21.0.0,
+`archive/cpp:test/native/zigzag_fast.hpp` and reducer. It builds with Apple clang 21.0.0,
 C++20, `-O3 -DNDEBUG`. The Rust runner links the release-profile core with
 the release profile's settings (`opt-level = 3`, fat LTO, one codegen unit,
 aborting panics). Both runners are macOS-only for timing: they read the

@@ -4,11 +4,12 @@
 //
 //   node test/fixtures/box_rust/record.mjs <path/to/dist> "<what was built>"
 //
-// Record from a build of the C++ builder (src/geom/box_filtration.hpp), never
-// from the build under test. Format: ../geometric_rust/common.mjs. `args` is
-// what the C++ entry point received (stepSize, growth, maxSteps with 0 for
-// the paper's m, maxSimplexDim, boxes as 0/1), or `-` for a call the
-// TypeScript checks refuse before the engine.
+// Record from a build of the C++ builder
+// (archive/cpp:test/native/box_filtration.hpp), never from the build under
+// test. Format: ../geometric_rust/common.mjs. `args` is what the C++ entry
+// point received (stepSize, growth, maxSteps with 0 for the paper's m,
+// maxSimplexDim, boxes as 0/1), or `-` for a call the TypeScript checks
+// refuse before the engine.
 //
 // Cases: the clouds of test/box.test.mjs and seeded uniform clouds in 2D and
 // 3D over growth 0..1 (0, 1/3 and 2/3 among them, where the line search

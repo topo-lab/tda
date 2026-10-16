@@ -4,8 +4,8 @@ The module `@topolab/tda-wasm` ships (`dist/tda.wasm` and its glue
 `dist/pkg/tda_wasm.js`): this crate, built with wasm-bindgen for
 `wasm32-unknown-unknown` over the engine crates (`tda-core`, `ot-diagram`,
 `musl-math`). No C++, no Emscripten, no C ABI. Until 2026-10-16 the package
-shipped an Emscripten module (C++ glue in `src/persistent_cohomology.cpp`
-over the same Rust engines through the C ABI crate `rust/tda-core-c`, now
+shipped an Emscripten module (C++ glue in historical `src/persistent_cohomology.cpp`
+over the same Rust engines through the C ABI crate `archive/cpp:rust/tda-core-c`, now
 on the branch `archive/cpp`); this crate was built
 and compared with it as a "shadow" until every outcome was identical, then
 replaced it. Plan: `research/rust-port-2026-10/05-build-and-bindings.md`;

@@ -2,10 +2,12 @@
 //! builder in this repository: the order-k Delaunay mosaics of
 //! geoo89/rhomboidtiling (CGAL, exact arithmetic), recorded as
 //! `fixtures/kfold/rhomboidtiling.txt`. That file is a byte-for-byte copy of
-//! `test/native/kfold_fixture.txt` (written by `test/native/gen_kfold_fixture.py`
-//! from the oracle's CLI with 17 significant digits; rhomboidtiling is used as
-//! a fixture generator only, never vendored), so that the checks of
-//! `test/native/test_kfold.cpp` that used it outlive the C++ suite:
+//! `archive/cpp:test/native/kfold_fixture.txt` (written by
+//! `archive/cpp:test/native/gen_kfold_fixture.py` from the oracle's CLI with
+//! 17 significant digits; rhomboidtiling is used as a fixture generator only,
+//! never vendored), so that the checks of
+//! `archive/cpp:test/native/test_kfold.cpp` that used it outlive the C++
+//! suite:
 //!
 //! * `kfold_matches_the_rhomboidtiling_oracle`: 15 FULL cases (the reference
 //!   example, uniform clouds of 20 and 50 points, jittered FCC and HCP close
@@ -22,10 +24,11 @@
 //! (`kfold_cpp_builder.rs` pins the Rust builder's bits on the same clouds to
 //! the C++ builder's; this file keeps the independent oracle.)
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 use std::collections::BTreeMap;
 
@@ -148,10 +151,10 @@ fn labelled(c: &KFoldCover) -> BTreeMap<Label, f64> {
     out
 }
 
-/// test_kfold.cpp's `expand_oracle_cell`: the generation-g slice
-/// { A_in ∪ Q : Q ⊆ A_on, |Q| = g } of a rhomboid, the generation-2
-/// octahedron of a 4-rhomboid split along the main diagonal as the builder
-/// splits it.
+/// archive/cpp:test/native/test_kfold.cpp's `expand_oracle_cell`: the
+/// generation-g slice { A_in ∪ Q : Q ⊆ A_on, |Q| = g } of a rhomboid, the
+/// generation-2 octahedron of a 4-rhomboid split along the main diagonal as
+/// the builder splits it.
 fn expand(cell: &Cell, k: i32, out: &mut BTreeMap<Label, f64>) {
     let m = cell.a_on.len();
     let g = k as usize - cell.a_in.len();
@@ -273,7 +276,7 @@ fn kfold_cell_counts_match_the_oracle_at_scale() {
 }
 
 /// H0 persistence of the filtration by union-find with the elder rule
-/// (test_kfold.cpp's `h0_persistence`).
+/// (archive/cpp:test/native/test_kfold.cpp's `h0_persistence`).
 fn h0_persistence(c: &KFoldCover) -> Vec<(f64, f64)> {
     let nv = c.diagnostics.num_mosaic_vertices;
     let mut birth = vec![0.0; nv];

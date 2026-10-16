@@ -5,30 +5,29 @@
  * inputs.mjs).
  *
  * What changed, and what "the same" means here:
- *   computeRipsComplex(+FromDistanceMatrix), computeRipsPipeline,
- *       buildRipsComplexHandle  a flag-complex builder in the Rust core
- *       (clique enumeration over a sorted neighbour graph) instead of GUDHI's
- *       Rips_complex + simplex tree. Same SET of (vertex ids, value bits); the
- *       order is the documented one (value, dimension, lexicographic), not GUDHI's.
- *   computeCubicalComplex(2D/3D)  a cell builder in the Rust core instead of
- *       GUDHI's bitmap. Same cells, same values, same order (GUDHI's bitmap
- *       order is the documented one); typed arrays instead of objects. Since
- *       2026-10-05 (no GUDHI in the module) a cell whose smallest top cells
- *       carry both -0 and +0 is at -0 (the minimum in the IEEE total order),
- *       not at the sign GUDHI's propagation order left on it: on an input
- *       with both signs of zero the cells, order and numbers are compared
- *       with the recording with -0 read as +0 (`orderedPositiveZeros`, added
- *       by add_positive_zeros.mjs from the recorded build), and every value
- *       bit, signs included, with the definition; on every other input the
- *       recording is compared bit for bit as before, and the definition too.
- *   computePersistence, computeBettiNumbers, computeBettiCurve  a flat
- *       complex in, validated (closed, monotone) and ordered by the Rust core,
- *       reduced by src/geom/twist_persistence.hpp (since 2026-10-11 its
- *       Rust port, rust/tda-core/src/persistence): no simplex tree. Same
- *       diagram (multiset, every bit) as the old path on the same complex;
- *       the old implicit closure is gone (closed input is required).
- *   Every builder returns typed arrays; every persistence method returns
- *   Float64Array pairs; materialize() rebuilds the old objects.
+ * computeRipsComplex(+FromDistanceMatrix), computeRipsPipeline,
+ * buildRipsComplexHandle  a flag-complex builder in the Rust core (clique
+ * enumeration over a sorted neighbour graph) instead of GUDHI's Rips_complex
+ * + simplex tree. Same SET of (vertex ids, value bits); the order is the
+ * documented one (value, dimension, lexicographic), not GUDHI's.
+ * computeCubicalComplex(2D/3D)  a cell builder in the Rust core instead of
+ * GUDHI's bitmap. Same cells, same values, same order (GUDHI's bitmap order
+ * is the documented one); typed arrays instead of objects. Since 2026-10-05
+ * (no GUDHI in the module) a cell whose smallest top cells carry both -0 and
+ * +0 is at -0 (the minimum in the IEEE total order), not at the sign GUDHI's
+ * propagation order left on it: on an input with both signs of zero the
+ * cells, order and numbers are compared with the recording with -0 read as +0
+ * (`orderedPositiveZeros`, added by add_positive_zeros.mjs from the recorded
+ * build), and every value bit, signs included, with the definition; on every
+ * other input the recording is compared bit for bit as before, and the
+ * definition too. computePersistence, computeBettiNumbers, computeBettiCurve
+ * a flat complex in, validated (closed, monotone) and ordered by the Rust
+ * core, reduced by archive/cpp:test/native/twist_persistence.hpp (since
+ * 2026-10-11 its Rust port, rust/tda-core/src/persistence): no simplex tree.
+ * Same diagram (multiset, every bit) as the old path on the same complex; the
+ * old implicit closure is gone (closed input is required). Every builder
+ * returns typed arrays; every persistence method returns Float64Array pairs;
+ * materialize() rebuilds the old objects.
  *
  * The 0.3 API (2026-10-11, docs/MIGRATION-0.3.md); the oracle is unchanged:
  *   plain functions after load() (ripsComplex, cubicalComplex, persistence,

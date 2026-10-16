@@ -4,8 +4,9 @@
 //   node test/fixtures/representations/record.mjs <path/to/dist> "<what was built>"
 //
 // The oracle is the engines as they were BEFORE the Rust port: run this
-// against a build of main at 0657e6e6 (landscape: src/geom/landscape.hpp,
-// image: persistenceImageFlat in src/persistent_cohomology.cpp, Betti
+// against a build of main at 0657e6e6 (landscape:
+// archive/cpp:test/native/representations_reference.hpp, image:
+// persistenceImageFlat in historical src/persistent_cohomology.cpp, Betti
 // numbers and curves: src/diagram.ts), never against the build under test.
 // Inputs from inputs.mjs; per case what `record` in inputs.mjs keeps, per
 // refused call its class and message.

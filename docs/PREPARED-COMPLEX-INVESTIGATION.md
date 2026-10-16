@@ -5,7 +5,7 @@ Investigated by Codex as an isolated local prototype from 2026-10-13
 experimental entry point `@topolab/tda-wasm/experimental`, exporting
 `prepareComplex` and the type `PreparedComplex` only; the root entry point's
 exports and behaviour are unchanged. The engine code (`src/prepared.ts`, the
-`PreparedComplex` class in `src/persistent_cohomology.cpp`) is the
+`PreparedComplex` class in historical `src/persistent_cohomology.cpp`) is the
 prototype's; landing added the entry point, documentation, the export and
 refusal tests and a browser page under a content security policy
 (`examples/web/prepared.html`, `cypress/e2e/demos.cy.js`).

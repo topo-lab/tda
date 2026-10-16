@@ -1,10 +1,11 @@
 //! The generic persistence reducer `tda_core::persistence`, the Rust port of
-//! the C++ reducer (src/geom/twist_persistence.hpp, since 2026-10-11
-//! test/native/twist_persistence.hpp): `persistence_diagram` (homology with the
-//! twist), `persistence_diagram_cohomology` (coboundary columns with
-//! clearing) and `persistence_diagram_auto`, over simplicial complexes and
-//! general cell complexes, Z/p for every prime p <= 2^31 - 1, the diagram
-//! one list per dimension.
+//! the C++ reducer (archive/cpp:test/native/twist_persistence.hpp, since
+//! 2026-10-11 archive/cpp:test/native/twist_persistence.hpp):
+//! `persistence_diagram` (homology with the twist),
+//! `persistence_diagram_cohomology` (coboundary columns with clearing) and
+//! `persistence_diagram_auto`, over simplicial complexes and general cell
+//! complexes, Z/p for every prime p <= 2^31 - 1, the diagram one list per
+//! dimension.
 //!
 //! ORACLES
 //!  * The C++ reducer it replaces. tests/fixtures/persistence/cases.txt is
@@ -124,10 +125,11 @@
 //! `Display` adds "invalid input: "); each expected text of P8 to P12 was
 //! checked against main's C++ reducer compiled natively.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 mod common;
 
 use std::sync::OnceLock;
@@ -774,7 +776,7 @@ fn field_validation() {
     };
     assert_eq!(MAX_FIELD as u32, MAX_MODULUS);
     // main's C++ (validate_coefficient_field of the C++ reducer,
-    // test/native/twist_persistence.hpp since 2026-10-11).
+    // archive/cpp:test/native/twist_persistence.hpp since 2026-10-11).
     for p in [
         i32::MIN,
         -3,
@@ -783,7 +785,9 @@ fn field_validation() {
         4,
         9,
         15,
-        46338,         // 2 * 23169 (test_alpha_persistence.cpp's field_validation)
+        // 2 * 23169: field_validation of
+        // archive/cpp:test/native/test_alpha_persistence.cpp.
+        46338,
         46341,         // 211^2
         46337 * 46337, // the largest square of a prime below 2^31
         65535,
@@ -960,7 +964,8 @@ fn facet_order() {
             "filtered complex: a facet of cell {k} does not precede it in the filtration order"
         ))
     };
-    // test/native/test_alpha_persistence.cpp, reducer_refuses_a_face_after_its_coface.
+    // archive/cpp:test/native/test_alpha_persistence.cpp,
+    // reducer_refuses_a_face_after_its_coface.
     let after = Cells::new(&[(0, 0.0, &[]), (1, 1.0, &[0, 2]), (0, 2.0, &[])]);
     assert_eq!(texts(&after.simplicial(), 2), msg(1));
     assert_eq!(texts(&after.cellular(), 2), msg(1));

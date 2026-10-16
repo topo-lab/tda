@@ -28,109 +28,104 @@
  * every builder's two-call, Pipeline and Handle persistence (same pairs, same
  * order, every field).
  *
- * FAILURE LIST, written before the routing code. "how" names the check.
- * Items changed by the 0.3 API (see the end of this comment) say so.
- * Rips
- *  R1  a pair lost, gained or moved by one bit against GUDHI on dims
- *      0..maxDim (ties, duplicates, offsets of 1e6, a 1D line) ... byDim digests
- *  R2  the GUDHI path's top-dimension classes (H_k of the k-skeleton, all
- *      essential) leaking into the maxDim = k - 1 diagram ...... byDim digests
- *  R3  float32 vs double: Math.fround of the new diagram (zero-length pairs
- *      dropped) is the old Ripser diagram ..................... Ripser digests
- *  R4  thresholds: finite (diameter <= t kept), +Infinity (enclosing radius,
- *      no pair lost), tiny (vertices only), 0 (now accepted) ...... digests, errors
- *  R5  fields 2, 3, 5, 11, 251 and, beyond the old Ripser limit, 257 and
- *      46337, against GUDHI; 0.3: also 2^31 - 1, against the Z/46337
- *      recording (no torsion of either order in these complexes) ....... digests
- *  R6  distance matrices: lower triangle read (an asymmetric matrix gives
- *      GUDHI's answer), +Infinity = no edge, zero entries .............. digests
- *  R7  invalid input refused; one point and a 1x1 matrix now accepted
- *      (one essential class); negative distances now refused. 0.3: refused
- *      with a TypeError or RangeError naming the parameter; the field 46349
- *      is accepted now, 2147483659 and 2147483646 are refused ...... errors
- *  R8  typed-array input gives the same diagram as a plain array. 0.3: a
- *      plain array is a TypeError; pointCloud(rows) gives the same diagram
- *      as { coords, d } .................................. digests, errors
- * Cubical
- *  C1  2D T: GUDHI's multiset on every field (2D diagrams do not depend on
- *      the field) ...................................................... digests
- *  C2  3D T: GUDHI's multiset per field, 2..46337 (H1 can depend on it);
- *      0.3: 2^31 - 1 against the Z/46337 recording ....................... digests
- *  C3  1D and 4D input (on GUDHI when recorded): same pairs, same order .. digests
- *  C4  single pixel/voxel, one-row/one-column images, slabs of depth 1,
- *      plateaus, ties, negative values ................................. digests
- *  C5  V: the old union-find's multiset ............................... digests
- *  C6  invalid grids and fields refused; 0.3: a RangeError naming
- *      image.values, image.shape or coeff; 46349 accepted ............... errors
- * Distances (0.3: one homology dimension per call; the old every-dimension
- * call is the same function on the pairs of every dimension in one array)
- *  D1  bottleneck: the old exact solver's value bits, all dimensions and per
- *      dimension (including an absent dimension: 0) ......................... bits
- *  D2  Wasserstein: exact <= Hera(1%) <= 1.01 exact; Hera(1e-6) within 1e-6;
- *      gaps measured and reported ...................................... bounds
- *  D3  q = Infinity is the bottleneck distance, bit for bit. 0.3: a finite
- *      order only (RangeError); the recorded W_inf is diagramBottleneck's
- *      value, bit for bit ....................................... bits, errors
- *  D4  essential points matched by sorted birth, count mismatch +Infinity .. bits
- *  D5  greedy variants unchanged, bit for bit. 0.3: removed from the API with
- *      their checks
- *  D6  invalid diagrams (NaN, death < birth, +Infinity birth, -Infinity
- *      death) refused on every distance method (the old engine returned
- *      numbers or aborted in Hera) ...................................... errors
- *  D7  invalid exponents refused (0.3: RangeError naming the order) ...... errors
- *  D8  GUDHI/POT and Hera values of ot-wasm's fixture (L-infinity ground
- *      metric), and the CGAL-backed GUDHI bottleneck values that pinned the
- *      removed C++ solver, through the public API ................. tolerance
- * Alpha
- *  A1  Pipeline with simplices = computeAlphaComplexPersistence: complex
- *      stream and pairs (order included), fields 2 and 3; same refusals.
- *      0.3: alphaPersistence with complex: true; the complex is listed in
- *      the documented order, so it is checked re-sorted into the simplex
- *      tree's order (byte for byte the recording) and in the documented
- *      order, and the pairs, whose order within a dimension follows that
- *      order now, as a multiset; refusals with the new messages ... digests, errors
- * Persistence of an explicit complex (computePersistence, computePersistenceFlat,
- * computeBettiNumbers, computeBettiCurve, and the Pipeline / Handle persistence
- * of every builder): GUDHI's Persistent_cohomology replaced by the twist
- * reducer of src/geom/twist_persistence.hpp, reading the same simplex tree
- * (since 2026-10-11 its Rust port, rust/tda-core/src/persistence, reduces in
- * the module; the C++ is archive/cpp:test/native/twist_persistence.hpp).
- * Failure list, written before that change:
- *  U1  closure: missing faces implied by insert_simplex_and_subfaces (a face
- *      enters at the minimum over the listed simplices containing it), in any
- *      vertex order, repeated vertices merged, empty simplices ignored ... ordered
- *      digests of the 26 simplex lists (non-closed, duplicates, unsorted, ...)
- *  U2  filtration order: value, then GUDHI's reverse lexicographic order on
- *      the decreasing vertex lists, -0 equal to +0, +/-Infinity ordered ... ordered
- *      digests on ties (equal_values_everywhere, rp2_all_at_once, signed zeros)
- *  U3  pair order: per dimension, finite pairs by death simplex, then the
- *      essential classes in GUDHI's order (H0 from its unordered_map) ... ordered
- *      digests (disjoint components, cut-off builders)
- *  U4  fields 2, 3, 5, 11 and 46337 (0.3: and 2^31 - 1, against the Z/46337
- *      recording), torsion (RP^2), large and negative vertex ids, a
- *      6-simplex closure ................................................ digests
- *  U5  every builder: complex, two-call, Pipeline and Handle per field; the
- *      Pipeline/Handle path lowers a face valued above a coface first (Čech
- *      emitted 15-16 such one-ulp inversions per case here) ................ digests
- *      Since 2026-10-05 the Čech cases are checked differently: see
- *      checkCechBuilder (value rule and Delaunay–Čech Pipeline/Handle).
- *      0.3: the Handle leg is gone with the handles; the Pipeline is the
- *      builder's xPersistence, equal to the two calls (the same arrays,
- *      order included), and xPersistence(…, { complex: true }).complex is
- *      xComplex's result, every field. The Rips builder has no fused call:
- *      ripsPersistence (maxDim = k - 1) is checked against the recorded
- *      Pipeline on dimensions below k.
- *  U6  Betti numbers and curves from the same diagrams ................. values
- *      0.3: read off the diagram (bettiNumbers, bettiCurve); the numbers
- *      at t = +Infinity in a test of their own (see there)
- *  U7  invalid fields refused with the same messages; malformed flat
- *      complexes refused with the same messages. 0.3: RangeError naming
- *      coeff (46349 accepted now); the engine's CSR messages ........... errors
- *  U8  input the simplex tree mishandled is refused with a message: vertex
- *      -1 (GUDHI's null vertex: an opaque "C++ exception of type char
- *      const*"), a NaN value (GUDHI sorted it with a comparator that is then
- *      no order: garbage pairs, or a trap), a non-integer vertex id (embind
- *      truncated 1.5 to 1) ................................................ errors
+ * FAILURE LIST, written before the routing code. "how" names the check. Items
+ * changed by the 0.3 API (see the end of this comment) say so. Rips R1  a
+ * pair lost, gained or moved by one bit against GUDHI on dims 0..maxDim
+ * (ties, duplicates, offsets of 1e6, a 1D line) ... byDim digests R2  the
+ * GUDHI path's top-dimension classes (H_k of the k-skeleton, all essential)
+ * leaking into the maxDim = k - 1 diagram ...... byDim digests R3  float32 vs
+ * double: Math.fround of the new diagram (zero-length pairs dropped) is the
+ * old Ripser diagram ..................... Ripser digests R4  thresholds:
+ * finite (diameter <= t kept), +Infinity (enclosing radius, no pair lost),
+ * tiny (vertices only), 0 (now accepted) ...... digests, errors R5  fields 2,
+ * 3, 5, 11, 251 and, beyond the old Ripser limit, 257 and 46337, against
+ * GUDHI; 0.3: also 2^31 - 1, against the Z/46337 recording (no torsion of
+ * either order in these complexes) ....... digests R6  distance matrices:
+ * lower triangle read (an asymmetric matrix gives GUDHI's answer), +Infinity
+ * = no edge, zero entries .............. digests R7  invalid input refused;
+ * one point and a 1x1 matrix now accepted (one essential class); negative
+ * distances now refused. 0.3: refused with a TypeError or RangeError naming
+ * the parameter; the field 46349 is accepted now, 2147483659 and 2147483646
+ * are refused ...... errors R8  typed-array input gives the same diagram as a
+ * plain array. 0.3: a plain array is a TypeError; pointCloud(rows) gives the
+ * same diagram as { coords, d } .................................. digests,
+ * errors Cubical C1  2D T: GUDHI's multiset on every field (2D diagrams do
+ * not depend on the field)
+ * ...................................................... digests C2  3D T:
+ * GUDHI's multiset per field, 2..46337 (H1 can depend on it); 0.3: 2^31 - 1
+ * against the Z/46337 recording ....................... digests C3  1D and 4D
+ * input (on GUDHI when recorded): same pairs, same order .. digests C4
+ * single pixel/voxel, one-row/one-column images, slabs of depth 1, plateaus,
+ * ties, negative values ................................. digests C5  V: the
+ * old union-find's multiset ............................... digests C6
+ * invalid grids and fields refused; 0.3: a RangeError naming image.values,
+ * image.shape or coeff; 46349 accepted ............... errors Distances (0.3:
+ * one homology dimension per call; the old every-dimension call is the same
+ * function on the pairs of every dimension in one array) D1  bottleneck: the
+ * old exact solver's value bits, all dimensions and per dimension (including
+ * an absent dimension: 0) ......................... bits D2  Wasserstein:
+ * exact <= Hera(1%) <= 1.01 exact; Hera(1e-6) within 1e-6; gaps measured and
+ * reported ...................................... bounds D3  q = Infinity is
+ * the bottleneck distance, bit for bit. 0.3: a finite order only
+ * (RangeError); the recorded W_inf is diagramBottleneck's value, bit for bit
+ * ....................................... bits, errors D4  essential points
+ * matched by sorted birth, count mismatch +Infinity .. bits D5  greedy
+ * variants unchanged, bit for bit. 0.3: removed from the API with their
+ * checks D6  invalid diagrams (NaN, death < birth, +Infinity birth, -Infinity
+ * death) refused on every distance method (the old engine returned numbers or
+ * aborted in Hera) ...................................... errors D7  invalid
+ * exponents refused (0.3: RangeError naming the order) ...... errors D8
+ * GUDHI/POT and Hera values of ot-wasm's fixture (L-infinity ground metric),
+ * and the CGAL-backed GUDHI bottleneck values that pinned the removed C++
+ * solver, through the public API ................. tolerance Alpha A1
+ * Pipeline with simplices = computeAlphaComplexPersistence: complex stream
+ * and pairs (order included), fields 2 and 3; same refusals. 0.3:
+ * alphaPersistence with complex: true; the complex is listed in the
+ * documented order, so it is checked re-sorted into the simplex tree's order
+ * (byte for byte the recording) and in the documented order, and the pairs,
+ * whose order within a dimension follows that order now, as a multiset;
+ * refusals with the new messages ... digests, errors Persistence of an
+ * explicit complex (computePersistence, computePersistenceFlat,
+ * computeBettiNumbers, computeBettiCurve, and the Pipeline / Handle
+ * persistence of every builder): GUDHI's Persistent_cohomology replaced by
+ * the twist reducer of archive/cpp:test/native/twist_persistence.hpp, reading
+ * the same simplex tree (since 2026-10-11 its Rust port,
+ * rust/tda-core/src/persistence, reduces in the module; the C++ is
+ * archive/cpp:test/native/twist_persistence.hpp). Failure list, written
+ * before that change: U1  closure: missing faces implied by
+ * insert_simplex_and_subfaces (a face enters at the minimum over the listed
+ * simplices containing it), in any vertex order, repeated vertices merged,
+ * empty simplices ignored ... ordered digests of the 26 simplex lists
+ * (non-closed, duplicates, unsorted, ...) U2  filtration order: value, then
+ * GUDHI's reverse lexicographic order on the decreasing vertex lists, -0
+ * equal to +0, +/-Infinity ordered ... ordered digests on ties
+ * (equal_values_everywhere, rp2_all_at_once, signed zeros) U3  pair order:
+ * per dimension, finite pairs by death simplex, then the essential classes in
+ * GUDHI's order (H0 from its unordered_map) ... ordered digests (disjoint
+ * components, cut-off builders) U4  fields 2, 3, 5, 11 and 46337 (0.3: and
+ * 2^31 - 1, against the Z/46337 recording), torsion (RP^2), large and
+ * negative vertex ids, a 6-simplex closure
+ * ................................................ digests U5  every builder:
+ * complex, two-call, Pipeline and Handle per field; the Pipeline/Handle path
+ * lowers a face valued above a coface first (Čech emitted 15-16 such one-ulp
+ * inversions per case here) ................ digests Since 2026-10-05 the
+ * Čech cases are checked differently: see checkCechBuilder (value rule and
+ * Delaunay–Čech Pipeline/Handle). 0.3: the Handle leg is gone with the
+ * handles; the Pipeline is the builder's xPersistence, equal to the two calls
+ * (the same arrays, order included), and xPersistence(…, { complex: true
+ * }).complex is xComplex's result, every field. The Rips builder has no fused
+ * call: ripsPersistence (maxDim = k - 1) is checked against the recorded
+ * Pipeline on dimensions below k. U6  Betti numbers and curves from the same
+ * diagrams ................. values 0.3: read off the diagram (bettiNumbers,
+ * bettiCurve); the numbers at t = +Infinity in a test of their own (see
+ * there) U7  invalid fields refused with the same messages; malformed flat
+ * complexes refused with the same messages. 0.3: RangeError naming coeff
+ * (46349 accepted now); the engine's CSR messages ........... errors U8
+ * input the simplex tree mishandled is refused with a message: vertex -1
+ * (GUDHI's null vertex: an opaque "C++ exception of type char const*"), a NaN
+ * value (GUDHI sorted it with a comparator that is then no order: garbage
+ * pairs, or a trap), a non-integer vertex id (embind truncated 1.5 to 1)
+ * ................................................ errors
  *
  * The flat API (feat/flat-api) changed what the explicit-complex rows can
  * pin; the oracle is unchanged, the comparisons below were adapted:

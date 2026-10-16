@@ -1,16 +1,16 @@
 # Rust k-fold cover builder against the C++ it replaced
 
-> Since 2026-10-16 the C++ harness of this record (`bench.cpp`, `run.sh`; its `wasm` mode was
+> Since 2026-10-16 the C++ harness of this record (`archive/cpp:benchmarks/rust_kfold/bench.cpp`, `archive/cpp:benchmarks/rust_kfold/run.sh`; its `wasm` mode was
 > `node bench_wasm.mjs <old dist> <new dist> [rounds]`, which stays) and the C++
-> it compared with (test/native, rust/tda-core-c) are on the branch
+> it compared with (test/native, archive/cpp:rust/tda-core-c) are on the branch
 > `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
 > archive/cpp:benchmarks/rust_kfold/<file>`. Main keeps its recorded outputs:
 > `rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv` and `cpp_native_extra.tsv` (the 12 benchmark cases; `kfold_native_ports.rs`). The record below is as of its date.
 
-The k-fold cover builder moved from C++ (`src/geom/kfold_cover.hpp`, now
-`test/native/kfold_cover.hpp`) to Rust (`rust/tda-core/src/kfold`) on
+The k-fold cover builder moved from C++ (`archive/cpp:test/native/kfold_cover.hpp`, now
+`archive/cpp:test/native/kfold_cover.hpp`) to Rust (`rust/tda-core/src/kfold`) on
 2026-10-15. Apple M2 Ultra, macOS, Apple clang 21, Rust 1.98.1, Node 24.4.0,
-Emscripten 4.0.15, the harness in this folder (`run.sh`).
+Emscripten 4.0.15, the archived harness (`archive/cpp:benchmarks/rust_kfold/run.sh`).
 
 Every run compares the outputs before it measures anything: natively every
 mosaic id, simplex, value bit and diagnostic of the two builders; through
@@ -23,9 +23,9 @@ equal.
 **Not measured.** The machine is shared with other agents' builds; the
 one-minute load average stayed between 24 and 51 during every run of this
 work (CONTEXT rule 6 needs three consecutive readings below 6). The wall-clock
-modes (`run.sh native`, `run.sh wasm`) are in this folder for a quiet machine.
+modes (`archive/cpp:benchmarks/rust_kfold/run.sh native`, `archive/cpp:benchmarks/rust_kfold/run.sh wasm`) are on the archive branch for a quiet machine.
 
-## Process counters (`run.sh counters`, 2026-10-16)
+## Process counters (`archive/cpp:benchmarks/rust_kfold/run.sh counters`, 2026-10-16)
 
 Each side of each case run alone in its own process, three times; the
 smallest `instructions retired` and `cycles elapsed` of `/usr/bin/time -l`.

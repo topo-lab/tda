@@ -1,7 +1,8 @@
 //! The nerve of a family of sets, by clique expansion of their pairwise
 //! intersection graph: the enumeration of the full Čech complex
-//! (`cech_complex.hpp`, ported to [`super::cech`]) and of the ellipsoidal
-//! Čech complex (`ellipsoid_cech.hpp`), written once.
+//! (`archive/cpp:test/native/cech_complex.hpp`, ported to [`super::cech`])
+//! and of the ellipsoidal Čech complex
+//! (`archive/cpp:test/native/ellipsoid_cech.hpp`), written once.
 //!
 //! Input: `n` vertices and the edges of the pairwise graph, each with its
 //! value, an upper bound and a witness (a fixed number of doubles the value

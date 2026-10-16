@@ -64,7 +64,7 @@ Two separate effects are stacked in that 296x and they should not be conflated:
    overhead on ~17 us of work.
 
 Accuracy is not being traded away for either: over the 2232 fixture edges in
-`rust/tda-core/tests/fixtures/ellipsoid/reference_oracles.txt` (test/native/ellipsoid_fixture.hpp until 2026-10-16) our births agree with ellphi to 1.4e-13
+`rust/tda-core/tests/fixtures/ellipsoid/reference_oracles.txt` (archive/cpp:test/native/ellipsoid_fixture.hpp until 2026-10-16) our births agree with ellphi to 1.4e-13
 relative, and with the reference to within its own 1e-3 bisection tolerance.
 
 ## Reading the dim-2 column
@@ -89,7 +89,7 @@ Pass a `maxFiltration` for anything but small clouds.
 - Scaling past n=300. The pair phase is still O(n^2) scans even when the bound
   rejects most of them; the kd-tree range query that makes it output-sensitive is
   on a separate branch (`TODO(feat/geom-kdtree)` in
-  `src/geom/ellipsoid_complex.hpp`), and this table predates it.
+  `archive/cpp:test/native/ellipsoid_complex.hpp`), and this table predates it.
 - Persistence on top of the complex. That is the shared
   `computePersistence` path already covered in `RESULTS.md`.
 - Browser figures. Node only, as with the rest of the suite.

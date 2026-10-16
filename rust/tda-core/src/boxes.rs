@@ -1,8 +1,8 @@
 //! The box filtration of a point cover in R^2 or R^3 (E. Alvarado,
 //! P. Gupta, B. Krishnamoorthy, "Box Filtration", arXiv:2404.05859).
 //!
-//! A port of `src/geom/box_filtration.hpp` (`test/native`'s oracle from
-//! 2026-10-15, `archive/cpp:test/native/box_filtration.hpp` since
+//! A port of `archive/cpp:test/native/box_filtration.hpp` (`test/native`'s
+//! oracle from 2026-10-15, `archive/cpp:test/native/box_filtration.hpp` since
 //! 2026-10-16; main keeps its recorded outputs, `test/fixtures/box_rust/`),
 //! written there from the paper; see that header for the derivations, which
 //! this file cites rather than repeats:

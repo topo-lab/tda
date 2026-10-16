@@ -140,7 +140,7 @@ silently dropping top-dimension homology.
 | 500 | 49.33 |
 
 Roughly quadratic in diagram size, as expected for the matching algorithm.
-This is the exact `src/geom/bottleneck.hpp` implementation (Hopcroft-Karp
+This is the exact historical `src/geom/bottleneck.hpp` implementation (Hopcroft-Karp
 feasibility over a binary-searched threshold), not GUDHI's CGAL-dependent one.
 (Replaced on 2026-10-05 by the Rust core's exact solver, same values; routed
 timings in CHANGELOG.md and `benchmarks/engine_routing/`.)

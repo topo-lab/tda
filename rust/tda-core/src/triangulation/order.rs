@@ -1,10 +1,11 @@
-//! Spatial orders and deterministic BRIO rounds. Morton (Z-order): 21 bits per axis in 3D and 31 in 2D,
-//! on the bounding box of the sites, ties broken by index. The arithmetic is
-//! that of the C++ wrapper this module replaced (`detail_rt::morton_order`
-//! and `morton_order_2d` in `src/geom/regular_triangulation.hpp` before
-//! 2026-10-15) operation for operation, because on the deterministic paths
-//! the Morton rank is also the site's priority in the symbolic perturbation,
-//! so it decides ties.
+//! Spatial orders and deterministic BRIO rounds. Morton (Z-order): 21 bits
+//! per axis in 3D and 31 in 2D, on the bounding box of the sites, ties broken
+//! by index. The arithmetic is that of the C++ wrapper this module replaced
+//! (`detail_rt::morton_order` and `morton_order_2d` in
+//! `archive/cpp:test/native/regular_triangulation.hpp` before 2026-10-15)
+//! operation for operation, because on the deterministic paths the Morton
+//! rank is also the site's priority in the symbolic perturbation, so it
+//! decides ties.
 
 /// `std::min(a, b)` of C++: `b < a ? b : a` (keeps `a` on ties and NaN).
 #[inline]

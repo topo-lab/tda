@@ -1,9 +1,9 @@
 # Coupled alpha fixtures: the C++ builder's output
 
-These files hold what the C++ coupled alpha builder (`src/geom/coupled_alpha_2d.hpp`
-at `c1dc2de7`, `test/native/coupled_alpha_2d.hpp` from the Rust port to
+These files hold what the C++ coupled alpha builder (`archive/cpp:test/native/coupled_alpha_2d.hpp`
+at `c1dc2de7`, `archive/cpp:test/native/coupled_alpha_2d.hpp` from the Rust port to
 2026-10-16, `archive/cpp:test/native/coupled_alpha_2d.hpp` since; the Emscripten
-drivers of `test/native/coupled_alpha_oracle/` named below are on that branch
+drivers of `archive/cpp:test/native/coupled_alpha_oracle/` named below are on that branch
 too)
 computed in the Emscripten module, where its `long double` is IEEE binary128.
 `rust/tda-core/tests/coupled_alpha.rs` checks the Rust port against them
@@ -50,12 +50,12 @@ node <this folder>/generate.mjs dist "tda-wasm c1dc2de7 (main), npm run build:wa
 6,720 binary128 operations, 701 KB: 80 operand pairs of each operation and
 operand class that `examples/coupled_alpha_differential.rs ops-gen` draws
 (seed 20261015, 2,000,000 per operation), with the result
-`test/native/coupled_alpha_oracle/ops_driver.c` computed in Emscripten,
+`archive/cpp:test/native/coupled_alpha_oracle/ops_driver.c` computed in Emscripten,
 linked as the module was. One line per operation: name, operand a, operand
 b, result, each 32 hexadecimal digits. Operations: `add`, `sub`, `mul`,
 `div`, `sqrt`, `hypot` (musl's `hypotl`), `from_f64`, `to_f64` (the double's
 bits in the low 64), `compare` (bits: <, ==, >, <=, >=, unordered), `fabs`,
 `isfinite`. Classes include rounding ties, cancellation, exponent gaps of 0
 to 130, carries with a sticky bit, subnormal operands and results (products
-near a halfway point among them), results near overflow, NaN, ±∞ and ±0. Written by `test/native/coupled_alpha_oracle/run.sh` followed by
+near a halfway point among them), results near overflow, NaN, ±∞ and ±0. Written by `archive/cpp:test/native/coupled_alpha_oracle/run.sh` followed by
 `coupled_alpha_differential ops-sample <work>/ops.bin <work>/ops.oracle.out binary128_ops.txt 80`.

@@ -15,7 +15,7 @@ and no Emscripten: main is Rust (plus TypeScript and WGSL), and
 a C or C++ file is tracked.
 
 The C++ that the Rust ports replaced (the oracles in test/native, their
-native test suite, the C ABI crate rust/tda-core-c and the C++ benchmark
+native test suite, the C ABI crate archive/cpp:rust/tda-core-c and the C++ benchmark
 harnesses, benchmarks/cross_language included) is on the branch
 `archive/cpp`, tag `archive/cpp-2026-10-16`
 (`git checkout archive/cpp-2026-10-16`, or

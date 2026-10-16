@@ -118,7 +118,7 @@ module, and under 10 ms in a native `-O2` build of the header.
 ## Tests
 
 `rust/tda-core/tests/coupled_alpha_properties.rs` (7 tests, ported on
-2026-10-16 from the C++ `test_coupled_alpha.cpp`, which is on the branch
+2026-10-16 from the C++ `archive/cpp:test/native/test_coupled_alpha.cpp`, which is on the branch
 `archive/cpp` with the rest of the C++) checks all 131 subsets of dimension at most 3 in four small clouds against a separate
 disk/halfspace arrangement feasibility oracle. It checks 180 two-degree
 comparisons of homology image ranks against the Čech backend (the minimum

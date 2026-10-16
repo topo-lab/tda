@@ -22,8 +22,8 @@ copied from a paper's own tables.
 > Since 2026-10-11 the module runs that engine's Rust port,
 > `rust/tda-core/src/zigzag.rs`, reduced by the Rust reducer
 > `rust/tda-core/src/persistence`: the same bars, order, values and error
-> texts. The C++ files this document names, `src/geom/zigzag_fast.hpp` and
-> `src/geom/twist_persistence.hpp`, were the native tests' oracles in
+> texts. The C++ files this document names, `archive/cpp:test/native/zigzag_fast.hpp` and
+> `archive/cpp:test/native/twist_persistence.hpp`, were the native tests' oracles in
 > test/native from 2026-10-11 and are on the branch `archive/cpp` (tag
 > `archive/cpp-2026-10-16`) since 2026-10-16; their recorded outputs stay
 > (`rust/tda-core/tests/fixtures/zigzag/`, `persistence/`). `benchmarks/rust_zigzag/README.md`
@@ -53,7 +53,7 @@ Two entry points, one backend.
 | TypeScript | `computeZigzagPersistence` (`src/persistent_cohomology.ts:2670`) | `computeFilteredZigzagPersistence` (`src/persistent_cohomology.ts:2741`) |
 | Validation | `validateZigzagOperations` (`src/types.ts:569`) | same |
 | Marshalling | `operationsToFlat` (`src/types.ts:550`) into an embind `VectorDouble` | same |
-| Embind | `computeZigzagPersistenceFromFlat` (`src/persistent_cohomology.cpp:2430`) | `computeFilteredZigzagPersistenceFromFlat` (`src/persistent_cohomology.cpp:2482`) |
+| Embind | `computeZigzagPersistenceFromFlat` (historical `src/persistent_cohomology.cpp:2430`) | `computeFilteredZigzagPersistenceFromFlat` (historical `src/persistent_cohomology.cpp:2482`) |
 | C++ | `computeZigzagPersistence` (`:2322`) | `computeFilteredZigzagPersistence` (`:2380`) |
 | Backend | `Gudhi::zigzag_persistence::Zigzag_persistence<>` | `Gudhi::zigzag_persistence::Filtered_zigzag_persistence_with_storage<>` |
 
@@ -739,7 +739,7 @@ Three findings decided it:
    that fit the input contract exactly and that the differential harness can
    hold to account line for line.
 
-So: `src/geom/zigzag_fast.hpp`, written from the paper (Dey–Hou,
+So: `archive/cpp:test/native/zigzag_fast.hpp`, written from the paper (Dey–Hou,
 arXiv:2204.11080, CC BY 4.0), after reading Dionysus 2's `zigzag-cone.h`
 (BSD-3) as prior art; the read-back follows its value convention, and no code
 is copied from it. FZZ's source was not read, no FZZ code is used, and FZZ
@@ -759,7 +759,7 @@ tree cannot hold, so this path carries its own boundary-matrix reducer. It is
 | Marshalling | `callZigzagBridge` (shared with the GUDHI path) | same |
 | Embind | `computeZigzagPersistenceFastFromFlat` | `computeFilteredZigzagPersistenceFastFromFlat` |
 | C++ | `computeZigzagPersistenceFast` | `computeFilteredZigzagPersistenceFast` |
-| Backend | `tda_zigzag_fast::compute` (`src/geom/zigzag_fast.hpp`) | same, then values applied |
+| Backend | `tda_zigzag_fast::compute` (`archive/cpp:test/native/zigzag_fast.hpp`) | same, then values applied |
 
 Same input contract as the shipped pair — arbitrary integer ids, unsorted
 boundaries, re-insertion of a removed id, any valid interleaving — and the same
@@ -852,7 +852,7 @@ pinned to `BACKENDS[0]` and now loop. So the fast path is held to
 
 **33 of 33 pass. There is no tolerance anywhere and no fixture was excluded.**
 
-The native `test_zigzag_fast.cpp` (on the branch `archive/cpp` since
+The native `archive/cpp:test/native/test_zigzag_fast.cpp` (on the branch `archive/cpp` since
 2026-10-16; its checks are in `rust/tda-core/tests/zigzag.rs` on main) added
 10 native tests under ASan and UBSan that do not go through WASM at all: GUDHI's documented example, one
 micro-filtration per interval type of 5.4 so a regression in a single branch
@@ -929,7 +929,7 @@ much slower — when it does not.**
 ### 5.7 Where the time goes, measured
 
 The `window` regression is not a mystery and was not left as one. A native
-instrumented build (`src/geom/zigzag_fast.hpp` compiled outside WASM with
+instrumented build (`archive/cpp:test/native/zigzag_fast.hpp` compiled outside WASM with
 per-dimension counters, on filtrations regenerated natively to match
 `test/fixtures/zigzag_filtrations.mjs`) puts **essentially all of the time in
 one place: the top-dimensional block of the cone**, the columns of the cells
@@ -1058,7 +1058,7 @@ that was only acceptable if the conversion stopped losing on the shape where
 ### What changed
 
 - **The reduction.** The cone filtration of §5.3 is reduced by the
-  cohomology reduction of `src/geom/twist_persistence.hpp` (Ripser's order,
+  cohomology reduction of `archive/cpp:test/native/twist_persistence.hpp` (Ripser's order,
   clearing; de Silva, Morozov and Vejdemo-Johansson for why its pairs are the
   homology pairs) instead of the homology reduction with the twist that §5.7
   measured spending its time in the top-dimensional block. This is the
@@ -1085,7 +1085,7 @@ that was only acceptable if the conversion stopped losing on the shape where
   two faces, a face of the wrong dimension or listed twice, or removing a cell
   that is absent or still has a coface, is refused with a `RangeError` naming
   the operation (`rust/tda-core/tests/zigzag.rs`, `refusals`; first the native
-  `test_zigzag_fast.cpp`, `r_contract_refusals`).
+  `archive/cpp:test/native/test_zigzag_fast.cpp`, `r_contract_refusals`).
   When the operations have values, values that are not monotone or are NaN
   are refused, and so is a list in which some operations have a value and
   others not; GUDHI's conventions are kept otherwise (values copied through,

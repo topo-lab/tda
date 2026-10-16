@@ -1,7 +1,8 @@
 //! The independent oracles of the native box-filtration suite
-//! (`test/native/test_box.cpp`, base 9bbbef70, until 2026-10-16), ported test
-//! for test onto the shipped Rust builder ([`tda_core::boxes::box_filtration`]),
-//! so that they outlive the C++. The four tests of the growth solver itself
+//! (`archive/cpp:test/native/test_box.cpp`, base 9bbbef70, until 2026-10-16),
+//! ported test for test onto the shipped Rust builder
+//! ([`tda_core::boxes::box_filtration`]), so that they outlive the C++. The
+//! four tests of the growth solver itself
 //! (`expansion_matches_brute_force_vertex_enumeration`,
 //! `expansion_is_not_beaten_by_random_probes_3d`,
 //! `growth_does_not_separate_per_axis`,
@@ -25,10 +26,11 @@
 //! The pseudo-random inputs are the C++'s (its 64-bit LCG and its draw
 //! order), so the cases are the native suite's.
 //!
-//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
-//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
-//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
-//! recorded from them, which this file checks.
+//! The C and C++ named here (`archive/cpp:test/native/…`,
+//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
+//! on 2026-10-16 and are on the branch `archive/cpp` (tag
+//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
+//! which this file checks.
 
 #![allow(
     clippy::needless_range_loop,

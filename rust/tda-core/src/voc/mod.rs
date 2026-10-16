@@ -11,12 +11,14 @@
 //! cell that dies, and the cycle is the Z/2 boundary of that volume. There is
 //! no linear algebra: union-find, a child list and a depth-first walk.
 //!
-//! This is a port of `src/geom/volume_optimal_cycle.hpp` as of 2026-10-15
-//! (then `test/native/volume_optimal_cycle.hpp`, the oracle of the native
-//! differential `benchmarks/rust_voc/differential.cpp`; both on the branch
+//! This is a port of `archive/cpp:test/native/volume_optimal_cycle.hpp` as of
+//! 2026-10-15 (then `archive/cpp:test/native/volume_optimal_cycle.hpp`, the
+//! oracle of the native differential
+//! `archive/cpp:benchmarks/rust_voc/differential.cpp`; both on the branch
 //! `archive/cpp` since 2026-10-16, its recorded outputs in
-//! `test/fixtures/volume_optimal_rust/` and `witness_voc/`), with the same checks in the same
-//! order and the same messages, and the same orders everywhere:
+//! `test/fixtures/volume_optimal_rust/` and `witness_voc/`), with the same
+//! checks in the same order and the same messages, and the same orders
+//! everywhere:
 //!
 //! * the filtration is ordered by (value with -0 equal to +0, dimension,
 //!   sorted vertex list, input index); a vertex set listed twice keeps its

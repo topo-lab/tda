@@ -4,8 +4,9 @@
 //
 //   node test/fixtures/wing_rust/record.mjs <path/to/dist> "<what was built>"
 //
-// Record from a build of the C++ builder (src/geom/wing_complex.hpp, with
-// tied neighbours chosen by index), never from the build under test. Format:
+// Record from a build of the C++ builder
+// (archive/cpp:test/native/wing_complex.hpp, with tied neighbours chosen by
+// index), never from the build under test. Format:
 // ../geometric_rust/common.mjs. `args` is what the C++ entry point received:
 // q, theta, k (0 when the normals are supplied; they are in the options),
 // maxSimplexDim (0 for `wings`) and maxEpsilon (`inf` for none), or `-` for a

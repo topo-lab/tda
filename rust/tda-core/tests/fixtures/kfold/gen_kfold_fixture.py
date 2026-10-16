@@ -3,13 +3,13 @@
 
 The oracle is geoo89/rhomboidtiling (MIT, but CGAL-bound, hence GPL at link
 time). It is used ONLY as a fixture generator: it is never vendored into this
-repository, and the k-fold cover builder (the C++ src/geom/kfold_cover.hpp,
+repository, and the k-fold cover builder (the C++ archive/cpp:test/native/kfold_cover.hpp,
 since 2026-10-15 rust/tda-core/src/kfold) was written from the papers, not
 from its source. Its OUTPUT is plain data and carries no licence obligation.
 rust/tda-core/tests/kfold_rhomboidtiling.rs checks the Rust builder against it.
 
 Until 2026-10-16 this script lived in test/native and wrote
-test/native/kfold_fixture.txt (the same bytes as rhomboidtiling.txt; the C++
+archive/cpp:test/native/kfold_fixture.txt (the same bytes as rhomboidtiling.txt; the C++
 k-fold builder and its native tests are on the branch archive/cpp).
 
 Usage:
