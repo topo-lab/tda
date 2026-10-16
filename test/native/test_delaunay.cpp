@@ -7,7 +7,7 @@
 // point, non-negative weights.
 #include "tdd.hpp"
 
-#include "../../src/geom/regular_triangulation.hpp"
+#include "regular_triangulation.hpp"
 #include "spheres.hpp"
 
 #include <algorithm>

@@ -128,8 +128,8 @@ describe('standalone browser examples', () => {
 // which would bypass the failure injected here.
 describe('module load failure', () => {
   it('reports a failed module fetch instead of staying on the loading pulse', () => {
-    // The Emscripten glue that dist/load.js imports: without it the package cannot be imported.
-    cy.intercept('**/dist/tda.mjs', { forceNetworkError: true });
+    // The wasm-bindgen glue that dist/load.js imports: without it the package cannot be imported.
+    cy.intercept('**/dist/pkg/tda_wasm.js', { forceNetworkError: true });
     cy.visit('/examples/web/index.html');
     cy.get('#out').should('contain.text', 'Error').and('not.have.class', 'loading')
       .and('have.attr', 'role', 'alert');

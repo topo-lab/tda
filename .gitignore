@@ -15,9 +15,6 @@ docs/api/
 # TypeScript
 *.tsbuildinfo
 
-# Emscripten SDK checkout (if placed inside repo)
-emsdk/
-
 # Logs
 *.log
 npm-debug.log*
@@ -75,7 +72,3 @@ benchmarks/rust_core/data/
 
 # Local approval artifacts
 release/
-
-# wasm-bindgen shadow builds (scripts/build_wasm_bindgen.sh)
-dist-bindgen/
-dist-parity/

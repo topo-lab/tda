@@ -1,31 +1,25 @@
 /**
- * Edge cases for the raw builder bindings that test/bindgen/raw_edges.test.mjs
- * does not reach: weighted alpha, Delaunay–Čech (and cechPipeline in
- * dimensions 1 to 3), the k-fold cover, both ellipsoid complexes, the wing
- * complex, the box filtration, the two drawing-geometry exports and the
- * getPersistentPairs test hook. Below the TypeScript checks: negative and
- * out-of-range integers, NaN and infinite numbers, empty and mis-shaped
- * arrays, plain arrays, flag values whose JavaScript truthiness differs from
- * ToInt32(x) != 0, and inputs the engines refuse.
+ * Edge cases for the raw builder bindings: weighted alpha, Delaunay–Čech
+ * (and cechPipeline in dimensions 1 to 3), the k-fold cover, both ellipsoid
+ * complexes, the wing complex, the box filtration, the two drawing-geometry
+ * exports and the getPersistentPairs test hook. Below the TypeScript checks:
+ * negative and out-of-range integers, NaN and infinite numbers, empty and
+ * mis-shaped arrays, plain arrays, flag values whose JavaScript truthiness
+ * differs from ToInt32(x) != 0, and inputs the engines refuse.
  *
- * Run by scripts/test_wasm_bindgen.sh in the parity build (dist-parity/),
- * where every call goes to both modules and the outcomes are compared; on
- * its own it only checks that each call returns or throws a RangeError or
- * an Error (a trap, WebAssembly.RuntimeError, fails). Not part of npm test (test/bindgen/ is not matched by
- * test/*.test.mjs).
+ * Until 2026-10-16 this file ran in the parity build, where every call went
+ * to the Emscripten module and to the wasm-bindgen module and the outcomes
+ * were compared (every one identical when the package switched,
+ * research/rust-port-2026-10/19-switch-to-bindgen.md). Now it checks that
+ * each call returns or throws a RangeError or an Error: none traps.
  */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, call } from '../../dist/load.js';
+import { load, call } from '../dist/load.js';
 
 before(async () => { await load(); });
 
-/**
- * Calls m[name](...args) through load.js's call(), as the package does: on
- * the Emscripten module that restores the stack pointer after a C++
- * exception (thousands of refused calls outside it would exhaust the stack
- * and trap). A throw must be a RangeError or an Error.
- */
+/** Calls m[name](...args) through load.js's call(), as the package does; a throw must be a RangeError or an Error. */
 function attempt(name, ...args) {
   try {
     return call((m) => m[name](...args));

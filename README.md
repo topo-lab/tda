@@ -2,12 +2,11 @@
 
 Topological data analysis in WebAssembly for the browser and Node.js: the
 complexes, persistence computations and diagram functions of the Features
-table, in this package's own C++ (`src/geom`) and Rust (`rust/`: the
-persistence engines, the regular triangulations and exact predicates, the
-weighted alpha and Delaunay–Čech builders, the Čech and witness geometry,
-the diagram distances of `@topolab/ot-wasm`, and the Mapper graph) linked
-into one module, and commutative ladders in a second
-module. No GUDHI header is compiled into the module;
+table, in this package's own Rust (`rust/`: every builder, the regular
+triangulations and exact predicates, the persistence engines, the diagram
+distances of `@topolab/ot-wasm`, the representations and the Mapper graph)
+in one module built with wasm-bindgen, and commutative ladders in a second
+module. Since 2026-10-16 the module has no C++. No GUDHI header is compiled into the module;
 one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
 farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
 ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
@@ -25,19 +24,19 @@ replacement.
 
 | Feature | Status | Backend | Notes |
 |---------|--------|---------|-------|
-| **Alpha complex** | Stable | `src/geom` + Rust triangulation | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order since 0.3 (the same simplices and values as 0.2's simplex-tree order) |
+| **Alpha complex** | Stable | Rust (`rust/tda-core/src/alpha`, on the Rust triangulation) | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order since 0.3 (the same simplices and values as 0.2's simplex-tree order) |
 | **Persistent homology** | Stable | Rust core + own reducer | `persistence(complex, { coeff })` of any explicit complex given as typed arrays (closed and monotone, checked and put in the documented order by the Rust core; no simplex tree), and each builder's `…Persistence` function, reduced by this package's (co)homology reducer with clearing: GUDHI's diagram, every value bit. Coefficient fields `Z/p` for every prime `p` up to 2^31 − 1 |
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Since 2026-10-11 the C++ engine's Rust port (`rust/tda-core/src/zigzag.rs`), with the same pairs, order, value bits and JavaScript error texts. The C++ engine and reducer stay in `test/native` as oracles for one release, not in the module. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
-| **Čech complex** | Stable | `src/geom` | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. Delaunay–Čech simplices in the documented order since 0.3 |
-| **Ellipsoid complex (Rips-type)** | Experimental | `src/geom` | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
-| **Ellipsoidal Čech complex** | Experimental | `src/geom` | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
+| **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. Delaunay–Čech simplices in the documented order since 0.3 |
+| **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
+| **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
 | **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
-| **Box filtration** | Experimental | `src/geom` | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
+| **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-fold cover complex** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
-| **Coupled alpha complex (2D)** | Experimental | `src/geom` | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda-wasm/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
-| **Euclidean witness complex** | Experimental | `src/geom` | `witnessComplex`: the *weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
+| **Coupled alpha complex (2D)** | Experimental | Rust (`rust/tda-core/src/coupled_alpha`) | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda-wasm/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
+| **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot-wasm`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
 | **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md`, `WASM_HONESTY.md` |
 | **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. ot-wasm's ot-core code, copied verbatim as for the bottleneck. No greedy fallback and no limit of 2^24 transport arcs (0.2 had both) |
@@ -60,13 +59,14 @@ see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
 ### Build from source
 
 **Prerequisites** (the versions CI uses):
-- Emscripten SDK 4.0.15 (`source emsdk_env.sh`)
-- Rust 1.98.1 with the `wasm32-unknown-emscripten` and `wasm32-unknown-unknown` targets (`rustup target add wasm32-unknown-emscripten wasm32-unknown-unknown`): the Rust core is linked into the module, and the commutative-ladder engine is its own wasm module
-- `wasm-bindgen-cli` 0.2.128 (`cargo install wasm-bindgen-cli --locked --version 0.2.128`) for the ladder engine, and optionally binaryen's `wasm-opt` (without it the ladder module ships unoptimised)
+- Rust 1.98.1 with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`): the module (`rust/tda-wasm`) and the commutative-ladder engine (`ladder/`) are Rust, each its own wasm module
+- `wasm-bindgen-cli` 0.2.128 (`cargo install wasm-bindgen-cli --locked --version 0.2.128`), and binaryen 132's `wasm-opt` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
 - Node.js 22 or later (CI tests Node 22 and 24)
 
-No GUDHI, Boost, Eigen or CGAL headers are needed, and the build stops if the
-preprocessor reaches a `gudhi/` or `boost/` header. Nothing is vendored:
+No C++ compiler and no Emscripten: the module has no C++ since 2026-10-16
+(the C++ that remains, in `test/native`, is the oracles of the Rust ports,
+compiled natively by the tests). No GUDHI, Boost, Eigen or CGAL code is
+needed. Nothing is vendored:
 the Geogram Delaunay PSM was removed on 2026-10-15, when the Rust
 triangulations replaced it (its outputs stay as recorded fixtures,
 `rust/tda-core/tests/triangulation_geogram.rs`). (GUDHI's
@@ -81,9 +81,10 @@ npm run build    # the TypeScript API, the WebAssembly module, the ladder engine
 npm test
 ```
 
-This compiles the C++ and Rust code to WebAssembly (`dist/tda.mjs` and
-`dist/tda.wasm`, about 1.4 MB; see [WASM module size](#wasm-module-size)), the
-ladder engine to `dist/ladder/`, and the TypeScript API into `dist/`.
+This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.25 MB,
+and its wasm-bindgen glue `dist/pkg/tda_wasm.js`; see
+[WASM module size](#wasm-module-size)), the ladder engine to `dist/ladder/`,
+and the TypeScript API into `dist/`.
 
 ### Using the build in another project
 
@@ -103,10 +104,10 @@ change in any release), the two WebAssembly binaries
 
 ### Content Security Policy
 
-The release loader uses ahead-of-time Embind invokers and disables dynamic
-JavaScript execution. A browser policy may allow `wasm-unsafe-eval` for WASM
-compilation without allowing JavaScript `unsafe-eval`. Allow the worker and
-asset origins used by your application.
+The module's glue (wasm-bindgen) contains no `eval` and no `Function(`
+constructor, so no JavaScript `unsafe-eval` is needed. Compiling WebAssembly
+needs `wasm-unsafe-eval` in `script-src`. Allow the worker and asset origins
+used by your application.
 
 ### Loading the WebAssembly module
 
@@ -427,7 +428,7 @@ console.log(error(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0], 
 engines stay exact (`rust/tda-core/src/field.rs`, `src/check.ts`): a sum of
 two elements stays below 2^32, a product is taken in 64 bits, an inverse comes
 from a table below 2^16 and from Fermat's `a^(p − 2)` above, and 2^31 − 1, a
-prime, is the largest integer an embind `int` argument carries. 0.2 stopped
+prime, is the largest integer a 32-bit `int` argument of the module carries. 0.2 stopped
 at 46337, GUDHI's `Field_Zp` limit. Zigzag persistence is over Z/2 only; 2D
 cubical diagrams and H0 and H2 of volumes are the same over every field.
 
@@ -2512,7 +2513,7 @@ The ordinary `persistence(complex)` stays stateless; nothing here caches a calle
 ```bash
 npm run build          # everything: the TypeScript API, the WebAssembly module, the ladder engine
 npm run build:ts       # the TypeScript API only (dist/*.js, dist/*.d.ts)
-npm run build:wasm     # the WebAssembly module only (dist/tda.mjs, dist/tda.wasm)
+npm run build:wasm     # the WebAssembly module only (dist/tda.wasm, dist/pkg/)
 npm run build:ladder   # the ladder engine only (dist/ladder/)
 npm run dev            # tsc --watch
 npm run typecheck      # tsc --noEmit
@@ -2532,13 +2533,13 @@ records, by SHA-256; `--compare` compares them with an ot-wasm checkout and
 
 ### Build configuration
 
-```bash
-BUILD_MODE=debug npm run build:wasm   # -O0 -g, assertions and stack checks
-BUILD_MODE=size npm run build:wasm    # -Oz
-```
-
-The default, `release`, is `-O3` with WASM SIMD and no assertions;
-`coverage` is the instrumented build of `npm run coverage:cpp`.
+`npm run build:wasm` (`scripts/build_wasm.sh`) has one mode: Cargo's release
+profile (`rust/Cargo.toml`: `opt-level = 3`, fat LTO, one codegen unit,
+`panic = "abort"`) with WASM SIMD, then `wasm-opt -O3`. A Rust panic is a
+trap; `call()` in `src/load.ts` then drops the instance and throws an
+`Error`, and the next `load()` instantiates the module afresh. The engines
+are written not to panic on any input (the raw edge corpora,
+`test/raw_*.test.mjs`, check that none traps).
 
 ## Demos
 
@@ -2595,15 +2596,27 @@ node --test test/distance.test.mjs         # diagram distances
 node --test test/representations.test.mjs  # landscapes, images, Betti curves
 node --test test/readme_examples.test.mjs  # every js example of this README, as written
 
-# Instrumented coverage (source emsdk_env.sh first)
+# Coverage of the TypeScript (c8 + source maps; reports src/*.ts)
 npm run coverage
-npm run coverage:ts      # c8 + source maps; reports src/*.ts
-npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WASM
 ```
 
 ## Technical details
 
 ### WASM module size
+
+- **The wasm-bindgen module (2026-10-16, release mode, wasm-opt -O3):**
+  `dist/tda.wasm` is 1,253,156 bytes (gzip -9 465,360; brotli -q 11
+  359,194), its glue `dist/pkg/tda_wasm.js` 37,770 bytes (gzip -9 4,644).
+  The Emscripten module it replaced, built from the same tree just before
+  (`feat/bindgen-full-parity`), was 1,351,223 bytes (gzip -9 511,331;
+  brotli -q 11 392,763) with a 99,519-byte glue (tda.mjs, gzip -9
+  25,435): 98,067 fewer bytes in the module (gzip -9 45,971 fewer) and
+  61,749 fewer in the glue. Same engines; gone are the C++ glue, libc++,
+  Embind and Emscripten's runtime. Rust 1.98.1, wasm-bindgen 0.2.128,
+  binaryen 132. Initial memory 18 pages (1.1 MiB) against 259 (16.2 MiB);
+  both declare a 2 GiB maximum.
+
+The entries below are the Emscripten module's history.
 
 - **With the ellipsoidal Čech complex in Rust too (built 2026-10-16,
   release mode):** `dist/tda.wasm` is 1,365,373 bytes (gzip -9 518,309;
@@ -2679,13 +2692,15 @@ npm run coverage:cpp     # LLVM coverage for src/persistent_cohomology.cpp in WA
   the module (1,616,065 bytes) and 758 off its glue. On
   2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message
   helpers, without which every C++ error reaches JavaScript with no message.
-- Contains this package's C++ (`src/persistent_cohomology.cpp`, `src/geom`)
-  and the Rust crates (`rust/tda-core`, `rust/ot-diagram`, through
-  `rust/tda-core-c`); no Geogram code since 2026-10-15. No GUDHI, Boost, Eigen or
-  CGAL header is compiled; `THIRD_PARTY_LICENSES.md` lists the code derived
-  from GUDHI, CGAL and LEMON.
-- Built with `-O3`, WASM SIMD and native WASM exceptions
-  (`-fwasm-exceptions`); memory growth enabled.
+- Contains the Rust crates (`rust/tda-core`, `rust/ot-diagram`,
+  `rust/musl-math`, through `rust/tda-wasm`) and wasm-bindgen's runtime; no
+  C++ since 2026-10-16, no Geogram code since 2026-10-15. No GUDHI, Boost,
+  Eigen or CGAL code; `THIRD_PARTY_LICENSES.md` lists the code derived from
+  GUDHI, CGAL, LEMON and musl.
+- Built with `opt-level = 3`, fat LTO, WASM SIMD (`+simd128`) and the
+  wasm32 features Rust 1.98 enables by default (bulk memory, sign
+  extension, non-trapping float-to-int, multivalue, reference types);
+  memory growth to 2 GiB.
 
 ### Performance
 
@@ -2877,8 +2892,10 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 
 - **Computation:** everything runs client-side; no server is involved.
 - **Browser support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+, and
-  Node 22 or later; CI tests Node 22 and 24 (the release build uses WASM SIMD
-  and native WASM exceptions).
+  Node 22 or later; CI tests Node 22 and 24 (the module uses WASM SIMD, bulk
+  memory and reference types; since 2026-10-16 it no longer needs WASM
+  exceptions). Only Node is tested in CI; the browsers are the floor of the
+  features used, not tested.
 
 ### Architecture
 
@@ -2892,36 +2909,29 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 │   ├── @topolab/tda-wasm/mapper (TS only) │
 │   └── @topolab/tda-wasm/ladder ──────────┼──► ladder.wasm (ladder/, Rust)
 ├──────────────────────────────────────────┤
-│   Emscripten bindings (embind), tda.wasm │
+│   wasm-bindgen bindings, tda.wasm        │
+│   (rust/tda-wasm: checks, results)       │
 ├──────────────────────────────────────────┤
-│   C++ (src/persistent_cohomology.cpp,    │
-│        src/geom)                         │
-│   ├── Alpha complex                      │
-│   ├── Čech, Delaunay–Čech complexes      │
-│   ├── Ellipsoid Rips, ellipsoidal Čech   │
-│   ├── Box filtration                     │
-│   ├── k-fold cover, coupled alpha (2D)   │
-│   ├── Witness complex                    │
-│   ├── Persistence reducer                │
-│   ├── Zigzag (FastZigzag)                │
-│   └── Landscapes, images                 │
-├──────────────────────────────────────────┤
-│   Rust (C ABI: rust/tda-core-c)          │
-│   ├── tda-core: Rips complex and         │
-│   │   persistence, Rips cycles and       │
-│   │   cocycles, explicit complexes       │
-│   │   (check, order, lower), flag        │
-│   │   complexes, cubical cells, cubical  │
-│   │   persistence (2D, 3D), wing complex │
-│   │   (2D)                               │
-│   └── ot-diagram: bottleneck,            │
-│       Wasserstein (ot-wasm's ot-core)    │
+│   Rust engines                           │
+│   ├── tda-core: complexes (Rips, alpha,  │
+│   │   Čech, Delaunay–Čech, witness,      │
+│   │   k-fold cover, coupled alpha,       │
+│   │   ellipsoid, wing, box, cubical),    │
+│   │   triangulations, persistence,       │
+│   │   zigzag, representatives,           │
+│   │   volume-optimal cycles, Mapper,     │
+│   │   landscapes, images, Betti curves   │
+│   ├── ot-diagram: bottleneck,            │
+│   │   Wasserstein (ot-wasm's ot-core)    │
+│   └── musl-math: exp, log, pow, hypot    │
 └──────────────────────────────────────────┘
 ```
 
 ### Geometry kernel
 
-`src/geom/` holds the permissive geometry that used to come from CGAL:
+`rust/tda-core` holds the permissive geometry that used to come from CGAL
+(written in C++ first, in src/geom, deleted from the module; those headers are the oracles in
+`test/native` now):
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
 values, the Čech and Delaunay–Čech complexes, farthest-point subsampling, the
 weak witness complex, the Rips-type ellipsoid complex, the ellipsoidal Čech
@@ -2930,8 +2940,7 @@ Rips-type, never a nerve), the box filtration (a nerve, by Helly for boxes),
 the k-fold cover and the planar coupled alpha complex. The weighted regular
 triangulations, in 3D and in the plane, are the Rust core's
 (`rust/tda-core/src/triangulation`: exact predicates and Simulation of
-Simplicity, Geogram's tie rule in 3D and a consistent one in 2D, called from
-`src/geom/regular_triangulation.hpp` through the C ABI), and so are the
+Simplicity, Geogram's tie rule in 3D and a consistent one in 2D), and so are the
 k-fold cover's exact signs (`exact.rs`). The box filtration touches neither,
 being pure interval arithmetic.
 
@@ -2988,8 +2997,9 @@ cospherical and cocircular lattices and duplicate points included
   experimental `prepareComplex` (`@topolab/tda-wasm/experimental`), whose
   handle holds a native snapshot until `dispose()` or `unload()`; see
   [Prepared complexes](#prepared-complexes-topolabtda-wasmexperimental-experimental).
-- Inside a call, C++ frees by RAII; the TypeScript layer deletes the few
-  Emscripten vectors it creates (`ellipsoids`, `wings`) before returning.
+- Inside a call, Rust frees what it allocated; every argument is copied in
+  and every result copied out, and the TypeScript layer creates nothing to
+  delete.
 - wasm memory grows on demand and never shrinks; `unload()` drops the module
   so that the whole memory can be reclaimed.
 
@@ -3012,18 +3022,18 @@ tda-wasm/
 │   ├── ladder.ts                  # @topolab/tda-wasm/ladder
 │   ├── mapper/                    # @topolab/tda-wasm/mapper (checks and record; graph in rust/)
 │   ├── experimental.ts            # @topolab/tda-wasm/experimental (may change in any release)
-│   ├── persistent_cohomology.cpp  # the embind entry points of tda.wasm
-│   └── geom/                      # permissive geometry (C++)
 ├── dist/                          # build outputs (not committed)
-│   ├── tda.mjs, tda.wasm          # the Emscripten module
+│   ├── tda.wasm, pkg/tda_wasm.js  # the module and its wasm-bindgen glue
 │   ├── ladder/                    # the ladder engine (wasm-bindgen)
 │   └── *.js, *.d.ts               # the compiled TypeScript API
 ├── rust/
-│   ├── tda-core/                  # the Rust persistence core
-│   ├── tda-core-c/                # its C ABI, linked into tda.wasm
-│   └── ot-diagram/                # ot-wasm's diagram distances, copied verbatim
+│   ├── tda-core/                  # the Rust engines
+│   ├── tda-wasm/                  # the module's bindings (wasm-bindgen)
+│   ├── ot-diagram/                # ot-wasm's diagram distances, copied verbatim
+│   ├── musl-math/                 # musl's exp, log, pow, hypot in Rust
+│   └── tda-core-c/                # a C ABI for the native C++ oracle tests
 ├── ladder/                        # the commutative-ladder engine (Rust → ladder.wasm)
-├── test/                          # node --test suites; test/native/ for C++ and Rust
+├── test/                          # node:test suites; test/native/ for the C++ oracles
 ├── benchmarks/                    # timings and comparisons
 ├── demos/, examples/              # demos and usage examples
 ├── alpha-complex-demo/            # React demo app
@@ -3040,12 +3050,12 @@ oracle and fixture rules. Report security issues as described in
 ## References and citation
 
 - [GUDHI Library](https://gudhi.inria.fr/): the reference C++/Python TDA library; a test oracle here
-- [Emscripten](https://emscripten.org/): C++ to WebAssembly compiler
+- [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen): Rust to JavaScript bindings for WebAssembly
 - [Geogram](https://github.com/BrunoLevy/geogram): the regular triangulations follow its conventions (its Delaunay PSM was vendored until 2026-10-15)
 - [Persistent homology](https://en.wikipedia.org/wiki/Persistent_homology): background
 
-For full provenance (the papers behind each algorithm in `src/geom` and the
-Rust core, the licenses and canonical citations of Geogram and of Hera and
+For full provenance (the papers behind each algorithm of the Rust core and
+of the C++ it replaced, the licenses and canonical citations of Geogram and of Hera and
 Ripser (vendored until 2026-10-05), and the oracles used only in tests, GUDHI
 among them) see [docs/REFERENCES.md](docs/REFERENCES.md). To cite this
 software itself, use [CITATION.cff](CITATION.cff) (also readable via GitHub's
@@ -3062,11 +3072,12 @@ weighted triangulation came from the BSD-licensed Geogram Delaunay PSM until
 2026-10-15 and is now this package's Rust code (following Geogram's
 conventions, under its BSD-3 notice), and the remaining geometry (min enclosing balls, alpha filtration values,
 Čech complex, 2D wing complex, farthest-point subsampling and the weak
-witness complex) is MIT code in `src/geom/` (C++) and
-`rust/tda-core/src/geometry/` and `rust/tda-core/src/wing/` (Rust). No CGAL header is included or
+witness complex) is MIT code in `rust/tda-core` (Rust; the C++ it was
+first written in (src/geom) survives only as test oracles in
+`test/native`). No CGAL header is included or
 compiled. Since 2026-10-05 no GUDHI header is either: the simplex tree,
 persistent cohomology, bitmap cubical complex and zigzag persistence GUDHI
-provided are replaced by this package's C++ and Rust core. Of the pieces once
+provided are replaced by this package's Rust core. Of the pieces once
 transcribed from GUDHI, the weak witness enumeration and the dimension-0
 union-find are rewritten from their definitions and the cubical lower-star
 propagation is gone; farthest-point sampling (`rust/tda-core/src/geometry/sampling.rs`) is

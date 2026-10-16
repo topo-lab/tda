@@ -1,10 +1,12 @@
-//! wasm-bindgen module over [`tda_core`] and [`ot_diagram`]: the shadow of
-//! the Emscripten module (README.md). Each export has the name, the
-//! arguments and the result of its Embind binding in
-//! `src/persistent_cohomology.cpp`, so the TypeScript layer calls either
-//! module unchanged; the logic is in [`api`] (natively tested), and this file
-//! only adapts types: slices in, typed arrays or plain objects of typed
-//! arrays out, a [`api::Failure`] thrown as a `RangeError` or an `Error`.
+//! The WebAssembly module of `@topolab/tda-wasm` (`dist/tda.wasm`, built by
+//! `scripts/build_wasm.sh`): wasm-bindgen over [`tda_core`] and
+//! [`ot_diagram`] (README.md). Each export keeps the name, the arguments and
+//! the result of the Embind binding it replaced on 2026-10-16 (the glue in
+//! `src/persistent_cohomology.cpp`, deleted then; it is in the git history),
+//! so the TypeScript layer calls it as it called that module; the logic is
+//! in [`api`] (natively tested), and this file only adapts types: slices in,
+//! typed arrays or plain objects of typed arrays out, a [`api::Failure`]
+//! thrown as a `RangeError` or an `Error`.
 //!
 //! No `unsafe`: wasm-bindgen copies every `&[T]` argument into linear memory
 //! and every returned `Vec<T>` out of it.

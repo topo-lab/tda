@@ -92,9 +92,10 @@ all three JSONs come from the same machine in the same session; the generated
 report records the platform it saw.
 
 The toolchain line in the report is derived, not hand-maintained:
-`scripts/build_ph.sh` writes `dist/build_info.json` (emsdk version, build
-mode, C++ standard, GUDHI include dir) and `benchmark_wasm.mjs` copies it into
-the result JSON's `metadata.build`.
+`scripts/build_wasm.sh` writes `dist/build_info.json` (Rust, wasm-bindgen
+and wasm-opt versions, sizes; until 2026-10-16 `scripts/build_ph.sh` wrote
+the emsdk version and build mode there) and `benchmark_wasm.mjs` copies it
+into the result JSON's `metadata.build`.
 
 ## Results
 

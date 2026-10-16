@@ -4,16 +4,15 @@
  * the engines refuse. The public API never passes most of these (src/check.ts
  * refuses them first), so the rest of the suite does not reach them.
  *
- * Run by scripts/test_wasm_bindgen.sh in the parity build (dist-parity/),
- * where every call goes to the Emscripten module and to the wasm-bindgen
- * shadow and the two outcomes are compared (rust/tda-wasm/js/parity-load.ts);
- * the comparison is what this file is for. On its own it only checks that
- * each call returns or throws a RangeError or an Error. Not part of npm test
- * (test/bindgen/ is not matched by test/*.test.mjs).
+ * Until 2026-10-16 this file ran in the parity build, where every call went
+ * to the Emscripten module and to the wasm-bindgen module and the outcomes
+ * were compared (every one identical when the package switched,
+ * research/rust-port-2026-10/19-switch-to-bindgen.md). Now it checks that
+ * each call returns or throws a RangeError or an Error: none traps.
  */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, module } from '../../dist/load.js';
+import { load, module } from '../dist/load.js';
 
 before(async () => { await load(); });
 
@@ -23,10 +22,7 @@ function attempt(name, ...args) {
   try {
     return m[name](...args);
   } catch (e) {
-    // The Emscripten module throws a WebAssembly.Exception here (src/load.ts's
-    // call() decodes it); the shadow throws the JS error itself.
-    const ok = e instanceof Error || (WebAssembly.Exception && e instanceof WebAssembly.Exception);
-    assert.ok(ok, `${name} threw ${e}`);
+    assert.ok(e instanceof RangeError || e.constructor === Error, `${name} threw ${e}`);
     return undefined;
   }
 }
@@ -149,14 +145,14 @@ test('persistenceFlat and PreparedComplex', () => {
     try {
       p = new P(v, o, f);
     } catch (e) {
-      assert.ok(e instanceof Error || e instanceof WebAssembly.Exception);
+      assert.ok(e instanceof RangeError || e.constructor === Error, String(e));
       continue;
     }
     for (const coeff of [2, 3, 4, -1]) {
       try {
         p.persistence(coeff);
       } catch (e) {
-        assert.ok(e instanceof Error || e instanceof WebAssembly.Exception);
+        assert.ok(e instanceof RangeError || e.constructor === Error, String(e));
       }
     }
     p.delete();

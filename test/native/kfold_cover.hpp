@@ -214,8 +214,8 @@
 #include <utility>
 #include <vector>
 
-#include "../../src/geom/regular_triangulation.hpp"
-#include "../../src/geom/rust_geometry.hpp"
+#include "regular_triangulation.hpp"
+#include "rust_geometry.hpp"
 
 // The exact signs below are the Rust core's (rust/tda-core/src/triangulation:
 // predicates.rs, exact.rs), through the C ABI of rust/tda-core-c

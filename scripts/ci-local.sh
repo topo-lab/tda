@@ -11,8 +11,7 @@
 # Tools, at the versions the tested commit's ci.yml pins. A different version
 # stops the run; CI_LOCAL_ALLOW_VERSION_MISMATCH=1 continues with a warning.
 #   - Rust RUST_TOOLCHAIN through rustup (selected with RUSTUP_TOOLCHAIN), with
-#     the wasm32-unknown-unknown and wasm32-unknown-emscripten targets.
-#   - Emscripten: emcc on PATH, else $EMSDK/emsdk_env.sh, else ~/emsdk.
+#     the wasm32-unknown-unknown target.
 #   - wasm-bindgen-cli at the version ci.yml installs.
 #   - binaryen BINARYEN_VERSION. When wasm-opt on PATH is another version, the
 #     release is downloaded once into ~/.cache/tda-wasm-ci-local and checked
@@ -54,9 +53,8 @@ pin() { sed -nE "s/^[[:space:]]*$1:[[:space:]]*\"?([^\"[:space:]]+)\"?.*/\1/p" "
 RUST_VERSION=$(pin RUST_TOOLCHAIN)
 BINARYEN_VERSION=$(pin BINARYEN_VERSION)
 BINARYEN_LINUX_SHA256=$(pin BINARYEN_SHA256)
-EMSCRIPTEN_VERSION=$(sed -nE '/setup-emsdk/,/version:/ s/^[[:space:]]*version:[[:space:]]*([0-9.]+).*/\1/p' "$CI" | head -1)
 BINDGEN_VERSION=$(sed -nE 's/.*wasm-bindgen-cli --locked --version ([0-9.]+).*/\1/p' "$CI" | head -1)
-for v in RUST_VERSION BINARYEN_VERSION EMSCRIPTEN_VERSION BINDGEN_VERSION; do
+for v in RUST_VERSION BINARYEN_VERSION BINDGEN_VERSION; do
   [ -n "${!v}" ] || die "cannot read $v from $CI; update this script"
 done
 
@@ -65,25 +63,15 @@ done
 unset CARGO_TARGET_DIR
 rustc --version 2>/dev/null | grep -q " $RUST_VERSION " || export RUSTUP_TOOLCHAIN=$RUST_VERSION
 rustc --version 2>/dev/null | grep -q " $RUST_VERSION " \
-  || need "Rust $RUST_VERSION is not installed (rustup toolchain install $RUST_VERSION --component rustfmt,clippy --target wasm32-unknown-unknown,wasm32-unknown-emscripten)"
-for target in wasm32-unknown-unknown wasm32-unknown-emscripten; do
-  rustup target list --installed 2>/dev/null | grep -qx "$target" \
-    || need "the Rust target $target is missing (rustup target add $target${RUSTUP_TOOLCHAIN:+ --toolchain $RUSTUP_TOOLCHAIN})"
-done
-
-# Emscripten.
-if ! command -v emcc >/dev/null 2>&1; then
-  for dir in "${EMSDK:-}" "$HOME/emsdk"; do
-    if [ -n "$dir" ] && [ -f "$dir/emsdk_env.sh" ]; then . "$dir/emsdk_env.sh" >/dev/null 2>&1; break; fi
-  done
-fi
-emcc --version 2>/dev/null | head -1 | grep -q " $EMSCRIPTEN_VERSION " || need "Emscripten $EMSCRIPTEN_VERSION is not the emcc on PATH"
+  || need "Rust $RUST_VERSION is not installed (rustup toolchain install $RUST_VERSION --component rustfmt,clippy --target wasm32-unknown-unknown)"
+rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown \
+  || need "the Rust target wasm32-unknown-unknown is missing (rustup target add wasm32-unknown-unknown${RUSTUP_TOOLCHAIN:+ --toolchain $RUSTUP_TOOLCHAIN})"
 
 # wasm-bindgen-cli.
 wasm-bindgen --version 2>/dev/null | grep -q " $BINDGEN_VERSION\$" \
   || need "wasm-bindgen-cli $BINDGEN_VERSION is not installed (cargo install wasm-bindgen-cli --locked --version $BINDGEN_VERSION)"
 
-# binaryen (wasm-opt) for the ladder engine.
+# binaryen (wasm-opt) for the module and the ladder engine.
 if ! wasm-opt --version 2>/dev/null | grep -qE "version $BINARYEN_VERSION([^0-9]|\$)"; then
   case "$(uname -s)-$(uname -m)" in
     Darwin-arm64) PLATFORM=arm64-macos
@@ -133,7 +121,7 @@ on22() { env PATH="$NODE22:$PATH" "$@"; }
 
 echo "commit: $(git log --oneline -1)"
 echo "logs:   $LOGS"
-echo "rustc $(rustc --version | cut -d' ' -f2), emcc $EMSCRIPTEN_VERSION, $(wasm-bindgen --version), wasm-opt $(wasm-opt --version | sed -E 's/.*version ([0-9]+).*/\1/'), node $("$NODE24/node" --version) and $("$NODE22/node" --version)"
+echo "rustc $(rustc --version | cut -d' ' -f2), $(wasm-bindgen --version), wasm-opt $(wasm-opt --version | sed -E 's/.*version ([0-9]+).*/\1/'), node $("$NODE24/node" --version) and $("$NODE22/node" --version)"
 
 # Job "build" (Node 24).
 step rust_fmt bash -c 'cd rust && cargo fmt --all -- --check'
@@ -148,15 +136,11 @@ step build_ladder on24 npm run build:ladder
 step build_ts on24 npm run build:ts
 step typecheck on24 npm run typecheck
 step docs on24 npm run docs
-step build_bindgen on24 npm run build:bindgen
 # Job "test", on the dist/ the build made.
 step test_node24 on24 npm test
 step npm_ci_node22 on22 npm ci --no-audit --no-fund
 step typecheck_node22 on22 npm run typecheck
 step test_node22 on22 npm test
-# Job "bindgen-shadow", on the dist-bindgen/ and dist-parity/ the build made.
-step bindgen_node24 on24 npm run test:bindgen
-step bindgen_node22 on22 npm run test:bindgen
 # Job "ladder-rust".
 step ladder_rust on24 npm run test:ladder:rust
 
@@ -164,10 +148,7 @@ echo "native: $(grep -h -E '^[0-9]+ test\(s\), [0-9]+ failure' "$LOGS/native.log
 for v in 24 22; do
   echo "node $v: $(grep -h '^run_test_files: files ' "$LOGS/test_node$v.log" | sed 's/^run_test_files: //')"
 done
-for v in 24 22; do
-  echo "bindgen node $v: $(grep -hE '^parity: all|^parity: [0-9]+ problem' "$LOGS/bindgen_node$v.log" | head -1)"
-done
-for f in dist/*.wasm dist/ladder/*.wasm dist-bindgen/tda.wasm; do [ -f "$f" ] && echo "$f: $(wc -c < "$f" | tr -d ' ') bytes"; done
+for f in dist/*.wasm dist/ladder/*.wasm; do [ -f "$f" ] && echo "$f: $(wc -c < "$f" | tr -d ' ') bytes"; done
 if [ "$fail" = 0 ] && [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then cd / && rm -rf "$CLONE"; fi
 if [ "$fail" = 0 ]; then echo "ci-local: all steps passed"; else echo "ci-local: FAILED; the clone is kept at $CLONE"; fi
 exit "$fail"

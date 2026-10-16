@@ -4,7 +4,7 @@
 #include "tdd.hpp"
 
 #include "cech_complex.hpp"
-#include "../../src/geom/regular_triangulation.hpp"
+#include "regular_triangulation.hpp"
 #include "sampling.hpp"
 #include "spheres.hpp"
 #include "spheres_nd.hpp"

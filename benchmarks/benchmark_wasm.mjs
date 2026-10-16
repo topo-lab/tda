@@ -36,7 +36,7 @@ const sizes = (xs) => (QUICK ? xs.slice(0, 1) : xs);
 /** The number of pairs of a diagram, every dimension. */
 const pairCount = (diagram) => diagram.pairs.reduce((n, p) => n + p.length / 2, 0);
 
-/** Toolchain record written by scripts/build_ph.sh next to the .wasm. */
+/** Toolchain record written by scripts/build_wasm.sh next to the .wasm. */
 function readBuildInfo() {
   try {
     return JSON.parse(

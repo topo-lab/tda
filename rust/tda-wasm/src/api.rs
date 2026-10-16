@@ -1,22 +1,25 @@
 //! The bindings' logic, without `JsValue` (natively testable): for each
-//! function of the Emscripten module that is Rust end to end, what its Embind
-//! entry point in `src/persistent_cohomology.cpp` and the C ABI under it
-//! (`rust/tda-core-c`) do together, check for check and message for message,
-//! with the result in the same layout.
+//! function of the module, what the Embind entry point it replaced (the glue
+//! in `src/persistent_cohomology.cpp`, deleted on 2026-10-16) and the C ABI
+//! under it (`rust/tda-core-c`) did together, check for check and message
+//! for message, with the result in the same layout. Every outcome was
+//! compared with that module's on the whole test suite and two edge corpora
+//! before the switch (research/rust-port-2026-10/19-switch-to-bindgen.md):
+//! all identical.
 //!
-//! The Emscripten module turns a refusal into a C++ exception that
-//! `src/load.ts` decodes: `std::invalid_argument` becomes a `RangeError`,
-//! everything else (`std::length_error`, `std::runtime_error`,
-//! `std::logic_error`) an `Error`. Here a refusal is a [`Failure`] that says
-//! which, and `lib.rs` throws it. The C ABI's statuses map as the C++ glue
-//! maps them (`rustcore::throwStatus`): invalid input (1) to a `RangeError`,
-//! too large (2) and failed (3) to an `Error`.
+//! The Emscripten module turned a refusal into a C++ exception that its
+//! loader decoded: `std::invalid_argument` became a `RangeError`, everything
+//! else (`std::length_error`, `std::runtime_error`, `std::logic_error`) an
+//! `Error`. Here a refusal is a [`Failure`] that says which, and `lib.rs`
+//! throws it. The C ABI's statuses map as the C++ glue mapped them
+//! (`rustcore::throwStatus`): invalid input (1) to a `RangeError`, too large
+//! (2) and failed (3) to an `Error`.
 //!
-//! Integer arguments arrive as Embind's `int` (`i32`, JavaScript's ToInt32)
-//! and are checked as the glue's `rustcore::u32(value, name)` checks them;
-//! `unsigned` arguments as `u32`. Typed-array arguments arrive as slices,
-//! converted by the same `TypedArray.prototype.set` Embind's
-//! `convertJSArrayToNumberVector` uses.
+//! Integer arguments arrive as Embind's `int` did (`i32`, JavaScript's
+//! ToInt32) and are checked as the glue's `rustcore::u32(value, name)`
+//! checked them; `unsigned` arguments as `u32`. Typed-array arguments arrive
+//! as slices, converted by the same `TypedArray.prototype.set` Embind's
+//! `convertJSArrayToNumberVector` used.
 
 use ot_diagram::persistence::DiagramMatching;
 use ot_diagram::OtError;

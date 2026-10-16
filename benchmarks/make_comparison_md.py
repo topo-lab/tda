@@ -43,7 +43,12 @@ def main():
     add(f'- Date: {wasm["metadata"].get("date", "?")}')
     add(f'- tda-wasm: Node {wasm["metadata"].get("node", "?")}')
     build = wasm['metadata'].get('build')
-    if build:
+    if build and build.get('engine') == 'wasm-bindgen':
+        add(f'- tda-wasm build: {build.get("rust", "?")}, wasm-bindgen '
+            f'{build.get("wasm_bindgen", "?")}, {build.get("wasm_opt", "?")}; '
+            f'{build.get("sources", "?")}')
+    elif build:
+        # Builds before 2026-10-16 (Emscripten, scripts/build_ph.sh).
         add(f'- tda-wasm build: emsdk {build.get("emscripten", "?")}, '
             f'BUILD_MODE={build.get("build_mode", "?")}, '
             f'{build.get("cxx_standard", "?")}; GUDHI headers from '

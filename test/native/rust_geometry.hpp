@@ -1,7 +1,7 @@
-// The Rust geometry the C++ builders still in src/geom call
+// The Rust geometry the C++ oracles here call (src/geom until 2026-10-16)
 // (rust/tda-core/src/geometry through the C ABI of
-// rust/tda-core-c/src/geometry.rs, linked into the module by
-// scripts/build_ph.sh and into the native tests by test/native/run.sh):
+// rust/tda-core-c/src/geometry.rs, linked into the native tests by
+// test/native/run.sh; into the Emscripten module until 2026-10-16):
 //
 //   rs::power_sphere      the sphere orthogonal to 1 to 4 weighted points in
 //                         3D (the k-fold cover); until 2026-10-15
