@@ -134,9 +134,10 @@ jobs:
         run: npm run typecheck
       - run: npm test
       # The packed package in Chrome (preinstalled on ubuntu-latest) and
-      # Playwright's WebKit and Firefox, loaded directly and bundled by Vite, esbuild and
-      # webpack; every result compared exactly with Node's. Not yet run on
-      # Linux (scripts/ci-local.sh runs it on macOS).
+      # Playwright's WebKit and Firefox, loaded directly and bundled by Vite,
+      # esbuild and webpack; every result compared exactly with Node's. Run on
+      # Ubuntu 24.04 x86_64 in Docker on 2026-10-17 (18 of 18 pages agree;
+      # research report 29); scripts/ci-local.sh runs it on macOS.
       - name: Browser and bundler tests
         run: |
           npx playwright install --with-deps webkit firefox
