@@ -31,49 +31,14 @@ import { load } from '@topolab/tda-wasm';
 import { module as loadedModule } from '../dist/load.js';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 import { referencePairing } from './fixtures/no_gudhi/pairing.mjs';
+import { flatSimplexList, persistentPairs } from './fixtures/no_gudhi/raw_pairs.mjs';
 
 const fixture = JSON.parse(readFileSync(process.env.TDA_PAIR_ORACLE_FILE || new URL('./fixtures/python_pairs.json', import.meta.url), 'utf8'));
 await load();
 const raw = loadedModule();
-const take = v => { try { return Array.from({length:v.size()}, (_,i)=>v.get(i)).sort((a,b)=>a-b); } finally { v.delete(); } };
 const sort = pairs => pairs.sort((a,b) => a.dimension-b.dimension || JSON.stringify(a.birth_simplex).localeCompare(JSON.stringify(b.birth_simplex)) || JSON.stringify(a.death_simplex).localeCompare(JSON.stringify(b.death_simplex)));
-/** `{ vertices, filtration }[]` as the embind VectorSimplexData getPersistentPairs takes (the caller deletes it). */
-function vectorSimplexData(input) {
-  const out = new raw.VectorSimplexData();
-  try {
-    for (const simplex of input) {
-      const data = new raw.SimplexData();
-      try {
-        const vertices = new raw.VectorInt();
-        try {
-          for (const v of simplex.vertices) vertices.push_back(v);
-          data.vertices = vertices;
-        } finally {
-          vertices.delete();
-        }
-        data.filtration = simplex.filtration;
-        out.push_back(data);
-      } finally {
-        data.delete();
-      }
-    }
-    return out;
-  } catch (error) {
-    out.delete();
-    throw error;
-  }
-}
 function extract(input, field) {
-  const simplices = vectorSimplexData(input);
-  let result;
-  try {
-    result = raw.getPersistentPairs(simplices, field);
-    return sort(Array.from({length:result.size()}, (_,i) => {
-      const p = result.get(i);
-      try { return {dimension:p.dimension, birth_simplex:take(p.birth_simplex), death_simplex:take(p.death_simplex), birth_time:p.birth_time, death_time:p.death_time}; }
-      finally { p.delete(); }
-    }));
-  } finally { result?.delete(); simplices.delete(); }
+  return sort(persistentPairs(raw, flatSimplexList(input), field));
 }
 const values = pairs => pairs.map(p => `${p.dimension}:${p.birth_time}:${p.death_time}`).sort();
 

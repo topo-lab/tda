@@ -594,34 +594,24 @@ export function ellipsoids(points_: PointCloud, opts: EllipsoidOptions): Ellipso
   module();
   const { neighbors, ratio } = ellipsoidArgs(points_, options<EllipsoidOptions>(opts, 'opts'));
   const { coords, d } = points_;
-  return call((m) => {
-    const input = new m.VectorDouble();
-    let flat: Raw = null;
-    try {
-      for (let i = 0; i < coords.length; i++) input.push_back(coords[i]);
-      flat = m.computeEllipsoidGeometry(input, d, neighbors, ratio);
-      const stride = 2 * d + d * d;
-      const out: EllipsoidGeometry[] = [];
-      for (let i = 0; i < flat.size() / stride; i++) {
-        let at = i * stride;
-        const center: number[] = [];
-        for (let c = 0; c < d; c++) center.push(flat.get(at++));
-        const frame: number[][] = [];
-        for (let a = 0; a < d; a++) {
-          const row: number[] = [];
-          for (let c = 0; c < d; c++) row.push(flat.get(at++));
-          frame.push(row);
-        }
-        const semiAxes: number[] = [];
-        for (let c = 0; c < d; c++) semiAxes.push(flat.get(at++));
-        out.push({ center, frame, semiAxes });
-      }
-      return out;
-    } finally {
-      input.delete();
-      if (flat) flat.delete();
+  const flat: Float64Array = call((m) => m.computeEllipsoidGeometry(coords, d, neighbors, ratio));
+  const stride = 2 * d + d * d;
+  const out: EllipsoidGeometry[] = [];
+  for (let i = 0; i < flat.length / stride; i++) {
+    let at = i * stride;
+    const center: number[] = [];
+    for (let c = 0; c < d; c++) center.push(flat[at++]!);
+    const frame: number[][] = [];
+    for (let a = 0; a < d; a++) {
+      const row: number[] = [];
+      for (let c = 0; c < d; c++) row.push(flat[at++]!);
+      frame.push(row);
     }
-  });
+    const semiAxes: number[] = [];
+    for (let c = 0; c < d; c++) semiAxes.push(flat[at++]!);
+    out.push({ center, frame, semiAxes });
+  }
+  return out;
 }
 
 /** Options of {@link ellipsoidRipsComplex}. */
@@ -793,36 +783,23 @@ export function wings(points_: PointCloud, opts: WingOptions): WingGeometry[] {
   module();
   const { q, theta, normals } = wingArgs(points_, options<WingOptions>(opts, 'opts'));
   const coords = points_.coords;
-  return call((m) => {
-    const input = new m.VectorDouble();
-    const normalsIn = new m.VectorDouble();
-    let flat: Raw = null;
-    try {
-      for (let i = 0; i < coords.length; i++) input.push_back(coords[i]);
-      for (let i = 0; i < normals.length; i++) normalsIn.push_back(normals[i]);
-      flat = m.computeWingGeometry(input, q, theta, normalsIn);
-      const stride = 19;
-      const out: WingGeometry[] = [];
-      for (let i = 0; i < flat.size() / stride; i++) {
-        let at = i * stride;
-        const point = [flat.get(at++), flat.get(at++)];
-        const normal = [flat.get(at++), flat.get(at++)];
-        const code = flat.get(at++);
-        const normalSource = WING_NORMAL_SOURCES[code];
-        if (normalSource === undefined) throw new Error(`unknown normal provenance code ${code}`);
-        const curvatureRadius = flat.get(at++);
-        const neighborhoodScale = flat.get(at++);
-        const outline: number[][] = [];
-        for (let v = 0; v < 6; v++) outline.push([flat.get(at++), flat.get(at++)]);
-        out.push({ point, normal, normalSource, curvatureRadius, neighborhoodScale, outline });
-      }
-      return out;
-    } finally {
-      input.delete();
-      normalsIn.delete();
-      if (flat) flat.delete();
-    }
-  });
+  const flat: Float64Array = call((m) => m.computeWingGeometry(coords, q, theta, normals));
+  const stride = 19;
+  const out: WingGeometry[] = [];
+  for (let i = 0; i < flat.length / stride; i++) {
+    let at = i * stride;
+    const point = [flat[at++]!, flat[at++]!];
+    const normal = [flat[at++]!, flat[at++]!];
+    const code = flat[at++]!;
+    const normalSource = WING_NORMAL_SOURCES[code];
+    if (normalSource === undefined) throw new Error(`unknown normal provenance code ${code}`);
+    const curvatureRadius = flat[at++]!;
+    const neighborhoodScale = flat[at++]!;
+    const outline: number[][] = [];
+    for (let v = 0; v < 6; v++) outline.push([flat[at++]!, flat[at++]!]);
+    out.push({ point, normal, normalSource, curvatureRadius, neighborhoodScale, outline });
+  }
+  return out;
 }
 
 /** Options of {@link wingComplex}. */
