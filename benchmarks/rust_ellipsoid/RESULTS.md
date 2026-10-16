@@ -1,5 +1,11 @@
 # Rust ellipsoids and Rips-type ellipsoid complex: agreement, mutants, speed
 
+> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`) and the C++
+> it compared with (test/native, rust/tda-core-c) are on the branch
+> `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
+> archive/cpp:benchmarks/rust_ellipsoid/<file>`. Main keeps its recorded outputs:
+> `test/fixtures/ellipsoid_rust/engine.txt` (`ellipsoid_engine_fixtures.rs`) and, for the pair half, `rust/tda-core/tests/fixtures/ellipsoid/cpp_pairs.txt` (`ellipsoid_pair_cpp_oracle.rs`). The record below is as of its date.
+
 Measured on 2026-10-15 and 16 for the port of `src/geom/ellipsoid_complex.hpp`
 and the glue's `makeEllipsoidOptions` to `rust/tda-core/src/ellipsoid`
 (Apple M2 Ultra, macOS, Rust 1.98.1, Apple clang, the harness in this folder

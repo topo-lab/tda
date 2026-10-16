@@ -7,8 +7,9 @@
  * deterministic farthest-point sampling (rust/tda-core/src/geometry/sampling.rs: the greedy
  * permutation seeded at index 0, an exact tie to the smallest index). There
  * is no WASM export of the sampling helpers themselves; this file is the
- * integration contract for that path. Native numerical checks live in
- * test/native/test_sampling.cpp. Strong witness complex is not implemented.
+ * integration contract for that path. The numerical checks of the C++
+ * test_sampling.cpp (on the branch archive/cpp) are ported in
+ * rust/tda-core/tests/geometry_witness_properties.rs. Strong witness complex is not implemented.
  *
  * The "right triangle" case below is derived by hand from the definitions:
  *

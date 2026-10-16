@@ -23,9 +23,10 @@ copied from a paper's own tables.
 > `rust/tda-core/src/zigzag.rs`, reduced by the Rust reducer
 > `rust/tda-core/src/persistence`: the same bars, order, values and error
 > texts. The C++ files this document names, `src/geom/zigzag_fast.hpp` and
-> `src/geom/twist_persistence.hpp`, are now `test/native/zigzag_fast.hpp`
-> and `test/native/twist_persistence.hpp`, the native tests' oracles for one
-> release, and are not in the module. `benchmarks/rust_zigzag/README.md`
+> `src/geom/twist_persistence.hpp`, were the native tests' oracles in
+> test/native from 2026-10-11 and are on the branch `archive/cpp` (tag
+> `archive/cpp-2026-10-16`) since 2026-10-16; their recorded outputs stay
+> (`rust/tda-core/tests/fixtures/zigzag/`, `persistence/`). `benchmarks/rust_zigzag/README.md`
 > records the port's differential run and timings.
 >
 > §1 to §5 (2026-09-09 and 2026-09-10) are kept as the record of how it was
@@ -851,8 +852,9 @@ pinned to `BACKENDS[0]` and now loop. So the fast path is held to
 
 **33 of 33 pass. There is no tolerance anywhere and no fixture was excluded.**
 
-`test/native/test_zigzag_fast.cpp` adds 10 native tests under ASan and UBSan
-that do not go through WASM at all: GUDHI's documented example, one
+The native `test_zigzag_fast.cpp` (on the branch `archive/cpp` since
+2026-10-16; its checks are in `rust/tda-core/tests/zigzag.rs` on main) added
+10 native tests under ASan and UBSan that do not go through WASM at all: GUDHI's documented example, one
 micro-filtration per interval type of 5.4 so a regression in a single branch
 names itself, a Z/2 Betti oracle checked at *every* operation of ten random
 zigzag filtrations, boundary-order invariance, and a cell id cycled in and out
@@ -1082,7 +1084,8 @@ that was only acceptable if the conversion stopped losing on the shape where
   in the complex, a cell already in it, a vertex with faces, an edge without
   two faces, a face of the wrong dimension or listed twice, or removing a cell
   that is absent or still has a coface, is refused with a `RangeError` naming
-  the operation (`test/native/test_zigzag_fast.cpp`, `r_contract_refusals`).
+  the operation (`rust/tda-core/tests/zigzag.rs`, `refusals`; first the native
+  `test_zigzag_fast.cpp`, `r_contract_refusals`).
   When the operations have values, values that are not monotone or are NaN
   are refused, and so is a list in which some operations have a value and
   others not; GUDHI's conventions are kept otherwise (values copied through,

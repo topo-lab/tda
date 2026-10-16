@@ -1,5 +1,12 @@
 # Rust k-fold cover builder against the C++ it replaced
 
+> Since 2026-10-16 the C++ harness of this record (`bench.cpp`, `run.sh`; its `wasm` mode was
+> `node bench_wasm.mjs <old dist> <new dist> [rounds]`, which stays) and the C++
+> it compared with (test/native, rust/tda-core-c) are on the branch
+> `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
+> archive/cpp:benchmarks/rust_kfold/<file>`. Main keeps its recorded outputs:
+> `rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv` and `cpp_native_extra.tsv` (the 12 benchmark cases; `kfold_native_ports.rs`). The record below is as of its date.
+
 The k-fold cover builder moved from C++ (`src/geom/kfold_cover.hpp`, now
 `test/native/kfold_cover.hpp`) to Rust (`rust/tda-core/src/kfold`) on
 2026-10-15. Apple M2 Ultra, macOS, Apple clang 21, Rust 1.98.1, Node 24.4.0,

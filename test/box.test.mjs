@@ -7,7 +7,9 @@
  * to be able to rely on: the complex really is the nerve, and every filtration
  * value sits exactly on the multiples of π (`stepSize`). The growth solver's
  * oracles (arrangement-vertex enumeration, an independent all-subset nerve
- * simulator) live in test/native/test_box.cpp, under ASan/UBSan.
+ * simulator) are rust/tda-core/tests/box_oracles_from_native.rs and
+ * rust/tda-core/src/boxes/native_oracles.rs (ported from the C++
+ * test_box.cpp, on the branch archive/cpp since 2026-10-16).
  *
  * Naming: the paper's growth parameter α is the `growth` option (and the
  * result's `growth`); π is `stepSize`.

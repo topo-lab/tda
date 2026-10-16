@@ -1,7 +1,9 @@
 //! The bindings' logic, without `JsValue` (natively testable): for each
 //! function of the module, what the Embind entry point it replaced (the glue
 //! in `src/persistent_cohomology.cpp`, deleted on 2026-10-16) and the C ABI
-//! under it (`rust/tda-core-c`) did together, check for check and message
+//! under it (`rust/tda-core-c`, removed from main later that day with the
+//! other C and C++; branch `archive/cpp`, tag `archive/cpp-2026-10-16`) did
+//! together, check for check and message
 //! for message, with the result in the same layout. Every outcome was
 //! compared with that module's on the whole test suite and two edge corpora
 //! before the switch (research/rust-port-2026-10/19-switch-to-bindgen.md):

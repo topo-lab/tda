@@ -107,8 +107,8 @@ and clusterer options), `compute.ts` (checks, the one module call, the
 record) and `index.ts`. Its imports from the rest of the package are the
 point-cloud type and check of `src/check.ts` and the module loader
 `src/load.ts`. The computation is `rust/tda-core/src/mapper` (cover,
-pull-back, `threshold_components`, nerve), called through
-`rust/tda-core-c/src/mapper.rs`.
+pull-back, `threshold_components`, nerve), called through the
+`mapperFlat` binding of `rust/tda-wasm` (`src/api.rs`).
 
 ## Shipped and not shipped
 

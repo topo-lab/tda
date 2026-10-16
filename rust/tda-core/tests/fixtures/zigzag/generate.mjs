@@ -1,8 +1,8 @@
 // Records cases.txt for rust/tda-core/tests/zigzag.rs: zigzags given to the
 // public API of @topolab/tda-wasm 0.3 (zigzagPersistence) and what the C++
 // engine (src/geom/zigzag_fast.hpp and zigzagPersistenceFlat in
-// src/persistent_cohomology.cpp at 333ecb76; the engine is in test/native
-// since 2026-10-11) returned, plus flat records the API never writes, given
+// src/persistent_cohomology.cpp at 333ecb76; the engine was in test/native
+// from 2026-10-11, on archive/cpp since 2026-10-16) returned, plus flat records the API never writes, given
 // to the module's raw export.
 //
 //   node rust/tda-core/tests/fixtures/zigzag/generate.mjs [path/to/dist] ["<what was built>"]

@@ -1,7 +1,9 @@
 //! The full Čech complex in any dimension and its value rule, ported from
-//! the C++ `cech_complex.hpp` (now `test/native/cech_complex.hpp`, the
-//! oracle) and the Čech checks of the C++ glue the module once had (now
-//! `cech_complex` in `rust/tda-wasm/src/api/geometry.rs`).
+//! the C++ `cech_complex.hpp` (later the native tests' oracle,
+//! `archive/cpp:test/native/cech_complex.hpp` since 2026-10-16; its recorded
+//! outputs are in `tests/fixtures/{cech_dcech,geometry_witness}/`) and the
+//! Čech checks of the C++ glue the module once had (now `cech_complex` in
+//! `rust/tda-wasm/src/api/geometry.rs`).
 //!
 //! A simplex enters iff the radius of the smallest ball enclosing its
 //! vertices is `<= max_radius`; its value is that radius (not squared).

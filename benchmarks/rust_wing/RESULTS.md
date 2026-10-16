@@ -1,5 +1,11 @@
 # Rust wing builder: agreement, mutants, speed
 
+> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`) and the C++
+> it compared with (test/native, rust/tda-core-c) are on the branch
+> `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
+> archive/cpp:benchmarks/rust_wing/<file>`. Main keeps its recorded outputs:
+> `test/fixtures/wing_rust/differential.txt` (`rust/tda-core/tests/wing_differential.rs`). The record below is as of its date.
+
 Measured on 2026-10-15 and 2026-10-16 for the port of
 `src/geom/wing_complex.hpp` (now `test/native/wing_complex.hpp`) and the wing
 glue of `src/persistent_cohomology.cpp` to `rust/tda-core/src/wing` (Apple M2

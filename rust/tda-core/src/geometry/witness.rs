@@ -1,7 +1,9 @@
 //! The Euclidean relaxed weak witness complex, ported from
-//! the C++ `witness_complex.hpp` (now `test/native/witness_complex.hpp`, the
-//! oracle) and the witness checks of the C++ glue the module once had (now
-//! `witness_complex` in `rust/tda-wasm/src/api/geometry.rs`).
+//! the C++ `witness_complex.hpp` (later the native tests' oracle,
+//! `archive/cpp:test/native/witness_complex.hpp` since 2026-10-16; its
+//! recorded outputs are in `tests/fixtures/geometry_witness/`) and the
+//! witness checks of the C++ glue the module once had (now `witness_complex`
+//! in `rust/tda-wasm/src/api/geometry.rs`).
 //!
 //! Definitions (squared distances `d(w, l)`; landmarks `L`, witnesses the
 //! whole cloud): `s` is a-witnessed by `w` when `d(w, l) <= d(w, l') + a` for

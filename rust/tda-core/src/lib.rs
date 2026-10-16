@@ -56,7 +56,7 @@
 //!
 //! Everything is written from the papers. The distances between persistence
 //! diagrams are not here: they are ot-wasm's, copied verbatim into the crate
-//! `ot-diagram` (rust/ot-diagram), which `tda-core-c` calls. Filtration
+//! `ot-diagram` (rust/ot-diagram), which `tda-wasm` calls. Filtration
 //! values are taken from the input (cubical) or computed in double precision
 //! in GUDHI's order (Rips), so the diagrams are bit-identical to GUDHI's.
 //!

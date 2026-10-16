@@ -1,5 +1,11 @@
 # Rust box filtration: agreement, mutants, speed
 
+> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`) and the C++
+> it compared with (test/native, rust/tda-core-c) are on the branch
+> `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
+> archive/cpp:benchmarks/rust_box/<file>`. Main keeps its recorded outputs:
+> `test/fixtures/box_rust/engine.txt` (600 seeded clouds and the edge cases, `rust/tda-core/tests/box_engine_fixtures.rs`). The record below is as of its date.
+
 Measured on 2026-10-15 for the port of `src/geom/box_filtration.hpp` (now
 `test/native/box_filtration.hpp`) to `rust/tda-core/src/boxes.rs` (Apple M2
 Ultra, macOS, Rust 1.98.1, Apple clang, the harness in this folder built by

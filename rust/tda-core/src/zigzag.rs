@@ -1,8 +1,9 @@
 //! Zigzag persistence over Z/2 by conversion to one ordinary filtration: the
 //! Rust port of the C++ zigzag engine the module once ran (the FastZigzag
-//! conversion, now the native tests' oracle `test/native/zigzag_fast.hpp`,
-//! and the record and value handling of the entry point
-//! `zigzagPersistenceFlat`, now `zigzag` in `rust/tda-wasm/src/api.rs`,
+//! conversion, the native tests' oracle from 2026-10-11 to 2026-10-16, now
+//! `archive/cpp:test/native/zigzag_fast.hpp` with its recorded outputs in
+//! `tests/fixtures/zigzag/`, and the record and value handling of the entry
+//! point `zigzagPersistenceFlat`, now `zigzag` in `rust/tda-wasm/src/api.rs`,
 //! which calls this module), with the same bars in the same order, the same
 //! values and the same error texts.
 //!

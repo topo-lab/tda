@@ -1,8 +1,9 @@
 //! The power sphere of 1 to 4 weighted points in 3D, ported from
-//! `src/geom/spheres.hpp` (now `test/native/spheres.hpp`, the oracle)
-//! operation for operation. The C++ weighted alpha builder
-//! (`alpha_complex.hpp`) and the k-fold cover builder (`kfold_cover.hpp`)
-//! call it through the C ABI (`tda_power_sphere`).
+//! `src/geom/spheres.hpp` (later `test/native/spheres.hpp`, the oracle;
+//! `archive/cpp:test/native/spheres.hpp` since 2026-10-16, its recorded
+//! outputs in `tests/fixtures/alpha_native/` and `geometry_witness/`)
+//! operation for operation. Until 2026-10-16 the C++ weighted alpha and
+//! k-fold oracles called it through the C ABI (`tda_power_sphere`).
 //!
 //! The sphere orthogonal to the points, center in their affine hull:
 //! `|c - p_i|^2 = r2 + w_i` for every point (a weight acts as a squared

@@ -3,8 +3,9 @@
  *
  * Written from Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026,
  * doi:10.3934/math.2026034. Pair births are analytic; this file only
- * checks the TypeScript functions + WASM export. Native ASan/UBSan oracles
- * live in test/native/test_wing.cpp.
+ * checks the TypeScript functions + WASM export. The independent oracles
+ * of the C++ test_wing.cpp (on the branch archive/cpp since 2026-10-16) are
+ * ported in rust/tda-core/tests/wing_oracles_from_native.rs.
  *
  * Eq. 4.3 closed form used here (PDF's "α" is θ):
  *   ε = r sin(φ/2) / (q sin(φ/2) + sin(θ + φ/2))

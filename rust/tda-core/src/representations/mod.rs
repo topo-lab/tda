@@ -3,11 +3,13 @@
 //! and curves ([`betti`]).
 //!
 //! The Rust port of the module's last representation engines: the landscape
-//! kernel and the image loop of `persistenceImageFlat` (both, since
-//! 2026-10-15, in `test/native/representations_reference.hpp`, the oracle of
-//! the native differential test; the bindings are `persistence_landscape`
-//! and `persistence_image` in `rust/tda-wasm/src/api.rs`), and the Betti
-//! numbers and curves that
+//! kernel and the image loop of `persistenceImageFlat` (both, from
+//! 2026-10-15, in `representations_reference.hpp`, the oracle of the native
+//! differential test, which is
+//! `archive/cpp:test/native/representations_reference.hpp` since 2026-10-16,
+//! with their recorded outputs kept as fixtures; the bindings are
+//! `persistence_landscape` and `persistence_image` in
+//! `rust/tda-wasm/src/api.rs`), and the Betti numbers and curves that
 //! `src/diagram.ts` computed in TypeScript. The results are those of the code
 //! they replace, bit for bit: every landscape value is one tent
 //! `min(t - b, d - t)` (an order statistic of values that do not depend on

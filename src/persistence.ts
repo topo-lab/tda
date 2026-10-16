@@ -597,7 +597,7 @@ export interface VolumeOptimalCyclesOptions {
 }
 
 /**
- * The engine's one array (rust/tda-core-c/src/voc.rs) cut into the typed
+ * The engine's one array (`volumeOptimalCyclesFlat`, rust/tda-wasm/src/api.rs) cut into the typed
  * arrays of {@link VolumeOptimalCycles}: `[count, volume rows, boundary
  * rows, cycle vertices]`, then births, deaths, found, and the three CSR
  * lists, each offsets then ids.

@@ -25,9 +25,12 @@
 //! payloads or signs); every other result bit for bit, the sign of zero
 //! included.
 //!
-//! `emscripten/record.sh` re-records the fixtures (corpus from
-//! `examples/record.rs`, results from `emscripten/musl_eval.c` built with
-//! emcc). `tests/oracle.rs` checks `musl-math` natively; `run_wasm.mjs`
+//! `archive/cpp:rust/musl-math-oracle/emscripten/record.sh` recorded the
+//! fixtures (corpus from `examples/record.rs`, results from
+//! `archive/cpp:rust/musl-math-oracle/emscripten/musl_eval.c` built with
+//! emcc). The C recorders left main on 2026-10-16 with the other C and C++
+//! (branch `archive/cpp`, tag `archive/cpp-2026-10-16`); the fixtures they
+//! made stay. `tests/oracle.rs` checks `musl-math` natively; `run_wasm.mjs`
 //! checks it on `wasm32-unknown-unknown` through the exports at the end of
 //! this file.
 

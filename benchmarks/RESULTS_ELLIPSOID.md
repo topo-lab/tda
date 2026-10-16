@@ -64,7 +64,7 @@ Two separate effects are stacked in that 296x and they should not be conflated:
    overhead on ~17 us of work.
 
 Accuracy is not being traded away for either: over the 2232 fixture edges in
-`test/native/ellipsoid_fixture.hpp` our births agree with ellphi to 1.4e-13
+`rust/tda-core/tests/fixtures/ellipsoid/reference_oracles.txt` (test/native/ellipsoid_fixture.hpp until 2026-10-16) our births agree with ellphi to 1.4e-13
 relative, and with the reference to within its own 1e-3 bisection tolerance.
 
 ## Reading the dim-2 column

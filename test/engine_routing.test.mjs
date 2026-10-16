@@ -94,7 +94,7 @@
  * of every builder): GUDHI's Persistent_cohomology replaced by the twist
  * reducer of src/geom/twist_persistence.hpp, reading the same simplex tree
  * (since 2026-10-11 its Rust port, rust/tda-core/src/persistence, reduces in
- * the module; the C++ is test/native/twist_persistence.hpp, an oracle).
+ * the module; the C++ is archive/cpp:test/native/twist_persistence.hpp).
  * Failure list, written before that change:
  *  U1  closure: missing faces implied by insert_simplex_and_subfaces (a face
  *      enters at the minimum over the listed simplices containing it), in any

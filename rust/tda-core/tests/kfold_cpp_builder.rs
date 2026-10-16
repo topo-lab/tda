@@ -3,7 +3,7 @@
 //!
 //! `fixtures/kfold/cpp_builder.tsv` was written by
 //! `test/native/record_kfold_fixture.cpp` from the C++ builder
-//! (`test/native/kfold_cover.hpp`, the oracle of the native differential
+//! (`test/native/kfold_cover.hpp`, then the oracle of the native differential
 //! `test/native/test_rust_kfold.cpp`). It holds the inputs (as IEEE bits) and,
 //! per build, either the refusal's class and text or the number of simplices
 //! and an FNV-1a 64 digest of the whole result in the layout of the native
@@ -29,6 +29,11 @@
 //! the other 612 are unchanged; 17 `range/` builds were added (the cloud of
 //! finding K1b, the finest-bit bound, a coordinate near the largest double,
 //! near-spheres scaled by 2^±300..900).
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use std::collections::HashMap;
 

@@ -1,5 +1,11 @@
 # Rust ellipsoidal Čech complex: agreement, mutants, speed
 
+> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`) and the C++
+> it compared with (test/native, rust/tda-core-c) are on the branch
+> `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
+> archive/cpp:benchmarks/rust_ellipsoid_cech/<file>`. Main keeps its recorded outputs:
+> `test/fixtures/ellipsoid_rust/cech_engine.txt` (`rust/tda-core/tests/ellipsoid_cech_engine.rs`). The record below is as of its date.
+
 Measured on 2026-10-16 for the port of `src/geom/ellipsoid_cech.hpp` (now
 `test/native/ellipsoid_cech.hpp`) to `rust/tda-core/src/ellipsoid/cech.rs`
 (Apple M2 Ultra, macOS, Rust 1.98.1, Apple clang, the harness in this folder

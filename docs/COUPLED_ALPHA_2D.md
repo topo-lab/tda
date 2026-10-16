@@ -117,13 +117,16 @@ module, and under 10 ms in a native `-O2` build of the header.
 
 ## Tests
 
-`test/native/test_coupled_alpha.cpp` (7 tests, ASan/UBSan) checks all 131
-subsets of dimension at most 3 in four small clouds against a separate
+`rust/tda-core/tests/coupled_alpha_properties.rs` (7 tests, ported on
+2026-10-16 from the C++ `test_coupled_alpha.cpp`, which is on the branch
+`archive/cpp` with the rest of the C++) checks all 131 subsets of dimension at most 3 in four small clouds against a separate
 disk/halfspace arrangement feasibility oracle. It checks 180 two-degree
 comparisons of homology image ranks against the Čech backend (the minimum
 enclosing ball values): vertical survivor maps, horizontal maps and their
 diagonal composites. It compares a generic one-colour cloud with the
-weighted alpha builder, and tests analytic non-flag and loop-filling
+weighted alpha builder (the C++ test compared the C++ builders; the port
+compares the Rust ones, which fixtures recorded from the C++ pin bit for
+bit: `rust/tda-core/tests/coupled_alpha.rs`), and tests analytic non-flag and loop-filling
 witnesses, closed ties, duplicates, rigid motions, labels, cutoffs and caps.
 
 `test/coupled_alpha.test.mjs` runs the built module. It checks analytic

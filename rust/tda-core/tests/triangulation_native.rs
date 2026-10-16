@@ -8,6 +8,11 @@
 //! empty power sphere of every tetrahedron against the power sphere
 //! primitive, every triangle in at most two tetrahedra, and translation
 //! invariance at an offset of 1e6. Same inputs (the native test's xorshift).
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 mod alpha_native_common;
 

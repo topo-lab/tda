@@ -1,5 +1,12 @@
 # Rust volume-optimal cycles: agreement, mutants, speed
 
+> Since 2026-10-16 the C++ harness of this record (`differential.cpp`, `run.sh`; the script already failed
+> to build at 9bbbef70, as it compiled the Geogram PSM removed on 2026-10-15) and the C++
+> it compared with (test/native, rust/tda-core-c) are on the branch
+> `archive/cpp` (tag `archive/cpp-2026-10-16`): `git show
+> archive/cpp:benchmarks/rust_voc/<file>`. Main keeps its recorded outputs:
+> `test/fixtures/volume_optimal_rust/oracle.json` (`test/volume_optimal_oracle.test.mjs`) and `test/fixtures/witness_voc/`. The record below is as of its date.
+
 Measured on 2026-10-15 for the port of `src/geom/volume_optimal_cycle.hpp`
 to `rust/tda-core/src/voc` (Apple M2 Ultra, macOS, Rust 1.98.1, Apple clang,
 the harness in this folder built by `run.sh`).

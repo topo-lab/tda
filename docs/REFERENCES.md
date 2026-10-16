@@ -51,7 +51,7 @@ barcodes*. Journal of Applied and Computational Topology, 5, 391–423.
   cohomology order (youngest column first, clearing from below) is also what
   `persistence_diagram_cohomology` in the Rust reducer
   (`rust/tda-core/src/persistence`) and the C++ reducer it was ported from
-  (`test/native/twist_persistence.hpp`, `src/geom/` until 2026-10-11) use on
+  (`archive/cpp:test/native/twist_persistence.hpp`, `src/geom/` until 2026-10-11) use on
   explicit complexes and zigzag cones (no Ripser code).
 
 ### de Silva, V., Morozov, D., Vejdemo-Johansson, M. — duality
@@ -199,7 +199,7 @@ Multiparameter Persistent Homology"*).
 
 - **Feature:** Box Filtration (2D/3D, a nerve by Helly for boxes).
   `rust/tda-core/src/boxes.rs` (a port of `src/geom/box_filtration.hpp`,
-  now `test/native/box_filtration.hpp`, the test oracle).
+  then the test oracle in test/native, now `archive/cpp:test/native/box_filtration.hpp`).
 - Written from the definitions (Def. 2.1, §2.1.1, Lemma 2.24): the paper's
   own reference repository (`github.com/pragup/Box-Filteration`) returned 404
   when checked on 2026-09-01, so nothing was ported.
@@ -213,7 +213,7 @@ complexes*. Transactions of the American Mathematical Society, 369(5),
 - **Feature:** Delaunay–Čech complex (`delaunayCechComplex`), and
   `cechPersistence` for points in dimension 1 to 3.
   `rust/tda-core/src/alpha/delaunay_cech.rs` (until 2026-10-15
-  `src/geom/delaunay_cech.hpp`, now the native tests' oracle).
+  `src/geom/delaunay_cech.hpp`, then the native tests' oracle, now on the branch `archive/cpp`).
 - Used for its theorem only: for a finite point set in general position the
   Čech, Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel
   sets, compatibly with the inclusions, so their persistence diagrams are the
@@ -246,8 +246,8 @@ Canova, Kališnik, Moser, Rieck, & Žegarac. *Persistent Homology via
 Ellipsoids*. [arXiv:2408.11450](https://arxiv.org/abs/2408.11450).
 
 - **Feature:** Ellipsoid Complex (Rips-type). `rust/tda-core/src/ellipsoid` (a
-  port of `src/geom/ellipsoid_complex.hpp`, now
-  `test/native/ellipsoid_complex.hpp`, the test oracle).
+  port of `src/geom/ellipsoid_complex.hpp`, then the test oracle in
+  test/native, now `archive/cpp:test/native/ellipsoid_complex.hpp`).
 - Flag complex (Rips-type), per the paper's own Def. 2.2 — not a nerve.
 - *(reference incomplete in source: only surnames are given throughout the
   repository — `README.md`, `WASM_HONESTY.md`,
@@ -260,8 +260,8 @@ Chen, C., & Kerber, M. *Persistent homology computation with a twist*.
 EuroCG 2011.
 
 - **Feature:** the homology reduction of the C++ reducer
-  (`src/geom/twist_persistence.hpp`; since 2026-10-11
-  `test/native/twist_persistence.hpp`, the native tests' oracle) and of its
+  (`src/geom/twist_persistence.hpp`; from 2026-10-11 the native tests'
+  oracle, now `archive/cpp:test/native/twist_persistence.hpp`) and of its
   Rust port (`rust/tda-core/src/persistence`), which since 2026-10-11
   reduces everything in the module the C++ one did (persistence of alpha
   complexes, simplex lists, every builder's complex, cubical grids of 1 or 4
@@ -273,7 +273,7 @@ EuroCG 2011.
 - Cited in full (Chao Chen and Michael Kerber, 27th European Workshop on
   Computational Geometry, 2011, pp. 197–200) in
   `rust/tda-core/src/persistence/mod.rs` and
-  `test/native/twist_persistence.hpp`; no DOI or arXiv identifier.
+  `archive/cpp:test/native/twist_persistence.hpp`; no DOI or arXiv identifier.
 
 ### de Silva, V., & Carlsson, G. (2004) — Topological estimation using witness complexes
 
@@ -299,8 +299,8 @@ Dey, T. K., & Hou, T. (2022). *Fast Computation of Zigzag Persistence*. ESA
   engine since 2026-10-05 (before that day the opt-in `*Fast` methods, removed
   then). Implemented in C++ in `src/geom/zigzag_fast.hpp`, and since
   2026-10-11 in Rust in `rust/tda-core/src/zigzag.rs`, a port of that C++
-  (the same bars, order and error texts; the C++ stays in
-  `test/native/zigzag_fast.hpp` as the native tests' oracle): converts the
+  (the same bars, order and error texts; the C++ was the native tests'
+  oracle until 2026-10-16, now `archive/cpp:test/native/zigzag_fast.hpp`): converts the
   zigzag to one ordinary filtration and reduces it over Z/2 by persistent
   cohomology. Written from the CC BY 4.0 paper, after reading
   Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art; the read-back follows
@@ -338,7 +338,7 @@ persistent (co)homology*. Inverse Problems 27(12), 124003.
   matrix (the pairs equal those of homology); `ladder/tda-ladder/src/zigzag.rs`.
   The same duality lets `persistence_diagram_cohomology` in the Rust
   reducer (`rust/tda-core/src/persistence`) and the C++ one it was ported
-  from (`test/native/twist_persistence.hpp`) return the homology
+  from (`archive/cpp:test/native/twist_persistence.hpp`) return the homology
   reduction's pairs (used for flag skeletons and zigzag's cones).
 
 ### Edelsbrunner, H., & Harer, J. (2010) — the elder rule
@@ -349,7 +349,7 @@ Introduction*. AMS, section VII.1.
 - **Feature:** dimension 0 of the Rust reducer
   (`rust/tda-core/src/persistence`, every persistence computation in the
   module that goes through it, zigzag's cones included) and of the C++ one
-  it was ported from (`test/native/twist_persistence.hpp`): union-find with the
+  it was ported from (`archive/cpp:test/native/twist_persistence.hpp`): union-find with the
   elder rule along the documented order, written from this definition since
   2026-10-05 (a transcription of GUDHI's union-find before). The pairing it
   reproduces is that of the index filtration: H. Edelsbrunner, D. Letscher and
@@ -411,7 +411,8 @@ non-homogeneous ellipsoids in R^d*.
 
 - **Feature:** Ellipsoidal Čech Complex (a true nerve).
   `rust/tda-core/src/ellipsoid/cech.rs` (a port of `src/geom/ellipsoid_cech.hpp`,
-  now `test/native/ellipsoid_cech.hpp`, the test oracle).
+  then the test oracle in test/native, now
+  `archive/cpp:test/native/ellipsoid_cech.hpp`).
 - Per-simplex minimal intersection radius (Def. 2.1–2.2), the two-sided dual
   certificate (Eq. 4), Lemmas 2.8–2.11, Theorems 2.12–2.13 and 2.17,
   Proposition 2.18.
@@ -505,8 +506,8 @@ Reani, Y., & Bobrowski, O. (2021). *A Coupled Alpha Complex*.
 [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
 
 - **Feature:** Coupled Alpha Complex (2D), `coupledAlphaComplex`.
-  `rust/tda-core/src/coupled_alpha` (the C++ original, a test oracle since
-  2026-10-15: `test/native/coupled_alpha_2d.hpp`), `docs/COUPLED_ALPHA_2D.md`.
+  `rust/tda-core/src/coupled_alpha` (the C++ original, a test oracle from
+  2026-10-15 to 2026-10-16: `archive/cpp:test/native/coupled_alpha_2d.hpp`), `docs/COUPLED_ALPHA_2D.md`.
 - Implemented from Definition 3.1 and the radius function of §4.2, Eq. (7):
   each point's closed ball cut by its own colour's Voronoi cell, a simplex
   born at the smallest radius at which its cells meet. The paper's scalable
@@ -534,7 +535,7 @@ wing complexes*. AIMS Mathematics, 11(1), 785–809.
 doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). CC BY 4.0.
 
 - **Feature:** Wing Complex (2D, flag/Rips-type). `rust/tda-core/src/wing`
-  (a port of `test/native/wing_complex.hpp`, until 2026-10-15
+  (a port of `archive/cpp:test/native/wing_complex.hpp`, until 2026-10-15
   `src/geom/wing_complex.hpp`).
 - Written from the paper; no reference code was available on 2026-08-31 (the
   authors' construction lives in an unreleased fork of `a-zeg/ellipsoids`).
@@ -573,7 +574,7 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 - **Used for:** the reference implementation accompanying
   arXiv:2408.11450 (Canova, Kališnik, Moser, Rieck & Žegarac, above). Used
   only as an external oracle: *run* out of tree by
-  `test/native/gen_ellipsoid_fixture.py` to record oracle fixture numbers
+  `rust/tda-core/tests/fixtures/ellipsoid/gen_ellipsoid_fixture.py` to record oracle fixture numbers
   for the Rips-type ellipsoid complex; its source was read to match its
   fitting conventions. No code from it is in this repository or
   redistributed (a test-only helper that followed its
@@ -618,8 +619,9 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 - **Source:** https://github.com/geoo89/rhomboidtiling
 - **Used for:** the reference implementation of the rhomboid bifiltration
   of Corbet, Kerber, Lesnick, & Osang, used by
-  `test/native/gen_kfold_fixture.py` as an out-of-tree oracle generator to
-  produce `test/native/kfold_fixture.txt` for the k-fold cover complex.
+  `rust/tda-core/tests/fixtures/kfold/gen_kfold_fixture.py` as an out-of-tree
+  oracle generator to produce `rust/tda-core/tests/fixtures/kfold/rhomboidtiling.txt`
+  (until 2026-10-16 `test/native/kfold_fixture.txt`) for the k-fold cover complex.
   The k-fold cover builder (`src/geom/kfold_cover.hpp`, since 2026-10-15
   `rust/tda-core/src/kfold`) was written from the Edelsbrunner–Osang papers
   above, not from this reference implementation's source; only the
@@ -651,8 +653,9 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
 - **Version:** 3.12.0
 - **Used for:** `test/ground_truth.json` was recorded with Python GUDHI
   3.12.0, distinct from the GUDHI 3.11.0 C++ headers this package compiled
-  against until 2026-10-05 (and that three native tests still use as an
-  oracle). `test/fixtures/delaunay_cech/gudhi_oracle.json` records
+  against until 2026-10-05 (and that three native tests used as an oracle
+  until 2026-10-16; their GUDHI results are recorded fixtures since:
+  `rust/tda-core/tests/persistence_gudhi.rs`, `alpha_native_gudhi.rs`). `test/fixtures/delaunay_cech/gudhi_oracle.json` records
   `DelaunayCechComplex` diagrams (precision `exact` and `fast`;
   `scripts/generate_delaunay_cech_oracle.py`), the external check of the
   Delaunay–Čech complex; that Python module is GPL v3 (CGAL), used out of
@@ -673,7 +676,8 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   solver, evaluated for vendoring and **not vendored** (integration-cost
   reasons, not a licensing or quality issue — see
   `THIRD_PARTY_LICENSES.md`). Installed from PyPI into a throwaway
-  virtualenv and called from `test/native/gen_ellipsoid_fixture.py` as an
+  virtualenv and called from
+  `rust/tda-core/tests/fixtures/ellipsoid/gen_ellipsoid_fixture.py` as an
   independent numerical oracle for the ellipsoidal Čech complex (agrees to
   1.4e-13 relative over 2232 edges). Not a build, test, or runtime
   dependency of the shipped package.

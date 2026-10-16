@@ -16,6 +16,11 @@
 //!   in `fixtures/alpha_native/cpp_alpha_native.tsv` (`psphere` lines; the
 //!   recorder checked both C++ forms against the frozen copy of that test
 //!   first). The Rust must give the same bits.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 mod alpha_native_common;
 

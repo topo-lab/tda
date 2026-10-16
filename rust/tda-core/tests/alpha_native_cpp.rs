@@ -20,6 +20,11 @@
 //!   compared it, the same simplices and values within 1e-9 (1 + |value|).
 //!
 //! Every comparison with the recording is on the bits.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 // `!(v > bound)` keeps a NaN as the C++ cutoff did.
 #![allow(clippy::neg_cmp_op_on_partial_ord)]

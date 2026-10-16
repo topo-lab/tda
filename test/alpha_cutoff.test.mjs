@@ -11,8 +11,9 @@
  *
  * The exhaustive correctness proof (bounded output is exactly the unbounded
  * output filtered by value, set equality on (vertices, filtration), on both
- * the CGAL-oracle fixture and this same sphere cloud) lives in
- * test/native/test_alpha.cpp. These tests cover the JS surface: validation
+ * the CGAL-oracle fixture and this same sphere cloud) is
+ * rust/tda-core/tests/alpha_native_cpp.rs (ported from the C++
+ * test_alpha.cpp, on the branch archive/cpp since 2026-10-16). These tests cover the JS surface: validation
  * wording and the persistence-preserving behaviour of the cutoff.
  */
 

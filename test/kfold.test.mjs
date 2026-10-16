@@ -6,7 +6,8 @@
  * SoCG 2018, "Almost Nerve" lemma), so k = 1 must reproduce the alpha complex
  * exactly. The heavy correctness work — agreement with the CGAL-backed
  * reference implementation on ~90k cells per case, and the FCC-vs-HCP
- * discrimination at n = 512 — lives in test/native/test_kfold.cpp; these tests
+ * discrimination at n = 512 — is rust/tda-core/tests/kfold_rhomboidtiling.rs
+ * (from the C++ test_kfold.cpp, on the branch archive/cpp); these tests
  * cover the JS surface: shapes, the mosaic vertex labelling, thresholds,
  * diagnostics and error paths.
  */

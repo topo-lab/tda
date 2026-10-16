@@ -1,5 +1,7 @@
 //! Unit tests of the alpha module. The bit-for-bit comparison with the C++
-//! it replaced is `test/native/test_rust_alpha_dcech.cpp`; these check
+//! it replaced is `tests/alpha_dcech_fixtures.rs` and
+//! `tests/alpha_native_cpp.rs` (fixtures recorded from the C++, which is on
+//! the branch `archive/cpp`); these check
 //! properties from the definitions and the pieces the differential cannot
 //! isolate.
 
@@ -471,7 +473,7 @@ fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
     }
 }
 
-/// `test/native/test_radix_order.cpp`, ported (R1 to R5): every branch of
+/// `archive/cpp:test/native/test_radix_order.cpp`, ported (R1 to R5): every branch of
 /// `radix_sort_by_key` (insertion sort to 64 keys, the comparison sort to
 /// 384, 8-bit passes below 2^16 keys, 16-bit passes from 2^16) is the
 /// stable sort by key, keys permuted with their ids. The native test's sizes,

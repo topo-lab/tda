@@ -1,6 +1,7 @@
 # Ellipsoid oracles — `t-uda/ellphi` (MIT) integration
 
-`test/native/gen_ellipsoid_fixture.py` evaluates `t-uda/ellphi` (commit
+`rust/tda-core/tests/fixtures/ellipsoid/gen_ellipsoid_fixture.py` (in
+test/native until 2026-10-16) evaluates `t-uda/ellphi` (commit
 `303f7966e1749b5bd36fb0906b68049fb08d6aaa`, release 0.1.2, MIT licence,
 Copyright 2025 Tomoki Uda) as an independent numerical oracle for the
 ellipsoidal Čech and Rips-type ellipsoid complex birth radii (`arXiv:2606.01548`,
@@ -24,7 +25,7 @@ Usage (optional, no runtime dependency):
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install numpy scipy scikit-learn gudhi 'ellphi==0.1.2'
-python test/native/gen_ellipsoid_fixture.py
+python rust/tda-core/tests/fixtures/ellipsoid/gen_ellipsoid_fixture.py
 ```
 
 The `gen_ellipsoid_fixture.py` script uses `ELLIPSOIDS_REPO` (optional) to

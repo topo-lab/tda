@@ -1,7 +1,8 @@
 //! Unit tests of the k-fold cover builder against its definitions. The
-//! bit-for-bit equality with the C++ it replaced is the native differential's
-//! (`test/native/test_rust_kfold.cpp`) and the recorded fixtures'
-//! (`test/kfold_port_oracle.test.mjs`).
+//! bit-for-bit equality with the C++ it replaced is checked against fixtures
+//! recorded from it (`tests/kfold_cpp_builder.rs`,
+//! `tests/kfold_native_ports.rs`, `test/kfold_port_oracle.test.mjs`); the C++
+//! and its native differential are on the branch `archive/cpp`.
 
 use super::sides::{circumcentre_side_value, dot_diff_sign};
 use super::*;
@@ -759,7 +760,7 @@ fn the_exact_fallback_is_the_same_at_every_power_of_two_scale() {
 
 /// 30 points of the 5^3 integer lattice (a seeded shuffle; the same input is
 /// `lattice 5^3 xorshift subset k=1` of the recorded fixtures and a case of
-/// test/native/test_rust_kfold.cpp). Its mosaic at k = 1 has exactly zero
+/// archive/cpp:test/native/test_rust_kfold.cpp). Its mosaic at k = 1 has exactly zero
 /// side signs of both kinds.
 const TIE_LATTICE: [f64; 90] = [
     0.0, 0.0, 0.0, 2.0, 4.0, 1.0, 2.0, 2.0, 4.0, 3.0, 0.0, 3.0, 3.0, 0.0, 4.0, 4.0, 0.0, 3.0, 2.0,

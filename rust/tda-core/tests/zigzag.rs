@@ -64,6 +64,11 @@
 //!       of cells up to dimension 300 (a cone up to 301) works ...... high_dimensions,
 //!                                                                  fixtures_reproduced
 //!   Z14 zigzag_bars and zigzag_persistence disagree ............... bars_and_flat_agree
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 use tda_core::zigzag::{zigzag_bars, zigzag_persistence, ZigzagBar, ZigzagOps, ZigzagOutput};
 use tda_core::Error;

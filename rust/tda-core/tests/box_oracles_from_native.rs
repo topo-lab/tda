@@ -24,6 +24,11 @@
 //!
 //! The pseudo-random inputs are the C++'s (its 64-bit LCG and its draw
 //! order), so the cases are the native suite's.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 #![allow(
     clippy::needless_range_loop,

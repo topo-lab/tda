@@ -1,7 +1,10 @@
 # Coupled alpha fixtures: the C++ builder's output
 
 These files hold what the C++ coupled alpha builder (`src/geom/coupled_alpha_2d.hpp`
-at `c1dc2de7`, `test/native/coupled_alpha_2d.hpp` since the Rust port)
+at `c1dc2de7`, `test/native/coupled_alpha_2d.hpp` from the Rust port to
+2026-10-16, `archive/cpp:test/native/coupled_alpha_2d.hpp` since; the Emscripten
+drivers of `test/native/coupled_alpha_oracle/` named below are on that branch
+too)
 computed in the Emscripten module, where its `long double` is IEEE binary128.
 `rust/tda-core/tests/coupled_alpha.rs` checks the Rust port against them
 natively, and `test/coupled_alpha_fixtures.test.mjs` checks the module.

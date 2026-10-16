@@ -12,9 +12,11 @@
 //! birth_min) / cols`.
 //!
 //! The port of the C++ loop of `persistenceImageFlat` (until 2026-10-15 the
-//! module's, now the oracle in `test/native/representations_reference.hpp`;
-//! the binding is `persistence_image` in `rust/tda-wasm/src/api.rs`),
-//! operation for operation:
+//! module's, then the oracle `representations_reference.hpp`, which is
+//! `archive/cpp:test/native/representations_reference.hpp` since 2026-10-16;
+//! its recorded outputs are `tests/fixtures/representations_cpp/` and
+//! `test/fixtures/landscape/`; the binding is `persistence_image` in
+//! `rust/tda-wasm/src/api.rs`), operation for operation:
 //! a pixel is a sum, so its value depends on the order of its terms, and
 //! here they are added in the C++'s order (the pairs in the input order,
 //! starting from `+0`), each term computed with the C++'s expression and

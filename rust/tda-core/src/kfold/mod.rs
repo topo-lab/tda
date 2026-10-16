@@ -11,7 +11,7 @@
 //! The construction follows Edelsbrunner and Osang, "A Simple Algorithm for
 //! Higher-order Delaunay Mosaics and Alpha Shapes", arXiv:2011.03617 [EO'20];
 //! no code of the CGAL-bound rhomboidtiling was used (it is only the oracle
-//! generator of `test/native/kfold_fixture.txt`).
+//! generator of `tests/fixtures/kfold/rhomboidtiling.txt`).
 //!
 //! * **Combinatorics** (EO'20 Algorithm 1). `Del_1, ..., Del_k` level by
 //!   level, each from one order-1 *weighted* Delaunay triangulation
@@ -70,9 +70,10 @@
 //!
 //! # Equality with the C++ it replaced
 //!
-//! This is a port of `src/geom/kfold_cover.hpp` as of 2026-10-15 (now
-//! `test/native/kfold_cover.hpp`, the oracle of
-//! `test/native/test_rust_kfold.cpp`) operation for operation: every sum in
+//! This is a port of `src/geom/kfold_cover.hpp` as of 2026-10-15 (then
+//! `test/native/kfold_cover.hpp`, the oracle of the native differential
+//! `test_rust_kfold.cpp`; both on the branch `archive/cpp` since 2026-10-16,
+//! their recorded outputs in `tests/fixtures/kfold/`) operation for operation: every sum in
 //! the C++ order from `+0.0`, no fused multiply-add, C++ `std::max`/`std::min`
 //! semantics where they were used, the same tolerances, the same checks in
 //! the same order with the same messages, and the same tables in the same

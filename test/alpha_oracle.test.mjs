@@ -18,9 +18,11 @@
  *   oracle  = this file's recorded digests (alphaComplex, materialize(),
  *             alphaPersistence with and without the complex, the raw
  *             exports)
- *   native  = test/native/test_alpha_fast.cpp (bulk builder against a frozen
- *             copy of the old one, both fed ONE triangulation) or
- *             test/native/test_alpha_persistence.cpp (against GUDHI itself)
+ *   native  = rust/tda-core/tests/alpha_native_cpp.rs and
+ *             alpha_native_gudhi.rs (fixtures recorded from the C++ builder,
+ *             the frozen copy of the old one, and GUDHI; the C++ tests
+ *             test_alpha_fast.cpp and test_alpha_persistence.cpp are on the
+ *             branch archive/cpp since 2026-10-16)
  *   live    = this file, alphaPersistence against persistence() of
  *             alphaComplex() on the same input in the same build
  *

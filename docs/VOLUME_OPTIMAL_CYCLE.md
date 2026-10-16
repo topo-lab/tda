@@ -57,8 +57,8 @@ path compression.
 ### Rust (`rust/tda-core/src/voc`, crate `tda-core`)
 
 Since 2026-10-15 the engine is Rust, a port of the C++ header it replaced
-(`src/geom/volume_optimal_cycle.hpp`, now `test/native/volume_optimal_cycle.hpp`,
-a test oracle) with the same checks, messages, orders and value bits:
+(`src/geom/volume_optimal_cycle.hpp`, then a test oracle in test/native, on
+the branch `archive/cpp` since 2026-10-16) with the same checks, messages, orders and value bits:
 
 ```rust
 pub struct Simplices<'a>;        // Simplices::new(vertices, offsets, filtrations) checks the CSR shape
@@ -75,9 +75,9 @@ pub fn volume_optimal_cycle(c: Simplices, ambient_dim: i32, birth: f64, death: f
     -> Result<Cycles, Error>;    // one result: the match, or the target echoed with found = 0
 ```
 
-The module calls it through `tda_volume_optimal_cycles` in
-`rust/tda-core-c/src/voc.rs`, which returns every result in one array of
-doubles that the TypeScript cuts into `VolumeOptimalCycles`.
+The module calls it through `volumeOptimalCyclesFlat` (`rust/tda-wasm`,
+`src/api.rs`), which returns every result in one array of doubles that the
+TypeScript cuts into `VolumeOptimalCycles`.
 
 Faces are found through a hash table per dimension keyed by the sorted vertex
 tuple, and the single-pair function builds only the chosen pair's volume.
@@ -88,12 +88,14 @@ several takes the first in that order. Evidence that the port changes
 nothing: the API oracle recorded from the C++ engine
 (`test/volume_optimal_oracle.test.mjs`, 270 complexes, 3,988 calls, 24
 refusals, byte for byte), the native differential against the C++ and the
-older frozen engine (`benchmarks/rust_voc/`), and the unit tests in
+older frozen engine (`benchmarks/rust_voc/`; its harness is on the branch
+`archive/cpp` since 2026-10-16, its case families recorded in
+`test/fixtures/volume_optimal_rust/`), and the unit tests in
 `rust/tda-core/src/voc/tests.rs`. The C++ engine itself was checked against
-the std::map implementation it replaced
-(`test/native/test_volume_optimal_fast.cpp` against
-`test/native/volume_optimal_reference.hpp`; `test/witness_voc.test.mjs`
-against a recording of the old build).
+the std::map implementation it replaced (the native
+`test_volume_optimal_fast.cpp` against `volume_optimal_reference.hpp`, both
+on `archive/cpp`; `test/witness_voc.test.mjs` against a recording of the
+old build, which stays).
 
 ### TypeScript (`@topolab/tda-wasm`)
 

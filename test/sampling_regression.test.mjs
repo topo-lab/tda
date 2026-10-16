@@ -6,7 +6,9 @@
  * starting index (0) and no random element. This fixture pins that
  * determinism and validates the output structure through the WASM wrapper.
  *
- * The native ASan/UBSan harness (`test/native/test_sampling.cpp`) covers
+ * rust/tda-core/tests/geometry_witness_properties.rs and
+ * geometry_witness_cpp.rs (from the C++ test_sampling.cpp and
+ * test_rust_geometry.cpp, on the branch archive/cpp since 2026-10-16) cover
  * numerical correctness; this `.mjs` file covers the WASM integration layer.
  */
 

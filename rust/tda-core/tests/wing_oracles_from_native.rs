@@ -24,6 +24,11 @@
 //! point; the one-point case, which the Rust entry refuses, goes through
 //! [`wing::resolve_normals`] as the C++ header's did). Inputs use the `libm`
 //! crate's sin and cos; every comparison is the C++'s tolerance or exact.
+//!
+//! The C and C++ named here (`test/native/…`, `benchmarks/…/*.cpp`,
+//! `rust/tda-core-c`) left main on 2026-10-16 and are on the branch
+//! `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the fixtures
+//! recorded from them, which this file checks.
 
 #![allow(
     clippy::needless_range_loop,
