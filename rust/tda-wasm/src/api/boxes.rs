@@ -3,7 +3,7 @@
 //! `rust/tda-core-c/src/boxes.rs` under them.
 
 use super::geometry::{pipeline, Pipeline};
-use super::{simplices_in, Failure, Out, Simplices};
+use super::{simplices_of, Failure, Out, Simplices};
 use tda_core::boxes::{self, Error};
 use tda_core::complex::Complex;
 
@@ -97,7 +97,7 @@ pub fn box_complex(
     max_simplex_dim: i32,
     include_box_extents: bool,
 ) -> Out<(Simplices, BoxExtras)> {
-    let (mut c, extras) = build(
+    let (c, extras) = build(
         points,
         dimension,
         step_size,
@@ -106,7 +106,7 @@ pub fn box_complex(
         max_simplex_dim,
         include_box_extents,
     )?;
-    Ok((simplices_in(&mut c)?, extras))
+    Ok((simplices_of(c)?, extras))
 }
 
 /// `boxFiltrationPipeline`: the extras, then the fused result.

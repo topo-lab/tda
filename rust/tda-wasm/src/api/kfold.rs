@@ -3,7 +3,7 @@
 //! glue) with `rust/tda-core-c/src/kfold.rs` under them.
 
 use super::geometry::{pipeline, Pipeline};
-use super::{simplices_in, status, Failure, Out, Simplices};
+use super::{simplices_of, status, Failure, Out, Simplices};
 use tda_core::complex::{Complex, Monotonicity};
 use tda_core::kfold;
 use tda_core::Error;
@@ -83,8 +83,8 @@ pub fn kfold_complex(
     max_squared_radius: f64,
     max_simplex_dim: i32,
 ) -> Out<(Simplices, KFoldExtras)> {
-    let (mut c, extras) = build(points, k, max_squared_radius, max_simplex_dim)?;
-    Ok((simplices_in(&mut c)?, extras))
+    let (c, extras) = build(points, k, max_squared_radius, max_simplex_dim)?;
+    Ok((simplices_of(c)?, extras))
 }
 
 /// `kFoldCoverPipeline`: the extras, then the fused result.

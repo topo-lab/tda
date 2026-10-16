@@ -45,6 +45,6 @@ mod tests {
             2,
         )
         .unwrap();
-        assert_eq!(s.offsets.len(), s.filtrations.len() + 1);
+        assert_eq!(s.offsets().len(), s.filtrations().len() + 1);
     }
 }

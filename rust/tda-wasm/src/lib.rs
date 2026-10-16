@@ -44,11 +44,13 @@ pub(crate) fn object(entries: &[(&str, JsValue)]) -> JsValue {
     o.into()
 }
 
+/// The complex copied into three typed arrays straight from its own arrays
+/// (one copy each, as the glue's `typed_memory_view(...).slice()`).
 pub(crate) fn simplices(s: api::Simplices) -> JsValue {
     object(&[
-        ("vertices", Int32Array::from(&s.vertices[..]).into()),
-        ("offsets", Uint32Array::from(&s.offsets[..]).into()),
-        ("filtrations", Float64Array::from(&s.filtrations[..]).into()),
+        ("vertices", Int32Array::from(s.vertices()).into()),
+        ("offsets", Uint32Array::from(s.offsets()).into()),
+        ("filtrations", Float64Array::from(s.filtrations()).into()),
     ])
 }
 
