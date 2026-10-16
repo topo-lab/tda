@@ -778,6 +778,7 @@ fn field_validation() {
         4,
         9,
         15,
+        46338,         // 2 * 23169 (test_alpha_persistence.cpp's field_validation)
         46341,         // 211^2
         46337 * 46337, // the largest square of a prime below 2^31
         65535,

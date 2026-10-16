@@ -470,3 +470,91 @@ fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
         }
     }
 }
+
+/// `test/native/test_radix_order.cpp`, ported (R1 to R5): every branch of
+/// `radix_sort_by_key` (insertion sort to 64 keys, the comparison sort to
+/// 384, 8-bit passes below 2^16 keys, 16-bit passes from 2^16) is the
+/// stable sort by key, keys permuted with their ids. The native test's sizes,
+/// masks and numbers of distinct keys; the keys come from this file's
+/// generator (the property holds for any keys).
+#[test]
+fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
+    fn matches_stable_sort(keys: &[u64]) -> bool {
+        let ids: Vec<u32> = (0..keys.len() as u32).collect();
+        let mut want = ids.clone();
+        want.sort_by_key(|&i| keys[i as usize]);
+        let (mut k, mut got) = (keys.to_vec(), ids);
+        radix_sort_by_key(&mut k, &mut got);
+        got == want && k.iter().zip(&got).all(|(&x, &i)| x == keys[i as usize])
+    }
+    let mut state = 0x9e37_79b9_7f4a_7c15u64;
+    let mut next = move || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut random_keys = |n: usize, mask: u64, distinct: usize| -> Vec<u64> {
+        let pool: Vec<u64> = (0..distinct).map(|_| next() & mask).collect();
+        (0..n)
+            .map(|_| pool[(next() % distinct as u64) as usize])
+            .collect()
+    };
+    // R5: tiny and constant inputs.
+    assert!(matches_stable_sort(&[]));
+    assert!(matches_stable_sort(&[7]));
+    assert!(matches_stable_sort(&[9, 3]));
+    assert!(matches_stable_sort(&[3, 3]));
+    assert!(matches_stable_sort(&[42; 200]));
+    assert!(matches_stable_sort(&vec![42; 70000]));
+    // R1: the insertion sort and its 64-key boundary.
+    for n in [2usize, 3, 17, 63, 64, 65, 66, 128] {
+        for distinct in [1usize, 2, 5, 1000] {
+            assert!(
+                matches_stable_sort(&random_keys(n, !0, distinct)),
+                "R1 n={n} distinct={distinct}"
+            );
+        }
+    }
+    // R2: digits that vary (only the top byte, only the bottom byte, every
+    // other nibble, bits 0 and 63).
+    for n in [100usize, 5000, 70000] {
+        for (mask, distinct) in [
+            (0xFFu64 << 56, 50usize),
+            (0xFF, 50),
+            (0xF0F0_F0F0_F0F0_F0F0, 400),
+            (0x8000_0000_0000_0001, 4),
+        ] {
+            assert!(
+                matches_stable_sort(&random_keys(n, mask, distinct)),
+                "R2 n={n} mask={mask:x}"
+            );
+        }
+    }
+    // R3, R4: both widths around 2^16, duplicates across passes.
+    for n in [65535usize, 65536, 65537, 200000] {
+        assert!(matches_stable_sort(&random_keys(n, !0, n)), "R3 n={n}");
+        assert!(matches_stable_sort(&random_keys(n, !0, 100)), "R4 n={n}");
+    }
+    for n in [1000usize, 20000] {
+        assert!(matches_stable_sort(&random_keys(n, !0, n / 3)), "R4 n={n}");
+    }
+    // The keys of a real filtration: order_key of doubles with ties and both zeros.
+    let mut u = rng(3);
+    let keys: Vec<u64> = (0..30000)
+        .map(|i| {
+            let mut v = if i % 7 == 0 {
+                0.0
+            } else if i % 11 == 0 {
+                -0.0
+            } else {
+                2.0 * u() - 1.0
+            };
+            if i % 5 == 0 {
+                v = 0.25;
+            }
+            super::order::order_key(v)
+        })
+        .collect();
+    assert!(matches_stable_sort(&keys));
+}
