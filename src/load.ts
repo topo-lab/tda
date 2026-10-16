@@ -23,11 +23,16 @@ let engine: Engine | undefined;
 let engineVersion = '';
 /** Incremented by every `unload()`, so a load it overtook drops its instance instead of keeping it. */
 let generation = 0;
-/** Owners of experimental native handles; ordinary calls retain no state. */
-const unloadCleanups = new Set<() => void>();
+/**
+ * Owners of experimental native handles; ordinary calls retain no state. A
+ * cleanup gets `trapped = true` when the instance trapped: it must then
+ * drop its handle without calling into the instance.
+ */
+type Cleanup = (trapped: boolean) => void;
+const unloadCleanups = new Set<Cleanup>();
 
 /** @internal Register a native owner's cleanup, returning its unregister function. */
-export function onUnload(cleanup: () => void): () => void {
+export function onUnload(cleanup: Cleanup): () => void {
   unloadCleanups.add(cleanup);
   return () => { unloadCleanups.delete(cleanup); };
 }
@@ -89,12 +94,33 @@ export function load(source?: LoadSource): Promise<void> {
  * {@link load} is called again; a load in progress rejects.
  */
 export function unload(): void {
-  const cleanups = [...unloadCleanups];
-  unloadCleanups.clear();
-  for (const cleanup of cleanups) cleanup();
+  drop(false);
+}
+
+/**
+ * Clears the loader's state first, so that nothing a cleanup does can leave
+ * the module loaded, then runs every cleanup; after a trap the cleanups are
+ * told not to call into the instance. Throws the first error a cleanup
+ * threw, once all have run, unless the instance trapped (then the trap is
+ * what the caller is told about).
+ */
+function drop(trapped: boolean): void {
   generation++;
   ready = null;
   engine = undefined;
+  const cleanups = [...unloadCleanups];
+  unloadCleanups.clear();
+  let failed = false;
+  let first: unknown;
+  for (const cleanup of cleanups) {
+    try {
+      cleanup(trapped);
+    } catch (error) {
+      if (!failed) first = error;
+      failed = true;
+    }
+  }
+  if (failed && !trapped) throw first;
 }
 
 /** Whether the module is loaded (a {@link load} has resolved and no {@link unload} followed). */
@@ -118,10 +144,12 @@ export function module(): Engine {
  * @internal Run `f` on the loaded module. The module throws the final
  * `RangeError` (an argument the engine refused) or `Error` (a size limit, an
  * engine failure) itself, with the engine's message; it reaches the caller
- * unchanged. A trap (`WebAssembly.RuntimeError`: a Rust panic, which aborts)
- * leaves the instance in an unknown state (the stack pointer, a half-done
- * allocation): the module is dropped and the trap rethrown as an Error; the
- * next {@link load} instantiates it afresh.
+ * unchanged. A trap (`WebAssembly.RuntimeError`: a Rust panic or an
+ * allocation failure, which abort) leaves the instance in an unknown state
+ * (the stack pointer, a half-done allocation, wasm-bindgen's borrow flags):
+ * the module is dropped without calling into it again, every native handle
+ * is marked disposed, and the trap is rethrown as an Error; the next
+ * {@link load} instantiates the module afresh.
  */
 export function call<T>(f: (m: Engine) => T): T {
   const m = module();
@@ -129,7 +157,7 @@ export function call<T>(f: (m: Engine) => T): T {
     return f(m);
   } catch (error) {
     if (error instanceof WebAssembly.RuntimeError) {
-      unload();
+      drop(true);
       throw new Error(`@topolab/tda-wasm: the engine trapped (${error.message}); the module was unloaded, call load() again`);
     }
     throw error;
