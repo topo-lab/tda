@@ -78,15 +78,19 @@ export function prepareComplex(complex: ComplexLike): PreparedComplex {
   let raw = call((m) => new m.PreparedComplex(c.vertices, c.offsets, c.filtrations));
   let unregister: (() => void) | undefined;
   // After a trap the instance may be mid-operation (wasm-bindgen's borrow of
-  // this handle never released): the handle is dropped without delete(),
-  // with the instance it belongs to.
+  // this handle never released): the handle is abandoned with the instance
+  // it belongs to, never freed in it. `__destroy_into_raw()` (wasm-bindgen's
+  // generated class, JavaScript only) zeroes the object's pointer and
+  // unregisters its finalizer, which would otherwise call into the trapped
+  // instance on a later garbage collection.
   const release = (trapped: boolean) => {
     if (raw === null) return;
     const owned = raw;
     raw = null;
     unregister?.();
     unregister = undefined;
-    if (!trapped) owned.delete();
+    if (trapped) owned.__destroy_into_raw();
+    else owned.delete();
   };
   const dispose = () => release(false);
   unregister = onUnload(release);
