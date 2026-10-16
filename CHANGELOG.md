@@ -4,6 +4,46 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: the k-fold cover at k >= 2 on exactly degenerate input (2026-10-16)
+
+`kFoldCoverComplex` and `kFoldCoverPersistence` answered some exactly
+degenerate clouds at k >= 2 with a complex that is not the order-k Delaunay
+mosaic: holes, overlapping or zero-volume tetrahedra, vertices that are no
+k-subset with a 3-dimensional order-k Voronoi domain, wrong values, and Euler
+characteristics up to 10 (spurious homology that never dies). The level sweep
+splits a non-simplicial cell (five or more cospherical points, four coplanar
+ones) once per level, each level by its own symbolic perturbation, and the
+splits do not fit together. The smallest case: five cospherical integer points
+at k = 2, whose order-2 cell the complex covered four fifths of.
+
+- **Evidence:** `rust/tda-core/tests/kfold_exact_reference.rs`, an exact
+  reference written from the definition (order-k Voronoi domains; the radius
+  as the smallest k-th-neighbour distance over the closed dual face) in checked
+  integer arithmetic, compared with the builder on integer grids, cube corners,
+  a circle with apexes and seeded lattice and integer-sphere subsets: vertex
+  set, cells filled by tetrahedra (exact volumes), closedness, Euler
+  characteristic, and every value against the correctly rounded radius. On
+  1,510 such clouds at k = 1 to 5 the sweep answered 2,574 builds, 522 of them
+  wrong (all at k >= 2); k = 1 matched the definition everywhere.
+- **Change:** at k >= 2 the sweep checks its first-generation cells with exact
+  signs (each is a rhomboid: `A_on` spans a sphere with `A_in` strictly inside;
+  no two neighbouring cells below level k lie on one sphere) and otherwise lets
+  the exact enumeration decide, which answers or refuses as before ("exactly
+  cospherical points"). On the same corpus: 436 of the 522 are now refused,
+  86 answered by the exact enumeration with the definition's mosaic, 5 builds
+  that were right are now refused, and no answer differs from the definition.
+  Refusals the sweep made before keep their text (a redundant site found at a
+  later level still reports first).
+- **Recorded fixtures:** two builds of `rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv`
+  (recorded from the C++ builder, Euler characteristics 3 and 11) are listed as
+  deliberate differences in `kfold_cpp_builder.rs`, the recording unchanged;
+  `uniform 30 scaled 1e-160 k=2` of `test/fixtures/kfold_port/oracle.json` is
+  re-recorded (old entry under `before`): at that scale the lifted weights
+  underflow, the sweep returned 3,578 simplices, and the exact enumeration now
+  returns the 3,587 of the same cloud at unit scale.
+- **Cost:** natively, +1.9% instructions on 1,000 uniform points at k = 3 and
+  +2.7% on 100 at k = 8 (not timed: machine load above 6).
+
 ### Changed: fewer instructions in the 1D Delaunay–Čech path, the filtration order and the triangulations (2026-10-16)
 
 Every output is the same, bit for bit: the recorded fixtures, the native

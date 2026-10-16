@@ -835,14 +835,19 @@ fn side_test_ties() {
         .all(|(a, b)| (a.to_bits() as i64 - b.to_bits() as i64).abs() <= 4));
 }
 
-/// Seven points of the grid {0, 1, 2} x {0, 2, 4} x {0, 1, 2}. At k = 2 the
-/// builder's reading of zero side signs leaves no interval anomaly; the
-/// test-only strict reading of |A_on| = 4 leaves 20, 8 of them `m = 1`
-/// rhomboids with a non-empty A_in that no interval took: the sweep counts
-/// those as anomalies and never processes them as interval maxima (the
-/// smallest sphere through one point that encloses A_in touches A_in).
-/// Processing them as maxima (mutant M34 of report 13) leaves no anomaly.
-/// With the builder's reading no input has reached that branch.
+/// Seven points of the grid {0, 1, 2} x {0, 2, 4} x {0, 1, 2}. Points 1, 2,
+/// 3, 4 and 5 are exactly cospherical with nothing inside, so since
+/// 2026-10-16 the builder refuses this cloud at k = 2 (before, the level sweep
+/// answered with a complex that is not the order-2 mosaic:
+/// `tests/kfold_exact_reference.rs`). The interval sweep is pinned here on
+/// the level sweep's rhomboids directly. With the builder's reading of zero
+/// side signs they leave no interval anomaly; with the test-only strict
+/// reading of |A_on| = 4, 20, 8 of them `m = 1` rhomboids with a non-empty
+/// A_in that no interval took: the interval sweep counts those as anomalies
+/// and never processes them as interval maxima (the smallest sphere through
+/// one point that encloses A_in touches A_in). Processing them as maxima
+/// (mutant M34 of report 13) leaves no anomaly. No input the builder answers
+/// has reached that branch.
 const M1_ANOMALIES: [f64; 21] = [
     2.0, 4.0, 1.0, 2.0, 2.0, 0.0, 1.0, 4.0, 1.0, 0.0, 4.0, 2.0, 1.0, 0.0, 1.0, 2.0, 2.0, 2.0, 1.0,
     0.0, 2.0,
@@ -850,20 +855,39 @@ const M1_ANOMALIES: [f64; 21] = [
 
 #[test]
 fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
-    let built = kfold_cover_complex_3d(&M1_ANOMALIES, 2, f64::INFINITY, 3).unwrap();
+    let Err(Error::InvalidInput(m)) = kfold_cover_complex_3d(&M1_ANOMALIES, 2, f64::INFINITY, 3)
+    else {
+        panic!("expected the refusal")
+    };
+    assert!(
+        m.contains("point 3 lies on the sphere through points {1,2,4,5}"),
+        "{m}"
+    );
+    let (pts, n) = prepare_points(&M1_ANOMALIES).unwrap();
+    let mut diag = Diagnostics::default();
+    let Ok(Ok(levels)) = sweep::top_rhomboids_by_levels(&pts, n, 2, &mut diag) else {
+        panic!("the level sweep runs to the end")
+    };
+    assert!(levels.degenerate.is_some());
+    let build = |ties| {
+        build::from_top_rhomboids(
+            &pts,
+            n,
+            2,
+            &levels.tops,
+            f64::INFINITY,
+            3,
+            diag.clone(),
+            ties,
+        )
+    };
+    let built = build(Ties::INCLUDE);
     assert_eq!(built.diagnostics.interval_anomalies, 0);
     assert_eq!(built.len(), 196);
-    let strict4 = kfold_cover_complex_3d_with_ties(
-        &M1_ANOMALIES,
-        2,
-        f64::INFINITY,
-        3,
-        Ties {
-            three: true,
-            four: false,
-        },
-    )
-    .unwrap();
+    let strict4 = build(Ties {
+        three: true,
+        four: false,
+    });
     assert_eq!(strict4.diagnostics.interval_anomalies, 20);
     assert_eq!(
         (&strict4.vertices, &strict4.offsets),

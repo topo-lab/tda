@@ -54,6 +54,21 @@
 //!    mosaic is not unique); otherwise the exact enumeration (O(n^5), at most
 //!    [`EXACT_FALLBACK_MAX_POINTS`] points) is returned with
 //!    `used_exact_fallback`; above the cap the build refuses.
+//!    The exact enumeration also decides, for k >= 2, when the sweep's own
+//!    cells show exact degeneracy (since 2026-10-16): a first-generation
+//!    cell whose `A_on` is coplanar or whose `A_in` is not strictly inside
+//!    the sphere through `A_on`, or two neighbouring first-generation cells
+//!    below level k on one sphere (five or more cospherical points with
+//!    fewer than k - 1 inside). Each level's triangulation splits such a
+//!    cell by its own perturbation, and the levels' splits do not fit: on
+//!    seeded lattice subsets the sweep returned, at k = 2 to 5, 522 of 2,574
+//!    complexes that are not `Del_k` (holes, overlaps, flat tetrahedra,
+//!    non-vertices, wrong values; Euler characteristic up to 10), measured
+//!    against an exact reference written from the definition
+//!    (`tests/kfold_exact_reference.rs`). The first sign is kept and the
+//!    sweep goes on, so a redundant site found later still reports as
+//!    before. At k = 1 the mosaic is one triangulation and nothing is
+//!    checked.
 //! 2. The `A_I` side test is a sign, decided exactly: `|A_on| <= 2`
 //!    trivially; `|A_on| = 3` by the sign of `(b - a) . (c - a)`; `|A_on| = 4`
 //!    by the degree-6 polynomial `2 det^2 - G` (see `sides.rs`), each in
@@ -321,29 +336,39 @@ fn build_with(
     validate_k(k, n)?;
     let k = k as usize;
     let mut diag = Diagnostics::default();
-    let tops = match sweep::top_rhomboids_by_levels(&pts, n, k, &mut diag)? {
-        Ok(tops) => tops,
-        Err(sweep::HiddenSite(why)) => {
-            if n > exact_fallback_max_points {
-                return Err(invalid(format!(
-                    "kfold_cover_complex_3d: the level sweep cannot certify the mosaic: {why}. The cloud \
-                     is cospherical to within double precision (or exactly), so the lifted sites cannot \
-                     resolve the order-k cells, and the exact fallback enumeration is limited to \
-                     {exact_fallback_max_points} points (got {n}); perturb the points or use a smaller subset"
-                )));
-            }
-            let Some(tops) = sweep::top_rhomboids_brute_force(&pts, n, k, true) else {
-                return Err(invalid(format!(
-                    "kfold_cover_complex_3d: degenerate input: {why}. The input contains exactly \
-                     cospherical points (an exact zero in-sphere sign), so the order-{k} mosaic is not \
-                     unique; perturb the points (the flagship lattice inputs are jittered for exactly \
-                     this reason)"
-                )));
-            };
-            diag.used_exact_fallback = true;
-            diag.num_top_rhomboids = tops.len();
-            tops
+    let exact = |why: String, diag: &mut Diagnostics| -> Result<Vec<sweep::TopRhomboid>, Error> {
+        if n > exact_fallback_max_points {
+            return Err(invalid(format!(
+                "kfold_cover_complex_3d: the level sweep cannot certify the mosaic: {why}. The cloud \
+                 is cospherical to within double precision (or exactly), so the lifted sites cannot \
+                 resolve the order-k cells, and the exact fallback enumeration is limited to \
+                 {exact_fallback_max_points} points (got {n}); perturb the points or use a smaller subset"
+            )));
         }
+        let Some(tops) = sweep::top_rhomboids_brute_force(&pts, n, k, true) else {
+            return Err(invalid(format!(
+                "kfold_cover_complex_3d: degenerate input: {why}. The input contains exactly \
+                 cospherical points (an exact zero in-sphere sign), so the order-{k} mosaic is not \
+                 unique; perturb the points (the flagship lattice inputs are jittered for exactly \
+                 this reason)"
+            )));
+        };
+        diag.used_exact_fallback = true;
+        diag.num_top_rhomboids = tops.len();
+        Ok(tops)
+    };
+    let tops = match sweep::top_rhomboids_by_levels(&pts, n, k, &mut diag)? {
+        Ok(sweep::Sweep {
+            tops,
+            degenerate: None,
+        }) => tops,
+        // Exactly degenerate input the sweep cannot resolve: the exact
+        // enumeration decides (it refuses at an exact zero in-sphere sign).
+        Ok(sweep::Sweep {
+            degenerate: Some(why),
+            ..
+        }) => exact(why, &mut diag)?,
+        Err(sweep::HiddenSite(why)) => exact(why, &mut diag)?,
     };
     Ok(build::from_top_rhomboids(
         &pts,
