@@ -21,7 +21,10 @@ cases equal on both modules):
   oracle checks it on its whole corpus), and the image's loop uses it.
 - **`ripsComplex`** and other small calls: every key of every result
   object was decoded from UTF-8 in JavaScript on every call; keys are now
-  made once per instance.
+  made once per instance. The cache is not borrowed while JavaScript runs,
+  so a setter on `Object.prototype` that calls the package again while a
+  result is built works (`test/reentrant_result_keys.test.mjs`; it trapped
+  and unloaded the module in the first version of the cache).
 - **`kFoldCover*`**: comparing integer rows called `memcmp`, a byte loop on
   `wasm32-unknown-unknown` where Emscripten's compared four bytes at a
   time; rows are now compared element by element (`slices::same`, also in
@@ -45,8 +48,10 @@ over Emscripten, median of four runs (main `3eebd59f` in brackets):
 `ripsComplex` 30 points 0.902 (0.989). No other case is above 1.01; startup
 unchanged. Not changed and not measured separately: the allocator (Rust's
 dlmalloc port: 6.7% of a 30-point `ripsComplex` call against 5.2% for
-Emscripten's, in a profile taken under load). `dist/tda.wasm` 1,243,797 bytes (main
-1,250,348).
+Emscripten's, in a profile taken under load). `dist/tda.wasm` 1,244,000
+bytes (main 1,250,348; the timings were taken on the 1,243,797-byte build
+before the key cache's borrow fix, which a quiet check found within the
+noise on the small calls).
 
 ### Added: the browser tests run in Firefox too (2026-10-16)
 
