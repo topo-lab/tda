@@ -441,6 +441,12 @@ pub struct BoxFiltration {
     pub num_iteration_cap_hits: usize,
 }
 
+/// Whether the boxes of `steps + 1` steps, `per_step` doubles each, stay
+/// within [`MAX_EXTENT_DOUBLES`], decided without forming the product.
+fn extents_fit(steps: usize, per_step: usize) -> bool {
+    !(steps + 1 > MAX_EXTENT_DOUBLES / per_step)
+}
+
 const STEP_TOO_SMALL: &str = "box_filtration: step size too small for this point cloud";
 
 /// Smallest `j` with the whole cloud inside `B(V, j * pi)` for some pivot
@@ -566,7 +572,7 @@ pub fn box_filtration(
     // before the product is formed.
     let stride = 2 * dim;
     let per_step = stride * count;
-    if steps + 1 > MAX_EXTENT_DOUBLES / per_step {
+    if !extents_fit(steps, per_step) {
         return Err(Error::TooLarge(format!(
             "box_filtration: the boxes of {count} points at {} steps exceed 2^28 - 1 doubles; \
              raise the step size or cap the steps",
@@ -718,6 +724,21 @@ mod native_oracles;
 
 #[cfg(test)]
 mod tests {
+    /// The size limit admits exactly `MAX_EXTENT_DOUBLES` doubles at most:
+    /// `(steps + 1) * per_step` up to it fits, one step more does not. A
+    /// test on `>=` (mutant "size limit off by one" of
+    /// `benchmarks/rust_box/RESULTS.md`, which the builder could reach only
+    /// with a 2 GiB buffer) refuses the largest that fits.
+    #[test]
+    fn the_extent_limit_admits_its_bound() {
+        for per_step in [4, 6, 12, 4 * 1000, 6 * 777, MAX_EXTENT_DOUBLES] {
+            let steps = MAX_EXTENT_DOUBLES / per_step - 1;
+            assert!(super::extents_fit(steps, per_step));
+            assert!((steps + 1) * per_step <= MAX_EXTENT_DOUBLES);
+            assert!(!super::extents_fit(steps + 1, per_step));
+        }
+    }
+
     use super::*;
 
     const PAIR: [f64; 4] = [0.0, 0.0, 1.0, 0.0];
