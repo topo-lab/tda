@@ -46,6 +46,7 @@
     "review:serve": "node examples/review/serve.mjs",
     "review:e2e": "cypress run",
     "test": "node scripts/sync-ot-diagram.mjs --check && node scripts/run_test_files.mjs test/*.test.mjs",
+    "test:browser": "node test/browser/run.mjs",
     "test:persistence": "node scripts/run_test_files.mjs test/persistence.test.mjs",
     "test:rips": "node scripts/run_test_files.mjs test/rips.test.mjs",
     "test:ellipsoid": "node scripts/run_test_files.mjs test/ellipsoid.test.mjs",
@@ -109,10 +110,14 @@
     "c8": "^12.0.0",
     "chart.js": "4.5.1",
     "cypress": "^15.4.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.64.1",
     "plotly.js-dist-min": "2.27.0",
     "ts-node": "^10.9.0",
     "typedoc": "0.28.20",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "vite": "8.3.4",
+    "webpack": "5.112.0"
   },
   "engines": {
     "node": ">=22"

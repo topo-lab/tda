@@ -4,6 +4,32 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: browser and bundler tests; fixed: the package could not be bundled for a browser (2026-10-16)
+
+`npm run test:browser` packs the package (`npm pack`), installs the tarball
+into a temporary directory and runs the same calls (`load()` from the default
+URL and from bytes, a view, a compiled module, a `Response`, a promise, a URL,
+a `Request`; `version()`; Rips, alpha, cubical, Wasserstein, bottleneck,
+prepared complexes; `unload()` and `load()` again; a load overtaken by
+`unload()`; engine, argument and type refusals; nine wrong sources; the ladder
+engine) in Node and in headless Chrome and Playwright's WebKit, on pages that
+load the package without a bundler and pages built by Vite 8, esbuild 0.28
+and webpack 5. Every result is compared with Node's exactly (`Object.is`,
+element by element; arrays over 4,096 elements by a digest of their bytes).
+About 10 s. `scripts/ci-local.sh` runs it on Node 24 and 22.
+
+- **Fixed:** `dist/source.js` contained `import('node:fs/promises')`, which
+  stopped esbuild ("Could not resolve"), failed webpack 5
+  (`UnhandledSchemeError`) and made Vite warn that the module was
+  externalized, in every browser bundle of the package. It now reaches
+  `fs/promises` through `process.getBuiltinModule` (Node 22.3 and later) or a
+  specifier built at run time, so no bundler sees it. `test/browser_harness.test.mjs`
+  checks that no file under `dist/` names a Node module.
+- **Documented:** esbuild does not emit `tda.wasm`; copy it next to the
+  bundle (README, "Loading the WebAssembly module").
+- New devDependencies, pinned: `playwright` 1.64.1, `vite` 8.3.4, `esbuild`
+  0.28.2, `webpack` 5.112.0.
+
 ### Fixed: housekeeping after the switch to wasm-bindgen (2026-10-16)
 
 - **`node --test` is gone from the scripts.** `test:persistence`, `test:rips`,

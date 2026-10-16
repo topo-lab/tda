@@ -17,11 +17,22 @@ npm ci
 npm run build          # TypeScript wrapper, WebAssembly module, ladder engine
 npm run typecheck
 npm test               # Node tests; the WASM-backed ones need the build above
+npm run test:browser   # the packed package in Chrome and WebKit, direct and bundled (below)
 test/native/run.sh     # the C++ oracles against the Rust core, under ASan/UBSan
 npm run test:rust      # Rust core: rustfmt, clippy -D warnings, tests
 npm run test:ladder:rust
 npm run docs           # TypeDoc reference; warnings are errors
 ```
+
+`npm run test:browser` (about 10 s) packs the package with `npm pack`,
+installs the tarball into a temporary directory, records the results of a set of
+calls in Node and runs the same calls in headless Chrome, and in Playwright's
+WebKit if it is installed (`npx playwright install webkit`; it is WebKit, not
+Safari), on pages that load the package without a bundler and pages built by
+Vite, esbuild and webpack 5. It needs `npm run build` first and Chrome
+(`/Applications/Google Chrome.app`, `/usr/bin/google-chrome`, or `CHROME_PATH`).
+`--browsers chrome,webkit` and `--targets vite,webpack` narrow a run,
+`--keep` keeps the temporary directory. Details: `test/browser/run.mjs`.
 
 CI (`.github/workflows/ci.yml`) runs these on Node 22 and 24. Run them
 locally before you push; a pull request is merged only with every CI job

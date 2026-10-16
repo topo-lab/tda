@@ -17,6 +17,10 @@
 #   - binaryen BINARYEN_VERSION. When wasm-opt on PATH is another version, the
 #     release is downloaded once into ~/.cache/tda-wasm-ci-local and checked
 #     against its SHA-256 (arm64 macOS and x86_64 Linux).
+#   - Chrome (/Applications/Google Chrome.app, or CHROME_PATH) for the browser
+#     and bundler tests (npm run test:browser); Playwright's WebKit when
+#     installed (npx playwright install webkit), else that browser is skipped
+#     and the run says so.
 #   - Node 24 and 22: CI_LOCAL_NODE24 and CI_LOCAL_NODE22 name their bin
 #     directories; otherwise the newest v24.* and v22.* under $NVM_DIR
 #     (default ~/.nvm) are used.
@@ -137,11 +141,14 @@ step build_ladder on24 npm run build:ladder
 step build_ts on24 npm run build:ts
 step typecheck on24 npm run typecheck
 step docs on24 npm run docs
-# Job "test", on the dist/ the build made.
+# Job "test", on the dist/ the build made (npm test, then the packed package
+# in browsers and bundlers).
 step test_node24 on24 npm test
+step browser_node24 on24 npm run test:browser
 step npm_ci_node22 on22 npm ci --no-audit --no-fund
 step typecheck_node22 on22 npm run typecheck
 step test_node22 on22 npm test
+step browser_node22 on22 npm run test:browser
 # Job "ladder-rust".
 step ladder_rust on24 npm run test:ladder:rust
 # Job "release-assets": the packing of the dist bundle with its licences, on the
@@ -152,6 +159,9 @@ step release_assets_pack on24 bash scripts/pack_release_assets.sh "$LOGS/tda-was
 echo "native: $(grep -h -E '^[0-9]+ test\(s\), [0-9]+ failure' "$LOGS/native.log" | awk '{t += $1; f += $3} END {print t " tests, " f " failures"}')"
 for v in 24 22; do
   echo "node $v: $(grep -h '^run_test_files: files ' "$LOGS/test_node$v.log" | sed 's/^run_test_files: //')"
+done
+for v in 24 22; do
+  echo "browser (node $v): $(grep -h -E '^(all pages agree|[0-9]+ failure)|^SKIP' "$LOGS/browser_node$v.log" | tr '\n' ' ')"
 done
 for f in dist/*.wasm dist/ladder/*.wasm; do [ -f "$f" ] && echo "$f: $(wc -c < "$f" | tr -d ' ') bytes"; done
 if [ "$fail" = 0 ] && [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then cd / && rm -rf "$CLONE"; fi
