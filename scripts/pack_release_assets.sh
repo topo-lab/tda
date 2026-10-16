@@ -34,6 +34,8 @@ done
 tar czf "$out" dist LICENSE THIRD_PARTY_LICENSES.md ${vendored[@]+"${vendored[@]}"}
 listing=$(tar tzf "$out")
 for f in "${required[@]}" ${vendored[@]+"${vendored[@]}"}; do
-  printf '%s\n' "$listing" | grep -qx "$f" || { echo "pack_release_assets: $f is not in $out" >&2; exit 1; }
+  # A here-string, not a pipe: grep -q exits at its first match, and a writer
+  # into the closed pipe would die of SIGPIPE, which pipefail reports.
+  grep -qx -- "$f" <<<"$listing" || { echo "pack_release_assets: $f is not in $out" >&2; exit 1; }
 done
 echo "pack_release_assets: $out: dist, LICENSE, THIRD_PARTY_LICENSES.md and ${#vendored[@]} vendored licence file(s)"

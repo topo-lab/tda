@@ -162,6 +162,26 @@ impl Default for Exp {
 mod tests {
     use super::*;
 
+    /// musl groups the fourth-order term as `(r2 * r2) * (C4 + r * C5)`. For
+    /// `2^-9 <= |x| < ln2/256` the reduction is trivial (k = 0, r = x, scale
+    /// 1, tail 0), the partial sum before that term lies on the `2^-61` grid
+    /// of `tmp`, so the grouping matters only where the term is within an
+    /// ulp of a midpoint `(M + 1/2) 2^-61`, and then the result `1 + tmp`
+    /// changes only where `tmp` is a midpoint of the result's grid. The term
+    /// grows by about `2^-28` units per step of `x`, so each `M` is crossed
+    /// at one place: bisecting for the 7.5 million crossings and testing the
+    /// arguments beside them finds 1,707 that separate the groupings (4 s;
+    /// report 28). On this one `r2 * (r2 * (C4 + r * C5))` (variant e3 of
+    /// report 18, not separated by 2.4 * 10^11 targeted arguments) gives
+    /// `tmp` one ulp lower and the result one ulp lower: musl's is 0.5019 ulp
+    /// from exp(x) (mpmath at 300 bits), the variant's 0.4981.
+    #[test]
+    fn the_fourth_order_term_is_grouped_as_musl() {
+        let x = f64::from_bits(0x3f60_0053_4dcc_9a75);
+        assert_eq!(exp(x).to_bits(), 0x3ff0_0802_2a11_1f2e);
+        assert_eq!(Exp::new().eval(x).to_bits(), 0x3ff0_0802_2a11_1f2e);
+    }
+
     #[test]
     fn the_thresholds_are_musls() {
         assert_eq!(TOP12_TINY, top12(f64::from_bits(0x3c90_0000_0000_0000)));

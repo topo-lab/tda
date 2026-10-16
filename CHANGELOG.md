@@ -4,6 +4,28 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: the release packing step failed at random (2026-10-17)
+
+`scripts/pack_release_assets.sh` checked the bundle's listing with
+`printf "$listing" | grep -qx` under `set -o pipefail`. `grep -q` exits at
+its first match, `printf` then dies of SIGPIPE writing into the closed
+pipe, and the script reported a packed file as missing. With a short
+listing it took an unlucky schedule (the local gate failed so once on Node
+24); with a listing past the 64 KiB pipe buffer it failed every time. The
+check now reads the listing from a here-string; a test packs 3,000 extra
+files.
+
+### Tests: the six mutants that searches left alive (2026-10-17)
+
+The six mutants report 24 listed as open now fail a test, each checked with
+its mutant applied and built from the code's structure rather than found
+by sampling: the weighted alpha sweep's `std::min` on `+0` against `-0`
+(`rust/tda-core/tests/surviving_mutants.rs`), the ellipsoid fit's Jacobi
+eigensolver stopped at 4 sweeps, the ellipsoidal Čech solver's ridge growth
+(M5) and its 60 Frank-Wolfe halvings (M21), musl-math `exp`'s grouping of
+the fourth-order term (e3) and `pow`'s order of the log low part. No source
+changed. The constructions are in research/rust-port-2026-10 report 28.
+
 ### Changed: the engine-heavy cases that were slower in the wasm-bindgen module (2026-10-16)
 
 At the switch, eight cases took 1.1 to 4.3% longer in the wasm-bindgen

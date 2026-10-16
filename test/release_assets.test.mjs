@@ -82,6 +82,23 @@ test('a vendored licence file that THIRD_PARTY_LICENSES.md names is packed, and 
   } finally { rmSync(absent, { recursive: true, force: true }); }
 });
 
+test('a listing longer than a pipe buffer still checks out (no SIGPIPE under pipefail)', () => {
+  // The listing check once piped `printf "$listing"` into `grep -qx`: grep
+  // exits at its first match, printf then writes into a closed pipe and dies
+  // of SIGPIPE, and `set -o pipefail` reports a file that is in the bundle as
+  // missing. With a short listing that needs an unlucky schedule (the gate
+  // failed so once on 2026-10-17); with a listing past the 64 KiB pipe buffer
+  // it happens every time.
+  const extra = {};
+  for (let i = 0; i < 3000; i++) extra[`dist/many/${'x'.repeat(60)}-${i}.js`] = '';
+  const dir = tree({ extra });
+  try {
+    const r = pack(dir);
+    assert.equal(r.status, 0, r.output);
+    assert.ok(r.listing.includes('dist/tda.wasm'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('ci.yml packs through the script and ci-local.sh runs it', () => {
   const ci = readFileSync(new URL('.github/workflows/ci.yml', root), 'utf8');
   const job = ci.slice(ci.indexOf('\n  release-assets:'));
