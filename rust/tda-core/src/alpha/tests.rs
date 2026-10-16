@@ -34,7 +34,9 @@ fn rows(points: &[[f64; 3]], weights: &[f64]) -> Vec<f64> {
 #[test]
 fn radix_sort_by_key_is_the_stable_sort_in_every_branch() {
     let mut u = rng(7);
-    for n in [0usize, 1, 2, 5, 64, 65, 200, 384, 385, 1000, 70_000] {
+    for n in [
+        0usize, 1, 2, 5, 64, 65, 200, 384, 385, 1000, 4096, 4097, 65_535, 65_536, 70_000,
+    ] {
         for spread in [1u64, 3, 1 << 20, u64::MAX] {
             let keys: Vec<u64> = (0..n)
                 .map(|_| ((u() * 1e18) as u64) % spread.max(1))
@@ -244,6 +246,77 @@ fn delaunay_cech_is_the_cech_value_on_its_simplices_and_monotone() {
                     assert!(f.values[d - 1][f.facets[d][i * m + s] as usize] <= f.values[d][i]);
                 }
             }
+        }
+    }
+}
+
+/// The 1D path's line order, as the port first wrote it: a comparison sort
+/// of (key of t, index). Any faster sort must give the same cells.
+fn line_cells_reference(coords: &[f64]) -> (Vec<u32>, Vec<bool>) {
+    let n = coords.len() / 4;
+    let frame = super::frame::affine_frame(coords).unwrap();
+    assert_eq!(frame.rank, 1);
+    let mut line: Vec<(f64, u32)> = (0..n)
+        .map(|i| (frame.along_e1(coords, i), i as u32))
+        .collect();
+    line.sort_unstable_by_key(|&(t, i)| (super::weighted::sort_key(t), i));
+    let (mut cells, mut hidden) = (Vec::new(), vec![false; n]);
+    let mut previous: Option<u32> = None;
+    for k in 0..n {
+        if k > 0 && line[k].0 == line[k - 1].0 {
+            hidden[line[k].1 as usize] = true;
+            continue;
+        }
+        if let Some(p) = previous {
+            cells.extend_from_slice(&[p, line[k].1]);
+        }
+        previous = Some(line[k].1);
+    }
+    (cells, hidden)
+}
+
+#[test]
+fn the_1d_delaunay_cells_are_the_line_order_with_index_ties() {
+    use super::delaunay_cech::delaunay_cells;
+    let mut u = rng(11);
+    let sizes = [
+        2usize, 3, 47, 48, 49, 50, 64, 65, 200, 384, 385, 1000, 5000, 70_000,
+    ];
+    for &n in &sizes {
+        for kind in 0..6 {
+            let mut coords = vec![0.0f64; 4 * n];
+            for i in 0..n {
+                let mut x = match kind {
+                    // distinct
+                    0 => u() * 2.0 - 1.0,
+                    // few positions: long runs of repeats, ±0 among them
+                    1 => [-0.0, 0.0, 1.0, -1.0, 0.5][(u() * 5.0) as usize % 5],
+                    // repeats on a fine grid
+                    2 => ((u() * 64.0).floor() - 32.0) / 8.0,
+                    // wide dynamic range, signs mixed
+                    3 => (u() - 0.5) * 2f64.powi((u() * 80.0) as i32 - 40),
+                    // a line in 3D through an offset
+                    4 => u(),
+                    // far from the origin with a small extent
+                    _ => 1e7 + (u() * 1024.0).floor() / 256.0,
+                };
+                if i == 0 {
+                    // at least two distinct positions, so the rank is 1
+                    x -= 3.0;
+                }
+                if kind == 4 {
+                    coords[4 * i] = 0.3 + 0.6 * x;
+                    coords[4 * i + 1] = -0.2 + 0.48 * x;
+                    coords[4 * i + 2] = 0.5 - 0.64 * x;
+                } else {
+                    coords[4 * i] = x;
+                }
+            }
+            let (cells, hidden) = line_cells_reference(&coords);
+            let got = delaunay_cells(&coords, if kind == 4 { 3 } else { 1 }).unwrap();
+            assert_eq!(got.rank, 1, "n={n} kind={kind}");
+            assert_eq!(got.cells, cells, "n={n} kind={kind}");
+            assert_eq!(got.hidden, hidden, "n={n} kind={kind}");
         }
     }
 }

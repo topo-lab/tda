@@ -29,7 +29,8 @@
 //! cutoff keeps the complex closed.
 
 use super::faces::{faces_from_cells, Cells};
-use super::frame::affine_frame;
+use super::frame::{affine_frame, affine_frame_x_axis};
+use super::order::radix_sort_by_key;
 use super::weighted::sort_key;
 use super::Filtration;
 use crate::geometry::cech::{ball_values, BallLevel};
@@ -52,10 +53,17 @@ pub struct DelaunayCechFiltration {
 }
 
 /// The cells of the Delaunay triangulation of `coords` (`[x, y, z, 0]` per
-/// point), at the affine rank of the input; repeated points hidden.
-pub fn delaunay_cells(coords: &[f64]) -> Result<Cells, Error> {
+/// point), at the affine rank of the input; repeated points hidden. `dim` is
+/// the input's dimension (1 to 3): the coordinates after the first `dim` are
+/// the padding `+0.0`. For `dim == 1` the frame is
+/// [`affine_frame_x_axis`], the same frame with less work.
+pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
     let n = coords.len() / 4;
-    let frame = affine_frame(coords)?;
+    let frame = if dim == 1 {
+        affine_frame_x_axis(coords)?
+    } else {
+        affine_frame(coords)?
+    };
     let mut out = Cells {
         rank: frame.rank,
         ..Cells::default()
@@ -116,23 +124,28 @@ pub fn delaunay_cells(coords: &[f64]) -> Result<Cells, Error> {
         }
         _ => {
             // The points in line order; repeated positions keep the first.
-            // The C++ sorted (t, index) pairs with operator<; the key is that
-            // order wherever t is not NaN.
-            let mut line: Vec<(f64, u32)> = (0..n)
-                .map(|i| (frame.along_e1(coords, i), i as u32))
-                .collect();
-            line.sort_unstable_by_key(|&(t, i)| (sort_key(t), i));
+            // The C++ sorted (t, index) pairs with operator<; the order here
+            // is (key of t, index), which is that order wherever t is not
+            // NaN. A stable sort of the keys of the points in index order
+            // (radix_sort_by_key) gives exactly that order: equal keys keep
+            // increasing indices.
+            let t: Vec<f64> = (0..n).map(|i| frame.along_e1(coords, i)).collect();
+            let mut keys: Vec<u64> = t.iter().map(|&x| sort_key(x)).collect();
+            let mut line: Vec<u32> = (0..n as u32).collect();
+            radix_sort_by_key(&mut keys, &mut line);
+            out.cells.reserve(2 * n);
             let mut previous: Option<u32> = None;
             for k in 0..n {
-                if k > 0 && line[k].0 == line[k - 1].0 {
-                    out.hidden[line[k].1 as usize] = true;
+                let i = line[k];
+                if k > 0 && t[i as usize] == t[line[k - 1] as usize] {
+                    out.hidden[i as usize] = true;
                     continue;
                 }
                 if let Some(p) = previous {
                     out.cells.push(p);
-                    out.cells.push(line[k].1);
+                    out.cells.push(i);
                 }
-                previous = Some(line[k].1);
+                previous = Some(i);
             }
         }
     }
@@ -165,7 +178,7 @@ pub fn delaunay_cech_filtration(
     }
 
     let mut out = DelaunayCechFiltration::default();
-    let mut cells = delaunay_cells(&coords)?;
+    let mut cells = delaunay_cells(&coords, dim)?;
     out.merged_points = cells.hidden.iter().filter(|&&h| h).count();
     let f = &mut out.filtration;
     if cells.rank == 0 {

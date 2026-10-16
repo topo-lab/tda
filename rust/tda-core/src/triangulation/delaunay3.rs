@@ -31,6 +31,7 @@
 //! coordinates this module triangulates and can break an exact collinearity
 //! (Geogram's wrapper centred the same way).
 
+use super::glue::FacePairs;
 use super::predicates::{collinear3d, orient3d, orient3d_inexact, side4h_sos, PredicateStats};
 
 /// The vertex at infinity.
@@ -68,14 +69,31 @@ pub(crate) struct Triangulation3 {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Flat;
 
+/// A site's coordinates and height, `[x, y, z, h]`, aligned so that they
+/// never straddle two cache lines.
+#[repr(align(32))]
+struct Site([f64; 4]);
+
+/// A tetrahedron: its vertices and, opposite each, its neighbour. Aligned so
+/// that a record never straddles two cache lines.
+#[derive(Clone, Copy)]
+#[repr(align(32))]
+struct Cell {
+    v: [u32; 4],
+    n: [u32; 4],
+}
+
 struct Tds<'a> {
-    pts: &'a [[f64; 3]],
-    h: &'a [f64],
-    v: Vec<[u32; 4]>,
-    n: Vec<[u32; 4]>,
+    /// Per site its coordinates and its height: the four values a predicate
+    /// reads of a site share one cache line.
+    site: &'a [Site],
+    /// Per tetrahedron its vertices and neighbours, one 32-byte record.
+    cells: Vec<Cell>,
     alive: Vec<bool>,
-    in_list: Vec<u32>,
-    marked: Vec<u32>,
+    /// Per tetrahedron, the insertion that last visited it: `stamp` if it
+    /// is in that insertion's conflict zone, `stamp + 1` if it was found
+    /// not in conflict (one array, so a visit reads one cache line).
+    mark: Vec<u32>,
     free: Vec<u32>,
     alive_count: usize,
     stamp: u32,
@@ -87,7 +105,7 @@ struct Tds<'a> {
     conflict: Vec<u32>,
     stack: Vec<u32>,
     boundary: Vec<(u32, u8)>,
-    edges: Vec<(u64, u32, u8)>,
+    pairs: FacePairs,
     scratch: Vec<f64>,
 }
 
@@ -96,30 +114,32 @@ impl<'a> Tds<'a> {
         self.alive_count += 1;
         if let Some(t) = self.free.pop() {
             let i = t as usize;
-            self.v[i] = v;
-            self.n[i] = [NONE; 4];
+            self.cells[i] = Cell { v, n: [NONE; 4] };
             self.alive[i] = true;
-            self.in_list[i] = 0;
-            self.marked[i] = 0;
+            self.mark[i] = 0;
             t
         } else {
-            self.v.push(v);
-            self.n.push([NONE; 4]);
+            self.cells.push(Cell { v, n: [NONE; 4] });
             self.alive.push(true);
-            self.in_list.push(0);
-            self.marked.push(0);
-            (self.v.len() - 1) as u32
+            self.mark.push(0);
+            (self.cells.len() - 1) as u32
         }
     }
 
     #[inline]
     fn is_virtual(&self, t: u32) -> bool {
-        self.v[t as usize].contains(&INF)
+        self.cells[t as usize].v.contains(&INF)
     }
 
     #[inline]
     fn p(&self, v: u32) -> &'a [f64; 3] {
-        &self.pts[v as usize]
+        let site: &'a [f64; 4] = &self.site[v as usize].0;
+        site.first_chunk::<3>().expect("three of four")
+    }
+
+    #[inline]
+    fn h(&self, v: u32) -> f64 {
+        self.site[v as usize].0[3]
     }
 
     #[inline]
@@ -134,17 +154,17 @@ impl<'a> Tds<'a> {
     }
 
     fn find_adjacent(&self, t: u32, other: u32) -> usize {
-        let n = &self.n[t as usize];
+        let n = &self.cells[t as usize].n;
         n.iter()
             .position(|&x| x == other)
             .expect("adjacency is symmetric")
     }
 
     fn first_finite_from(&self, t: u32) -> u32 {
-        let vt = self.v[t as usize];
+        let vt = self.cells[t as usize].v;
         for lf in 0..4 {
             if vt[lf] == INF {
-                return self.n[t as usize][lf];
+                return self.cells[t as usize].n[lf];
             }
         }
         t
@@ -154,7 +174,7 @@ impl<'a> Tds<'a> {
     /// vertex in turn); for a virtual t only the entry of the infinite
     /// vertex is meaningful.
     fn orientations(&self, t: u32, p: &[f64; 3]) -> [i32; 4] {
-        let vt = self.v[t as usize];
+        let vt = self.cells[t as usize].v;
         let mut out = [0i32; 4];
         for f in 0..4 {
             let mut pv = [p; 4];
@@ -184,10 +204,10 @@ impl<'a> Tds<'a> {
         let mut prev = NONE;
         let mut steps = 0u32;
         'walk: loop {
-            let vt = self.v[t as usize];
+            let vt = self.cells[t as usize].v;
             let mut pv = [self.p(vt[0]), self.p(vt[1]), self.p(vt[2]), self.p(vt[3])];
             for f in 0..4 {
-                let next = self.n[t as usize][f];
+                let next = self.cells[t as usize].n[f];
                 if next == prev {
                     continue;
                 }
@@ -230,12 +250,17 @@ impl<'a> Tds<'a> {
         let limit = self.walk_limit.unwrap_or(self.alive_count as u64 + 1_000);
         let mut steps = 0u64;
         'walk: loop {
-            let vt = self.v[t as usize];
+            let vt = self.cells[t as usize].v;
             let mut pv = [self.p(vt[0]), self.p(vt[1]), self.p(vt[2]), self.p(vt[3])];
             let f0 = (self.next_rand() % 4) as usize;
+            // The orientations computed at this tetrahedron, kept for the
+            // answer: the same predicate on the same arguments as
+            // `orientations`, so the same signs.
+            let mut seen = [0i32; 4];
+            let mut known = [false; 4];
             for df in 0..4 {
                 let f = (f0 + df) % 4;
-                let next = self.n[t as usize][f];
+                let next = self.cells[t as usize].n[f];
                 if next == prev {
                     continue;
                 }
@@ -243,6 +268,8 @@ impl<'a> Tds<'a> {
                 pv[f] = p;
                 let o = orient3d(pv[0], pv[1], pv[2], pv[3]);
                 pv[f] = keep;
+                seen[f] = o;
+                known[f] = true;
                 if o < 0 {
                     if self.is_virtual(next) {
                         return (next, [1; 4]);
@@ -257,9 +284,17 @@ impl<'a> Tds<'a> {
                     continue 'walk;
                 }
             }
-            // p is in t (closed). Recompute all four orientations, the face
-            // we came through included, for the repeated-site test.
-            return (t, self.orientations(t, p));
+            // p is in t (closed). The four orientations, the face we came
+            // through included, for the repeated-site test.
+            for f in 0..4 {
+                if !known[f] {
+                    pv[f] = p;
+                    seen[f] = orient3d(pv[0], pv[1], pv[2], pv[3]);
+                    pv[f] = self.p(vt[f]);
+                }
+            }
+            debug_assert_eq!(seen, self.orientations(t, p));
+            return (t, seen);
         }
     }
 
@@ -269,13 +304,14 @@ impl<'a> Tds<'a> {
     fn locate_by_scan(&mut self, p: &[f64; 3]) -> (u32, [i32; 4]) {
         self.stats.walk_fallbacks += 1;
         let mut seen_by = NONE;
-        for t in 0..self.v.len() as u32 {
+        for t in 0..self.cells.len() as u32 {
             if !self.alive[t as usize] {
                 continue;
             }
             if self.is_virtual(t) {
                 if seen_by == NONE {
-                    let lf = self.v[t as usize]
+                    let lf = self.cells[t as usize]
+                        .v
                         .iter()
                         .position(|&x| x == INF)
                         .unwrap_or(0);
@@ -299,7 +335,7 @@ impl<'a> Tds<'a> {
 
     /// Is tetrahedron t in conflict with site `pi`?
     fn is_conflict(&mut self, t: u32, pi: u32) -> bool {
-        let vt = self.v[t as usize];
+        let vt = self.cells[t as usize].v;
         let p = self.p(pi);
         for lf in 0..4 {
             if vt[lf] == INF {
@@ -318,17 +354,16 @@ impl<'a> Tds<'a> {
                 }
                 // p lies in the plane of the hull facet: defer to the finite
                 // tetrahedron behind it (Geogram's rule).
-                let t2 = self.n[t as usize][lf];
-                if self.in_list[t2 as usize] == self.stamp {
+                let t2 = self.cells[t as usize].n[lf];
+                if self.mark[t2 as usize] == self.stamp {
                     return true;
                 }
-                if self.marked[t2 as usize] == self.stamp {
+                if self.mark[t2 as usize] == self.stamp + 1 {
                     return false;
                 }
                 return self.is_conflict(t2, pi);
             }
         }
-        let h = self.h;
         let s = side4h_sos(
             [
                 self.p(vt[0]),
@@ -338,11 +373,11 @@ impl<'a> Tds<'a> {
                 p,
             ],
             [
-                h[vt[0] as usize],
-                h[vt[1] as usize],
-                h[vt[2] as usize],
-                h[vt[3] as usize],
-                h[pi as usize],
+                self.h(vt[0]),
+                self.h(vt[1]),
+                self.h(vt[2]),
+                self.h(vt[3]),
+                self.h(pi),
             ],
             [vt[0], vt[1], vt[2], vt[3], pi],
             &mut self.stats.predicates,
@@ -352,7 +387,7 @@ impl<'a> Tds<'a> {
     }
 
     fn create_first_tet(&mut self) -> Result<[u32; 4], Flat> {
-        let n = self.pts.len() as u32;
+        let n = self.site.len() as u32;
         if n < 4 {
             return Err(Flat);
         }
@@ -385,7 +420,7 @@ impl<'a> Tds<'a> {
         }
         let (a, b) = if s < 0 { (iv3, iv2) } else { (iv2, iv3) };
         let t0 = self.new_tet([iv0, iv1, a, b]);
-        let v0 = self.v[t0 as usize];
+        let v0 = self.cells[t0 as usize].v;
         let mut tv = [0u32; 4];
         for f in 0..4 {
             let f0 = v0[TFV[f][2]];
@@ -394,13 +429,13 @@ impl<'a> Tds<'a> {
             tv[f] = self.new_tet([INF, f0, f1, f2]);
         }
         for f in 0..4 {
-            self.n[tv[f] as usize][0] = t0;
-            self.n[t0 as usize][f] = tv[f];
+            self.cells[tv[f] as usize].n[0] = t0;
+            self.cells[t0 as usize].n[f] = tv[f];
         }
         for f in 0..4 {
-            self.n[tv[f] as usize][1] = tv[TFV[f][2]];
-            self.n[tv[f] as usize][2] = tv[TFV[f][1]];
-            self.n[tv[f] as usize][3] = tv[TFV[f][0]];
+            self.cells[tv[f] as usize].n[1] = tv[TFV[f][2]];
+            self.cells[tv[f] as usize].n[2] = tv[TFV[f][1]];
+            self.cells[tv[f] as usize].n[3] = tv[TFV[f][0]];
         }
         Ok([iv0, iv1, a, b])
     }
@@ -410,12 +445,12 @@ impl<'a> Tds<'a> {
     fn insert(&mut self, pi: u32, hint: u32) -> u32 {
         let p = self.p(pi);
         let (t, orient) = self.locate(p, hint);
-        self.stamp = self.stamp.wrapping_add(1);
+        // Even stamps, two marks per insertion.
+        self.stamp = self.stamp.wrapping_add(2);
         if self.stamp == 0 {
-            // Wrapped: clear the marks once every 2^32 insertions.
-            self.in_list.iter_mut().for_each(|x| *x = 0);
-            self.marked.iter_mut().for_each(|x| *x = 0);
-            self.stamp = 1;
+            // Wrapped: clear the marks once every 2^31 insertions.
+            self.mark.iter_mut().for_each(|x| *x = 0);
+            self.stamp = 2;
         }
         if !self.is_virtual(t) && orient.iter().filter(|&&o| o == 0).count() >= 3 {
             self.stats.repeated += 1;
@@ -430,44 +465,46 @@ impl<'a> Tds<'a> {
         self.conflict.clear();
         self.boundary.clear();
         self.stack.clear();
-        self.in_list[t as usize] = stamp;
+        self.mark[t as usize] = stamp;
         self.conflict.push(t);
         self.stack.push(t);
         while let Some(c) = self.stack.pop() {
             for lf in 0..4 {
-                let t2 = self.n[c as usize][lf];
-                if self.in_list[t2 as usize] == stamp {
+                let t2 = self.cells[c as usize].n[lf];
+                let m = self.mark[t2 as usize];
+                if m == stamp {
                     continue;
                 }
-                if self.marked[t2 as usize] == stamp {
+                if m == stamp + 1 {
                     self.boundary.push((c, lf as u8));
                     continue;
                 }
                 if self.is_conflict(t2, pi) {
-                    self.in_list[t2 as usize] = stamp;
+                    self.mark[t2 as usize] = stamp;
                     self.conflict.push(t2);
                     self.stack.push(t2);
                 } else {
-                    self.marked[t2 as usize] = stamp;
+                    self.mark[t2 as usize] = stamp + 1;
                     self.boundary.push((c, lf as u8));
                 }
             }
         }
         // Stellate: one new tetrahedron per boundary facet.
-        self.edges.clear();
         let mut last = NONE;
         let boundary = std::mem::take(&mut self.boundary);
+        self.pairs.begin(3 * boundary.len());
         for &(old, lf) in &boundary {
             let lf = lf as usize;
-            let vo = self.v[old as usize];
+            let vo = self.cells[old as usize].v;
             let f = [vo[TFV[lf][0]], vo[TFV[lf][1]], vo[TFV[lf][2]]];
-            let outside = self.n[old as usize][lf];
+            let outside = self.cells[old as usize].n[lf];
             let nt = self.new_tet([pi, f[0], f[1], f[2]]);
-            self.n[nt as usize][0] = outside;
+            self.cells[nt as usize].n[0] = outside;
             let back = self.find_adjacent(outside, old);
-            self.n[outside as usize][back] = nt;
+            self.cells[outside as usize].n[back] = nt;
             // Face opposite slot k (k = 1..3) is {pi} plus the facet edge
-            // without f[k-1]; key it by that edge.
+            // without f[k-1]; key it by that edge, and glue it to the other
+            // new face with that key.
             for k in 1..4 {
                 let (a, b) = match k {
                     1 => (f[1], f[2]),
@@ -475,18 +512,15 @@ impl<'a> Tds<'a> {
                     _ => (f[0], f[1]),
                 };
                 let (lo, hi) = if a < b { (a, b) } else { (b, a) };
-                self.edges
-                    .push((((lo as u64) << 32) | hi as u64, nt, k as u8));
+                let key = ((lo as u64) << 32) | hi as u64;
+                if let Some((twin, tk)) = self.pairs.add(key, nt, k as u8) {
+                    self.cells[nt as usize].n[k] = twin;
+                    self.cells[twin as usize].n[tk as usize] = nt;
+                }
             }
             last = nt;
         }
         self.boundary = boundary;
-        self.edges.sort_unstable_by_key(|e| e.0);
-        for pair in self.edges.chunks_exact(2) {
-            debug_assert_eq!(pair[0].0, pair[1].0);
-            self.n[pair[0].1 as usize][pair[0].2 as usize] = pair[1].1;
-            self.n[pair[1].1 as usize][pair[1].2 as usize] = pair[0].1;
-        }
         // Recycle the conflict zone.
         for i in 0..self.conflict.len() {
             let c = self.conflict[i];
@@ -520,14 +554,16 @@ fn build(
     let n = pts.len();
     debug_assert_eq!(h.len(), n);
     debug_assert_eq!(order.len(), n);
+    let site: Vec<Site> = pts
+        .iter()
+        .zip(h)
+        .map(|(p, &h)| Site([p[0], p[1], p[2], h]))
+        .collect();
     let mut tds = Tds {
-        pts,
-        h,
-        v: Vec::with_capacity(7 * n),
-        n: Vec::with_capacity(7 * n),
+        site: &site,
+        cells: Vec::with_capacity(7 * n),
         alive: Vec::with_capacity(7 * n),
-        in_list: Vec::with_capacity(7 * n),
-        marked: Vec::with_capacity(7 * n),
+        mark: Vec::with_capacity(7 * n),
         free: Vec::new(),
         alive_count: 0,
         stamp: 0,
@@ -537,7 +573,7 @@ fn build(
         conflict: Vec::new(),
         stack: Vec::new(),
         boundary: Vec::new(),
-        edges: Vec::new(),
+        pairs: FacePairs::default(),
         scratch: Vec::new(),
     };
     let first = tds.create_first_tet()?;
@@ -553,9 +589,9 @@ fn build(
         hidden: vec![true; n],
         stats: Stats::default(),
     };
-    for t in 0..tds.v.len() {
-        if tds.alive[t] && !tds.v[t].contains(&INF) {
-            let tv = tds.v[t];
+    for t in 0..tds.cells.len() {
+        if tds.alive[t] && !tds.cells[t].v.contains(&INF) {
+            let tv = tds.cells[t].v;
             for &x in &tv {
                 out.hidden[x as usize] = false;
             }

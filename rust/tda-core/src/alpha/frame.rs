@@ -121,11 +121,7 @@ pub fn affine_frame(coords: &[f64]) -> Result<AffineFrame, Error> {
         for d in 0..3 {
             let x = coords[4 * i + d] - c[d];
             if !x.is_finite() {
-                return Err(Error::InvalidInput(
-                    "input outside the range of the exact predicates: centring the coordinates overflowed \
-                     (coordinates near the largest double)"
-                        .into(),
-                ));
+                return Err(centring_overflowed());
             }
             largest = cpp_max(largest, x.abs());
             magnitude = cpp_max(magnitude, coords[4 * i + d].abs());
@@ -146,6 +142,107 @@ pub fn affine_frame(coords: &[f64]) -> Result<AffineFrame, Error> {
     } else {
         Ok(anchored)
     }
+}
+
+fn centring_overflowed() -> Error {
+    Error::InvalidInput(
+        "input outside the range of the exact predicates: centring the coordinates overflowed \
+         (coordinates near the largest double)"
+            .into(),
+    )
+}
+
+/// [`affine_frame`] for points on the x axis: every y and z coordinate is
+/// `+0.0` (the bits 0), as in the padded input of the 1D Delaunay–Čech
+/// builder. The same result, bit for bit (rank, centroid, directions, or the
+/// same refusal), with the same operations on x and none on y and z, whose
+/// terms are all `+0`. One pass less per frame: on such input the residual
+/// after projecting out `e1 = (±1, +0, +0)` is `+0` for every point, so the
+/// rank is 1 whenever a point lies off the centre and the residual pass is
+/// skipped. That needs `|e1[0]| = 1` exactly, which holds (`sqrt(x * x) =
+/// |x|` in binary floating point without underflow or overflow) and is
+/// checked: otherwise the general [`frame_about`] runs.
+pub fn affine_frame_x_axis(coords: &[f64]) -> Result<AffineFrame, Error> {
+    let n = coords.len() / 4;
+    debug_assert!(
+        (0..n).all(|i| coords[4 * i + 1].to_bits() == 0 && coords[4 * i + 2].to_bits() == 0)
+    );
+    let mut cx = 0.0f64;
+    for i in 0..n {
+        cx += coords[4 * i];
+    }
+    // y and z: sums of +0 divided by n, +0.
+    let c = [cx / n as f64, 0.0, 0.0];
+    let mut largest = 0.0f64;
+    let mut magnitude = 0.0f64;
+    for i in 0..n {
+        let x = coords[4 * i] - c[0];
+        if !x.is_finite() {
+            return Err(centring_overflowed());
+        }
+        // y and z add max(., +0), which changes nothing.
+        largest = cpp_max(largest, x.abs());
+        magnitude = cpp_max(magnitude, coords[4 * i].abs());
+    }
+    let shift = if largest > 0.0 { -ilogb(largest) } else { 0 };
+    let (centroid, extent2) = frame_about_x_axis(coords, c, shift, None)
+        .unwrap_or_else(|| frame_about(coords, c, shift, None));
+    let noise = ldexp(n as f64 * f64::EPSILON * magnitude, shift);
+    if !(3.0 * noise * noise >= 1e-2 * (1e-22 * extent2)) {
+        return Ok(centroid);
+    }
+    let anchor = [coords[0], coords[1], coords[2]];
+    let (mut anchored, anchored_extent2) = frame_about_x_axis(coords, anchor, shift, Some(extent2))
+        .unwrap_or_else(|| frame_about(coords, anchor, shift, Some(extent2)));
+    anchored.rank = anchored.rank.min(n.saturating_sub(1) as u32);
+    if anchored.rank == centroid.rank || !anchored_extent2.is_finite() {
+        Ok(centroid)
+    } else {
+        Ok(anchored)
+    }
+}
+
+/// [`frame_about`] for points on the x axis about a centre `c` on it (`c[1]`
+/// and `c[2]` are `+0`): the same frame and extent, or `None` where
+/// `|e1[0]| != 1` (then the caller runs [`frame_about`]).
+fn frame_about_x_axis(
+    coords: &[f64],
+    c: [f64; 3],
+    shift: i32,
+    extent2: Option<f64>,
+) -> Option<(AffineFrame, f64)> {
+    let n = coords.len() / 4;
+    let mut fr = AffineFrame {
+        c,
+        ..AffineFrame::default()
+    };
+    let centered = |i: usize| ldexp(coords[4 * i] - c[0], shift);
+    // The squared norm q0 * q0 + (+0) + (+0) is q0 * q0.
+    let mut own_extent2 = 0.0f64;
+    let mut arg = n;
+    for i in 0..n {
+        let q = centered(i);
+        let norm2 = q * q;
+        if norm2 > own_extent2 {
+            own_extent2 = norm2;
+            arg = i;
+        }
+    }
+    let tol2 = 1e-22 * extent2.unwrap_or(own_extent2);
+    debug_assert!(tol2 >= 0.0);
+    if own_extent2 > 0.0 {
+        let norm = own_extent2.sqrt();
+        // centered(arg, 1) and centered(arg, 2) are +0, so e1 = (x, +0, +0).
+        fr.e1 = [centered(arg) / norm, 0.0, 0.0];
+        if fr.e1[0].abs() != 1.0 {
+            return None;
+        }
+        // With e1 = (s, +0, +0), s = ±1: p = q0 * s exactly and q0 - p * s
+        // = +0, the other two components +0 - (±0) = +0; every residual is
+        // +0, not above tol2 >= 0, so the rank is 1 and e2 stays zero.
+        fr.rank = 1;
+    }
+    Some((fr, own_extent2))
 }
 
 /// The frame about the point `c`: the directions of largest spread of the
@@ -452,5 +549,71 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Bit-for-bit equality of two frames or of two refusals.
+    fn same(a: &Result<AffineFrame, Error>, b: &Result<AffineFrame, Error>) -> bool {
+        match (a, b) {
+            (Ok(a), Ok(b)) => {
+                let bits = |f: &AffineFrame| {
+                    let mut v: Vec<u64> = vec![u64::from(f.rank)];
+                    v.extend(f.c.iter().chain(&f.e1).chain(&f.e2).map(|x| x.to_bits()));
+                    v
+                };
+                bits(a) == bits(b)
+            }
+            (Err(a), Err(b)) => a == b,
+            _ => false,
+        }
+    }
+
+    #[test]
+    fn the_x_axis_frame_is_the_general_frame_bit_for_bit() {
+        let mut u = xorshift(19);
+        let mut anchored = 0;
+        let mut cases = 0;
+        for n in [1usize, 2, 3, 5, 64, 1000, 100_000] {
+            for kind in 0..10 {
+                let xs: Vec<f64> = (0..n)
+                    .map(|i| match kind {
+                        // distinct, around 0
+                        0 => u() - 0.5,
+                        // one position repeated (the centroid rounds off it)
+                        1 => 0.1,
+                        2 => 1e8 + 0.1,
+                        // two positions
+                        3 => [0.1, 0.3][i % 2],
+                        // far from the origin, small extent
+                        4 => 1.5e8 + u(),
+                        5 => 6.6e7 + (u() * 8.0).floor() / 4.0,
+                        // wide and tiny ranges, both signs, -0
+                        6 => (u() - 0.5) * 1e300,
+                        7 => (u() - 0.5) * 1e-300,
+                        8 => [-0.0, 0.0, 5e-324, -5e-324][i % 4],
+                        // the centring overflows: refused
+                        _ => [1.7e308, -1.7e308, 1.7e308][i % 3],
+                    })
+                    .collect();
+                let coords: Vec<f64> = xs.iter().flat_map(|&x| [x, 0.0, 0.0, 0.0]).collect();
+                let want = affine_frame(&coords);
+                let got = affine_frame_x_axis(&coords);
+                assert!(
+                    same(&got, &want),
+                    "n {n} kind {kind}: {got:?} against {want:?}"
+                );
+                if let Ok(f) = want {
+                    let mut centroid = 0.0f64;
+                    for &x in &xs {
+                        centroid += x;
+                    }
+                    if f.c[0].to_bits() != (centroid / n as f64).to_bits() {
+                        anchored += 1;
+                    }
+                }
+                cases += 1;
+            }
+        }
+        // Some of them took the frame about point 0.
+        assert!(anchored > 0, "{anchored} of {cases}");
     }
 }

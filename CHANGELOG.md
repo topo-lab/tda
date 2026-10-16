@@ -4,6 +4,41 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: fewer instructions in the 1D Delaunay–Čech path, the filtration order and the triangulations (2026-10-16)
+
+Every output is the same, bit for bit: the recorded fixtures, the native
+differential against the C++ builders (`archive/cpp:benchmarks/alpha_dcech`,
+12 inputs, run before the C++ left main),
+and a native differential of the 2D and 3D triangulations against the
+previous commit (1,480 triangulations, tetrahedra and triangles in the same
+order, hidden flags). Counts below are instructions retired, natively
+(macOS arm64), outputs checked equal first. **Times: not measured** (load
+averages above 6); cycle counts, taken under that load, point the same way.
+
+- **1D Delaunay–Čech** (`alpha/delaunay_cech.rs`, `alpha/frame.rs`). The line
+  is sorted with the filtration order's stable radix sort on precomputed keys
+  instead of a comparison sort that computed two keys per comparison, and the
+  affine frame of the padded 1D input (`affine_frame_x_axis`) skips the
+  residual pass whose residuals are all +0 there (since the rank fix the frame
+  ran it twice on large inputs). 100,000 points, Rust over the C++: 1.54
+  before, 0.91 after (cycles 0.63).
+- **Filtration order** (`alpha/order.rs`, all alpha and Delaunay–Čech
+  builds). The radix passes index fixed-size counter tables (no bounds
+  checks), and up to 4,096 keys are sorted as packed `u128` (key, position)
+  instead of (u64, u32) rows up to 384. Same stable sort. 1-5 % fewer
+  instructions per build.
+- **3D triangulation** (`triangulation/delaunay3.rs`, new `glue.rs`). The new
+  tetrahedra of a cavity are glued through a hash table instead of a sort of
+  their edge keys; sites keep coordinates and height in one record, and
+  tetrahedra vertices and neighbours in one record; one array marks the
+  visited tetrahedra; the walk keeps the orientations it computed at the
+  tetrahedron it stops in. The 2D triangulation glues through the same table.
+  Against the Geogram code the triangulation replaced (restored in a scratch
+  directory, same inputs, same outputs): weighted alpha 100,000 sites 1.15
+  before, 0.88 after; uniform alpha 10,000 and 100,000 1.12 and 1.13 before,
+  0.84 and 0.85 after; Delaunay–Čech path 0.67 to 0.82 from 300 sites; 10
+  sites 0.97 to 1.15.
+
 ### Fixed: a trap of the ladder engine unloads it and is reported (2026-10-16)
 
 `@topolab/tda-wasm/ladder` had no recovery from a trap (an allocation

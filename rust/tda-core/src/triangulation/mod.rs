@@ -60,6 +60,7 @@ pub mod predicates;
 
 mod delaunay2;
 mod delaunay3;
+mod glue;
 mod order;
 mod predicates2;
 
