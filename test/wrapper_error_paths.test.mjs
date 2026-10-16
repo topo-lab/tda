@@ -280,6 +280,10 @@ test('E3: many failing calls in a row neither grow the memory nor break the modu
   await tda.load();
   try {
     const memory = wasmMemory;
+    // One round first: a module that starts with little memory (the
+    // wasm-bindgen module's 18 pages against Emscripten's 259) may grow once
+    // for the first k-fold build; what must not happen is growth per call.
+    for (const [run] of FAILING) assert.throws(run);
     const before = memory.buffer.byteLength;
     const rounds = 2500;
     for (let i = 0; i < rounds; i++) {

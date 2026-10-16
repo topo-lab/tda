@@ -13,6 +13,7 @@
 #![allow(clippy::too_many_arguments)]
 
 pub mod api;
+mod bind_builders;
 mod bind_geometry;
 
 use api::Failure;
@@ -47,6 +48,23 @@ pub(crate) fn simplices(s: api::Simplices) -> JsValue {
         ("offsets", Uint32Array::from(&s.offsets[..]).into()),
         ("filtrations", Float64Array::from(&s.filtrations[..]).into()),
     ])
+}
+
+/// The glue's `pipelineResult`: the builder's extras first (`entries`), then
+/// `simplices` when asked for, then `pairs`, or `empty: true` for an empty
+/// complex.
+pub(crate) fn pipeline(
+    mut entries: Vec<(&'static str, JsValue)>,
+    p: api::geometry::Pipeline,
+) -> JsValue {
+    if let Some(s) = p.simplices {
+        entries.push(("simplices", simplices(s)));
+    }
+    match p.pairs {
+        Some(pairs) => entries.push(("pairs", Float64Array::from(&pairs[..]).into())),
+        None => entries.push(("empty", JsValue::TRUE)),
+    }
+    object(&entries)
 }
 
 fn representatives(r: api::Representatives) -> JsValue {

@@ -1,11 +1,10 @@
-//! The full Čech complex, its fused persistence for points in dimension 4
-//! and above, and the witness complex: the Embind entry points
+//! The full Čech complex, its fused persistence (for points in dimension 1
+//! to 3 through the Delaunay–Čech complex), the witness complex and the
+//! fused result shape every builder shares: the Embind entry points
 //! `cechComplexFlat`, `cechPipeline` and `euclideanWitnessComplexFlat` with
 //! `rust/tda-core-c/src/geometry.rs` under them.
 
-use super::{
-    complex_persistence, simplices_in, simplices_of, status, Failure, Out, Simplices, NOT_IN_SHADOW,
-};
+use super::{complex_persistence, simplices_in, simplices_of, status, Failure, Out, Simplices};
 use tda_core::complex::Complex;
 use tda_core::geometry::{cech, witness};
 use tda_core::Error;
@@ -34,7 +33,7 @@ pub struct Pipeline {
 /// with every face lowered to its smallest coface (the lowering is a guard;
 /// see the glue), over Z/`coeff_field` (checked by the reducer, so not for
 /// an empty complex).
-fn pipeline(mut c: Complex, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
+pub(crate) fn pipeline(mut c: Complex, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
     let simplices = if with_simplices {
         Some(simplices_in(&mut c)?)
     } else {
@@ -68,9 +67,9 @@ pub fn cech_complex(
     simplices_of(c)
 }
 
-/// `cechPipeline`: for points in dimension 1 to 3 the shipped module builds
-/// the Delaunay–Čech complex in C++, which the shadow does not have yet
-/// ([`NOT_IN_SHADOW`]); every other dimension is the full Čech complex.
+/// `cechPipeline`: for points in dimension 1 to 3 the Delaunay–Čech complex
+/// (the same diagram, a far smaller complex; [`super::alpha`]), in every
+/// other dimension the full Čech complex.
 pub fn cech_pipeline(
     points: &[f64],
     dimension: i32,
@@ -80,9 +79,14 @@ pub fn cech_pipeline(
     with_simplices: bool,
 ) -> Out<Pipeline> {
     if (1..=3).contains(&dimension) {
-        return Err(Failure::error(format!(
-            "{NOT_IN_SHADOW}: cechPipeline for points in dimension 1 to 3 (the Delaunay–Čech builder is C++)"
-        )));
+        return super::alpha::cech_as_delaunay_cech_pipeline(
+            points,
+            dimension,
+            max_radius,
+            max_simplex_dimension,
+            coeff_field,
+            with_simplices,
+        );
     }
     let c = cech::cech_complex_checked(points, dimension, max_radius, max_simplex_dimension)
         .map_err(verbatim)?;
@@ -113,11 +117,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn refusals_are_verbatim_and_dimensions_1_to_3_are_marked() {
+    fn refusals_are_verbatim() {
         let e = cech_complex(&[0.0, 0.0], 0, 1.0, 1).unwrap_err();
         assert!(e.range && !e.message.starts_with("invalid input"), "{e:?}");
+        // Dimension 1 to 3: the Čech checks first (two points at least).
         let e = cech_pipeline(&[0.0, 0.0], 2, 1.0, 1, 2, false).unwrap_err();
-        assert!(!e.range && e.message.starts_with(NOT_IN_SHADOW), "{e:?}");
+        assert_eq!(
+            e,
+            Failure::range("Need at least 2 points for Čech complex, got 1")
+        );
+    }
+
+    #[test]
+    fn dimensions_1_to_3_go_through_the_delaunay_cech_complex() {
+        let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let p = cech_pipeline(&pts, 2, 2.0, 2, 2, true).unwrap();
+        let s = super::super::alpha::delaunay_cech_complex(&pts, 2, 2.0, 2).unwrap();
+        assert_eq!(p.simplices, Some(s));
     }
 
     #[test]

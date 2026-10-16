@@ -11,23 +11,26 @@
  * Run by scripts/test_wasm_bindgen.sh in the parity build (dist-parity/),
  * where every call goes to both modules and the outcomes are compared; on
  * its own it only checks that each call returns or throws a RangeError or
- * an Error. Not part of npm test (test/bindgen/ is not matched by
+ * an Error (a trap, WebAssembly.RuntimeError, fails). Not part of npm test (test/bindgen/ is not matched by
  * test/*.test.mjs).
  */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, module } from '../../dist/load.js';
+import { load, call } from '../../dist/load.js';
 
 before(async () => { await load(); });
 
-/** Calls m[name](...args); a throw must be a RangeError or an Error. */
+/**
+ * Calls m[name](...args) through load.js's call(), as the package does: on
+ * the Emscripten module that restores the stack pointer after a C++
+ * exception (thousands of refused calls outside it would exhaust the stack
+ * and trap). A throw must be a RangeError or an Error.
+ */
 function attempt(name, ...args) {
-  const m = module();
   try {
-    return m[name](...args);
+    return call((m) => m[name](...args));
   } catch (e) {
-    const ok = e instanceof Error || (WebAssembly.Exception && e instanceof WebAssembly.Exception);
-    assert.ok(ok, `${name} threw ${e}`);
+    assert.ok(e instanceof RangeError || e.constructor === Error, `${name} threw ${e}`);
     return undefined;
   }
 }

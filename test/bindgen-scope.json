@@ -44,6 +44,23 @@
     "bettiCurveFlat",
     "bettiNumbersFlat"
   ],
-  "shadowExceptions": {},
+  "shadowExceptions": {
+    "test/audit_regressions.test.mjs": {
+      "the built module carries the exception helpers the messages are read with": "Emscripten's getExceptionMessage and decrementExceptionRefcount, which src/load.ts reads C++ exceptions with; the wasm-bindgen module throws the final RangeError or Error itself and has neither"
+    },
+    "test/wrapper_error_paths.test.mjs": {
+      "E3: each C++ exception is decoded once and freed once": "counts calls of the same two Emscripten helpers"
+    },
+    "test/readme_contract.test.mjs": {
+      "every file, test and link the README names exists": "the README names dist/tda.mjs, the Emscripten glue",
+      "installation: private, the npm pack file name, the exports and the binaries": "the README gives the Emscripten module's size (about 1.4 MB)"
+    },
+    "test/package_smoke.test.mjs": {
+      "packed package imports by name and runs its bundled WASM": "requires dist/tda.mjs, the Emscripten glue, in the packed tarball"
+    },
+    "test/global_module.test.mjs": {
+      "the built glue neither mounts NODEFS nor reads this.module": "reads dist/tda.mjs, the Emscripten glue"
+    }
+  },
   "parityExclude": {}
 }
