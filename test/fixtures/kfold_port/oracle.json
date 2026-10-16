@@ -15765,10 +15765,58 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    "sha256": "f0ecdcc63484f30a560cd05d1d9f8dbd7db5a5bd216247f5d21d1bddfe08327a",
+    "count": 3587,
+    "counts": {
+     "0": 163,
+     "1": 1001,
+     "2": 1631,
+     "3": 792
+    },
+    "mosaic": {
+     "count": 163,
+     "width": 2,
+     "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+    },
+    "diagnostics": {
+     "mosaicCells": "40a4760000000000",
+     "octahedra": "405e400000000000",
+     "topRhomboids": "407ad00000000000",
+     "clampedCells": "4063800000000000",
+     "exactSignFallbacks": "0000000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": false,
+     "squaredRadiusBound": "7ff0000000000000"
+    }
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    "sha256": "7907abb7a7a79996356ada6496d48a488d209542a1d41f8ce2a96ae280a56d61",
+    "count": 1,
+    "complexSha256": "f0ecdcc63484f30a560cd05d1d9f8dbd7db5a5bd216247f5d21d1bddfe08327a",
+    "triplets": [
+     "0000000000000000",
+     "7ff0000000000000",
+     "7ff0000000000000"
+    ]
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/kfold-extreme-scales fb00c084 (Rust builder at unit scale, stacked on test/correctness-followups d581efac)",
+    "reason": "2026-10-16: the k-fold builder builds at unit scale and scales values back; refused as rank 1 (squares overflowed); now the complex of the cloud at unit scale"
+   },
+   "before": {
+    "kind": "api",
+    "covers": "extreme scale",
+    "n": 30,
+    "opts": {
+     "k": 2
+    },
+    "stable": true,
+    "complex": {
+     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    },
+    "pairs": {
+     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+    }
    }
   },
   "uniform 30 offset 1000000 k=2": {
