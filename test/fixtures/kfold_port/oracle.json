@@ -8308,7 +8308,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "4027d0949fd29040"
+     "squaredRadiusBound": "4027d0949fd2903f"
     }
    },
    "pairs": {
@@ -8317,8 +8317,8 @@
     "complexSha256": "9310a8aab26898ac06317f34ffffa286a56f6942c5b051ab168042cb63df0005"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -8329,7 +8329,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "6cc30cbf33d4b55f9af91f16a34589c0ddd67978123fbde9615edc7795ed9489",
+     "sha256": "9310a8aab26898ac06317f34ffffa286a56f6942c5b051ab168042cb63df0005",
      "count": 92633,
      "counts": {
       "0": 3607,
@@ -8354,9 +8354,52 @@
      }
     },
     "pairs": {
-     "sha256": "2d4cfebf241873ee848440d82dac202058b8a96a9c90ffba7d4a10d46e1b2f63",
+     "sha256": "fe25767666d85c6d5e346335383726419c588996d57376b8e7334e47b726ce35",
      "count": 6896,
-     "complexSha256": "6cc30cbf33d4b55f9af91f16a34589c0ddd67978123fbde9615edc7795ed9489"
+     "complexSha256": "9310a8aab26898ac06317f34ffffa286a56f6942c5b051ab168042cb63df0005"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "general position, larger",
+     "n": 500,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "6cc30cbf33d4b55f9af91f16a34589c0ddd67978123fbde9615edc7795ed9489",
+      "count": 92633,
+      "counts": {
+       "0": 3607,
+       "1": 25057,
+       "2": 42710,
+       "3": 21259
+      },
+      "mosaic": {
+       "count": 3607,
+       "width": 2,
+       "sha256": "e8c49738b86100bc6ff08d4889e24c3cc9a8e91ea1890d0db6cba6e1f548cb56"
+      },
+      "diagnostics": {
+       "mosaicCells": "40f0a59000000000",
+       "octahedra": "40a7e00000000000",
+       "topRhomboids": "40c79d8000000000",
+       "clampedCells": "4098f00000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "4027d0949fd29040"
+      }
+     },
+     "pairs": {
+      "sha256": "2d4cfebf241873ee848440d82dac202058b8a96a9c90ffba7d4a10d46e1b2f63",
+      "count": 6896,
+      "complexSha256": "6cc30cbf33d4b55f9af91f16a34589c0ddd67978123fbde9615edc7795ed9489"
+     }
     }
    }
   },
@@ -9128,7 +9171,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "414bef9e579dd22b"
+     "squaredRadiusBound": "414bef9e579dd22d"
     }
    },
    "pairs": {
@@ -9256,8 +9299,8 @@
     ]
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -9268,7 +9311,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "c570796094925d6b37d8173a3a759d3cb2cb218c133a1090177bdf5f0097ce6b",
+     "sha256": "0731f37f2b9ddf58d0a7c7ccd7fa26c9209ae113807c8501e6e73f872163575c",
      "count": 4849,
      "counts": {
       "0": 221,
@@ -9293,9 +9336,9 @@
      }
     },
     "pairs": {
-     "sha256": "22b80033efce32ee8619eab2821457a2f5f7cc880e4ac6cdf06652aefaa69839",
+     "sha256": "a3984245d0b24c2c6b7628ec5a40e7c73588e5af27621928c6e1e14cd192702c",
      "count": 39,
-     "complexSha256": "c570796094925d6b37d8173a3a759d3cb2cb218c133a1090177bdf5f0097ce6b",
+     "complexSha256": "0731f37f2b9ddf58d0a7c7ccd7fa26c9209ae113807c8501e6e73f872163575c",
      "triplets": [
       "0000000000000000",
       "400eca71b9a7dd91",
@@ -9310,14 +9353,14 @@
       "404290f6271ff3ab",
       "404ada6ae60903d5",
       "0000000000000000",
-      "404772aeab4a3ada",
-      "405542c2ec3cab74",
+      "404772aeab4a3abf",
+      "405542c2ec3cab4f",
       "0000000000000000",
-      "40501a24047be6d2",
+      "40501a24047be6e2",
       "405678185e7a8579",
       "0000000000000000",
       "4051adb8727b430d",
-      "405851a13aee3fb5",
+      "405851a13aee3fc9",
       "0000000000000000",
       "404a8c296529bc63",
       "405c065eb3078706",
@@ -9340,11 +9383,11 @@
       "4009c25db73ba5b7",
       "406445262dcf312e",
       "0000000000000000",
-      "4063c11528c6780b",
-      "406bee11225cc914",
+      "4063c11528c677fe",
+      "406bee11225cc8f6",
       "0000000000000000",
-      "4065fceccd997bbc",
-      "4070c89134bb6643",
+      "4065fceccd997bdd",
+      "4070c89134bb665c",
       "0000000000000000",
       "406ac4a88fdf13b3",
       "407129c1dc13ed80",
@@ -9352,14 +9395,14 @@
       "402652e79ec27d3c",
       "4074299032e786de",
       "0000000000000000",
-      "40010a830b86b78c",
+      "40010a830b86b72e",
       "40747f0116e2e7f7",
       "0000000000000000",
       "40748d81ad891ede",
       "40776181d8865d5e",
       "0000000000000000",
-      "40238ab5a92dcb86",
-      "40794619b6b8c545",
+      "40238ab5a92dcb9f",
+      "40794619b6b8c555",
       "0000000000000000",
       "3ff7607d3c9237f7",
       "40808d0da71dc21e",
@@ -9376,14 +9419,14 @@
       "4081fa7a2ed7a065",
       "408506996e62a8fd",
       "0000000000000000",
-      "407456ca43a38c6e",
+      "407456ca43a38c65",
       "40853b121fdd493e",
       "0000000000000000",
-      "4016bf4998c4c0b1",
+      "4016bf4998c4c065",
       "408d47d1c3d00ce2",
       "0000000000000000",
       "408a8e71a6f4c359",
-      "408e27a6720d8fdb",
+      "408e27a6720d8ffa",
       "0000000000000000",
       "405ccc02ebc6e114",
       "4092d56774bda274",
@@ -9401,7 +9444,7 @@
       "4099394c3a6278e0",
       "0000000000000000",
       "40977f9dbf63c883",
-      "409b6ff4c12e9ce2",
+      "409b6ff4c12e9ce5",
       "0000000000000000",
       "400e892922faebf2",
       "40a109b8ce938dd6",
@@ -9415,6 +9458,168 @@
       "3fc78f1e347e6a52",
       "7ff0000000000000"
      ]
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "anisotropic axes",
+     "n": 40,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "c570796094925d6b37d8173a3a759d3cb2cb218c133a1090177bdf5f0097ce6b",
+      "count": 4849,
+      "counts": {
+       "0": 221,
+       "1": 1355,
+       "2": 2204,
+       "3": 1069
+      },
+      "mosaic": {
+       "count": 221,
+       "width": 2,
+       "sha256": "4f75c1d646ed77026e43c260ef44cbf6d3cf7f97d9048c18cbdd53a79c599785"
+      },
+      "diagnostics": {
+       "mosaicCells": "40abb20000000000",
+       "octahedra": "4064600000000000",
+       "topRhomboids": "4082200000000000",
+       "clampedCells": "40a93c0000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "414bef9e579dd22b"
+      }
+     },
+     "pairs": {
+      "sha256": "22b80033efce32ee8619eab2821457a2f5f7cc880e4ac6cdf06652aefaa69839",
+      "count": 39,
+      "complexSha256": "c570796094925d6b37d8173a3a759d3cb2cb218c133a1090177bdf5f0097ce6b",
+      "triplets": [
+       "0000000000000000",
+       "400eca71b9a7dd91",
+       "402b61a24f010c69",
+       "0000000000000000",
+       "403ea8d8616aa1e3",
+       "40411a78133802e2",
+       "0000000000000000",
+       "3ffa42ea6aebf1f7",
+       "4046cef50e0ed739",
+       "0000000000000000",
+       "404290f6271ff3ab",
+       "404ada6ae60903d5",
+       "0000000000000000",
+       "404772aeab4a3ada",
+       "405542c2ec3cab74",
+       "0000000000000000",
+       "40501a24047be6d2",
+       "405678185e7a8579",
+       "0000000000000000",
+       "4051adb8727b430d",
+       "405851a13aee3fb5",
+       "0000000000000000",
+       "404a8c296529bc63",
+       "405c065eb3078706",
+       "0000000000000000",
+       "4037f734cb75f091",
+       "405e24fd90b40811",
+       "0000000000000000",
+       "405d483f39bb0a88",
+       "405f0f71851d4aae",
+       "0000000000000000",
+       "4025e63aad493631",
+       "406123ea5f4dd6e8",
+       "0000000000000000",
+       "405e239fae15d672",
+       "40628df7be9a3ca4",
+       "0000000000000000",
+       "40560057b846f154",
+       "4064332f86d2cd21",
+       "0000000000000000",
+       "4009c25db73ba5b7",
+       "406445262dcf312e",
+       "0000000000000000",
+       "4063c11528c6780b",
+       "406bee11225cc914",
+       "0000000000000000",
+       "4065fceccd997bbc",
+       "4070c89134bb6643",
+       "0000000000000000",
+       "406ac4a88fdf13b3",
+       "407129c1dc13ed80",
+       "0000000000000000",
+       "402652e79ec27d3c",
+       "4074299032e786de",
+       "0000000000000000",
+       "40010a830b86b78c",
+       "40747f0116e2e7f7",
+       "0000000000000000",
+       "40748d81ad891ede",
+       "40776181d8865d5e",
+       "0000000000000000",
+       "40238ab5a92dcb86",
+       "40794619b6b8c545",
+       "0000000000000000",
+       "3ff7607d3c9237f7",
+       "40808d0da71dc21e",
+       "0000000000000000",
+       "406f0bffcc2008e2",
+       "4083c04c46b6ef45",
+       "0000000000000000",
+       "406b0b49b660ac3e",
+       "4084388c7e07609b",
+       "0000000000000000",
+       "4059deddb52af069",
+       "408502ee342aaebc",
+       "0000000000000000",
+       "4081fa7a2ed7a065",
+       "408506996e62a8fd",
+       "0000000000000000",
+       "407456ca43a38c6e",
+       "40853b121fdd493e",
+       "0000000000000000",
+       "4016bf4998c4c0b1",
+       "408d47d1c3d00ce2",
+       "0000000000000000",
+       "408a8e71a6f4c359",
+       "408e27a6720d8fdb",
+       "0000000000000000",
+       "405ccc02ebc6e114",
+       "4092d56774bda274",
+       "0000000000000000",
+       "4051f511d1e8a309",
+       "40961eb7ef4e3370",
+       "0000000000000000",
+       "408227676229c1c1",
+       "4096e57d254295a2",
+       "0000000000000000",
+       "40692100a028e260",
+       "409787dd4bb07504",
+       "0000000000000000",
+       "4096d4d6552c5225",
+       "4099394c3a6278e0",
+       "0000000000000000",
+       "40977f9dbf63c883",
+       "409b6ff4c12e9ce2",
+       "0000000000000000",
+       "400e892922faebf2",
+       "40a109b8ce938dd6",
+       "0000000000000000",
+       "40b3e2ade7fe9633",
+       "40b9f5b61e98952b",
+       "0000000000000000",
+       "400e314213646e53",
+       "40bc92bb62ed2ede",
+       "0000000000000000",
+       "3fc78f1e347e6a52",
+       "7ff0000000000000"
+      ]
+     }
     }
    }
   },
@@ -9448,7 +9653,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "414bef9e579dd22b"
+     "squaredRadiusBound": "414bef9e579dd22d"
     }
    },
    "pairs": {
@@ -9573,8 +9778,8 @@
     ]
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -9585,7 +9790,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "540feb1c13e1e72b7bd00c76f1a61cb2d45aad5490fa93a055f0ba0eca724792",
+     "sha256": "804ec2185bcc0f878c63c0b29ef00a6d91e82a470b7b6824be1be93a497a8563",
      "count": 11575,
      "counts": {
       "0": 502,
@@ -9610,9 +9815,9 @@
      }
     },
     "pairs": {
-     "sha256": "2c35e661345861c8a327f86a2a0129e1be6d40b668f377101fb8f459b1b4e117",
+     "sha256": "c9d1ec91ae3f6212fd78392c76742e36f3d7982c7e6848710dcb816495b3f926",
      "count": 38,
-     "complexSha256": "540feb1c13e1e72b7bd00c76f1a61cb2d45aad5490fa93a055f0ba0eca724792",
+     "complexSha256": "804ec2185bcc0f878c63c0b29ef00a6d91e82a470b7b6824be1be93a497a8563",
      "triplets": [
       "0000000000000000",
       "4046cef50e0ed739",
@@ -9625,7 +9830,7 @@
       "4064a1e1e887a98d",
       "0000000000000000",
       "406123ea5f4dd6e8",
-      "4065a5ef2e797d00",
+      "4065a5ef2e797d0d",
       "0000000000000000",
       "406445262dcf312e",
       "40684aedd4800f6e",
@@ -9636,7 +9841,7 @@
       "405f0f71851d4aae",
       "40715ee1f438eceb",
       "0000000000000000",
-      "405851a13aee3fb5",
+      "405851a13aee3fc9",
       "4073ffd9583c6878",
       "0000000000000000",
       "407129c1dc13ed80",
@@ -9654,14 +9859,14 @@
       "405678185e7a8579",
       "407ca41ff33febf8",
       "0000000000000000",
-      "406bee11225cc914",
-      "407daee55775a862",
+      "406bee11225cc8f6",
+      "407daee55775a857",
       "0000000000000000",
-      "40794619b6b8c545",
-      "407f990776868df9",
+      "40794619b6b8c555",
+      "407f990776868dfe",
       "0000000000000000",
-      "4070c89134bb6643",
-      "4080dde68f6dd1c5",
+      "4070c89134bb665c",
+      "4080dde68f6dd1d1",
       "0000000000000000",
       "40808d0da71dc21e",
       "408254d401b520ac",
@@ -9670,7 +9875,7 @@
       "40875ca5c1c3fa01",
       "0000000000000000",
       "40853b121fdd493e",
-      "4087aa92a9de1788",
+      "4087aa92a9de1781",
       "0000000000000000",
       "4083c04c46b6ef45",
       "408952e05b2c42a1",
@@ -9682,7 +9887,7 @@
       "408cb66d374a7348",
       "0000000000000000",
       "408d47d1c3d00ce2",
-      "409100ad2481e74e",
+      "409100ad2481e74a",
       "0000000000000000",
       "408502ee342aaebc",
       "40937b7dda628a93",
@@ -9690,8 +9895,8 @@
       "4092d56774bda274",
       "4095032b26db9c50",
       "0000000000000000",
-      "405542c2ec3cab74",
-      "409752d2cd0663b8",
+      "405542c2ec3cab4f",
+      "409752d2cd0663bd",
       "0000000000000000",
       "40961eb7ef4e3370",
       "40986c616118357d",
@@ -9708,14 +9913,14 @@
       "4096e57d254295a2",
       "40a5ee32ea8b5824",
       "0000000000000000",
-      "409b6ff4c12e9ce2",
-      "40a7c6d6fc2cb25c",
+      "409b6ff4c12e9ce5",
+      "40a7c6d6fc2cb266",
       "0000000000000000",
       "4099394c3a6278e0",
       "40b015053d40f14c",
       "0000000000000000",
-      "408e27a6720d8fdb",
-      "40b67961b41b0688",
+      "408e27a6720d8ffa",
+      "40b67961b41b0691",
       "0000000000000000",
       "40bc92bb62ed2ede",
       "40c1e31cdc9a9b50",
@@ -9729,6 +9934,165 @@
       "402b61a24f010c69",
       "7ff0000000000000"
      ]
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "anisotropic axes",
+     "n": 40,
+     "opts": {
+      "k": 3
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "540feb1c13e1e72b7bd00c76f1a61cb2d45aad5490fa93a055f0ba0eca724792",
+      "count": 11575,
+      "counts": {
+       "0": 502,
+       "1": 3209,
+       "2": 5286,
+       "3": 2578
+      },
+      "mosaic": {
+       "count": 502,
+       "width": 3,
+       "sha256": "4d98a246df878d718262ad484fe2f0c4b2da6b093b0f4bb5d443baa04fbcc17b"
+      },
+      "diagnostics": {
+       "mosaicCells": "40c0178000000000",
+       "octahedra": "407a100000000000",
+       "topRhomboids": "4094bc0000000000",
+       "clampedCells": "40bea40000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "414bef9e579dd22b"
+      }
+     },
+     "pairs": {
+      "sha256": "2c35e661345861c8a327f86a2a0129e1be6d40b668f377101fb8f459b1b4e117",
+      "count": 38,
+      "complexSha256": "540feb1c13e1e72b7bd00c76f1a61cb2d45aad5490fa93a055f0ba0eca724792",
+      "triplets": [
+       "0000000000000000",
+       "4046cef50e0ed739",
+       "404914c998bdf23c",
+       "0000000000000000",
+       "405e24fd90b40811",
+       "40629a65cc886a86",
+       "0000000000000000",
+       "404ada6ae60903d5",
+       "4064a1e1e887a98d",
+       "0000000000000000",
+       "406123ea5f4dd6e8",
+       "4065a5ef2e797d00",
+       "0000000000000000",
+       "406445262dcf312e",
+       "40684aedd4800f6e",
+       "0000000000000000",
+       "40628df7be9a3ca4",
+       "406aed23f6b4ed3a",
+       "0000000000000000",
+       "405f0f71851d4aae",
+       "40715ee1f438eceb",
+       "0000000000000000",
+       "405851a13aee3fb5",
+       "4073ffd9583c6878",
+       "0000000000000000",
+       "407129c1dc13ed80",
+       "4075020d76387901",
+       "0000000000000000",
+       "40747f0116e2e7f7",
+       "40753ad0abbd2f37",
+       "0000000000000000",
+       "405c065eb3078706",
+       "40768d24d9694d2f",
+       "0000000000000000",
+       "4074299032e786de",
+       "4078c2427e4eafd5",
+       "0000000000000000",
+       "405678185e7a8579",
+       "407ca41ff33febf8",
+       "0000000000000000",
+       "406bee11225cc914",
+       "407daee55775a862",
+       "0000000000000000",
+       "40794619b6b8c545",
+       "407f990776868df9",
+       "0000000000000000",
+       "4070c89134bb6643",
+       "4080dde68f6dd1c5",
+       "0000000000000000",
+       "40808d0da71dc21e",
+       "408254d401b520ac",
+       "0000000000000000",
+       "4064332f86d2cd21",
+       "40875ca5c1c3fa01",
+       "0000000000000000",
+       "40853b121fdd493e",
+       "4087aa92a9de1788",
+       "0000000000000000",
+       "4083c04c46b6ef45",
+       "408952e05b2c42a1",
+       "0000000000000000",
+       "40776181d8865d5e",
+       "408a79dbe98228c4",
+       "0000000000000000",
+       "40411a78133802e2",
+       "408cb66d374a7348",
+       "0000000000000000",
+       "408d47d1c3d00ce2",
+       "409100ad2481e74e",
+       "0000000000000000",
+       "408502ee342aaebc",
+       "40937b7dda628a93",
+       "0000000000000000",
+       "4092d56774bda274",
+       "4095032b26db9c50",
+       "0000000000000000",
+       "405542c2ec3cab74",
+       "409752d2cd0663b8",
+       "0000000000000000",
+       "40961eb7ef4e3370",
+       "40986c616118357d",
+       "0000000000000000",
+       "40a109b8ce938dd6",
+       "40a27e2e515254ed",
+       "0000000000000000",
+       "408506996e62a8fd",
+       "40a314c4b53bcbf9",
+       "0000000000000000",
+       "409787dd4bb07504",
+       "40a32c13800e4291",
+       "0000000000000000",
+       "4096e57d254295a2",
+       "40a5ee32ea8b5824",
+       "0000000000000000",
+       "409b6ff4c12e9ce2",
+       "40a7c6d6fc2cb25c",
+       "0000000000000000",
+       "4099394c3a6278e0",
+       "40b015053d40f14c",
+       "0000000000000000",
+       "408e27a6720d8fdb",
+       "40b67961b41b0688",
+       "0000000000000000",
+       "40bc92bb62ed2ede",
+       "40c1e31cdc9a9b50",
+       "0000000000000000",
+       "40b9f5b61e98952b",
+       "40c27b8b8bdbb0eb",
+       "0000000000000000",
+       "4084388c7e07609b",
+       "40c779370390fd20",
+       "0000000000000000",
+       "402b61a24f010c69",
+       "7ff0000000000000"
+      ]
+     }
     }
    }
   },
@@ -24162,7 +24526,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "4048050ca1895978"
+     "squaredRadiusBound": "4048050ca189597a"
     }
    },
    "pairs": {
@@ -24171,8 +24535,8 @@
     "complexSha256": "c7500ad242ca4d0b10659cf035293c09ce351d0053d75fe8be1b340ddc5d404a"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -24183,7 +24547,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "19a45c5411ee5c894458fc6587b893c27710d22e9e8b58b3fc1dd1371d779264",
+     "sha256": "c7500ad242ca4d0b10659cf035293c09ce351d0053d75fe8be1b340ddc5d404a",
      "count": 2779,
      "counts": {
       "0": 138,
@@ -24208,9 +24572,52 @@
      }
     },
     "pairs": {
-     "sha256": "f0e2da92759f0bc2fd37acac323a439e6a6f634b32f83f4158ea3a7d0a8ae082",
+     "sha256": "3605acd6c2e047e43661d031a79a962e275a229f87d52e27b2f8fad7f91e8c10",
      "count": 229,
-     "complexSha256": "19a45c5411ee5c894458fc6587b893c27710d22e9e8b58b3fc1dd1371d779264"
+     "complexSha256": "c7500ad242ca4d0b10659cf035293c09ce351d0053d75fe8be1b340ddc5d404a"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-lattice",
+     "n": 27,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "19a45c5411ee5c894458fc6587b893c27710d22e9e8b58b3fc1dd1371d779264",
+      "count": 2779,
+      "counts": {
+       "0": 138,
+       "1": 790,
+       "2": 1252,
+       "3": 599
+      },
+      "mosaic": {
+       "count": 138,
+       "width": 2,
+       "sha256": "b96a7dbc0ade05987e393fc342ee02cb1f1cf3e259f76ac6a379262493ca518d"
+      },
+      "diagnostics": {
+       "mosaicCells": "409fac0000000000",
+       "octahedra": "4057800000000000",
+       "topRhomboids": "4073d00000000000",
+       "clampedCells": "407e200000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "4048050ca1895978"
+      }
+     },
+     "pairs": {
+      "sha256": "f0e2da92759f0bc2fd37acac323a439e6a6f634b32f83f4158ea3a7d0a8ae082",
+      "count": 229,
+      "complexSha256": "19a45c5411ee5c894458fc6587b893c27710d22e9e8b58b3fc1dd1371d779264"
+     }
     }
    }
   },
@@ -24244,7 +24651,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "4048050ca1895978"
+     "squaredRadiusBound": "4048050ca189597a"
     }
    },
    "pairs": {
@@ -24253,8 +24660,8 @@
     "complexSha256": "b01877d94266646f3929b12e5c1729936b044ebd28f4f563c8eba6315c3c5832"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -24265,7 +24672,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "fe1355b4dd1c64761cca8425b9c49fa15e2997de64402b0f92b39b1e8eae34e8",
+     "sha256": "b01877d94266646f3929b12e5c1729936b044ebd28f4f563c8eba6315c3c5832",
      "count": 6373,
      "counts": {
       "0": 284,
@@ -24290,9 +24697,52 @@
      }
     },
     "pairs": {
-     "sha256": "eb726007a2e274f163abf1050b0354c41103e229b81bb18fb9f4e5e3370150dd",
+     "sha256": "03866bf5b331f22f871a3b7b2c769141e5734bcb1b0a3cbeaf2c74c8ed0351dd",
      "count": 390,
-     "complexSha256": "fe1355b4dd1c64761cca8425b9c49fa15e2997de64402b0f92b39b1e8eae34e8"
+     "complexSha256": "b01877d94266646f3929b12e5c1729936b044ebd28f4f563c8eba6315c3c5832"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-lattice",
+     "n": 27,
+     "opts": {
+      "k": 3
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "fe1355b4dd1c64761cca8425b9c49fa15e2997de64402b0f92b39b1e8eae34e8",
+      "count": 6373,
+      "counts": {
+       "0": 284,
+       "1": 1780,
+       "2": 2903,
+       "3": 1406
+      },
+      "mosaic": {
+       "count": 284,
+       "width": 3,
+       "sha256": "bba090cb9c44e378887b2ba2aadc3f324d5b437e0beba1f4e4763a63c0d3a53f"
+      },
+      "diagnostics": {
+       "mosaicCells": "40b1ed0000000000",
+       "octahedra": "406be00000000000",
+       "topRhomboids": "4087080000000000",
+       "clampedCells": "4090e00000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "4048050ca1895978"
+      }
+     },
+     "pairs": {
+      "sha256": "eb726007a2e274f163abf1050b0354c41103e229b81bb18fb9f4e5e3370150dd",
+      "count": 390,
+      "complexSha256": "fe1355b4dd1c64761cca8425b9c49fa15e2997de64402b0f92b39b1e8eae34e8"
+     }
     }
    }
   },
@@ -24572,7 +25022,7 @@
      "exactSignFallbacks": "407b000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "40480000000015b0"
+     "squaredRadiusBound": "40480000000015af"
     }
    },
    "pairs": {
@@ -24581,8 +25031,8 @@
     "complexSha256": "740b84074331f206ab5a6ba691bc49c323b97d795245a1040974178bbe33d16d"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -24593,7 +25043,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "364ebb23698c68cad0a3638511c047a14150bff72f7641f60a1805e50eae8dfc",
+     "sha256": "740b84074331f206ab5a6ba691bc49c323b97d795245a1040974178bbe33d16d",
      "count": 2779,
      "counts": {
       "0": 138,
@@ -24610,7 +25060,7 @@
       "mosaicCells": "409fac0000000000",
       "octahedra": "4057800000000000",
       "topRhomboids": "4073d00000000000",
-      "clampedCells": "407aa00000000000",
+      "clampedCells": "407e200000000000",
       "exactSignFallbacks": "407b000000000000",
       "intervalAnomalies": "0000000000000000",
       "usedExactFallback": false,
@@ -24618,9 +25068,52 @@
      }
     },
     "pairs": {
-     "sha256": "ecd5af425984fc3b52510c1f1e73a430aa065a336407a2568ad77b9ddb9f257f",
-     "count": 167,
-     "complexSha256": "364ebb23698c68cad0a3638511c047a14150bff72f7641f60a1805e50eae8dfc"
+     "sha256": "b6ea5acfb6082611ff80cd76d984bad7aef0a510215600f8e1290b82d7286ccf",
+     "count": 154,
+     "complexSha256": "740b84074331f206ab5a6ba691bc49c323b97d795245a1040974178bbe33d16d"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-lattice",
+     "n": 27,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "364ebb23698c68cad0a3638511c047a14150bff72f7641f60a1805e50eae8dfc",
+      "count": 2779,
+      "counts": {
+       "0": 138,
+       "1": 790,
+       "2": 1252,
+       "3": 599
+      },
+      "mosaic": {
+       "count": 138,
+       "width": 2,
+       "sha256": "b96a7dbc0ade05987e393fc342ee02cb1f1cf3e259f76ac6a379262493ca518d"
+      },
+      "diagnostics": {
+       "mosaicCells": "409fac0000000000",
+       "octahedra": "4057800000000000",
+       "topRhomboids": "4073d00000000000",
+       "clampedCells": "407aa00000000000",
+       "exactSignFallbacks": "407b000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "40480000000015b0"
+      }
+     },
+     "pairs": {
+      "sha256": "ecd5af425984fc3b52510c1f1e73a430aa065a336407a2568ad77b9ddb9f257f",
+      "count": 167,
+      "complexSha256": "364ebb23698c68cad0a3638511c047a14150bff72f7641f60a1805e50eae8dfc"
+     }
     }
    }
   },
@@ -24900,7 +25393,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "4048000dc41732ce"
+     "squaredRadiusBound": "4048000dc41732cf"
     }
    },
    "pairs": {
@@ -24909,8 +25402,8 @@
     "complexSha256": "d00b75b9eef169ff335cbc2c44fa987cfbd5af1063221538fefcd2487fd3c14b"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -24921,7 +25414,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "1cc029c224a62df48a6b168cf1e788c51ca20a08440415d347f0f1e26b64647a",
+     "sha256": "d00b75b9eef169ff335cbc2c44fa987cfbd5af1063221538fefcd2487fd3c14b",
      "count": 3923,
      "counts": {
       "0": 181,
@@ -24946,9 +25439,52 @@
      }
     },
     "pairs": {
-     "sha256": "6e5e11fe076e9ac636af04ab6387db5092243c53ab2a18d642fdc78fbf22d924",
-     "count": 331,
-     "complexSha256": "1cc029c224a62df48a6b168cf1e788c51ca20a08440415d347f0f1e26b64647a"
+     "sha256": "c132fe51843003e9ed4073881c9afc30116c2d5d339ce1624886ca0b3c8d8a2c",
+     "count": 325,
+     "complexSha256": "d00b75b9eef169ff335cbc2c44fa987cfbd5af1063221538fefcd2487fd3c14b"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-lattice",
+     "n": 35,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "1cc029c224a62df48a6b168cf1e788c51ca20a08440415d347f0f1e26b64647a",
+      "count": 3923,
+      "counts": {
+       "0": 181,
+       "1": 1100,
+       "2": 1781,
+       "3": 861
+      },
+      "mosaic": {
+       "count": 181,
+       "width": 2,
+       "sha256": "edf7c7c006629820aa1f51e60a60ec897f8ab6eea67f5e29c0f9ac6a4138efbb"
+      },
+      "diagnostics": {
+       "mosaicCells": "40a6a60000000000",
+       "octahedra": "4060000000000000",
+       "topRhomboids": "407dd00000000000",
+       "clampedCells": "407cc00000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "4048000dc41732ce"
+      }
+     },
+     "pairs": {
+      "sha256": "6e5e11fe076e9ac636af04ab6387db5092243c53ab2a18d642fdc78fbf22d924",
+      "count": 331,
+      "complexSha256": "1cc029c224a62df48a6b168cf1e788c51ca20a08440415d347f0f1e26b64647a"
+     }
     }
    }
   },
@@ -24982,7 +25518,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "4048000dc41732ce"
+     "squaredRadiusBound": "4048000dc41732cf"
     }
    },
    "pairs": {
@@ -24991,8 +25527,8 @@
     "complexSha256": "3c67645f1d64bc49702d9bd57bea79a342fd65769a98b3872665d9b343a6deab"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25003,7 +25539,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "8b36620705ab8e811e7b94f2069355024c6aa8ea3ae8c239ea913ed9a9e7f2b7",
+     "sha256": "3c67645f1d64bc49702d9bd57bea79a342fd65769a98b3872665d9b343a6deab",
      "count": 9887,
      "counts": {
       "0": 422,
@@ -25020,7 +25556,7 @@
       "mosaicCells": "40bbb70000000000",
       "octahedra": "4075d00000000000",
       "topRhomboids": "4092300000000000",
-      "clampedCells": "408da00000000000",
+      "clampedCells": "408dc00000000000",
       "exactSignFallbacks": "0000000000000000",
       "intervalAnomalies": "0000000000000000",
       "usedExactFallback": false,
@@ -25028,9 +25564,52 @@
      }
     },
     "pairs": {
-     "sha256": "b768cd03b21a8416ce4f5146e51572726e6524db8fe7eb8606bb5f395f09cf2f",
-     "count": 415,
-     "complexSha256": "8b36620705ab8e811e7b94f2069355024c6aa8ea3ae8c239ea913ed9a9e7f2b7"
+     "sha256": "e497498cfdc94a682c4999f83afa9c63cac3985a22063f38621de8c3046a0598",
+     "count": 414,
+     "complexSha256": "3c67645f1d64bc49702d9bd57bea79a342fd65769a98b3872665d9b343a6deab"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-lattice",
+     "n": 35,
+     "opts": {
+      "k": 3
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "8b36620705ab8e811e7b94f2069355024c6aa8ea3ae8c239ea913ed9a9e7f2b7",
+      "count": 9887,
+      "counts": {
+       "0": 422,
+       "1": 2732,
+       "2": 4522,
+       "3": 2211
+      },
+      "mosaic": {
+       "count": 422,
+       "width": 3,
+       "sha256": "86201aec9d2662cccd020d1b01c892bfaacd26a539c7cd1bc0afccbd03c24d31"
+      },
+      "diagnostics": {
+       "mosaicCells": "40bbb70000000000",
+       "octahedra": "4075d00000000000",
+       "topRhomboids": "4092300000000000",
+       "clampedCells": "408da00000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "4048000dc41732ce"
+      }
+     },
+     "pairs": {
+      "sha256": "b768cd03b21a8416ce4f5146e51572726e6524db8fe7eb8606bb5f395f09cf2f",
+      "count": 415,
+      "complexSha256": "8b36620705ab8e811e7b94f2069355024c6aa8ea3ae8c239ea913ed9a9e7f2b7"
+     }
     }
    }
   },
@@ -25043,13 +25622,13 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "b138efe3565676a850c0f4e903e936e56f5932fc0060ff662ad65c9d83297820",
-    "count": 223,
+    "sha256": "fddef236f1e91d92deb8c19c7555f339ee1440a317b8741905eb7a3915176a92",
+    "count": 219,
     "counts": {
      "0": 20,
-     "1": 74,
-     "2": 92,
-     "3": 37
+     "1": 73,
+     "2": 90,
+     "3": 36
     },
     "mosaic": {
      "count": 20,
@@ -25057,9 +25636,9 @@
      "sha256": "a9551fcf2864b95f8f2422220d046cb5d775ebbfdcacbedf132e3b06de46f3c5"
     },
     "diagnostics": {
-     "mosaicCells": "406be00000000000",
+     "mosaicCells": "406b600000000000",
      "octahedra": "0000000000000000",
-     "topRhomboids": "4042800000000000",
+     "topRhomboids": "4042000000000000",
      "clampedCells": "0000000000000000",
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
@@ -25068,9 +25647,9 @@
     }
    },
    "pairs": {
-    "sha256": "52fb130571c6cb9b5dfdf72bee1deed14a91d97f8fd890a2b338a079173e50b2",
-    "count": 39,
-    "complexSha256": "b138efe3565676a850c0f4e903e936e56f5932fc0060ff662ad65c9d83297820",
+    "sha256": "e1aad840bc0b9b6a9ae719de316a461e58a13f47ea6e9f83ea62e3870e5aa2d3",
+    "count": 36,
+    "complexSha256": "fddef236f1e91d92deb8c19c7555f339ee1440a317b8741905eb7a3915176a92",
     "triplets": [
      "0000000000000000",
      "8000000000000000",
@@ -25175,25 +25754,16 @@
      "3fe7b6e966e97c18",
      "3fe7d525cd3df7c3",
      "4000000000000000",
-     "3feffffffffffff8",
      "3feffffffffffffd",
-     "4000000000000000",
-     "3feffffffffffffa",
-     "3feffffffffffffe",
-     "4000000000000000",
-     "3feffffffffffff9",
      "3ff0000000000000",
      "4000000000000000",
-     "3ff0000000000002",
-     "3ff0000000000003",
-     "4000000000000000",
      "3fe81d83e60bb44b",
-     "3ff0000000000008"
+     "3ff0000000000003"
     ]
    },
    "rerecorded": {
-    "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-    "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25204,13 +25774,13 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "ea69081d1c7ace4669b691c2ebd870a71e09e72479989e785faed82ffc0e1273",
-     "count": 231,
+     "sha256": "b138efe3565676a850c0f4e903e936e56f5932fc0060ff662ad65c9d83297820",
+     "count": 223,
      "counts": {
       "0": 20,
-      "1": 76,
-      "2": 96,
-      "3": 39
+      "1": 74,
+      "2": 92,
+      "3": 37
      },
      "mosaic": {
       "count": 20,
@@ -25218,9 +25788,9 @@
       "sha256": "a9551fcf2864b95f8f2422220d046cb5d775ebbfdcacbedf132e3b06de46f3c5"
      },
      "diagnostics": {
-      "mosaicCells": "406ce00000000000",
+      "mosaicCells": "406be00000000000",
       "octahedra": "0000000000000000",
-      "topRhomboids": "4043800000000000",
+      "topRhomboids": "4042800000000000",
       "clampedCells": "0000000000000000",
       "exactSignFallbacks": "0000000000000000",
       "intervalAnomalies": "0000000000000000",
@@ -25229,13 +25799,132 @@
      }
     },
     "pairs": {
-     "sha256": "034b4be9edacca9aa443b17266cdd28d0df33d136950e7f6afe20833b3421ffd",
-     "count": 42,
-     "complexSha256": "ea69081d1c7ace4669b691c2ebd870a71e09e72479989e785faed82ffc0e1273"
+     "sha256": "52fb130571c6cb9b5dfdf72bee1deed14a91d97f8fd890a2b338a079173e50b2",
+     "count": 39,
+     "complexSha256": "b138efe3565676a850c0f4e903e936e56f5932fc0060ff662ad65c9d83297820",
+     "triplets": [
+      "0000000000000000",
+      "8000000000000000",
+      "3f724165c55e6099",
+      "0000000000000000",
+      "8000000000000000",
+      "3f811c676b389bb3",
+      "0000000000000000",
+      "8000000000000000",
+      "3f8ca98263e05212",
+      "0000000000000000",
+      "8000000000000000",
+      "3f95ec19d9f2dba0",
+      "0000000000000000",
+      "8000000000000000",
+      "3f9f70918cde24c0",
+      "0000000000000000",
+      "8000000000000000",
+      "3f9f80127d799ce0",
+      "0000000000000000",
+      "8000000000000000",
+      "3fa3d019b1811f6f",
+      "0000000000000000",
+      "8000000000000000",
+      "3fa9d9a14dbb02e7",
+      "0000000000000000",
+      "8000000000000000",
+      "3fad8f0298d13d8c",
+      "0000000000000000",
+      "8000000000000000",
+      "3fb1996f958493bc",
+      "0000000000000000",
+      "8000000000000000",
+      "3fb35bbb93a645fc",
+      "0000000000000000",
+      "8000000000000000",
+      "3fb4b2946ba1d51c",
+      "0000000000000000",
+      "8000000000000000",
+      "3fb5e741c9269f2c",
+      "0000000000000000",
+      "8000000000000000",
+      "3fb756407c07636e",
+      "0000000000000000",
+      "8000000000000000",
+      "3fbb71424550cca4",
+      "0000000000000000",
+      "8000000000000000",
+      "3fc02f809552c2d9",
+      "0000000000000000",
+      "8000000000000000",
+      "3fc03d034987fff3",
+      "0000000000000000",
+      "8000000000000000",
+      "3fc76724049babeb",
+      "0000000000000000",
+      "8000000000000000",
+      "3fc78503dee6e393",
+      "0000000000000000",
+      "8000000000000000",
+      "7ff0000000000000",
+      "3ff0000000000000",
+      "3fb761419f8a4648",
+      "3fb8d9af7266274c",
+      "3ff0000000000000",
+      "3fc0ba90617c7830",
+      "3fc2920373482847",
+      "3ff0000000000000",
+      "3fc12c2a27e3e702",
+      "3fc3c1c6f5b63aaa",
+      "3ff0000000000000",
+      "3fc515a690682ca3",
+      "3fc6100df2397121",
+      "3ff0000000000000",
+      "3fbf4a55806d5400",
+      "3fc893883eeccba2",
+      "3ff0000000000000",
+      "3fc8c4621a496c15",
+      "3fcb16df7dd33dc1",
+      "3ff0000000000000",
+      "3fc9ef33c9571c71",
+      "3fcbc1c05d0ae1bf",
+      "3ff0000000000000",
+      "3fcc8ab704859e88",
+      "3fd10123c8834e12",
+      "3ff0000000000000",
+      "3fd858859820a6ad",
+      "3fd9ec496109d947",
+      "3ff0000000000000",
+      "3fd32733c20e77f2",
+      "3fda229535037d0c",
+      "3ff0000000000000",
+      "3fdc9e88ee5e822b",
+      "3fdd387bcf4e4331",
+      "3ff0000000000000",
+      "3fc8b0330d3f33a2",
+      "3fe00834af4b466c",
+      "3ff0000000000000",
+      "3fe6e7ac7cf6f996",
+      "3fe73b00f4dd1a0b",
+      "3ff0000000000000",
+      "3fe7b6e966e97c18",
+      "3fe7d525cd3df7c3",
+      "4000000000000000",
+      "3feffffffffffff8",
+      "3feffffffffffffd",
+      "4000000000000000",
+      "3feffffffffffffa",
+      "3feffffffffffffe",
+      "4000000000000000",
+      "3feffffffffffff9",
+      "3ff0000000000000",
+      "4000000000000000",
+      "3ff0000000000002",
+      "3ff0000000000003",
+      "4000000000000000",
+      "3fe81d83e60bb44b",
+      "3ff0000000000008"
+     ]
     },
     "rerecorded": {
-     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "from": "build of 79489d93+ (fix/exact-lifted-heights)",
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -25246,7 +25935,7 @@
      },
      "stable": true,
      "complex": {
-      "sha256": "9739620c5724f5329696beb76be3378973267971f5c80f036f777bb51c39bc1a",
+      "sha256": "ea69081d1c7ace4669b691c2ebd870a71e09e72479989e785faed82ffc0e1273",
       "count": 231,
       "counts": {
        "0": 20,
@@ -25271,128 +25960,171 @@
       }
      },
      "pairs": {
-      "sha256": "b0932fe7cbdfe13b36321d2cda79f4a22dda81e933bd805104ccad2f15d998dd",
-      "count": 39,
-      "complexSha256": "9739620c5724f5329696beb76be3378973267971f5c80f036f777bb51c39bc1a",
-      "triplets": [
-       "0000000000000000",
-       "8000000000000000",
-       "3f724165c55e609a",
-       "0000000000000000",
-       "8000000000000000",
-       "3f811c676b389bba",
-       "0000000000000000",
-       "8000000000000000",
-       "3f8ca98263e0520c",
-       "0000000000000000",
-       "8000000000000000",
-       "3f95ec19d9f2db9c",
-       "0000000000000000",
-       "8000000000000000",
-       "3f9f70918cde24be",
-       "0000000000000000",
-       "8000000000000000",
-       "3f9f80127d799ce0",
-       "0000000000000000",
-       "8000000000000000",
-       "3fa3d019b1811f6d",
-       "0000000000000000",
-       "8000000000000000",
-       "3fa9d9a14dbb02e7",
-       "0000000000000000",
-       "8000000000000000",
-       "3fad8f0298d13d8c",
-       "0000000000000000",
-       "8000000000000000",
-       "3fb1996f958493bd",
-       "0000000000000000",
-       "8000000000000000",
-       "3fb35bbb93a645fc",
-       "0000000000000000",
-       "8000000000000000",
-       "3fb4b2946ba1d51d",
-       "0000000000000000",
-       "8000000000000000",
-       "3fb5e741c9269f2c",
-       "0000000000000000",
-       "8000000000000000",
-       "3fb756407c07636e",
-       "0000000000000000",
-       "8000000000000000",
-       "3fbb71424550cca4",
-       "0000000000000000",
-       "8000000000000000",
-       "3fc02f809552c2d8",
-       "0000000000000000",
-       "8000000000000000",
-       "3fc03d034987fff3",
-       "0000000000000000",
-       "8000000000000000",
-       "3fc76724049babeb",
-       "0000000000000000",
-       "8000000000000000",
-       "3fc78503dee6e392",
-       "0000000000000000",
-       "8000000000000000",
-       "7ff0000000000000",
-       "3ff0000000000000",
-       "3fb761419f8a4647",
-       "3fb8d9af7266274c",
-       "3ff0000000000000",
-       "3fc0ba90617c7830",
-       "3fc2920373482848",
-       "3ff0000000000000",
-       "3fc12c2a27e3e702",
-       "3fc3c1c6f5b63aa9",
-       "3ff0000000000000",
-       "3fc515a690682ca2",
-       "3fc6100df2397121",
-       "3ff0000000000000",
-       "3fbf4a55806d5400",
-       "3fc893883eeccba1",
-       "3ff0000000000000",
-       "3fc8c4621a496c15",
-       "3fcb16df7dd33dbe",
-       "3ff0000000000000",
-       "3fc9ef33c9571c70",
-       "3fcbc1c05d0ae1bd",
-       "3ff0000000000000",
-       "3fcc8ab704859e89",
-       "3fd10123c8834e14",
-       "3ff0000000000000",
-       "3fd858859820a6ad",
-       "3fd9ec496109d946",
-       "3ff0000000000000",
-       "3fd32733c20e77f1",
-       "3fda229535037d0c",
-       "3ff0000000000000",
-       "3fdc9e88ee5e822b",
-       "3fdd387bcf4e432e",
-       "3ff0000000000000",
-       "3fc8b0330d3f33a0",
-       "3fe00834af4b466a",
-       "3ff0000000000000",
-       "3fe6e7ac7cf6f996",
-       "3fe73b00f4dd1a0e",
-       "3ff0000000000000",
-       "3fe7b6e966e97c18",
-       "3fe7d525cd3df7c4",
-       "4000000000000000",
-       "3ff0000000000003",
-       "3ff0000000000008",
-       "4000000000000000",
-       "3ff0000000000008",
-       "3ff0000000000038",
-       "4000000000000000",
-       "3ff0000000000002",
-       "3ff000000000009f",
-       "4000000000000000",
-       "3ff0000000000003",
-       "3ff00000000000aa",
-       "4000000000000000",
-       "3fe81d83e60bb44e",
-       "3ff00000000004a4"
-      ]
+      "sha256": "034b4be9edacca9aa443b17266cdd28d0df33d136950e7f6afe20833b3421ffd",
+      "count": 42,
+      "complexSha256": "ea69081d1c7ace4669b691c2ebd870a71e09e72479989e785faed82ffc0e1273"
+     },
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     },
+     "before": {
+      "kind": "api",
+      "covers": "near-cospherical",
+      "n": 20,
+      "opts": {
+       "k": 1
+      },
+      "stable": true,
+      "complex": {
+       "sha256": "9739620c5724f5329696beb76be3378973267971f5c80f036f777bb51c39bc1a",
+       "count": 231,
+       "counts": {
+        "0": 20,
+        "1": 76,
+        "2": 96,
+        "3": 39
+       },
+       "mosaic": {
+        "count": 20,
+        "width": 1,
+        "sha256": "a9551fcf2864b95f8f2422220d046cb5d775ebbfdcacbedf132e3b06de46f3c5"
+       },
+       "diagnostics": {
+        "mosaicCells": "406ce00000000000",
+        "octahedra": "0000000000000000",
+        "topRhomboids": "4043800000000000",
+        "clampedCells": "0000000000000000",
+        "exactSignFallbacks": "0000000000000000",
+        "intervalAnomalies": "0000000000000000",
+        "usedExactFallback": false,
+        "squaredRadiusBound": "404348770bbea636"
+       }
+      },
+      "pairs": {
+       "sha256": "b0932fe7cbdfe13b36321d2cda79f4a22dda81e933bd805104ccad2f15d998dd",
+       "count": 39,
+       "complexSha256": "9739620c5724f5329696beb76be3378973267971f5c80f036f777bb51c39bc1a",
+       "triplets": [
+        "0000000000000000",
+        "8000000000000000",
+        "3f724165c55e609a",
+        "0000000000000000",
+        "8000000000000000",
+        "3f811c676b389bba",
+        "0000000000000000",
+        "8000000000000000",
+        "3f8ca98263e0520c",
+        "0000000000000000",
+        "8000000000000000",
+        "3f95ec19d9f2db9c",
+        "0000000000000000",
+        "8000000000000000",
+        "3f9f70918cde24be",
+        "0000000000000000",
+        "8000000000000000",
+        "3f9f80127d799ce0",
+        "0000000000000000",
+        "8000000000000000",
+        "3fa3d019b1811f6d",
+        "0000000000000000",
+        "8000000000000000",
+        "3fa9d9a14dbb02e7",
+        "0000000000000000",
+        "8000000000000000",
+        "3fad8f0298d13d8c",
+        "0000000000000000",
+        "8000000000000000",
+        "3fb1996f958493bd",
+        "0000000000000000",
+        "8000000000000000",
+        "3fb35bbb93a645fc",
+        "0000000000000000",
+        "8000000000000000",
+        "3fb4b2946ba1d51d",
+        "0000000000000000",
+        "8000000000000000",
+        "3fb5e741c9269f2c",
+        "0000000000000000",
+        "8000000000000000",
+        "3fb756407c07636e",
+        "0000000000000000",
+        "8000000000000000",
+        "3fbb71424550cca4",
+        "0000000000000000",
+        "8000000000000000",
+        "3fc02f809552c2d8",
+        "0000000000000000",
+        "8000000000000000",
+        "3fc03d034987fff3",
+        "0000000000000000",
+        "8000000000000000",
+        "3fc76724049babeb",
+        "0000000000000000",
+        "8000000000000000",
+        "3fc78503dee6e392",
+        "0000000000000000",
+        "8000000000000000",
+        "7ff0000000000000",
+        "3ff0000000000000",
+        "3fb761419f8a4647",
+        "3fb8d9af7266274c",
+        "3ff0000000000000",
+        "3fc0ba90617c7830",
+        "3fc2920373482848",
+        "3ff0000000000000",
+        "3fc12c2a27e3e702",
+        "3fc3c1c6f5b63aa9",
+        "3ff0000000000000",
+        "3fc515a690682ca2",
+        "3fc6100df2397121",
+        "3ff0000000000000",
+        "3fbf4a55806d5400",
+        "3fc893883eeccba1",
+        "3ff0000000000000",
+        "3fc8c4621a496c15",
+        "3fcb16df7dd33dbe",
+        "3ff0000000000000",
+        "3fc9ef33c9571c70",
+        "3fcbc1c05d0ae1bd",
+        "3ff0000000000000",
+        "3fcc8ab704859e89",
+        "3fd10123c8834e14",
+        "3ff0000000000000",
+        "3fd858859820a6ad",
+        "3fd9ec496109d946",
+        "3ff0000000000000",
+        "3fd32733c20e77f1",
+        "3fda229535037d0c",
+        "3ff0000000000000",
+        "3fdc9e88ee5e822b",
+        "3fdd387bcf4e432e",
+        "3ff0000000000000",
+        "3fc8b0330d3f33a0",
+        "3fe00834af4b466a",
+        "3ff0000000000000",
+        "3fe6e7ac7cf6f996",
+        "3fe73b00f4dd1a0e",
+        "3ff0000000000000",
+        "3fe7b6e966e97c18",
+        "3fe7d525cd3df7c4",
+        "4000000000000000",
+        "3ff0000000000003",
+        "3ff0000000000008",
+        "4000000000000000",
+        "3ff0000000000008",
+        "3ff0000000000038",
+        "4000000000000000",
+        "3ff0000000000002",
+        "3ff000000000009f",
+        "4000000000000000",
+        "3ff0000000000003",
+        "3ff00000000000aa",
+        "4000000000000000",
+        "3fe81d83e60bb44e",
+        "3ff00000000004a4"
+       ]
+      }
      }
     }
    }
@@ -25406,38 +26138,38 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "31397e072954aaed2805fb8e9d02fe3f85b02321b5c23d5b0c51ea6e56e7733c",
-    "count": 1235,
+    "sha256": "1ef8082d5ec2521c86f107912172467919b1aeda0a58ae4f7cb1fd11b87ed1c3",
+    "count": 1233,
     "counts": {
-     "0": 74,
-     "1": 371,
+     "0": 73,
+     "1": 370,
      "2": 544,
      "3": 246
     },
     "mosaic": {
-     "count": 74,
+     "count": 73,
      "width": 2,
-     "sha256": "a2848ec7c1ffc2b07bcdd685fe76597c6708b12dbf0bc62f041cc5753945b417"
+     "sha256": "389757f7a01cfdfeef5be5e0fcffb424c8fd053aa129d6a3db376986837dc0da"
     },
     "diagnostics": {
-     "mosaicCells": "408d580000000000",
-     "octahedra": "4042800000000000",
-     "topRhomboids": "4060e00000000000",
+     "mosaicCells": "408d880000000000",
+     "octahedra": "4042000000000000",
+     "topRhomboids": "4061400000000000",
      "clampedCells": "0000000000000000",
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
+     "usedExactFallback": false,
      "squaredRadiusBound": "404348770bbea636"
     }
    },
    "pairs": {
-    "sha256": "a34eb601d545523189b9cbab8d01dcc06fd144203ebbb81fbe8af3e825c97463",
-    "count": 89,
-    "complexSha256": "31397e072954aaed2805fb8e9d02fe3f85b02321b5c23d5b0c51ea6e56e7733c"
+    "sha256": "26dd3773fd8ce56792eed29a8a59d612212af590ce9701de08e6aae7fd29fe93",
+    "count": 86,
+    "complexSha256": "1ef8082d5ec2521c86f107912172467919b1aeda0a58ae4f7cb1fd11b87ed1c3"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25448,7 +26180,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "02000da14ff09b3206af156eae0fc3986f124f7d98c2b98700d4b4440c0243a3",
+     "sha256": "31397e072954aaed2805fb8e9d02fe3f85b02321b5c23d5b0c51ea6e56e7733c",
      "count": 1235,
      "counts": {
       "0": 74,
@@ -25473,9 +26205,52 @@
      }
     },
     "pairs": {
-     "sha256": "137fa9339ecba4b42508c690f2de007d083bdd0506e1082e8449ad18c73a01f4",
-     "count": 84,
-     "complexSha256": "02000da14ff09b3206af156eae0fc3986f124f7d98c2b98700d4b4440c0243a3"
+     "sha256": "a34eb601d545523189b9cbab8d01dcc06fd144203ebbb81fbe8af3e825c97463",
+     "count": 89,
+     "complexSha256": "31397e072954aaed2805fb8e9d02fe3f85b02321b5c23d5b0c51ea6e56e7733c"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-cospherical",
+     "n": 20,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "02000da14ff09b3206af156eae0fc3986f124f7d98c2b98700d4b4440c0243a3",
+      "count": 1235,
+      "counts": {
+       "0": 74,
+       "1": 371,
+       "2": 544,
+       "3": 246
+      },
+      "mosaic": {
+       "count": 74,
+       "width": 2,
+       "sha256": "a2848ec7c1ffc2b07bcdd685fe76597c6708b12dbf0bc62f041cc5753945b417"
+      },
+      "diagnostics": {
+       "mosaicCells": "408d580000000000",
+       "octahedra": "4042800000000000",
+       "topRhomboids": "4060e00000000000",
+       "clampedCells": "0000000000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": true,
+       "squaredRadiusBound": "404348770bbea636"
+      }
+     },
+     "pairs": {
+      "sha256": "137fa9339ecba4b42508c690f2de007d083bdd0506e1082e8449ad18c73a01f4",
+      "count": 84,
+      "complexSha256": "02000da14ff09b3206af156eae0fc3986f124f7d98c2b98700d4b4440c0243a3"
+     }
     }
    }
   },
@@ -25488,38 +26263,38 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "524db0fd9b76ff857a94c4655c494ad3d9e283c9494bf35ae8229acc12fa1b24",
-    "count": 2859,
+    "sha256": "baaf297d605effd4c4d3a0c1fdbb92dbd1720b28cea5a1a3fc24140b8ec45090",
+    "count": 2927,
     "counts": {
-     "0": 150,
-     "1": 830,
-     "2": 1280,
-     "3": 599
+     "0": 154,
+     "1": 849,
+     "2": 1310,
+     "3": 614
     },
     "mosaic": {
-     "count": 150,
+     "count": 154,
      "width": 3,
-     "sha256": "dfaed16dc13badc577991486e4e7e28dc8788d4c86d400c1357c773055f53890"
+     "sha256": "673a7112247984e37b515c090899dc9b91675cc47027f458ccaca5331fcba874"
     },
     "diagnostics": {
-     "mosaicCells": "40a0360000000000",
-     "octahedra": "4058800000000000",
-     "topRhomboids": "4073100000000000",
+     "mosaicCells": "40a07e0000000000",
+     "octahedra": "4059800000000000",
+     "topRhomboids": "4073400000000000",
      "clampedCells": "0000000000000000",
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
+     "usedExactFallback": false,
      "squaredRadiusBound": "404348770bbea636"
     }
    },
    "pairs": {
-    "sha256": "e38c7c7f66ac78e28f44fec0ab3915ac1f95779c7e496ab6b509b3758710e5f1",
-    "count": 144,
-    "complexSha256": "524db0fd9b76ff857a94c4655c494ad3d9e283c9494bf35ae8229acc12fa1b24"
+    "sha256": "0a3da0e3d7ac2b2d94775aac01eb0a55aa4a7bc9efbf7a55fced055a0d60a052",
+    "count": 141,
+    "complexSha256": "baaf297d605effd4c4d3a0c1fdbb92dbd1720b28cea5a1a3fc24140b8ec45090"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25530,7 +26305,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "9a1e3fd7f4b48f07384a6ff87473806bb9b7e91465536293721eccaf173956e8",
+     "sha256": "524db0fd9b76ff857a94c4655c494ad3d9e283c9494bf35ae8229acc12fa1b24",
      "count": 2859,
      "counts": {
       "0": 150,
@@ -25555,9 +26330,52 @@
      }
     },
     "pairs": {
-     "sha256": "868ac00cf35b686b80b6dfceb746c6f79d06ca72aaaed9474532d401918e663e",
+     "sha256": "e38c7c7f66ac78e28f44fec0ab3915ac1f95779c7e496ab6b509b3758710e5f1",
      "count": 144,
-     "complexSha256": "9a1e3fd7f4b48f07384a6ff87473806bb9b7e91465536293721eccaf173956e8"
+     "complexSha256": "524db0fd9b76ff857a94c4655c494ad3d9e283c9494bf35ae8229acc12fa1b24"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-cospherical",
+     "n": 20,
+     "opts": {
+      "k": 3
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "9a1e3fd7f4b48f07384a6ff87473806bb9b7e91465536293721eccaf173956e8",
+      "count": 2859,
+      "counts": {
+       "0": 150,
+       "1": 830,
+       "2": 1280,
+       "3": 599
+      },
+      "mosaic": {
+       "count": 150,
+       "width": 3,
+       "sha256": "dfaed16dc13badc577991486e4e7e28dc8788d4c86d400c1357c773055f53890"
+      },
+      "diagnostics": {
+       "mosaicCells": "40a0360000000000",
+       "octahedra": "4058800000000000",
+       "topRhomboids": "4073100000000000",
+       "clampedCells": "0000000000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": true,
+       "squaredRadiusBound": "404348770bbea636"
+      }
+     },
+     "pairs": {
+      "sha256": "868ac00cf35b686b80b6dfceb746c6f79d06ca72aaaed9474532d401918e663e",
+      "count": 144,
+      "complexSha256": "9a1e3fd7f4b48f07384a6ff87473806bb9b7e91465536293721eccaf173956e8"
+     }
     }
    }
   },
@@ -25570,38 +26388,38 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "ba46ade47572bee933f545c707148b3b69b0606bc90a482d3e24babc5ca24d26",
-    "count": 4753,
+    "sha256": "3eff0a955b1c1c628ef8da5a79535f75836dbf96cac9a0c847684ad9b69b5aea",
+    "count": 4777,
     "counts": {
      "0": 235,
-     "1": 1359,
-     "2": 2142,
-     "3": 1017
+     "1": 1365,
+     "2": 2154,
+     "3": 1023
     },
     "mosaic": {
      "count": 235,
      "width": 4,
-     "sha256": "f99037487a3a3074c896e6f1247e7275cdc1ac92a14f4006e29fb2f5f56ea050"
+     "sha256": "a878785d3cfb441dcf420db72e67288a6913d25dc9765873041d67ee6d5327af"
     },
     "diagnostics": {
-     "mosaicCells": "40aa820000000000",
+     "mosaicCells": "40aab20000000000",
      "octahedra": "4065400000000000",
-     "topRhomboids": "4081000000000000",
+     "topRhomboids": "4081280000000000",
      "clampedCells": "0000000000000000",
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
+     "usedExactFallback": false,
      "squaredRadiusBound": "404348770bbea636"
     }
    },
    "pairs": {
-    "sha256": "9a468d63ea5d5771bd0f85b2c36372f04c5af3b15411a05578bbab61a71c7e7f",
-    "count": 189,
-    "complexSha256": "ba46ade47572bee933f545c707148b3b69b0606bc90a482d3e24babc5ca24d26"
+    "sha256": "29fef94546c5d11f0ac1716b1063bafa870ec59a0cfb06613ddef232570cb086",
+    "count": 179,
+    "complexSha256": "3eff0a955b1c1c628ef8da5a79535f75836dbf96cac9a0c847684ad9b69b5aea"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25612,7 +26430,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "263c88d620e6ea180d6e3d203e250d813dabbeb7f1d71229db3b44051e8032e7",
+     "sha256": "ba46ade47572bee933f545c707148b3b69b0606bc90a482d3e24babc5ca24d26",
      "count": 4753,
      "counts": {
       "0": 235,
@@ -25637,9 +26455,52 @@
      }
     },
     "pairs": {
-     "sha256": "2e5b9fb95e1272c13ddd85adff4ad22de7cf9834871e7bc7a0e9e3b399d3f2e9",
-     "count": 190,
-     "complexSha256": "263c88d620e6ea180d6e3d203e250d813dabbeb7f1d71229db3b44051e8032e7"
+     "sha256": "9a468d63ea5d5771bd0f85b2c36372f04c5af3b15411a05578bbab61a71c7e7f",
+     "count": 189,
+     "complexSha256": "ba46ade47572bee933f545c707148b3b69b0606bc90a482d3e24babc5ca24d26"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-cospherical",
+     "n": 20,
+     "opts": {
+      "k": 4
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "263c88d620e6ea180d6e3d203e250d813dabbeb7f1d71229db3b44051e8032e7",
+      "count": 4753,
+      "counts": {
+       "0": 235,
+       "1": 1359,
+       "2": 2142,
+       "3": 1017
+      },
+      "mosaic": {
+       "count": 235,
+       "width": 4,
+       "sha256": "f99037487a3a3074c896e6f1247e7275cdc1ac92a14f4006e29fb2f5f56ea050"
+      },
+      "diagnostics": {
+       "mosaicCells": "40aa820000000000",
+       "octahedra": "4065400000000000",
+       "topRhomboids": "4081000000000000",
+       "clampedCells": "0000000000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": true,
+       "squaredRadiusBound": "404348770bbea636"
+      }
+     },
+     "pairs": {
+      "sha256": "2e5b9fb95e1272c13ddd85adff4ad22de7cf9834871e7bc7a0e9e3b399d3f2e9",
+      "count": 190,
+      "complexSha256": "263c88d620e6ea180d6e3d203e250d813dabbeb7f1d71229db3b44051e8032e7"
+     }
     }
    }
   },
@@ -25652,38 +26513,38 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "8f3df7d4a2ad3556788191d3a1c3a3a9e147c66b9c19bf5f0ae4de829a53e68e",
-    "count": 5781,
+    "sha256": "a940d99422e9387367dfdbecb88c98a03a91ed96c671c86dbfe06b4db5eaf365",
+    "count": 5759,
     "counts": {
-     "0": 291,
-     "1": 1661,
-     "2": 2600,
-     "3": 1229
+     "0": 290,
+     "1": 1655,
+     "2": 2590,
+     "3": 1224
     },
     "mosaic": {
-     "count": 291,
+     "count": 290,
      "width": 3,
-     "sha256": "12695c258d6e5e5a58c0f310f6aae11e44f982d752243d9ed05905d79648b669"
+     "sha256": "9dd70799a4c78ae650daf7b51496bb70a6fbefb7215b2b7d02b875f34e2d406d"
     },
     "diagnostics": {
-     "mosaicCells": "40b03d0000000000",
-     "octahedra": "4069600000000000",
-     "topRhomboids": "4083600000000000",
+     "mosaicCells": "40b02f0000000000",
+     "octahedra": "4069400000000000",
+     "topRhomboids": "4083500000000000",
      "clampedCells": "0000000000000000",
      "exactSignFallbacks": "4020000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
+     "usedExactFallback": false,
      "squaredRadiusBound": "40429dd7e8a136c8"
     }
    },
    "pairs": {
-    "sha256": "e4b36efd9b6acd693edfe2e44882ca029003af67c6d47068557d03828320c96b",
-    "count": 226,
-    "complexSha256": "8f3df7d4a2ad3556788191d3a1c3a3a9e147c66b9c19bf5f0ae4de829a53e68e"
+    "sha256": "4efa768c967257279797d57b8ff5f33049903085b8f45101069754a7e015734a",
+    "count": 219,
+    "complexSha256": "a940d99422e9387367dfdbecb88c98a03a91ed96c671c86dbfe06b4db5eaf365"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25694,7 +26555,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "faf82b21a0eb3e49a605dbd3a8fdc6f6068fec6c1d4fbf4df57ad8e55cd818b4",
+     "sha256": "8f3df7d4a2ad3556788191d3a1c3a3a9e147c66b9c19bf5f0ae4de829a53e68e",
      "count": 5781,
      "counts": {
       "0": 291,
@@ -25719,9 +26580,52 @@
      }
     },
     "pairs": {
-     "sha256": "ffecee2369b93749ce81e0c585ae2e07160a59a2461e4a69ffdeed2a2ae100fb",
-     "count": 232,
-     "complexSha256": "faf82b21a0eb3e49a605dbd3a8fdc6f6068fec6c1d4fbf4df57ad8e55cd818b4"
+     "sha256": "e4b36efd9b6acd693edfe2e44882ca029003af67c6d47068557d03828320c96b",
+     "count": 226,
+     "complexSha256": "8f3df7d4a2ad3556788191d3a1c3a3a9e147c66b9c19bf5f0ae4de829a53e68e"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-cospherical",
+     "n": 32,
+     "opts": {
+      "k": 3
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "faf82b21a0eb3e49a605dbd3a8fdc6f6068fec6c1d4fbf4df57ad8e55cd818b4",
+      "count": 5781,
+      "counts": {
+       "0": 291,
+       "1": 1661,
+       "2": 2600,
+       "3": 1229
+      },
+      "mosaic": {
+       "count": 291,
+       "width": 3,
+       "sha256": "12695c258d6e5e5a58c0f310f6aae11e44f982d752243d9ed05905d79648b669"
+      },
+      "diagnostics": {
+       "mosaicCells": "40b03d0000000000",
+       "octahedra": "4069600000000000",
+       "topRhomboids": "4083600000000000",
+       "clampedCells": "0000000000000000",
+       "exactSignFallbacks": "4020000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": true,
+       "squaredRadiusBound": "40429dd7e8a136c8"
+      }
+     },
+     "pairs": {
+      "sha256": "ffecee2369b93749ce81e0c585ae2e07160a59a2461e4a69ffdeed2a2ae100fb",
+      "count": 232,
+      "complexSha256": "faf82b21a0eb3e49a605dbd3a8fdc6f6068fec6c1d4fbf4df57ad8e55cd818b4"
+     }
     }
    }
   },
@@ -25734,38 +26638,38 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "563f02fdc002dc298f1159cbb01af8382d0f967030b1985b57cafa6d70e54d02",
-    "count": 1633,
+    "sha256": "a375baf46d2991025cf650e924dd61aaebab83405f48f4c0ffd4977ccfbf00eb",
+    "count": 1693,
     "counts": {
-     "0": 95,
-     "1": 487,
-     "2": 722,
-     "3": 329
+     "0": 97,
+     "1": 503,
+     "2": 750,
+     "3": 343
     },
     "mosaic": {
-     "count": 95,
+     "count": 97,
      "width": 2,
-     "sha256": "6a2ebcf8af2eff938cd4aa71ddb8e22c46e7a0b034b48224bb97c6ae517dfec2"
+     "sha256": "a2a6f5d711d78dd0c2b92c3815ec9e325b7f7458fd0dfe8fd852df011cad782f"
     },
     "diagnostics": {
-     "mosaicCells": "4093440000000000",
-     "octahedra": "4049000000000000",
-     "topRhomboids": "4066600000000000",
+     "mosaicCells": "4093f40000000000",
+     "octahedra": "404a000000000000",
+     "topRhomboids": "4067600000000000",
      "clampedCells": "0000000000000000",
      "exactSignFallbacks": "4020000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
+     "usedExactFallback": false,
      "squaredRadiusBound": "40429dd7e8a136c8"
     }
    },
    "pairs": {
-    "sha256": "c61ea1ae81a948dbd267d1bdaa2e37507d3708d26b8825cf8a9d37f1cae99213",
-    "count": 104,
-    "complexSha256": "563f02fdc002dc298f1159cbb01af8382d0f967030b1985b57cafa6d70e54d02"
+    "sha256": "9b5e25cdb1a96f4233e2e6ff873b0d00edfc0ff9ce94676ed90a93bd0074f3da",
+    "count": 103,
+    "complexSha256": "a375baf46d2991025cf650e924dd61aaebab83405f48f4c0ffd4977ccfbf00eb"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25776,7 +26680,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "30886db8fef2064dca68a4fcaccd02e0b28b51ab47326d34beb1064c62502ed4",
+     "sha256": "563f02fdc002dc298f1159cbb01af8382d0f967030b1985b57cafa6d70e54d02",
      "count": 1633,
      "counts": {
       "0": 95,
@@ -25801,9 +26705,52 @@
      }
     },
     "pairs": {
-     "sha256": "29080bd8e65cad92e389b1586e249a2a613e7ecd1159ac529d134c7ddf0e0878",
-     "count": 94,
-     "complexSha256": "30886db8fef2064dca68a4fcaccd02e0b28b51ab47326d34beb1064c62502ed4"
+     "sha256": "c61ea1ae81a948dbd267d1bdaa2e37507d3708d26b8825cf8a9d37f1cae99213",
+     "count": 104,
+     "complexSha256": "563f02fdc002dc298f1159cbb01af8382d0f967030b1985b57cafa6d70e54d02"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-cospherical",
+     "n": 24,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "30886db8fef2064dca68a4fcaccd02e0b28b51ab47326d34beb1064c62502ed4",
+      "count": 1633,
+      "counts": {
+       "0": 95,
+       "1": 487,
+       "2": 722,
+       "3": 329
+      },
+      "mosaic": {
+       "count": 95,
+       "width": 2,
+       "sha256": "6a2ebcf8af2eff938cd4aa71ddb8e22c46e7a0b034b48224bb97c6ae517dfec2"
+      },
+      "diagnostics": {
+       "mosaicCells": "4093440000000000",
+       "octahedra": "4049000000000000",
+       "topRhomboids": "4066600000000000",
+       "clampedCells": "0000000000000000",
+       "exactSignFallbacks": "4020000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": true,
+       "squaredRadiusBound": "40429dd7e8a136c8"
+      }
+     },
+     "pairs": {
+      "sha256": "29080bd8e65cad92e389b1586e249a2a613e7ecd1159ac529d134c7ddf0e0878",
+      "count": 94,
+      "complexSha256": "30886db8fef2064dca68a4fcaccd02e0b28b51ab47326d34beb1064c62502ed4"
+     }
     }
    }
   },
@@ -25816,38 +26763,38 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "829e4bf48a06268a44629317d622d9864700ef034562808f54006cf012a87d72",
-    "count": 9217,
+    "sha256": "296c091d2fe59cc160a241fd1cdb89be7f45efb5444dd0033dccc5ee4475eb06",
+    "count": 9355,
     "counts": {
-     "0": 431,
-     "1": 2602,
-     "2": 4178,
-     "3": 2006
+     "0": 438,
+     "1": 2640,
+     "2": 4240,
+     "3": 2037
     },
     "mosaic": {
-     "count": 431,
+     "count": 438,
      "width": 5,
-     "sha256": "9f9f68354e719dede45f8e731fc794021a0b429c2e423ddba57b09e10fe038e3"
+     "sha256": "48b62b35eaad45ecb7459a803b8df7b8f13b85cf5fc20b9b16bef08b52e0b4df"
     },
     "diagnostics": {
-     "mosaicCells": "40b9890000000000",
-     "octahedra": "4074f00000000000",
-     "topRhomboids": "4091a80000000000",
+     "mosaicCells": "40b9db0000000000",
+     "octahedra": "4075600000000000",
+     "topRhomboids": "4091e80000000000",
      "clampedCells": "0000000000000000",
      "exactSignFallbacks": "4020000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
+     "usedExactFallback": false,
      "squaredRadiusBound": "40429dd7e8a136c8"
     }
    },
    "pairs": {
-    "sha256": "dff71f72cc8a8b04de8adf3a6c802dd0ffecf71400488831c9160b1ca6591eee",
-    "count": 307,
-    "complexSha256": "829e4bf48a06268a44629317d622d9864700ef034562808f54006cf012a87d72"
+    "sha256": "918c8652463670cd1e39b757b12513f1c2a61d328e8f9026eb6a8cc6fdc6326f",
+    "count": 296,
+    "complexSha256": "296c091d2fe59cc160a241fd1cdb89be7f45efb5444dd0033dccc5ee4475eb06"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25858,7 +26805,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "ba359c507add3ea67060f21d1b4f1e0b7f9120abf64133ddf4fc96caed6d4ac6",
+     "sha256": "829e4bf48a06268a44629317d622d9864700ef034562808f54006cf012a87d72",
      "count": 9217,
      "counts": {
       "0": 431,
@@ -25883,9 +26830,52 @@
      }
     },
     "pairs": {
-     "sha256": "351477e5e26223eaf000066c461bb4cbcfa47991563439a7721da4d2e6798e72",
-     "count": 305,
-     "complexSha256": "ba359c507add3ea67060f21d1b4f1e0b7f9120abf64133ddf4fc96caed6d4ac6"
+     "sha256": "dff71f72cc8a8b04de8adf3a6c802dd0ffecf71400488831c9160b1ca6591eee",
+     "count": 307,
+     "complexSha256": "829e4bf48a06268a44629317d622d9864700ef034562808f54006cf012a87d72"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-cospherical",
+     "n": 24,
+     "opts": {
+      "k": 5
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "ba359c507add3ea67060f21d1b4f1e0b7f9120abf64133ddf4fc96caed6d4ac6",
+      "count": 9217,
+      "counts": {
+       "0": 431,
+       "1": 2602,
+       "2": 4178,
+       "3": 2006
+      },
+      "mosaic": {
+       "count": 431,
+       "width": 5,
+       "sha256": "9f9f68354e719dede45f8e731fc794021a0b429c2e423ddba57b09e10fe038e3"
+      },
+      "diagnostics": {
+       "mosaicCells": "40b9890000000000",
+       "octahedra": "4074f00000000000",
+       "topRhomboids": "4091a80000000000",
+       "clampedCells": "0000000000000000",
+       "exactSignFallbacks": "4020000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": true,
+       "squaredRadiusBound": "40429dd7e8a136c8"
+      }
+     },
+     "pairs": {
+      "sha256": "351477e5e26223eaf000066c461bb4cbcfa47991563439a7721da4d2e6798e72",
+      "count": 305,
+      "complexSha256": "ba359c507add3ea67060f21d1b4f1e0b7f9120abf64133ddf4fc96caed6d4ac6"
+     }
     }
    }
   },
@@ -25898,14 +26888,38 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: the level sweep cannot certify the mosaic: 149 of 616 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The cloud is cospherical to within double precision (or exactly), so the lifted sites cannot resolve the order-k cells, and the exact fallback enumeration is limited to 128 points (got 130); perturb the points or use a smaller subset"
+    "sha256": "3a2d121b116f8e439fd3cdfdfb6f78aceb1bac929d1b58085aaa65beea00dd39",
+    "count": 11591,
+    "counts": {
+     "0": 604,
+     "1": 3390,
+     "2": 5192,
+     "3": 2405
+    },
+    "mosaic": {
+     "count": 604,
+     "width": 2,
+     "sha256": "6995bd491f9bc07c3fc6a7450e7083f23fede4c5909f1944f4d54a84f5a30e38"
+    },
+    "diagnostics": {
+     "mosaicCells": "40c1378000000000",
+     "octahedra": "4075b00000000000",
+     "topRhomboids": "4095500000000000",
+     "clampedCells": "0000000000000000",
+     "exactSignFallbacks": "4010000000000000",
+     "intervalAnomalies": "0000000000000000",
+     "usedExactFallback": false,
+     "squaredRadiusBound": "404598d10cfe31b1"
+    }
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: the level sweep cannot certify the mosaic: 149 of 616 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The cloud is cospherical to within double precision (or exactly), so the lifted sites cannot resolve the order-k cells, and the exact fallback enumeration is limited to 128 points (got 130); perturb the points or use a smaller subset"
+    "sha256": "02ee7125ac84f54e60cb439ee38ea5ac7f6a14d115871d05a7b60fb9b460ab95",
+    "count": 672,
+    "complexSha256": "3a2d121b116f8e439fd3cdfdfb6f78aceb1bac929d1b58085aaa65beea00dd39"
    },
    "rerecorded": {
-    "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-    "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25916,10 +26930,29 @@
     },
     "stable": true,
     "complex": {
-     "error": "RangeError: kfold_cover_complex_3d: the level sweep cannot certify the mosaic: 152 of 603 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The cloud is cospherical to within double precision (or exactly), so the lifted sites cannot resolve the order-k cells, and the exact fallback enumeration is limited to 128 points (got 130); perturb the points or use a smaller subset"
+     "error": "RangeError: kfold_cover_complex_3d: the level sweep cannot certify the mosaic: 149 of 616 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The cloud is cospherical to within double precision (or exactly), so the lifted sites cannot resolve the order-k cells, and the exact fallback enumeration is limited to 128 points (got 130); perturb the points or use a smaller subset"
     },
     "pairs": {
-     "error": "RangeError: kfold_cover_complex_3d: the level sweep cannot certify the mosaic: 152 of 603 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The cloud is cospherical to within double precision (or exactly), so the lifted sites cannot resolve the order-k cells, and the exact fallback enumeration is limited to 128 points (got 130); perturb the points or use a smaller subset"
+     "error": "RangeError: kfold_cover_complex_3d: the level sweep cannot certify the mosaic: 149 of 616 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The cloud is cospherical to within double precision (or exactly), so the lifted sites cannot resolve the order-k cells, and the exact fallback enumeration is limited to 128 points (got 130); perturb the points or use a smaller subset"
+    },
+    "rerecorded": {
+     "from": "build of 79489d93+ (fix/exact-lifted-heights)",
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "near-cospherical, above the exact-fallback cap",
+     "n": 130,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "error": "RangeError: kfold_cover_complex_3d: the level sweep cannot certify the mosaic: 152 of 603 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The cloud is cospherical to within double precision (or exactly), so the lifted sites cannot resolve the order-k cells, and the exact fallback enumeration is limited to 128 points (got 130); perturb the points or use a smaller subset"
+     },
+     "pairs": {
+      "error": "RangeError: kfold_cover_complex_3d: the level sweep cannot certify the mosaic: 152 of 603 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The cloud is cospherical to within double precision (or exactly), so the lifted sites cannot resolve the order-k cells, and the exact fallback enumeration is limited to 128 points (got 130); perturb the points or use a smaller subset"
+     }
     }
    }
   },
@@ -25932,13 +26965,13 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "cc5e326da7cd2ab07b1f7cd6d6bf14582368c4bf681cfe20aae725a642a545c5",
-    "count": 493,
+    "sha256": "9e37727102bcfc08611fbda130480ce30347d2ecaa14d863a740d5723eefbff6",
+    "count": 481,
     "counts": {
      "0": 30,
-     "1": 147,
-     "2": 217,
-     "3": 99
+     "1": 144,
+     "2": 211,
+     "3": 96
     },
     "mosaic": {
      "count": 30,
@@ -25946,24 +26979,24 @@
      "sha256": "ee4af19c800863c0ae12bf6472df931ef7f9b630d086ce2372f0ab99d826a08e"
     },
     "diagnostics": {
-     "mosaicCells": "407ed00000000000",
+     "mosaicCells": "407e100000000000",
      "octahedra": "0000000000000000",
-     "topRhomboids": "4058c00000000000",
-     "clampedCells": "4020000000000000",
-     "exactSignFallbacks": "4051800000000000",
+     "topRhomboids": "4058000000000000",
+     "clampedCells": "0000000000000000",
+     "exactSignFallbacks": "4050400000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "4068000000000000"
     }
    },
    "pairs": {
-    "sha256": "4cfa63427df0c652f6c66af47f7792e635da5cd8c827ee9f99d5f8268f8c1988",
-    "count": 62,
-    "complexSha256": "cc5e326da7cd2ab07b1f7cd6d6bf14582368c4bf681cfe20aae725a642a545c5"
+    "sha256": "0919fe81f569498e5e6cdf474e78752262cc3ce8e5db77b55ba67d878edd1ca4",
+    "count": 61,
+    "complexSha256": "9e37727102bcfc08611fbda130480ce30347d2ecaa14d863a740d5723eefbff6"
    },
    "rerecorded": {
-    "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-    "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -25974,13 +27007,13 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "4772b17b42e3ae9cb21a2fb4097ce7c7c28e4667b3fc1634faa343e477e22910",
-     "count": 505,
+     "sha256": "cc5e326da7cd2ab07b1f7cd6d6bf14582368c4bf681cfe20aae725a642a545c5",
+     "count": 493,
      "counts": {
       "0": 30,
-      "1": 150,
-      "2": 223,
-      "3": 102
+      "1": 147,
+      "2": 217,
+      "3": 99
      },
      "mosaic": {
       "count": 30,
@@ -25988,11 +27021,11 @@
       "sha256": "ee4af19c800863c0ae12bf6472df931ef7f9b630d086ce2372f0ab99d826a08e"
      },
      "diagnostics": {
-      "mosaicCells": "407f900000000000",
+      "mosaicCells": "407ed00000000000",
       "octahedra": "0000000000000000",
-      "topRhomboids": "4059800000000000",
+      "topRhomboids": "4058c00000000000",
       "clampedCells": "4020000000000000",
-      "exactSignFallbacks": "4050800000000000",
+      "exactSignFallbacks": "4051800000000000",
       "intervalAnomalies": "0000000000000000",
       "usedExactFallback": false,
       "squaredRadiusBound": "4068000000000000"
@@ -26001,11 +27034,11 @@
     "pairs": {
      "sha256": "4cfa63427df0c652f6c66af47f7792e635da5cd8c827ee9f99d5f8268f8c1988",
      "count": 62,
-     "complexSha256": "4772b17b42e3ae9cb21a2fb4097ce7c7c28e4667b3fc1634faa343e477e22910"
+     "complexSha256": "cc5e326da7cd2ab07b1f7cd6d6bf14582368c4bf681cfe20aae725a642a545c5"
     },
     "rerecorded": {
-     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "from": "build of 79489d93+ (fix/exact-lifted-heights)",
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -26016,7 +27049,7 @@
      },
      "stable": true,
      "complex": {
-      "sha256": "d30c9e6bda568295b713d39743084f535b05c29ee001957767542e68ba368595",
+      "sha256": "4772b17b42e3ae9cb21a2fb4097ce7c7c28e4667b3fc1634faa343e477e22910",
       "count": 505,
       "counts": {
        "0": 30,
@@ -26033,7 +27066,7 @@
        "mosaicCells": "407f900000000000",
        "octahedra": "0000000000000000",
        "topRhomboids": "4059800000000000",
-       "clampedCells": "0000000000000000",
+       "clampedCells": "4020000000000000",
        "exactSignFallbacks": "4050800000000000",
        "intervalAnomalies": "0000000000000000",
        "usedExactFallback": false,
@@ -26041,9 +27074,52 @@
       }
      },
      "pairs": {
-      "sha256": "4b0f04496e7d9121db1da8db780294c435e2352b324323d5536b240d2926100c",
-      "count": 72,
-      "complexSha256": "d30c9e6bda568295b713d39743084f535b05c29ee001957767542e68ba368595"
+      "sha256": "4cfa63427df0c652f6c66af47f7792e635da5cd8c827ee9f99d5f8268f8c1988",
+      "count": 62,
+      "complexSha256": "4772b17b42e3ae9cb21a2fb4097ce7c7c28e4667b3fc1634faa343e477e22910"
+     },
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     },
+     "before": {
+      "kind": "api",
+      "covers": "tied coordinates",
+      "n": 30,
+      "opts": {
+       "k": 1
+      },
+      "stable": true,
+      "complex": {
+       "sha256": "d30c9e6bda568295b713d39743084f535b05c29ee001957767542e68ba368595",
+       "count": 505,
+       "counts": {
+        "0": 30,
+        "1": 150,
+        "2": 223,
+        "3": 102
+       },
+       "mosaic": {
+        "count": 30,
+        "width": 1,
+        "sha256": "ee4af19c800863c0ae12bf6472df931ef7f9b630d086ce2372f0ab99d826a08e"
+       },
+       "diagnostics": {
+        "mosaicCells": "407f900000000000",
+        "octahedra": "0000000000000000",
+        "topRhomboids": "4059800000000000",
+        "clampedCells": "0000000000000000",
+        "exactSignFallbacks": "4050800000000000",
+        "intervalAnomalies": "0000000000000000",
+        "usedExactFallback": false,
+        "squaredRadiusBound": "4068000000000000"
+       }
+      },
+      "pairs": {
+       "sha256": "4b0f04496e7d9121db1da8db780294c435e2352b324323d5536b240d2926100c",
+       "count": 72,
+       "complexSha256": "d30c9e6bda568295b713d39743084f535b05c29ee001957767542e68ba368595"
+      }
      }
     }
    }
@@ -26057,14 +27133,14 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 147 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 144 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 147 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 144 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
    },
    "rerecorded": {
-    "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-    "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -26075,10 +27151,29 @@
     },
     "stable": true,
     "complex": {
-     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 11 of 150 order-2 sites are redundant in the lifted weighted Delaunay (first: {2,20}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 147 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
     },
     "pairs": {
-     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 11 of 150 order-2 sites are redundant in the lifted weighted Delaunay (first: {2,20}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 147 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    },
+    "rerecorded": {
+     "from": "build of 79489d93+ (fix/exact-lifted-heights)",
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "tied coordinates",
+     "n": 30,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "error": "RangeError: kfold_cover_complex_3d: degenerate input: 11 of 150 order-2 sites are redundant in the lifted weighted Delaunay (first: {2,20}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     },
+     "pairs": {
+      "error": "RangeError: kfold_cover_complex_3d: degenerate input: 11 of 150 order-2 sites are redundant in the lifted weighted Delaunay (first: {2,20}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     }
     }
    }
   },
@@ -26091,14 +27186,14 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 147 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 144 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 147 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 144 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
    },
    "rerecorded": {
-    "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-    "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -26109,10 +27204,29 @@
     },
     "stable": true,
     "complex": {
-     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 11 of 150 order-2 sites are redundant in the lifted weighted Delaunay (first: {2,20}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 147 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
     },
     "pairs": {
-     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 11 of 150 order-2 sites are redundant in the lifted weighted Delaunay (first: {2,20}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 14 of 147 order-2 sites are redundant in the lifted weighted Delaunay (first: {1,6}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    },
+    "rerecorded": {
+     "from": "build of 79489d93+ (fix/exact-lifted-heights)",
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "tied coordinates",
+     "n": 30,
+     "opts": {
+      "k": 3
+     },
+     "stable": true,
+     "complex": {
+      "error": "RangeError: kfold_cover_complex_3d: degenerate input: 11 of 150 order-2 sites are redundant in the lifted weighted Delaunay (first: {2,20}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     },
+     "pairs": {
+      "error": "RangeError: kfold_cover_complex_3d: degenerate input: 11 of 150 order-2 sites are redundant in the lifted weighted Delaunay (first: {2,20}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     }
     }
    }
   },
@@ -26660,14 +27774,14 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: the order-1 cell {} + {0,4,13,29} and its neighbour are exactly cospherical: point 10 lies on the sphere through points {0,4,13,29}. The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 216 order-2 sites are redundant in the lifted weighted Delaunay (first: {13,29}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: the order-1 cell {} + {0,4,13,29} and its neighbour are exactly cospherical: point 10 lies on the sphere through points {0,4,13,29}. The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 216 order-2 sites are redundant in the lifted weighted Delaunay (first: {13,29}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
    },
    "rerecorded": {
-    "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-    "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -26678,10 +27792,29 @@
     },
     "stable": true,
     "complex": {
-     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 217 order-2 sites are redundant in the lifted weighted Delaunay (first: {4,10}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     "error": "RangeError: kfold_cover_complex_3d: degenerate input: the order-1 cell {} + {0,4,13,29} and its neighbour are exactly cospherical: point 10 lies on the sphere through points {0,4,13,29}. The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
     },
     "pairs": {
-     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 217 order-2 sites are redundant in the lifted weighted Delaunay (first: {4,10}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     "error": "RangeError: kfold_cover_complex_3d: degenerate input: the order-1 cell {} + {0,4,13,29} and its neighbour are exactly cospherical: point 10 lies on the sphere through points {0,4,13,29}. The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    },
+    "rerecorded": {
+     "from": "build of 79489d93+ (fix/exact-lifted-heights)",
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "tied coordinates",
+     "n": 40,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 217 order-2 sites are redundant in the lifted weighted Delaunay (first: {4,10}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     },
+     "pairs": {
+      "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 217 order-2 sites are redundant in the lifted weighted Delaunay (first: {4,10}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     }
     }
    }
   },
@@ -26694,14 +27827,14 @@
    },
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 8 of 503 order-3 sites are redundant in the lifted weighted Delaunay (first: {0,13,29}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 216 order-2 sites are redundant in the lifted weighted Delaunay (first: {13,29}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 8 of 503 order-3 sites are redundant in the lifted weighted Delaunay (first: {0,13,29}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 216 order-2 sites are redundant in the lifted weighted Delaunay (first: {13,29}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
    },
    "rerecorded": {
-    "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-    "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -26712,10 +27845,29 @@
     },
     "stable": true,
     "complex": {
-     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 217 order-2 sites are redundant in the lifted weighted Delaunay (first: {4,10}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 8 of 503 order-3 sites are redundant in the lifted weighted Delaunay (first: {0,13,29}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
     },
     "pairs": {
-     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 217 order-2 sites are redundant in the lifted weighted Delaunay (first: {4,10}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     "error": "RangeError: kfold_cover_complex_3d: degenerate input: 8 of 503 order-3 sites are redundant in the lifted weighted Delaunay (first: {0,13,29}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    },
+    "rerecorded": {
+     "from": "build of 79489d93+ (fix/exact-lifted-heights)",
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "tied coordinates",
+     "n": 40,
+     "opts": {
+      "k": 3
+     },
+     "stable": true,
+     "complex": {
+      "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 217 order-2 sites are redundant in the lifted weighted Delaunay (first: {4,10}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     },
+     "pairs": {
+      "error": "RangeError: kfold_cover_complex_3d: degenerate input: 1 of 217 order-2 sites are redundant in the lifted weighted Delaunay (first: {4,10}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-3 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+     }
     }
    }
   },
@@ -27167,7 +28319,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "16a0fa6e1f399479"
+     "squaredRadiusBound": "16a0fa6e1f39947a"
     }
    },
    "pairs": {
@@ -27176,8 +28328,8 @@
     "complexSha256": "564a795de727f3d67d221e861e04fd2f46da261e82d1a797f75626c6e42b780e"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -27188,7 +28340,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "1c10e96eadd106b5d5c72d261be2bde41a4619c0efb6d7ddcf314bcb1c4fe3c5",
+     "sha256": "564a795de727f3d67d221e861e04fd2f46da261e82d1a797f75626c6e42b780e",
      "count": 3587,
      "counts": {
       "0": 163,
@@ -27206,16 +28358,59 @@
       "octahedra": "405e400000000000",
       "topRhomboids": "407ad00000000000",
       "clampedCells": "4063800000000000",
-      "exactSignFallbacks": "409ad00000000000",
+      "exactSignFallbacks": "0000000000000000",
       "intervalAnomalies": "0000000000000000",
       "usedExactFallback": false,
       "squaredRadiusBound": "16a0fa6e1f399479"
      }
     },
     "pairs": {
-     "sha256": "cb32ed0b11ed3bcad80ef83554bfa2768f49e81591f4414ef5249208f6f7c1da",
+     "sha256": "aeb956c96f97c9ed3f2f21a90b86a63d69e6bb470a2a271822a81dbff175f5e4",
      "count": 194,
-     "complexSha256": "1c10e96eadd106b5d5c72d261be2bde41a4619c0efb6d7ddcf314bcb1c4fe3c5"
+     "complexSha256": "564a795de727f3d67d221e861e04fd2f46da261e82d1a797f75626c6e42b780e"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "extreme scale",
+     "n": 30,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "1c10e96eadd106b5d5c72d261be2bde41a4619c0efb6d7ddcf314bcb1c4fe3c5",
+      "count": 3587,
+      "counts": {
+       "0": 163,
+       "1": 1001,
+       "2": 1631,
+       "3": 792
+      },
+      "mosaic": {
+       "count": 163,
+       "width": 2,
+       "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+      },
+      "diagnostics": {
+       "mosaicCells": "40a4760000000000",
+       "octahedra": "405e400000000000",
+       "topRhomboids": "407ad00000000000",
+       "clampedCells": "4063800000000000",
+       "exactSignFallbacks": "409ad00000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "16a0fa6e1f399479"
+      }
+     },
+     "pairs": {
+      "sha256": "cb32ed0b11ed3bcad80ef83554bfa2768f49e81591f4414ef5249208f6f7c1da",
+      "count": 194,
+      "complexSha256": "1c10e96eadd106b5d5c72d261be2bde41a4619c0efb6d7ddcf314bcb1c4fe3c5"
+     }
     }
    }
   },
@@ -27249,7 +28444,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "37d827150016d845"
+     "squaredRadiusBound": "37d827150016d844"
     }
    },
    "pairs": {
@@ -27258,8 +28453,8 @@
     "complexSha256": "31726dfe39d5a6f0b0edffffe3b07e604593a53aa0e867e4663b170016e6d4bc"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -27270,7 +28465,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "6450bb33015faddbcb7433ad40757072314408b1e1788c23be618dc7f25f1244",
+     "sha256": "31726dfe39d5a6f0b0edffffe3b07e604593a53aa0e867e4663b170016e6d4bc",
      "count": 3587,
      "counts": {
       "0": 163,
@@ -27295,9 +28490,52 @@
      }
     },
     "pairs": {
-     "sha256": "ac0a29287cc279c1d747eadae2deb9794fdbadd88e0b9f8cf0863c4633838583",
+     "sha256": "a8146081d25a3f81f8f3a330f8ec08cad4cbd1d214213ba417c423a75311251f",
      "count": 194,
-     "complexSha256": "6450bb33015faddbcb7433ad40757072314408b1e1788c23be618dc7f25f1244"
+     "complexSha256": "31726dfe39d5a6f0b0edffffe3b07e604593a53aa0e867e4663b170016e6d4bc"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "extreme scale",
+     "n": 30,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "6450bb33015faddbcb7433ad40757072314408b1e1788c23be618dc7f25f1244",
+      "count": 3587,
+      "counts": {
+       "0": 163,
+       "1": 1001,
+       "2": 1631,
+       "3": 792
+      },
+      "mosaic": {
+       "count": 163,
+       "width": 2,
+       "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+      },
+      "diagnostics": {
+       "mosaicCells": "40a4760000000000",
+       "octahedra": "405e400000000000",
+       "topRhomboids": "407ad00000000000",
+       "clampedCells": "4063800000000000",
+       "exactSignFallbacks": "0000000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "37d827150016d845"
+      }
+     },
+     "pairs": {
+      "sha256": "ac0a29287cc279c1d747eadae2deb9794fdbadd88e0b9f8cf0863c4633838583",
+      "count": 194,
+      "complexSha256": "6450bb33015faddbcb7433ad40757072314408b1e1788c23be618dc7f25f1244"
+     }
     }
    }
   },
@@ -27577,7 +28815,7 @@
      "exactSignFallbacks": "0000000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
-     "squaredRadiusBound": "7faf961dce9437c2"
+     "squaredRadiusBound": "7faf961dce9437c4"
     }
    },
    "pairs": {
@@ -27586,8 +28824,8 @@
     "complexSha256": "a7a9994fa90d99e7e0184982043574e99421fd8a4ebce4e2fe8f4466d45d198c"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -27598,7 +28836,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "c275e9de06b7adcbebdd7a56377d32317a34b9bdff6702015c192b255707745f",
+     "sha256": "a7a9994fa90d99e7e0184982043574e99421fd8a4ebce4e2fe8f4466d45d198c",
      "count": 3587,
      "counts": {
       "0": 163,
@@ -27615,17 +28853,60 @@
       "mosaicCells": "40a4760000000000",
       "octahedra": "405e400000000000",
       "topRhomboids": "407ad00000000000",
-      "clampedCells": "4065400000000000",
-      "exactSignFallbacks": "409ad00000000000",
+      "clampedCells": "4063800000000000",
+      "exactSignFallbacks": "0000000000000000",
       "intervalAnomalies": "0000000000000000",
       "usedExactFallback": false,
       "squaredRadiusBound": "7faf961dce9437c2"
      }
     },
     "pairs": {
-     "sha256": "c3c06ed750b1ef1427da7cb0c607d372b0b414db8ddf8bb4994844368ae3545e",
+     "sha256": "67582e2b08b4f84b93f203b03b8085adb1015d800d1491a4523782ac100e5604",
      "count": 194,
-     "complexSha256": "c275e9de06b7adcbebdd7a56377d32317a34b9bdff6702015c192b255707745f"
+     "complexSha256": "a7a9994fa90d99e7e0184982043574e99421fd8a4ebce4e2fe8f4466d45d198c"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "extreme scale",
+     "n": 30,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "c275e9de06b7adcbebdd7a56377d32317a34b9bdff6702015c192b255707745f",
+      "count": 3587,
+      "counts": {
+       "0": 163,
+       "1": 1001,
+       "2": 1631,
+       "3": 792
+      },
+      "mosaic": {
+       "count": 163,
+       "width": 2,
+       "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+      },
+      "diagnostics": {
+       "mosaicCells": "40a4760000000000",
+       "octahedra": "405e400000000000",
+       "topRhomboids": "407ad00000000000",
+       "clampedCells": "4065400000000000",
+       "exactSignFallbacks": "409ad00000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": false,
+       "squaredRadiusBound": "7faf961dce9437c2"
+      }
+     },
+     "pairs": {
+      "sha256": "c3c06ed750b1ef1427da7cb0c607d372b0b414db8ddf8bb4994844368ae3545e",
+      "count": 194,
+      "complexSha256": "c275e9de06b7adcbebdd7a56377d32317a34b9bdff6702015c192b255707745f"
+     }
     }
    }
   },
@@ -29244,13 +30525,13 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "562f524ce3e061bb01407b7c107f841eb325c285a172a69c8781ebe8db57ecd6",
-    "count": 431,
+    "sha256": "1373b5ac1fde34ecf25746a6da8b920eb0435cf995b80b3d0081270788ae7137",
+    "count": 419,
     "counts": {
      "0": 30,
-     "1": 134,
-     "2": 186,
-     "3": 81
+     "1": 131,
+     "2": 180,
+     "3": 78
     },
     "mosaic": {
      "count": 30,
@@ -29258,11 +30539,11 @@
      "sha256": "ee4af19c800863c0ae12bf6472df931ef7f9b630d086ce2372f0ab99d826a08e"
     },
     "diagnostics": {
-     "mosaicCells": "407af00000000000",
+     "mosaicCells": "407a300000000000",
      "octahedra": "0000000000000000",
-     "topRhomboids": "4054400000000000",
-     "clampedCells": "4010000000000000",
-     "exactSignFallbacks": "4048000000000000",
+     "topRhomboids": "4053800000000000",
+     "clampedCells": "0000000000000000",
+     "exactSignFallbacks": "4049000000000000",
      "intervalAnomalies": "0000000000000000",
      "usedExactFallback": false,
      "squaredRadiusBound": "4068000000000000"
@@ -29271,11 +30552,11 @@
    "pairs": {
     "sha256": "818ca7b4378694edb88960bc316d2c8d52bfcab24d775d0fecc18ded2c8de284",
     "count": 53,
-    "complexSha256": "562f524ce3e061bb01407b7c107f841eb325c285a172a69c8781ebe8db57ecd6"
+    "complexSha256": "1373b5ac1fde34ecf25746a6da8b920eb0435cf995b80b3d0081270788ae7137"
    },
    "rerecorded": {
-    "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-    "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -29286,13 +30567,13 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "46c3d210398388cd56841a4d2768cb29c6f982f094b8480464f9fe290d0a2777",
-     "count": 443,
+     "sha256": "562f524ce3e061bb01407b7c107f841eb325c285a172a69c8781ebe8db57ecd6",
+     "count": 431,
      "counts": {
       "0": 30,
-      "1": 137,
-      "2": 192,
-      "3": 84
+      "1": 134,
+      "2": 186,
+      "3": 81
      },
      "mosaic": {
       "count": 30,
@@ -29300,24 +30581,24 @@
       "sha256": "ee4af19c800863c0ae12bf6472df931ef7f9b630d086ce2372f0ab99d826a08e"
      },
      "diagnostics": {
-      "mosaicCells": "407bb00000000000",
+      "mosaicCells": "407af00000000000",
       "octahedra": "0000000000000000",
-      "topRhomboids": "4055000000000000",
+      "topRhomboids": "4054400000000000",
       "clampedCells": "4010000000000000",
-      "exactSignFallbacks": "404b000000000000",
+      "exactSignFallbacks": "4048000000000000",
       "intervalAnomalies": "0000000000000000",
       "usedExactFallback": false,
       "squaredRadiusBound": "4068000000000000"
      }
     },
     "pairs": {
-     "sha256": "871415054efd3fc98a2f7db09d3fb63f838e201bf190af52030a70f6c0f128f7",
-     "count": 54,
-     "complexSha256": "46c3d210398388cd56841a4d2768cb29c6f982f094b8480464f9fe290d0a2777"
+     "sha256": "818ca7b4378694edb88960bc316d2c8d52bfcab24d775d0fecc18ded2c8de284",
+     "count": 53,
+     "complexSha256": "562f524ce3e061bb01407b7c107f841eb325c285a172a69c8781ebe8db57ecd6"
     },
     "rerecorded": {
-     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "from": "build of 79489d93+ (fix/exact-lifted-heights)",
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -29328,7 +30609,7 @@
      },
      "stable": true,
      "complex": {
-      "sha256": "0d43d0ee682d78117f349e5dcd4ef4645809842dfe0c6695d87526b398aef1ed",
+      "sha256": "46c3d210398388cd56841a4d2768cb29c6f982f094b8480464f9fe290d0a2777",
       "count": 443,
       "counts": {
        "0": 30,
@@ -29345,7 +30626,7 @@
        "mosaicCells": "407bb00000000000",
        "octahedra": "0000000000000000",
        "topRhomboids": "4055000000000000",
-       "clampedCells": "0000000000000000",
+       "clampedCells": "4010000000000000",
        "exactSignFallbacks": "404b000000000000",
        "intervalAnomalies": "0000000000000000",
        "usedExactFallback": false,
@@ -29353,11 +30634,54 @@
       }
      },
      "pairs": {
-      "sha256": "8fff24e1f3db8beb75f94e7c86cf0dc5007aef702dbd419beaad64f800ec2353",
-      "count": 59,
-      "complexSha256": "0d43d0ee682d78117f349e5dcd4ef4645809842dfe0c6695d87526b398aef1ed"
+      "sha256": "871415054efd3fc98a2f7db09d3fb63f838e201bf190af52030a70f6c0f128f7",
+      "count": 54,
+      "complexSha256": "46c3d210398388cd56841a4d2768cb29c6f982f094b8480464f9fe290d0a2777"
      },
-     "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), case added 2026-10-16"
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     },
+     "before": {
+      "kind": "api",
+      "covers": "exactly zero side signs",
+      "n": 30,
+      "opts": {
+       "k": 1
+      },
+      "stable": true,
+      "complex": {
+       "sha256": "0d43d0ee682d78117f349e5dcd4ef4645809842dfe0c6695d87526b398aef1ed",
+       "count": 443,
+       "counts": {
+        "0": 30,
+        "1": 137,
+        "2": 192,
+        "3": 84
+       },
+       "mosaic": {
+        "count": 30,
+        "width": 1,
+        "sha256": "ee4af19c800863c0ae12bf6472df931ef7f9b630d086ce2372f0ab99d826a08e"
+       },
+       "diagnostics": {
+        "mosaicCells": "407bb00000000000",
+        "octahedra": "0000000000000000",
+        "topRhomboids": "4055000000000000",
+        "clampedCells": "0000000000000000",
+        "exactSignFallbacks": "404b000000000000",
+        "intervalAnomalies": "0000000000000000",
+        "usedExactFallback": false,
+        "squaredRadiusBound": "4068000000000000"
+       }
+      },
+      "pairs": {
+       "sha256": "8fff24e1f3db8beb75f94e7c86cf0dc5007aef702dbd419beaad64f800ec2353",
+       "count": 59,
+       "complexSha256": "0d43d0ee682d78117f349e5dcd4ef4645809842dfe0c6695d87526b398aef1ed"
+      },
+      "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), case added 2026-10-16"
+     }
     }
    }
   },
@@ -29516,7 +30840,7 @@
      "clampedCells": "4068000000000000",
      "exactSignFallbacks": "4018000000000000",
      "intervalAnomalies": "0000000000000000",
-     "usedExactFallback": true,
+     "usedExactFallback": false,
      "squaredRadiusBound": "409fd00000000000"
     }
    },
@@ -29526,8 +30850,8 @@
     "complexSha256": "892eeb2000fe31a193e96c7f36ba691abc6165ed4991fccd3a92a2620403f504"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "report 36: fix/kfold-exact-centring 38673e5c",
+    "reason": "Exact input translation and exact subset lifted sites; Fixes #77. Native exact mosaic, enumeration and rhomboidtiling evidence in report 36."
    },
    "before": {
     "kind": "api",
@@ -29538,7 +30862,7 @@
     },
     "stable": true,
     "complex": {
-     "sha256": "829d18a837cd8980cc33652edfeaf993f1eb22459aa1cdfbc6ca87f6b9ef7d84",
+     "sha256": "892eeb2000fe31a193e96c7f36ba691abc6165ed4991fccd3a92a2620403f504",
      "count": 5067,
      "counts": {
       "0": 238,
@@ -29563,11 +30887,54 @@
      }
     },
     "pairs": {
-     "sha256": "93eabf86feaa9c253ad66565744f9c51bce49ebbee4a9c3ee0b72d079ae3b370",
+     "sha256": "4ed75d018a30bed6395b86e70686afdd2052d06ad0829a5283652a85d143b781",
      "count": 150,
-     "complexSha256": "829d18a837cd8980cc33652edfeaf993f1eb22459aa1cdfbc6ca87f6b9ef7d84"
+     "complexSha256": "892eeb2000fe31a193e96c7f36ba691abc6165ed4991fccd3a92a2620403f504"
     },
-    "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), cases added 2026-10-16"
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "exact fallback, zero beyond depth k",
+     "n": 16,
+     "opts": {
+      "k": 5
+     },
+     "stable": true,
+     "complex": {
+      "sha256": "829d18a837cd8980cc33652edfeaf993f1eb22459aa1cdfbc6ca87f6b9ef7d84",
+      "count": 5067,
+      "counts": {
+       "0": 238,
+       "1": 1432,
+       "2": 2296,
+       "3": 1101
+      },
+      "mosaic": {
+       "count": 238,
+       "width": 5,
+       "sha256": "a2455a23e622e7cf1e80c3ec153fbb4e6255da93a5f2dd69df2de4740ce77fbf"
+      },
+      "diagnostics": {
+       "mosaicCells": "40ac260000000000",
+       "octahedra": "4066e00000000000",
+       "topRhomboids": "4084400000000000",
+       "clampedCells": "4068000000000000",
+       "exactSignFallbacks": "4018000000000000",
+       "intervalAnomalies": "0000000000000000",
+       "usedExactFallback": true,
+       "squaredRadiusBound": "409fd00000000000"
+      }
+     },
+     "pairs": {
+      "sha256": "93eabf86feaa9c253ad66565744f9c51bce49ebbee4a9c3ee0b72d079ae3b370",
+      "count": 150,
+      "complexSha256": "829d18a837cd8980cc33652edfeaf993f1eb22459aa1cdfbc6ca87f6b9ef7d84"
+     },
+     "addedFrom": "build of 0cc7cf3e (C++ k-fold builder), cases added 2026-10-16"
+    }
    }
   },
   "rank tie, rank 3": {
