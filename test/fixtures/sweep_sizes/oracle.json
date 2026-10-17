@@ -11937,8 +11937,8 @@
    "name": "cospherical grid 3^3",
    "complex": {
     "count": 293,
-    "ordered": "5722fd6f4045f1782766c5647c3ccf79f8af9a5a4e45919842bfec01d7007b9a",
-    "set": "4040ef209c6f51d7125577d5caaef8e18bc22abc6614768a19ff5c4675b6d0fc",
+    "ordered": "71f88f94c57fea149118e9aa9f7c31891f2c7a437ffb2a5b8eabdc97129d2407",
+    "set": "2b568c7b7709fe66774c185c2a516eee94d34fbc506e3f77162e5b849db4dc62",
     "byDim": {
      "0": 27,
      "1": 98,
@@ -11989,8 +11989,8 @@
     },
     "complex": {
      "count": 293,
-     "ordered": "5722fd6f4045f1782766c5647c3ccf79f8af9a5a4e45919842bfec01d7007b9a",
-     "set": "4040ef209c6f51d7125577d5caaef8e18bc22abc6614768a19ff5c4675b6d0fc",
+     "ordered": "71f88f94c57fea149118e9aa9f7c31891f2c7a437ffb2a5b8eabdc97129d2407",
+     "set": "2b568c7b7709fe66774c185c2a516eee94d34fbc506e3f77162e5b849db4dc62",
      "byDim": {
       "0": 27,
       "1": 98,
@@ -12032,8 +12032,8 @@
     "numSimplices": 293,
     "simplices": {
      "count": 293,
-     "ordered": "5722fd6f4045f1782766c5647c3ccf79f8af9a5a4e45919842bfec01d7007b9a",
-     "set": "4040ef209c6f51d7125577d5caaef8e18bc22abc6614768a19ff5c4675b6d0fc",
+     "ordered": "71f88f94c57fea149118e9aa9f7c31891f2c7a437ffb2a5b8eabdc97129d2407",
+     "set": "2b568c7b7709fe66774c185c2a516eee94d34fbc506e3f77162e5b849db4dc62",
      "byDim": {
       "0": 27,
       "1": 98,
@@ -12076,6 +12076,158 @@
       "2": {
        "count": 8,
        "multiset": "12c52bbec1918e438dd5c1a64fb573ff4500e2d0e732c537678bb869481fe186"
+      }
+     }
+    }
+   },
+   "rerecorded": {
+    "from": "exact lifted heights rebased onto e293a3df",
+    "reason": "Exact input triangulation and alpha values; Rust exact-reference suites validate cells and values."
+   },
+   "before": {
+    "name": "cospherical grid 3^3",
+    "complex": {
+     "count": 293,
+     "ordered": "5722fd6f4045f1782766c5647c3ccf79f8af9a5a4e45919842bfec01d7007b9a",
+     "set": "4040ef209c6f51d7125577d5caaef8e18bc22abc6614768a19ff5c4675b6d0fc",
+     "byDim": {
+      "0": 27,
+      "1": 98,
+      "2": 120,
+      "3": 48
+     }
+    },
+    "pipeline": {
+     "pairs": {
+      "count": 63,
+      "ordered": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "multiset": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "byDim": {
+       "0": {
+        "count": 27,
+        "multiset": "bca5aa80339a941d20d8f4a5113ca0d8b4a28195e8d30b65dbc6578c1f1eb23c"
+       },
+       "1": {
+        "count": 28,
+        "multiset": "46448fae3cd2ef4c654aaf8a1da2ebbaf0901689e581be526b947b558c4d4fe3"
+       },
+       "2": {
+        "count": 8,
+        "multiset": "12c52bbec1918e438dd5c1a64fb573ff4500e2d0e732c537678bb869481fe186"
+       }
+      }
+     }
+    },
+    "pipelineWithSimplices": {
+     "pairs": {
+      "count": 63,
+      "ordered": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "multiset": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "byDim": {
+       "0": {
+        "count": 27,
+        "multiset": "bca5aa80339a941d20d8f4a5113ca0d8b4a28195e8d30b65dbc6578c1f1eb23c"
+       },
+       "1": {
+        "count": 28,
+        "multiset": "46448fae3cd2ef4c654aaf8a1da2ebbaf0901689e581be526b947b558c4d4fe3"
+       },
+       "2": {
+        "count": 8,
+        "multiset": "12c52bbec1918e438dd5c1a64fb573ff4500e2d0e732c537678bb869481fe186"
+       }
+      }
+     },
+     "complex": {
+      "count": 293,
+      "ordered": "5722fd6f4045f1782766c5647c3ccf79f8af9a5a4e45919842bfec01d7007b9a",
+      "set": "4040ef209c6f51d7125577d5caaef8e18bc22abc6614768a19ff5c4675b6d0fc",
+      "byDim": {
+       "0": 27,
+       "1": 98,
+       "2": 120,
+       "3": 48
+      }
+     }
+    },
+    "pipelineZ3": {
+     "pairs": {
+      "count": 63,
+      "ordered": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "multiset": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "byDim": {
+       "0": {
+        "count": 27,
+        "multiset": "bca5aa80339a941d20d8f4a5113ca0d8b4a28195e8d30b65dbc6578c1f1eb23c"
+       },
+       "1": {
+        "count": 28,
+        "multiset": "46448fae3cd2ef4c654aaf8a1da2ebbaf0901689e581be526b947b558c4d4fe3"
+       },
+       "2": {
+        "count": 8,
+        "multiset": "12c52bbec1918e438dd5c1a64fb573ff4500e2d0e732c537678bb869481fe186"
+       }
+      }
+     }
+    },
+    "cutoff": {
+     "count": 27,
+     "ordered": "8fec0330e0d8f5bdd861874e676cbaf725029b39d0b7c483910e111c677776f5",
+     "set": "1c98cf3597b1254504a024c882eeb573f58a5f732f659ec02637be4c77e60d18",
+     "byDim": {
+      "0": 27
+     }
+    },
+    "handle": {
+     "numSimplices": 293,
+     "simplices": {
+      "count": 293,
+      "ordered": "5722fd6f4045f1782766c5647c3ccf79f8af9a5a4e45919842bfec01d7007b9a",
+      "set": "4040ef209c6f51d7125577d5caaef8e18bc22abc6614768a19ff5c4675b6d0fc",
+      "byDim": {
+       "0": 27,
+       "1": 98,
+       "2": 120,
+       "3": 48
+      }
+     },
+     "persistence": {
+      "count": 63,
+      "ordered": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "multiset": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "byDim": {
+       "0": {
+        "count": 27,
+        "multiset": "bca5aa80339a941d20d8f4a5113ca0d8b4a28195e8d30b65dbc6578c1f1eb23c"
+       },
+       "1": {
+        "count": 28,
+        "multiset": "46448fae3cd2ef4c654aaf8a1da2ebbaf0901689e581be526b947b558c4d4fe3"
+       },
+       "2": {
+        "count": 8,
+        "multiset": "12c52bbec1918e438dd5c1a64fb573ff4500e2d0e732c537678bb869481fe186"
+       }
+      }
+     },
+     "persistence3": {
+      "count": 63,
+      "ordered": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "multiset": "3ba6c07f60e796cf43dd7b74ea20c01474179da912679fe0ab48a1c6cca7cc97",
+      "byDim": {
+       "0": {
+        "count": 27,
+        "multiset": "bca5aa80339a941d20d8f4a5113ca0d8b4a28195e8d30b65dbc6578c1f1eb23c"
+       },
+       "1": {
+        "count": 28,
+        "multiset": "46448fae3cd2ef4c654aaf8a1da2ebbaf0901689e581be526b947b558c4d4fe3"
+       },
+       "2": {
+        "count": 8,
+        "multiset": "12c52bbec1918e438dd5c1a64fb573ff4500e2d0e732c537678bb869481fe186"
+       }
       }
      }
     }
