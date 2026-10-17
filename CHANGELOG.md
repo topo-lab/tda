@@ -4,6 +4,25 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: `flatTolerance`, opt-in flattening of nearly flat clouds (2026-10-17)
+
+`alphaComplex`, `alphaPersistence` and `delaunayCechComplex` take
+`flatTolerance` (a finite number `>= 0`; default off, the exact rank below).
+A cloud of full exact affine rank whose least-squares line (tried first) or
+plane moves no point farther than `flatTolerance` times its extent (the
+largest distance from the centroid) is projected onto it, and the result is
+the exact complex of the projected points (computed in double), with
+`flattened: { rank, maxDistance }` on the complex and on the persistence
+result. Exactly flat input is never changed. For unweighted input every
+radius-scale diagram is within bottleneck distance `maxDistance` of the
+input's; for weighted input no bound is claimed. `flatTolerance: 1e-11`
+reproduces the flattening decisions of the tolerance that was always on
+before 2026-10-17, not its values. The raw `weightedAlphaComplexFlat`,
+`weightedAlphaPipeline` and `delaunayCechComplexFlat` take the tolerance as a
+last argument (NaN or omitted: off) and return `flattenedRank` and
+`flattenedMaxDistance` when they flatten. `dist/tda.wasm` is about 1.4 MB
+(1,367,050 bytes).
+
 ### Changed: the regular triangulations are exact; alpha is GUDHI's exact alpha complex (2026-10-17)
 
 The regular triangulations under the weighted alpha, Delaunay–Čech and

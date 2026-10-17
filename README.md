@@ -609,6 +609,22 @@ console.log(Array.from(D.pairs[2]));            // [-1.3333333333333333, -1]
 Without a cutoff, near-degenerate input can end with very large values for
 the last tetrahedra: genuine values, rarely wanted.
 
+Every cloud is built at its exact affine rank, so a cloud that is flat only up
+to rounding (points `o + s a + t b` with decimal `a`, `b`) is a 3D complex of
+very thin tetrahedra. `flatTolerance` (on `alphaComplex`, `alphaPersistence`
+and `delaunayCechComplex`; a finite number `>= 0`, default off) asks for the
+projection instead: a cloud of full exact rank whose least-squares line
+(tried first) or plane moves no point farther than `flatTolerance` times its
+extent (the largest distance from the centroid) is projected onto it, and the
+result carries `flattened: { rank, maxDistance }` (the dimension used and the
+largest distance a point moved). The result is the exact complex of the
+projected points (computed in double), not of the input; exactly flat input
+is never changed. For unweighted input every radius-scale diagram is within
+bottleneck distance `maxDistance` of the input's (alpha's squared radii: a
+pair at radius r moves by at most `2 r maxDistance + maxDistance^2`); no such
+bound is claimed for weighted input. `flatTolerance: 1e-11` reproduces the
+flattening decisions of the versions before 2026-10-17, not their values.
+
 ### Ellipsoid complex (Rips-type)
 
 The Rips-type ellipsoid complex of [arXiv:2408.11450](https://arxiv.org/abs/2408.11450) (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an anisotropic ellipsoid oriented by a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion.
@@ -1530,6 +1546,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `alphaComplex` | function | The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. |
 | `AlphaComplexOptions` | interface | Options of `alphaComplex`. |
 | `alphaPersistence` | function | The persistence of `alphaComplex`, built and reduced in one call: homology up to dimension 3. |
+| `AlphaPersistence` | interface | The result of `alphaPersistence`. |
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
 | `bettiCurve` | function | The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. |
 | `bettiNumbers` | function | The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of `H_k` with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of `H_k` of the complex of the simplices valued `<= t`. |
@@ -1575,6 +1592,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `EllipsoidRipsPersistenceOptions` | interface | Options of `ellipsoidRipsPersistence`. |
 | `ellipsoids` | function | The ellipsoids the two ellipsoid complexes fit at every point (the same fitting, so a drawing matches the complex), for renderers that draw them. |
 | `flatten` | function | A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices, each simplex's vertices sorted increasing), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. |
+| `FlattenableComplex` | interface | The complex of `alphaComplex` or `delaunayCechComplex`. |
+| `Flattened` | interface | What `flatTolerance` did to a cloud: it was projected onto its least-squares line (`rank` 1) or plane (`rank` 2), and no point moved farther than `maxDistance` (input units, computed in double). |
 | `Grid` | interface | An image or a volume: `values` row-major in NumPy's order, the last axis fastest. |
 | `ImageBounds` | interface | The region of the (birth, persistence) plane a persistence image covers. |
 | `insertOp` | function | Insert cell `cell` of dimension `dim` with faces `boundary`, at `value` if given. |
@@ -1735,7 +1754,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **�
 ##### `delaunayCechComplex(points_, opts)`
 
 ```typescript
-delaunayCechComplex(points_: PointCloud, opts: DelaunayCechComplexOptions): Complex
+delaunayCechComplex(points_: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex
 ```
 
 The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). Its diagram is the Čech complex's, from a far smaller complex. Repeated points keep their first copy. Cospherical points are triangulated by exact predicates with a symbolic perturbation of fixed priority, so the complex is a pure function of the input.
@@ -1744,13 +1763,14 @@ Options (`DelaunayCechComplexOptions`):
 
 - `maxRadius: number` — Largest enclosing-ball radius kept, positive (`Infinity` keeps the whole triangulation). Required.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3 (the triangulation has none above the point dimension).
+- `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud in 2 or 3 dimensions of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact Delaunay–Čech complex of the projected points, with `flattened`. Exactly flat input is never changed.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**
 
 ##### `alphaComplex(points_, opts?)`
 
 ```typescript
-alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): Complex
+alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex
 ```
 
 The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. Of the points at one position the heaviest is the vertex (the smallest index on a tie); the others are hidden, as are points whose power cell is empty. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.
@@ -1759,6 +1779,7 @@ Options (`AlphaComplexOptions`):
 
 - `weights?: Float64Array<ArrayBufferLike> | number[]` — The weight of each point, a squared radius (finite, non-negative): the regular triangulation's weight, not a coordinate. Default: all 0, the unweighted alpha complex.
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
+- `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `flattened`. Exactly flat input is never changed.
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha cutoff**, **Geometry provenance**
 
@@ -1993,7 +2014,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geom
 ##### `alphaPersistence(points_, opts?)`
 
 ```typescript
-alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOptions): BuilderPersistence<Complex>
+alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence
 ```
 
 The persistence of `alphaComplex`, built and reduced in one call: homology up to dimension 3.
@@ -2002,6 +2023,7 @@ Options (`AlphaPersistenceOptions`):
 
 - `weights?: Float64Array<ArrayBufferLike> | number[]` — The weight of each point, a squared radius (finite, non-negative): the regular triangulation's weight, not a coordinate. Default: all 0, the unweighted alpha complex.
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
+- `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `flattened`. Exactly flat input is never changed.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.

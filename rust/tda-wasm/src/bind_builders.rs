@@ -66,13 +66,29 @@ fn box_extras(x: boxes::BoxExtras) -> Vec<(&'static str, JsValue)> {
     out
 }
 
+/// `flattenedRank` and `flattenedMaxDistance` when the builder flattened
+/// the input (`flatTolerance`), nothing otherwise.
+fn flattened_extras(
+    f: Option<tda_core::alpha::flatten::Flattened>,
+) -> Vec<(&'static str, JsValue)> {
+    match f {
+        Some(f) => vec![
+            ("flattenedRank", JsValue::from(f.rank as u32)),
+            ("flattenedMaxDistance", JsValue::from(f.max_distance)),
+        ],
+        None => Vec::new(),
+    }
+}
+
+/// `flat_tolerance`: NaN (or an omitted argument) is off.
 #[wasm_bindgen(js_name = weightedAlphaComplexFlat)]
 pub fn weighted_alpha_complex_flat(
     coords: &[f64],
     max_squared_radius: f64,
+    flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
-    alpha::weighted_alpha_complex(coords, max_squared_radius)
-        .map(simplices)
+    alpha::weighted_alpha_complex(coords, max_squared_radius, flat_tolerance)
+        .map(|(s, f)| with_extras(s, flattened_extras(f)))
         .map_err(throw)
 }
 
@@ -82,14 +98,16 @@ pub fn weighted_alpha_pipeline(
     max_squared_radius: f64,
     coeff_field: i32,
     with_simplices: JsValue,
+    flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
     alpha::weighted_alpha_pipeline(
         coords,
         max_squared_radius,
         coeff_field,
         with_simplices.is_truthy(),
+        flat_tolerance,
     )
-    .map(|p| pipeline(Vec::new(), p))
+    .map(|(p, f)| pipeline(flattened_extras(f), p))
     .map_err(throw)
 }
 
@@ -99,10 +117,17 @@ pub fn delaunay_cech_complex_flat(
     dimension: i32,
     max_radius: f64,
     max_simplex_dimension: i32,
+    flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
-    alpha::delaunay_cech_complex(points, dimension, max_radius, max_simplex_dimension)
-        .map(simplices)
-        .map_err(throw)
+    alpha::delaunay_cech_complex(
+        points,
+        dimension,
+        max_radius,
+        max_simplex_dimension,
+        flat_tolerance,
+    )
+    .map(|(s, f)| with_extras(s, flattened_extras(f)))
+    .map_err(throw)
 }
 
 #[wasm_bindgen(js_name = kFoldCoverComplexFlat)]

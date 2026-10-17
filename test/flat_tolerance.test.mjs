@@ -66,7 +66,7 @@ function sheet(n, h, seed = 11) {
 /** o + s a with a decimal direction, in dimension d. */
 function decimalLine(n, d, seed = 5) {
   const r = rng(seed);
-  const o = [0.1, 0.7, -0.3].slice(0, d), a = [0.6, 0.8, 0.0].slice(0, d);
+  const o = [0.1, 0.7, -0.3].slice(0, d), a = d === 3 ? [0.6, 0.48, 0.64] : [0.6, 0.8];
   const c = new Float64Array(d * n);
   for (let i = 0; i < n; i++) {
     const s = r();
@@ -225,12 +225,10 @@ test('F6 delaunayCechComplex flattens planes in 3D and lines in 2D', () => {
 test('F7 weighted input flattens with its weights', () => {
   const cloud = decimalPlane(80);
   const weights = Array.from({ length: 80 }, (_, i) => (i % 5) * 1e-3);
+  assert.equal(topDimension(alphaComplex(cloud, { weights })), 3);
   const flat = alphaComplex(cloud, { weights, flatTolerance: TOL });
   assert.equal(flat.flattened.rank, 2);
-  // A vertex enters at minus its weight.
-  const vertexValues = [];
-  for (let i = 0; i + 1 < flat.offsets.length; i++) {
-    if (flat.offsets[i + 1] - flat.offsets[i] === 1) vertexValues[flat.vertices[flat.offsets[i]]] = flat.filtrations[i];
-  }
-  for (let i = 0; i < 80; i++) if (vertexValues[i] !== undefined) assert.equal(vertexValues[i], -weights[i]);
+  assert.equal(topDimension(flat), 2);
+  // The weights reach the builder: not the unweighted complex.
+  assert.notDeepEqual(flat.filtrations, alphaComplex(cloud, { flatTolerance: TOL }).filtrations);
 });

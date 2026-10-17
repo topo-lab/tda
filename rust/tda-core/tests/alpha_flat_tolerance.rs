@@ -74,9 +74,9 @@ fn off_by_default_and_on_with_a_tolerance() {
     let rows = p.rows(&c);
     assert!(rows.chunks(4).all(|r| r[2] == 0.0));
     assert_eq!(flat, alpha_bulk(&rows, 0.0).unwrap());
-    let cells = flat.filtration.simplices[2].clone();
-    let hidden = vec![false; c.len() / 4];
-    exact_reference::check_regular_in(&rows, &[0, 1], &cells, &hidden).unwrap();
+    let cells = tda_core::alpha::weighted::alpha_cells(&rows).unwrap();
+    assert_eq!(cells.rank, 2);
+    exact_reference::check_regular_in(&rows, &[0, 1], &cells.cells, &cells.hidden).unwrap();
 
     // Below the residual: untouched.
     let (tight, none) = alpha_bulk_flat(&c, 0.0, Some(1e-18)).unwrap();
@@ -86,7 +86,8 @@ fn off_by_default_and_on_with_a_tolerance() {
 #[test]
 fn the_tolerance_is_relative_to_the_extent() {
     let c = decimal_plane(200, 0.0);
-    let p = project(&c, 3, 1.0).unwrap();
+    let p = project(&c, 3, 1e-6).unwrap();
+    assert_eq!(p.rank, 2);
     let at = p.max_distance / p.extent;
     // The decision is `max_distance <= tolerance * extent`, in double.
     let tol = if at * p.extent >= p.max_distance {
@@ -105,8 +106,8 @@ fn the_tolerance_is_relative_to_the_extent() {
         .iter()
         .zip(&p.coords)
         .all(|(a, b)| *a == b * 2f64.powi(600)));
-    // Far from the origin.
-    let far = decimal_plane(200, 1e200);
+    // Large coordinates (scaled by 1e200, rounded: still not exactly flat).
+    let far: Vec<f64> = c.iter().map(|x| x * 1e200).collect();
     assert_eq!(project(&far, 3, 1e-12).map(|p| p.rank), Some(2));
 }
 
@@ -131,7 +132,7 @@ fn lines_and_delaunay_cech() {
     let mut line = Vec::new();
     for _ in 0..40 {
         let s = r.next();
-        line.extend_from_slice(&[0.1 + 0.6 * s, 0.7 + 0.8 * s, -0.3, 0.0]);
+        line.extend_from_slice(&[0.1 + 0.6 * s, 0.7 + 0.48 * s, -0.3 + 0.64 * s, 0.0]);
     }
     let (b, f) = alpha_bulk_flat(&line, 0.0, Some(1e-12)).unwrap();
     assert_eq!(f.unwrap().rank, 1);

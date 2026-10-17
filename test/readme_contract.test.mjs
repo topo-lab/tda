@@ -101,7 +101,7 @@ test('installation: private, the npm pack file name, the exports and the binarie
   for (const input of ['rust/', 'ladder/', 'third_party/']) assert.ok(!pkg.files.includes(input), input);
   // "about 1.4 MB" (the wasm-bindgen module since 2026-10-16, about 1.25 MB
   // until the filtration accuracy contract of 2026-10-17, about 1.3 MB until
-  // the smallest-ball accuracy contract the same day; the Emscripten module
+  // the smallest-ball accuracy contract and flatTolerance the same day; the Emscripten module
   // was about 1.4 MB)
   assert.match(flat(install), /`dist\/tda\.wasm`, about 1\.4 MB/);
   const size = statSync(new URL('dist/tda.wasm', root)).size;
