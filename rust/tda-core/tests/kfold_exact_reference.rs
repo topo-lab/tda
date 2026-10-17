@@ -1945,3 +1945,21 @@ fn large_radius_fcc_intervals_obey_exact_inside_constraints() {
 fn restored_fixture_radii_have_exact_feasible_supports() {
     audit_restored_fixture_radii(false);
 }
+
+#[test]
+fn local_nearly_collinear_clusters_have_exact_radii() {
+    for seed in 1..=32 {
+        let t = seed as f64;
+        let mut coords = vec![-1., -1., -1., 1., -1., 1., -1., 1., 1., 1., 1., -1.];
+        for p in [[0., 0., 0.], [1., 2., 3.], [2., 4., 6.], [1., -1., 2.]] {
+            coords.extend([
+                0.5 + p[0] * 1e-8,
+                0.5 + p[1] * 1e-8 + t * 1e-16,
+                0.5 + p[2] * 1e-8 + t * t * 1e-16,
+            ]);
+        }
+        for k in [1, 2, 3] {
+            check_binary64_radii(&coords, k);
+        }
+    }
+}

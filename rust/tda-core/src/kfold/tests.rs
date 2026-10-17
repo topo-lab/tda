@@ -1199,3 +1199,12 @@ fn anomaly_repair_uses_the_first_incident_sublevel() {
         assert_eq!(radius, 1.0);
     }
 }
+
+#[test]
+fn overflowed_radii_count_as_clamped_cells() {
+    let p = [0., 0., 0., 1e160, 0., 0., 0., 1e160, 0., 0., 0., 1e160];
+    for cutoff in [f64::INFINITY, 1.0] {
+        let c = kfold_cover_complex_3d(&p, 1, cutoff, 3).unwrap();
+        assert_eq!(c.diagnostics.clamped_cells, 11);
+    }
+}
