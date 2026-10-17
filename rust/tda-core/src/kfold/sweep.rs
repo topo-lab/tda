@@ -5,7 +5,9 @@ use super::insphere;
 use super::table::{difference, insert_sorted, intersect, sort_unique, union};
 use super::Diagnostics;
 use crate::triangulation::exact::{in_sphere_3d_sos, orient3d};
-use crate::triangulation::{regular_triangulation_3d, Options3};
+use crate::triangulation::{
+    regular_triangulation_3d, subset::SubsetSites, triangulate_subsets, Options3,
+};
 use crate::Error;
 use std::collections::HashMap;
 
@@ -49,7 +51,6 @@ pub(super) fn top_rhomboids_by_levels(
     let mut level_sets: Vec<Vec<i32>> = vec![Vec::new(); k + 1];
     level_sets[1] = (0..n as i32).collect();
 
-    let mut lifted: Vec<f64> = Vec::new();
     for j in 1..=k {
         let mut flat = core::mem::take(&mut level_sets[j]);
         sort_unique(&mut flat, j);
@@ -62,43 +63,25 @@ pub(super) fn top_rhomboids_by_levels(
         }
         let verts: Vec<&[i32]> = flat.chunks_exact(j).collect();
 
-        // loc(v) and wt(v), EO'20 Algorithm 1 lines 18-22.
-        lifted.clear();
-        lifted.resize(4 * count, 0.0);
-        for (i, v) in verts.iter().enumerate() {
-            let mut centre = [0.0f64; 3];
-            let mut sum_sq = 0.0f64;
-            for &a in v.iter() {
-                let a = a as usize;
-                for d in 0..3 {
-                    centre[d] += pts[3 * a + d];
-                }
-                for d in 0..3 {
-                    let c = pts[3 * a + d];
-                    sum_sq += c * c;
-                }
-            }
-            for d in 0..3 {
-                centre[d] /= j as f64;
-            }
-            sum_sq /= j as f64;
-            let mut loc_sq = 0.0f64;
-            for d in 0..3 {
-                loc_sq += centre[d] * centre[d];
-            }
-            lifted[4 * i] = centre[0];
-            lifted[4 * i + 1] = centre[1];
-            lifted[4 * i + 2] = centre[2];
-            lifted[4 * i + 3] = loc_sq - sum_sq;
-        }
-
-        let rt = regular_triangulation_3d(
-            &lifted,
-            Options3 {
-                require_non_negative_weights: false,
-                deterministic_order: true,
-            },
-        )?;
+        let rt = if j == 1 {
+            let rows: Vec<f64> = verts
+                .iter()
+                .flat_map(|v| {
+                    let a = v[0] as usize;
+                    [pts[3 * a], pts[3 * a + 1], pts[3 * a + 2], 0.0]
+                })
+                .collect();
+            regular_triangulation_3d(
+                &rows,
+                Options3 {
+                    require_non_negative_weights: false,
+                    deterministic_order: true,
+                },
+            )?
+        } else {
+            let sites = SubsetSites::new(pts, &verts, j);
+            triangulate_subsets(&sites)?
+        };
         let mut first_hidden = count;
         for (i, &h) in rt.hidden.iter().enumerate() {
             if !h {

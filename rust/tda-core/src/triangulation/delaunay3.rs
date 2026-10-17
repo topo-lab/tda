@@ -90,6 +90,7 @@ struct Tds<'a> {
     /// Per site its coordinates and its approximate height: the four values
     /// the filters read of a site share one cache line.
     site: &'a [Site],
+    subsets: Option<&'a super::subset::SubsetSites>,
     /// Per site its weight (read past the filter only).
     w: &'a [f64],
     /// The approximate heights' centre and error bound.
@@ -146,6 +147,19 @@ impl<'a> Tds<'a> {
         site.first_chunk::<3>().expect("three of four")
     }
 
+    fn orient(&self, p: [&[f64; 3]; 4]) -> i32 {
+        if let Some(s) = self.subsets {
+            // Every point reference in the exact walk comes from self.p:
+            // Site is aligned and contains its coordinates at offset zero.
+            let base = self.site.as_ptr() as usize;
+            let ids =
+                p.map(|p| ((p.as_ptr() as usize - base) / std::mem::size_of::<Site>()) as u32);
+            s.orient(ids)
+        } else {
+            orient3d(p[0], p[1], p[2], p[3])
+        }
+    }
+
     #[inline]
     fn ht(&self, v: u32) -> f64 {
         self.site[v as usize].0[3]
@@ -197,11 +211,7 @@ impl<'a> Tds<'a> {
                     }
                 }
             }
-            out[f] = if skip {
-                0
-            } else {
-                orient3d(pv[0], pv[1], pv[2], pv[3])
-            };
+            out[f] = if skip { 0 } else { self.orient(pv) };
         }
         out
     }
@@ -275,7 +285,7 @@ impl<'a> Tds<'a> {
                 }
                 let keep = pv[f];
                 pv[f] = p;
-                let o = orient3d(pv[0], pv[1], pv[2], pv[3]);
+                let o = self.orient(pv);
                 pv[f] = keep;
                 seen[f] = o;
                 known[f] = true;
@@ -298,7 +308,7 @@ impl<'a> Tds<'a> {
             for f in 0..4 {
                 if !known[f] {
                     pv[f] = p;
-                    seen[f] = orient3d(pv[0], pv[1], pv[2], pv[3]);
+                    seen[f] = self.orient(pv);
                     pv[f] = self.p(vt[f]);
                 }
             }
@@ -354,7 +364,7 @@ impl<'a> Tds<'a> {
                         pv[k] = self.p(vt[k]);
                     }
                 }
-                let o = orient3d(pv[0], pv[1], pv[2], pv[3]);
+                let o = self.orient(pv);
                 if o > 0 {
                     return true;
                 }
@@ -372,6 +382,9 @@ impl<'a> Tds<'a> {
                 }
                 return self.is_conflict(t2, pi);
             }
+        }
+        if let Some(s) = self.subsets {
+            return s.side([vt[0], vt[1], vt[2], vt[3], pi]) < 0;
         }
         let p4 = [
             self.p(vt[0]),
@@ -414,14 +427,23 @@ impl<'a> Tds<'a> {
         }
         let iv0 = 0u32;
         let mut iv1 = 1u32;
-        while iv1 < n && self.p(iv0) == self.p(iv1) {
+        while iv1 < n
+            && self
+                .subsets
+                .map_or_else(|| self.p(iv0) == self.p(iv1), |s| s.equal(iv0, iv1))
+        {
             iv1 += 1;
         }
         if iv1 == n {
             return Err(Flat);
         }
         let mut iv2 = iv1 + 1;
-        while iv2 < n && collinear3d(self.p(iv0), self.p(iv1), self.p(iv2)) {
+        while iv2 < n
+            && self.subsets.map_or_else(
+                || collinear3d(self.p(iv0), self.p(iv1), self.p(iv2)),
+                |s| s.collinear([iv0, iv1, iv2]),
+            )
+        {
             iv2 += 1;
         }
         if iv2 == n {
@@ -430,7 +452,7 @@ impl<'a> Tds<'a> {
         let mut iv3 = iv2 + 1;
         let mut s = 0;
         while iv3 < n {
-            s = orient3d(self.p(iv0), self.p(iv1), self.p(iv2), self.p(iv3));
+            s = self.orient([self.p(iv0), self.p(iv1), self.p(iv2), self.p(iv3)]);
             if s != 0 {
                 break;
             }
@@ -569,7 +591,7 @@ pub(crate) fn regular_triangulation_3d(
     tie: Tie,
     expansions: bool,
 ) -> Result<Triangulation3, Flat> {
-    build(pts, w, order, tie, expansions, None)
+    build(pts, w, order, tie, expansions, None, None)
 }
 
 fn build(
@@ -579,6 +601,7 @@ fn build(
     tie: Tie,
     expansions: bool,
     walk_limit: Option<u64>,
+    subsets: Option<&super::subset::SubsetSites>,
 ) -> Result<Triangulation3, Flat> {
     let n = pts.len();
     debug_assert_eq!(w.len(), n);
@@ -593,6 +616,7 @@ fn build(
     drop(ht);
     let mut tds = Tds {
         site: &site,
+        subsets,
         w,
         frame,
         lift: Lift {
@@ -651,5 +675,21 @@ pub(crate) fn regular_triangulation_3d_walk_limit(
     order: &[u32],
     walk_limit: u64,
 ) -> Result<Triangulation3, Flat> {
-    build(pts, w, order, Tie::Lower, true, Some(walk_limit))
+    build(pts, w, order, Tie::Lower, true, Some(walk_limit), None)
+}
+
+pub(crate) fn regular_triangulation_subsets(
+    pts: &[[f64; 3]],
+    order: &[u32],
+    sites: &super::subset::SubsetSites,
+) -> Result<Triangulation3, Flat> {
+    build(
+        pts,
+        &vec![0.0; pts.len()],
+        order,
+        Tie::Lower,
+        true,
+        None,
+        Some(sites),
+    )
 }

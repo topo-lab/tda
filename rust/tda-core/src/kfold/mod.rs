@@ -473,21 +473,41 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
         ));
     }
     let n = coords.len() / 3;
+    // Keep the historical translation whenever all differences are exact.
+    // Being the true centroid is unnecessary: any exact translation works.
     let mut centre = [0.0f64; 3];
-    for i in 0..n {
+    for row in coords.chunks_exact(3) {
         for d in 0..3 {
-            centre[d] += coords[3 * i + d];
+            centre[d] += row[d];
         }
     }
-    for d in 0..3 {
-        centre[d] /= n as f64;
+    for c in &mut centre {
+        *c /= n as f64;
     }
-    let mut pts = vec![0.0f64; coords.len()];
-    for i in 0..n {
-        for d in 0..3 {
-            pts[3 * i + d] = coords[3 * i + d] - centre[d];
+    let preserves_bits = |c: [f64; 3]| {
+        coords.chunks_exact(3).all(|p| {
+            (0..3).all(|d| {
+                let (x, tail) = crate::triangulation::expansion::two_diff(p[d], c[d]);
+                x.is_finite() && tail == 0.0
+            })
+        })
+    };
+    if !preserves_bits(centre) {
+        // A coarse binary translation often preserves integer/lattice inputs.
+        for c in &mut centre {
+            if c.is_finite() && c.abs() < 1e100 {
+                *c = (*c * 1048576.0).round() / 1048576.0;
+            }
+        }
+        if !preserves_bits(centre) {
+            centre = [0.0; 3];
         }
     }
+    let mut pts: Vec<f64> = coords
+        .iter()
+        .enumerate()
+        .map(|(i, &x)| x - centre[i % 3])
+        .collect();
 
     // The exact signs below (orientation, in-sphere, side tests) are exact
     // only on points within their range (`exact::check_exact_range`); refuse
@@ -520,13 +540,26 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
         }
     }
 
+    // Rank screening retains the historical tolerance. These rounded
+    // differences may refuse a thin cloud, but never feed a geometric sign.
+    let mut rank_centre = [0.0; 3];
+    for p in pts.chunks_exact(3) {
+        for d in 0..3 {
+            rank_centre[d] += p[d] / n as f64;
+        }
+    }
+    let rank_pts: Vec<f64> = pts
+        .iter()
+        .enumerate()
+        .map(|(i, x)| x - rank_centre[i % 3])
+        .collect();
     // Affine rank, with the alpha path's relative tolerance. `arg` keeps the
     // C++'s initial value n when no norm beats 0.
     let residual = |e1: Option<&[f64; 3]>, e2: Option<&[f64; 3]>, arg: &mut usize| {
         let mut best = 0.0f64;
         *arg = n;
         for i in 0..n {
-            let mut q = [pts[3 * i], pts[3 * i + 1], pts[3 * i + 2]];
+            let mut q = [rank_pts[3 * i], rank_pts[3 * i + 1], rank_pts[3 * i + 2]];
             if let Some(e) = e1 {
                 let p = q[0] * e[0] + q[1] * e[1] + q[2] * e[2];
                 for d in 0..3 {
@@ -556,11 +589,15 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
         let mut e1 = [0.0f64; 3];
         let norm = extent2.sqrt();
         for d in 0..3 {
-            e1[d] = pts[3 * arg + d] / norm;
+            e1[d] = rank_pts[3 * arg + d] / norm;
         }
         if residual(Some(&e1), None, &mut arg) > tol2 {
             rank = 2;
-            let mut q = [pts[3 * arg], pts[3 * arg + 1], pts[3 * arg + 2]];
+            let mut q = [
+                rank_pts[3 * arg],
+                rank_pts[3 * arg + 1],
+                rank_pts[3 * arg + 2],
+            ];
             let p = q[0] * e1[0] + q[1] * e1[1] + q[2] * e1[2];
             for d in 0..3 {
                 q[d] -= p * e1[d];

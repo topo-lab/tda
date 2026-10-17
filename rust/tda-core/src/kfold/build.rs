@@ -173,27 +173,10 @@ pub(super) fn from_top_rhomboids(
             }
             let (inside, on) = t.record(m, i);
 
-            if m == 1 && !inside.is_empty() {
-                // The smallest sphere through one point enclosing a non-empty
-                // A_in touches A_in: never an interval maximum. The face
-                // poset was incomplete.
+            let Some((mut r2, wps)) = interval_maximum_radius(coords, inside, on, value_exp) else {
                 diag.interval_anomalies += 1;
                 continue;
-            }
-
-            // R^2 of an interval maximum: the squared circumradius of A_on
-            // (EO'20 Lemma 7, proof). Since 2026-10-17 it is that of the
-            // input points (`coords`, not the centred and rounded `pts`),
-            // expressed in `pts`' units (times 2^-value_exp), within the
-            // power sphere's accuracy contract.
-            let mut wps = [WeightedPoint::default(); 4];
-            for s in 0..m {
-                wps[s] = WeightedPoint {
-                    p: point(coords, on[s]),
-                    w: 0.0,
-                };
-            }
-            let mut r2 = cpp_max(squared_radius_scaled(&wps[..m], -value_exp), 0.0);
+            };
             // Cells beyond the bound are counted where they are emitted.
             if !(r2 <= radius_bound) {
                 r2 = f64::INFINITY;
@@ -359,9 +342,7 @@ pub(super) fn from_top_rhomboids(
                             continue;
                         };
                         let target = &mut value[m - 1][at];
-                        if target.is_nan() || v < *target {
-                            *target = v;
-                        }
+                        lower_to_coface(target, v);
                     }
                 }
             }
@@ -547,5 +528,37 @@ pub(super) fn from_top_rhomboids(
         offsets,
         values,
         diagnostics: diag,
+    }
+}
+
+/// A one-point contact cannot maximize an interval with a distinct enclosed
+/// point: its enclosing sphere must touch an enclosed point too. Keeping
+/// this as a separate operation lets the mathematical boundary be tested
+/// even when the exact discovery path never produces an incomplete poset.
+pub(super) fn interval_maximum_radius(
+    coords: &[f64],
+    inside: &[i32],
+    on: &[i32],
+    value_exp: i32,
+) -> Option<(f64, [WeightedPoint; 4])> {
+    if on.len() == 1 && !inside.is_empty() {
+        return None;
+    }
+    let mut wps = [WeightedPoint::default(); 4];
+    for (w, &a) in wps.iter_mut().zip(on) {
+        *w = WeightedPoint {
+            p: point(coords, a),
+            w: 0.0,
+        };
+    }
+    Some((
+        cpp_max(squared_radius_scaled(&wps[..on.len()], -value_exp), 0.0),
+        wps,
+    ))
+}
+
+pub(super) fn lower_to_coface(target: &mut f64, coface: f64) {
+    if target.is_nan() || coface < *target {
+        *target = coface;
     }
 }

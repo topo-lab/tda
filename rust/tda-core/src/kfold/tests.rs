@@ -1199,3 +1199,32 @@ fn rank_three_needs_a_residual_above_the_tolerance() {
     taller[17] = -taller[14];
     assert!(kfold_cover_complex_3d(&taller, 1, f64::INFINITY, 3).is_ok());
 }
+
+/// EO'20's radius is a constrained sphere minimum, not the radius zero of
+/// a singleton A_on. Here a sphere through (0,0,0) enclosing (2,0,0)
+/// has squared radius at least 1, attained by centre (1,0,0). Thus the
+/// singleton cannot supply an interval maximum of radius zero (M34).
+#[test]
+fn singleton_contact_with_an_enclosed_point_cannot_supply_a_zero_maximum() {
+    let coords = [0.0, 0.0, 0.0, 2.0, 0.0, 0.0];
+    assert!(build::interval_maximum_radius(&coords, &[1], &[0], 0).is_none());
+    let (r, _) = build::interval_maximum_radius(&coords, &[], &[0, 1], 0).unwrap();
+    assert_eq!(r, 1.0); // the exact two-contact minimum
+}
+
+/// A missing face belongs to the earliest sublevel of any incident coface.
+/// Three contact edges from the origin to (2,0,0), (0,4,0), (0,0,6)
+/// have exact squared radii 1,4,9; the missing vertex enters at 1, in
+/// either traversal order, rather than at 9 (M22).
+#[test]
+fn anomaly_repair_uses_the_first_incident_sublevel() {
+    let coords = [0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 6.0];
+    for order in [[1, 2, 3], [3, 2, 1]] {
+        let mut radius = f64::NAN;
+        for a in order {
+            let (r, _) = build::interval_maximum_radius(&coords, &[], &[0, a], 0).unwrap();
+            build::lower_to_coface(&mut radius, r);
+        }
+        assert_eq!(radius, 1.0);
+    }
+}
