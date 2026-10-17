@@ -1727,3 +1727,189 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
     assert!(answered > 250);
     assert!(formerly_clipped > 0);
 }
+
+/// Exact evidence for the deliberate fixture re-records. Candidate active
+/// supports come from the on-sets of top cells above the old threshold;
+/// every subset is projected in exact arithmetic and tested against all
+/// original input points. Unchanged values use the existing oracle tests.
+#[test]
+#[ignore = "re-record evidence over both native fixture corpora"]
+fn restored_fixture_radii_have_exact_feasible_supports() {
+    use tda_core::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
+    let mut checked = 0;
+    for text in [
+        include_str!("fixtures/kfold/cpp_builder.tsv"),
+        include_str!("fixtures/kfold/cpp_native_extra.tsv"),
+    ] {
+        let mut clouds = HashMap::new();
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<_> = line.split('\t').collect();
+            if f[0] == "cloud" {
+                clouds.insert(
+                    f[1].to_string(),
+                    f.get(3)
+                        .unwrap_or(&"")
+                        .split_whitespace()
+                        .map(|s| f64::from_bits(u64::from_str_radix(s, 16).unwrap()))
+                        .collect::<Vec<_>>(),
+                );
+            } else if f[0] == "build" {
+                let coords = &clouds[f[1]];
+                let k: usize = f[2].parse().unwrap();
+                let cutoff = f64::from_bits(u64::from_str_radix(f[3], 16).unwrap());
+                let cap = f[4].parse().unwrap();
+                let c = if f[5] == "1" {
+                    kfold_cover_complex_3d_brute_force(coords, k as i32, cutoff, cap)
+                } else {
+                    kfold_cover_complex_3d_with_cap(
+                        coords,
+                        k as i32,
+                        cutoff,
+                        cap,
+                        f[6].parse().unwrap(),
+                    )
+                };
+                let Ok(c) = c else { continue };
+                let bound = c.diagnostics.squared_radius_bound;
+                if !c.values.iter().any(|&v| v.is_finite() && v > bound) {
+                    continue;
+                }
+                // Rebuild without a dimension cap/cutoff to recover all top supports.
+                let full = kfold_cover_complex_3d_with_cap(
+                    coords,
+                    k as i32,
+                    f64::INFINITY,
+                    3,
+                    f[6].parse().unwrap(),
+                )
+                .unwrap();
+                let labels = |c: &KFoldCover, s: usize| {
+                    let mut intersection: Option<HashSet<i32>> = None;
+                    let mut union = HashSet::new();
+                    for &v in &c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] {
+                        let label: HashSet<_> = c.mosaic_vertices
+                            [v as usize * k..(v as usize + 1) * k]
+                            .iter()
+                            .copied()
+                            .collect();
+                        union.extend(&label);
+                        intersection =
+                            Some(intersection.map_or(label.clone(), |a| {
+                                a.intersection(&label).copied().collect()
+                            }));
+                    }
+                    (intersection.unwrap(), union)
+                };
+                let mut supports = HashSet::new();
+                for s in 0..full.len() {
+                    if full.values[s] <= bound || full.offsets[s + 1] - full.offsets[s] != 4 {
+                        continue;
+                    }
+                    let (inside, union) = labels(&full, s);
+                    let on: Vec<_> = union.difference(&inside).copied().collect();
+                    for mask in 1usize..1usize << on.len() {
+                        if mask.count_ones() > 4 {
+                            continue;
+                        }
+                        let mut active: Vec<_> = on
+                            .iter()
+                            .enumerate()
+                            .filter(|(i, _)| mask >> i & 1 == 1)
+                            .map(|(_, &v)| v)
+                            .collect();
+                        active.sort_unstable();
+                        supports.insert(active);
+                    }
+                }
+                let rows: Vec<_> = coords
+                    .chunks_exact(3)
+                    .map(|p| [p[0], p[1], p[2], 0.])
+                    .collect();
+                let e = exact_reference::grid_of(&rows);
+                let pts: Vec<_> = rows.iter().map(|r| exact_reference::ipt(r, e)).collect();
+                let mut candidates = Vec::new();
+                for support in supports {
+                    let active: Vec<_> = support.iter().map(|&v| &pts[v as usize]).collect();
+                    if let Some(sphere) = exact_reference::sphere(&active) {
+                        let value = sphere.value().times_pow2(2 * e);
+                        let wps: Vec<_> = support
+                            .iter()
+                            .map(|&v| tda_core::geometry::power_sphere::WeightedPoint {
+                                p: rows[v as usize][..3].try_into().unwrap(),
+                                w: 0.,
+                            })
+                            .collect();
+                        let production = tda_core::geometry::power_sphere::power_sphere(&wps)
+                            .unwrap()
+                            .r2;
+                        assert!(
+                            exact_reference::within_contract(&value, production),
+                            "SUPPORT cloud={} support={support:?} production={production} exact={}",
+                            f[1],
+                            value.round()
+                        );
+                        if value.round() <= bound {
+                            continue;
+                        }
+                        let mut inside = HashSet::new();
+                        let mut covered = HashSet::new();
+                        for (v, p) in pts.iter().enumerate() {
+                            let sign = sphere.power_sign(p);
+                            if sign < 0 {
+                                inside.insert(v as i32);
+                            }
+                            if sign <= 0 {
+                                covered.insert(v as i32);
+                            }
+                        }
+                        candidates.push((inside, covered, value));
+                    }
+                }
+                let mut count = 0;
+                for s in 0..c.len() {
+                    let got = c.values[s];
+                    if !got.is_finite() || got <= bound {
+                        continue;
+                    }
+                    let (i, u) = labels(&c, s);
+                    let exact = candidates
+                        .iter()
+                        .filter(|(inside, covered, _)| inside.is_subset(&i) && u.is_subset(covered))
+                        .map(|(_, _, r)| r)
+                        .min_by(|a, b| a.cmp(b))
+                        .expect("exact feasible support for restored radius");
+                    if !exact_reference::within_contract(exact, got) {
+                        let closest = candidates
+                            .iter()
+                            .min_by(|a, b| {
+                                (a.2.round() - got)
+                                    .abs()
+                                    .total_cmp(&(b.2.round() - got).abs())
+                            })
+                            .unwrap();
+                        println!(
+                            "FAIL labels i={i:?} u={u:?} closest={} inside={:?} covered={:?}",
+                            closest.2.round(),
+                            closest.0,
+                            closest.1
+                        );
+                    }
+                    assert!(
+                        exact_reference::within_contract(exact, got),
+                        "cloud {} k={k} simplex {s}: {got} exact {}",
+                        f[1],
+                        exact.round()
+                    );
+                    count += 1;
+                }
+                checked += count;
+                println!(
+                    "RESTORED cloud={} k={k} label={} values={count}",
+                    f[1], f[7]
+                );
+            }
+        }
+    }
+    println!("restored exact values checked={checked}");
+    assert!(checked > 0);
+}
