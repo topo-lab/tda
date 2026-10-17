@@ -2237,14 +2237,14 @@
    ],
    "covers": "F7 F12 F13",
    "complex": {
-    "sha256": "9b38e49fc5b964e609a957a94a8d80f23841b3f75c40934252ff12944a09ba56",
-    "count": 191,
+    "sha256": "98827ee247efb4238967dff815e0630e5de5f3bca314aacad276037b4e7eb6ca",
+    "count": 171,
     "vertices": 36,
     "dimension": 2,
     "dimensionCounts": {
      "0": 36,
-     "1": 95,
-     "2": 60
+     "1": 85,
+     "2": 50
     }
    },
    "pairs": {
@@ -2270,8 +2270,8 @@
     }
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "from": "wasm-bindgen build of fix/filtration-accuracy d881598c",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex"
    },
    "before": {
     "n": 36,
@@ -2284,7 +2284,7 @@
     ],
     "covers": "F7 F12 F13",
     "complex": {
-     "sha256": "f0d89b1cbecf15bf5730715fa8fd950b86353efe29502d1eb0569ec7f1e32651",
+     "sha256": "9b38e49fc5b964e609a957a94a8d80f23841b3f75c40934252ff12944a09ba56",
      "count": 191,
      "vertices": 36,
      "dimension": 2,
@@ -2298,38 +2298,86 @@
      "2": {
       "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
       "count": 61,
-      "perDimension": {
-       "0": 36,
-       "1": 25
-      },
       "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
      },
      "3": {
       "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
       "count": 61,
-      "perDimension": {
-       "0": 36,
-       "1": 25
-      },
       "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
      },
      "5": {
       "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
       "count": 61,
-      "perDimension": {
-       "0": 36,
-       "1": 25
-      },
       "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
      },
      "11": {
       "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
       "count": 61,
-      "perDimension": {
-       "0": 36,
-       "1": 25
-      },
       "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+     }
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    },
+    "before": {
+     "n": 36,
+     "maxSquaredRadius": null,
+     "fields": [
+      2,
+      3,
+      5,
+      11
+     ],
+     "covers": "F7 F12 F13",
+     "complex": {
+      "sha256": "f0d89b1cbecf15bf5730715fa8fd950b86353efe29502d1eb0569ec7f1e32651",
+      "count": 191,
+      "vertices": 36,
+      "dimension": 2,
+      "dimensionCounts": {
+       "0": 36,
+       "1": 95,
+       "2": 60
+      }
+     },
+     "pairs": {
+      "2": {
+       "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+       "count": 61,
+       "perDimension": {
+        "0": 36,
+        "1": 25
+       },
+       "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+      },
+      "3": {
+       "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+       "count": 61,
+       "perDimension": {
+        "0": 36,
+        "1": 25
+       },
+       "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+      },
+      "5": {
+       "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+       "count": 61,
+       "perDimension": {
+        "0": 36,
+        "1": 25
+       },
+       "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+      },
+      "11": {
+       "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+       "count": 61,
+       "perDimension": {
+        "0": 36,
+        "1": 25
+       },
+       "multiset": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce"
+      }
      }
     }
    }
