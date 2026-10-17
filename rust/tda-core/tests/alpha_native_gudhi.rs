@@ -31,6 +31,11 @@
 //! cohomology; the explicit complexes (`complex`/`xpairs`) still do. The
 //! evidence: [`gudhi_inputs_are_within_the_contract`] checks every value of
 //! every input against the exact reference.
+//! The same day the `order` line of `coplanar_grid` at `+inf` changed once
+//! more (one more `# before`): the 2D path's zero-area border triangles and
+//! their long edges, valued `+inf`, are left out (not in the alpha complex,
+//! `tests/alpha_coplanar_gudhi.rs`), 171 simplices instead of 191; its
+//! `pairs` lines are unchanged.
 //!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
@@ -50,7 +55,7 @@ use tda_core::persistence::{persistence_diagram, Diagram, FlatComplex};
 const FIXTURE: &str = include_str!("fixtures/alpha_native/gudhi_alpha.tsv");
 
 /// The `order` and `pairs` lines re-recorded on 2026-10-17.
-const DELIBERATE_LINES: usize = 63;
+const DELIBERATE_LINES: usize = 64;
 
 /// archive/cpp:test/native/test_alpha_persistence.cpp's `alpha_inputs()` (its
 /// cuts are recorded).
