@@ -1,0 +1,348 @@
+{
+  "tetragon_map1": {
+    "description": "Tetragon 1 simplicial complex from tests/test_optvol.py (MAP1)",
+    "vertices": [
+      0,
+      1,
+      2,
+      3,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      0,
+      3,
+      1,
+      3,
+      0,
+      1,
+      3,
+      1,
+      2,
+      3
+    ],
+    "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      17,
+      20
+    ],
+    "filtrations": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "dim": 1,
+    "expected_cycles": [
+      {
+        "birth": 1.0,
+        "death": 4.0,
+        "cycleVertices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "cycleSimplices": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "volumeSimplices": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            0,
+            1,
+            3
+          ]
+        ],
+        "found": true
+      },
+      {
+        "birth": 2.0,
+        "death": 3.0,
+        "cycleVertices": [
+          0,
+          1,
+          3
+        ],
+        "cycleSimplices": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "volumeSimplices": [
+          [
+            0,
+            1,
+            3
+          ]
+        ],
+        "found": true
+      }
+    ]
+  },
+  "tetragon_map2": {
+    "description": "Tetragon 2 simplicial complex from tests/test_optvol.py (MAP2)",
+    "vertices": [
+      0,
+      1,
+      2,
+      3,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      1,
+      3,
+      1,
+      2,
+      3,
+      0,
+      3,
+      0,
+      1,
+      3
+    ],
+    "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      8,
+      10,
+      12,
+      15,
+      17,
+      20
+    ],
+    "filtrations": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "dim": 1,
+    "expected_cycles": [
+      {
+        "birth": 1.0,
+        "death": 2.0,
+        "cycleVertices": [
+          1,
+          2,
+          3
+        ],
+        "cycleSimplices": [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "volumeSimplices": [
+          [
+            1,
+            2,
+            3
+          ]
+        ],
+        "found": true
+      },
+      {
+        "birth": 3.0,
+        "death": 4.0,
+        "cycleVertices": [
+          0,
+          1,
+          3
+        ],
+        "cycleSimplices": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "volumeSimplices": [
+          [
+            0,
+            1,
+            3
+          ]
+        ],
+        "found": true
+      }
+    ]
+  },
+  "tetrahedron_boundary": {
+    "description": "Simplicial 2-sphere boundary of tetrahedron from tests/test_optimal_one_cycle.py",
+    "vertices": [
+      0,
+      1,
+      2,
+      3,
+      0,
+      1,
+      1,
+      3,
+      0,
+      3,
+      2,
+      3,
+      1,
+      2,
+      0,
+      2,
+      0,
+      1,
+      3,
+      1,
+      2,
+      3,
+      0,
+      1,
+      2,
+      0,
+      2,
+      3
+    ],
+    "offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      19,
+      22,
+      25,
+      28
+    ],
+    "filtrations": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0
+    ],
+    "dim": 1,
+    "query_pair": [
+      3.0,
+      7.0
+    ],
+    "expected_cycle": {
+      "birth": 3.0,
+      "death": 7.0,
+      "cycleVertices": [
+        0,
+        1,
+        3
+      ],
+      "cycleSimplices": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "volumeSimplices": [
+        [
+          0,
+          1,
+          3
+        ]
+      ],
+      "found": true
+    }
+  }
+}
