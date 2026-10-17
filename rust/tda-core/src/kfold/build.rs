@@ -192,8 +192,8 @@ pub(super) fn from_top_rhomboids(
             {
                 let r2_input = cpp_max(squared_radius_scaled(&wps[..m], 0), 0.0);
                 r2 = if r2_input == f64::INFINITY {
-                    // Overflows when emitted; finite here, so it is not
-                    // counted as clamped (above the bound).
+                    // Keep comparisons in scaled units finite; diagnostics
+                    // count overflow after conversion to input units.
                     2.0 * scalbn(f64::MAX, -value_exp)
                 } else {
                     scalbn(r2_input, -value_exp)
@@ -228,10 +228,8 @@ pub(super) fn from_top_rhomboids(
                         }
                     }
                     let refs = [&q[0], &q[1], &q[2], &q[3]];
-                    let (v, mut sc) = circumcentre_side_value(refs);
-                    if r2 > radius_bound {
-                        sc = circumcentre_side_magnitude(refs);
-                    }
+                    let (v, _) = circumcentre_side_value(refs);
+                    let sc = circumcentre_side_magnitude(refs);
                     let inside_side = if v.abs() > SIGN_GUARD * sc {
                         v > 0.0
                     } else {
@@ -411,7 +409,7 @@ pub(super) fn from_top_rhomboids(
     };
 
     for i in 0..num_vertices {
-        if !value[0][i].is_finite() {
+        if !unscale(value[0][i]).is_finite() {
             diag.clamped_cells += 1;
         }
         emit(&mut [i as i32], value[0][i]);
@@ -433,7 +431,7 @@ pub(super) fn from_top_rhomboids(
             cells += 1;
             diag.mosaic_cells_by_dim[m - 1] += 1;
             let f = value[m][i];
-            if !f.is_finite() {
+            if !unscale(f).is_finite() {
                 diag.clamped_cells += 1;
             }
             // Vertices of the generation-g slice: A_in + Q, |Q| = g.

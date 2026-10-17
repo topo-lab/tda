@@ -73,7 +73,7 @@ pub(super) fn circumcentre_side_value(q: [&[f64; 3]; 4]) -> (f64, f64) {
 
 /// Absolute-value program for the degree-six polynomial, including the
 /// coordinate subtractions and cancellation inside cross and dot products.
-/// Used for large-radius supports, where the final terms' magnitudes alone
+/// Used for every support: the final terms' magnitudes alone
 /// can underestimate the roundoff of an almost-flat configuration.
 pub(super) fn circumcentre_side_magnitude(q: [&[f64; 3]; 4]) -> f64 {
     let u: [[f64; 3]; 3] =
