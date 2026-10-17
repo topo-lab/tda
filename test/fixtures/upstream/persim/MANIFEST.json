@@ -1,0 +1,3914 @@
+{
+  "package": "persim",
+  "repository": "https://github.com/scikit-tda/persim",
+  "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+  "installedVersion": "0.3.8",
+  "licence": "MIT",
+  "sources": [
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "licence": "MIT"
+    }
+  ],
+  "legacyCases": [],
+  "cases": [
+    {
+      "id": "bottleneck/test_single",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "bottleneck",
+        "test_single"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_single",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "bottleneck/test_some",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "bottleneck",
+        "test_some"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_some",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "bottleneck/test_different_size",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "bottleneck",
+        "test_different_size"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_different_size",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "bottleneck/test_2x2_bisect_bug",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "bottleneck",
+        "test_2x2_bisect_bug"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_2x2_bisect_bug",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "bottleneck/test_one_empty",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "bottleneck",
+        "test_one_empty"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_one_empty",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "bottleneck/test_repeated",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "bottleneck",
+        "test_repeated"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_repeated",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "bottleneck/test_one_diagonal",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "bottleneck",
+        "test_one_diagonal"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_one_diagonal",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "bottleneck/test_matching_unambiguous",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "bottleneck",
+        "test_matching_unambiguous"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_matching_unambiguous",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "wasserstein/test_single",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "wasserstein",
+        "test_single"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_single",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "wasserstein/test_some",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "wasserstein",
+        "test_some"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_some",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "wasserstein/test_one_empty",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "wasserstein",
+        "test_one_empty"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_one_empty",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "wasserstein/test_repeated",
+      "status": "converted",
+      "fixture": "distances.json",
+      "selector": [
+        "wasserstein",
+        "test_repeated"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "test_repeated",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "empty_diagram",
+      "status": "converted",
+      "fixture": "images.json",
+      "selector": [
+        "empty_diagram"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "empty_diagram",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0.0,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "bubenik_paper",
+      "status": "converted",
+      "fixture": "landscapes.json",
+      "selector": [
+        "bubenik_paper"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_landscapes.py",
+          "test": "bubenik_paper",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_landscapes.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "docstring_example",
+      "status": "converted",
+      "fixture": "landscapes.json",
+      "selector": [
+        "docstring_example"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_landscapes.py",
+          "test": "docstring_example",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_landscapes.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "duplicate_bars",
+      "status": "known disagreement",
+      "fixture": "landscapes.json",
+      "selector": [
+        "duplicate_bars"
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_landscapes.py",
+          "test": "duplicate_bars",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_landscapes.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "First-pass numerical fixture; upstream assertion or manually derived adaptation. Not yet independently re-recorded; retained with this limitation.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-12,
+        "reason": "Retained first-pass tolerance; separate observed cases specify the oracle accuracy."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-image-71dd2b8419b2",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "test_empty_diagram",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "test_empty_diagram_list",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Empty pixel-integral and point-density images both vanish; transpose to public row-major orientation."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-04c3f1eca406",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_single",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-eb5a2b4df688",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_some",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-b2341f64defc",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_different_size",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-122eb4a334bc",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_matching",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-22bc9dfdfd3e",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_single_point_same",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-9f1cb06a1abe",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_2x2_bisect_bug",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-3bf88630718b",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_one_empty",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-dabc7050f66b",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_repeated",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-8372252cd180",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_one_diagonal",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-d52d7f8a67a4",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_matching_is_exact_on_an_unambiguous_pair",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-8bdff701d289",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_matching_indices_form_a_permutation",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-wasserstein-4409377923e1",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_single",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-wasserstein-ddff2ce76557",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_some",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-wasserstein-45c4f0ac74e3",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_matching_to_self",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-wasserstein-21219acfe916",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_single_point_same",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-wasserstein-6336b0a7549e",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_one_empty",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-wasserstein-3c81116d08f3",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_repeated",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-wasserstein-385733343802",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_matching",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-landscape-4ca0958f299f",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_landscapes.py",
+          "test": "TestPersLandscapeExact::test_exact_hom_deg",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_landscapes.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-landscape-91ab31254ea4",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_landscapes.py",
+          "test": "TestPersLandscapeExact::test_exact_critical_pairs",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_landscapes.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-landscape-94f0d9fb71e7",
+      "status": "known disagreement",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_landscapes.py",
+          "test": "TestPersLandscapeExact::test_exact_critical_pairs",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_landscapes.py"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_landscapes.py",
+          "test": "TestPersLandscapeExact::test_exact_get_item",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_landscapes.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-landscape-dd4b43c4a307",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_landscapes.py",
+          "test": "TestAuxiliary::test_vectorize",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_landscapes.py"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-landscape-89e4ec5cf1da",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 8",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 12",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 16",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 17",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 18",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 21",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 22",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 24",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 25",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-landscape-4748fc874f29",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 15",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 16",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence landscapes.ipynb",
+          "test": "cell/block 17",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence landscapes.ipynb"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-719069094bfa",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "version": "0.3.8",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed 0.3.8 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 1e-12,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    }
+  ],
+  "excluded": [
+    {
+      "id": "excluded-legacy-1",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "sliced_wasserstein",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "Sliced Wasserstein distance is not part of the tda-wasm core diagram distance API",
+      "legacyRecord": {
+        "feature": "sliced_wasserstein",
+        "reason": "Sliced Wasserstein distance is not part of the tda-wasm core diagram distance API"
+      }
+    },
+    {
+      "id": "excluded-legacy-2",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "heat_distance",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "Heat kernel diagram distance is not part of the tda-wasm core API",
+      "legacyRecord": {
+        "feature": "heat_distance",
+        "reason": "Heat kernel diagram distance is not part of the tda-wasm core API"
+      }
+    },
+    {
+      "id": "excluded-legacy-3",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "gromov_hausdorff",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "Modified Gromov-Hausdorff distance on persistence diagrams is not part of the tda-wasm API",
+      "legacyRecord": {
+        "feature": "gromov_hausdorff",
+        "reason": "Modified Gromov-Hausdorff distance on persistence diagrams is not part of the tda-wasm API"
+      }
+    },
+    {
+      "id": "excluded-legacy-4",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "persistent_entropy",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "Persistent entropy vectorization is not part of the tda-wasm core API",
+      "legacyRecord": {
+        "feature": "persistent_entropy",
+        "reason": "Persistent entropy vectorization is not part of the tda-wasm core API"
+      }
+    },
+    {
+      "id": "excluded-legacy-5",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "bottleneck/wasserstein dropping non-finite death times with warning",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "Persim strips points with infinite death time (essential classes) and warns, whereas tda-wasm preserves essential classes and strictly matches them with infinite penalties on count mismatch per topological definitions",
+      "legacyRecord": {
+        "feature": "bottleneck/wasserstein dropping non-finite death times with warning",
+        "reason": "Persim strips points with infinite death time (essential classes) and warns, whereas tda-wasm preserves essential classes and strictly matches them with infinite penalties on count mismatch per topological definitions"
+      }
+    },
+    {
+      "id": "excluded-legacy-6",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "module",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "Input contains a point [10.6, 10.5] with birth > death, which violates persistence diagram axioms (birth <= death)",
+      "legacyRecord": {
+        "case": "test_diagonal",
+        "reason": "Input contains a point [10.6, 10.5] with birth > death, which violates persistence diagram axioms (birth <= death)"
+      }
+    },
+    {
+      "id": "excluded-observation-1",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "test_empty_diagram_list",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            2,
+            3
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 1.0,
+          "persMin": 0.0,
+          "persMax": 1.0
+        },
+        "resolution": [
+          10,
+          10
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.0001515763327907104,
+          0.00016583849283281597,
+          0.00017963872356723583,
+          0.00019265276695739318,
+          0.00020455552474285196,
+          0.00021503435417781578,
+          0.0002238026151265976,
+          0.0002306126560897761,
+          0.00023526742094821633,
+          0.00023762991824476977
+        ],
+        [
+          0.00018326462735929628,
+          0.00020050841072133483,
+          0.00021719369460736042,
+          0.00023292843213810598,
+          0.0002473195605546506,
+          0.0002599890765417681,
+          0.00027059041545650885,
+          0.0002788241521912635,
+          0.0002844520344042773,
+          0.00028730843143354515
+        ],
+        [
+          0.00021937471396957318,
+          0.00024001617706754293,
+          0.000259989095097282,
+          0.0002788241730658572,
+          0.0002960508999338262,
+          0.00031121679138737535,
+          0.00032390699639653006,
+          0.0003337630917440871,
+          0.0003404998803351253,
+          0.00034391909598141535
+        ],
+        [
+          0.00025998910833268524,
+          0.00028445207167251615,
+          0.0003081227174611383,
+          0.00033044486680012045,
+          0.000350860899609241,
+          0.0003688345599492677,
+          0.00038387419248114667,
+          0.0003955550165592077,
+          0.0004035390345306332,
+          0.00040759127378369245
+        ],
+        [
+          0.00030505939857464713,
+          0.00033376312747952774,
+          0.0003615371869947828,
+          0.00038772898208925405,
+          0.0004116842267145853,
+          0.00043277370253407,
+          0.0004504205235273881,
+          0.00046412627139875637,
+          0.00047349435507039114,
+          0.00047824906836336015
+        ],
+        [
+          0.0003543841859117835,
+          0.00038772899563774103,
+          0.0004199938185436049,
+          0.000450420542078403,
+          0.00047824908925488477,
+          0.0005027485039738461,
+          0.0005232486240188822,
+          0.0005391704422759193,
+          0.0005500532432026785,
+          0.0005555767419293117
+        ],
+        [
+          0.00040759132007304674,
+          0.0004459425094152595,
+          0.0004830515630438459,
+          0.0005180465456194328,
+          0.0005500532624264885,
+          0.000578231011838827,
+          0.0006018090136881912,
+          0.0006201213289080514,
+          0.0006326380702643616,
+          0.0006389908654141283
+        ],
+        [
+          0.0004641263119473573,
+          0.0005077970065661928,
+          0.0005500532749219654,
+          0.0005899022398031563,
+          0.0006263484512350932,
+          0.0006584345979944936,
+          0.0006852829887783671,
+          0.0007061353153801353,
+          0.0007203881925078107,
+          0.0007276221526983442
+        ],
+        [
+          0.0005232486579796782,
+          0.0005724823078808623,
+          0.0006201213560003763,
+          0.0006650464482850019,
+          0.0007061353301891296,
+          0.0007423087441917955,
+          0.0007725771950099075,
+          0.0007960857779737776,
+          0.000812154246055484,
+          0.0008203096982764418
+        ],
+        [
+          0.0005840374917273905,
+          0.0006389909005099295,
+          0.0006921644533660828,
+          0.0007423087543851209,
+          0.0007881711701968122,
+          0.0008285470596695044,
+          0.0008623319721096923,
+          0.000888571683609958,
+          0.0009065069188967032,
+          0.0009156098373397578
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-2",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "test_empty_diagram_list",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            2,
+            3
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 1.0,
+          "persMin": 0.0,
+          "persMax": 1.0
+        },
+        "resolution": [
+          10,
+          10
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.0001515763327907104,
+          0.00016583849283281597,
+          0.00017963872356723583,
+          0.00019265276695739318,
+          0.00020455552474285196,
+          0.00021503435417781578,
+          0.0002238026151265976,
+          0.0002306126560897761,
+          0.00023526742094821633,
+          0.00023762991824476977
+        ],
+        [
+          0.00018326462735929628,
+          0.00020050841072133483,
+          0.00021719369460736042,
+          0.00023292843213810598,
+          0.0002473195605546506,
+          0.0002599890765417681,
+          0.00027059041545650885,
+          0.0002788241521912635,
+          0.0002844520344042773,
+          0.00028730843143354515
+        ],
+        [
+          0.00021937471396957318,
+          0.00024001617706754293,
+          0.000259989095097282,
+          0.0002788241730658572,
+          0.0002960508999338262,
+          0.00031121679138737535,
+          0.00032390699639653006,
+          0.0003337630917440871,
+          0.0003404998803351253,
+          0.00034391909598141535
+        ],
+        [
+          0.00025998910833268524,
+          0.00028445207167251615,
+          0.0003081227174611383,
+          0.00033044486680012045,
+          0.000350860899609241,
+          0.0003688345599492677,
+          0.00038387419248114667,
+          0.0003955550165592077,
+          0.0004035390345306332,
+          0.00040759127378369245
+        ],
+        [
+          0.00030505939857464713,
+          0.00033376312747952774,
+          0.0003615371869947828,
+          0.00038772898208925405,
+          0.0004116842267145853,
+          0.00043277370253407,
+          0.0004504205235273881,
+          0.00046412627139875637,
+          0.00047349435507039114,
+          0.00047824906836336015
+        ],
+        [
+          0.0003543841859117835,
+          0.00038772899563774103,
+          0.0004199938185436049,
+          0.000450420542078403,
+          0.00047824908925488477,
+          0.0005027485039738461,
+          0.0005232486240188822,
+          0.0005391704422759193,
+          0.0005500532432026785,
+          0.0005555767419293117
+        ],
+        [
+          0.00040759132007304674,
+          0.0004459425094152595,
+          0.0004830515630438459,
+          0.0005180465456194328,
+          0.0005500532624264885,
+          0.000578231011838827,
+          0.0006018090136881912,
+          0.0006201213289080514,
+          0.0006326380702643616,
+          0.0006389908654141283
+        ],
+        [
+          0.0004641263119473573,
+          0.0005077970065661928,
+          0.0005500532749219654,
+          0.0005899022398031563,
+          0.0006263484512350932,
+          0.0006584345979944936,
+          0.0006852829887783671,
+          0.0007061353153801353,
+          0.0007203881925078107,
+          0.0007276221526983442
+        ],
+        [
+          0.0005232486579796782,
+          0.0005724823078808623,
+          0.0006201213560003763,
+          0.0006650464482850019,
+          0.0007061353301891296,
+          0.0007423087441917955,
+          0.0007725771950099075,
+          0.0007960857779737776,
+          0.000812154246055484,
+          0.0008203096982764418
+        ],
+        [
+          0.0005840374917273905,
+          0.0006389909005099295,
+          0.0006921644533660828,
+          0.0007423087543851209,
+          0.0007881711701968122,
+          0.0008285470596695044,
+          0.0008623319721096923,
+          0.000888571683609958,
+          0.0009065069188967032,
+          0.0009156098373397578
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-3",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "test_mixed_pairs",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            8
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 1.0,
+          "persMin": 0.0,
+          "persMax": 1.0
+        },
+        "resolution": [
+          5,
+          5
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.002089316717713662,
+          0.00299110208927732,
+          0.004114757566141124,
+          0.005439310102754682,
+          0.006909250334627099
+        ],
+        [
+          0.002007660742090387,
+          0.002874201976806092,
+          0.003953942051352051,
+          0.005226727601790477,
+          0.006639218715142992
+        ],
+        [
+          0.0018537980148258903,
+          0.002653929424980446,
+          0.0036509205822798495,
+          0.004826162632510461,
+          0.006130403516936829
+        ],
+        [
+          0.0016448281065464345,
+          0.0023547644760038514,
+          0.003239369521639496,
+          0.004282132077621631,
+          0.0054393520375389925
+        ],
+        [
+          0.0014023764708787257,
+          0.002007666504764731,
+          0.002761878630082023,
+          0.0036509354667220895,
+          0.004637578409507496
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-4",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "test_mixed_pairs",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0.0,
+            2.0
+          ],
+          [
+            0.0,
+            6.0
+          ],
+          [
+            0.0,
+            8.0
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 1.0,
+          "persMin": 0.0,
+          "persMax": 1.0
+        },
+        "resolution": [
+          5,
+          5
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.002089316717713662,
+          0.00299110208927732,
+          0.004114757566141124,
+          0.005439310102754682,
+          0.006909250334627099
+        ],
+        [
+          0.002007660742090387,
+          0.002874201976806092,
+          0.003953942051352051,
+          0.005226727601790477,
+          0.006639218715142992
+        ],
+        [
+          0.0018537980148258903,
+          0.002653929424980446,
+          0.0036509205822798495,
+          0.004826162632510461,
+          0.006130403516936829
+        ],
+        [
+          0.0016448281065464345,
+          0.0023547644760038514,
+          0.003239369521639496,
+          0.004282132077621631,
+          0.0054393520375389925
+        ],
+        [
+          0.0014023764708787257,
+          0.002007666504764731,
+          0.002761878630082023,
+          0.0036509354667220895,
+          0.004637578409507496
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-5",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "test_mixed_pairs",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0.0,
+            2.0
+          ],
+          [
+            0.0,
+            6.0
+          ],
+          [
+            0.0,
+            8.0
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 1.0,
+          "persMin": 0.0,
+          "persMax": 1.0
+        },
+        "resolution": [
+          5,
+          5
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.002089316717713662,
+          0.00299110208927732,
+          0.004114757566141124,
+          0.005439310102754682,
+          0.006909250334627099
+        ],
+        [
+          0.002007660742090387,
+          0.002874201976806092,
+          0.003953942051352051,
+          0.005226727601790477,
+          0.006639218715142992
+        ],
+        [
+          0.0018537980148258903,
+          0.002653929424980446,
+          0.0036509205822798495,
+          0.004826162632510461,
+          0.006130403516936829
+        ],
+        [
+          0.0016448281065464345,
+          0.0023547644760038514,
+          0.003239369521639496,
+          0.004282132077621631,
+          0.0054393520375389925
+        ],
+        [
+          0.0014023764708787257,
+          0.002007666504764731,
+          0.002761878630082023,
+          0.0036509354667220895,
+          0.004637578409507496
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-6",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "TestTransformOutput::test_lists_of_lists",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            5
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 3.0,
+          "persMin": 0.0,
+          "persMax": 3.0
+        },
+        "resolution": [
+          3,
+          3
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.12233303847039664,
+          0.1311259504927018,
+          0.061000214176900144
+        ],
+        [
+          0.08333090371537559,
+          0.13917149805838905,
+          0.11125120088688224
+        ],
+        [
+          0.10008585611764453,
+          0.24033732874924799,
+          0.2359408727380954
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-7",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "TestTransformOutput::test_n_pixels",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            5
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 5.0,
+          "persMin": 0.0,
+          "persMax": 3.0
+        },
+        "resolution": [
+          3,
+          5
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.12233303847039664,
+          0.1311259504927018,
+          0.061000214176900144
+        ],
+        [
+          0.08333090371537559,
+          0.13917149805838905,
+          0.11125120088688224
+        ],
+        [
+          0.10008585611764453,
+          0.24033732874924799,
+          0.2359408727380954
+        ],
+        [
+          0.09323096849441667,
+          0.23348244112602012,
+          0.23321162510986515
+        ],
+        [
+          0.03695111732757246,
+          0.09279171167058581,
+          0.09278526403216059
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-8",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "TestTransformOutput::test_n_pixels",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            5
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 3.0,
+          "persMin": 0.0,
+          "persMax": 2.0
+        },
+        "resolution": [
+          2,
+          3
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.12233303847039664,
+          0.1311259504927018
+        ],
+        [
+          0.08333090371537559,
+          0.13917149805838905
+        ],
+        [
+          0.10008585611764453,
+          0.24033732874924799
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-9",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "TestTransformOutput::test_multiple_diagrams",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            5
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 5.0,
+          "persMin": 0.0,
+          "persMax": 3.0
+        },
+        "resolution": [
+          3,
+          5
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.12233303847039664,
+          0.1311259504927018,
+          0.061000214176900144
+        ],
+        [
+          0.08333090371537559,
+          0.13917149805838905,
+          0.11125120088688224
+        ],
+        [
+          0.10008585611764453,
+          0.24033732874924799,
+          0.2359408727380954
+        ],
+        [
+          0.09323096849441667,
+          0.23348244112602012,
+          0.23321162510986515
+        ],
+        [
+          0.03695111732757246,
+          0.09279171167058581,
+          0.09278526403216059
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-10",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "TestTransformOutput::test_multiple_diagrams",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 5.0,
+          "persMin": 0.0,
+          "persMax": 3.0
+        },
+        "resolution": [
+          3,
+          5
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.11789014570364711,
+          0.1252414398712959,
+          0.06830507158895202
+        ],
+        [
+          0.05511570355549419,
+          0.10180110589666527,
+          0.1576417002396786
+        ],
+        [
+          0.029219429648207503,
+          0.1464763554704409,
+          0.35245710840669336
+        ],
+        [
+          0.022364542024979672,
+          0.13962146784721297,
+          0.3497278607784633
+        ],
+        [
+          0.00873591716769103,
+          0.05542131950886211,
+          0.1391757633849568
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-11",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "TestTransformOutput::test_multiple_diagrams",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            5
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 3.0,
+          "persMin": 0.0,
+          "persMax": 3.0
+        },
+        "resolution": [
+          3,
+          3
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.12233303847039664,
+          0.1311259504927018,
+          0.061000214176900144
+        ],
+        [
+          0.08333090371537559,
+          0.13917149805838905,
+          0.11125120088688224
+        ],
+        [
+          0.10008585611764453,
+          0.24033732874924799,
+          0.2359408727380954
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-12",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_persistence_imager.py",
+          "test": "TestTransformOutput::test_multiple_diagrams",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_persistence_imager.py"
+        }
+      ],
+      "reason": "Out of scope convention: PersistenceImager integrates the Gaussian over each pixel rectangle; public persistenceImage evaluates Gaussian density at pixel centres. Nonempty arrays cannot be equated by a global scale.",
+      "input": {
+        "pairs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "bounds": {
+          "birthMin": 0.0,
+          "birthMax": 3.0,
+          "persMin": 0.0,
+          "persMax": 3.0
+        },
+        "resolution": [
+          3,
+          3
+        ],
+        "sigma": 1,
+        "weightPower": 1
+      },
+      "upstreamObserved": [
+        [
+          0.11789014570364711,
+          0.1252414398712959,
+          0.06830507158895202
+        ],
+        [
+          0.05511570355549419,
+          0.10180110589666527,
+          0.1576417002396786
+        ],
+        [
+          0.029219429648207503,
+          0.1464763554704409,
+          0.35245710840669336
+        ]
+      ]
+    },
+    {
+      "id": "excluded-observation-13",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_diagonal",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "Reversed birth/death outside diagram API."
+    },
+    {
+      "id": "excluded-observation-14",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_matching_to_self",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "persim discards essential classes; convention outside finite-distance comparison."
+    },
+    {
+      "id": "excluded-observation-15",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_inf_deathtime",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "persim discards essential classes; convention outside finite-distance comparison."
+    },
+    {
+      "id": "excluded-observation-16",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestBottleneck::test_inf_deathtime",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "persim discards essential classes; convention outside finite-distance comparison."
+    },
+    {
+      "id": "excluded-observation-17",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_inf_deathtime",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "persim discards essential classes; convention outside finite-distance comparison."
+    },
+    {
+      "id": "excluded-observation-18",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "test/test_distances.py",
+          "test": "TestWasserstein::test_inf_deathtime",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
+        }
+      ],
+      "reason": "persim discards essential classes; convention outside finite-distance comparison."
+    },
+    {
+      "id": "excluded-observation-19",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 2",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ModuleNotFoundError(\"No module named 'tadasets'\")"
+    },
+    {
+      "id": "excluded-observation-20",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 7",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dsphere' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-21",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 9",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ValueError('min() arg is an empty sequence')"
+    },
+    {
+      "id": "excluded-observation-22",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 11",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'avg_sph2' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-23",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'avg_sph2_snapped' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-24",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 14",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'avg_sph3_snapped' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-25",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 15",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'true_diff_pl' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-26",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 17",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'true_diff_pl' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-27",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+          "test": "cell/block 19",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Differentiation with Persistence Landscapes.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: IndexError('list index out of range')"
+    },
+    {
+      "id": "excluded-observation-28",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 1",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ModuleNotFoundError(\"No module named 'tadasets'\")"
+    },
+    {
+      "id": "excluded-observation-29",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 2",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'tadasets' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-30",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 3",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-31",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 5",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'ripser' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-32",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgm_clean' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-33",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 8",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgm_clean' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-34",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 9",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgm_clean' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-35",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 11",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'distance_bottleneck' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-36",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-37",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 17",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgm_clean' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-38",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 19",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgm_clean' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-39",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 20",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-40",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 22",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgm_clean' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-41",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 24",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgm_clean' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-42",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 25",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-43",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 28",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'tadasets' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-44",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 29",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'tadasets' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-45",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 30",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-46",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/distances.ipynb",
+          "test": "cell/block 32",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/distances.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-47",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 2",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ModuleNotFoundError(\"No module named 'tadasets'\")"
+    },
+    {
+      "id": "excluded-observation-48",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 3",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'torus' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-49",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 5",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'data_torus' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-50",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plot_diagrams' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-51",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 7",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plot_landscape_simple' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-52",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 9",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'torus' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-53",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 11",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ValueError('zero-size array to reduction operation maximum which has no identity')"
+    },
+    {
+      "id": "excluded-observation-54",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'PCA' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-55",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 15",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'pca_torus' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-56",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 16",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'comp_sphere' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-57",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 18",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'comp_torus' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-58",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 20",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'train_test_split' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-59",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 23",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'ls_torus' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-60",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 24",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'PCA' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-61",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 26",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'comp_torus' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-62",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 28",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'comp_torus_trim' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-63",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/persim",
+          "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+          "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+          "test": "cell/block 30",
+          "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/docs/notebooks/Persistence Landscapes and Machine Learning.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'PCA' is not defined\")"
+    }
+  ],
+  "sourceCoverage": [
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": ".github/workflows/python-test.yml",
+      "sha256": "c351e9ce5205b010e10164755ebe15c0ad976029058c6499293fb8948c5b07e5",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": ".pytest_cache/.gitignore",
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": ".pytest_cache/CACHEDIR.TAG",
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": ".pytest_cache/README.md",
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": ".pytest_cache/v/cache/nodeids",
+      "sha256": "abbc242d33b88b56b7c22b999ff2869207986990f0e78f5738c79d31c513dd07",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "README.md",
+      "sha256": "f27ad1b1e74d7b3239c35fba030ea34a4fd158fbb0d136abca0ab803778db316",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/.gitignore",
+      "sha256": "37dfa862a5f58df46fc751d96c8d982e42e2b37c376972fd14eda8b836302725",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/Makefile",
+      "sha256": "ad2aa5ab52cf60a5a5510f399b5fe75ad1e1c05106698e2a9d831e316ec90805",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/conf.py",
+      "sha256": "ff6051cd328b28552fccd6ab84a893761e5a835fe96dca4051724bdf47fbee46",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/images/data-and-pd.png",
+      "sha256": "1b93002f2fbc373d0929fb899b9e7d726631fb632ce2d5ef53b2335d1101bb14",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/images/pers-im-h1.png",
+      "sha256": "bf59a8125e55ff7e7c60b3f547e53aabce852f79c7d6efbb1341448ee1e2232d",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/index.rst",
+      "sha256": "ba9264d1453681113b73e5cbbb86634d0a66b9765ea8f7d2772682a74f08623c",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/logo.png",
+      "sha256": "91bac0223a4df4d971b6c878d8d74d699a61091ff6114bcc8af02cf8b576f363",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/make.bat",
+      "sha256": "c71897944e414b7d30f6c9d1fec77c8d0fb253cd271828b6bec7472af70304bb",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/notebooks/Classification with persistence images.ipynb",
+      "sha256": "4f6adfb3e7aa0c7aca7662a1712f949c54092b60fbae3ab351bad30efb307137",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/notebooks/Differentiation with Persistence Landscapes.ipynb",
+      "sha256": "2384bba4c92171a924a4b718fada7d0e81fd15bd16f20f4a93e97e96d1723b82",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-19",
+        "excluded-observation-20",
+        "excluded-observation-21",
+        "excluded-observation-22",
+        "excluded-observation-23",
+        "excluded-observation-24",
+        "excluded-observation-25",
+        "excluded-observation-26",
+        "excluded-observation-27"
+      ]
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/notebooks/Persistence Landscapes and Machine Learning.ipynb",
+      "sha256": "ddf0ae87326ff283528d23684bad432689b608c4ec729ef6d22aa1eab6bf8314",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-47",
+        "excluded-observation-48",
+        "excluded-observation-49",
+        "excluded-observation-50",
+        "excluded-observation-51",
+        "excluded-observation-52",
+        "excluded-observation-53",
+        "excluded-observation-54",
+        "excluded-observation-55",
+        "excluded-observation-56",
+        "excluded-observation-57",
+        "excluded-observation-58",
+        "excluded-observation-59",
+        "excluded-observation-60",
+        "excluded-observation-61",
+        "excluded-observation-62",
+        "excluded-observation-63"
+      ]
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/notebooks/Persistence barcode measure.ipynb",
+      "sha256": "18ac40dc89462512178ce521338aefd83d8a2fa24f661632de659b22d5f22dca",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/notebooks/Persistence images.ipynb",
+      "sha256": "de64c3972ebef15ca11586f0db5508dfccc6091264f3e016c4d6aa22b8379b34",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/notebooks/Persistence landscapes.ipynb",
+      "sha256": "8563709e34f07130485fe9e023e2dc0e9037734a09e5d0744def4a98c6576566",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-landscape-89e4ec5cf1da",
+        "observed-landscape-4748fc874f29"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/notebooks/distances.ipynb",
+      "sha256": "9207c835900389690486284029dd638579e7bbb4e5eada899c6437293189e503",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-bottleneck-719069094bfa"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-28",
+        "excluded-observation-29",
+        "excluded-observation-30",
+        "excluded-observation-31",
+        "excluded-observation-32",
+        "excluded-observation-33",
+        "excluded-observation-34",
+        "excluded-observation-35",
+        "excluded-observation-36",
+        "excluded-observation-37",
+        "excluded-observation-38",
+        "excluded-observation-39",
+        "excluded-observation-40",
+        "excluded-observation-41",
+        "excluded-observation-42",
+        "excluded-observation-43",
+        "excluded-observation-44",
+        "excluded-observation-45",
+        "excluded-observation-46"
+      ]
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/reference/.gitignore",
+      "sha256": "1b101fa1800f356810fbf03704dab4fa35632cb5c5c18afae95dd0ab54d605a4",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/reference/index.rst",
+      "sha256": "4b7e40809de0ae92f03588fc7d52fcafad83e97f39d514d9cfb9c5e6787cb896",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "docs/requirements.txt",
+      "sha256": "04db83eeabac66b2aa6fb0c89cfe72dc7e99d8eddab25cbf9ab3e663c1aacfc5",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "test/__init__.py",
+      "sha256": "302e81073dde563e548cca92086f65a362d7611a27eb13e6deaf46e35156b000",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "test/test_distances.py",
+      "sha256": "4ff7b51aea7dffd12ad03c7516f2a6d4e1ba1fc2a0c52a4f56aaae78857046cc",
+      "status": "partially converted",
+      "caseIds": [
+        "bottleneck/test_single",
+        "bottleneck/test_some",
+        "bottleneck/test_different_size",
+        "bottleneck/test_2x2_bisect_bug",
+        "bottleneck/test_one_empty",
+        "bottleneck/test_repeated",
+        "bottleneck/test_one_diagonal",
+        "bottleneck/test_matching_unambiguous",
+        "wasserstein/test_single",
+        "wasserstein/test_some",
+        "wasserstein/test_one_empty",
+        "wasserstein/test_repeated",
+        "observed-bottleneck-04c3f1eca406",
+        "observed-bottleneck-eb5a2b4df688",
+        "observed-bottleneck-b2341f64defc",
+        "observed-bottleneck-122eb4a334bc",
+        "observed-bottleneck-22bc9dfdfd3e",
+        "observed-bottleneck-9f1cb06a1abe",
+        "observed-bottleneck-3bf88630718b",
+        "observed-bottleneck-dabc7050f66b",
+        "observed-bottleneck-8372252cd180",
+        "observed-bottleneck-d52d7f8a67a4",
+        "observed-bottleneck-8bdff701d289",
+        "observed-wasserstein-4409377923e1",
+        "observed-wasserstein-ddff2ce76557",
+        "observed-wasserstein-45c4f0ac74e3",
+        "observed-wasserstein-21219acfe916",
+        "observed-wasserstein-6336b0a7549e",
+        "observed-wasserstein-3c81116d08f3",
+        "observed-wasserstein-385733343802"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_single",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_some",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_diagonal",
+          "status": "not converted"
+        },
+        {
+          "name": "test_different_size",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_matching",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_matching_to_self",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_single_point_same",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_2x2_bisect_bug",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_one_empty",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_inf_deathtime",
+          "status": "not converted"
+        },
+        {
+          "name": "test_repeated",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_one_diagonal",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_matching_is_exact_on_an_unambiguous_pair",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_matching_indices_form_a_permutation",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_single",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_some",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_matching_to_self",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_single_point_same",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_one_empty",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_inf_deathtime",
+          "status": "not converted"
+        },
+        {
+          "name": "test_repeated",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_matching",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_single",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_some",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_different_size",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_single_point_same",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_compare",
+          "status": "not converted"
+        },
+        {
+          "name": "test_single_point_same",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_single_point",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_isomorphic",
+          "status": "not converted"
+        },
+        {
+          "name": "test_cliques",
+          "status": "not converted"
+        },
+        {
+          "name": "test_same_size",
+          "status": "not converted"
+        },
+        {
+          "name": "test_many_graphs",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": [
+        "excluded-legacy-1",
+        "excluded-legacy-2",
+        "excluded-legacy-3",
+        "excluded-legacy-4",
+        "excluded-legacy-5",
+        "excluded-legacy-6",
+        "excluded-observation-13",
+        "excluded-observation-14",
+        "excluded-observation-15",
+        "excluded-observation-16",
+        "excluded-observation-17",
+        "excluded-observation-18"
+      ]
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "test/test_landscapes.py",
+      "sha256": "99c73444c36140123d797b6b8c108191925426bc5463ecc87fef8b4f6aff08fe",
+      "status": "partially converted",
+      "caseIds": [
+        "bubenik_paper",
+        "docstring_example",
+        "duplicate_bars",
+        "observed-landscape-4ca0958f299f",
+        "observed-landscape-91ab31254ea4",
+        "observed-landscape-94f0d9fb71e7",
+        "observed-landscape-dd4b43c4a307"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_exact_empty",
+          "status": "not converted"
+        },
+        {
+          "name": "test_exact_hom_deg",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_exact_critical_pairs",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_exact_add",
+          "status": "not converted"
+        },
+        {
+          "name": "test_exact_neg",
+          "status": "not converted"
+        },
+        {
+          "name": "test_exact_mul",
+          "status": "not converted"
+        },
+        {
+          "name": "test_exact_div",
+          "status": "not converted"
+        },
+        {
+          "name": "test_exact_get_item",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_exact_norm",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_empty",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_compute_flag",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_hom_deg",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_grid_params",
+          "status": "not converted"
+        },
+        {
+          "name": "test_max_depth",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_compute_landscape",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_values_to_pairs",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_add",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_neg",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_sub",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_mul",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_div",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_get_item",
+          "status": "not converted"
+        },
+        {
+          "name": "test_approx_norm",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vectorize",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_snap_PL",
+          "status": "not converted"
+        },
+        {
+          "name": "test_lc_approx",
+          "status": "not converted"
+        },
+        {
+          "name": "test_average_approx",
+          "status": "not converted"
+        },
+        {
+          "name": "test_death_vector",
+          "status": "not converted"
+        },
+        {
+          "name": "test_persistenceimager",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "test/test_persim.py",
+      "sha256": "6a7d66593226b504d870f87b1dec46d8628e1bab3d19deb187d01c4a87a7a360",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_landscape",
+          "status": "not converted"
+        },
+        {
+          "name": "test_integer_diagrams",
+          "status": "not converted"
+        },
+        {
+          "name": "test_empty_diagram",
+          "status": "not converted"
+        },
+        {
+          "name": "test_empyt_diagram_list",
+          "status": "not converted"
+        },
+        {
+          "name": "test_zero_on_xaxis",
+          "status": "not converted"
+        },
+        {
+          "name": "test_scales",
+          "status": "not converted"
+        },
+        {
+          "name": "test_kernel_mean",
+          "status": "not converted"
+        },
+        {
+          "name": "test_lists_of_lists",
+          "status": "not converted"
+        },
+        {
+          "name": "test_n_pixels",
+          "status": "not converted"
+        },
+        {
+          "name": "test_multiple_diagrams",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "test/test_persistence_imager.py",
+      "sha256": "dfa3e5f37dfea8cf517a5f28d32f2db184e341a17a8050277bf74038300e0f7b",
+      "status": "partially converted",
+      "caseIds": [
+        "empty_diagram",
+        "observed-image-71dd2b8419b2"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_empty_diagram",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_empty_diagram_list",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_birth_range_setter",
+          "status": "not converted"
+        },
+        {
+          "name": "test_pers_range_setter",
+          "status": "not converted"
+        },
+        {
+          "name": "test_pixel_size_setter",
+          "status": "not converted"
+        },
+        {
+          "name": "test_fit_diagram",
+          "status": "not converted"
+        },
+        {
+          "name": "test_fit_diagram_list",
+          "status": "not converted"
+        },
+        {
+          "name": "test_mixed_pairs",
+          "status": "not converted"
+        },
+        {
+          "name": "test_parameter_exceptions",
+          "status": "not converted"
+        },
+        {
+          "name": "test_zero_on_birthaxis",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_ramp",
+          "status": "not converted"
+        },
+        {
+          "name": "test_persistence",
+          "status": "not converted"
+        },
+        {
+          "name": "test_gaussian",
+          "status": "not converted"
+        },
+        {
+          "name": "test_norm_cdf",
+          "status": "not converted"
+        },
+        {
+          "name": "test_uniform",
+          "status": "not converted"
+        },
+        {
+          "name": "test_sigma",
+          "status": "not converted"
+        },
+        {
+          "name": "test_lists_of_lists",
+          "status": "not converted"
+        },
+        {
+          "name": "test_n_pixels",
+          "status": "not converted"
+        },
+        {
+          "name": "test_multiple_diagrams",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": [
+        "excluded-observation-1",
+        "excluded-observation-2",
+        "excluded-observation-3",
+        "excluded-observation-4",
+        "excluded-observation-5",
+        "excluded-observation-6",
+        "excluded-observation-7",
+        "excluded-observation-8",
+        "excluded-observation-9",
+        "excluded-observation-10",
+        "excluded-observation-11",
+        "excluded-observation-12"
+      ]
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "test/test_persistent_entropy.py",
+      "sha256": "9a369ad5bbb74597d097371488c5474bdbd3d7209d9b18f6da161a5c7784fc6c",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_one_diagram",
+          "status": "not converted"
+        },
+        {
+          "name": "test_diagrams",
+          "status": "not converted"
+        },
+        {
+          "name": "test_diagrams_inf",
+          "status": "not converted"
+        },
+        {
+          "name": "test_diagram_one_bar",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/persim",
+      "commit": "096a25fe38644d31c6aabb880a24a05046c03559",
+      "path": "test/test_visuals.py",
+      "sha256": "febe81fb3097eed9c9d776f495a9b2e3c8fd0399b2b15b7b4a1110207091bf1a",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_plot_square2",
+          "status": "not converted"
+        },
+        {
+          "name": "test_single",
+          "status": "not converted"
+        },
+        {
+          "name": "test_multiple",
+          "status": "not converted"
+        },
+        {
+          "name": "test_plot_only",
+          "status": "not converted"
+        },
+        {
+          "name": "test_legend_true",
+          "status": "not converted"
+        },
+        {
+          "name": "test_legend_false",
+          "status": "not converted"
+        },
+        {
+          "name": "test_set_title",
+          "status": "not converted"
+        },
+        {
+          "name": "test_default_square",
+          "status": "not converted"
+        },
+        {
+          "name": "test_default_label",
+          "status": "not converted"
+        },
+        {
+          "name": "test_lifetime",
+          "status": "not converted"
+        },
+        {
+          "name": "test_lifetime_removes_birth",
+          "status": "not converted"
+        },
+        {
+          "name": "test_infty",
+          "status": "not converted"
+        },
+        {
+          "name": "test_bottleneck_matching",
+          "status": "not converted"
+        },
+        {
+          "name": "test_plot_labels",
+          "status": "not converted"
+        },
+        {
+          "name": "test_simple_plots",
+          "status": "not converted"
+        },
+        {
+          "name": "test_plots",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    }
+  ],
+  "coverageLimitations": [
+    "Inventory is exhaustive over identified test/example/doc/data paths in the pinned local distribution, excluding third-party dependencies and generated build files. Source dispositions are conservative; no source is claimed fully converted.",
+    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream.",
+    "Original wrapper warning, mutation, matching/cocycle representative, renderer and serialization assertions are not implied by recorded scalar/diagram agreement. Exclusions and recording failures are retained separately."
+  ],
+  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied.",
+  "publishedSources": [],
+  "oracleExecution": "62 upstream pytest cases passed; nine document sources attempted. Exact landscape tent certificates retained for duplicate-bar observations. Additional persistence-imager run: 19 passed; empty images replayed, nonempty pixel-integral outputs retained as excluded convention records."
+}

@@ -1,0 +1,29 @@
+{
+  "name": "bottleneck_point_to_point",
+  "source_url": "https://github.com/mrzv/dionysus",
+  "version": "a1703fe977f85540fa05b56e59192ba936173779",
+  "file_path": "tests/test_distances.py",
+  "test_name": "test_bottleneck_distance_returns_longest_point_to_point_edge",
+  "licence": "BSD-3-Clause",
+  "obtained_how": "Asserted in test: d.bottleneck_distance(dgm1, dgm2, delta=0) == (2.0, (0, 0))",
+  "tolerance": "exact",
+  "tolerance_reason": "Integer diagram coordinates produce exact integer bottleneck distance",
+  "input": {
+    "type": "bottleneck",
+    "diagram1": [
+      [
+        0.0,
+        10.0
+      ]
+    ],
+    "diagram2": [
+      [
+        2.0,
+        12.0
+      ]
+    ]
+  },
+  "expected": {
+    "distance": 2.0
+  }
+}

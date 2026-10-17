@@ -1,0 +1,192 @@
+{
+  "empty_vs_empty": {
+    "diagram_a": [],
+    "diagram_b": [],
+    "order": 1.0,
+    "internal_p": "infinity",
+    "expected": 0.0,
+    "tolerance": 0.0
+  },
+  "empty_vs_single_inf": {
+    "diagram_a": [
+      1.0,
+      2.0
+    ],
+    "diagram_b": [],
+    "order": 1.0,
+    "internal_p": "infinity",
+    "expected": 0.5,
+    "tolerance": 1e-11
+  },
+  "empty_vs_single_p2": {
+    "diagram_a": [
+      1.0,
+      2.0
+    ],
+    "diagram_b": [],
+    "order": 1.0,
+    "internal_p": 2.0,
+    "expected": 0.7071067811865475,
+    "tolerance": 1e-11
+  },
+  "two_single_1_q1_pInf": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      13.0,
+      19.0
+    ],
+    "order": 1.0,
+    "internal_p": "infinity",
+    "expected": 3.0,
+    "tolerance": 1e-11
+  },
+  "two_single_1_q2_pInf": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      13.0,
+      19.0
+    ],
+    "order": 2.0,
+    "internal_p": "infinity",
+    "expected": 3.0,
+    "tolerance": 1e-11
+  },
+  "two_single_1_q1_p1": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      13.0,
+      19.0
+    ],
+    "order": 1.0,
+    "internal_p": 1.0,
+    "expected": 4.0,
+    "tolerance": 1e-11
+  },
+  "two_single_1_q1_p2": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      13.0,
+      19.0
+    ],
+    "order": 1.0,
+    "internal_p": 2.0,
+    "expected": 3.1622776601683795,
+    "tolerance": 1e-11
+  },
+  "two_single_2_q1_pInf": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      130.0,
+      138.0
+    ],
+    "order": 1.0,
+    "internal_p": "infinity",
+    "expected": 9.0,
+    "tolerance": 1e-11
+  },
+  "two_single_2_q2_pInf": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      130.0,
+      138.0
+    ],
+    "order": 2.0,
+    "internal_p": "infinity",
+    "expected": 6.4031242374328485,
+    "tolerance": 1e-11
+  },
+  "two_single_2_q1_p1": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      130.0,
+      138.0
+    ],
+    "order": 1.0,
+    "internal_p": 1.0,
+    "expected": 18.0,
+    "tolerance": 1e-11
+  },
+  "two_single_2_q1_p2": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      130.0,
+      138.0
+    ],
+    "order": 1.0,
+    "internal_p": 2.0,
+    "expected": 12.727922061357857,
+    "tolerance": 1e-11
+  },
+  "differ_by_diagonal_point": {
+    "diagram_a": [
+      0.0,
+      1.0
+    ],
+    "diagram_b": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "order": 1.0,
+    "internal_p": "infinity",
+    "expected": 0.0,
+    "tolerance": 1e-11
+  },
+  "inf_two_points": {
+    "diagram_a": [
+      1.0,
+      "inf"
+    ],
+    "diagram_b": [
+      2.0,
+      "inf"
+    ],
+    "order": 1.0,
+    "internal_p": "infinity",
+    "expected": 1.0,
+    "tolerance": 1e-11
+  },
+  "inf_and_finite": {
+    "diagram_a": [
+      10.0,
+      20.0,
+      1.0,
+      "inf"
+    ],
+    "diagram_b": [
+      13.0,
+      19.0,
+      2.0,
+      "inf"
+    ],
+    "order": 1.0,
+    "internal_p": "infinity",
+    "expected": 4.0,
+    "tolerance": 1e-11
+  }
+}

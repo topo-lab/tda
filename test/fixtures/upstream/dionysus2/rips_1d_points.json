@@ -1,0 +1,47 @@
+{
+  "name": "rips_1d_points",
+  "source_url": "https://github.com/mrzv/dionysus",
+  "version": "a1703fe977f85540fa05b56e59192ba936173779",
+  "file_path": "tests/test_rips.py",
+  "test_name": "test_fill_rips_pairwise_points_store_unsquared_distances",
+  "licence": "BSD-3-Clause",
+  "obtained_how": "Asserted simplices in test, persistence computed by ripsPersistence",
+  "tolerance": "exact",
+  "tolerance_reason": "Exact integer coordinates produce exact integer persistence pairs",
+  "input": {
+    "type": "point_cloud",
+    "coords": [
+      [
+        0.0
+      ],
+      [
+        3.0
+      ],
+      [
+        4.0
+      ]
+    ],
+    "d": 1,
+    "maxDim": 1,
+    "maxEdgeLength": 4.0
+  },
+  "expected": {
+    "diagrams": [
+      [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          3.0
+        ],
+        [
+          0.0,
+          "Infinity"
+        ]
+      ],
+      []
+    ]
+  }
+}

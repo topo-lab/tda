@@ -1,0 +1,491 @@
+{
+  "toy_example_k1": {
+    "description": "5-point toy example from tests_3d.cpp under order k=1",
+    "points": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      0.0,
+      4.0,
+      0.0,
+      4.0,
+      -10.0,
+      2.0,
+      2.0
+    ],
+    "k": 1,
+    "expected_tetrahedra": [
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        0,
+        1,
+        2,
+        4
+      ],
+      [
+        0,
+        1,
+        3,
+        4
+      ]
+    ],
+    "expected_simplices": [
+      {
+        "vertices": [
+          0
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          1
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          2
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          3
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          4
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          0,
+          1
+        ],
+        "filtration": 8.0
+      },
+      {
+        "vertices": [
+          0,
+          2
+        ],
+        "filtration": 8.0
+      },
+      {
+        "vertices": [
+          0,
+          3
+        ],
+        "filtration": 8.0
+      },
+      {
+        "vertices": [
+          0,
+          4
+        ],
+        "filtration": 27.0
+      },
+      {
+        "vertices": [
+          1,
+          2
+        ],
+        "filtration": 8.0
+      },
+      {
+        "vertices": [
+          1,
+          3
+        ],
+        "filtration": 8.0
+      },
+      {
+        "vertices": [
+          1,
+          4
+        ],
+        "filtration": 27.0
+      },
+      {
+        "vertices": [
+          2,
+          3
+        ],
+        "filtration": 8.0
+      },
+      {
+        "vertices": [
+          2,
+          4
+        ],
+        "filtration": 116.28
+      },
+      {
+        "vertices": [
+          3,
+          4
+        ],
+        "filtration": 116.28
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          2
+        ],
+        "filtration": 10.666666666666666
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          3
+        ],
+        "filtration": 10.666666666666666
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          4
+        ],
+        "filtration": 29.16
+      },
+      {
+        "vertices": [
+          0,
+          2,
+          3
+        ],
+        "filtration": 10.666666666666666
+      },
+      {
+        "vertices": [
+          0,
+          2,
+          4
+        ],
+        "filtration": 116.28
+      },
+      {
+        "vertices": [
+          0,
+          3,
+          4
+        ],
+        "filtration": 116.28
+      },
+      {
+        "vertices": [
+          1,
+          2,
+          3
+        ],
+        "filtration": 10.666666666666666
+      },
+      {
+        "vertices": [
+          1,
+          2,
+          4
+        ],
+        "filtration": 116.28
+      },
+      {
+        "vertices": [
+          1,
+          3,
+          4
+        ],
+        "filtration": 116.28
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "filtration": 12.0
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "filtration": 116.28
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "filtration": 116.28
+      }
+    ],
+    "tolerance": 5.684341886080802e-14,
+    "tolerance_kind": "relative",
+    "tolerance_reason": "Public k-fold value contract, exact zero."
+  },
+  "toy_example_k2": {
+    "description": "5-point toy example from tests_3d.cpp under order k=2",
+    "points": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      0.0,
+      4.0,
+      0.0,
+      4.0,
+      -10.0,
+      2.0,
+      2.0
+    ],
+    "k": 2,
+    "expected_mosaic_vertices": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "expected_vertex_filtrations": {
+      "0,1": 8.0,
+      "0,2": 8.0,
+      "0,3": 8.0,
+      "1,2": 8.0,
+      "1,3": 8.0,
+      "2,3": 8.0,
+      "0,4": 27.0,
+      "1,4": 27.0,
+      "2,4": 116.28,
+      "3,4": 116.28
+    },
+    "expected_edge_filtrations": {
+      "0,1|0,4": 29.16,
+      "0,2|0,4": 72.47368421052632
+    },
+    "expected_diagnostics": {
+      "topRhomboids": 5,
+      "octahedra": 3
+    },
+    "tolerance": 5.684341886080802e-14,
+    "tolerance_kind": "relative",
+    "tolerance_reason": "Public k-fold value contract, exact zero."
+  },
+  "noncritical_minimal_k1": {
+    "description": "4-point minimal noncritical rhomboid test from tests_3d.cpp under order k=1",
+    "points": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      -1.0,
+      2.0,
+      0.0,
+      2.0,
+      -1.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "k": 1,
+    "expected_simplices": [
+      {
+        "vertices": [
+          0
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          1
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          2
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          3
+        ],
+        "filtration": 0.0
+      },
+      {
+        "vertices": [
+          0,
+          3
+        ],
+        "filtration": 0.25
+      },
+      {
+        "vertices": [
+          0,
+          1
+        ],
+        "filtration": 1.25
+      },
+      {
+        "vertices": [
+          0,
+          2
+        ],
+        "filtration": 1.25
+      },
+      {
+        "vertices": [
+          1,
+          3
+        ],
+        "filtration": 1.5
+      },
+      {
+        "vertices": [
+          2,
+          3
+        ],
+        "filtration": 1.5
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          3
+        ],
+        "filtration": 1.5
+      },
+      {
+        "vertices": [
+          0,
+          2,
+          3
+        ],
+        "filtration": 1.5
+      },
+      {
+        "vertices": [
+          1,
+          2
+        ],
+        "filtration": 12.5
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          2
+        ],
+        "filtration": 12.5
+      },
+      {
+        "vertices": [
+          1,
+          2,
+          3
+        ],
+        "filtration": 12.75
+      },
+      {
+        "vertices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "filtration": 12.75
+      }
+    ],
+    "tolerance": 5.684341886080802e-14,
+    "tolerance_kind": "relative",
+    "tolerance_reason": "Public k-fold value contract, exact zero."
+  },
+  "non_convex_cluster_k2": {
+    "description": "6-point non-convex cluster test from tests_3d.cpp under order k=2",
+    "points": [
+      0.0,
+      0.0,
+      3.0,
+      0.0,
+      -1.5,
+      -1.8,
+      -0.07,
+      3.67,
+      -2.03,
+      -2.37,
+      3.08,
+      2.49,
+      2.32,
+      4.37,
+      0.4,
+      0.0,
+      -1.5,
+      0.0
+    ],
+    "k": 2,
+    "expected_top_dimension": 3,
+    "tolerance": 5.684341886080802e-14,
+    "tolerance_kind": "relative",
+    "tolerance_reason": "Public k-fold value contract, exact zero."
+  }
+}
