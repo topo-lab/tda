@@ -2462,7 +2462,11 @@
   ],
   "coverageLimitations": [
     "Inventory is exhaustive over identified test/example/doc/data paths in the pinned local distribution, excluding third-party dependencies and generated build files. Source dispositions are conservative; no source is claimed fully converted.",
-    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream."
+    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream.",
+    "Original wrapper warning, mutation, matching/cocycle representative, renderer and serialization assertions are not implied by recorded scalar/diagram agreement. Exclusions and recording failures are retained separately."
   ],
-  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied."
+  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied.",
+  "publishedSources": [],
+  "oracleExecution": "Built HomCloud 5.4.0 sdist against existing CGAL. Original bitmap/alpha/optvol/abstract run: 42 passed, 1 failed, 20 fixture errors. Additional Rips run: 15 passed. Missing sdist fixtures remain explicit gaps.",
+  "provenanceCorrection": "Earlier GitHub URL/commit was unverified. Actual inspected source is PyPI homcloud-5.4.0.tar.gz, pinned by published SHA-256; no Git commit is claimed."
 }

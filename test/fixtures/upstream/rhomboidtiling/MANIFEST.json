@@ -5404,7 +5404,10 @@
   ],
   "coverageLimitations": [
     "Inventory is exhaustive over identified test/example/doc/data paths in the pinned local distribution, excluding third-party dependencies and generated build files. Source dispositions are conservative; no source is claimed fully converted.",
-    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream."
+    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream.",
+    "Original wrapper warning, mutation, matching/cocycle representative, renderer and serialization assertions are not implied by recorded scalar/diagram agreement. Exclusions and recording failures are retained separately."
   ],
-  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied."
+  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied.",
+  "publishedSources": [],
+  "oracleExecution": "Built pinned C++ with documented CGAL vertex-base compatibility change outside product repo. Executed all integer orders for four existing source configurations; out-of-range public orders retained as exclusions."
 }

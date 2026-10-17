@@ -13,7 +13,7 @@
     {
       "repository": "https://github.com/CubicalRipser/CubicalRipser_2dim",
       "commit": "6edb9c5c50140c73dbb9db8ca0edd77f15eede81",
-      "licence": "GPL-3.0"
+      "licence": "LGPL-3.0-or-later"
     }
   ],
   "legacyCases": [
@@ -4865,7 +4865,10 @@
   ],
   "coverageLimitations": [
     "Inventory is exhaustive over identified test/example/doc/data paths in the pinned local distribution, excluding third-party dependencies and generated build files. Source dispositions are conservative; no source is claimed fully converted.",
-    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream."
+    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream.",
+    "Original wrapper warning, mutation, matching/cocycle representative, renderer and serialization assertions are not implied by recorded scalar/diagram agreement. Exclusions and recording failures are retained separately."
   ],
-  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied."
+  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied.",
+  "publishedSources": [],
+  "oracleExecution": "138 upstream pytest cases passed using installed wheel and --noconftest; original in-place build failure retained externally. CR2 built and executed on bundled synthetic grid and named crops."
 }

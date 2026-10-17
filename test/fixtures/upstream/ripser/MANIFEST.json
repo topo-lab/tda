@@ -2030,7 +2030,41 @@
   ],
   "coverageLimitations": [
     "Inventory is exhaustive over identified test/example/doc/data paths in the pinned local distribution, excluding third-party dependencies and generated build files. Source dispositions are conservative; no source is claimed fully converted.",
-    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream."
+    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream.",
+    "Original wrapper warning, mutation, matching/cocycle representative, renderer and serialization assertions are not implied by recorded scalar/diagram agreement. Exclusions and recording failures are retained separately."
   ],
-  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied."
+  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied.",
+  "publishedSources": [
+    {
+      "url": "https://doi.org/10.1007/s41468-021-00071-5",
+      "referenceSource": "README.md",
+      "status": "not converted",
+      "reason": "Published source identified from upstream bibliography; paper tables and original datasets have not been numerically harvested. Performance timings are not public API numerical correctness outputs."
+    },
+    {
+      "url": "https://doi.org/10.1088/0266-5611/27/12/124003",
+      "referenceSource": "README.md",
+      "status": "not converted",
+      "reason": "Published source identified from upstream bibliography; paper tables and original datasets have not been numerically harvested. Performance timings are not public API numerical correctness outputs."
+    },
+    {
+      "url": "http://joss.theoj.org/papers/10.21105/joss.00925/status.svg",
+      "referenceSource": "README.md",
+      "status": "not converted",
+      "reason": "Published source identified from upstream bibliography; paper tables and original datasets have not been numerically harvested. Performance timings are not public API numerical correctness outputs."
+    },
+    {
+      "url": "https://doi.org/10.1007/s41468-021-00071-5",
+      "referenceSource": "README.md",
+      "status": "not converted",
+      "reason": "Published source identified from upstream bibliography; paper tables and original datasets have not been numerically harvested. Performance timings are not public API numerical correctness outputs."
+    },
+    {
+      "url": "https://doi.org/10.21105/joss.00925",
+      "referenceSource": "README.md",
+      "status": "not converted",
+      "reason": "Published source identified from upstream bibliography; paper tables and original datasets have not been numerically harvested. Performance timings are not public API numerical correctness outputs."
+    }
+  ],
+  "oracleExecution": "37 upstream pytest cases passed; 12 document sources attempted."
 }

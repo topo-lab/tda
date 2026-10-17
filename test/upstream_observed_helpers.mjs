@@ -10,6 +10,7 @@ export function evaluateObservation(c) {
   switch (c.kind) {
     case 'bottleneck': return tda.diagramBottleneck(flat(i.a), flat(i.b)).distance;
     case 'wasserstein': return tda.diagramWasserstein(flat(i.a), flat(i.b), i).distance;
+    case 'image': return Array.from(tda.persistenceImage(flat(i.pairs),i).values);
     case 'betti': return Array.from(tda.bettiCurve({pairs:[flat(i.pairs)],coeff:2,scale:'value'},i.grid)[0]);
     case 'landscape': return tda.persistenceLandscape(flat(i.pairs), i).map(a => Array.from(a));
     case 'alpha': return tda.materialize(tda.alphaComplex(tda.pointCloud(i.points), i)).map(s => [s.vertices.sort((a,b)=>a-b),s.filtration]).sort((a,b)=>JSON.stringify(a[0]).localeCompare(JSON.stringify(b[0])));
@@ -82,12 +83,21 @@ export function registerObservations(packageName) {
     for(const c of manifest.cases) {
       assert.ok(c.sources.length && c.licence && c.expectedObtained && c.tolerance.reason,c.id);
       for(const s of c.sources) assert.ok(s.url && s.repository && s.commit && s.path && s.test,c.id);
+      let fixture=JSON.parse(readFileSync(new URL(c.fixture,root)));
+      for(const key of c.selector??[])fixture=fixture[key];
+      assert.ok(fixture,c.id);
+      assert.ok(Number.isFinite(c.tolerance.relative) && c.tolerance.relative>=0,c.id);
+      assert.ok(Number.isFinite(c.tolerance.absolute) && c.tolerance.absolute>=0,c.id);
     }
-    for(const c of cases) assert.ok(manifest.cases.some(m=>m.id===c.id),c.id);
+    for(const c of cases){
+      assert.ok(manifest.cases.some(m=>m.id===c.id),c.id);
+      if(c.ourCurrentOutput)assert.ok(c.analysis && c.upstreamObserved,c.id);
+    }
     assert.ok(Array.isArray(manifest.sourceCoverage));
   });
   for(const c of cases) test(`${packageName}: ${c.id}${c.ourCurrentOutput ? ' (known disagreement)' : ''}`,()=>{
-    // Known disagreements assert our recorded output; see this package's DISAGREEMENTS.md.
+    // Known disagreements assert our recorded output, linked by c.analysis to
+    // test/fixtures/upstream/<package>/DISAGREEMENTS.md.
     checkObservation(c,evaluateObservation(c));
   });
 }
