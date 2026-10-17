@@ -167,9 +167,10 @@ test('k-fold cover of the bundled sphere matches the exact oracle at every k', (
   const pts = ds.points.flat();
   assert.strictEqual(pts.length, 300);
   // Counts recorded from kfold_cover_complex_3d_brute_force (exact in-sphere
-  // signs on the input points); k >= 4 is where the lifted level sweep cannot
-  // be certified and the exact path answers.
-  const want = { 1: [590, false], 2: [1754, false], 3: [2894, false], 4: [4010, true], 5: [4984, true] };
+  // signs on the input points). Exact subset lifts now resolve every
+  // level here without enumeration (report 36).
+  // before: k=4 [4010,true], k=5 [4984,true].
+  const want = { 1: [590, false], 2: [1754, false], 3: [2894, false], 4: [4010, false], 5: [4984, false] };
   for (const [k, [count, fallback]] of Object.entries(want)) {
     const r = tda.kFoldCoverComplex(cloud(pts, 3), { k: Number(k), maxSquaredRadius: 0.25, maxSimplexDim: 2 });
     assert.strictEqual(r.filtrations.length, count, `k=${k} simplex count`);
