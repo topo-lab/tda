@@ -27295,7 +27295,7 @@
    },
    "stable": true,
    "complex": {
-    "sha256": "c392b7d17eab5da2fc9f853220198907517c2a9baa86653ba14e6074acbce131",
+    "sha256": "7adcde229d25696b55f0fff61f7829cea823fb5e093fc248004971da0ecf3f18",
     "count": 3587,
     "counts": {
      "0": 163,
@@ -27320,9 +27320,9 @@
     }
    },
    "pairs": {
-    "sha256": "b9300ad347712ce6e96fba775a149763acea04195c7245ee462d1c56ed047ada",
+    "sha256": "f56782612712e64dd21356894675d81ef3eb6093cd48e686d426081b4fee0c04",
     "count": 25,
-    "complexSha256": "c392b7d17eab5da2fc9f853220198907517c2a9baa86653ba14e6074acbce131",
+    "complexSha256": "7adcde229d25696b55f0fff61f7829cea823fb5e093fc248004971da0ecf3f18",
     "triplets": [
      "0000000000000000",
      "7fc4c95c20cfd9e9",
@@ -27343,8 +27343,8 @@
      "7fe44142a8b9818d",
      "7fe7e39178e91b8a",
      "0000000000000000",
-     "7fe5e0f13e9d9776",
-     "7fe86a4fd0813d68",
+     "7fe5e0f13e9d9777",
+     "7fe86a4fd0813d69",
      "0000000000000000",
      "7fe9631f0a1f8a4b",
      "7fea30344d7b50f6",
@@ -27352,7 +27352,7 @@
      "7fe9baf03bd09545",
      "7fea30344d7b50f6",
      "0000000000000000",
-     "7fe385982b1720d9",
+     "7fe385982b1720da",
      "7ff0000000000000",
      "0000000000000000",
      "7feb34f3e153faef",
@@ -27397,13 +27397,13 @@
      "7fb34ef127967365",
      "7ff0000000000000",
      "3ff0000000000000",
-     "7fe86a4fd0813d68",
+     "7fe86a4fd0813d69",
      "7fed323d11173fb7"
     ]
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "from": "wasm-bindgen build of fix/filtration-accuracy 2728e670",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33, after Codex's review of c757fd1a): a radius whose value in the input's units is at or above 2^1023 (or below 2^-1021) is computed in those units and rounded once, instead of being rounded at the scaled cloud's units and scaled back"
    },
    "before": {
     "kind": "api",
@@ -27414,10 +27414,130 @@
     },
     "stable": true,
     "complex": {
-     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+     "sha256": "c392b7d17eab5da2fc9f853220198907517c2a9baa86653ba14e6074acbce131",
+     "count": 3587,
+     "counts": {
+      "0": 163,
+      "1": 1001,
+      "2": 1631,
+      "3": 792
+     },
+     "mosaic": {
+      "count": 163,
+      "width": 2,
+      "sha256": "789b572a3eb20c779f47731fe0f80f20f9b50fff11b29533420bcddfbace95fb"
+     },
+     "diagnostics": {
+      "mosaicCells": "40a4760000000000",
+      "octahedra": "405e400000000000",
+      "topRhomboids": "407ad00000000000",
+      "clampedCells": "4063800000000000",
+      "exactSignFallbacks": "0000000000000000",
+      "intervalAnomalies": "0000000000000000",
+      "usedExactFallback": false,
+      "squaredRadiusBound": "7ff0000000000000"
+     }
     },
     "pairs": {
-     "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+     "sha256": "b9300ad347712ce6e96fba775a149763acea04195c7245ee462d1c56ed047ada",
+     "count": 25,
+     "complexSha256": "c392b7d17eab5da2fc9f853220198907517c2a9baa86653ba14e6074acbce131",
+     "triplets": [
+      "0000000000000000",
+      "7fc4c95c20cfd9e9",
+      "7fc6dd30c181339f",
+      "0000000000000000",
+      "7fc360d31ac9e602",
+      "7fc6dd30c181339f",
+      "0000000000000000",
+      "7fd805250ead41d9",
+      "7fe3896e1ac1d3ab",
+      "0000000000000000",
+      "7fd14a9a8d186208",
+      "7fe770f96f96879d",
+      "0000000000000000",
+      "7fe67c40d4e1018a",
+      "7fe7e39178e91b8a",
+      "0000000000000000",
+      "7fe44142a8b9818d",
+      "7fe7e39178e91b8a",
+      "0000000000000000",
+      "7fe5e0f13e9d9776",
+      "7fe86a4fd0813d68",
+      "0000000000000000",
+      "7fe9631f0a1f8a4b",
+      "7fea30344d7b50f6",
+      "0000000000000000",
+      "7fe9baf03bd09545",
+      "7fea30344d7b50f6",
+      "0000000000000000",
+      "7fe385982b1720d9",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7feb34f3e153faef",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fed9a2d7f3fba40",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fd02bc46a9fcfb9",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7feecbfed7ee27da",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fee826b6bb89615",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fecfe90177c634d",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fbaffcf05d684e4",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fefa1932dd94e8a",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fe51ad417bb3662",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fe50c3a70526a73",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fe74ba34016b532",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fe50a4e085afcc0",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fef000db9558f30",
+      "7ff0000000000000",
+      "0000000000000000",
+      "7fb34ef127967365",
+      "7ff0000000000000",
+      "3ff0000000000000",
+      "7fe86a4fd0813d68",
+      "7fed323d11173fb7"
+     ]
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    },
+    "before": {
+     "kind": "api",
+     "covers": "extreme scale",
+     "n": 30,
+     "opts": {
+      "k": 2
+     },
+     "stable": true,
+     "complex": {
+      "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+     },
+     "pairs": {
+      "error": "RangeError: kfold_cover_complex_3d: input must have full 3D affine rank (got rank 1); the order-k Delaunay mosaic is implemented for 3D only"
+     }
     }
    }
   },
