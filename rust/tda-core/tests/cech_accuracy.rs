@@ -941,3 +941,178 @@ fn delaunay_cech_has_no_ulp_classes_the_exact_values_lack() {
         }
     }
 }
+
+// ---- typical accuracy -------------------------------------------------------------
+
+/// A noisy torus in R^3 (radii 1 and 0.4, noise 0.02 per coordinate), the
+/// shape of the benchmark clouds, from `Rng` (sines and cosines of the
+/// platform: only inputs, compared with their own exact radii).
+fn torus3(rng: &mut Rng, n: usize) -> Vec<f64> {
+    let mut out = Vec::with_capacity(3 * n);
+    for _ in 0..n {
+        let (u, v) = (
+            std::f64::consts::TAU * rng.unit(),
+            std::f64::consts::TAU * rng.unit(),
+        );
+        let w = 1.0 + 0.4 * v.cos();
+        out.extend([
+            w * u.cos() + 0.02 * rng.normalish(),
+            w * u.sin() + 0.02 * rng.normalish(),
+            0.4 * v.sin() + 0.02 * rng.normalish(),
+        ]);
+    }
+    out
+}
+
+/// The flat torus in R^4, `(cos u, sin u, cos v, sin v)`, with noise 0.02.
+fn torus4(rng: &mut Rng, n: usize) -> Vec<f64> {
+    let mut out = Vec::with_capacity(4 * n);
+    for _ in 0..n {
+        let (u, v) = (
+            std::f64::consts::TAU * rng.unit(),
+            std::f64::consts::TAU * rng.unit(),
+        );
+        out.extend([u.cos(), u.sin(), v.cos(), v.sin()].map(|x| x + 0.02 * rng.normalish()));
+    }
+    out
+}
+
+/// Ulps from the exact radius's nearest double, every simplex above the
+/// vertices.
+fn ulps_of(points: &[f64], dim: usize, cx: &Valued) -> Vec<u64> {
+    cx.simplices
+        .iter()
+        .zip(&cx.values)
+        .filter(|(s, _)| s.len() > 1)
+        .map(|(s, &v)| ulps(v, round_sqrt(&simplex_r2(points, dim, s))))
+        .collect()
+}
+
+/// The common case is as accurate as a double allows: on uniform clouds in
+/// dimension 1 to 4 and on noisy tori in 3D and 4D, through both builders,
+/// the median value is at most 1 ulp from the exact radius's nearest double
+/// and the worst at most 4.
+#[test]
+fn typical_values_are_within_an_ulp_or_so() {
+    let mut rng = Rng(3501);
+    let clouds = vec![
+        Cloud {
+            name: "uniform 1D 200".into(),
+            dim: 1,
+            points: uniform(&mut rng, 200, 1),
+            radius: 0.02,
+            max_dim: 2,
+        },
+        Cloud {
+            name: "uniform 2D 200".into(),
+            dim: 2,
+            points: uniform(&mut rng, 200, 2),
+            radius: 0.08,
+            max_dim: 2,
+        },
+        Cloud {
+            name: "uniform 3D 150".into(),
+            dim: 3,
+            points: uniform(&mut rng, 150, 3),
+            radius: 0.15,
+            max_dim: 3,
+        },
+        Cloud {
+            name: "uniform 4D 60".into(),
+            dim: 4,
+            points: uniform(&mut rng, 60, 4),
+            radius: 0.3,
+            max_dim: 4,
+        },
+        Cloud {
+            name: "torus 3D 200".into(),
+            dim: 3,
+            points: torus3(&mut rng, 200),
+            radius: 0.3,
+            max_dim: 3,
+        },
+        Cloud {
+            name: "torus 4D 80".into(),
+            dim: 4,
+            points: torus4(&mut rng, 80),
+            radius: 0.4,
+            max_dim: 4,
+        },
+    ];
+    let mut failures = Vec::new();
+    for c in &clouds {
+        let mut kinds = vec![("cech", full_cech(c))];
+        if let Ok(Some(d)) = dcech_checked(c) {
+            kinds.push(("dcech", d));
+        }
+        for (kind, cx) in kinds {
+            let mut u = ulps_of(&c.points, c.dim, &cx);
+            u.sort_unstable();
+            let (median, worst) = (u[u.len() / 2], *u.last().unwrap());
+            let over = u.iter().filter(|&&x| x > 1).count();
+            println!(
+                "{kind} {}: {} values, median {median}, worst {worst} ulps, {over} above 1",
+                c.name,
+                u.len()
+            );
+            if median > 1 || worst > 4 {
+                failures.push(format!(
+                    "{kind} {}: median {median}, worst {worst} ulps",
+                    c.name
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The README's eight points on the unit circle (the bits JavaScript's
+/// `Math.cos` and `Math.sin` give): every exact radius of a triangle there
+/// rounds to 1, and the H1 class dies at exactly 1 in both complexes.
+#[test]
+fn the_readme_circle_dies_at_one() {
+    let bits = [
+        "3ff0000000000000",
+        "0000000000000000",
+        "3fe6a09e667f3bcd",
+        "3fe6a09e667f3bcc",
+        "3c91a62633145c07",
+        "3ff0000000000000",
+        "bfe6a09e667f3bcc",
+        "3fe6a09e667f3bcd",
+        "bff0000000000000",
+        "3ca1a62633145c07",
+        "bfe6a09e667f3bce",
+        "bfe6a09e667f3bcc",
+        "bcaa79394c9e8a0a",
+        "bff0000000000000",
+        "3fe6a09e667f3bcb",
+        "bfe6a09e667f3bce",
+    ];
+    let points: Vec<f64> = bits
+        .iter()
+        .map(|h| f64::from_bits(u64::from_str_radix(h, 16).unwrap()))
+        .collect();
+    let c = Cloud {
+        name: "README circle".into(),
+        dim: 2,
+        points,
+        radius: f64::INFINITY,
+        max_dim: 2,
+    };
+    for (kind, cx) in [
+        ("cech", full_cech(&c)),
+        ("dcech", dcech_checked(&c).unwrap().unwrap()),
+    ] {
+        let pairs = pairs_of(&cx.simplices, &|a, b| cx.values[a].total_cmp(&cx.values[b]));
+        let value = |s: &Vec<u32>| cx.values[cx.simplices.iter().position(|t| t == s).unwrap()];
+        let deaths: Vec<f64> = pairs
+            .iter()
+            .filter(|(d, _, death)| *d == 1 && death.is_some())
+            .map(|(_, b, death)| (value(b), value(death.as_ref().unwrap())))
+            .filter(|(b, e)| b < e)
+            .map(|(_, e)| e)
+            .collect();
+        assert_eq!(deaths, vec![1.0], "{kind}: H1 deaths");
+    }
+}
