@@ -18,9 +18,30 @@ export function evaluateObservation(c) {
       const p = i.points ? tda.pointCloud(i.points) : { distances: flat(i.matrix), n: i.matrix.length };
       return normalizeDiagram(diagram(tda.ripsPersistence(p, i)),i);
     }
-    case 'persistence': return diagram(tda.persistence(tda.flatten(i.simplices.map(([vertices,filtration])=>({vertices,filtration}))),i));
+    case 'ripsComplex': {
+      const p=i.points ? tda.pointCloud(i.points) : {distances:flat(i.matrix),n:i.matrix.length};
+      return tda.materialize(tda.ripsComplex(p,i)).map(s=>[s.vertices,s.filtration])
+        .sort((a,b)=>JSON.stringify(a[0]).localeCompare(JSON.stringify(b[0])));
+    }
+    case 'cechPersistence': return normalizeDiagram(diagram(tda.persistence(
+      tda.cechComplex(tda.pointCloud(i.points),i),i)),i);
+    case 'persistence': return normalizeDiagram(diagram(tda.persistence(tda.flatten(i.simplices.map(([vertices,filtration])=>({vertices,filtration}))),i)),i);
     case 'cubical': return normalizeDiagram(diagram(tda.cubicalPersistence({values:flat(i.values),shape:i.shape},{construction:i.construction ?? 'T'})),i);
-    case 'zigzag': return diagram(tda.zigzagPersistence(i.ops));
+    case 'zigzag': return normalizeDiagram(diagram(tda.zigzagPersistence(i.ops)),i);
+    case 'cubicalZigzag': {
+      const result = tda.zigzagPersistence(i.ops);
+      return Array.from({length:c.expected.length}, (_,dim) => {
+        if(i.selectedDimensions && !i.selectedDimensions.includes(dim))return [];
+        const pairs = result.indexPairs[dim] ?? [];
+        const rows = [];
+        for(let j=0;j<pairs.length;j+=2) {
+          const alive = i.sampleIndices.flatMap((index,s) =>
+            pairs[j]<=index && index<pairs[j+1] ? [s/2] : []);
+          if(alive.length)rows.push([alive[0],alive.at(-1)]);
+        }
+        return rows.sort((a,b)=>a[0]-b[0] || a[1]-b[1]);
+      });
+    }
     case 'kfoldCells': {
       const result = tda.kFoldCoverComplex(tda.pointCloud(i.points), {k:i.k});
       return tda.materialize(result).map(s=>[s.vertices.map(v=>result.mosaicVertices[v]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))),s.filtration]);
@@ -52,16 +73,31 @@ function compare(a,b,t,path='') {
 }
 export function checkObservation(c, actual) {
   const expected=revive(c.ourCurrentOutput ?? c.expected),t=c.tolerance;
+  if(c.exactReference)checkObservation({...c,expected:c.exactReference,ourCurrentOutput:undefined,exactReference:undefined},actual);
   if(c.ourCurrentOutput){compare(actual,expected,{relative:0,absolute:0});return;}
-  if (['persistence','cubical','ripsPersistence','zigzag'].includes(c.kind)) {
+  if (['persistence','cubical','ripsPersistence','cechPersistence','zigzag'].includes(c.kind)) {
     const n=Math.max(actual.length,expected.length);
     for(let dim=0;dim<n;dim++) {
       const a=actual[dim]??[],b=expected[dim]??[];
       // Matched diagram pairs avoid imposing an upstream interval enumeration order.
-      const scale=Math.max(0,...b.flat().filter(Number.isFinite).map(Math.abs));
+      const scale=b.reduce((scale,p)=>p.reduce((scale,x)=>Number.isFinite(x)?Math.max(scale,Math.abs(x)):scale,scale),0);
+      const bound=(t.relative??0)*scale+(t.absolute??0);
+      const order=(a,b)=>a[0]-b[0] || a[1]-b[1];
+      const sortedA=[...a].sort(order),sortedB=[...b].sort(order);
+      const close=(a,b)=>a===b || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a-b)<=bound);
+      if(a.length===b.length && sortedA.every((p,j)=>p.every((v,k)=>close(v,sortedB[j][k]))))continue;
       const distance=tda.diagramBottleneck(flat(a),flat(b)).distance;
-      assert.ok(distance<=(t.relative??0)*scale+(t.absolute??0),`H${dim} bottleneck ${distance}`);
+      assert.ok(distance<=bound,`H${dim} bottleneck ${distance}`);
       if(!(t.relative || t.absolute))assert.equal(a.length,b.length,`H${dim} positive interval multiplicity`);
+    }
+  } else if(['alpha','ripsComplex'].includes(c.kind)) {
+    const values=new Map(actual.map(([vertices,value])=>[JSON.stringify(vertices),value]));
+    assert.equal(values.size,actual.length,'unique simplex labels');
+    assert.equal(values.size,expected.length,'simplex count');
+    for(const [vertices,value] of expected) {
+      const key=JSON.stringify(vertices);
+      assert.ok(values.has(key),`simplex ${key}`);
+      compare(values.get(key),value,t,key);
     }
   } else if(c.kind==='kfoldCells') {
     const key=v=>JSON.stringify(v),vertexSet=rows=>[...new Set(rows.flatMap(([vs])=>vs.map(key)))].sort();
@@ -77,13 +113,19 @@ export function checkObservation(c, actual) {
 export function registerObservations(packageName) {
   const root=new URL(`./fixtures/upstream/${packageName}/`,import.meta.url);
   const manifest=JSON.parse(readFileSync(new URL('MANIFEST.json',root)));
-  const cases=JSON.parse(readFileSync(new URL('observed.json',root)));
+  const fixtures=new Map();
+  const readFixture=file=>{
+    if(!fixtures.has(file))fixtures.set(file,JSON.parse(readFileSync(new URL(file,root))));
+    return fixtures.get(file);
+  };
+  const cases=(manifest.observationFiles ?? ['observed.json']).flatMap(file =>
+    readFixture(file));
   test(`${packageName}: manifest and observation integrity`,()=>{
     assert.equal(new Set(manifest.cases.map(c=>c.id)).size,manifest.cases.length);
     for(const c of manifest.cases) {
       assert.ok(c.sources.length && c.licence && c.expectedObtained && c.tolerance.reason,c.id);
       for(const s of c.sources) assert.ok(s.url && s.repository && s.commit && s.path && s.test,c.id);
-      let fixture=JSON.parse(readFileSync(new URL(c.fixture,root)));
+      let fixture=readFixture(c.fixture);
       for(const key of c.selector??[])fixture=fixture[key];
       assert.ok(fixture,c.id);
       assert.ok(Number.isFinite(c.tolerance.relative) && c.tolerance.relative>=0,c.id);
@@ -91,7 +133,7 @@ export function registerObservations(packageName) {
     }
     for(const c of cases){
       assert.ok(manifest.cases.some(m=>m.id===c.id),c.id);
-      if(c.ourCurrentOutput)assert.ok(c.analysis && c.upstreamObserved,c.id);
+      if(c.ourCurrentOutput)assert.ok(c.analysis && Object.hasOwn(c,'upstreamObserved'),c.id);
     }
     assert.ok(Array.isArray(manifest.sourceCoverage));
   });

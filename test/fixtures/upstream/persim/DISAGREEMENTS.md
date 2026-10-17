@@ -139,3 +139,7 @@ Duplicate bars: the kth landscape is the kth largest of the tent values max(0,mi
     ]
   ]
 }
+
+## Round two
+
+465 additional numerical cases; 0 new explicit disagreements. Earlier analyses and fixture records remain unchanged.

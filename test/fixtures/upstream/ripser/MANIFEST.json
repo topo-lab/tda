@@ -923,6 +923,509 @@
         "reason": "Recorded binary64 output; integer combinatorics exact."
       },
       "reason": null
+    },
+    {
+      "id": "round2-cubical-0ba4ecdb8db4",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_lower_star.py",
+          "test": "TestLowerStar::test_returns_dgm",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_lower_star.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Only H0: upstream eight-neighbour pixel graph equals connectivity of closed top cells.",
+        "Higher-dimensional cubical homology is not asserted."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-cubical-48d80a1dea62",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_lower_star.py",
+          "test": "TestLowerStar::test_single_point",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_lower_star.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Only H0: upstream eight-neighbour pixel graph equals connectivity of closed top cells.",
+        "Higher-dimensional cubical homology is not asserted."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-a618924ee02d",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_lower_star.py",
+          "test": "TestLowerStar::test_zero_edge_bug",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_lower_star.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Nonzero vertex births adapted as an explicit flag filtration, not a zero-birth Rips builder test.",
+        "Ripser uses float32 filtration values."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-cubical-5aaf63dccd2e",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_lower_star.py",
+          "test": "TestLowerStar::test_zero_edge_bug",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_lower_star.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Only H0: upstream eight-neighbour pixel graph equals connectivity of closed top cells.",
+        "Higher-dimensional cubical homology is not asserted."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-156186dd2726",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_lower_star.py",
+          "test": "TestLowerStar::test_zero_edge_bug",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_lower_star.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Nonzero vertex births adapted as an explicit flag filtration, not a zero-birth Rips builder test.",
+        "Ripser uses float32 filtration values."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-cubical-1b665f94f3e2",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_lower_star.py",
+          "test": "TestLowerStar::test_zero_edge_bug",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_lower_star.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Only H0: upstream eight-neighbour pixel graph equals connectivity of closed top cells.",
+        "Higher-dimensional cubical homology is not asserted."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-e655231b9d78",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_full_nonzerobirths",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Nonzero vertex births adapted as an explicit flag filtration, not a zero-birth Rips builder test.",
+        "Ripser uses float32 filtration values."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-c1911550eff6",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_greedyperm_dm_vs_pc",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed.",
+        "Greedy-selected subset recorded as explicit input; no claim to test greedy selection."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-12a6e2be319a",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_greedyperm_dm_vs_pc",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed.",
+        "Greedy-selected subset recorded as explicit input; no claim to test greedy selection."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-fda7ee73db86",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_greedyperm_circlebottleneck",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser_sklearn.py",
+          "test": "TestParams::test_greedyperm_circlebottleneck",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed.",
+        "Greedy-selected subset recorded as explicit input; no claim to test greedy selection."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-9ab6b3b4a8ce",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser_sklearn.py",
+          "test": "TestTransform::test_input_warnings",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-c45b6748f8de",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser_sklearn.py",
+          "test": "TestTransform::test_input_warnings",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-bbc29f416f23",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser_sklearn.py",
+          "test": "TestParams::test_verbose_true",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+        },
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser_sklearn.py",
+          "test": "TestParams::test_verbose_false",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-73556cec085b",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser_sklearn.py",
+          "test": "TestParams::test_defaults",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-260bcdcf9d0c",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser_sklearn.py",
+          "test": "TestParams::test_thresh",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-9794c58bb265",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser_sklearn.py",
+          "test": "TestPlot::test_plotting_without_errors",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-8ee944689828",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Sparse Distance Matrices.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Sparse Distance Matrices.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsPersistence-b1514d6e9540",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Sparse Distance Matrices.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Sparse Distance Matrices.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed ripser.py 0.6.15 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Full recorded diagrams; float32 endpoints compared with four float32 epsilons.",
+        "Cocycle, estimator-container and landmark-selection assertions are not replayed."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Upstream stores filtration endpoints in float32; four float32 epsilons relative, integer combinatorics exact."
+      },
+      "reason": null
     }
   ],
   "excluded": [
@@ -1377,6 +1880,342 @@
         }
       ],
       "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-1",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_lower_star.py",
+          "test": "TestLowerStar::test_returns_dgm",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_lower_star.py"
+        }
+      ],
+      "reason": "Resource gap: more than 600 points."
+    },
+    {
+      "id": "round2-excluded-2",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_lower_star.py",
+          "test": "TestLowerStar::test_single_point",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_lower_star.py"
+        }
+      ],
+      "reason": "Resource gap: nonzero-birth flag complex above 80 vertices."
+    },
+    {
+      "id": "round2-excluded-3",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 7",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Resource gap: document Rips call exceeds 600 points."
+    },
+    {
+      "id": "round2-excluded-4",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 7",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ValueError('document recording point limit')"
+    },
+    {
+      "id": "round2-excluded-5",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 9",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Resource gap: document Rips call exceeds 600 points."
+    },
+    {
+      "id": "round2-excluded-6",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 9",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ValueError('document recording point limit')"
+    },
+    {
+      "id": "round2-excluded-7",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 10",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'resultfull' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-8",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 12",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Resource gap: document Rips call exceeds 600 points."
+    },
+    {
+      "id": "round2-excluded-9",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 12",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ValueError('document recording point limit')"
+    },
+    {
+      "id": "round2-excluded-10",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'resultfull' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-11",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 4",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Resource gap: document Rips call exceeds 600 points."
+    },
+    {
+      "id": "round2-excluded-12",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 4",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ValueError('document recording point limit')"
+    },
+    {
+      "id": "round2-excluded-13",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Resource gap: document Rips call exceeds 600 points."
+    },
+    {
+      "id": "round2-excluded-14",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ValueError('document recording point limit')"
+    },
+    {
+      "id": "round2-excluded-15",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 8",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'idx_perm' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-16",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 10",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'r_cover' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-17",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Resource gap: document Rips call exceeds 600 points."
+    },
+    {
+      "id": "round2-excluded-18",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ValueError('document recording point limit')"
+    },
+    {
+      "id": "round2-excluded-19",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 10",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: FileNotFoundError(2, 'No such file or directory')"
+    },
+    {
+      "id": "round2-excluded-20",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 11",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'cells_grey' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-21",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'cells_grey' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-22",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 14",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'smoothed' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-23",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 16",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgm' is not defined\")"
+    },
+    {
+      "id": "round2-excluded-24",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "docs/notebooks/Lower Star Time Series.ipynb",
+          "test": "cell/block 5",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Lower Star Time Series.ipynb"
+        }
+      ],
+      "reason": "Resource gap: nonzero-birth flag complex above 80 vertices."
     }
   ],
   "sourceCoverage": [
@@ -2066,5 +2905,921 @@
       "reason": "Published source identified from upstream bibliography; paper tables and original datasets have not been numerically harvested. Performance timings are not public API numerical correctness outputs."
     }
   ],
-  "oracleExecution": "37 upstream pytest cases passed; 12 document sources attempted."
+  "oracleExecution": "37 upstream pytest cases passed; 12 document sources attempted.",
+  "observationFiles": [
+    "observed.json",
+    "round2.json"
+  ],
+  "round2": {
+    "newCaseCount": 18,
+    "newKnownDisagreements": 0,
+    "reobserved": [
+      {
+        "existingCaseId": "observed-ripsPersistence-aa6606d57280",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestTransform::test_input_warnings",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-955f0aeff3dd",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestTransform::test_input_warnings",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-859d72a3e452",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_defaults",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-dc28f8e6ac3b",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_coeff",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_coeff",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-2e8166deeb32",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_coeff",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_maxdim",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_thresh",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_coeff",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_maxdim",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-317558aae3cb",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_maxdim",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_maxdim",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-194bcf69af91",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_maxdim",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_maxdim",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-49cf7038fbfa",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_thresh",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_thresh",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-7338e330c25f",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_sparse",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_sparse",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-4e4048c6089b",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_sparse",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_sparse",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-56debdfd9dd1",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_sphere_sparse_H2",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-bca67b55d1d6",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_greedyperm_circlebottleneck",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser_sklearn.py",
+            "test": "TestParams::test_greedyperm_circlebottleneck",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser_sklearn.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-86b656156958",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_cocycle_indices_greedyperm",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-3d3a3e7188ad",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "tests/test_ripser.py",
+            "test": "TestParams::test_sparse_format",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-cdef3ff98a02",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Basic Usage.ipynb",
+            "test": "cell/block 5",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Basic Usage.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-08705f314db5",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Basic Usage.ipynb",
+            "test": "cell/block 8",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Basic Usage.ipynb"
+          },
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Basic Usage.ipynb",
+            "test": "cell/block 9",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Basic Usage.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-38fea06a79e9",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Basic Usage.ipynb",
+            "test": "cell/block 11",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Basic Usage.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-5e0d487ef240",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Basic Usage.ipynb",
+            "test": "cell/block 13",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Basic Usage.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-c3df73cf14f7",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Basic Usage.ipynb",
+            "test": "cell/block 14",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Basic Usage.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-5498be9e04b5",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Basic Usage.ipynb",
+            "test": "cell/block 15",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Basic Usage.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-fdf1f04bd195",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Basic Usage.ipynb",
+            "test": "cell/block 16",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Basic Usage.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-a50148a7dc9f",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+            "test": "cell/block 3",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-65312b631f50",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+            "test": "cell/block 3",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-24383e22e3c5",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+            "test": "cell/block 5",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-1d0343410484",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+            "test": "cell/block 5",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-ripsPersistence-77aab79bf03d",
+        "sources": [
+          {
+            "repository": "https://github.com/scikit-tda/ripser.py",
+            "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+            "path": "docs/notebooks/Representative Cocycles.ipynb",
+            "test": "cell/block 7",
+            "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/docs/notebooks/Representative Cocycles.ipynb"
+          }
+        ]
+      }
+    ],
+    "sourceReview": [
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "README.md",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/o3_1024.txt",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/o3_2048.txt",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/o3_4096.txt",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/o3_8192.txt",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/pointsCycloOctane.csv",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/projective_plane.csv",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/projective_plane.dipha",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/projective_plane.lower_distance_matrix",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/random16.lower_distance_matrix",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/random20.lower_distance_matrix",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/rp2_600.lower_distance_matrix.csv",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/Ripser/ripser",
+        "path": "examples/sphere_3_192.lower_distance_matrix",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": ".github/workflows/python-tests.yml",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": ".pytest_cache/.gitignore",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": ".pytest_cache/CACHEDIR.TAG",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": ".pytest_cache/README.md",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": ".pytest_cache/v/cache/nodeids",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "README.md",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/.gitignore",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/Makefile",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/conf.py",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/index.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/logo.png",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/make.bat",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Basic Usage.ipynb",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-ripsPersistence-08705f314db5",
+          "observed-ripsPersistence-38fea06a79e9",
+          "observed-ripsPersistence-5498be9e04b5",
+          "observed-ripsPersistence-5e0d487ef240",
+          "observed-ripsPersistence-c3df73cf14f7",
+          "observed-ripsPersistence-cdef3ff98a02",
+          "observed-ripsPersistence-fdf1f04bd195"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Cells.jpg",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Lower Star Time Series.ipynb",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-ripsPersistence-1d0343410484",
+          "observed-ripsPersistence-24383e22e3c5",
+          "observed-ripsPersistence-65312b631f50",
+          "observed-ripsPersistence-a50148a7dc9f"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Representative Cocycles.ipynb",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-ripsPersistence-77aab79bf03d"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/notebooks/Sparse Distance Matrices.ipynb",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-ripsPersistence-8ee944689828",
+          "round2-ripsPersistence-b1514d6e9540"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/reference/index.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/reference/stubs/ripser.Rips.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/reference/stubs/ripser.ripser.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "docs/requirements.txt",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "paper.bib",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "paper.md",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "tests/__init__.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "tests/test_lower_star.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-cubical-0ba4ecdb8db4",
+          "round2-cubical-1b665f94f3e2",
+          "round2-cubical-48d80a1dea62",
+          "round2-cubical-5aaf63dccd2e",
+          "round2-persistence-156186dd2726",
+          "round2-persistence-a618924ee02d"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "tests/test_ripser.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-ripsPersistence-194bcf69af91",
+          "observed-ripsPersistence-2e8166deeb32",
+          "observed-ripsPersistence-317558aae3cb",
+          "observed-ripsPersistence-3d3a3e7188ad",
+          "observed-ripsPersistence-49cf7038fbfa",
+          "observed-ripsPersistence-4e4048c6089b",
+          "observed-ripsPersistence-56debdfd9dd1",
+          "observed-ripsPersistence-7338e330c25f",
+          "observed-ripsPersistence-859d72a3e452",
+          "observed-ripsPersistence-86b656156958",
+          "observed-ripsPersistence-955f0aeff3dd",
+          "observed-ripsPersistence-aa6606d57280",
+          "observed-ripsPersistence-bca67b55d1d6",
+          "observed-ripsPersistence-dc28f8e6ac3b",
+          "round2-persistence-e655231b9d78",
+          "round2-ripsPersistence-12a6e2be319a",
+          "round2-ripsPersistence-c1911550eff6",
+          "round2-ripsPersistence-fda7ee73db86"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/scikit-tda/ripser.py",
+        "path": "tests/test_ripser_sklearn.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-ripsPersistence-194bcf69af91",
+          "observed-ripsPersistence-2e8166deeb32",
+          "observed-ripsPersistence-317558aae3cb",
+          "observed-ripsPersistence-49cf7038fbfa",
+          "observed-ripsPersistence-4e4048c6089b",
+          "observed-ripsPersistence-7338e330c25f",
+          "observed-ripsPersistence-bca67b55d1d6",
+          "observed-ripsPersistence-dc28f8e6ac3b",
+          "round2-ripsPersistence-260bcdcf9d0c",
+          "round2-ripsPersistence-73556cec085b",
+          "round2-ripsPersistence-9794c58bb265",
+          "round2-ripsPersistence-9ab6b3b4a8ce",
+          "round2-ripsPersistence-bbc29f416f23",
+          "round2-ripsPersistence-c45b6748f8de",
+          "round2-ripsPersistence-fda7ee73db86"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      }
+    ],
+    "priorObservationReview": [
+      {
+        "id": "excluded-observation-7",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-8",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-9",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-10",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-11",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-12",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-13",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-14",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-15",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-16",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-17",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-18",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-19",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-20",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-21",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-22",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-23",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-24",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-25",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-26",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-27",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-28",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      }
+    ],
+    "limits": [
+      "Earlier cases, exclusions and source dispositions are preserved verbatim as historical records.",
+      "No implementation or comments imported; fixtures contain numerical data and provenance only.",
+      "Paper tables, external datasets with unverified redistribution rights and remaining failing blocks are still gaps.",
+      "Resource exclusions are not API exclusions; no exhaustive harvest is claimed."
+    ]
+  }
 }

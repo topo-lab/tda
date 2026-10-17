@@ -336,6 +336,32 @@
         "reason": "Public k-fold value accuracy contract; exact zero and combinatorial labels."
       },
       "reason": "Fixed finite-radius clipping; exact binary64 active-sphere reference agrees within 2^-44. Previous output retained under before."
+    },
+    {
+      "id": "round2-critical-k1",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/geoo89/rhomboidtiling",
+          "commit": "87d13fd2523be67d96d4da1ac708014fb84a446d",
+          "path": "example_data/critical.txt",
+          "test": "complete point set, order 1",
+          "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/example_data/critical.txt"
+        }
+      ],
+      "version": "source build",
+      "licence": "MIT",
+      "expectedObtained": "Executed source build on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "CGAL compatibility adapter from round one; exact rational cell values retained."
+      ],
+      "tolerance": {
+        "relative": 5.684341886080802e-14,
+        "absolute": 0,
+        "reason": "Public k-fold squared-radius accuracy contract; exact CGAL values rounded to binary64."
+      },
+      "reason": null
     }
   ],
   "excluded": [
@@ -5409,5 +5435,123 @@
   ],
   "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied.",
   "publishedSources": [],
-  "oracleExecution": "Built pinned C++ with documented CGAL vertex-base compatibility change outside product repo. Executed all integer orders for four existing source configurations; out-of-range public orders retained as exclusions."
+  "oracleExecution": "Built pinned C++ with documented CGAL vertex-base compatibility change outside product repo. Executed all integer orders for four existing source configurations; out-of-range public orders retained as exclusions.",
+  "observationFiles": [
+    "observed.json",
+    "round2.json"
+  ],
+  "round2": {
+    "newCaseCount": 1,
+    "newKnownDisagreements": 0,
+    "reobserved": [
+      {
+        "existingCaseId": "observed-kfoldCells-24af9736461a",
+        "sources": [
+          {
+            "repository": "https://github.com/geoo89/rhomboidtiling",
+            "commit": "87d13fd2523be67d96d4da1ac708014fb84a446d",
+            "path": "example_data/noncritical.txt",
+            "test": "complete point set, order 1",
+            "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/example_data/noncritical.txt"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-kfoldCells-0f474de91c9e",
+        "sources": [
+          {
+            "repository": "https://github.com/geoo89/rhomboidtiling",
+            "commit": "87d13fd2523be67d96d4da1ac708014fb84a446d",
+            "path": "example_data/example_input.txt",
+            "test": "complete point set, order 1",
+            "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/example_data/example_input.txt"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-kfoldCells-c32bb3114baa",
+        "sources": [
+          {
+            "repository": "https://github.com/geoo89/rhomboidtiling",
+            "commit": "87d13fd2523be67d96d4da1ac708014fb84a446d",
+            "path": "example_data/example_input.txt",
+            "test": "complete point set, order 2",
+            "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/example_data/example_input.txt"
+          }
+        ]
+      }
+    ],
+    "sourceReview": [
+      {
+        "repository": "https://github.com/geoo89/rhomboidtiling",
+        "path": "README.md",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/geoo89/rhomboidtiling",
+        "path": "example_data/critical.txt",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-critical-k1"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/geoo89/rhomboidtiling",
+        "path": "example_data/example_input.txt",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-kfoldCells-0f474de91c9e",
+          "observed-kfoldCells-c32bb3114baa"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/geoo89/rhomboidtiling",
+        "path": "example_data/example_input_2d.txt",
+        "status": "out of scope",
+        "additionalCaseIds": [],
+        "reason": "Public k-fold API accepts three-dimensional point clouds, not a two-dimensional mosaic."
+      },
+      {
+        "repository": "https://github.com/geoo89/rhomboidtiling",
+        "path": "example_data/noncritical.txt",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-kfoldCells-24af9736461a"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/geoo89/rhomboidtiling",
+        "path": "src/tests_2d.cpp",
+        "status": "out of scope",
+        "additionalCaseIds": [],
+        "reason": "Public k-fold API accepts three-dimensional point clouds, not a two-dimensional mosaic."
+      },
+      {
+        "repository": "https://github.com/geoo89/rhomboidtiling",
+        "path": "src/tests_3d.cpp",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/geoo89/rhomboidtiling",
+        "path": "src/testutils.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      }
+    ],
+    "priorObservationReview": [],
+    "limits": [
+      "Earlier cases, exclusions and source dispositions are preserved verbatim as historical records.",
+      "No implementation or comments imported; fixtures contain numerical data and provenance only.",
+      "Paper tables, external datasets with unverified redistribution rights and remaining failing blocks are still gaps.",
+      "Resource exclusions are not API exclusions; no exhaustive harvest is claimed."
+    ]
+  }
 }
