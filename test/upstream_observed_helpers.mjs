@@ -134,6 +134,12 @@ export function registerObservations(packageName) {
     for(const c of cases){
       assert.ok(manifest.cases.some(m=>m.id===c.id),c.id);
       if(c.ourCurrentOutput)assert.ok(c.analysis && Object.hasOwn(c,'upstreamObserved'),c.id);
+      if(c.input.selectedDimensions) for(const field of ['expected','mathematicalOutput','upstreamObserved','exactReference']) {
+        if(Array.isArray(c[field])) c[field].forEach((rows,dim)=>{
+          assert.ok(!rows.length || c.input.selectedDimensions.includes(dim),
+            `${c.id}: selectedDimensions hides nonempty ${field} H${dim}`);
+        });
+      }
     }
     assert.ok(Array.isArray(manifest.sourceCoverage));
   });

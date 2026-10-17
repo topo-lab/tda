@@ -97,72 +97,74 @@ fn harvested_4d_exact_reference() {
 }
 #[test]
 fn top_classes_insertions_and_removals() {
-    for d in [3, 4, 5] {
-        let full = (1usize << (d + 2)) - 1;
-        let mut masks: Vec<_> = (1..=full).collect();
-        masks.sort_by_key(|m| (m.count_ones(), *m));
-        let rank: BTreeMap<_, _> = masks.iter().enumerate().map(|(i, &m)| (m, i)).collect();
-        let cells: Vec<_> = masks
-            .iter()
-            .enumerate()
-            .map(|(i, &m)| Cell {
-                id: i,
-                dim: m.count_ones() as usize - 1,
-                value: i as f64,
-                boundary: if m.count_ones() == 1 {
-                    BTreeSet::new()
-                } else {
-                    (0..d + 2)
-                        .filter(|b| m & (1 << b) != 0)
-                        .map(|b| rank[&(m ^ (1 << b))])
-                        .collect()
-                },
-            })
-            .collect();
-        for removals in [false, true] {
-            let mut input = records(&cells);
-            if removals {
-                for c in cells.iter().rev() {
-                    input.extend([1., c.id as f64, 0., 0., 0.]);
-                }
-            }
-            let out = zigzag_persistence(&input, false).unwrap();
-            // Each prefix/suffix is reduced independently. Here H_d has at most
-            // one generator, so its support determines its complete barcode.
-            let mut expected = Vec::new();
-            let mut start = None;
-            for t in 0..if removals {
-                2 * cells.len()
-            } else {
-                cells.len()
-            } {
-                let n = if t < cells.len() {
-                    t + 1
-                } else {
-                    2 * cells.len() - t - 1
-                };
-                let alive = reduce(&cells[..n])
-                    .iter()
-                    .any(|p| p.0 == d && p.2.is_infinite());
-                if alive && start.is_none() {
-                    start = Some(t);
-                }
-                if !alive {
-                    if let Some(b) = start.take() {
-                        expected.push((b as f64, t as f64));
+    for d in [2, 3, 4, 5] {
+        for filled in [false, true] {
+            let full = (1usize << (d + 2)) - 1;
+            let mut masks: Vec<_> = (1..=if filled { full } else { full - 1 }).collect();
+            masks.sort_by_key(|m| (m.count_ones(), *m));
+            let rank: BTreeMap<_, _> = masks.iter().enumerate().map(|(i, &m)| (m, i)).collect();
+            let cells: Vec<_> = masks
+                .iter()
+                .enumerate()
+                .map(|(i, &m)| Cell {
+                    id: i,
+                    dim: m.count_ones() as usize - 1,
+                    value: i as f64,
+                    boundary: if m.count_ones() == 1 {
+                        BTreeSet::new()
+                    } else {
+                        (0..d + 2)
+                            .filter(|b| m & (1 << b) != 0)
+                            .map(|b| rank[&(m ^ (1 << b))])
+                            .collect()
+                    },
+                })
+                .collect();
+            for removals in [false, true] {
+                let mut input = records(&cells);
+                if removals {
+                    for c in cells.iter().rev() {
+                        input.extend([1., c.id as f64, 0., 0., 0.]);
                     }
                 }
+                let out = zigzag_persistence(&input, false).unwrap();
+                // Each prefix/suffix is reduced independently. Here H_d has at most
+                // one generator, so its support determines its complete barcode.
+                let mut expected = Vec::new();
+                let mut start = None;
+                for t in 0..if removals {
+                    2 * cells.len()
+                } else {
+                    cells.len()
+                } {
+                    let n = if t < cells.len() {
+                        t + 1
+                    } else {
+                        2 * cells.len() - t - 1
+                    };
+                    let alive = reduce(&cells[..n])
+                        .iter()
+                        .any(|p| p.0 == d && p.2.is_infinite());
+                    if alive && start.is_none() {
+                        start = Some(t);
+                    }
+                    if !alive {
+                        if let Some(b) = start.take() {
+                            expected.push((b as f64, t as f64));
+                        }
+                    }
+                }
+                if let Some(b) = start {
+                    expected.push((b as f64, -1.));
+                }
+                let actual: Vec<_> = out
+                    .indices
+                    .chunks_exact(3)
+                    .filter(|p| p[0] == d as f64)
+                    .map(|p| (p[1], p[2]))
+                    .collect();
+                assert_eq!(actual, expected, "H{d}, removals={removals}");
             }
-            if let Some(b) = start {
-                expected.push((b as f64, -1.));
-            }
-            let actual: Vec<_> = out
-                .indices
-                .chunks_exact(3)
-                .filter(|p| p[0] == d as f64)
-                .map(|p| (p[1], p[2]))
-                .collect();
-            assert_eq!(actual, expected, "H{d}, removals={removals}");
         }
     }
 }

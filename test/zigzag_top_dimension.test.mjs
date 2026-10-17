@@ -31,10 +31,10 @@ function betti(cells, d) {
   };
   return [...cells.values()].filter(c=>c.dim===d).length-rank(d)-rank(d+1);
 }
-for(const d of [3,4,5]) for(const removals of [false,true]) {
-  test(`H${d} simplex boundary, insert-only=${!removals}, independent F2 reduction`,()=>{
+for(const d of [2,3,4,5]) for(const filled of [false,true]) for(const removals of [false,true]) {
+  test(`H${d} simplex boundary, filled=${filled}, insert-only=${!removals}, independent F2 reduction`,()=>{
     const full = (1 << (d+2))-1;
-    const masks = Array.from({length:full},(_,i)=>i+1).sort((a,b)=>pop(a)-pop(b)||a-b);
+    const masks = Array.from({length:full-(filled?0:1)},(_,i)=>i+1).sort((a,b)=>pop(a)-pop(b)||a-b);
     const ops = masks.map(cell=>({type:'insert',cell,dim:pop(cell)-1,
       boundary:pop(cell)===1?[]:Array.from({length:d+2},(_,i)=>cell^(1<<i)).filter(x=>x<cell)}));
     if(removals) ops.push(...[...masks].reverse().map(cell=>({type:'remove',cell})));
@@ -52,3 +52,10 @@ for(const d of [3,4,5]) for(const removals of [false,true]) {
   });
 }
 function pop(n){return n.toString(2).replaceAll('0','').length;}
+
+for(const axes of [3,4,5]) test(`${axes}D cubical shell retains H${axes-1}`,()=>{
+  const values=new Float64Array(3**axes);
+  values[(values.length-1)/2]=1;
+  const result=tda.cubicalPersistence({shape:Array(axes).fill(3),values});
+  assert.deepEqual(Array.from(result.pairs[axes-1]),[0,1]);
+});
