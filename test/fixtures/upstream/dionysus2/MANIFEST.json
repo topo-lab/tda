@@ -503,6 +503,461 @@
         "reason": "Recorded binary64 output; integer combinatorics exact."
       },
       "reason": null
+    },
+    {
+      "id": "round2-persistence-abadd74d03a5",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_freudenthal.py",
+          "test": "test_fill_freudenthal_1d_lower_star",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_freudenthal.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-cdf7cc65dee8",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_freudenthal.py",
+          "test": "test_fill_freudenthal_1d_upper_star",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_freudenthal.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-a5ae1bc1de2a",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_freudenthal.py",
+          "test": "test_fill_freudenthal_2d_lower_star",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_freudenthal.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-00ae87df2c15",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_persistence_variants.py",
+          "test": "test_cohomology_persistence_matches_homology_pairs_and_diagrams",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_persistence_variants.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsComplex-4cc1a308f264",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 240",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Dionysus simplex data uses float32 filtration values; all simplex labels retained."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Dionysus stores simplex filtration values in float32; four float32 epsilons relative. Simplex labels are exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-dbc9fcf0c53e",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 241",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        },
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 242",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsComplex-e8cf9096fe5f",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 243",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Dionysus simplex data uses float32 filtration values; all simplex labels retained."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Dionysus stores simplex filtration values in float32; four float32 epsilons relative. Simplex labels are exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-3214bfb5119f",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 244",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        },
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 245",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-wasserstein-693e0ff694f4",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 246",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Default upstream Wasserstein approximation delta=0.01."
+      ],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-bottleneck-9469cbb5f895",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 249",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Installed Dionysus default bottleneck approximation delta=0.01; full observed scalar retained."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-71b85f163878",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 279",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsComplex-feb0f2d8b4c4",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/cohomology.rst",
+          "test": "cell/block 85",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/cohomology.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Dionysus simplex data uses float32 filtration values; all simplex labels retained."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Dionysus stores simplex filtration values in float32; four float32 epsilons relative. Simplex labels are exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsComplex-71cf8e791703",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/rips.rst",
+          "test": "cell/block 33",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/rips.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Dionysus simplex data uses float32 filtration values; all simplex labels retained."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Dionysus stores simplex filtration values in float32; four float32 epsilons relative. Simplex labels are exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-ripsComplex-bffd0df3af19",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/rips.rst",
+          "test": "cell/block 51",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/rips.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Dionysus simplex data uses float32 filtration values; all simplex labels retained."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Dionysus stores simplex filtration values in float32; four float32 epsilons relative. Simplex labels are exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-7e61456f0585",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/lower-star.rst",
+          "test": "cell/block 49",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/lower-star.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-b644895351b2",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 53",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-persistence-26a3eade886f",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 72",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed 2.2.3 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Final absolute simplicial state; reduction internals and representatives are not asserted.",
+        "Omni-field init_diagrams third argument selects coefficient 3; it is not the ordinary reduction default."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
     }
   ],
   "excluded": [
@@ -1327,6 +1782,76 @@
           ]
         ]
       ]
+    },
+    {
+      "id": "round2-excluded-1",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 215",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Out of scope: relative homology, not absolute persistence."
+    },
+    {
+      "id": "round2-excluded-2",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 264",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: TypeError('bottleneck_distance(): incompatible function arguments. The following argument types are supported:\\n    1. (dgm1: dionysus._dionysus.Diagram, dgm2: dionysus._dionysus.Diagram, delta: typing.SupportsFloat | typing.SupportsIndex = 0.01) -> float\\n\\nInvoked with: Diagram with 1 points, Diagram with 1 points; kwargs: delta=0, compute_longest_edge=True')"
+    },
+    {
+      "id": "round2-excluded-3",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/cohomology.rst",
+          "test": "cell/block 87",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/cohomology.rst"
+        }
+      ],
+      "reason": "Resource gap: more than 10000 simplices."
+    },
+    {
+      "id": "round2-excluded-4",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "examples/python/matrix-v.py",
+          "test": "cell/block 0",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/examples/python/matrix-v.py"
+        }
+      ],
+      "reason": "Document execution failed: ModuleNotFoundError(\"No module named 'diode'\")"
+    },
+    {
+      "id": "round2-excluded-5",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "examples/python/no-negative.py",
+          "test": "cell/block 0",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/examples/python/no-negative.py"
+        }
+      ],
+      "reason": "Document execution failed: ModuleNotFoundError(\"No module named 'diode'\")"
     }
   ],
   "sourceCoverage": [
@@ -2834,5 +3359,1236 @@
   ],
   "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied.",
   "publishedSources": [],
-  "oracleExecution": "100 upstream pytest cases passed, 7 failed, 1 skipped in broad installed-wheel run. A further targeted run and 15 document sources were attempted; outputs retained individually."
+  "oracleExecution": "100 upstream pytest cases passed, 7 failed, 1 skipped in broad installed-wheel run. A further targeted run and 15 document sources were attempted; outputs retained individually.",
+  "observationFiles": [
+    "observed.json",
+    "round2.json"
+  ],
+  "round2": {
+    "newCaseCount": 17,
+    "newKnownDisagreements": 0,
+    "reobserved": [
+      {
+        "existingCaseId": "observed-bottleneck-c7535d2920a5",
+        "sources": [
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "tests/test_distances.py",
+            "test": "test_bottleneck_distance_returns_scalar_by_default",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_distances.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-persistence-854f551b94d4",
+        "sources": [
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "tests/test_issue47.py",
+            "test": "test_issue47",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_issue47.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-persistence-184f5b5d0205",
+        "sources": [
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "tests/test_numeric_policy.py",
+            "test": "test_diagram_coordinates_use_simplex_data_precision",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_numeric_policy.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-persistence-293d98e0342d",
+        "sources": [
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "tests/test_persistence_variants.py",
+            "test": "test_cohomology_persistence_matches_homology_pairs_and_diagrams",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_persistence_variants.py"
+          },
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "tests/test_persistence_variants.py",
+            "test": "test_omnifield_persistence_basic_columns_and_diagrams",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_persistence_variants.py"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-persistence-473c1240c29a",
+        "sources": [
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/basics.rst",
+            "test": "cell/block 112",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+          },
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/basics.rst",
+            "test": "cell/block 144",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+          },
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/basics.rst",
+            "test": "cell/block 165",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-persistence-6a143d0a02cc",
+        "sources": [
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/basics.rst",
+            "test": "cell/block 176",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+          },
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/basics.rst",
+            "test": "cell/block 177",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-persistence-473c1240c29a",
+        "sources": [
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/cohomology.rst",
+            "test": "cell/block 35",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/cohomology.rst"
+          }
+        ]
+      },
+      {
+        "existingCaseId": "observed-persistence-7ecb6a4f9d1b",
+        "sources": [
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/lower-star.rst",
+            "test": "cell/block 48",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/lower-star.rst"
+          },
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/lower-star.rst",
+            "test": "cell/block 55",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/lower-star.rst"
+          },
+          {
+            "repository": "https://github.com/mrzv/dionysus",
+            "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+            "path": "doc/tutorial/lower-star.rst",
+            "test": "cell/block 56",
+            "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/lower-star.rst"
+          }
+        ]
+      }
+    ],
+    "sourceReview": [
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": ".pytest_cache/.gitignore",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": ".pytest_cache/CACHEDIR.TAG",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": ".pytest_cache/README.md",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": ".pytest_cache/v/cache/lastfailed",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": ".pytest_cache/v/cache/nodeids",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "README.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "benchmarks/README.md",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/API.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/Makefile",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/conf.py",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/index.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/alpha-shapes.rst_",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/basics.rst",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/cohomology.rst",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-persistence-473c1240c29a",
+          "round2-ripsComplex-feb0f2d8b4c4"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/diagnostics.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/fast-zigzag-apex.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/figures/alpha-shape.png",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/figures/barcode.png",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/figures/filtration.png",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/figures/lower-star.png",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/figures/vietoris-rips.png",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/filtrations.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/index.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/lower-star.rst",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-persistence-7ecb6a4f9d1b",
+          "round2-persistence-7e61456f0585"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/omni-field.rst",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/persistence.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/plotting.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/rips.rst",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-ripsComplex-71cf8e791703",
+          "round2-ripsComplex-bffd0df3af19"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/vineyards.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "doc/tutorial/zigzags.rst",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/CMakeLists.txt",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/filtration/CMakeLists.txt",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/filtration/filtration-persistence.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/filtration/zigzag-filtration-persistence.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/cnpy.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/common.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/format/format.cc",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/format/format.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/format.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/grid/box.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/grid/box.hpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/grid/grid.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/grid/point.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/grid/vertices.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/include/opts/opts.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/lzz/CMakeLists.txt",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/lzz/extended-persistence.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/lzz/grid-topology.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/lzz/relative-lzz.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/lzz/relative-lzz.h",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/lzz/relative-lzz.hpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/lzz/relative-zz-filtration.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/omni-field/CMakeLists.txt",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/omni-field/omni-field-persistence.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/python/matrix-v.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/python/no-negative.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/python/zigzag.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/rips/CMakeLists.txt",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/rips/rips-basic.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/rips/rips-pairwise.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/rips/rips-zigzag.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "examples/src/cnpy.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "ext/hera/bottleneck/README",
+        "status": "out of scope",
+        "additionalCaseIds": [],
+        "reason": "Vendored dependency tests or documentation, not this TDA package numerical cases."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "ext/hera/wasserstein/README",
+        "status": "out of scope",
+        "additionalCaseIds": [],
+        "reason": "Vendored dependency tests or documentation, not this TDA package numerical cases."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/conftest.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/cpp/CMakeLists.txt",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/cpp/core-tests.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/data/issue39/dgm1.txt",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/data/issue39/dgm2.txt",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_boundary.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_distances.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-bottleneck-c7535d2920a5"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_filtration.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_freudenthal.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-persistence-a5ae1bc1de2a",
+          "round2-persistence-abadd74d03a5",
+          "round2-persistence-cdf7cc65dee8"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_installed_wheel.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_issue39.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_issue47.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-persistence-854f551b94d4"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_issue72.py",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_matrix_u.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_numeric_policy.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-persistence-184f5b5d0205"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_persistence_variants.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "observed-persistence-293d98e0342d",
+          "round2-persistence-00ae87df2c15"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_plot.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_rips.py",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_simplex.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_vineyard.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_vineyard_linear_homotopy.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_vineyard_matrix.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/mrzv/dionysus",
+        "path": "tests/test_zigzag.py",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      }
+    ],
+    "priorObservationReview": [
+      {
+        "id": "excluded-observation-1",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-ripsComplex-71cf8e791703",
+          "round2-ripsComplex-bffd0df3af19"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-2",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-ripsComplex-71cf8e791703",
+          "round2-ripsComplex-bffd0df3af19"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-3",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-ripsComplex-71cf8e791703",
+          "round2-ripsComplex-bffd0df3af19"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-4",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-ripsComplex-71cf8e791703",
+          "round2-ripsComplex-bffd0df3af19"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-5",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-ripsComplex-71cf8e791703",
+          "round2-ripsComplex-bffd0df3af19"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-6",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-7",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-8",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-9",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-10",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-11",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-12",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-13",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-14",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "observed-persistence-6a143d0a02cc",
+          "round2-bottleneck-9469cbb5f895",
+          "round2-persistence-3214bfb5119f",
+          "round2-persistence-71b85f163878",
+          "round2-persistence-dbc9fcf0c53e",
+          "round2-ripsComplex-4cc1a308f264",
+          "round2-ripsComplex-e8cf9096fe5f",
+          "round2-wasserstein-693e0ff694f4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-15",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "observed-persistence-473c1240c29a",
+          "round2-ripsComplex-feb0f2d8b4c4"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-16",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-17",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-18",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-19",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-20",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-21",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-22",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-23",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-24",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-25",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-26",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-27",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-28",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-29",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-30",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-31",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-32",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-33",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-34",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-35",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-36",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-37",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-38",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-persistence-26a3eade886f",
+          "round2-persistence-b644895351b2"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-39",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-40",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-41",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-42",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-43",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-44",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-45",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-46",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-47",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-48",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-49",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      }
+    ],
+    "limits": [
+      "Earlier cases, exclusions and source dispositions are preserved verbatim as historical records.",
+      "No implementation or comments imported; fixtures contain numerical data and provenance only.",
+      "Paper tables, external datasets with unverified redistribution rights and remaining failing blocks are still gaps.",
+      "Resource exclusions are not API exclusions; no exhaustive harvest is claimed."
+    ]
+  }
 }

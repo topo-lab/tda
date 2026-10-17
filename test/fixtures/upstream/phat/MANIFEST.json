@@ -351,6 +351,40 @@
         "reason": "Integer column indices; exact F2 reduction."
       },
       "reason": null
+    },
+    {
+      "id": "round2-torus-full",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "complete 557727-column bundled filtration",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        },
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "src/self_test.cpp",
+          "test": "complete torus reduction input",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/src/self_test.cpp"
+        }
+      ],
+      "version": "source build",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed source build on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Complete upstream boundary matrix; simplex labels reconstructed from boundary vertex unions.",
+        "PHAT finite pairs augmented with unpaired positive columns as essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact integer column-index filtration and F2 persistence."
+      },
+      "reason": null
     }
   ],
   "excluded": [
@@ -554,5 +588,106 @@
       "reason": "Published source identified from upstream bibliography; paper tables and original datasets have not been numerically harvested. Performance timings are not public API numerical correctness outputs."
     }
   ],
-  "oracleExecution": "Compiled upstream PHAT executable executed on ten exact prefixes of bundled torus filtration. Full 557727-column dataset remains unconverted."
+  "oracleExecution": "Compiled upstream PHAT executable executed on ten exact prefixes of bundled torus filtration. Full 557727-column dataset remains unconverted.",
+  "observationFiles": [
+    "observed.json",
+    "round2.json"
+  ],
+  "round2": {
+    "newCaseCount": 1,
+    "newKnownDisagreements": 0,
+    "reobserved": [],
+    "sourceReview": [
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "README.md",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "examples/single_triangle.bin",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "examples/single_triangle.dat",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "examples/single_triangle_persistence_pairs.bin",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "examples/single_triangle_persistence_pairs.dat",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "examples/torus.bin",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-torus-full"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "simple_example",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "src/relative_example.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "src/self_test.cpp",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-torus-full"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://github.com/blazs/phat",
+        "path": "src/simple_example.cpp",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      }
+    ],
+    "priorObservationReview": [
+      {
+        "id": "excluded-observation-1",
+        "status": "numerical snapshots recovered in source",
+        "caseIds": [
+          "round2-torus-full"
+        ],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      }
+    ],
+    "limits": [
+      "Earlier cases, exclusions and source dispositions are preserved verbatim as historical records.",
+      "No implementation or comments imported; fixtures contain numerical data and provenance only.",
+      "Paper tables, external datasets with unverified redistribution rights and remaining failing blocks are still gaps.",
+      "Resource exclusions are not API exclusions; no exhaustive harvest is claimed."
+    ]
+  }
 }

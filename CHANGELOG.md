@@ -4,6 +4,8 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Extend the nine-library upstream harvest with complete PHAT torus data, cellular and discrete cubical zigzags, diagram distances, tutorials and numerical snapshots. Preserve earlier records, add exact disagreement certificates, and leave engine code unchanged.
+
 - Certify k-fold interval side signs with the cancellation-aware bound at every radius, including small almost-collinear clusters. Count cells whose radii overflow on emission in `diagnostics.clampedCells`, including cells removed by a cutoff.
 
 - Fix k-fold cover complex and persistence replacing large finite squared radii with Infinity. Retain certified radii above the historical bounding-box threshold; the non-convex upstream cluster now agrees with exact rational values at orders 2 and 3. Strengthen large-radius interval side-sign filtering against cancellation in almost-flat supports.
