@@ -1,0 +1,48 @@
+{
+  "package": "cubicalripser",
+  "sources": [
+    {
+      "name": "CubicalRipser_3dim",
+      "url": "https://github.com/shizuo-kaji/CubicalRipser_3dim",
+      "commit": "12b7693948f04ea405be68ad4bca460e41b1ea00",
+      "licence": "GPL-3.0"
+    },
+    {
+      "name": "CubicalRipser_2dim",
+      "url": "https://github.com/CubicalRipser/CubicalRipser_2dim",
+      "commit": "6edb9c5c50140c73dbb9db8ca0edd77f15eede81",
+      "licence": "GPL-3.0"
+    }
+  ],
+  "cases": [
+    "ring_7x7_v",
+    "golden_1d_64",
+    "golden_2d_14x11_v",
+    "golden_2d_14x11_t",
+    "golden_2d_ties_12x10_v",
+    "golden_2d_ties_12x10_t",
+    "golden_3d_7x6x5_t",
+    "golden_3d_ties_7x6x5_t",
+    "sphere_3d_hole_5x5x5"
+  ],
+  "out_of_scope": [
+    {
+      "name": "4d_cubical_persistence",
+      "source_file": "tests/test_4d_hole.py",
+      "source_test": "test_4d_hole",
+      "reason": "4D cubical complexes are outside the 1D/2D/3D scope of tda-wasm cubicalPersistence."
+    },
+    {
+      "name": "3d_v_construction",
+      "source_file": "tests/test_golden_outputs.py",
+      "source_test": "3d-V",
+      "reason": "tda-wasm implements vertex lower-star (V-construction) for 2D images only; 3D cubical complexes use the top-dimensional (T-construction) cubical complex."
+    },
+    {
+      "name": "tcripser_pytorch",
+      "source_file": "tcripser.py",
+      "source_test": "PyTorch autograd layer",
+      "reason": "PyTorch integration layer is a deep learning framework bridge outside the WebAssembly computational engine."
+    }
+  ]
+}
