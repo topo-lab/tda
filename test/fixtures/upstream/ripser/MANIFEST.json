@@ -1,0 +1,47 @@
+{
+  "package": "ripser",
+  "sources": [
+    {
+      "name": "Ripser",
+      "url": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "licence": "MIT"
+    },
+    {
+      "name": "ripser.py",
+      "url": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "licence": "MIT"
+    }
+  ],
+  "cases": [
+    "projective_plane_z2",
+    "projective_plane_z3",
+    "random16",
+    "random20",
+    "test_sparse_format",
+    "test_sphere_sparse_H2",
+    "test_circle_40",
+    "test_random_100_seed3100"
+  ],
+  "out_of_scope": [
+    {
+      "name": "test_full_nonzerobirths",
+      "source_file": "tests/test_ripser.py",
+      "source_test": "TestParams.test_full_nonzerobirths",
+      "reason": "Non-zero diagonal entries in distance matrix represent lower-star filtration on vertices, outside the standard metric distance matrix Rips complex API."
+    },
+    {
+      "name": "test_greedyperm",
+      "source_file": "tests/test_ripser.py",
+      "source_test": "TestParams.test_greedyperm_circlebottleneck",
+      "reason": "Greedy permutation subsampling (n_perm) is a wrapper-level preprocessing heuristic not in our public API."
+    },
+    {
+      "name": "test_correlation_to_distance",
+      "source_file": "tests/test_ripser.py",
+      "source_test": "TestCorrelationToDistance",
+      "reason": "Correlation-to-distance matrix conversion is a data preprocessing utility, not a persistent homology algorithm."
+    }
+  ]
+}
