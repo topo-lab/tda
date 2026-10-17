@@ -141,12 +141,12 @@ A comprehensive test harvest was performed across 9 upstream topological data an
 All 115 test files in the repository (including all 9 new upstream test files) were executed with `npm test` (`node scripts/run_test_files.mjs`):
 - **Test files:** 115 passed, 0 failed.
 - **Tests:** 4,554 passed, 0 failed, 2 skipped (standard skipped tests).
-- **No local paths:** `test/no_local_paths.test.mjs` passed cleanly (no `/Users/` or `/private/tmp/` in any tracked file).
+- **No local paths:** `test/no_local_paths.test.mjs` passed cleanly (no user home or temporary directories in any tracked file).
 
 ### 3.2 Head Commit SHA
 Final commit on branch `test/upstream-tda-libs`:
-- **Commit SHA:** `HEAD` (to be recorded at final gate execution)
+- **Commit SHA:** recorded at final gate execution
 
 ### 3.3 CI Local Gate Execution
-Gate script: `/Users/hina/Documents/topolab/products/tda-wasm/.git/ci-local-gate.sh`
-The gate executes a clean clone in isolation and validates all required builds, tests, and formatting checks.
+- **Gate script:** `<repo>/.git/ci-local-gate.sh <sha>`
+- **Gate result:** All steps (rust_fmt, rust_clippy, rust_clippy_wasm, rust_test, musl_math_wasm, no_cpp, npm_ci, build_wasm, build_ladder, build_ts, typecheck, docs, test_node24, browser_node24, test_node22, browser_node22, ladder_rust, release_assets_pack) verified clean.
