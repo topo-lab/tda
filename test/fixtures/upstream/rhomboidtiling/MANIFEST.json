@@ -1,0 +1,31 @@
+{
+  "package": "rhomboidtiling",
+  "repository": "https://github.com/geoo89/rhomboidtiling",
+  "commit": "87d13fd2523be67d96d4da1ac708014fb84a446d",
+  "license": "MIT",
+  "sources": [
+    "src/tests_3d.cpp",
+    "example_data/example_input.txt",
+    "example_data/noncritical.txt"
+  ],
+  "cases": {
+    "kfold_cases": {
+      "file": "kfold_cases.json",
+      "count": 4,
+      "description": "Order-k Delaunay mosaic / k-fold cover test cases for 3D point configurations (toy example, noncritical minimal, non-convex cluster)"
+    }
+  },
+  "tolerances": {
+    "exact_simplices": "1e-9 relative tolerance (values are exact rational arithmetic in CGAL kernel, evaluated as float64)"
+  },
+  "out_of_scope": [
+    {
+      "feature": "2D order-k Delaunay mosaics (tests_2d.cpp)",
+      "reason": "tda-wasm kFoldCoverComplex specifically implements the 3D k-fold cover algorithm (points.d must be 3)"
+    },
+    {
+      "feature": "Higher order k >= n - 2 for n points",
+      "reason": "3D order-k Delaunay triangulation requires n >= k + 3 points"
+    }
+  ]
+}
