@@ -84,7 +84,7 @@ npm run build    # the TypeScript API, the WebAssembly module, the ladder engine
 npm test
 ```
 
-This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.4 MB,
+This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.5 MB,
 and its wasm-bindgen glue `dist/pkg/tda_wasm.js`; see
 [WASM module size](#wasm-module-size)), the ladder engine to `dist/ladder/`,
 and the TypeScript API into `dist/`.
@@ -2649,6 +2649,10 @@ has the cause). A test that fails if one returns is in
 ## Technical details
 
 ### WASM module size
+
+- **Exact lifted heights and smallest-ball accuracy combined (2026-10-17):**
+  `dist/tda.wasm` is 1,489,455 bytes after rebasing the exact triangulations
+  and opt-in `flatTolerance` onto the smallest-ball accuracy changes.
 
 - **The smallest-ball accuracy contract (2026-10-17):** `dist/tda.wasm` is
   1,438,014 bytes (gzip -9 536,107; brotli -q 11 411,917), 121,979 more

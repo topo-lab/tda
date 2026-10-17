@@ -123,7 +123,7 @@ const DELIBERATE_ALPHA_ROWS: usize = 2010;
 /// The Delaunay–Čech lines re-recorded on 2026-10-17 for the smallest-ball
 /// accuracy contract (report 35), then for the radii's refinement: every
 /// `# before dcech` line of the fixture.
-const DELIBERATE_DCECH_ROWS: usize = 1549;
+const DELIBERATE_DCECH_ROWS: usize = 608 + 563 + 378;
 
 /// Alpha cases whose exact sweep is not monotone, so that the repair raises
 /// exact values. 179 until the triangulation took the input exactly

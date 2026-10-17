@@ -4,6 +4,14 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: combined exact triangulation and smallest-ball build (2026-10-17)
+
+The exact lifted-height, affine-rank and opt-in `flatTolerance` changes now
+include the Čech accuracy changes. The combined `dist/tda.wasm` is 1,489,455
+bytes; the installation size estimate is about 1.5 MB. Re-recorded fixtures
+keep the accuracy branch's entries under `before` or `# before`, with both
+exact triangulation and exact radius checks retained.
+
 ### Known issue: the k-fold cover on some near-degenerate input (2026-10-17)
 
 The k-fold builder centres the cloud on a rounded centroid. On some
