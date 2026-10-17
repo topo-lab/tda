@@ -714,13 +714,20 @@ fn collinear_extreme_scales_preserve_all_simplices_and_values() {
             for k in [600, -537, -600, -1000] {
                 // Equal finite weights also exercise negative values. Nonzero
                 // homogeneous weights are representable only at k = -537.
-                let base_w = if weighted { 1.0 } else { 0.0 };
+                let base_w = if !weighted || k <= -600 {
+                    0.0
+                } else if k == 600 {
+                    2f64.powi(-300)
+                } else {
+                    1.0
+                };
                 let w = if weighted && k == -537 {
                     f64::from_bits(1)
+                } else if weighted && k == 600 {
+                    2f64.powi(900)
                 } else {
                     0.0
                 };
-                let base_w = if w == 0.0 { 0.0 } else { base_w };
                 let points: Vec<[f64; 3]> =
                     (0..4).map(|i| direction.map(|x| x * i as f64)).collect();
                 let base = weighted_alpha_filtration(&rows(&points, &[base_w; 4])).unwrap();
@@ -745,4 +752,28 @@ fn collinear_extreme_scales_preserve_all_simplices_and_values() {
             }
         }
     }
+}
+
+#[test]
+fn collinear_extreme_finite_weights_and_mixed_scales() {
+    for k in [600, -537, -600, -1000] {
+        let s = 2f64.powi(k);
+        let p: Vec<_> = (0..4).map(|i| [i as f64 * s; 3]).collect();
+        let f = weighted_alpha_filtration(&rows(&p, &[1.0; 4])).unwrap();
+        assert_eq!(f.simplices[0], vec![0, 1, 2, 3]);
+        assert_eq!(f.simplices[1], vec![0, 1, 1, 2, 2, 3]);
+        assert_eq!(f.values[0], vec![-1.0; 4]);
+        assert_eq!(
+            f.values[1],
+            vec![if k > 0 { f64::INFINITY } else { -1.0 }; 3]
+        );
+    }
+    // No single floating normalization can preserve both ends of this grid.
+    let p = [
+        [0.0; 3],
+        [2f64.powi(-1000); 3],
+        [1.0; 3],
+        [2f64.powi(600); 3],
+    ];
+    assert_eq!(regular_1d(&rows(&p, &[0.0; 4]), 0), vec![0, 1, 2, 3]);
 }
