@@ -631,9 +631,10 @@ struct Outcome {
     /// Values whose R_k is a double, and how many of them the builder hit.
     representable: usize,
     representable_hit: usize,
-    /// Values clamped to +inf (R_k above the bound) and wrongly clamped.
+    /// Non-finite values where the exact lattice radius is finite.
     clamped: usize,
     wrongly_clamped: usize,
+    value_errors: usize,
     /// The worst value: (simplex, builder's value, R_k as num/den).
     worst: Option<(Vec<i32>, f64, u128, u128, u64)>,
     /// The largest distance in ulps per distinct `R_k` (`num/den`, in the
@@ -659,6 +660,7 @@ impl Outcome {
             && self.not_pure == 0
             && self.euler == 1
             && self.wrongly_clamped == 0
+            && self.value_errors == 0
     }
 }
 
@@ -750,12 +752,16 @@ fn compare_built(cloud: &Cloud, k: usize, built: &KFoldCover) -> Outcome {
         };
         let r = to_original(r);
         let value = built.values[s];
+        let exact_value = exact_reference::Val::Fin(
+            num_bigint::BigInt::from(r.num),
+            num_bigint::BigInt::from(r.den),
+        );
+        if !exact_reference::within_contract(&exact_value, value) {
+            out.value_errors += 1;
+        }
         if value == f64::INFINITY {
             out.clamped += 1;
-            let bound = built.diagnostics.squared_radius_bound;
-            if (r.num as f64 / r.den as f64) < bound * (1.0 - 1e-9) {
-                out.wrongly_clamped += 1;
-            }
+            out.wrongly_clamped += 1;
             continue;
         }
         let (nearest, exact) = round_frac(r);
@@ -1011,7 +1017,7 @@ fn describe(name: &str, k: usize, o: &Outcome) -> String {
     h.sort();
     format!(
         "{name} k={k}: {} simplices; extra {:?} missing {:?} outside {} flat {} unfilled {:?} \
-         not_closed {} not_pure {} euler {} overlapping {} unmatched {} clamped {} (wrong {}); ulps {:?}; representable {}/{}; worst {:?}",
+         not_closed {} not_pure {} euler {} overlapping {} unmatched {} clamped {} (wrong {}); accuracy_errors {}; ulps {:?}; representable {}/{}; worst {:?}",
         o.simplices,
         o.extra_vertices,
         o.missing_vertices,
@@ -1025,6 +1031,7 @@ fn describe(name: &str, k: usize, o: &Outcome) -> String {
         o.unmatched.len(),
         o.clamped,
         o.wrongly_clamped,
+        o.value_errors,
         h,
         o.representable_hit,
         o.representable,
@@ -1685,6 +1692,7 @@ fn nonconvex_upstream_k3() {
 #[test]
 fn random_nonconvex_small_clusters_match_exact_mosaics() {
     let (mut answered, mut formerly_clipped, mut affected_builds) = (0, 0, 0);
+    let (mut values, mut max_ulps) = (0, 0);
     for seed in 1..=100u64 {
         let mut state = seed;
         let mut next = || {
@@ -1704,6 +1712,8 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
             let o = compare(&coords, k);
             if o.refused.is_none() {
                 answered += 1;
+                values += o.simplices;
+                max_ulps = max_ulps.max(o.max_ulps());
                 assert!(
                     o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
                     "{}",
@@ -1724,6 +1734,7 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
         }
     }
     println!("nonconvex random: answered={answered}/300 affected_builds={affected_builds} formerly_clipped_values={formerly_clipped}");
+    println!("random exact values={values} max_ulps={max_ulps}");
     assert!(answered > 250);
     assert!(formerly_clipped > 0);
 }
