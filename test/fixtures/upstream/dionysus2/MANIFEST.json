@@ -1,0 +1,43 @@
+{
+  "package": "dionysus2",
+  "sources": [
+    {
+      "name": "dionysus",
+      "url": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "licence": "BSD-3-Clause"
+    }
+  ],
+  "cases": [
+    "bottleneck_scalar",
+    "bottleneck_point_to_point",
+    "bottleneck_diagonal",
+    "bottleneck_dominating_component",
+    "rips_1d_points",
+    "zigzag_cone",
+    "zigzag_removal_reinsertion_0",
+    "zigzag_removal_reinsertion_1",
+    "zigzag_removal_reinsertion_2",
+    "zigzag_removal_reinsertion_3"
+  ],
+  "out_of_scope": [
+    {
+      "name": "vineyards",
+      "source_file": "tests/test_vineyard.py",
+      "source_test": "test_vineyard",
+      "reason": "Vineyards track diagram updates continuously across 1-parameter filtration families; tda-wasm computes static and zigzag persistence."
+    },
+    {
+      "name": "omnifield_persistence",
+      "source_file": "tests/test_persistence_variants.py",
+      "source_test": "test_omnifield_persistence_basic_columns_and_diagrams",
+      "reason": "Omnifield persistence computes barcode across all prime fields simultaneously, outside standard Z/p persistence."
+    },
+    {
+      "name": "freudenthal_triangulation",
+      "source_file": "tests/test_freudenthal.py",
+      "source_test": "test_freudenthal",
+      "reason": "Freudenthal triangulation is a specialized grid subdivision generator not in tda-wasm public API."
+    }
+  ]
+}

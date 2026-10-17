@@ -1,0 +1,918 @@
+{
+  "name": "zigzag_removal_reinsertion_0",
+  "source_url": "https://github.com/mrzv/dionysus",
+  "version": "2.2.3",
+  "file_path": "tests/test_zigzag.py",
+  "test_name": "zigzag_homology_persistence::removal-reinsertion-0",
+  "licence": "BSD-3-Clause",
+  "obtained_how": "Generated with Dionysus 2.2.3 zigzag_homology_persistence oracle",
+  "tolerance": "exact",
+  "tolerance_reason": "Index-based filtration and removal sequence produces exact operation-index bars",
+  "input": {
+    "type": "zigzag",
+    "operations": [
+      {
+        "op_type": 0,
+        "cell_id": 1,
+        "dimension": 0,
+        "filtration": 0,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 2,
+        "dimension": 0,
+        "filtration": 1,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 3,
+        "dimension": 0,
+        "filtration": 2,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 8,
+        "dimension": 1,
+        "filtration": 3,
+        "boundary": [
+          3,
+          1
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 9,
+        "dimension": 1,
+        "filtration": 4,
+        "boundary": [
+          3,
+          2
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 5,
+        "boundary": [
+          2,
+          1
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 6,
+        "boundary": [
+          9,
+          8,
+          7
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 7,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 8,
+        "boundary": [
+          9,
+          8,
+          7
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 0,
+        "dimension": 0,
+        "filtration": 9,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 0,
+        "dimension": 0,
+        "filtration": 10,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 0,
+        "dimension": 0,
+        "filtration": 11,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 4,
+        "dimension": 1,
+        "filtration": 12,
+        "boundary": [
+          1,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 6,
+        "dimension": 1,
+        "filtration": 13,
+        "boundary": [
+          3,
+          0
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 6,
+        "dimension": 1,
+        "filtration": 14,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 15,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 8,
+        "dimension": 1,
+        "filtration": 16,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 4,
+        "dimension": 1,
+        "filtration": 17,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 9,
+        "dimension": 1,
+        "filtration": 18,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 19,
+        "boundary": [
+          2,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 9,
+        "dimension": 1,
+        "filtration": 20,
+        "boundary": [
+          3,
+          2
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 4,
+        "dimension": 1,
+        "filtration": 21,
+        "boundary": [
+          1,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 10,
+        "dimension": 2,
+        "filtration": 22,
+        "boundary": [
+          7,
+          5,
+          4
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 9,
+        "dimension": 1,
+        "filtration": 23,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 3,
+        "dimension": 0,
+        "filtration": 24,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 10,
+        "dimension": 2,
+        "filtration": 25,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 3,
+        "dimension": 0,
+        "filtration": 26,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 27,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 8,
+        "dimension": 1,
+        "filtration": 28,
+        "boundary": [
+          3,
+          1
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 29,
+        "boundary": [
+          2,
+          1
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 10,
+        "dimension": 2,
+        "filtration": 30,
+        "boundary": [
+          7,
+          5,
+          4
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 8,
+        "dimension": 1,
+        "filtration": 31,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 3,
+        "dimension": 0,
+        "filtration": 32,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 10,
+        "dimension": 2,
+        "filtration": 33,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 34,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 35,
+        "boundary": [
+          2,
+          0
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 36,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 3,
+        "dimension": 0,
+        "filtration": 37,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 8,
+        "dimension": 1,
+        "filtration": 38,
+        "boundary": [
+          3,
+          1
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 4,
+        "dimension": 1,
+        "filtration": 39,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 6,
+        "dimension": 1,
+        "filtration": 40,
+        "boundary": [
+          3,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 9,
+        "dimension": 1,
+        "filtration": 41,
+        "boundary": [
+          3,
+          2
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 8,
+        "dimension": 1,
+        "filtration": 42,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 43,
+        "boundary": [
+          2,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 8,
+        "dimension": 1,
+        "filtration": 44,
+        "boundary": [
+          3,
+          1
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 6,
+        "dimension": 1,
+        "filtration": 45,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 9,
+        "dimension": 1,
+        "filtration": 46,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 9,
+        "dimension": 1,
+        "filtration": 47,
+        "boundary": [
+          3,
+          2
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 48,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 6,
+        "dimension": 1,
+        "filtration": 49,
+        "boundary": [
+          3,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 4,
+        "dimension": 1,
+        "filtration": 50,
+        "boundary": [
+          1,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 12,
+        "dimension": 2,
+        "filtration": 51,
+        "boundary": [
+          9,
+          6,
+          5
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 52,
+        "boundary": [
+          2,
+          1
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 53,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 54,
+        "boundary": [
+          2,
+          1
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 55,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 11,
+        "dimension": 2,
+        "filtration": 56,
+        "boundary": [
+          8,
+          6,
+          4
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 12,
+        "dimension": 2,
+        "filtration": 57,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 58,
+        "boundary": [
+          2,
+          1
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 59,
+        "boundary": [
+          9,
+          8,
+          7
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 11,
+        "dimension": 2,
+        "filtration": 60,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 4,
+        "dimension": 1,
+        "filtration": 61,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 4,
+        "dimension": 1,
+        "filtration": 62,
+        "boundary": [
+          1,
+          0
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 63,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 64,
+        "boundary": [
+          2,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 10,
+        "dimension": 2,
+        "filtration": 65,
+        "boundary": [
+          7,
+          5,
+          4
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 10,
+        "dimension": 2,
+        "filtration": 66,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 6,
+        "dimension": 1,
+        "filtration": 67,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 68,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 69,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 6,
+        "dimension": 1,
+        "filtration": 70,
+        "boundary": [
+          3,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 11,
+        "dimension": 2,
+        "filtration": 71,
+        "boundary": [
+          8,
+          6,
+          4
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 72,
+        "boundary": [
+          9,
+          8,
+          7
+        ]
+      },
+      {
+        "op_type": 1,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 73,
+        "boundary": []
+      },
+      {
+        "op_type": 1,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 74,
+        "boundary": []
+      },
+      {
+        "op_type": 0,
+        "cell_id": 7,
+        "dimension": 1,
+        "filtration": 75,
+        "boundary": [
+          2,
+          1
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 13,
+        "dimension": 2,
+        "filtration": 76,
+        "boundary": [
+          9,
+          8,
+          7
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 5,
+        "dimension": 1,
+        "filtration": 77,
+        "boundary": [
+          2,
+          0
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 10,
+        "dimension": 2,
+        "filtration": 78,
+        "boundary": [
+          7,
+          5,
+          4
+        ]
+      },
+      {
+        "op_type": 0,
+        "cell_id": 12,
+        "dimension": 2,
+        "filtration": 79,
+        "boundary": [
+          9,
+          6,
+          5
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "bars": [
+      {
+        "dimension": 0,
+        "birth": 0,
+        "death": "Infinity"
+      },
+      {
+        "dimension": 0,
+        "birth": 1,
+        "death": 4
+      },
+      {
+        "dimension": 0,
+        "birth": 2,
+        "death": 3
+      },
+      {
+        "dimension": 0,
+        "birth": 9,
+        "death": 10
+      },
+      {
+        "dimension": 0,
+        "birth": 11,
+        "death": 12
+      },
+      {
+        "dimension": 0,
+        "birth": 17,
+        "death": 19
+      },
+      {
+        "dimension": 0,
+        "birth": 18,
+        "death": 20
+      },
+      {
+        "dimension": 0,
+        "birth": 23,
+        "death": 24
+      },
+      {
+        "dimension": 0,
+        "birth": 26,
+        "death": 28
+      },
+      {
+        "dimension": 0,
+        "birth": 31,
+        "death": 32
+      },
+      {
+        "dimension": 0,
+        "birth": 37,
+        "death": 38
+      },
+      {
+        "dimension": 0,
+        "birth": 39,
+        "death": 40
+      },
+      {
+        "dimension": 1,
+        "birth": 5,
+        "death": 6
+      },
+      {
+        "dimension": 1,
+        "birth": 7,
+        "death": 8
+      },
+      {
+        "dimension": 1,
+        "birth": 13,
+        "death": 14
+      },
+      {
+        "dimension": 1,
+        "birth": 15,
+        "death": 16
+      },
+      {
+        "dimension": 1,
+        "birth": 21,
+        "death": 22
+      },
+      {
+        "dimension": 1,
+        "birth": 25,
+        "death": 27
+      },
+      {
+        "dimension": 1,
+        "birth": 29,
+        "death": 30
+      },
+      {
+        "dimension": 1,
+        "birth": 33,
+        "death": 34
+      },
+      {
+        "dimension": 1,
+        "birth": 35,
+        "death": 36
+      },
+      {
+        "dimension": 1,
+        "birth": 41,
+        "death": 42
+      },
+      {
+        "dimension": 1,
+        "birth": 43,
+        "death": 45
+      },
+      {
+        "dimension": 1,
+        "birth": 44,
+        "death": 46
+      },
+      {
+        "dimension": 1,
+        "birth": 47,
+        "death": 48
+      },
+      {
+        "dimension": 1,
+        "birth": 49,
+        "death": 51
+      },
+      {
+        "dimension": 1,
+        "birth": 50,
+        "death": 56
+      },
+      {
+        "dimension": 1,
+        "birth": 52,
+        "death": 53
+      },
+      {
+        "dimension": 1,
+        "birth": 54,
+        "death": 55
+      },
+      {
+        "dimension": 1,
+        "birth": 57,
+        "death": 63
+      },
+      {
+        "dimension": 1,
+        "birth": 58,
+        "death": 59
+      },
+      {
+        "dimension": 1,
+        "birth": 60,
+        "death": 61
+      },
+      {
+        "dimension": 1,
+        "birth": 62,
+        "death": 67
+      },
+      {
+        "dimension": 1,
+        "birth": 64,
+        "death": 65
+      },
+      {
+        "dimension": 1,
+        "birth": 66,
+        "death": 68
+      },
+      {
+        "dimension": 1,
+        "birth": 69,
+        "death": 72
+      },
+      {
+        "dimension": 1,
+        "birth": 70,
+        "death": 71
+      },
+      {
+        "dimension": 1,
+        "birth": 73,
+        "death": 74
+      },
+      {
+        "dimension": 1,
+        "birth": 75,
+        "death": 76
+      },
+      {
+        "dimension": 1,
+        "birth": 77,
+        "death": 78
+      },
+      {
+        "dimension": 2,
+        "birth": 79,
+        "death": "Infinity"
+      }
+    ]
+  }
+}
