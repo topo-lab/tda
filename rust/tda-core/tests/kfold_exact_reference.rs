@@ -1735,10 +1735,15 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
 fn audit_restored_fixture_radii(only_regression: bool) {
     use tda_core::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
     let mut checked = 0;
-    for text in [
-        include_str!("fixtures/kfold/cpp_builder.tsv"),
-        include_str!("fixtures/kfold/cpp_native_extra.tsv"),
-    ] {
+    let texts = if let Ok(path) = std::env::var("KFOLD_EXTRA_EVIDENCE") {
+        vec![std::fs::read_to_string(path).unwrap()]
+    } else {
+        vec![
+            include_str!("fixtures/kfold/cpp_builder.tsv").to_string(),
+            include_str!("fixtures/kfold/cpp_native_extra.tsv").to_string(),
+        ]
+    };
+    for text in texts {
         let mut clouds = HashMap::new();
         for line in text.lines().filter(|l| !l.starts_with('#')) {
             let f: Vec<_> = line.split('\t').collect();
