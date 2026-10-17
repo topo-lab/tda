@@ -23,33 +23,55 @@ off by up to 1.1e-6 relatively on 10,000 uniform points and 3.0e-5 on
 2.9e-10 (33,010 ulps on lattices). Now: 37 and 55 ulps at most, 59
 weighted, 0 on lattices and on the k-fold survey.
 
-What changes for users:
+Behaviour changes (rows in `docs/MIGRATION-0.3.md`, "Results that changed
+after 0.3.0"):
 - Values change in their last bits on general input, more on near-flat,
   collinear or coplanar input. Diagrams of uniform clouds have the same
   pairs; on a 1e-6-thick sheet of 2,000 points the old values gave 3,903
   pairs where the exact values give 3,872, and the new ones give the exact
   pairs on every corpus input (`rust/tda-core/tests/filtration_accuracy.rs`).
-- Input whose values were NaN (huge weights on a tiny cloud) is built
-  instead of refused; values beyond the double range are `+-Infinity`.
-- Affinely dependent points with no common orthogonal sphere (three
-  collinear points with weights 0; the zero-area border triangles of a
-  coplanar input's 2D triangulation) have squared radius `+Infinity`;
-  before, the elimination dropped a point as dependent and gave the
-  sphere of the others, on which the dropped point does not lie.
+- Input that was refused with a `RangeError` "weighted alpha complex: N
+  filtration value(s) are NaN" is built: one weight near 2^1022 (the
+  recorded cases have 3.9 * 2^1022 or 2^1022 on a lattice), weights near
+  1e200 on a cloud of extent 1e-100, coordinates near 1e154 or 3e153. Each
+  of its values is defined (the squared radius of a power sphere, which is
+  a real number, or +inf where no sphere exists) and is returned as the
+  nearest double: `+-Infinity` beyond the range, as most of them are. No
+  value is NaN (`no_value_is_nan_on_extreme_inputs` in
+  `rust/tda-core/tests/subnormal_values.rs`, `test/subnormal_values.test.mjs`,
+  F16 of `test/alpha_oracle.test.mjs`). Values beyond the range compare
+  equal, so their order among themselves is the documented tie order, not
+  the exact values'. Code that caught the refusal can test for infinite
+  values instead. Such input with fine coordinate bits is still refused by
+  the triangulation's range check ("input outside the range of the exact
+  predicates").
+- On exactly coplanar input with three or more collinear points on the
+  border of the hull, the 2D triangulation's zero-area triangles and their
+  long edges are left out: they are not in the alpha complex (three
+  collinear points have no common circle and no common point of their
+  cells), and GUDHI's exact alpha complex does not list them
+  (`rust/tda-core/tests/alpha_coplanar_gudhi.rs`). Before the contract they
+  had finite values, from the sphere of two of the points.
+- Values below 2^-1021 or above 2^1023 are rounded once from the exact
+  value: the k-fold builder rounded them in the scaled cloud's units and
+  again when scaling back, so an edge of (1/2 + 2^-56) 2^-1074 came out as
+  0 instead of 2^-1074 (Codex's review; `tests/subnormal_values.rs`).
 - The k-fold radii are computed from the input points, not the centred
   ones; the mosaics are unchanged.
 
 Every recorded fixture whose values changed was re-recorded in its own
 commit, with the old value kept (`before` in JSON, `# before` in TSV) and
 checked against the exact reference. Native instructions retired against
-54c731cd (`/usr/bin/time -l`, input reading subtracted): alpha on 1,000 /
-10,000 / 100,000 uniform points 0.9965 / 0.9983 / 0.9986 of before; weighted
-10,000 (weights up to 1e-3) 1.1236, where 19,657 radii cancel against the
-weights and need double-double; a 20^3 grid 1.0385; k-fold on 100 and 1,000
-points, k = 1 to 3, 1.0085 to 1.0303. Times: not measured. `dist/tda.wasm`
-grew by 64,214 bytes on 54c731cd (1,244,365 to 1,308,579; gzip -9 463,556
-to 489,421) and is 1,308,567 bytes on this release line; the README now
-says about 1.3 MB. Report:
+54c731cd (`/usr/bin/time -l`, input reading subtracted, uniform clouds of
+seed 2026): alpha on 1,000 / 10,000 / 100,000 points 0.9869 / 0.9898 /
+0.9909 of before; weighted 10,000 (weights up to 1e-3) 1.1113, where the
+radii that cancel against the weights need double-double (19,657 of them
+on the 10,000-point cloud measured earlier the same day; running
+error bounds before that tier halved those calls but cost as much as they
+saved, and were not kept); a 20^3 grid 1.0280; k-fold on 100 and 1,000
+points, k = 1 to 3, 1.0044 to 1.0212. Times: not measured. `dist/tda.wasm`
+is 1,316,035 bytes (gzip -9 492,560), 71,670 more than 54c731cd's build
+(1,244,365; gzip -9 463,556); the README now says about 1.3 MB. Report:
 `research/rust-port-2026-10/33-filtration-accuracy.md` of the TopoLab
 workspace.
 

@@ -2626,11 +2626,11 @@ has the cause). A test that fails if one returns is in
 ### WASM module size
 
 - **The filtration accuracy contract (2026-10-17):** `dist/tda.wasm` is
-  1,308,567 bytes (gzip -9 489,478; brotli -q 11 377,340). On 54c731cd the
-  change added 64,214 bytes (1,244,365 to 1,308,579; gzip -9 463,556 to
-  489,421; brotli -q 11 357,837 to 377,131): the power sphere's
-  double-double and exact integer tiers and the exact Gabriel tests of the
-  alpha sweep (CHANGELOG, 2026-10-17). The glue is unchanged.
+  1,316,035 bytes (gzip -9 492,560; brotli -q 11 379,883), 71,670 more
+  than the same build of 54c731cd (1,244,365; gzip -9 463,556; brotli -q 11
+  357,837), most of it the power sphere's double-double and exact integer
+  tiers, the exact Gabriel tests of the alpha sweep and the removal of
+  simplices outside the alpha complex (CHANGELOG, 2026-10-17). The glue is unchanged.
 - **The wasm-bindgen module (2026-10-16, release mode, wasm-opt -O3
   --low-memory-unused):** `dist/tda.wasm` is 1,244,000 bytes (gzip -9
   463,570; brotli -q 11 357,611), its glue `dist/pkg/tda_wasm.js` 37,870

@@ -31,10 +31,16 @@ affine rank) and of the k-fold cover is:
   in the closed forms of `rust/tda-core/src/geometry/power_sphere.rs`), or
   the value a coface copies to a facet that is not Gabriel, the minimum over
   cofaces and the monotonicity repair applied to those exact values;
-- the nearest double when that value is outside the normal range,
-  `+Infinity` or `-Infinity` beyond the double range, and `+Infinity` when
-  dependent points (collinear, coplanar) have no orthogonal sphere;
+- the nearest double, rounded once, when that value is outside the normal
+  range (subnormals and zero of either sign included), `+Infinity` or
+  `-Infinity` beyond the double range;
 - never NaN.
+
+Simplices whose points have no common orthogonal sphere (affinely dependent
+with inconsistent weights, as three collinear points of weight 0), and
+those all of whose cofaces are such simplices, are not in the alpha complex
+and are left out (the 2D path's triangulation has them where collinear
+points lie on the border of the hull).
 
 How. Each squared radius is computed in double from the closed forms with an
 a-priori error bound (the absolute-value programs of Higham, *Accuracy and
@@ -44,9 +50,12 @@ underflow); when the bound does not certify 2^-44, in double-double
 not either, in exact integer arithmetic with a correctly rounded quotient
 (`rust/tda-core/src/geometry/exact_int.rs`). Every Gabriel test (the sign of
 a power distance) is a double filter with a proved bound, decided exactly
-when the filter cannot. The k-fold radii are computed from the input points
-(not the centred ones), scaled by a power of two, so they do not depend on
-the scale.
+when the filter cannot. Tiers 1 and 2 return a value only in [2^-1021,
+2^1023), where the relative bound implies that the exact value is in the
+normal range; the exact tier rounds the rest once. The k-fold radii are
+computed from the input points (not the centred ones), scaled by a power of
+two; a value that leaves [2^-1021, 2^1023) in the input's units is computed
+again in those units, so it is not rounded a second time when scaled back.
 
 What it covers. The contract is relative to the builder's triangulation. That
 triangulation is regular for the lifted heights rounded to doubles; on
@@ -65,6 +74,14 @@ and 12 alpha clouds (uniform, a near-flat sheet, far from the origin, a
 lattice subset, FCC, coplanar, collinear weighted, weighted, a thin shell,
 scaled by 2^-600 and 2^500) against it, and its ignored `survey` test
 reports the error distribution on larger inputs.
+`rust/tda-core/tests/subnormal_values.rs` checks the range where the
+contract is the nearest double: 3,000 power spheres at scales 2^-545 to
+2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the k-fold cover at k = 1
+on them, an edge at (1/2 + 2^-56) 2^-1074 (Codex's review), and no NaN on
+400 clouds from 2^-1000 to 2^1000 with weights up to the largest doubles;
+`kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
+subnormal range. `alpha_coplanar_gudhi.rs` compares three exactly coplanar
+clouds with GUDHI's exact alpha complex.
 `alpha_dcech_fixtures.rs`, `alpha_native_cpp.rs`, `alpha_native_gudhi.rs`,
 `spheres_native.rs` and `geometry_witness_cpp.rs` check every recorded input
 against the reference, and `kfold_exact_reference.rs` the k-fold values.
