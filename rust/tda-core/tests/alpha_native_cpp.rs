@@ -32,7 +32,12 @@
 //! before` comment; `spheres_native.rs` re-records the `psphere` lines. The
 //! evidence, checked live by [`recorded_inputs_are_within_the_contract`]:
 //! every value of every recorded alpha input is within 2^-44 of the exact
-//! reference (`tests/exact_reference/`).
+//! reference (`tests/exact_reference/`). Seven lines of `coplanar_grid_9x9`
+//! (`filt` and six `order`) were re-recorded once more the same day, the
+//! line before kept as one more `# before`: the 2D path's zero-area border
+//! triangles and their long edges, valued `+inf`, are left out since they
+//! are not in the alpha complex (`tests/alpha_coplanar_gudhi.rs`), which
+//! renumbers the simplices the orders list.
 //!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
@@ -60,7 +65,7 @@ const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv")
 
 /// The lines re-recorded on 2026-10-17 by this file (`# before` lines other
 /// than `psphere`).
-const DELIBERATE_LINES: usize = 59;
+const DELIBERATE_LINES: usize = 66;
 const CGAL: &str = include_str!("fixtures/alpha_native/cgal_alpha.tsv");
 
 fn fixture() -> Vec<Vec<&'static str>> {

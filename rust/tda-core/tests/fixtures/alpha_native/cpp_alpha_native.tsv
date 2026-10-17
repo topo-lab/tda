@@ -118,15 +118,22 @@ order	coplanar_weighted_200	3fa999999999999a	ok	27c2b34dbeb1b596	775
 input	coplanar_grid_9x9	81	bad7fad03c9fcbd6
 cells	coplanar_grid_9x9	7677aea9dd6997dd	09acd113f1c49830
 # before filt	coplanar_grid_9x9	481d05a10cf7ba77	459
-filt	coplanar_grid_9x9	d4b55c0cb358f937	459
+# before filt	coplanar_grid_9x9	d4b55c0cb358f937	459
+filt	coplanar_grid_9x9	1bb28f2b0eaaddc0	417
 # before order	coplanar_grid_9x9	7ff0000000000000	ok	c2e889b93cfb16ad	459
-order	coplanar_grid_9x9	7ff0000000000000	ok	6c0d99349a5bcabd	459
+# before order	coplanar_grid_9x9	7ff0000000000000	ok	6c0d99349a5bcabd	459
+order	coplanar_grid_9x9	7ff0000000000000	ok	9b33de81d77f1172	417
 # before order	coplanar_grid_9x9	3fd0000000000000	ok	2ca52080bf0ba8f4	259
-order	coplanar_grid_9x9	3fd0000000000000	ok	46ddd81c55591137	225
-order	coplanar_grid_9x9	8000000000000000	ok	f8de049c70fe35ec	81
-order	coplanar_grid_9x9	01a56e1fc2f8f359	ok	f8de049c70fe35ec	81
-order	coplanar_grid_9x9	3f847ae147ae147b	ok	f8de049c70fe35ec	81
-order	coplanar_grid_9x9	3fa999999999999a	ok	f8de049c70fe35ec	81
+# before order	coplanar_grid_9x9	3fd0000000000000	ok	46ddd81c55591137	225
+order	coplanar_grid_9x9	3fd0000000000000	ok	1467a79a31d48143	225
+# before order	coplanar_grid_9x9	8000000000000000	ok	f8de049c70fe35ec	81
+order	coplanar_grid_9x9	8000000000000000	ok	0984cc6ec06dc731	81
+# before order	coplanar_grid_9x9	01a56e1fc2f8f359	ok	f8de049c70fe35ec	81
+order	coplanar_grid_9x9	01a56e1fc2f8f359	ok	0984cc6ec06dc731	81
+# before order	coplanar_grid_9x9	3f847ae147ae147b	ok	f8de049c70fe35ec	81
+order	coplanar_grid_9x9	3f847ae147ae147b	ok	0984cc6ec06dc731	81
+# before order	coplanar_grid_9x9	3fa999999999999a	ok	f8de049c70fe35ec	81
+order	coplanar_grid_9x9	3fa999999999999a	ok	0984cc6ec06dc731	81
 input	uniform_500	500	1880d2583a4cbc83
 cells	uniform_500	05c71e0e131b2022	7666c8de37e2ebf4
 # before filt	uniform_500	09e2cdb74a49c7cf	13301
